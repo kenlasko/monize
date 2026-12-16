@@ -1,4 +1,5 @@
 import { DataSource, EntityTarget, FindOperator } from "typeorm";
+import { RetirementPlanProjectionsService } from "../retirement-plan-projections/retirement-plan-projections.service";
 import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
 import { Account } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
@@ -301,6 +302,8 @@ export function createPlanHarness(): PlanHarness {
     {} as Partial<
       jest.Mocked<ReportCurrencyService>
     > as unknown as ReportCurrencyService,
+    // Likewise the projection read.
+    {} as RetirementPlanProjectionsService,
   );
   const lockedFirst = () => {
     const lock = manager.query.mock.invocationCallOrder[0];

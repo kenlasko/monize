@@ -11,8 +11,14 @@ import {
 } from "./retirement-plan-limits";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { RetirementPlanRow } from "./retirement-plan-row";
+import type { RetirementPlanProjectionsService } from "../retirement-plan-projections/retirement-plan-projections.service";
+import type {
+  ProjectedPlanLeg,
+  ProjectionInput,
+} from "./retirement-plan-projection";
 import {
   type CategoryParents,
+  firstMatchingKind,
   loadCategoryParents,
   loadRetirementPlanRows,
 } from "./retirement-plan-rows";
@@ -123,9 +129,7 @@ function everyYear(dates: PlanDates): YearChoice {
         .filter((row) => row.kindId !== null)
         .map((row) => planYearOf(defaults, stored, row.date));
       const entered = plan.limits.flatMap((l) => l.years.map((y) => y.taxYear));
-      const years = new Set(
-        [...counted, ...entered],
-      );
+      const years = new Set([...counted, ...entered]);
       const first = counted.reduce((a, b) => Math.min(a, b), currentYear);
       for (let year = first; year <= currentYear; year += 1) years.add(year);
       return [...years].sort((a, b) => b - a);
@@ -139,7 +143,11 @@ async function readPlans(
   userId: string,
   today: string,
   choose: (dates: PlanDates) => YearChoice,
-): Promise<{ reads: PlanRead[]; start: TaxYearStart }> {
+): Promise<{
+  reads: PlanRead[];
+  start: TaxYearStart;
+  parents: CategoryParents;
+}> {
   return withScopedDb(dataSource, async (m) => {
     const plans = await loadPlanViews(m, userId);
     const preference = await m.findOne(UserPreference, { where: { userId } });
@@ -177,6 +185,7 @@ async function readPlans(
     return {
       reads,
       start: [preference?.taxYearStartMonth, preference?.taxYearStartDay],
+      parents,
     };
   });
 }
@@ -206,17 +215,83 @@ async function planConverter(
     (historyRows.has(row) ? convertHistory : convert)(amount, row);
 }
 
+/** Where the summaries read what they need beyond the plan's own rows. */
+export interface SummarySources {
+  currency: ReportCurrencyService;
+  projections: RetirementPlanProjectionsService;
+}
+
+/** What a read of the owner's plans shares across them. */
+interface SharedRead {
+  userId: string;
+  today: string;
+  start: TaxYearStart;
+  parents: CategoryParents;
+}
+
+/**
+ * The current plan year's scheduled occurrences (section 16), each leg
+ * matched to a kind by the rule a posted row is matched by (RA-2) and priced
+ * into the plan's currency at the rate a posting today would take.
+ */
+async function projectionInput(
+  sources: SummarySources,
+  read: PlanRead,
+  shared: SharedRead,
+): Promise<ProjectionInput> {
+  const { plan, defaults, stored, currentYear } = read;
+  const window = windowOf(defaults, stored, currentYear);
+  const { legs, schedules } = await sources.projections.scheduledContributions(
+    shared.userId,
+    plan.accounts,
+    { from: window.startDate, through: window.endDate },
+  );
+  const kinds = planKindMatchers(plan);
+  const matched = legs.map((leg): ProjectedPlanLeg => ({
+    ...leg,
+    kindId: firstMatchingKind(
+      kinds,
+      {
+        categoryId: leg.categoryId,
+        payeeId: leg.payeeId,
+        transferIn: leg.transferIn,
+      },
+      shared.parents,
+    ),
+    currency_code: leg.currencyCode,
+    tx_date: shared.today,
+    own_rate: null,
+  }));
+  // No leg, no rate to load: the converter is never asked.
+  const convert: ReportConverter =
+    matched.length === 0
+      ? () => null
+      : await sources.currency.buildConverter(matched, plan.currencyCode);
+  return {
+    from: window.startDate,
+    through: window.endDate,
+    legs: matched,
+    schedules,
+    convert,
+  };
+}
+
 /** One plan's years, assembled from its one read. */
 async function summariesOf(
-  currency: ReportCurrencyService,
+  sources: SummarySources,
   read: PlanRead,
-  start: TaxYearStart,
+  shared: SharedRead,
 ): Promise<RetirementPlanSummary[]> {
+  const { currency } = sources;
+  const { start } = shared;
   const { plan, defaults, stored, rows } = read;
   // Awaited in turn: either may read through a scoped transaction, and
   // concurrent queries on one would share its single connection.
   const convert = await planConverter(currency, read);
   const places = await currency.getReportPlaces(plan.currencyCode);
+  const projection = read.years.includes(read.currentYear)
+    ? await projectionInput(sources, read, shared)
+    : undefined;
   const input = {
     plan: {
       id: plan.id,
@@ -247,6 +322,7 @@ async function summariesOf(
     assembleRetirementPlanSummary({
       ...input,
       taxYear,
+      projection: taxYear === read.currentYear ? projection : undefined,
       aligned: isAlignedToTaxYear(
         windowOf(defaults, stored, taxYear),
         taxYear,
@@ -262,17 +338,21 @@ async function summariesOf(
  */
 export async function loadRetirementPlanSummaries(
   dataSource: DataSource,
-  currency: ReportCurrencyService,
+  sources: SummarySources,
   userId: string,
   taxYear: number | undefined,
   today: string,
 ): Promise<RetirementPlanSummary[]> {
-  const { reads, start } = await readPlans(dataSource, userId, today, (dates) =>
-    oneYear(dates, taxYear ?? dates.currentYear),
+  const { reads, start, parents } = await readPlans(
+    dataSource,
+    userId,
+    today,
+    (dates) => oneYear(dates, taxYear ?? dates.currentYear),
   );
+  const shared = { userId, today, start, parents };
   const summaries: RetirementPlanSummary[] = [];
   for (const read of reads) {
-    summaries.push(...(await summariesOf(currency, read, start)));
+    summaries.push(...(await summariesOf(sources, read, shared)));
   }
   return summaries;
 }
@@ -280,22 +360,23 @@ export async function loadRetirementPlanSummaries(
 /** Every plan with each of its years (`everyYear`), newest first. */
 export async function loadRetirementPlanYears(
   dataSource: DataSource,
-  currency: ReportCurrencyService,
+  sources: SummarySources,
   userId: string,
   today: string,
 ): Promise<RetirementPlanYears[]> {
-  const { reads, start } = await readPlans(
+  const { reads, start, parents } = await readPlans(
     dataSource,
     userId,
     today,
     everyYear,
   );
+  const shared = { userId, today, start, parents };
   const plans: RetirementPlanYears[] = [];
   for (const read of reads) {
     plans.push({
       planId: read.plan.id,
       currentYear: read.currentYear,
-      years: await summariesOf(currency, read, start),
+      years: await summariesOf(sources, read, shared),
     });
   }
   return plans;
