@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Nenhum tipo de contribuição deste plano o conta, por isso não acrescenta nada. Edite o plano para dar a um tipo a sua categoria, beneficiário ou regra de transferência.",
         "NOT_EDITABLE": "Não é possível definir este agendamento com um único valor (parcelas, um valor em moeda estrangeira ou estimado, ou uma moeda diferente da do plano), por isso não é sugerido nenhum valor. Edite-o para o alterar.",
+        "TAKES_OUT": "Este agendamento retira dinheiro do plano, por isso não é sugerido nenhum valor para preencher a margem.",
         "NO_LIMIT": "O seu tipo de contribuição não usa nenhum limite, por isso não há margem a preencher.",
         "ROOM_UNKNOWN": "Não é possível calcular a margem restante até ser introduzido o valor do ano e cada contribuição ter uma taxa de câmbio.",
         "PROJECTION_UNKNOWN": "Ainda não é possível calcular outro valor agendado neste limite, por isso não é sugerido nenhum valor.",

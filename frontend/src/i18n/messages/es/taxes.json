@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Ningún tipo de aportación de este plan la cuenta, así que no suma nada. Edite el plan para dar a un tipo su categoría, beneficiario o regla de transferencia.",
         "NOT_EDITABLE": "Un solo importe no puede definir esta transacción planificada (un desglose, un importe en divisa extranjera o estimado, o una divisa distinta de la del plan), así que no se sugiere ningún importe. Edítela para cambiarla.",
+        "TAKES_OUT": "Esta transacción planificada saca dinero del plan, así que no se sugiere ningún importe para agotar el margen.",
         "NO_LIMIT": "Su tipo de aportación no usa ningún límite, así que no hay margen que llenar.",
         "ROOM_UNKNOWN": "No se puede calcular el margen restante hasta que se introduzca la cifra del año y cada aportación tenga un tipo de cambio.",
         "PROJECTION_UNKNOWN": "Aún no se puede calcular otro importe planificado en este límite, así que no se sugiere ningún importe.",

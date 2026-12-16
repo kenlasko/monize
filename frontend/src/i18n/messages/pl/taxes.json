@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Żaden rodzaj wpłaty tego planu jej nie liczy, więc nic nie dodaje. Edytuj plan, aby nadać rodzajowi regułę kategorii, odbiorcy lub przelewu.",
         "NOT_EDITABLE": "Tej zaplanowanej transakcji nie da się ustawić jedną kwotą (podział, kwota w walucie obcej lub szacowana albo waluta inna niż waluta planu), więc nie jest proponowana żadna kwota. Edytuj ją, aby ją zmienić.",
+        "TAKES_OUT": "Ta zaplanowana transakcja wypłaca pieniądze z planu, więc nie jest proponowana kwota wykorzystująca zapas.",
         "NO_LIMIT": "Jej rodzaj wpłaty nie używa limitu, więc nie ma zapasu do wypełnienia.",
         "ROOM_UNKNOWN": "Nie można obliczyć pozostałego zapasu, dopóki nie zostanie wprowadzona kwota na ten rok i każda wpłata nie będzie miała kursu wymiany.",
         "PROJECTION_UNKNOWN": "Nie można jeszcze obliczyć innej zaplanowanej kwoty w tym limicie, więc nie jest proponowana żadna kwota.",

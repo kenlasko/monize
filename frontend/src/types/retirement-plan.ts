@@ -220,6 +220,7 @@ export interface RetirementPlanLimitProjection {
 export const RETIREMENT_PLAN_SUGGESTION_REASONS = [
   'NOT_COUNTED',
   'NOT_EDITABLE',
+  'TAKES_OUT',
   'NO_LIMIT',
   'ROOM_UNKNOWN',
   'PROJECTION_UNKNOWN',

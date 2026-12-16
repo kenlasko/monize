@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Không có loại đóng góp nào của kế hoạch này tính khoản này, nên nó không cộng thêm gì. Hãy chỉnh sửa kế hoạch để thêm quy tắc danh mục, người nhận hoặc chuyển khoản cho một loại.",
         "NOT_EDITABLE": "Không thể đặt lịch này bằng một số tiền duy nhất (giao dịch tách, số tiền ngoại tệ hoặc ước tính, hoặc tiền tệ khác với kế hoạch), nên không có số tiền gợi ý. Hãy chỉnh sửa lịch để thay đổi.",
+        "TAKES_OUT": "Lịch này rút tiền ra khỏi kế hoạch, nên không có số tiền gợi ý để dùng hết phần được đóng góp.",
         "NO_LIMIT": "Loại đóng góp của nó không dùng hạn mức nên không có phần được đóng góp nào cần lấp đầy.",
         "ROOM_UNKNOWN": "Chưa thể tính phần còn được đóng góp cho đến khi số liệu của năm được nhập và mọi khoản đóng góp có tỷ giá.",
         "PROJECTION_UNKNOWN": "Chưa thể tính một khoản đã lên lịch khác trên hạn mức này nên không có số tiền gợi ý.",

@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Nessun tipo di contributo di questo piano la conteggia, quindi non aggiunge nulla. Modifica il piano per dare a un tipo la sua regola per categoria, beneficiario o trasferimento.",
         "NOT_EDITABLE": "Un solo importo non può definire questa transazione pianificata (una suddivisione, un importo in valuta estera o stimato, oppure una valuta diversa da quella del piano), quindi non viene suggerito alcun importo. Modificala per cambiarla.",
+        "TAKES_OUT": "Questa transazione pianificata preleva denaro dal piano, quindi non viene suggerito alcun importo per esaurire il margine.",
         "NO_LIMIT": "Il suo tipo di contributo non usa nessun limite, quindi non c’è margine da riempire.",
         "ROOM_UNKNOWN": "Il margine rimanente non può essere calcolato finché non viene inserito l’importo dell’anno e ogni contributo non ha un tasso di cambio.",
         "PROJECTION_UNKNOWN": "Un altro importo pianificato su questo limite non può ancora essere calcolato, quindi non viene suggerito alcun importo.",

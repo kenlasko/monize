@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Bu planın hiçbir katkı türü onu saymadığından hiçbir şey eklemiyor. Bir türe kategori, alıcı veya transfer kuralı vermek için planı düzenleyin.",
         "NOT_EDITABLE": "Bu zamanlama tek bir tutarla ayarlanamaz (bölünmüş, yabancı para birimli veya tahmini bir tutar ya da planınkinden farklı bir para birimi), bu yüzden tutar önerilmiyor. Değiştirmek için zamanlamayı düzenleyin.",
+        "TAKES_OUT": "Bu zamanlama plandan para çıkarıyor, bu yüzden katkı hakkını dolduracak bir tutar önerilmiyor.",
         "NO_LIMIT": "Katkı türü bir limit kullanmadığından doldurulacak katkı hakkı yok.",
         "ROOM_UNKNOWN": "Yılın rakamı girilene ve her katkının bir döviz kuru olana kadar kalan katkı hakkı hesaplanamaz.",
         "PROJECTION_UNKNOWN": "Bu limitteki başka bir zamanlanmış tutar henüz hesaplanamıyor, bu yüzden tutar önerilmiyor.",

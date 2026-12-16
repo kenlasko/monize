@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Aucun type de cotisation de ce plan ne la compte, elle n’ajoute donc rien. Modifiez le plan pour donner à un type sa catégorie, son bénéficiaire ou sa règle de virement.",
         "NOT_EDITABLE": "Un seul montant ne peut pas définir cette transaction récurrente (une répartition, un montant en devise étrangère ou estimé, ou une devise différente de celle du plan), donc aucun montant n’est suggéré. Modifiez-la pour la changer.",
+        "TAKES_OUT": "Cette transaction récurrente retire de l’argent du plan, donc aucun montant n’est suggéré pour utiliser la marge.",
         "NO_LIMIT": "Son type de cotisation n’utilise aucun plafond, il n’y a donc pas de marge à remplir.",
         "ROOM_UNKNOWN": "La marge restante ne peut pas être calculée tant que le montant de l’année n’est pas saisi et que chaque cotisation n’a pas de taux de change.",
         "PROJECTION_UNKNOWN": "Un autre montant prévu sur ce plafond ne peut pas encore être calculé, donc aucun montant n’est suggéré.",

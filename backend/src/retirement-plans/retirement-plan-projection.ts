@@ -70,6 +70,8 @@ export interface RetirementPlanLimitProjection {
  * - `NOT_COUNTED`: no kind counts what it posts;
  * - `NOT_EDITABLE`: its amount is not one figure (a split line, a
  *   foreign-currency entry, an estimate) or is in another currency than the plan;
+ * - `TAKES_OUT`: it takes money out of the plan, which filling the room
+ *   would turn around;
  * - `NO_LIMIT`: its kind is under no limit;
  * - `ROOM_UNKNOWN`: the limit's room or use is unknown;
  * - `PROJECTION_UNKNOWN`: another occurrence on the limit has an unknown amount;
@@ -79,6 +81,7 @@ export interface RetirementPlanLimitProjection {
 export type RetirementPlanSuggestionReason =
   | "NOT_COUNTED"
   | "NOT_EDITABLE"
+  | "TAKES_OUT"
   | "NO_LIMIT"
   | "ROOM_UNKNOWN"
   | "PROJECTION_UNKNOWN"
@@ -189,6 +192,11 @@ function suggestionFor(args: SuggestionArgs): {
   }
   const following = group.filter((leg) => leg.followsBase);
   if (following.length === 0) return none("ALL_OVERRIDDEN");
+  // Money leaving the plan: a figure that fills the room would turn the
+  // schedule around, so none is offered.
+  if (following.some((leg) => leg.amount !== null && leg.amount < 0)) {
+    return none("TAKES_OUT");
+  }
   const moving = new Set(following);
   const others = foldLegs(
     args.limitLegs.filter((leg) => !moving.has(leg)),

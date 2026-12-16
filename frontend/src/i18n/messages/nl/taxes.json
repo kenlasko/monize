@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Geen enkel bijdragetype van dit plan telt ze mee, dus ze voegt niets toe. Bewerk het plan om een type zijn categorie, begunstigde of overboekingsregel te geven.",
         "NOT_EDITABLE": "Eén bedrag kan deze geplande transactie niet vastleggen (een splitsing, een bedrag in vreemde valuta of een geschat bedrag, of een andere valuta dan die van het plan), dus er wordt geen bedrag voorgesteld. Bewerk ze om ze te wijzigen.",
+        "TAKES_OUT": "Deze geplande transactie haalt geld uit het plan, dus er wordt geen bedrag voorgesteld om de ruimte te benutten.",
         "NO_LIMIT": "Het bijdragetype gebruikt geen limiet, dus er is geen ruimte om te vullen.",
         "ROOM_UNKNOWN": "De resterende ruimte kan pas worden berekend als het bedrag van het jaar is ingevoerd en elke bijdrage een wisselkoers heeft.",
         "PROJECTION_UNKNOWN": "Een ander gepland bedrag op deze limiet kan nog niet worden berekend, dus er wordt geen bedrag voorgesteld.",

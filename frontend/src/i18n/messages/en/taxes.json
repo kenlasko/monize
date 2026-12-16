@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "No contribution kind of this plan counts it, so it adds nothing. Edit the plan to give a kind its category, payee or transfer rule.",
         "NOT_EDITABLE": "One amount cannot set this schedule (a split, a foreign-currency or estimated amount, or another currency than the plan), so no amount is suggested. Edit it to change it.",
+        "TAKES_OUT": "It takes money out of the plan, so no amount to fill the room is suggested.",
         "NO_LIMIT": "Its contribution kind uses no limit, so there is no room to fill.",
         "ROOM_UNKNOWN": "The room left cannot be worked out until the year's figure is entered and every contribution has an exchange rate.",
         "PROJECTION_UNKNOWN": "Another scheduled amount on this limit cannot be worked out yet, so no amount is suggested.",

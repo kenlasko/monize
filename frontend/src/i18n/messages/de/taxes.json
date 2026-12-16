@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Keine Beitragsart dieses Plans zählt sie, daher trägt sie nichts bei. Bearbeiten Sie den Plan, um einer Art ihre Kategorie, ihren Zahlungsempfänger oder ihre Überweisungsregel zu geben.",
         "NOT_EDITABLE": "Diese terminierte Buchung lässt sich nicht mit einem einzelnen Betrag festlegen (ein Buchungsteil, ein Fremdwährungs- oder geschätzter Betrag oder eine andere Währung als die des Plans), daher wird kein Betrag vorgeschlagen. Bearbeiten Sie sie, um sie zu ändern.",
+        "TAKES_OUT": "Diese terminierte Buchung nimmt Geld aus dem Plan heraus, daher wird kein Betrag zum Ausschöpfen des Spielraums vorgeschlagen.",
         "NO_LIMIT": "Ihre Beitragsart verwendet kein Limit, daher gibt es keinen Spielraum auszuschöpfen.",
         "ROOM_UNKNOWN": "Der verbleibende Spielraum lässt sich erst berechnen, wenn der Wert des Jahres eingegeben ist und jeder Beitrag einen Wechselkurs hat.",
         "PROJECTION_UNKNOWN": "Ein anderer terminierter Betrag in diesem Limit lässt sich noch nicht berechnen, daher wird kein Betrag vorgeschlagen.",

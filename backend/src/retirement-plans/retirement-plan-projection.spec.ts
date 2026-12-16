@@ -278,6 +278,13 @@ describe("assembleRetirementPlanProjection", () => {
         [schedule("st-1")],
       ),
     ).toBe("NOT_EDITABLE");
+    // A withdrawal the kind counts: filling the room would reverse it.
+    expect(
+      reasonOf(
+        [leg("st-1", "2026-07-15", { amount: -200, scheduleSign: 1 })],
+        [schedule("st-1")],
+      ),
+    ).toBe("TAKES_OUT");
     expect(reasonOf([leg("st-1", "2026-07-15")], [schedule("st-1")], [])).toBe(
       "NO_LIMIT",
     );

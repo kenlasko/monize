@@ -766,7 +766,9 @@ still writes no schedule (RA-1).
 
 There is none, with the reason, when the schedule's rows go to no kind
 (`NOT_COUNTED`), its amount is not one figure in the plan's currency (a split
-line, a foreign-currency entry, an estimate: `NOT_EDITABLE`), its kind has no
+line, a foreign-currency entry, an estimate: `NOT_EDITABLE`), it takes money
+out of the plan, which filling the room would turn around (`TAKES_OUT`), its
+kind has no
 limit (`NO_LIMIT`), the room or what is used is unknown (`ROOM_UNKNOWN`),
 another row on the limit is unknown (`PROJECTION_UNKNOWN`), every remaining
 occurrence states its own amount (`ALL_OVERRIDDEN`), or nothing is left

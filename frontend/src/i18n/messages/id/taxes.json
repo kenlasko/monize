@@ -385,6 +385,7 @@
       "reason": {
         "NOT_COUNTED": "Tidak ada jenis kontribusi rencana ini yang menghitungnya, jadi jadwal ini tidak menambah apa pun. Edit rencana untuk memberi suatu jenis aturan kategori, penerima, atau transfer.",
         "NOT_EDITABLE": "Jadwal ini tidak dapat diatur dengan satu jumlah (transaksi terpisah, jumlah dalam mata uang asing atau perkiraan, atau mata uang yang berbeda dari rencana), jadi tidak ada jumlah yang disarankan. Edit jadwalnya untuk mengubahnya.",
+        "TAKES_OUT": "Jadwal ini mengeluarkan uang dari rencana, jadi tidak ada jumlah yang disarankan untuk mengisi ruang.",
         "NO_LIMIT": "Jenis kontribusinya tidak memakai batas, jadi tidak ada ruang yang perlu diisi.",
         "ROOM_UNKNOWN": "Sisa ruang tidak dapat dihitung sampai angka tahun itu dimasukkan dan setiap kontribusi memiliki kurs.",
         "PROJECTION_UNKNOWN": "Jumlah terjadwal lain pada batas ini belum dapat dihitung, jadi tidak ada jumlah yang disarankan.",
