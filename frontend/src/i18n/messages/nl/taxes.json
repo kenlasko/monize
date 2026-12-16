@@ -322,7 +322,9 @@
       "copy": "Exemplaar {copy}",
       "countLabel": "Geteld",
       "transactions": "{count, plural, one {# transactie} other {# transacties}}",
-      "viewRegister": "{kind} bekijken in het register"
+      "viewRegister": "{kind} bekijken in het register",
+      "scheduledLabel": "Gepland",
+      "scheduledPlus": "+<amount></amount> gepland"
     },
     "partial": {
       "label": "gedeeltelijk",
@@ -347,6 +349,51 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Alle ruimte van dit jaar, inclusief wat van eerdere jaren ongebruikt is. Laat leeg als het niet bekend is.",
       "cumulativeHelp": "Alleen de nieuwe ruimte van dit jaar. Ongebruikte ruimte van eerdere jaren wordt doorgeschoven, dus voer elk jaar in. Laat leeg als het niet bekend is."
+    },
+    "projection": {
+      "usedBy": "<used></used> gebruikt tot en met {date}, inclusief wat gepland is",
+      "left": "Er zou {amount} over zijn",
+      "over": "Zou de limiet met {amount} overschrijden",
+      "unknownAmount": "Een gepland bedrag kan nog niet worden berekend, dus dit bedrag is onbekend. Open de geplande transactie bij Facturen & stortingen om te zien waarom."
+    },
+    "scheduled": {
+      "heading": "Geplande bijdragen",
+      "none": "Er is vóór {date} niets in dit plan gepland.",
+      "add": "Bijdrage plannen",
+      "fromTo": "Van {from} naar {to}",
+      "into": "Naar {to}",
+      "outOf": "Uit {from}",
+      "between": "{first} en {second}",
+      "unknownAccount": "Een rekening die u niet kunt zien",
+      "edit": "Bewerken",
+      "editAria": "Geplande transactie {name} bewerken",
+      "editTitle": "Geplande transactie bewerken",
+      "newTitle": "Nieuwe geplande transactie",
+      "frequencyLabel": "Herhaalt",
+      "nextLabel": "Volgende",
+      "next": "{amount} op {date}",
+      "nextUnknown": "<amount></amount> op {date}",
+      "remainingLabel": "Nog dit jaar",
+      "remaining": "{count, plural, one {# herhaling} other {# herhalingen}}, <total></total>",
+      "kindLabel": "Telt als",
+      "kindOnLimit": "{kind}, op {limit}",
+      "notCounted": "Telt niet mee",
+      "useSuggestion": "{amount} per herhaling gebruiken",
+      "suggestionHelp": "{count, plural, one {De # resterende herhaling zou} other {De # resterende herhalingen zouden}} met dit bedrag uiterlijk op {date} de rest van de ruimte van {limit} gebruiken.",
+      "alreadyFills": "Dit bedrag gebruikt al de rest van de ruimte van {limit}.",
+      "applied": "{name} is nu {amount} per herhaling.",
+      "applyFailed": "De geplande transactie kon niet worden bijgewerkt.",
+      "loadFailed": "De geplande transactie kon niet worden geladen.",
+      "reason": {
+        "NOT_COUNTED": "Geen enkel bijdragetype van dit plan telt ze mee, dus ze voegt niets toe. Bewerk het plan om een type zijn categorie, begunstigde of overboekingsregel te geven.",
+        "NOT_EDITABLE": "Eén bedrag kan deze geplande transactie niet vastleggen (een splitsing, een bedrag in vreemde valuta of een geschat bedrag, of een andere valuta dan die van het plan), dus er wordt geen bedrag voorgesteld. Bewerk ze om ze te wijzigen.",
+        "TAKES_OUT": "Deze geplande transactie haalt geld uit het plan, dus er wordt geen bedrag voorgesteld om de ruimte te benutten.",
+        "NO_LIMIT": "Het bijdragetype gebruikt geen limiet, dus er is geen ruimte om te vullen.",
+        "ROOM_UNKNOWN": "De resterende ruimte kan pas worden berekend als het bedrag van het jaar is ingevoerd en elke bijdrage een wisselkoers heeft.",
+        "PROJECTION_UNKNOWN": "Een ander gepland bedrag op deze limiet kan nog niet worden berekend, dus er wordt geen bedrag voorgesteld.",
+        "ALL_OVERRIDDEN": "Elke resterende herhaling heeft een eigen bedrag, dus een nieuw bedrag op de geplande transactie zou geen ervan wijzigen.",
+        "NO_ROOM": "Er is geen ruimte meer voor deze geplande transactie zodra de andere bijdragen zijn geteld."
+      }
     }
   },
   "retirementForm": {

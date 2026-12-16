@@ -11,6 +11,32 @@ import { join, relative } from "path";
  * The same scan as `payroll-deductions.guard.spec.ts` (INV-PAYROLL-001).
  */
 const MODULE_DIR = __dirname;
+/**
+ * The current plan year's projection reads scheduled occurrences through a
+ * module of its own (docs/specs/retirement-accounts.md section 16), which
+ * imports the scheduled transactions module so the plans module never does.
+ * It is a read and nothing else: the same bans hold there, it may reach the
+ * scheduled transactions directory only for the module (from its module
+ * file), `ScheduledOccurrenceService` and the schedule entity it reads, and
+ * it calls no write method on anything.
+ */
+const PROJECTIONS_DIR = join(__dirname, "..", "retirement-plan-projections");
+const PROJECTIONS_MODULE_FILE = "retirement-plan-projections.module.ts";
+
+/** What the projections module may import from the scheduled transactions directory. */
+const PROJECTION_SCHEDULE_IMPORTS: ReadonlyArray<RegExp> = [
+  /scheduled-transactions\/scheduled-occurrence\.service$/,
+  /scheduled-transactions\/entities\/scheduled-transaction\.entity$/,
+];
+const SCHEDULED_TRANSACTIONS_MODULE =
+  /scheduled-transactions\/scheduled-transactions\.module$/;
+
+/** Any write through the entity API, on any entity or repository. */
+const ANY_ENTITY_WRITE =
+  /\.(save|insert|update|upsert|delete|remove|softDelete|softRemove|increment|decrement|restore)\(/;
+/** Any SQL write, whatever the table. */
+const ANY_SQL_WRITE =
+  /\b(INSERT\s+INTO|UPDATE\s+"?\w+"?\s+SET|DELETE\s+FROM)\b/i;
 
 /** Module specifiers, relative to `src/`, that write the ledger or a balance. */
 const BANNED_IMPORTS: ReadonlyArray<{ pattern: RegExp; what: string }> = [
@@ -75,8 +101,8 @@ function importSpecifiers(source: string): string[] {
   return [...stripped.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map((m) => m[1]);
 }
 
-/** Production sources under this directory, specs excluded. */
-function sources(): Array<[string, string]> {
+/** Production sources under `dir`, specs excluded. */
+function sources(dir: string = MODULE_DIR): Array<[string, string]> {
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -86,11 +112,11 @@ function sources(): Array<[string, string]> {
         files.push(full);
     }
   };
-  walk(MODULE_DIR);
+  walk(dir);
   return files
     .sort()
     .map((full) => [
-      relative(MODULE_DIR, full).split("\\").join("/"),
+      relative(dir, full).split("\\").join("/"),
       readFileSync(full, "utf8"),
     ]);
 }
@@ -115,6 +141,47 @@ export function ledgerOffences(source: string): string[] {
   return offences;
 }
 
+/**
+ * `ledgerOffences` for a file of the projections module, which may import the
+ * scheduled transactions module from its module file and nothing else of that
+ * directory beyond `PROJECTION_SCHEDULE_IMPORTS`, and writes nothing at all.
+ */
+export function projectionOffences(name: string, source: string): string[] {
+  const moduleImportAllowed = name === PROJECTIONS_MODULE_FILE;
+  const offences = ledgerOffences(source).filter(
+    (offence) =>
+      !(
+        moduleImportAllowed &&
+        offence.startsWith('imports "') &&
+        SCHEDULED_TRANSACTIONS_MODULE.test(
+          offence.slice('imports "'.length).split('"')[0],
+        )
+      ),
+  );
+  for (const specifier of importSpecifiers(source)) {
+    const bare = specifier.replace(/\.ts$/, "");
+    if (!bare.includes("scheduled-transactions/")) continue;
+    if (moduleImportAllowed && SCHEDULED_TRANSACTIONS_MODULE.test(bare)) {
+      continue;
+    }
+    if (PROJECTION_SCHEDULE_IMPORTS.some((allowed) => allowed.test(bare))) {
+      continue;
+    }
+    if (offences.some((o) => o.startsWith(`imports "${specifier}"`))) continue;
+    offences.push(
+      `imports "${specifier}" (only the occurrence read and the schedule entity are allowed)`,
+    );
+  }
+  const stripped = stripComments(source);
+  if (ANY_ENTITY_WRITE.test(stripped)) {
+    offences.push("calls a write method: the projection only reads");
+  }
+  if (ANY_SQL_WRITE.test(stripped)) {
+    offences.push("writes in SQL: the projection only reads");
+  }
+  return offences;
+}
+
 describe("RA-1: the retirement plans module never writes the ledger", () => {
   it("scans the files it claims to", () => {
     expect(sources().map(([name]) => name)).toEqual(
@@ -131,6 +198,71 @@ describe("RA-1: the retirement plans module never writes the ledger", () => {
 
   it.each(sources())("%s", (_name, source) => {
     expect(ledgerOffences(source)).toEqual([]);
+  });
+
+  describe("the projection's own module reads and never writes", () => {
+    it("scans the files it claims to", () => {
+      expect(sources(PROJECTIONS_DIR).map(([name]) => name)).toEqual(
+        expect.arrayContaining([
+          PROJECTIONS_MODULE_FILE,
+          "retirement-plan-projections.service.ts",
+          "scheduled-plan-legs.ts",
+        ]),
+      );
+    });
+
+    it.each(sources(PROJECTIONS_DIR))("%s", (name, source) => {
+      expect(projectionOffences(name, source)).toEqual([]);
+    });
+
+    it("catches what it bans", () => {
+      const moduleImport =
+        'import { ScheduledTransactionsModule } from "../scheduled-transactions/scheduled-transactions.module";';
+      expect(projectionOffences(PROJECTIONS_MODULE_FILE, moduleImport)).toEqual(
+        [],
+      );
+      expect(projectionOffences("other.ts", moduleImport)).toEqual([
+        'imports "../scheduled-transactions/scheduled-transactions.module" (ScheduledTransactionsService, which posts occurrences)',
+      ]);
+      expect(
+        projectionOffences(
+          PROJECTIONS_MODULE_FILE,
+          'import { ScheduledTransactionsService } from "../scheduled-transactions/scheduled-transactions.service";',
+        ),
+      ).toEqual([
+        'imports "../scheduled-transactions/scheduled-transactions.service" (ScheduledTransactionsService, which posts occurrences)',
+        "names ScheduledTransactionsService",
+      ]);
+      expect(
+        projectionOffences(
+          "x.ts",
+          'import { ScheduledTransactionOverrideService } from "../scheduled-transactions/scheduled-transaction-override.service";',
+        ),
+      ).toEqual([
+        'imports "../scheduled-transactions/scheduled-transaction-override.service" (only the occurrence read and the schedule entity are allowed)',
+      ]);
+      expect(
+        projectionOffences(
+          "x.ts",
+          'import { ScheduledOccurrenceService } from "../scheduled-transactions/scheduled-occurrence.service";',
+        ),
+      ).toEqual([]);
+      expect(
+        projectionOffences(
+          "x.ts",
+          "const repo = m.getRepository(ScheduledTransaction);\nawait repo.save(row);",
+        ),
+      ).toEqual(["calls a write method: the projection only reads"]);
+      expect(
+        projectionOffences(
+          "x.ts",
+          "await m.query(`UPDATE scheduled_transaction_overrides SET amount = 0`)",
+        ),
+      ).toEqual(["writes in SQL: the projection only reads"]);
+      expect(
+        projectionOffences("x.ts", "await repo.find({ where: { userId } })"),
+      ).toEqual([]);
+    });
   });
 
   it("catches what it bans", () => {

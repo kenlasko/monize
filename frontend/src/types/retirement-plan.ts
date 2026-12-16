@@ -1,3 +1,5 @@
+import type { FrequencyType } from '@/types/scheduled-transaction';
+
 /**
  * Retirement plans, mirrored from `backend/src/retirement-plans/`
  * (docs/specs/retirement-accounts.md sections 6.7 and 6.8). Every amount is in
@@ -188,6 +190,87 @@ export interface RetirementPlanSummary {
     knownTotal: number;
     missingCurrencies: string[];
   };
+  /**
+   * The plan year today falls in: what its schedules still due in the window
+   * would add (docs/specs/retirement-accounts.md section 16). Null for every
+   * other year.
+   */
+  projection: RetirementPlanProjection | null;
+}
+
+export interface RetirementPlanKindProjection {
+  kindId: string;
+  /** Null when an occurrence's amount or rate is unknown. */
+  projected: number | null;
+  knownProjected: number;
+  missingCurrencies: string[];
+}
+
+export interface RetirementPlanLimitProjection {
+  limitId: string;
+  projected: number | null;
+  knownProjected: number;
+  /** What is used plus what is projected; null when either is unknown. */
+  projectedUsed: number | null;
+  /** What of `projectedUsed` converted, used and scheduled together. */
+  knownProjectedUsed: number;
+  /** The currencies with no rate behind `projectedUsed`, used rows' and scheduled ones' alike. */
+  projectedUsedMissingCurrencies: string[];
+  /** The room less `projectedUsed`; negative when it would go over. */
+  projectedRemaining: number | null;
+  missingCurrencies: string[];
+}
+
+export const RETIREMENT_PLAN_SUGGESTION_REASONS = [
+  'NOT_COUNTED',
+  'NOT_EDITABLE',
+  'TAKES_OUT',
+  'NO_LIMIT',
+  'ROOM_UNKNOWN',
+  'PROJECTION_UNKNOWN',
+  'ALL_OVERRIDDEN',
+  'NO_ROOM',
+] as const;
+export type RetirementPlanSuggestionReason = (typeof RETIREMENT_PLAN_SUGGESTION_REASONS)[number];
+
+/** One schedule's occurrences in the window, for one kind (or for none). */
+export interface RetirementPlanScheduleProjection {
+  scheduledTransactionId: string;
+  name: string;
+  payeeName: string | null;
+  accountId: string;
+  transferAccountId: string | null;
+  frequency: FrequencyType;
+  /** The plan account the occurrences land in. */
+  planAccountId: string;
+  /** Which way the next occurrence moves money for the plan account; null when unknown. */
+  direction: 'IN' | 'OUT' | null;
+  /** Null for a transfer in no kind counts: it adds to nothing. */
+  kindId: string | null;
+  limitId: string | null;
+  occurrenceCount: number;
+  nextDueDate: string;
+  /** What the next occurrence puts in the plan, in `nextCurrencyCode`; null when unknown. */
+  nextAmount: number | null;
+  nextCurrencyCode: string;
+  /** In the plan's currency. */
+  total: number | null;
+  knownTotal: number;
+  missingCurrencies: string[];
+  /** What each occurrence following the schedule's own amount carries now. */
+  currentPerOccurrence: number | null;
+  /** The amount that would use the rest of the limit's room; `scheduleAmount` is signed as the schedule stores it. */
+  suggestion: { perOccurrence: number; scheduleAmount: number; occurrences: number } | null;
+  suggestionReason: RetirementPlanSuggestionReason | null;
+}
+
+export interface RetirementPlanProjection {
+  /** The window the occurrences fall in. */
+  from: string;
+  through: string;
+  kinds: RetirementPlanKindProjection[];
+  limits: RetirementPlanLimitProjection[];
+  schedules: RetirementPlanScheduleProjection[];
 }
 
 /** One plan's years as `GET /retirement-plans/years` answers them. */

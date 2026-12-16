@@ -1,4 +1,5 @@
 import { FxAggregate } from "../common/fx-aggregate";
+import { missingCurrenciesOf } from "./retirement-plan-missing-currencies";
 import type { ReportConverter } from "../built-in-reports/report-currency.service";
 import type { RetirementPlanRow } from "./retirement-plan-row";
 import {
@@ -9,6 +10,12 @@ import {
   type StoredDeadlines,
 } from "./retirement-plan-window";
 import type { RetirementPlanRoomMode } from "./entities/retirement-plan-limit.entity";
+import {
+  assembleRetirementPlanProjection,
+  type LimitStanding,
+  type ProjectionInput,
+  type RetirementPlanProjection,
+} from "./retirement-plan-projection";
 
 /**
  * The summary of one plan for one tax year (docs/specs/retirement-accounts.md
@@ -58,6 +65,11 @@ export interface RetirementPlanSummary {
     knownTotal: number;
     missingCurrencies: string[];
   };
+  /**
+   * The plan year today falls in: what its schedules still due in the window
+   * would add (section 16). `null` for every other year.
+   */
+  projection: RetirementPlanProjection | null;
 }
 
 export interface SummaryKindInput {
@@ -98,6 +110,8 @@ export interface RetirementPlanSummaryInput {
   convert: ReportConverter;
   /** The plan currency's places, at which every figure is read. */
   places: number;
+  /** The scheduled occurrences to project, given for the current plan year only. */
+  projection?: ProjectionInput;
 }
 
 /**
@@ -112,13 +126,6 @@ interface Fold {
 
 function newFold(): Fold {
   return { aggregate: new FxAggregate(), transactions: new Set() };
-}
-
-/** The currencies of an aggregate's unresolvable pairs, sorted and unique. */
-function missingCurrenciesOf(aggregate: FxAggregate): string[] {
-  return [
-    ...new Set(aggregate.missingPairs.map((pair) => pair.split("->")[0])),
-  ].sort();
 }
 
 /** Sum of the folds' aggregates, carrying every gap. */
@@ -164,7 +171,7 @@ function limitSummary(
   places: number,
   kindFolds: (kindId: string, year: number) => Fold | undefined,
   kindsOfLimit: readonly SummaryKindInput[],
-): RetirementPlanLimitSummary {
+): { summary: RetirementPlanLimitSummary; standing: LimitStanding } {
   const span = spanOf(limit, taxYear);
   const used = sumOf(
     span.years.flatMap((year) =>
@@ -182,7 +189,7 @@ function limitSummary(
   }
   const room = span.known ? roomAggregate.totalAt(places) : null;
   const thisYear = limit.years.get(taxYear);
-  return {
+  const summary: RetirementPlanLimitSummary = {
     limitId: limit.id,
     name: limit.name,
     roomMode: limit.roomMode,
@@ -198,6 +205,15 @@ function limitSummary(
       : null,
     missingYears: span.missingYears,
     missingCurrencies: missingCurrenciesOf(used),
+  };
+  return {
+    summary,
+    standing: {
+      limitId: limit.id,
+      kindIds: kindsOfLimit.filter((kind) => kind.tracked).map((k) => k.id),
+      used,
+      room: span.known ? roomAggregate : null,
+    },
   };
 }
 
@@ -252,7 +268,7 @@ export function assembleRetirementPlanSummary(
     };
   });
 
-  const limits = input.limits.map((limit) =>
+  const limitReads = input.limits.map((limit) =>
     limitSummary(
       limit,
       taxYear,
@@ -264,6 +280,7 @@ export function assembleRetirementPlanSummary(
       input.kinds.filter((kind) => kind.limitId === limit.id),
     ),
   );
+  const limits = limitReads.map((read) => read.summary);
 
   return {
     planId: plan.id,
@@ -283,5 +300,14 @@ export function assembleRetirementPlanSummary(
       knownTotal: unmatched.aggregate.knownSubtotalAt(places),
       missingCurrencies: missingCurrenciesOf(unmatched.aggregate),
     },
+    projection: input.projection
+      ? assembleRetirementPlanProjection(
+          input.projection,
+          input.kinds.filter((kind) => kind.tracked).map((kind) => kind.id),
+          limitReads.map((read) => read.standing),
+          plan.currencyCode,
+          places,
+        )
+      : null,
   };
 }

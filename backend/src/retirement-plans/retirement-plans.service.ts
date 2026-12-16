@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { ReportCurrencyService } from "../built-in-reports/report-currency.service";
+import { RetirementPlanProjectionsService } from "../retirement-plan-projections/retirement-plan-projections.service";
 import { lockRetirementPlans } from "../common/db/locks";
 import { todayYMD } from "../common/date-utils";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -89,6 +90,7 @@ export class RetirementPlansService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly currency: ReportCurrencyService,
+    private readonly projections: RetirementPlanProjectionsService,
   ) {}
 
   /** The owner's plans, by name, with their lists and stored years. */
@@ -107,7 +109,7 @@ export class RetirementPlansService {
   ): Promise<RetirementPlanSummary[]> {
     return loadRetirementPlanSummaries(
       this.dataSource,
-      this.currency,
+      { currency: this.currency, projections: this.projections },
       userId,
       taxYear,
       today,
@@ -121,7 +123,7 @@ export class RetirementPlansService {
   ): Promise<RetirementPlanYears[]> {
     return loadRetirementPlanYears(
       this.dataSource,
-      this.currency,
+      { currency: this.currency, projections: this.projections },
       userId,
       today,
     );

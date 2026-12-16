@@ -322,7 +322,9 @@
       "copy": "Kopya {copy}",
       "countLabel": "Sayılan",
       "transactions": "{count, plural, one {# işlem} other {# işlem}}",
-      "viewRegister": "{kind} katkısını kayıt defterinde görüntüle"
+      "viewRegister": "{kind} katkısını kayıt defterinde görüntüle",
+      "scheduledLabel": "Zamanlanmış",
+      "scheduledPlus": "+<amount></amount> zamanlanmış"
     },
     "partial": {
       "label": "kısmi",
@@ -347,6 +349,51 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Bu yılın tüm katkı hakkı, öncesinden kullanılmayan kısım dahil. Bilinmiyorsa boş bırakın.",
       "cumulativeHelp": "Yalnızca bu yılın yeni katkı hakkı. Önceki yıllardan kullanılmayan hak devredilir, bu yüzden her yılı girin. Bilinmiyorsa boş bırakın."
+    },
+    "projection": {
+      "usedBy": "Zamanlananlarla birlikte {date} tarihine kadar <used></used> kullanılacak",
+      "left": "{amount} kalacak",
+      "over": "Limit {amount} aşılacak",
+      "unknownAmount": "Zamanlanmış bir tutar henüz hesaplanamıyor, bu yüzden bu rakam bilinmiyor. Nedenini görmek için Faturalar ve Mevduatlar bölümünde zamanlamayı açın."
+    },
+    "scheduled": {
+      "heading": "Zamanlanmış katkılar",
+      "none": "{date} tarihinden önce bu plana zamanlanmış bir şey yok.",
+      "add": "Katkı Zamanla",
+      "fromTo": "{from} hesabından {to} hesabına",
+      "into": "{to} hesabına",
+      "outOf": "{from} hesabından çıkış",
+      "between": "{first} ve {second}",
+      "unknownAccount": "Göremediğiniz bir hesap",
+      "edit": "Düzenle",
+      "editAria": "{name} zamanlamasını düzenle",
+      "editTitle": "Zamanlanmış İşlemi Düzenle",
+      "newTitle": "Yeni Zamanlanmış İşlem",
+      "frequencyLabel": "Tekrar",
+      "nextLabel": "Sonraki",
+      "next": "{date} tarihinde {amount}",
+      "nextUnknown": "{date} tarihinde <amount></amount>",
+      "remainingLabel": "Bu yıl kalan",
+      "remaining": "{count, plural, one {# tekrar} other {# tekrar}}, <total></total>",
+      "kindLabel": "Sayıldığı tür",
+      "kindOnLimit": "{kind}, {limit} kapsamında",
+      "notCounted": "Sayılmıyor",
+      "useSuggestion": "Tekrar başına {amount} kullan",
+      "suggestionHelp": "Bu tutarla kalan {count, plural, one {# tekrar} other {# tekrar}}, {date} tarihine kadar {limit} katkı hakkının geri kalanını kullanır.",
+      "alreadyFills": "Bu tutar {limit} katkı hakkının geri kalanını zaten kullanıyor.",
+      "applied": "{name} artık tekrar başına {amount}.",
+      "applyFailed": "Zamanlama güncellenemedi.",
+      "loadFailed": "Zamanlama yüklenemedi.",
+      "reason": {
+        "NOT_COUNTED": "Bu planın hiçbir katkı türü onu saymadığından hiçbir şey eklemiyor. Bir türe kategori, alıcı veya transfer kuralı vermek için planı düzenleyin.",
+        "NOT_EDITABLE": "Bu zamanlama tek bir tutarla ayarlanamaz (bölünmüş, yabancı para birimli veya tahmini bir tutar ya da planınkinden farklı bir para birimi), bu yüzden tutar önerilmiyor. Değiştirmek için zamanlamayı düzenleyin.",
+        "TAKES_OUT": "Bu zamanlama plandan para çıkarıyor, bu yüzden katkı hakkını dolduracak bir tutar önerilmiyor.",
+        "NO_LIMIT": "Katkı türü bir limit kullanmadığından doldurulacak katkı hakkı yok.",
+        "ROOM_UNKNOWN": "Yılın rakamı girilene ve her katkının bir döviz kuru olana kadar kalan katkı hakkı hesaplanamaz.",
+        "PROJECTION_UNKNOWN": "Bu limitteki başka bir zamanlanmış tutar henüz hesaplanamıyor, bu yüzden tutar önerilmiyor.",
+        "ALL_OVERRIDDEN": "Kalan her tekrarın kendi tutarı var, bu yüzden zamanlamadaki yeni bir tutar hiçbirini değiştirmez.",
+        "NO_ROOM": "Diğer katkılar sayıldıktan sonra bu zamanlama için katkı hakkından hiçbir şey kalmıyor."
+      }
     }
   },
   "retirementForm": {

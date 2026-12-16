@@ -322,7 +322,9 @@
       "copy": "Bản sao {copy}",
       "countLabel": "Đã tính",
       "transactions": "{count, plural, other {# giao dịch}}",
-      "viewRegister": "Xem {kind} trong sổ giao dịch"
+      "viewRegister": "Xem {kind} trong sổ giao dịch",
+      "scheduledLabel": "Đã lên lịch",
+      "scheduledPlus": "+<amount></amount> đã lên lịch"
     },
     "partial": {
       "label": "một phần",
@@ -347,6 +349,51 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Toàn bộ phần được đóng góp của năm nay, gồm cả phần chưa dùng từ trước. Để trống nếu chưa biết.",
       "cumulativeHelp": "Chỉ phần được đóng góp mới của năm nay. Phần chưa dùng của các năm trước được chuyển sang, nên hãy nhập mọi năm. Để trống nếu chưa biết."
+    },
+    "projection": {
+      "usedBy": "Đã dùng <used></used> đến {date} khi tính cả các khoản đã lên lịch",
+      "left": "Sẽ còn {amount}",
+      "over": "Sẽ vượt hạn mức {amount}",
+      "unknownAmount": "Chưa thể tính một khoản đã lên lịch nên chưa biết số liệu này. Mở lịch đó trong Hóa đơn & Tiền gửi để xem lý do."
+    },
+    "scheduled": {
+      "heading": "Các khoản đóng góp đã lên lịch",
+      "none": "Không có khoản nào được lên lịch vào kế hoạch này trước {date}.",
+      "add": "Lên lịch đóng góp",
+      "fromTo": "Từ {from} sang {to}",
+      "into": "Vào {to}",
+      "outOf": "Rút từ {from}",
+      "between": "{first} và {second}",
+      "unknownAccount": "Một tài khoản bạn không xem được",
+      "edit": "Chỉnh sửa",
+      "editAria": "Chỉnh sửa lịch {name}",
+      "editTitle": "Chỉnh sửa giao dịch theo lịch",
+      "newTitle": "Giao dịch theo lịch mới",
+      "frequencyLabel": "Lặp lại",
+      "nextLabel": "Tiếp theo",
+      "next": "{amount} vào {date}",
+      "nextUnknown": "<amount></amount> vào {date}",
+      "remainingLabel": "Còn lại trong năm nay",
+      "remaining": "{count, plural, other {# lần}}, <total></total>",
+      "kindLabel": "Tính là",
+      "kindOnLimit": "{kind}, theo {limit}",
+      "notCounted": "Không được tính",
+      "useSuggestion": "Dùng {amount} mỗi lần",
+      "suggestionHelp": "{count, plural, other {# lần còn lại}} với số tiền này sẽ dùng hết phần còn được đóng góp của {limit} trước hoặc vào {date}.",
+      "alreadyFills": "Số tiền này đã dùng hết phần còn được đóng góp của {limit}.",
+      "applied": "{name} giờ là {amount} mỗi lần.",
+      "applyFailed": "Không thể cập nhật lịch.",
+      "loadFailed": "Không thể tải lịch.",
+      "reason": {
+        "NOT_COUNTED": "Không có loại đóng góp nào của kế hoạch này tính khoản này, nên nó không cộng thêm gì. Hãy chỉnh sửa kế hoạch để thêm quy tắc danh mục, người nhận hoặc chuyển khoản cho một loại.",
+        "NOT_EDITABLE": "Không thể đặt lịch này bằng một số tiền duy nhất (giao dịch tách, số tiền ngoại tệ hoặc ước tính, hoặc tiền tệ khác với kế hoạch), nên không có số tiền gợi ý. Hãy chỉnh sửa lịch để thay đổi.",
+        "TAKES_OUT": "Lịch này rút tiền ra khỏi kế hoạch, nên không có số tiền gợi ý để dùng hết phần được đóng góp.",
+        "NO_LIMIT": "Loại đóng góp của nó không dùng hạn mức nên không có phần được đóng góp nào cần lấp đầy.",
+        "ROOM_UNKNOWN": "Chưa thể tính phần còn được đóng góp cho đến khi số liệu của năm được nhập và mọi khoản đóng góp có tỷ giá.",
+        "PROJECTION_UNKNOWN": "Chưa thể tính một khoản đã lên lịch khác trên hạn mức này nên không có số tiền gợi ý.",
+        "ALL_OVERRIDDEN": "Mỗi lần còn lại đều có số tiền riêng, nên một số tiền mới trên lịch sẽ không thay đổi lần nào.",
+        "NO_ROOM": "Sau khi tính các khoản đóng góp khác, không còn phần được đóng góp nào cho lịch này."
+      }
     }
   },
   "retirementForm": {

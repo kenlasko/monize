@@ -1,6 +1,8 @@
 import type {
   RetirementPlan,
   RetirementPlanLimitSummary,
+  RetirementPlanProjection,
+  RetirementPlanScheduleProjection,
   RetirementPlanSummary,
   RetirementPlanYears,
 } from '@/types/retirement-plan';
@@ -86,6 +88,60 @@ export function summaryFixture(overrides: Partial<RetirementPlanSummary> = {}): 
     ],
     limits: [limitSummaryFixture()],
     unmatchedTransfersIn: { count: 1, total: 2000, knownTotal: 2000, missingCurrencies: [] },
+    projection: null,
+    ...overrides,
+  };
+}
+
+/** A monthly 500 transfer from chequing with three occurrences left (spec section 16). */
+export function scheduleProjectionFixture(
+  overrides: Partial<RetirementPlanScheduleProjection> = {},
+): RetirementPlanScheduleProjection {
+  return {
+    scheduledTransactionId: 'st-1',
+    name: 'RRSP top-up',
+    payeeName: null,
+    accountId: 'acc-chequing',
+    transferAccountId: 'acc-rrsp',
+    frequency: 'MONTHLY',
+    planAccountId: 'acc-rrsp',
+    direction: 'IN',
+    kindId: 'kind-1',
+    limitId: 'lim-1',
+    occurrenceCount: 3,
+    nextDueDate: '2026-12-15',
+    nextAmount: 500,
+    nextCurrencyCode: 'CAD',
+    total: 1500,
+    knownTotal: 1500,
+    missingCurrencies: [],
+    currentPerOccurrence: 500,
+    // 8,500 left over three occurrences.
+    suggestion: { perOccurrence: 2833.33, scheduleAmount: -2833.33, occurrences: 3 },
+    suggestionReason: null,
+    ...overrides,
+  };
+}
+
+/** The current year's projection of `scheduleProjectionFixture`: 9,900 used, 1,500 to come. */
+export function projectionFixture(overrides: Partial<RetirementPlanProjection> = {}): RetirementPlanProjection {
+  return {
+    from: '2026-03-03',
+    through: '2027-03-01',
+    kinds: [{ kindId: 'kind-1', projected: 1500, knownProjected: 1500, missingCurrencies: [] }],
+    limits: [
+      {
+        limitId: 'lim-1',
+        projected: 1500,
+        knownProjected: 1500,
+        projectedUsed: 11400,
+        knownProjectedUsed: 11400,
+        projectedUsedMissingCurrencies: [],
+        projectedRemaining: 7000,
+        missingCurrencies: [],
+      },
+    ],
+    schedules: [scheduleProjectionFixture()],
     ...overrides,
   };
 }

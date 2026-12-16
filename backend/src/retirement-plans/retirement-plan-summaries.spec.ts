@@ -6,13 +6,22 @@ import {
   loadRetirementPlanYears,
 } from "./retirement-plan-summaries";
 import type { RetirementPlanRow } from "./retirement-plan-row";
-import { loadRetirementPlanRows } from "./retirement-plan-rows";
+import {
+  loadCategoryParents,
+  loadRetirementPlanRows,
+} from "./retirement-plan-rows";
+import type { RetirementPlanProjectionsService } from "../retirement-plan-projections/retirement-plan-projections.service";
+import type { ScheduledPlanLeg } from "../retirement-plan-projections/scheduled-plan-legs";
 import { loadPlanViews, RetirementPlanView } from "./retirement-plan-view";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
-jest.mock("./retirement-plan-rows");
+jest.mock("./retirement-plan-rows", () => ({
+  ...jest.requireActual("./retirement-plan-rows"),
+  loadRetirementPlanRows: jest.fn(),
+  loadCategoryParents: jest.fn(),
+}));
 jest.mock("./retirement-plan-view", () => ({
   ...jest.requireActual("./retirement-plan-view"),
   loadPlanViews: jest.fn(),
@@ -21,6 +30,7 @@ jest.mock("./retirement-plan-view", () => ({
 const USER = "11111111-1111-4111-8111-111111111111";
 const loadRows = loadRetirementPlanRows as jest.Mock;
 const loadViews = loadPlanViews as jest.Mock;
+const loadParents = loadCategoryParents as jest.Mock;
 
 /** An RRSP-shaped plan: default 1 March of the next year, one TOTAL limit. */
 function plan(
@@ -79,10 +89,20 @@ describe("loadRetirementPlanSummaries", () => {
     buildConverter: jest.fn(),
     getReportPlaces: jest.fn(),
   };
+  const projections: Pick<
+    jest.Mocked<RetirementPlanProjectionsService>,
+    "scheduledContributions"
+  > = {
+    scheduledContributions: jest.fn(),
+  };
+  const sources = {
+    currency: currency as unknown as ReportCurrencyService,
+    projections: projections as unknown as RetirementPlanProjectionsService,
+  };
   const run = (taxYear: number | undefined, today = "2026-06-15") =>
     loadRetirementPlanSummaries(
       dataSource as never,
-      currency as unknown as ReportCurrencyService,
+      sources,
       USER,
       taxYear,
       today,
@@ -111,6 +131,11 @@ describe("loadRetirementPlanSummaries", () => {
     );
     currency.getReportPlaces.mockResolvedValue(2);
     loadRows.mockResolvedValue([]);
+    loadParents.mockResolvedValue(new Map());
+    projections.scheduledContributions.mockResolvedValue({
+      legs: [],
+      schedules: [],
+    });
   });
 
   it("defaults each plan to the plan year today falls in", async () => {
@@ -271,12 +296,7 @@ describe("loadRetirementPlanSummaries", () => {
 
   describe("loadRetirementPlanYears", () => {
     const years = (today = "2026-06-15") =>
-      loadRetirementPlanYears(
-        dataSource as never,
-        currency as unknown as ReportCurrencyService,
-        USER,
-        today,
-      );
+      loadRetirementPlanYears(dataSource as never, sources, USER, today);
 
     it("lists every year from the first contribution to the current one, newest first, from one read", async () => {
       loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
@@ -390,11 +410,138 @@ describe("loadRetirementPlanSummaries", () => {
     });
   });
 
+  describe("the current plan year's projection", () => {
+    const scheduledLeg = (
+      over: Partial<ScheduledPlanLeg> = {},
+    ): ScheduledPlanLeg => ({
+      scheduledTransactionId: "st-1",
+      dueDate: "2026-07-15",
+      planAccountId: "acc",
+      amount: 500,
+      currencyCode: "CAD",
+      categoryId: "cat",
+      payeeId: null,
+      transferIn: true,
+      scheduleSign: -1,
+      followsBase: true,
+      ...over,
+    });
+
+    beforeEach(() => {
+      projections.scheduledContributions.mockResolvedValue({
+        legs: [
+          scheduledLeg(),
+          scheduledLeg({ dueDate: "2026-08-15" }),
+          scheduledLeg({ scheduledTransactionId: "st-2", categoryId: "other" }),
+        ],
+        schedules: [
+          {
+            scheduledTransactionId: "st-1",
+            name: "RRSP top-up",
+            payeeName: null,
+            accountId: "chequing",
+            transferAccountId: "acc",
+            frequency: "MONTHLY",
+            amountEditable: true,
+          },
+          {
+            scheduledTransactionId: "st-2",
+            name: "Other",
+            payeeName: null,
+            accountId: "chequing",
+            transferAccountId: "acc",
+            frequency: "MONTHLY",
+            amountEditable: true,
+          },
+        ],
+      });
+    });
+
+    it("projects the current year's window, matching each leg to a kind as a posted row is", async () => {
+      loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
+      loadRows.mockResolvedValue([row("2026-04-01", "1000")]);
+
+      const [summary] = await run(undefined);
+
+      expect(projections.scheduledContributions).toHaveBeenCalledWith(
+        USER,
+        [{ id: "a1", accountId: "acc", validFrom: null, validTo: null }],
+        { from: "2026-03-02", through: "2027-03-01" },
+      );
+      expect(summary.projection).toMatchObject({
+        from: "2026-03-02",
+        through: "2027-03-01",
+        kinds: [{ kindId: "kind", projected: 1000 }],
+        limits: [
+          {
+            limitId: "lim",
+            projected: 1000,
+            projectedUsed: 2000,
+            projectedRemaining: 16400,
+          },
+        ],
+      });
+      // The second schedule's category matches no kind: listed, counted nowhere.
+      expect(
+        summary.projection!.schedules.map((s) => [
+          s.scheduledTransactionId,
+          s.kindId,
+          s.total,
+          s.suggestion?.perOccurrence ?? null,
+        ]),
+      ).toEqual([
+        // Both fall on 15 July first, so by name.
+        ["st-2", null, 500, null],
+        ["st-1", "kind", 1000, 8700],
+      ]);
+      // The legs convert at today's rate.
+      expect(currency.buildConverter).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            currency_code: "CAD",
+            tx_date: "2026-06-15",
+          }),
+        ]),
+        "CAD",
+      );
+    });
+
+    it("is absent for a year other than the current one", async () => {
+      loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
+
+      const [summary] = await run(2025);
+
+      expect(summary.projection).toBeNull();
+      expect(projections.scheduledContributions).not.toHaveBeenCalled();
+    });
+
+    it("rides on the current year alone in the list of years", async () => {
+      loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
+      loadRows.mockResolvedValue([row("2025-06-01", "10")]);
+
+      const [answer] = await loadRetirementPlanYears(
+        dataSource as never,
+        sources,
+        USER,
+        "2026-06-15",
+      );
+
+      expect(
+        answer.years.map((s) => [s.taxYear, s.projection !== null]),
+      ).toEqual([
+        [2026, true],
+        [2025, false],
+      ]);
+      expect(projections.scheduledContributions).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("is what RetirementPlansService.getSummaries returns, for the given today", async () => {
     loadViews.mockResolvedValue([plan({ name: "RRSP" })]);
     const service = new RetirementPlansService(
       dataSource as never,
-      currency as unknown as ReportCurrencyService,
+      sources.currency,
+      sources.projections,
     );
 
     const given = await service.getSummaries(USER, undefined, "2027-02-10");

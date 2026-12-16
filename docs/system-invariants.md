@@ -7431,7 +7431,17 @@ forecast projects the same reduction.
   split or holding entity, writes no ledger or balance entity through the
   entity API (it reads `Account` only to check a membership), and issues no
   `INSERT`, `UPDATE` or `DELETE` against a ledger table, its name quoted or
-  not; `retirement-plans.guard.spec.ts` scans its sources for all four.
+  not; `retirement-plans.guard.spec.ts` scans its sources for all four. The
+  current year's projection (spec section 16) reads scheduled occurrences
+  through `RetirementPlanProjectionsModule`
+  (`backend/src/retirement-plan-projections/`), which imports the scheduled
+  transactions module and exports only its own read, so the plans module
+  never imports the module whose service posts occurrences. The same guard
+  scans that directory (`projectionOffences`): the RA-1 bans hold there, it
+  may take from `scheduled-transactions/` only the module (in its module
+  file), `ScheduledOccurrenceService` and the schedule entity, and it calls
+  no write method and issues no SQL write at all. A suggested amount is
+  written by the client through the scheduled transactions route.
 - **Status.** enforced.
 
 ### INV-RETIRE-002 -- a row counts once
@@ -7509,7 +7519,10 @@ forecast projects the same reduction.
 - **Mechanism.** `retirement-plan-summary.ts` folds every figure through
   `FxAggregate` and reads room only from entered figures;
   `retirement-plan-summary.spec.ts` covers each case of spec section 11 and
-  table D.
+  table D. The current year's projection (`retirement-plan-projection.ts`,
+  spec section 16.4) folds the same way: an occurrence of unknown amount or a
+  row with no rate withholds the projected figures it reaches and the
+  suggestion, `retirement-plan-projection.spec.ts`.
 - **Status.** enforced.
 
 ## Authentication and authorization

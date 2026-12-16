@@ -18,6 +18,7 @@ import { earlierPlanYears, nextPlanYear } from '@/lib/retirement-plan-window';
 import { planYearHasWarning } from '@/lib/retirement-plan-warnings';
 import { retirementPlansApi } from '@/lib/retirement-plans';
 import { isPlanYearOpen, useRetirementPlanYearsStore } from '@/store/retirementPlanYearsStore';
+import type { Account } from '@/types/account';
 import type { PutRetirementPlanYearData, RetirementPlan, RetirementPlanYears } from '@/types/retirement-plan';
 import type { TaxForm } from '@/types/tax-form';
 
@@ -32,6 +33,10 @@ interface RetirementPlanCardProps {
   onDelete: (plan: RetirementPlan) => void;
   /** A year's figures were saved: the plan as the server now holds it. The page re-reads the years. */
   onYearSaved: (plan: RetirementPlan) => void;
+  /** The owner's accounts, to name a scheduled contribution's. */
+  accounts?: readonly Account[];
+  /** A scheduled contribution was changed from the plan: the page re-reads the years. */
+  onScheduleChanged?: () => void;
 }
 
 const ICON_BUTTON =
@@ -52,6 +57,8 @@ export function RetirementPlanCard({
   onEdit,
   onDelete,
   onYearSaved,
+  accounts = [],
+  onScheduleChanged,
 }: RetirementPlanCardProps) {
   const t = useTranslations('taxes.retirement');
   const { currentYear, years } = planYears;
@@ -150,6 +157,8 @@ export function RetirementPlanCard({
               onEnterFigures={yearForm.openEdit}
               nextYear={summary.taxYear === currentYear ? nextYearToEnter : null}
               onEditPlan={() => onEdit(plan)}
+              accounts={accounts}
+              onScheduleChanged={onScheduleChanged}
             />
           );
         })}

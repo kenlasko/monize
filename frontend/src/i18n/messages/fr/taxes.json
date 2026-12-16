@@ -322,7 +322,9 @@
       "copy": "Copie {copy}",
       "countLabel": "Compté",
       "transactions": "{count, plural, one {# opération} other {# opérations}}",
-      "viewRegister": "Voir {kind} dans le registre"
+      "viewRegister": "Voir {kind} dans le registre",
+      "scheduledLabel": "Prévu",
+      "scheduledPlus": "+<amount></amount> prévu"
     },
     "partial": {
       "label": "partiel",
@@ -347,6 +349,51 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "Toute la marge de cette année, y compris ce qui n’a pas été utilisé auparavant. Laissez vide si elle n’est pas connue.",
       "cumulativeHelp": "Uniquement la nouvelle marge de cette année. La marge inutilisée des années précédentes est reportée, saisissez donc chaque année. Laissez vide si elle n’est pas connue."
+    },
+    "projection": {
+      "usedBy": "<used></used> utilisé d’ici le {date} avec ce qui est prévu",
+      "left": "Il resterait {amount}",
+      "over": "Dépasserait le plafond de {amount}",
+      "unknownAmount": "Un montant prévu ne peut pas encore être calculé, ce montant est donc inconnu. Ouvrez la transaction récurrente dans Factures et dépôts pour en voir la raison."
+    },
+    "scheduled": {
+      "heading": "Cotisations prévues",
+      "none": "Rien n’est prévu pour ce plan avant le {date}.",
+      "add": "Prévoir une cotisation",
+      "fromTo": "De {from} vers {to}",
+      "into": "Vers {to}",
+      "outOf": "Depuis {from}",
+      "between": "{first} et {second}",
+      "unknownAccount": "Un compte que vous ne pouvez pas voir",
+      "edit": "Modifier",
+      "editAria": "Modifier la transaction récurrente {name}",
+      "editTitle": "Modifier la transaction récurrente",
+      "newTitle": "Nouvelle transaction récurrente",
+      "frequencyLabel": "Se répète",
+      "nextLabel": "Prochaine",
+      "next": "{amount} le {date}",
+      "nextUnknown": "<amount></amount> le {date}",
+      "remainingLabel": "Restant cette année",
+      "remaining": "{count, plural, one {# occurrence} other {# occurrences}}, <total></total>",
+      "kindLabel": "Compte comme",
+      "kindOnLimit": "{kind}, sur {limit}",
+      "notCounted": "Non compté",
+      "useSuggestion": "Utiliser {amount} par occurrence",
+      "suggestionHelp": "{count, plural, one {La # occurrence restante} other {Les # occurrences restantes}} à ce montant {count, plural, one {utiliserait} other {utiliseraient}} le reste de la marge de {limit} d’ici le {date}.",
+      "alreadyFills": "Ce montant utilise déjà le reste de la marge de {limit}.",
+      "applied": "{name} est maintenant de {amount} par occurrence.",
+      "applyFailed": "La transaction récurrente n’a pas pu être mise à jour.",
+      "loadFailed": "La transaction récurrente n’a pas pu être chargée.",
+      "reason": {
+        "NOT_COUNTED": "Aucun type de cotisation de ce plan ne la compte, elle n’ajoute donc rien. Modifiez le plan pour donner à un type sa catégorie, son bénéficiaire ou sa règle de virement.",
+        "NOT_EDITABLE": "Un seul montant ne peut pas définir cette transaction récurrente (une répartition, un montant en devise étrangère ou estimé, ou une devise différente de celle du plan), donc aucun montant n’est suggéré. Modifiez-la pour la changer.",
+        "TAKES_OUT": "Cette transaction récurrente retire de l’argent du plan, donc aucun montant n’est suggéré pour utiliser la marge.",
+        "NO_LIMIT": "Son type de cotisation n’utilise aucun plafond, il n’y a donc pas de marge à remplir.",
+        "ROOM_UNKNOWN": "La marge restante ne peut pas être calculée tant que le montant de l’année n’est pas saisi et que chaque cotisation n’a pas de taux de change.",
+        "PROJECTION_UNKNOWN": "Un autre montant prévu sur ce plafond ne peut pas encore être calculé, donc aucun montant n’est suggéré.",
+        "ALL_OVERRIDDEN": "Chaque occurrence restante a son propre montant, donc un nouveau montant sur la transaction récurrente n’en changerait aucune.",
+        "NO_ROOM": "Il ne reste rien dans la marge pour cette transaction récurrente une fois les autres cotisations comptées."
+      }
     }
   },
   "retirementForm": {

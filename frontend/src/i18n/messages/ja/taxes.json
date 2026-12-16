@@ -322,7 +322,9 @@
       "copy": "写し {copy}",
       "countLabel": "集計額",
       "transactions": "{count, plural, other {# 件の取引}}",
-      "viewRegister": "{kind} を取引一覧で表示"
+      "viewRegister": "{kind} を取引一覧で表示",
+      "scheduledLabel": "予定",
+      "scheduledPlus": "+<amount></amount> 予定"
     },
     "partial": {
       "label": "一部のみ",
@@ -347,6 +349,51 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "この年の拠出可能枠のすべてです。前の年からの未使用分も含みます。不明な場合は空欄にしてください。",
       "cumulativeHelp": "この年に新しく増える枠だけです。前の年の未使用枠は繰り越されるため、すべての年を入力してください。不明な場合は空欄にしてください。"
+    },
+    "projection": {
+      "usedBy": "予定分を含めると {date} までに <used></used> 使用",
+      "left": "残り {amount} になる見込み",
+      "over": "上限を {amount} 超える見込み",
+      "unknownAmount": "予定の金額をまだ計算できないため、この金額は不明です。理由を確認するには、請求書・入金でその予定を開いてください。"
+    },
+    "scheduled": {
+      "heading": "予定されている拠出",
+      "none": "{date} より前に、このプランへ予定されている拠出はありません。",
+      "add": "拠出をスケジュール",
+      "fromTo": "{from} から {to} へ",
+      "into": "{to} へ",
+      "outOf": "{from} から出金",
+      "between": "{first} と {second}",
+      "unknownAccount": "表示できない口座",
+      "edit": "編集",
+      "editAria": "予定 {name} を編集",
+      "editTitle": "スケジュール済み取引を編集",
+      "newTitle": "新規スケジュール済み取引",
+      "frequencyLabel": "繰り返し",
+      "nextLabel": "次回",
+      "next": "{date} に {amount}",
+      "nextUnknown": "{date} に <amount></amount>",
+      "remainingLabel": "今年の残り",
+      "remaining": "{count, plural, other {# 回}}、<total></total>",
+      "kindLabel": "集計される種類",
+      "kindOnLimit": "{kind}、{limit} に計上",
+      "notCounted": "集計されない",
+      "useSuggestion": "1 回あたり {amount} にする",
+      "suggestionHelp": "残りの{count, plural, other {# 回}}をこの金額にすると、{date} までに {limit} の残りの拠出可能枠を使い切ります。",
+      "alreadyFills": "この金額で、すでに {limit} の残りの拠出可能枠を使い切ります。",
+      "applied": "{name} を 1 回あたり {amount} に変更しました。",
+      "applyFailed": "予定を更新できませんでした。",
+      "loadFailed": "予定を読み込めませんでした。",
+      "reason": {
+        "NOT_COUNTED": "このプランのどの拠出の種類にも該当しないため、何も加算されません。プランを編集して、いずれかの種類にカテゴリ、取引先、振替のルールを設定してください。",
+        "NOT_EDITABLE": "この予定は 1 つの金額では設定できないため (分割、外貨または見積もりの金額、プランと異なる通貨)、金額は提案されません。変更するには予定を編集してください。",
+        "TAKES_OUT": "この予定はプランからお金を引き出すため、拠出可能枠を使い切る金額は提案されません。",
+        "NO_LIMIT": "この拠出の種類は上限を使わないため、埋める拠出可能枠がありません。",
+        "ROOM_UNKNOWN": "その年の金額が入力され、すべての拠出に為替レートが設定されるまで、残りの拠出可能枠は計算できません。",
+        "PROJECTION_UNKNOWN": "この上限に対する別の予定の金額をまだ計算できないため、金額は提案されません。",
+        "ALL_OVERRIDDEN": "残りのすべての回に個別の金額が設定されているため、予定の金額を変えてもどの回も変わりません。",
+        "NO_ROOM": "他の拠出を集計すると、この予定に使える拠出可能枠は残っていません。"
+      }
     }
   },
   "retirementForm": {

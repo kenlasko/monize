@@ -183,20 +183,31 @@ Nothing is entered twice. A plan reads the transactions you already record, so i
 
 Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explains what a plan is and offers **Create Your First Plan**. Once you have plans, each one is a card showing the current plan year:
 
-![The Retirement Accounts page: an RRSP card with plan year 2026 open, showing its contribution window, a bar for what has been used of the deduction limit and what is left, the contribution kind with its total and tax line, and the Show Other Years button](images/taxes-retirement-plans.png)
+![The Retirement Accounts page: an RRSP card with plan year 2026 open, showing its contribution window, a bar for what has been used of the deduction limit, what is left and what is scheduled, the contribution kind with its total and tax line beside the Scheduled Contributions box with its suggested amount, and the Show Other Years button](images/taxes-retirement-plans.png)
 
 | On the card | What it shows |
 |-------------|---------------|
 | **Plan year** | The tax year the figures are for. Click it to open or fold the year |
 | **A warning triangle beside the year** | Something in that year needs a look: a limit that is exceeded or has no figure, a missing exchange rate, a kind that is not tracked, or transfers in that were not counted. Expand the year to see which |
-| **A bar for each limit** | What has been used of the year's limit, and what is left or how far over it you are. A folded year shows only this |
+| **A bar for each limit** | What has been used of the year's limit, and what is left or how far over it you are. A folded year shows only this. In the current year, a lighter part after it is what your scheduled contributions would add by the end of the window, with what would then be left or how far over it would go |
 | **The dates** | The first and last day a contribution counts for that year. In the last two months, how many days are left |
-| **Contributions by kind** | For each kind of contribution, its total, how many transactions it counts, the limit it uses, its tax line and a link to the register |
+| **Contributions by kind** | For each kind of contribution, its total, how many transactions it counts, the limit it uses, its tax line and a link to the register. In the current year, also what is still scheduled for it |
+| **Scheduled contributions** | In the current year, beside the kinds: each schedule from [Bills & Deposits](bills-and-deposits.md) that puts money into the plan before the window ends. See [Scheduled contributions](#scheduled-contributions) |
 | **Transfers in not counted** | Transfers that arrived from outside the plan and matched none of its kinds. They are in no total, so either add a kind for them or leave them if they are not contributions |
 
 Click **Show Other Years**, or the arrow at the top right of the card, to add a row for every other plan year, newest first, back to your first contribution. Each starts folded to its bars, so you can compare the years at a glance; click one to see its details. **Hide Other Years** goes back to the current year alone. A warning triangle beside **Show Other Years** means one of the hidden years has a warning.
 
 **Expand All** shows and opens every year of every plan, and **Collapse All** folds them all to their bars. Monize remembers in this browser which plans show their other years and which years you left open.
+
+### Scheduled contributions
+
+The open current year lists every scheduled transaction or transfer that would put money into one of the plan's accounts before its window ends, as the plan would count it once posted: the same kinds match it by the same category, payee and transfer rules. For each one it shows the accounts, how often it repeats, the next occurrence and its amount, how many occurrences are left in the window and what they add, and the kind and limit it counts towards. A scheduled transfer that no kind would count is listed as **Not counted** and adds nothing.
+
+- **Edit** opens the schedule in the same form as Bills & Deposits, without leaving the page. Save it and the bar and the figures update.
+- **Use ... per occurrence** sets the schedule to the amount that would use the rest of the limit's room by the end of the window, counting what has already gone in and what your other schedules on the same limit will add. The amount is rounded down, so the year never goes over. An occurrence you gave its own amount keeps it. When no amount can be suggested, the box says why: for example, the schedule is a split or in another currency, the year's limit has not been entered, or no room is left.
+- **Schedule a Contribution** starts a new scheduled transfer into the plan.
+
+Only the current plan year is projected. A scheduled investment, a transfer between two accounts of the same plan, and a split booked in a plan account itself are not counted.
 
 The register link opens the plan's accounts for the same dates and the same category or payee. For a kind that counts only transfers into the plan, it lists only money coming in. The register can still list more than the card counts: both sides of a transfer between the plan's own accounts, which cancel out, and transactions that an earlier kind already took.
 
@@ -256,4 +267,4 @@ A contribution kind with a **Tax Treatment** is reported on the [Tax Summary](re
 
 Deleting a plan removes its limits, kinds and yearly figures; your accounts and transactions stay as they are.
 
-To keep an eye on your plans without opening this page, add the **Retirement Plans** widget to your [dashboard](dashboard.md#retirement-plans). It shows each plan's current year with the same bars and warning triangle.
+To keep an eye on your plans without opening this page, add the **Retirement Plans** widget to your [dashboard](dashboard.md#retirement-plans). It shows each plan's current year with the same bars, including what is scheduled, and warning triangle.

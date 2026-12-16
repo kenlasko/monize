@@ -322,7 +322,9 @@
       "copy": "Copy {copy}",
       "countLabel": "Counted",
       "transactions": "{count, plural, one {# transaction} other {# transactions}}",
-      "viewRegister": "View {kind} in the register"
+      "viewRegister": "View {kind} in the register",
+      "scheduledLabel": "Scheduled",
+      "scheduledPlus": "+<amount></amount> scheduled"
     },
     "partial": {
       "label": "partial",
@@ -347,6 +349,51 @@
       "amount": "{limit} ({currency})",
       "totalHelp": "All the room this year has, including anything unused from before. Leave it empty if it is not known.",
       "cumulativeHelp": "Only this year's new room. Unused room from earlier years is carried forward, so enter every year. Leave it empty if it is not known."
+    },
+    "projection": {
+      "usedBy": "<used></used> used by {date} with what is scheduled",
+      "left": "{amount} would be left",
+      "over": "Would go over the limit by {amount}",
+      "unknownAmount": "A scheduled amount cannot be worked out yet, so this figure is unknown. Open the schedule on Bills & Deposits to see why."
+    },
+    "scheduled": {
+      "heading": "Scheduled contributions",
+      "none": "Nothing is scheduled into this plan before {date}.",
+      "add": "Schedule a Contribution",
+      "fromTo": "{from} to {to}",
+      "into": "Into {to}",
+      "outOf": "Out of {from}",
+      "between": "{first} and {second}",
+      "unknownAccount": "An account you cannot see",
+      "edit": "Edit",
+      "editAria": "Edit the schedule {name}",
+      "editTitle": "Edit Scheduled Transaction",
+      "newTitle": "New Scheduled Transaction",
+      "frequencyLabel": "Repeats",
+      "nextLabel": "Next",
+      "next": "{amount} on {date}",
+      "nextUnknown": "<amount></amount> on {date}",
+      "remainingLabel": "Left this year",
+      "remaining": "{count, plural, one {# occurrence} other {# occurrences}}, <total></total>",
+      "kindLabel": "Counts as",
+      "kindOnLimit": "{kind}, on {limit}",
+      "notCounted": "Not counted",
+      "useSuggestion": "Use {amount} per occurrence",
+      "suggestionHelp": "{count, plural, one {The # occurrence left} other {The # occurrences left}} at this amount would use the rest of the {limit} room by {date}.",
+      "alreadyFills": "This amount already uses the rest of the {limit} room.",
+      "applied": "{name} is now {amount} per occurrence.",
+      "applyFailed": "The schedule could not be updated.",
+      "loadFailed": "The schedule could not be loaded.",
+      "reason": {
+        "NOT_COUNTED": "No contribution kind of this plan counts it, so it adds nothing. Edit the plan to give a kind its category, payee or transfer rule.",
+        "NOT_EDITABLE": "One amount cannot set this schedule (a split, a foreign-currency or estimated amount, or another currency than the plan), so no amount is suggested. Edit it to change it.",
+        "TAKES_OUT": "It takes money out of the plan, so no amount to fill the room is suggested.",
+        "NO_LIMIT": "Its contribution kind uses no limit, so there is no room to fill.",
+        "ROOM_UNKNOWN": "The room left cannot be worked out until the year's figure is entered and every contribution has an exchange rate.",
+        "PROJECTION_UNKNOWN": "Another scheduled amount on this limit cannot be worked out yet, so no amount is suggested.",
+        "ALL_OVERRIDDEN": "Every occurrence left has its own amount, so a new amount on the schedule would change none of them.",
+        "NO_ROOM": "Nothing is left in the room for this schedule once the other contributions are counted."
+      }
     }
   },
   "retirementForm": {

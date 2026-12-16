@@ -381,6 +381,7 @@ limits: [{ limitId, name, roomMode,
            missingYears: number[],     -- CUMULATIVE gaps
            missingCurrencies }]        -- no rate, over the years used covers
 unmatchedTransfersIn: { count, total | null, knownTotal, missingCurrencies }
+projection | null                      -- the current year only, section 16.2
 ```
 
 `used` is over the years `room` covers: this year for a `TOTAL` limit, and
@@ -683,3 +684,145 @@ As built, where the text above left a choice open:
 8. **Conversion rather than the fork's "leave the foreign fund out"**
    (decision 12).
 9. **The holder is free text** (decision 2).
+
+## 16. Projected contributions (issue #3085)
+
+The current plan year shows what the schedules on Bills & Deposits would
+still put into the plan before its window ends, on the same bar as what is
+already counted, and suggests the amount that would use the rest of the room.
+
+### 16.1 What is projected
+
+- **Which year.** Only the plan year today falls in (`currentYear`); every
+  other year's `projection` is `null`. The window is that year's, from its
+  start through its deadline, so an occurrence still due from earlier in the
+  window counts: it is owed and posts on its own date.
+- **Which occurrences.** Every active, non-investment schedule naming a plan
+  account (its own account, its transfer's other side, or a transfer line of
+  its template or an override), expanded and priced by
+  `ScheduledOccurrenceService.expand` (INV-OCCURRENCE-003). An occurrence
+  already posted is not an occurrence any more, so nothing is counted twice.
+- **Which rows.** `occurrencePlanLegs`
+  (`backend/src/retirement-plan-projections/scheduled-plan-legs.ts`) names the
+  rows an occurrence would post in a plan account on its due date, as the
+  ledger read (section 6, decision 8) would see them once posted: a plain
+  transfer's plan-account leg, a deposit or withdrawal booked on a plan
+  account, and each transfer line of a split booked outside the plan into a
+  plan account (at the received amount the line states, when it states one).
+  A transfer between two accounts of the plan, a split booked on a plan
+  account and an investment schedule project nothing.
+- **Which kind.** Each row is matched with `firstMatchingKind`, the rule a
+  posted row is matched by (RA-2), on its category, the schedule's payee and
+  whether it is a transfer in. A transfer in no kind counts is listed and
+  adds to nothing, as decision 11 lists a posted one.
+- **At what rate.** A row in another currency is converted into the plan's at
+  the rate a posting today would take (`tx_date` today), as an occurrence is
+  priced at what it would post today.
+
+### 16.2 Data contract
+
+`RetirementPlanSummary.projection` (section 6.8), `null` except on the
+current year:
+
+```
+from, through                          -- the window
+kinds:  [{ kindId, projected | null, knownProjected, missingCurrencies }]
+limits: [{ limitId, projected | null, knownProjected,
+           projectedUsed | null,       -- used + projected
+           knownProjectedUsed,
+           projectedUsedMissingCurrencies,  -- used rows' and scheduled ones'
+           projectedRemaining | null,  -- room - projectedUsed
+           missingCurrencies }]
+schedules: [{ scheduledTransactionId, name, payeeName, accountId,
+              transferAccountId, frequency, planAccountId,
+              direction | null,             -- IN | OUT for the plan account
+              kindId | null, limitId | null,
+              occurrenceCount, nextDueDate, nextAmount | null, nextCurrencyCode,
+              total | null, knownTotal, missingCurrencies,
+              currentPerOccurrence | null,
+              suggestion: { perOccurrence, scheduleAmount, occurrences } | null,
+              suggestionReason | null }]
+```
+
+A schedule is one entry per kind that counts one of its rows, plus one for
+its transfers in no kind counts. `direction` is read from the schedule's first leg in
+the window: the sign of its amount when known, else `IN` for a transfer into
+the plan account, else `null`. The box names the counterpart account (whichever
+of `accountId` and `transferAccountId` is not the plan account) on the side the
+direction puts it, so a schedule booked on the plan account reads the same as
+one booked on the other. `assembleRetirementPlanProjection`
+(`backend/src/retirement-plans/retirement-plan-projection.ts`) folds every
+figure through `FxAggregate`.
+
+### 16.3 The suggestion
+
+The amount each remaining occurrence that follows the schedule's own amount
+would carry to bring the limit's projected use to its room:
+
+```
+(room - used - every other projected row on the limit) / n
+```
+
+where `n` counts the schedule's occurrences in the window that post its own
+amount (an override stating an amount or its own lines, or an estimate from
+the payment history, keeps its figure and sits on the "other" side). It is
+rounded down at the plan currency's places so the year never goes over, and
+`scheduleAmount` is that figure signed as the schedule stores it (a transfer
+into the plan from the schedule's account is negative). Accepting it writes
+that one field through `PATCH /scheduled-transactions/:id`; the plans module
+still writes no schedule (RA-1).
+
+There is none, with the reason, when the schedule's rows go to no kind
+(`NOT_COUNTED`), its amount is not one figure in the plan's currency (a split
+line, a foreign-currency entry, an estimate: `NOT_EDITABLE`), it takes money
+out of the plan, which filling the room would turn around (`TAKES_OUT`), its
+kind has no
+limit (`NO_LIMIT`), the room or what is used is unknown (`ROOM_UNKNOWN`),
+another row on the limit is unknown (`PROJECTION_UNKNOWN`), every remaining
+occurrence states its own amount (`ALL_OVERRIDDEN`), or nothing is left
+(`NO_ROOM`).
+
+### 16.4 Missing data
+
+- An occurrence whose amount is unknown, or a row with no rate into the
+  plan's currency: the figures it reaches are `null`, `known*` carry the rest,
+  a missing rate names its currency (RA-6).
+- No figure for the year: `projectedRemaining` is `null`; `projectedUsed` is
+  still shown.
+- No schedule: the projection is a known zero and the box says nothing is
+  scheduled.
+
+### 16.5 Numerical example
+
+RRSP, room 18,000, 6,000 already counted, a monthly transfer of 500 from
+chequing with seven occurrences left in the window: projected 3,500,
+projected use 9,500, projected remaining 8,500. The suggestion is
+(18,000 - 6,000) / 7 = 1,714.285..., so 1,714.28 a month and a schedule
+amount of -1,714.28. A second schedule of 1,000 on the same limit lowers it
+to 11,000 / 7 = 1,571.42.
+
+### 16.6 The page and the widget
+
+- The bar of each limit adds the projected part after what is used, in a
+  lighter shade, and a line under it: projected use by the window's end and
+  what would be left or over. The Retirement Plans widget shows the same bar.
+- The open current year sets "Contributions by kind" and "Scheduled
+  contributions" side by side, each half the width on a wide screen and
+  stacked on a narrow one. The second lists each schedule: its name, the
+  accounts, how often, the next occurrence and its amount, the occurrences
+  left and their total, the kind it counts in, and an Edit button that opens
+  the schedule form over the page. The suggestion is a button that writes the
+  amount; a reason is shown in its place when there is none.
+- Saving the schedule, from the form or the suggestion, reloads the plan
+  years, so the bar and the box show the result without leaving the page.
+
+### 16.7 Test matrix
+
+- Pure: every row shape of 16.1 (`scheduled-plan-legs.spec.ts`); the fold,
+  the example of 16.5, each suggestion reason and the missing-data cases
+  (`retirement-plan-projection.spec.ts`).
+- Service: the candidate read and the expansion window
+  (`retirement-plan-projections.service.spec.ts`); the projection on the
+  current year alone and the kind match (`retirement-plan-summaries.spec.ts`).
+- Frontend: the projected bar and its captions, the scheduled contributions
+  box, Edit, the suggestion and the reload, the widget's bar.

@@ -400,9 +400,9 @@ The Cash Flow Sankey widget (opt-in) is a flow diagram of the chosen period (def
 
 ## Retirement Plans
 
-The Retirement Plans widget (opt-in) shows the current plan year of each plan you set up in [Retirement Accounts](taxes.md#retirement-accounts), as the page shows a folded year: a bar for each limit with what has been used and what is left, or each kind's total for a plan with no limits. A warning triangle beside a plan means something in its year needs a look on the Retirement Accounts page, and in the last two months of a contribution window the widget says how many days are left. Each plan's figures are in its own currency. In the gear settings, choose the **Plans** to show; with none chosen, every plan is shown, including ones you create later. Click the title to open Retirement Accounts.
+The Retirement Plans widget (opt-in) shows the current plan year of each plan you set up in [Retirement Accounts](taxes.md#retirement-accounts), as the page shows a folded year: a bar for each limit with what has been used and what is left, with what your scheduled contributions would add by the end of the window, or each kind's total for a plan with no limits. A warning triangle beside a plan means something in its year needs a look on the Retirement Accounts page, and in the last two months of a contribution window the widget says how many days are left. Each plan's figures are in its own currency. In the gear settings, choose the **Plans** to show; with none chosen, every plan is shown, including ones you create later. Click the title to open Retirement Accounts.
 
-![The Retirement Plans widget: the demo's RRSP with its current plan year and a bar for the deduction limit](images/dashboard-retirement-plans.png)
+![The Retirement Plans widget: the demo's RRSP with its current plan year, a bar for the deduction limit and what its scheduled contribution will add by the end of the year](images/dashboard-retirement-plans.png)
 
 ---
 

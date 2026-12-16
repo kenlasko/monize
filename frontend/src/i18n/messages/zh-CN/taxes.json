@@ -322,7 +322,9 @@
       "copy": "副本 {copy}",
       "countLabel": "已统计",
       "transactions": "{count, plural, other {# 笔交易}}",
-      "viewRegister": "在账簿中查看{kind}"
+      "viewRegister": "在账簿中查看{kind}",
+      "scheduledLabel": "已排期",
+      "scheduledPlus": "+<amount></amount> 已排期"
     },
     "partial": {
       "label": "部分",
@@ -347,6 +349,51 @@
       "amount": "{limit}（{currency}）",
       "totalHelp": "本年度全部的可缴额度，包括以前未用完的部分。不清楚时请留空。",
       "cumulativeHelp": "仅填写本年度新增的额度。往年未用完的额度会结转，因此请输入每一年的数据。不清楚时请留空。"
+    },
+    "projection": {
+      "usedBy": "计入已排期的缴款，到 {date} 将已用 <used></used>",
+      "left": "将剩余 {amount}",
+      "over": "将超出额度 {amount}",
+      "unknownAmount": "某笔已排期的金额尚无法计算，因此该数据未知。请在账单与存款中打开该定期交易查看原因。"
+    },
+    "scheduled": {
+      "heading": "已排期的缴款",
+      "none": "{date} 之前没有排期进入此计划的缴款。",
+      "add": "安排缴款",
+      "fromTo": "从 {from} 转入 {to}",
+      "into": "转入 {to}",
+      "outOf": "从 {from} 转出",
+      "between": "{first} 和 {second}",
+      "unknownAccount": "您无法查看的账户",
+      "edit": "编辑",
+      "editAria": "编辑定期交易 {name}",
+      "editTitle": "编辑定期交易",
+      "newTitle": "新建定期交易",
+      "frequencyLabel": "重复",
+      "nextLabel": "下次",
+      "next": "{date}，{amount}",
+      "nextUnknown": "{date}，<amount></amount>",
+      "remainingLabel": "今年剩余",
+      "remaining": "{count, plural, other {# 次}}，<total></total>",
+      "kindLabel": "计为",
+      "kindOnLimit": "{kind}，计入 {limit}",
+      "notCounted": "不计入",
+      "useSuggestion": "每次使用 {amount}",
+      "suggestionHelp": "剩余的{count, plural, other {# 次}}按此金额缴款，将在 {date} 前用完 {limit} 的剩余可缴额度。",
+      "alreadyFills": "此金额已用完 {limit} 的剩余可缴额度。",
+      "applied": "{name} 现在每次为 {amount}。",
+      "applyFailed": "无法更新定期交易。",
+      "loadFailed": "无法加载定期交易。",
+      "reason": {
+        "NOT_COUNTED": "此计划没有任何缴款类型计入它，因此它不增加任何金额。请编辑计划，为某个类型设置类别、收款方或转账规则。",
+        "NOT_EDITABLE": "此定期交易无法用单一金额设置（拆分、外币或预估金额，或与计划不同的货币），因此不提供建议金额。如需更改，请编辑它。",
+        "TAKES_OUT": "此定期交易会从计划中取出资金，因此不提供用满可缴额度的建议金额。",
+        "NO_LIMIT": "它的缴款类型不使用额度，因此没有可填满的可缴额度。",
+        "ROOM_UNKNOWN": "要等到输入该年度的数据且每笔缴款都有汇率后，才能计算剩余可缴额度。",
+        "PROJECTION_UNKNOWN": "此额度上另一笔已排期的金额尚无法计算，因此不提供建议金额。",
+        "ALL_OVERRIDDEN": "剩余的每一次都有自己的金额，因此在定期交易上设置新金额不会改变其中任何一次。",
+        "NO_ROOM": "计入其他缴款后，已没有可缴额度留给此定期交易。"
+      }
     }
   },
   "retirementForm": {

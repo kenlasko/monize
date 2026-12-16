@@ -192,6 +192,8 @@ function PlanRow({
             taxYear={summary.taxYear}
             onEnterFigures={onEnterFigures}
             compact
+            projection={summary.projection?.limits.find((p) => p.limitId === limit.limitId) ?? null}
+            projectedThrough={summary.projection?.through}
           />
         ))}
         {summary.limits.length === 0 && <RetirementPlanKindTotals summary={summary} />}
