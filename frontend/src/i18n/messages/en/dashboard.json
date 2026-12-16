@@ -460,6 +460,18 @@
     "empty": "Nothing expires in the next 30 days",
     "loadFailed": "Couldn't load your expiring warranties. Reload the dashboard to try again."
   },
+  "retirementPlans": {
+    "title": "Retirement Plans",
+    "plans": "Plans",
+    "allPlans": "All plans",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Plan year {year}",
+    "endsIn": "Plan year {year}: {days, plural, one {# day} other {# days}} left to contribute",
+    "endsToday": "Plan year {year}: last day to contribute",
+    "warning": "Something in plan year {year} of {plan} needs a look. Open Retirement Accounts for the details.",
+    "empty": "No retirement plans yet. <link>Set one up</link> to track your contributions against their limits.",
+    "loadFailed": "Couldn't load your retirement plans. Reload the dashboard to try again."
+  },
   "topMovers": {
     "title": "Top Movers",
     "empty": {

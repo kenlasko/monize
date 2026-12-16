@@ -460,6 +460,18 @@
     "empty": "W ciągu najbliższych 30 dni nic nie wygasa",
     "loadFailed": "Nie udało się wczytać wygasających gwarancji. Odśwież pulpit, aby spróbować ponownie."
   },
+  "retirementPlans": {
+    "title": "Plany emerytalne",
+    "plans": "Plany",
+    "allPlans": "Wszystkie plany",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Rok planu {year}",
+    "endsIn": "Rok planu {year}: na wpłaty {days, plural, one {został # dzień} few {zostały # dni} many {zostało # dni} other {zostało # dnia}}",
+    "endsToday": "Rok planu {year}: ostatni dzień na wpłaty",
+    "warning": "W roku planu {year} dla {plan} jest coś do sprawdzenia. Szczegóły znajdziesz w Kontach emerytalnych.",
+    "empty": "Nie masz jeszcze planów emerytalnych. <link>Utwórz plan</link>, aby śledzić wpłaty względem limitów.",
+    "loadFailed": "Nie udało się wczytać planów emerytalnych. Odśwież pulpit, aby spróbować ponownie."
+  },
   "topMovers": {
     "title": "Największe zmiany",
     "empty": {

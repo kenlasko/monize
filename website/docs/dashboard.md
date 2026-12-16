@@ -116,6 +116,7 @@ The widgets below are hidden by default and can be added with **Add Widget** in 
 | [Weekend vs Weekday Spending](#weekend-vs-weekday-spending) | Spending split between weekends and weekdays | Always |
 | [Cash Flow Sankey](#cash-flow-sankey) | Where your income came from and where it went | Always |
 | Warranties expiring soon | Warranties that expire in the next 30 days (see [Warranties](warranties.md#dashboard-widget)) | Always |
+| [Retirement Plans](#retirement-plans) | Each retirement plan's current year against its limits | Always (not for delegates) |
 | [Trivia](#trivia) | Facts about your money and your records in Monize, one at a time | Always |
 
 > [!NOTE]
@@ -394,6 +395,14 @@ The Weekend vs Weekday Spending widget (opt-in) splits your spending between wee
 The Cash Flow Sankey widget (opt-in) is a flow diagram of the chosen period (default: MTD): income categories flow into your income, and out to expense categories, savings and investments, debt payments, and other accounts, with any leftover shown as unspent. In the gear settings, choose **Categories** or **Subcategories** for the level of **Detail**, and the **Diagram** or **Table** view. Click a node to open its transactions. The full version is the Cash Flow Sankey report in [Reports](reports.md).
 
 ![The Cash Flow Sankey widget](images/dashboard-cash-flow-sankey.png)
+
+---
+
+## Retirement Plans
+
+The Retirement Plans widget (opt-in) shows the current plan year of each plan you set up in [Retirement Accounts](taxes.md#retirement-accounts), as the page shows a folded year: a bar for each limit with what has been used and what is left, or each kind's total for a plan with no limits. A warning triangle beside a plan means something in its year needs a look on the Retirement Accounts page, and in the last two months of a contribution window the widget says how many days are left. Each plan's figures are in its own currency. In the gear settings, choose the **Plans** to show; with none chosen, every plan is shown, including ones you create later. Click the title to open Retirement Accounts.
+
+![The Retirement Plans widget: the demo's RRSP with its current plan year and a bar for the deduction limit](images/dashboard-retirement-plans.png)
 
 ---
 

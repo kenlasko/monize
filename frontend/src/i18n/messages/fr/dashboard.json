@@ -460,6 +460,18 @@
     "empty": "Rien n'expire dans les 30 prochains jours",
     "loadFailed": "Impossible de charger vos garanties qui expirent. Rechargez le tableau de bord pour réessayer."
   },
+  "retirementPlans": {
+    "title": "Plans de retraite",
+    "plans": "Plans",
+    "allPlans": "Tous les plans",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Année du plan {year}",
+    "endsIn": "Année du plan {year} : {days, plural, one {encore # jour} other {encore # jours}} pour cotiser",
+    "endsToday": "Année du plan {year} : dernier jour pour cotiser",
+    "warning": "Un point de l'année du plan {year} de {plan} mérite votre attention. Ouvrez Comptes de retraite pour les détails.",
+    "empty": "Aucun plan de retraite pour l'instant. <link>Créez-en un</link> pour suivre vos cotisations par rapport à leurs plafonds.",
+    "loadFailed": "Impossible de charger vos plans de retraite. Rechargez le tableau de bord pour réessayer."
+  },
   "topMovers": {
     "title": "Plus fortes variations",
     "empty": {

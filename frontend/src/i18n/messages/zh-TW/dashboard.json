@@ -460,6 +460,18 @@
     "empty": "未來 30 天內沒有即將到期的保固",
     "loadFailed": "無法載入即將到期的保固。請重新載入儀表板後再試。"
   },
+  "retirementPlans": {
+    "title": "退休計畫",
+    "plans": "計畫",
+    "allPlans": "所有計畫",
+    "planWithHolder": "{name}（{holder}）",
+    "planYear": "計畫年度 {year}",
+    "endsIn": "計畫年度 {year}：距繳款截止還有 {days, plural, other {# 天}}",
+    "endsToday": "計畫年度 {year}：繳款最後一天",
+    "warning": "{plan} 的計畫年度 {year} 有需要查看的內容。請開啟退休帳戶查看詳情。",
+    "empty": "還沒有退休計畫。<link>建立一個</link>，即可對照限額追蹤您的繳款。",
+    "loadFailed": "無法載入您的退休計畫。請重新載入儀表板後再試一次。"
+  },
   "topMovers": {
     "title": "漲跌幅排行",
     "empty": {

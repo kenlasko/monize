@@ -460,6 +460,18 @@
     "empty": "未来 30 天内没有即将到期的保修",
     "loadFailed": "无法加载即将到期的保修。请刷新仪表板后重试。"
   },
+  "retirementPlans": {
+    "title": "退休计划",
+    "plans": "计划",
+    "allPlans": "所有计划",
+    "planWithHolder": "{name}（{holder}）",
+    "planYear": "计划年度 {year}",
+    "endsIn": "计划年度 {year}：距缴款截止还有 {days, plural, other {# 天}}",
+    "endsToday": "计划年度 {year}：缴款最后一天",
+    "warning": "{plan} 的计划年度 {year} 有需要查看的内容。请打开退休账户查看详情。",
+    "empty": "还没有退休计划。<link>创建一个</link>，即可对照限额跟踪您的缴款。",
+    "loadFailed": "无法加载您的退休计划。请重新加载仪表板后重试。"
+  },
   "topMovers": {
     "title": "涨跌幅榜",
     "empty": {

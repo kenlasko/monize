@@ -3,8 +3,8 @@
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronRightIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import { RetirementPlanAmount } from '@/components/taxes/RetirementPlanAmount';
 import { RetirementPlanKindRows } from '@/components/taxes/RetirementPlanKindRows';
+import { RetirementPlanKindTotals } from '@/components/taxes/RetirementPlanKindTotals';
 import { RetirementPlanLimitBar } from '@/components/taxes/RetirementPlanLimitBar';
 import { RetirementPlanUnmatchedTransfers } from '@/components/taxes/RetirementPlanUnmatchedTransfers';
 import { Button } from '@/components/ui/Button';
@@ -110,27 +110,7 @@ export function RetirementPlanYearRow({
             compact={!open}
           />
         ))}
-        {!open && summary.limits.length === 0 && (
-          <dl className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
-            {summary.kinds.map((kind) => (
-              <div key={kind.kindId} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <dt>{kind.name}</dt>
-                <dd>
-                  {kind.tracked ? (
-                    <RetirementPlanAmount
-                      value={kind.total}
-                      knownValue={kind.knownTotal}
-                      missingCurrencies={kind.missingCurrencies}
-                      currencyCode={summary.currencyCode}
-                    />
-                  ) : (
-                    t('kinds.notTracked')
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {!open && summary.limits.length === 0 && <RetirementPlanKindTotals summary={summary} />}
         {open && (
           <>
             <RetirementPlanKindRows

@@ -460,6 +460,18 @@
     "empty": "In den nächsten 30 Tagen läuft nichts ab",
     "loadFailed": "Ihre ablaufenden Garantien konnten nicht geladen werden. Laden Sie das Dashboard neu, um es erneut zu versuchen."
   },
+  "retirementPlans": {
+    "title": "Altersvorsorgepläne",
+    "plans": "Pläne",
+    "allPlans": "Alle Pläne",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Planjahr {year}",
+    "endsIn": "Planjahr {year}: noch {days, plural, one {# Tag} other {# Tage}} für Einzahlungen",
+    "endsToday": "Planjahr {year}: letzter Tag für Einzahlungen",
+    "warning": "Im Planjahr {year} von {plan} gibt es etwas zu prüfen. Die Details finden Sie unter Altersvorsorgekonten.",
+    "empty": "Noch keine Altersvorsorgepläne. <link>Richten Sie einen ein</link>, um Ihre Einzahlungen mit den Höchstbeträgen zu vergleichen.",
+    "loadFailed": "Ihre Altersvorsorgepläne konnten nicht geladen werden. Laden Sie das Dashboard neu, um es erneut zu versuchen."
+  },
   "topMovers": {
     "title": "Top-Beweger",
     "empty": {

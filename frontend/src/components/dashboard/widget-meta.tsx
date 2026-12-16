@@ -27,6 +27,7 @@ import {
   ScaleIcon,
   ShieldCheckIcon,
   StarIcon,
+  SunIcon,
   UsersIcon,
 } from '@heroicons/react/24/outline';
 // Type-only import: erased at compile time, so no runtime cycle with the
@@ -71,6 +72,7 @@ export const WIDGET_ICONS: Record<DashboardWidgetId, WidgetIconComponent> = {
   'weekend-weekday': CalendarIcon,
   'cash-flow-sankey': ArrowsRightLeftIcon,
   'warranties-expiring': ShieldCheckIcon,
+  'retirement-plans': SunIcon,
 };
 
 export type WidgetDomain = 'accounts' | 'investments' | 'bills' | 'insights';
@@ -92,6 +94,7 @@ export const WIDGET_DOMAINS: Record<DashboardWidgetId, WidgetDomain> = {
   'sector-weightings': 'investments',
   'security-type-allocation': 'investments',
   'geographic-allocation': 'investments',
+  'retirement-plans': 'investments',
   'upcoming-bills': 'bills',
   'cash-flow-forecast': 'bills',
   'recurring-expenses': 'bills',

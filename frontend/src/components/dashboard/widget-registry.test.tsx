@@ -30,6 +30,14 @@ describe('widget-registry', () => {
     expect(def!.defaultEnabled).toBe(false);
   });
 
+  it('registers the retirement plans widget as opt-in and never for a delegate', () => {
+    const def = DASHBOARD_WIDGETS.find((w) => w.id === 'retirement-plans');
+    expect(def).toBeDefined();
+    expect(def!.defaultEnabled).toBe(false);
+    // No delegateVisible: delegateDashboardWidgets never offers it, whatever the grants.
+    expect(def!.delegateVisible).toBeUndefined();
+  });
+
   it('registers the warranties widget as opt-in, visible to a delegate only with the section', () => {
     const def = DASHBOARD_WIDGETS.find((w) => w.id === 'warranties-expiring');
     expect(def).toBeDefined();
@@ -79,7 +87,7 @@ describe('widget-registry', () => {
   });
 
   it('every widget declares a valid minWidth and defaultHeight', () => {
-    expect(DASHBOARD_WIDGETS).toHaveLength(26);
+    expect(DASHBOARD_WIDGETS).toHaveLength(27);
     for (const w of DASHBOARD_WIDGETS) {
       expect(['third', 'half'], w.id).toContain(w.minWidth);
       expect([...WIDGET_HEIGHTS], w.id).toContain(w.defaultHeight);

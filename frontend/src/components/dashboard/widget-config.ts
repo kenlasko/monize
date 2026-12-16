@@ -337,6 +337,16 @@ export const CASH_FLOW_SANKEY_DEFAULT: CashFlowSankeyConfig = {
   view: 'sankey',
 };
 
+/**
+ * Retirement Plans settings: the plans to show. Empty is every plan, so a plan
+ * created later appears without a visit to the settings.
+ */
+export interface RetirementPlansConfig {
+  planIds: string[];
+}
+
+export const RETIREMENT_PLANS_DEFAULT: RetirementPlansConfig = { planIds: [] };
+
 export const INCOME_EXPENSES_DEFAULT: RangeAccountsConfig = {
   range: '1m',
   accountIds: [],

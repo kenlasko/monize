@@ -460,6 +460,18 @@
     "empty": "今後 30 日以内に期限切れになるものはありません",
     "loadFailed": "期限切れが近い保証を読み込めませんでした。ダッシュボードを再読み込みして、もう一度お試しください。"
   },
+  "retirementPlans": {
+    "title": "退職プラン",
+    "plans": "プラン",
+    "allPlans": "すべてのプラン",
+    "planWithHolder": "{name}（{holder}）",
+    "planYear": "プラン年度 {year}",
+    "endsIn": "プラン年度 {year}：拠出期限まであと {days, plural, other {# 日}}",
+    "endsToday": "プラン年度 {year}：拠出できる最終日",
+    "warning": "{plan} のプラン年度 {year} に確認が必要な点があります。詳細は退職口座で確認してください。",
+    "empty": "退職プランはまだありません。<link>プランを作成</link>すると、拠出額を上限と比べて追跡できます。",
+    "loadFailed": "退職プランを読み込めませんでした。ダッシュボードを再読み込みしてもう一度お試しください。"
+  },
   "topMovers": {
     "title": "値動き上位",
     "empty": {

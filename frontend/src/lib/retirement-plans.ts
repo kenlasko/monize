@@ -3,6 +3,7 @@ import type {
   CreateRetirementPlanData,
   PutRetirementPlanYearData,
   RetirementPlan,
+  RetirementPlanSummary,
   RetirementPlanYears,
   UpdateRetirementPlanData,
 } from '@/types/retirement-plan';
@@ -22,6 +23,12 @@ export const retirementPlansApi = {
   /** Every plan with each year from its first counted contribution through the current plan year, newest first. */
   years: async (): Promise<RetirementPlanYears[]> => {
     const response = await apiClient.get<RetirementPlanYears[]>('/retirement-plans/years');
+    return response.data;
+  },
+
+  /** Every plan's summary for the plan year today falls in, each by its own window; by name. */
+  currentSummaries: async (): Promise<RetirementPlanSummary[]> => {
+    const response = await apiClient.get<RetirementPlanSummary[]>('/retirement-plans/summary');
     return response.data;
   },
 

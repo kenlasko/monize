@@ -29,6 +29,7 @@ const OPT_IN_WIDGETS = [
   "recurring-expenses",
   "weekend-weekday",
   "cash-flow-sankey",
+  "retirement-plans",
 ];
 
 /** The layout a user who never customized gets (widget-registry.tsx). */
@@ -293,6 +294,8 @@ for (const [name, title, ready] of [
   ["dashboard-recurring-expenses", "Top Recurring Expenses", null],
   ["dashboard-weekend-weekday", "Weekend vs Weekday Spending", null],
   ["dashboard-cash-flow-sankey", "Cash Flow Sankey", null],
+  // The demo's RRSP plan; "plan year" is drawn once its summary has loaded.
+  ["dashboard-retirement-plans", "Retirement Plans", "plan year"],
 ] as const) {
   test(name, async () => {
     await openDashboard();

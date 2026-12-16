@@ -460,6 +460,18 @@
     "empty": "Nada vence en los próximos 30 días",
     "loadFailed": "No se pudieron cargar tus garantías por vencer. Recarga el panel para intentarlo de nuevo."
   },
+  "retirementPlans": {
+    "title": "Planes de jubilación",
+    "plans": "Planes",
+    "allPlans": "Todos los planes",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Año del plan {year}",
+    "endsIn": "Año del plan {year}: {days, plural, one {queda # día} other {quedan # días}} para aportar",
+    "endsToday": "Año del plan {year}: último día para aportar",
+    "warning": "Hay algo que revisar en el año del plan {year} de {plan}. Abre Cuentas de jubilación para ver los detalles.",
+    "empty": "Aún no hay planes de jubilación. <link>Crea uno</link> para seguir tus aportaciones frente a sus límites.",
+    "loadFailed": "No se pudieron cargar tus planes de jubilación. Vuelve a cargar el panel para intentarlo de nuevo."
+  },
   "topMovers": {
     "title": "Mayores movimientos",
     "empty": {

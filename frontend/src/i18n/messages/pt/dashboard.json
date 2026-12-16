@@ -460,6 +460,18 @@
     "empty": "Nada expira nos próximos 30 dias",
     "loadFailed": "Não foi possível carregar as garantias a expirar. Recarregue o painel para tentar novamente."
   },
+  "retirementPlans": {
+    "title": "Planos de reforma",
+    "plans": "Planos",
+    "allPlans": "Todos os planos",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Ano do plano {year}",
+    "endsIn": "Ano do plano {year}: {days, plural, one {falta # dia} other {faltam # dias}} para contribuir",
+    "endsToday": "Ano do plano {year}: último dia para contribuir",
+    "warning": "Há algo a rever no ano do plano {year} de {plan}. Abra Contas de reforma para ver os detalhes.",
+    "empty": "Ainda não há planos de reforma. <link>Crie um</link> para acompanhar as suas contribuições face aos limites.",
+    "loadFailed": "Não foi possível carregar os seus planos de reforma. Recarregue o painel para tentar novamente."
+  },
   "topMovers": {
     "title": "Maiores Variações",
     "empty": {

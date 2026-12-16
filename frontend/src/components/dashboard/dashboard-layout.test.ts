@@ -161,7 +161,7 @@ describe('resolveDashboardLayout', () => {
       'dashboard-hero': { enabled: true },
     };
     const layout = resolveDashboardLayout(ids, settings);
-    expect(layout).toHaveLength(26);
+    expect(layout).toHaveLength(DASHBOARD_WIDGETS.length);
     for (const i of layout) {
       expect(i.width).toBe('half');
       expect(i.height).toBe(def(i.id).defaultHeight);
@@ -335,7 +335,7 @@ describe('serializeDashboardLayout', () => {
     expect(passesServerBounds({ a: { k: 'x'.repeat(101) } })).toBe(false);
   });
 
-  it('output for a full 26-widget layout with non-default sizes passes the server bounds', () => {
+  it('output for a layout of every widget with non-default sizes passes the server bounds', () => {
     const draft = DASHBOARD_WIDGETS.map((w, i) => ({
       id: w.id,
       width: WIDGET_WIDTHS[(i + 2) % 4],
@@ -347,7 +347,7 @@ describe('serializeDashboardLayout', () => {
       'expenses-pie': { accountIds: ['x'], topLevelOnly: false },
     };
     const out = serializeDashboardLayout(draft, before);
-    expect(out.dashboardWidgets).toHaveLength(26);
+    expect(out.dashboardWidgets).toHaveLength(DASHBOARD_WIDGETS.length);
     expect(Object.keys(out.dashboardWidgetConfig).length).toBeLessThanOrEqual(50);
     expect(passesServerBounds(out.dashboardWidgetConfig)).toBe(true);
     expect(out.dashboardWidgetConfig['net-worth']).toMatchObject({ range: '2y' });
