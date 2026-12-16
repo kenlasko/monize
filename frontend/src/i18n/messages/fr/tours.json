@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Comptes de retraite",
+        "steps": {
+          "welcome": {
+            "title": "Suivez vos cotisations de retraite",
+            "body": "Un REER, un CELI ou un 401(k) plafonne ce que vous pouvez verser chaque année, souvent avec une échéance qui tombe après la fin de l'année. Un plan de retraite dans Monize lit les transactions que vous saisissez déjà et indique combien a été versé et quelle marge il reste. Cette visite montre comment en créer un."
+          },
+          "retirementCard": {
+            "title": "Comptes de retraite",
+            "body": "Dans **Outils**, **Impôts**, cette carte ouvre vos plans. Chaque plan correspond à un REER, un CELI ou un autre type de compte d'une personne."
+          },
+          "openPlan": {
+            "title": "Ouvrez un nouveau plan",
+            "body": "Cliquez sur **+ Nouveau plan**. Si vous avez déjà des plans, vous pouvez annuler le formulaire sans enregistrer. La visite reprend dès que le formulaire s'ouvre."
+          },
+          "accounts": {
+            "title": "Comptes",
+            "body": "Ajoutez les comptes sur lesquels arrivent vos cotisations, avec des dates si un compte n'appartient au plan que pour un temps. Le nom et la **Devise** au-dessus fixent le nom du plan et la devise de ses plafonds. Les virements entre deux comptes du même plan ne sont jamais comptés."
+          },
+          "deadline": {
+            "title": "Échéance de cotisation",
+            "body": "Le dernier jour où une cotisation compte pour une année fiscale, comme le 1er mars pour un REER. Le lendemain commence la période de l'année suivante. Une année avec une échéance différente reçoit la sienne lorsque vous saisissez ses montants."
+          },
+          "limits": {
+            "title": "Plafonds",
+            "body": "Nommez le maximum annuel, par exemple **RRSP deduction limit**, et choisissez comment la marge est comptée : le montant de chaque année est toute la marge, ou la marge inutilisée est reportée. Vous saisissez le montant de chaque année sur la page après l'enregistrement."
+          },
+          "kinds": {
+            "title": "Types de cotisation",
+            "body": "Indiquez à Monize quelles transactions sont des cotisations : une catégorie, un bénéficiaire, les virements vers le plan, ou un mélange. Ajoutez un deuxième type pour séparer, par exemple, les cotisations de votre employeur des vôtres. Un **Traitement fiscal** place le type sur une ligne du **Résumé fiscal**."
+          },
+          "closePlan": {
+            "title": "Enregistrer ou annuler",
+            "body": "Cliquez sur **Enregistrer** pour créer le plan, ou sur **Annuler** pour quitter sans en créer. La visite reprend dès que le formulaire se ferme."
+          },
+          "planCards": {
+            "title": "Les cartes de vos plans",
+            "body": "Chaque plan a une carte pour l'année du plan en cours : une barre par plafond avec ce qui est utilisé et ce qui reste, et les cotisations par type avec un lien vers le registre. Un triangle d'avertissement signale un point à vérifier. Le bouton de saisie des montants d'une année ajoute son plafond, et **Afficher les autres années** compare les années passées."
+          },
+          "taxSummary": {
+            "title": "Dans le Résumé fiscal",
+            "body": "Un type doté d'un traitement fiscal apparaît ici comme une ligne **Plan de retraite** sur sa ligne fiscale, comptée dans la période propre au plan. Une cotisation REER versée en février figure dans le résumé de l'année précédente."
+          },
+          "done": {
+            "title": "C'est prêt",
+            "body": "Créez un plan quand vous le souhaitez et saisissez le plafond de chaque année dès que vous le connaissez. Le guide explique la marge reportée, les cotisations de l'employeur et plus encore."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

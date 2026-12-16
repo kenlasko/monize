@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Conti pensione",
+        "steps": {
+          "welcome": {
+            "title": "Tieni traccia dei contributi pensionistici",
+            "body": "Un RRSP, un TFSA o un 401(k) limitano quanto puoi versare ogni anno, spesso con una scadenza che cade dopo la fine dell'anno. Un piano pensione in Monize legge le transazioni che già registri e mostra quanto hai versato e quanto margine resta. Questo tour mostra come crearne uno."
+          },
+          "retirementCard": {
+            "title": "Conti pensione",
+            "body": "In **Strumenti**, **Tasse**, questa scheda apre i tuoi piani. Ogni piano è un RRSP, un TFSA o un altro tipo di conto di una persona."
+          },
+          "openPlan": {
+            "title": "Apri un nuovo piano",
+            "body": "Fai clic su **+ Nuovo piano**. Se hai già dei piani, puoi annullare il modulo senza salvare. Il tour prosegue quando il modulo si apre."
+          },
+          "accounts": {
+            "title": "Conti",
+            "body": "Aggiungi i conti su cui arrivano i tuoi contributi, con le date se un conto fa parte del piano solo per un periodo. Il nome e la **Valuta** qui sopra stabiliscono come si chiama il piano e la valuta dei suoi limiti. I trasferimenti tra due conti dello stesso piano non vengono mai conteggiati."
+          },
+          "deadline": {
+            "title": "Scadenza dei contributi",
+            "body": "L'ultimo giorno in cui un contributo vale per un anno fiscale, ad esempio il 1° marzo per un RRSP. Il giorno dopo inizia il periodo dell'anno successivo. Un anno con una scadenza diversa riceve la propria quando inserisci i suoi importi."
+          },
+          "limits": {
+            "title": "Limiti",
+            "body": "Dai un nome al massimo annuo, ad esempio **RRSP deduction limit**, e scegli come si conta il margine: l'importo di ogni anno è tutto il margine, oppure il margine non usato viene riportato. Gli importi di ogni anno si inseriscono nella pagina dopo aver salvato."
+          },
+          "kinds": {
+            "title": "Tipi di contributo",
+            "body": "Indica a Monize quali transazioni sono contributi: una categoria, un beneficiario, i trasferimenti nel piano o una combinazione. Aggiungi un secondo tipo per tenere separati, ad esempio, i contributi del datore di lavoro dai tuoi. Un **Trattamento fiscale** porta il tipo su una riga del **Riepilogo imposte**."
+          },
+          "closePlan": {
+            "title": "Salva o annulla",
+            "body": "Fai clic su **Salva** per creare il piano, oppure su **Annulla** per uscire senza crearlo. Il tour prosegue quando il modulo si chiude."
+          },
+          "planCards": {
+            "title": "Le schede dei tuoi piani",
+            "body": "Ogni piano ha una scheda per l'anno del piano in corso: una barra per limite con quanto usato e quanto resta, e i contributi per tipo con un collegamento al registro. Un triangolo di avviso indica che c'è qualcosa da controllare. Usa il pulsante per inserire gli importi di un anno per aggiungerne il limite, e **Mostra altri anni** per confrontare gli anni precedenti."
+          },
+          "taxSummary": {
+            "title": "Nel Riepilogo imposte",
+            "body": "Un tipo con trattamento fiscale compare qui come riga **Piano pensione** sulla sua riga fiscale, conteggiato nel periodo proprio del piano. Un contributo RRSP versato a febbraio finisce nel riepilogo dell'anno precedente."
+          },
+          "done": {
+            "title": "Tutto pronto",
+            "body": "Crea un piano quando vuoi e inserisci il limite di ogni anno appena lo conosci. La guida spiega il margine cumulativo, i contributi del datore di lavoro e altro."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

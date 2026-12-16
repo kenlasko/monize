@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Konta emerytalne",
+        "steps": {
+          "welcome": {
+            "title": "Śledź wpłaty na emeryturę",
+            "body": "RRSP, TFSA czy 401(k) ograniczają kwotę, którą możesz wpłacić w każdym roku, często z terminem przypadającym po końcu roku. Plan emerytalny w Monize odczytuje transakcje, które już zapisujesz, i pokazuje, ile wpłacono i jaki zapas pozostał. Ten przewodnik pokazuje, jak go utworzyć."
+          },
+          "retirementCard": {
+            "title": "Konta emerytalne",
+            "body": "W sekcji **Narzędzia**, **Podatki** ta karta otwiera Twoje plany. Każdy plan to jedno RRSP, TFSA lub inny rodzaj konta jednej osoby."
+          },
+          "openPlan": {
+            "title": "Otwórz nowy plan",
+            "body": "Kliknij **+ Nowy plan**. Jeśli masz już plany, możesz anulować formularz bez zapisywania. Przewodnik będzie kontynuowany po otwarciu formularza."
+          },
+          "accounts": {
+            "title": "Konta",
+            "body": "Dodaj konta, na które trafiają Twoje wpłaty, z datami, jeśli konto należy do planu tylko przez pewien czas. Nazwa i **Waluta** powyżej określają nazwę planu i walutę jego limitów. Przelewy między dwoma kontami tego samego planu nigdy nie są liczone."
+          },
+          "deadline": {
+            "title": "Termin wpłat",
+            "body": "Ostatni dzień, w którym wpłata liczy się do roku podatkowego, na przykład 1 marca dla RRSP. Następnego dnia zaczyna się okres kolejnego roku. Rok z innym terminem otrzymuje własny, gdy wprowadzasz jego kwoty."
+          },
+          "limits": {
+            "title": "Limity",
+            "body": "Nazwij roczne maksimum, na przykład **RRSP deduction limit**, i wybierz sposób liczenia zapasu: kwota każdego roku to cały zapas albo niewykorzystany zapas jest przenoszony. Kwoty poszczególnych lat wprowadzasz na stronie po zapisaniu."
+          },
+          "kinds": {
+            "title": "Rodzaje wpłat",
+            "body": "Wskaż Monize, które transakcje są wpłatami: kategoria, odbiorca, przelewy do planu lub ich połączenie. Dodaj drugi rodzaj, aby na przykład oddzielić wpłaty pracodawcy od własnych. **Traktowanie podatkowe** umieszcza rodzaj w wierszu **Podsumowania podatkowego**."
+          },
+          "closePlan": {
+            "title": "Zapisz lub anuluj",
+            "body": "Kliknij **Zapisz**, aby utworzyć plan, lub **Anuluj**, aby wyjść bez tworzenia. Przewodnik będzie kontynuowany po zamknięciu formularza."
+          },
+          "planCards": {
+            "title": "Karty Twoich planów",
+            "body": "Każdy plan ma kartę bieżącego roku planu: pasek dla każdego limitu z wykorzystaną i pozostałą kwotą oraz wpłaty według rodzaju z linkiem do rejestru. Trójkąt ostrzegawczy oznacza, że coś wymaga sprawdzenia. Użyj przycisku wprowadzania kwot roku, aby dodać jego limit, a **Pokaż inne lata**, aby porównać wcześniejsze lata."
+          },
+          "taxSummary": {
+            "title": "W Podsumowaniu podatkowym",
+            "body": "Rodzaj z traktowaniem podatkowym pojawia się tu jako wiersz **Plan emerytalny** w swoim wierszu podatkowym, liczony we własnym okresie planu. Wpłata na RRSP dokonana w lutym trafia do podsumowania poprzedniego roku."
+          },
+          "done": {
+            "title": "Gotowe",
+            "body": "Utwórz plan, kiedy zechcesz, i wprowadzaj limit każdego roku, gdy go poznasz. Przewodnik opisuje przenoszony zapas, wpłaty pracodawcy i nie tylko."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {
