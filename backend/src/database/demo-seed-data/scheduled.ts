@@ -127,6 +127,20 @@ export const demoScheduledTransactions: DemoScheduledTransaction[] = [
     transferAccountKey: "savings",
   },
   {
+    // The ledger's monthly RRSP contribution, so the retirement plan projects
+    // the rest of its year from a schedule.
+    name: "RRSP Contribution",
+    accountKey: "chequing",
+    payeeName: "Transfer",
+    categoryPath: "Transfers > RRSP Contributions",
+    amount: -250.0,
+    frequency: "MONTHLY",
+    dueDayOfMonth: 17,
+    autoPost: true,
+    isTransfer: true,
+    transferAccountKey: "rrsp_cash",
+  },
+  {
     name: "Car Insurance",
     paymentWebsite: "https://www.avivacanada.com",
     accountKey: "chequing",

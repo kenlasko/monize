@@ -183,7 +183,7 @@ Nothing is entered twice. A plan reads the transactions you already record, so i
 
 Open **Tools > Taxes > Retirement Accounts**. With no plans yet, the page explains what a plan is and offers **Create Your First Plan**. Once you have plans, each one is a card showing the current plan year:
 
-![The Retirement Accounts page: an RRSP card with plan year 2026 open, showing its contribution window, a bar for what has been used of the deduction limit and what is left, the contribution kind with its total and tax line, and the Show Other Years button](images/taxes-retirement-plans.png)
+![The Retirement Accounts page: an RRSP card with plan year 2026 open, showing its contribution window, a bar for what has been used of the deduction limit, what is left and what is scheduled, the contribution kind with its total and tax line beside the Scheduled Contributions box with its suggested amount, and the Show Other Years button](images/taxes-retirement-plans.png)
 
 | On the card | What it shows |
 |-------------|---------------|
