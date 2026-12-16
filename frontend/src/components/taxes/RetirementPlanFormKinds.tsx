@@ -13,6 +13,7 @@ import { MAX_RETIREMENT_PLAN_KINDS, type RetirementPlanKind } from '@/types/reti
 import type { TaxForm } from '@/types/tax-form';
 import { RetirementPlanFormKindRow } from './RetirementPlanFormKindRow';
 import { RetirementPlanFormSection } from './RetirementPlanFormSection';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 interface RetirementPlanFormKindsProps {
   form: UseFormReturn<RetirementPlanFormValues>;
@@ -60,6 +61,7 @@ export function RetirementPlanFormKinds({
     <RetirementPlanFormSection
       title={t('title')}
       help={t('help')}
+      anchorProps={tourAnchor(TOUR_ANCHORS.retirementPlanKinds)}
       add={{
         label: t('add'),
         onClick: () => append(emptyKind(getValues('limits')[0]?.key ?? '')),

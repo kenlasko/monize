@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Contas de reforma",
+        "steps": {
+          "welcome": {
+            "title": "Acompanhe as suas contribuições para a reforma",
+            "body": "Um RRSP, uma TFSA ou um 401(k) limitam o que pode contribuir em cada ano, muitas vezes com um prazo que termina depois do fim do ano. Um plano de reforma no Monize lê as transações que já regista e mostra quanto já entrou e quanta margem resta. Esta visita mostra como criar um."
+          },
+          "retirementCard": {
+            "title": "Contas de reforma",
+            "body": "Em **Ferramentas**, **Impostos**, este cartão abre os seus planos. Cada plano é um RRSP, uma TFSA ou outro tipo de conta de uma pessoa."
+          },
+          "openPlan": {
+            "title": "Abra um novo plano",
+            "body": "Clique em **+ Novo plano**. Se já tiver planos, pode cancelar o formulário sem guardar. A visita continua quando o formulário abrir."
+          },
+          "accounts": {
+            "title": "Contas",
+            "body": "Adicione as contas onde chegam as suas contribuições, com datas se uma conta pertencer ao plano apenas durante algum tempo. O nome e a **Moeda** acima definem o nome do plano e a moeda dos seus limites. As transferências entre duas contas do mesmo plano nunca contam."
+          },
+          "deadline": {
+            "title": "Prazo de contribuição",
+            "body": "O último dia em que uma contribuição conta para um ano fiscal, como 1 de março para um RRSP. O dia seguinte inicia o período do ano seguinte. Um ano com um prazo diferente recebe o seu ao introduzir os valores desse ano."
+          },
+          "limits": {
+            "title": "Limites",
+            "body": "Dê nome ao máximo anual, como **RRSP deduction limit**, e escolha como a margem é contada: o valor de cada ano é toda a margem, ou a margem não usada é transportada. Os valores de cada ano são introduzidos na página depois de guardar."
+          },
+          "kinds": {
+            "title": "Tipos de contribuição",
+            "body": "Indique ao Monize que transações são contribuições: uma categoria, um beneficiário, as transferências para o plano ou uma combinação. Adicione um segundo tipo para separar, por exemplo, as contribuições do empregador das suas. Um **Tratamento fiscal** coloca o tipo numa linha do **Resumo Fiscal**."
+          },
+          "closePlan": {
+            "title": "Guardar ou cancelar",
+            "body": "Clique em **Guardar** para criar o plano, ou em **Cancelar** para sair sem o criar. A visita continua quando o formulário fechar."
+          },
+          "planCards": {
+            "title": "Os cartões dos seus planos",
+            "body": "Cada plano tem um cartão para o ano do plano em curso: uma barra por limite com o que foi usado e o que resta, e as contribuições por tipo com uma ligação ao registo. Um triângulo de aviso indica que algo precisa de atenção. Use o botão para introduzir os valores de um ano para adicionar o seu limite, e **Mostrar outros anos** para comparar anos anteriores."
+          },
+          "taxSummary": {
+            "title": "No Resumo Fiscal",
+            "body": "Um tipo com tratamento fiscal aparece aqui como uma linha **Plano de reforma** na sua linha fiscal, contado no período próprio do plano. Uma contribuição para um RRSP feita em fevereiro aparece no resumo do ano anterior."
+          },
+          "done": {
+            "title": "Tudo pronto",
+            "body": "Crie um plano quando quiser e introduza o limite de cada ano assim que o souber. O guia explica a margem acumulada, as contribuições do empregador e mais."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

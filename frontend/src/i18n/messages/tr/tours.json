@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Emeklilik hesapları",
+        "steps": {
+          "welcome": {
+            "title": "Emeklilik katkılarınızı takip edin",
+            "body": "RRSP, TFSA veya 401(k) her yıl yatırabileceğiniz tutarı sınırlar ve son tarih çoğu zaman yıl bittikten sonradır. Monize'daki bir emeklilik planı zaten kaydettiğiniz işlemleri okur ve ne kadar yatırıldığını, ne kadar hak kaldığını gösterir. Bu tur, nasıl kuracağınızı gösterir."
+          },
+          "retirementCard": {
+            "title": "Emeklilik Hesapları",
+            "body": "**Araçlar**, **Vergiler** altında bu kart planlarınızı açar. Her plan, bir kişiye ait bir RRSP, TFSA veya başka bir hesap türüdür."
+          },
+          "openPlan": {
+            "title": "Yeni bir plan açın",
+            "body": "**+ Yeni Plan** düğmesine tıklayın. Zaten planlarınız varsa formu kaydetmeden iptal edebilirsiniz. Form açıldığında tur devam eder."
+          },
+          "accounts": {
+            "title": "Hesaplar",
+            "body": "Katkılarınızın geldiği hesapları ekleyin; bir hesap plana yalnızca bir süre aitse tarihlerini de girin. Yukarıdaki ad ve **Para Birimi**, planın adını ve limitlerinin para birimini belirler. Aynı planın iki hesabı arasındaki transferler hiçbir zaman sayılmaz."
+          },
+          "deadline": {
+            "title": "Katkı son tarihi",
+            "body": "Bir katkının bir vergi yılı için sayıldığı son gün; örneğin RRSP için 1 Mart. Ertesi gün bir sonraki yılın dönemi başlar. Son tarihi farklı olan bir yıl, o yılın rakamlarını girdiğinizde kendi son tarihini alır."
+          },
+          "limits": {
+            "title": "Limitler",
+            "body": "Yıllık üst sınıra **RRSP deduction limit** gibi bir ad verin ve hakkın nasıl sayılacağını seçin: her yılın rakamı tüm katkı hakkıdır ya da kullanılmayan hak devredilir. Her yılın tutarını kaydettikten sonra sayfada girersiniz."
+          },
+          "kinds": {
+            "title": "Katkı türleri",
+            "body": "Monize'a hangi işlemlerin katkı olduğunu söyleyin: bir kategori, bir alıcı, plana gelen transferler veya bunların karışımı. Örneğin işvereninizin katkılarını kendi katkılarınızdan ayırmak için ikinci bir tür ekleyin. **Vergi Uygulaması**, türü **Vergi Özeti**'ndeki bir satıra yerleştirir."
+          },
+          "closePlan": {
+            "title": "Kaydet veya iptal et",
+            "body": "Planı oluşturmak için **Kaydet**'e, oluşturmadan çıkmak için **İptal**'e tıklayın. Form kapandığında tur devam eder."
+          },
+          "planCards": {
+            "title": "Plan kartlarınız",
+            "body": "Her plan, geçerli plan yılı için bir kart alır: her limit için kullanılanı ve kalanı gösteren bir çubuk ile kayıt defterine bağlantılı türe göre katkılar. Uyarı üçgeni, bakılması gereken bir şey olduğunu gösterir. Bir yılın limitini eklemek için o yılın rakamlarını girme düğmesini, önceki yılları karşılaştırmak için **Diğer Yılları Göster**'i kullanın."
+          },
+          "taxSummary": {
+            "title": "Vergi Özeti'nde",
+            "body": "Vergi uygulaması olan bir tür burada kendi vergi satırında **Emeklilik planı** satırı olarak görünür ve planın kendi dönemine göre sayılır. Şubat ayında yapılan bir RRSP katkısı önceki yılın özetinde yer alır."
+          },
+          "done": {
+            "title": "Hazırsınız",
+            "body": "İstediğiniz zaman bir plan oluşturun ve her yılın limitini öğrendiğinizde girin. Kılavuz, devreden hakkı, işveren katkılarını ve daha fazlasını anlatır."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

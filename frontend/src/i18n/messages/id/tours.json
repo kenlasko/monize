@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Rekening pensiun",
+        "steps": {
+          "welcome": {
+            "title": "Pantau kontribusi pensiun Anda",
+            "body": "RRSP, TFSA, atau 401(k) membatasi jumlah yang dapat Anda setor setiap tahun, sering kali dengan tenggat setelah tahun berakhir. Rencana pensiun di Monize membaca transaksi yang sudah Anda catat dan menunjukkan berapa yang sudah masuk dan berapa ruang yang tersisa. Tur ini menunjukkan cara membuatnya."
+          },
+          "retirementCard": {
+            "title": "Rekening Pensiun",
+            "body": "Di **Alat**, **Pajak**, kartu ini membuka rencana Anda. Setiap rencana adalah satu RRSP, TFSA, atau jenis rekening lain milik satu orang."
+          },
+          "openPlan": {
+            "title": "Buka rencana baru",
+            "body": "Klik **+ Rencana Baru**. Jika Anda sudah punya rencana, Anda dapat membatalkan formulir tanpa menyimpan. Tur berlanjut setelah formulir terbuka."
+          },
+          "accounts": {
+            "title": "Rekening",
+            "body": "Tambahkan rekening tempat kontribusi Anda masuk, dengan tanggal jika rekening hanya termasuk dalam rencana untuk sementara. Nama dan **Mata Uang** di atas menentukan nama rencana dan mata uang batasnya. Transfer antara dua rekening dalam rencana yang sama tidak pernah dihitung."
+          },
+          "deadline": {
+            "title": "Tenggat kontribusi",
+            "body": "Hari terakhir kontribusi dihitung untuk suatu tahun pajak, misalnya 1 Maret untuk RRSP. Hari berikutnya memulai periode tahun berikutnya. Tahun dengan tenggat berbeda mendapat tenggatnya sendiri saat Anda memasukkan angka tahun itu."
+          },
+          "limits": {
+            "title": "Batas",
+            "body": "Beri nama batas maksimum tahunan, misalnya **RRSP deduction limit**, lalu pilih cara menghitung ruang: angka tiap tahun adalah seluruh ruang, atau ruang yang tidak terpakai dibawa ke depan. Angka setiap tahun dimasukkan di halaman setelah menyimpan."
+          },
+          "kinds": {
+            "title": "Jenis kontribusi",
+            "body": "Beri tahu Monize transaksi mana yang merupakan kontribusi: kategori, penerima, transfer ke rencana, atau gabungannya. Tambahkan jenis kedua untuk memisahkan, misalnya, kontribusi pemberi kerja dari kontribusi Anda. **Perlakuan Pajak** menempatkan jenis tersebut pada baris **Ringkasan Pajak**."
+          },
+          "closePlan": {
+            "title": "Simpan atau batal",
+            "body": "Klik **Simpan** untuk membuat rencana, atau **Batal** untuk keluar tanpa membuatnya. Tur berlanjut setelah formulir ditutup."
+          },
+          "planCards": {
+            "title": "Kartu rencana Anda",
+            "body": "Setiap rencana mendapat kartu untuk tahun rencana berjalan: satu bilah per batas dengan jumlah terpakai dan sisanya, serta kontribusi per jenis dengan tautan ke register. Segitiga peringatan berarti ada yang perlu diperiksa. Gunakan tombol untuk memasukkan angka suatu tahun guna menambahkan batasnya, dan **Tampilkan Tahun Lain** untuk membandingkan tahun-tahun sebelumnya."
+          },
+          "taxSummary": {
+            "title": "Di Ringkasan Pajak",
+            "body": "Jenis dengan perlakuan pajak muncul di sini sebagai baris **Rencana pensiun** pada baris pajaknya, dihitung dalam periode rencana itu sendiri. Kontribusi RRSP pada bulan Februari masuk ke ringkasan tahun sebelumnya."
+          },
+          "done": {
+            "title": "Semua siap",
+            "body": "Buat rencana kapan pun Anda siap, dan masukkan batas setiap tahun begitu Anda mengetahuinya. Panduan menjelaskan ruang kumulatif, kontribusi pemberi kerja, dan lainnya."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

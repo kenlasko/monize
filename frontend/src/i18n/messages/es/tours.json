@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Cuentas de jubilación",
+        "steps": {
+          "welcome": {
+            "title": "Sigue tus aportaciones de jubilación",
+            "body": "Un RRSP, una TFSA o un 401(k) limita lo que puedes aportar cada año, a menudo con un plazo que vence después de que termina el año. Un plan de jubilación en Monize lee las transacciones que ya registras y muestra cuánto has aportado y cuánto margen queda. Este recorrido muestra cómo crear uno."
+          },
+          "retirementCard": {
+            "title": "Cuentas de jubilación",
+            "body": "En **Herramientas**, **Impuestos**, esta tarjeta abre tus planes. Cada plan es un RRSP, una TFSA u otro tipo de cuenta de una persona."
+          },
+          "openPlan": {
+            "title": "Abre un plan nuevo",
+            "body": "Haz clic en **+ Nuevo plan**. Si ya tienes planes, puedes cancelar el formulario sin guardar. El recorrido continúa cuando se abre el formulario."
+          },
+          "accounts": {
+            "title": "Cuentas",
+            "body": "Añade las cuentas donde llegan tus aportaciones, con fechas si una cuenta pertenece al plan solo durante un tiempo. El nombre y la **Divisa** de arriba fijan cómo se llama el plan y la divisa de sus límites. Las transferencias entre dos cuentas del mismo plan nunca cuentan."
+          },
+          "deadline": {
+            "title": "Plazo de aportación",
+            "body": "El último día en que una aportación cuenta para un año fiscal, como el 1 de marzo para un RRSP. El día siguiente empieza el periodo del año siguiente. Un año con un plazo distinto recibe el suyo cuando introduces las cifras de ese año."
+          },
+          "limits": {
+            "title": "Límites",
+            "body": "Ponle nombre al máximo anual, como **RRSP deduction limit**, y elige cómo se cuenta el margen: la cifra de cada año es todo el margen, o el margen no usado se arrastra. Las cifras de cada año se introducen en la página después de guardar."
+          },
+          "kinds": {
+            "title": "Tipos de aportación",
+            "body": "Indica a Monize qué transacciones son aportaciones: una categoría, un beneficiario, las transferencias al plan o una combinación. Añade un segundo tipo para separar, por ejemplo, las aportaciones de tu empleador de las tuyas. Un **Tratamiento fiscal** pone el tipo en una línea del **Resumen de impuestos**."
+          },
+          "closePlan": {
+            "title": "Guardar o cancelar",
+            "body": "Haz clic en **Guardar** para crear el plan o en **Cancelar** para salir sin crearlo. El recorrido continúa cuando se cierra el formulario."
+          },
+          "planCards": {
+            "title": "Las tarjetas de tus planes",
+            "body": "Cada plan tiene una tarjeta para el año del plan en curso: una barra por límite con lo usado y lo que queda, y las aportaciones por tipo con un enlace al registro. Un triángulo de aviso indica que algo requiere atención. Usa el botón para introducir las cifras de un año para añadir su límite, y **Mostrar otros años** para comparar años anteriores."
+          },
+          "taxSummary": {
+            "title": "En el Resumen de impuestos",
+            "body": "Un tipo con tratamiento fiscal aparece aquí como una fila **Plan de jubilación** en su línea fiscal, contado en el periodo propio del plan. Una aportación a un RRSP hecha en febrero aparece en el resumen del año anterior."
+          },
+          "done": {
+            "title": "Todo listo",
+            "body": "Crea un plan cuando quieras e introduce el límite de cada año cuando lo conozcas. La guía explica el margen acumulado, las aportaciones del empleador y más."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

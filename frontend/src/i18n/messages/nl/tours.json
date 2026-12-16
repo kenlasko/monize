@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Pensioenrekeningen",
+        "steps": {
+          "welcome": {
+            "title": "Houd je pensioeninleg bij",
+            "body": "Een RRSP, TFSA of 401(k) begrenst wat je elk jaar kunt inleggen, vaak met een deadline die na het einde van het jaar valt. Een pensioenplan in Monize leest de transacties die je al vastlegt en laat zien hoeveel er is ingelegd en hoeveel ruimte er over is. Deze rondleiding laat zien hoe je er een opzet."
+          },
+          "retirementCard": {
+            "title": "Pensioenrekeningen",
+            "body": "Onder **Hulpmiddelen**, **Belastingen** opent deze kaart je plannen. Elk plan is één RRSP, TFSA of ander rekeningtype van één persoon."
+          },
+          "openPlan": {
+            "title": "Open een nieuw plan",
+            "body": "Klik op **+ Nieuw plan**. Heb je al plannen, dan kun je het formulier annuleren zonder op te slaan. De rondleiding gaat verder zodra het formulier opent."
+          },
+          "accounts": {
+            "title": "Rekeningen",
+            "body": "Voeg de rekeningen toe waarop je inleg binnenkomt, met datums als een rekening maar een tijd bij het plan hoort. De naam en **Valuta** erboven bepalen hoe het plan heet en in welke valuta de limieten staan. Overboekingen tussen twee rekeningen van hetzelfde plan tellen nooit mee."
+          },
+          "deadline": {
+            "title": "Bijdragedeadline",
+            "body": "De laatste dag waarop een inleg meetelt voor een belastingjaar, zoals 1 maart voor een RRSP. De dag erna begint de periode van het volgende jaar. Een jaar met een afwijkende deadline krijgt een eigen deadline wanneer je de bedragen van dat jaar invoert."
+          },
+          "limits": {
+            "title": "Limieten",
+            "body": "Geef het jaarlijkse maximum een naam, zoals **RRSP deduction limit**, en kies hoe de ruimte wordt geteld: het bedrag van elk jaar is alle ruimte, of ongebruikte ruimte wordt doorgeschoven. De bedragen per jaar voer je na het opslaan in op de pagina."
+          },
+          "kinds": {
+            "title": "Bijdragetypen",
+            "body": "Vertel Monize welke transacties inleg zijn: een categorie, een begunstigde, overboekingen naar het plan of een combinatie. Voeg een tweede type toe om bijvoorbeeld de inleg van je werkgever apart te houden van die van jezelf. Een **Belastingbehandeling** zet het type op een regel van het **Belastingoverzicht**."
+          },
+          "closePlan": {
+            "title": "Opslaan of annuleren",
+            "body": "Klik op **Opslaan** om het plan aan te maken, of op **Annuleren** om zonder plan te sluiten. De rondleiding gaat verder zodra het formulier sluit."
+          },
+          "planCards": {
+            "title": "Je plankaarten",
+            "body": "Elk plan krijgt een kaart voor het huidige planjaar: een balk per limiet met wat gebruikt is en wat over is, en de inleg per type met een link naar het register. Een waarschuwingsdriehoek betekent dat er iets na te kijken is. Gebruik de knop om de bedragen van een jaar in te voeren om de limiet toe te voegen, en **Andere jaren tonen** om eerdere jaren te vergelijken."
+          },
+          "taxSummary": {
+            "title": "In het Belastingoverzicht",
+            "body": "Een type met een belastingbehandeling verschijnt hier als regel **Pensioenplan** op zijn belastingregel, geteld in de eigen periode van het plan. Een RRSP-inleg in februari komt in het overzicht van het vorige jaar."
+          },
+          "done": {
+            "title": "Klaar",
+            "body": "Maak een plan wanneer je wilt, en voer de limiet van elk jaar in zodra je die weet. De handleiding behandelt doorgeschoven ruimte, werkgeversbijdragen en meer."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

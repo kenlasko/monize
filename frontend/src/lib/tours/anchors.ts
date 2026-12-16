@@ -179,6 +179,18 @@ export const TOUR_ANCHORS = {
   accountTaxAdvantaged: 'account-tax-advantaged',
   settingsTaxYearStart: 'settings-tax-year-start',
   taxSummaryToolbar: 'tax-summary-toolbar',
+
+  // Retirement accounts (the Taxes card, the page's New Plan button, the plan
+  // form's sections and buttons). The button and the card render in every
+  // state of their page; the form's sections render whether a list is empty
+  // or not.
+  taxesRetirementAccounts: 'taxes-retirement-accounts',
+  retirementNewPlanButton: 'retirement-new-plan-button',
+  retirementPlanAccounts: 'retirement-plan-accounts',
+  retirementPlanDeadline: 'retirement-plan-deadline',
+  retirementPlanLimits: 'retirement-plan-limits',
+  retirementPlanKinds: 'retirement-plan-kinds',
+  retirementPlanFormActions: 'retirement-plan-form-actions',
 } as const;
 
 export type TourAnchorId = (typeof TOUR_ANCHORS)[keyof typeof TOUR_ANCHORS];

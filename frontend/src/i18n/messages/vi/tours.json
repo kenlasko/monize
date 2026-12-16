@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Tài khoản hưu trí",
+        "steps": {
+          "welcome": {
+            "title": "Theo dõi khoản đóng góp hưu trí",
+            "body": "RRSP, TFSA hay 401(k) giới hạn số tiền bạn có thể đóng góp mỗi năm, thường với hạn chót rơi vào sau khi năm kết thúc. Kế hoạch hưu trí trong Monize đọc các giao dịch bạn đã ghi và cho biết đã đóng góp bao nhiêu, còn lại bao nhiêu hạn mức. Chuyến tham quan này hướng dẫn cách thiết lập."
+          },
+          "retirementCard": {
+            "title": "Tài khoản hưu trí",
+            "body": "Trong **Công cụ**, **Thuế**, thẻ này mở các kế hoạch của bạn. Mỗi kế hoạch là một RRSP, TFSA hoặc loại tài khoản khác của một người."
+          },
+          "openPlan": {
+            "title": "Mở kế hoạch mới",
+            "body": "Nhấp **+ Kế hoạch mới**. Nếu đã có kế hoạch, bạn có thể hủy biểu mẫu mà không lưu. Chuyến tham quan tiếp tục khi biểu mẫu mở ra."
+          },
+          "accounts": {
+            "title": "Tài khoản",
+            "body": "Thêm các tài khoản nhận khoản đóng góp của bạn, kèm ngày nếu một tài khoản chỉ thuộc kế hoạch trong một thời gian. Tên và **Tiền tệ** ở trên đặt tên kế hoạch và tiền tệ của hạn mức. Chuyển khoản giữa hai tài khoản của cùng một kế hoạch không bao giờ được tính."
+          },
+          "deadline": {
+            "title": "Hạn chót đóng góp",
+            "body": "Ngày cuối cùng một khoản đóng góp được tính cho một năm thuế, như ngày 1 tháng 3 với RRSP. Ngày hôm sau bắt đầu giai đoạn của năm tiếp theo. Năm có hạn chót khác sẽ có hạn chót riêng khi bạn nhập số liệu của năm đó."
+          },
+          "limits": {
+            "title": "Hạn mức",
+            "body": "Đặt tên cho mức tối đa hằng năm, như **RRSP deduction limit**, và chọn cách tính: số liệu mỗi năm là toàn bộ phần được đóng góp, hoặc phần chưa dùng được chuyển sang năm sau. Số liệu từng năm được nhập trên trang sau khi lưu."
+          },
+          "kinds": {
+            "title": "Loại đóng góp",
+            "body": "Cho Monize biết giao dịch nào là khoản đóng góp: một danh mục, một người nhận, các khoản chuyển vào kế hoạch hoặc kết hợp. Thêm loại thứ hai để tách, ví dụ, khoản đóng góp của chủ lao động khỏi khoản của bạn. **Cách xử lý thuế** đưa loại đó vào một dòng của **Tóm tắt thuế**."
+          },
+          "closePlan": {
+            "title": "Lưu hoặc hủy",
+            "body": "Nhấp **Lưu** để tạo kế hoạch, hoặc **Hủy** để thoát mà không tạo. Chuyến tham quan tiếp tục khi biểu mẫu đóng lại."
+          },
+          "planCards": {
+            "title": "Thẻ kế hoạch của bạn",
+            "body": "Mỗi kế hoạch có một thẻ cho năm kế hoạch hiện tại: mỗi hạn mức một thanh cho biết đã dùng và còn lại, cùng các khoản đóng góp theo loại với liên kết tới sổ giao dịch. Tam giác cảnh báo nghĩa là có điều cần xem lại. Dùng nút nhập số liệu của một năm để thêm hạn mức của năm đó, và **Hiện các năm khác** để so sánh các năm trước."
+          },
+          "taxSummary": {
+            "title": "Trong Tóm tắt thuế",
+            "body": "Loại có cách xử lý thuế xuất hiện ở đây thành dòng **Kế hoạch hưu trí** trên dòng thuế của nó, được tính trong giai đoạn riêng của kế hoạch. Khoản đóng góp RRSP vào tháng 2 sẽ nằm trong bản tóm tắt của năm trước."
+          },
+          "done": {
+            "title": "Đã sẵn sàng",
+            "body": "Tạo kế hoạch bất cứ khi nào bạn muốn và nhập hạn mức mỗi năm khi bạn biết. Hướng dẫn giải thích hạn mức cộng dồn, đóng góp của chủ lao động và nhiều hơn nữa."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {

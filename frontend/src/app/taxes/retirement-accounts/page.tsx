@@ -41,6 +41,7 @@ import type {
   RetirementPlanYears,
 } from '@/types/retirement-plan';
 import type { TaxForm } from '@/types/tax-form';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const RetirementPlanForm = dynamic(
   () => import('@/components/taxes/RetirementPlanForm').then((m) => m.RetirementPlanForm),
@@ -224,7 +225,11 @@ function RetirementAccountsContent() {
           help='retirementAccounts'
           titleAdornment={<EntitySwitcher {...switcher} />}
           collapsedSwitcher={switcher}
-          actions={<Button onClick={openCreate} disabled={!ready}>{t('newButton')}</Button>}
+          actions={
+            <Button onClick={openCreate} disabled={!ready} {...tourAnchor(TOUR_ANCHORS.retirementNewPlanButton)}>
+              {t('newButton')}
+            </Button>
+          }
         />
 
         <Modal

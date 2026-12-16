@@ -709,6 +709,57 @@
           }
         }
       }
+    },
+    "v1_24_0": {
+      "retirementAccounts": {
+        "title": "Altersvorsorgekonten",
+        "steps": {
+          "welcome": {
+            "title": "Altersvorsorge-Einzahlungen im Blick",
+            "body": "Ein RRSP, ein TFSA oder ein 401(k) begrenzt, was Sie jedes Jahr einzahlen können, oft mit einer Frist nach dem Jahresende. Ein Altersvorsorgeplan in Monize liest die Buchungen, die Sie ohnehin erfassen, und zeigt, wie viel eingezahlt wurde und wie viel Spielraum bleibt. Diese Tour zeigt, wie Sie einen einrichten."
+          },
+          "retirementCard": {
+            "title": "Altersvorsorgekonten",
+            "body": "Unter **Tools**, **Steuern** öffnet diese Karte Ihre Pläne. Jeder Plan ist ein RRSP, TFSA oder ein anderer Kontotyp für eine Person."
+          },
+          "openPlan": {
+            "title": "Einen neuen Plan öffnen",
+            "body": "Klicken Sie auf **+ Neuer Plan**. Wenn Sie schon Pläne haben, können Sie das Formular ohne Speichern abbrechen. Die Tour geht weiter, sobald das Formular geöffnet ist."
+          },
+          "accounts": {
+            "title": "Konten",
+            "body": "Fügen Sie die Konten hinzu, auf denen Ihre Einzahlungen eingehen, mit Datumsangaben, wenn ein Konto nur eine Zeit lang zum Plan gehört. Name und **Währung** darüber legen fest, wie der Plan heißt und in welcher Währung seine Limits stehen. Überweisungen zwischen zwei Konten desselben Plans zählen nie."
+          },
+          "deadline": {
+            "title": "Beitragsfrist",
+            "body": "Der letzte Tag, an dem eine Einzahlung für ein Steuerjahr zählt, etwa der 1. März für einen RRSP. Am Tag danach beginnt das Zeitfenster des Folgejahres. Ein Jahr mit abweichender Frist bekommt seine eigene, wenn Sie die Werte dieses Jahres eingeben."
+          },
+          "limits": {
+            "title": "Limits",
+            "body": "Benennen Sie den jährlichen Höchstbetrag, etwa **RRSP deduction limit**, und wählen Sie, wie der Spielraum gezählt wird: Der Wert jedes Jahres ist der gesamte Spielraum, oder nicht genutzter Spielraum wird übertragen. Die Beträge der einzelnen Jahre geben Sie nach dem Speichern auf der Seite ein."
+          },
+          "kinds": {
+            "title": "Beitragsarten",
+            "body": "Legen Sie fest, welche Buchungen Einzahlungen sind: eine Kategorie, ein Empfänger, Überweisungen in den Plan oder eine Kombination. Mit einer zweiten Art halten Sie etwa die Einzahlungen Ihres Arbeitgebers von Ihren eigenen getrennt. Eine **Steuerliche Behandlung** bringt die Art auf eine Zeile der **Steuerübersicht**."
+          },
+          "closePlan": {
+            "title": "Speichern oder abbrechen",
+            "body": "Klicken Sie auf **Speichern**, um den Plan anzulegen, oder auf **Abbrechen**, um ohne Plan zu schließen. Die Tour geht weiter, sobald das Formular geschlossen ist."
+          },
+          "planCards": {
+            "title": "Ihre Plankarten",
+            "body": "Jeder Plan erhält eine Karte für das aktuelle Planjahr: einen Balken je Limit mit dem genutzten und dem verbleibenden Betrag sowie die Einzahlungen je Art mit einem Link zum Register. Ein Warndreieck bedeutet, dass etwas zu prüfen ist. Mit der Schaltfläche zum Eingeben der Werte eines Jahres tragen Sie dessen Limit ein, und **Weitere Planjahre anzeigen** vergleicht frühere Jahre."
+          },
+          "taxSummary": {
+            "title": "In der Steuerübersicht",
+            "body": "Eine Art mit steuerlicher Behandlung erscheint hier als Zeile **Altersvorsorgeplan** auf ihrer Steuerzeile, gezählt im eigenen Zeitfenster des Plans. Eine RRSP-Einzahlung im Februar landet in der Übersicht des Vorjahres."
+          },
+          "done": {
+            "title": "Alles bereit",
+            "body": "Legen Sie einen Plan an, wann immer Sie möchten, und geben Sie das Limit jedes Jahres ein, sobald Sie es kennen. Die Anleitung erklärt übertragenen Spielraum, Arbeitgeberbeiträge und mehr."
+          }
+        }
+      }
     }
   },
   "emailReceipts": {
