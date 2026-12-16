@@ -329,6 +329,8 @@ function RetirementAccountsContent() {
                   onEdit={openEdit}
                   onDelete={setDeletePlan}
                   onYearSaved={handleYearSaved}
+                  accounts={accounts}
+                  onScheduleChanged={reload}
                 />
               );
             })}

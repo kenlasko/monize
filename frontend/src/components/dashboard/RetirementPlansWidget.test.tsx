@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@/test/render';
-import { limitSummaryFixture, summaryFixture } from '@/test/retirement-plan-fixtures';
+import { limitSummaryFixture, projectionFixture, summaryFixture } from '@/test/retirement-plan-fixtures';
 import type { RetirementPlanSummary } from '@/types/retirement-plan';
 import { RetirementPlansWidget, plansToShow } from './RetirementPlansWidget';
 
@@ -122,6 +122,19 @@ describe('RetirementPlansWidget', () => {
     await renderWidget();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.getByText('RRSP contribution')).toBeInTheDocument();
+  });
+
+  it('shows what is scheduled on the bar, as the page does', async () => {
+    currentSummaries.mockResolvedValue([cleanSummary({ projection: projectionFixture() })]);
+    await renderWidget();
+    expect(screen.getByTestId('limit-bar-projected')).toBeInTheDocument();
+    expect(screen.getByTestId('limit-projection')).toHaveTextContent(/11,400\.00 used by .*2027 with what is scheduled/);
+  });
+
+  it("adds what is scheduled under each kind's total for a plan with no limits", async () => {
+    currentSummaries.mockResolvedValue([cleanSummary({ limits: [], projection: projectionFixture({ limits: [] }) })]);
+    await renderWidget();
+    expect(screen.getByTestId('kind-projection')).toHaveTextContent(/\+.*1,500\.00 scheduled/);
   });
 
   it('shows only the plans chosen in its settings', async () => {

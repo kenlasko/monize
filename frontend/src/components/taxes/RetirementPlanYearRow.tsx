@@ -6,6 +6,7 @@ import { ChevronRightIcon, ExclamationTriangleIcon } from '@heroicons/react/24/o
 import { RetirementPlanKindRows } from '@/components/taxes/RetirementPlanKindRows';
 import { RetirementPlanKindTotals } from '@/components/taxes/RetirementPlanKindTotals';
 import { RetirementPlanLimitBar } from '@/components/taxes/RetirementPlanLimitBar';
+import { RetirementPlanScheduledContributions } from '@/components/taxes/RetirementPlanScheduledContributions';
 import { RetirementPlanUnmatchedTransfers } from '@/components/taxes/RetirementPlanUnmatchedTransfers';
 import { Button } from '@/components/ui/Button';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
@@ -13,6 +14,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { daysUntilWindowEnds } from '@/lib/retirement-plan-window';
 import { planYearHasWarning } from '@/lib/retirement-plan-warnings';
+import type { Account } from '@/types/account';
 import type { RetirementPlan, RetirementPlanSummary } from '@/types/retirement-plan';
 import type { TaxForm } from '@/types/tax-form';
 
@@ -29,7 +31,13 @@ interface RetirementPlanYearRowProps {
   onEditPlan: () => void;
   /** On the current year: next year, when its figures can be entered from here. */
   nextYear?: number | null;
+  /** The owner's accounts, to name a schedule's. */
+  accounts?: readonly Account[];
+  /** A schedule was changed from the year: the page re-reads the years. */
+  onScheduleChanged?: () => void;
 }
+
+const BOX_CLASS = 'rounded-md border border-gray-200 p-3 dark:border-gray-700';
 
 /**
  * One plan year. Folded, it is a bar per limit with what is used and left (a
@@ -47,6 +55,8 @@ export function RetirementPlanYearRow({
   onEnterFigures,
   onEditPlan,
   nextYear = null,
+  accounts = [],
+  onScheduleChanged = () => {},
 }: RetirementPlanYearRowProps) {
   const t = useTranslations('taxes.retirement');
   const { formatDate } = useDateFormat();
@@ -54,6 +64,16 @@ export function RetirementPlanYearRow({
   const bodyId = useId();
   const daysLeft = daysUntilWindowEnds(summary.window, today);
   const year = String(summary.taxYear);
+  const { projection } = summary;
+  const kindRows = (
+    <RetirementPlanKindRows
+      plan={plan}
+      summary={summary}
+      taxForms={taxForms}
+      brokerageIds={brokerageIds}
+      onEditPlan={onEditPlan}
+    />
+  );
 
   return (
     <li className="py-3 first:pt-0" data-testid="plan-year">
@@ -108,18 +128,30 @@ export function RetirementPlanYearRow({
             taxYear={summary.taxYear}
             onEnterFigures={onEnterFigures}
             compact={!open}
+            projection={projection?.limits.find((p) => p.limitId === limit.limitId) ?? null}
+            projectedThrough={projection?.through}
           />
         ))}
         {!open && summary.limits.length === 0 && <RetirementPlanKindTotals summary={summary} />}
         {open && (
           <>
-            <RetirementPlanKindRows
-              plan={plan}
-              summary={summary}
-              taxForms={taxForms}
-              brokerageIds={brokerageIds}
-              onEditPlan={onEditPlan}
-            />
+            {projection ? (
+              // The current year: the kinds and the schedules side by side, half each on a wide screen.
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className={BOX_CLASS}>{kindRows}</div>
+                <div className={BOX_CLASS}>
+                  <RetirementPlanScheduledContributions
+                    plan={plan}
+                    summary={summary}
+                    projection={projection}
+                    accounts={accounts}
+                    onScheduleChanged={onScheduleChanged}
+                  />
+                </div>
+              </div>
+            ) : (
+              kindRows
+            )}
             <RetirementPlanUnmatchedTransfers
               plan={plan}
               summary={summary}

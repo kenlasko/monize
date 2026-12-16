@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { RetirementPlanAmount } from '@/components/taxes/RetirementPlanAmount';
 import { RetirementPlanMissingRates } from '@/components/taxes/RetirementPlanMissingRates';
+import { RetirementPlanProjectedAmount } from '@/components/taxes/RetirementPlanProjectedAmount';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
@@ -50,6 +51,7 @@ function KindRow({
   const stored = plan.kinds.find((k) => k.id === kind.kindId);
   const limit = kind.limitId ? summary.limits.find((l) => l.limitId === kind.limitId) : undefined;
   const href = stored && kind.tracked ? kindRegisterHref(plan, summary.window, stored, brokerageIds) : null;
+  const projected = summary.projection?.kinds.find((k) => k.kindId === kind.kindId);
 
   return (
     <li className="py-3 first:pt-0 last:pb-0" data-testid="kind-row">
@@ -81,6 +83,19 @@ function KindRow({
           <>
             <dt>{t('kinds.countLabel')}</dt>
             <dd>{t('kinds.transactions', { count: kind.transactionCount })}</dd>
+          </>
+        )}
+        {projected && (
+          <>
+            <dt>{t('kinds.scheduledLabel')}</dt>
+            <dd>
+              <RetirementPlanProjectedAmount
+                value={projected.projected}
+                knownValue={projected.knownProjected}
+                missingCurrencies={projected.missingCurrencies}
+                currencyCode={summary.currencyCode}
+              />
+            </dd>
           </>
         )}
       </dl>

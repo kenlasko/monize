@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { RetirementPlanAmount } from '@/components/taxes/RetirementPlanAmount';
 import { RetirementPlanMissingRates } from '@/components/taxes/RetirementPlanMissingRates';
+import { RetirementPlanProjectedLine } from '@/components/taxes/RetirementPlanProjectedLine';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
@@ -11,7 +12,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { clamp } from '@/lib/clamp';
 import { formatNameList } from '@/lib/helpers/format-name-list';
 import { isOverLimit } from '@/lib/retirement-plan-warnings';
-import type { RetirementPlanLimitSummary } from '@/types/retirement-plan';
+import type { RetirementPlanLimitProjection, RetirementPlanLimitSummary } from '@/types/retirement-plan';
 
 interface RetirementPlanLimitBarProps {
   limit: RetirementPlanLimitSummary;
@@ -22,6 +23,10 @@ interface RetirementPlanLimitBarProps {
   onEnterFigures: (taxYear: number) => void;
   /** The folded year: the bar with what is used and left, without the captions and repairs. */
   compact?: boolean;
+  /** The current plan year: what its schedules still due would add, through `projectedThrough`. */
+  projection?: RetirementPlanLimitProjection | null;
+  /** The window's end, which the projection runs to. */
+  projectedThrough?: string;
 }
 
 /** The fraction of the bar to fill, 0 to 1: a display ratio only, never a figure. */
@@ -41,6 +46,8 @@ export function RetirementPlanLimitBar({
   taxYear,
   onEnterFigures,
   compact = false,
+  projection = null,
+  projectedThrough,
 }: RetirementPlanLimitBarProps) {
   const t = useTranslations('taxes.retirement');
   const locale = useLocale();
@@ -62,6 +69,10 @@ export function RetirementPlanLimitBar({
       {!compact && <span className="text-xs text-gray-500 dark:text-gray-400">{modeCaption}</span>}
     </div>
   );
+  const projectedLine =
+    projection && projectedThrough ? (
+      <RetirementPlanProjectedLine projection={projection} through={projectedThrough} currencyCode={currencyCode} />
+    ) : null;
 
   if (limit.room === null && compact) {
     return (
@@ -73,6 +84,7 @@ export function RetirementPlanLimitBar({
             {t('limit.notEntered')}
           </Badge>
         </p>
+        {projectedLine}
       </div>
     );
   }
@@ -92,6 +104,7 @@ export function RetirementPlanLimitBar({
         <p className="text-sm text-gray-700 dark:text-gray-300">
           {t.rich('limit.usedOnly', { used: () => used })}
         </p>
+        {projectedLine}
         <RetirementPlanMissingRates currencies={limit.missingCurrencies} currencyCode={currencyCode} />
         <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => onEnterFigures(missingYear)}>
           {t('limit.enterFigure', { year: String(missingYear), limit: limit.name })}
@@ -105,6 +118,13 @@ export function RetirementPlanLimitBar({
   const over = isOverLimit(limit);
   const fill = fillOf(counted, room);
   const ariaValue = clamp(counted, 0, Math.max(room, 0));
+  // The projected part of the bar, after what is used: a display ratio only.
+  const projectedFill =
+    projection && projection.projectedUsed !== null && projection.projected !== 0
+      ? clamp(fillOf(projection.projectedUsed, room) - fill, 0, 1 - fill)
+      : 0;
+  const projectedOver =
+    projection !== null && projection.projectedRemaining !== null && projection.projectedRemaining < 0;
   const valueText =
     limit.remaining === null
       ? t('limit.ariaPartial', { used: formatCurrency(counted, currencyCode), room: formatCurrency(room, currencyCode) })
@@ -130,14 +150,24 @@ export function RetirementPlanLimitBar({
         aria-valuemax={Math.max(room, 0)}
         aria-valuenow={ariaValue}
         aria-valuetext={valueText}
-        className="h-2.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+        className="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
       >
         <div
-          className={`h-full rounded-full motion-reduce:transition-none ${
+          className={`h-full motion-reduce:transition-none ${projectedFill > 0 ? 'rounded-l-full' : 'rounded-full'} ${
             over ? 'bg-red-600 dark:bg-red-500' : 'bg-blue-600 dark:bg-blue-500'
           }`}
           style={{ width: `${fill * 100}%` }}
         />
+        {projectedFill > 0 && (
+          <div
+            aria-hidden="true"
+            data-testid="limit-bar-projected"
+            className={`h-full rounded-r-full ${
+              projectedOver ? 'bg-amber-400 dark:bg-amber-600' : 'bg-sky-300 dark:bg-sky-700'
+            }`}
+            style={{ width: `${projectedFill * 100}%` }}
+          />
+        )}
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="text-gray-700 dark:text-gray-300">
@@ -167,6 +197,7 @@ export function RetirementPlanLimitBar({
           </span>
         )}
       </div>
+      {projectedLine}
       {!compact && <RetirementPlanMissingRates currencies={limit.missingCurrencies} currencyCode={currencyCode} />}
     </div>
   );
