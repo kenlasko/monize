@@ -68,6 +68,8 @@ describe('RetirementPlanCard, the current year projection', () => {
           projected: 9000,
           knownProjected: 9000,
           projectedUsed: 18900,
+          knownProjectedUsed: 18900,
+          projectedUsedMissingCurrencies: [],
           projectedRemaining: -500,
           missingCurrencies: [],
         },
@@ -87,6 +89,8 @@ describe('RetirementPlanCard, the current year projection', () => {
           projected: 0,
           knownProjected: 0,
           projectedUsed: 9900,
+          knownProjectedUsed: 9900,
+          projectedUsedMissingCurrencies: [],
           projectedRemaining: 8500,
           missingCurrencies: [],
         },
@@ -106,6 +110,8 @@ describe('RetirementPlanCard, the current year projection', () => {
           projected: null,
           knownProjected: 1000,
           projectedUsed: null,
+          knownProjectedUsed: 10900,
+          projectedUsedMissingCurrencies: [],
           projectedRemaining: null,
           missingCurrencies: [],
         },
@@ -114,6 +120,48 @@ describe('RetirementPlanCard, the current year projection', () => {
     await renderCard([summaryFixture({ projection })]);
     expect(screen.queryByTestId('limit-bar-projected')).not.toBeInTheDocument();
     expect(within(screen.getByTestId('limit-projection')).getByTestId('unknown-amount')).toBeInTheDocument();
+  });
+
+  it('shows the projected use as partial, with what is used in it, when a scheduled amount has no rate', async () => {
+    const projection = projectionFixture({
+      limits: [
+        {
+          limitId: 'lim-1',
+          projected: null,
+          knownProjected: 1000,
+          projectedUsed: null,
+          knownProjectedUsed: 10900,
+          projectedUsedMissingCurrencies: ['EUR'],
+          projectedRemaining: null,
+          missingCurrencies: ['EUR'],
+        },
+      ],
+    });
+    await renderCard([summaryFixture({ projection })]);
+    const line = screen.getByTestId('limit-projection');
+    expect(line).toHaveTextContent(/10,900\.00.*partial.*used by/);
+    expect(within(line).queryByTestId('unknown-amount')).not.toBeInTheDocument();
+  });
+
+  it('blames the used rows with no rate, not a scheduled amount, when they are what is missing', async () => {
+    const projection = projectionFixture({
+      limits: [
+        {
+          limitId: 'lim-1',
+          projected: 1500,
+          knownProjected: 1500,
+          projectedUsed: null,
+          knownProjectedUsed: 11400,
+          projectedUsedMissingCurrencies: ['GBP'],
+          projectedRemaining: null,
+          missingCurrencies: [],
+        },
+      ],
+    });
+    await renderCard([summaryFixture({ projection })]);
+    const line = screen.getByTestId('limit-projection');
+    expect(line).toHaveTextContent(/11,400\.00.*partial/);
+    expect(within(line).queryByTestId('unknown-amount')).not.toBeInTheDocument();
   });
 
   it('sets the kinds and the scheduled contributions side by side in the open current year', async () => {

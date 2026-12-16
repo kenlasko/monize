@@ -29,8 +29,8 @@ export function RetirementPlanProjectedLine({ projection, through, currencyCode 
   const used = (
     <RetirementPlanProjectedAmount
       value={projection.projectedUsed}
-      knownValue={projection.knownProjected}
-      missingCurrencies={projection.missingCurrencies}
+      knownValue={projection.knownProjectedUsed}
+      missingCurrencies={projection.projectedUsedMissingCurrencies}
       currencyCode={currencyCode}
     />
   );

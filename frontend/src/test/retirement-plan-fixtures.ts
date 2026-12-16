@@ -134,6 +134,8 @@ export function projectionFixture(overrides: Partial<RetirementPlanProjection> =
         projected: 1500,
         knownProjected: 1500,
         projectedUsed: 11400,
+        knownProjectedUsed: 11400,
+        projectedUsedMissingCurrencies: [],
         projectedRemaining: 7000,
         missingCurrencies: [],
       },

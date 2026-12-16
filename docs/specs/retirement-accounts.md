@@ -729,6 +729,8 @@ from, through                          -- the window
 kinds:  [{ kindId, projected | null, knownProjected, missingCurrencies }]
 limits: [{ limitId, projected | null, knownProjected,
            projectedUsed | null,       -- used + projected
+           knownProjectedUsed,
+           projectedUsedMissingCurrencies,  -- used rows' and scheduled ones'
            projectedRemaining | null,  -- room - projectedUsed
            missingCurrencies }]
 schedules: [{ scheduledTransactionId, name, payeeName, accountId,

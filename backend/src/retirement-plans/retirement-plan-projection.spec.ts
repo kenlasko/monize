@@ -113,6 +113,8 @@ describe("assembleRetirementPlanProjection", () => {
         projected: 3500,
         knownProjected: 3500,
         projectedUsed: 9500,
+        knownProjectedUsed: 9500,
+        projectedUsedMissingCurrencies: [],
         projectedRemaining: 8500,
         missingCurrencies: [],
       },
@@ -172,12 +174,32 @@ describe("assembleRetirementPlanProjection", () => {
     expect(result.limits[0]).toMatchObject({
       projected: null,
       projectedUsed: null,
+      // The projected use's known part is what is used and what converted.
+      knownProjectedUsed: 6125,
+      projectedUsedMissingCurrencies: ["EUR"],
       projectedRemaining: null,
       missingCurrencies: ["EUR"],
     });
     const [usd, eur] = result.schedules;
     expect(usd).toMatchObject({ total: 125, suggestionReason: "NOT_EDITABLE" });
     expect(eur).toMatchObject({ total: null, missingCurrencies: ["EUR"] });
+  });
+
+  it("names the currency of a used row with no rate behind the projected use, not a scheduled amount", () => {
+    const used = standing(6000, 18000);
+    used.used.add(null, "GBP", "CAD");
+    const result = assemble(
+      input([leg("st-1", "2026-07-15")], [schedule("st-1")]),
+      [used],
+    );
+    expect(result.limits[0]).toMatchObject({
+      projected: 500,
+      missingCurrencies: [],
+      projectedUsed: null,
+      knownProjectedUsed: 6500,
+      projectedUsedMissingCurrencies: ["GBP"],
+      projectedRemaining: null,
+    });
   });
 
   it("withholds a total over an occurrence whose amount is unknown, without blaming a currency", () => {

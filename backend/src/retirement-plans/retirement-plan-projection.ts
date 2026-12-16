@@ -60,6 +60,10 @@ export interface RetirementPlanLimitProjection {
   knownProjected: number;
   /** `used` plus `projected`; `null` when either is unknown. */
   projectedUsed: number | null;
+  /** What of `projectedUsed` converted, used and scheduled together. */
+  knownProjectedUsed: number;
+  /** The currencies with no rate behind `projectedUsed`: the used rows' and the scheduled ones'. */
+  projectedUsedMissingCurrencies: string[];
   /** `room` less `projectedUsed`; `null` when either is unknown. */
   projectedRemaining: number | null;
   missingCurrencies: string[];
@@ -264,6 +268,8 @@ export function assembleRetirementPlanProjection(
       projected: projected.totalAt(places),
       knownProjected: projected.knownSubtotalAt(places),
       projectedUsed: projectedUsed.totalAt(places),
+      knownProjectedUsed: projectedUsed.knownSubtotalAt(places),
+      projectedUsedMissingCurrencies: missingCurrenciesOf(projectedUsed),
       projectedRemaining:
         standing.room === null
           ? null

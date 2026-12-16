@@ -212,6 +212,10 @@ export interface RetirementPlanLimitProjection {
   knownProjected: number;
   /** What is used plus what is projected; null when either is unknown. */
   projectedUsed: number | null;
+  /** What of `projectedUsed` converted, used and scheduled together. */
+  knownProjectedUsed: number;
+  /** The currencies with no rate behind `projectedUsed`, used rows' and scheduled ones' alike. */
+  projectedUsedMissingCurrencies: string[];
   /** The room less `projectedUsed`; negative when it would go over. */
   projectedRemaining: number | null;
   missingCurrencies: string[];
