@@ -255,3 +255,5 @@ Until a year has a figure, its limit shows **Not entered** with what has been us
 A contribution kind with a **Tax Treatment** is reported on the [Tax Summary](reports.md#tax-summary) as a **Retirement plan** row on its tax line (the form, line and copy you chose, or Unassigned), counting the contributions in the plan's own window for each tax year. A contribution made in February 2027 for an RRSP year ending 1 March 2027 therefore shows on the 2026 Tax Summary, not the 2027 one, and the row names the dates it counts. These contributions are reported there instead of under each transaction's own category. A kind whose treatment is **Not set** changes nothing: its transactions keep following their own categories. Click the row to open the plan's transactions for those dates.
 
 Deleting a plan removes its limits, kinds and yearly figures; your accounts and transactions stay as they are.
+
+To keep an eye on your plans without opening this page, add the **Retirement Plans** widget to your [dashboard](dashboard.md#retirement-plans). It shows each plan's current year with the same bars and warning triangle.

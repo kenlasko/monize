@@ -57,6 +57,7 @@ const GeographicAllocationWidget = dynamic(() => import('./GeographicAllocationW
 const RecurringExpensesWidget = dynamic(() => import('./RecurringExpensesWidget').then(m => m.RecurringExpensesWidget), { ssr: false, loading: WidgetSkeleton });
 const CashFlowForecastWidget = dynamic(() => import('./CashFlowForecastWidget').then(m => m.CashFlowForecastWidget), { ssr: false, loading: WidgetSkeleton });
 const TriviaWidget = dynamic(() => import('./TriviaWidget').then(m => m.TriviaWidget), { ssr: false, loading: WidgetSkeleton });
+const RetirementPlansWidget = dynamic(() => import('./RetirementPlansWidget').then(m => m.RetirementPlansWidget), { ssr: false, loading: WidgetSkeleton });
 const WeekendVsWeekdayWidget = dynamic(() => import('./WeekendVsWeekdayWidget').then(m => m.WeekendVsWeekdayWidget), { ssr: false, loading: WidgetSkeleton });
 
 export type DashboardWidgetId =
@@ -85,6 +86,7 @@ export type DashboardWidgetId =
   | 'weekend-weekday'
   | 'cash-flow-sankey'
   | 'warranties-expiring'
+  | 'retirement-plans'
   | 'trivia';
 
 /** The kind of visualization a widget renders, shown as an icon where the widget stands in for itself. */
@@ -517,6 +519,16 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     minWidth: 'half',
     defaultHeight: 'standard',
     render: (ctx) => <CashFlowSankeyWidget accounts={ctx.accounts} isLoading={ctx.isLoading} />,
+  },
+  // Opt-in, and owner-only: retirement plans are not shared with a delegate.
+  {
+    id: 'retirement-plans',
+    titleSection: 'retirementPlans',
+    iconType: 'bar',
+    defaultEnabled: false,
+    minWidth: 'third',
+    defaultHeight: 'auto',
+    render: (ctx) => <RetirementPlansWidget isLoading={ctx.isLoading} />,
   },
   // Opt-in for the owner; a delegate sees it with the warranties section.
   {
