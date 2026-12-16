@@ -54,6 +54,31 @@ interface ScheduleRowProps {
   onApply: () => void;
 }
 
+/**
+ * The accounts a schedule moves money between, in the direction it moves it
+ * for the plan: the counterpart is whichever side of the schedule is not the
+ * plan account, so a transfer booked on the plan account reads the same way as
+ * one booked on the other side.
+ */
+function accountsCaption(
+  item: RetirementPlanScheduleProjection,
+  accountName: (id: string | null) => string,
+  t: ReturnType<typeof useTranslations<'taxes.retirement'>>,
+): string {
+  const plan = accountName(item.planAccountId);
+  const counterpartId =
+    item.accountId.toLowerCase() === item.planAccountId.toLowerCase() ? item.transferAccountId : item.accountId;
+  if (counterpartId === null) {
+    if (item.direction === 'OUT') return t('scheduled.outOf', { from: plan });
+    if (item.direction === 'IN') return t('scheduled.into', { to: plan });
+    return plan;
+  }
+  const counterpart = accountName(counterpartId);
+  if (item.direction === 'OUT') return t('scheduled.fromTo', { from: plan, to: counterpart });
+  if (item.direction === 'IN') return t('scheduled.fromTo', { from: counterpart, to: plan });
+  return t('scheduled.between', { first: counterpart, second: plan });
+}
+
 function ScheduleRow({ item, summary, accountName, busy, onEdit, onApply }: ScheduleRowProps) {
   const t = useTranslations('taxes.retirement');
   const { formatDate } = useDateFormat();
@@ -61,7 +86,7 @@ function ScheduleRow({ item, summary, accountName, busy, onEdit, onApply }: Sche
   const frequencyLabel = useFrequencyLabel();
   const kind = item.kindId ? summary.kinds.find((k) => k.kindId === item.kindId) : undefined;
   const limit = item.limitId ? summary.limits.find((l) => l.limitId === item.limitId) : undefined;
-  const from = item.transferAccountId ? item.accountId : null;
+  const caption = accountsCaption(item, accountName, t);
   const suggestion = item.suggestion;
   const alreadyFills = suggestion !== null && item.currentPerOccurrence === suggestion.perOccurrence;
 
@@ -71,9 +96,7 @@ function ScheduleRow({ item, summary, accountName, busy, onEdit, onApply }: Sche
         <div className="min-w-0">
           <p className="font-medium text-gray-900 dark:text-gray-100">{item.name}</p>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            {from
-              ? t('scheduled.fromTo', { from: accountName(from), to: accountName(item.planAccountId) })
-              : t('scheduled.into', { to: accountName(item.planAccountId) })}
+            {caption}
           </p>
         </div>
         <Button

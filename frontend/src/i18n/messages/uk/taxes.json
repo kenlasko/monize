@@ -362,6 +362,8 @@
       "add": "Запланувати внесок",
       "fromTo": "З рахунку {from} на рахунок {to}",
       "into": "На рахунок {to}",
+      "outOf": "З {from}",
+      "between": "{first} і {second}",
       "unknownAccount": "Рахунок, який вам не видно",
       "edit": "Редагувати",
       "editAria": "Редагувати розклад {name}",

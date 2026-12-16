@@ -362,6 +362,8 @@
       "add": "Jadwalkan Kontribusi",
       "fromTo": "{from} ke {to}",
       "into": "Ke {to}",
+      "outOf": "Keluar dari {from}",
+      "between": "{first} dan {second}",
       "unknownAccount": "Rekening yang tidak dapat Anda lihat",
       "edit": "Edit",
       "editAria": "Edit jadwal {name}",

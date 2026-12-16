@@ -122,6 +122,7 @@ describe("assembleRetirementPlanProjection", () => {
     expect(result.schedules).toEqual([
       expect.objectContaining({
         scheduledTransactionId: "st-1",
+        direction: "IN",
         kindId: "kind",
         limitId: "lim",
         occurrenceCount: 7,
@@ -348,6 +349,35 @@ describe("assembleRetirementPlanProjection", () => {
         limitId: null,
         total: 500,
       }),
+    ]);
+  });
+
+  it("says which way each schedule moves money for the plan, from the leg", () => {
+    const result = assemble(
+      input(
+        [
+          leg("st-in", "2026-07-01"),
+          leg("st-out", "2026-07-02", { amount: -500, transferIn: false }),
+          // A foreign leg with no rate: the transfer still says it comes in.
+          leg("st-unknown-in", "2026-07-03", { amount: null }),
+          // Neither an amount nor a transfer: nothing says which way.
+          leg("st-unknown", "2026-07-04", { amount: null, transferIn: false }),
+        ],
+        [
+          schedule("st-in"),
+          schedule("st-out"),
+          schedule("st-unknown-in"),
+          schedule("st-unknown"),
+        ],
+      ),
+    );
+    expect(
+      result.schedules.map((s) => [s.scheduledTransactionId, s.direction]),
+    ).toEqual([
+      ["st-in", "IN"],
+      ["st-out", "OUT"],
+      ["st-unknown-in", "IN"],
+      ["st-unknown", null],
     ]);
   });
 

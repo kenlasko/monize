@@ -213,4 +213,55 @@ describe('RetirementPlanScheduledContributions', () => {
     );
     expect(screen.getByText('Into RRSP')).toBeInTheDocument();
   });
+
+  it('names a withdrawal booked on the plan account as money out of it', async () => {
+    await renderBox(
+      projectionFixture({
+        schedules: [scheduleProjectionFixture({ accountId: 'acc-rrsp', transferAccountId: null, direction: 'OUT' })],
+      }),
+    );
+    expect(screen.getByText('Out of RRSP')).toBeInTheDocument();
+    expect(screen.queryByText('Into RRSP')).not.toBeInTheDocument();
+  });
+
+  it('names a transfer in booked on the plan account by the account it comes from', async () => {
+    await renderBox(
+      projectionFixture({
+        schedules: [
+          scheduleProjectionFixture({ accountId: 'acc-rrsp', transferAccountId: 'acc-chequing', direction: 'IN' }),
+        ],
+      }),
+    );
+    expect(screen.getByText('Chequing to RRSP')).toBeInTheDocument();
+    expect(screen.queryByText('RRSP to RRSP')).not.toBeInTheDocument();
+  });
+
+  it('names a transfer out of the plan from the plan to the account it goes to, whichever side it is booked on', async () => {
+    await renderBox(
+      projectionFixture({
+        schedules: [
+          scheduleProjectionFixture({ accountId: 'acc-rrsp', transferAccountId: 'acc-chequing', direction: 'OUT' }),
+          scheduleProjectionFixture({
+            scheduledTransactionId: 'st-2',
+            name: 'Booked on chequing',
+            accountId: 'acc-chequing',
+            transferAccountId: 'acc-rrsp',
+            direction: 'OUT',
+          }),
+        ],
+      }),
+    );
+    const [onPlan, onChequing] = screen.getAllByTestId('scheduled-contribution');
+    expect(within(onPlan).getByText('RRSP to Chequing')).toBeInTheDocument();
+    expect(within(onChequing).getByText('RRSP to Chequing')).toBeInTheDocument();
+  });
+
+  it('names both accounts without an arrow when the direction is unknown', async () => {
+    await renderBox(
+      projectionFixture({
+        schedules: [scheduleProjectionFixture({ direction: null })],
+      }),
+    );
+    expect(screen.getByText('Chequing and RRSP')).toBeInTheDocument();
+  });
 });

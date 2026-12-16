@@ -362,6 +362,8 @@
       "add": "Prévoir une cotisation",
       "fromTo": "De {from} vers {to}",
       "into": "Vers {to}",
+      "outOf": "Depuis {from}",
+      "between": "{first} et {second}",
       "unknownAccount": "Un compte que vous ne pouvez pas voir",
       "edit": "Modifier",
       "editAria": "Modifier la transaction récurrente {name}",

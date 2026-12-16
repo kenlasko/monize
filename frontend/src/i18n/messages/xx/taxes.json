@@ -362,6 +362,8 @@
       "add": "[XX-Schedule a Contribution-XX]",
       "fromTo": "[XX-{from} to {to}-XX]",
       "into": "[XX-Into {to}-XX]",
+      "outOf": "[XX-Out of {from}-XX]",
+      "between": "[XX-{first} and {second}-XX]",
       "unknownAccount": "[XX-An account you cannot see-XX]",
       "edit": "[XX-Edit-XX]",
       "editAria": "[XX-Edit the schedule {name}-XX]",

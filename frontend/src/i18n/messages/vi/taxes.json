@@ -362,6 +362,8 @@
       "add": "Lên lịch đóng góp",
       "fromTo": "Từ {from} sang {to}",
       "into": "Vào {to}",
+      "outOf": "Rút từ {from}",
+      "between": "{first} và {second}",
       "unknownAccount": "Một tài khoản bạn không xem được",
       "edit": "Chỉnh sửa",
       "editAria": "Chỉnh sửa lịch {name}",

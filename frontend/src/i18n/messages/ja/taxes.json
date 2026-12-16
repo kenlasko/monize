@@ -362,6 +362,8 @@
       "add": "拠出をスケジュール",
       "fromTo": "{from} から {to} へ",
       "into": "{to} へ",
+      "outOf": "{from} から出金",
+      "between": "{first} と {second}",
       "unknownAccount": "表示できない口座",
       "edit": "編集",
       "editAria": "予定 {name} を編集",

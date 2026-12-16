@@ -362,6 +362,8 @@
       "add": "Beitrag terminieren",
       "fromTo": "Von {from} auf {to}",
       "into": "Auf {to}",
+      "outOf": "Aus {from}",
+      "between": "{first} und {second}",
       "unknownAccount": "Ein Konto, das Sie nicht sehen können",
       "edit": "Bearbeiten",
       "editAria": "Terminierte Buchung {name} bearbeiten",

@@ -362,6 +362,8 @@
       "add": "Bijdrage plannen",
       "fromTo": "Van {from} naar {to}",
       "into": "Naar {to}",
+      "outOf": "Uit {from}",
+      "between": "{first} en {second}",
       "unknownAccount": "Een rekening die u niet kunt zien",
       "edit": "Bewerken",
       "editAria": "Geplande transactie {name} bewerken",

@@ -735,6 +735,7 @@ limits: [{ limitId, projected | null, knownProjected,
            missingCurrencies }]
 schedules: [{ scheduledTransactionId, name, payeeName, accountId,
               transferAccountId, frequency, planAccountId,
+              direction | null,             -- IN | OUT for the plan account
               kindId | null, limitId | null,
               occurrenceCount, nextDueDate, nextAmount | null, nextCurrencyCode,
               total | null, knownTotal, missingCurrencies,
@@ -744,7 +745,12 @@ schedules: [{ scheduledTransactionId, name, payeeName, accountId,
 ```
 
 A schedule is one entry per kind that counts one of its rows, plus one for
-its transfers in no kind counts. `assembleRetirementPlanProjection`
+its transfers in no kind counts. `direction` is read from the schedule's first leg in
+the window: the sign of its amount when known, else `IN` for a transfer into
+the plan account, else `null`. The box names the counterpart account (whichever
+of `accountId` and `transferAccountId` is not the plan account) on the side the
+direction puts it, so a schedule booked on the plan account reads the same as
+one booked on the other. `assembleRetirementPlanProjection`
 (`backend/src/retirement-plans/retirement-plan-projection.ts`) folds every
 figure through `FxAggregate`.
 

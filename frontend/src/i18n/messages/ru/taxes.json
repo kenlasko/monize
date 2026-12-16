@@ -362,6 +362,8 @@
       "add": "Запланировать взнос",
       "fromTo": "Со счёта {from} на счёт {to}",
       "into": "На счёт {to}",
+      "outOf": "Из {from}",
+      "between": "{first} и {second}",
       "unknownAccount": "Счёт, который вам не виден",
       "edit": "Изменить",
       "editAria": "Изменить расписание {name}",

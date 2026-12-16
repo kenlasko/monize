@@ -362,6 +362,8 @@
       "add": "Planificar una aportación",
       "fromTo": "De {from} a {to}",
       "into": "A {to}",
+      "outOf": "Desde {from}",
+      "between": "{first} y {second}",
       "unknownAccount": "Una cuenta que no puede ver",
       "edit": "Editar",
       "editAria": "Editar la transacción planificada {name}",

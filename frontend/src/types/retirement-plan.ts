@@ -243,6 +243,8 @@ export interface RetirementPlanScheduleProjection {
   frequency: FrequencyType;
   /** The plan account the occurrences land in. */
   planAccountId: string;
+  /** Which way the next occurrence moves money for the plan account; null when unknown. */
+  direction: 'IN' | 'OUT' | null;
   /** Null for a transfer in no kind counts: it adds to nothing. */
   kindId: string | null;
   limitId: string | null;

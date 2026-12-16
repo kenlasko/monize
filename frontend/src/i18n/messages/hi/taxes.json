@@ -362,6 +362,8 @@
       "add": "योगदान निर्धारित करें",
       "fromTo": "{from} से {to} में",
       "into": "{to} में",
+      "outOf": "{from} से बाहर",
+      "between": "{first} और {second}",
       "unknownAccount": "एक खाता जिसे आप नहीं देख सकते",
       "edit": "संपादित करें",
       "editAria": "शेड्यूल {name} संपादित करें",

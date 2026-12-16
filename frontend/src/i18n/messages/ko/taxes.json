@@ -362,6 +362,8 @@
       "add": "납입 일정 만들기",
       "fromTo": "{from}에서 {to}(으)로",
       "into": "{to}(으)로",
+      "outOf": "{from}에서 출금",
+      "between": "{first} 및 {second}",
       "unknownAccount": "볼 수 없는 계좌",
       "edit": "편집",
       "editAria": "일정 {name} 편집",

@@ -105,6 +105,7 @@ export function scheduleProjectionFixture(
     transferAccountId: 'acc-rrsp',
     frequency: 'MONTHLY',
     planAccountId: 'acc-rrsp',
+    direction: 'IN',
     kindId: 'kind-1',
     limitId: 'lim-1',
     occurrenceCount: 3,

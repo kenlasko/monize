@@ -101,6 +101,12 @@ export interface RetirementPlanScheduleProjection {
   frequency: FrequencyType;
   /** The plan account the occurrences land in. */
   planAccountId: string;
+  /**
+   * Which way the next occurrence moves money for the plan account: `IN`
+   * (a contribution or transfer in), `OUT` (a withdrawal or transfer out), or
+   * `null` when its amount is unknown and it is not a transfer in.
+   */
+  direction: "IN" | "OUT" | null;
   /** The kind that counts them; `null` for a transfer in no kind counts. */
   kindId: string | null;
   limitId: string | null;
@@ -138,6 +144,11 @@ export interface RetirementPlanProjection {
   kinds: RetirementPlanKindProjection[];
   limits: RetirementPlanLimitProjection[];
   schedules: RetirementPlanScheduleProjection[];
+}
+
+function directionOf(leg: ProjectedPlanLeg): "IN" | "OUT" | null {
+  if (leg.amount !== null) return leg.amount < 0 ? "OUT" : "IN";
+  return leg.transferIn ? "IN" : null;
 }
 
 function foldLegs(
@@ -321,6 +332,7 @@ export function assembleRetirementPlanProjection(
         transferAccountId: schedule.transferAccountId,
         frequency: schedule.frequency,
         planAccountId: group[0].planAccountId,
+        direction: directionOf(group[0]),
         kindId,
         limitId: standing?.limitId ?? null,
         occurrenceCount: group.length,

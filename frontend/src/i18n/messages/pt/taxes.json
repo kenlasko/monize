@@ -362,6 +362,8 @@
       "add": "Agendar uma contribuição",
       "fromTo": "{from} para {to}",
       "into": "Para {to}",
+      "outOf": "Saída de {from}",
+      "between": "{first} e {second}",
       "unknownAccount": "Uma conta que não pode ver",
       "edit": "Editar",
       "editAria": "Editar o agendamento {name}",

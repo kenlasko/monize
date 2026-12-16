@@ -362,6 +362,8 @@
       "add": "排程提撥",
       "fromTo": "從 {from} 轉入 {to}",
       "into": "轉入 {to}",
+      "outOf": "從 {from} 轉出",
+      "between": "{first} 和 {second}",
       "unknownAccount": "您無法檢視的帳戶",
       "edit": "編輯",
       "editAria": "編輯排程交易 {name}",

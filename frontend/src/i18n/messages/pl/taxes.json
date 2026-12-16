@@ -362,6 +362,8 @@
       "add": "Zaplanuj wpłatę",
       "fromTo": "Z {from} na {to}",
       "into": "Na {to}",
+      "outOf": "Z {from}",
+      "between": "{first} i {second}",
       "unknownAccount": "Konto, którego nie widzisz",
       "edit": "Edytuj",
       "editAria": "Edytuj zaplanowaną transakcję {name}",

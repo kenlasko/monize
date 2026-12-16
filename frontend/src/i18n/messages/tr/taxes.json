@@ -362,6 +362,8 @@
       "add": "Katkı Zamanla",
       "fromTo": "{from} hesabından {to} hesabına",
       "into": "{to} hesabına",
+      "outOf": "{from} hesabından çıkış",
+      "between": "{first} ve {second}",
       "unknownAccount": "Göremediğiniz bir hesap",
       "edit": "Düzenle",
       "editAria": "{name} zamanlamasını düzenle",

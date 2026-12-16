@@ -362,6 +362,8 @@
       "add": "安排缴款",
       "fromTo": "从 {from} 转入 {to}",
       "into": "转入 {to}",
+      "outOf": "从 {from} 转出",
+      "between": "{first} 和 {second}",
       "unknownAccount": "您无法查看的账户",
       "edit": "编辑",
       "editAria": "编辑定期交易 {name}",

@@ -362,6 +362,8 @@
       "add": "Schedule a Contribution",
       "fromTo": "{from} to {to}",
       "into": "Into {to}",
+      "outOf": "Out of {from}",
+      "between": "{first} and {second}",
       "unknownAccount": "An account you cannot see",
       "edit": "Edit",
       "editAria": "Edit the schedule {name}",
