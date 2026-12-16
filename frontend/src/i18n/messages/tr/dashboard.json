@@ -460,6 +460,18 @@
     "empty": "Önümüzdeki 30 gün içinde süresi dolan bir şey yok",
     "loadFailed": "Süresi dolmak üzere olan garantileriniz yüklenemedi. Yeniden denemek için panoyu yenileyin."
   },
+  "retirementPlans": {
+    "title": "Emeklilik Planları",
+    "plans": "Planlar",
+    "allPlans": "Tüm planlar",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "{year} plan yılı",
+    "endsIn": "{year} plan yılı: katkı için {days, plural, one {# gün} other {# gün}} kaldı",
+    "endsToday": "{year} plan yılı: katkı için son gün",
+    "warning": "{plan} için {year} plan yılında incelenmesi gereken bir şey var. Ayrıntılar için Emeklilik Hesapları'nı açın.",
+    "empty": "Henüz emeklilik planı yok. Katkılarınızı limitlere göre izlemek için <link>bir plan oluşturun</link>.",
+    "loadFailed": "Emeklilik planlarınız yüklenemedi. Tekrar denemek için panoyu yeniden yükleyin."
+  },
   "topMovers": {
     "title": "En Çok Değişenler",
     "empty": {

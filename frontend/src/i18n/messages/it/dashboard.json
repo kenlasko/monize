@@ -460,6 +460,18 @@
     "empty": "Nessuna scadenza nei prossimi 30 giorni",
     "loadFailed": "Impossibile caricare le garanzie in scadenza. Ricarica la dashboard per riprovare."
   },
+  "retirementPlans": {
+    "title": "Piani pensione",
+    "plans": "Piani",
+    "allPlans": "Tutti i piani",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Anno del piano {year}",
+    "endsIn": "Anno del piano {year}: {days, plural, one {manca # giorno} other {mancano # giorni}} per versare",
+    "endsToday": "Anno del piano {year}: ultimo giorno per versare",
+    "warning": "C'è qualcosa da controllare nell'anno del piano {year} di {plan}. Apri Conti pensione per i dettagli.",
+    "empty": "Nessun piano pensione. <link>Creane uno</link> per seguire i tuoi versamenti rispetto ai limiti.",
+    "loadFailed": "Impossibile caricare i tuoi piani pensione. Ricarica la dashboard per riprovare."
+  },
   "topMovers": {
     "title": "Maggiori variazioni",
     "empty": {

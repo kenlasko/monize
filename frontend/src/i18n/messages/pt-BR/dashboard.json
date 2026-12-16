@@ -460,6 +460,18 @@
     "empty": "Nada expira nos próximos 30 dias",
     "loadFailed": "Não foi possível carregar as garantias que estão expirando. Recarregue o painel para tentar novamente."
   },
+  "retirementPlans": {
+    "title": "Planos de aposentadoria",
+    "plans": "Planos",
+    "allPlans": "Todos os planos",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Ano do plano {year}",
+    "endsIn": "Ano do plano {year}: {days, plural, one {falta # dia} other {faltam # dias}} para contribuir",
+    "endsToday": "Ano do plano {year}: último dia para contribuir",
+    "warning": "Há algo para revisar no ano do plano {year} de {plan}. Abra Contas de aposentadoria para ver os detalhes.",
+    "empty": "Ainda não há planos de aposentadoria. <link>Crie um</link> para acompanhar suas contribuições em relação aos limites.",
+    "loadFailed": "Não foi possível carregar seus planos de aposentadoria. Recarregue o painel para tentar novamente."
+  },
   "topMovers": {
     "title": "Maiores Variações",
     "empty": {

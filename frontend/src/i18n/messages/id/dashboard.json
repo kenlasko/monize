@@ -460,6 +460,18 @@
     "empty": "Tidak ada yang berakhir dalam 30 hari ke depan",
     "loadFailed": "Garansi Anda yang akan berakhir tidak dapat dimuat. Muat ulang dasbor untuk mencoba lagi."
   },
+  "retirementPlans": {
+    "title": "Rencana Pensiun",
+    "plans": "Rencana",
+    "allPlans": "Semua rencana",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Tahun rencana {year}",
+    "endsIn": "Tahun rencana {year}: {days, plural, other {# hari}} lagi untuk berkontribusi",
+    "endsToday": "Tahun rencana {year}: hari terakhir untuk berkontribusi",
+    "warning": "Ada yang perlu diperiksa di tahun rencana {year} untuk {plan}. Buka Rekening Pensiun untuk detailnya.",
+    "empty": "Belum ada rencana pensiun. <link>Buat satu</link> untuk memantau kontribusi Anda terhadap batasnya.",
+    "loadFailed": "Rencana pensiun Anda tidak dapat dimuat. Muat ulang dasbor untuk mencoba lagi."
+  },
   "topMovers": {
     "title": "Penggerak Teratas",
     "empty": {

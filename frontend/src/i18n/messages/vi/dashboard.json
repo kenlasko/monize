@@ -460,6 +460,18 @@
     "empty": "Không có gì hết hạn trong 30 ngày tới",
     "loadFailed": "Không thể tải các bảo hành sắp hết hạn của bạn. Hãy tải lại bảng điều khiển để thử lại."
   },
+  "retirementPlans": {
+    "title": "Kế hoạch hưu trí",
+    "plans": "Kế hoạch",
+    "allPlans": "Tất cả kế hoạch",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Năm kế hoạch {year}",
+    "endsIn": "Năm kế hoạch {year}: còn {days, plural, other {# ngày}} để đóng góp",
+    "endsToday": "Năm kế hoạch {year}: ngày cuối để đóng góp",
+    "warning": "Có điều cần xem lại trong năm kế hoạch {year} của {plan}. Mở Tài khoản hưu trí để xem chi tiết.",
+    "empty": "Chưa có kế hoạch hưu trí nào. <link>Tạo một kế hoạch</link> để theo dõi khoản đóng góp so với hạn mức.",
+    "loadFailed": "Không thể tải các kế hoạch hưu trí. Hãy tải lại bảng điều khiển để thử lại."
+  },
   "topMovers": {
     "title": "Biến động hàng đầu",
     "empty": {

@@ -460,6 +460,18 @@
     "empty": "Er verloopt niets in de komende 30 dagen",
     "loadFailed": "Je aflopende garanties konden niet worden geladen. Laad het dashboard opnieuw om het nog eens te proberen."
   },
+  "retirementPlans": {
+    "title": "Pensioenplannen",
+    "plans": "Plannen",
+    "allPlans": "Alle plannen",
+    "planWithHolder": "{name} ({holder})",
+    "planYear": "Planjaar {year}",
+    "endsIn": "Planjaar {year}: nog {days, plural, one {# dag} other {# dagen}} om in te leggen",
+    "endsToday": "Planjaar {year}: laatste dag om in te leggen",
+    "warning": "Er is iets om na te kijken in planjaar {year} van {plan}. Open Pensioenrekeningen voor de details.",
+    "empty": "Nog geen pensioenplannen. <link>Maak er een aan</link> om je inleg te volgen tegenover de limieten.",
+    "loadFailed": "Je pensioenplannen konden niet worden geladen. Laad het dashboard opnieuw om het nog eens te proberen."
+  },
   "topMovers": {
     "title": "Grootste verschuivingen",
     "empty": {
