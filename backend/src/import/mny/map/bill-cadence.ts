@@ -83,8 +83,67 @@ export function cadenceForGap(days: number): FrequencyType | null {
   return bestRatio <= CADENCE_TOLERANCE ? best : null;
 }
 
+/** One `BILL` row as cadence evidence: its due date and its instance number. */
+export interface DatedInstance {
+  readonly date: string | null;
+  /** `iinst`, or null when the source has no instance numbering. */
+  readonly instance: number | null;
+}
+
 /**
- * The cadence a series' instance dates agree on, or null when they do not.
+ * The rows to measure, oldest first, one per date, newest
+ * `MAX_SAMPLED_INSTANCES` kept.
+ */
+function sampleInstances(
+  instances: readonly DatedInstance[],
+): { date: string; instance: number | null }[] {
+  const byDate = new Map<string, number | null>();
+  for (const { date, instance } of instances) {
+    if (!date) {
+      continue;
+    }
+    const kept = byDate.get(date);
+    // Two rows on one date are one occurrence; keep the lower instance.
+    if (
+      kept === undefined ||
+      (instance !== null && (kept === null || instance < kept))
+    ) {
+      byDate.set(date, instance);
+    }
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .slice(-MAX_SAMPLED_INSTANCES)
+    .map(([date, instance]) => ({ date, instance }));
+}
+
+/**
+ * Whether the sampled rows' instance numbers count occurrences: every one is
+ * known and they rise strictly with the dates. Only then can the step between
+ * two rows say how many occurrences their gap spans; anything else (a source
+ * with no numbering, a constant, numbers out of date order) is read as one
+ * occurrence per gap, which is how every series was read before issue #3080.
+ */
+function instancesCountOccurrences(
+  sampled: readonly { instance: number | null }[],
+): boolean {
+  return sampled.every(
+    (row, index) =>
+      row.instance !== null &&
+      (index === 0 || row.instance > (sampled[index - 1].instance as number)),
+  );
+}
+
+/**
+ * The cadence a series' rows agree on, or null when they do not.
+ *
+ * Each gap between consecutive rows is divided by the number of occurrences it
+ * spans. Money does not keep a `BILL` row for every payment: issue #3080 had
+ * monthly series (`frq` 3) holding only a few rows a year apart, which read as
+ * yearly and outvoted the code. Their `iinst` still counts the payments in
+ * between, so a 365-day gap from instance 12 to 24 is twelve monthly gaps.
+ * Where the instance numbers cannot be trusted to count (see
+ * `instancesCountOccurrences`), each gap is one occurrence.
  *
  * A strict majority of the sampled gaps has to read as the same frequency.
  * That is what makes a skipped occurrence harmless -- it produces one doubled
@@ -92,16 +151,25 @@ export function cadenceForGap(days: number): FrequencyType | null {
  * still refusing to answer for a series whose dates are simply irregular.
  * Refusing is not a failure here: the caller falls back to `BILL.frq`.
  */
-export function inferFrequencyFromDueDates(
-  dates: readonly (string | null)[],
+export function inferFrequencyFromInstances(
+  instances: readonly DatedInstance[],
 ): FrequencyType | null {
-  const sampled = [...new Set(dates.filter((date): date is string => !!date))]
-    .sort()
-    .slice(-MAX_SAMPLED_INSTANCES);
+  const sampled = sampleInstances(instances);
+  const counted = instancesCountOccurrences(sampled);
 
   const gaps = sampled
     .slice(1)
-    .map((date, index) => daysBetween(sampled[index], date))
+    .map((row, index) => {
+      const previous = sampled[index];
+      const days = daysBetween(previous.date, row.date);
+      if (days === null) {
+        return null;
+      }
+      const spanned = counted
+        ? (row.instance as number) - (previous.instance as number)
+        : 1;
+      return days / spanned;
+    })
     .filter((days): days is number => days !== null);
   if (gaps.length < MIN_GAPS) {
     return null;

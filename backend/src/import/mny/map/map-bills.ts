@@ -14,7 +14,7 @@ import {
   FrequencyType,
   calculateNextDueDate,
 } from "../../../common/recurrence";
-import { CADENCE_DAYS, inferFrequencyFromDueDates } from "./bill-cadence";
+import { CADENCE_DAYS, inferFrequencyFromInstances } from "./bill-cadence";
 import { MnyBill, MnyPayee, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning } from "../model/mny-warnings";
 import { transactionTagHandles } from "./map-classifications";
@@ -239,6 +239,22 @@ function representativeOf(
 }
 
 /**
+ * Whether a bounded series has posted every instance it runs for.
+ *
+ * Money hides a series with a set number of payments once the last one is
+ * made, but keeps its `BILL` row: `iinstNextUnpaid` (zero-based, so also the
+ * count paid) has reached `cInstMax`. Issue #3080 imported those as active
+ * bills. A series with no limit carries `cInstMax` -1, and a file without the
+ * columns reads 0 and -1, so only a positive limit can end a series here.
+ */
+export function isFinished(representative: MnyBill): boolean {
+  return (
+    representative.maxInstances > 0 &&
+    representative.nextUnpaidInstance >= representative.maxInstances
+  );
+}
+
+/**
  * Whether a series' schedule falls inside the active horizon, measured from the
  * file's own present (`anchor`) rather than the wall clock.
  *
@@ -259,6 +275,9 @@ function isActive(
     return false;
   }
   if (representative.endsOn !== null && representative.endsOn < anchor) {
+    return false;
+  }
+  if (isFinished(representative)) {
     return false;
   }
 
@@ -428,8 +447,11 @@ export function resolveSeriesFrequency(
     representative.frequency,
     representative.occurrencesPerUnit,
   );
-  const observed = inferFrequencyFromDueDates(
-    instances.map((instance) => instance.nextDue),
+  const observed = inferFrequencyFromInstances(
+    instances.map((instance) => ({
+      date: instance.nextDue,
+      instance: instance.instance,
+    })),
   );
 
   if (observed === null || coded?.frequency === observed) {

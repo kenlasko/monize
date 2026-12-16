@@ -24,6 +24,10 @@ const BILL_SPEC: RowSpec<MnyBill> = {
   instance: { from: "iinst", as: toInteger },
   endsOn: { from: "dtMax", as: toDate },
   maxInstances: { from: "cInstMax", as: toInteger },
+  nextUnpaidInstance: {
+    from: "iinstNextUnpaid",
+    as: (value) => toInteger(value, -1),
+  },
 };
 
 export interface MnyBillData {

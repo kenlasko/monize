@@ -2,8 +2,15 @@ import { FrequencyType } from "../../../scheduled-transactions/dto/create-schedu
 import {
   CADENCE_DAYS,
   cadenceForGap,
-  inferFrequencyFromDueDates,
+  inferFrequencyFromInstances,
 } from "./bill-cadence";
+
+/** Dates with no instance numbering: each gap reads as one occurrence. */
+function fromDates(dates: readonly (string | null)[]) {
+  return inferFrequencyFromInstances(
+    dates.map((date) => ({ date, instance: null })),
+  );
+}
 
 /** `count` dates from `start`, stepped by whole days. */
 function everyDays(start: string, days: number, count: number): string[] {
@@ -89,10 +96,10 @@ describe("cadenceForGap", () => {
   });
 });
 
-describe("inferFrequencyFromDueDates", () => {
+describe("inferFrequencyFromInstances without instance numbers", () => {
   it("reads a yearly series as YEARLY (issue #1150)", () => {
     // The file says so in its own dates, whatever `BILL.frq` is taken to mean.
-    expect(inferFrequencyFromDueDates(everyMonths("2019-03-15", 12, 8))).toBe(
+    expect(fromDates(everyMonths("2019-03-15", 12, 8))).toBe(
       FrequencyType.YEARLY,
     );
   });
@@ -109,7 +116,7 @@ describe("inferFrequencyFromDueDates", () => {
     [everyDays("2024-01-15", 28, 10), FrequencyType.EVERY4WEEKS],
     [everyDays("2024-01-15", 1, 10), FrequencyType.DAILY],
   ])("reads a regular series as %#: %s", (dates, expected) => {
-    expect(inferFrequencyFromDueDates(dates)).toBe(expected);
+    expect(fromDates(dates)).toBe(expected);
   });
 
   it("reads month-end and mid-month instances as SEMIMONTHLY", () => {
@@ -122,14 +129,14 @@ describe("inferFrequencyFromDueDates", () => {
       "2025-03-31",
       "2025-04-15",
     ];
-    expect(inferFrequencyFromDueDates(dates)).toBe(FrequencyType.SEMIMONTHLY);
+    expect(fromDates(dates)).toBe(FrequencyType.SEMIMONTHLY);
   });
 
   it("survives a skipped occurrence", () => {
     const dates = everyMonths("2024-01-15", 1, 12).filter(
       (date) => date !== "2024-06-15",
     );
-    expect(inferFrequencyFromDueDates(dates)).toBe(FrequencyType.MONTHLY);
+    expect(fromDates(dates)).toBe(FrequencyType.MONTHLY);
   });
 
   it("reads the newest instances, so a changed cadence imports as it is now", () => {
@@ -137,25 +144,23 @@ describe("inferFrequencyFromDueDates", () => {
       ...everyMonths("2018-01-15", 12, 5),
       ...everyMonths("2024-01-15", 1, 12),
     ];
-    expect(inferFrequencyFromDueDates(dates)).toBe(FrequencyType.MONTHLY);
+    expect(fromDates(dates)).toBe(FrequencyType.MONTHLY);
   });
 
   it.each([[[]], [["2025-01-15"]], [["2025-01-15", "2025-02-15"]]])(
     "refuses %p -- two instances is a coincidence",
     (dates) => {
-      expect(inferFrequencyFromDueDates(dates)).toBeNull();
+      expect(fromDates(dates)).toBeNull();
     },
   );
 
   it("refuses a series whose repeated date carries no spacing", () => {
-    expect(
-      inferFrequencyFromDueDates(["2025-01-15", "2025-01-15", "2025-01-15"]),
-    ).toBeNull();
+    expect(fromDates(["2025-01-15", "2025-01-15", "2025-01-15"])).toBeNull();
   });
 
   it("refuses an irregular series rather than averaging it", () => {
     expect(
-      inferFrequencyFromDueDates([
+      fromDates([
         "2025-01-02",
         "2025-01-09",
         "2025-03-30",
@@ -167,13 +172,70 @@ describe("inferFrequencyFromDueDates", () => {
 
   it("ignores instances with no date", () => {
     const dates = everyMonths("2024-01-15", 1, 6);
-    expect(inferFrequencyFromDueDates([...dates, null, null])).toBe(
-      FrequencyType.MONTHLY,
-    );
+    expect(fromDates([...dates, null, null])).toBe(FrequencyType.MONTHLY);
   });
 
   it("reads instances stored newest first", () => {
     const dates = [...everyMonths("2024-01-15", 12, 5)].reverse();
-    expect(inferFrequencyFromDueDates(dates)).toBe(FrequencyType.YEARLY);
+    expect(fromDates(dates)).toBe(FrequencyType.YEARLY);
+  });
+});
+
+describe("inferFrequencyFromInstances", () => {
+  /** Dates paired with instance numbers. */
+  function numbered(
+    dates: readonly string[],
+    instances: readonly (number | null)[],
+  ) {
+    return dates.map((date, index) => ({
+      date,
+      instance: instances[index],
+    }));
+  }
+
+  it("reads a monthly series kept as a few rows a year apart as MONTHLY (issue #3080)", () => {
+    // Money kept a row for every twelfth payment; `iinst` still counts the
+    // eleven between, so each 365-day gap is twelve monthly ones.
+    const dates = everyMonths("2021-03-15", 12, 5);
+    expect(
+      inferFrequencyFromInstances(numbered(dates, [0, 12, 24, 36, 48])),
+    ).toBe(FrequencyType.MONTHLY);
+  });
+
+  it("reads uneven row spacing through the instances it spans", () => {
+    const dates = ["2024-01-15", "2024-04-15", "2024-05-15", "2025-01-15"];
+    expect(inferFrequencyFromInstances(numbered(dates, [3, 6, 7, 15]))).toBe(
+      FrequencyType.MONTHLY,
+    );
+  });
+
+  it("still reads a yearly series with consecutive instances as YEARLY (issue #1150)", () => {
+    const dates = everyMonths("2019-03-15", 12, 8);
+    expect(
+      inferFrequencyFromInstances(numbered(dates, [0, 1, 2, 3, 4, 5, 6, 7])),
+    ).toBe(FrequencyType.YEARLY);
+  });
+
+  it.each([
+    ["all the same", [0, 0, 0, 0, 0]],
+    ["out of date order", [0, 12, 6, 36, 48]],
+    ["partly unknown", [0, 12, null, 36, 48]],
+  ])(
+    "reads each gap as one occurrence when the instance numbers are %s",
+    (_label, instances) => {
+      const dates = everyMonths("2021-03-15", 12, 5);
+      expect(inferFrequencyFromInstances(numbered(dates, instances))).toBe(
+        FrequencyType.YEARLY,
+      );
+    },
+  );
+
+  it("keeps the lower instance of two rows on one date", () => {
+    const dates = everyMonths("2021-03-15", 12, 4);
+    const rows = [
+      ...numbered(dates, [0, 12, 24, 36]),
+      { date: dates[3], instance: 40 },
+    ];
+    expect(inferFrequencyFromInstances(rows)).toBe(FrequencyType.MONTHLY);
   });
 });

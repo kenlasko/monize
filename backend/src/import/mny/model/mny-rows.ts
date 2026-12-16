@@ -349,6 +349,16 @@ export interface MnyBill {
   readonly instance: number;
   /** `dtMax`: last date the series runs to, when bounded. */
   readonly endsOn: string | null;
-  /** `cInstMax`: number of instances the series runs for, when bounded. */
+  /**
+   * `cInstMax`: number of instances the series runs for, when bounded. Money
+   * writes -1 for a series with no limit; a file without the column reads 0.
+   */
   readonly maxInstances: number;
+  /**
+   * `iinstNextUnpaid`: the zero-based instance the series will post next, so
+   * also how many of its instances have been paid. A bounded series whose
+   * count has reached `maxInstances` is finished and Money no longer shows it
+   * (issue #3080). -1 when the file does not say.
+   */
+  readonly nextUnpaidInstance: number;
 }

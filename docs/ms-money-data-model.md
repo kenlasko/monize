@@ -795,13 +795,21 @@ file the importer was built against.
 | `cFrqInst` | Interval multiplier |
 | `dt` | Due date |
 | `dtMax` | Series end date |
-| `cInstMax` | Maximum instances |
+| `cInstMax` | Maximum instances; -1 for a series with no limit |
+| `iinstNextUnpaid` | Zero-based instance Money posts next, so also the count paid |
 | `st` | Status |
 
 **`BILL` is an accumulation of instances, not a list of bills.** One row per
 occurrence, so a long history holds thousands: 1,844 rows for roughly 20 real
 bills in the file the importer was built against. Group by `hbillHead` and
 reduce each series to one representative before doing anything else.
+
+**A finished series keeps its row.** Money hides a series with a set number of
+payments once the last is made, but the row stays, with `iinstNextUnpaid` equal
+to `cInstMax` (a paid one-time bill: 1 and 1). Issue #3080 imported those as
+active bills; `isFinished` in `map/map-bills.ts` now drops a series whose
+positive `cInstMax` its `iinstNextUnpaid` has reached. A series with no limit
+carries `cInstMax` -1 and is never finished by this test.
 
 > **Correction.** The original records `st = 1` as "active". No file available
 > to this project has ever contained a `BILL` row, so no value of `st` has been
@@ -850,6 +858,14 @@ matching one cadence within 12%), and `map-bills.ts` prefers that answer to
 `frq`, falling back to the code only for a series too short to measure. Issue
 #1150 is the cost of the other order: every affected file stated "365 days
 apart" in data nothing was reading.
+
+**Not every occurrence has a row, so a gap is divided by the instances it
+spans.** Issue #3080 had monthly series (`frq` 3) holding only a few rows a year
+apart, which the dates read as yearly. Where the rows' `iinst` values are all
+known and rise strictly with their dates, each gap is divided by the `iinst`
+step between its two rows (365 days from instance 12 to 24 is twelve monthly
+gaps); otherwise every gap is one occurrence, as before. Consecutive rows step
+by 1, so a series with a row per occurrence reads exactly as it did.
 
 ## Money 97-99 (Jet 3)
 
