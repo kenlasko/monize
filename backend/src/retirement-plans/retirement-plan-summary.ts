@@ -1,4 +1,5 @@
 import { FxAggregate } from "../common/fx-aggregate";
+import { missingCurrenciesOf } from "./retirement-plan-missing-currencies";
 import type { ReportConverter } from "../built-in-reports/report-currency.service";
 import type { RetirementPlanRow } from "./retirement-plan-row";
 import {
@@ -125,13 +126,6 @@ interface Fold {
 
 function newFold(): Fold {
   return { aggregate: new FxAggregate(), transactions: new Set() };
-}
-
-/** The currencies of an aggregate's unresolvable pairs, sorted and unique. */
-function missingCurrenciesOf(aggregate: FxAggregate): string[] {
-  return [
-    ...new Set(aggregate.missingPairs.map((pair) => pair.split("->")[0])),
-  ].sort();
 }
 
 /** Sum of the folds' aggregates, carrying every gap. */

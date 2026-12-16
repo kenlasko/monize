@@ -1,4 +1,5 @@
 import { FxAggregate } from "../common/fx-aggregate";
+import { missingCurrenciesOf } from "./retirement-plan-missing-currencies";
 import { fromScaledUnits } from "../common/round.util";
 import type {
   RawRateBasis,
@@ -130,12 +131,6 @@ export interface RetirementPlanProjection {
   kinds: RetirementPlanKindProjection[];
   limits: RetirementPlanLimitProjection[];
   schedules: RetirementPlanScheduleProjection[];
-}
-
-function missingCurrenciesOf(aggregate: FxAggregate): string[] {
-  return [
-    ...new Set(aggregate.missingPairs.map((pair) => pair.split("->")[0])),
-  ].sort();
 }
 
 function foldLegs(
