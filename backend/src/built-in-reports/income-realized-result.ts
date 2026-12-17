@@ -71,6 +71,10 @@ export function withRealizedResult(
   places: number,
 ): IncomeVsExpensesResponse {
   const realizedByPeriod = new Map<string, RealizedPeriod>();
+  // The window's figures fold every known sale directly, so a sale whose bar
+  // is not in `data` is still in the totals rather than silently dropped.
+  const windowGains = new FxAggregate();
+  const windowLosses = new FxAggregate();
   const unknownSecurities = new Set<string>();
   const missingRatePairs = new Set<string>();
   let unknownCount = 0;
@@ -87,13 +91,16 @@ export function withRealizedResult(
       gains: new FxAggregate(),
       losses: new FxAggregate(),
     };
-    if (sale.gain >= 0) period.gains.addConverted(sale.gain);
-    else period.losses.addConverted(sale.gain);
+    if (sale.gain >= 0) {
+      period.gains.addConverted(sale.gain);
+      windowGains.addConverted(sale.gain);
+    } else {
+      period.losses.addConverted(sale.gain);
+      windowLosses.addConverted(sale.gain);
+    }
     realizedByPeriod.set(key, period);
   }
 
-  const windowGains = new FxAggregate();
-  const windowLosses = new FxAggregate();
   const data: IncomeExpensePeriodItem[] = response.data.map((item) => {
     const realized = realizedByPeriod.get(item.period);
     const operating = periods.get(item.period);
@@ -102,8 +109,6 @@ export function withRealizedResult(
       total.merge(FxAggregate.difference(operating.income, operating.expenses));
     }
     if (realized) {
-      windowGains.merge(realized.gains);
-      windowLosses.merge(realized.losses);
       total.merge(realized.gains);
       total.merge(realized.losses);
     }
