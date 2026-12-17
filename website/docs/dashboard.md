@@ -290,6 +290,8 @@ This bar chart compares your income and expenses over a selectable timeframe (de
 
 Income and expenses are classified by **category type** (income category vs expense category), not by the sign of the amount. Clicking on an income or expense bar navigates to the Transactions page filtered to the corresponding category type for that period.
 
+In the widget's settings, turn on **Realized gains** to include your realized capital gains and losses, as the [Income vs Expenses report](reports.md#including-realized-capital-gains) does. The chart then adds a bar for each period's realized gains and one for its realized losses, the account selector offers your investment accounts, and the totals below the chart read **Income**, **Expenses**, **Operating result**, **Realized gains**, **Realized losses** and **Total result**. The setting follows you across devices like the widget's other settings.
+
 ![The Income vs Expenses widget](images/dashboard-income-expenses-bar.png)
 
 ---
