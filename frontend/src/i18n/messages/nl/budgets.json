@@ -818,6 +818,10 @@
     "thisPeriod": "Deze periode",
     "parts": "Werkelijke inkomsten {income}, financiering via overboekingen {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Per jaar. Elke maand plant een twaalfde ervan.",
+    "PAY_PERIOD": "Per betaalperiode. Elke maand plant het aantal betaalperioden in een jaar gedeeld door twaalf."
+  },
   "floatForm": {
     "hint": "Het vrije budget dekt de uitgaven die geen andere regel van dit budget telt: elke categorie zonder eigen regel, en uitgaven zonder categorie.",
     "amount": "Bedrag vrij budget",

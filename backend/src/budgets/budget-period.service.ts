@@ -22,6 +22,7 @@ import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import {
   effectiveLineBudget,
   openingLineBudgeted,
+  rolloverExpiresAtCloseOf,
 } from "./budget-rollover.util";
 import { linePlanForMonth } from "./budget-month-plan.util";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
@@ -289,14 +290,19 @@ export class BudgetPeriodService {
         const bcEntry = pc.budgetCategory;
         if (
           bcEntry &&
-          !bcEntry.isIncome &&
-          (bcEntry.rolloverType !== RolloverType.NONE ||
-            Number(pc.rolloverIn) !== 0)
+          // A fixed budget's line freezes the plan the live page read all
+          // month, so a period opened under another rule (an annual line
+          // opened at its whole amount before #2710 M-14) or before an edit
+          // does not freeze a figure nobody saw.
+          (!current.incomeLinked ||
+            (!bcEntry.isIncome &&
+              (bcEntry.rolloverType !== RolloverType.NONE ||
+                Number(pc.rolloverIn) !== 0)))
         ) {
           // Match the live allocation at close, including percentage-funded lines.
           pc.budgetedAmount = resolveBudgetLineBudgeted(
             bcEntry,
-            current.incomeLinked,
+            current,
             actuals.linkedIncome,
             openPeriod.periodStart,
           );
@@ -305,7 +311,11 @@ export class BudgetPeriodService {
             Number(pc.rolloverIn),
           );
         }
-        pc.rolloverOut = this.computeRollover(pc, actual);
+        pc.rolloverOut = this.computeRollover(
+          pc,
+          actual,
+          openPeriod.periodStart,
+        );
 
         if (bcEntry?.isIncome) {
           incomeParts.push(actualAggregate);
@@ -316,6 +326,16 @@ export class BudgetPeriodService {
         }
 
         await manager.save(BudgetPeriodCategory, pc);
+      }
+
+      // The header's plan is its expense lines' as frozen above, on a fixed
+      // budget, so it never disagrees with them (#2710 M-14).
+      if (!current.incomeLinked) {
+        openPeriod.totalBudgeted = sumMoney(
+          openPeriod.periodCategories
+            .filter((pc) => pc.budgetCategory && !pc.budgetCategory.isIncome)
+            .map((pc) => Number(pc.budgetedAmount)),
+        );
       }
 
       // Each total one reading of its lines' exact sum (INV-REPORT-005).
@@ -505,12 +525,23 @@ export class BudgetPeriodService {
     return manager ? write(manager) : withScopedDb(this.dataSource, write);
   }
 
+  /**
+   * The carry a line's close passes to the next month. MONTHLY carries every
+   * month; QUARTERLY carries within a calendar quarter and expires at its
+   * last month's close (March, June, September, December); ANNUAL carries
+   * within a calendar year and expires at December's close (issue #2710,
+   * M-14: before, both carried every month as MONTHLY did).
+   */
   computeRollover(
     periodCategory: BudgetPeriodCategory,
     actualAmount: number,
+    periodStart: string,
   ): number {
     const budgetCategory = periodCategory.budgetCategory;
     if (!budgetCategory || budgetCategory.rolloverType === RolloverType.NONE) {
+      return 0;
+    }
+    if (rolloverExpiresAtCloseOf(budgetCategory.rolloverType, periodStart)) {
       return 0;
     }
 
@@ -586,7 +617,7 @@ export class BudgetPeriodService {
       isIncome: bc.isIncome,
       budgeted: resolveBudgetLineBudgeted(
         bc,
-        budget.incomeLinked,
+        budget,
         actuals.linkedIncome,
         periodStart,
       ),

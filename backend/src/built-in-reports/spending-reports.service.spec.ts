@@ -906,7 +906,14 @@ describe("SpendingReportsService", () => {
         expect(sql).toContain("SUM(-COALESCE(ts.amount, t.amount))");
         expect(sql).toContain("COALESCE(ts.amount, t.amount) <> 0");
         // The two shapes that discard credits.
-        expect(sql).not.toContain("COALESCE(ts.amount, t.amount) < 0");
+        // Only an uncategorized row is held to an outflow (#2710 L-22); a
+        // categorized credit still nets.
+        expect(sql).not.toMatch(
+          /(?<!IS NULL )AND COALESCE\(ts\.amount, t\.amount\) < 0/,
+        );
+        expect(sql).toContain(
+          "c.id IS NULL AND COALESCE(ts.amount, t.amount) < 0",
+        );
         expect(sql).not.toContain("ABS(COALESCE(ts.amount, t.amount))");
       });
 
@@ -1880,7 +1887,14 @@ describe("SpendingReportsService", () => {
         const sql: string = scopedManager.query.mock.calls[0][0];
         expect(sql).toContain("SUM(-COALESCE(ts.amount, t.amount))");
         expect(sql).toContain("COALESCE(ts.amount, t.amount) <> 0");
-        expect(sql).not.toContain("COALESCE(ts.amount, t.amount) < 0");
+        // Only an uncategorized row is held to an outflow (#2710 L-22); a
+        // categorized credit still nets.
+        expect(sql).not.toMatch(
+          /(?<!IS NULL )AND COALESCE\(ts\.amount, t\.amount\) < 0/,
+        );
+        expect(sql).toContain(
+          "c.id IS NULL AND COALESCE(ts.amount, t.amount) < 0",
+        );
         expect(sql).not.toContain("ABS(COALESCE(ts.amount, t.amount))");
       });
 

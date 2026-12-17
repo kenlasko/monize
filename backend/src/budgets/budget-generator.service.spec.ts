@@ -774,12 +774,76 @@ describe("BudgetGeneratorService", () => {
       });
       const byId = new Map(result.categories.map((c) => [c.categoryId, c]));
 
-      // Clothing: outflows average 200 (0, 300, 300), net of refunds 133.33.
-      expect(byId.get("clothing")!.average).toBe(200);
+      // Clothing: outflows 0, 300, 300 less refunds 0, 100, 100 (#2710 M-21:
+      // the statistics are the net, as the float's netAverage is).
+      expect(byId.get("clothing")!.average).toBe(133.3333);
       expect(byId.get("clothing")!.netAverage).toBe(133.3333);
+      // Returns: refunds only, so nothing is suggested for it.
+      expect(byId.get("returns")!.suggested).toBe(0);
+      expect(byId.get("returns")!.isIncome).toBe(false);
       // Returns came from the income query: its refunds lower a float.
       expect(byId.get("returns")!.netAverage).toBe(-20);
       expect(byId.get("salary")!.netAverage).toBeUndefined();
+    });
+
+    it("nets a refund into its Expense category and never counts it as income (#2710 M-21)", async () => {
+      const now = new Date();
+      const monthBack = (n: number) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - n, 1);
+        return { year: d.getFullYear(), month: d.getMonth() + 1 };
+      };
+      const row = (
+        categoryId: string,
+        categoryType: string,
+        total: string,
+        n: number,
+      ) => ({
+        categoryId,
+        categoryName: categoryId,
+        categoryType,
+        ...monthBack(n),
+        total,
+      });
+      transactionsRepository.createQueryBuilder.mockImplementation(() => {
+        const qb = createMockQueryBuilder();
+        const clauses: string[] = [];
+        qb.andWhere = jest.fn().mockImplementation((clause: unknown) => {
+          if (typeof clause === "string") clauses.push(clause);
+          return qb;
+        });
+        qb.getRawMany = jest.fn().mockImplementation(async () => {
+          if (!clauses.includes("t.category_id IS NOT NULL")) return [];
+          // Every month: salary 5,000 in; groceries 200 bought, 80 refunded.
+          const months = [1, 2, 3];
+          return clauses.includes("t.amount > 0")
+            ? months.flatMap((n) => [
+                row("salary", "income", "5000", n),
+                row("groceries", "expense", "80", n),
+              ])
+            : months.map((n) => row("groceries", "expense", "200", n));
+        });
+        return qb;
+      });
+      splitsRepository.createQueryBuilder.mockImplementation(() =>
+        createMockQueryBuilder({ getRawMany: jest.fn().mockResolvedValue([]) }),
+      );
+
+      const result = await service.generate("user-1", {
+        analysisMonths: 3,
+        profile: BudgetProfile.ON_TRACK,
+      });
+      const groceries = result.categories.filter(
+        (c) => c.categoryId === "groceries",
+      );
+
+      // The refund is not income: 5,000, not 5,080.
+      expect(result.estimatedMonthlyIncome).toBe(5000);
+      // One line for the category, suggested from the net: 120, not 200.
+      expect(groceries).toHaveLength(1);
+      expect(groceries[0].isIncome).toBe(false);
+      expect(groceries[0].median).toBe(120);
+      expect(groceries[0].suggested).toBe(120);
+      expect(result.totalBudgeted).toBe(120);
     });
 
     it("returns the uncategorized outflows' monthly history for the float suggestion", async () => {
@@ -1129,6 +1193,27 @@ describe("BudgetGeneratorService", () => {
           sortOrder: 1,
         }),
       );
+    });
+
+    it("refuses two lines for one category before writing anything (#2710 M-10)", async () => {
+      const line = {
+        categoryId: "cat-1",
+        amount: 500,
+        isIncome: false,
+        rolloverType: RolloverType.NONE,
+      };
+
+      await expect(
+        service.apply("user-1", {
+          name: "February 2026",
+          periodStart: "2026-02-01",
+          strategy: BudgetStrategy.FIXED,
+          currencyCode: "USD",
+          categories: [line, { ...line, amount: 300 }],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(budgetsRepository.save).not.toHaveBeenCalled();
+      expect(budgetCategoriesRepository.save).not.toHaveBeenCalled();
     });
 
     it("writes no float line when the request has none", async () => {
@@ -1610,6 +1695,11 @@ describe("BudgetGeneratorService", () => {
       });
 
       it("writes budget, buckets and lines in one transaction and resolves keys", async () => {
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-1" },
+          { id: "cat-2" },
+          { id: "cat-3" },
+        ]);
         const result = await service.apply("user-1", {
           ...baseDto,
           buckets: [
@@ -1626,7 +1716,7 @@ describe("BudgetGeneratorService", () => {
           categories: [
             line({ bucketKey: "fun" }),
             line({ categoryId: "cat-2" }),
-            line({ categoryId: "cat-2", isIncome: true }),
+            line({ categoryId: "cat-3", isIncome: true }),
           ],
         });
 

@@ -1,4 +1,5 @@
 import { FxAggregate } from "../common/fx-aggregate";
+import { BudgetType } from "./entities/budget.entity";
 import {
   budgetExcludedAccountIds,
   CategorySpending,
@@ -1143,12 +1144,15 @@ describe("resolveCategorySpentOrNull", () => {
   });
 });
 
+const LINKED = { incomeLinked: true, budgetType: BudgetType.MONTHLY };
+const FIXED = { incomeLinked: false, budgetType: BudgetType.MONTHLY };
+
 describe("resolveBudgetLineBudgeted", () => {
   it("reads an expense line of an income-linked budget as a share of income", () => {
     expect(
       resolveBudgetLineBudgeted(
         { amount: 33.33, isIncome: false },
-        true,
+        LINKED,
         3333.33,
         "2027-01-01",
       ),
@@ -1159,7 +1163,7 @@ describe("resolveBudgetLineBudgeted", () => {
     expect(
       resolveBudgetLineBudgeted(
         { amount: 4000, isIncome: true },
-        true,
+        LINKED,
         5000,
         "2027-01-01",
       ),
@@ -1167,7 +1171,7 @@ describe("resolveBudgetLineBudgeted", () => {
     expect(
       resolveBudgetLineBudgeted(
         { amount: 250, isIncome: false },
-        false,
+        FIXED,
         5000,
         "2027-01-01",
       ),
@@ -1180,10 +1184,10 @@ describe("resolveBudgetLineBudgeted", () => {
       isIncome: true,
       monthAmounts: [{ month: "2027-04-01", amount: 4000 }],
     } as any;
-    expect(resolveBudgetLineBudgeted(line, false, 0, "2027-04-01")).toBe(4000);
-    expect(resolveBudgetLineBudgeted(line, false, 0, "2027-05-01")).toBe(2000);
+    expect(resolveBudgetLineBudgeted(line, FIXED, 0, "2027-04-01")).toBe(4000);
+    expect(resolveBudgetLineBudgeted(line, FIXED, 0, "2027-05-01")).toBe(2000);
     // An income line of an income-linked budget is money too.
-    expect(resolveBudgetLineBudgeted(line, true, 0, "2027-04-01")).toBe(4000);
+    expect(resolveBudgetLineBudgeted(line, LINKED, 0, "2027-04-01")).toBe(4000);
   });
 
   it("never replaces an income-linked expense line's percentage", () => {
@@ -1192,6 +1196,34 @@ describe("resolveBudgetLineBudgeted", () => {
       isIncome: false,
       monthAmounts: [{ month: "2027-04-01", amount: 999 }],
     } as any;
-    expect(resolveBudgetLineBudgeted(line, true, 5000, "2027-04-01")).toBe(500);
+    expect(resolveBudgetLineBudgeted(line, LINKED, 5000, "2027-04-01")).toBe(
+      500,
+    );
+  });
+});
+
+describe("resolveBudgetLineBudgeted by budget type (#2710 M-14)", () => {
+  it("plans a twelfth of an annual line and a month of pay periods", () => {
+    const line = { amount: 3000, isIncome: false };
+    expect(
+      resolveBudgetLineBudgeted(
+        line,
+        { incomeLinked: false, budgetType: BudgetType.ANNUAL },
+        0,
+        "2027-04-01",
+      ),
+    ).toBe(250);
+    expect(
+      resolveBudgetLineBudgeted(
+        { amount: 1000, isIncome: false },
+        {
+          incomeLinked: false,
+          budgetType: BudgetType.PAY_PERIOD,
+          config: { payFrequency: "BIWEEKLY" },
+        },
+        0,
+        "2027-04-01",
+      ),
+    ).toBe(2166.66666667);
   });
 });

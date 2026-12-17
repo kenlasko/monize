@@ -818,6 +818,10 @@
     "thisPeriod": "Bu dönem",
     "parts": "Gerçekleşen gelir {income}, transfer finansmanı {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Yıllık. Her ay bunun on ikide birini planlar.",
+    "PAY_PERIOD": "Ödeme dönemi başına. Her ay, bir yıldaki ödeme dönemlerinin on ikiye bölünmüşünü planlar."
+  },
   "floatForm": {
     "hint": "Serbest bütçe, bu bütçenin başka hiçbir satırının saymadığı harcamaları karşılar: kendi satırı olmayan her kategori ve kategorisiz harcamalar.",
     "amount": "Serbest bütçe tutarı",

@@ -15,7 +15,8 @@ import { buildCategoryPickerOptions } from "@/lib/categoryUtils";
 import { isIncomeCategory } from "@/lib/category-type";
 import { IncludeSubcategoriesToggle } from "./IncludeSubcategoriesToggle";
 import type { Category } from "@/types/category";
-import type { CreateBudgetCategoryData } from "@/types/budget";
+import type { BudgetType, CreateBudgetCategoryData } from "@/types/budget";
+import { BudgetAmountPeriodNote } from "./BudgetAmountPeriodNote";
 
 const buildSchema = (t: (key: string) => string) =>
   z.object({
@@ -37,6 +38,8 @@ interface AddCategoryLineFormProps {
    * income there (the server reads it so), an income line's still an amount.
    */
   incomeLinked?: boolean;
+  /** The budget's type; an Annual or Pay Period budget names the amount's period. */
+  budgetType?: BudgetType;
   onSave: (data: CreateBudgetCategoryData) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
@@ -53,6 +56,7 @@ export function AddCategoryLineForm({
   linedCategoryIds,
   currencyCode,
   incomeLinked = false,
+  budgetType,
   onSave,
   onCancel,
   isSaving = false,
@@ -150,6 +154,7 @@ export function AddCategoryLineForm({
           )
         }
       />
+      {!isPercent && <BudgetAmountPeriodNote budgetType={budgetType} />}
       {hasSubcategories && (
         <Controller
           name="includeSubcategories"

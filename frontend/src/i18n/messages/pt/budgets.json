@@ -818,6 +818,10 @@
     "thisPeriod": "Este período",
     "parts": "Receitas reais {income}, financiamento por transferências {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Por ano. Cada mês planeia um duodécimo.",
+    "PAY_PERIOD": "Por período de pagamento. Cada mês planeia os períodos de pagamento de um ano divididos por doze."
+  },
   "floatForm": {
     "hint": "O fundo flexível cobre a despesa que nenhuma outra linha deste orçamento conta: cada categoria sem linha própria e a despesa sem categoria.",
     "amount": "Montante do fundo flexível",

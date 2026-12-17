@@ -1,7 +1,7 @@
 import { EntityManager, In, Not } from "typeorm";
 import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { Budget } from "./entities/budget.entity";
-import { lineMonthAmount } from "./budget-month-plan.util";
+import { BudgetPlanBasis, linePlanForMonth } from "./budget-month-plan.util";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import {
   BudgetCategory,
@@ -10,12 +10,12 @@ import {
 
 /**
  * The allocation a period starting `periodStart` records for a line when it
- * opens: the line's plan for that month (`lineMonthAmount`, INV-BUDGET-007),
+ * opens: the line's plan for that month (`linePlanForMonth`, INV-BUDGET-007),
  * except an income-linked budget's rolling expense line, whose allocation is
  * derived from income at the close.
  */
 export function openingLineBudgeted(
-  budget: Pick<Budget, "incomeLinked">,
+  budget: BudgetPlanBasis,
   line: Pick<BudgetCategory, "isIncome" | "rolloverType" | "amount"> &
     Partial<Pick<BudgetCategory, "monthAmounts">>,
   periodStart: string,
@@ -28,10 +28,9 @@ export function openingLineBudgeted(
     return 0;
   }
   // An income-linked expense line's amount is a percentage: no month amount
-  // replaces it (docs/specs/budget-monthly-plan.md section 4).
-  return budget.incomeLinked && !line.isIncome
-    ? Number(line.amount)
-    : lineMonthAmount(line, periodStart);
+  // replaces it (docs/specs/budget-monthly-plan.md section 4). Otherwise the
+  // month's share of the line's plan for the budget's type (#2710 M-14).
+  return linePlanForMonth(budget, line, periodStart);
 }
 
 /** A period grants its line's allocation plus the signed carry received at opening. */
@@ -65,4 +64,25 @@ export async function loadExpenseRolloverIn(
   return new Map(
     rows.map((row) => [row.budgetCategoryId, Number(row.rolloverIn)]),
   );
+}
+
+/**
+ * Whether a line's carry expires at the close of the month starting
+ * `periodStart` (`YYYY-MM-DD`): a QUARTERLY carry at the last month of a
+ * calendar quarter, an ANNUAL carry at December (issue #2710, M-14). A
+ * MONTHLY carry never expires; NONE carries nothing to expire.
+ */
+export function rolloverExpiresAtCloseOf(
+  rolloverType: RolloverType,
+  periodStart: string,
+): boolean {
+  const month = Number(periodStart.slice(5, 7));
+  switch (rolloverType) {
+    case RolloverType.QUARTERLY:
+      return month % 3 === 0;
+    case RolloverType.ANNUAL:
+      return month === 12;
+    default:
+      return false;
+  }
 }

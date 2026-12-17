@@ -112,5 +112,11 @@ and zero to weekend spending. The same classification applies to split lines.
 Retain classified expense activity at a zero or negative net. A Friday purchase
 of 100 and Saturday refund of 100 show both sides in the report and widget.
 On the same day those two transactions have a count of two and a net of zero.
-Keep the existing positive-net selection for uncategorized groups. Apply the
+Keep the existing positive-net selection for uncategorized groups; since
+[#2710](https://github.com/kenlasko/monize/issues/2710) (L-22) an
+uncategorized posting is spending only when money went out (`UNCATEGORIZED_OUTFLOW`,
+`backend/src/built-in-reports/spending-reports.service.ts`), because Income vs
+Expenses files an uncategorized inflow as income, so the group is never a
+negative net. The spending anomalies and the assistant's and MCP period
+comparison (`direction: "expenses"`) read the same rule. Apply the
 existing conversion and missing-rate rules to eligible spending only.

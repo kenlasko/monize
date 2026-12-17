@@ -362,6 +362,37 @@ describe("signed expenses in Spending by Category (integration)", () => {
     },
   );
 
+  it("never nets an uncategorized inflow into Uncategorized's spending spike (#2710 L-22)", async () => {
+    const now = new Date();
+    const thisMonth = formatDateYMD(
+      new Date(now.getFullYear(), now.getMonth(), 1),
+    );
+    const lastMonth = formatDateYMD(
+      new Date(now.getFullYear(), now.getMonth() - 1, 15),
+    );
+    // Ten outflows: the anomaly report needs a sample to run at all.
+    for (let i = 0; i < 10; i++) {
+      await post(-20, { categoryId: null, transactionDate: lastMonth });
+    }
+    await post(-500, { categoryId: null, transactionDate: thisMonth });
+    // Netted, this inflow would leave 300 (+50%, no spike).
+    await post(200, { categoryId: null, transactionDate: thisMonth });
+
+    const report = await withUserContext(userId, () =>
+      anomalies.getSpendingAnomalies(userId),
+    );
+    expect(
+      report.anomalies.filter((row) => row.type === "category_spike"),
+    ).toEqual([
+      expect.objectContaining({
+        categoryName: "Uncategorized",
+        currentPeriodAmount: 500,
+        previousPeriodAmount: 200,
+        percentChange: 150,
+      }),
+    ]);
+  });
+
   it.each([
     { delta: 75, split: false },
     { delta: -50, split: false },
@@ -421,6 +452,26 @@ describe("signed expenses in Spending by Category (integration)", () => {
       ]);
     },
   );
+
+  it("counts an uncategorized inflow as income, never as a refund of Uncategorized (#2710 L-22)", async () => {
+    // 700 went out and 200 came in, neither with a category.
+    await post(-500, { categoryId: null });
+    await post(-200, { categoryId: null });
+    await post(200, { categoryId: null });
+    const spending = await read(false);
+    expect(spending).toMatchObject({
+      data: [{ categoryId: null, total: 700 }],
+      totalSpending: 700,
+    });
+    // Income vs Expenses reads the same rows as 700 out and 200 in, so the
+    // Monthly Comparison's two expense figures agree.
+    const monthly = await withUserContext(userId, () =>
+      income.getIncomeVsExpenses(userId, start, end),
+    );
+    expect(monthly.data).toEqual([
+      expect.objectContaining({ income: 200, expenses: 700 }),
+    ]);
+  });
 
   it.each(["recurring", "bill"])(
     "counts only the payment in %s history when an appraisal has the same payee",
@@ -566,15 +617,22 @@ describe("signed expenses in Spending by Category (integration)", () => {
     });
   });
 
-  it("keeps uncategorized movements off the tax summary and nets them in spending", async () => {
+  it("keeps uncategorized movements off the tax summary and counts only their outflows as spending", async () => {
     await post(-100, { categoryId: null });
     await post(150, { categoryId: null });
-    expect(await read()).toMatchObject({ data: [], totalSpending: 0 });
+    // The 150 that came in is income, not a refund (#2710 L-22).
+    expect(await read()).toMatchObject({
+      data: [{ categoryId: null, total: 100 }],
+      totalSpending: 100,
+    });
     expect(
       await withUserContext(userId, () =>
         reports.getSpendingByPayee(userId, start, end),
       ),
-    ).toMatchObject({ data: [], totalSpending: 0 });
+    ).toMatchObject({
+      data: [{ payeeName: "Co-op", total: 100 }],
+      totalSpending: 100,
+    });
     expect(
       await withUserContext(userId, () => tax.getTaxSummary(userId, 2026)),
     ).toMatchObject({ sections: [], untrackedCategoryCount: 0 });

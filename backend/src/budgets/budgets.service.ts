@@ -860,15 +860,21 @@ export class BudgetsService {
       // it would be left out of `actual_income`.
       const openPeriod = await lockOpenPeriod(m, budgetId);
       if (openPeriod) {
+        // The month's share on an annual or pay-period budget (#2710 M-14).
+        const budgeted = openingLineBudgeted(
+          budget,
+          line,
+          openPeriod.periodStart,
+        );
         const periodCats = m.getRepository(BudgetPeriodCategory);
         await periodCats.save(
           periodCats.create({
             budgetPeriodId: openPeriod.id,
             budgetCategoryId: line.id,
             categoryId: null,
-            budgetedAmount: dto.amount,
+            budgetedAmount: budgeted,
             rolloverIn: 0,
-            effectiveBudget: dto.amount,
+            effectiveBudget: budgeted,
             actualAmount: 0,
             rolloverOut: 0,
           }),
@@ -2095,7 +2101,7 @@ export class BudgetsService {
         budget.incomeLinked && !bc.isIncome ? Number(bc.amount) : null;
       const planned = resolveBudgetLineBudgeted(
         bc,
-        budget.incomeLinked,
+        budget,
         actualIncome,
         periodStart,
       );

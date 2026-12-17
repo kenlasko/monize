@@ -10,6 +10,7 @@ import { budgetsApi } from '@/lib/budgets';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
 import { strategyLabel, budgetTypeLabel } from './utils/budget-labels';
+import { monthlyToPeriodAmount, wizardLineForBudgetType } from './utils/wizard-period-amount';
 import type { WizardState } from './BudgetWizard';
 import type { ApplyBudgetBucketData, ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetWizardBucketReview, liveBucketKey, withBucketKey } from './BudgetWizardBuckets';
@@ -108,7 +109,11 @@ export function BudgetWizardReview({
       key: row.key,
       name: row.name,
       targetType: row.targetType,
-      targetValue: row.targetValue,
+      // An amount target is per budget period, as a line's amount is.
+      targetValue:
+        row.targetType === 'AMOUNT'
+          ? monthlyToPeriodAmount(row.targetValue, state.budgetType, state.currencyCode)
+          : row.targetValue,
       carryOver: row.carryOver,
       ...(row.carryCap !== null ? { carryCap: row.carryCap } : {}),
       sortOrder: index,
@@ -121,7 +126,11 @@ export function BudgetWizardReview({
         ...Array.from(state.selectedCategories.values()),
         ...incomeTransferEntries,
         ...transferEntries,
-      ].map(requestLine);
+      ]
+        .map(requestLine)
+        .map((line) =>
+          wizardLineForBudgetType(line, state.budgetType, state.incomeLinked, state.currencyCode),
+        );
 
       const config: Record<string, unknown> = {};
       if (state.excludedAccountIds.length > 0) {
@@ -146,7 +155,10 @@ export function BudgetWizardReview({
           ? {
               // The wizard's thresholds apply to the float as to every line.
               float: {
-                amount: state.float.amount,
+                // A percentage of income on an income-linked budget.
+                amount: state.incomeLinked
+                  ? state.float.amount
+                  : monthlyToPeriodAmount(state.float.amount, state.budgetType, state.currencyCode),
                 rolloverType: state.float.rolloverType,
                 alertWarnPercent: state.alertWarnPercent,
                 alertCriticalPercent: state.alertCriticalPercent,

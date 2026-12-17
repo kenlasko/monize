@@ -10,7 +10,8 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
-import type { CreateFloatLineData, RolloverType } from '@/types/budget';
+import type { BudgetType, CreateFloatLineData, RolloverType } from '@/types/budget';
+import { BudgetAmountPeriodNote } from './BudgetAmountPeriodNote';
 
 const ROLLOVER_VALUES: RolloverType[] = ['NONE', 'MONTHLY', 'QUARTERLY', 'ANNUAL'];
 
@@ -29,6 +30,8 @@ interface FloatLineFormProps {
    * as every expense line's is (docs/specs/budget-float-line.md decision 7).
    */
   incomeLinked?: boolean;
+  /** The budget's type; an Annual or Pay Period budget names the amount's period. */
+  budgetType?: BudgetType;
   onSave: (data: CreateFloatLineData) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
@@ -43,6 +46,7 @@ interface FloatLineFormProps {
 export function FloatLineForm({
   currencyCode,
   incomeLinked = false,
+  budgetType,
   onSave,
   onCancel,
   isSaving = false,
@@ -93,6 +97,7 @@ export function FloatLineForm({
           )
         }
       />
+      {!incomeLinked && <BudgetAmountPeriodNote budgetType={budgetType} />}
       <div>
         <Select
           id="float-line-rollover"

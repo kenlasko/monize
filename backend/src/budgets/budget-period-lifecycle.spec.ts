@@ -652,7 +652,7 @@ describe("Budget Period Lifecycle Integration", () => {
         updatedAt: new Date(),
       };
 
-      const rollover = periodService.computeRollover(pc, 300);
+      const rollover = periodService.computeRollover(pc, 300, "2026-01-01");
       expect(rollover).toBe(200);
     });
 
@@ -674,7 +674,7 @@ describe("Budget Period Lifecycle Integration", () => {
         updatedAt: new Date(),
       };
 
-      const rollover = periodService.computeRollover(pc, 600);
+      const rollover = periodService.computeRollover(pc, 600, "2026-01-01");
       expect(rollover).toBe(0);
     });
 
@@ -696,7 +696,7 @@ describe("Budget Period Lifecycle Integration", () => {
         updatedAt: new Date(),
       };
 
-      const rollover = periodService.computeRollover(pc, 750);
+      const rollover = periodService.computeRollover(pc, 750, "2026-01-01");
       expect(rollover).toBe(-150);
     });
 
@@ -718,7 +718,7 @@ describe("Budget Period Lifecycle Integration", () => {
         updatedAt: new Date(),
       };
 
-      const rollover = periodService.computeRollover(pc, 0);
+      const rollover = periodService.computeRollover(pc, 0, "2026-01-01");
       expect(rollover).toBe(200);
     });
 

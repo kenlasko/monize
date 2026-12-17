@@ -500,4 +500,47 @@ describe('BudgetCategoryForm', () => {
     expect(payload).toHaveProperty('categoryGroup', null);
     expect(payload).toHaveProperty('notes', null);
   });
+
+  describe('names the period of the amount (#2710 M-14)', () => {
+    const renderFor = (
+      budgetType: 'MONTHLY' | 'ANNUAL' | 'PAY_PERIOD',
+      line: BudgetCategory = mockCategory,
+      incomeLinked = false,
+    ) =>
+      render(
+        <BudgetCategoryForm
+          category={line}
+          currencyCode="CAD"
+          onSave={vi.fn()}
+          onCancel={vi.fn()}
+          budgetType={budgetType}
+          incomeLinked={incomeLinked}
+        />,
+      );
+
+    it('says an Annual budget amount is per year', () => {
+      renderFor('ANNUAL');
+      expect(screen.getByText('Per year. Each month plans a twelfth of it.')).toBeInTheDocument();
+    });
+
+    it('says a Pay Period budget amount is per pay period', () => {
+      renderFor('PAY_PERIOD');
+      expect(screen.getByText(/^Per pay period\./)).toBeInTheDocument();
+    });
+
+    it('adds no note on a Monthly budget', () => {
+      renderFor('MONTHLY');
+      expect(screen.queryByText(/^Per (year|pay period)\./)).not.toBeInTheDocument();
+    });
+
+    it('adds no note to a percentage of income', () => {
+      renderFor('ANNUAL', mockCategory, true);
+      expect(screen.queryByText(/^Per year\./)).not.toBeInTheDocument();
+    });
+
+    it('keeps the note on an income line of an income-linked budget', () => {
+      renderFor('ANNUAL', { ...mockCategory, isIncome: true }, true);
+      expect(screen.getByText(/^Per year\./)).toBeInTheDocument();
+    });
+  });
 });

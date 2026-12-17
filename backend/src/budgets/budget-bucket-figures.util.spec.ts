@@ -5,6 +5,7 @@ import {
   computeBudgetBucketFigures,
 } from "./budget-bucket-figures.util";
 import { BudgetBucketTargetType } from "./entities/budget-bucket.entity";
+import { BudgetType } from "./entities/budget.entity";
 import { FxAggregate } from "../common/fx-aggregate";
 
 const D = 4;
@@ -46,6 +47,26 @@ const input = (
 });
 
 describe("computeBudgetBucketFigures", () => {
+  it("allocates a month's share of an annual budget's AMOUNT target (#2710 M-14)", () => {
+    const figures = computeBudgetBucketFigures(
+      input({
+        buckets: [
+          bucket({
+            targetType: BudgetBucketTargetType.AMOUNT,
+            targetValue: 30000,
+          }),
+        ],
+        lines: [line({ budgeted: 2500 })],
+        period: { budgetType: BudgetType.ANNUAL },
+      }),
+    );
+    expect(figures.buckets[0]).toMatchObject({
+      targetValue: 30000,
+      allocated: 2500,
+      planned: 2500,
+    });
+  });
+
   describe("truth table A: bucket income", () => {
     it.each([
       [true, 5000, 9999, 4200, 4200, "ACTUAL"],

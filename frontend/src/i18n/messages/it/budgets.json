@@ -818,6 +818,10 @@
     "thisPeriod": "Questo periodo",
     "parts": "Entrate effettive {income}, finanziamento da trasferimenti {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "All’anno. Ogni mese ne pianifica un dodicesimo.",
+    "PAY_PERIOD": "Per periodo di paga. Ogni mese pianifica i periodi di paga di un anno divisi per dodici."
+  },
   "floatForm": {
     "hint": "Il fondo flessibile copre la spesa che nessun'altra riga di questo budget conteggia: ogni categoria senza una riga propria e la spesa senza categoria.",
     "amount": "Importo del fondo flessibile",

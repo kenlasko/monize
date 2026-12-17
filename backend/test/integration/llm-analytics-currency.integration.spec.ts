@@ -180,6 +180,28 @@ describe("LLM analytics currency (integration)", () => {
       expect(result.totalChange).toBe(6750);
     });
 
+    it("counts only the uncategorized outflows as spending (#2710 L-22)", async () => {
+      await insertTransaction({
+        categoryId: null,
+        amount: -700,
+        transactionDate: "2026-09-18",
+      } as Partial<Transaction>);
+      await insertTransaction({
+        categoryId: null,
+        amount: 200,
+        transactionDate: "2026-09-19",
+      } as Partial<Transaction>);
+
+      const result = await compare("expenses");
+
+      expect(result.period2.total).toBe(8350);
+      expect(result.comparison).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ period2Amount: 700 }),
+        ]),
+      );
+    });
+
     it("lists transactions with totals in the reporting currency", async () => {
       const result = await list();
 

@@ -3,7 +3,10 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
-import { linePlanOverWindow } from "../budgets/budget-month-plan.util";
+import {
+  budgetPayPeriodsPerYear,
+  linePlanOverWindow,
+} from "../budgets/budget-month-plan.util";
 import { budgetCategoryOwners } from "../budgets/budget-category-rollup.util";
 import { foldOwnedCategoryRows } from "./budget-variance-rollup";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
@@ -116,7 +119,6 @@ import {
   resolveBudgetIncomeCompleteness,
   resolveBudgetLineBudgeted,
 } from "../budgets/budget-spending.util";
-import { LOAN_PERIODS_PER_YEAR } from "../accounts/payment-frequency.util";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import {
   subDays,
@@ -2179,9 +2181,7 @@ export class ReportsService {
         budget.budgetType === BudgetType.ANNUAL
           ? months / 12
           : budget.budgetType === BudgetType.PAY_PERIOD
-            ? (LOAN_PERIODS_PER_YEAR[budget.config?.payFrequency ?? "MONTHLY"] *
-                months) /
-              12
+            ? (budgetPayPeriodsPerYear(budget.config) * months) / 12
             : months;
       // In the reporting currency at the rate on the window's last day: a plan
       // has no date of its own, and the actuals it is set against are each
@@ -2232,7 +2232,7 @@ export class ReportsService {
           // A monthly budget plans each month of the window at that month's
           // plan (INV-BUDGET-007), weighted like `windowMonthFraction`.
           const amount = linked
-            ? resolveBudgetLineBudgeted(bc, true, linked.income, startDate)
+            ? resolveBudgetLineBudgeted(bc, budget, linked.income, startDate)
             : budget.budgetType === BudgetType.MONTHLY
               ? linePlanOverWindow(bc, startDate, endDate)
               : Number(bc.amount) * periodsInWindow;

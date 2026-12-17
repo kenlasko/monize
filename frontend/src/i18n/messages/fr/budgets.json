@@ -818,6 +818,10 @@
     "thisPeriod": "Cette période",
     "parts": "Revenus réels {income}, financement par virements {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Par an. Chaque mois en prévoit un douzième.",
+    "PAY_PERIOD": "Par période de paie. Chaque mois prévoit les périodes de paie d’une année divisées par douze."
+  },
   "floatForm": {
     "hint": "La réserve flexible couvre les dépenses qu'aucune autre ligne de ce budget ne compte : chaque catégorie sans ligne propre, et les dépenses sans catégorie.",
     "amount": "Montant de la réserve flexible",

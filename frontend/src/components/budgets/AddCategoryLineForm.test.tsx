@@ -154,4 +154,20 @@ describe('AddCategoryLineForm (issue #2910)', () => {
     expect(await screen.findByText('Choose the category to budget')).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it('says a Pay Period budget amount is per pay period (#2710 M-14)', () => {
+    render(
+      <AddCategoryLineForm
+        categories={CATEGORIES}
+        linedCategoryIds={new Set()}
+        currencyCode="CAD"
+        budgetType="PAY_PERIOD"
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText('Per pay period. Each month plans the pay periods in a year divided by twelve.'),
+    ).toBeInTheDocument();
+  });
 });

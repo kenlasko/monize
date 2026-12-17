@@ -14,10 +14,12 @@ import { Select } from '@/components/ui/Select';
 import { getCurrencySymbol } from '@/lib/format';
 import { budgetLineName } from './utils/budget-line-name';
 import { IncludeSubcategoriesToggle } from './IncludeSubcategoriesToggle';
+import { BudgetAmountPeriodNote } from './BudgetAmountPeriodNote';
 import type {
   BudgetBucket,
   BudgetCategory,
   BudgetStrategy,
+  BudgetType,
   UpdateBudgetCategoryData,
 } from '@/types/budget';
 
@@ -52,6 +54,10 @@ interface BudgetCategoryFormProps {
   strategy?: BudgetStrategy;
   /** The budget's buckets, the select's options beside "Unassigned". */
   buckets?: readonly BudgetBucket[];
+  /** The budget's type; an Annual or Pay Period budget names the amount's period. */
+  budgetType?: BudgetType;
+  /** The budget is income-linked: an expense line's amount is a percentage there. */
+  incomeLinked?: boolean;
 }
 
 const ROLLOVER_VALUES = ['NONE', 'MONTHLY', 'QUARTERLY', 'ANNUAL'] as const;
@@ -66,6 +72,8 @@ export function BudgetCategoryForm({
   isSaving = false,
   strategy,
   buckets = [],
+  budgetType,
+  incomeLinked = false,
 }: BudgetCategoryFormProps) {
   const t = useTranslations('budgets');
   const tc = useTranslations('common');
@@ -154,6 +162,7 @@ export function BudgetCategoryForm({
           />
         )}
       />
+      {!(incomeLinked && !category.isIncome) && <BudgetAmountPeriodNote budgetType={budgetType} />}
 
       {showIncludeSubcategories && (
         <Controller

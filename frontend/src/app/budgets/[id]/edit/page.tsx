@@ -515,6 +515,8 @@ function BudgetEditContent() {
               isSaving={isSaving}
               strategy={budget.strategy}
               buckets={buckets}
+              budgetType={budget.budgetType}
+              incomeLinked={budget.incomeLinked}
             />
           </Modal>
         )}
@@ -531,6 +533,7 @@ function BudgetEditContent() {
               linedCategoryIds={linedCategoryIds}
               currencyCode={budget.currencyCode}
               incomeLinked={budget.incomeLinked}
+              budgetType={budget.budgetType}
               onSave={handleAddCategory}
               onCancel={() => setAddingCategory(false)}
               isSaving={isSaving}
@@ -548,6 +551,7 @@ function BudgetEditContent() {
             <FloatLineForm
               currencyCode={budget.currencyCode}
               incomeLinked={budget.incomeLinked}
+              budgetType={budget.budgetType}
               onSave={handleAddFloat}
               onCancel={() => setAddingFloat(false)}
               isSaving={isSaving}

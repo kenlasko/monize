@@ -101,7 +101,12 @@ export async function restoreBudgetChildren(
     "accounts",
     lines.map((l) => l.transferAccountId).filter(Boolean),
   );
+  // A snapshot from before `uq_budget_categories_budget_category` can hold
+  // two lines for one category; the oldest is restored, as the migration and
+  // a backup restore keep it (#2710 M-10).
+  const repeated = repeatedCategoryLines(lines);
   for (const line of lines) {
+    if (repeated.has(line.id)) continue;
     await insert("budget_categories", {
       ...pick(line, "budget_categories"),
       budgetId: action.entityId,
@@ -118,4 +123,32 @@ export async function restoreBudgetChildren(
       });
     }
   }
+}
+
+/**
+ * The ids of a snapshot's lines that repeat a category another line of it
+ * already has: every line of a category but the oldest (`createdAt`, then
+ * `id`; a line with no `createdAt` last).
+ */
+export function repeatedCategoryLines(
+  lines: readonly Record<string, any>[],
+): Set<string> {
+  const byCategory = new Map<string, Record<string, any>[]>();
+  for (const line of lines) {
+    if (!line.categoryId) continue;
+    byCategory.set(line.categoryId, [
+      ...(byCategory.get(line.categoryId) ?? []),
+      line,
+    ]);
+  }
+  const time = (line: Record<string, any>) =>
+    line.createdAt == null ? Infinity : new Date(line.createdAt).getTime();
+  const repeated = new Set<string>();
+  for (const group of byCategory.values()) {
+    const ordered = [...group].sort(
+      (a, b) => time(a) - time(b) || String(a.id).localeCompare(String(b.id)),
+    );
+    for (const line of ordered.slice(1)) repeated.add(line.id);
+  }
+  return repeated;
 }

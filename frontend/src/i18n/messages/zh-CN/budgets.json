@@ -818,6 +818,10 @@
     "thisPeriod": "本期",
     "parts": "实际收入 {income}，转账资金 {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "每年金额。每月计划其十二分之一。",
+    "PAY_PERIOD": "每个发薪周期的金额。每月计划一年中的发薪周期数除以十二。"
+  },
   "floatForm": {
     "hint": "机动额度涵盖本预算其他行都不计入的支出：没有单独预算行的每个类别，以及没有类别的支出。",
     "amount": "机动额度金额",

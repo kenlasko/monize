@@ -186,15 +186,16 @@ describe("Weekend vs Weekday Spending on signed postings", () => {
     expect(data.missingCurrencies).toEqual([]);
   });
 
-  it("retains the existing positive-net rule for uncategorized postings", async () => {
+  it("counts only the outflows of uncategorized postings (#2710 L-22)", async () => {
     await post(saturday, -15, { categoryId: null });
+    // An uncategorized inflow is income, never a refund of the 15.
     await post(saturday, 25, { categoryId: null });
     await post(friday, -20, { categoryId: null });
     const data = await report();
     expect(data.summary).toMatchObject({
       weekdayTotal: 20,
-      weekendTotal: 0,
-      weekendCount: 0,
+      weekendTotal: 15,
+      weekendCount: 1,
     });
   });
 

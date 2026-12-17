@@ -13181,7 +13181,12 @@ Enforcement         budgetCategoryOwners
                     row to its owner before folding. The owners are decided
                     over the budget's whole set of lines, read from the
                     database in the same statement as its currency, never over
-                    the subset of lines a caller passes.
+                    the subset of lines a caller passes. A budget has one line
+                    per category: the partial unique index
+                    uq_budget_categories_budget_category (database/schema.sql),
+                    refused first by addCategory under the budget row's lock
+                    and by the generated budget's apply before any write
+                    (issue #2710, M-10).
 Concurrency scope   one read
 Retry semantics     --
 Crash semantics     --
@@ -13197,7 +13202,8 @@ Required tests      budget-category-rollup.util.spec.ts (the truth table of
                     row on a subcategory reach the covering line, a child's
                     own line keeps its rows, the switch is read from the
                     budget's rows, a Transfer subcategory leaves the
-                    per-account line).
+                    per-account line); budget-float-line.integration.spec.ts
+                    (a second line for one category is refused by the index).
 Status              enforced
 ```
 
@@ -13271,6 +13277,9 @@ Status              enforced
 Statement           A budget line's plan for a calendar month is its month
                     amount when one is stored, else its own amount; an
                     income-linked budget's expense line keeps its percentage.
+                    On an annual or pay-period budget the plan is the month's
+                    share of that amount (a twelfth; pay periods a year over
+                    twelve), monthShareOfBudgetAmount, issue #2710 M-14.
                     Every surface that reads a line's plan for a month reads
                     it so (docs/specs/budget-monthly-plan.md).
 Source of truth     budget_category_months (one row per line per month)

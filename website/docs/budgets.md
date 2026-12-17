@@ -82,7 +82,7 @@ Configure your budget settings, grouped into sections:
 
 | Section | Settings |
 |---------|----------|
-| **Budget Details** | **Budget Name** (defaults to "*Month Year* Budget"), **Budget Type** (Monthly, Annual, or Pay Period), and **Start Date**. The strategy you chose in step 1 is shown here for reference |
+| **Budget Details** | **Budget Name** (defaults to "*Month Year* Budget"), **Budget Type** (Monthly, Annual, or Pay Period), and **Start Date**. The wizard's amounts are monthly; an Annual budget saves twelve months of each, so a suggestion of 250 becomes a yearly 3,000. The strategy you chose in step 1 is shown here for reference |
 | **Income** | **Link budget to income** -- category amounts become percentages of your base income (see [Income-Linked Budgets](#income-linked-budgets)) -- and **Base Monthly Income**, prefilled with the income estimated by the analysis |
 | **Rollover Rules** | **Default Rollover Type** for every category: None, Monthly, Quarterly, or Annual. It defaults to Monthly for the Rollover strategy and None otherwise. You can change individual categories after the budget is created |
 | **Float** | **Add a float** -- one amount for everything you do not budget by category (see [The Float](#the-float)) -- with its amount and rollover type, Monthly by default. The amount starts at the suggestion shown below it: your average monthly spending over the analysis in the expense categories you left unselected, plus spending with no category. **Use suggestion** puts it back after you change the amount or the categories |
@@ -278,6 +278,10 @@ You can change a budget's strategy later from its edit page.
 
 ---
 
+## Budget Types
+
+Every budget period is a calendar month. A line's amount is per budget period, and each month plans its share of it: a **Monthly** budget the whole amount, an **Annual** budget a twelfth (a line of 3,000 a year plans 250 a month, and its alerts fire against 250), and a **Pay Period** budget its pay periods in a year divided by twelve (100 a fortnight plans about 216.67 a month). A bucket's **Amount** target works the same way. The dashboard, the period close, the alerts and the reports all use the same monthly figure. On an Annual or Pay Period budget, the line and float dialogs say beside the amount which period it covers. A budget made with the wizard before this rule holds monthly amounts; on an Annual budget, enter the yearly figures again.
+
 ## Rollover Rules
 
 Each category can have its own rollover setting:
@@ -286,8 +290,8 @@ Each category can have its own rollover setting:
 |---------------|-------------|
 | **None** | The budget resets each period -- no carry-forward |
 | **Monthly** | The closing balance rolls into the next period |
-| **Quarterly** | The closing balance rolls forward for quarterly saving |
-| **Annual** | The closing balance rolls forward for saving across the year |
+| **Quarterly** | The closing balance rolls into the next month within a calendar quarter, and resets at the end of March, June, September and December |
+| **Annual** | The closing balance rolls into the next month within a calendar year, and resets at the end of December |
 
 When an expense category rolls over, its closing balance increases or reduces what you can spend next period. Refunds count in full in the month you receive them. For example, with 100 budgeted per month and no cap, buying a TV for 300 in January carries −200 into February. February starts at −100. A full refund of 300 brings the balance to 200, so March starts at 300.
 
