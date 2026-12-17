@@ -16,11 +16,14 @@ let capturedYAxisProps: any;
 let capturedXAxisProps: any;
 // Capture the BarChart margin so we can assert the Y axis labels have room.
 let capturedBarChartMargin: any;
+// Capture the BarChart data so we can assert what each bar is drawn from.
+let capturedBarChartData: any;
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div data-testid="responsive-container">{children}</div>,
-  BarChart: ({ children, onClick, margin }: any) => {
+  BarChart: ({ children, onClick, margin, data }: any) => {
     capturedBarChartOnClick = onClick;
+    capturedBarChartData = data;
     capturedBarChartMargin = margin;
     return <div data-testid="bar-chart">{children}</div>;
   },
@@ -214,6 +217,24 @@ describe('AccountBalancesBarChart', () => {
       expect(screen.getByRole('button', { name: 'Linear' })).toHaveAttribute('aria-pressed', 'true');
       expect(capturedYAxisProps.scale).toBe('linear');
       expect(capturedYAxisProps.domain).toBeUndefined();
+    });
+
+    it('leaves a zero balance undrawn on a log axis and at zero on a linear one', () => {
+      const withZero = [
+        { accountId: 'a', accountName: 'Checking', balance: 1000 },
+        { accountId: 'b', accountName: 'Card', balance: 0 },
+      ];
+      render(<AccountBalancesBarChart data={withZero} isLoading={false} />);
+      expect(capturedYAxisProps.scale).toBe('linear');
+      expect(capturedBarChartData.map((d: any) => d.absBalance)).toEqual([1000, 0]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Log' }));
+
+      expect(capturedYAxisProps.scale).toBe('log');
+      // The account keeps its slot; only the bar has no logarithm to draw.
+      expect(capturedBarChartData.map((d: any) => d.accountName)).toEqual(['Checking', 'Card']);
+      expect(capturedBarChartData.map((d: any) => d.absBalance)).toEqual([1000, null]);
+      expect(screen.getByText('2')).toBeInTheDocument();
     });
 
     it('clicking Auto after a manual override restores ratio-driven selection', () => {

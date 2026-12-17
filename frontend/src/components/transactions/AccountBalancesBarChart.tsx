@@ -174,6 +174,17 @@ export function AccountBalancesBarChart({
   const effectiveScale: EffectiveScale =
     scaleMode === 'auto' ? (autoPrefersLog ? 'log' : 'linear') : scaleMode;
 
+  // A zero balance has no logarithm, so on a log axis its bar is left
+  // undrawn (the account keeps its slot and label) instead of handing the
+  // scale a value it cannot place.
+  const plottedData = useMemo<Array<Omit<ChartDataPoint, 'absBalance'> & { absBalance: number | null }>>(
+    () =>
+      effectiveScale === 'log'
+        ? chartData.map((d) => (d.absBalance > 0 ? d : { ...d, absBalance: null }))
+        : chartData,
+    [chartData, effectiveScale],
+  );
+
   // Mobile always uses fully vertical labels (matching desktop's dense view);
   // desktop switches to vertical once the bar count crosses the crowding threshold.
   const verticalXAxis = isMobile || chartData.length > DESKTOP_VERTICAL_AXIS_THRESHOLD;
@@ -272,7 +283,7 @@ export function AccountBalancesBarChart({
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart
-            data={chartData}
+            data={plottedData}
             // No negative left margin: the Y axis sizes itself to its widest
             // label (`width="auto"`), and pulling the plot left of that clips
             // the start of every tick label against the card.
