@@ -36,17 +36,16 @@ export interface FxEntry {
  * - Both fields null when no foreign entry is present.
  * - Both stripped to null when the entered currency equals the account
  *   currency (tolerant: an ordinary entry, not an error).
- * - Otherwise both retained, after checking the pair is complete, the rate is
- *   positive, and the original amount matches the sign of the (account
- *   currency) amount.
+ * - Otherwise retain the complete pair after checking the signs and rate.
+ *   Only a scheduled posting with a pinned total and zero foreign units
+ *   can supply an explicit null rate.
  *
  * The account-currency `amount` and `currencyCode` are never modified here.
- * Shared by transactions and scheduled transactions so the two surfaces accept
- * exactly the same payloads and reject the same ones.
  */
 export function normalizeFxEntry(
   input: FxEntryInput,
   accountCurrencyCode: string,
+  options?: { fromScheduledPosting?: boolean },
 ): FxEntry {
   const hasAmount =
     input.originalAmount !== undefined && input.originalAmount !== null;
@@ -77,6 +76,15 @@ export function normalizeFxEntry(
   }
 
   const rate = input.exchangeRate;
+  // A pinned posting has a known account total but no implied rate when
+  // the divisor is zero. Only the posting service supplies an explicit null.
+  if (
+    options?.fromScheduledPosting &&
+    input.originalAmount === 0 &&
+    rate === null
+  ) {
+    return { originalAmount: 0, originalCurrencyCode: code };
+  }
   if (rate === undefined || rate === null || Number(rate) <= 0) {
     throw new BadRequestException(
       tr(

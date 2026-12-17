@@ -651,6 +651,21 @@ describe("ScheduledTransactionOverrideService", () => {
   });
 
   describe("updateOverride", () => {
+    it("does not recreate an override consumed before the edit locks it", async () => {
+      overridesRepository.findOne.mockImplementation(async (options) =>
+        options.lock ? null : makeOverride(),
+      );
+      await expect(
+        service.updateOverride(scheduledTransactionId, overrideId, {
+          amount: -200,
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(overridesRepository.save).not.toHaveBeenCalled();
+      expect(schedulesRepository.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({ lock: { mode: "pessimistic_read" } }),
+      );
+    });
+
     it("should update override amount", async () => {
       const existing = makeOverride();
       overridesRepository.findOne.mockResolvedValue(existing);

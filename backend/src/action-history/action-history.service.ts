@@ -415,6 +415,12 @@ function assertLegFollowedFieldsUnchanged(
   });
 }
 
+// Legacy snapshots can omit the rate. An explicit null records an unknown
+// rate and must survive restoration (INV-FX-001).
+function restoredExchangeRate(rate: number | string | null = 1) {
+  return rate;
+}
+
 /**
  * Refuses, before anything is written, the undo of a delete whose row had a
  * counterpart that went with it and is not in history: one leg of a transfer
@@ -1986,7 +1992,7 @@ export class ActionHistoryService {
         before.transactionDate,
         before.amount,
         before.currencyCode,
-        before.exchangeRate ?? 1,
+        restoredExchangeRate(before.exchangeRate),
         before.payeeId ?? null,
         before.payeeName ?? null,
         before.categoryId ?? null,
@@ -2205,7 +2211,7 @@ export class ActionHistoryService {
           txData.transactionDate,
           txData.amount,
           txData.currencyCode,
-          txData.exchangeRate ?? 1,
+          restoredExchangeRate(txData.exchangeRate),
           txData.payeeId ?? null,
           txData.payeeName ?? null,
           txData.categoryId ?? null,
@@ -2535,7 +2541,7 @@ export class ActionHistoryService {
           cashTx.transactionDate,
           cashTx.amount,
           cashTx.currencyCode,
-          cashTx.exchangeRate ?? 1,
+          restoredExchangeRate(cashTx.exchangeRate),
           cashTx.description ?? null,
           cashTx.status ?? "UNRECONCILED",
           cashTx.isTransfer ?? false,
@@ -2717,7 +2723,7 @@ export class ActionHistoryService {
           txData.transactionDate,
           txData.amount,
           txData.currencyCode,
-          txData.exchangeRate ?? 1,
+          restoredExchangeRate(txData.exchangeRate),
           txData.payeeId ?? null,
           txData.payeeName ?? null,
           txData.categoryId ?? null,

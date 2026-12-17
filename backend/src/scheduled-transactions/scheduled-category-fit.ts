@@ -15,14 +15,17 @@ interface OverrideCategories {
  * The shared category-owner lock an override write takes as its first lock,
  * before the schedule's row lock (`common/db/locks.ts`), when it names a
  * category: whether a category row holds it is known only under that row
- * lock. The schedule's owner is read without a lock; it never changes.
+ * lock. Updates can retain stored categories, so take the lock before
+ * reading the override when its final categories are unknown.
+ * The schedule's owner is read without a lock and never changes.
  */
 export async function lockOverrideCategoryOwner(
   m: EntityManager,
   scheduledTransactionId: string,
-  override: OverrideCategories,
+  override?: OverrideCategories,
 ): Promise<void> {
   const namesCategory =
+    !override ||
     Boolean(override.categoryId) ||
     (override.splits ?? []).some(
       (line) => !isInvestmentLine(line) && Boolean(line.categoryId),

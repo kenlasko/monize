@@ -25,6 +25,7 @@ import {
 import {
   nextOccurrenceDueDate,
   nextOccurrenceEffectiveAmount,
+  occurrenceSettlementAccountId,
 } from '@/lib/scheduled-effective-amount';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -184,14 +185,18 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
 
   // Active bills booked against this account, most-imminent first.
   const scheduledForAccount = useMemo(
-    () =>
-      scheduled
-        .filter((s) => s.accountId === accountId && s.isActive)
+    () => {
+      const accounts = new Map(
+        scheduled.flatMap((s) => (s.account ? [[s.account.id, s.account] as const] : [])),
+      );
+      return scheduled
+        .filter((s) => s.isActive && occurrenceSettlementAccountId(s, accounts) === accountId)
         // Ordered by the date each occurrence actually falls on: an override can
         // move the next one off its recurrence slot (issue #1247).
         .sort((a, b) =>
           nextOccurrenceDueDate(a).localeCompare(nextOccurrenceDueDate(b)),
-        ),
+        );
+    },
     [scheduled, accountId],
   );
 

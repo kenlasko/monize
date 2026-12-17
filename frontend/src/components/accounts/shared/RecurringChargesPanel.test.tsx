@@ -167,6 +167,8 @@ describe('RecurringChargesPanel', () => {
         amount: -1000,
         currencyCode: 'CAD',
         isInvestment: true,
+        accountId: 'brokerage',
+        settlementAccountId: 'acc-1',
         // The security is USD now, and USD -> CAD resolves at 1.35.
         effectiveAmount: -1350,
         effectiveAmountComplete: true,
@@ -225,6 +227,8 @@ describe('RecurringChargesPanel', () => {
         payeeId: null,
         amount: -1000,
         isInvestment: true,
+        accountId: 'brokerage',
+        settlementAccountId: 'acc-1',
         effectiveAmount: null,
         effectiveAmountComplete: false,
         // A top-level investment is one scalar times one positive rate, so the
@@ -306,6 +310,8 @@ describe('RecurringChargesPanel', () => {
         amount: -1000,
         currencyCode: 'CAD',
         isInvestment: true,
+        accountId: 'brokerage',
+        settlementAccountId: 'acc-1',
         effectiveAmount: null,
         effectiveAmountComplete: false,
         effectiveCurrencyCode: 'CAD',
@@ -339,6 +345,34 @@ describe('RecurringChargesPanel', () => {
     await waitFor(() => expect(screen.getByText('Netflix')).toBeInTheDocument());
     // Netflix appears only as the scheduled bill, never as a "possible" charge.
     expect(screen.queryByText('Possible recurring charges')).not.toBeInTheDocument();
+  });
+
+  it('shows investment bills on the settlement account and excludes those settled elsewhere', async () => {
+    mockGetScheduled.mockResolvedValue([
+      schedule({
+        accountId: 'brokerage',
+        isInvestment: true,
+        settlementAccountId: 'acc-1',
+        payeeName: 'Fund',
+      }),
+      schedule({
+        id: 'st-2',
+        isInvestment: true,
+        investmentFundingAccountId: 'other',
+        payeeName: 'Other fund',
+      }),
+      schedule({
+        id: 'st-3',
+        accountId: 'linked-brokerage',
+        account: { id: 'linked-brokerage', linkedAccountId: 'acc-1' },
+        isInvestment: true,
+        payeeName: 'Linked fund',
+      }),
+    ]);
+    await renderPanel();
+    expect(await screen.findByText('Fund')).toBeInTheDocument();
+    expect(screen.getByText('Linked fund')).toBeInTheDocument();
+    expect(screen.queryByText('Other fund')).not.toBeInTheDocument();
   });
 
   it('excludes scheduled bills from other accounts', async () => {

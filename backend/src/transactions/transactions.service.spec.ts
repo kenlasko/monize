@@ -2056,6 +2056,34 @@ describe("TransactionsService", () => {
       });
     });
 
+    it("stores a null rate for zero foreign units on a pinned scheduled posting", async () => {
+      const posting = {
+        accountId: "account-1",
+        transactionDate: "2026-01-15",
+        amount: -60,
+        currencyCode: "USD",
+        originalAmount: 0,
+        originalCurrencyCode: "EUR",
+        exchangeRate: null,
+      } as any;
+      await expect(service.create("user-1", posting)).rejects.toThrow(
+        /positive exchange rate/,
+      );
+      await service.create("user-1", posting, { fromScheduledPosting: true });
+
+      expect(transactionsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          originalAmount: 0,
+          originalCurrencyCode: "EUR",
+          exchangeRate: null,
+        }),
+      );
+      expect(accountsService.updateBalance).toHaveBeenCalledWith(
+        "account-1",
+        -60,
+      );
+    });
+
     it("persists original amount/currency and keeps the account-currency amount for the balance", async () => {
       // Account is USD; user entered EUR 100 -> USD 145.23 at rate 1.4523.
       await service.create("user-1", {
@@ -10605,6 +10633,30 @@ describe("TransactionsService", () => {
   });
 
   describe("getLlmTransactionRows", () => {
+    it("omits an unknown rate without dropping a zero foreign amount", async () => {
+      jest.spyOn(service, "findAll").mockResolvedValue({
+        data: [
+          {
+            id: "tx-fx",
+            amount: -60,
+            originalAmount: 0,
+            originalCurrencyCode: "EUR",
+            exchangeRate: null,
+          },
+        ],
+        pagination: { total: 1, hasMore: false },
+      } as any);
+      const { transactions } = await service.getLlmTransactionRows(
+        "user-1",
+        {},
+      );
+      expect(transactions[0]).toMatchObject({
+        originalAmount: 0,
+        originalCurrencyCode: "EUR",
+      });
+      expect(transactions[0]).not.toHaveProperty("exchangeRate");
+    });
+
     it("emits foreign-currency metadata only for foreign-entered rows", async () => {
       jest.spyOn(service, "findAll").mockResolvedValue({
         data: [

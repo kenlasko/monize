@@ -123,11 +123,7 @@ import {
   snapshotRemovedSchedule,
 } from "./scheduled-posting-history";
 import { addDaysYMD, todayInTimezone, todayYMD } from "../common/date-utils";
-import {
-  calculateNextDueDate as calcNextDueDate,
-  ensureYMD,
-  FREQUENCY_CYCLE_DAYS,
-} from "../common/recurrence";
+import { ensureYMD, FREQUENCY_CYCLE_DAYS } from "../common/recurrence";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { getUsersByEffectiveTimezone } from "../common/users-by-timezone.util";
 import { withSystemContext, withUserContext } from "../common/db/with-context";
@@ -1027,7 +1023,14 @@ export class ScheduledTransactionsService {
       const rows = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(ScheduledTransaction).find({
           where: { isActive: true },
-          relations: ["account"],
+          select: {
+            id: true,
+            userId: true,
+            name: true,
+            originalAmount: true,
+            originalCurrencyCode: true,
+            currencyCode: true,
+          },
         }),
       );
       const foreign = rows.filter(
@@ -1064,31 +1067,57 @@ export class ScheduledTransactionsService {
         const rate = rateCache.get(pair);
         if (rate === null || rate === undefined || !(rate > 0)) continue;
 
-        const decimals = moneyDecimalsForCode(places, row.currencyCode);
-        const converted = applyFxConversion(
-          Number(row.originalAmount),
-          rate,
-          row.account?.fxFeePercent ?? null,
-          { toDecimals: decimals },
-        );
-        const nextRate = roundFxRate(rate);
-        if (
-          converted.amount === roundMoney(Number(row.amount), decimals) &&
-          nextRate === roundFxRate(Number(row.exchangeRate))
-        ) {
-          continue;
-        }
-
         try {
-          await withUserContext(row.userId, () =>
-            withScopedDb(this.dataSource, (m) =>
-              m.update(ScheduledTransaction, row.id, {
+          // Discovery and rate lookup only identify candidates. Read the
+          // amount and fee again under the schedule lock, and use the cached
+          // quote only if it still describes the same currency pair.
+          const changed = await withUserContext(row.userId, () =>
+            withScopedDb(this.dataSource, async (m) => {
+              const current = await m
+                .getRepository(ScheduledTransaction)
+                .findOne({
+                  where: { id: row.id, userId: row.userId },
+                  lock: { mode: "pessimistic_write" },
+                });
+              if (
+                !current ||
+                !current.isActive ||
+                current.originalAmount === null ||
+                current.originalCurrencyCode !== row.originalCurrencyCode ||
+                current.currencyCode !== row.currencyCode
+              )
+                return false;
+              // Read the fee for the locked schedule's current account.
+              const account = await m.getRepository(Account).findOne({
+                where: { id: current.accountId },
+                select: { fxFeePercent: true },
+              });
+              if (!account) return false;
+              const decimals = moneyDecimalsForCode(
+                places,
+                current.currencyCode,
+              );
+              const converted = applyFxConversion(
+                Number(current.originalAmount),
+                rate,
+                account.fxFeePercent ?? null,
+                { toDecimals: decimals },
+              );
+              const nextRate = roundFxRate(rate);
+              if (
+                converted.amount ===
+                  roundMoney(Number(current.amount), decimals) &&
+                nextRate === roundFxRate(Number(current.exchangeRate))
+              )
+                return false;
+              await m.update(ScheduledTransaction, current.id, {
                 amount: converted.amount,
                 exchangeRate: nextRate,
-              }),
-            ),
+              });
+              return true;
+            }),
           );
-          updated++;
+          if (changed) updated++;
         } catch (error) {
           this.logger.error(
             `Failed to refresh the ${pair} estimate for "${row.name}" (ID: ${row.id}): ${error.message}`,
@@ -4125,12 +4154,7 @@ export class ScheduledTransactionsService {
       }
       assertScheduleHasOccurrence(current);
 
-      if (
-        calcNextDueDate(nextDueDateStr, current.frequency, undefined, {
-          rule: current.customRecurrence,
-          startDate: current.startDate,
-        }) > nextDueDateStr
-      ) {
+      if (current.frequency !== "ONCE") {
         // Step past this slot and every slot a settlement rule claimed at or
         // after it. A skip posts nothing, so `last_posted_date` stays.
         await advanceScheduleCursor(
@@ -4145,28 +4169,15 @@ export class ScheduledTransactionsService {
         return;
       }
 
-      // A cadence that does not step (ONCE): the cursor stays, as before.
-      const updateFields: Record<string, any> = {
-        nextDueDate: nextDueDateStr,
-      };
-      if (
-        current.occurrencesRemaining !== null &&
-        current.occurrencesRemaining > 0
-      ) {
-        const newRemaining = current.occurrencesRemaining - 1;
-        updateFields.occurrencesRemaining = newRemaining;
-        if (newRemaining === 0) {
-          updateFields.isActive = false;
-        }
-      }
-      if (current.endDate && nextDueDateStr > ensureYMD(current.endDate)) {
-        updateFields.isActive = false;
-      }
+      // ONCE has no successor. Exhaust it so even a manual post or skip
+      // with the same date is refused by assertScheduleHasOccurrence.
       await m.getRepository(ScheduledTransactionOverride).delete({
         scheduledTransactionId: id,
         originalDate: nextDueDateStr,
       });
-      await m.getRepository(ScheduledTransaction).update(id, updateFields);
+      await m
+        .getRepository(ScheduledTransaction)
+        .update(id, { isActive: false, occurrencesRemaining: 0 });
     });
     return this.findOne(userId, id);
   }
@@ -4183,7 +4194,8 @@ export class ScheduledTransactionsService {
    *      also what every reader of `override.amount` already assumes: the bills
    *      list, the forecast, the budget and dashboard widgets. The fee is
    *      backed out and the rate derived from the base so the posted row still
-   *      round-trips (originalAmount x exchangeRate ~ base).
+   *      round-trips (originalAmount x exchangeRate ~ base). Zero foreign
+   *      units leave the rate unknown, even when the total is also zero.
    *   2. `postDto.exchangeRate` -- an explicit rate for this posting.
    *   3. The stored rate for the posting date (`getRateForDate`, which
    *      carry-forwards over weekends and backfills from the quote provider).
@@ -4208,7 +4220,7 @@ export class ScheduledTransactionsService {
     },
   ): Promise<{
     originalAmount: number;
-    exchangeRate: number;
+    exchangeRate: number | null;
     amount: number;
   } | null> {
     if (!scheduled.originalCurrencyCode || scheduled.originalAmount === null) {
@@ -4245,7 +4257,7 @@ export class ScheduledTransactionsService {
       return {
         originalAmount,
         exchangeRate:
-          originalAmount === 0 ? 1 : roundFxRate(base / originalAmount),
+          originalAmount === 0 ? null : roundFxRate(base / originalAmount),
         amount: roundMoney(pinnedTotal, context.moneyDecimals),
       };
     }

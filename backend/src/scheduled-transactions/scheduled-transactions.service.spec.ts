@@ -3467,7 +3467,7 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
-    it("should keep the cursor and delete the override for a cadence that does not step", async () => {
+    it("consumes the only occurrence and its override when skipping ONCE", async () => {
       stubFindOne(
         makeScheduled({ frequency: "ONCE", nextDueDate: "2025-02-15" }),
       );
@@ -3479,7 +3479,8 @@ describe("ScheduledTransactionsService", () => {
         originalDate: "2025-02-15",
       });
       expect(scheduledRepo.update).toHaveBeenCalledWith(stId, {
-        nextDueDate: "2025-02-15",
+        isActive: false,
+        occurrencesRemaining: 0,
       });
       expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
     });
@@ -7287,6 +7288,33 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
+    it("posts a pinned total without inventing a rate for zero foreign units", async () => {
+      stubFindOne(
+        makeScheduled({
+          currencyCode: "CAD",
+          originalAmount: -40,
+          originalCurrencyCode: "USD",
+          exchangeRate: 1.4,
+          account: { id: "acc-1", currencyCode: "CAD" } as any,
+        }),
+      );
+      stubNoOverride();
+
+      await service.post(userId, stId, { amount: -60, originalAmount: 0 });
+
+      expect(mockExchangeRateService.getRateForDate).not.toHaveBeenCalled();
+      expect(transactionsService.create).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          amount: -60,
+          originalAmount: 0,
+          originalCurrencyCode: "USD",
+          exchangeRate: null,
+        }),
+        { fromScheduledPosting: true, recordHistory: false },
+      );
+    });
+
     it("folds the account's foreign transaction fee into the posted amount", async () => {
       stubFindOne(
         makeScheduled({
@@ -7379,20 +7407,49 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
-    it("refreshes stored estimates from the latest rate", async () => {
-      scheduledRepo.find.mockResolvedValue([
-        {
-          id: stId,
-          userId,
-          name: "Netflix",
-          amount: -54.61,
-          currencyCode: "CAD",
-          originalAmount: -40,
-          originalCurrencyCode: "USD",
-          exchangeRate: 1.365234,
-          account: { fxFeePercent: null },
-        },
-      ]);
+    it("leaves a schedule converted to domestic currency during the sweep untouched", async () => {
+      const row = makeScheduled({
+        currencyCode: "CAD",
+        originalCurrencyCode: "USD",
+        originalAmount: -40,
+        amount: -50,
+      });
+      scheduledRepo.find.mockResolvedValue([row]);
+      scheduledRepo.findOne.mockResolvedValue({
+        ...row,
+        originalCurrencyCode: null,
+        originalAmount: null,
+        amount: -80,
+      });
+      mockExchangeRateService.getLatestRate.mockResolvedValue(1.4);
+
+      await service.refreshForeignCurrencyEstimates();
+
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      expect(scheduledRepo.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: stId, userId },
+          lock: expect.objectContaining({ mode: "pessimistic_write" }),
+        }),
+      );
+    });
+
+    it("refreshes estimates using the latest rate and current account fee", async () => {
+      const row = {
+        isActive: true,
+        id: stId,
+        userId,
+        name: "Netflix",
+        amount: -54.61,
+        currencyCode: "CAD",
+        originalAmount: -40,
+        originalCurrencyCode: "USD",
+        exchangeRate: 1.365234,
+        accountId: "acc-1",
+      };
+      scheduledRepo.find.mockResolvedValue([row]);
+      scheduledRepo.findOne.mockResolvedValue(row);
+      accountsRepo.findOne.mockResolvedValue({ fxFeePercent: 2.5 });
       mockExchangeRateService.getLatestRate.mockResolvedValue(1.4);
 
       await service.refreshForeignCurrencyEstimates();
@@ -7400,24 +7457,26 @@ describe("ScheduledTransactionsService", () => {
       expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
         ScheduledTransaction,
         stId,
-        { amount: -56, exchangeRate: 1.4 },
+        { amount: -57.4, exchangeRate: 1.4 },
       );
     });
 
     it("converts a BTC account's estimate at the coin's eight places", async () => {
-      scheduledRepo.find.mockResolvedValue([
-        {
-          id: stId,
-          userId,
-          name: "VPN",
-          amount: -0.0001,
-          currencyCode: "BTC",
-          originalAmount: -12,
-          originalCurrencyCode: "USD",
-          exchangeRate: 0.0000083333,
-          account: { fxFeePercent: null },
-        },
-      ]);
+      const row = {
+        isActive: true,
+        id: stId,
+        userId,
+        name: "VPN",
+        amount: -0.0001,
+        currencyCode: "BTC",
+        originalAmount: -12,
+        originalCurrencyCode: "USD",
+        exchangeRate: 0.0000083333,
+        accountId: "acc-1",
+      };
+      scheduledRepo.find.mockResolvedValue([row]);
+      scheduledRepo.findOne.mockResolvedValue(row);
+      accountsRepo.findOne.mockResolvedValue({ fxFeePercent: null });
       mockExchangeRateService.getLatestRate.mockResolvedValue(0.0000107696);
 
       await service.refreshForeignCurrencyEstimates();
@@ -7842,25 +7901,42 @@ describe("ScheduledTransactionsService", () => {
       postSpy.mockRestore();
     });
 
-    it("should continue processing after individual errors", async () => {
-      const st1 = makeScheduled({ id: "st-1", autoPost: true });
-      const st2 = makeScheduled({ id: "st-2", autoPost: true });
-      scheduledRepo.find.mockResolvedValue([st1, st2]);
-
-      // First post fails, second succeeds
-      let callCount = 0;
-      scheduledRepo.findOne.mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) throw new Error("DB error");
-        return Promise.resolve(st2);
+    it("posts the next user's schedule after the first user's post fails", async () => {
+      const first = makeScheduled({ id: "st-1", autoPost: true });
+      const second = makeScheduled({
+        id: "st-2",
+        userId: "22222222-2222-2222-2222-222222222222",
+        autoPost: true,
       });
-      const overrideQb = mockQueryBuilder(null);
-      overrideQb.getOne.mockResolvedValue(null);
-      overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
-      accountsRepo.findOne.mockResolvedValue(null);
+      mockDataSource.query.mockResolvedValueOnce([
+        { user_id: first.userId, timezone: "UTC" },
+        { user_id: second.userId, timezone: "UTC" },
+      ]);
+      scheduledRepo.find.mockResolvedValue([first, second]);
+      overridesRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder([]));
+      const post = jest
+        .spyOn(service, "post")
+        .mockRejectedValueOnce(new Error("DB error"))
+        .mockResolvedValueOnce(second);
 
-      // Should not throw
-      await service.processAutoPostTransactions();
+      try {
+        await service.processAutoPostTransactions();
+
+        expect(post.mock.calls.map(([owner, id]) => [owner, id])).toEqual([
+          [first.userId, first.id],
+          [second.userId, second.id],
+        ]);
+        expect(mockSystemAlerts.raiseUserAlert).toHaveBeenCalledTimes(1);
+        expect(mockSystemAlerts.raiseUserAlert).toHaveBeenCalledWith(
+          first.userId,
+          expect.objectContaining({
+            type: "SCHEDULED_POST_FAILED",
+            data: expect.objectContaining({ scheduledId: first.id }),
+          }),
+        );
+      } finally {
+        post.mockRestore();
+      }
     });
 
     it("raises a SCHEDULED_POST_FAILED alert for the affected user when a post genuinely fails", async () => {

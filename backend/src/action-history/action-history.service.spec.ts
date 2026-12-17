@@ -2227,6 +2227,32 @@ describe("ActionHistoryService", () => {
       expect(insert[1].slice(-3, -1)).toEqual([100, "EUR"]);
     });
 
+    it.each(["single", "bulk"])(
+      "preserves an unknown rate on %s restore",
+      async (kind) => {
+        const row = {
+          id: "tx-1",
+          ...txBase,
+          ...fx,
+          originalAmount: 0,
+          exchangeRate: null,
+        };
+        if (kind === "single") await run("transaction", "delete", row);
+        else
+          await run("bulk_transaction", "bulk_delete", { transactions: [row] });
+        expect(insertFor("transactions")![1][6]).toBeNull();
+      },
+    );
+
+    it("defaults only an absent rate in a legacy snapshot", async () => {
+      await run("transaction", "delete", {
+        id: "tx-1",
+        ...txBase,
+        exchangeRate: undefined,
+      });
+      expect(insertFor("transactions")![1][6]).toBe(1);
+    });
+
     it("single transaction from a snapshot recorded before the fields existed", async () => {
       await run("transaction", "delete", { id: "tx-1", ...txBase });
       expect(insertFor("transactions")![1].slice(-3, -1)).toEqual([null, null]);

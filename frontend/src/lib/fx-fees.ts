@@ -22,6 +22,7 @@ import type { Transaction } from '@/types/transaction';
 export function foreignTransactionFee(transaction: Transaction): number {
   if (
     transaction.originalCurrencyCode == null ||
+    transaction.exchangeRate == null ||
     transaction.originalAmount == null
   ) {
     return 0;

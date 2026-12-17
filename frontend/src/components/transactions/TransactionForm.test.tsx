@@ -6162,6 +6162,51 @@ describe('TransactionForm', () => {
       });
     };
 
+    it('edits the description without resubmitting an unknown rate', async () => {
+      const transaction = createExistingTransaction({
+        originalAmount: 0,
+        originalCurrencyCode: 'EUR',
+        exchangeRate: null,
+      });
+      render(
+        <TransactionForm transaction={transaction} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />,
+      );
+      await screen.findByText('Total in CAD');
+      const total = screen.getAllByPlaceholderText('0.00')[1];
+      expect(total).toBeDisabled();
+      expect(total).toHaveValue('-50.00');
+      expect(screen.queryByText(/No exchange rate found/)).not.toBeInTheDocument();
+      fireEvent.change(screen.getByDisplayValue('Weekly groceries'), { target: { value: 'Edited' } });
+      fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      const payload = mockUpdate.mock.calls[0][1];
+      expect(payload).toMatchObject({ amount: -50, description: 'Edited' });
+      expect(payload).not.toHaveProperty('exchangeRate');
+      expect(payload).not.toHaveProperty('originalAmount');
+      expect(payload).not.toHaveProperty('originalCurrencyCode');
+      expect(mockGetRateForDate).not.toHaveBeenCalled();
+    });
+
+    it('requires a rate if the zero foreign amount changes', async () => {
+      const transaction = createExistingTransaction({
+        originalAmount: 0,
+        originalCurrencyCode: 'EUR',
+        exchangeRate: null,
+      });
+      render(
+        <TransactionForm transaction={transaction} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />,
+      );
+      await screen.findByText('Total in CAD');
+      const amount = screen.getAllByPlaceholderText('0.00')[0];
+      fireEvent.change(amount, { target: { value: '30' } });
+      fireEvent.blur(amount);
+      fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining('Enter an exchange rate'),
+      ));
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
     it('does not claim "no exchange rate found" when the lookup itself failed', async () => {
       mockGetRateForDate.mockRejectedValue(new Error('Request failed with status code 429'));
       render(
