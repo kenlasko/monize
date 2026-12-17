@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "[XX-Bill Name-XX]",
     "csvColDueDate": "[XX-Due Date-XX]",
+    "csvColKind": "[XX-Type-XX]",
     "csvColAmount": "[XX-Amount-XX]",
     "csvColCurrency": "[XX-Currency-XX]",
     "csvColFrequency": "[XX-Frequency-XX]",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "[XX-Overdue-XX]",
     "csvStatusAuto": "[XX-Auto-XX]",
     "csvStatusManual": "[XX-Manual-XX]",
+    "kind": {
+      "bill": "[XX-Bill-XX]",
+      "deposit": "[XX-Deposit-XX]",
+      "transfer": "[XX-Transfer-XX]",
+      "investment": "[XX-Investment-XX]",
+      "reminder": "[XX-Reminder-XX]",
+      "unknown": "[XX-Unknown-XX]"
+    },
     "amountUnavailable": "[XX-Not available-XX]",
     "occurrencesUnavailable": "[XX-The projected occurrences could not be loaded, so the calendar and the amounts below are unavailable. Your bills themselves are unaffected.-XX]",
     "csvAmountUnavailable": "[XX-Not available (no current exchange rate)-XX]",

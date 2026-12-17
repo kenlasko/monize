@@ -253,6 +253,52 @@ describe('UpcomingBillsReport', () => {
     expect(card?.textContent).not.toContain('2400');
   });
 
+  // Issue #2365: only transfers were left out, so a pay cheque's magnitude was
+  // added to the rent and a scheduled purchase read as a bill.
+  it('totals only the bills: a deposit and a scheduled trade are counted, never summed', async () => {
+    mockGetAll.mockResolvedValue([
+      makeTransaction({ id: 'st-1', name: 'Rent', amount: -1500, nextDueDate: '2026-02-20' }),
+      makeTransaction({ id: 'st-2', name: 'Pay', amount: 3000, nextDueDate: '2026-02-20' }),
+      makeTransaction({ id: 'st-3', name: 'ETF buy', amount: -700, isInvestment: true, nextDueDate: '2026-02-20' }),
+    ]);
+    render(<UpcomingBillsReport />);
+    const label = await screen.findByText('This Month');
+    expect(label.nextElementSibling?.textContent).toBe('3');
+    expect(label.parentElement?.textContent).toContain('$1500');
+    expect(label.parentElement?.textContent).not.toMatch(/\$(4500|2200|5200)/);
+  });
+
+  it('does not withhold the bills total over a deposit or a trade it cannot price', async () => {
+    mockGetAll.mockResolvedValue([
+      makeTransaction({ id: 'st-1', name: 'Rent', amount: -1500, nextDueDate: '2026-02-20' }),
+      makeTransaction({ id: 'st-2', name: 'ETF buy', amount: -700, isInvestment: true, effectiveAmount: null, nextDueDate: '2026-02-20' }),
+    ]);
+    render(<UpcomingBillsReport />);
+    const label = await screen.findByText('This Month');
+    expect(label.parentElement?.textContent).toContain('$1500');
+  });
+
+  it("exports each row's kind", async () => {
+    mockGetAll.mockResolvedValue([
+      makeTransaction({ id: 'a', name: 'Rent', amount: -1500 }),
+      makeTransaction({ id: 'b', name: 'Pay', amount: 3000 }),
+      makeTransaction({ id: 'c', name: 'ETF buy', amount: -700, isInvestment: true }),
+      makeTransaction({ id: 'd', name: 'Card payment', amount: -900, isTransfer: true }),
+      makeTransaction({ id: 'e', name: 'Water', amount: 0 }),
+    ]);
+    render(<UpcomingBillsReport />);
+    fireEvent.click(await screen.findByTestId('export-csv'));
+    const [, headers, rows] = mockExportToCsv.mock.calls[0];
+    const kind = headers.indexOf('Type');
+    expect(rows.map((row: unknown[]) => [row[0], row[kind]])).toEqual([
+      ['Rent', 'Bill'],
+      ['Pay', 'Deposit'],
+      ['ETF buy', 'Investment'],
+      ['Card payment', 'Transfer'],
+      ['Water', 'Reminder'],
+    ]);
+  });
+
   it('keeps a split made only of transfer lines out of the money totals', async () => {
     mockGetAll.mockResolvedValue([
       makeTransaction({ id: 'st-1', name: 'Rent', amount: -1500, nextDueDate: '2026-02-20' }),
@@ -723,13 +769,13 @@ describe('UpcomingBillsReport', () => {
 
       const rows = mockExportToCsv.mock.calls[0][2];
       expect(rows[0][1]).toBe('2026-02-20');
-      expect(rows[0][2]).toBe(-675);
+      expect(rows[0][3]).toBe(-675);
 
       await act(async () => {
         fireEvent.click(screen.getByTestId('export-pdf'));
       });
       const pdfRows = mockExportToPdf.mock.calls[0][0].tableData.rows;
-      expect(pdfRows[0][2]).toBe(-675);
+      expect(pdfRows[0][3]).toBe(-675);
     });
 
     it('marks an unresolvable overridden occurrence unavailable and withholds the total', async () => {
@@ -885,12 +931,14 @@ describe('UpcomingBillsReport', () => {
       mockGetAll.mockResolvedValue([
         makeTransaction({
           id: 'st-inv',
-          name: 'Monthly ETF buy',
+          name: 'Bill with an ETF line',
           frequency: 'ONCE',
           nextDueDate: '2026-02-19',
           // The security-currency cash impact, pinned at 1.50 when it was EUR.
           amount: -1000,
-          isInvestment: true,
+          // A bill whose total carries an investment line re-prices with the rate.
+          isSplit: true,
+          splits: [{ transferAccountId: null, amount: -1000 }],
           // The security is USD now, and USD -> CAD resolves at 1.35.
           effectiveAmount: -1350,
           effectiveAmountComplete: true,
@@ -913,11 +961,13 @@ describe('UpcomingBillsReport', () => {
       mockGetAll.mockResolvedValue([
         makeTransaction({
           id: 'st-inv',
-          name: 'Monthly ETF buy',
+          name: 'Bill with an ETF line',
           frequency: 'ONCE',
           nextDueDate: '2026-02-19',
           amount: -1000,
-          isInvestment: true,
+          // A bill whose total carries an investment line re-prices with the rate.
+          isSplit: true,
+          splits: [{ transferAccountId: null, amount: -1000 }],
           effectiveAmount: null,
           effectiveAmountComplete: false,
           effectiveCurrencyCode: 'CAD',
@@ -1056,7 +1106,7 @@ describe('UpcomingBillsReport', () => {
       const [, , rows] = mockExportToCsv.mock.calls[0];
       // The amount column carries the marker, not -1000 and not an empty cell a
       // spreadsheet would total as zero.
-      expect(rows[0][2]).toBe('Not available (no current exchange rate)');
+      expect(rows[0][3]).toBe('Not available (no current exchange rate)');
     });
   });
 
