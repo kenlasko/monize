@@ -1488,7 +1488,9 @@
     "periodLabel": "Grupowanie według daty",
     "periodMonth": "Miesiąc",
     "periodYear": "Rok",
-    "periodAutoTitle": "Sugerowane dla długości tego okresu"
+    "periodAutoTitle": "Sugerowane dla długości tego okresu",
+    "unknownGainShort": "Zysk nieznany",
+    "unknownPeriodsNote": "Dla {periods} nie narysowano słupka: {count, plural, one {zawiera sprzedaż} few {zawierają sprzedaże} many {zawierają sprzedaże} other {zawierają sprzedaże}} o nieznanym koszcie, więc nie można obliczyć zysku. Wskaż lub dotknij okres, aby zobaczyć znaną część."
   },
   "recurringExpenses": {
     "recurringExpenses": "Wydatki cykliczne",

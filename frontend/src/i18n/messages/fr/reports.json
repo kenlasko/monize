@@ -1488,7 +1488,9 @@
     "periodLabel": "Regroupement par date",
     "periodMonth": "Mois",
     "periodYear": "Année",
-    "periodAutoTitle": "Suggéré pour la durée de cette période"
+    "periodAutoTitle": "Suggéré pour la durée de cette période",
+    "unknownGainShort": "Gain inconnu",
+    "unknownPeriodsNote": "Aucune barre n’est tracée pour {periods} : {count, plural, one {cette période contient une vente} other {ces périodes contiennent des ventes}} au coût inconnu, le gain ne peut donc pas être calculé. Pointez ou touchez une période pour voir la partie connue."
   },
   "recurringExpenses": {
     "recurringExpenses": "Dépenses récurrentes",

@@ -1488,7 +1488,9 @@
     "periodLabel": "日付のグループ化",
     "periodMonth": "月",
     "periodYear": "年",
-    "periodAutoTitle": "この期間の長さに合わせた推奨"
+    "periodAutoTitle": "この期間の長さに合わせた推奨",
+    "unknownGainShort": "損益不明",
+    "unknownPeriodsNote": "{periods}にはバーを表示していません。取得原価が不明な売却が{count, plural, other {含まれる}}ため、損益を計算できません。期間をポイントまたはタップすると、判明している部分が表示されます。"
   },
   "recurringExpenses": {
     "recurringExpenses": "定期費用",

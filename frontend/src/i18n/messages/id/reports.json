@@ -1488,7 +1488,9 @@
     "periodLabel": "Pengelompokan tanggal",
     "periodMonth": "Bulan",
     "periodYear": "Tahun",
-    "periodAutoTitle": "Disarankan untuk panjang periode ini"
+    "periodAutoTitle": "Disarankan untuk panjang periode ini",
+    "unknownGainShort": "Keuntungan tidak diketahui",
+    "unknownPeriodsNote": "Tidak ada batang untuk {periods}: {count, plural, other {periode ini berisi penjualan}} dengan biaya yang tidak diketahui, sehingga keuntungannya tidak dapat dihitung. Arahkan ke atau ketuk sebuah periode untuk melihat bagian yang diketahui."
   },
   "recurringExpenses": {
     "recurringExpenses": "Pengeluaran Berulang",

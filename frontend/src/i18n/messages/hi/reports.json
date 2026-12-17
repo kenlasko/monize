@@ -1488,7 +1488,9 @@
     "periodLabel": "तारीख समूहीकरण",
     "periodMonth": "माह",
     "periodYear": "वर्ष",
-    "periodAutoTitle": "इस अवधि की लंबाई के लिए सुझाया गया"
+    "periodAutoTitle": "इस अवधि की लंबाई के लिए सुझाया गया",
+    "unknownGainShort": "लाभ अज्ञात",
+    "unknownPeriodsNote": "{periods} के लिए कोई बार नहीं बनाया गया: {count, plural, one {इसमें अज्ञात लागत वाली एक बिक्री है} other {इनमें अज्ञात लागत वाली बिक्रियाँ हैं}}, इसलिए लाभ की गणना नहीं की जा सकती। ज्ञात भाग देखने के लिए किसी अवधि पर पॉइंटर रखें या टैप करें।"
   },
   "recurringExpenses": {
     "recurringExpenses": "आवर्ती व्यय",

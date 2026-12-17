@@ -1488,7 +1488,9 @@
     "periodLabel": "Nhóm theo ngày",
     "periodMonth": "Tháng",
     "periodYear": "Năm",
-    "periodAutoTitle": "Được gợi ý theo độ dài của khoảng thời gian này"
+    "periodAutoTitle": "Được gợi ý theo độ dài của khoảng thời gian này",
+    "unknownGainShort": "Không rõ lãi",
+    "unknownPeriodsNote": "Không vẽ cột cho {periods}: {count, plural, other {kỳ này có giao dịch bán}} với giá vốn không rõ, nên không thể tính lãi. Trỏ vào hoặc chạm vào một kỳ để xem phần đã biết."
   },
   "recurringExpenses": {
     "recurringExpenses": "Chi phí định kỳ",

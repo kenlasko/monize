@@ -1488,7 +1488,9 @@
     "periodLabel": "Raggruppamento per data",
     "periodMonth": "Mese",
     "periodYear": "Anno",
-    "periodAutoTitle": "Suggerito per la durata di questo periodo"
+    "periodAutoTitle": "Suggerito per la durata di questo periodo",
+    "unknownGainShort": "Guadagno sconosciuto",
+    "unknownPeriodsNote": "Nessuna barra è disegnata per {periods}: {count, plural, one {contiene una vendita} other {contengono vendite}} di costo sconosciuto, quindi il guadagno non può essere calcolato. Punta o tocca un periodo per vedere la parte nota."
   },
   "recurringExpenses": {
     "recurringExpenses": "Spese ricorrenti",

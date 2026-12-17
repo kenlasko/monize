@@ -1488,7 +1488,9 @@
     "periodLabel": "Tarih gruplaması",
     "periodMonth": "Ay",
     "periodYear": "Yıl",
-    "periodAutoTitle": "Bu dönemin uzunluğu için önerilir"
+    "periodAutoTitle": "Bu dönemin uzunluğu için önerilir",
+    "unknownGainShort": "Kazanç bilinmiyor",
+    "unknownPeriodsNote": "{periods} için çubuk çizilmedi: {count, plural, one {bu dönem maliyeti bilinmeyen bir satış içeriyor} other {bu dönemler maliyeti bilinmeyen satışlar içeriyor}}, bu nedenle kazanç hesaplanamıyor. Bilinen kısmı görmek için bir dönemin üzerine gelin veya dokunun."
   },
   "recurringExpenses": {
     "recurringExpenses": "Tekrarlayan Giderler",

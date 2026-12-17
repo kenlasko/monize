@@ -1488,7 +1488,9 @@
     "periodLabel": "Datumgroepering",
     "periodMonth": "Maand",
     "periodYear": "Jaar",
-    "periodAutoTitle": "Voorgesteld voor de lengte van deze periode"
+    "periodAutoTitle": "Voorgesteld voor de lengte van deze periode",
+    "unknownGainShort": "Winst onbekend",
+    "unknownPeriodsNote": "Voor {periods} wordt geen staaf getekend: {count, plural, one {deze periode bevat een verkoop} other {deze perioden bevatten verkopen}} met onbekende kosten, dus de winst kan niet worden berekend. Wijs een periode aan of tik erop om het bekende deel te zien."
   },
   "recurringExpenses": {
     "recurringExpenses": "Terugkerende uitgaven",

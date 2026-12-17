@@ -1488,7 +1488,9 @@
     "periodLabel": "日期分组",
     "periodMonth": "月",
     "periodYear": "年",
-    "periodAutoTitle": "根据此期间的长度推荐"
+    "periodAutoTitle": "根据此期间的长度推荐",
+    "unknownGainShort": "收益未知",
+    "unknownPeriodsNote": "{periods}未绘制柱形：{count, plural, other {其中包含成本未知的卖出}}，因此无法计算收益。指向或轻点某个期间可查看已知部分。"
   },
   "recurringExpenses": {
     "recurringExpenses": "定期支出",

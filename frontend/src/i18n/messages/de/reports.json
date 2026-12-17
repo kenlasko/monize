@@ -1488,7 +1488,9 @@
     "periodLabel": "Datumsgruppierung",
     "periodMonth": "Monat",
     "periodYear": "Jahr",
-    "periodAutoTitle": "Empfohlen für die Länge dieses Zeitraums"
+    "periodAutoTitle": "Empfohlen für die Länge dieses Zeitraums",
+    "unknownGainShort": "Gewinn unbekannt",
+    "unknownPeriodsNote": "Für {periods} wird kein Balken gezeichnet: {count, plural, one {Dieser Zeitraum enthält einen Verkauf} other {Diese Zeiträume enthalten Verkäufe}} mit unbekannten Kosten, daher lässt sich der Gewinn nicht ermitteln. Zeigen Sie auf einen Zeitraum oder tippen Sie darauf, um den bekannten Teil zu sehen."
   },
   "recurringExpenses": {
     "recurringExpenses": "Wiederkehrende Ausgaben",
