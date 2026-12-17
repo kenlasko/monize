@@ -1,0 +1,203 @@
+import { MONEY_SCALE, sumMoney } from "../common/round.util";
+import { HIDDEN_ACCOUNT_NAME } from "../delegation/transfer-mask.util";
+import type { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
+import type { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
+import type { ResolvedScheduledOccurrence } from "./scheduled-occurrence.service";
+
+/**
+ * What a delegate sees of a split schedule on an account they cannot READ,
+ * when one of its transfer lines pays an account they can.
+ *
+ * Posting writes such a line as a transfer row on the paid account, so the
+ * delegate sees that row once it is posted; this is the same information
+ * beforehand. The rest of the split is the hidden account's: a pay cheque split
+ * that feeds a shared savings account states the owner's salary and deductions.
+ * So the view is BUILT from named fields, never the row with fields removed: a
+ * column added to a schedule later stays hidden until somebody adds it here.
+ */
+
+/**
+ * Whether a delegate sees the whole row: it is on an account they can READ, or
+ * it is a transfer into one, whose other side the interceptor masks.
+ */
+export function delegateReadsWholeSchedule(
+  row: {
+    accountId: string;
+    isTransfer?: boolean;
+    transferAccountId?: string | null;
+  },
+  readable: ReadonlySet<string>,
+): boolean {
+  return (
+    readable.has(row.accountId) ||
+    (!!row.isTransfer &&
+      !!row.transferAccountId &&
+      readable.has(row.transferAccountId))
+  );
+}
+
+type TransferLine = {
+  transferAccountId?: string | null;
+  amount: number | string;
+};
+
+/** The lines that pay an account in `readable`. */
+function readableLines<L extends TransferLine>(
+  lines: readonly L[] | null | undefined,
+  readable: ReadonlySet<string>,
+): L[] {
+  return (lines ?? []).filter(
+    (line) => !!line.transferAccountId && readable.has(line.transferAccountId),
+  );
+}
+
+/** Exact: summed at the column's scale, so no currency's places are needed. */
+const lineTotal = (lines: readonly TransferLine[]): number =>
+  sumMoney(
+    lines.map((line) => Number(line.amount)),
+    MONEY_SCALE,
+  );
+
+/** The overrides a list read attaches to a schedule, when it attaches any. */
+type WithOverrides = ScheduledTransaction & {
+  nextOverride?: ScheduledTransactionOverride | null;
+  futureOverrides?: ScheduledTransactionOverride[];
+  nextOccurrenceAutoPosts?: boolean;
+};
+
+function overrideView(
+  override: ScheduledTransactionOverride,
+  readable: ReadonlySet<string>,
+) {
+  // `isSplit === true` replaces the lines, `false` removes them, and `null`
+  // leaves the schedule's own (`effectiveTransferLines`).
+  const ownLines = override.isSplit === true && !!override.splits?.length;
+  const splits = ownLines ? readableLines(override.splits, readable) : null;
+  const unsplit = override.isSplit === false;
+  const amount = splits ? lineTotal(splits) : unsplit ? 0 : null;
+  return {
+    id: override.id,
+    scheduledTransactionId: override.scheduledTransactionId,
+    originalDate: override.originalDate,
+    overrideDate: override.overrideDate,
+    autoPost: override.autoPost,
+    isSplit: ownLines ? true : unsplit ? false : null,
+    splits,
+    amount,
+    categoryId: null,
+    category: null,
+    description: null,
+    investmentQuantity: null,
+    investmentPrice: null,
+    investmentTotalAmount: null,
+    investmentForecastAmount: null,
+    createdAt: override.createdAt,
+    updatedAt: override.updatedAt,
+  };
+}
+
+/**
+ * The schedule as its readable transfer lines alone, or `null` when neither its
+ * own lines nor an override's pay a readable account. It stays a split of
+ * transfer lines, which every client already reads as a transfer.
+ */
+export function delegateScheduleView(
+  row: WithOverrides,
+  readable: ReadonlySet<string>,
+) {
+  const splits = row.isSplit ? readableLines(row.splits, readable) : [];
+  const overrides = [
+    ...(row.nextOverride ? [row.nextOverride] : []),
+    ...(row.futureOverrides ?? []),
+  ];
+  const paidByOverride = overrides.some(
+    (o) => o.isSplit === true && readableLines(o.splits, readable).length > 0,
+  );
+  if (splits.length === 0 && !paidByOverride) return null;
+
+  const amount = lineTotal(splits);
+  // An override that states no lines posts this schedule's own.
+  const viewOf = (override: ScheduledTransactionOverride) => {
+    const view = overrideView(override, readable);
+    const effective = view.amount ?? amount;
+    return {
+      ...view,
+      effectiveAmount: effective,
+      effectiveAmountComplete: true,
+      effectiveDirectionAmount: effective,
+    };
+  };
+  return {
+    id: row.id,
+    userId: row.userId,
+    accountId: row.accountId,
+    account: { id: row.accountId, name: HIDDEN_ACCOUNT_NAME },
+    settlementAccountId: row.accountId,
+    name: row.name,
+    payeeId: row.payeeId,
+    payee: row.payee,
+    payeeName: row.payeeName,
+    categoryId: null,
+    category: null,
+    amount,
+    currencyCode: row.currencyCode,
+    effectiveAmount: amount,
+    effectiveAmountComplete: true,
+    effectiveCurrencyCode: row.currencyCode,
+    effectiveDirectionAmount: amount,
+    originalAmount: null,
+    originalCurrencyCode: null,
+    exchangeRate: 1,
+    description: null,
+    referenceNumber: null,
+    paymentWebsite: null,
+    frequency: row.frequency,
+    customRecurrence: row.customRecurrence,
+    nextDueDate: row.nextDueDate,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    occurrencesRemaining: row.occurrencesRemaining,
+    totalOccurrences: row.totalOccurrences,
+    isActive: row.isActive,
+    autoPost: row.autoPost,
+    nextOccurrenceAutoPosts: row.nextOccurrenceAutoPosts,
+    amountIsEstimated: false,
+    amountEstimate: null,
+    reminderDaysBefore: row.reminderDaysBefore,
+    lastPostedDate: row.lastPostedDate,
+    isSplit: true,
+    splits,
+    isTransfer: false,
+    transferAccountId: null,
+    transferAccount: null,
+    isInvestment: false,
+    investmentAction: null,
+    payrollDeductions: [],
+    tagIds: [],
+    overrideCount: row.futureOverrides?.length ?? 0,
+    nextOverride: row.nextOverride ? viewOf(row.nextOverride) : null,
+    futureOverrides: row.futureOverrides?.map(viewOf) ?? [],
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+/**
+ * One occurrence's amount as its readable transfer lines alone: `undefined`
+ * when none pays a readable account, `null` when one does and its figure cannot
+ * be worked out (a loan bill whose principal line could not be priced).
+ */
+export function delegateOccurrenceAmount(
+  occurrence: Pick<
+    ResolvedScheduledOccurrence,
+    "transferLines" | "transferLinesUnknown" | "loanAccountId"
+  >,
+  readable: ReadonlySet<string>,
+): number | null | undefined {
+  const lines = readableLines(occurrence.transferLines, readable);
+  const paysReadableLoan =
+    occurrence.loanAccountId !== null && readable.has(occurrence.loanAccountId);
+  if (occurrence.transferLinesUnknown && (paysReadableLoan || lines.length > 0))
+    return null;
+  return lines.length > 0 ? lineTotal(lines) : undefined;
+}

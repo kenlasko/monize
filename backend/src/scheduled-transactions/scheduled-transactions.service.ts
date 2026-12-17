@@ -89,6 +89,10 @@ import {
   AMOUNT_ONLY_ACTIONS,
 } from "./scheduled-investment-actions";
 import {
+  delegateOccurrenceAmount,
+  delegateReadsWholeSchedule,
+} from "./delegate-schedule-view.util";
+import {
   ScheduledEffectiveAmountService,
   overrideEffectiveKey,
 } from "./scheduled-effective-amount.service";
@@ -2946,13 +2950,49 @@ export class ScheduledTransactionsService {
    */
   async findEffectiveOccurrences(
     userId: string,
-    options: { through: string; maxPerSchedule?: number },
+    options: {
+      through: string;
+      maxPerSchedule?: number;
+      /**
+       * The accounts an acting delegate may READ: an occurrence on another
+       * account is left out, or narrowed to its transfer lines that pay a
+       * readable one. Absent for the owner.
+       */
+      delegateReadable?: ReadonlySet<string>;
+    },
   ): Promise<ScheduledOccurrenceReadModel[]> {
     const occurrences = await this.occurrences.findOccurrences(userId, {
       through: options.through,
       maxOccurrences: options.maxPerSchedule ?? 100,
     });
-    return occurrences.map((occurrence) => ({
+    const readable = options.delegateReadable;
+    return occurrences.flatMap((occurrence) => {
+      const model = this.occurrenceReadModel(occurrence);
+      if (
+        !readable ||
+        delegateReadsWholeSchedule(occurrence.schedule, readable)
+      ) {
+        return [model];
+      }
+      const amount = delegateOccurrenceAmount(occurrence, readable);
+      if (amount === undefined) return [];
+      return [
+        {
+          ...model,
+          amount,
+          amountComplete: amount !== null,
+          directionAmount: amount,
+          currencyCode: occurrence.schedule.currencyCode,
+          estimated: false,
+        },
+      ];
+    });
+  }
+
+  private occurrenceReadModel(
+    occurrence: ResolvedScheduledOccurrence,
+  ): ScheduledOccurrenceReadModel {
+    return {
       scheduledTransactionId: occurrence.scheduledTransactionId,
       originalDate: occurrence.originalDate,
       dueDate: occurrence.dueDate,
@@ -2967,7 +3007,7 @@ export class ScheduledTransactionsService {
       accountId: occurrence.schedule.accountId,
       transferAccountId: occurrence.schedule.transferAccountId ?? null,
       isTransfer: !!occurrence.schedule.isTransfer,
-    }));
+    };
   }
 
   async update(
