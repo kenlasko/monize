@@ -335,7 +335,7 @@ describe("budget period close (integration)", () => {
     await openPeriod(previous);
     await withUserContext(userId, () => periods.closePeriod(userId, budget.id));
     const [closed, next] = await dataSource.query(
-      `SELECT pc.budgeted_amount
+      `SELECT pc.budgeted_amount, p.total_budgeted
          FROM budget_periods p
          JOIN budget_period_categories pc ON pc.budget_period_id = p.id
         WHERE p.budget_id = $1
@@ -346,6 +346,8 @@ describe("budget period close (integration)", () => {
     // The closed month was opened at 500 under the old rule; the close
     // freezes the plan the page read all month instead.
     expect(closed.budgeted_amount).toBe("250.00000000");
+    // ...and the period's header agrees with its line.
+    expect(closed.total_budgeted).toBe("250.00000000");
   });
 
   it("leaves an excluded account's spending out of the live budget", async () => {

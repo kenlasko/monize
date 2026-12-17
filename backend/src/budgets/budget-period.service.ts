@@ -45,7 +45,7 @@ import {
   resolveOutsideTransferIncomeAggregate,
 } from "./budget-spending.util";
 import { lineSpendingKey } from "./budget-float-spending.util";
-import { roundMoney, sumMoney } from "../common/round.util";
+import { MONEY_SCALE, roundMoney, sumMoney } from "../common/round.util";
 import {
   loadCurrencyPlaces,
   moneyDecimalsForCode,
@@ -290,14 +290,14 @@ export class BudgetPeriodService {
         const bcEntry = pc.budgetCategory;
         if (
           bcEntry &&
-          !bcEntry.isIncome &&
-          (bcEntry.rolloverType !== RolloverType.NONE ||
-            Number(pc.rolloverIn) !== 0 ||
-            // A fixed budget's line freezes the plan the live page read all
-            // month, so a period opened under another rule (an annual line
-            // opened at its whole amount before #2710 M-14) or before an
-            // edit does not freeze a figure nobody saw.
-            !current.incomeLinked)
+          // A fixed budget's line freezes the plan the live page read all
+          // month, so a period opened under another rule (an annual line
+          // opened at its whole amount before #2710 M-14) or before an edit
+          // does not freeze a figure nobody saw.
+          (!current.incomeLinked ||
+            (!bcEntry.isIncome &&
+              (bcEntry.rolloverType !== RolloverType.NONE ||
+                Number(pc.rolloverIn) !== 0)))
         ) {
           // Match the live allocation at close, including percentage-funded lines.
           pc.budgetedAmount = resolveBudgetLineBudgeted(
@@ -326,6 +326,17 @@ export class BudgetPeriodService {
         }
 
         await manager.save(BudgetPeriodCategory, pc);
+      }
+
+      // The header's plan is its expense lines' as frozen above, on a fixed
+      // budget, so it never disagrees with them (#2710 M-14).
+      if (!current.incomeLinked) {
+        openPeriod.totalBudgeted = sumMoney(
+          openPeriod.periodCategories
+            .filter((pc) => pc.budgetCategory && !pc.budgetCategory.isIncome)
+            .map((pc) => Number(pc.budgetedAmount)),
+          MONEY_SCALE,
+        );
       }
 
       // Each total one reading of its lines' exact sum (INV-REPORT-005).

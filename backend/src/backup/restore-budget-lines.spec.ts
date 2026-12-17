@@ -42,7 +42,7 @@ describe("dropDuplicateBudgetLines (#2710 M-10)", () => {
       { id: "p1", budget_category_id: "l1" },
     ]);
     expect(result.notifications).toEqual([
-      { id: "n1", budget_category_id: null },
+      { id: "n1", budget_category_id: "l1" },
     ]);
   });
 

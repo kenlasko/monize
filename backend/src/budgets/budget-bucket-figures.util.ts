@@ -1,4 +1,8 @@
 import { FxAggregate } from "../common/fx-aggregate";
+import {
+  BudgetPlanBasis,
+  monthShareOfBudgetAmount,
+} from "./budget-month-plan.util";
 import { roundMoney, sumMoney } from "../common/round.util";
 import { BudgetBucketTargetType } from "./entities/budget-bucket.entity";
 
@@ -56,6 +60,12 @@ export interface BudgetBucketFiguresInput {
   carriedIn: ReadonlyMap<string, number>;
   /** The budget currency's money decimals (`moneyDecimalsFor`). */
   decimals: number;
+  /**
+   * The budget's type, for an AMOUNT target's share of a month: a target is
+   * per budget period, as a line's amount is (`monthShareOfBudgetAmount`,
+   * issue #2710 M-14). Absent, the target is a month's.
+   */
+  period?: Pick<BudgetPlanBasis, "budgetType" | "config">;
 }
 
 export interface BudgetBucketFigure {
@@ -109,7 +119,7 @@ export interface BudgetBucketInputSource {
     categories?: readonly { id: string; bucketId?: string | null }[];
     incomeLinked: boolean;
     baseIncome: number | null;
-  };
+  } & Pick<BudgetPlanBasis, "budgetType" | "config">;
   /** The period's line figures: the live summary's rows, or the close's. */
   rows: readonly BudgetBucketLineRow[];
   /** The summary's `actualIncome`: income received, or null when not linked. */
@@ -152,6 +162,7 @@ export function buildBudgetBucketFiguresInput(
     actualIncome: source.actualIncome,
     carriedIn: source.carriedIn,
     decimals,
+    period: { budgetType: budget.budgetType, config: budget.config },
   };
 }
 
@@ -223,7 +234,12 @@ export function computeBudgetBucketFigures(
     const spent = spentOf(members, decimals);
     const allocated =
       bucket.targetType === BudgetBucketTargetType.AMOUNT
-        ? roundMoney(bucket.targetValue, decimals)
+        ? roundMoney(
+            input.period
+              ? monthShareOfBudgetAmount(input.period, bucket.targetValue)
+              : bucket.targetValue,
+            decimals,
+          )
         : income === null
           ? null
           : roundMoney((income * bucket.targetValue) / 100, decimals);

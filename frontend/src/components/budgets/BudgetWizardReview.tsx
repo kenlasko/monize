@@ -109,7 +109,11 @@ export function BudgetWizardReview({
       key: row.key,
       name: row.name,
       targetType: row.targetType,
-      targetValue: row.targetValue,
+      // An amount target is per budget period, as a line's amount is.
+      targetValue:
+        row.targetType === 'AMOUNT'
+          ? monthlyToPeriodAmount(row.targetValue, state.budgetType, state.currencyCode)
+          : row.targetValue,
       carryOver: row.carryOver,
       ...(row.carryCap !== null ? { carryCap: row.carryCap } : {}),
       sortOrder: index,

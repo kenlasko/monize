@@ -7,8 +7,12 @@
  * category, the oldest (`created_at`, then `id`; a line with no `created_at`
  * last). The rows that hang off a dropped line go with it, as the foreign
  * keys' ON DELETE CASCADE took them from the live table: its period rows and
- * its month amounts. A notification about it keeps its history and loses
- * only the link. Runs after the reference pass, so every id is canonical.
+ * its month amounts. A notification about it is re-pointed at the kept line
+ * of the same category (the migration's cascade deleted it; a restore keeps
+ * what the person was told), so it stays a category alert; one that repeats
+ * the kept line's own alert is the same alert, which the notifications'
+ * fingerprint index keeps once. Runs after the reference pass, so every id
+ * is canonical.
  */
 
 type Row = Record<string, unknown>;
@@ -47,13 +51,14 @@ export function dropDuplicateBudgetLines(
     const key = `${String(line.budget_id)}|${String(line.category_id)}`;
     byKey.set(key, [...(byKey.get(key) ?? []), line]);
   }
-  const dropped = new Set<unknown>();
+  // Each dropped line's id, to the id of the line kept for its category.
+  const keptFor = new Map<unknown, unknown>();
   for (const group of byKey.values()) {
     if (group.length < 2) continue;
-    for (const line of [...group].sort(olderFirst).slice(1)) {
-      dropped.add(line.id);
-    }
+    const [kept, ...rest] = [...group].sort(olderFirst);
+    for (const line of rest) keptFor.set(line.id, kept.id);
   }
+  const dropped: ReadonlySet<unknown> = new Set(keptFor.keys());
   if (dropped.size === 0) return 0;
 
   result.budget_categories = lines.filter(
@@ -70,7 +75,7 @@ export function dropDuplicateBudgetLines(
   if (Array.isArray(notifications)) {
     result.notifications = notifications.map((row) =>
       isRow(row) && dropped.has(row.budget_category_id)
-        ? { ...row, budget_category_id: null }
+        ? { ...row, budget_category_id: keptFor.get(row.budget_category_id) }
         : row,
     );
   }

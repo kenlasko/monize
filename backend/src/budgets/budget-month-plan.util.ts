@@ -70,16 +70,6 @@ export type BudgetPlanBasis = Pick<Budget, "incomeLinked" | "budgetType"> & {
 };
 
 /**
- * One month's share of an amount planned per budget period (issue #2710,
- * M-14): a monthly budget plans it every month, an annual budget a twelfth
- * of it, a pay-period budget its pay periods in a year over twelve (the
- * cadence is `config.payFrequency`, monthly when unset). Every budget period
- * is a calendar month, so this is the one place a budget's type reaches a
- * figure: the period's opening, its close, the live summary, the alerts and
- * the reports all read a line's plan through `linePlanForMonth`. Kept at
- * MONEY_SCALE, the period columns' precision.
- */
-/**
  * A pay-period budget's pay periods in a year. `config` is a free-form record,
  * so a frequency outside the four a budget offers counts as monthly rather
  * than reaching a figure as NaN (`LOAN_PERIODS_PER_YEAR` has no entry for it)
@@ -101,6 +91,16 @@ const BUDGET_PAY_FREQUENCIES: ReadonlySet<string> = new Set([
   "MONTHLY",
 ]);
 
+/**
+ * One month's share of an amount planned per budget period (issue #2710,
+ * M-14): a monthly budget plans it every month, an annual budget a twelfth
+ * of it, a pay-period budget its pay periods in a year over twelve (the
+ * cadence is `config.payFrequency`, monthly when unset). Every budget period
+ * is a calendar month, so this is the one place a budget's type reaches a
+ * figure: the period's opening, its close, the live summary, the alerts and
+ * the reports all read a line's plan through `linePlanForMonth`. Kept at
+ * MONEY_SCALE, the period columns' precision.
+ */
 export function monthShareOfBudgetAmount(
   budget: Pick<BudgetPlanBasis, "budgetType" | "config">,
   amount: number,
