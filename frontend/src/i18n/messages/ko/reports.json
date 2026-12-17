@@ -1478,7 +1478,19 @@
     "knownPart": "확인된 부분: {amount}",
     "unknownCostNotice": "{count, plural, one {# 건의 매도} other {# 건의 매도}}는 가격 없이 주식이 추가되어 원가를 알 수 없습니다. {count, plural, one {해당 매도} other {해당 매도}}에는 손익이 표시되지 않으므로 손익 합계에는 확인된 부분만 표시됩니다.",
     "gainerCount": "이익 {count}건",
-    "loserCount": "손실 {count}건"
+    "loserCount": "손실 {count}건",
+    "byMonthTitle": "월별 실현 손익",
+    "byYearTitle": "연도별 실현 손익",
+    "colPeriod": "기간",
+    "groupByLabel": "그룹 기준",
+    "groupBySecurity": "종목",
+    "groupByDate": "날짜",
+    "periodLabel": "날짜 그룹화",
+    "periodMonth": "월",
+    "periodYear": "연도",
+    "periodAutoTitle": "이 기간의 길이에 맞는 추천",
+    "unknownGainShort": "손익 알 수 없음",
+    "unknownPeriodsNote": "{periods}에는 막대가 표시되지 않습니다. 원가를 알 수 없는 매도가 {count, plural, other {포함되어}} 있어 손익을 계산할 수 없습니다. 기간을 가리키거나 탭하면 알려진 부분을 볼 수 있습니다."
   },
   "recurringExpenses": {
     "recurringExpenses": "반복 지출",

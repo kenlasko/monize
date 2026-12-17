@@ -1478,7 +1478,19 @@
     "knownPart": "Відома частина: {amount}",
     "unknownCostNotice": "{count, plural, one {# продаж має} few {# продажі мають} many {# продажів мають} other {# продажів мають}} невідому вартість, бо акції додано без ціни. Для {count, plural, one {нього} few {них} many {них} other {них}} прибуток не вказано, тому в підсумках прибутку показано лише відому частину.",
     "gainerCount": "{count, plural, one {# у плюсі} few {# у плюсі} many {# у плюсі} other {# у плюсі}}",
-    "loserCount": "{count, plural, one {# у мінусі} few {# у мінусі} many {# у мінусі} other {# у мінусі}}"
+    "loserCount": "{count, plural, one {# у мінусі} few {# у мінусі} many {# у мінусі} other {# у мінусі}}",
+    "byMonthTitle": "Реалізований прибуток за місяцями",
+    "byYearTitle": "Реалізований прибуток за роками",
+    "colPeriod": "Період",
+    "groupByLabel": "Групувати за",
+    "groupBySecurity": "Цінний папір",
+    "groupByDate": "Дата",
+    "periodLabel": "Групування за датою",
+    "periodMonth": "Місяць",
+    "periodYear": "Рік",
+    "periodAutoTitle": "Рекомендовано для тривалості цього періоду",
+    "unknownGainShort": "Прибуток невідомий",
+    "unknownPeriodsNote": "Для {periods} стовпчик не показано: {count, plural, one {у періоді є продаж} few {у періодах є продажі} many {у періодах є продажі} other {у періодах є продажі}} з невідомою вартістю, тому прибуток неможливо розрахувати. Наведіть вказівник на період або торкніться його, щоб побачити відому частину."
   },
   "recurringExpenses": {
     "recurringExpenses": "Регулярні витрати",

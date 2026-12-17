@@ -1478,7 +1478,19 @@
     "knownPart": "Bekannter Teil: {amount}",
     "unknownCostNotice": "{count, plural, one {# Verkauf hat} other {# Verkäufe haben}} unbekannte Kosten, weil Anteile ohne Preis hinzugefügt wurden. Für {count, plural, one {ihn} other {sie}} wird kein Gewinn angegeben, daher zeigen die Gewinnsummen nur den bekannten Teil.",
     "gainerCount": "{count, plural, one {# Gewinn} other {# Gewinne}}",
-    "loserCount": "{count, plural, one {# Verlust} other {# Verluste}}"
+    "loserCount": "{count, plural, one {# Verlust} other {# Verluste}}",
+    "byMonthTitle": "Realisierte Gewinne nach Monat",
+    "byYearTitle": "Realisierte Gewinne nach Jahr",
+    "colPeriod": "Zeitraum",
+    "groupByLabel": "Gruppieren nach",
+    "groupBySecurity": "Wertpapier",
+    "groupByDate": "Datum",
+    "periodLabel": "Datumsgruppierung",
+    "periodMonth": "Monat",
+    "periodYear": "Jahr",
+    "periodAutoTitle": "Empfohlen für die Länge dieses Zeitraums",
+    "unknownGainShort": "Gewinn unbekannt",
+    "unknownPeriodsNote": "Für {periods} wird kein Balken gezeichnet: {count, plural, one {Dieser Zeitraum enthält einen Verkauf} other {Diese Zeiträume enthalten Verkäufe}} mit unbekannten Kosten, daher lässt sich der Gewinn nicht ermitteln. Zeigen Sie auf einen Zeitraum oder tippen Sie darauf, um den bekannten Teil zu sehen."
   },
   "recurringExpenses": {
     "recurringExpenses": "Wiederkehrende Ausgaben",
