@@ -17,8 +17,12 @@ const mockGetNumberOfPages = vi.fn().mockReturnValue(1);
 const mockAddFileToVFS = vi.fn();
 const mockAddFont = vi.fn();
 
+const mockConstructed = vi.hoisted(() => [] as unknown[]);
 vi.mock('jspdf', () => {
   class MockJsPDF {
+    constructor(options: unknown) {
+      mockConstructed.push(options);
+    }
     save = mockSave;
     text = mockText;
     addImage = mockAddImage;
@@ -310,6 +314,19 @@ describe('exportToPdf', () => {
     // Legend renders rect with fill colours and text labels
     expect(mockText).toHaveBeenCalledWith('Red', expect.any(Number), expect.any(Number));
     expect(mockText).toHaveBeenCalledWith('Green', expect.any(Number), expect.any(Number));
+  });
+
+  it('lays a table-only page out in portrait unless the caller asks for landscape', async () => {
+    const { exportToPdf } = await import('./pdf-export');
+    mockConstructed.length = 0;
+
+    await exportToPdf({ title: 'Report', filename: 'portrait' });
+    await exportToPdf({ title: 'Report', filename: 'wide', orientation: 'landscape' });
+
+    expect(mockConstructed).toEqual([
+      expect.objectContaining({ orientation: 'portrait' }),
+      expect.objectContaining({ orientation: 'landscape' }),
+    ]);
   });
 
   it('renders additional tables with section titles', async () => {

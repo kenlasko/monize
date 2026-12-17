@@ -22,6 +22,7 @@ import { useChartMonthFormat } from '@/hooks/useChartMonthFormat';
 import { useTranslations } from 'next-intl';
 import { useReportData } from '@/hooks/useReportData';
 import { BudgetCategoryTrend } from '@/components/budgets/BudgetCategoryTrend';
+import { BudgetAnnualComparison } from '@/components/reports/BudgetAnnualComparison';
 import {
   BudgetTrendPartialNote,
   PartialTrendFigure,
@@ -664,7 +665,16 @@ export function BudgetVsActualReport() {
           )}
         </div>
       ) : (
-        <BudgetCategoryTrend data={categoryData} formatCurrency={formatCurrency} />
+        <>
+          <BudgetCategoryTrend data={categoryData} formatCurrency={formatCurrency} />
+          {/* The year of the budget's plan beside its actuals (issue #3096). */}
+          {selectedBudgetId && (
+            <BudgetAnnualComparison
+              budgetId={selectedBudgetId}
+              budgetName={budgets.find((b) => b.id === selectedBudgetId)?.name ?? ''}
+            />
+          )}
+        </>
       )}
     </div>
   );

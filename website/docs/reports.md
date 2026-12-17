@@ -307,7 +307,7 @@ The report then reloads without the deleted transactions. If **Lock reconciled t
 
 | Report | Description |
 |--------|-------------|
-| **Budget vs Actual** | Compare your budgeted amounts to actual spending over time across all categories |
+| **Budget vs Actual** | Compare your budgeted amounts to actual spending over time across all categories. **By Category** adds the **Annual Budget vs Actual** table for a whole year (see [Budgets](budgets.md#annual-budget-vs-actual)) |
 | **Budget Health Score** | Get a 0--100 health score for your budget with detailed per-category impact analysis, for the current month or any period you pick (the budget and spending of every month in it are added together and scored as one) |
 | **Seasonal Spending Patterns** | Discover seasonal trends and high-spending months across your budget categories |
 | **Budget Trend** | Line chart showing total budgeted vs total actual spending over the period you pick, to track improvement |

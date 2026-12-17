@@ -52,6 +52,10 @@ vi.mock('@/components/budgets/BudgetCategoryTrend', () => ({
   BudgetCategoryTrend: () => <div data-testid="cat-trend" />,
 }));
 
+vi.mock('@/components/reports/BudgetAnnualComparison', () => ({
+  BudgetAnnualComparison: () => <div data-testid="annual-comparison" />,
+}));
+
 // What the mocked chart was last given.
 let lastChartData: any[] = [];
 let lastTooltipContent: ((props: any) => any) | null = null;

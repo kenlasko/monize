@@ -45,6 +45,12 @@ export interface PdfExportOptions {
     totalRow?: (string | number)[];
   };
   additionalTables?: PdfTableSection[];
+  /**
+   * The page orientation. Defaults to landscape with a chart and portrait
+   * without one; a table of many columns (twelve months and a total) asks for
+   * landscape itself.
+   */
+  orientation?: 'portrait' | 'landscape';
   filename: string;
 }
 
@@ -100,7 +106,7 @@ export async function exportToPdf(options: PdfExportOptions): Promise<void> {
 
   // Dynamically import jspdf to avoid Turbopack SSR bundling issues with fflate
   // Use landscape for chart-only or chart+table, portrait for table-only
-  const orientation = hasChart ? 'landscape' : 'portrait';
+  const orientation = options.orientation ?? (hasChart ? 'landscape' : 'portrait');
   const { jsPDF: JsPDF } = await import('jspdf');
   const doc = new JsPDF({ orientation, unit: 'mm', format: 'a4' });
   // Embed a UTF-8 font so Polish and other Latin-Extended/Cyrillic/Greek text
