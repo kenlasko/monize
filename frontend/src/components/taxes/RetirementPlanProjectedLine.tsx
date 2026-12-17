@@ -42,7 +42,7 @@ export function RetirementPlanProjectedLine({ projection, through, currencyCode 
       data-testid="limit-projection"
     >
       <span className="inline-flex items-baseline gap-1.5">
-        <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-sky-300 dark:bg-sky-700" />
+        <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-violet-400 dark:bg-violet-400" />
         <span>{t.rich('projection.usedBy', { date, used: () => used })}</span>
       </span>
       {remaining !== null &&

@@ -162,8 +162,8 @@ export function RetirementPlanLimitBar({
           <div
             aria-hidden="true"
             data-testid="limit-bar-projected"
-            className={`h-full rounded-r-full ${
-              projectedOver ? 'bg-amber-400 dark:bg-amber-600' : 'bg-sky-300 dark:bg-sky-700'
+            className={`h-full rounded-r-full border-l-2 border-white dark:border-gray-900 ${
+              projectedOver ? 'bg-amber-400 dark:bg-amber-600' : 'bg-violet-400 dark:bg-violet-400'
             }`}
             style={{ width: `${projectedFill * 100}%` }}
           />
