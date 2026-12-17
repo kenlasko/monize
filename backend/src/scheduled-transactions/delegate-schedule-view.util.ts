@@ -47,8 +47,11 @@ function readableLines<L extends TransferLine>(
   lines: readonly L[] | null | undefined,
   readable: ReadonlySet<string>,
 ): L[] {
+  // An override's lines are JSONB and keep the id in the case it was sent.
   return (lines ?? []).filter(
-    (line) => !!line.transferAccountId && readable.has(line.transferAccountId),
+    (line) =>
+      !!line.transferAccountId &&
+      readable.has(line.transferAccountId.toLowerCase()),
   );
 }
 
@@ -162,17 +165,20 @@ export function delegateScheduleView(
 
   const amount = lineTotal(lines);
   const splits = lines.map(lineView);
-  // A line crediting a loan is the template's principal: each occurrence
-  // credits its own projected principal, which only the occurrence read
-  // prices. So the schedule's figure is unknown here, not the snapshot.
+  // A loan bill's next occurrence posts the template's lines, so the
+  // schedule's figure is the template's. A later occurrence credits its own
+  // projected principal, which only the occurrence read prices: an override
+  // there that inherits a line crediting a loan has no figure here.
   const paysLoan = (lines as LineSource[]).some((line) =>
     LOAN_LIKE_ACCOUNT_TYPES.has(line.transferAccount?.accountType ?? ""),
   );
-  const ownEffective = paysLoan ? null : amount;
+  const next = String(row.nextDueDate ?? "").slice(0, 10);
   // An override that states no lines posts this schedule's own.
   const viewOf = (override: ScheduledTransactionOverride) => {
     const view = overrideView(override, readable);
-    const effective = view.amount ?? ownEffective;
+    const projected =
+      paysLoan && String(override.originalDate).slice(0, 10) !== next;
+    const effective = view.amount ?? (projected ? null : amount);
     return {
       ...view,
       effectiveAmount: effective,
@@ -194,10 +200,10 @@ export function delegateScheduleView(
     category: null,
     amount,
     currencyCode: row.currencyCode,
-    effectiveAmount: ownEffective,
-    effectiveAmountComplete: !paysLoan,
+    effectiveAmount: amount,
+    effectiveAmountComplete: true,
     effectiveCurrencyCode: row.currencyCode,
-    effectiveDirectionAmount: ownEffective,
+    effectiveDirectionAmount: amount,
     originalAmount: null,
     originalCurrencyCode: null,
     exchangeRate: 1,
@@ -249,7 +255,8 @@ export function delegateOccurrenceAmount(
 ): number | null | undefined {
   const lines = readableLines(occurrence.transferLines, readable);
   const paysReadableLoan =
-    occurrence.loanAccountId !== null && readable.has(occurrence.loanAccountId);
+    occurrence.loanAccountId !== null &&
+    readable.has(occurrence.loanAccountId.toLowerCase());
   // Only the loan's own credit is unpriced; every other line is exact.
   if (occurrence.transferLinesUnknown && paysReadableLoan) return null;
   return lines.length > 0 ? lineTotal(lines) : undefined;

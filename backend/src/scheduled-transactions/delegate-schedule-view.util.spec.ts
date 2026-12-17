@@ -135,35 +135,67 @@ describe("delegateScheduleView", () => {
     ]);
   });
 
-  it("withholds the figure of a line crediting a readable loan, which each occurrence prices", () => {
-    const next = override({ amount: 4500 });
+  it("prices a loan bill's next occurrence from the template, and withholds a later one's", () => {
+    const loanLine = {
+      transferAccountId: SHARED,
+      transferAccount: {
+        id: SHARED,
+        name: "Mortgage",
+        accountType: "MORTGAGE",
+      },
+      amount: -1200,
+    };
+    const next = override({ originalDate: "2026-12-31", amount: 4500 });
+    const later = override({
+      id: "ovr-2",
+      originalDate: "2027-01-31",
+      amount: 4500,
+    });
     const view = delegateScheduleView(
       row({
-        splits: [
-          {
-            transferAccountId: SHARED,
-            transferAccount: {
-              id: SHARED,
-              name: "Mortgage",
-              accountType: "MORTGAGE",
-            },
-            amount: -1200,
-          },
-        ],
+        nextDueDate: "2026-12-31",
+        splits: [loanLine],
         nextOverride: next,
+        futureOverrides: [next, later],
       }),
       readable,
     )!;
 
     expect(view).toMatchObject({
-      effectiveAmount: null,
-      effectiveAmountComplete: false,
-      effectiveDirectionAmount: null,
+      effectiveAmount: -1200,
+      effectiveAmountComplete: true,
     });
     expect(view.nextOverride).toMatchObject({
+      effectiveAmount: -1200,
+      effectiveAmountComplete: true,
+    });
+    expect(view.futureOverrides[1]).toMatchObject({
       effectiveAmount: null,
       effectiveAmountComplete: false,
     });
+  });
+
+  it("matches an override line whose account id was stored in upper case", () => {
+    const view = delegateScheduleView(
+      row({
+        splits: [],
+        futureOverrides: [
+          override({
+            isSplit: true,
+            splits: [
+              {
+                categoryId: null,
+                transferAccountId: "ABCDEF00-0000-4000-8000-000000000001",
+                amount: -7,
+              },
+            ],
+          }),
+        ],
+      }),
+      new Set(["abcdef00-0000-4000-8000-000000000001"]),
+    );
+
+    expect(view?.futureOverrides[0].effectiveAmount).toBe(-7);
   });
 
   it("carries the payee as its id and name alone", () => {
