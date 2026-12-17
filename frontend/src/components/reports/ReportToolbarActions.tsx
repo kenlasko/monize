@@ -81,7 +81,7 @@ export function ReportToolbarActions({
       <ExportDropdown
         {...formats}
         disabled={disabled}
-        containerClassName="w-full sm:w-auto"
+        containerClassName="h-full w-full sm:w-auto"
         className="h-full w-full justify-center whitespace-nowrap sm:w-auto"
       />
     </div>

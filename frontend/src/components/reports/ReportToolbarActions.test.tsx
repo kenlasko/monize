@@ -56,6 +56,22 @@ describe('ReportToolbarActions', () => {
     expect(screen.getByTitle('Export PDF').className).toContain('h-full');
   });
 
+  it('stretches the export dropdown\'s box with the refresh button, so the two are one height', () => {
+    render(
+      <ReportToolbarActions onExportPdf={vi.fn()} onExportCsv={vi.fn()} onRefreshComplete={vi.fn()} />,
+    );
+
+    // The dropdown's button sits in a `relative inline-block` box: `h-full`
+    // on the button alone resolves against that box, which centres at its own
+    // height, so beside a taller view switch Refresh grew and Export did not.
+    const refresh = screen.getByTitle('Refresh security prices');
+    const exportButton = screen.getByTitle('Export report');
+    const exportBox = exportButton.parentElement!;
+    expect(refresh.className.split(' ')).toContain('h-full');
+    expect(exportButton.className.split(' ')).toContain('h-full');
+    expect(exportBox.className.split(' ')).toContain('h-full');
+  });
+
   it('offers CSV only when the view has something tabular to write', () => {
     const { rerender } = render(<ReportToolbarActions onExportPdf={vi.fn()} />);
     // PDF-only: one button, no menu.

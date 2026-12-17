@@ -1668,12 +1668,10 @@ export function MonthlyCategoryBreakdownReport() {
               onCustomEndDateChange={setEndDate}
             />
           }
+          // CSV only: this view is a matrix of figures, with nothing to render
+          // as a picture.
           actions={
-            <>
-              {/* CSV only: this view is a matrix of figures, with nothing to render
-                  as a picture. */}
-              <ReportToolbarActions onExportCsv={handleExportCsv} disabled={isLoading || !!error || !hasData} />
-            </>
+            <ReportToolbarActions onExportCsv={handleExportCsv} disabled={isLoading || !!error || !hasData} />
           }
         >
           <TaggedFundsControls filter={funds.filter} />
