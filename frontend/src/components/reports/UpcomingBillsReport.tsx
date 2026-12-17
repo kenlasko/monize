@@ -29,6 +29,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { exportToCsv } from '@/lib/csv-export';
 import { useReportData } from '@/hooks/useReportData';
 import { ReportError } from '@/components/reports/ReportError';
@@ -394,35 +395,37 @@ export function UpcomingBillsReport() {
         {/* The month stepper alone fills a phone, so the view switch and the
             export take a line of their own below it rather than being pushed
             off the right of the card. One row from `sm` up. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-              className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
-            >
-              <svg className="h-5 w-5 text-gray-600 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 min-w-[160px] text-center">
-              {formatChartDate(currentMonth, 'MMMM yyyy')}
-            </h3>
-            <button
-              onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-              className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
-            >
-              <svg className="h-5 w-5 text-gray-600 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-            <button
-              onClick={() => setCurrentMonth(rangeAnchor({ today: financialToday }))}
-              className="ml-2 px-3 py-1 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md"
-            >
-              {t('upcomingBills.todayButton')}
-            </button>
-          </div>
-          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+        <ReportToolbar
+          dateRange={
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+                className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+              >
+                <svg className="h-5 w-5 text-gray-600 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 min-w-[160px] text-center">
+                {formatChartDate(currentMonth, 'MMMM yyyy')}
+              </h3>
+              <button
+                onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+                className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+              >
+                <svg className="h-5 w-5 text-gray-600 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+              <button
+                onClick={() => setCurrentMonth(rangeAnchor({ today: financialToday }))}
+                className="ml-2 px-3 py-1 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md"
+              >
+                {t('upcomingBills.todayButton')}
+              </button>
+            </div>
+          }
+          view={
             <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
               <button
                 type="button"
@@ -441,13 +444,15 @@ export function UpcomingBillsReport() {
                 {t('upcomingBills.listView')}
               </button>
             </div>
-          </div>
-          <ReportToolbarActions
-            onExportCsv={handleExportCsv}
-            onExportPdf={handleExportPdf}
-            disabled={upcomingBills.length === 0}
-          />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions
+              onExportCsv={handleExportCsv}
+              onExportPdf={handleExportPdf}
+              disabled={upcomingBills.length === 0}
+            />
+          }
+        />
       </div>
 
       {scheduledTransactions.length === 0 ? (

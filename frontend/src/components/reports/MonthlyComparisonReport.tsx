@@ -29,6 +29,7 @@ import { CHART_COLOURS } from '@/lib/chart-colours';
 import { ChartLegend } from '@/components/ui/ChartLegend';
 import { chartColors } from '@/lib/chart-colors';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS, TH_CLASS, Th } from '@/components/ui/Table';
 import type {
@@ -463,36 +464,40 @@ export function MonthlyComparisonReport() {
       <div className={`${CARD_CLASS} p-4`}>
         {/* Wraps, so the actions row lands under the month stepper on a phone
             instead of being squeezed beside it. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4 flex-1 justify-center">
-            <button
-              onClick={goBack}
-              className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
-              <svg className="h-5 w-5 text-gray-600 dark:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <div className="text-center">
-              <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {currentMonthLabel}
+        <ReportToolbar
+          dateRange={
+            <div className="flex items-center gap-4">
+              <button
+                onClick={goBack}
+                className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                <svg className="h-5 w-5 text-gray-600 dark:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <div className="text-center">
+                <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  {currentMonthLabel}
+                </div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">
+                  {t('monthlyComparison.vsMonth', { month: previousMonthLabel })}
+                </div>
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
-                {t('monthlyComparison.vsMonth', { month: previousMonthLabel })}
-              </div>
+              <button
+                onClick={goForward}
+                disabled={forwardDisabled}
+                className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <svg className="h-5 w-5 text-gray-600 dark:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
-            <button
-              onClick={goForward}
-              disabled={forwardDisabled}
-              className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <svg className="h-5 w-5 text-gray-600 dark:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} />
+          }
+        />
       </div>
 
       {/* Income vs Expenses Summary */}
