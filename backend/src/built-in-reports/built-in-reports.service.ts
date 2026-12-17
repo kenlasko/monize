@@ -22,6 +22,8 @@ import { MonthlyComparisonService } from "./monthly-comparison.service";
 import { MonthlyCategoryBreakdownService } from "./monthly-category-breakdown.service";
 import type { MonthlyCategoryBreakdownOptions } from "./monthly-category-breakdown-options";
 import { CashFlowSankeyService } from "./cash-flow-sankey.service";
+import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
+import { realizedSaleOf } from "./income-realized-result";
 import {
   SpendingByCategoryResponse,
   SpendingByPayeeResponse,
@@ -56,6 +58,7 @@ export class BuiltInReportsService {
     private monthlyComparison: MonthlyComparisonService,
     private monthlyCategoryBreakdown: MonthlyCategoryBreakdownService,
     private cashFlowSankey: CashFlowSankeyService,
+    private investmentTransactions: InvestmentTransactionsService,
   ) {}
 
   getSpendingByCategory(
@@ -106,18 +109,37 @@ export class BuiltInReportsService {
     );
   }
 
-  getIncomeVsExpenses(
+  /**
+   * With `includeRealizedGains`, the window's realized sales are read from the
+   * replay the Realized Gains report reads (`getRealizedGains`, which takes a
+   * brokerage's linked cash account as the brokerage) over the same accounts,
+   * and the response adds them beside the operating figures (issue #3076).
+   */
+  async getIncomeVsExpenses(
     userId: string,
     startDate: string | undefined,
     endDate: string,
-    options?: IncomeVsExpensesOptions,
+    options?: Omit<IncomeVsExpensesOptions, "realizedSales"> & {
+      includeRealizedGains?: boolean;
+    },
   ): Promise<IncomeVsExpensesResponse> {
-    return this.incomeReports.getIncomeVsExpenses(
-      userId,
-      startDate,
-      endDate,
-      options,
-    );
+    const { includeRealizedGains, ...rest } = options ?? {};
+    const realizedSales = includeRealizedGains
+      ? (
+          await this.investmentTransactions.getRealizedGains(userId, {
+            accountIds:
+              rest.accountIds && rest.accountIds.length > 0
+                ? rest.accountIds
+                : undefined,
+            startDate,
+            endDate,
+          })
+        ).map(realizedSaleOf)
+      : undefined;
+    return this.incomeReports.getIncomeVsExpenses(userId, startDate, endDate, {
+      ...rest,
+      ...(realizedSales ? { realizedSales } : {}),
+    });
   }
 
   getCashFlowSankey(

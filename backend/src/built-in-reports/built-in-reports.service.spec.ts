@@ -19,6 +19,7 @@ import { DataQualityReportsService } from "./data-quality-reports.service";
 import { MonthlyComparisonService } from "./monthly-comparison.service";
 import { MonthlyCategoryBreakdownService } from "./monthly-category-breakdown.service";
 import { CashFlowSankeyService } from "./cash-flow-sankey.service";
+import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
 import {
   createScopedDbMocks,
   DataSourceMock,
@@ -49,6 +50,7 @@ describe("BuiltInReportsService", () => {
   let payeesRepository: Record<string, jest.Mock>;
   let userPreferenceRepository: Record<string, jest.Mock>;
   let exchangeRateService: Record<string, jest.Mock>;
+  let investmentTransactions: { getRealizedGains: jest.Mock };
 
   const mockUserId = "user-1";
 
@@ -148,6 +150,9 @@ describe("BuiltInReportsService", () => {
       findOne: jest.fn().mockResolvedValue(mockUserPreference),
     };
 
+    investmentTransactions = {
+      getRealizedGains: jest.fn().mockResolvedValue([]),
+    };
     exchangeRateService = {
       getRateIndex: jest.fn().mockResolvedValue(rateIndexOf(mockExchangeRates)),
     };
@@ -197,6 +202,10 @@ describe("BuiltInReportsService", () => {
         },
         MonthlyCategoryBreakdownService,
         CashFlowSankeyService,
+        {
+          provide: InvestmentTransactionsService,
+          useValue: investmentTransactions,
+        },
         { provide: DataSource, useValue: scopedDataSource },
       ],
     }).compile();
@@ -687,6 +696,251 @@ describe("BuiltInReportsService", () => {
       tx_date: FIXTURE_TX_DATE,
       income,
       expenses,
+    });
+
+    describe("includeRealizedGains (issue #3076)", () => {
+      const sale = (
+        transactionDate: string,
+        realizedGain: number | null,
+        symbol = "XYZ",
+      ) => ({
+        transactionDate,
+        symbol,
+        inReportingCurrency: {
+          currency: "USD",
+          proceeds: 1000,
+          costBasis: realizedGain === null ? null : 1000 - realizedGain,
+          realizedGain,
+          missingRatePairs: [],
+        },
+      });
+
+      it("reads no sales and adds nothing when not asked", async () => {
+        scopedManager.query.mockResolvedValue([
+          row("2025-01-01", "5000.00", "4500.00"),
+        ]);
+
+        const result = await service.getIncomeVsExpenses(
+          mockUserId,
+          "2025-01-01",
+          "2025-01-31",
+        );
+
+        expect(investmentTransactions.getRealizedGains).not.toHaveBeenCalled();
+        expect(result.realized).toBeUndefined();
+        expect(result.data[0]).not.toHaveProperty("totalResult");
+      });
+
+      it("adds the issue's example: 5,000 operating + 8,000 - 2,000 = 11,000", async () => {
+        scopedManager.query.mockResolvedValue([
+          row("2025-01-01", "50000.00", "45000.00"),
+        ]);
+        investmentTransactions.getRealizedGains.mockResolvedValue([
+          sale("2025-01-10", 8000),
+          sale("2025-01-20", -2000, "ABC"),
+        ]);
+
+        const result = await service.getIncomeVsExpenses(
+          mockUserId,
+          "2025-01-01",
+          "2025-01-31",
+          { accountIds: ["acc-1"], includeRealizedGains: true },
+        );
+
+        expect(investmentTransactions.getRealizedGains).toHaveBeenCalledWith(
+          mockUserId,
+          {
+            accountIds: ["acc-1"],
+            startDate: "2025-01-01",
+            endDate: "2025-01-31",
+          },
+        );
+        // The operating figures are exactly what they were.
+        expect(result.totals).toMatchObject({
+          income: 50000,
+          expenses: 45000,
+          net: 5000,
+        });
+        expect(result.data[0]).toMatchObject({
+          net: 5000,
+          realizedGains: 8000,
+          realizedLosses: -2000,
+          totalResult: 11000,
+        });
+        expect(result.realized).toEqual({
+          gains: 8000,
+          losses: -2000,
+          net: 6000,
+          totalResult: 11000,
+          knownGains: 8000,
+          knownLosses: -2000,
+          knownNet: 6000,
+          knownTotalResult: 11000,
+          unknownCount: 0,
+          unknownSecurities: [],
+          missingRatePairs: [],
+        });
+      });
+
+      it("reads every account's sales when no account is chosen", async () => {
+        scopedManager.query.mockResolvedValue([]);
+
+        await service.getIncomeVsExpenses(mockUserId, undefined, "2025-03-31", {
+          accountIds: [],
+          includeRealizedGains: true,
+        });
+
+        expect(investmentTransactions.getRealizedGains).toHaveBeenCalledWith(
+          mockUserId,
+          {
+            accountIds: undefined,
+            startDate: undefined,
+            endDate: "2025-03-31",
+          },
+        );
+      });
+
+      it("keeps a month only a sale touched as a bar when there is no start date", async () => {
+        scopedManager.query.mockResolvedValue([
+          row("2025-01-01", "100.00", "50.00"),
+        ]);
+        investmentTransactions.getRealizedGains.mockResolvedValue([
+          sale("2025-03-15", 300),
+        ]);
+
+        const result = await service.getIncomeVsExpenses(
+          mockUserId,
+          undefined,
+          "2025-03-31",
+          { includeRealizedGains: true },
+        );
+
+        expect(result.data.map((d) => d.period)).toEqual([
+          "2025-01",
+          "2025-03",
+        ]);
+        expect(result.data[1]).toMatchObject({
+          income: 0,
+          realizedGains: 300,
+          totalResult: 300,
+        });
+      });
+
+      it("puts a sale in the week it fell in on a weekly bucket", async () => {
+        scopedManager.query.mockResolvedValue([]);
+        investmentTransactions.getRealizedGains.mockResolvedValue([
+          // A Wednesday; the week starts on Sunday 2025-01-05.
+          sale("2025-01-08", 50),
+        ]);
+
+        const result = await service.getIncomeVsExpenses(
+          mockUserId,
+          "2025-01-05",
+          "2025-01-18",
+          { bucket: "week", weekStartsOn: 0, includeRealizedGains: true },
+        );
+
+        expect(result.data.map((d) => [d.period, d.realizedGains])).toEqual([
+          ["2025-01-05", 50],
+          ["2025-01-12", 0],
+        ]);
+      });
+
+      it("withholds the realized totals while a sale's gain is unknown, and names it", async () => {
+        scopedManager.query.mockResolvedValue([
+          row("2025-01-01", "1000.00", "400.00"),
+        ]);
+        investmentTransactions.getRealizedGains.mockResolvedValue([
+          sale("2025-01-10", 100),
+          sale("2025-01-11", null, "NOBASIS"),
+          {
+            ...sale("2025-01-12", null, "FOREIGN"),
+            inReportingCurrency: {
+              currency: "USD",
+              proceeds: null,
+              costBasis: null,
+              realizedGain: null,
+              missingRatePairs: ["GBP->USD"],
+            },
+          },
+        ]);
+
+        const result = await service.getIncomeVsExpenses(
+          mockUserId,
+          "2025-01-01",
+          "2025-01-31",
+          { includeRealizedGains: true },
+        );
+
+        expect(result.realized).toMatchObject({
+          gains: null,
+          losses: null,
+          net: null,
+          totalResult: null,
+          knownGains: 100,
+          knownTotalResult: 700,
+          unknownCount: 2,
+          unknownSecurities: ["FOREIGN", "NOBASIS"],
+          missingRatePairs: ["GBP->USD"],
+        });
+        // The operating totals are not touched by a realized gap.
+        expect(result.totals.net).toBe(600);
+      });
+
+      it("counts a gain stated in another currency as unknown", async () => {
+        scopedManager.query.mockResolvedValue([]);
+        investmentTransactions.getRealizedGains.mockResolvedValue([
+          {
+            ...sale("2025-01-10", 100),
+            inReportingCurrency: {
+              currency: "CAD",
+              proceeds: 1000,
+              costBasis: 900,
+              realizedGain: 100,
+              missingRatePairs: [],
+            },
+          },
+        ]);
+
+        const result = await service.getIncomeVsExpenses(
+          mockUserId,
+          "2025-01-01",
+          "2025-01-31",
+          { includeRealizedGains: true },
+        );
+
+        expect(result.data[0].realizedGains).toBe(0);
+        expect(result.realized).toMatchObject({
+          gains: null,
+          knownGains: 0,
+          unknownCount: 1,
+        });
+      });
+
+      it("withholds the total result while an operating row could not be converted", async () => {
+        scopedManager.query.mockResolvedValue([
+          row("2025-01-01", "1000.00", "400.00"),
+          row("2025-01-01", "10.00", "0.00", "XXX"),
+        ]);
+        investmentTransactions.getRealizedGains.mockResolvedValue([
+          sale("2025-01-10", 100),
+        ]);
+
+        const result = await service.getIncomeVsExpenses(
+          mockUserId,
+          "2025-01-01",
+          "2025-01-31",
+          { includeRealizedGains: true },
+        );
+
+        expect(result.totals.net).toBeNull();
+        expect(result.realized).toMatchObject({
+          gains: 100,
+          net: 100,
+          totalResult: null,
+          knownTotalResult: 700,
+        });
+      });
     });
 
     it("draws a zero bar for a month nothing happened in", async () => {
