@@ -21,6 +21,12 @@ export const chartColors = {
   /** Warnings, projections, secondary highlights. */
   warning: 'var(--chart-warning)',
   /**
+   * The projected part of a bar whose used part is the theme accent (the
+   * retirement plan limit bar). A per-theme hue held clear of the accent by
+   * `theme-contrast.test.ts`, so it never reads as a lighter shade of it.
+   */
+  projected: 'var(--chart-projected)',
+  /**
    * Tagged transfer flows (the funding series on Income vs Expenses). An indigo
    * pair, never the income green or expense red: a transfer is not income.
    */

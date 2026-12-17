@@ -143,3 +143,10 @@ export function oklabDistance(a: string, b: string): number {
   const y = toOklab(b);
   return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
 }
+
+/** OKLCh hue angle in degrees (0-360), for "do these read as the same hue?". */
+export function oklchHue(hex: string): number {
+  const [, a, b] = toOklab(hex);
+  const deg = (Math.atan2(b, a) * 180) / Math.PI;
+  return deg < 0 ? deg + 360 : deg;
+}

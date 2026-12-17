@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { COLOR_THEMES } from '@/lib/color-themes';
-import { globals, resolveHex, themeBlocks, themeTokens } from './theme-css';
+import { globals, oklabDistance, oklchHue, resolveHex, themeBlocks, themeTokens } from './theme-css';
 
 const srgbToLinear = (c: number): number =>
   c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -34,6 +34,7 @@ const CHART_KEYS = [
   '8',
   '9',
   '10',
+  'projected',
 ] as const;
 
 interface Check {
@@ -287,6 +288,45 @@ describe('theme CSS structure', () => {
     for (const [theme, decls] of [...themeBlocks.light, ...themeBlocks.dark]) {
       for (const [name, value] of Object.entries(decls)) {
         if (!/^#[0-9a-f]{6}$/i.test(value)) offenders.push(`${theme} ${name}: ${value}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * The retirement plan limit bar draws what is used in the accent (blue-600,
+ * blue-500 in dark mode) and what is projected right beside it in
+ * `--chart-projected`. A lighter step of the accent, or one fixed hue for
+ * every theme, read as the same colour (#3092), so each theme picks its own
+ * and this holds it clear of that theme's accent by hue AND by perceptual
+ * distance, and clear of the empty track it sits on.
+ */
+describe('the projected bar colour beside the accent', () => {
+  const MIN_HUE_DEGREES = 60;
+  const MIN_DISTANCE = 0.15;
+  const MIN_TRACK_DISTANCE = 0.12;
+  const hueGap = (a: string, b: string): number => {
+    const d = Math.abs(oklchHue(a) - oklchHue(b)) % 360;
+    return d > 180 ? 360 - d : d;
+  };
+
+  it('differs from the accent and the track in every theme and mode', () => {
+    const offenders: string[] = [];
+    for (const theme of COLOR_THEMES) {
+      for (const mode of ['light', 'dark'] as const) {
+        const t = themeTokens(theme, mode);
+        const projected = resolveHex(t, '--chart-projected');
+        const used = resolveHex(t, mode === 'light' ? '--color-blue-600' : '--color-blue-500');
+        const track = resolveHex(t, mode === 'light' ? '--color-gray-200' : '--color-gray-700');
+        const hue = hueGap(projected, used);
+        const distance = oklabDistance(projected, used);
+        const trackDistance = oklabDistance(projected, track);
+        if (hue < MIN_HUE_DEGREES) offenders.push(`${theme} ${mode}: hue ${hue.toFixed(0)} deg from the accent`);
+        if (distance < MIN_DISTANCE) offenders.push(`${theme} ${mode}: ${distance.toFixed(3)} from the accent`);
+        if (trackDistance < MIN_TRACK_DISTANCE) {
+          offenders.push(`${theme} ${mode}: ${trackDistance.toFixed(3)} from the track`);
+        }
       }
     }
     expect(offenders).toEqual([]);

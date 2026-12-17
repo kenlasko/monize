@@ -5,6 +5,7 @@ import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { RetirementPlanProjectedAmount } from '@/components/taxes/RetirementPlanProjectedAmount';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { chartColors } from '@/lib/chart-colors';
 import type { RetirementPlanLimitProjection } from '@/types/retirement-plan';
 
 interface RetirementPlanProjectedLineProps {
@@ -42,7 +43,11 @@ export function RetirementPlanProjectedLine({ projection, through, currencyCode 
       data-testid="limit-projection"
     >
       <span className="inline-flex items-baseline gap-1.5">
-        <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-sky-300 dark:bg-sky-700" />
+        <span
+          aria-hidden="true"
+          className="inline-block h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: chartColors.projected }}
+        />
         <span>{t.rich('projection.usedBy', { date, used: () => used })}</span>
       </span>
       {remaining !== null &&

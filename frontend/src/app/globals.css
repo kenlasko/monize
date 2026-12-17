@@ -292,6 +292,11 @@ body {
   --chart-8: #84cc16;
   --chart-9: #f97316;
   --chart-10: #6366f1;
+  /* The projected part of a bar drawn beside an accent-coloured part (the
+     retirement plan limit bar): a hue picked per theme to sit well clear of
+     the accent, never a lighter step of it. theme-contrast.test.ts holds the
+     separation for every theme and mode. */
+  --chart-projected: #ec4899;
 }
 
 /* Dark-mode chart defaults. The light `--chart-1..10` above are picked to sit
@@ -323,6 +328,7 @@ body {
   --chart-8: #a3e635;
   --chart-9: #fb923c;
   --chart-10: #818cf8;
+  --chart-projected: #f472b6;
 }
 
 /* Form element styling (replaces @tailwindcss/forms) */
