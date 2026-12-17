@@ -932,16 +932,18 @@ describe('RealizedGainsReport grouping (issue #3097)', () => {
     });
   };
 
-  it('puts the view and grouping selectors on their own row, view first', async () => {
+  it('puts the view switch just left of refresh/export, and the grouping on a row of its own', async () => {
     await renderLoaded(twoMonths());
     const grouping = screen.getByRole('group', { name: 'Group by' });
     const viewToggle = screen.getByTitle('Table').parentElement as HTMLElement;
-    const row = viewToggle.parentElement as HTMLElement;
-    expect(row).toContainElement(grouping);
-    expect(row).not.toContainElement(screen.getByTestId('date-range-selector'));
-    // The view toggle precedes the grouping selector, and nothing pushes it right.
-    expect(viewToggle.compareDocumentPosition(grouping) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(viewToggle.className).not.toMatch(/ml-auto/);
+    const firstRow = viewToggle.parentElement as HTMLElement;
+    // First row: the view switch, then directly the refresh/export actions.
+    expect(firstRow).toContainElement(screen.getByTestId('date-range-selector'));
+    const actions = viewToggle.nextElementSibling as HTMLElement;
+    expect(actions).toContainElement(screen.getByTestId('export-dropdown'));
+    expect(viewToggle.className).toMatch(/sm:ml-auto/);
+    // The grouping is not on that row.
+    expect(firstRow).not.toContainElement(grouping);
   });
 
   it('groups by security by default and offers no month/year choice', async () => {

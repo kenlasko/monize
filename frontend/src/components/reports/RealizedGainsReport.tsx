@@ -528,6 +528,16 @@ export function RealizedGainsReport() {
             customEndDate={endDate}
             onCustomEndDateChange={setEndDate}
           />
+          {/* Immediately left of the refresh and export (issue #3097).
+              `ml-auto` only from `sm` up: on a phone every group is a row of
+              its own, and pushing this one right left it hanging under two
+              left-aligned rows. */}
+          <ChartViewToggle
+            value={viewType === 'chart' ? 'bar' : 'table'}
+            onChange={(v) => setViewType(v === 'table' ? 'table' : 'chart')}
+            options={['bar', 'table']}
+            className="sm:ml-auto sm:shrink-0"
+          />
           <ReportToolbarActions
             onRefreshComplete={reload}
             onExportCsv={handleExportCsv}
@@ -535,15 +545,8 @@ export function RealizedGainsReport() {
             disabled={isLoading || !!error || entries.length === 0}
           />
         </div>
-        {/* The view and the grouping on a row of their own, left-aligned
-            (issue #3097). */}
+        {/* The grouping on a row of its own, left-aligned (issue #3097). */}
         <div className="mt-3 flex flex-wrap gap-3 items-center">
-          <ChartViewToggle
-            value={viewType === 'chart' ? 'bar' : 'table'}
-            onChange={(v) => setViewType(v === 'table' ? 'table' : 'chart')}
-            options={['bar', 'table']}
-            className="shrink-0"
-          />
           <RealizedGainsGroupingControl
             grouping={grouping}
             onGroupingChange={setGrouping}
