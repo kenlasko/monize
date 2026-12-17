@@ -237,7 +237,7 @@ export function IncomeExpensesBarChart({
       <WidgetConfigRow label={t('widgets.accounts')}>
         <ReportAccountMultiSelect
           accounts={accounts}
-          value={config.accountIds}
+          value={accountIds}
           onChange={(accountIds) => updateConfig({ accountIds })}
           filter={includeRealized ? undefined : nonInvestmentAccounts}
           className="w-full"

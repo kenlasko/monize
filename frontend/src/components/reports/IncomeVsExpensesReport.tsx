@@ -223,9 +223,10 @@ export function IncomeVsExpensesReport() {
     INCLUDE_TRANSFERS_STORAGE_KEY,
     false,
   );
+
   // Realized gains replace the Savings figure with the total result, so the
-  // Balance view, which replaces it with Balance, waits until they are off.
-  const balanceView = showFlows && includeTransfersPref === true && !includeRealized;
+  // Balance view, which replaces it with Balance, waits while they are shown.
+  const balanceView = showFlows && includeTransfersPref === true && !realizedAsked;
   const stackFlows = balanceView;
   const withheldText = useSavingsRateWithheldText();
   const rateCompleteness = useMemo(
@@ -560,7 +561,7 @@ export function IncomeVsExpensesReport() {
               className={byGroup ? 'invisible' : undefined}
             />
             <TagKeyBreakdownSelect tagKeys={tagKeys} value={tagKey} onChange={setTagKey} />
-            {showFlows && !includeRealized && (
+            {showFlows && !realizedAsked && (
               <IncludeTaggedTransfersToggle checked={balanceView} onChange={setIncludeTransfersPref} />
             )}
           </div>

@@ -1175,6 +1175,36 @@ describe("IncomeVsExpensesReport", () => {
         expect(screen.getByRole("switch", switchName)).toBeInTheDocument();
       });
 
+      it("is hidden while realized gains are shown (issue #3076)", async () => {
+        window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+        mockGetIncomeVsExpenses.mockResolvedValue(withBuckets);
+        render(<IncomeVsExpensesReport />);
+        await screen.findByRole("tab", { name: "household" });
+        expect(screen.queryByRole("switch", switchName)).toBeNull();
+      });
+
+      it("stays offered when a category group filter leaves realized gains out (issue #3076)", async () => {
+        window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+        mockGetCategoryGroups.mockResolvedValue([{ id: "g-1", name: "Household" }]);
+        mockGetIncomeVsExpenses.mockResolvedValue(withBuckets);
+        render(<IncomeVsExpensesReport />);
+        const picker = await screen.findByLabelText("Category groups");
+        await act(async () => {
+          fireEvent.change(picker, { target: { value: "g-1" } });
+        });
+        await waitFor(() =>
+          expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+            expect.objectContaining({ categoryGroupIds: ["g-1"] }),
+          ),
+        );
+        const toggle = await screen.findByRole("switch", switchName);
+        await act(async () => {
+          fireEvent.click(toggle);
+        });
+        // The Balance view is drawn: Balance replaces Savings on the main chart.
+        expect(screen.getAllByTestId("bar-Balance")[0]).toBeInTheDocument();
+      });
+
       it("defaults off: every bar keeps its own column", async () => {
         mockGetIncomeVsExpenses.mockResolvedValue(withBuckets);
         render(<IncomeVsExpensesReport />);

@@ -357,6 +357,16 @@ describe('IncomeExpensesBarChart', () => {
       expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({ accountIds: ['acct-checking'] });
     });
 
+    it('shows the picker the selection it asks for while realized gains are off', async () => {
+      widgetConfig.current = { range: '1m', accountIds: ['acct-rrsp'] };
+      await renderChart(report([]), false, accounts);
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({ accountIds: undefined });
+      fireEvent.click(screen.getByRole('button', { name: 'Configure Income vs Expenses' }));
+      // No investment account is offered, so nothing is shown as chosen: the
+      // picker reads All Accounts, as the chart does.
+      expect(await screen.findByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+    });
+
     it('asks for it while they are on', async () => {
       widgetConfig.current = { range: '1m', accountIds: ['acct-checking', 'acct-rrsp'], includeRealizedGains: true };
       await renderChart(realizedReport(), false, accounts);
