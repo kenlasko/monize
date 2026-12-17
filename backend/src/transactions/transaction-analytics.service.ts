@@ -3255,6 +3255,12 @@ export class TransactionAnalyticsService {
       if (direction === "expenses") {
         amountExpr = `-${SPLIT_AMOUNT}`;
         qb.andWhere(`${SPLIT_AMOUNT} <> 0`);
+        // An uncategorized posting is spending only when money went out: an
+        // uncategorized inflow is income, never a refund of Uncategorized, as
+        // Spending by Category reads it (UNCATEGORIZED_OUTFLOW, #2710 L-22).
+        qb.andWhere(
+          `(${SPLIT_CATEGORY_ID} IS NOT NULL OR ${SPLIT_AMOUNT} < 0)`,
+        );
       } else if (direction === "income") {
         amountExpr = SPLIT_AMOUNT;
         qb.andWhere(`${SPLIT_AMOUNT} > 0`);

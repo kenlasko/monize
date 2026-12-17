@@ -362,6 +362,37 @@ describe("signed expenses in Spending by Category (integration)", () => {
     },
   );
 
+  it("never nets an uncategorized inflow into Uncategorized's spending spike (#2710 L-22)", async () => {
+    const now = new Date();
+    const thisMonth = formatDateYMD(
+      new Date(now.getFullYear(), now.getMonth(), 1),
+    );
+    const lastMonth = formatDateYMD(
+      new Date(now.getFullYear(), now.getMonth() - 1, 15),
+    );
+    // Ten outflows: the anomaly report needs a sample to run at all.
+    for (let i = 0; i < 10; i++) {
+      await post(-20, { categoryId: null, transactionDate: lastMonth });
+    }
+    await post(-500, { categoryId: null, transactionDate: thisMonth });
+    // Netted, this inflow would leave 300 (+50%, no spike).
+    await post(200, { categoryId: null, transactionDate: thisMonth });
+
+    const report = await withUserContext(userId, () =>
+      anomalies.getSpendingAnomalies(userId),
+    );
+    expect(
+      report.anomalies.filter((row) => row.type === "category_spike"),
+    ).toEqual([
+      expect.objectContaining({
+        categoryName: "Uncategorized",
+        currentPeriodAmount: 500,
+        previousPeriodAmount: 200,
+        percentChange: 150,
+      }),
+    ]);
+  });
+
   it.each([
     { delta: 75, split: false },
     { delta: -50, split: false },

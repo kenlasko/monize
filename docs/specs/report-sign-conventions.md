@@ -117,5 +117,6 @@ Keep the existing positive-net selection for uncategorized groups; since
 uncategorized posting is spending only when money went out (`UNCATEGORIZED_OUTFLOW`,
 `backend/src/built-in-reports/spending-reports.service.ts`), because Income vs
 Expenses files an uncategorized inflow as income, so the group is never a
-negative net. Apply the
+negative net. The spending anomalies and the assistant's and MCP period
+comparison (`direction: "expenses"`) read the same rule. Apply the
 existing conversion and missing-rate rules to eligible spending only.
