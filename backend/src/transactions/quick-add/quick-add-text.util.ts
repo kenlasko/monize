@@ -1,5 +1,5 @@
 /**
- * The text model the Quick Add reader works on (`docs/future-plans/quick-add.md`,
+ * The text model the Quick Add reader works on (`docs/specs/quick-add.md`,
  * "Reading the text", step 1): the typed line as code points ("units"), each
  * with its comparison fold, and the boundary rule a name must meet.
  *
@@ -57,7 +57,7 @@ const OTHER_WHITESPACE = /[^\S ]/u;
  * The longest line Quick Add reads, in code points after
  * {@link normalizeQuickAddText}: NFKC can turn one typed character into
  * eighteen (U+FDFA), so the cap is held on what the reader works on, not on
- * what was sent (`docs/future-plans/quick-add.md`, "Bounds").
+ * what was sent (`docs/specs/quick-add.md`, "Bounds").
  */
 export const QUICK_ADD_TEXT_MAX_LENGTH = 200;
 
@@ -247,7 +247,7 @@ function stripFoldableDiacritics(lower: string): string {
 /**
  * The comparison fold of a whole string (a candidate name, a vocabulary word):
  * the answer the typed line's units give for the same text, by whole-string
- * operations (`docs/future-plans/quick-add.md`, "Bounds"). NFKC, the
+ * operations (`docs/specs/quick-add.md`, "Bounds"). NFKC, the
  * typographic apostrophes and the case are folded over the whole string, and
  * the diacritics in one pass ({@link stripFoldableDiacritics}).
  *

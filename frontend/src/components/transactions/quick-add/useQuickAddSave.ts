@@ -36,7 +36,7 @@ interface PendingReactivation {
 }
 
 /**
- * Quick Add's save (`docs/future-plans/quick-add.md`, "Saving"): the create
+ * Quick Add's save (`docs/specs/quick-add.md`, "Saving"): the create
  * call New Transaction makes for the same fields, then what its create does
  * after it. A payee the line named but nobody has yet is created first,
  * exactly as the full form's payee field does it (`createPayeeFromName`):

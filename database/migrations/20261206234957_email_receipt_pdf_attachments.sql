@@ -1,4 +1,4 @@
--- Email receipt PDF attachments (docs/future-plans/email-receipt-attachments.md):
+-- Email receipt PDF attachments (docs/specs/email-receipt-attachments.md):
 -- after a receipt's proposal is approved, the poll reads the message again and
 -- attaches its PDF parts to the transaction through the ordinary attachment path.
 --

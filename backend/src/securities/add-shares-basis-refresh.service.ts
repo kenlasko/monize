@@ -29,7 +29,7 @@ export interface AddSharesBasisRefreshSummary {
 /**
  * The one-time rebuild that brings stored holdings in line with the Add Shares
  * cost-basis rule (issue #2964, decision 4 of
- * `docs/future-plans/add-shares-cost-basis.md`).
+ * `docs/specs/add-shares-cost-basis.md`).
  *
  * From this release a priced `ADD_SHARES` row states its cost basis on every
  * replay. The live replays (gains, lots, reports) pick that up on their next

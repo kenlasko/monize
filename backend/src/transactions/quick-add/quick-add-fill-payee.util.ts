@@ -1,5 +1,5 @@
 /**
- * The payee of a Quick Add entry (`docs/future-plans/quick-add.md`, "Leftover
+ * The payee of a Quick Add entry (`docs/specs/quick-add.md`, "Leftover
  * words"): resolved before the rest of the fill because its history fills
  * the account, the category and the kind.
  */

@@ -21,7 +21,7 @@ import type { QuickAddCandidatePayee } from "./quick-add.types";
 
 /**
  * One reading's work is bounded whatever the reader has stored
- * (`docs/future-plans/quick-add.md`, "Bounds"): the line is read after NFKC
+ * (`docs/specs/quick-add.md`, "Bounds"): the line is read after NFKC
  * and cut to a fixed number of words, wildcard aliases share a fixed budget
  * of glob evaluations, and every name's spans are capped, per name and per
  * reading.

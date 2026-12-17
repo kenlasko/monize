@@ -1,18 +1,20 @@
 # Spec: a report figure is rounded once, from its own components
 
-Status: approved on issue #2384 (2026-11-24; discussion #2382). Rules 1 to 8
-restate the contract the issue agreed; section 6 records the maintainer's
-choice of option (b). Stage 1 (section 5) landed with PR #2405; stage 2
-(section 6, issue #2410) lands on `claude/issue-2410`; stage 3 (section 7)
-follows in its own PRs.
+Status: shipped. Approved on issue #2384 (2026-11-24; discussion #2382).
+Rules 1 to 8 restate the contract the issue agreed; section 6 records the
+maintainer's choice of option (b). Stage 1 (section 5) landed with PR #2405,
+stage 2 (section 6) with issue #2410, stage 3 (section 7) with issues #2411 to
+#2414, and the remaining gaps with issue #2917 and issue #2925 (PR #2926). The
+plan and its task list are retired; this document is kept as the
+specification the code is held to.
 Governs: every reporting-only money figure -- the built-in reports, the custom
 report engine, the Cash Flow Sankey, the dashboard widgets and AI/MCP tools that
 read them -- and the screen, CSV and PDF outputs of each.
 
 Read `docs/specs/fx-conversion-completeness.md` (what `FxAggregate` is and how
 completeness travels) and `docs/financial-semantics.md` section 4 (precision by
-field) first. The staged work list is
-`docs/future-plans/report-rounding-and-aggregation-tasks.md`.
+field) first. Section 7.1 lists the client surfaces stage 3 changed, file by
+file.
 
 ## 1. The defect class
 
@@ -317,10 +319,9 @@ the wire; stage 2 removes the one-cent double rounding.
 
 The client still builds several totals from rounded rows, rounds chart values to
 whole units before a total or a CSV reads them, and writes some PDFs unformatted.
-Those surfaces are listed, file by file, in
-`docs/future-plans/report-rounding-and-aggregation-tasks.md`; each follows
-rules 2, 4 and 8 and section 6's decision, and none changes a report's own
-definition of what it counts.
+Those surfaces, found by the sweep of 2026-11-24, are listed file by file in
+section 7.1; each follows rules 2, 4 and 8 and section 6's decision, and none
+changes a report's own definition of what it counts.
 
 Issue #2412 (the charts' whole units): a chart of report figures carries the
 server's figures, so its table, tooltip, cards and CSV read them; a total or a
@@ -440,6 +441,194 @@ Left as they are, by decision: a holding's value (`quantity x price`, then
 converted) is a product of three figures the accumulator holds as the
 converted double, and the cash-flow forecast rounds each projected
 occurrence at money precision because it models a posting.
+
+### 7.1 The stage 3 surfaces, file by file
+
+Each was confirmed and fixed in its own PR.
+
+Totals built from rows the client rounded to whole units, and CSVs that write
+those whole units (issue #2412):
+
+- `frontend/src/components/reports/MonthlySpendingTrendReport.tsx`: the table
+  footer, cards and PDF cards summed `Math.round` rows though the response
+  carries `totals`. The cards, the footer and its net read
+  `totals.knownIncome` / `knownExpenses` / `knownNet`, the rows carry the
+  server's figures and the CSV writes them.
+- `frontend/src/components/reports/IncomeVsExpensesReport.tsx` and
+  `IncomeVsExpensesTable.tsx`: savings and the CSVs came from `Math.round`
+  values though the response carries `net` and `totals`. Each month's savings
+  is its `net`, the window's is `totals.knownNet`, the rows and so both CSVs
+  carry the server's figures, and a period's Balance (`periodBalanceFields`)
+  keeps money precision.
+- `frontend/src/components/reports/NetWorthReport.tsx`,
+  `frontend/src/components/dashboard/NetWorthChart.tsx`: the tooltip's net and
+  the change came from rounded parts and the CSV wrote whole units. The server
+  gains `netWorthChangeFromStart`, both read it through `netWorthWindowChange`
+  (`frontend/src/lib/net-worth-change.ts`), the composition tooltips print the
+  month's own `netWorth`, and the rows and the CSV carry the server's figures.
+- `frontend/src/components/dashboard/AssetsVsLiabilities.tsx`: a slice under
+  0.50 was dropped and the share denominator summed rounded slices. Each slice
+  is the server's figure, so a side of 0.40 keeps its slice and a share is over
+  the two server figures; the centre reads the month's own `netWorth`.
+- `frontend/src/components/reports/TaggedBalanceTooltip.tsx`: a tagged outflow
+  under 0.50 disappeared. The tooltip rightly hides a zero outflow; Income vs
+  Expenses and Cash Flow handed it a 0.40 outflow rounded to 0, and their rows
+  now carry the server's flows.
+- `frontend/src/components/reports/YearOverYearReport.tsx`: the CSV wrote
+  rounded monthly cells and a missing month as 0. Each cell is the server's
+  figure, and a month the response does not carry is `null`: no bar, the
+  unknown marker in the table, an empty CSV cell.
+- `frontend/src/components/dashboard/MonthlySpendingTrendWidget.tsx`,
+  `frontend/src/components/dashboard/PortfolioValueWidget.tsx`: a whole-unit
+  value was shown through a full-precision formatter. The rows carry the
+  server's figures, so the tooltip's figure is the server's.
+- Checked and left as they are:
+  `frontend/src/components/reports/TagKeyBreakdownBuckets.tsx`,
+  `frontend/src/components/dashboard/IncomeExpensesBarChart.tsx` and the
+  Monthly Comparison's net worth chart round their bars to whole units, but
+  only the bars and a compact (whole-unit) tooltip read them; their totals
+  read the server's.
+
+Totals the client summed where the server has one, or has none to give
+(issues #2413, #2414 and #2917):
+
+- `frontend/src/components/reports/ReportChart.tsx` (#2413): the share
+  denominator and the fallback total were client sums, and for an average
+  metric a sum of averages. Every share is the row's server `percentage`, a
+  listed row is a share of the server's headline where that headline sums the
+  rows and has none under an average or a budget variance, and a Total row
+  without a headline is blank.
+- `frontend/src/components/reports/CashFlowReport.tsx` (#2413): the PDF's total
+  rows came from another endpoint than its rows. Each category table's total
+  row is its own report's total with that report's partial marker.
+- `frontend/src/components/reports/AccountBalancesReport.tsx` (#2413):
+  `chartTotal` was a float sum shown as "Total" with no partial marker, and the
+  CSV wrote formatted strings. The chart's Total is the visible accounts
+  through `sumConverted`, summed once and marked through `PartialTotal`; a
+  group's slice is the group total the table prints; the net worth is
+  `combineTotals` of the two sides; the CSV writes each balance as a number in
+  its account's currency, named in a Currency column, and an unknown one as the
+  screen's cause text.
+- `frontend/src/components/reports/MonthlyCategoryBreakdownReport.tsx`,
+  `frontend/src/lib/monthly-funds-summary.ts` (#2413): every total was built on
+  the client from rounded rows. The endpoint takes `period=month|year` and the
+  window the page shows (`breakdownRequestEnd`), and sends each row's
+  `sectionKey`, `total` and `average`, each section's figures and the income,
+  expense, balance, transfer and overall lines
+  (`backend/src/built-in-reports/monthly-category-breakdown-totals.ts`); the
+  page prints those in the table and the CSV. The percentage view still divides
+  a cell's figure by its group's, both the server's.
+- `frontend/src/components/reports/RealizedGainsReport.tsx`,
+  `DividendIncomeReport.tsx`, `DividendYieldGrowthReport.tsx`,
+  `SecurityPerformanceReport.tsx`, `SecurityTypeAllocationReport.tsx`,
+  `CurrencyExposureReport.tsx`, `frontend/src/lib/geographic-allocation.ts`
+  (#2414): float totals over client-converted rows, now page totals through
+  `pageSum`, `foldPageSums` and `pageRatio` (`frontend/src/lib/page-total.ts`).
+  Realized Gains marks its three totals and a security's row partial when a
+  sale of unknown cost or with no rate is left out. Security Performance's
+  total return is the exact difference `sumMoney([value, -cost])`, where a
+  float subtraction read 1.0050 less 0.5000 as $0.50. Dividend Income's CSV
+  writes the screen's figure.
+- `frontend/src/components/reports/PortfolioValueReport.tsx` (#2414): the
+  tooltip total was built from bands and the CSV wrote an unknown band as 0. The
+  tooltip prints the point's own `total`, an absent band of an incomplete point
+  is unknown (marked in the table, `N/A` in the CSV, the point's invested total
+  withheld with it), and a band absent from a complete point is a known zero.
+- Income by Source's shares (#2414): each source carries `percentage`,
+  divided on the server from the unrounded aggregates, read by the page, its
+  dashboard widget and the dashboard trivia. The Security Type Allocation
+  dashboard widget builds its type totals as its report does.
+- The accumulator (#2414): `FxAggregate` and `sumConverted` hold each
+  component at its fifteen significant digits, never at fewer than twelve
+  places; the custom report's generated ledgers are checked against an exact
+  decimal reference.
+- `frontend/src/components/reports/sankey-layout.ts` (#2413): merged links and
+  the "Other" node were float sums. Confirmed presentation only (the tooltip
+  and the band read them; no total, card, table or export does), and fixed
+  there: the parts are added exactly at the reporting currency's places
+  (`sumMoney(values, places)`), so 0.1 and 0.2 draw 0.3.
+- `frontend/src/components/reports/ForeignCurrencyFeesReport.tsx` (#2413):
+  month and grand totals re-summed four-place rows. `GET
+  /transactions/fx-fee-totals` (`backend/src/transactions/fx-fee-totals.ts`)
+  folds the fees and reads each period, the total and each average once, with
+  `knownTotal` / `knownPeriodAverage` beside a withheld total.
+- `backend/src/securities/sector-weighting.service.ts` (found in the review of
+  #2414, fixed in #2917): each sector, country and asset-class weighting was a
+  float `+=` over four-place holdings and each share was divided from those
+  sums, and the country view's "Other" row divided the server's
+  `unclassifiedValue` by its rounded total on the client
+  (`GeographicAllocationReport.tsx`). Each bucket, side and total is an
+  `FxAggregate` read once at the reporting currency's places, each share is
+  divided from the unrounded sums, and the unclassified share is sent as
+  `unclassifiedPercentage`, read by the Geographic Allocation and Sector
+  Weightings reports and `collapseLookThrough`.
+- `frontend/src/components/dashboard/dashboard-hero-figures.ts` (#2917): the
+  month change's percentage divided the server's `netWorthChange` by the
+  previous month's reading. Each month carries `netWorthChangePercent`,
+  divided from the two months' aggregates.
+- `frontend/src/components/investments/GroupedHoldingsList.tsx`,
+  `frontend/src/lib/portfolio-headline.ts`, `frontend/src/app/accounts/page.tsx`
+  and the foreign-account view of
+  `frontend/src/components/investments/PortfolioSummaryCard.tsx` (#2917): an
+  account's market value or cost basis was added to its cash balance, and
+  accounts added together, on the client. The Investments page, the card's
+  foreign view and the headline read `valueWithCash`, `costBasisWithCash` and
+  `accountCurrencyTotals`; the Accounts page's total stays a page total over
+  each account's figure.
+- `frontend/src/components/reports/WeekendVsWeekdayReport.tsx` (#2413): the
+  share denominator was a client sum of two server totals; the page reads the
+  server's shares, averages and difference.
+- `frontend/src/components/reports/UpcomingBillsReport.tsx`: totals through
+  `sumEffectiveOccurrences`, fixed by the accumulator in stage 1.
+- `frontend/src/lib/currency-total.ts` (#2413): `combineTotals` combined its
+  totals' rounded values. `ConvertedTotal.exact` carries the exact sum,
+  `combineTotals(totals, signs)` rounds the signed sum once and
+  `absoluteTotal` negates a liability side exactly; the accounts page, the
+  bills page, the register (`frontend/src/components/transactions/register-style-data.ts`)
+  and Account Balances round their sides once at the currency's own places.
+
+Exports (issue #2411):
+
+- `frontend/src/components/reports/BillPaymentHistoryReport.tsx`,
+  `RecurringExpensesReport.tsx`, `DuplicateTransactionReport.tsx`,
+  `RealizedGainsReport.tsx`: the PDF printed raw numbers
+  (`frontend/src/lib/pdf-export-tables.ts` formats nothing). Each builds its
+  export rows per surface and formats the PDF's money cells, total row
+  included, with the formatter its on-screen cell uses.
+- `frontend/src/components/reports/MonteCarloReport.tsx`: the CSV wrote
+  `toFixed(2)` strings; it writes numbers through `roundToCurrencyPlaces` at the
+  reporting currency's places.
+- `frontend/src/components/reports/InvestmentReportViewer.tsx`: the CSV wrote
+  an unrounded product; the base-currency product is rounded once at the base
+  currency's places (`roundToCurrencyPlaces`).
+- One documented export precision in `docs/frontend/financial-figures.md`: "An
+  export writes the screen's figure, at one export precision".
+
+### 7.2 Kept by decision, and the last gaps
+
+Issue #2917 (option B) left two figures at the period result's four places by
+decision: the Monthly Comparison's investment figures and the investment page
+totals over server rows. Issue #2925 then closed both. `getPeriodResult` takes
+`reportPlaces` and reads the invested value at each end from the day's reading
+and the P&L from the readings and the window's flow aggregates
+(`investedFiguresAtPlaces`); and, at the maintainer's choice (a), the server
+sends the figures the investment pages sum unrounded (`unroundedFigure`,
+`unroundedMarketValue`, the monthly capital gains folded as aggregates), the
+pages fold their conversions exactly, and `aggregateHoldingsBySecurity` rolls
+up unrounded (`unroundedSum`). A holding's own value, cost and gain were found
+to leave the server unrounded, the exact components a page total folds, and
+stay so. The same issue closed the budget gap (a bucket's spent folds its
+lines' aggregates, live and at the close alike: `spentOf`,
+`getSummaryWithLineAggregates`, `PeriodActuals.lineAggregates`; rows frozen
+earlier keep their figures) and the FX precision caveat (`FxConversion`,
+above). Its review follow-ups: `convertDatedRowAggregates` folds
+`conversionOfRateBasis`; the guard flags any double-converter call other than a
+unit-rate probe or a sanctioned single figure; the daily movement's flow
+divides by an inverse observation (`foldExternalFlow` takes a unit
+`FxConversion`) and its remainder closes on the listed rows; the investment
+account page's year-to-date realized gain and the Portfolio Summary card's
+approximate total fold exactly; and the Monthly Comparison keeps
+`reportFigureOrNull` as an idempotent final step.
 
 ## 8. Test matrix
 

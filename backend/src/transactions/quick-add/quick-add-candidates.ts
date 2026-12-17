@@ -1,6 +1,6 @@
 /**
  * What the Quick Add reader reads against, loaded on the caller's
- * `withScopedDb` manager (`docs/future-plans/quick-add.md`, "Filling what
+ * `withScopedDb` manager (`docs/specs/quick-add.md`, "Filling what
  * was not typed"). Every read is keyed on the caller's own `userId`: an
  * account shared through a joint grant is not a candidate, and the full form
  * handles it.

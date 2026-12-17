@@ -8,6 +8,15 @@ maintainer's request of 2026-10-26; the reference case is a Canadian
 paycheque whose CPP and EI lines stop once the year's maximum is reached and
 start again at the next year's figure.
 
+It shipped: the rules table (migration
+`20261026193429_payroll_deduction_rules.sql`), `backend/src/payroll-deductions/`,
+the Taxes landing and `frontend/src/app/taxes/payroll-deductions/` in PR #1884;
+the figures per period (section 11, migration
+`20261110212308_payroll_deduction_rule_periods.sql`) in PR #2111; and every
+other locale with the E2E smoke `e2e/tests/payroll-deductions.spec.ts` in
+PR #2865 (issue #2849). The plan and its task list are retired; this document is
+kept as the specification the code is held to.
+
 ## 1. Goal
 
 - A **Taxes** entry in the Tools menu, a landing page listing the tax tools,
@@ -254,6 +263,12 @@ EI, maximum 1,077.48, expected 64.00 per biweekly paycheque, paid so far
 becomes -53.48, parent rises by 10.52. Occurrence 2026-05-08: room 0, line 0,
 parent rises by 64.00. First occurrence of 2027: room 1,077.48 again.
 
+What a person sees for that rule: posting the 2026-04-24 paycheque writes an
+EI line of -53.48 and a parent 10.52 higher than the template; the forecast
+shows the paycheque rising by the EI amount once the room is spent and falling
+back on the first occurrence after the reset date; and changing the rule in
+October leaves every row posted before October exactly as it was.
+
 ## 8. Missing-data policy
 
 - No line and no entered amount: the projection leaves the bill unchanged and
@@ -290,6 +305,10 @@ parent rises by 64.00. First occurrence of 2027: room 1,077.48 again.
 - Batch: every line saved in one transaction; a refused later line (missing
   expected amount, repeated category) saves nothing.
 - Suggestion: the mode of the last year's deduction rows, not the latest.
+- E2E smoke (`e2e/tests/payroll-deductions.spec.ts`): from the Taxes landing
+  to the tool, a rule created through the form, the collapsed year-to-date
+  table, and a delete, on a rule and a split scheduled bill seeded through
+  the API.
 
 ## 10. The Payroll Deductions report
 

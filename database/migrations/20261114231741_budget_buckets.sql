@@ -1,5 +1,5 @@
 -- Bucket budget strategy, tables and membership column
--- (docs/future-plans/bucket-budget.md sections 6.1 to 6.3).
+-- (docs/specs/bucket-budget.md sections 6.1 to 6.3).
 --
 -- budget_buckets: the named pots one budget owns, each with a target that is
 -- a percent of bucket income or a fixed amount per period, and an optional

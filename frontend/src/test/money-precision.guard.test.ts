@@ -34,7 +34,7 @@ const sources = import.meta.glob('/src/**/*.{ts,tsx}', {
   import: 'default',
 }) as Record<string, string>;
 
-/** The account-currency paths (`docs/future-plans/money-precision.md` Phase 2A). */
+/** The account-currency paths (`docs/specs/money-precision.md`, built in its phase 2A). */
 const ACCOUNT_CURRENCY_FILES = [
   '/src/components/transactions/SplitEditor.tsx',
   '/src/components/transactions/SplitAmountFields.tsx',

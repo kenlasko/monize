@@ -564,7 +564,7 @@ export class AttachmentsService {
         .leftJoin(Warranty, "w", reachingWarrantyJoinSql("ta", "w"))
         .addSelect("w.name", "warranty_name")
         // The approved email a transaction's PDF came from, matched by content
-        // (docs/future-plans/email-receipt-attachments.md section 8).
+        // (docs/specs/email-receipt-attachments.md section 8).
         .addSelect(attachmentSourceEmailSql("ta"), "source_email")
     );
   }

@@ -33,7 +33,7 @@ has no bank transaction to enrich; it IS the missing transaction):
 Out of scope for this branch: receipt photos and OCR (a vision pass over an
 image attachment), more than one mailbox per user and POP3. Section 11 records
 them. Attaching the email's PDF parts to the transaction after approval is a
-follow-up of its own, [`email-receipt-attachments.md`](./email-receipt-attachments.md)
+follow-up of its own, [`email-receipt-attachments.md`](../specs/email-receipt-attachments.md)
 (section 10a).
 
 ## 2. What exists, and what this composes
@@ -160,7 +160,7 @@ section 10.5).
    The profile editor shows the same HTML with what each pattern reads marked in
    it, in a frame that is `sandbox="allow-same-origin"` with no other token so
    the editor can scroll it to a mark; the reasons and the guard are in
-   `docs/future-plans/email-receipt-live-preview.md` section 3.7 and
+   `docs/specs/email-receipt-live-preview.md` section 3.7 and
    `docs/frontend/ui-conventions.md`.
 10. **Two ways to log in**: a password (an app password for most providers) or
     OAuth2 (XOAUTH2) for Google and Microsoft 365, section 3a.
@@ -334,7 +334,7 @@ email_receipts
   pdf_parts jsonb null                          -- the PDF manifest, never the bytes
     -- [{ index, filename, byteSize, sha256 }] (<= 5); null = not recorded
     -- (archive import, attach_pdfs off, stored before it shipped): never
-    -- attached; [] = no PDF part (email-receipt-attachments.md section 4)
+    -- attached; [] = no PDF part (docs/specs/email-receipt-attachments.md section 4)
   attachments_status varchar(12) null           -- pending|attached|partial|unavailable|failed
   attachments_reason varchar(40) null           -- why partial/unavailable/failed
   attachments_attempts int default 0
@@ -796,7 +796,7 @@ poll -> store (status pending); a forwarded email is stored as the shop's
      -> auto-apply (opt-in, section 3.7)
      -> attach PDFs: an applied receipt with a non-empty pdf_parts is read
         again by UID (read-only) and each PDF is written to the transaction
-        through AttachmentsService.create (email-receipt-attachments.md)
+        through AttachmentsService.create (docs/specs/email-receipt-attachments.md)
 user -> link to a transaction (any state but ignored) -> propose
      -> ignore -> ignored
      -> reprocess -> back to the top (a closed request is not reopened)
@@ -829,7 +829,7 @@ five unreachable attempts, `failed` (`mailbox_unreachable`); "Attach again"
 (`POST /email-receipts/:id/attach-pdfs`) sets the last three back to
 `pending`. The mailbox switch `attach_pdfs` (default on) decides whether a
 manifest is recorded at ingestion at all. Full design and test matrix:
-[`email-receipt-attachments.md`](./email-receipt-attachments.md).
+[`email-receipt-attachments.md`](../specs/email-receipt-attachments.md).
 
 **The schema.org reading** is computed at process time from `body_html` (nothing
 is stored at ingestion): `orderFromStructuredData` over the JSON-LD scripts and
@@ -1180,7 +1180,7 @@ section 3a.
 
 Done: visible effective `match`, `fees`, `joinWrapped` fallback, `balanceTolerance`, categories by name, category history, status counts and per-state sender domains, a card-dependent main action (Approve through the review inbox's `approve-batch` route), the profile creation guide, and "profile" wording in the UI (spec section 3b).
 
-Done since (issue #2858): after approval, the PDFs of the email are attached to the transaction and the attachment links back to the source email, as [`email-receipt-attachments.md`](./email-receipt-attachments.md) specifies. Emails keep no attachment bytes; a manifest (names, sizes, hashes) is recorded at ingestion, and the message is re-read by UID after approval, each PDF written through `AttachmentsService.create` (the attachment storage provider, not `shardedSegments` directly). Nothing in `ai/actions` changed, and the link needs no column on `transactions`: the attachment list answers `sourceEmail` for a PDF whose hash an applied email's manifest records.
+Done since (issue #2858): after approval, the PDFs of the email are attached to the transaction and the attachment links back to the source email, as [`email-receipt-attachments.md`](../specs/email-receipt-attachments.md) specifies. Emails keep no attachment bytes; a manifest (names, sizes, hashes) is recorded at ingestion, and the message is re-read by UID after approval, each PDF written through `AttachmentsService.create` (the attachment storage provider, not `shardedSegments` directly). Nothing in `ai/actions` changed, and the link needs no column on `transactions`: the attachment list answers `sourceEmail` for a PDF whose hash an applied email's manifest records.
 
 ## 11. Deliberately left for later
 

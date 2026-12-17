@@ -363,7 +363,7 @@ The panel docks at the right edge, the assistant's edge: opening one closes the 
 
 ## A new `PageHeader` needs a `help` key, or a recorded reason why not
 
-`src/app/page-help.guard.test.ts` scans every source file -- not only `src/app/**/page.tsx`, since a screen sometimes renders `PageHeader` from a shared component one hop away (`RuleEditorScreen`, shared by `rules/new` and `rules/[id]`) rather than in the page file itself -- for a `<PageHeader` call missing `help`. A screen the guide does not cover yet is a documentation gap, named in `EXEMPTIONS` with its reason and tracked in `docs/future-plans/in-app-help-extras-tasks.md`, never silently widened; the list is shrink-only (`AGENTS.md`). `PageHeaderSkeleton`, drawn by a route's `loading.tsx`, is a different component and out of scope.
+`src/app/page-help.guard.test.ts` scans every source file -- not only `src/app/**/page.tsx`, since a screen sometimes renders `PageHeader` from a shared component one hop away (`RuleEditorScreen`, shared by `rules/new` and `rules/[id]`) rather than in the page file itself -- for a `<PageHeader` call missing `help`. A screen the guide does not cover yet is a documentation gap, named in `EXEMPTIONS` with its reason and tracked under Follow-ups in `docs/specs/in-app-help.md`, never silently widened; the list is shrink-only (`AGENTS.md`). `PageHeaderSkeleton`, drawn by a route's `loading.tsx`, is a different component and out of scope.
 
 ## A global keyboard shortcut checks `isEditableTarget` before a plain character fires
 

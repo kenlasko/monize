@@ -62,9 +62,9 @@ const ACCOUNT_CURRENCY_FILES = [
 
 /**
  * Files that still round or sum an account-currency amount at the fiat
- * default, on the day the guard landed (phase 1A of
- * `docs/future-plans/money-precision.md`). Shrink-only: phases 1B to 1D delete
- * a file's line when they convert it, and the list ends empty. Never add one;
+ * default, on the day the guard landed (phase 1A of the
+ * build of `docs/specs/money-precision.md`). Shrink-only: phases 1B to 1D
+ * deleted a file's line as they converted it, and the list is now empty. Never add one;
  * a new call in a listed file passes a precision too.
  */
 const BASELINE = new Set<string>([]);

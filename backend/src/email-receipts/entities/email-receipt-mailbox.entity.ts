@@ -137,7 +137,7 @@ export class EmailReceiptMailbox {
 
   /**
    * Whether an approved receipt's PDF parts are attached to its transaction
-   * (docs/future-plans/email-receipt-attachments.md). Off: no manifest is
+   * (docs/specs/email-receipt-attachments.md). Off: no manifest is
    * recorded at ingestion and the attach step does not run.
    */
   @Column({ type: "boolean", name: "attach_pdfs", default: true })

@@ -1,9 +1,14 @@
 # Spec: mortgage fees on the scheduled payment
 
-Status: **draft for review**, requested in discussion #1968. Scope confirmed
-with the maintainer: create and edit, mortgages only, an annual or per-payment
-basis chosen per fee, and a balance-based fee repriced every occurrence. The plan that executes it is
-[`docs/future-plans/mortgage-fees.md`](../future-plans/mortgage-fees.md).
+Status: **shipped**, requested in discussion #1968. Scope confirmed with the
+maintainer: create and edit, mortgages only, an annual or per-payment basis
+chosen per fee, and a balance-based fee repriced every occurrence. Fees on
+create and edit landed in PR #2001 (f27006ae7: migration
+`20261103163451_loan_fees.sql`, `backend/src/loan-fees/`, the fee editor and
+the Mortgage fees panel), and settlement by payment matching (section 8) in
+PR #2874 (30f3d44da). The plan and its task list are retired; this document is
+kept as the specification the code is held to, and section 11 carries what the
+plan said to observe.
 
 A mortgage payment often collects more than principal and interest: mortgage
 insurance, property tax held in escrow, an administration fee. This spec lets a
@@ -119,6 +124,16 @@ The existing loan pricing is unchanged; it prices the **loan portion**.
   advancement deactivates the schedule, as for a template without fees.
 - The rate-change sync preview (`buildScheduledUpdate`) reports the bill,
   fees included, as the current and proposed payment.
+
+The loan portion is the one place the fee lines are subtracted because every
+consumer prices through `priceInstallment`: the template rewrite in
+`reprice-template.ts`, the posting in
+`ScheduledTransactionLoanService.resolvePostingAllocation`, the projection in
+`project-loan-occurrences.ts` and the settlement planner. A new consumer of a
+mortgage's bill prices through it too, or it reads a bill without its fees.
+The posting path re-sums the parent from the payload's lines after applying
+`amountsBySplitId` (`ScheduledTransactionsService.post`), so a fee line the
+allocation leaves at its stored amount is carried into the parent.
 
 ## 6. Projection
 
@@ -243,3 +258,18 @@ installment's date, and the bill is the loan portion plus its fee lines. Held by
 | The facts loader reads the fees after the locks | `backend/src/loan-installments/loan-settlement-facts.spec.ts` |
 | A matched bank debit settles as principal, interest and one line per fee with its claim, the next on the debt it left; a debit within the fees writes nothing, against PostgreSQL | `backend/test/integration/mortgage-fee-settlement.integration.spec.ts` |
 | A matching rule created for a fee-carrying mortgage; payment setup and create with both | `backend/src/accounts/loan-payment-matching.service.spec.ts`, `backend/src/accounts/loan-payment-setup.service.spec.ts`, `backend/src/accounts/loan-mortgage-account.service.spec.ts` |
+
+## 11. What should be observed
+
+These are the end-to-end checks the feature was accepted on, with two fees of
+section 3.1 (mortgage insurance, a 50.00 fixed fee, and default insurance, a
+0.5 % annual fee on the current balance) on a mortgage owing 400,000:
+
+- A new mortgage shows a first bill of P&I + 50.00 + 166.67, with two extra
+  lines carrying the chosen categories.
+- After the first posting, the next bill's balance fee is priced on the lower
+  debt; the fixed fee is unchanged.
+- Removing a fee in the loan detail panel removes its line and lowers the next
+  bill by exactly that line.
+- A bank debit of P&I + 50.00 + 166.67 matching the mortgage settles as four
+  lines, the two fee lines on their categories.

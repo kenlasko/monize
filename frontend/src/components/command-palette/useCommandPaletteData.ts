@@ -137,7 +137,7 @@ interface QuickAddAnswer {
  * A help failure is reported only once the guide is known to be bundled: a
  * server without it refuses every search, which is not an outage.
  *
- * Quick Add's reading (`docs/future-plans/quick-add.md`, "The command palette
+ * Quick Add's reading (`docs/specs/quick-add.md`, "The command palette
  * row") is asked for only when `canQuickAdd` and the query holds a digit (and
  * fits the server's bound). It is its own request with its own answer, beside
  * the two searches rather than inside their `Promise.allSettled`, so a slow

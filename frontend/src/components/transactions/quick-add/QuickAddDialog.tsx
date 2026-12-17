@@ -66,7 +66,7 @@ export interface QuickAddDialogProps {
 }
 
 /**
- * Quick Add (`docs/future-plans/quick-add.md`, "The dialog"): one line read by
+ * Quick Add (`docs/specs/quick-add.md`, "The dialog"): one line read by
  * the server as a payment, deposit or transfer, shown as chips the reader can
  * change, and saved through the same create calls, with the same body, as New
  * Transaction. Enter saves when nothing blocks it; Shift+Enter saves and

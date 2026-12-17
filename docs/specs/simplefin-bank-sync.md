@@ -2,6 +2,8 @@
 
 Scope approved in [discussion #1796](https://github.com/kenlasko/monize/discussions/1796), including use of the existing bank-sync framework. Investment holdings and trades are excluded.
 
+Status: shipped in PR #1840 (merged 2026-10-23). An author review against the plan on 2026-12-06 found nothing outstanding; the plan is retired and this document is kept as the specification the code is held to.
+
 ## 1. Outcome and scope
 
 Add `simplefin` as a second bank-sync provider, retaining Enable Banking. A US user connects institutions in SimpleFIN Bridge, pastes a setup token into Monize, maps discovered accounts to Monize accounts, previews booked transactions, and enables daily imports.
@@ -32,7 +34,7 @@ The generic provider interface still assumes RSA credentials and a redirect/sess
 
 ## 3. User experience
 
-1. Settings → Bank sync offers Enable Banking and SimpleFIN Bridge.
+1. Settings → Bank sync offers Enable Banking and SimpleFIN Bridge. The provider shown by default follows the active linked accounts: SimpleFIN when every active connection that is linked to at least one open Monize account is a SimpleFIN connection, Enable Banking otherwise (including when there is none, or the connections have not loaded). An explicit selection wins for the current visit and is not stored (`defaultProvider` in `frontend/src/app/settings/bank-sync/page.tsx`).
 2. SimpleFIN explains read-only access and links to the Bridge setup page. Bank selection and bank authentication happen there.
 3. User pastes a setup token into a masked input and selects Connect. The input is cleared after submission and is never persisted in browser storage or URLs.
 4. Backend claims the token, stores the encrypted access URL, and discovers institutions/accounts. UI shows institution, account name, currency, reported balance, balance timestamp, and actionable provider errors.
@@ -227,7 +229,7 @@ Release acceptance: user can import a USD checking and credit-card account, repe
 
 ## 13. Delivery and rollback
 
-Use `docs/specs/simplefin-bank-sync.md` for the approved contract and paired `docs/future-plans/simplefin-bank-sync.md` / `simplefin-bank-sync-tasks.md` for execution. Record approval before implementation and follow repository contribution rules before any upstream PR.
+This document is the approved contract. It was delivered in PR #1840 (merge `299d5db04`, 2026-10-23), linked to discussion #1796, with follow-up fixes for the cache key, the credential lock order and the fixture secrets; the implementation plan and its task list are retired.
 
 Build and test on an isolated branch/test stack. Back up PostgreSQL and deployment configuration before production migration. Preserve current `ENCRYPTION_KEY`, `JWT_SECRET`, volumes, host ports, proxy routing, and authentication settings.
 

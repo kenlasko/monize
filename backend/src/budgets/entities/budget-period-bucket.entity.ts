@@ -20,7 +20,7 @@ const decimalTransformer = {
 };
 
 /**
- * One bucket's row in one budget period (docs/future-plans/bucket-budget.md
+ * One bucket's row in one budget period (docs/specs/bucket-budget.md
  * section 6.3): the carry it received when the period was created, and the
  * figures frozen at the close. `bucketId` is null once the bucket is deleted;
  * `bucketName` keeps the name as it was when the row was last written.

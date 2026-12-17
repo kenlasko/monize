@@ -6,6 +6,12 @@ instead of once per direction. The invariants are the approved spec
 breakdown, the guards and the rollout. The task graph is
 `docs/future-plans/exchange-rate-canonical-orientation-tasks.md`.
 
+Status: **T1 shipped** (8efbd927a, 2026-09-19); INV-FX-003 is `partial`. Only T2,
+the contract release, remains. It waits until T1 is the only release deployed,
+and it needs a redesign first: coin-first crypto pairs are canonical although
+their codes may not sort that way, and a `CHECK` cannot read `currencies.kind`
+(the note under "T2 in full" in the task list).
+
 ## Goal
 
 One row per pair and date, `from_currency < to_currency`, written by one helper,

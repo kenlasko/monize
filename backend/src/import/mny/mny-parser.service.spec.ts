@@ -680,7 +680,7 @@ describe("MnyParserService", () => {
   describe("sample-money99.mny", () => {
     // Ground truth is Money 99's own account list for this file, which counts
     // every posted row, future-dated ones included, so `asOf` is set past the
-    // file's last date. See docs/future-plans/mny-money99-import.md.
+    // file's last date. See docs/specs/mny-money99-import.md.
     const parse = () => {
       // The staged path: `POST /parse` reads the upload, the job re-reads the
       // same bytes. Asserting on the re-read is asserting on what imports.

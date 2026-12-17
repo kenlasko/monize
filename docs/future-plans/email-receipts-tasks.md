@@ -11,7 +11,7 @@
   gate is passed: the maintainer merged the feature to `main` (PR #1497 on
   2026-10-09, then #1756, #1770 and #1771), so the remaining work is ordinary
   follow-up. F4's last item was a proposal of its own
-  ([`email-receipt-attachments.md`](./email-receipt-attachments.md)); the
+  ([`email-receipt-attachments.md`](../specs/email-receipt-attachments.md)); the
   maintainer accepted every recommendation in its section 9 on issue #2858 and
   it is implemented. Checked 2026-12-06.
 - **The governing invariants apply to every task:** the mailbox is read, never
@@ -100,4 +100,4 @@ Files: `backend/src/email-receipts/` (`parsing/`, `proposal/`, `parsers/`, `pipe
 - [x] `fees`, `joinWrapped` fallback, `balanceTolerance`.
 - [x] Categories by name; category history before the AI.
 - [x] Status counts, domains by state, select all, card actions, creation guide.
-- [x] PDF attachments and source-email link after approval (needs a migration; separate proposal). Proposed and approved in [`email-receipt-attachments.md`](./email-receipt-attachments.md), built per its [task list](./email-receipt-attachments-tasks.md) (issue #2858).
+- [x] PDF attachments and source-email link after approval (needs a migration; separate proposal). Proposed and approved in [`email-receipt-attachments.md`](../specs/email-receipt-attachments.md), built in PR #2880 (issue #2858).

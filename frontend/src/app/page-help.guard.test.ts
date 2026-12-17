@@ -36,7 +36,7 @@ function productionSources(): [string, string][] {
  */
 const EXEMPTIONS: Record<string, string> = {
   '/src/app/share/page.tsx':
-    'Web Share Target intake has no guide page yet -- a documentation gap, tracked in docs/future-plans/in-app-help-extras-tasks.md, not a permanent exemption.',
+    'Web Share Target intake has no guide page yet -- a documentation gap, tracked as follow-up H1 in docs/specs/in-app-help.md, not a permanent exemption.',
 };
 
 const PAGE_HEADER_TAG = '<PageHeader';

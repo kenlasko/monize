@@ -1,8 +1,13 @@
 # Shared expenses: unified split and screen consistency
 
-Status: requester-authorized refinement, 29 October 2026. The request to read
-and implement the feedback authorizes this iteration; upstream acceptance and
-the `approved-to-build` label remain separate.
+Status: shipped. A requester-authorized refinement of 29 October 2026, with the
+30 October follow-ups below; Discussion #1889 then received `approved-to-build`
+and the work merged to `main` with PR #1890 on 30 October 2026. The plan and
+task list are retired. The browser journeys are
+`e2e/tests/shared-expenses.spec.ts`, `shared-expenses-review.spec.ts`,
+`shared-expenses-final-review.spec.ts` and `shared-expenses-tour.spec.ts`; the
+user guide is `website/docs/shared-expenses.md`, captured by
+`e2e/docs-screenshots/shared-expenses.spec.ts`.
 
 Sources: [WMP's review](https://github.com/kenlasko/monize/discussions/1889#discussioncomment-19254373),
 its follow-up about the transaction dialog, and the approved

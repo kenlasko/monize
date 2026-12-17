@@ -5,8 +5,13 @@ aggregator. The first provider is Enable Banking. The specification is
 [`docs/specs/bank-sync.md`](../specs/bank-sync.md); the task list is
 [`bank-sync-tasks.md`](./bank-sync-tasks.md).
 
-Status: **approved to build** (kenlasko/monize#1326, label
-`approved-to-build`).
+Status: **partly built.** Approved in kenlasko/monize#1326. The feature is on
+`main` (`backend/src/bank-sync/`, six migrations starting with
+`20260930142113_bank_sync.sql`): BS1 to BS9, BS12, BS16 and BS18 to BS20 are
+done, and a second provider, SimpleFIN, shipped in PR #1840 (spec
+[`docs/specs/simplefin-bank-sync.md`](../specs/simplefin-bank-sync.md)).
+Remaining: BS10 (one real import against a live session), BS11 (the ledger in
+the backup), BS13, BS14, BS15, BS17 and BS21; see the task list.
 
 ## 1. Goal
 
@@ -128,6 +133,9 @@ reference data).
 Compared on 2026-10-01 from the Firefly III data importer documentation
 (`docs.firefly-iii.org`, "Data providers"), which supports several of them.
 A second provider is a new directory under `providers/`.
+
+This comparison predates the second provider: SimpleFIN has since shipped
+(PR #1840), so its row describes a provider Monize now supports.
 
 | Provider | Region | Cost for personal use | Credential | Notes |
 |---|---|---|---|---|

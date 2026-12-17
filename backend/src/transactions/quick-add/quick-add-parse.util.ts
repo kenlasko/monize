@@ -1,5 +1,5 @@
 /**
- * The Quick Add reader (`docs/future-plans/quick-add.md`, "Reading the
+ * The Quick Add reader (`docs/specs/quick-add.md`, "Reading the
  * text"): a pure function from the typed line, the vocabulary and the
  * candidate lists to what the line says. No I/O. Each step reads only what
  * the steps before it left unused:

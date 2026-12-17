@@ -73,7 +73,7 @@ describe('the email components never build markup of their own', () => {
     expect(framed).toEqual(['EmailHtmlFrame.tsx', 'EmailPreviewFrame.tsx']);
     expect(code('EmailHtmlFrame.tsx').match(/sandbox=("[^"]*"|\{)/g)).toEqual(['sandbox=""']);
     // The editor reaches into its frame to scroll to a mark (decision Q1 of
-    // docs/future-plans/email-receipt-live-preview.md). Without allow-scripts the
+    // docs/specs/email-receipt-live-preview.md). Without allow-scripts the
     // email cannot use the shared origin; with it, it would be this app.
     expect(code('EmailPreviewFrame.tsx').match(/sandbox=("[^"]*"|\{)/g)).toEqual(['sandbox="allow-same-origin"']);
   });

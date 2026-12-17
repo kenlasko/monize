@@ -1,6 +1,6 @@
 /**
  * The SQL that decides which transaction an email's PDF parts belong to
- * (docs/future-plans/email-receipt-attachments.md sections 5 and 8), written
+ * (docs/specs/email-receipt-attachments.md sections 5 and 8), written
  * once for the three readers: the attach step's selection, its precondition
  * under the transaction's row lock, and the attachment list's source-email
  * field. No imports, so the attachments module can read it without an edge

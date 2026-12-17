@@ -6,8 +6,10 @@ New booking is deferred; existing private records remain readable/unlinkable.
 The accounting definitions below are retained for those accepted records.
 
 
-Status: **implementation authorized by the requesting user**. Date: 2026-10-25.
-Upstream maintainer approval has not been claimed.
+Status: **shipped** with PR #1890 (merged 2026-10-30) after Discussion #1889
+received `approved-to-build`; implementation was first authorized by the
+requesting user on 2026-10-25. The five-person study in section 7 has not been
+run (see the main specification's Follow-ups).
 Part of the [product specification](shared-expenses.md); the
 [research record](shared-expenses-research.md) identifies source evidence.
 This document defines proposed behavior and acceptance, not an implementation
@@ -283,6 +285,14 @@ request still disclose that the reports use previously accepted figures. A
 successful check with no such issue displays no banner. Group activity continues
 to use the existing notification centre, including its reminder action.
 
+One resolver decides this for every consumer: `sharedReviewState`
+(`backend/src/shared-expenses/shared-review-state.ts`). It keeps the
+not-booked and missing-rate information for each entry, but sets `needsReview`
+only for an entry with a previously accepted posting whose effect has changed or
+whose conversion is unavailable. Connecting a group therefore does not select
+every entry for personal finances, and optional group-only entries never raise
+a review count.
+
 Use Monize's existing switches for on/off options and its transaction-action
 dropdown pattern for Expense and Income. Place Shared expenses between Warranties
 and Taxes. A new group starts with the profile's first name, still editable; an
@@ -311,7 +321,10 @@ No group entry or private attachment is published merely by saving the bank row.
 Group creation starts with Group only. “Include in my finances” is the one-time
 opt-in, with a preview of costs, receivables/payables and any historical items
 needing a bank match. The application manages the settlement account; users do
-not need to create an OTHER account or understand transfer legs.
+not need to create an OTHER account or understand transfer legs. That managed
+account is an ordinary `OTHER` account whose `managedPurpose` is
+`SHARED_SETTLEMENT`; there is no new `AccountType`, and its copy says it tracks
+debts rather than spendable cash.
 Group-only entries leave existing bank categories and budget figures as they are;
 the private-cost adjustment starts when the user accepts the integration preview.
 The bank register retains the real amount and shows “Shared expense / your share”

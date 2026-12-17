@@ -1,6 +1,6 @@
 /**
  * Dates the Quick Add reader understands beyond a complete date
- * (`docs/future-plans/quick-add.md`, "Reading the text", step 3): month and
+ * (`docs/specs/quick-add.md`, "Reading the text", step 3): month and
  * weekday names and the yesterday / today / tomorrow words, all taken from
  * `Intl` in the reader's locale and in English, so every locale has them
  * without a catalog; and the rules that turn a day and month, or a weekday,

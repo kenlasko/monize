@@ -1,5 +1,5 @@
 /**
- * Step 3 of the Quick Add reader (`docs/future-plans/quick-add.md`): the date,
+ * Step 3 of the Quick Add reader (`docs/specs/quick-add.md`): the date,
  * in this order of preference.
  *
  * 1. A complete date: ISO `YYYY-MM-DD`, or one in the reader's `dateFormat`,
@@ -234,7 +234,7 @@ export function dayBeforeMonth(ctx: DateContext): boolean {
  * do (`20 nov 3 coffee`), the reader's own order of day and month decides and
  * the other number is left for the amount. A day beside a month and a year is
  * a date, never the amount (`loblaws nov 3, 2025`, `20 may 2026 flowers`)
- * (`docs/future-plans/quick-add.md`, "Reading the text", step 4).
+ * (`docs/specs/quick-add.md`, "Reading the text", step 4).
  */
 function monthNameDate(
   text: QuickAddText,

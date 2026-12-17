@@ -12,7 +12,7 @@ import {
  * 3 and 7). This is the ONLY file that imports `imapflow`
  * (`imap-source-scan.spec.ts` holds that), and it exposes exactly three calls:
  * test a connection, read what arrived since a cursor, and read stored messages
- * again by UID (the attach step, docs/future-plans/email-receipt-attachments.md).
+ * again by UID (the attach step, docs/specs/email-receipt-attachments.md).
  *
  * INV-RECEIPT-001, the mailbox is read and never written:
  * - the folder is opened with `readOnly: true` (EXAMINE), so the server itself

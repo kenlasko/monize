@@ -19,7 +19,7 @@ import {
  * `htrnSell`, `TRN_XFER` and `TRN_SPLIT` membership, the account a row sits
  * in) and against the author's own record of what each row was entered as.
  * The files are small, so a real file may still add a bit or a code; the
- * evidence is in `docs/future-plans/mny-money99-import.md`.
+ * evidence is in `docs/specs/mny-money99-import.md`.
  */
 
 /** Which on-disk format a `.mny` file is: Money 2001+ or Money 97-99. */

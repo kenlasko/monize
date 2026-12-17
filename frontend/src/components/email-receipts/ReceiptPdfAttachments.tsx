@@ -31,7 +31,7 @@ interface ReceiptPdfAttachmentsProps {
 
 /**
  * What became of the PDFs an email carries
- * (docs/future-plans/email-receipt-attachments.md section 5): attached to the
+ * (docs/specs/email-receipt-attachments.md section 5): attached to the
  * transaction once its proposal is approved, or why not, with "Attach again"
  * after an outcome the reader can repair.
  *

@@ -1,8 +1,11 @@
 # Spec: cross-currency transfer lines in a split
 
-Status: implemented on `claude/sweet-feynman-rmu9zw`, written after the first
-cut was reviewed (the review asked for it; the decisions below are the ones the
-code now makes).
+Status: shipped in PR #2023 (merge `051655e8f`, 2026-11-05). It was written
+after the first cut was reviewed (the review asked for it; the decisions below
+are the ones the code makes). Scheduled occurrences followed as a fourth phase
+in PR #2895 (merge `47bc7deba`, 2026-12-07, issue #2853) under
+[`scheduled-split-received-amount.md`](./scheduled-split-received-amount.md).
+The implementation plan and task list are retired.
 
 Read `docs/financial-semantics.md` section 2 ("Transfers") and section 5
 ("A transfer line's received amount") before changing anything here.

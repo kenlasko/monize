@@ -1,6 +1,9 @@
 # Plan: reach the Windows app from other devices on the local network
 
-Status: proposed, 2026-11-17. The task list is
+Status: **partly built.** Merged in PR #2265 (fff87e05c, 2026-11-18), with
+follow-up fixes 4aca5af17 and c7c6d2a89. N1, N2, N3, N6 and N7 are done; N4
+and N5 are done on Linux. Remaining: the N0 Windows spike, the Windows
+acceptance of N4 and N5, and the N8 acceptance checklist. The task list is
 `docs/future-plans/desktop-lan-access-tasks.md`.
 
 ## 1. Goal and scope

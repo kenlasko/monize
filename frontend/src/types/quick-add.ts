@@ -2,7 +2,7 @@ import type { PendingActionRuleEffects } from '@/types/ai';
 
 /**
  * The client copy of the Quick Add contract, `POST /transactions/quick-add/interpret`
- * (`docs/future-plans/quick-add.md`, "Request" and "Response"). The server reads
+ * (`docs/specs/quick-add.md`, "Request" and "Response"). The server reads
  * the typed line; the client only displays the reading and, on save, sends the
  * fields it shows to the existing `POST /transactions` or
  * `POST /transactions/transfer`.

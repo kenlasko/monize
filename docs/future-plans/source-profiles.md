@@ -11,6 +11,14 @@ It extends [`csv-source-profiles.md`](./csv-source-profiles.md) to bank sync
 and relies on [`unified-import-preview.md`](./unified-import-preview.md) for
 the preview; the three can be approved together.
 
+Two pieces are already built ahead of approval, both on the bank sync side:
+SP2 (the built-in profile files `backend/src/bank-sync/profiles/default.json`
+and `pl/pko-bp.json`, loaded and validated by `bank-sync-profiles.ts`;
+96b4deda5) and the countryless SimpleFIN profiles below
+(`profiles/simplefin/default.json`, shipped with SimpleFIN in 5de5001c4).
+Invariant S3 is still open: `bank-sync-plan-fingerprint.ts` does not include
+the profile version. Everything else here is unbuilt.
+
 ## 1. Goal
 
 - A bank's quirks are data, not code. PKO BP writes the operation type as the
@@ -111,6 +119,9 @@ or structured.
   row's shape before it exists.
 
 ### Countryless SimpleFIN profiles
+
+Shipped with SimpleFIN (5de5001c4): `profiles/simplefin/default.json` is the
+source default described here.
 
 SimpleFIN Bridge supplies an institution name but no country. Match its profiles
 by source and the normalized institution name (NFC, trimmed, collapsed spaces,

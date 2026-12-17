@@ -8,7 +8,7 @@
 # (<name>.light.png) included. Near-lossless keeps full chroma, so the small
 # coloured text in a screenshot stays sharp, and it is the smallest of the fast
 # settings: 31 MB of PNG becomes about 13 MB
-# (docs/future-plans/in-app-help-screenshots.md has the measurements).
+# (docs/specs/in-app-help.md section 10 has the measurements).
 #
 # Fails when any conversion fails or OUT ends up with a different number of
 # pictures than SRC, so an image never ships with a picture missing.

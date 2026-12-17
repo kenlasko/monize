@@ -3,6 +3,9 @@
 > Companion to [`bank-sync.md`](./bank-sync.md) and
 > [`docs/specs/bank-sync.md`](../specs/bank-sync.md). Tasks in dependency
 > order.
+>
+> Status (2026-12-17): BS1 to BS9, BS12, BS16 and BS18 to BS20 are on `main`;
+> BS10, BS11, BS13, BS14, BS15, BS17 and BS21 remain.
 
 ## How to use this list
 
@@ -93,4 +96,6 @@
   - Still to check: one real import against a live session. Mark BS10 done
     after it.
 - **BS11** replaces the cut-off-date mitigation in spec section 4, not the
-  cut-off date itself.
+  cut-off date itself. Still open: `backend/src/backup/export-table-queries.ts`
+  lists every bank-sync table, the ledger included, in
+  `INTENTIONALLY_EXCLUDED_TABLES`.

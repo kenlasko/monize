@@ -106,7 +106,7 @@ import { McpServerService } from "./mcp-server.service";
 // kept); no existing cap moved.
 //
 // Added, as a reviewed decision (in-app help plan 6,
-// docs/future-plans/in-app-help-assistant-tool.md; the owner chose to make
+// docs/specs/in-app-help.md section 9; the owner chose to make
 // room rather than raise the total): the read-only `search_help` (1,082
 // bytes: a question and a limit in, `available` and the cited sections out).
 // The room came from trimming nine descriptions of restated wording and of

@@ -625,7 +625,7 @@ export function basisAfterReturnOfCapital(
  * rebuild, the as-of replay, the basis fold, the period flows, the investment
  * report) switches on this or `isPricedShareAddition`, so they cannot
  * disagree about the same row (INV-HOLDING-002,
- * `docs/future-plans/add-shares-cost-basis.md`).
+ * `docs/specs/add-shares-cost-basis.md`).
  */
 export function isUnknownCostShareMovement(tx: {
   action: InvestmentAction | string;

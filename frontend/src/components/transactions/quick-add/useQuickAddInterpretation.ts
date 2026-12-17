@@ -83,7 +83,7 @@ export interface QuickAddReadingOptions {
 }
 
 /**
- * The server's reading of the line (`docs/future-plans/quick-add.md`, "When the
+ * The server's reading of the line (`docs/specs/quick-add.md`, "When the
  * server is asked"). Typing asks once it pauses for `QUICK_ADD_DEBOUNCE_MS`; a
  * pin, the day or the account context asks at once. A response is kept with
  * the request that produced it, and one for a request that is no longer

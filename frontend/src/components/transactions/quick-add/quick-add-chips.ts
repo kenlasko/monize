@@ -18,7 +18,7 @@ export type QuickAddChipField =
   | 'category';
 
 /**
- * How sure the reading is of a chip's value (`docs/future-plans/quick-add.md`,
+ * How sure the reading is of a chip's value (`docs/specs/quick-add.md`,
  * "Chips"): typed or pinned by the reader, guessed from history, assumed by
  * default, or needing the reader.
  */

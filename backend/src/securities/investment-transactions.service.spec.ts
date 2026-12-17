@@ -6075,7 +6075,7 @@ describe("InvestmentTransactionsService", () => {
     /**
      * Invariant: an ADD_SHARES' positive price is its cost basis, stored as
      * given; a `0` is the legacy blank and stored as null. No cash moves
-     * either way (`docs/future-plans/add-shares-cost-basis.md`).
+     * either way (`docs/specs/add-shares-cost-basis.md`).
      * Minimal mutation: drop `storedShareAdditionPrice` from `create()`.
      * Test that fails under it: the price-0 case.
      */

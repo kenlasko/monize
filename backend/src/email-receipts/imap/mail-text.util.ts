@@ -43,7 +43,7 @@ export interface ExtractedMailText {
   /**
    * The message's PDF parts as the manifest records them (`pdf_parts`): never
    * the bytes, which stay in the mailbox until the attach step reads the
-   * message again (docs/future-plans/email-receipt-attachments.md).
+   * message again (docs/specs/email-receipt-attachments.md).
    */
   pdfParts: EmailReceiptPdfPart[];
 }
