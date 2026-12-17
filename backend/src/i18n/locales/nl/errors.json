@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "Aangepast tijdsbestek vereist zowel een begin- als einddatum",
     "transferMeasureBudgetVariance": "Een overboekingsmaat kan niet worden gecombineerd met een budgetafwijking",
     "investmentNotFound": "Beleggingsrapport met ID {{ id }} niet gevonden",
-    "yearRangeReversed": "Het beginjaar {{ startYear }} ligt na het eindjaar {{ endYear }}"
+    "yearRangeReversed": "Het beginjaar {{ startYear }} ligt na het eindjaar {{ endYear }}",
+    "pivotLayoutMissing": "Een draaitabel heeft een veld nodig voor de rijen en een voor de kolommen",
+    "pivotMetric": "Een draaitabel toont een totaal, een aantal of een gemiddelde",
+    "pivotSameField": "De rijen en kolommen van een draaitabel moeten op verschillende velden gegroepeerd zijn",
+    "pivotTooManyRows": "Deze draaitabel zou {{ count }} rijen hebben, meer dan de {{ max }} die kunnen worden getoond. Kies een breder veld of een kortere periode.",
+    "pivotTooManyColumns": "Deze draaitabel zou {{ count }} kolommen hebben, meer dan de {{ max }} die kunnen worden getoond. Kies een breder veld of een kortere periode, of wissel rijen en kolommen om."
   },
   "scheduled": {
     "notTransferAndInvestment": "Een geplande transactie kan niet tegelijk een overboeking en een belegging zijn",

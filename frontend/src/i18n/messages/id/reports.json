@@ -2138,7 +2138,8 @@
       "TABLE": "Tabel",
       "LINE_CHART": "Grafik Garis",
       "BAR_CHART": "Grafik Batang",
-      "PIE_CHART": "Grafik Lingkaran"
+      "PIE_CHART": "Grafik Lingkaran",
+      "PIVOT_TABLE": "Tabel Pivot"
     },
     "timeframe": {
       "LAST_7_DAYS": "7 Hari Terakhir",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Tidak diketahui",
     "name": "Sekuritas Tidak Diketahui"
+  },
+  "pivot": {
+    "total": "Total",
+    "corner": "{rows} / {columns}",
+    "swap": "Tukar baris dan kolom",
+    "expand": "Perluas {name}",
+    "collapse": "Ciutkan {name}",
+    "knownPart": "Tidak diketahui ({amount} diketahui)",
+    "partial": "(sebagian)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Transaksi dengan lebih dari satu tag yang cocok muncul di bawah masing-masing tag tersebut, sehingga header ini bisa berjumlah lebih besar daripada total. Setiap total menghitung tiap transaksi satu kali.",
+    "ownPostings": "{name} (itu sendiri)",
+    "drill": "Tampilkan transaksi di {where}: {amount}",
+    "drillAll": "Tampilkan semua transaksi dalam laporan: {amount}",
+    "special": {
+      "uncategorized": "Belum Dikategorikan",
+      "noCategory": "Tanpa kategori",
+      "noGroup": "Tanpa grup",
+      "noPayee": "Tanpa penerima",
+      "untagged": "Tanpa tag",
+      "noValue": "Tanpa {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Kategori",
+      "CATEGORY_GROUP": "Grup kategori",
+      "PAYEE": "Penerima",
+      "ACCOUNT": "Akun",
+      "ACCOUNT_TYPE": "Jenis akun",
+      "TAG": "Tag",
+      "TAG_KEY": "Kunci tag",
+      "YEAR": "Tahun",
+      "QUARTER": "Kuartal",
+      "MONTH": "Bulan",
+      "WEEK": "Minggu"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Akun",
+      "SECURITY": "Sekuritas",
+      "SECURITY_TYPE": "Jenis sekuritas",
+      "CURRENCY": "Mata uang"
+    },
+    "sort": {
+      "LABEL_ASC": "Nama, A ke Z",
+      "LABEL_DESC": "Nama, Z ke A",
+      "TOTAL_DESC": "Total, tertinggi dulu",
+      "TOTAL_ASC": "Total, terendah dulu"
+    },
+    "percentOf": {
+      "NONE": "Tanpa persentase",
+      "ROW": "Persentase dari total baris",
+      "COLUMN": "Persentase dari total kolom",
+      "GRAND": "Persentase dari total keseluruhan"
+    },
+    "form": {
+      "title": "Tata letak tabel pivot",
+      "rows": "Baris",
+      "columns": "Kolom",
+      "tagKey": "Kunci tag",
+      "noTagKeys": "Belum ada tag Anda yang diberi nama kunci:nilai. Beri nama tag seperti Proyek:Perjalanan A untuk membandingkan nilai suatu kunci.",
+      "sortRows": "Urutkan baris menurut",
+      "sortColumns": "Urutkan kolom menurut",
+      "percentOf": "Tampilkan persentase",
+      "sameAxes": "Pilih bidang untuk kolom yang berbeda dari bidang untuk baris.",
+      "incomplete": "Pilih bidang yang berbeda untuk baris dan kolom, serta kunci tag jika diperlukan.",
+      "metric": "Tabel pivot menampilkan total, jumlah, atau rata-rata.",
+      "help": "Setiap sel adalah angka untuk baris dan kolomnya. Total menghitung tiap transaksi satu kali, dan kategori dengan subkategori menampilkan subtotal yang dapat Anda ciutkan.",
+      "layout": "Tata letak",
+      "layoutList": "Daftar kepemilikan",
+      "layoutPivot": "Tabel pivot",
+      "measure": "Angka",
+      "investmentHelp": "Setiap sel menjumlahkan angka dari kepemilikan di baris dan kolomnya, dalam mata uang default Anda.",
+      "count": "Jumlah kepemilikan"
+    }
   }
 }

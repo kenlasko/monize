@@ -2138,7 +2138,8 @@
       "TABLE": "Tabelle",
       "LINE_CHART": "Liniendiagramm",
       "BAR_CHART": "Balkendiagramm",
-      "PIE_CHART": "Kreisdiagramm"
+      "PIE_CHART": "Kreisdiagramm",
+      "PIVOT_TABLE": "Pivot-Tabelle"
     },
     "timeframe": {
       "LAST_7_DAYS": "Letzte 7 Tage",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Unbekannt",
     "name": "Unbekanntes Wertpapier"
+  },
+  "pivot": {
+    "total": "Gesamt",
+    "corner": "{rows} / {columns}",
+    "swap": "Zeilen und Spalten vertauschen",
+    "expand": "{name} aufklappen",
+    "collapse": "{name} zuklappen",
+    "knownPart": "Unbekannt ({amount} bekannt)",
+    "partial": "(teilweise)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Eine Buchung mit mehr als einem passenden Tag erscheint unter jedem davon, daher können diese Kopfzeilen zusammen mehr als die Gesamtsumme ergeben. Jede Gesamtsumme zählt jede Buchung nur einmal.",
+    "ownPostings": "{name} (selbst)",
+    "drill": "Buchungen in {where} anzeigen: {amount}",
+    "drillAll": "Alle Buchungen des Berichts anzeigen: {amount}",
+    "special": {
+      "uncategorized": "Nicht kategorisiert",
+      "noCategory": "Keine Kategorie",
+      "noGroup": "Keine Gruppe",
+      "noPayee": "Kein Zahlungsempfänger",
+      "untagged": "Ohne Tag",
+      "noValue": "Kein {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Kategorie",
+      "CATEGORY_GROUP": "Kategoriegruppe",
+      "PAYEE": "Zahlungsempfänger",
+      "ACCOUNT": "Konto",
+      "ACCOUNT_TYPE": "Kontotyp",
+      "TAG": "Tag",
+      "TAG_KEY": "Tag-Schlüssel",
+      "YEAR": "Jahr",
+      "QUARTER": "Quartal",
+      "MONTH": "Monat",
+      "WEEK": "Woche"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Konto",
+      "SECURITY": "Wertpapier",
+      "SECURITY_TYPE": "Wertpapiertyp",
+      "CURRENCY": "Währung"
+    },
+    "sort": {
+      "LABEL_ASC": "Name, A bis Z",
+      "LABEL_DESC": "Name, Z bis A",
+      "TOTAL_DESC": "Gesamt, höchster zuerst",
+      "TOTAL_ASC": "Gesamt, niedrigster zuerst"
+    },
+    "percentOf": {
+      "NONE": "Kein Prozentwert",
+      "ROW": "Prozent der Zeilensumme",
+      "COLUMN": "Prozent der Spaltensumme",
+      "GRAND": "Prozent der Gesamtsumme"
+    },
+    "form": {
+      "title": "Layout der Pivot-Tabelle",
+      "rows": "Zeilen",
+      "columns": "Spalten",
+      "tagKey": "Tag-Schlüssel",
+      "noTagKeys": "Keiner Ihrer Tags heißt bereits Schlüssel:Wert. Benennen Sie Tags wie Projekt:Reise A, um die Werte eines Schlüssels zu vergleichen.",
+      "sortRows": "Zeilen sortieren nach",
+      "sortColumns": "Spalten sortieren nach",
+      "percentOf": "Prozentwerte anzeigen",
+      "sameAxes": "Wählen Sie für die Spalten ein anderes Feld als für die Zeilen.",
+      "incomplete": "Wählen Sie ein anderes Feld für die Zeilen und die Spalten sowie einen Tag-Schlüssel, wo einer benötigt wird.",
+      "metric": "Eine Pivot-Tabelle zeigt eine Summe, eine Anzahl oder einen Durchschnitt.",
+      "help": "Jede Zelle ist der Wert für ihre Zeile und Spalte. Summen zählen jede Buchung nur einmal, und eine Kategorie mit Unterkategorien zeigt eine Zwischensumme, die Sie zuklappen können.",
+      "layout": "Layout",
+      "layoutList": "Bestandsliste",
+      "layoutPivot": "Pivot-Tabelle",
+      "measure": "Kennzahl",
+      "investmentHelp": "Jede Zelle summiert die Kennzahl über die Bestände in ihrer Zeile und Spalte, in Ihrer Standardwährung.",
+      "count": "Anzahl der Bestände"
+    }
   }
 }

@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "L'intervallo di date personalizzato richiede sia la data di inizio che quella di fine",
     "transferMeasureBudgetVariance": "Una misura dei trasferimenti non può essere combinata con uno scostamento di budget",
     "investmentNotFound": "Report di investimento con ID {{ id }} non trovato",
-    "yearRangeReversed": "L'anno di inizio {{ startYear }} è successivo all'anno di fine {{ endYear }}"
+    "yearRangeReversed": "L'anno di inizio {{ startYear }} è successivo all'anno di fine {{ endYear }}",
+    "pivotLayoutMissing": "Una tabella pivot richiede un campo per le righe e uno per le colonne",
+    "pivotMetric": "Una tabella pivot mostra un totale, un conteggio o una media",
+    "pivotSameField": "Le righe e le colonne di una tabella pivot devono essere raggruppate per campi diversi",
+    "pivotTooManyRows": "Questa tabella pivot avrebbe {{ count }} righe, più delle {{ max }} che può mostrare. Scegli un campo più ampio o un periodo più breve.",
+    "pivotTooManyColumns": "Questa tabella pivot avrebbe {{ count }} colonne, più delle {{ max }} che può mostrare. Scegli un campo più ampio o un periodo più breve, oppure scambia righe e colonne."
   },
   "scheduled": {
     "notTransferAndInvestment": "Una transazione pianificata non può essere sia un trasferimento che un investimento",

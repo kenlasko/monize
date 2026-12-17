@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "Khung thời gian tùy chỉnh yêu cầu cả ngày bắt đầu và ngày kết thúc",
     "transferMeasureBudgetVariance": "Không thể kết hợp thước đo chuyển khoản với chênh lệch ngân sách",
     "investmentNotFound": "Không tìm thấy báo cáo đầu tư với ID {{ id }}",
-    "yearRangeReversed": "Năm bắt đầu {{ startYear }} sau năm kết thúc {{ endYear }}"
+    "yearRangeReversed": "Năm bắt đầu {{ startYear }} sau năm kết thúc {{ endYear }}",
+    "pivotLayoutMissing": "Bảng tổng hợp cần một trường cho hàng và một trường cho cột",
+    "pivotMetric": "Bảng tổng hợp hiển thị tổng, số lượng hoặc giá trị trung bình",
+    "pivotSameField": "Hàng và cột của bảng tổng hợp phải được nhóm theo các trường khác nhau",
+    "pivotTooManyRows": "Bảng tổng hợp này sẽ có {{ count }} hàng, nhiều hơn mức tối đa {{ max }} hàng có thể hiển thị. Hãy chọn trường rộng hơn hoặc rút ngắn khoảng thời gian.",
+    "pivotTooManyColumns": "Bảng tổng hợp này sẽ có {{ count }} cột, nhiều hơn mức tối đa {{ max }} cột có thể hiển thị. Hãy chọn trường rộng hơn, rút ngắn khoảng thời gian hoặc hoán đổi hàng và cột."
   },
   "scheduled": {
     "notTransferAndInvestment": "Giao tác theo lịch không thể vừa là chuyển tiền vừa là đầu tư",

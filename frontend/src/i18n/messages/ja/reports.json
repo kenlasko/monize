@@ -2138,7 +2138,8 @@
       "TABLE": "表",
       "LINE_CHART": "折れ線グラフ",
       "BAR_CHART": "棒グラフ",
-      "PIE_CHART": "円グラフ"
+      "PIE_CHART": "円グラフ",
+      "PIVOT_TABLE": "ピボットテーブル"
     },
     "timeframe": {
       "LAST_7_DAYS": "過去7日間",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "不明",
     "name": "不明な証券"
+  },
+  "pivot": {
+    "total": "合計",
+    "corner": "{rows} / {columns}",
+    "swap": "行と列を入れ替える",
+    "expand": "{name} を展開",
+    "collapse": "{name} を折りたたむ",
+    "knownPart": "不明（{amount} は確定分）",
+    "partial": "（一部）",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount}（{share}）",
+    "overlapNote": "複数のタグに一致する取引は、それぞれのタグの下に表示されるため、これらの見出しの合計は総計を上回ることがあります。総計では各取引を 1 回だけ数えます。",
+    "ownPostings": "{name}（自身）",
+    "drill": "{where} の取引を表示: {amount}",
+    "drillAll": "レポート内のすべての取引を表示: {amount}",
+    "special": {
+      "uncategorized": "未分類",
+      "noCategory": "カテゴリなし",
+      "noGroup": "グループなし",
+      "noPayee": "支払先なし",
+      "untagged": "タグなし",
+      "noValue": "{key} なし"
+    },
+    "pivotField": {
+      "CATEGORY": "カテゴリ",
+      "CATEGORY_GROUP": "カテゴリグループ",
+      "PAYEE": "支払先",
+      "ACCOUNT": "口座",
+      "ACCOUNT_TYPE": "口座の種類",
+      "TAG": "タグ",
+      "TAG_KEY": "タグのキー",
+      "YEAR": "年",
+      "QUARTER": "四半期",
+      "MONTH": "月",
+      "WEEK": "週"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "口座",
+      "SECURITY": "銘柄",
+      "SECURITY_TYPE": "銘柄の種類",
+      "CURRENCY": "通貨"
+    },
+    "sort": {
+      "LABEL_ASC": "名前（A から Z）",
+      "LABEL_DESC": "名前（Z から A）",
+      "TOTAL_DESC": "合計（高い順）",
+      "TOTAL_ASC": "合計（低い順）"
+    },
+    "percentOf": {
+      "NONE": "割合なし",
+      "ROW": "行の合計に対する割合",
+      "COLUMN": "列の合計に対する割合",
+      "GRAND": "総計に対する割合"
+    },
+    "form": {
+      "title": "ピボットテーブルのレイアウト",
+      "rows": "行",
+      "columns": "列",
+      "tagKey": "タグのキー",
+      "noTagKeys": "key:value の形式で名前を付けたタグがまだありません。Project:出張A のようにタグに名前を付けると、キーごとの値を比較できます。",
+      "sortRows": "行の並び順",
+      "sortColumns": "列の並び順",
+      "percentOf": "割合を表示",
+      "sameAxes": "列には行とは別のフィールドを選択してください。",
+      "incomplete": "行と列に別々のフィールドを選択してください。必要な場合はタグのキーも選択してください。",
+      "metric": "ピボットテーブルには合計、件数、平均のいずれかが表示されます。",
+      "help": "各セルは、その行と列に該当する数値です。合計では各取引を 1 回だけ数えます。サブカテゴリを持つカテゴリには、折りたためる小計が表示されます。",
+      "layout": "レイアウト",
+      "layoutList": "保有銘柄一覧",
+      "layoutPivot": "ピボットテーブル",
+      "measure": "数値",
+      "investmentHelp": "各セルには、その行と列の保有銘柄の数値を、デフォルト通貨で合計した値が表示されます。",
+      "count": "保有銘柄数"
+    }
   }
 }

@@ -2138,7 +2138,8 @@
       "TABLE": "Tablo",
       "LINE_CHART": "Çizgi Grafik",
       "BAR_CHART": "Çubuk Grafik",
-      "PIE_CHART": "Pasta Grafik"
+      "PIE_CHART": "Pasta Grafik",
+      "PIVOT_TABLE": "Pivot Tablo"
     },
     "timeframe": {
       "LAST_7_DAYS": "Son 7 Gün",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Bilinmiyor",
     "name": "Bilinmeyen Menkul Kıymet"
+  },
+  "pivot": {
+    "total": "Toplam",
+    "corner": "{rows} / {columns}",
+    "swap": "Satırları ve sütunları değiştir",
+    "expand": "{name} öğesini genişlet",
+    "collapse": "{name} öğesini daralt",
+    "knownPart": "Bilinmiyor ({amount} biliniyor)",
+    "partial": "(kısmi)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Birden fazla eşleşen etiketi olan bir işlem, bunların her birinin altında görünür; bu yüzden bu başlıkların toplamı genel toplamı aşabilir. Her toplam, her işlemi yalnızca bir kez sayar.",
+    "ownPostings": "{name} (kendisi)",
+    "drill": "{where} içindeki işlemleri göster: {amount}",
+    "drillAll": "Raporun tüm işlemlerini göster: {amount}",
+    "special": {
+      "uncategorized": "Kategorisiz",
+      "noCategory": "Kategori yok",
+      "noGroup": "Grup yok",
+      "noPayee": "Alacaklı yok",
+      "untagged": "Etiketsiz",
+      "noValue": "{key} yok"
+    },
+    "pivotField": {
+      "CATEGORY": "Kategori",
+      "CATEGORY_GROUP": "Kategori grubu",
+      "PAYEE": "Alacaklı",
+      "ACCOUNT": "Hesap",
+      "ACCOUNT_TYPE": "Hesap türü",
+      "TAG": "Etiket",
+      "TAG_KEY": "Etiket anahtarı",
+      "YEAR": "Yıl",
+      "QUARTER": "Çeyrek",
+      "MONTH": "Ay",
+      "WEEK": "Hafta"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Hesap",
+      "SECURITY": "Menkul kıymet",
+      "SECURITY_TYPE": "Menkul kıymet türü",
+      "CURRENCY": "Para birimi"
+    },
+    "sort": {
+      "LABEL_ASC": "Ad, A'dan Z'ye",
+      "LABEL_DESC": "Ad, Z'den A'ya",
+      "TOTAL_DESC": "Toplam, önce en yüksek",
+      "TOTAL_ASC": "Toplam, önce en düşük"
+    },
+    "percentOf": {
+      "NONE": "Yüzde yok",
+      "ROW": "Satır toplamının yüzdesi",
+      "COLUMN": "Sütun toplamının yüzdesi",
+      "GRAND": "Genel toplamın yüzdesi"
+    },
+    "form": {
+      "title": "Pivot tablo düzeni",
+      "rows": "Satırlar",
+      "columns": "Sütunlar",
+      "tagKey": "Etiket anahtarı",
+      "noTagKeys": "Etiketlerinizden hiçbiri henüz anahtar:değer biçiminde adlandırılmamış. Bir anahtarın değerlerini karşılaştırmak için etiketleri Proje:Gezi A gibi adlandırın.",
+      "sortRows": "Satırları şuna göre sırala",
+      "sortColumns": "Sütunları şuna göre sırala",
+      "percentOf": "Yüzdeleri göster",
+      "sameAxes": "Sütunlar için satırlardan farklı bir alan seçin.",
+      "incomplete": "Satırlar ve sütunlar için farklı alanlar seçin; gereken yerde bir etiket anahtarı da seçin.",
+      "metric": "Pivot tablo bir toplam, bir sayı veya bir ortalama gösterir.",
+      "help": "Her hücre, kendi satırının ve sütununun değeridir. Toplamlar her işlemi yalnızca bir kez sayar; alt kategorileri olan bir kategori, daraltabileceğiniz bir ara toplam gösterir.",
+      "layout": "Düzen",
+      "layoutList": "Varlık listesi",
+      "layoutPivot": "Pivot tablo",
+      "measure": "Değer",
+      "investmentHelp": "Her hücre, satırındaki ve sütunundaki varlıkların değerini varsayılan para biriminizde toplar.",
+      "count": "Varlık sayısı"
+    }
   }
 }

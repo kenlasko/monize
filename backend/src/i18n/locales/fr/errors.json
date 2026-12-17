@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "La période personnalisée nécessite une date de début et une date de fin",
     "transferMeasureBudgetVariance": "Une mesure de virements ne peut pas être combinée avec un écart budgétaire",
     "investmentNotFound": "Rapport d'investissement avec l'ID {{ id }} introuvable",
-    "yearRangeReversed": "L'année de début {{ startYear }} est postérieure à l'année de fin {{ endYear }}"
+    "yearRangeReversed": "L'année de début {{ startYear }} est postérieure à l'année de fin {{ endYear }}",
+    "pivotLayoutMissing": "Un tableau croisé dynamique nécessite un champ pour ses lignes et un pour ses colonnes",
+    "pivotMetric": "Un tableau croisé dynamique affiche un total, un nombre ou une moyenne",
+    "pivotSameField": "Les lignes et les colonnes d'un tableau croisé dynamique doivent être regroupées par des champs différents",
+    "pivotTooManyRows": "Ce tableau croisé dynamique aurait {{ count }} lignes, plus que les {{ max }} qu'il peut afficher. Choisissez un champ plus large ou une période plus courte.",
+    "pivotTooManyColumns": "Ce tableau croisé dynamique aurait {{ count }} colonnes, plus que les {{ max }} qu'il peut afficher. Choisissez un champ plus large ou une période plus courte, ou permutez les lignes et les colonnes."
   },
   "scheduled": {
     "notTransferAndInvestment": "Une transaction récurrente ne peut pas être à la fois un virement et un investissement",

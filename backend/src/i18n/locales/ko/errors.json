@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "사용자 지정 기간에는 시작일과 종료일이 모두 필요합니다",
     "transferMeasureBudgetVariance": "이체 측정 기준은 예산 편차와 함께 사용할 수 없습니다",
     "investmentNotFound": "ID가 {{ id }}인 투자 보고서를 찾을 수 없습니다",
-    "yearRangeReversed": "시작 연도 {{ startYear }}이(가) 종료 연도 {{ endYear }}보다 늦습니다"
+    "yearRangeReversed": "시작 연도 {{ startYear }}이(가) 종료 연도 {{ endYear }}보다 늦습니다",
+    "pivotLayoutMissing": "피벗 테이블에는 행용 필드와 열용 필드가 필요합니다",
+    "pivotMetric": "피벗 테이블에는 합계, 개수 또는 평균이 표시됩니다",
+    "pivotSameField": "피벗 테이블의 행과 열은 서로 다른 필드로 그룹화해야 합니다",
+    "pivotTooManyRows": "이 피벗 테이블은 행이 {{ count }}개가 되어 표시할 수 있는 최대 {{ max }}개를 초과합니다. 더 넓은 범위의 필드를 선택하거나 기간을 줄이세요.",
+    "pivotTooManyColumns": "이 피벗 테이블은 열이 {{ count }}개가 되어 표시할 수 있는 최대 {{ max }}개를 초과합니다. 더 넓은 범위의 필드를 선택하거나 기간을 줄이거나 행과 열을 바꾸세요."
   },
   "scheduled": {
     "notTransferAndInvestment": "예약 거래는 이체이면서 동시에 투자일 수 없습니다",
