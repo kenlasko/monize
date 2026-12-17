@@ -292,7 +292,12 @@ export class BudgetPeriodService {
           bcEntry &&
           !bcEntry.isIncome &&
           (bcEntry.rolloverType !== RolloverType.NONE ||
-            Number(pc.rolloverIn) !== 0)
+            Number(pc.rolloverIn) !== 0 ||
+            // A fixed budget's line freezes the plan the live page read all
+            // month, so a period opened under another rule (an annual line
+            // opened at its whole amount before #2710 M-14) or before an
+            // edit does not freeze a figure nobody saw.
+            !current.incomeLinked)
         ) {
           // Match the live allocation at close, including percentage-funded lines.
           pc.budgetedAmount = resolveBudgetLineBudgeted(

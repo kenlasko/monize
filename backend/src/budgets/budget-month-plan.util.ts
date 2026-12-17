@@ -79,6 +79,28 @@ export type BudgetPlanBasis = Pick<Budget, "incomeLinked" | "budgetType"> & {
  * the reports all read a line's plan through `linePlanForMonth`. Kept at
  * MONEY_SCALE, the period columns' precision.
  */
+/**
+ * A pay-period budget's pay periods in a year. `config` is a free-form record,
+ * so a frequency outside the four a budget offers counts as monthly rather
+ * than reaching a figure as NaN (`LOAN_PERIODS_PER_YEAR` has no entry for it)
+ * or as some other cadence.
+ */
+export function budgetPayPeriodsPerYear(
+  config: BudgetPlanBasis["config"],
+): number {
+  const frequency = config?.payFrequency;
+  return frequency !== undefined && BUDGET_PAY_FREQUENCIES.has(frequency)
+    ? LOAN_PERIODS_PER_YEAR[frequency]
+    : LOAN_PERIODS_PER_YEAR.MONTHLY;
+}
+
+const BUDGET_PAY_FREQUENCIES: ReadonlySet<string> = new Set([
+  "WEEKLY",
+  "BIWEEKLY",
+  "SEMIMONTHLY",
+  "MONTHLY",
+]);
+
 export function monthShareOfBudgetAmount(
   budget: Pick<BudgetPlanBasis, "budgetType" | "config">,
   amount: number,
@@ -88,9 +110,7 @@ export function monthShareOfBudgetAmount(
       return roundMoney(amount / 12, MONEY_SCALE);
     case BudgetType.PAY_PERIOD:
       return roundMoney(
-        (amount *
-          LOAN_PERIODS_PER_YEAR[budget.config?.payFrequency ?? "MONTHLY"]) /
-          12,
+        (amount * budgetPayPeriodsPerYear(budget.config)) / 12,
         MONEY_SCALE,
       );
     default:

@@ -3,6 +3,7 @@ import { tr } from "../i18n/translate";
 import { canonicalUuid } from "./backup-id-remap.util";
 import { BackupData, backupTables, BackupTables } from "./backup-format";
 import { dropSeveredBondData } from "./restore-engine-prices";
+import { dropDuplicateBudgetLines } from "./restore-budget-lines";
 import { RESTORE_PLAN } from "./restore-plan";
 
 /**
@@ -402,6 +403,8 @@ export interface ResolvedRestoreReferences {
   /** A new document: every UUID id and reference in canonical form. */
   data: BackupData;
   severed: SeveredReference[];
+  /** Budget lines dropped as a second line for one category (#2710 M-10). */
+  duplicateBudgetLines: number;
 }
 
 const RESTORED_TABLE_NAMES = RESTORE_PLAN.map((step) => step.table);
@@ -542,12 +545,18 @@ export function resolveRestoreReferences(
   }
 
   severBucketsOutsideTheirBudget(result, severedCounts);
+  // A file from before `uq_budget_categories_budget_category` (#2710 M-10).
+  const duplicateBudgetLines = dropDuplicateBudgetLines(result);
 
   const severed = [...severedCounts].map(([key, rows]) => {
     const [table, column] = key.split(".");
     return { table, column, rows };
   });
-  return { data: result as unknown as BackupData, severed };
+  return {
+    data: result as unknown as BackupData,
+    severed,
+    duplicateBudgetLines,
+  };
 }
 
 /**

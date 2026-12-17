@@ -372,8 +372,8 @@ export class TriviaDailyLoader {
             budgeted: effectiveLineBudget(
               resolveBudgetLineBudgeted(
                 line,
-                // An income-linked line's percentage reads as it always has
-                // here; the budget's type still decides the month's share.
+                // Read as a fixed budget (trivia skips income-linked
+                // budgets); the budget's type decides the month's share.
                 {
                   incomeLinked: false,
                   budgetType: budget.budgetType,

@@ -269,6 +269,13 @@ export class BackupRestoreService {
               "name rows the file does not contain; restoring them unlinked.",
           );
         }
+        if (references.duplicateBudgetLines > 0) {
+          this.logger.warn(
+            `Backup for user ${userId}: ${references.duplicateBudgetLines} ` +
+              "budget line(s) repeat a category already in their budget; " +
+              "restoring the oldest line of each.",
+          );
+        }
 
         const uuidIdTables = input.keepOriginalUuids
           ? await withScopedDb(this.dataSource, readUuidIdTables)

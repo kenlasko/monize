@@ -62,6 +62,16 @@ describe("budget-month-plan.util (INV-BUDGET-007)", () => {
         100,
       ),
     ).toBe(433.33333333);
+    // A frequency a budget does not offer counts as monthly, never NaN.
+    expect(
+      monthShareOfBudgetAmount(
+        {
+          budgetType: BudgetType.PAY_PERIOD,
+          config: { payFrequency: "DAILY" as never },
+        },
+        100,
+      ),
+    ).toBe(100);
     // No pay frequency: one pay period a month.
     expect(
       monthShareOfBudgetAmount({ budgetType: BudgetType.PAY_PERIOD }, 100),

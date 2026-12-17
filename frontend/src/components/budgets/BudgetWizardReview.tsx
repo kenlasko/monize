@@ -124,7 +124,9 @@ export function BudgetWizardReview({
         ...transferEntries,
       ]
         .map(requestLine)
-        .map((line) => wizardLineForBudgetType(line, state.budgetType, state.incomeLinked));
+        .map((line) =>
+          wizardLineForBudgetType(line, state.budgetType, state.incomeLinked, state.currencyCode),
+        );
 
       const config: Record<string, unknown> = {};
       if (state.excludedAccountIds.length > 0) {
@@ -152,7 +154,7 @@ export function BudgetWizardReview({
                 // A percentage of income on an income-linked budget.
                 amount: state.incomeLinked
                   ? state.float.amount
-                  : monthlyToPeriodAmount(state.float.amount, state.budgetType),
+                  : monthlyToPeriodAmount(state.float.amount, state.budgetType, state.currencyCode),
                 rolloverType: state.float.rolloverType,
                 alertWarnPercent: state.alertWarnPercent,
                 alertCriticalPercent: state.alertCriticalPercent,

@@ -1,4 +1,4 @@
-import { roundMoney } from '@/lib/format';
+import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import type { ApplyBudgetCategoryData, BudgetType } from '@/types/budget';
 
 /**
@@ -10,8 +10,14 @@ import type { ApplyBudgetCategoryData, BudgetType } from '@/types/budget';
  * and saves the amount as it is. An income-linked budget's expense line is a
  * percentage of income and is never scaled.
  */
-export function monthlyToPeriodAmount(amount: number, budgetType: BudgetType): number {
-  return budgetType === 'ANNUAL' ? roundMoney(amount * 12) : amount;
+export function monthlyToPeriodAmount(
+  amount: number,
+  budgetType: BudgetType,
+  currencyCode: string,
+): number {
+  return budgetType === 'ANNUAL'
+    ? roundMoney(amount * 12, moneyDecimalsForCurrency(currencyCode))
+    : amount;
 }
 
 /** A wizard line as the request sends it, its money amount per budget period. */
@@ -19,8 +25,9 @@ export function wizardLineForBudgetType(
   line: ApplyBudgetCategoryData,
   budgetType: BudgetType,
   incomeLinked: boolean,
+  currencyCode: string,
 ): ApplyBudgetCategoryData {
   if (incomeLinked && !line.isIncome) return line;
-  const amount = monthlyToPeriodAmount(line.amount, budgetType);
+  const amount = monthlyToPeriodAmount(line.amount, budgetType, currencyCode);
   return amount === line.amount ? line : { ...line, amount };
 }
