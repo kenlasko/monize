@@ -270,7 +270,7 @@ Crypto wallets open this page too, with every figure in the coin (see [Cryptocur
 - **Balance History** chart, with a **90-day balance forecast** projected from your scheduled bills and deposits
 - A **Cash Flow** chart of the net flow over the last 12 months
 - **Top Categories** and **Top Payees** this month
-- **Recurring Charges**: the scheduled bills on the account, plus **Possible recurring charges** found in its transactions, each with a **Create bill** button that turns it into a scheduled bill
+- **Recurring Charges** lists scheduled bills on this account. Scheduled investments appear on the account that pays or receives the cash. Under **Possible recurring charges**, choose **Create bill** to turn a recurring charge into a scheduled bill.
 
 ![The detail page of a chequing account](images/account-banking-detail.png)
 
