@@ -10,6 +10,7 @@ import {
   PivotField,
   PivotPercentOf,
   PivotSortBy,
+  ReportCategoryType,
   SortDirection,
   type PivotConfig,
   type ReportConfig,
@@ -147,6 +148,42 @@ describe("buildPivot", () => {
       count: 6,
       average: 151.67,
     });
+  });
+
+  it("signs the figures of an expense report as it is stored (Both, expense categories)", () => {
+    // A saved "Expenses" report runs as Both + Expense: money out is
+    // negative, and a refund nets against its purchase in the same cell.
+    const { pivot, summary } = run(
+      [
+        tx(-100, { categoryId: "c-fuel", tags: [TRIP_A] }),
+        tx(30, { categoryId: "c-fuel", tags: [TRIP_A] }),
+        tx(-20, { categoryId: "c-tolls", tags: [TRIP_B] }),
+        tx(-300, { categoryId: "c-lodging", tags: [TRIP_A] }),
+      ],
+      byProject,
+      {
+        direction: DirectionFilter.BOTH,
+        categoryType: ReportCategoryType.EXPENSE,
+      },
+    );
+    const [a, b] = pivot.columns.headers.map((h) => h.key);
+    expect(pivot.cells["c-fuel"][a].value).toBe(-70);
+    expect(pivot.cells["tree:c-transport"][b].value).toBe(-20);
+    expect(pivot.rowTotals["tree:c-transport"].value).toBe(-90);
+    expect(pivot.columnTotals[a].value).toBe(-370);
+    expect(pivot.grandTotal?.value).toBe(-390);
+    expect(summary.total).toBe(-390);
+
+    const shares = run(
+      [
+        tx(-100, { categoryId: "c-fuel", tags: [TRIP_A] }),
+        tx(-300, { categoryId: "c-lodging", tags: [TRIP_A] }),
+      ],
+      { ...byProject, percentOf: PivotPercentOf.GRAND },
+      { direction: DirectionFilter.BOTH },
+    ).pivot;
+    // A signed share of a signed whole: -100 of -400 is 25%.
+    expect(shares.cells["c-fuel"][a].percentage).toBeCloseTo(25);
   });
 
   it("puts each split line under its own project", () => {

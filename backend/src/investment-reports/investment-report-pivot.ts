@@ -3,6 +3,7 @@ import { tr } from "../i18n/translate";
 import { FxAggregate } from "../common/fx-aggregate";
 import { PivotPercentOf } from "../reports/entities/custom-report.entity";
 import { pivotComparator } from "../reports/pivot-order";
+import { MAX_PIVOT_COLUMNS, MAX_PIVOT_ROWS } from "../reports/report-pivot";
 import type {
   PivotFigure,
   PivotHeader,
@@ -60,11 +61,13 @@ function axisEntry(
  * axis, so the totals are the sums of their headers. A holding whose measure
  * or rate is unknown withholds every figure it is part of, which names its
  * known part instead (a subtotal is not a total); the count measure needs no
- * rate.
+ * rate. Each money figure is rounded once, from its unrounded sum, at
+ * `places`: the base currency's report places (INV-REPORT-005).
  */
 export function buildInvestmentPivot(
   holdings: readonly ComputedHolding[],
   pivot: InvestmentPivotConfig,
+  places: number,
 ): PivotResult<InvestmentPivotField> {
   if (pivot.rows.field === pivot.columns.field) {
     throw new BadRequestException(
@@ -119,16 +122,35 @@ export function buildInvestmentPivot(
     addTo(null, "", value);
   }
 
+  if (rowLabels.size > MAX_PIVOT_ROWS) {
+    throw new BadRequestException(
+      tr(
+        "errors.reports.pivotTooManyRows",
+        `This pivot table would have ${rowLabels.size} rows, more than the ${MAX_PIVOT_ROWS} it can show. Choose a broader field or a shorter period.`,
+        { count: rowLabels.size, max: MAX_PIVOT_ROWS },
+      ),
+    );
+  }
+  if (columnLabels.size > MAX_PIVOT_COLUMNS) {
+    throw new BadRequestException(
+      tr(
+        "errors.reports.pivotTooManyColumns",
+        `This pivot table would have ${columnLabels.size} columns, more than the ${MAX_PIVOT_COLUMNS} it can show. Choose a broader field or a shorter period, or swap rows and columns.`,
+        { count: columnLabels.size, max: MAX_PIVOT_COLUMNS },
+      ),
+    );
+  }
+
   const figureOf = (bucket: Bucket | undefined): PivotFigure | undefined => {
     if (!bucket) return undefined;
     if (counting) return { value: bucket.count, count: bucket.count };
     if (bucket.agg.isComplete) {
-      return { value: bucket.agg.knownSubtotal, count: bucket.count };
+      return { value: bucket.agg.knownSubtotalAt(places), count: bucket.count };
     }
     return bucket.known > 0
       ? {
           value: null,
-          knownValue: bucket.agg.knownSubtotal,
+          knownValue: bucket.agg.knownSubtotalAt(places),
           incomplete: true,
           count: bucket.count,
         }

@@ -35,6 +35,7 @@ import { UserPreference } from "../users/entities/user-preference.entity";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { ALWAYS_INCLUDED_COLUMN } from "./investment-report-columns";
 import { buildInvestmentPivot } from "./investment-report-pivot";
+import { reportPlacesOf } from "../common/report-figure";
 
 @Injectable()
 export class InvestmentReportsService {
@@ -249,7 +250,11 @@ export class InvestmentReportsService {
       ...(pivotLayout
         ? {
             pivot: {
-              ...buildInvestmentPivot(holdings, pivotLayout),
+              ...buildInvestmentPivot(
+                holdings,
+                pivotLayout,
+                await reportPlacesOf(this.dataSource, baseCurrency),
+              ),
               measure: pivotLayout.measure,
             },
           }

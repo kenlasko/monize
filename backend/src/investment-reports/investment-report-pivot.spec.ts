@@ -10,6 +10,7 @@ import {
 } from "./entities/investment-report.entity";
 import type { ComputedHolding } from "./investment-report-data.service";
 import { buildInvestmentPivot } from "./investment-report-pivot";
+import { MAX_PIVOT_COLUMNS } from "../reports/report-pivot";
 
 function holding(over: Partial<ComputedHolding>): ComputedHolding {
   return {
@@ -49,9 +50,16 @@ const holdings = [
   }),
 ];
 
+/** A pivot in a two-place base currency unless told otherwise. */
+const pivotOf = (
+  rows: readonly ComputedHolding[],
+  config: InvestmentPivotConfig,
+  places = 2,
+) => buildInvestmentPivot(rows, config, places);
+
 describe("buildInvestmentPivot", () => {
   it("sums each holding's measure in the base currency into its cell and totals", () => {
-    const pivot = buildInvestmentPivot(holdings, byAccountAndType);
+    const pivot = pivotOf(holdings, byAccountAndType);
     expect(pivot.rows.headers.map((h) => h.label)).toEqual(["RRSP", "TFSA"]);
     expect(pivot.columns.headers.map((h) => h.label)).toEqual(["ETF", "Stock"]);
     expect(pivot.cells.a1).toEqual({
@@ -65,7 +73,7 @@ describe("buildInvestmentPivot", () => {
   });
 
   it("withholds every figure a holding with no rate or value is part of, naming the known part", () => {
-    const pivot = buildInvestmentPivot(
+    const pivot = pivotOf(
       [
         ...holdings,
         holding({
@@ -89,7 +97,7 @@ describe("buildInvestmentPivot", () => {
   });
 
   it("counts holdings, which needs no rate", () => {
-    const pivot = buildInvestmentPivot(
+    const pivot = pivotOf(
       [...holdings, holding({ securityId: "s9", exchangeRate: null })],
       { ...byAccountAndType, measure: "count" },
     );
@@ -99,8 +107,8 @@ describe("buildInvestmentPivot", () => {
 
   it("gives each cell its share of the stated whole", () => {
     const share = (percentOf: PivotPercentOf) =>
-      buildInvestmentPivot(holdings, { ...byAccountAndType, percentOf }).cells
-        .a1.Stock.percentage;
+      pivotOf(holdings, { ...byAccountAndType, percentOf }).cells.a1.Stock
+        .percentage;
     expect(share(PivotPercentOf.ROW)).toBeCloseTo(66.667);
     expect(share(PivotPercentOf.COLUMN)).toBeCloseTo(76.923);
     expect(share(PivotPercentOf.GRAND)).toBeCloseTo(55.556);
@@ -108,7 +116,7 @@ describe("buildInvestmentPivot", () => {
   });
 
   it("orders an axis by its total when asked", () => {
-    const pivot = buildInvestmentPivot(holdings, {
+    const pivot = pivotOf(holdings, {
       ...byAccountAndType,
       columns: {
         field: InvestmentPivotField.SECURITY_TYPE,
@@ -120,7 +128,7 @@ describe("buildInvestmentPivot", () => {
   });
 
   it("lays securities against currencies", () => {
-    const pivot = buildInvestmentPivot(holdings, {
+    const pivot = pivotOf(holdings, {
       rows: { field: InvestmentPivotField.SECURITY },
       columns: { field: InvestmentPivotField.CURRENCY },
       measure: "marketValue",
@@ -135,14 +143,48 @@ describe("buildInvestmentPivot", () => {
 
   it("refuses one field on both axes", () => {
     expect(() =>
-      buildInvestmentPivot(holdings, {
+      pivotOf(holdings, {
         ...byAccountAndType,
         columns: { field: InvestmentPivotField.ACCOUNT },
       }),
     ).toThrow(BadRequestException);
   });
 
+  it("rounds each figure once, from its unrounded sum, at the base currency's places", () => {
+    const thirds = [1, 2, 3].map((n) =>
+      holding({
+        securityId: `t${n}`,
+        symbol: `T${n}`,
+        exchangeRate: 1.0005,
+        values: { securityType: "Stock", marketValue: 3.333 },
+      }),
+    );
+    // 3 x 3.333 x 1.0005 = 10.0039985: 10.00 at two places, where summing
+    // three cells already rounded to 3.33 would give 9.99.
+    expect(pivotOf(thirds, byAccountAndType).grandTotal?.value).toBe(10);
+    expect(pivotOf(thirds, byAccountAndType, 0).grandTotal?.value).toBe(10);
+    expect(
+      pivotOf(
+        [holding({ values: { securityType: "Stock", marketValue: 10.00495 } })],
+        byAccountAndType,
+      ).grandTotal?.value,
+    ).toBe(10);
+  });
+
+  it("refuses more columns than a pivot table can show", () => {
+    const many = Array.from({ length: MAX_PIVOT_COLUMNS + 1 }, (_, n) =>
+      holding({ securityId: `s${n}`, symbol: `S${n}` }),
+    );
+    expect(() =>
+      pivotOf(many, {
+        rows: { field: InvestmentPivotField.ACCOUNT },
+        columns: { field: InvestmentPivotField.SECURITY },
+        measure: "marketValue",
+      }),
+    ).toThrow(BadRequestException);
+  });
+
   it("has no grand total without holdings", () => {
-    expect(buildInvestmentPivot([], byAccountAndType).grandTotal).toBeNull();
+    expect(pivotOf([], byAccountAndType).grandTotal).toBeNull();
   });
 });

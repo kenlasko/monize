@@ -80,17 +80,17 @@ refused with a message naming the count, never silently cut.
 
 ## 5. Worked example (the issue's)
 
-Expenses, all dates, rows `CATEGORY`, columns `TAG_KEY` `project`, label order:
+Expenses, all dates, rows `CATEGORY`, columns `TAG_KEY` `project`, label order. A legacy "Expenses only" report reads money out as positive:
 
 | Category | Trip A | Trip B | Total |
 |---|---:|---:|---:|
+| Accommodation | 300 | 400 | 700 |
 | **Transport** | **120** | **90** | **210** |
 | Fuel | 100 | 60 | 160 |
 | Tolls | 20 | 30 | 50 |
-| Accommodation | 300 | 400 | 700 |
 | **Grand total** | **420** | **490** | **910** |
 
-(`report-pivot.spec.ts` "lays out the issue's example".)
+(`report-pivot.spec.ts` "lays out the issue's example".) An expense report as the builder now stores it (Both, expense categories) is signed: the same table reads -300, -120 and so on, a refund nets against its purchase in its cell, and a share is the signed figure over its signed whole (-100 of -400 is 25%) ("signs the figures of an expense report as it is stored").
 
 ## 6. Client
 
@@ -99,10 +99,16 @@ Expenses, all dates, rows `CATEGORY`, columns `TAG_KEY` `project`, label order:
   share to show, and a Swap rows and columns button.
 - The viewer renders the table with indented, collapsible subtotal rows, bold
   totals, partial figures marked, and an overlap note on a tag axis. Swap
-  transposes the shown table without a second request. Clicking a custom
-  report's cell, total or header opens the register filtered by both axes,
-  the report's own filters and its dates (`pivotDrillDownHref`).
-- Export: CSV (opens in Excel) and PDF, through the report toolbar's export.
+  transposes the shown table without a second request, and the form's swap
+  flips a row share to a column share so every figure keeps its share.
+  Clicking a custom report's cell or total opens the register filtered by
+  its headers, the report's own filters and its dates (`pivotDrillDownHref`);
+  Untagged is `-has:tag`, and a figure under a header the register cannot
+  narrow to (no payee, a name-only payee, no value of a key, no category of
+  a transfer) is not a link. Only rows fold; a column subtotal is shown bold.
+- Export: CSV (opens in Excel) and PDF, through the report toolbar's export,
+  in the orientation shown, every row included; the CSV puts a share in a
+  column of its own beside each figure column.
 
 ## 7. Not in this version
 
