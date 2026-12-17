@@ -21,5 +21,11 @@
         "c": "By the same day last month you had spent {mtdPreviousSpent}. Up to and including {mtdThrough} this month, it is {mtdSpent}, or {mtdDifference} more."
       }
     }
+  },
+  "incomeExpenses": {
+    "includeRealizedGains": "Realised gains",
+    "includeRealizedGainsHint": "Include realised capital gains and losses",
+    "realizedGains": "Realised gains",
+    "realizedLosses": "Realised losses"
   }
 }

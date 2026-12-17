@@ -544,7 +544,13 @@
     "income": "收入",
     "expenses": "支出",
     "net": "净额",
-    "loadFailed": "无法加载您的收入和支出。请重新加载仪表板后再试。"
+    "loadFailed": "无法加载您的收入和支出。请重新加载仪表板后再试。",
+    "includeRealizedGains": "已实现收益",
+    "includeRealizedGainsHint": "包含已实现资本利得和损失",
+    "realizedGains": "已实现收益",
+    "realizedLosses": "已实现亏损",
+    "operatingResult": "经营结果",
+    "totalResult": "总结果"
   },
   "customize": {
     "button": "自定义",

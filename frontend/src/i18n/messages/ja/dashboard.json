@@ -544,7 +544,13 @@
     "income": "収入",
     "expenses": "支出",
     "net": "差引",
-    "loadFailed": "収入と支出を読み込めませんでした。ダッシュボードを再読み込みして、もう一度お試しください。"
+    "loadFailed": "収入と支出を読み込めませんでした。ダッシュボードを再読み込みして、もう一度お試しください。",
+    "includeRealizedGains": "実現損益",
+    "includeRealizedGainsHint": "実現キャピタルゲイン・ロスを含める",
+    "realizedGains": "実現利益",
+    "realizedLosses": "実現損失",
+    "operatingResult": "営業損益",
+    "totalResult": "総損益"
   },
   "customize": {
     "button": "カスタマイズ",
