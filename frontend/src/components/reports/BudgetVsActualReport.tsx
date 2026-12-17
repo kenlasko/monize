@@ -27,6 +27,7 @@ import {
   PartialTrendFigure,
 } from '@/components/budgets/PartialTrendFigure';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportError } from '@/components/reports/ReportError';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS } from '@/components/ui/Table';
@@ -424,8 +425,8 @@ export function BudgetVsActualReport() {
     <div className="space-y-6">
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div className="flex items-center gap-3">
+        <ReportToolbar
+          account={
             <select
               value={selectedBudgetId}
               onChange={(e) => setSelectedBudgetId(e.target.value)}
@@ -437,6 +438,8 @@ export function BudgetVsActualReport() {
                 </option>
               ))}
             </select>
+          }
+          dateRange={
             <select
               value={months}
               onChange={(e) => setMonths(Number(e.target.value))}
@@ -447,30 +450,31 @@ export function BudgetVsActualReport() {
               <option value={12}>{t('budgetVsActual.months12')}</option>
               <option value={24}>{t('budgetVsActual.months24')}</option>
             </select>
-          </div>
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} />
+          }
+        >
           {viewMode === 'overview' && <TaggedFundsControls filter={fundsFilter} />}
-          <div className="flex items-center gap-2">
-            <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
-              <button
-                type="button"
-                onClick={() => setViewMode('overview')}
-                aria-pressed={viewMode === 'overview'}
-                className={segmentClass(viewMode === 'overview')}
-              >
-                {t('budgetVsActual.viewOverview')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('categories')}
-                aria-pressed={viewMode === 'categories'}
-                className={segmentClass(viewMode === 'categories')}
-              >
-                {t('budgetVsActual.viewByCategory')}
-              </button>
-            </div>
+          <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
+            <button
+              type="button"
+              onClick={() => setViewMode('overview')}
+              aria-pressed={viewMode === 'overview'}
+              className={segmentClass(viewMode === 'overview')}
+            >
+              {t('budgetVsActual.viewOverview')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('categories')}
+              aria-pressed={viewMode === 'categories'}
+              className={segmentClass(viewMode === 'categories')}
+            >
+              {t('budgetVsActual.viewByCategory')}
+            </button>
           </div>
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+        </ReportToolbar>
       </div>
 
       {showFunds && (

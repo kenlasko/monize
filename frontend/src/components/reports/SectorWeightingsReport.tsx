@@ -24,6 +24,7 @@ import { Account } from '@/types/account';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { SortableHeader } from '@/components/ui/SortableHeader';
@@ -357,13 +358,8 @@ export function SectorWeightingsReport() {
     <div className="space-y-6">
       {/* Filters */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          {/* Each picker takes the full width of the card on a phone -- at
-              `w-48` a pair of them is wider than the screen and an account or
-              security name has nowhere to go -- and returns to the fixed
-              toolbar width from `sm` up. */}
-          <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-            {/* Account Filter */}
+        <ReportToolbar
+          account={
             <ReportAccountMultiSelect
               accounts={accounts}
               value={selectedAccountIds}
@@ -371,36 +367,37 @@ export function SectorWeightingsReport() {
               mode="portfolio"
               className="w-full sm:w-48"
             />
-
-            {/* Security Filter */}
-            <div className="w-full sm:w-48">
-              <MultiSelect
-                ariaLabel={t('sectorWeightings.filterBySecurityLabel')}
-                placeholder={t('sectorWeightings.allSecuritiesPlaceholder')}
-                options={securityOptions}
-                value={selectedSecurityIds}
-                onChange={setSelectedSecurityIds}
-              />
-            </div>
-
-            {(selectedAccountIds.length > 0 || selectedSecurityIds.length > 0) && (
-              <button
-                onClick={() => {
-                  setSelectedAccountIds([]);
-                  setSelectedSecurityIds([]);
-                }}
-                className="px-4 py-2 text-sm font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-              >
-                {t('sectorWeightings.clearFilters')}
-              </button>
-            )}
+          }
+          actions={
+            <ReportToolbarActions
+              onRefreshComplete={loadWeightings}
+              onExportPdf={handleExportPdf}
+              disabled={isLoading || !!error}
+            />
+          }
+        >
+          {/* Security Filter */}
+          <div className="w-full sm:w-48">
+            <MultiSelect
+              ariaLabel={t('sectorWeightings.filterBySecurityLabel')}
+              placeholder={t('sectorWeightings.allSecuritiesPlaceholder')}
+              options={securityOptions}
+              value={selectedSecurityIds}
+              onChange={setSelectedSecurityIds}
+            />
           </div>
-          <ReportToolbarActions
-            onRefreshComplete={loadWeightings}
-            onExportPdf={handleExportPdf}
-            disabled={isLoading || !!error}
-          />
-        </div>
+          {(selectedAccountIds.length > 0 || selectedSecurityIds.length > 0) && (
+            <button
+              onClick={() => {
+                setSelectedAccountIds([]);
+                setSelectedSecurityIds([]);
+              }}
+              className="px-4 py-2 text-sm font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+            >
+              {t('sectorWeightings.clearFilters')}
+            </button>
+          )}
+        </ReportToolbar>
       </div>
 
       <WeightingPartialNote result={data} />

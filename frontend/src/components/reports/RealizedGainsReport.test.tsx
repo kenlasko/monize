@@ -936,14 +936,20 @@ describe('RealizedGainsReport grouping (issue #3097)', () => {
     await renderLoaded(twoMonths());
     const grouping = screen.getByRole('group', { name: 'Group by' });
     const viewToggle = screen.getByTitle('Table').parentElement as HTMLElement;
-    const firstRow = viewToggle.parentElement as HTMLElement;
-    // First row: the view switch, then directly the refresh/export actions.
-    expect(firstRow).toContainElement(screen.getByTestId('date-range-selector'));
+    const toolbar = document.querySelector('[data-report-toolbar]') as HTMLElement;
+    const leading = toolbar.querySelector('[data-report-toolbar-leading]') as HTMLElement;
+    const trailing = toolbar.querySelector('[data-report-toolbar-trailing]') as HTMLElement;
+    // First row: account and range at the left; the view switch, then directly
+    // the refresh/export actions, at the right (issues #3097, #3098).
+    expect(leading).toContainElement(screen.getByTestId('date-range-selector'));
+    expect(trailing).toContainElement(viewToggle);
     const actions = viewToggle.nextElementSibling as HTMLElement;
     expect(actions).toContainElement(screen.getByTestId('export-dropdown'));
-    expect(viewToggle.className).toMatch(/sm:ml-auto/);
-    // The grouping is not on that row.
-    expect(firstRow).not.toContainElement(grouping);
+    expect(trailing.className).toMatch(/sm:ml-auto/);
+    // The grouping is on the second row, not the first.
+    expect(toolbar.querySelector('[data-report-toolbar-secondary]')).toContainElement(grouping);
+    expect(leading).not.toContainElement(grouping);
+    expect(trailing).not.toContainElement(grouping);
   });
 
   it('groups by security by default and offers no month/year choice', async () => {

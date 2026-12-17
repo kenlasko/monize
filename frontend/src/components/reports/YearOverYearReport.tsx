@@ -24,6 +24,7 @@ import { useSortableTable, compareValues } from "@/hooks/useSortableTable";
 import { chartSeriesColor } from "@/lib/chart-colors";
 import { resolvePdfColor } from "@/components/reports/resolve-pdf-color";
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ChartViewToggle } from "@/components/ui/ChartViewToggle";
 import { SortableHeader } from "@/components/ui/SortableHeader";
 import { TH_CLASS, Th } from "@/components/ui/Table";
@@ -300,30 +301,47 @@ export function YearOverYearReport() {
     <div className="space-y-6">
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-6 items-center">
-          <DateRangeSelector
-            ranges={YEAR_OVER_YEAR_RANGES}
-            value={yearWindow.range}
-            onChange={yearWindow.setRange}
-            periodNav={yearWindow.periodNav}
-            showCustom
-            customFields={
-              <>
-                <Select
-                  label={tCommon('dateRange.startYear')}
-                  value={String(yearWindow.customStartYear)}
-                  onChange={(e) => yearWindow.setCustomStartYear(Number(e.target.value))}
-                  options={yearOptions}
-                />
-                <Select
-                  label={tCommon('dateRange.endYear')}
-                  value={String(yearWindow.customEndYear)}
-                  onChange={(e) => yearWindow.setCustomEndYear(Number(e.target.value))}
-                  options={yearOptions}
-                />
-              </>
-            }
-          />
+        <ReportToolbar
+          dateRange={
+            <DateRangeSelector
+              ranges={YEAR_OVER_YEAR_RANGES}
+              value={yearWindow.range}
+              onChange={yearWindow.setRange}
+              periodNav={yearWindow.periodNav}
+              showCustom
+              customFields={
+                <>
+                  <Select
+                    label={tCommon('dateRange.startYear')}
+                    value={String(yearWindow.customStartYear)}
+                    onChange={(e) => yearWindow.setCustomStartYear(Number(e.target.value))}
+                    options={yearOptions}
+                  />
+                  <Select
+                    label={tCommon('dateRange.endYear')}
+                    value={String(yearWindow.customEndYear)}
+                    onChange={(e) => yearWindow.setCustomEndYear(Number(e.target.value))}
+                    options={yearOptions}
+                  />
+                </>
+              }
+            />
+          }
+          view={
+            <ChartViewToggle
+              value={viewType}
+              onChange={(v) => setViewType(v as 'bar' | 'table')}
+              options={['bar', 'table']}
+            />
+          }
+          actions={
+            <ReportToolbarActions
+              onExportPdf={handleExportPdf}
+              onExportCsv={handleExportCsv}
+              disabled={chartData.length === 0}
+            />
+          }
+        >
           <div className="flex gap-2 items-center">
             {(["expenses", "income", "savings"] as const).map((m) => (
               <button
@@ -339,23 +357,7 @@ export function YearOverYearReport() {
               </button>
             ))}
           </div>
-          {/* `ml-auto` from `sm` up only. On a phone the groups wrap onto
-              lines of their own, and pushing this one to the right edge left it
-              hanging under two left-aligned rows; on one line it is still the
-              trailing group. */}
-          <div className="flex items-center gap-3 sm:ml-auto">
-            <ChartViewToggle
-              value={viewType}
-              onChange={(v) => setViewType(v as 'bar' | 'table')}
-              options={['bar', 'table']}
-            />
-          </div>
-          <ReportToolbarActions
-            onExportPdf={handleExportPdf}
-            onExportCsv={handleExportCsv}
-            disabled={chartData.length === 0}
-          />
-        </div>
+        </ReportToolbar>
       </div>
       {error ? (
         <ReportError onRetry={reload} />

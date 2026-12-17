@@ -1640,13 +1640,14 @@ describe("IncomeVsExpensesReport: a reload is not the previous answer", () => {
       });
     });
 
-    it("places the group picker directly after the account picker", async () => {
+    it("puts the group controls on the toolbar's second row, below the account and date pickers", async () => {
       render(<IncomeVsExpensesReport />);
       const picker = await screen.findByLabelText("Category groups");
       const accounts = screen.getByRole("button", { name: "Filter by account" });
-      const pair = picker.closest("div.flex") as HTMLElement;
-      expect(pair.contains(accounts)).toBe(true);
-      expect(pair.querySelector('[role="group"]')).toBeNull();
+      const secondRow = picker.closest("[data-report-toolbar-secondary]") as HTMLElement;
+      expect(secondRow).not.toBeNull();
+      expect(secondRow.contains(accounts)).toBe(false);
+      expect(secondRow.contains(screen.getByRole("button", { name: "By group" }))).toBe(true);
     });
 
     it("keeps the chart toggle's space when switching to By group", async () => {

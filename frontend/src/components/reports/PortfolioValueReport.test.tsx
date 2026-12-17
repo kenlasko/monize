@@ -553,33 +553,34 @@ describe('PortfolioValueReport', () => {
     expect(lastCall.ranges).toEqual(['1d', '1w', 'mtd', '1m', '3m', 'ytd', '1y', '2y', '5y', 'all']);
   });
 
-  it('keeps the view switches beside the actions and the toolbar pinned to its first line', async () => {
+  it('lays the toolbar out in the standard order, pinned to its first line', async () => {
     mockDateRangeValue = 'custom';
     mockCustomStart = '2025-01-01';
     mockCustomEnd = '2026-01-01';
     mockGetInvestmentsDaily.mockResolvedValue([]);
     mockGetPortfolioSummary.mockResolvedValue(emptyPortfolio);
     mockGetInvestmentAccounts.mockResolvedValue([]);
+    let container!: HTMLElement;
     await act(async () => {
-      render(<PortfolioValueReport />);
+      ({ container } = render(<PortfolioValueReport />));
     });
 
-    // One trailing group: the Total/By security and Table/Chart switches sit
-    // against Refresh/Export at the right edge, not beside the range buttons.
-    const totalSwitch = screen.getByRole('button', { name: 'Total' });
-    const trailing = totalSwitch.parentElement!.parentElement!;
+    // Chart/table switch and Refresh/Export at the right of the first row; the
+    // Total/By security switch on the second row, under the account and range.
+    const toolbar = container.querySelector('[data-report-toolbar]') as HTMLElement;
+    const trailing = toolbar.querySelector('[data-report-toolbar-trailing]') as HTMLElement;
+    const secondRow = toolbar.querySelector('[data-report-toolbar-secondary]') as HTMLElement;
     expect(trailing.className).toContain('sm:ml-auto');
     expect(trailing).toContainElement(screen.getByTestId('export-pdf'));
+    expect(secondRow).toContainElement(screen.getByRole('button', { name: 'Total' }));
+    expect(toolbar.querySelector('[data-report-toolbar-leading]')).toContainElement(
+      screen.getByTestId('date-range-selector'),
+    );
 
-    // Both rows align on the first line's text. Centred, they slid down to the
-    // middle of the custom range's date fields when those opened below.
-    const toolbar = trailing.parentElement!;
-    const leading = toolbar.firstElementChild as HTMLElement;
-    expect(leading).toContainElement(screen.getByTestId('date-range-selector'));
-    for (const row of [toolbar, leading]) {
-      expect(row.className).toContain('items-baseline');
-      expect(row.className).not.toContain('items-center');
-    }
+    // The row aligns on the first line's text. Centred, the controls slid down
+    // to the middle of the custom range's date fields when those opened below.
+    expect(toolbar.className).toContain('items-baseline');
+    expect(toolbar.className).not.toContain('items-center');
   });
 
   it('draws YTD from the previous year-end close and dates the window to the server', async () => {

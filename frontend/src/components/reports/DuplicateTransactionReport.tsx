@@ -17,6 +17,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { exportToCsv } from '@/lib/csv-export';
 import { useReportData } from '@/hooks/useReportData';
 import { ReportError } from '@/components/reports/ReportError';
@@ -254,36 +255,39 @@ export function DuplicateTransactionReport() {
 
       {/* Controls */}
       <Card padding="sm">
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <DateRangeSelector
-            ranges={DUPLICATE_RANGES}
-            // Only `all` needs translating; the rest are locale-neutral
-            // abbreviations `formatLabel` handles.
-            labels={{ all: t('duplicateTransactions.rangeAll') }}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-          />
-          <div className="flex flex-wrap items-stretch gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600 dark:text-gray-400">{t('duplicateTransactions.sensitivityLabel')}</span>
-              <select
-                value={sensitivity}
-                onChange={(e) => setSensitivity(e.target.value as 'high' | 'medium' | 'low')}
-                className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm"
-              >
-                <option value="high">{t('duplicateTransactions.sensitivityHigh')}</option>
-                <option value="medium">{t('duplicateTransactions.sensitivityMedium')}</option>
-                <option value="low">{t('duplicateTransactions.sensitivityLow')}</option>
-              </select>
-            </div>
+        <ReportToolbar
+          dateRange={
+            <DateRangeSelector
+              ranges={DUPLICATE_RANGES}
+              // Only `all` needs translating; the rest are locale-neutral
+              // abbreviations `formatLabel` handles.
+              labels={{ all: t('duplicateTransactions.rangeAll') }}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+            />
+          }
+          actions={
+            <ReportToolbarActions
+              onExportCsv={handleExportCsv}
+              onExportPdf={handleExportPdf}
+              disabled={dataUnavailable || duplicateGroups.length === 0}
+            />
+          }
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600 dark:text-gray-400">{t('duplicateTransactions.sensitivityLabel')}</span>
+            <select
+              value={sensitivity}
+              onChange={(e) => setSensitivity(e.target.value as 'high' | 'medium' | 'low')}
+              className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm"
+            >
+              <option value="high">{t('duplicateTransactions.sensitivityHigh')}</option>
+              <option value="medium">{t('duplicateTransactions.sensitivityMedium')}</option>
+              <option value="low">{t('duplicateTransactions.sensitivityLow')}</option>
+            </select>
           </div>
-          <ReportToolbarActions
-            onExportCsv={handleExportCsv}
-            onExportPdf={handleExportPdf}
-            disabled={dataUnavailable || duplicateGroups.length === 0}
-          />
-        </div>
+        </ReportToolbar>
       </Card>
 
       {/* Bulk selection */}

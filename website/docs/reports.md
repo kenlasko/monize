@@ -45,6 +45,10 @@ Every report page has a **Back to Reports** link and, beside its title, an arrow
 
 On a phone or tablet, once you scroll the report's title away, the header bar reads **Reports – *report name*** with the same arrow beside it. If the line does not fit, the header shows just the report's name.
 
+### The Report Toolbar
+
+Every report keeps its controls in the same places, in a card above the figures. The first row starts with the account picker (or, on a report with none, the picker that chooses what the report is about, such as the budget, the loan or the securities), followed by the date range. The **Chart**/**Table** switch and the **Refresh** and **Export** buttons are at the right of the same row. Any other settings, such as a grouping, a view or a toggle, are on a second row underneath. A report with no date range has no second row: its other settings follow the account picker. A report shows only the controls it uses. On a phone the controls stack, and **Refresh** and **Export** are the last line of the card.
+
 ### Date Range Selection
 
 Most reports have a row of range buttons above the chart. Each report offers the ranges that suit it, from **1D**, **1W**, **MTD**, and **1M** through **3M**, **6M**, **YTD**, **1Y**, **2Y**, **5Y**, and **10Y** to **All Time**. Most also have **Custom**, which shows **Start Date** and **End Date** fields for any range you like.

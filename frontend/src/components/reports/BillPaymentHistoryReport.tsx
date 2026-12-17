@@ -23,6 +23,7 @@ import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { exportToCsv } from '@/lib/csv-export';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS, TH_CLASS } from '@/components/ui/Table';
 import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/interactive-row';
@@ -369,13 +370,23 @@ export function BillPaymentHistoryReport() {
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <DateRangeSelector
-            ranges={['6m', '1y', '2y']}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-          />
+        <ReportToolbar
+          dateRange={
+            <DateRangeSelector
+              ranges={['6m', '1y', '2y']}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+            />
+          }
+          actions={
+            <ReportToolbarActions
+              onExportCsv={handleExportCsv}
+              onExportPdf={handleExportPdf}
+              disabled={dataUnavailable || !billData}
+            />
+          }
+        >
           <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
             {(['overview', 'byBill'] as const).map((view) => (
               <button
@@ -389,12 +400,7 @@ export function BillPaymentHistoryReport() {
               </button>
             ))}
           </div>
-          <ReportToolbarActions
-            onExportCsv={handleExportCsv}
-            onExportPdf={handleExportPdf}
-            disabled={dataUnavailable || !billData}
-          />
-        </div>
+        </ReportToolbar>
       </div>
 
       {error ? (

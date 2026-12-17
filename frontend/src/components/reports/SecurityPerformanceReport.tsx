@@ -34,6 +34,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS, TH_CLASS } from '@/components/ui/Table';
 import type {
@@ -608,15 +609,9 @@ export function SecurityPerformanceReport() {
       {/* Security and benchmark selectors, and the chart's window -- always
           rendered so focus inside DateInput survives reloads. The load and
           error states belong to the body below, not to the whole report. */}
-      <div className={`${CARD_CLASS} p-4 space-y-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div className="flex w-full flex-wrap gap-2 items-center sm:w-auto">
-            {/* From `sm` up, sized to their longest option rather than to the
-                current selection: these two sit in the toolbar, and a control
-                that stretches on every pick drags the range selector around
-                under the cursor. On a phone there is no room for that -- the
-                longest security name is wider than the screen -- so each takes
-                the full line and the selected name truncates. */}
+      <div className={`${CARD_CLASS} p-4`}>
+        <ReportToolbar
+          account={
             <div className="w-full sm:w-auto sm:min-w-[250px]">
               <MultiSelect
                 ariaLabel={t('securityPerformance.selectSecuritiesPlaceholder')}
@@ -627,16 +622,49 @@ export function SecurityPerformanceReport() {
                 sizeToLongestOption
               />
             </div>
-            <div className="w-full sm:w-auto sm:min-w-[250px]">
-              <MultiSelect
-                ariaLabel={t('securityPerformance.selectIndexesPlaceholder')}
-                options={indexOptions}
-                value={selectedIndexCodes}
-                onChange={setSelectedIndexCodes}
-                placeholder={t('securityPerformance.selectIndexesPlaceholder')}
-                sizeToLongestOption
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_MARKET}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+              size="sm"
+            />
+          }
+          actions={
+            <>
+              {/* The export is disabled rather than absent until a security is
+                  picked: a button that appears on selection moves the row under
+                  the reader's thumb on a phone. */}
+              <ReportToolbarActions
+                onRefreshComplete={() => { reloadBase(); reloadDetail(); setAllRefreshKey((k) => k + 1); }}
+                onExportPdf={handleExportPdf}
+                disabled={exportUnavailable}
               />
-            </div>
+            </>
+          }
+        >
+          {/* From `sm` up, sized to their longest option rather than to the
+              current selection: these two sit in the toolbar, and a control
+              that stretches on every pick drags the range selector around
+              under the cursor. On a phone there is no room for that -- the
+              longest security name is wider than the screen -- so each takes
+              the full line and the selected name truncates. */}
+          <div className="w-full sm:w-auto sm:min-w-[250px]">
+            <MultiSelect
+              ariaLabel={t('securityPerformance.selectIndexesPlaceholder')}
+              options={indexOptions}
+              value={selectedIndexCodes}
+              onChange={setSelectedIndexCodes}
+              placeholder={t('securityPerformance.selectIndexesPlaceholder')}
+              sizeToLongestOption
+            />
           </div>
           {isSingle && (
             <div
@@ -670,40 +698,17 @@ export function SecurityPerformanceReport() {
               </button>
             </div>
           )}
-          {/* The export is disabled rather than absent until a security is
-              picked: a button that appears on selection moves the row under
-              the reader's thumb on a phone. */}
-          <ReportToolbarActions
-            onRefreshComplete={() => { reloadBase(); reloadDetail(); setAllRefreshKey((k) => k + 1); }}
-            onExportPdf={handleExportPdf}
-            disabled={exportUnavailable}
-          />
-        </div>
-
-        {/*
-          The window governs the chart alone. The stats cards report the
-          position as it stands now and the tables are history records; scoping
-          either to a window would answer a question nobody asked -- a "cost
-          basis over the last month" is not a cost basis. The note says so
-          rather than leaving the reader to work it out.
-        */}
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          <DateRangeSelector
-            ranges={REPORT_RANGES_MARKET}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-            size="sm"
-          />
+          {/*
+            The window governs the chart alone. The stats cards report the
+            position as it stands now and the tables are history records; scoping
+            either to a window would answer a question nobody asked -- a "cost
+            basis over the last month" is not a cost basis. The note says so
+            rather than leaving the reader to work it out.
+          */}
           <p className="text-xs text-gray-400 dark:text-gray-500">
             {t('securityPerformance.timeframeChartOnlyNote')}
           </p>
-        </div>
+        </ReportToolbar>
       </div>
 
       {error ? (

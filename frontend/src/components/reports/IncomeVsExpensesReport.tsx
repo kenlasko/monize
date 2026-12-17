@@ -34,6 +34,7 @@ import { useSortableTable, compareValues } from "@/hooks/useSortableTable";
 import { DateRangeSelector } from "@/components/ui/DateRangeSelector";
 import { ChartViewToggle } from "@/components/ui/ChartViewToggle";
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { IncomeVsExpensesTooltip } from "@/components/reports/IncomeVsExpensesTooltip";
 import { ReportError } from "@/components/reports/ReportError";
 import { exportToCsv, type CsvValue } from "@/lib/csv-export";
@@ -528,58 +529,64 @@ export function IncomeVsExpensesReport() {
     <div className="space-y-6">
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+        <ReportToolbar
+          account={
             <ReportAccountMultiSelect
               accounts={offeredAccounts}
               value={selectedAccountIds}
               onChange={setSelectedAccountIds}
               filter={includeRealized ? undefined : nonInvestmentAccounts}
             />
-            <ReportCategoryGroupSelect state={groupFilter} />
-          </div>
-          <DateRangeSelector
-            ranges={REPORT_RANGES_TREND}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          <div className="flex flex-wrap items-center gap-4">
-            <ReportCategoryGroupViewSwitch state={groupFilter} />
-            {/* The group view is a table only; the toggle keeps its space
-                (hidden, out of the tab order) so the toolbar does not reflow
-                when the grouping changes. */}
-            <ChartViewToggle
-              value={viewType}
-              onChange={(v) => setViewType(v as 'bar' | 'table')}
-              options={['bar', 'table']}
-              className={byGroup ? 'invisible' : undefined}
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_TREND}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
             />
-            <TagKeyBreakdownSelect tagKeys={tagKeys} value={tagKey} onChange={setTagKey} />
-            {showFlows && !realizedAsked && (
-              <IncludeTaggedTransfersToggle checked={balanceView} onChange={setIncludeTransfersPref} />
-            )}
-          </div>
-          <ReportToolbarActions
-            onExportPdf={handleExportPdf}
-            onExportCsv={handleExportCsv}
-            disabled={isLoading || !!error || chartData.length === 0}
-          />
-        </div>
-        {/* Its own row, flush left: it changes what the whole report adds up. */}
-        <div className="mt-4 flex flex-wrap items-center justify-start gap-x-4 gap-y-1">
+          }
+          view={
+            <>
+              {/* The group view is a table only; the toggle keeps its space
+                  (hidden, out of the tab order) so the toolbar does not reflow
+                  when the grouping changes. */}
+              <ChartViewToggle
+                value={viewType}
+                onChange={(v) => setViewType(v as 'bar' | 'table')}
+                options={['bar', 'table']}
+                className={byGroup ? 'invisible' : undefined}
+              />
+            </>
+          }
+          actions={
+            <ReportToolbarActions
+              onExportPdf={handleExportPdf}
+              onExportCsv={handleExportCsv}
+              disabled={isLoading || !!error || chartData.length === 0}
+            />
+          }
+        >
+          <ReportCategoryGroupSelect state={groupFilter} />
+          <ReportCategoryGroupViewSwitch state={groupFilter} />
+          <TagKeyBreakdownSelect tagKeys={tagKeys} value={tagKey} onChange={setTagKey} />
+          {showFlows && !realizedAsked && (
+            <IncludeTaggedTransfersToggle checked={balanceView} onChange={setIncludeTransfersPref} />
+          )}
+          {/* Changes what the whole report adds up; one of the report's other
+              settings, so on the toolbar's second row (issue #3098). */}
           <IncludeRealizedGainsToggle checked={includeRealized} onChange={setIncludeRealizedPref} />
           {includeRealized && !realizedAsked && (
             <span className="text-sm text-gray-500 dark:text-gray-400">
               {t('incomeVsExpenses.realizedGroupHint')}
             </span>
           )}
-        </div>
+        </ReportToolbar>
       </div>
 
       {/* Chart */}

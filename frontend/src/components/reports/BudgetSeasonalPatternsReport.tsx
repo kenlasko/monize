@@ -17,6 +17,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useTranslations } from 'next-intl';
 import { useReportData } from '@/hooks/useReportData';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportError } from '@/components/reports/ReportError';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
@@ -162,8 +163,8 @@ export function BudgetSeasonalPatternsReport() {
     <div className="space-y-6">
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          <div className="flex flex-wrap gap-3 items-center">
+        <ReportToolbar
+          account={
             <select
               value={selectedBudgetId}
               onChange={(e) => {
@@ -178,22 +179,25 @@ export function BudgetSeasonalPatternsReport() {
                 </option>
               ))}
             </select>
-            {patterns.length > 0 && (
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-              >
-                {patterns.map((p) => (
-                  <option key={p.categoryId} value={p.categoryId}>
-                    {p.categoryName}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} />
+          }
+        >
+          {patterns.length > 0 && (
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            >
+              {patterns.map((p) => (
+                <option key={p.categoryId} value={p.categoryId}>
+                  {p.categoryName}
+                </option>
+              ))}
+            </select>
+          )}
+        </ReportToolbar>
       </div>
 
       {patterns.length === 0 ? (

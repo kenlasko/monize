@@ -10,6 +10,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { investmentReportsApi } from '@/lib/investment-reports';
 import { accountsApi } from '@/lib/accounts';
 import { Account } from '@/types/account';
@@ -327,8 +328,9 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4 sm:p-6`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-wrap items-end gap-4">
+        <ReportToolbar
+          align="end"
+          account={
             <div className="w-56">
               <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 {t('investmentReportViewer.accountsLabel')}
@@ -342,6 +344,8 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
                 onChange={setSelectedAccountIds}
               />
             </div>
+          }
+          dateRange={
             <div className="w-48">
               <DateInput
                 label={t('investmentReportViewer.labelAsOfDate')}
@@ -350,43 +354,48 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
                 onDateChange={(date) => setAsOfOverride(date)}
               />
             </div>
-            <div>
-              <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {t('investmentReportViewer.currencyLabel')}
-              </span>
-              <div
-                className={SEGMENTED_GROUP_CLASS}
-                role="group"
-                aria-label={t('investmentReportViewer.currencyLabel')}
+          }
+          actions={
+            <>
+              {/* CSV only: a custom report is rows, and the viewer draws no chart
+                  to put in a PDF. */}
+              <ReportToolbarActions
+                onRefreshComplete={executeReport}
+                onExportCsv={handleExportCsv}
+                disabled={isExecuting || runFailed || !result || result.rowCount === 0}
+                className="sm:self-auto"
+              />
+            </>
+          }
+        >
+          <div>
+            <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {t('investmentReportViewer.currencyLabel')}
+            </span>
+            <div
+              className={SEGMENTED_GROUP_CLASS}
+              role="group"
+              aria-label={t('investmentReportViewer.currencyLabel')}
+            >
+              <button
+                type="button"
+                onClick={() => setCurrencyMode('native')}
+                aria-pressed={currencyMode === 'native'}
+                className={segmentClass(currencyMode === 'native')}
               >
-                <button
-                  type="button"
-                  onClick={() => setCurrencyMode('native')}
-                  aria-pressed={currencyMode === 'native'}
-                  className={segmentClass(currencyMode === 'native')}
-                >
-                  {t('investmentReportViewer.currencyNative')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrencyMode('base')}
-                  aria-pressed={currencyMode === 'base'}
-                  className={segmentClass(currencyMode === 'base')}
-                >
-                  {result?.baseCurrency || t('investmentReportViewer.currencyBase')}
-                </button>
-              </div>
+                {t('investmentReportViewer.currencyNative')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrencyMode('base')}
+                aria-pressed={currencyMode === 'base'}
+                className={segmentClass(currencyMode === 'base')}
+              >
+                {result?.baseCurrency || t('investmentReportViewer.currencyBase')}
+              </button>
             </div>
           </div>
-          {/* CSV only: a custom report is rows, and the viewer draws no chart
-              to put in a PDF. */}
-          <ReportToolbarActions
-            onRefreshComplete={executeReport}
-            onExportCsv={handleExportCsv}
-            disabled={isExecuting || runFailed || !result || result.rowCount === 0}
-            className="sm:self-auto"
-          />
-        </div>
+        </ReportToolbar>
         <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
           {asOfOverride ? (
             <button

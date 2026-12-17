@@ -29,6 +29,7 @@ import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { ReportError } from '@/components/reports/ReportError';
@@ -729,43 +730,48 @@ export function InvestmentTransactionHistoryReport() {
             two pickers are `w-48` each: side by side they are wider than a
             phone, and the pair was pushed off the right of the screen rather
             than wrapped, because the box holding them did not wrap. */}
-        <div className="flex flex-wrap gap-3 items-center">
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+        <ReportToolbar
+          account={
             <ReportAccountMultiSelect
               accounts={accounts}
               value={selectedAccountIds}
               onChange={setSelectedAccountIds}
               className="w-full sm:w-48"
             />
-            <div className="w-full sm:w-48">
-              <MultiSelect
-                ariaLabel={t('investmentTransactions.filterByAction')}
-                placeholder={t('investmentTransactions.allActionsPlaceholder')}
-                showSearch={false}
-                options={actionOptions}
-                value={selectedActions}
-                onChange={setSelectedActions}
-              />
-            </div>
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_TREND}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          actions={
+            <ReportToolbarActions
+              onRefreshComplete={reloadAll}
+              onExportCsv={handleExportCsv}
+              onExportPdf={handleExportPdf}
+              disabled={isLoading || isSummaryLoading || !!error || !!summaryError || filteredTransactions.length === 0}
+            />
+          }
+        >
+          <div className="w-full sm:w-48">
+            <MultiSelect
+              ariaLabel={t('investmentTransactions.filterByAction')}
+              placeholder={t('investmentTransactions.allActionsPlaceholder')}
+              showSearch={false}
+              options={actionOptions}
+              value={selectedActions}
+              onChange={setSelectedActions}
+            />
           </div>
-          <DateRangeSelector
-            ranges={REPORT_RANGES_TREND}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          <ReportToolbarActions
-            onRefreshComplete={reloadAll}
-            onExportCsv={handleExportCsv}
-            onExportPdf={handleExportPdf}
-            disabled={isLoading || isSummaryLoading || !!error || !!summaryError || filteredTransactions.length === 0}
-          />
-        </div>
+        </ReportToolbar>
       </div>
 
       {/* Action Summary */}

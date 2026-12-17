@@ -37,6 +37,7 @@ import { ChartViewToggle } from '@/components/ui/ChartViewToggle';
 import { DonutCenterTotal } from '@/components/ui/DonutCenterTotal';
 import { ChartLegend } from '@/components/ui/ChartLegend';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS } from '@/components/ui/Table';
 import type {
@@ -377,38 +378,45 @@ export function IncomeBySourceReport() {
     <div className="space-y-6">
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <ReportAccountMultiSelect
-            accounts={scope.offeredAccounts}
-            value={selectedAccountIds}
-            onChange={scope.setSelectedAccountIds}
-            filter={nonInvestmentAccounts}
-          />
-          <DateRangeSelector
-            ranges={REPORT_RANGES_MONTHLY}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          <TaggedFundsControls filter={fundsFilter} />
-          <div className="flex items-center gap-4">
+        <ReportToolbar
+          account={
+            <ReportAccountMultiSelect
+              accounts={scope.offeredAccounts}
+              value={selectedAccountIds}
+              onChange={scope.setSelectedAccountIds}
+              filter={nonInvestmentAccounts}
+            />
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_MONTHLY}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          view={
             <ChartViewToggle
               value={viewType}
               onChange={(v) => setViewType(v as 'pie' | 'bar' | 'table')}
               options={canDrawPie ? ['pie', 'bar', 'table'] : ['bar', 'table']}
             />
-          </div>
-          <ReportToolbarActions
-            onExportPdf={handleExportPdf}
-            onExportCsv={handleExportCsv}
-            disabled={isLoading || !!error || chartData.length === 0}
-          />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions
+              onExportPdf={handleExportPdf}
+              onExportCsv={handleExportCsv}
+              disabled={isLoading || !!error || chartData.length === 0}
+            />
+          }
+        >
+          <TaggedFundsControls filter={fundsFilter} />
+        </ReportToolbar>
       </div>
 
       {fundsFilter.include && (

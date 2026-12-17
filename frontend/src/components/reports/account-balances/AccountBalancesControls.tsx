@@ -104,48 +104,6 @@ export function AccountBalancesControls({
             onDateChange={onAsOfDateChange}
             data-testid="as-of-date"
           />
-          <Select
-            label={t('accountBalances.groupByLabel')}
-            value={groupBy}
-            onChange={(e) => onGroupByChange(e.target.value as GroupBy)}
-            options={groupByOptions}
-          />
-          {/* The direction toggle is the height of the field beside it, and it
-              gets there without a magic number: the row stretches both columns,
-              and this column reserves the same label space above the button as
-              `Select` renders above its input, so what is left to stretch into
-              is exactly the input's height. `self-stretch` alone measured from
-              the top of the label and stood a label taller. */}
-          <div className="flex items-stretch gap-2">
-            <div className="min-w-0 flex-1">
-              <Select
-                label={t('accountBalances.sortByLabel')}
-                value={sortBy}
-                onChange={(e) => onSortByChange(e.target.value as SortBy)}
-                options={sortByOptions}
-              />
-            </div>
-            <div className="flex flex-col">
-              <LabelSpacer />
-              <button
-                type="button"
-                onClick={onSortDirectionToggle}
-                aria-label={
-                  sortDirection === 'asc'
-                    ? t('accountBalances.sortAscending')
-                    : t('accountBalances.sortDescending')
-                }
-                title={
-                  sortDirection === 'asc'
-                    ? t('accountBalances.sortAscending')
-                    : t('accountBalances.sortDescending')
-                }
-                className="flex-1 rounded-md border border-gray-300 px-3 text-gray-600 transition-colors hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
-              >
-                {sortDirection === 'asc' ? '↑' : '↓'}
-              </button>
-            </div>
-          </div>
         </div>
         {/* The view toggle and the export button are controls on a row of
             labelled fields, so from `sm` up they take the fields' height the
@@ -171,6 +129,55 @@ export function AccountBalancesControls({
               onExportCsv={onExportCsv}
               className="sm:ml-0"
             />
+          </div>
+        </div>
+      </div>
+
+      {/* The report's other settings take the row under the date and the
+          actions (issue #3098): the first row holds only the date at the
+          left and the view and export at the right. Same column widths as
+          the row above, so the fields line up. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Select
+          label={t('accountBalances.groupByLabel')}
+          value={groupBy}
+          onChange={(e) => onGroupByChange(e.target.value as GroupBy)}
+          options={groupByOptions}
+        />
+        {/* The direction toggle is the height of the field beside it, and it
+            gets there without a magic number: the row stretches both columns,
+            and this column reserves the same label space above the button as
+            `Select` renders above its input, so what is left to stretch into
+            is exactly the input's height. `self-stretch` alone measured from
+            the top of the label and stood a label taller. */}
+        <div className="flex items-stretch gap-2">
+          <div className="min-w-0 flex-1">
+            <Select
+              label={t('accountBalances.sortByLabel')}
+              value={sortBy}
+              onChange={(e) => onSortByChange(e.target.value as SortBy)}
+              options={sortByOptions}
+            />
+          </div>
+          <div className="flex flex-col">
+            <LabelSpacer />
+            <button
+              type="button"
+              onClick={onSortDirectionToggle}
+              aria-label={
+                sortDirection === 'asc'
+                  ? t('accountBalances.sortAscending')
+                  : t('accountBalances.sortDescending')
+              }
+              title={
+                sortDirection === 'asc'
+                  ? t('accountBalances.sortAscending')
+                  : t('accountBalances.sortDescending')
+              }
+              className="flex-1 rounded-md border border-gray-300 px-3 text-gray-600 transition-colors hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+            >
+              {sortDirection === 'asc' ? '↑' : '↓'}
+            </button>
           </div>
         </div>
       </div>
