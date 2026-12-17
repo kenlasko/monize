@@ -60,6 +60,15 @@ describe('RetirementPlanCard, the current year projection', () => {
     expect(line).toHaveTextContent(/7,000\.00 would be left/);
   });
 
+  it('draws the projected part and its legend dot in the theme projection colour, not a fixed hue', async () => {
+    await renderCard([summaryFixture({ projection: projectionFixture() })]);
+    const projected = screen.getByTestId('limit-bar-projected');
+    expect(projected.style.backgroundColor).toBe('var(--chart-projected)');
+    expect(projected.className).not.toMatch(/\b(bg|dark:bg)-(sky|violet|blue)-/);
+    const dot = screen.getByTestId('limit-projection').querySelector('[aria-hidden="true"]') as HTMLElement;
+    expect(dot.style.backgroundColor).toBe('var(--chart-projected)');
+  });
+
   it('warns when what is scheduled would go over the limit', async () => {
     const projection = projectionFixture({
       limits: [
@@ -78,6 +87,7 @@ describe('RetirementPlanCard, the current year projection', () => {
     await renderCard([summaryFixture({ projection })]);
     expect(screen.getByTestId('limit-projection')).toHaveTextContent(/Would go over the limit by .*500\.00/);
     expect(screen.getByTestId('limit-bar-projected').className).toMatch(/amber/);
+    expect(screen.getByTestId('limit-bar-projected').style.backgroundColor).toBe('');
   });
 
   it('shows nothing projected when nothing is scheduled', async () => {

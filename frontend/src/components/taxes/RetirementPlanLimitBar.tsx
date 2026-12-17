@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { chartColors } from '@/lib/chart-colors';
 import { clamp } from '@/lib/clamp';
 import { formatNameList } from '@/lib/helpers/format-name-list';
 import { isOverLimit } from '@/lib/retirement-plan-warnings';
@@ -162,10 +163,13 @@ export function RetirementPlanLimitBar({
           <div
             aria-hidden="true"
             data-testid="limit-bar-projected"
-            className={`h-full rounded-r-full border-l-2 border-white dark:border-gray-900 ${
-              projectedOver ? 'bg-amber-400 dark:bg-amber-600' : 'bg-violet-400 dark:bg-violet-400'
+            className={`h-full rounded-r-full ${fill > 0 ? 'border-l-2 border-white dark:border-gray-800' : ''} ${
+              projectedOver ? 'bg-amber-400 dark:bg-amber-600' : ''
             }`}
-            style={{ width: `${projectedFill * 100}%` }}
+            style={{
+              width: `${projectedFill * 100}%`,
+              ...(projectedOver ? {} : { backgroundColor: chartColors.projected }),
+            }}
           />
         )}
       </div>
