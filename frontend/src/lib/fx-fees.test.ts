@@ -42,6 +42,12 @@ describe('foreignTransactionFee', () => {
     expect(foreignTransactionFee(tx())).toBe(0);
   });
 
+  it('does not report the whole charge as a fee for an unknown rate', () => {
+    expect(foreignTransactionFee(tx({
+      originalAmount: 0, originalCurrencyCode: 'EUR', exchangeRate: null, amount: -60,
+    }))).toBe(0);
+  });
+
   it('recovers the fee folded into amount for an ordinary foreign entry', () => {
     // base = round(-100 x 1.38) = -138; amount = -141.45 => fee 3.45.
     const result = foreignTransactionFee(

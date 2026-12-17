@@ -515,7 +515,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     initSource?.originalAmount != null ? Number(initSource.originalAmount) : draftForeign?.amount,
   );
   const [fxRate, setFxRate] = useState<number | null>(
-    initSource?.originalCurrencyCode ? Number(initSource.exchangeRate) : null,
+    initSource?.originalCurrencyCode && initSource.exchangeRate != null
+      ? Number(initSource.exchangeRate)
+      : null,
   );
   // Starts true when editing an existing foreign transaction so a later date fix
   // does not clobber the bank's stored rate.
@@ -1181,6 +1183,20 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // fee itself, and the resulting total charged to the account, all at the
   // account currency's money precision (four for fiat, a coin's eight).
   const accountMoneyDecimals = moneyDecimalsForCurrency(accountCurrency);
+  // A posted amount can be known even though zero foreign units give no
+  // implied rate. Keep that total on an edit while the FX inputs are unchanged.
+  const keepPinnedTotal =
+    isForeign &&
+    transaction != null &&
+    transaction.exchangeRate === null &&
+    fxRate === null &&
+    transaction.originalCurrencyCode === entryCurrency &&
+    transaction.originalAmount != null &&
+    Number(transaction.originalAmount) === 0 &&
+    foreignAmount === 0 &&
+    transaction.currencyCode === accountCurrency &&
+    transaction.accountId === watchedAccountId &&
+    Number(transaction.amount) === watchedAmount;
   const convertedBase =
     isForeign && foreignAmount !== undefined && fxRate != null
       ? roundMoney(foreignAmount * fxRate, accountMoneyDecimals)
@@ -1778,7 +1794,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
 
       // Foreign-currency entry: require a rate (fetched or user-overridden) so we
       // never persist a foreign transaction with a silent 1.0 conversion.
-      if (isForeign && (fxRate == null || foreignAmount === undefined)) {
+      if (isForeign && !keepPinnedTotal && (fxRate == null || foreignAmount === undefined)) {
         toast.error(t('form.toasts.fxRateRequired'));
         setIsLoading(false);
         return;
@@ -1786,7 +1802,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
 
       // FX fields flow onto the transaction. When editing away from a foreign
       // entry, send explicit nulls so the stored metadata is cleared.
-      const fxFields = isForeign
+      const fxFields = keepPinnedTotal ? {} : isForeign
         ? {
             originalAmount: foreignAmount,
             originalCurrencyCode: entryCurrency,
@@ -1974,7 +1990,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         label={t('form.fx.totalInCurrency', { currency: accountCurrency })}
         prefix={getCurrencySymbol(accountCurrency)}
         decimalPlaces={entryDecimalPlaces(accountCurrency)}
-        value={fxTotal}
+        value={keepPinnedTotal ? watchedAmount : fxTotal}
+        disabled={keepPinnedTotal}
         onChange={handleConvertedTotalOverride}
         allowSignToggle
       />
@@ -1998,7 +2015,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
             {th('learnMore')}
           </HelpLink>
         </span>
-      ) : !fxRateLoading && !fxRateLookupFailed ? (
+      ) : !keepPinnedTotal && !fxRateLoading && !fxRateLookupFailed ? (
         // Only when the server answered "none". A failed request says nothing
         // about whether a rate exists, so it shows no caption rather than a
         // claim it cannot support.

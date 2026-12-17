@@ -231,9 +231,9 @@ the transaction-history KPIs alike. The market rate on the row's own date is
 the fallback for a row carrying none (`resolveFxRate`, INV-FX-001), and the
 surface says which of the two it used rather than leaving the reader with two
 figures for one sale. On a transaction, a foreign entry's stored `1` is a rate
-like any other: `normalizeFxEntry` admits no foreign entry without a positive
-rate, and an update that first adds one to a plain row must name it rather than
-inherit the plain row's default `1`, so EUR 100 charged as USD 100 reads EUR 100
+like any other. An update that first adds a foreign entry to a plain row must
+supply a positive rate. It cannot inherit the plain row's default `1`,
+so EUR 100 charged as USD 100 reads EUR 100
 (issue #2344); a scheduled transaction's update refuses the same edit, and an
 undo or redo of a transaction edit restores the original amount and currency
 with the rate (issue #2358). Rows the old update path had already left at the inherited `1` beside
@@ -247,8 +247,8 @@ different currencies is still the column's default, not a rate: it falls back
 like an absent one. INV-FX-002.
 
 **Validation.** `normalizeFxEntry(input, accountCurrencyCode)` is shared by
-transactions and scheduled transactions so both accept and reject exactly the
-same shapes:
+transactions and scheduled transactions. Only the posting service can
+supply a null rate for a pinned total with zero foreign units.
 
 | Input | Result |
 | --- | --- |
@@ -258,6 +258,12 @@ same shapes:
 | A scheduled posting with a pinned account total and zero foreign units | Keep the total and foreign pair. Store a null rate because the total cannot be divided by zero (INV-FX-001). |
 | Any other foreign pair with no `exchangeRate`, or one `<= 0` | Rejected, `fxRateRequired` |
 | `originalAmount` and `amount` with opposite signs | Rejected, `fxSignMismatch` |
+
+When a posting has no implied rate, the transaction form keeps the booked
+total and omits unchanged FX fields on unrelated edits. Undo preserves the
+explicit null. Only older snapshots that omit the rate get the default of
+`1`. AI and MCP query results keep the original amount and currency and
+omit the unknown rate. The register attributes no fee to that row.
 
 **Entry from a tool.** `manage_transactions` (MCP and the AI Assistant) takes
 `originalAmount` and `originalCurrencyCode` with any subset of `amount` (what

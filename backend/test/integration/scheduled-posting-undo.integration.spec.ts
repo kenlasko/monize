@@ -12,6 +12,7 @@ import { ScheduledTransactionOverride } from "@/scheduled-transactions/entities/
 import { ScheduledTransactionSplit } from "@/scheduled-transactions/entities/scheduled-transaction-split.entity";
 import { ScheduledTransactionsModule } from "@/scheduled-transactions/scheduled-transactions.module";
 import { ScheduledTransactionsService } from "@/scheduled-transactions/scheduled-transactions.service";
+import { TransactionsService } from "@/transactions/transactions.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import {
   cleanTables,
@@ -121,6 +122,40 @@ describe("Undo of a scheduled posting (integration)", () => {
     await settlePendingHistoryWrites();
     return asUser(() => history.undo(userId));
   }
+
+  it("keeps a null foreign rate through delete and undo", async () => {
+    await db.query(
+      "INSERT INTO currencies (code,name,symbol,decimal_places) VALUES ('EUR','Euro','E',2) ON CONFLICT DO NOTHING",
+    );
+    const id = await makeSchedule({
+      originalCurrencyCode: "EUR",
+      originalAmount: -40,
+      exchangeRate: 1.2,
+    });
+    await asUser(() =>
+      scheduled.post(userId, id, { amount: -60, originalAmount: 0 }),
+    );
+    await settlePendingHistoryWrites();
+    const [row] = await db.query(
+      "SELECT * FROM transactions WHERE account_id=$1",
+      [accountId],
+    );
+    expect(row.exchange_rate).toBeNull();
+    const tx = module.get(TransactionsService, { strict: false });
+    await asUser(() =>
+      tx.update(userId, row.id, { amount: -60, description: "Edited" }),
+    );
+    await settlePendingHistoryWrites();
+    await asUser(() => tx.remove(userId, row.id));
+    await undo();
+    const [restored] = await db.query(
+      "SELECT * FROM transactions WHERE id=$1",
+      [row.id],
+    );
+    expect(restored.description).toBe("Edited");
+    expect(Number(restored.amount)).toBe(-60);
+    expect(restored.exchange_rate).toBeNull();
+  });
 
   async function historyRows() {
     await settlePendingHistoryWrites();

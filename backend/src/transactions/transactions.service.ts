@@ -6469,7 +6469,9 @@ export class TransactionsService {
               ? {
                   originalAmount: Number(t.originalAmount),
                   originalCurrencyCode: t.originalCurrencyCode,
-                  exchangeRate: Number(t.exchangeRate),
+                  ...(t.exchangeRate != null
+                    ? { exchangeRate: Number(t.exchangeRate) }
+                    : {}),
                 }
               : {}),
             ...(t.amountIsProvisional === true

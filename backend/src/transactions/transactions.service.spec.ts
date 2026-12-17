@@ -10633,6 +10633,30 @@ describe("TransactionsService", () => {
   });
 
   describe("getLlmTransactionRows", () => {
+    it("omits an unknown rate without dropping a zero foreign amount", async () => {
+      jest.spyOn(service, "findAll").mockResolvedValue({
+        data: [
+          {
+            id: "tx-fx",
+            amount: -60,
+            originalAmount: 0,
+            originalCurrencyCode: "EUR",
+            exchangeRate: null,
+          },
+        ],
+        pagination: { total: 1, hasMore: false },
+      } as any);
+      const { transactions } = await service.getLlmTransactionRows(
+        "user-1",
+        {},
+      );
+      expect(transactions[0]).toMatchObject({
+        originalAmount: 0,
+        originalCurrencyCode: "EUR",
+      });
+      expect(transactions[0]).not.toHaveProperty("exchangeRate");
+    });
+
     it("emits foreign-currency metadata only for foreign-entered rows", async () => {
       jest.spyOn(service, "findAll").mockResolvedValue({
         data: [
