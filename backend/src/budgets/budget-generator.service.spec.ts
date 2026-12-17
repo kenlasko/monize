@@ -1195,6 +1195,27 @@ describe("BudgetGeneratorService", () => {
       );
     });
 
+    it("refuses two lines for one category before writing anything (#2710 M-10)", async () => {
+      const line = {
+        categoryId: "cat-1",
+        amount: 500,
+        isIncome: false,
+        rolloverType: RolloverType.NONE,
+      };
+
+      await expect(
+        service.apply("user-1", {
+          name: "February 2026",
+          periodStart: "2026-02-01",
+          strategy: BudgetStrategy.FIXED,
+          currencyCode: "USD",
+          categories: [line, { ...line, amount: 300 }],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(budgetsRepository.save).not.toHaveBeenCalled();
+      expect(budgetCategoriesRepository.save).not.toHaveBeenCalled();
+    });
+
     it("writes no float line when the request has none", async () => {
       const savedBudget = { id: "new-budget", categories: [] };
       budgetsRepository.save.mockResolvedValue(savedBudget);
@@ -1674,6 +1695,11 @@ describe("BudgetGeneratorService", () => {
       });
 
       it("writes budget, buckets and lines in one transaction and resolves keys", async () => {
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-1" },
+          { id: "cat-2" },
+          { id: "cat-3" },
+        ]);
         const result = await service.apply("user-1", {
           ...baseDto,
           buckets: [
@@ -1690,7 +1716,7 @@ describe("BudgetGeneratorService", () => {
           categories: [
             line({ bucketKey: "fun" }),
             line({ categoryId: "cat-2" }),
-            line({ categoryId: "cat-2", isIncome: true }),
+            line({ categoryId: "cat-3", isIncome: true }),
           ],
         });
 

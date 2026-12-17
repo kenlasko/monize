@@ -664,6 +664,16 @@ describe("the budget float line (integration)", () => {
     );
   });
 
+  it("refuses a second line for one category, beside a float (#2710 M-10)", async () => {
+    await line({ categoryId: cat.Groceries, amount: 500 });
+    // A float has no category, so the index leaves it alone.
+    await line({ isFloat: true, amount: 1000 });
+
+    await expect(
+      line({ categoryId: cat.Groceries, amount: 300 }),
+    ).rejects.toThrow(/uq_budget_categories_budget_category|duplicate key/);
+  });
+
   it("refuses a float that names a category or is income (INV-BUDGET-006)", async () => {
     await expect(
       line({ isFloat: true, categoryId: cat.Groceries }),

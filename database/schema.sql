@@ -2958,6 +2958,11 @@ CREATE INDEX idx_budget_categories_flex ON budget_categories(budget_id, flex_gro
     WHERE flex_group IS NOT NULL;
 CREATE UNIQUE INDEX uq_budget_categories_float ON budget_categories (budget_id)
     WHERE is_float;
+-- One line per category in a budget: a second line would count the
+-- category's spending twice (issue #2710, M-10).
+CREATE UNIQUE INDEX uq_budget_categories_budget_category
+    ON budget_categories (budget_id, category_id)
+    WHERE category_id IS NOT NULL;
 
 -- Budget Category Months - a line's planned amount for one calendar month
 -- (docs/specs/budget-monthly-plan.md). A month with no row plans the line's

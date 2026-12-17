@@ -378,6 +378,17 @@ export class BudgetGeneratorService {
       const categoryIds = lines
         .filter((cat) => cat.categoryId && !cat.transferAccountId)
         .map((cat) => cat.categoryId as string);
+      // One line per category, as `addCategory` refuses a second: two would
+      // each count the category's spending (#2710 M-10;
+      // `uq_budget_categories_budget_category` is the backstop).
+      if (new Set(categoryIds).size !== categoryIds.length) {
+        throw new BadRequestException(
+          tr(
+            "errors.budgets.categoryAlreadyInBudget",
+            "This category is already in the budget",
+          ),
+        );
+      }
       if (categoryIds.length > 0) {
         const uniqueIds = [...new Set(categoryIds)];
         const ownedCategories = await m.getRepository(Category).find({
