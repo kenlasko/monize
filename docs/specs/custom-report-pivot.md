@@ -48,14 +48,14 @@ header.
 A report's tag filter is a condition on the joined tags, so the rows it
 returns carry only the tags it named. A `TAG` axis shows those, as the
 one-axis Tag grouping does; a `TAG_KEY` axis reads every tag of each line
-apart from the filter (`withAllLineTags`, `report-custom-pivot.integration.spec.ts`),
+apart from the filter (`loadAllLineTags`, `report-custom-pivot.integration.spec.ts`),
 since the key's values are almost never the tags the filter named.
 
 ## 3. Invariants
 
 | # | Invariant |
 |---|---|
-| P1 | **A cell is the one-axis figure.** Every figure is settled by the same net cells a grouped custom report settles a group by (`createNetCells`, INV-REPORT-004): a category's lines net within it, the direction is judged on that net, and FX eligibility is per cell and currency. |
+| P1 | **A cell is the one-axis figure.** Every figure is settled by the same net cells a grouped custom report settles a group by (`createNetCells`, INV-REPORT-004): a category's lines net within it, the direction is judged on that net, and FX eligibility is per cell and currency. One difference: a count (and the average over it) counts transactions on every axis, so a split with two lines in one category counts once there, where the one-axis category grouping counts lines; the grand total's count is then the number of transactions, as the headline's is. |
 | P2 | **A posting counts once in every total (INV-REPORT-008).** A line is added once to each row total, column total and the grand total it belongs to, never once per header it sits under. On a tag axis the headers can sum past the total; the table says so (`overlapping`). A split line contributes its own amount under its own tags: a 100 expense split 60/40 across two projects is 60 and 40. |
 | P3 | **A subtotal is not a total.** A figure a missing rate left partial, or any figure of a truncated read, is `value: null` with `knownValue` the part that converted; the reader sees it marked partial. A count needs no rate. An investment figure with a holding whose measure or rate is unknown is withheld the same way. |
 | P4 | **Shares are of a stated whole.** `percentOf` is ROW, COLUMN or GRAND. A share keeps its sign against its whole's; a whole that nets to zero, or a withheld side, has no share. An average has none. |

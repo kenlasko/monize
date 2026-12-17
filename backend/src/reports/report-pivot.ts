@@ -66,7 +66,9 @@ export interface PivotOutcome {
  * a one-axis report settles its groups by (INV-REPORT-004), so a cell is
  * exactly the figure a report grouped by the row's field and filtered to the
  * column's header would show, and a total counts a posting once however many
- * tags it carries (INV-REPORT-008).
+ * tags it carries (INV-REPORT-008). A count counts transactions on every
+ * axis (the one-axis category grouping counts lines), so the grand total's
+ * count is the headline's.
  */
 export function buildPivot(input: PivotInput): PivotOutcome {
   const { transactions, config, pivot, conv, ctx, truncated } = input;

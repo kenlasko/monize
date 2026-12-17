@@ -18,6 +18,7 @@ import {
 import {
   buildPivot,
   MAX_PIVOT_COLUMNS,
+  MAX_PIVOT_ROWS,
   validatePivotLayout,
   type PivotConverter,
 } from "./report-pivot";
@@ -184,6 +185,30 @@ describe("buildPivot", () => {
     ).pivot;
     // A signed share of a signed whole: -100 of -400 is 25%.
     expect(shares.cells["c-fuel"][a].percentage).toBeCloseTo(25);
+  });
+
+  it("reads a tag key from every tag of a line, while a tag axis keeps the loaded ones", () => {
+    const vacation = tag("t-v", "Vacation");
+    // Loaded under a "Vacation" filter: the row carries only that tag.
+    const filtered = tx(-100, { categoryId: "c-lodging", tags: [vacation] });
+    const allTags = {
+      byTransaction: new Map([[filtered.id, [vacation, TRIP_A]]]),
+      bySplit: new Map(),
+    };
+    const { pivot } = buildPivot({
+      transactions: [filtered],
+      config: config({ direction: DirectionFilter.BOTH }),
+      pivot: {
+        rows: { field: PivotField.TAG },
+        columns: { field: PivotField.TAG_KEY, tagKey: "Project" },
+      },
+      conv: identity,
+      ctx: { ...ctx, allTags },
+      truncated: false,
+    });
+    expect(pivot.rows.headers.map((h) => h.label)).toEqual(["Vacation"]);
+    expect(pivot.columns.headers.map((h) => h.label)).toEqual(["Trip A"]);
+    expect(pivot.cells["t-v"]["value:trip a"].value).toBe(-100);
   });
 
   it("puts each split line under its own project", () => {
@@ -382,6 +407,23 @@ describe("buildPivot", () => {
       }),
     );
     expect(() => run(many)).toThrow(BadRequestException);
+  });
+
+  it("refuses more rows than it can lay out, and lays out the most it can", () => {
+    const payees = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        tx(-1, { categoryId: "c-lodging", payeeName: `Shop ${i}` }),
+      );
+    const byPayee: PivotConfig = {
+      rows: { field: PivotField.PAYEE },
+      columns: { field: PivotField.YEAR },
+    };
+    expect(() => run(payees(MAX_PIVOT_ROWS + 1), byPayee)).toThrow(
+      BadRequestException,
+    );
+    expect(
+      run(payees(MAX_PIVOT_ROWS), byPayee).pivot.rows.headers,
+    ).toHaveLength(MAX_PIVOT_ROWS);
   });
 });
 

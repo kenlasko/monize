@@ -51,14 +51,39 @@ export interface PivotAxisContext {
   groupScope?: CategoryGroupScope;
   /** A transfer measure's lines with no category are "No category". */
   transferMeasure: boolean;
+  /**
+   * Every tag of each transaction and split line, read apart from a tag
+   * filter that left the loaded rows only the tags it named. A Tag key axis
+   * reads it when present; a Tag axis always reads the loaded tags.
+   */
+  allTags?: LineTagIndex;
+}
+
+/** Each transaction's and split line's tags, by their ids. */
+export interface LineTagIndex {
+  byTransaction: ReadonlyMap<string, readonly Tag[]>;
+  bySplit: ReadonlyMap<string, readonly Tag[]>;
 }
 
 const ymd = (date: Date) => format(date, "yyyy-MM-dd");
 
-/** The tags a line sits under: the row's own plus its split line's. */
-export function lineTags(tx: Transaction, line: NetLine): Tag[] {
-  const tags = [...(tx.tags ?? [])];
-  for (const tag of line.split?.tags ?? []) {
+/**
+ * The tags a line sits under: the row's own plus its split line's, from
+ * `index` when given, else as loaded.
+ */
+export function lineTags(
+  tx: Transaction,
+  line: NetLine,
+  index?: LineTagIndex,
+): Tag[] {
+  const own = index ? index.byTransaction.get(tx.id) : tx.tags;
+  const split = index
+    ? line.split
+      ? index.bySplit.get(line.split.id)
+      : undefined
+    : line.split?.tags;
+  const tags = [...(own ?? [])];
+  for (const tag of split ?? []) {
     if (!tags.some((t) => t.id === tag.id)) tags.push(tag);
   }
   return tags;
@@ -124,7 +149,7 @@ export function createPivotAxis(
       case PivotField.TAG:
         return tagKeys(lineTags(tx, line));
       case PivotField.TAG_KEY:
-        return tagValueKeys(lineTags(tx, line));
+        return tagValueKeys(lineTags(tx, line, ctx.allTags));
       case PivotField.YEAR:
       case PivotField.QUARTER:
       case PivotField.MONTH:

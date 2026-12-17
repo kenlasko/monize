@@ -1,18 +1,18 @@
 import type { EntityManager } from "typeorm";
 import type { Transaction } from "../transactions/entities/transaction.entity";
-import { filtersByTag, withAllLineTags } from "./report-pivot-tags";
+import { filtersByTag, loadAllLineTags } from "./report-pivot-tags";
 
-class Row {
-  id = "";
-  tags: unknown[] = [];
+interface Row {
+  id: string;
+  tags: unknown[];
   splits?: Row[];
-  get kind(): string {
-    return "row";
-  }
 }
 
-const row = (id: string, splits?: Row[]): Row =>
-  Object.assign(new Row(), { id, tags: [{ id: "filtered" }], splits });
+const row = (id: string, splits?: Row[]): Row => ({
+  id,
+  tags: [{ id: "filtered" }],
+  splits,
+});
 
 describe("filtersByTag", () => {
   it("tells a tag or tag pattern condition from the others", () => {
@@ -32,8 +32,8 @@ describe("filtersByTag", () => {
   });
 });
 
-describe("withAllLineTags", () => {
-  it("gives each transaction and split line every tag it has, as copies", async () => {
+describe("loadAllLineTags", () => {
+  it("indexes every tag of each transaction and split line, leaving the rows as loaded", async () => {
     const query = jest
       .fn()
       .mockResolvedValueOnce([
@@ -47,22 +47,21 @@ describe("withAllLineTags", () => {
     const split = row("sp-1");
     const original = [row("tx-1", [split]), row("tx-2")];
 
-    const [first, second] = await withAllLineTags(
+    const index = await loadAllLineTags(
       manager,
       original as unknown as Transaction[],
     );
 
-    expect(first.tags.map((t) => t.name)).toEqual([
+    expect(index.byTransaction.get("tx-1")?.map((t) => t.name)).toEqual([
       "Project:Trip A",
       "Vacation",
     ]);
-    expect(first.splits[0].tags.map((t) => t.name)).toEqual(["Project:Trip B"]);
-    expect(second.tags).toEqual([]);
-    expect(second.splits).toBeUndefined();
-    // The loaded entities are untouched, and the copies keep their class.
+    expect(index.bySplit.get("sp-1")?.map((t) => t.name)).toEqual([
+      "Project:Trip B",
+    ]);
+    expect(index.byTransaction.get("tx-2")).toBeUndefined();
     expect(original[0].tags).toEqual([{ id: "filtered" }]);
     expect(split.tags).toEqual([{ id: "filtered" }]);
-    expect((first as unknown as Row).kind).toBe("row");
     expect(query.mock.calls[0][1]).toEqual([["tx-1", "tx-2"]]);
     expect(query.mock.calls[1][1]).toEqual([["sp-1"]]);
   });
@@ -70,9 +69,10 @@ describe("withAllLineTags", () => {
   it("reads nothing for no transactions, and no split tags without splits", async () => {
     const query = jest.fn().mockResolvedValue([]);
     const manager = { query } as unknown as EntityManager;
-    expect(await withAllLineTags(manager, [])).toEqual([]);
+    const empty = await loadAllLineTags(manager, []);
+    expect(empty.byTransaction.size).toBe(0);
     expect(query).not.toHaveBeenCalled();
-    await withAllLineTags(manager, [row("tx-1")] as unknown as Transaction[]);
+    await loadAllLineTags(manager, [row("tx-1")] as unknown as Transaction[]);
     expect(query).toHaveBeenCalledTimes(1);
   });
 });

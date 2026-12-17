@@ -117,7 +117,10 @@ describe("custom report: pivot table (integration)", () => {
     return tx.id;
   }
 
-  async function saveReport(filterGroups: FilterGroup[]) {
+  async function saveReport(
+    filterGroups: FilterGroup[],
+    rows: { field: PivotField } = { field: PivotField.CATEGORY },
+  ) {
     return dataSource.manager.save(
       dataSource.manager.create(CustomReport, {
         userId,
@@ -133,7 +136,7 @@ describe("custom report: pivot table (integration)", () => {
           customStartDate: "2026-03-01",
           customEndDate: "2026-03-31",
           pivot: {
-            rows: { field: PivotField.CATEGORY },
+            rows,
             columns: { field: PivotField.TAG_KEY, tagKey: "Project" },
           },
         },
@@ -167,6 +170,23 @@ describe("custom report: pivot table (integration)", () => {
     expect(pivot?.columnTotals[tripAKey].value).toBe(-100);
     expect(pivot?.columnTotals[noValueKey].value).toBe(-40);
     expect(pivot?.cells[categoryId][tripAKey].value).toBe(-100);
+  });
+
+  it("keeps a Tag axis to the filter's tags beside a Tag key axis", async () => {
+    const vacation = await createTag("Vacation");
+    const food = await createTag("Food");
+    const tripA = await createTag("Project:Trip A");
+    await spend(-100, [vacation, food, tripA]);
+
+    const report = await saveReport(
+      [{ conditions: [{ field: "tag", value: [vacation] }] }],
+      { field: PivotField.TAG },
+    );
+    const { pivot } = await execute(report.id);
+
+    expect(pivot?.rows.headers.map((h) => h.label)).toEqual(["Vacation"]);
+    expect(pivot?.columns.headers.map((h) => h.label)).toEqual(["Trip A"]);
+    expect(pivot?.grandTotal?.value).toBe(-100);
   });
 
   it("reads a split line's own Tag key value under a tag filter", async () => {

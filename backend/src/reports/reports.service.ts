@@ -64,7 +64,7 @@ import {
 } from "./tag-pattern-filter";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
 import { buildPivot, validatePivotLayout } from "./report-pivot";
-import { filtersByTag, withAllLineTags } from "./report-pivot-tags";
+import { filtersByTag, loadAllLineTags } from "./report-pivot-tags";
 import {
   CategoryGroupFilter,
   CategoryGroupScope,
@@ -568,15 +568,15 @@ export class ReportsService {
     if (pivot) {
       // A tag filter leaves each row only the tags it named; a Tag key axis
       // reads every tag a line has.
-      const pivotTransactions =
+      const allTags =
         pivotFields.includes(PivotField.TAG_KEY) &&
         filtersByTag(report.filters.filterGroups ?? [])
           ? await withScopedDb(this.dataSource, (m) =>
-              withAllLineTags(m, transactions),
+              loadAllLineTags(m, transactions),
             )
-          : transactions;
+          : undefined;
       const outcome = buildPivot({
-        transactions: pivotTransactions,
+        transactions,
         config: report.config,
         pivot,
         conv: {
@@ -591,6 +591,7 @@ export class ReportsService {
           payeeMap,
           groupScope,
           transferMeasure: !!report.config.transferMeasure,
+          allTags,
         },
         truncated,
       });
