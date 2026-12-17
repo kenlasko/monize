@@ -36,6 +36,7 @@ import { REPORT_RANGES_SPENDING } from "@/lib/report-period";
 import { useReportData } from "@/hooks/useReportData";
 import { DateRangeSelector } from "@/components/ui/DateRangeSelector";
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ChartTooltip } from "@/components/reports/ChartTooltip";
 import { ReportError } from "@/components/reports/ReportError";
 import { chartColors } from "@/lib/chart-colors";
@@ -434,30 +435,37 @@ export function CashFlowReport() {
           the data, so it can only stay mounted if this is the one tree the
           component ever returns. */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <ReportAccountMultiSelect
-            accounts={offeredAccounts}
-            value={selectedAccountIds}
-            onChange={setSelectedAccountIds}
-            filter={nonInvestmentAccounts}
-          />
-          <DateRangeSelector
-            ranges={REPORT_RANGES_SPENDING}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
+        <ReportToolbar
+          account={
+            <ReportAccountMultiSelect
+              accounts={offeredAccounts}
+              value={selectedAccountIds}
+              onChange={setSelectedAccountIds}
+              filter={nonInvestmentAccounts}
+            />
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_SPENDING}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} disabled={exportDisabled} />
+          }
+        >
           <TagKeyBreakdownSelect tagKeys={tagKeys} value={tagKey} onChange={setTagKey} />
           {showFlows && (
             <IncludeTaggedTransfersToggle checked={balanceView} onChange={setIncludeTransfersPref} />
           )}
-          <ReportToolbarActions onExportPdf={handleExportPdf} disabled={exportDisabled} />
-        </div>
+        </ReportToolbar>
       </div>
 
       {error ? (

@@ -27,6 +27,7 @@ import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ChartViewToggle } from '@/components/ui/ChartViewToggle';
 import { chartSeriesColor } from '@/lib/chart-colors';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
 import { ReportError } from '@/components/reports/ReportError';
@@ -177,31 +178,35 @@ export function SpendingByPayeeReport() {
     <div className="space-y-6">
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <DateRangeSelector
-            ranges={REPORT_RANGES_SPENDING}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          <div className="flex items-center gap-4">
+        <ReportToolbar
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_SPENDING}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          view={
             <ChartViewToggle
               value={viewType}
               onChange={(v) => setViewType(v as 'bar' | 'table')}
               options={['bar', 'table']}
             />
-          </div>
-          <ReportToolbarActions
-            onExportPdf={handleExportPdf}
-            onExportCsv={handleExportCsv}
-            disabled={isLoading || !!error || chartData.length === 0}
-          />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions
+              onExportPdf={handleExportPdf}
+              onExportCsv={handleExportCsv}
+              disabled={isLoading || !!error || chartData.length === 0}
+            />
+          }
+        />
       </div>
 
       {/* Chart -- loading and error render here rather than in place of the
