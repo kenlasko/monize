@@ -134,7 +134,7 @@ For example, income of 50,000 and expenses of 45,000 give an operating result of
 
 The gains are the ones the **Realized Gains & Losses** report shows, in your reporting currency, counted on the date of each sale. While the switch is on, the account selector also offers your investment accounts, so you can choose which accounts' sales count; with **All Accounts** every account's sales do. Turning the switch off leaves the investment accounts you chose saved for the next time it is on. A sale whose gain cannot be worked out (shares added with no cost, or a missing exchange rate) is left out, the realized figures are marked partial, and a note under them names the securities and the missing rates and links to the **Realized Gains & Losses** report. A trading fee or tax you gave a category is both an expense and inside a gain, as described [above](#investment-fees-taxes-and-income-in-category-reports), and the report says how much of the expenses it is.
 
-Monize remembers the switch in your browser. A sale belongs to no category group, so realized gains are left out while a category group filter is set or the **By group** view is shown, and a note beside the switch says so. The **Include tagged transfers** stacking switch is hidden while realized gains are included.
+Monize remembers the switch in your browser. A sale belongs to no category group, so realized gains are left out while a category group filter is set or the **By group** view is shown, and a note beside the switch says so. The **Include tagged transfers** stacking switch is hidden while realized gains are shown.
 
 #### Tag Breakdowns
 
