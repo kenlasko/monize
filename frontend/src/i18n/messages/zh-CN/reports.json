@@ -823,7 +823,8 @@
     "realizedUnknown": "{count, plural, other {# 笔卖出}}的已实现收益无法计算，因此已排除，已实现合计仅显示已知部分。已实现收益报告会说明每笔卖出缺少什么。",
     "realizedUnknownSecurities": "证券：{securities}。",
     "realizedMissingRates": "{pairs} 没有可用汇率。请在货币页面添加。",
-    "realizedUnknownLink": "打开已实现收益报告"
+    "realizedUnknownLink": "打开已实现收益报告",
+    "realizedGroupHint": "卖出不属于任何类别组，因此在按类别组筛选或分组时不包含已实现收益。"
   },
   "columnChooser": {
     "selectedColumns": "已选列（{count}）",

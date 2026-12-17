@@ -823,7 +823,8 @@
     "realizedUnknown": "{count, plural, other {# 筆賣出}}的已實現收益無法計算，因此已排除，已實現合計僅顯示已知部分。已實現收益報表會說明每筆賣出缺少什麼。",
     "realizedUnknownSecurities": "證券：{securities}。",
     "realizedMissingRates": "{pairs} 沒有可用匯率。請在貨幣頁面新增。",
-    "realizedUnknownLink": "開啟已實現收益報表"
+    "realizedUnknownLink": "開啟已實現收益報表",
+    "realizedGroupHint": "賣出不屬於任何類別群組，因此在依類別群組篩選或分組時不包含已實現收益。"
   },
   "columnChooser": {
     "selectedColumns": "已選欄位（{count}）",

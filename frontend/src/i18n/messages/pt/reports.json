@@ -823,7 +823,8 @@
     "realizedUnknown": "Não é possível calcular a mais-valia realizada de {count, plural, one {# venda} other {# vendas}}, por isso é deixada de fora e os totais realizados mostram apenas a parte conhecida. O relatório Mais-valias realizadas mostra o que falta a cada venda.",
     "realizedUnknownSecurities": "Títulos: {securities}.",
     "realizedMissingRates": "Não há taxa de câmbio disponível para {pairs}. Adicione uma na página Moedas.",
-    "realizedUnknownLink": "Abrir o relatório Mais-valias realizadas"
+    "realizedUnknownLink": "Abrir o relatório Mais-valias realizadas",
+    "realizedGroupHint": "Uma venda não pertence a nenhum grupo de categorias, por isso as mais-valias realizadas ficam de fora enquanto os grupos de categorias estão filtrados ou agrupados."
   },
   "columnChooser": {
     "selectedColumns": "Colunas selecionadas ({count})",

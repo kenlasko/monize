@@ -823,7 +823,8 @@
     "realizedUnknown": "Não é possível calcular o ganho realizado de {count, plural, one {# venda} other {# vendas}}, então ele fica de fora e os totais realizados mostram apenas a parte conhecida. O relatório Ganhos realizados mostra o que falta em cada venda.",
     "realizedUnknownSecurities": "Títulos: {securities}.",
     "realizedMissingRates": "Não há taxa de câmbio disponível para {pairs}. Adicione uma na página Moedas.",
-    "realizedUnknownLink": "Abrir o relatório Ganhos realizados"
+    "realizedUnknownLink": "Abrir o relatório Ganhos realizados",
+    "realizedGroupHint": "Uma venda não pertence a nenhum grupo de categorias, então os ganhos realizados ficam de fora enquanto os grupos de categorias estão filtrados ou agrupados."
   },
   "columnChooser": {
     "selectedColumns": "Colunas selecionadas ({count})",

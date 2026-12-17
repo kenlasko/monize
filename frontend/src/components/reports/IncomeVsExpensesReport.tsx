@@ -34,7 +34,7 @@ import { useSortableTable, compareValues } from "@/hooks/useSortableTable";
 import { DateRangeSelector } from "@/components/ui/DateRangeSelector";
 import { ChartViewToggle } from "@/components/ui/ChartViewToggle";
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
-import { ChartTooltip } from "@/components/reports/ChartTooltip";
+import { IncomeVsExpensesTooltip } from "@/components/reports/IncomeVsExpensesTooltip";
 import { ReportError } from "@/components/reports/ReportError";
 import { exportToCsv, type CsvValue } from "@/lib/csv-export";
 import { chartColors, chartSeriesColor } from "@/lib/chart-colors";
@@ -59,6 +59,7 @@ import {
   IncomeVsExpensesRealizedTable,
   type RealizedRow,
 } from "@/components/reports/IncomeVsExpensesRealizedTable";
+import { realizedCsv, realizedPdfCards } from "@/components/reports/income-vs-expenses-realized-export";
 import { IncomeVsExpensesGroupTable } from "@/components/reports/IncomeVsExpensesGroupTable";
 import {
   ReportCategoryGroupSelect,
@@ -66,7 +67,6 @@ import {
 } from "@/components/reports/ReportCategoryGroupControls";
 import { useReportCategoryGroups } from "@/hooks/useReportCategoryGroups";
 import { IncomeVsExpensesSummaryCards } from "@/components/reports/IncomeVsExpensesSummaryCards";
-import { TaggedBalanceTooltip, type BalanceTooltipEntry } from "@/components/reports/TaggedBalanceTooltip";
 import { periodBalanceFields, taggedBalanceWindow } from "@/lib/tagged-balance";
 import { useTaggedFlowBucket } from "@/hooks/useTaggedFlowBucket";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -95,70 +95,6 @@ const nonInvestmentAccounts = (a: Account) => a.accountType !== 'INVESTMENT';
 // they sit beside, nor the accent the total result is drawn in.
 const REALIZED_GAINS_COLOR = chartSeriesColor(6);
 const REALIZED_LOSSES_COLOR = chartSeriesColor(8);
-
-interface IncomeVsExpensesTooltipProps {
-  active?: boolean;
-  payload?: Array<{
-    name: string;
-    value: number;
-    color: string;
-    payload: { fullName: string; SavingsRate: number | null; Savings: number };
-  }>;
-  label?: string;
-  formatCurrency: (value: number) => string;
-  formatPercent: (value: number, decimals: number) => string;
-  t: ReturnType<typeof useTranslations<'reports'>>;
-  /** The Balance view (spec 10.9) reads each bar's tagged flows and Balance. */
-  balanceView: boolean;
-  /** Why the rate is withheld, when it is. */
-  withheldText: string;
-  /** Realized gains are included: the operating result takes the rate's line. */
-  realizedView?: boolean;
-}
-
-function IncomeVsExpensesTooltip({
-  active,
-  payload,
-  formatCurrency,
-  formatPercent,
-  t,
-  balanceView,
-  withheldText,
-  realizedView = false,
-}: IncomeVsExpensesTooltipProps) {
-  const data = payload?.[0]?.payload;
-  if (balanceView) {
-    return (
-      <TaggedBalanceTooltip
-        active={active}
-        payload={payload as unknown as BalanceTooltipEntry[]}
-        formatValue={(v) => formatCurrency(v)}
-        formatPercent={(p) => formatPercent(p, 2)}
-      />
-    );
-  }
-  return (
-    <ChartTooltip
-      active={active}
-      label={data?.fullName}
-      payload={payload}
-      formatValue={(v) => formatCurrency(v)}
-    >
-      {data && realizedView && (
-        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-          {t('incomeVsExpenses.operatingResultTooltip', { amount: formatCurrency(data.Savings) })}
-        </p>
-      )}
-      {data && !realizedView && (
-        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-          {data.SavingsRate === null
-            ? withheldText
-            : t('incomeVsExpenses.savingsRateTooltip', { rate: data.SavingsRate })}
-        </p>
-      )}
-    </ChartTooltip>
-  );
-}
 
 export function IncomeVsExpensesReport() {
   const t = useTranslations('reports');
@@ -243,6 +179,10 @@ export function IncomeVsExpensesReport() {
   // Without a breakdown the boundary changes nothing, so it must not refetch.
   const scopeKey = breakdownKey ? transferScopeKey(transferScope) : '';
 
+  // A sale belongs to no category group, so the group view and a group filter
+  // leave realized gains out rather than add them to a group's net.
+  const realizedAsked = includeRealized && !byGroup && groupIds.length === 0;
+
   const { data: response, isLoading, error, reload } = useReportData(
     () =>
       isValid
@@ -257,13 +197,13 @@ export function IncomeVsExpensesReport() {
             ...(groupIds.length > 0 ? { categoryGroupIds: groupIds } : {}),
             ...(byGroup ? { groupBy: 'categoryGroup' as const } : {}),
             // The group view is a table of categories, which a sale has none of.
-            ...(includeRealized && !byGroup ? { includeRealizedGains: true } : {}),
+            ...(realizedAsked ? { includeRealizedGains: true } : {}),
           })
         : Promise.resolve(null),
-    [isValid, rangeStart, rangeEnd, breakdownKey, accountIdsKey, scopeKey, groupIdsKey, byGroup, includeRealized],
+    [isValid, rangeStart, rangeEnd, breakdownKey, accountIdsKey, scopeKey, groupIdsKey, byGroup, realizedAsked],
   );
   // The realized figures, once the answer carries them.
-  const realized = includeRealized && !byGroup ? response?.realized : undefined;
+  const realized = realizedAsked ? response?.realized : undefined;
   const realizedView = realized !== undefined;
 
   // The bucket the breakdown card shows, and so the one whose tagged flows the
@@ -457,19 +397,14 @@ export function IncomeVsExpensesReport() {
   const handleExportPdf = async () => {
     const { exportToPdf } = await import("@/lib/pdf-export");
     const partialNote = noteFor({ value: totals.totalIncome, ...completeness });
-    const realizedNote = realized && realized.unknownCount > 0 ? '*' : '';
-    const totalNote = realizedNote || (partialNote ? '*' : '');
     await exportToPdf({
       title: t('page.names.income-vs-expenses' as Parameters<typeof t>[0]),
       summaryCards: realized
-        ? [
-            { label: t('incomeVsExpenses.totalIncome'), value: formatCurrency(totals.totalIncome), color: "#16a34a", note: partialNote },
-            { label: t('incomeVsExpenses.totalExpenses'), value: formatCurrency(totals.totalExpenses), color: "#dc2626", note: partialNote },
-            { label: t('incomeVsExpenses.totalOperatingResult'), value: formatCurrency(totals.totalSavings), color: totals.totalSavings >= 0 ? "#2563eb" : "#ea580c", note: partialNote },
-            { label: t('incomeVsExpenses.totalRealizedGains'), value: `${formatCurrency(realized.knownGains)}${realizedNote}`, color: "#16a34a" },
-            { label: t('incomeVsExpenses.totalRealizedLosses'), value: `${formatCurrency(realized.knownLosses)}${realizedNote}`, color: "#dc2626" },
-            { label: t('incomeVsExpenses.totalRealizedResult'), value: `${formatCurrency(realized.knownTotalResult)}${totalNote}`, color: realized.knownTotalResult >= 0 ? "#9333ea" : "#ea580c" },
-          ]
+        ? realizedPdfCards(t, formatCurrency, totals, realized, {
+            operating: partialNote,
+            realized: realizedExplanations.realized,
+            total: realizedExplanations.total,
+          })
         : balanceWindow && flowBucket
         ? [
             { label: t('incomeVsExpenses.totalIncome'), value: formatCurrency(totals.totalIncome), color: "#16a34a", note: partialNote },
@@ -513,28 +448,10 @@ export function IncomeVsExpensesReport() {
       return;
     }
     if (realized) {
-      const headers = [
-        t('incomeVsExpenses.colMonth'),
-        t('incomeVsExpenses.colIncome'),
-        t('incomeVsExpenses.colExpenses'),
-        t('incomeVsExpenses.colOperatingResult'),
-        t('incomeVsExpenses.colRealizedGains'),
-        t('incomeVsExpenses.colRealizedLosses'),
-        t('incomeVsExpenses.colTotalResult'),
-      ];
-      const rows: CsvValue[][] = chartData.map((d) => [
-        d.fullName,
-        d.Income,
-        d.Expenses,
-        d.Savings,
-        d.RealizedGains ?? null,
-        d.RealizedLosses ?? null,
-        d.TotalResult ?? null,
-      ]);
+      const { headers, rows } = realizedCsv(t, chartData);
       // The realized gaps, in words, after the operating ones.
       const realizedGap = realizedExplanations.realized;
-      const withGaps = realizedGap ? [...withNote(rows), [], [realizedGap]] : withNote(rows);
-      exportToCsv('income-vs-expenses', headers, withGaps);
+      exportToCsv('income-vs-expenses', headers, realizedGap ? [...withNote(rows), [], [realizedGap]] : withNote(rows));
       return;
     }
     if (balanceView) {
@@ -654,8 +571,13 @@ export function IncomeVsExpensesReport() {
           />
         </div>
         {/* Its own row, flush left: it changes what the whole report adds up. */}
-        <div className="mt-4 flex justify-start">
+        <div className="mt-4 flex flex-wrap items-center justify-start gap-x-4 gap-y-1">
           <IncludeRealizedGainsToggle checked={includeRealized} onChange={setIncludeRealizedPref} />
+          {includeRealized && !realizedAsked && (
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              {t('incomeVsExpenses.realizedGroupHint')}
+            </span>
+          )}
         </div>
       </div>
 
@@ -750,7 +672,6 @@ export function IncomeVsExpensesReport() {
                       dataKey="RealizedGains"
                       name={t('incomeVsExpenses.seriesRealizedGains')}
                       fill={REALIZED_GAINS_COLOR}
-                      cursor="pointer"
                     />
                   )}
                   {realizedView && (
@@ -758,7 +679,6 @@ export function IncomeVsExpensesReport() {
                       dataKey="RealizedLosses"
                       name={t('incomeVsExpenses.seriesRealizedLosses')}
                       fill={REALIZED_LOSSES_COLOR}
-                      cursor="pointer"
                     />
                   )}
                   <Bar

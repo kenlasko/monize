@@ -823,7 +823,8 @@
     "realizedUnknown": "Non è possibile calcolare la plusvalenza realizzata di {count, plural, one {# vendita} other {# vendite}}, quindi viene esclusa e i totali realizzati mostrano solo la parte nota. Il report Plusvalenze realizzate mostra cosa manca a ogni vendita.",
     "realizedUnknownSecurities": "Titoli: {securities}.",
     "realizedMissingRates": "Nessun tasso di cambio disponibile per {pairs}. Aggiungine uno nella pagina Valute.",
-    "realizedUnknownLink": "Apri il report Plusvalenze realizzate"
+    "realizedUnknownLink": "Apri il report Plusvalenze realizzate",
+    "realizedGroupHint": "Una vendita non appartiene a nessun gruppo di categorie, quindi le plusvalenze realizzate vengono escluse mentre i gruppi di categorie sono filtrati o raggruppati."
   },
   "columnChooser": {
     "selectedColumns": "Colonne selezionate ({count})",

@@ -823,7 +823,8 @@
     "realizedUnknown": "Der realisierte Gewinn von {count, plural, one {# Verkauf} other {# Verkäufen}} lässt sich nicht berechnen; er wird daher ausgelassen, und die realisierten Summen zeigen nur den bekannten Teil. Der Bericht Realisierte Gewinne zeigt, was jedem Verkauf fehlt.",
     "realizedUnknownSecurities": "Wertpapiere: {securities}.",
     "realizedMissingRates": "Für {pairs} ist kein Wechselkurs verfügbar. Fügen Sie einen auf der Seite Währungen hinzu.",
-    "realizedUnknownLink": "Bericht Realisierte Gewinne öffnen"
+    "realizedUnknownLink": "Bericht Realisierte Gewinne öffnen",
+    "realizedGroupHint": "Ein Verkauf gehört zu keiner Kategoriegruppe, daher werden realisierte Gewinne ausgelassen, solange nach Kategoriegruppen gefiltert oder gruppiert wird."
   },
   "columnChooser": {
     "selectedColumns": "Ausgewählte Spalten ({count})",

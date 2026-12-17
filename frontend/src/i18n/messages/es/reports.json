@@ -823,7 +823,8 @@
     "realizedUnknown": "No se puede calcular la ganancia realizada de {count, plural, one {# venta} other {# ventas}}, así que se omite y los totales realizados muestran solo la parte conocida. El informe Ganancias realizadas muestra lo que le falta a cada venta.",
     "realizedUnknownSecurities": "Valores: {securities}.",
     "realizedMissingRates": "No hay tipo de cambio disponible para {pairs}. Añada uno en la página Divisas.",
-    "realizedUnknownLink": "Abrir el informe Ganancias realizadas"
+    "realizedUnknownLink": "Abrir el informe Ganancias realizadas",
+    "realizedGroupHint": "Una venta no pertenece a ningún grupo de categorías, por lo que las ganancias realizadas se omiten mientras se filtra o agrupa por grupos de categorías."
   },
   "columnChooser": {
     "selectedColumns": "Columnas seleccionadas ({count})",

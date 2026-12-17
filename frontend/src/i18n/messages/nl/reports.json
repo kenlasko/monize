@@ -823,7 +823,8 @@
     "realizedUnknown": "De gerealiseerde winst van {count, plural, one {# verkoop} other {# verkopen}} kan niet worden berekend; die wordt daarom weggelaten en de gerealiseerde totalen tonen alleen het bekende deel. Het rapport Gerealiseerde winsten laat zien wat elke verkoop mist.",
     "realizedUnknownSecurities": "Effecten: {securities}.",
     "realizedMissingRates": "Er is geen wisselkoers beschikbaar voor {pairs}. Voeg er een toe op de pagina Valuta's.",
-    "realizedUnknownLink": "Rapport Gerealiseerde winsten openen"
+    "realizedUnknownLink": "Rapport Gerealiseerde winsten openen",
+    "realizedGroupHint": "Een verkoop hoort bij geen enkele categoriegroep, dus gerealiseerde winsten worden weggelaten zolang categoriegroepen zijn gefilterd of gegroepeerd."
   },
   "columnChooser": {
     "selectedColumns": "Geselecteerde kolommen ({count})",

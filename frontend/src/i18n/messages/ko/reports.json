@@ -823,7 +823,8 @@
     "realizedUnknown": "{count, plural, other {#건의 매도}}에 대한 실현 이익을 계산할 수 없어 제외했으며, 실현 합계에는 알려진 부분만 표시됩니다. 각 매도에 무엇이 빠졌는지는 실현 이익 보고서에서 확인할 수 있습니다.",
     "realizedUnknownSecurities": "증권: {securities}.",
     "realizedMissingRates": "{pairs}의 환율이 없습니다. 통화 페이지에서 추가하세요.",
-    "realizedUnknownLink": "실현 이익 보고서 열기"
+    "realizedUnknownLink": "실현 이익 보고서 열기",
+    "realizedGroupHint": "매도는 어떤 카테고리 그룹에도 속하지 않으므로, 카테고리 그룹으로 필터링하거나 그룹화하는 동안에는 실현 이익이 제외됩니다."
   },
   "columnChooser": {
     "selectedColumns": "선택된 열 ({count})",

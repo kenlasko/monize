@@ -823,7 +823,8 @@
     "realizedUnknown": "Nie można obliczyć zrealizowanego zysku {count, plural, one {# sprzedaży} few {# sprzedaży} many {# sprzedaży} other {# sprzedaży}}, więc go pominięto, a zrealizowane sumy pokazują tylko znaną część. Raport Zrealizowane zyski pokazuje, czego brakuje każdej sprzedaży.",
     "realizedUnknownSecurities": "Papiery wartościowe: {securities}.",
     "realizedMissingRates": "Brak kursu wymiany dla {pairs}. Dodaj go na stronie Waluty.",
-    "realizedUnknownLink": "Otwórz raport Zrealizowane zyski"
+    "realizedUnknownLink": "Otwórz raport Zrealizowane zyski",
+    "realizedGroupHint": "Sprzedaż nie należy do żadnej grupy kategorii, więc zrealizowane zyski są pomijane, gdy grupy kategorii są filtrowane lub grupowane."
   },
   "columnChooser": {
     "selectedColumns": "Wybrane kolumny ({count})",

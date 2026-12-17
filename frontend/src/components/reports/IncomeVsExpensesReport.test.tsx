@@ -1006,6 +1006,27 @@ describe("IncomeVsExpensesReport", () => {
       expect(screen.getAllByText("(partial total)").length).toBeGreaterThanOrEqual(3);
     });
 
+    it("writes why a realized figure is partial onto its PDF card", async () => {
+      window.localStorage.setItem(REALIZED_KEY, "true");
+      mockGetIncomeVsExpenses.mockResolvedValue(
+        withRealized({ gains: null, losses: null, net: null, totalResult: null, unknownCount: 1, unknownSecurities: ["XYZ"] }),
+      );
+      render(<IncomeVsExpensesReport />);
+      await screen.findByText("Total Realized Result");
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("export-pdf"));
+      });
+      const cards = mockExportToPdf.mock.calls[0][0].summaryCards;
+      expect(cards.map((c: any) => c.label)).toEqual([
+        "Total Income", "Total Expenses", "Operating Result",
+        "Realized Capital Gains", "Realized Capital Losses", "Total Realized Result",
+      ]);
+      expect(cards[0].note).toBeUndefined();
+      expect(cards[3].note).toContain("The realized gain of 1 sale cannot be worked out");
+      expect(cards[3].note).toContain("Securities: XYZ.");
+      expect(cards[5].note).toContain("The realized gain of 1 sale cannot be worked out");
+    });
+
     it("hides the tagged-transfer stacking switch while realized gains are included", async () => {
       window.localStorage.setItem(REALIZED_KEY, "true");
       mockGetAllTags.mockResolvedValue([{ id: "t1", name: "scope:household" }]);
@@ -1606,6 +1627,23 @@ describe("IncomeVsExpensesReport: a reload is not the previous answer", () => {
         fireEvent.click(byGroupButton);
       });
       expect(screen.getByTestId("chart-view-toggle")).toHaveClass("invisible");
+    });
+
+    it("leaves realized gains out under a category group filter, and says why", async () => {
+      window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+      render(<IncomeVsExpensesReport />);
+      const picker = await screen.findByLabelText("Category groups");
+      expect(screen.queryByText(/A sale belongs to no category group/)).toBeNull();
+      await act(async () => {
+        fireEvent.change(picker, { target: { value: "g-1" } });
+      });
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ categoryGroupIds: ["g-1"] }),
+        ),
+      );
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).not.toHaveProperty("includeRealizedGains");
+      expect(screen.getByText(/A sale belongs to no category group/)).toBeInTheDocument();
     });
 
     it("does not ask for realized gains in the By group view, which has no place for them", async () => {

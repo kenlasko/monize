@@ -823,7 +823,8 @@
     "realizedUnknown": "Không thể tính lãi đã thực hiện của {count, plural, other {# giao dịch bán}}, nên khoản này bị loại ra và các tổng đã thực hiện chỉ hiển thị phần đã biết. Báo cáo Lãi đã thực hiện cho biết mỗi giao dịch bán còn thiếu gì.",
     "realizedUnknownSecurities": "Chứng khoán: {securities}.",
     "realizedMissingRates": "Không có tỷ giá cho {pairs}. Hãy thêm trên trang Tiền tệ.",
-    "realizedUnknownLink": "Mở báo cáo Lãi đã thực hiện"
+    "realizedUnknownLink": "Mở báo cáo Lãi đã thực hiện",
+    "realizedGroupHint": "Giao dịch bán không thuộc nhóm danh mục nào, nên lãi đã thực hiện bị loại ra khi đang lọc hoặc nhóm theo nhóm danh mục."
   },
   "columnChooser": {
     "selectedColumns": "Cột đã chọn ({count})",
