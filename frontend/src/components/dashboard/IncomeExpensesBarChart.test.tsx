@@ -22,7 +22,13 @@ vi.mock('@/lib/built-in-reports', () => ({
 }));
 
 const { widgetConfig, mockUpdateConfig } = vi.hoisted(() => ({
-  widgetConfig: { current: { range: '1m', accountIds: [] as string[] } },
+  widgetConfig: {
+    current: { range: '1m', accountIds: [] } as {
+      range: string;
+      accountIds: string[];
+      includeRealizedGains?: boolean;
+    },
+  },
   mockUpdateConfig: vi.fn(),
 }));
 vi.mock('@/hooks/useWidgetConfig', () => ({
@@ -115,11 +121,12 @@ const report = (
 async function renderChart(
   response: IncomeVsExpensesResponse,
   isLoading = false,
+  accounts: any[] = [],
 ) {
   mockGetIncomeVsExpenses.mockResolvedValue(response);
   let result: ReturnType<typeof render>;
   await act(async () => {
-    result = render(<IncomeExpensesBarChart accounts={[]} isLoading={isLoading} />);
+    result = render(<IncomeExpensesBarChart accounts={accounts} isLoading={isLoading} />);
   });
   return result!;
 }
@@ -281,5 +288,101 @@ describe('IncomeExpensesBarChart', () => {
     await waitFor(() => expect(screen.getByTestId('bar-Expenses')).toBeInTheDocument());
     fireEvent.click(screen.getByTestId('bar-Expenses'));
     expect(mockPush).toHaveBeenCalledWith('/transactions?startDate=2026-02-17&endDate=2026-02-23&categoryType=expense');
+  });
+  describe('realized capital gains (issue #3076)', () => {
+    const accounts = [
+      { id: 'acct-checking', name: 'Checking', accountType: 'CHEQUING', accountSubType: null, linkedAccountId: null },
+      { id: 'acct-rrsp', name: 'RRSP', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: null },
+    ];
+    const realizedReport = (over: Record<string, unknown> = {}) =>
+      report(
+        [
+          {
+            ...period('2026-01-01', '2026-01-31', 50000, 45000, '2026-01'),
+            realizedGains: 8000,
+            realizedLosses: -2000,
+            totalResult: 11000,
+          },
+        ],
+        {
+          realized: {
+            gains: 8000,
+            losses: -2000,
+            net: 6000,
+            totalResult: 11000,
+            knownGains: 8000,
+            knownLosses: -2000,
+            knownNet: 6000,
+            knownTotalResult: 11000,
+            unknownCount: 0,
+            unknownSecurities: [],
+            missingRatePairs: [],
+            ...over,
+          },
+        },
+      );
+
+    it('does not ask for realized gains by default', async () => {
+      await renderChart(report([]));
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).not.toHaveProperty('includeRealizedGains');
+      expect(screen.queryByText('Total result')).toBeNull();
+    });
+
+    it('asks for them when configured and shows the operating and realized figures', async () => {
+      widgetConfig.current = { range: '1y', accountIds: [], includeRealizedGains: true };
+      await renderChart(realizedReport());
+      expect(mockGetIncomeVsExpenses).toHaveBeenCalledWith(
+        expect.objectContaining({ includeRealizedGains: true }),
+      );
+      const figure = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+      expect(figure('Operating result')).toBe('$5000');
+      expect(figure('Realized gains')).toBe('$8000');
+      expect(figure('Realized losses')).toBe('$-2000');
+      expect(figure('Total result')).toBe('$11000');
+      expect(screen.getByTestId('bar-RealizedGains')).toBeInTheDocument();
+      expect(screen.getByTestId('bar-RealizedLosses')).toBeInTheDocument();
+    });
+
+    it('marks the realized figures partial while a sale gain is unknown', async () => {
+      widgetConfig.current = { range: '1y', accountIds: [], includeRealizedGains: true };
+      await renderChart(
+        realizedReport({ gains: null, losses: null, net: null, totalResult: null, unknownCount: 1, unknownSecurities: ['XYZ'] }),
+      );
+      expect(screen.getAllByText('(partial total)')).toHaveLength(3);
+    });
+
+    it('does not ask for a chosen investment account while realized gains are off', async () => {
+      widgetConfig.current = { range: '1m', accountIds: ['acct-checking', 'acct-rrsp'] };
+      await renderChart(report([]), false, accounts);
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({ accountIds: ['acct-checking'] });
+    });
+
+    it('shows the picker the selection it asks for while realized gains are off', async () => {
+      widgetConfig.current = { range: '1m', accountIds: ['acct-rrsp'] };
+      await renderChart(report([]), false, accounts);
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({ accountIds: undefined });
+      fireEvent.click(screen.getByRole('button', { name: 'Configure Income vs Expenses' }));
+      // No investment account is offered, so nothing is shown as chosen: the
+      // picker reads All Accounts, as the chart does.
+      expect(await screen.findByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+    });
+
+    it('asks for it while they are on', async () => {
+      widgetConfig.current = { range: '1m', accountIds: ['acct-checking', 'acct-rrsp'], includeRealizedGains: true };
+      await renderChart(realizedReport(), false, accounts);
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({
+        accountIds: ['acct-checking', 'acct-rrsp'],
+        includeRealizedGains: true,
+      });
+    });
+
+    it('offers the switch in the settings and saves it', async () => {
+      await renderChart(report([]), false, accounts);
+      fireEvent.click(screen.getByRole('button', { name: 'Configure Income vs Expenses' }));
+      const toggle = await screen.findByRole('switch', { name: 'Include realized capital gains and losses' });
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+      fireEvent.click(toggle);
+      expect(mockUpdateConfig).toHaveBeenCalledWith({ includeRealizedGains: true });
+    });
   });
 });

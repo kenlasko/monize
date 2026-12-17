@@ -544,7 +544,13 @@
     "income": "Inkomsten",
     "expenses": "Uitgaven",
     "net": "Netto",
-    "loadFailed": "Je inkomsten en uitgaven konden niet worden geladen. Laad het dashboard opnieuw om het nog eens te proberen."
+    "loadFailed": "Je inkomsten en uitgaven konden niet worden geladen. Laad het dashboard opnieuw om het nog eens te proberen.",
+    "includeRealizedGains": "Gerealiseerde winsten",
+    "includeRealizedGainsHint": "Gerealiseerde koerswinsten en -verliezen meenemen",
+    "realizedGains": "Gerealiseerde winsten",
+    "realizedLosses": "Gerealiseerde verliezen",
+    "operatingResult": "Bedrijfsresultaat",
+    "totalResult": "Totaal resultaat"
   },
   "customize": {
     "button": "Aanpassen",

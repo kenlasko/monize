@@ -102,6 +102,10 @@ export interface ChartDataItem {
   /** Tagged transfer flows of the active bucket; absent when no flow series is shown. */
   TaggedInflows?: number;
   TaggedOutflows?: number;
+  /** Realized gains included (issue #3076): the period's realized figures. */
+  RealizedGains?: number;
+  RealizedLosses?: number;
+  TotalResult?: number;
   monthStart: string;
   monthEnd: string;
 }

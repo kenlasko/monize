@@ -347,7 +347,17 @@ export interface RetirementPlansConfig {
 
 export const RETIREMENT_PLANS_DEFAULT: RetirementPlansConfig = { planIds: [] };
 
-export const INCOME_EXPENSES_DEFAULT: RangeAccountsConfig = {
+/**
+ * Income vs Expenses adds the report's realized gains switch (issue #3076):
+ * on, the widget asks for the window's realized capital gains and losses, shows
+ * them beside income and expenses, and offers investment accounts.
+ */
+export interface IncomeExpensesConfig extends RangeAccountsConfig {
+  includeRealizedGains: boolean;
+}
+
+export const INCOME_EXPENSES_DEFAULT: IncomeExpensesConfig = {
   range: '1m',
   accountIds: [],
+  includeRealizedGains: false,
 };

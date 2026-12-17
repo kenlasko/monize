@@ -1,4 +1,5 @@
 import {
+  periodStartForDate,
   bucketStartSql,
   enumerateIncomeExpensePeriods,
   periodKeyForStart,
@@ -6,6 +7,20 @@ import {
 } from "./income-expense-buckets";
 
 describe("income vs expenses bucketing", () => {
+  describe("periodStartForDate", () => {
+    it("names the month and the year a date falls in", () => {
+      expect(periodStartForDate("2025-03-17", "month")).toBe("2025-03-01");
+      expect(periodStartForDate("2025-03-17", "year")).toBe("2025-01-01");
+    });
+
+    it("names the week by its first day for the user's week start", () => {
+      // 2025-03-19 is a Wednesday.
+      expect(periodStartForDate("2025-03-19", "week", 1)).toBe("2025-03-17");
+      expect(periodStartForDate("2025-03-19", "week", 0)).toBe("2025-03-16");
+      expect(periodStartForDate("2025-03-19", "week", 3)).toBe("2025-03-19");
+    });
+  });
+
   describe("weekTruncOffsetDays", () => {
     it("shifts nothing for a Monday start, which is what PostgreSQL already does", () => {
       expect(weekTruncOffsetDays(1)).toBe(0);

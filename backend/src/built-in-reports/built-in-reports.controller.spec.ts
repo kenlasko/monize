@@ -150,6 +150,23 @@ describe("BuiltInReportsController", () => {
         }),
       );
     });
+
+    it("passes Income vs Expenses' realized gains switch through", async () => {
+      mockService.getIncomeVsExpenses.mockResolvedValue({ data: [] });
+
+      await controller.getIncomeVsExpenses(mockReq, {
+        startDate: "2024-01-01",
+        endDate: "2024-12-31",
+        includeRealizedGains: true,
+      } as any);
+
+      expect(mockService.getIncomeVsExpenses).toHaveBeenCalledWith(
+        "user-1",
+        "2024-01-01",
+        "2024-12-31",
+        expect.objectContaining({ includeRealizedGains: true }),
+      );
+    });
   });
 
   describe("getSpendingByPayee()", () => {

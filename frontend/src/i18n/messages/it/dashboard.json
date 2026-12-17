@@ -544,7 +544,13 @@
     "income": "Entrate",
     "expenses": "Uscite",
     "net": "Netto",
-    "loadFailed": "Impossibile caricare le tue entrate e uscite. Ricarica la dashboard per riprovare."
+    "loadFailed": "Impossibile caricare le tue entrate e uscite. Ricarica la dashboard per riprovare.",
+    "includeRealizedGains": "Plusvalenze realizzate",
+    "includeRealizedGainsHint": "Includi plusvalenze e minusvalenze realizzate",
+    "realizedGains": "Plusvalenze realizzate",
+    "realizedLosses": "Minusvalenze realizzate",
+    "operatingResult": "Risultato operativo",
+    "totalResult": "Risultato totale"
   },
   "customize": {
     "button": "Personalizza",

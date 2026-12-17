@@ -544,7 +544,13 @@
     "income": "आय",
     "expenses": "व्यय",
     "net": "शुद्ध",
-    "loadFailed": "आपकी आय और खर्च लोड नहीं हो सके। दोबारा प्रयास करने के लिए डैशबोर्ड को रीलोड करें।"
+    "loadFailed": "आपकी आय और खर्च लोड नहीं हो सके। दोबारा प्रयास करने के लिए डैशबोर्ड को रीलोड करें।",
+    "includeRealizedGains": "प्राप्त लाभ",
+    "includeRealizedGainsHint": "प्राप्त पूंजीगत लाभ और हानि शामिल करें",
+    "realizedGains": "प्राप्त लाभ",
+    "realizedLosses": "प्राप्त हानि",
+    "operatingResult": "परिचालन परिणाम",
+    "totalResult": "कुल परिणाम"
   },
   "customize": {
     "button": "अनुकूलित करें",

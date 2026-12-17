@@ -118,6 +118,24 @@ A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) tha
 
 If you have [category groups](categories-and-payees.md#category-groups), **Income vs Expenses** has the same group filter, and a **By group** view that lists each group's income, expenses and net for the whole period, with the report's own total beneath. A group with a missing exchange rate is marked partial on its own and does not affect the others. Clicking a group opens the Transactions page over the report's accounts and whole period, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). A group whose name holds a `*`, or is too long for a search, is not clickable. The filter and the switch are not remembered between visits.
 
+#### Including Realized Capital Gains
+
+**Income vs Expenses** keeps investments out of income and expenses: buying or selling a security is not spending or earning. To see your whole financial result for a period, turn on **Include realized capital gains and losses**, on its own row under the report's controls. The report then shows:
+
+| Figure | What it is |
+|--------|------------|
+| **Total Income** and **Total Expenses** | Your income and expenses, exactly as without the switch |
+| **Operating Result** | Income less expenses (the Savings figure) |
+| **Realized Capital Gains** | The sales in the period that made a gain |
+| **Realized Capital Losses** | The sales in the period that made a loss, as a negative amount |
+| **Total Realized Result** | The operating result plus the realized gains and losses |
+
+For example, income of 50,000 and expenses of 45,000 give an operating result of 5,000; with 8,000 of realized gains and 2,000 of realized losses the total realized result is 11,000. The chart draws the realized gains and losses beside each month's income and expenses, with the total result in place of savings, and the table, the CSV and the PDF carry the same columns. Unrealized gains and losses (a holding's change in value you have not sold) are never included.
+
+The gains are the ones the **Realized Gains & Losses** report shows, in your reporting currency, counted on the date of each sale. While the switch is on, the account selector also offers your investment accounts, so you can choose which accounts' sales count; with **All Accounts** every account's sales do. Turning the switch off leaves the investment accounts you chose saved for the next time it is on. A sale whose gain cannot be worked out (shares added with no cost, or a missing exchange rate) is left out, the realized figures are marked partial, and a note under them names the securities and the missing rates and links to the **Realized Gains & Losses** report. A trading fee or tax you gave a category is both an expense and inside a gain, as described [above](#investment-fees-taxes-and-income-in-category-reports), and the report says how much of the expenses it is.
+
+Monize remembers the switch in your browser. A sale belongs to no category group, so realized gains are left out while a category group filter is set or the **By group** view is shown, and a note beside the switch says so. The **Include tagged transfers** stacking switch is hidden while realized gains are shown.
+
 #### Tag Breakdowns
 
 In **Cash Flow Statement**, **Spending After Refunds by Category** shows the net for each expense category. A 100 purchase and a 150 refund in the same category appear as −50 on screen and in the PDF. The cash inflow and outflow summaries still describe money moving in and out.

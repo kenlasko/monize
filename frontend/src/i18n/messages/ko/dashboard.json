@@ -544,7 +544,13 @@
     "income": "수입",
     "expenses": "지출",
     "net": "순액",
-    "loadFailed": "수입과 지출을 불러오지 못했습니다. 대시보드를 새로고침한 후 다시 시도하세요."
+    "loadFailed": "수입과 지출을 불러오지 못했습니다. 대시보드를 새로고침한 후 다시 시도하세요.",
+    "includeRealizedGains": "실현 이익",
+    "includeRealizedGainsHint": "실현 자본 이익 및 손실 포함",
+    "realizedGains": "실현 이익",
+    "realizedLosses": "실현 손실",
+    "operatingResult": "영업 결과",
+    "totalResult": "총 결과"
   },
   "customize": {
     "button": "사용자 지정",

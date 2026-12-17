@@ -829,6 +829,214 @@ describe("IncomeVsExpensesReport", () => {
     });
   });
 
+  describe("realized capital gains (issue #3076)", () => {
+    const REALIZED_KEY = "monize-reports-income-vs-expenses-include-realized";
+    const accounts = [
+      { id: "acct-checking", name: "Checking", accountType: "CHEQUING", accountSubType: null, linkedAccountId: null },
+      { id: "acct-rrsp", name: "RRSP", accountType: "INVESTMENT", accountSubType: "INVESTMENT_CASH", linkedAccountId: null },
+    ];
+    const realizedTotals = (over: Record<string, unknown> = {}) => ({
+      gains: 8000,
+      losses: -2000,
+      net: 6000,
+      totalResult: 11000,
+      knownGains: 8000,
+      knownLosses: -2000,
+      knownNet: 6000,
+      knownTotalResult: 11000,
+      unknownCount: 0,
+      unknownSecurities: [],
+      missingRatePairs: [],
+      ...over,
+    });
+    // The issue's example: 50,000 in, 45,000 out, 8,000 realized gains and
+    // 2,000 realized losses make a total realized result of 11,000.
+    const withRealized = (over: Record<string, unknown> = {}) => ({
+      data: [
+        {
+          period: "2024-01", periodStart: "2024-01-01", periodEnd: "2024-01-31",
+          income: 50000, expenses: 45000, net: 5000,
+          realizedGains: 8000, realizedLosses: -2000, totalResult: 11000,
+        },
+      ],
+      totals: { income: 50000, expenses: 45000, net: 5000, knownIncome: 50000, knownExpenses: 45000, knownNet: 5000 },
+      currency: "CAD",
+      missingCurrencies: [],
+      excludedCount: 0,
+      realized: realizedTotals(over),
+    });
+    const operatingOnly = {
+      data: [{ period: "2024-01", periodStart: "2024-01-01", periodEnd: "2024-01-31", income: 50000, expenses: 45000, net: 5000 }],
+      totals: { income: 50000, expenses: 45000, net: 5000, knownIncome: 50000, knownExpenses: 45000, knownNet: 5000 },
+    };
+
+    it("is off by default and does not ask for realized gains", async () => {
+      mockGetAllAccounts.mockResolvedValue(accounts);
+      mockGetIncomeVsExpenses.mockResolvedValue(operatingOnly);
+      render(<IncomeVsExpensesReport />);
+      const toggle = await screen.findByRole("switch", { name: "Include realized capital gains and losses" });
+      expect(toggle).toHaveAttribute("aria-checked", "false");
+      await screen.findByText("Total Savings");
+      for (const [params] of mockGetIncomeVsExpenses.mock.calls) {
+        expect(params).not.toHaveProperty("includeRealizedGains");
+      }
+    });
+
+    it("asks for realized gains, remembers the choice and shows the issue's breakdown", async () => {
+      mockGetAllAccounts.mockResolvedValue(accounts);
+      mockGetIncomeVsExpenses.mockImplementation((params: any) =>
+        Promise.resolve(params.includeRealizedGains ? withRealized() : operatingOnly),
+      );
+      render(<IncomeVsExpensesReport />);
+      const toggle = await screen.findByRole("switch", { name: "Include realized capital gains and losses" });
+      await screen.findByText("Total Savings");
+
+      await act(async () => {
+        fireEvent.click(toggle);
+      });
+
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({ includeRealizedGains: true }),
+      );
+      expect(JSON.parse(window.localStorage.getItem(REALIZED_KEY) ?? "null")).toBe(true);
+      const card = await screen.findByText("Total Realized Result");
+      const cards = card.closest(".grid") as HTMLElement;
+      const figure = (label: string) =>
+        within(cards).getByText(label).nextElementSibling?.textContent;
+      expect(figure("Total Income")).toBe("$50000");
+      expect(figure("Total Expenses")).toBe("$45000");
+      expect(figure("Operating Result")).toBe("$5000");
+      expect(figure("Realized Capital Gains")).toBe("$8000");
+      expect(figure("Realized Capital Losses")).toBe("$-2000");
+      expect(figure("Total Realized Result")).toBe("$11000");
+      expect(screen.queryByText("Total Savings")).toBeNull();
+      // The chart draws the realized series and the total result in place of Savings.
+      expect(screen.getByTestId("bar-RealizedGains")).toBeInTheDocument();
+      expect(screen.getByTestId("bar-RealizedLosses")).toBeInTheDocument();
+      expect(screen.getByTestId("bar-TotalResult")).toBeInTheDocument();
+      expect(screen.queryByTestId("bar-Savings")).toBeNull();
+      expect(lastChartData[0]).toMatchObject({ RealizedGains: 8000, RealizedLosses: -2000, TotalResult: 11000 });
+    });
+
+    it("offers investment accounts only while realized gains are included", async () => {
+      window.localStorage.setItem(REALIZED_KEY, "true");
+      mockGetAllAccounts.mockResolvedValue(accounts);
+      mockGetIncomeVsExpenses.mockResolvedValue(withRealized());
+      render(<IncomeVsExpensesReport />);
+      const trigger = await screen.findByRole("button", { name: "Filter by account" });
+      await waitFor(() => expect(mockGetAllAccounts).toHaveBeenCalled());
+      expect(mockGetIncomeVsExpenses.mock.calls[0][0]).toMatchObject({ includeRealizedGains: true });
+
+      fireEvent.click(trigger);
+      expect(await screen.findByText("RRSP")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("RRSP"));
+
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({
+          accountIds: ["acct-rrsp"],
+          includeRealizedGains: true,
+        }),
+      );
+    });
+
+    it("keeps a chosen investment account for when realized gains are back on, but does not ask for it while they are off", async () => {
+      window.localStorage.setItem(
+        "monize-reports-income-vs-expenses-accounts",
+        JSON.stringify(["acct-checking", "acct-rrsp"]),
+      );
+      mockGetAllAccounts.mockResolvedValue(accounts);
+      mockGetIncomeVsExpenses.mockImplementation((params: any) =>
+        Promise.resolve(params.includeRealizedGains ? withRealized() : operatingOnly),
+      );
+      render(<IncomeVsExpensesReport />);
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({
+          accountIds: ["acct-checking"],
+        }),
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("switch", { name: "Include realized capital gains and losses" }));
+      });
+
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).toMatchObject({
+          accountIds: ["acct-checking", "acct-rrsp"],
+          includeRealizedGains: true,
+        }),
+      );
+    });
+
+    it("lists the realized columns in the table view and exports them", async () => {
+      window.localStorage.setItem(REALIZED_KEY, "true");
+      mockGetIncomeVsExpenses.mockResolvedValue(withRealized());
+      render(<IncomeVsExpensesReport />);
+      await screen.findByText("Total Realized Result");
+      fireEvent.click(screen.getByTestId("toggle-table"));
+
+      expect(tableHeaders()).toEqual([
+        "Month", "Income", "Expenses", "Operating Result", "Realized Gains", "Realized Losses", "Total Result",
+      ]);
+      fireEvent.click(screen.getByTestId("export-csv"));
+      expect(mockExportToCsv).toHaveBeenCalledWith(
+        "income-vs-expenses",
+        ["Month", "Income", "Expenses", "Operating Result", "Realized Gains", "Realized Losses", "Total Result"],
+        [["Jan 2024", 50000, 45000, 5000, 8000, -2000, 11000]],
+      );
+    });
+
+    it("says which sales were left out and where to find out why", async () => {
+      window.localStorage.setItem(REALIZED_KEY, "true");
+      mockGetIncomeVsExpenses.mockResolvedValue(
+        withRealized({
+          gains: null, losses: null, net: null, totalResult: null,
+          unknownCount: 2, unknownSecurities: ["ABC", "XYZ"], missingRatePairs: ["USD->CAD"],
+        }),
+      );
+      render(<IncomeVsExpensesReport />);
+      const note = await screen.findByTestId("realized-gaps-note");
+      expect(note).toHaveTextContent("The realized gain of 2 sales cannot be worked out");
+      expect(note).toHaveTextContent("Securities: ABC, XYZ.");
+      expect(note).toHaveTextContent("No exchange rate is available for USD->CAD.");
+      expect(within(note).getByRole("link", { name: "Open the Realized Gains report" })).toHaveAttribute(
+        "href",
+        "/reports/realized-gains",
+      );
+      // The realized figures and the total result are marked as partial.
+      expect(screen.getAllByText("(partial total)").length).toBeGreaterThanOrEqual(3);
+    });
+
+    it("writes why a realized figure is partial onto its PDF card", async () => {
+      window.localStorage.setItem(REALIZED_KEY, "true");
+      mockGetIncomeVsExpenses.mockResolvedValue(
+        withRealized({ gains: null, losses: null, net: null, totalResult: null, unknownCount: 1, unknownSecurities: ["XYZ"] }),
+      );
+      render(<IncomeVsExpensesReport />);
+      await screen.findByText("Total Realized Result");
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("export-pdf"));
+      });
+      const cards = mockExportToPdf.mock.calls[0][0].summaryCards;
+      expect(cards.map((c: any) => c.label)).toEqual([
+        "Total Income", "Total Expenses", "Operating Result",
+        "Realized Capital Gains", "Realized Capital Losses", "Total Realized Result",
+      ]);
+      expect(cards[0].note).toBeUndefined();
+      expect(cards[3].note).toContain("The realized gain of 1 sale cannot be worked out");
+      expect(cards[3].note).toContain("Securities: XYZ.");
+      expect(cards[5].note).toContain("The realized gain of 1 sale cannot be worked out");
+    });
+
+    it("hides the tagged-transfer stacking switch while realized gains are included", async () => {
+      window.localStorage.setItem(REALIZED_KEY, "true");
+      mockGetAllTags.mockResolvedValue([{ id: "t1", name: "scope:household" }]);
+      mockGetIncomeVsExpenses.mockResolvedValue(withRealized());
+      render(<IncomeVsExpensesReport />);
+      await screen.findByText("Total Realized Result");
+      expect(screen.queryByRole("switch", { name: /tagged transfers/i })).toBeNull();
+    });
+  });
+
   describe("tagged-flow series on the main chart", () => {
     const period = (p: string, start: string, end: string, income: number, expenses: number) => ({
       period: p,
@@ -965,6 +1173,36 @@ describe("IncomeVsExpensesReport", () => {
           fireEvent.click(screen.getByRole("tab", { name: "household" }));
         });
         expect(screen.getByRole("switch", switchName)).toBeInTheDocument();
+      });
+
+      it("is hidden while realized gains are shown (issue #3076)", async () => {
+        window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+        mockGetIncomeVsExpenses.mockResolvedValue(withBuckets);
+        render(<IncomeVsExpensesReport />);
+        await screen.findByRole("tab", { name: "household" });
+        expect(screen.queryByRole("switch", switchName)).toBeNull();
+      });
+
+      it("stays offered when a category group filter leaves realized gains out (issue #3076)", async () => {
+        window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+        mockGetCategoryGroups.mockResolvedValue([{ id: "g-1", name: "Household" }]);
+        mockGetIncomeVsExpenses.mockResolvedValue(withBuckets);
+        render(<IncomeVsExpensesReport />);
+        const picker = await screen.findByLabelText("Category groups");
+        await act(async () => {
+          fireEvent.change(picker, { target: { value: "g-1" } });
+        });
+        await waitFor(() =>
+          expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+            expect.objectContaining({ categoryGroupIds: ["g-1"] }),
+          ),
+        );
+        const toggle = await screen.findByRole("switch", switchName);
+        await act(async () => {
+          fireEvent.click(toggle);
+        });
+        // The Balance view is drawn: Balance replaces Savings on the main chart.
+        expect(screen.getAllByTestId("bar-Balance")[0]).toBeInTheDocument();
       });
 
       it("defaults off: every bar keeps its own column", async () => {
@@ -1419,6 +1657,43 @@ describe("IncomeVsExpensesReport: a reload is not the previous answer", () => {
         fireEvent.click(byGroupButton);
       });
       expect(screen.getByTestId("chart-view-toggle")).toHaveClass("invisible");
+    });
+
+    it("leaves realized gains out under a category group filter, and says why", async () => {
+      window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+      render(<IncomeVsExpensesReport />);
+      const picker = await screen.findByLabelText("Category groups");
+      expect(screen.queryByText(/A sale belongs to no category group/)).toBeNull();
+      await act(async () => {
+        fireEvent.change(picker, { target: { value: "g-1" } });
+      });
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ categoryGroupIds: ["g-1"] }),
+        ),
+      );
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).not.toHaveProperty("includeRealizedGains");
+      expect(screen.getByText(/A sale belongs to no category group/)).toBeInTheDocument();
+    });
+
+    it("does not ask for realized gains in the By group view, which has no place for them", async () => {
+      window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+      render(<IncomeVsExpensesReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ includeRealizedGains: true }),
+        ),
+      );
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ groupBy: "categoryGroup" }),
+        ),
+      );
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).not.toHaveProperty("includeRealizedGains");
     });
 
     it("sends groupBy=categoryGroup and lists each group, naming No group", async () => {

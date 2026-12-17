@@ -544,7 +544,13 @@
     "income": "Einnahmen",
     "expenses": "Ausgaben",
     "net": "Netto",
-    "loadFailed": "Ihre Einnahmen und Ausgaben konnten nicht geladen werden. Laden Sie das Dashboard neu und versuchen Sie es erneut."
+    "loadFailed": "Ihre Einnahmen und Ausgaben konnten nicht geladen werden. Laden Sie das Dashboard neu und versuchen Sie es erneut.",
+    "includeRealizedGains": "Realisierte Gewinne",
+    "includeRealizedGainsHint": "Realisierte Kursgewinne und -verluste einbeziehen",
+    "realizedGains": "Realisierte Gewinne",
+    "realizedLosses": "Realisierte Verluste",
+    "operatingResult": "Betriebsergebnis",
+    "totalResult": "Gesamtergebnis"
   },
   "customize": {
     "button": "Anpassen",

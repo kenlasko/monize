@@ -544,7 +544,13 @@
     "income": "Revenus",
     "expenses": "Dépenses",
     "net": "Net",
-    "loadFailed": "Impossible de charger vos revenus et dépenses. Rechargez le tableau de bord pour réessayer."
+    "loadFailed": "Impossible de charger vos revenus et dépenses. Rechargez le tableau de bord pour réessayer.",
+    "includeRealizedGains": "Plus-values réalisées",
+    "includeRealizedGainsHint": "Inclure les plus-values et moins-values réalisées",
+    "realizedGains": "Plus-values réalisées",
+    "realizedLosses": "Moins-values réalisées",
+    "operatingResult": "Résultat d'exploitation",
+    "totalResult": "Résultat total"
   },
   "customize": {
     "button": "Personnaliser",
