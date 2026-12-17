@@ -81,7 +81,7 @@ export function ReportToolbar({
         </div>
       )}
       {othersBelow && (
-        <div data-report-toolbar-secondary="" className="flex w-full flex-wrap items-center gap-4">
+        <div data-report-toolbar-secondary="" className="flex w-full flex-wrap items-center gap-4 empty:hidden">
           {others}
         </div>
       )}

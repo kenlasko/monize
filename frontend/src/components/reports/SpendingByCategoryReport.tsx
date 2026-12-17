@@ -51,6 +51,7 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { usePartialTotalNote } from '@/hooks/usePartialTotalNote';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS } from '@/components/ui/Table';
 import type {
@@ -407,45 +408,50 @@ export function SpendingByCategoryReport() {
     <div className="space-y-6">
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+        <ReportToolbar
+          account={
             <ReportAccountMultiSelect
               accounts={scope.offeredAccounts}
               value={selectedAccountIds}
               onChange={scope.setSelectedAccountIds}
               filter={nonInvestmentAccounts}
             />
-            <ReportCategoryGroupSelect state={groupFilter} />
-          </div>
-          <DateRangeSelector
-            ranges={REPORT_RANGES_SPENDING}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          <TaggedFundsControls filter={fundsFilter} />
-          <div className="flex flex-wrap items-center gap-4">
-            <ReportCategoryGroupViewSwitch state={groupFilter} />
-            {/* Pie stays drawn (disabled) when shares are unknown, so the
-                toolbar keeps its width as the data or the grouping changes. */}
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_SPENDING}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          view={
+            /* Pie stays drawn (disabled) when shares are unknown, so the
+               toolbar keeps its width as the data or the grouping changes. */
             <ChartViewToggle
               value={displayedView}
               onChange={(v) => setViewType(v as 'pie' | 'bar' | 'table')}
               options={['pie', 'bar', 'table']}
               disabledOptions={showShares ? [] : ['pie']}
             />
-          </div>
-          <ReportToolbarActions
-            onExportPdf={handleExportPdf}
-            onExportCsv={handleExportCsv}
-            disabled={isLoading || !!error || chartData.length === 0}
-          />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions
+              onExportPdf={handleExportPdf}
+              onExportCsv={handleExportCsv}
+              disabled={isLoading || !!error || chartData.length === 0}
+            />
+          }
+        >
+          <ReportCategoryGroupSelect state={groupFilter} />
+          <ReportCategoryGroupViewSwitch state={groupFilter} />
+          <TaggedFundsControls filter={fundsFilter} />
+        </ReportToolbar>
       </div>
 
       {fundsFilter.include && !error && (
