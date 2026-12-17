@@ -13252,8 +13252,10 @@ Enforcement         lineMonthAmount / linePlanForMonth / linePlanOverWindow
                     that is not Fixed and monthly or is income-linked, and to
                     a rolling line, before it writes; a write restates an
                     existing period's record of the line and its total.
-Concurrency scope   the budget row lock, then the month's period rows
-                    (FOR UPDATE), the order a close takes them in
+Concurrency scope   the budget row (FOR NO KEY UPDATE), the OPEN period,
+                    the lines, then the month's period rows (FOR UPDATE), the
+                    order a close takes the period rows in; turning rollover
+                    on locks the line row before it counts the month amounts
 Retry semantics     a write is an upsert of the same values: idempotent
 Crash semantics     the month rows and the restated period rows commit in one
                     withScopedDb transaction
@@ -13263,7 +13265,14 @@ Failure response    400 with errors.budgets.planNeedsFixedBudget,
 Required tests      budget-month-plan.util.spec.ts, budget-plan.service.spec.ts
                     (refusals write nothing, period restatement),
                     budget-spending.util.spec.ts (resolveBudgetLineBudgeted),
-                    budget-annual-report.service.spec.ts
+                    budget-annual-report.service.spec.ts;
+                    test/integration/budget-monthly-plan.integration.spec.ts
+                    (the upsert, the restated period and total, the cascade,
+                    every refusal writing nothing on real PostgreSQL, a save
+                    and a close in either order on two connections, a save
+                    and a rollover switch on one line, exactly one winning);
+                    budget-create-undo.integration.spec.ts (a deleted
+                    budget's undo restores the month amounts)
 Status              enforced
 ```
 

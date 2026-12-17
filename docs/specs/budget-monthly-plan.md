@@ -171,3 +171,6 @@ nothing, sometimes a row entered ahead of its date).
 | Plan write locks the budget, the open period and the lines; turning rollover on with month amounts is refused | `budget-plan.service.spec.ts`, `budgets.service.spec.ts` |
 | Period opening reads the month amounts in its own transaction | `budget-period.service.spec.ts` |
 | Annual table: collapse, drill-down link, CSV rows, unknown rendered as unknown | `BudgetAnnualComparison.test.tsx`, `budget-annual-report.test.ts` |
+| On real PostgreSQL: the upsert, the restated period line and total, `null` back to the line's amount, the cascade with the line, every refusal (including a type change and a rollover switch) writing nothing | `budget-monthly-plan.integration.spec.ts` |
+| Two connections: a save and a close in either order leave the opened month at the saved plan; a save and a rollover switch on one line, exactly one succeeds | `budget-monthly-plan.integration.spec.ts` |
+| Undoing a budget delete restores its lines' month amounts | `budget-create-undo.integration.spec.ts` |
