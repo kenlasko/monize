@@ -1478,7 +1478,19 @@
     "knownPart": "已知部分：{amount}",
     "unknownCostNotice": "{count, plural, one {# 筆賣出} other {# 筆賣出}}的成本未知，因為新增股份時沒有價格。{count, plural, one {該筆} other {這些}}不提供收益，因此收益合計只顯示已知部分。",
     "gainerCount": "{count} 筆獲利",
-    "loserCount": "{count} 筆虧損"
+    "loserCount": "{count} 筆虧損",
+    "byMonthTitle": "按月已實現收益",
+    "byYearTitle": "按年已實現收益",
+    "colPeriod": "期間",
+    "groupByLabel": "分組方式",
+    "groupBySecurity": "證券",
+    "groupByDate": "日期",
+    "periodLabel": "日期分組",
+    "periodMonth": "月",
+    "periodYear": "年",
+    "periodAutoTitle": "依此期間的長度建議",
+    "unknownGainShort": "收益未知",
+    "unknownPeriodsNote": "{periods}未繪製長條：{count, plural, other {其中包含成本未知的賣出}}，因此無法計算收益。指向或輕點某個期間可查看已知部分。"
   },
   "recurringExpenses": {
     "recurringExpenses": "固定支出",

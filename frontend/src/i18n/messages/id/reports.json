@@ -1478,7 +1478,19 @@
     "knownPart": "Bagian yang diketahui: {amount}",
     "unknownCostNotice": "{count, plural, one {# penjualan} other {# penjualan}} memiliki biaya yang tidak diketahui, karena saham ditambahkan tanpa harga. Tidak ada keuntungan yang diberikan untuk {count, plural, one {penjualan itu} other {penjualan itu}}, sehingga total keuntungan hanya menampilkan bagian yang diketahui.",
     "gainerCount": "{count} keuntungan",
-    "loserCount": "{count} kerugian"
+    "loserCount": "{count} kerugian",
+    "byMonthTitle": "Keuntungan Terealisasi per Bulan",
+    "byYearTitle": "Keuntungan Terealisasi per Tahun",
+    "colPeriod": "Periode",
+    "groupByLabel": "Kelompokkan menurut",
+    "groupBySecurity": "Sekuritas",
+    "groupByDate": "Tanggal",
+    "periodLabel": "Pengelompokan tanggal",
+    "periodMonth": "Bulan",
+    "periodYear": "Tahun",
+    "periodAutoTitle": "Disarankan untuk panjang periode ini",
+    "unknownGainShort": "Keuntungan tidak diketahui",
+    "unknownPeriodsNote": "Tidak ada batang untuk {periods}: {count, plural, other {periode ini berisi penjualan}} dengan biaya yang tidak diketahui, sehingga keuntungannya tidak dapat dihitung. Arahkan ke atau ketuk sebuah periode untuk melihat bagian yang diketahui."
   },
   "recurringExpenses": {
     "recurringExpenses": "Pengeluaran Berulang",

@@ -47,7 +47,8 @@ vi.mock('@/hooks/useDateFormat', () => ({
   }),
 }));
 
-vi.mock('@/lib/utils', () => ({
+vi.mock('@/lib/utils', async (importOriginal) => ({
+  formatChartDate: (await importOriginal<typeof import('@/lib/utils')>()).formatChartDate,
   parseLocalDate: (d: string) => new Date(d + 'T00:00:00'),
   cn: (...inputs: any[]) => inputs.flat(Infinity).filter(Boolean).join(' '),
 }));
@@ -890,5 +891,150 @@ describe('RealizedGainsReport: a reload is not the previous answer', () => {
   it('disables the export while the next request is pending', async () => {
     await loadThenChangeRange(() => new Promise(() => {}));
     expect(screen.getByTestId('export-pdf')).toHaveAttribute('data-disabled', 'true');
+  });
+});
+
+describe('RealizedGainsReport grouping (issue #3097)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRange.end = '2026-01-01';
+  });
+
+  const twoMonths = () => [
+    gainEntry(),
+    gainEntry({
+      transactionId: 'sell-2',
+      transactionDate: '2025-06-28',
+      symbol: 'MSFT',
+      securityName: 'Microsoft Corp.',
+      proceeds: 3300,
+      costBasis: 3000,
+      realizedGain: 300,
+    }),
+    gainEntry({
+      transactionId: 'sell-3',
+      transactionDate: '2025-08-02',
+      proceeds: 1000,
+      costBasis: 1200,
+      realizedGain: -200,
+    }),
+  ];
+
+  const renderLoaded = async (entries: unknown[]) => {
+    mockGetRealizedGains.mockResolvedValue(entries);
+    mockGetInvestmentAccounts.mockResolvedValue([]);
+    render(<RealizedGainsReport />);
+    await waitFor(() => {
+      expect(screen.getByRole('group', { name: 'Group by' })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Realized Gains by Security')).toBeInTheDocument();
+    });
+  };
+
+  it('puts the view switch just left of refresh/export, and the grouping on a row of its own', async () => {
+    await renderLoaded(twoMonths());
+    const grouping = screen.getByRole('group', { name: 'Group by' });
+    const viewToggle = screen.getByTitle('Table').parentElement as HTMLElement;
+    const toolbar = document.querySelector('[data-report-toolbar]') as HTMLElement;
+    const leading = toolbar.querySelector('[data-report-toolbar-leading]') as HTMLElement;
+    const trailing = toolbar.querySelector('[data-report-toolbar-trailing]') as HTMLElement;
+    // First row: account and range at the left; the view switch, then directly
+    // the refresh/export actions, at the right (issues #3097, #3098).
+    expect(leading).toContainElement(screen.getByTestId('date-range-selector'));
+    expect(trailing).toContainElement(viewToggle);
+    const actions = viewToggle.nextElementSibling as HTMLElement;
+    expect(actions).toContainElement(screen.getByTestId('export-dropdown'));
+    expect(trailing.className).toMatch(/sm:ml-auto/);
+    // The grouping is on the second row, not the first.
+    expect(toolbar.querySelector('[data-report-toolbar-secondary]')).toContainElement(grouping);
+    expect(leading).not.toContainElement(grouping);
+    expect(trailing).not.toContainElement(grouping);
+  });
+
+  it('groups by security by default and offers no month/year choice', async () => {
+    await renderLoaded(twoMonths());
+    const grouping = screen.getByRole('group', { name: 'Group by' });
+    expect(within(grouping).getByRole('button', { name: 'Security' })).toHaveAttribute('aria-pressed', 'true');
+    // The month/year choice keeps its space, hidden, so the row does not reflow.
+    expect(screen.queryByRole('group', { name: 'Date grouping' })).not.toBeInTheDocument();
+    const periods = document.querySelector('[aria-label="Date grouping"]') as HTMLElement;
+    expect(periods).not.toBeNull();
+    expect(periods).toHaveAttribute('aria-hidden', 'true');
+    expect(periods.className).toMatch(/\binvisible\b/);
+    for (const button of within(periods).getAllByRole('button', { hidden: true })) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it('tells a month of unknown gain apart from a month with no sales', async () => {
+    await renderLoaded([
+      gainEntry({ transactionDate: '2025-06-15', costBasis: null, realizedGain: null }),
+      gainEntry({ transactionId: 'sell-2', transactionDate: '2025-08-02' }),
+    ]);
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('group', { name: 'Group by' })).getByRole('button', { name: 'Date' }));
+    });
+    const periods = screen.getByRole('group', { name: 'Date grouping' });
+    expect(periods).not.toHaveAttribute('aria-hidden');
+    expect(periods.className).not.toMatch(/\binvisible\b/);
+    // June holds a sale of unknown cost; July had no sales and is not named.
+    const note = screen.getByTestId('unknown-periods-note');
+    expect(note).toHaveTextContent(/No bar is drawn for Jun 2025: it holds a sale of unknown cost/);
+    expect(note).not.toHaveTextContent('Jul 2025');
+  });
+
+  it('groups the summary by month, summing each month across securities', async () => {
+    await renderLoaded(twoMonths());
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('group', { name: 'Group by' })).getByRole('button', { name: 'Date' }));
+    });
+    // A short span defaults to months.
+    const periods = screen.getByRole('group', { name: 'Date grouping' });
+    expect(within(periods).getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Realized Gains by Month')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTitle('Table'));
+    });
+    const table = screen.getAllByRole('table')[0];
+    expect(within(table).getAllByText('Period').length).toBeGreaterThan(0);
+    // June: AAPL 500 + MSFT 300; August: -200. No security names.
+    const june = within(table).getByText('Jun 2025').closest('tr') as HTMLElement;
+    expect(within(june).getByText('+$800.00')).toBeInTheDocument();
+    expect(within(june).getByText('$8800.00')).toBeInTheDocument();
+    const august = within(table).getByText('Aug 2025').closest('tr') as HTMLElement;
+    expect(within(august).getByText('$-200.00')).toBeInTheDocument();
+    expect(within(table).queryByText('Apple Inc.')).not.toBeInTheDocument();
+  });
+
+  it('groups by year when the reader picks it', async () => {
+    await renderLoaded(twoMonths());
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('group', { name: 'Group by' })).getByRole('button', { name: 'Date' }));
+    });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('group', { name: 'Date grouping' })).getByRole('button', { name: 'Year' }));
+    });
+    expect(screen.getByText('Realized Gains by Year')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByTitle('Table'));
+    });
+    const table = screen.getAllByRole('table')[0];
+    const year = within(table).getByText('2025').closest('tr') as HTMLElement;
+    expect(within(year).getByText('+$600.00')).toBeInTheDocument();
+  });
+
+  it('defaults to years when the sales span more than two years', async () => {
+    await renderLoaded([
+      gainEntry({ transactionDate: '2021-03-01' }),
+      gainEntry({ transactionId: 'sell-2', transactionDate: '2025-06-15' }),
+    ]);
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('group', { name: 'Group by' })).getByRole('button', { name: 'Date' }));
+    });
+    const periods = screen.getByRole('group', { name: 'Date grouping' });
+    expect(within(periods).getByRole('button', { name: 'Year' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Realized Gains by Year')).toBeInTheDocument();
   });
 });

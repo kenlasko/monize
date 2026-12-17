@@ -1478,7 +1478,19 @@
     "knownPart": "Известная часть: {amount}",
     "unknownCostNotice": "{count, plural, one {# продажа имеет} few {# продажи имеют} many {# продаж имеют} other {# продаж имеют}} неизвестную стоимость, так как акции добавлены без цены. Для {count, plural, one {неё} few {них} many {них} other {них}} прибыль не указана, поэтому в итогах прибыли показана только известная часть.",
     "gainerCount": "{count, plural, one {# в плюсе} few {# в плюсе} many {# в плюсе} other {# в плюсе}}",
-    "loserCount": "{count, plural, one {# в минусе} few {# в минусе} many {# в минусе} other {# в минусе}}"
+    "loserCount": "{count, plural, one {# в минусе} few {# в минусе} many {# в минусе} other {# в минусе}}",
+    "byMonthTitle": "Реализованная прибыль по месяцам",
+    "byYearTitle": "Реализованная прибыль по годам",
+    "colPeriod": "Период",
+    "groupByLabel": "Группировать по",
+    "groupBySecurity": "Ценная бумага",
+    "groupByDate": "Дата",
+    "periodLabel": "Группировка по дате",
+    "periodMonth": "Месяц",
+    "periodYear": "Год",
+    "periodAutoTitle": "Рекомендуется для длины этого периода",
+    "unknownGainShort": "Прибыль неизвестна",
+    "unknownPeriodsNote": "Для {periods} столбец не показан: {count, plural, one {в периоде есть продажа} few {в периодах есть продажи} many {в периодах есть продажи} other {в периодах есть продажи}} с неизвестной стоимостью, поэтому прибыль нельзя рассчитать. Наведите указатель на период или коснитесь его, чтобы увидеть известную часть."
   },
   "recurringExpenses": {
     "recurringExpenses": "Регулярные расходы",

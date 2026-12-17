@@ -1478,7 +1478,19 @@
     "knownPart": "ज्ञात हिस्सा: {amount}",
     "unknownCostNotice": "{count, plural, one {# बिक्री की} other {# बिक्रियों की}} लागत अज्ञात है, क्योंकि शेयर बिना कीमत के जोड़े गए थे। {count, plural, one {इसके} other {इनके}} लिए कोई लाभ नहीं दिया गया है, इसलिए लाभ के कुल योग केवल ज्ञात हिस्सा दिखाते हैं।",
     "gainerCount": "{count, plural, one {# लाभ} other {# लाभ}}",
-    "loserCount": "{count, plural, one {# हानि} other {# हानियाँ}}"
+    "loserCount": "{count, plural, one {# हानि} other {# हानियाँ}}",
+    "byMonthTitle": "माह के अनुसार प्राप्त लाभ",
+    "byYearTitle": "वर्ष के अनुसार प्राप्त लाभ",
+    "colPeriod": "अवधि",
+    "groupByLabel": "इसके अनुसार समूह बनाएँ",
+    "groupBySecurity": "प्रतिभूति",
+    "groupByDate": "तारीख",
+    "periodLabel": "तारीख समूहीकरण",
+    "periodMonth": "माह",
+    "periodYear": "वर्ष",
+    "periodAutoTitle": "इस अवधि की लंबाई के लिए सुझाया गया",
+    "unknownGainShort": "लाभ अज्ञात",
+    "unknownPeriodsNote": "{periods} के लिए कोई बार नहीं बनाया गया: {count, plural, one {इसमें अज्ञात लागत वाली एक बिक्री है} other {इनमें अज्ञात लागत वाली बिक्रियाँ हैं}}, इसलिए लाभ की गणना नहीं की जा सकती। ज्ञात भाग देखने के लिए किसी अवधि पर पॉइंटर रखें या टैप करें।"
   },
   "recurringExpenses": {
     "recurringExpenses": "आवर्ती व्यय",

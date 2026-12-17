@@ -1478,7 +1478,19 @@
     "knownPart": "判明分: {amount}",
     "unknownCostNotice": "{count, plural, one {# 件の売却} other {# 件の売却}}は原価が不明です。価格なしで株式が追加されたためです。{count, plural, one {これら} other {これら}}には損益が表示されないため、損益の合計には判明分のみが表示されます。",
     "gainerCount": "{count} 件の利益",
-    "loserCount": "{count} 件の損失"
+    "loserCount": "{count} 件の損失",
+    "byMonthTitle": "月別の実現損益",
+    "byYearTitle": "年別の実現損益",
+    "colPeriod": "期間",
+    "groupByLabel": "グループ化",
+    "groupBySecurity": "銘柄",
+    "groupByDate": "日付",
+    "periodLabel": "日付のグループ化",
+    "periodMonth": "月",
+    "periodYear": "年",
+    "periodAutoTitle": "この期間の長さに合わせた推奨",
+    "unknownGainShort": "損益不明",
+    "unknownPeriodsNote": "{periods}にはバーを表示していません。取得原価が不明な売却が{count, plural, other {含まれる}}ため、損益を計算できません。期間をポイントまたはタップすると、判明している部分が表示されます。"
   },
   "recurringExpenses": {
     "recurringExpenses": "定期費用",

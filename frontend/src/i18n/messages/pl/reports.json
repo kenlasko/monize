@@ -1478,7 +1478,19 @@
     "knownPart": "Znana część: {amount}",
     "unknownCostNotice": "{count, plural, one {# sprzedaż ma} few {# sprzedaże mają} many {# sprzedaży ma} other {# sprzedaży ma}} nieznany koszt, bo akcje dodano bez ceny. Dla {count, plural, one {niej} few {nich} many {nich} other {nich}} nie podano zysku, więc sumy zysków pokazują tylko znaną część.",
     "gainerCount": "{count, plural, one {# zysk} few {# zyski} many {# zysków} other {# zysku}}",
-    "loserCount": "{count, plural, one {# strata} few {# straty} many {# strat} other {# straty}}"
+    "loserCount": "{count, plural, one {# strata} few {# straty} many {# strat} other {# straty}}",
+    "byMonthTitle": "Zrealizowane zyski według miesięcy",
+    "byYearTitle": "Zrealizowane zyski według lat",
+    "colPeriod": "Okres",
+    "groupByLabel": "Grupuj według",
+    "groupBySecurity": "Papier wartościowy",
+    "groupByDate": "Data",
+    "periodLabel": "Grupowanie według daty",
+    "periodMonth": "Miesiąc",
+    "periodYear": "Rok",
+    "periodAutoTitle": "Sugerowane dla długości tego okresu",
+    "unknownGainShort": "Zysk nieznany",
+    "unknownPeriodsNote": "Dla {periods} nie narysowano słupka: {count, plural, one {zawiera sprzedaż} few {zawierają sprzedaże} many {zawierają sprzedaże} other {zawierają sprzedaże}} o nieznanym koszcie, więc nie można obliczyć zysku. Wskaż lub dotknij okres, aby zobaczyć znaną część."
   },
   "recurringExpenses": {
     "recurringExpenses": "Wydatki cykliczne",
