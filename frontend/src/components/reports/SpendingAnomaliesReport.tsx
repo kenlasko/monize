@@ -9,6 +9,7 @@ import { builtInReportsApi } from '@/lib/built-in-reports';
 import { SpendingAnomaly } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { useReportData } from '@/hooks/useReportData';
 import { ReportError } from '@/components/reports/ReportError';
 import { PartialDataNotice } from '@/components/reports/PartialDataNotice';
@@ -181,22 +182,23 @@ export function SpendingAnomaliesReport() {
             of its own text: `self-stretch` on the box it sits in and `h-full`
             on the button, so the two read as one row of controls. On a phone
             the row wraps and the export takes a line of its own. */}
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
-            {t('spendingAnomalies.sensitivityLabel')}
-          </label>
-          <select
-            value={threshold}
-            onChange={(e) => setThreshold(Number(e.target.value))}
-            className="w-24 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm"
-          >
-            <option value={1.5}>{t('spendingAnomalies.sensitivityHigh')}</option>
-            <option value={2}>{t('spendingAnomalies.sensitivityMedium')}</option>
-            <option value={2.5}>{t('spendingAnomalies.sensitivityLow')}</option>
-            <option value={3}>{t('spendingAnomalies.sensitivityVeryLow')}</option>
-          </select>
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+        <ReportToolbar actions={<ReportToolbarActions onExportPdf={handleExportPdf} />}>
+          <div className="flex items-center gap-3">
+            <label className="text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+              {t('spendingAnomalies.sensitivityLabel')}
+            </label>
+            <select
+              value={threshold}
+              onChange={(e) => setThreshold(Number(e.target.value))}
+              className="w-24 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm"
+            >
+              <option value={1.5}>{t('spendingAnomalies.sensitivityHigh')}</option>
+              <option value={2}>{t('spendingAnomalies.sensitivityMedium')}</option>
+              <option value={2.5}>{t('spendingAnomalies.sensitivityLow')}</option>
+              <option value={3}>{t('spendingAnomalies.sensitivityVeryLow')}</option>
+            </select>
+          </div>
+        </ReportToolbar>
       </div>
 
       {/* Anomalies List */}
