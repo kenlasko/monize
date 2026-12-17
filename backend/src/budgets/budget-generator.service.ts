@@ -507,6 +507,7 @@ export class BudgetGeneratorService {
         where: { id: savedBudget.id },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.transferAccount",
           "buckets",

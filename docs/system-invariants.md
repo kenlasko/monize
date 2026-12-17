@@ -290,6 +290,7 @@ implied.
 | INV-BUDGET-004 | A row counts on at most one line of a budget: its own category's, else the nearest ancestor's that includes subcategories | enforced |
 | INV-BUDGET-005 | The float line counts exactly the spending no other line of its budget counts | enforced |
 | INV-BUDGET-006 | A budget has at most one float line, and it has no category, no transfer account and is not income | enforced |
+| INV-BUDGET-007 | A line's plan for a month is its month amount when one is stored, else its amount, on every surface that reads it | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -13230,6 +13231,39 @@ Failure response    400 with errors.budgets.floatAlreadyInBudget or
 Required tests      budgets.service.spec.ts (addFloatLine refusals, nothing
                     written) and budget-float-line.integration.spec.ts (the
                     index and the CHECK reject a direct insert).
+Status              enforced
+```
+
+### INV-BUDGET-007 -- a line plans its month amount in that month
+
+```text
+Statement           A budget line's plan for a calendar month is its month
+                    amount when one is stored, else its own amount; an
+                    income-linked budget's expense line keeps its percentage.
+                    Every surface that reads a line's plan for a month reads
+                    it so (docs/specs/budget-monthly-plan.md).
+Source of truth     budget_category_months (one row per line per month)
+Enforcement         lineMonthAmount / linePlanForMonth / linePlanOverWindow
+                    (backend/src/budgets/budget-month-plan.util.ts), called by
+                    resolveBudgetLineBudgeted and openingLineBudgeted, which
+                    take the period; budget-month-plan.guard.spec.ts fails a
+                    budget read that loads the lines without their month
+                    amounts. BudgetPlanService refuses a write to a budget
+                    that is not Fixed and monthly or is income-linked, and to
+                    a rolling line, before it writes; a write restates an
+                    existing period's record of the line and its total.
+Concurrency scope   the budget row lock, then the month's period rows
+                    (FOR UPDATE), the order a close takes them in
+Retry semantics     a write is an upsert of the same values: idempotent
+Crash semantics     the month rows and the restated period rows commit in one
+                    withScopedDb transaction
+Failure response    400 with errors.budgets.planNeedsFixedBudget,
+                    planRollingLine or planDuplicateCell; 404 for a line of
+                    another budget
+Required tests      budget-month-plan.util.spec.ts, budget-plan.service.spec.ts
+                    (refusals write nothing, period restatement),
+                    budget-spending.util.spec.ts (resolveBudgetLineBudgeted),
+                    budget-annual-report.service.spec.ts
 Status              enforced
 ```
 

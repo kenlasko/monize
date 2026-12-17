@@ -1566,6 +1566,7 @@ describe("BudgetGeneratorService", () => {
         where: { id: "new-budget" },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.transferAccount",
           "buckets",
