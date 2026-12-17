@@ -69,6 +69,7 @@ describe("Undo of a budget creation (integration)", () => {
     await cleanTables(db, [
       "budget_buckets",
       "action_history",
+      "budget_category_months",
       "budget_period_categories",
       "budget_periods",
       "budget_categories",
@@ -191,6 +192,38 @@ describe("Undo of a budget creation (integration)", () => {
         [budget.id],
       );
       expect(row).toEqual({ lines: 1, buckets: 1 });
+    });
+
+    it("restores a line's month amounts with it", async () => {
+      const budget = await createBudget();
+      const line = await addLine(budget.id);
+      await db.query(
+        `INSERT INTO budget_category_months (budget_category_id, month, amount)
+         VALUES ($1, '2026-04-01', 4000), ($1, '2026-10-01', 4000.125)`,
+        [line.id],
+      );
+      await asUser(() => budgets.remove(userId, budget.id));
+      await settlePendingHistoryWrites();
+      expect(await count("budget_category_months")).toBe(0);
+
+      await asUser(() => history.undo(userId));
+
+      const months = await db.query(
+        `SELECT budget_category_id, TO_CHAR(month, 'YYYY-MM-DD') AS month, amount::text AS amount
+           FROM budget_category_months ORDER BY month`,
+      );
+      expect(months).toEqual([
+        {
+          budget_category_id: line.id,
+          month: "2026-04-01",
+          amount: "4000.00000000",
+        },
+        {
+          budget_category_id: line.id,
+          month: "2026-10-01",
+          amount: "4000.12500000",
+        },
+      ]);
     });
 
     it("restores a float line as the float, and the redo removes it again", async () => {

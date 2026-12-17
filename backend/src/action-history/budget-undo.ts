@@ -58,7 +58,8 @@ const toSnake = (str: string): string =>
 /**
  * The snapshot of a deleted budget holds its buckets and lines, each line
  * with its month amounts (the periods cascaded away and are not recorded).
- * Buckets go first: a line points at one; a line's month amounts follow it. A category or account deleted since is cleared on the line, as the
+ * Buckets go first: a line points at one; a line's month amounts follow it.
+ * A category or account deleted since is cleared on the line, as the
  * foreign key's SET NULL would have done had the budget stayed. The
  * referents are locked (FOR KEY SHARE) before the decision, so one deleted
  * between the read and the insert cannot fail the insert (CONC-011).
