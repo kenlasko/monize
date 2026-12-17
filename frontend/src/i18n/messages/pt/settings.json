@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Valores dos limites de planos de reforma",
         "budgetBuckets": "Cofres do orçamento",
         "budgetPeriodBuckets": "Cofres do período do orçamento",
+        "budgetCategoryMonths": "Montantes mensais do orçamento",
         "investmentTransactionCharges": "Comissões e impostos de investimento",
         "scheduledInvestmentCharges": "Comissões e impostos de investimento agendados",
         "deletedTransactions": "Transações eliminadas",

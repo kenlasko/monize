@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "은퇴 플랜 한도 금액",
         "budgetBuckets": "예산 버킷",
         "budgetPeriodBuckets": "예산 기간 버킷",
+        "budgetCategoryMonths": "예산 월별 금액",
         "investmentTransactionCharges": "투자 수수료 및 세금",
         "scheduledInvestmentCharges": "예약된 투자 수수료 및 세금",
         "deletedTransactions": "삭제된 거래",

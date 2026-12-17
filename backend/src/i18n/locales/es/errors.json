@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Ningún bolsillo de esta solicitud tiene la clave \"{{ key }}\"",
     "transferLineDirectionFixed": "No se puede cambiar la dirección de una línea de transferencia. Elimínela y añada una línea nueva.",
     "floatAlreadyInBudget": "Este presupuesto ya tiene un fondo flexible",
+    "planNeedsFixedBudget": "Los importes mensuales solo pueden planificarse en un presupuesto mensual Fijo que no esté vinculado a los ingresos.",
+    "planDuplicateCell": "La misma línea y el mismo mes se enviaron dos veces.",
+    "planRollingLine": "Una línea con traspaso no puede tener importes mensuales. Desactive primero su traspaso.",
+    "rolloverNeedsNoMonthPlan": "Esta línea tiene importes mensuales en el plan anual. Bórrelos antes de activar el traspaso.",
+    "budgetTypeNeedsNoMonthPlan": "Este presupuesto tiene importes mensuales en su plan anual. Bórrelos antes de cambiar el tipo de presupuesto.",
     "floatCannotBeIncome": "El fondo flexible es una línea de gastos y no puede convertirse en una línea de ingresos.",
     "floatNotFound": "El presupuesto con ID {{ id }} no tiene fondo flexible"
   },

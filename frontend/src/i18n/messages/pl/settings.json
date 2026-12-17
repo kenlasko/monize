@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Kwoty limitów planów emerytalnych",
         "budgetBuckets": "Koperty budżetu",
         "budgetPeriodBuckets": "Koperty okresów budżetu",
+        "budgetCategoryMonths": "Miesięczne kwoty budżetów",
         "investmentTransactionCharges": "Opłaty i podatki inwestycyjne",
         "scheduledInvestmentCharges": "Zaplanowane opłaty i podatki inwestycyjne",
         "deletedTransactions": "Usunięte transakcje",

@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Nessuna busta in questa richiesta ha la chiave \"{{ key }}\"",
     "transferLineDirectionFixed": "La direzione di una riga di trasferimento non può essere modificata. Rimuovila e aggiungi una nuova riga.",
     "floatAlreadyInBudget": "Questo budget ha già un fondo flessibile",
+    "planNeedsFixedBudget": "Gli importi mensili possono essere pianificati solo su un budget mensile Fisso non collegato alle entrate.",
+    "planDuplicateCell": "La stessa riga e lo stesso mese sono stati inviati due volte.",
+    "planRollingLine": "Una riga con riporto non può avere importi mensili. Disattiva prima il suo riporto.",
+    "rolloverNeedsNoMonthPlan": "Questa riga ha importi mensili nel piano annuale. Cancellali prima di attivare il riporto.",
+    "budgetTypeNeedsNoMonthPlan": "Questo budget ha importi mensili nel suo piano annuale. Cancellali prima di cambiare il tipo di budget.",
     "floatCannotBeIncome": "Il fondo flessibile è una riga di spesa e non può diventare una riga di entrata.",
     "floatNotFound": "Il budget con ID {{ id }} non ha un fondo flessibile"
   },

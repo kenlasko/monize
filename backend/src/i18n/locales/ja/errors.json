@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "このリクエストにキー「{{ key }}」のバケットはありません",
     "transferLineDirectionFixed": "振替行の方向は変更できません。行を削除して、新しい行を追加してください。",
     "floatAlreadyInBudget": "この予算にはすでに自由枠があります",
+    "planNeedsFixedBudget": "月ごとの金額は、収入にリンクされていない固定の月次予算でのみ計画できます。",
+    "planDuplicateCell": "同じ行と月が2回送信されました。",
+    "planRollingLine": "繰り越す行には月ごとの金額を設定できません。先に繰越をオフにしてください。",
+    "rolloverNeedsNoMonthPlan": "この行には年間計画に月ごとの金額があります。繰越をオンにする前にそれらをクリアしてください。",
+    "budgetTypeNeedsNoMonthPlan": "この予算の年間計画には月ごとの金額があります。予算タイプを変更する前にそれらをクリアしてください。",
     "floatCannotBeIncome": "自由枠は支出の行のため、収入の行にはできません。",
     "floatNotFound": "ID {{ id }} の予算には自由枠がありません"
   },

@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Kein Topf in dieser Anfrage hat den Schlüssel \"{{ key }}\"",
     "transferLineDirectionFixed": "Die Richtung einer Überweisungszeile kann nicht geändert werden. Entfernen Sie sie und fügen Sie stattdessen eine neue Zeile hinzu.",
     "floatAlreadyInBudget": "Dieses Budget hat bereits einen Puffer",
+    "planNeedsFixedBudget": "Monatsbeträge können nur in einem festen Monatsbudget geplant werden, das nicht mit dem Einkommen verknüpft ist.",
+    "planDuplicateCell": "Dieselbe Zeile und derselbe Monat wurden zweimal gesendet.",
+    "planRollingLine": "Eine Zeile mit Übertrag kann keine Monatsbeträge haben. Deaktivieren Sie zuerst ihren Übertrag.",
+    "rolloverNeedsNoMonthPlan": "Diese Zeile hat Monatsbeträge im Jahresplan. Entfernen Sie diese, bevor Sie den Übertrag aktivieren.",
+    "budgetTypeNeedsNoMonthPlan": "Dieses Budget hat Monatsbeträge in seinem Jahresplan. Entfernen Sie diese, bevor Sie den Budget-Typ ändern.",
     "floatCannotBeIncome": "Der Puffer ist eine Ausgabenzeile und kann nicht zu einer Einnahmenzeile werden.",
     "floatNotFound": "Budget mit ID {{ id }} hat keinen Puffer"
   },

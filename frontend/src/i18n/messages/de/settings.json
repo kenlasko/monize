@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Jahreswerte der Limits von Altersvorsorgeplänen",
         "budgetBuckets": "Budget-Töpfe",
         "budgetPeriodBuckets": "Budget-Periodentöpfe",
+        "budgetCategoryMonths": "Monatsbeträge des Budgets",
         "investmentTransactionCharges": "Anlagegebühren und -steuern",
         "scheduledInvestmentCharges": "Geplante Anlagegebühren und -steuern",
         "deletedTransactions": "Gelöschte Transaktionen",

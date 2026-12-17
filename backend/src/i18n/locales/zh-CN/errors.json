@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "此请求中没有键为“{{ key }}”的资金桶",
     "transferLineDirectionFixed": "转账项目的方向无法更改。请删除该项目并添加新项目。",
     "floatAlreadyInBudget": "此预算已有机动额度",
+    "planNeedsFixedBudget": "只有未关联收入的固定月度预算才能规划月度金额。",
+    "planDuplicateCell": "同一预算行和月份被发送了两次。",
+    "planRollingLine": "滚存的预算行不能设置月度金额。请先关闭其滚存。",
+    "rolloverNeedsNoMonthPlan": "此预算行在年度计划中有月度金额。请先清除这些金额，再开启滚存。",
+    "budgetTypeNeedsNoMonthPlan": "此预算在年度计划中有月度金额。请先清除这些金额，再更改预算类型。",
     "floatCannotBeIncome": "机动额度是支出行，不能改为收入行。",
     "floatNotFound": "ID 为 {{ id }} 的预算没有机动额度"
   },

@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Żadna koperta w tym żądaniu nie ma klucza \"{{ key }}\"",
     "transferLineDirectionFixed": "Nie można zmienić kierunku linii przelewu. Usuń ją i dodaj nową linię.",
     "floatAlreadyInBudget": "Ten budżet ma już pulę swobodną",
+    "planNeedsFixedBudget": "Kwoty miesięczne można planować tylko w stałym budżecie miesięcznym, który nie jest powiązany z przychodem.",
+    "planDuplicateCell": "Ta sama pozycja i miesiąc zostały przesłane dwukrotnie.",
+    "planRollingLine": "Pozycja z przenoszeniem nie może mieć kwot miesięcznych. Najpierw wyłącz jej przenoszenie.",
+    "rolloverNeedsNoMonthPlan": "Ta pozycja ma kwoty miesięczne w planie rocznym. Wyczyść je przed włączeniem przenoszenia.",
+    "budgetTypeNeedsNoMonthPlan": "Ten budżet ma kwoty miesięczne w planie rocznym. Wyczyść je przed zmianą typu budżetu.",
     "floatCannotBeIncome": "Pula swobodna jest pozycją wydatków i nie może stać się pozycją dochodów.",
     "floatNotFound": "Budżet o ID {{ id }} nie ma puli swobodnej"
   },

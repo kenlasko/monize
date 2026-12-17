@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Bu istekteki hiçbir zarfın anahtarı \"{{ key }}\" değil",
     "transferLineDirectionFixed": "Bir transfer satırının yönü değiştirilemez. Satırı kaldırın ve yerine yeni bir satır ekleyin.",
     "floatAlreadyInBudget": "Bu bütçenin zaten bir serbest bütçesi var",
+    "planNeedsFixedBudget": "Aylık tutarlar yalnızca gelire bağlı olmayan Sabit bir aylık bütçede planlanabilir.",
+    "planDuplicateCell": "Aynı satır ve ay iki kez gönderildi.",
+    "planRollingLine": "Devreden bir satırın aylık tutarları olamaz. Önce satırın devrini kapatın.",
+    "rolloverNeedsNoMonthPlan": "Bu satırın yıllık planda aylık tutarları var. Devri açmadan önce bunları temizleyin.",
+    "budgetTypeNeedsNoMonthPlan": "Bu bütçenin yıllık planında aylık tutarlar var. Bütçe türünü değiştirmeden önce bunları temizleyin.",
     "floatCannotBeIncome": "Serbest bütçe bir gider satırıdır ve gelir satırına dönüştürülemez.",
     "floatNotFound": "{{ id }} kimliğine sahip bütçenin serbest bütçesi yok"
   },

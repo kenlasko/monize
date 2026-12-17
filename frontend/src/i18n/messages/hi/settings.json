@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "रिटायरमेंट प्लान की सीमा राशियाँ",
         "budgetBuckets": "बजट बकेट",
         "budgetPeriodBuckets": "बजट अवधि बकेट",
+        "budgetCategoryMonths": "बजट मासिक राशियाँ",
         "investmentTransactionCharges": "निवेश शुल्क और कर",
         "scheduledInvestmentCharges": "निर्धारित निवेश शुल्क और कर",
         "deletedTransactions": "हटाए गए लेनदेन",

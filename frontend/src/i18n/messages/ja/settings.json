@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "退職プランの上限額",
         "budgetBuckets": "予算のバケット",
         "budgetPeriodBuckets": "予算期間のバケット",
+        "budgetCategoryMonths": "予算の月別金額",
         "investmentTransactionCharges": "投資の手数料と税金",
         "scheduledInvestmentCharges": "予定された投資の手数料と税金",
         "deletedTransactions": "削除済みの取引",
