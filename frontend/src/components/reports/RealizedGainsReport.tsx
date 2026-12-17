@@ -33,6 +33,7 @@ import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { REPORT_RANGES_TREND } from '@/lib/report-period';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { exportToCsv } from '@/lib/csv-export';
 import { SortableHeader } from '@/components/ui/SortableHeader';
@@ -592,41 +593,45 @@ export function RealizedGainsReport() {
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center">
-          {/* Full width on a phone, the toolbar's fixed width from `sm` up. */}
-          <ReportAccountMultiSelect
-            accounts={accounts}
-            value={selectedAccountIds}
-            onChange={setSelectedAccountIds}
-            className="w-full sm:w-48"
-          />
-          <DateRangeSelector
-            ranges={REPORT_RANGES_TREND}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          {/* `ml-auto` only from `sm` up: on a phone every group is a row of
-              its own, and pushing this one right left it hanging under two
-              left-aligned rows. */}
-          <ChartViewToggle
-            value={viewType === 'chart' ? 'bar' : 'table'}
-            onChange={(v) => setViewType(v === 'table' ? 'table' : 'chart')}
-            options={['bar', 'table']}
-            className="sm:ml-auto sm:shrink-0"
-          />
-          <ReportToolbarActions
-            onRefreshComplete={reload}
-            onExportCsv={handleExportCsv}
-            onExportPdf={handleExportPdf}
-            disabled={isLoading || !!error || entries.length === 0}
-          />
-        </div>
+        <ReportToolbar
+          account={
+            <ReportAccountMultiSelect
+              accounts={accounts}
+              value={selectedAccountIds}
+              onChange={setSelectedAccountIds}
+              className="w-full sm:w-48"
+            />
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_TREND}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          view={
+            <ChartViewToggle
+              value={viewType === 'chart' ? 'bar' : 'table'}
+              onChange={(v) => setViewType(v === 'table' ? 'table' : 'chart')}
+              options={['bar', 'table']}
+              className="sm:shrink-0"
+            />
+          }
+          actions={
+            <ReportToolbarActions
+              onRefreshComplete={reload}
+              onExportCsv={handleExportCsv}
+              onExportPdf={handleExportPdf}
+              disabled={isLoading || !!error || entries.length === 0}
+            />
+          }
+        />
       </div>
       {error ? (
         <ReportError onRetry={reload} />
