@@ -2095,7 +2095,7 @@ export class BudgetsService {
         budget.incomeLinked && !bc.isIncome ? Number(bc.amount) : null;
       const planned = resolveBudgetLineBudgeted(
         bc,
-        budget.incomeLinked,
+        budget,
         actualIncome,
         periodStart,
       );

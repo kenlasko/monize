@@ -370,7 +370,18 @@ export class TriviaDailyLoader {
           .map((line) => ({
             spent: resolveCategorySpentOrNull(line, spending),
             budgeted: effectiveLineBudget(
-              resolveBudgetLineBudgeted(line, false, 0, periodStart),
+              resolveBudgetLineBudgeted(
+                line,
+                // An income-linked line's percentage reads as it always has
+                // here; the budget's type still decides the month's share.
+                {
+                  incomeLinked: false,
+                  budgetType: budget.budgetType,
+                  config: budget.config,
+                },
+                0,
+                periodStart,
+              ),
               rollover.get(line.id),
             ),
           })),

@@ -10,6 +10,7 @@ import { budgetsApi } from '@/lib/budgets';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
 import { strategyLabel, budgetTypeLabel } from './utils/budget-labels';
+import { monthlyToPeriodAmount, wizardLineForBudgetType } from './utils/wizard-period-amount';
 import type { WizardState } from './BudgetWizard';
 import type { ApplyBudgetBucketData, ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetWizardBucketReview, liveBucketKey, withBucketKey } from './BudgetWizardBuckets';
@@ -121,7 +122,9 @@ export function BudgetWizardReview({
         ...Array.from(state.selectedCategories.values()),
         ...incomeTransferEntries,
         ...transferEntries,
-      ].map(requestLine);
+      ]
+        .map(requestLine)
+        .map((line) => wizardLineForBudgetType(line, state.budgetType, state.incomeLinked));
 
       const config: Record<string, unknown> = {};
       if (state.excludedAccountIds.length > 0) {
@@ -146,7 +149,10 @@ export function BudgetWizardReview({
           ? {
               // The wizard's thresholds apply to the float as to every line.
               float: {
-                amount: state.float.amount,
+                // A percentage of income on an income-linked budget.
+                amount: state.incomeLinked
+                  ? state.float.amount
+                  : monthlyToPeriodAmount(state.float.amount, state.budgetType),
                 rolloverType: state.float.rolloverType,
                 alertWarnPercent: state.alertWarnPercent,
                 alertCriticalPercent: state.alertCriticalPercent,

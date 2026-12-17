@@ -13,7 +13,7 @@ import {
   lineSpendingKey,
   readFloatRows,
 } from "./budget-float-spending.util";
-import { lineMonthAmount } from "./budget-month-plan.util";
+import { BudgetPlanBasis, linePlanForMonth } from "./budget-month-plan.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import type { BudgetPaceInput } from "./budget-velocity";
 import { roundMoney } from "../common/round.util";
@@ -1352,7 +1352,8 @@ export function resolveOutsideTransferIncomeAggregate(
 
 /**
  * A line's budgeted amount for the period starting `periodStart`: its plan
- * for that month (`lineMonthAmount`, INV-BUDGET-007), except an expense line
+ * for that month (`linePlanForMonth`, INV-BUDGET-007; a month's share on an
+ * annual or pay-period budget), except an expense line
  * of an income-linked budget, whose `amount` is a percentage of the period's
  * income (`resolveBudgetIncome`). The live summary
  * (`BudgetsService.getSummary`) and the period close's bucket snapshot both
@@ -1361,13 +1362,13 @@ export function resolveOutsideTransferIncomeAggregate(
 export function resolveBudgetLineBudgeted(
   bc: Pick<BudgetCategory, "amount" | "isIncome"> &
     Partial<Pick<BudgetCategory, "monthAmounts">>,
-  incomeLinked: boolean,
+  budget: BudgetPlanBasis,
   linkedIncome: number,
   periodStart: string,
 ): number {
-  return incomeLinked && !bc.isIncome
+  return budget.incomeLinked && !bc.isIncome
     ? roundMoney((linkedIncome * Number(bc.amount)) / 100)
-    : lineMonthAmount(bc, periodStart);
+    : linePlanForMonth(budget, bc, periodStart);
 }
 
 /** Resolves the display name for a budget category. */

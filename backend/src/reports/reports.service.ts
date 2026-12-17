@@ -2232,7 +2232,7 @@ export class ReportsService {
           // A monthly budget plans each month of the window at that month's
           // plan (INV-BUDGET-007), weighted like `windowMonthFraction`.
           const amount = linked
-            ? resolveBudgetLineBudgeted(bc, true, linked.income, startDate)
+            ? resolveBudgetLineBudgeted(bc, budget, linked.income, startDate)
             : budget.budgetType === BudgetType.MONTHLY
               ? linePlanOverWindow(bc, startDate, endDate)
               : Number(bc.amount) * periodsInWindow;

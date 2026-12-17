@@ -4,7 +4,9 @@ import {
   linePlanForMonth,
   linePlanOverWindow,
   monthKeyOf,
+  monthShareOfBudgetAmount,
 } from "./budget-month-plan.util";
+import { BudgetType } from "./entities/budget.entity";
 
 const line = (amount: number, months: Record<string, number> = {}) =>
   ({
@@ -45,13 +47,54 @@ describe("budget-month-plan.util (INV-BUDGET-007)", () => {
     expect(lineMonthAmount(l, "2027-02")).toBe(500);
   });
 
-  it("linePlanForMonth keeps an income-linked expense line's percentage", () => {
-    const l = line(10, { "2027-01": 999 });
-    expect(linePlanForMonth({ incomeLinked: true }, l, "2027-01")).toBe(10);
-    expect(linePlanForMonth({ incomeLinked: false }, l, "2027-01")).toBe(999);
+  it("linePlanForMonth plans a month's share of an annual or pay-period line (#2710 M-14)", () => {
+    const l = line(3000, {});
+    const annual = { incomeLinked: false, budgetType: BudgetType.ANNUAL };
+    // ANNUAL 3,000 is 250 a month, so a month's spending of 300 is over it.
+    expect(linePlanForMonth(annual, l, "2027-01")).toBe(250);
+    expect(monthShareOfBudgetAmount(annual, 1000)).toBe(83.33333333);
+    expect(
+      monthShareOfBudgetAmount(
+        {
+          budgetType: BudgetType.PAY_PERIOD,
+          config: { payFrequency: "WEEKLY" },
+        },
+        100,
+      ),
+    ).toBe(433.33333333);
+    // No pay frequency: one pay period a month.
+    expect(
+      monthShareOfBudgetAmount({ budgetType: BudgetType.PAY_PERIOD }, 100),
+    ).toBe(100);
+    // An income-linked expense line's percentage is not scaled.
     expect(
       linePlanForMonth(
-        { incomeLinked: true },
+        { ...annual, incomeLinked: true },
+        line(10, {}),
+        "2027-01",
+      ),
+    ).toBe(10);
+  });
+
+  it("linePlanForMonth keeps an income-linked expense line's percentage", () => {
+    const l = line(10, { "2027-01": 999 });
+    expect(
+      linePlanForMonth(
+        { incomeLinked: true, budgetType: BudgetType.MONTHLY },
+        l,
+        "2027-01",
+      ),
+    ).toBe(10);
+    expect(
+      linePlanForMonth(
+        { incomeLinked: false, budgetType: BudgetType.MONTHLY },
+        l,
+        "2027-01",
+      ),
+    ).toBe(999);
+    expect(
+      linePlanForMonth(
+        { incomeLinked: true, budgetType: BudgetType.MONTHLY },
         { ...l, isIncome: true },
         "2027-01",
       ),

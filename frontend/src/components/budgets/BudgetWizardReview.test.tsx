@@ -217,6 +217,32 @@ describe('BudgetWizardReview', () => {
     ).toBe(true);
   });
 
+  it('sends twelve months of each monthly amount for an annual budget (#2710 M-14)', async () => {
+    mockApplyGenerated.mockResolvedValue({ id: 'b-new' });
+    render(
+      <BudgetWizardReview
+        state={{
+          ...defaultState,
+          budgetType: 'ANNUAL',
+          float: { amount: 100, rolloverType: 'NONE' },
+        }}
+        updateState={mockUpdateState}
+        onComplete={mockOnComplete}
+        onBack={mockOnBack}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('Create Budget'));
+
+    await waitFor(() => expect(mockApplyGenerated).toHaveBeenCalled());
+    const payload = mockApplyGenerated.mock.calls[0][0];
+    const amountOf = (id: string) =>
+      payload.categories.find((c: { categoryId?: string }) => c.categoryId === id).amount;
+    expect(amountOf('cat-groceries')).toBe(4800);
+    expect(amountOf('cat-salary')).toBe(60000);
+    expect(payload.float.amount).toBe(1200);
+  });
+
   it('sends no float when none was added', async () => {
     mockApplyGenerated.mockResolvedValue({ id: 'b-new' });
     render(

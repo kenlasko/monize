@@ -20,9 +20,8 @@ import {
   resolveOutsideTransferIncomeAggregate,
 } from "./budget-spending.util";
 import { linePlanForMonth } from "./budget-month-plan.util";
-import { Budget, BudgetType } from "./entities/budget.entity";
+import { Budget } from "./entities/budget.entity";
 import { BudgetCategory } from "./entities/budget-category.entity";
-import { LOAN_PERIODS_PER_YEAR } from "../accounts/payment-frequency.util";
 import {
   AnnualCategoryNode,
   AnnualCell,
@@ -231,7 +230,7 @@ export function annualLineMonthPlan(
     return {
       budgeted: resolveBudgetLineBudgeted(
         line,
-        true,
+        budget,
         income.knownSubtotal,
         `${monthKey}-01`,
       ),
@@ -241,17 +240,8 @@ export function annualLineMonthPlan(
           : income.missingPairs,
     };
   }
-  if (budget.budgetType === BudgetType.ANNUAL) {
-    return { budgeted: Number(line.amount) / 12, missingPairs: null };
-  }
-  if (budget.budgetType === BudgetType.PAY_PERIOD) {
-    const perYear =
-      LOAN_PERIODS_PER_YEAR[budget.config?.payFrequency ?? "MONTHLY"];
-    return {
-      budgeted: (Number(line.amount) * perYear) / 12,
-      missingPairs: null,
-    };
-  }
+  // An annual or pay-period budget's share of a month comes from the one
+  // rule every budget surface reads (`monthShareOfBudgetAmount`, #2710 M-14).
   return {
     budgeted: linePlanForMonth(budget, line, monthKey),
     missingPairs: null,

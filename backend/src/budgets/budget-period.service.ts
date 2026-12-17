@@ -22,6 +22,7 @@ import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import {
   effectiveLineBudget,
   openingLineBudgeted,
+  rolloverExpiresAtCloseOf,
 } from "./budget-rollover.util";
 import { linePlanForMonth } from "./budget-month-plan.util";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
@@ -296,7 +297,7 @@ export class BudgetPeriodService {
           // Match the live allocation at close, including percentage-funded lines.
           pc.budgetedAmount = resolveBudgetLineBudgeted(
             bcEntry,
-            current.incomeLinked,
+            current,
             actuals.linkedIncome,
             openPeriod.periodStart,
           );
@@ -305,7 +306,11 @@ export class BudgetPeriodService {
             Number(pc.rolloverIn),
           );
         }
-        pc.rolloverOut = this.computeRollover(pc, actual);
+        pc.rolloverOut = this.computeRollover(
+          pc,
+          actual,
+          openPeriod.periodStart,
+        );
 
         if (bcEntry?.isIncome) {
           incomeParts.push(actualAggregate);
@@ -505,12 +510,23 @@ export class BudgetPeriodService {
     return manager ? write(manager) : withScopedDb(this.dataSource, write);
   }
 
+  /**
+   * The carry a line's close passes to the next month. MONTHLY carries every
+   * month; QUARTERLY carries within a calendar quarter and expires at its
+   * last month's close (March, June, September, December); ANNUAL carries
+   * within a calendar year and expires at December's close (issue #2710,
+   * M-14: before, both carried every month as MONTHLY did).
+   */
   computeRollover(
     periodCategory: BudgetPeriodCategory,
     actualAmount: number,
+    periodStart: string,
   ): number {
     const budgetCategory = periodCategory.budgetCategory;
     if (!budgetCategory || budgetCategory.rolloverType === RolloverType.NONE) {
+      return 0;
+    }
+    if (rolloverExpiresAtCloseOf(budgetCategory.rolloverType, periodStart)) {
       return 0;
     }
 
@@ -586,7 +602,7 @@ export class BudgetPeriodService {
       isIncome: bc.isIncome,
       budgeted: resolveBudgetLineBudgeted(
         bc,
-        budget.incomeLinked,
+        budget,
         actuals.linkedIncome,
         periodStart,
       ),

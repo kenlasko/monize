@@ -13277,6 +13277,9 @@ Status              enforced
 Statement           A budget line's plan for a calendar month is its month
                     amount when one is stored, else its own amount; an
                     income-linked budget's expense line keeps its percentage.
+                    On an annual or pay-period budget the plan is the month's
+                    share of that amount (a twelfth; pay periods a year over
+                    twelve), monthShareOfBudgetAmount, issue #2710 M-14.
                     Every surface that reads a line's plan for a month reads
                     it so (docs/specs/budget-monthly-plan.md).
 Source of truth     budget_category_months (one row per line per month)

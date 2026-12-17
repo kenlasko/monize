@@ -290,6 +290,61 @@ describe("budget period close (integration)", () => {
     },
   );
 
+  it.each([
+    ["2026-02-01", "2026-02-28", "300.00000000"],
+    ["2026-03-01", "2026-03-31", "0.00000000"],
+  ])(
+    "a QUARTERLY carry closing %s passes %s (#2710 M-14)",
+    async (periodStart, periodEnd, expected) => {
+      await dataSource.manager.update(BudgetCategory, groceriesLine.id, {
+        rolloverType: RolloverType.QUARTERLY,
+      });
+      await openPeriod({ periodStart, periodEnd });
+      await insertTransaction({ transactionDate: periodStart, amount: -200 });
+
+      await withUserContext(userId, () =>
+        periods.closePeriod(userId, budget.id),
+      );
+
+      const [closed, next] = await periodRows();
+      expect(closed.rollover_out).toBe(expected);
+      expect(next.rollover_in).toBe(expected);
+    },
+  );
+
+  it("plans a twelfth of an annual budget's line in each month (#2710 M-14)", async () => {
+    await dataSource.manager.update(Budget, budget.id, {
+      budgetType: BudgetType.ANNUAL,
+    });
+    await dataSource.manager.update(BudgetCategory, groceriesLine.id, {
+      amount: 3000,
+      rolloverType: RolloverType.NONE,
+    });
+    // 300 in a month is over a yearly 3,000's monthly 250.
+    await insertTransaction({ amount: -300 });
+
+    const summary = await withUserContext(userId, () =>
+      budgets.getSummary(userId, budget.id),
+    );
+    const groceries = summary.categoryBreakdown.find(
+      (c) => c.categoryId === groceriesId,
+    );
+    expect(groceries).toMatchObject({ budgeted: 250, spent: 300 });
+
+    // The month a close opens records the same share.
+    await openPeriod(previous);
+    await withUserContext(userId, () => periods.closePeriod(userId, budget.id));
+    const [, next] = await dataSource.query(
+      `SELECT pc.budgeted_amount
+         FROM budget_periods p
+         JOIN budget_period_categories pc ON pc.budget_period_id = p.id
+        WHERE p.budget_id = $1
+        ORDER BY p.period_start`,
+      [budget.id],
+    );
+    expect(next.budgeted_amount).toBe("250.00000000");
+  });
+
   it("leaves an excluded account's spending out of the live budget", async () => {
     await insertTransaction({ amount: -200 });
     await insertTransaction({ accountId: cardId, amount: -300 });

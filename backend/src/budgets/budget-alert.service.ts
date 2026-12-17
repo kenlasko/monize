@@ -1304,7 +1304,7 @@ export class BudgetAlertService {
     const lines = budgetCategories.map((bc) => {
       const planned = resolveBudgetLineBudgeted(
         bc,
-        budget.incomeLinked,
+        budget,
         actualIncome,
         periodStart,
       );
