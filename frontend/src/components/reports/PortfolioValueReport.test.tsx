@@ -573,7 +573,9 @@ describe('PortfolioValueReport', () => {
     expect(trailing.className).toContain('sm:ml-auto');
     expect(trailing).toContainElement(screen.getByTestId('export-pdf'));
     expect(secondRow).toContainElement(screen.getByRole('button', { name: 'Total' }));
-    expect(toolbar.children[1]).toContainElement(screen.getByTestId('date-range-selector'));
+    expect(toolbar.querySelector('[data-report-toolbar-leading]')).toContainElement(
+      screen.getByTestId('date-range-selector'),
+    );
 
     // The row aligns on the first line's text. Centred, the controls slid down
     // to the middle of the custom range's date fields when those opened below.

@@ -13,10 +13,12 @@ import { ReportToolbar } from './ReportToolbar';
 const toolbar = (container: HTMLElement) => container.querySelector('[data-report-toolbar]')!;
 const trailing = (container: HTMLElement) => container.querySelector('[data-report-toolbar-trailing]');
 const secondary = (container: HTMLElement) => container.querySelector('[data-report-toolbar-secondary]');
+const leading = (container: HTMLElement) => container.querySelector('[data-report-toolbar-leading]');
 const ids = (el: Element | null) =>
   Array.from(el?.children ?? []).map((c) => {
     if (c.hasAttribute('data-report-toolbar-trailing')) return 'trailing';
     if (c.hasAttribute('data-report-toolbar-secondary')) return 'secondary';
+    if (c.hasAttribute('data-report-toolbar-leading')) return 'leading';
     return c.getAttribute('data-testid');
   });
 
@@ -34,7 +36,8 @@ describe('ReportToolbar', () => {
       </ReportToolbar>,
     );
 
-    expect(ids(toolbar(container))).toEqual(['account', 'date', 'trailing', 'secondary']);
+    expect(ids(toolbar(container))).toEqual(['leading', 'trailing', 'secondary']);
+    expect(ids(leading(container))).toEqual(['account', 'date']);
     expect(ids(trailing(container))).toEqual(['view', 'actions']);
     expect(trailing(container)!.className).toContain('sm:ml-auto');
     expect(ids(secondary(container))).toEqual(['other-1', 'other-2']);
@@ -51,9 +54,24 @@ describe('ReportToolbar', () => {
       </ReportToolbar>,
     );
 
-    expect(ids(toolbar(container))).toEqual(['account', 'other', 'trailing']);
+    expect(ids(toolbar(container))).toEqual(['leading', 'trailing']);
+    expect(ids(leading(container))).toEqual(['account', 'other']);
     expect(secondary(container)).toBeNull();
     expect(trailing(container)!.className).not.toContain('order-last');
+  });
+
+  it('keeps refresh and export on the first row however wide the leading controls are', () => {
+    const { container } = render(
+      <ReportToolbar account={<div data-testid="account" />} dateRange={<div data-testid="date" />} actions={<div />} />,
+    );
+
+    // A zero flex basis: the leading group never pushes the trailing one onto
+    // a line of its own; its controls wrap inside it instead.
+    expect(leading(container)!.className).toContain('sm:basis-0');
+    expect(leading(container)!.className).toContain('sm:flex-1');
+    expect(leading(container)!.className).toContain('min-w-0');
+    expect(leading(container)!.className).toContain('flex-wrap');
+    expect(trailing(container)!.className).toContain('sm:shrink-0');
   });
 
   it('draws no second row when the only extra control is not rendered', () => {
@@ -64,7 +82,8 @@ describe('ReportToolbar', () => {
       </ReportToolbar>,
     );
 
-    expect(ids(toolbar(container))).toEqual(['date', 'trailing']);
+    expect(ids(toolbar(container))).toEqual(['leading', 'trailing']);
+    expect(ids(leading(container))).toEqual(['date']);
     expect(secondary(container)).toBeNull();
   });
 

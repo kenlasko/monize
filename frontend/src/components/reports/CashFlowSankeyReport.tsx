@@ -266,7 +266,7 @@ export function CashFlowSankeyReport() {
       {/* Controls stay mounted across a reload so a date being typed keeps focus. */}
       <Card className="p-4">
         <ReportToolbar
-          className="items-stretch"
+          align="stretch"
           account={
             <ReportAccountMultiSelect
               accounts={accounts ?? []}
