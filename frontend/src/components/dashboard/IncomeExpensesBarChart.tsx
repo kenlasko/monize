@@ -15,7 +15,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { parseISO } from 'date-fns';
-import { chartColors } from '@/lib/chart-colors';
+import { chartColors, chartSeriesColor } from '@/lib/chart-colors';
 import { Account } from '@/types/account';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { IncomeExpensePeriodItem } from '@/types/built-in-reports';
@@ -31,11 +31,17 @@ import { resolveRangePreset } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
+import {
+  realizedCompleteness,
+  totalResultCompleteness,
+  useRealizedExplanations,
+} from '@/components/reports/IncomeVsExpensesRealized';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { WidgetCard, WidgetConfigRow, WidgetMessage } from './WidgetCard';
 import {
   INCOME_EXPENSES_DEFAULT,
   SPENDING_RANGES,
-  RangeAccountsConfig,
+  IncomeExpensesConfig,
 } from './widget-config';
 import { CHART_GRID_PROPS, CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 
@@ -46,6 +52,10 @@ const WIDGET_ID = 'income-expenses';
 const WEEKLY_RANGE = '1m';
 
 const nonInvestmentAccounts = (a: Account) => a.accountType !== 'INVESTMENT';
+
+// The realized series, as the report draws them.
+const REALIZED_GAINS_COLOR = chartSeriesColor(6);
+const REALIZED_LOSSES_COLOR = chartSeriesColor(8);
 
 function IncomeExpensesTooltip({
   active,
@@ -96,7 +106,7 @@ export function IncomeExpensesBarChart({
   const formatChartDate = useChartDateFormat();
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis } = useNumberFormat();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  const { config, updateConfig } = useWidgetConfig<RangeAccountsConfig>(
+  const { config, updateConfig } = useWidgetConfig<IncomeExpensesConfig>(
     WIDGET_ID,
     INCOME_EXPENSES_DEFAULT,
   );
@@ -107,7 +117,15 @@ export function IncomeExpensesBarChart({
     () => resolveRangePreset(config.range, { alignment: isWeekly ? 'day' : 'month', today }),
     [config.range, isWeekly, today],
   );
-  const accountIdsKey = config.accountIds.join(',');
+  const includeRealized = config.includeRealizedGains === true;
+  // An investment account chosen with realized gains on stays in the settings
+  // for when they are on again; while they are off it is not asked for.
+  const accountIds = useMemo(() => {
+    if (includeRealized || accounts.length === 0) return config.accountIds;
+    const offered = new Set(accounts.filter(nonInvestmentAccounts).map((a) => a.id));
+    return config.accountIds.filter((id) => offered.has(id));
+  }, [includeRealized, accounts, config.accountIds]);
+  const accountIdsKey = accountIds.join(',');
 
   /**
    * The bars come from the Income vs Expenses report, which is the one place
@@ -130,12 +148,14 @@ export function IncomeExpensesBarChart({
       builtInReportsApi.getIncomeVsExpenses({
         startDate: start || undefined,
         endDate: end,
-        accountIds: config.accountIds.length > 0 ? config.accountIds : undefined,
+        accountIds: accountIds.length > 0 ? accountIds : undefined,
         bucket: isWeekly ? 'week' : 'month',
         weekStartsOn,
+        ...(includeRealized ? { includeRealizedGains: true } : {}),
       }),
-    [start, end, accountIdsKey, isWeekly, weekStartsOn],
+    [start, end, accountIdsKey, isWeekly, weekStartsOn, includeRealized],
   );
+  const realized = includeRealized ? response?.realized : undefined;
 
   const chartData = useMemo(
     () =>
@@ -147,10 +167,16 @@ export function IncomeExpensesBarChart({
           : formatChartDate(parseISO(item.periodStart), 'MMM yyyy'),
         Income: Math.round(item.income),
         Expenses: Math.round(item.expenses),
+        ...(realized
+          ? {
+              RealizedGains: Math.round(item.realizedGains ?? 0),
+              RealizedLosses: Math.round(item.realizedLosses ?? 0),
+            }
+          : {}),
         startDate: item.periodStart,
         endDate: item.periodEnd,
       })),
-    [response, isWeekly, formatDate, formatChartDate],
+    [response, isWeekly, formatDate, formatChartDate, realized],
   );
 
   /**
@@ -172,6 +198,7 @@ export function IncomeExpensesBarChart({
   };
   const marked = (value: number): ConvertedTotal => ({ value, ...completeness });
   const displayCurrency = response?.currency ?? '';
+  const explanations = useRealizedExplanations(realized, completeness, displayCurrency);
 
   const barClickedRef = useRef(false);
 
@@ -212,9 +239,21 @@ export function IncomeExpensesBarChart({
           accounts={accounts}
           value={config.accountIds}
           onChange={(accountIds) => updateConfig({ accountIds })}
-          filter={nonInvestmentAccounts}
+          filter={includeRealized ? undefined : nonInvestmentAccounts}
           className="w-full"
         />
+      </WidgetConfigRow>
+      <WidgetConfigRow label={t('incomeExpenses.includeRealizedGains')}>
+        <div className="flex items-center gap-2">
+          <ToggleSwitch
+            checked={includeRealized}
+            onChange={(includeRealizedGains) => updateConfig({ includeRealizedGains })}
+            label={t('incomeExpenses.includeRealizedGainsHint')}
+          />
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            {t('incomeExpenses.includeRealizedGainsHint')}
+          </span>
+        </div>
       </WidgetConfigRow>
     </>
   );
@@ -285,6 +324,24 @@ export function IncomeExpensesBarChart({
                   cursor="pointer"
                   onClick={handleBarClick('expense')}
                 />
+                {realized && (
+                  <Bar
+                    dataKey="RealizedGains"
+                    name={t('incomeExpenses.realizedGains')}
+                    fill={REALIZED_GAINS_COLOR}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={40}
+                  />
+                )}
+                {realized && (
+                  <Bar
+                    dataKey="RealizedLosses"
+                    name={t('incomeExpenses.realizedLosses')}
+                    fill={REALIZED_LOSSES_COLOR}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={40}
+                  />
+                )}
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -309,7 +366,9 @@ export function IncomeExpensesBarChart({
               </div>
             </div>
             <div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">{t('incomeExpenses.net')}</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">
+                {realized ? t('incomeExpenses.operatingResult') : t('incomeExpenses.net')}
+              </div>
               <div className={`font-semibold ${gainLossColor(totals.net)}`}>
                 {/* Net is the server's own subtraction, not income minus
                     expenses re-derived here from two rounded figures. */}
@@ -318,6 +377,46 @@ export function IncomeExpensesBarChart({
                 </PartialTotal>
               </div>
             </div>
+            {realized && (
+              <>
+                <div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">{t('incomeExpenses.realizedGains')}</div>
+                  <div className="font-semibold text-green-600 dark:text-green-400">
+                    <PartialTotal
+                      total={realizedCompleteness(realized.knownGains, realized)}
+                      displayCurrency={displayCurrency}
+                      explanation={explanations.realized}
+                    >
+                      {formatCurrency(realized.knownGains)}
+                    </PartialTotal>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">{t('incomeExpenses.realizedLosses')}</div>
+                  <div className="font-semibold text-red-600 dark:text-red-400">
+                    <PartialTotal
+                      total={realizedCompleteness(realized.knownLosses, realized)}
+                      displayCurrency={displayCurrency}
+                      explanation={explanations.realized}
+                    >
+                      {formatCurrency(realized.knownLosses)}
+                    </PartialTotal>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">{t('incomeExpenses.totalResult')}</div>
+                  <div className={`font-semibold ${gainLossColor(realized.knownTotalResult)}`}>
+                    <PartialTotal
+                      total={totalResultCompleteness(realized.knownTotalResult, realized, completeness)}
+                      displayCurrency={displayCurrency}
+                      explanation={explanations.total}
+                    >
+                      {formatCurrency(realized.knownTotalResult)}
+                    </PartialTotal>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </>
       )}

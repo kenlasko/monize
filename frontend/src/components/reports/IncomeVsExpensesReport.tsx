@@ -37,7 +37,7 @@ import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions'
 import { ChartTooltip } from "@/components/reports/ChartTooltip";
 import { ReportError } from "@/components/reports/ReportError";
 import { exportToCsv, type CsvValue } from "@/lib/csv-export";
-import { chartColors } from "@/lib/chart-colors";
+import { chartColors, chartSeriesColor } from "@/lib/chart-colors";
 import { useChartDateFormat } from "@/hooks/useChartDateFormat";
 import { useTranslations } from 'next-intl';
 import { useExchangeRates } from "@/hooks/useExchangeRates";
@@ -49,6 +49,16 @@ import { useTagKeys } from "@/hooks/useTagKeys";
 import { TagKeyBreakdownSelect } from "@/components/reports/TagKeyBreakdownSelect";
 import { TagKeyBreakdownBuckets } from "@/components/reports/TagKeyBreakdownBuckets";
 import { IncludeTaggedTransfersToggle } from "@/components/reports/IncludeTaggedTransfersToggle";
+import { IncludeRealizedGainsToggle } from "@/components/reports/IncludeRealizedGainsToggle";
+import {
+  IncomeVsExpensesRealizedSummary,
+  RealizedGapsNote,
+  useRealizedExplanations,
+} from "@/components/reports/IncomeVsExpensesRealized";
+import {
+  IncomeVsExpensesRealizedTable,
+  type RealizedRow,
+} from "@/components/reports/IncomeVsExpensesRealizedTable";
 import { IncomeVsExpensesGroupTable } from "@/components/reports/IncomeVsExpensesGroupTable";
 import {
   ReportCategoryGroupSelect,
@@ -73,10 +83,18 @@ import { CARD_CLASS } from '@/components/ui/Card';
 
 const ACCOUNTS_STORAGE_KEY = 'monize-reports-income-vs-expenses-accounts';
 const INCLUDE_TRANSFERS_STORAGE_KEY = 'monize-reports-income-vs-expenses-stack-tagged';
+const INCLUDE_REALIZED_STORAGE_KEY = 'monize-reports-income-vs-expenses-include-realized';
 
 // Same account list the dashboard's Income vs Expenses widget offers: an
 // investment account's cash legs are excluded from the report by linkage.
+// With realized gains included the investment accounts are offered too, since
+// their sales are what the realized figures are made of.
 const nonInvestmentAccounts = (a: Account) => a.accountType !== 'INVESTMENT';
+
+// The realized series: neither the income green nor the expense red, which
+// they sit beside, nor the accent the total result is drawn in.
+const REALIZED_GAINS_COLOR = chartSeriesColor(6);
+const REALIZED_LOSSES_COLOR = chartSeriesColor(8);
 
 interface IncomeVsExpensesTooltipProps {
   active?: boolean;
@@ -84,7 +102,7 @@ interface IncomeVsExpensesTooltipProps {
     name: string;
     value: number;
     color: string;
-    payload: { fullName: string; SavingsRate: number | null };
+    payload: { fullName: string; SavingsRate: number | null; Savings: number };
   }>;
   label?: string;
   formatCurrency: (value: number) => string;
@@ -94,6 +112,8 @@ interface IncomeVsExpensesTooltipProps {
   balanceView: boolean;
   /** Why the rate is withheld, when it is. */
   withheldText: string;
+  /** Realized gains are included: the operating result takes the rate's line. */
+  realizedView?: boolean;
 }
 
 function IncomeVsExpensesTooltip({
@@ -104,6 +124,7 @@ function IncomeVsExpensesTooltip({
   t,
   balanceView,
   withheldText,
+  realizedView = false,
 }: IncomeVsExpensesTooltipProps) {
   const data = payload?.[0]?.payload;
   if (balanceView) {
@@ -123,7 +144,12 @@ function IncomeVsExpensesTooltip({
       payload={payload}
       formatValue={(v) => formatCurrency(v)}
     >
-      {data && (
+      {data && realizedView && (
+        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          {t('incomeVsExpenses.operatingResultTooltip', { amount: formatCurrency(data.Savings) })}
+        </p>
+      )}
+      {data && !realizedView && (
         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
           {data.SavingsRate === null
             ? withheldText
@@ -172,16 +198,34 @@ export function IncomeVsExpensesReport() {
     () => accountsApi.getAll(),
     [],
   );
+  // Opt-in, off by default and persisted: the window's realized capital gains
+  // and losses beside the operating figures (issue #3076).
+  const [includeRealizedPref, setIncludeRealizedPref] = useLocalStorage<boolean>(
+    INCLUDE_REALIZED_STORAGE_KEY,
+    false,
+  );
+  const includeRealized = includeRealizedPref === true;
   const offeredAccounts = useMemo(
-    () => (accountsData ?? []).filter(nonInvestmentAccounts),
-    [accountsData],
+    () =>
+      includeRealized
+        ? (accountsData ?? [])
+        : (accountsData ?? []).filter(nonInvestmentAccounts),
+    [accountsData, includeRealized],
   );
   // Persisted so the report opens on the accounts the user last chose; empty
-  // means every account, which is the report as it always was.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  // means every account, which is the report as it always was. Pruned against
+  // every account, so an investment account chosen with realized gains on is
+  // still chosen when they are switched back on; while they are off, only the
+  // offered accounts are asked for.
+  const [storedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
-    offeredAccounts,
+    accountsData ?? undefined,
   );
+  const selectedAccountIds = useMemo(() => {
+    if (includeRealized || accountsData === null) return storedAccountIds;
+    const offered = new Set(offeredAccounts.map((a) => a.id));
+    return storedAccountIds.filter((id) => offered.has(id));
+  }, [includeRealized, accountsData, offeredAccounts, storedAccountIds]);
   const accountIdsKey = selectedAccountIds.join(',');
   // "All Accounts" bounds the tagged flows by every offered account, so it reads
   // them as an explicit every-account selection does (spec 10.8.1). While the
@@ -212,10 +256,15 @@ export function IncomeVsExpensesReport() {
               : {}),
             ...(groupIds.length > 0 ? { categoryGroupIds: groupIds } : {}),
             ...(byGroup ? { groupBy: 'categoryGroup' as const } : {}),
+            ...(includeRealized ? { includeRealizedGains: true } : {}),
           })
         : Promise.resolve(null),
-    [isValid, rangeStart, rangeEnd, breakdownKey, accountIdsKey, scopeKey, groupIdsKey, byGroup],
+    [isValid, rangeStart, rangeEnd, breakdownKey, accountIdsKey, scopeKey, groupIdsKey, byGroup, includeRealized],
   );
+  // The realized figures, once the answer carries them; the group view is a
+  // table of categories, which a sale has none of.
+  const realized = includeRealized && !byGroup ? response?.realized : undefined;
+  const realizedView = realized !== undefined;
 
   // The bucket the breakdown card shows, and so the one whose tagged flows the
   // main chart draws; the untagged bucket has no flows, so it adds no series.
@@ -234,7 +283,9 @@ export function IncomeVsExpensesReport() {
     INCLUDE_TRANSFERS_STORAGE_KEY,
     false,
   );
-  const balanceView = showFlows && includeTransfersPref === true;
+  // Realized gains replace the Savings figure with the total result, so the
+  // Balance view, which replaces it with Balance, waits until they are off.
+  const balanceView = showFlows && includeTransfersPref === true && !includeRealized;
   const stackFlows = balanceView;
   const withheldText = useSavingsRateWithheldText();
   const rateCompleteness = useMemo(
@@ -275,6 +326,13 @@ export function IncomeVsExpensesReport() {
           Savings: savings,
           SavingsRate: savingsRate,
           ...(balanceView ? periodBalanceFields(item, flows) : {}),
+          ...(realizedView
+            ? {
+                RealizedGains: item.realizedGains ?? 0,
+                RealizedLosses: item.realizedLosses ?? 0,
+                TotalResult: item.totalResult ?? savings,
+              }
+            : {}),
           ...(flowBucket
             ? {
                 TaggedInflows: flows ? flows.taggedInflows : 0,
@@ -287,7 +345,7 @@ export function IncomeVsExpensesReport() {
           monthEnd: item.periodEnd,
         };
       }),
-    [response, formatChartDate, flowBucket, flowsByPeriod, balanceView, rateCompleteness],
+    [response, formatChartDate, flowBucket, flowsByPeriod, balanceView, rateCompleteness, realizedView],
   );
 
   /**
@@ -329,6 +387,7 @@ export function IncomeVsExpensesReport() {
     [balanceView, flowBucket, response, totals, completeness],
   );
   const reportingCurrency = response?.currency ?? defaultCurrency;
+  const realizedExplanations = useRealizedExplanations(realized, completeness, reportingCurrency);
   // The screen marks income, expenses and savings with `PartialTotal`; the PDF
   // writes the same three under a note, since a document has no hover.
   const { noteFor } = usePartialTotalNote();
@@ -398,9 +457,20 @@ export function IncomeVsExpensesReport() {
   const handleExportPdf = async () => {
     const { exportToPdf } = await import("@/lib/pdf-export");
     const partialNote = noteFor({ value: totals.totalIncome, ...completeness });
+    const realizedNote = realized && realized.unknownCount > 0 ? '*' : '';
+    const totalNote = realizedNote || (partialNote ? '*' : '');
     await exportToPdf({
       title: t('page.names.income-vs-expenses' as Parameters<typeof t>[0]),
-      summaryCards: balanceWindow && flowBucket
+      summaryCards: realized
+        ? [
+            { label: t('incomeVsExpenses.totalIncome'), value: formatCurrency(totals.totalIncome), color: "#16a34a", note: partialNote },
+            { label: t('incomeVsExpenses.totalExpenses'), value: formatCurrency(totals.totalExpenses), color: "#dc2626", note: partialNote },
+            { label: t('incomeVsExpenses.totalOperatingResult'), value: formatCurrency(totals.totalSavings), color: totals.totalSavings >= 0 ? "#2563eb" : "#ea580c", note: partialNote },
+            { label: t('incomeVsExpenses.totalRealizedGains'), value: `${formatCurrency(realized.knownGains)}${realizedNote}`, color: "#16a34a" },
+            { label: t('incomeVsExpenses.totalRealizedLosses'), value: `${formatCurrency(realized.knownLosses)}${realizedNote}`, color: "#dc2626" },
+            { label: t('incomeVsExpenses.totalRealizedResult'), value: `${formatCurrency(realized.knownTotalResult)}${totalNote}`, color: realized.knownTotalResult >= 0 ? "#9333ea" : "#ea580c" },
+          ]
+        : balanceWindow && flowBucket
         ? [
             { label: t('incomeVsExpenses.totalIncome'), value: formatCurrency(totals.totalIncome), color: "#16a34a", note: partialNote },
             { label: t('tagBreakdown.inflows'), value: formatCurrency(flowBucket.taggedInflows), color: "#4f46e5" },
@@ -440,6 +510,31 @@ export function IncomeVsExpensesReport() {
         [t('categoryGroupReport.csvColGroup'), t('incomeVsExpenses.colIncome'), t('incomeVsExpenses.colExpenses'), t('categoryGroupReport.colNet')],
         withNote(rows),
       );
+      return;
+    }
+    if (realized) {
+      const headers = [
+        t('incomeVsExpenses.colMonth'),
+        t('incomeVsExpenses.colIncome'),
+        t('incomeVsExpenses.colExpenses'),
+        t('incomeVsExpenses.colOperatingResult'),
+        t('incomeVsExpenses.colRealizedGains'),
+        t('incomeVsExpenses.colRealizedLosses'),
+        t('incomeVsExpenses.colTotalResult'),
+      ];
+      const rows: CsvValue[][] = chartData.map((d) => [
+        d.fullName,
+        d.Income,
+        d.Expenses,
+        d.Savings,
+        d.RealizedGains ?? null,
+        d.RealizedLosses ?? null,
+        d.TotalResult ?? null,
+      ]);
+      // The realized gaps, in words, after the operating ones.
+      const realizedGap = realizedExplanations.realized;
+      const withGaps = realizedGap ? [...withNote(rows), [], [realizedGap]] : withNote(rows);
+      exportToCsv('income-vs-expenses', headers, withGaps);
       return;
     }
     if (balanceView) {
@@ -521,7 +616,7 @@ export function IncomeVsExpensesReport() {
               accounts={offeredAccounts}
               value={selectedAccountIds}
               onChange={setSelectedAccountIds}
-              filter={nonInvestmentAccounts}
+              filter={includeRealized ? undefined : nonInvestmentAccounts}
             />
             <ReportCategoryGroupSelect state={groupFilter} />
           </div>
@@ -548,7 +643,7 @@ export function IncomeVsExpensesReport() {
               className={byGroup ? 'invisible' : undefined}
             />
             <TagKeyBreakdownSelect tagKeys={tagKeys} value={tagKey} onChange={setTagKey} />
-            {showFlows && (
+            {showFlows && !includeRealized && (
               <IncludeTaggedTransfersToggle checked={balanceView} onChange={setIncludeTransfersPref} />
             )}
           </div>
@@ -557,6 +652,10 @@ export function IncomeVsExpensesReport() {
             onExportCsv={handleExportCsv}
             disabled={isLoading || !!error || chartData.length === 0}
           />
+        </div>
+        {/* Its own row, flush left: it changes what the whole report adds up. */}
+        <div className="mt-4 flex justify-start">
+          <IncludeRealizedGainsToggle checked={includeRealized} onChange={setIncludeRealizedPref} />
         </div>
       </div>
 
@@ -580,6 +679,18 @@ export function IncomeVsExpensesReport() {
             drillHref={groupDrillHref}
             onDrill={(href) => router.push(href)}
           />
+        ) : viewType === 'table' && realized ? (
+          <>
+            <IncomeVsExpensesRealizedTable
+              rows={chartData as RealizedRow[]}
+              totals={totals}
+              realized={realized}
+              completeness={completeness}
+              reportingCurrency={reportingCurrency}
+              onOpenMonth={openMonth}
+            />
+            <RealizedGapsNote realized={realized} className="mt-4" />
+          </>
         ) : viewType === 'table' ? (
           <IncomeVsExpensesTable
             rows={sortedTableData}
@@ -615,7 +726,7 @@ export function IncomeVsExpensesReport() {
                     tickFormatter={formatCurrencyAxis}
                     tick={{ fontSize: 12 }}
                   />
-                  <Tooltip content={<IncomeVsExpensesTooltip formatCurrency={formatCurrency} formatPercent={formatPercent} t={t} balanceView={balanceView} withheldText={withheldText(completeness)} />} />
+                  <Tooltip content={<IncomeVsExpensesTooltip formatCurrency={formatCurrency} formatPercent={formatPercent} t={t} balanceView={balanceView} withheldText={withheldText(completeness)} realizedView={realizedView} />} />
                   <Legend />
                   <ReferenceLine y={0} stroke={chartColors.axis} />
                   <Bar
@@ -634,9 +745,31 @@ export function IncomeVsExpensesReport() {
                     cursor="pointer"
                     onClick={handleBarClick('expense')}
                   />
+                  {realizedView && (
+                    <Bar
+                      dataKey="RealizedGains"
+                      name={t('incomeVsExpenses.seriesRealizedGains')}
+                      fill={REALIZED_GAINS_COLOR}
+                      cursor="pointer"
+                    />
+                  )}
+                  {realizedView && (
+                    <Bar
+                      dataKey="RealizedLosses"
+                      name={t('incomeVsExpenses.seriesRealizedLosses')}
+                      fill={REALIZED_LOSSES_COLOR}
+                      cursor="pointer"
+                    />
+                  )}
                   <Bar
-                    dataKey={balanceView ? "Balance" : "Savings"}
-                    name={balanceView ? t('tagBreakdown.balance') : t('incomeVsExpenses.seriesSavings')}
+                    dataKey={realizedView ? "TotalResult" : balanceView ? "Balance" : "Savings"}
+                    name={
+                      realizedView
+                        ? t('incomeVsExpenses.seriesTotalResult')
+                        : balanceView
+                          ? t('tagBreakdown.balance')
+                          : t('incomeVsExpenses.seriesSavings')
+                    }
                     fill={chartColors.primary}
                     radius={[4, 4, 0, 0]}
                     cursor="pointer"
@@ -665,12 +798,24 @@ export function IncomeVsExpensesReport() {
               </ResponsiveContainer>
             </div>
 
-            <IncomeVsExpensesSummaryCards
-              totals={totals}
-              completeness={completeness}
-              reportingCurrency={reportingCurrency}
-              balance={balanceWindow && flowBucket ? { bucket: flowBucket, window: balanceWindow } : undefined}
-            />
+            {realized ? (
+              <>
+                <IncomeVsExpensesRealizedSummary
+                  totals={totals}
+                  realized={realized}
+                  completeness={completeness}
+                  reportingCurrency={reportingCurrency}
+                />
+                <RealizedGapsNote realized={realized} className="mt-4" />
+              </>
+            ) : (
+              <IncomeVsExpensesSummaryCards
+                totals={totals}
+                completeness={completeness}
+                reportingCurrency={reportingCurrency}
+                balance={balanceWindow && flowBucket ? { bucket: flowBucket, window: balanceWindow } : undefined}
+              />
+            )}
             {/* A categorized fee or tax on a trade is in the expenses and also
                 inside a cost basis or a realized gain (INV-CHARGE-006). */}
             <TradingChargesNote

@@ -544,7 +544,13 @@
     "income": "Income",
     "expenses": "Expenses",
     "net": "Net",
-    "loadFailed": "Couldn't load your income and expenses. Reload the dashboard to try again."
+    "loadFailed": "Couldn't load your income and expenses. Reload the dashboard to try again.",
+    "includeRealizedGains": "Realized gains",
+    "includeRealizedGainsHint": "Include realized capital gains and losses",
+    "realizedGains": "Realized gains",
+    "realizedLosses": "Realized losses",
+    "operatingResult": "Operating result",
+    "totalResult": "Total result"
   },
   "customize": {
     "button": "Customize",
