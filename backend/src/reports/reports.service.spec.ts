@@ -17,6 +17,7 @@ import {
   ReportConfig,
   TableColumn,
   SortDirection,
+  PivotField,
 } from "./entities/custom-report.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
@@ -896,6 +897,77 @@ describe("ReportsService", () => {
       const result = await service.execute("user-1", "report-1");
 
       expect(result.timeframe.label).toBe("Year to Date");
+    });
+
+    describe("pivot table", () => {
+      const pivotConfig = {
+        ...defaultConfig,
+        direction: DirectionFilter.BOTH,
+        pivot: {
+          rows: { field: PivotField.CATEGORY },
+          columns: { field: PivotField.TAG },
+        },
+      };
+
+      it("returns the pivot in place of the grouped rows, its grand total the headline", async () => {
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-1", name: "Groceries", parentId: null },
+        ]);
+        const trip = { id: "trip", name: "Trip" } as Tag;
+        const home = { id: "home", name: "Home" } as Tag;
+        setupExecuteMocks(
+          { viewType: ReportViewType.PIVOT_TABLE, config: pivotConfig },
+          [
+            createMockTransaction({ id: "a", amount: -30, tags: [trip] }),
+            createMockTransaction({
+              id: "b",
+              amount: -20,
+              tags: [trip, home],
+            }),
+          ],
+        );
+
+        const result = await service.execute("user-1", "report-1");
+
+        expect(result.data).toEqual([]);
+        expect(result.pivot?.columns.headers.map((h) => h.label)).toEqual([
+          "Home",
+          "Trip",
+        ]);
+        expect(result.pivot?.cells["cat-1"]).toEqual({
+          home: { value: -20, count: 1 },
+          trip: { value: -50, count: 2 },
+        });
+        expect(result.summary).toEqual({
+          total: -50,
+          knownTotal: -50,
+          count: 2,
+          average: -25,
+          provisionalCount: 0,
+        });
+        expect(categoriesRepository.find).toHaveBeenCalled();
+      });
+
+      it("refuses to save a pivot view with no layout", async () => {
+        await expect(
+          service.create("user-1", {
+            name: "Pivot",
+            viewType: ReportViewType.PIVOT_TABLE,
+            config: { metric: MetricType.TOTAL_AMOUNT },
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(reportsRepository.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses an update that turns a report into a pivot with no layout", async () => {
+        reportsRepository.findOne.mockResolvedValue({ ...mockReport });
+        await expect(
+          service.update("user-1", "report-1", {
+            viewType: ReportViewType.PIVOT_TABLE,
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(reportsRepository.save).not.toHaveBeenCalled();
+      });
     });
 
     it("throws NotFoundException when report does not exist", async () => {

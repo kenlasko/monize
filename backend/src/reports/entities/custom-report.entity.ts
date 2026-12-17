@@ -16,6 +16,8 @@ export enum ReportViewType {
   LINE_CHART = "LINE_CHART",
   BAR_CHART = "BAR_CHART",
   PIE_CHART = "PIE_CHART",
+  /** Rows and columns each grouped by a field of its own (`config.pivot`). */
+  PIVOT_TABLE = "PIVOT_TABLE",
 }
 
 export enum TimeframeType {
@@ -147,6 +149,53 @@ export enum TransferMeasure {
   NET = "NET",
 }
 
+/**
+ * A pivot table axis's field (docs/specs/custom-report-pivot.md section 2).
+ * TAG and TAG_KEY overlap: a line under two tags sits under both headers,
+ * and every total counts it once.
+ */
+export enum PivotField {
+  CATEGORY = "CATEGORY",
+  CATEGORY_GROUP = "CATEGORY_GROUP",
+  PAYEE = "PAYEE",
+  ACCOUNT = "ACCOUNT",
+  ACCOUNT_TYPE = "ACCOUNT_TYPE",
+  TAG = "TAG",
+  TAG_KEY = "TAG_KEY",
+  YEAR = "YEAR",
+  QUARTER = "QUARTER",
+  MONTH = "MONTH",
+  WEEK = "WEEK",
+}
+
+/** How an axis's headers are ordered: by their label or by their total. */
+export enum PivotSortBy {
+  LABEL = "LABEL",
+  TOTAL = "TOTAL",
+}
+
+/** What a pivot cell's percentage is a share of; NONE shows none. */
+export enum PivotPercentOf {
+  NONE = "NONE",
+  ROW = "ROW",
+  COLUMN = "COLUMN",
+  GRAND = "GRAND",
+}
+
+export interface PivotAxisConfig {
+  field: PivotField;
+  /** TAG_KEY only: the key whose values are the headers (`project`). */
+  tagKey?: string;
+  sortBy?: PivotSortBy;
+  sortDirection?: SortDirection;
+}
+
+export interface PivotConfig {
+  rows: PivotAxisConfig;
+  columns: PivotAxisConfig;
+  percentOf?: PivotPercentOf;
+}
+
 export interface ReportConfig {
   metric: MetricType;
   includeTransfers: boolean;
@@ -159,6 +208,11 @@ export interface ReportConfig {
   tableColumns?: TableColumn[];
   sortBy?: TableColumn;
   sortDirection?: SortDirection;
+  /**
+   * The pivot table's layout, read only under `ReportViewType.PIVOT_TABLE`.
+   * Absent on every report saved before it; null on a request clears it.
+   */
+  pivot?: PivotConfig | null;
 }
 
 @Entity("custom_reports")
