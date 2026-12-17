@@ -44,6 +44,9 @@ test('withholds the Savings Rate of a month with an unrated currency and says wh
   await expect(page.getByTestId('partial-total').first()).toBeVisible();
   // The chart tooltip of the withheld month gives the reason, not nothing.
   const chart = page.locator('.recharts-wrapper').first();
+  // The toolbar's rows can push the chart's middle below the fold; a pointer
+  // moved outside the viewport hovers nothing.
+  await chart.scrollIntoViewIfNeeded();
   const box = await chart.boundingBox();
   await page.mouse.move(box!.x + box!.width - 25, box!.y + box!.height / 2);
   await expect(page.getByText(/Savings rate not available/).first()).toBeVisible();
