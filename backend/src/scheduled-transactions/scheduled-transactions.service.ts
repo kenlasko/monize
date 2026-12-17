@@ -4183,7 +4183,8 @@ export class ScheduledTransactionsService {
    *      also what every reader of `override.amount` already assumes: the bills
    *      list, the forecast, the budget and dashboard widgets. The fee is
    *      backed out and the rate derived from the base so the posted row still
-   *      round-trips (originalAmount x exchangeRate ~ base).
+   *      round-trips (originalAmount x exchangeRate ~ base). Zero foreign
+   *      units leave the rate unknown, even when the total is also zero.
    *   2. `postDto.exchangeRate` -- an explicit rate for this posting.
    *   3. The stored rate for the posting date (`getRateForDate`, which
    *      carry-forwards over weekends and backfills from the quote provider).
@@ -4208,7 +4209,7 @@ export class ScheduledTransactionsService {
     },
   ): Promise<{
     originalAmount: number;
-    exchangeRate: number;
+    exchangeRate: number | null;
     amount: number;
   } | null> {
     if (!scheduled.originalCurrencyCode || scheduled.originalAmount === null) {
@@ -4245,7 +4246,7 @@ export class ScheduledTransactionsService {
       return {
         originalAmount,
         exchangeRate:
-          originalAmount === 0 ? 1 : roundFxRate(base / originalAmount),
+          originalAmount === 0 ? null : roundFxRate(base / originalAmount),
         amount: roundMoney(pinnedTotal, context.moneyDecimals),
       };
     }

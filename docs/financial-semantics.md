@@ -255,7 +255,8 @@ same shapes:
 | Neither `originalAmount` nor `originalCurrencyCode` | Both `null` -- an ordinary entry |
 | Exactly one of the pair | Rejected, `fxFieldsIncomplete` |
 | `originalCurrencyCode` equals the account currency | Stripped to both `null`, tolerated |
-| A foreign pair with no `exchangeRate`, or one `<= 0` | Rejected, `fxRateRequired` |
+| A scheduled posting with a pinned account total and zero foreign units | Keep the total and foreign pair. Store a null rate because the total cannot be divided by zero (INV-FX-001). |
+| Any other foreign pair with no `exchangeRate`, or one `<= 0` | Rejected, `fxRateRequired` |
 | `originalAmount` and `amount` with opposite signs | Rejected, `fxSignMismatch` |
 
 **Entry from a tool.** `manage_transactions` (MCP and the AI Assistant) takes

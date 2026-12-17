@@ -7287,6 +7287,33 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
+    it("posts a pinned total without inventing a rate for zero foreign units", async () => {
+      stubFindOne(
+        makeScheduled({
+          currencyCode: "CAD",
+          originalAmount: -40,
+          originalCurrencyCode: "USD",
+          exchangeRate: 1.4,
+          account: { id: "acc-1", currencyCode: "CAD" } as any,
+        }),
+      );
+      stubNoOverride();
+
+      await service.post(userId, stId, { amount: -60, originalAmount: 0 });
+
+      expect(mockExchangeRateService.getRateForDate).not.toHaveBeenCalled();
+      expect(transactionsService.create).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          amount: -60,
+          originalAmount: 0,
+          originalCurrencyCode: "USD",
+          exchangeRate: null,
+        }),
+        { fromScheduledPosting: true, recordHistory: false },
+      );
+    });
+
     it("folds the account's foreign transaction fee into the posted amount", async () => {
       stubFindOne(
         makeScheduled({

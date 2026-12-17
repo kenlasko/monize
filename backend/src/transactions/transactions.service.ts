@@ -231,8 +231,6 @@ import {
   assertTransactionCurrencyMatchesAccount,
   normalizeFxEntry,
   roundFxRate,
-  type FxEntry,
-  type FxEntryInput,
 } from "../common/fx-entry.util";
 import { registerRangeReadsLines } from "./register-range.util";
 
@@ -717,19 +715,6 @@ export class TransactionsService {
     private rulesApplier: TransactionRulesApplierService,
   ) {}
 
-  /**
-   * Validate and normalize the foreign-currency entry fields against the
-   * account currency. Thin wrapper over the shared `normalizeFxEntry`, which
-   * scheduled transactions use too so both surfaces accept and reject exactly
-   * the same payloads.
-   */
-  private normalizeFxEntry(
-    input: FxEntryInput,
-    accountCurrencyCode: string,
-  ): FxEntry {
-    return normalizeFxEntry(input, accountCurrencyCode);
-  }
-
   async create(
     userId: string,
     createTransactionDto: CreateTransactionDto,
@@ -810,7 +795,7 @@ export class TransactionsService {
     );
 
     // Normalize/validate foreign-currency entry against the account currency.
-    const fx = this.normalizeFxEntry(
+    const fx = normalizeFxEntry(
       {
         originalAmount: transactionData.originalAmount,
         originalCurrencyCode: transactionData.originalCurrencyCode,
@@ -818,6 +803,7 @@ export class TransactionsService {
         amount: transactionData.amount,
       },
       account.currencyCode,
+      { fromScheduledPosting: options?.fromScheduledPosting },
     );
 
     // Validate ownership of a referenced payee, or -- when the caller opts in
@@ -954,7 +940,9 @@ export class TransactionsService {
           categoryId,
           isSplit: hasSplits,
           userId,
-          exchangeRate: transactionData.exchangeRate || 1,
+          exchangeRate: fx.originalCurrencyCode
+            ? (transactionData.exchangeRate ?? null)
+            : transactionData.exchangeRate || 1,
           originalAmount: fx.originalAmount,
           originalCurrencyCode: fx.originalCurrencyCode,
         });
@@ -4575,7 +4563,7 @@ export class TransactionsService {
         "originalCurrencyCode" in updateData ||
         movingAcrossCurrencies
       ) {
-        const fx = this.normalizeFxEntry(
+        const fx = normalizeFxEntry(
           {
             originalAmount:
               "originalAmount" in updateData
