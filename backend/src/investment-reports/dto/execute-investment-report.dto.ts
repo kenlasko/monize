@@ -6,7 +6,12 @@ import {
   Matches,
 } from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { InvestmentGroupBy } from "../entities/investment-report.entity";
+import {
+  InvestmentGroupBy,
+  InvestmentPivotField,
+  InvestmentPivotMeasure,
+} from "../entities/investment-report.entity";
+import type { PivotResult } from "../../reports/dto/pivot-result.dto";
 
 export class ExecuteInvestmentReportDto {
   @ApiPropertyOptional({
@@ -87,4 +92,11 @@ export interface InvestmentReportResult {
   pricesComplete?: boolean;
   /** The symbol of each unpriced position. */
   unpricedSymbols?: string[];
+  /**
+   * The holdings as a pivot table, when the report is laid out as one: every
+   * figure is `measure` in `baseCurrency` (docs/specs/custom-report-pivot.md).
+   */
+  pivot?: PivotResult<InvestmentPivotField> & {
+    measure: InvestmentPivotMeasure;
+  };
 }

@@ -6,8 +6,6 @@ import type { Transaction } from "../transactions/entities/transaction.entity";
 import {
   MetricType,
   PivotPercentOf,
-  PivotSortBy,
-  SortDirection,
   type PivotConfig,
   type ReportConfig,
 } from "./entities/custom-report.entity";
@@ -19,11 +17,8 @@ import {
 } from "./report-net-cells";
 import { metricValue } from "./report-rows";
 import { PivotAxis, type PivotAxisContext } from "./report-pivot-axes";
-import type {
-  PivotFigure,
-  PivotHeader,
-  PivotResult,
-} from "./dto/pivot-result.dto";
+import { pivotComparator } from "./pivot-order";
+import type { PivotFigure, PivotResult } from "./dto/pivot-result.dto";
 import type { ReportSummary } from "./dto/execute-report.dto";
 
 /** The most row headers a pivot table lays out. */
@@ -127,10 +122,18 @@ export function buildPivot(input: PivotInput): PivotOutcome {
   };
 
   const rowHeaders = rowAxis.headers(
-    comparator(rowAxis, (key) => figureOf(settledRows.get(key))),
+    pivotComparator(
+      rowAxis.config,
+      (header) => rowAxis.sortKeyOf(header),
+      (key) => figureOf(settledRows.get(key)),
+    ),
   );
   const columnHeaders = columnAxis.headers(
-    comparator(columnAxis, (key) => figureOf(settledColumns.get(key))),
+    pivotComparator(
+      columnAxis.config,
+      (header) => columnAxis.sortKeyOf(header),
+      (key) => figureOf(settledColumns.get(key)),
+    ),
   );
   if (rowHeaders.length > MAX_PIVOT_ROWS) {
     throw new BadRequestException(
@@ -272,40 +275,6 @@ function pivotSummary(
     knownTotal,
     count: grand.count,
     average: complete ? mean : null,
-  };
-}
-
-/**
- * How an axis's sibling headers are ordered: by label (a period by its key,
- * so chronologically) or by total, in the axis's direction; a header for
- * lines with nothing on the axis (untagged, no payee) always comes last.
- */
-function comparator(
-  axis: PivotAxis,
-  totalOf: (key: string) => PivotFigure | undefined,
-): (a: PivotHeader, b: PivotHeader) => number {
-  const direction = axis.config.sortDirection === SortDirection.DESC ? -1 : 1;
-  const byTotal = axis.config.sortBy === PivotSortBy.TOTAL;
-  const sortValue = (key: string): number => {
-    const figure = totalOf(key);
-    // A withheld total sorts by its known part, an empty one last.
-    return figure?.value ?? figure?.knownValue ?? Number.NEGATIVE_INFINITY;
-  };
-  return (a, b) => {
-    if (!!a.special !== !!b.special) return a.special ? 1 : -1;
-    if (byTotal) {
-      const av = sortValue(a.key);
-      const bv = sortValue(b.key);
-      if (av !== bv) {
-        if (av === Number.NEGATIVE_INFINITY) return 1;
-        if (bv === Number.NEGATIVE_INFINITY) return -1;
-        return direction * (av - bv);
-      }
-    }
-    const labelOrder = axis
-      .sortKeyOf(a)
-      .localeCompare(axis.sortKeyOf(b), undefined, { sensitivity: "base" });
-    return (byTotal ? 1 : direction) * labelOrder;
   };
 }
 

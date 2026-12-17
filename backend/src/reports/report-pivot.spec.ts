@@ -40,7 +40,9 @@ const OFFICE = tag("t-o", "CostCentre:Office");
 let seq = 0;
 function tx(
   amount: number,
-  fields: Partial<Transaction> & { splits?: Partial<TransactionSplit>[] } = {},
+  fields: Omit<Partial<Transaction>, "splits"> & {
+    splits?: Partial<TransactionSplit>[];
+  } = {},
 ): Transaction {
   seq += 1;
   return {

@@ -1,8 +1,9 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { InvestmentReportsService } from "./investment-reports.service";
 import {
   InvestmentReport,
   InvestmentGroupBy,
+  InvestmentPivotField,
   InvestmentSortDirection,
 } from "./entities/investment-report.entity";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
@@ -111,6 +112,33 @@ describe("InvestmentReportsService", () => {
           action: "create",
         }),
       );
+    });
+
+    it("stores a pivot layout, and refuses one field on both axes before saving", async () => {
+      const pivot = {
+        rows: { field: InvestmentPivotField.ACCOUNT },
+        columns: { field: InvestmentPivotField.CURRENCY },
+        measure: "marketValue" as const,
+      };
+      const saved = await service.create("u1", {
+        name: "Pivot",
+        config: { columns: ["symbol"], pivot } as any,
+      });
+      expect(saved.config.pivot).toEqual(pivot);
+      reportsRepository.save.mockClear();
+      await expect(
+        service.create("u1", {
+          name: "Pivot",
+          config: {
+            columns: ["symbol"],
+            pivot: {
+              ...pivot,
+              columns: { field: InvestmentPivotField.ACCOUNT },
+            },
+          } as any,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(reportsRepository.save).not.toHaveBeenCalled();
     });
 
     it("persists the mergeAccounts config flag", async () => {
@@ -313,6 +341,30 @@ describe("InvestmentReportsService", () => {
      * response carried no completeness, so a reader saw blank percentages with
      * no way to tell a missing rate from a zero share.
      */
+    it("lays a pivot report's holdings out per account, unmerged", async () => {
+      reportsRepository.findOne.mockResolvedValue({
+        ...baseReport,
+        config: {
+          ...baseReport.config,
+          mergeAccounts: true,
+          pivot: {
+            rows: { field: InvestmentPivotField.ACCOUNT },
+            columns: { field: InvestmentPivotField.CURRENCY },
+            measure: "marketValue",
+          },
+        },
+      });
+      dataService.computeHoldings.mockResolvedValue(
+        computed([holding({ values: { symbol: "AAA", marketValue: 100 } })]),
+      );
+
+      const result = await service.execute("u1", "r1");
+
+      expect(dataService.computeHoldings.mock.calls[0][4]).toBe(false);
+      expect(result.pivot?.measure).toBe("marketValue");
+      expect(result.pivot?.cells.a1.USD.value).toBe(100);
+    });
+
     it("carries the conversion gap into the response", async () => {
       reportsRepository.findOne.mockResolvedValue(baseReport);
       dataService.computeHoldings.mockResolvedValue(

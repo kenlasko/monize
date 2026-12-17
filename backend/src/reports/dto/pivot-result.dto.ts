@@ -68,8 +68,8 @@ export interface PivotHeader {
   drill?: PivotDrill;
 }
 
-export interface PivotAxisResult {
-  field: PivotField;
+export interface PivotAxisResult<F extends string = PivotField> {
+  field: F;
   tagKey?: string;
   /** In display order: a subtotal comes before the headers it sums. */
   headers: PivotHeader[];
@@ -80,9 +80,9 @@ export interface PivotAxisResult {
   overlapping: boolean;
 }
 
-export interface PivotResult {
-  rows: PivotAxisResult;
-  columns: PivotAxisResult;
+export interface PivotResult<F extends string = PivotField> {
+  rows: PivotAxisResult<F>;
+  columns: PivotAxisResult<F>;
   /** rowKey -> columnKey -> figure; an empty intersection is absent. */
   cells: Record<string, Record<string, PivotFigure>>;
   rowTotals: Record<string, PivotFigure>;
