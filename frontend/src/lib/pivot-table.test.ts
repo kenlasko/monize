@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   pivotDrillDownHref,
+  pivotDrillDownHrefs,
   pivotExportRows,
   pivotFigureText,
   transposePivot,
@@ -163,6 +164,36 @@ describe('pivotDrillDownHref', () => {
     expect(params.get('search')).toBe('tag:="Cost \\"Centre\\":Office"');
   });
 
+  const byTags = (...ids: string[]) => ({
+    filterGroups: [{ conditions: [{ field: 'tag' as const, value: ids }] }],
+  });
+
+  it("keeps the report's own tag filter when a header names a tag outside it", () => {
+    const VACATION = '44444444-4444-4444-8444-333333333333';
+    const params = paramsOf(
+      pivotDrillDownHref(byTags(VACATION), YEAR, [
+        header(C1, { drill: { categoryId: C1 } }),
+        header('value:trip a', { drill: { tagIds: [T1], tagNames: ['Project:Trip A'] } }),
+      ]),
+    );
+    expect(params.get('tagIds')).toBe(VACATION);
+    expect(params.get('search')).toBe('tag:="Project:Trip A"');
+    // A header that is one of the report's own tags narrows the filter to it.
+    expect(
+      paramsOf(
+        pivotDrillDownHref(byTags(VACATION, T1), YEAR, [
+          header(T1, { drill: { tagIds: [T1], tagNames: ['Trip'] } }),
+        ]),
+      ).get('tagIds'),
+    ).toBe(T1);
+  });
+
+  it('gives no link for a tag it would have to search for but cannot say exactly', () => {
+    expect(
+      pivotDrillDownHref(byTags(T2), YEAR, [header('s', { drill: { tagIds: [T1], tagNames: ['Star*'] } })]),
+    ).toBeNull();
+  });
+
   it("keeps an account type's accounts within the report's own", () => {
     const params = paramsOf(
       pivotDrillDownHref({ accountIds: [A1] }, YEAR, [header('CHEQUING', { drill: { accountIds: [A1, A2] } })]),
@@ -203,6 +234,17 @@ describe('pivotDrillDownHref', () => {
     expect(
       pivotDrillDownHref(null, YEAR, [header('g1', { label: 'All*', drill: { categoryGroupId: 'g1' } })]),
     ).toBeNull();
+  });
+
+  it('works each pair of headers out once, by its order', () => {
+    const hrefs = pivotDrillDownHrefs(null, YEAR);
+    const fuel = header(C1, { drill: { categoryId: C1 } });
+    const q1 = header('q1', { drill: { startDate: '2026-01-01', endDate: '2026-03-31' } });
+    const first = hrefs(fuel, q1);
+    expect(first).toBe(pivotDrillDownHref(null, YEAR, [fuel, q1]));
+    expect(hrefs(fuel, q1)).toBe(first);
+    expect(hrefs(header('none', { special: 'noPayee' }), q1)).toBeNull();
+    expect(hrefs(header('none', { special: 'noPayee' }), q1)).toBeNull();
   });
 
   it('stays on transfers under a transfer measure', () => {

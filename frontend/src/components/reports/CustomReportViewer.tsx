@@ -35,7 +35,7 @@ import { customReportMeasure } from '@/lib/custom-report-measure';
 import { customReportDrillDownHref, savedGroupFilterBlocksDrill } from '@/lib/custom-report-links';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { PivotTable } from './PivotTable';
-import { pivotDrillDownHref } from '@/lib/pivot-table';
+import { pivotDrillDownHrefs } from '@/lib/pivot-table';
 import { pivotAxisLabel, pivotHeaderLabel } from '@/lib/pivot-labels';
 import { PivotField, type PivotHeader } from '@/types/pivot';
 
@@ -132,13 +132,15 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
       : null;
   // A pivot cell opens the register narrowed by both of its headers; a figure
   // whose headers the register cannot narrow to is not a link.
-  const pivotHref = (row: PivotHeader | undefined, column: PivotHeader | undefined) =>
-    result
-      ? pivotDrillDownHref(report?.filters, result.timeframe, [row, column], {
-          transferMeasure: !!report?.config.transferMeasure,
-          groupNames,
-        })
-      : null;
+  // Each pair of headers is worked out once per result, since every figure
+  // asks whether it links before it is drawn.
+  const reportFilters = report?.filters;
+  const transferMeasure = !!report?.config.transferMeasure;
+  const timeframe = result?.timeframe;
+  const pivotHref = useMemo(
+    () => (timeframe ? pivotDrillDownHrefs(reportFilters, timeframe, { transferMeasure, groupNames }) : () => null),
+    [timeframe, reportFilters, transferMeasure, groupNames],
+  );
   const handlePivotDrill = (row: PivotHeader | undefined, column: PivotHeader | undefined) => {
     const href = pivotHref(row, column);
     if (href) router.push(href);

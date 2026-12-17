@@ -2494,6 +2494,7 @@
     "knownPart": "Unknown ({amount} known)",
     "partial": "(partial)",
     "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
     "overlapNote": "A transaction with more than one matching tag appears under each of them, so these headers can add up to more than the total. Every total counts each transaction once.",
     "ownPostings": "{name} (itself)",
     "drill": "Show the transactions in {where}: {amount}",

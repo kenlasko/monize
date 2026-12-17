@@ -37,6 +37,11 @@ export function usePivotPresentation(
   const valueText = (figure: PivotFigure | undefined) => pivotFigureText(figure, formatValue, labels);
   const shareText = (figure: PivotFigure | undefined) =>
     figure?.percentage === undefined || figure.percentage === null ? '' : formatPercent(figure.percentage, 1);
+  /** The figure and, when one is shown, its share, as the PDF and a screen reader read it. */
+  const figureWithShare = (figure: PivotFigure | undefined) => {
+    const share = shareText(figure);
+    return share ? t('pivot.withShare', { amount: valueText(figure), share }) : valueText(figure);
+  };
   const rowLabel = (header: PivotHeader) => (pivot ? headerLabel(pivot.rows, header) : header.label);
   const columnLabel = (header: PivotHeader) => (pivot ? headerLabel(pivot.columns, header) : header.label);
   const corner = pivot
@@ -70,10 +75,7 @@ export function usePivotPresentation(
   const onExportPdf = async () => {
     if (!pivot) return;
     const { exportToPdf } = await import('@/lib/pdf-export');
-    const text = (figure: PivotFigure | undefined) => {
-      const share = shareText(figure);
-      return share ? `${valueText(figure)} (${share})` : valueText(figure);
-    };
+    const text = (figure: PivotFigure | undefined) => figureWithShare(figure);
     const { headers, body, total } = pivotExportRows(
       pivot,
       { corner, total: t('pivot.total'), rowLabel, columnLabel },
@@ -87,5 +89,5 @@ export function usePivotPresentation(
     });
   };
 
-  return { valueText, shareText, rowLabel, columnLabel, corner, overlapNote, onExportCsv, onExportPdf };
+  return { valueText, shareText, figureWithShare, rowLabel, columnLabel, corner, overlapNote, onExportCsv, onExportPdf };
 }

@@ -83,12 +83,14 @@ const quoted = (name: string) => `"${name.replace(/\\/g, '\\\\').replace(/"/g, '
  * Where clicking a pivot cell, a row or column total, or the grand total goes:
  * the Transactions register over the report's own filters and dates, narrowed
  * to what each header in `pinned` names (docs/specs/custom-report-pivot.md
- * section 4). Untagged is the `-has:tag` search term. A header the register
+ * section 4), the report's own tag filter kept. Untagged is the `-has:tag`
+ * search term. A header the register
  * cannot narrow to (no payee, a payee known only by name, no value of a tag
  * key, no category of a transfer) gives null, so its figures do not link
  * rather than open a register that lists more than they hold. When two
  * headers pin tags, the second becomes a `tag:=` search term, which the
- * register ANDs; two headers pinning accounts give the accounts both name.
+ * register ANDs, as does a header's tags beside a report tag filter they are
+ * not part of; two headers pinning accounts give the accounts both name.
  * Null too where a category group cannot be said exactly, as the one-axis
  * drill-down refuses it, or the search grows too long.
  */
@@ -131,16 +133,24 @@ export function pivotDrillDownHref(
       if (ids.length > 0 && ids.length <= MAX_FILTER_IDS) accountIds = ids;
     }
     if (drill.tagIds && drill.tagIds.length > 0) {
-      if (!tagsPinned) {
-        tagsPinned = true;
-        if (drill.tagIds.length <= MAX_FILTER_IDS) tagIds = drill.tagIds;
+      // The tag filter narrows to the header's tags only where nothing else
+      // already chose tags, or where the header's are among the report's own:
+      // a Tag key value under a report filtered to another tag, or a second
+      // tag header, is a `tag:=` term the register ANDs with the filter.
+      const own = tagIds;
+      const replaces =
+        !tagsPinned &&
+        drill.tagIds.length <= MAX_FILTER_IDS &&
+        (own.length === 0 || drill.tagIds.every((id) => own.includes(id)));
+      tagsPinned = true;
+      if (replaces) {
+        tagIds = drill.tagIds;
       } else {
         const names = drill.tagNames ?? [];
         // The search reads any `*` as a wildcard, so such a name cannot be
-        // said exactly: the register then keeps the other tags only.
-        if (names.length > 0 && !names.some((name) => name.includes('*'))) {
-          terms.push(`tag:=${names.map(quoted).join('|')}`);
-        }
+        // said exactly, and the register would list more than the figure.
+        if (names.length === 0 || names.some((name) => name.includes('*'))) return null;
+        terms.push(`tag:=${names.map(quoted).join('|')}`);
       }
     }
     if (drill.startDate && (!startDate || drill.startDate > startDate)) startDate = drill.startDate;
@@ -173,6 +183,27 @@ export function pivotDrillDownHref(
     startDate: startDate || undefined,
     endDate: endDate || undefined,
   });
+}
+
+/**
+ * {@link pivotDrillDownHref} for one report's result, each pair of headers
+ * worked out once: a table asks of every figure whether it links before it
+ * draws it, and again when one is clicked.
+ */
+export function pivotDrillDownHrefs(
+  filters: ReportFilters | null | undefined,
+  timeframe: ReportTimeframe,
+  options: { transferMeasure?: boolean; groupNames?: ReadonlyMap<string, string> } = {},
+): (row: PivotHeader | undefined, column: PivotHeader | undefined) => string | null {
+  const hrefs = new Map<string, string | null>();
+  return (row, column) => {
+    const key = `${row?.key ?? ''}\u001f${column?.key ?? ''}`;
+    const known = hrefs.get(key);
+    if (known !== undefined) return known;
+    const href = pivotDrillDownHref(filters, timeframe, [row, column], options);
+    hrefs.set(key, href);
+    return href;
+  };
 }
 
 /** What an export needs to say a pivot's headers and figures. */

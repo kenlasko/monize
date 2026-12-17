@@ -494,7 +494,7 @@ A pivot table lays two fields out against each other, one down the side and one 
 | **Show percentages** | No percentage, or each figure as a percent of its row total, its column total or the grand total |
 | **Swap rows and columns** | Exchanges the two fields |
 
-The **Metric** is **Total Amount**, **Transaction Count** or **Average Amount**. Each line of a split transaction counts with its own amount, category and tags, so a 100 purchase split 60 to Fuel and 40 to Tolls adds 60 to Fuel and 40 to Tolls. By **Category**, a category with subcategories is a bold subtotal you can fold with the arrow beside it; postings on the parent category itself show on a row of their own, such as **Transport (itself)**.
+The **Metric** is **Total Amount**, **Transaction Count** or **Average Amount**. Each line of a split transaction counts with its own amount, category and tags, so a 100 purchase split 60 to Fuel and 40 to Tolls adds 60 to Fuel and 40 to Tolls. **Transaction Count** counts transactions, so that purchase counts once in each of Fuel and Tolls and once in the grand total. By **Category**, a category with subcategories is a bold subtotal you can fold with the arrow beside it; postings on the parent category itself show on a row of their own, such as **Transport (itself)**.
 
 For example, rows by **Category** and columns by **Tag key** `Project`:
 

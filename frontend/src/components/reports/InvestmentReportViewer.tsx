@@ -1,7 +1,7 @@
 'use client';
 
 import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ReportDetailHeader } from '@/components/reports/ReportDetailHeader';
@@ -282,7 +282,11 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
     headerLabel: (_axis: unknown, header: { label: string }) => header.label,
     fieldLabel: (axis: { field: string }) => pivotAxisLabel(t, axis, 'investmentPivotField'),
   };
-  const shownPivot = result?.pivot ? (pivotSwapped ? transposePivot(result.pivot) : result.pivot) : null;
+  const resultPivot = result?.pivot ?? null;
+  const shownPivot = useMemo(
+    () => (resultPivot && pivotSwapped ? transposePivot(resultPivot) : resultPivot),
+    [resultPivot, pivotSwapped],
+  );
   const exportName = report?.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() || 'investment-report';
   const pivotView = usePivotPresentation(shownPivot, pivotPresentation, {
     title: report?.name ?? '',

@@ -78,7 +78,7 @@ export function PivotTable({
   const rows = useMemo(() => visiblePivotHeaders(pivot.rows.headers, collapsed), [pivot, collapsed]);
   const columns = pivot.columns.headers;
   const showsShare = pivot.percentOf !== PivotPercentOf.NONE;
-  const { valueText, shareText, rowLabel, columnLabel, corner, overlapNote, onExportCsv, onExportPdf } =
+  const { valueText, shareText, figureWithShare, rowLabel, columnLabel, corner, overlapNote, onExportCsv, onExportPdf } =
     usePivotPresentation(pivot, { formatValue, headerLabel, fieldLabel }, { title, filename: exportFilename });
 
   const toggle = (key: string) =>
@@ -115,7 +115,11 @@ export function PivotTable({
           <button
             type="button"
             className="w-full text-right rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            aria-label={where ? t('pivot.drill', { where, amount: valueText(figure) }) : t('pivot.drillAll', { amount: valueText(figure) })}
+            aria-label={
+              where
+                ? t('pivot.drill', { where, amount: figureWithShare(figure) })
+                : t('pivot.drillAll', { amount: figureWithShare(figure) })
+            }
             onClick={() => onDrill(row, column)}
           >
             {content}
