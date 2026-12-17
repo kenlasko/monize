@@ -16,7 +16,7 @@ import {
   type NetLine,
 } from "./report-net-cells";
 import { metricValue } from "./report-rows";
-import { PivotAxis, type PivotAxisContext } from "./report-pivot-axes";
+import { createPivotAxis, type PivotAxisContext } from "./report-pivot-axes";
 import { pivotComparator } from "./pivot-order";
 import type { PivotFigure, PivotResult } from "./dto/pivot-result.dto";
 import type { ReportSummary } from "./dto/execute-report.dto";
@@ -71,8 +71,8 @@ export interface PivotOutcome {
 export function buildPivot(input: PivotInput): PivotOutcome {
   const { transactions, config, pivot, conv, ctx, truncated } = input;
   const metric = config.metric;
-  const rowAxis = new PivotAxis(pivot.rows, ctx);
-  const columnAxis = new PivotAxis(pivot.columns, ctx);
+  const rowAxis = createPivotAxis(pivot.rows, ctx);
+  const columnAxis = createPivotAxis(pivot.columns, ctx);
   const netCells = (
     onLeftOut?: (currency: string, unit: string) => void,
     onProvisional?: (row: string) => void,

@@ -66,78 +66,85 @@ export function lineTags(tx: Transaction, line: NetLine): Tag[] {
 
 /**
  * One pivot axis: the keys each line sits under, and, once every line is
- * read, its headers in display order. Built per execution, never shared.
+ * read, its headers in display order.
  */
-export class PivotAxis {
-  private readonly info = new Map<string, KeyInfo>();
-  /** Category id -> its child category ids that hold postings. */
-  private readonly children = new Map<string, Set<string>>();
-  /** Categories with postings of their own. */
-  private readonly ownCategories = new Set<string>();
-  /** Top-level category keys (roots of the tree, or leaves without a parent). */
-  private readonly roots = new Set<string>();
-  private readonly normalizedTagKey: string | null;
-
-  constructor(
-    readonly config: PivotAxisConfig,
-    private readonly ctx: PivotAxisContext,
-  ) {
-    this.normalizedTagKey =
-      config.field === PivotField.TAG_KEY && config.tagKey
-        ? config.tagKey.trim().toLowerCase()
-        : null;
-  }
-
+export interface PivotAxis {
+  readonly config: PivotAxisConfig;
   /** Whether a posting can sit under several of this axis's headers. */
-  get overlapping(): boolean {
-    return (
-      this.config.field === PivotField.TAG ||
-      this.config.field === PivotField.TAG_KEY
-    );
-  }
-
+  readonly overlapping: boolean;
   /**
    * The keys `line` of `tx` sits under. A category line sits under its own
    * category and the subtotal of each ancestor and of itself; a tag line
    * under each of its tags. Never empty: a line with nothing on the axis
    * sits under its "none" header.
    */
-  keysOf(tx: Transaction, line: NetLine): string[] {
-    switch (this.config.field) {
+  keysOf(tx: Transaction, line: NetLine): string[];
+  /**
+   * The headers in display order, siblings ordered by `compare`. A category
+   * with postings under its descendants is a subtotal, followed by its own
+   * postings (when it has any) and its children; one without is a plain row.
+   */
+  headers(compare: (a: PivotHeader, b: PivotHeader) => number): PivotHeader[];
+  /** The key a header's label sort compares: a period sorts by its key. */
+  sortKeyOf(header: PivotHeader): string;
+}
+
+/**
+ * A pivot axis for one execution. Its indexes are locals of this call, so
+ * every report run builds its own and nothing outlives the request.
+ */
+export function createPivotAxis(
+  config: PivotAxisConfig,
+  ctx: PivotAxisContext,
+): PivotAxis {
+  const info = new Map<string, KeyInfo>();
+  /** Category id -> its child category ids that hold postings. */
+  const children = new Map<string, Set<string>>();
+  /** Categories with postings of their own. */
+  const ownCategories = new Set<string>();
+  /** Top-level category keys (roots of the tree, or leaves without a parent). */
+  const roots = new Set<string>();
+  const normalizedTagKey =
+    config.field === PivotField.TAG_KEY && config.tagKey
+      ? config.tagKey.trim().toLowerCase()
+      : null;
+
+  function keysOf(tx: Transaction, line: NetLine): string[] {
+    switch (config.field) {
       case PivotField.CATEGORY:
-        return this.categoryKeys(line.category);
+        return categoryKeys(line.category);
       case PivotField.CATEGORY_GROUP:
-        return [this.categoryGroupKey(line.category)];
+        return [categoryGroupKey(line.category)];
       case PivotField.PAYEE:
-        return [this.payeeKey(tx)];
+        return [payeeKey(tx)];
       case PivotField.ACCOUNT:
-        return [this.accountKey(tx)];
+        return [accountKey(tx)];
       case PivotField.ACCOUNT_TYPE:
-        return [this.accountTypeKey(tx)];
+        return [accountTypeKey(tx)];
       case PivotField.TAG:
-        return this.tagKeys(lineTags(tx, line));
+        return tagKeys(lineTags(tx, line));
       case PivotField.TAG_KEY:
-        return this.tagValueKeys(lineTags(tx, line));
+        return tagValueKeys(lineTags(tx, line));
       case PivotField.YEAR:
       case PivotField.QUARTER:
       case PivotField.MONTH:
       case PivotField.WEEK:
-        return [this.timeKey(tx.transactionDate)];
+        return [timeKey(tx.transactionDate)];
     }
   }
 
-  private remember(key: string, make: () => KeyInfo): void {
-    if (!this.info.has(key)) this.info.set(key, make());
+  function remember(key: string, make: () => KeyInfo): void {
+    if (!info.has(key)) info.set(key, make());
   }
 
-  private categoryKeys(categoryKey: string): string[] {
-    const category = this.ctx.categoryMap.get(categoryKey);
+  function categoryKeys(categoryKey: string): string[] {
+    const category = ctx.categoryMap.get(categoryKey);
     if (!category) {
       // No category, or one no longer in the tree: a leaf at the top.
-      this.roots.add(categoryKey);
-      this.remember(categoryKey, () =>
+      roots.add(categoryKey);
+      remember(categoryKey, () =>
         categoryKey === "uncategorized"
-          ? this.ctx.transferMeasure
+          ? ctx.transferMeasure
             ? { label: "No category", special: "noCategory" }
             : {
                 label: "Uncategorized",
@@ -148,44 +155,44 @@ export class PivotAxis {
       );
       return [categoryKey];
     }
-    this.ownCategories.add(category.id);
+    ownCategories.add(category.id);
     const keys = [category.id, `${SUBTOTAL_PREFIX}${category.id}`];
-    this.rememberCategory(category);
+    rememberCategory(category);
     // Walk up the tree, guarding against a cycle a bad import could leave.
     const seen = new Set<string>([category.id]);
     let current = category;
     while (current.parentId) {
-      const parent = this.ctx.categoryMap.get(current.parentId);
+      const parent = ctx.categoryMap.get(current.parentId);
       if (!parent || seen.has(parent.id)) break;
       seen.add(parent.id);
-      let kids = this.children.get(parent.id);
+      let kids = children.get(parent.id);
       if (!kids) {
         kids = new Set();
-        this.children.set(parent.id, kids);
+        children.set(parent.id, kids);
       }
       kids.add(current.id);
-      this.rememberCategory(parent);
+      rememberCategory(parent);
       keys.push(`${SUBTOTAL_PREFIX}${parent.id}`);
       current = parent;
     }
-    this.roots.add(current.id);
+    roots.add(current.id);
     return keys;
   }
 
-  private rememberCategory(category: Category): void {
+  function rememberCategory(category: Category): void {
     const make = (): KeyInfo => ({
       label: category.name,
       color: category.color || undefined,
       drill: { categoryId: category.id },
     });
-    this.remember(category.id, make);
-    this.remember(`${SUBTOTAL_PREFIX}${category.id}`, make);
+    remember(category.id, make);
+    remember(`${SUBTOTAL_PREFIX}${category.id}`, make);
   }
 
-  private categoryGroupKey(categoryKey: string): string {
-    const scope = this.ctx.groupScope;
+  function categoryGroupKey(categoryKey: string): string {
+    const scope = ctx.groupScope;
     const key = scope ? scope.keyOf(categoryKey) : NO_CATEGORY_GROUP;
-    this.remember(key, () =>
+    remember(key, () =>
       key === NO_CATEGORY_GROUP
         ? {
             label: NO_CATEGORY_GROUP_LABEL,
@@ -200,12 +207,12 @@ export class PivotAxis {
     return key;
   }
 
-  private payeeKey(tx: Transaction): string {
+  function payeeKey(tx: Transaction): string {
     const key =
       tx.payeeId ?? (tx.payeeName ? `name:${tx.payeeName}` : NONE_KEY);
-    this.remember(key, () => {
+    remember(key, () => {
       if (key === NONE_KEY) return { label: "Unknown", special: "noPayee" };
-      const payee = tx.payeeId ? this.ctx.payeeMap.get(tx.payeeId) : undefined;
+      const payee = tx.payeeId ? ctx.payeeMap.get(tx.payeeId) : undefined;
       return {
         label: payee?.name || tx.payeeName || "Unknown",
         ...(tx.payeeId ? { drill: { payeeId: tx.payeeId } } : {}),
@@ -214,34 +221,34 @@ export class PivotAxis {
     return key;
   }
 
-  private accountKey(tx: Transaction): string {
+  function accountKey(tx: Transaction): string {
     const key = tx.accountId;
-    this.remember(key, () => ({
+    remember(key, () => ({
       label: tx.account?.name ?? key,
       drill: { accountIds: [key] },
     }));
     return key;
   }
 
-  private accountTypeKey(tx: Transaction): string {
+  function accountTypeKey(tx: Transaction): string {
     const key = tx.account?.accountType ?? "OTHER";
-    this.remember(key, () => ({ label: key, drill: { accountIds: [] } }));
+    remember(key, () => ({ label: key, drill: { accountIds: [] } }));
     // Every account of the type the report read, for the register's filter.
-    const ids = this.info.get(key)?.drill?.accountIds;
+    const ids = info.get(key)?.drill?.accountIds;
     if (ids && !ids.includes(tx.accountId)) ids.push(tx.accountId);
     return key;
   }
 
-  private tagKeys(tags: readonly Tag[]): string[] {
+  function tagKeys(tags: readonly Tag[]): string[] {
     if (tags.length === 0) {
-      this.remember(NONE_KEY, () => ({
+      remember(NONE_KEY, () => ({
         label: "Untagged",
         special: "untagged",
       }));
       return [NONE_KEY];
     }
     return tags.map((tag) => {
-      this.remember(tag.id, () => ({
+      remember(tag.id, () => ({
         label: tag.name,
         color: tag.color ?? undefined,
         drill: { tagIds: [tag.id], tagNames: [tag.name] },
@@ -256,18 +263,18 @@ export class PivotAxis {
    * case-insensitively. A line with no tag of the key, or only a valueless
    * one (`Project:`), sits under the "no value" header.
    */
-  private tagValueKeys(tags: readonly Tag[]): string[] {
+  function tagValueKeys(tags: readonly Tag[]): string[] {
     const keys = new Set<string>();
     for (const tag of tags) {
-      if (normalizeTagKey(tag.name) !== this.normalizedTagKey) continue;
+      if (normalizeTagKey(tag.name) !== normalizedTagKey) continue;
       const { value } = parseTag(tag.name);
       if (value === null) continue;
       const key = `value:${value.toLowerCase()}`;
-      this.remember(key, () => ({
+      remember(key, () => ({
         label: value,
         drill: { tagIds: [], tagNames: [] },
       }));
-      const drill = this.info.get(key)?.drill;
+      const drill = info.get(key)?.drill;
       if (drill?.tagIds && !drill.tagIds.includes(tag.id)) {
         drill.tagIds.push(tag.id);
         drill.tagNames?.push(tag.name);
@@ -275,7 +282,7 @@ export class PivotAxis {
       keys.add(key);
     }
     if (keys.size === 0) {
-      this.remember(NONE_KEY, () => ({
+      remember(NONE_KEY, () => ({
         label: "No value",
         special: "noValue",
       }));
@@ -284,13 +291,13 @@ export class PivotAxis {
     return [...keys];
   }
 
-  private timeKey(transactionDate: string): string {
+  function timeKey(transactionDate: string): string {
     const date = parseISO(transactionDate);
     let key: string;
     let label: string;
     let start: Date;
     let end: Date;
-    switch (this.config.field) {
+    switch (config.field) {
       case PivotField.YEAR:
         key = format(date, "yyyy");
         label = key;
@@ -318,7 +325,7 @@ export class PivotAxis {
         end = addDays(start, 6);
         break;
     }
-    this.remember(key, () => ({
+    remember(key, () => ({
       label,
       sortKey: key,
       drill: { startDate: ymd(start), endDate: ymd(end) },
@@ -326,22 +333,17 @@ export class PivotAxis {
     return key;
   }
 
-  /**
-   * The headers in display order, siblings ordered by `compare`. A category
-   * with postings under its descendants is a subtotal, followed by its own
-   * postings (when it has any) and its children; one without is a plain row.
-   */
-  headers(compare: (a: PivotHeader, b: PivotHeader) => number): PivotHeader[] {
-    if (this.config.field !== PivotField.CATEGORY) {
-      return [...this.info.keys()]
-        .map((key) => this.header(key, 0))
-        .sort(compare);
+  function headers(
+    compare: (a: PivotHeader, b: PivotHeader) => number,
+  ): PivotHeader[] {
+    if (config.field !== PivotField.CATEGORY) {
+      return [...info.keys()].map((key) => headerOf(key, 0)).sort(compare);
     }
     const out: PivotHeader[] = [];
     const visit = (id: string, depth: number): PivotHeader => {
-      const kids = this.children.get(id);
-      if (!kids || kids.size === 0) return this.header(id, depth);
-      return this.header(`${SUBTOTAL_PREFIX}${id}`, depth);
+      const kids = children.get(id);
+      if (!kids || kids.size === 0) return headerOf(id, depth);
+      return headerOf(`${SUBTOTAL_PREFIX}${id}`, depth);
     };
     // A parent's own postings lead its children, which follow in order.
     const emit = (headers: PivotHeader[], own?: PivotHeader) => {
@@ -350,36 +352,44 @@ export class PivotAxis {
         out.push(header);
         if (!header.subtotal) continue;
         const id = header.key.slice(SUBTOTAL_PREFIX.length);
-        const kids = [...(this.children.get(id) ?? [])].map((kid) =>
+        const kids = [...(children.get(id) ?? [])].map((kid) =>
           visit(kid, header.depth + 1),
         );
         emit(
           kids,
-          this.ownCategories.has(id)
-            ? { ...this.header(id, header.depth + 1), own: true }
+          ownCategories.has(id)
+            ? { ...headerOf(id, header.depth + 1), own: true }
             : undefined,
         );
       }
     };
-    emit([...this.roots].map((id) => visit(id, 0)));
+    emit([...roots].map((id) => visit(id, 0)));
     return out;
   }
 
-  private header(key: string, depth: number): PivotHeader {
-    const info = this.info.get(key) ?? { label: key };
+  function headerOf(key: string, depth: number): PivotHeader {
+    const known = info.get(key) ?? { label: key };
     return {
       key,
-      label: info.label,
+      label: known.label,
       depth,
       ...(key.startsWith(SUBTOTAL_PREFIX) ? { subtotal: true as const } : {}),
-      ...(info.special ? { special: info.special } : {}),
-      ...(info.color ? { color: info.color } : {}),
-      ...(info.drill ? { drill: info.drill } : {}),
+      ...(known.special ? { special: known.special } : {}),
+      ...(known.color ? { color: known.color } : {}),
+      ...(known.drill ? { drill: known.drill } : {}),
     };
   }
 
-  /** The key a header's label sort compares: a period sorts by its key. */
-  sortKeyOf(header: PivotHeader): string {
-    return this.info.get(header.key)?.sortKey ?? header.label;
+  function sortKeyOf(header: PivotHeader): string {
+    return info.get(header.key)?.sortKey ?? header.label;
   }
+
+  return {
+    config,
+    overlapping:
+      config.field === PivotField.TAG || config.field === PivotField.TAG_KEY,
+    keysOf,
+    headers,
+    sortKeyOf,
+  };
 }
