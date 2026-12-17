@@ -544,7 +544,13 @@
     "income": "Pendapatan",
     "expenses": "Pengeluaran",
     "net": "Bersih",
-    "loadFailed": "Pemasukan dan pengeluaran Anda tidak dapat dimuat. Muat ulang dasbor untuk mencoba lagi."
+    "loadFailed": "Pemasukan dan pengeluaran Anda tidak dapat dimuat. Muat ulang dasbor untuk mencoba lagi.",
+    "includeRealizedGains": "Keuntungan terealisasi",
+    "includeRealizedGainsHint": "Sertakan keuntungan dan kerugian modal yang terealisasi",
+    "realizedGains": "Keuntungan terealisasi",
+    "realizedLosses": "Kerugian terealisasi",
+    "operatingResult": "Hasil operasional",
+    "totalResult": "Hasil total"
   },
   "customize": {
     "button": "Sesuaikan",

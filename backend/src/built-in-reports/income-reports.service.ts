@@ -42,6 +42,7 @@ import {
   bucketStartSql,
   enumerateIncomeExpensePeriods,
   periodKeyForStart,
+  periodStartForDate,
   weekTruncOffsetDays,
   type IncomeExpenseBucket,
   type WeekStartsOn,
@@ -65,6 +66,7 @@ import {
   loadCategoryGroupScope,
   NO_CATEGORY_GROUP,
 } from "../reports/category-group-scope";
+import { RealizedSale, withRealizedResult } from "./income-realized-result";
 
 /**
  * Investment scope is LINKAGE, never account type (INV-REPORT-001, issue #1257):
@@ -99,6 +101,12 @@ export interface IncomeVsExpensesOptions {
   categoryGroupIds?: string[];
   /** `"categoryGroup"` adds `categoryGroups`, the figures by effective group. */
   groupBy?: "categoryGroup";
+  /**
+   * The window's realized sales, read by the caller from the investment
+   * replay (`BuiltInReportsService`): present, the response adds `realized`
+   * and the realized fields of each period (issue #3076).
+   */
+  realizedSales?: readonly RealizedSale[];
 }
 
 /** A ledger or postings row of the window query, by category when asked. */
@@ -358,6 +366,7 @@ export class IncomeReportsService {
       tagKey,
       transferScopeAccountIds,
       categoryGroupIds,
+      realizedSales,
     } = options;
     const byGroup = options.groupBy === "categoryGroup";
     // The effective groups, resolved once (section 4 of the plan) for the
@@ -372,17 +381,46 @@ export class IncomeReportsService {
       groupScope && categoryGroupIds && categoryGroupIds.length > 0
         ? groupScope.filterFor(categoryGroupIds)
         : undefined;
+    // A period only a sale touched is still a bar when there is no start date
+    // to enumerate the window by.
     const window = await this.incomeVsExpensesWindow(
       userId,
       startDate,
       endDate,
-      { accountIds, bucket, weekStartsOn, groupFilter, byCategory: byGroup },
+      {
+        accountIds,
+        bucket,
+        weekStartsOn,
+        groupFilter,
+        byCategory: byGroup,
+        extraPeriodStarts: realizedSales?.map((sale) =>
+          periodStartForDate(sale.date, bucket, weekStartsOn),
+        ),
+      },
     );
     const { periods } = window;
+    const operating = realizedSales
+      ? withRealizedResult(
+          window.response,
+          periods,
+          // A gain stated in another currency is not one of this report's.
+          realizedSales.map((sale) =>
+            sale.currency === window.response.currency
+              ? sale
+              : { ...sale, gain: null },
+          ),
+          (date) =>
+            periodKeyForStart(
+              periodStartForDate(date, bucket, weekStartsOn),
+              bucket,
+            ),
+          window.places,
+        )
+      : window.response;
     const response =
       byGroup && groupScope
         ? {
-            ...window.response,
+            ...operating,
             categoryGroups: this.categoryGroupBuckets(
               window,
               groupScope,
@@ -392,7 +430,7 @@ export class IncomeReportsService {
               weekStartsOn,
             ),
           }
-        : window.response;
+        : operating;
 
     const trimmedTagKey = tagKey?.trim();
     if (!trimmedTagKey) {
@@ -522,6 +560,8 @@ export class IncomeReportsService {
       groupFilter?: CategoryGroupFilter;
       /** Also group the rows by category, for a breakdown by group. */
       byCategory?: boolean;
+      /** Bucket starts to keep as bars when there is no start date. */
+      extraPeriodStarts?: string[];
     },
   ): Promise<{
     response: IncomeVsExpensesResponse;
@@ -530,8 +570,14 @@ export class IncomeReportsService {
     rateConverter: ReportConverter;
     places: number;
   }> {
-    const { accountIds, bucket, weekStartsOn, groupFilter, byCategory } =
-      options;
+    const {
+      accountIds,
+      bucket,
+      weekStartsOn,
+      groupFilter,
+      byCategory,
+      extraPeriodStarts,
+    } = options;
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
@@ -659,6 +705,7 @@ export class IncomeReportsService {
         weekStartsOn,
         convert,
         places,
+        extraPeriodStarts,
       );
 
     // Of the expenses, the investment trading charges also inside a cost

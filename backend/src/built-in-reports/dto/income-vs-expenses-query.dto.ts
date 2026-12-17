@@ -3,6 +3,7 @@ import { Transform } from "class-transformer";
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -128,4 +129,22 @@ export class IncomeVsExpensesQueryDto extends ReportQueryDto {
   @IsOptional()
   @IsIn(["categoryGroup"])
   groupBy?: "categoryGroup";
+
+  /**
+   * Add the realized capital gains and losses of the sales in the window
+   * (`realized` on the response and the realized fields of each period),
+   * through the same replay the Realized Gains report reads. Absent or false
+   * renders today's response unchanged; unrealized gains are never included.
+   */
+  @ApiPropertyOptional({
+    description:
+      "Add the window's realized capital gains and losses beside income and " +
+      "expenses. Defaults to false.",
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === "true" ? true : value === "false" || value === "" ? false : value,
+  )
+  @IsBoolean()
+  includeRealizedGains?: boolean;
 }

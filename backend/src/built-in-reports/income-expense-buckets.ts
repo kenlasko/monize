@@ -138,3 +138,18 @@ export function periodKeyForStart(
   if (bucket === "month") return start.slice(0, 7);
   return bucket === "year" ? start.slice(0, 4) : start;
 }
+
+/**
+ * The first day of the bucket a calendar date (`YYYY-MM-DD`) falls in: the
+ * TypeScript form of {@link bucketStartSql}, for a figure the server works out
+ * outside SQL (a realized gain) that must land in the same bar.
+ */
+export function periodStartForDate(
+  date: string,
+  bucket: IncomeExpenseBucket,
+  weekStartsOn: WeekStartsOn = 1,
+): string {
+  if (bucket === "month") return `${date.slice(0, 7)}-01`;
+  if (bucket === "year") return `${date.slice(0, 4)}-01-01`;
+  return format(startOfWeek(parseISO(date), { weekStartsOn }), ISO);
+}

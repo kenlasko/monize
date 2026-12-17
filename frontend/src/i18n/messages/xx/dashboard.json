@@ -544,7 +544,13 @@
     "income": "[XX-Income-XX]",
     "expenses": "[XX-Expenses-XX]",
     "net": "[XX-Net-XX]",
-    "loadFailed": "[XX-Couldn't load your income and expenses. Reload the dashboard to try again.-XX]"
+    "loadFailed": "[XX-Couldn't load your income and expenses. Reload the dashboard to try again.-XX]",
+    "includeRealizedGains": "[XX-Realized gains-XX]",
+    "includeRealizedGainsHint": "[XX-Include realized capital gains and losses-XX]",
+    "realizedGains": "[XX-Realized gains-XX]",
+    "realizedLosses": "[XX-Realized losses-XX]",
+    "operatingResult": "[XX-Operating result-XX]",
+    "totalResult": "[XX-Total result-XX]"
   },
   "customize": {
     "button": "[XX-Customize-XX]",

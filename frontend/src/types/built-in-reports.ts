@@ -208,6 +208,37 @@ export interface IncomeExpensePeriodItem {
   income: number;
   expenses: number;
   net: number;
+  /**
+   * The period's realized capital gains (sales with a positive gain). Present
+   * only when the request carried `includeRealizedGains`.
+   */
+  realizedGains?: number;
+  /** The period's realized capital losses, a negative figure (or zero). */
+  realizedLosses?: number;
+  /** `net` plus the period's realized gains and losses, read once by the server. */
+  totalResult?: number;
+}
+
+/**
+ * The window's realized capital gains and losses and the total result they
+ * make with the operating net. Each total is `null` while a component is
+ * unknown; the `known*` figure beside it is the part that is known.
+ */
+export interface IncomeExpenseRealizedTotals {
+  gains: number | null;
+  losses: number | null;
+  net: number | null;
+  totalResult: number | null;
+  knownGains: number;
+  knownLosses: number;
+  knownNet: number;
+  knownTotalResult: number;
+  /** Sales whose realized gain cannot be worked out; in none of the figures. */
+  unknownCount: number;
+  /** The symbols of those sales' securities, sorted. */
+  unknownSecurities: string[];
+  /** `"USD->CAD"` for each rate those sales lacked, sorted. */
+  missingRatePairs: string[];
 }
 
 /**
@@ -336,6 +367,11 @@ export interface IncomeVsExpensesResponse {
    * figure, so a caller ignoring this field still renders today's report.
    */
   buckets?: IncomeExpenseTagBucket[];
+  /**
+   * The window's realized capital gains and losses. Present only when the
+   * request carried `includeRealizedGains`.
+   */
+  realized?: IncomeExpenseRealizedTotals;
 }
 
 /** Query parameters Income vs Expenses accepts beyond the window. */
@@ -362,6 +398,11 @@ export interface IncomeVsExpensesParams extends ReportQueryParams {
   categoryGroupIds?: string[];
   /** `categoryGroup` adds `categoryGroups`, the figures by effective group. */
   groupBy?: 'categoryGroup';
+  /**
+   * Add the window's realized capital gains and losses (`realized`, and the
+   * realized fields of each period). Absent renders today's response.
+   */
+  includeRealizedGains?: boolean;
 }
 
 export interface ReportQueryParams {
