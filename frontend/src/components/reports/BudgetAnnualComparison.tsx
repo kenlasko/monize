@@ -7,6 +7,7 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportError } from '@/components/reports/ReportError';
 import { BudgetTrendPartialNote } from '@/components/budgets/PartialTrendFigure';
 import { BudgetAnnualComparisonTable } from '@/components/reports/BudgetAnnualComparisonTable';
@@ -130,19 +131,27 @@ export function BudgetAnnualComparison({ budgetId, budgetName }: BudgetAnnualCom
 
   return (
     <section className={`${CARD_CLASS} px-2 py-4 sm:p-6`} aria-labelledby="budget-annual-heading">
-      <div className="mb-4 flex flex-wrap items-center gap-3 px-2 sm:px-0">
-        <h3 id="budget-annual-heading" className="text-base font-semibold text-gray-900 dark:text-gray-100">
-          {t('budgetAnnual.title')}
-        </h3>
-        <div className="flex items-center gap-1" role="group" aria-label={t('budgetAnnual.yearLabel')}>
-          <Button variant="outline" size="sm" onClick={() => setYear((y) => y - 1)} aria-label={t('budgetAnnual.previousYear')}>
-            &lsaquo;
-          </Button>
-          <span className="min-w-[4rem] text-center text-sm font-medium text-gray-900 dark:text-gray-100">{year}</span>
-          <Button variant="outline" size="sm" onClick={() => setYear((y) => y + 1)} aria-label={t('budgetAnnual.nextYear')}>
-            &rsaquo;
-          </Button>
-        </div>
+      <h3
+        id="budget-annual-heading"
+        className="mb-3 px-2 text-base font-semibold text-gray-900 dark:text-gray-100 sm:px-0"
+      >
+        {t('budgetAnnual.title')}
+      </h3>
+      <ReportToolbar
+        className="mb-4 px-2 sm:px-0"
+        dateRange={
+          <div className="flex items-center gap-1" role="group" aria-label={t('budgetAnnual.yearLabel')}>
+            <Button variant="outline" size="sm" onClick={() => setYear((y) => y - 1)} aria-label={t('budgetAnnual.previousYear')}>
+              &lsaquo;
+            </Button>
+            <span className="min-w-[4rem] text-center text-sm font-medium text-gray-900 dark:text-gray-100">{year}</span>
+            <Button variant="outline" size="sm" onClick={() => setYear((y) => y + 1)} aria-label={t('budgetAnnual.nextYear')}>
+              &rsaquo;
+            </Button>
+          </div>
+        }
+        actions={<ReportToolbarActions onExportPdf={handleExportPdf} onExportCsv={handleExportCsv} disabled={!report} />}
+      >
         {report?.ytdThrough != null && (
           <div className="flex items-center gap-2">
             <ToggleSwitch checked={showYtd} onChange={setShowYtd} label={t('budgetAnnual.showYtd')} size="sm" />
@@ -161,8 +170,7 @@ export function BudgetAnnualComparison({ budgetId, budgetName }: BudgetAnnualCom
             </Button>
           </div>
         )}
-        <ReportToolbarActions onExportPdf={handleExportPdf} onExportCsv={handleExportCsv} disabled={!report} />
-      </div>
+      </ReportToolbar>
       <p className="mb-3 px-2 text-xs text-gray-500 dark:text-gray-400 sm:px-0">{t('budgetAnnual.hint')}</p>
       {error ? (
         <ReportError onRetry={reload} />
