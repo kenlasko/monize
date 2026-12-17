@@ -394,6 +394,143 @@ describe("TransactionAnalyticsService", () => {
       expect(failed.missingCurrencies).toEqual(["JPY"]);
       expect(failed.total).toBeNull();
     });
+
+    // Issue #2365: these three converted inside their read's transaction,
+    // where the fetch is switched off, so they never asked for the rate.
+    describe.each([
+      {
+        name: "grouped totals",
+        rows: [
+          {
+            id: "cat-1",
+            name: "Food",
+            categoryType: "EXPENSE",
+            currencyCode: "JPY",
+            fx_day: "2026-01-12",
+            fx_original_currency: null,
+            fx_exchange_rate: "1",
+            total: "-1000",
+            magnitude: "1000",
+            count: "1",
+            group_key: "cat-1#Food|JPY",
+          },
+        ],
+        read: async () =>
+          (await service.getGroupedTotals(userId, { groupBy: "payee" }))[0]
+            .convertedTotal,
+        expected: -10,
+      },
+      {
+        name: "tag key breakdown",
+        rows: [
+          {
+            value: "home",
+            currencyCode: "JPY",
+            fx_day: "2026-01-12",
+            fx_original_currency: null,
+            fx_exchange_rate: "1",
+            total: "1000",
+            count: "1",
+            group_key: "home|JPY",
+          },
+        ],
+        read: async () =>
+          (await service.getTransactionBreakdownByTagKey(userId, "scope"))[0]
+            .convertedTotal,
+        expected: 10,
+      },
+      {
+        name: "recurring charges",
+        rows: [
+          {
+            payeeName: "Spotify",
+            currencyCode: "JPY",
+            amounts: [1000, 1000, 1000],
+            dates: ["2025-11-12", "2025-12-12", "2026-01-12"],
+            originalCurrencies: [null, null, null],
+            exchangeRates: ["1", "1", "1"],
+            txnCount: "3",
+          },
+        ],
+        read: async () =>
+          (
+            await service.getRecurringCharges(
+              userId,
+              "2025-11-01",
+              "2026-01-31",
+              { reportingCurrency: "CAD" },
+            )
+          )[0].converted?.currentAmount,
+        expected: 10,
+      },
+    ])("$name", ({ rows, read, expected }) => {
+      let stored: unknown[] = [];
+
+      beforeEach(() => {
+        stored = [];
+        mockQueryBuilder.getRawMany.mockReset();
+        mockQueryBuilder.getRawMany.mockResolvedValue(rows);
+        // The grouped reads run as SQL of their own (`readTopGroupParts`).
+        managerMock.query.mockImplementation(async (sql: string) => {
+          if (sql.includes("WITH parts")) return rows;
+          return sql.includes("exchange_rates") ? stored : [];
+        });
+      });
+
+      it("fetches the missing rate and completes the figure", async () => {
+        exchangeRates.ensureRatesForDate.mockImplementation(async () => {
+          stored = jpyRate();
+          return 30;
+        });
+
+        expect(await appRequest(read)).toBe(expected);
+        expect(exchangeRates.ensureRatesForDate).toHaveBeenCalledWith(
+          [{ from: "JPY", to: "CAD" }],
+          "2026-01-12",
+        );
+      });
+
+      it("reads stored rates only for an LLM tool, and withholds the figure", async () => {
+        const figure = await withUserContext(
+          "00000000-0000-4000-8000-000000000001",
+          () => withRequestSource("mcp", read),
+        );
+
+        expect(figure).toBeNull();
+        expect(exchangeRates.ensureRatesForDate).not.toHaveBeenCalled();
+      });
+    });
+
+    it("fee summary: fetches the missing rate after its read", async () => {
+      accountsRepository.findOne = jest
+        .fn()
+        .mockResolvedValue({ id: "acc-jpy", currencyCode: "JPY" });
+      const fee = {
+        month: "2026-01",
+        currencyCode: "EUR",
+        txDate: "2026-01-12",
+        exchangeRate: "1.5",
+        feeTotal: "300",
+        count: "1",
+      };
+      mockQueryBuilder.getRawMany.mockReset();
+      mockQueryBuilder.getRawMany.mockResolvedValue([fee]);
+      let stored: unknown[] = [];
+      managerMock.query.mockImplementation(async (sql: string) =>
+        sql.includes("exchange_rates") ? stored : [],
+      );
+      exchangeRates.ensureRatesForDate.mockImplementation(async () => {
+        stored = jpyRate();
+        return 30;
+      });
+
+      const [row] = await appRequest(() =>
+        service.getFxFeeSummary(userId, "acc-jpy"),
+      );
+
+      expect(exchangeRates.ensureRatesForDate).toHaveBeenCalled();
+      expect(row.convertedFeeTotal).toBe(3);
+    });
   });
 
   describe("getRegisterFilterOptions", () => {
