@@ -914,7 +914,13 @@ INV-PORTRESULT-001.
 An occurrence may carry an override. `scheduled_transaction_overrides` is unique
 on `(scheduled_transaction_id, original_date)`
 (`uq_sched_txn_overrides_occurrence`, migration 168), so one occurrence has at
-most one override.
+most one override. An edit takes a share lock on the schedule and then a
+write lock on the override. If a post or skip consumed the override first,
+the edit returns 404 without recreating it.
+
+Skipping a one-time schedule consumes its sole occurrence. The schedule
+stays on file with zero occurrences remaining and is inactive. The skip
+removes the occurrence override and creates no transaction.
 
 A month-based cadence (monthly, every 2 or 4 months, quarterly, semiannual,
 yearly, every 2 years) keeps the day-of-month of the schedule's `start_date` as

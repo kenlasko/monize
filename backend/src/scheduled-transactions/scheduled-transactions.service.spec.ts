@@ -3467,7 +3467,7 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
-    it("should keep the cursor and delete the override for a cadence that does not step", async () => {
+    it("consumes the only occurrence and its override when skipping ONCE", async () => {
       stubFindOne(
         makeScheduled({ frequency: "ONCE", nextDueDate: "2025-02-15" }),
       );
@@ -3479,7 +3479,8 @@ describe("ScheduledTransactionsService", () => {
         originalDate: "2025-02-15",
       });
       expect(scheduledRepo.update).toHaveBeenCalledWith(stId, {
-        nextDueDate: "2025-02-15",
+        isActive: false,
+        occurrencesRemaining: 0,
       });
       expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
     });
@@ -7406,20 +7407,48 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
+    it("leaves a schedule converted to domestic currency during the sweep untouched", async () => {
+      const row = makeScheduled({
+        currencyCode: "CAD",
+        originalCurrencyCode: "USD",
+        originalAmount: -40,
+        amount: -50,
+      });
+      scheduledRepo.find.mockResolvedValue([row]);
+      scheduledRepo.findOne.mockResolvedValue({
+        ...row,
+        originalCurrencyCode: null,
+        originalAmount: null,
+        amount: -80,
+      });
+      mockExchangeRateService.getLatestRate.mockResolvedValue(1.4);
+
+      await service.refreshForeignCurrencyEstimates();
+
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      expect(scheduledRepo.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: stId, userId },
+          lock: expect.objectContaining({ mode: "pessimistic_write" }),
+        }),
+      );
+    });
+
     it("refreshes stored estimates from the latest rate", async () => {
-      scheduledRepo.find.mockResolvedValue([
-        {
-          id: stId,
-          userId,
-          name: "Netflix",
-          amount: -54.61,
-          currencyCode: "CAD",
-          originalAmount: -40,
-          originalCurrencyCode: "USD",
-          exchangeRate: 1.365234,
-          account: { fxFeePercent: null },
-        },
-      ]);
+      const row = {
+        isActive: true,
+        id: stId,
+        userId,
+        name: "Netflix",
+        amount: -54.61,
+        currencyCode: "CAD",
+        originalAmount: -40,
+        originalCurrencyCode: "USD",
+        exchangeRate: 1.365234,
+        account: { fxFeePercent: null },
+      };
+      scheduledRepo.find.mockResolvedValue([row]);
+      scheduledRepo.findOne.mockResolvedValue(row);
       mockExchangeRateService.getLatestRate.mockResolvedValue(1.4);
 
       await service.refreshForeignCurrencyEstimates();
@@ -7432,19 +7461,20 @@ describe("ScheduledTransactionsService", () => {
     });
 
     it("converts a BTC account's estimate at the coin's eight places", async () => {
-      scheduledRepo.find.mockResolvedValue([
-        {
-          id: stId,
-          userId,
-          name: "VPN",
-          amount: -0.0001,
-          currencyCode: "BTC",
-          originalAmount: -12,
-          originalCurrencyCode: "USD",
-          exchangeRate: 0.0000083333,
-          account: { fxFeePercent: null },
-        },
-      ]);
+      const row = {
+        isActive: true,
+        id: stId,
+        userId,
+        name: "VPN",
+        amount: -0.0001,
+        currencyCode: "BTC",
+        originalAmount: -12,
+        originalCurrencyCode: "USD",
+        exchangeRate: 0.0000083333,
+        account: { fxFeePercent: null },
+      };
+      scheduledRepo.find.mockResolvedValue([row]);
+      scheduledRepo.findOne.mockResolvedValue(row);
       mockExchangeRateService.getLatestRate.mockResolvedValue(0.0000107696);
 
       await service.refreshForeignCurrencyEstimates();

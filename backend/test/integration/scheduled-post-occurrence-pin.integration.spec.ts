@@ -1,4 +1,4 @@
-import { ConflictException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { AccountsModule } from "@/accounts/accounts.module";
@@ -17,7 +17,13 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 import { createTestAccount } from "../helpers/test-factories";
-import { createBarrier, pauseBefore, raceTwo } from "../helpers/race";
+import {
+  createBarrier,
+  pauseBefore,
+  raceTwo,
+  holdLock,
+  waitForLockWaiters,
+} from "../helpers/race";
 
 /**
  * A manual Post or Skip acts on the occurrence the person was looking at, not on
@@ -257,6 +263,79 @@ describe("Manual post and skip are pinned to an occurrence (integration)", () =>
     expect(state.nextDueDate).toBe(secondDue);
     expect(state.balance).toBe(OPENING + AMOUNT);
   }
+
+  it("exhausts ONCE on skip even without a remaining count", async () => {
+    scheduledId = await makeSchedule({
+      frequency: "ONCE",
+      occurrencesRemaining: null,
+    });
+    const overrideId = await createOverride(firstDue, firstDue);
+    const skipped = await skipPinned(scheduledId, {
+      occurrenceDate: firstDue,
+      overrideId,
+    });
+    expect(skipped.isActive).toBe(false);
+    expect(skipped.occurrencesRemaining).toBe(0);
+    await expect(
+      skipPinned(scheduledId, { occurrenceDate: firstDue, overrideId: null }),
+    ).rejects.toThrow(ConflictException);
+    expect(await readState()).toMatchObject({ overrides: 0, transactions: 0 });
+  });
+
+  it("does not restore an override consumed while the edit waits on its schedule", async () => {
+    const overrideId = await createOverride(firstDue, firstDue);
+    // Hold the cursor advance and override removal uncommitted, as a post does.
+    const gate = await holdLock(
+      dataSource,
+      `
+      WITH advanced AS (
+        UPDATE scheduled_transactions SET next_due_date = $2 WHERE id = $1 RETURNING id
+      )
+      DELETE FROM scheduled_transaction_overrides
+      WHERE scheduled_transaction_id IN (SELECT id FROM advanced) AND id = $3`,
+      [scheduledId, secondDue, overrideId],
+    );
+    const edit = withUserContext(userId, () =>
+      service.updateOverride(userId, scheduledId, overrideId, { amount: -75 }),
+    );
+    try {
+      await waitForLockWaiters(dataSource, 1);
+    } finally {
+      await gate.release();
+    }
+    await expect(edit).rejects.toThrow(NotFoundException);
+    expect((await readState()).overrides).toBe(0);
+  });
+
+  it("preserves a domestic edit committed while the FX sweep waits", async () => {
+    scheduledId = await makeSchedule({
+      originalCurrencyCode: "CAD",
+      originalAmount: -50,
+      exchangeRate: 0.85,
+    });
+    spy = jest
+      .spyOn(service["exchangeRateService"], "getLatestRate")
+      .mockResolvedValue(0.8);
+    const gate = await holdLock(
+      dataSource,
+      `
+      UPDATE scheduled_transactions SET original_currency_code = NULL,
+        original_amount = NULL, exchange_rate = 1, amount = -75 WHERE id = $1`,
+      [scheduledId],
+    );
+    const sweep = service.refreshForeignCurrencyEstimates();
+    try {
+      await waitForLockWaiters(dataSource, 1);
+    } finally {
+      await gate.release();
+    }
+    await sweep;
+    const row = await dataSource.manager.findOneByOrFail(ScheduledTransaction, {
+      id: scheduledId,
+    });
+    expect(Number(row.amount)).toBe(-75);
+    expect(Number(row.exchangeRate)).toBe(1);
+  });
 
   it("P2 (A26-S08-01): refuses a manual post of the occurrence the cron already posted", async () => {
     await service.processAutoPostTransactions();

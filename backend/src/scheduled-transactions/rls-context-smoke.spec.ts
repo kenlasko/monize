@@ -216,7 +216,7 @@ describe("scheduled-transactions module RLS context smoke (real withScopedDb)", 
     };
     const scheduledRepo = {
       find: jest.fn().mockResolvedValue([foreignRow]),
-      findOne: jest.fn(),
+      findOne: jest.fn().mockResolvedValue({ ...foreignRow, isActive: true }),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
     const overridesRepo = {
