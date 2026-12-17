@@ -56,9 +56,9 @@ export function offendingRelations(code: string): number[] {
 
 describe("budget month plan guard (INV-BUDGET-007)", () => {
   it("the scan fails a list without the month amounts and passes one with them", () => {
-    expect(offendingRelations('relations: ["categories", "buckets"]')).toEqual(
-      [1],
-    );
+    expect(offendingRelations('relations: ["categories", "buckets"]')).toEqual([
+      1,
+    ]);
     expect(
       offendingRelations(
         'relations: [\n  "categories",\n  "categories.monthAmounts",\n]',

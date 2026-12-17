@@ -366,6 +366,7 @@
     "planNeedsFixedBudget": "Monthly amounts can only be planned on a Fixed monthly budget that is not income-linked.",
     "planDuplicateCell": "The same line and month were sent twice.",
     "planRollingLine": "A line that rolls over cannot have monthly amounts. Turn off its rollover first.",
+    "rolloverNeedsNoMonthPlan": "This line has monthly amounts in the annual plan. Clear them before turning on rollover.",
     "floatCannotBeIncome": "The float is an expense line and cannot be made an income line.",
     "floatNotFound": "Budget with ID {{ id }} has no float"
   },

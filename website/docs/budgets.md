@@ -468,11 +468,11 @@ Each line of the budget is a row, under **Income** and **Expenses**, with one am
 Tick one or more lines to work on several months at once:
 
 - **Set Amount** sets one amount for the selected lines in every month of a **From** / **To** range.
-- **Copy Actuals** plans each month of the range at what actually happened in it, for the selected lines. **Actuals from** chooses **This year** (to bring past months in line with what was spent) or **The same months last year** (a starting point for a new year). A month whose actual is unknown, because an exchange rate is missing, is left as it was, and Monize says how many were.
+- **Copy Actuals** plans each month of the range at what actually happened in it, for the selected lines. **Actuals from** chooses **This year** (to bring past months in line with what was spent) or **The same months last year** (a starting point for a new year). A month that has not happened yet, or whose actual is unknown because an exchange rate is missing, is left as it was, and Monize says how many were.
 
 Nothing is written until you click **Save Plan**; **Discard Changes** drops every unsaved edit. There is one plan per budget: saving overwrites the months you changed, past or future. When you change a month that already has a budget period, that period's budgeted amount changes with it, so the dashboard and the reports agree with the plan.
 
-A line that rolls over (see [Rollover Rules](#rollover-rules)) keeps its one amount for every month and is shown as **Rolls over**. On any other strategy, or on an income-linked budget, the page explains that monthly amounts need a Fixed budget.
+A line that rolls over (see [Rollover Rules](#rollover-rules)) keeps its one amount for every month and is shown as **Rolls over**. To turn rollover on for a line that has monthly amounts, clear its months in the plan first. On any other strategy, or on an income-linked budget, the page explains that monthly amounts need a Fixed budget.
 
 ---
 
@@ -500,7 +500,7 @@ Budget Health Score, Budget Trend, Category Performance, Savings Rate and Health
 
 Choose **By Category** in the **Budget vs Actual** report to see, below the category charts, the **Annual Budget vs Actual** table for the selected budget. Use the arrows beside the year to move between years.
 
-Each month, and the **Year**, has three columns: **Budget** (the month's amount from the [Annual Plan](#annual-plan), or the line's own amount), **Actual** and **Variance** (actual less budget). Spending over budget and income under budget are shown in red. Income and expenses are separate sections, each with its total, and the **Net cash flow** row below them is income less expenses for every month and for the year.
+Each month, and the **Year**, has three columns: **Budget** (the month's amount from the [Annual Plan](#annual-plan), or the line's own amount; on an income-linked budget, the line's percentage of that month's income; on an annual or pay-period budget, the amount's share of a month), **Actual** and **Variance** (actual less budget). Spending over budget and income under budget are shown in red. Income and expenses are separate sections, each with its total, and the **Net cash flow** row below them is income less expenses for every month and for the year.
 
 A category with subcategories in the budget is a row of its own whose figures add up its subcategories; click the arrow beside it to hide or show them, or use **Expand All** and **Collapse All**. Turn on **Year to date** to add a **YTD** column covering January to the current month. Select an actual to open the transactions behind it in that month. A transfer line has no link, because the register cannot show exactly what it counts.
 

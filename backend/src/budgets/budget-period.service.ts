@@ -8,11 +8,15 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { tr } from "../i18n/translate";
-import { DataSource, EntityManager, FindOptionsWhere } from "typeorm";
+import { DataSource, EntityManager, FindOptionsWhere, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { returnedRows } from "../common/db/query-result";
 import { Budget } from "./entities/budget.entity";
-import { RolloverType } from "./entities/budget-category.entity";
+import {
+  BudgetCategory,
+  RolloverType,
+} from "./entities/budget-category.entity";
+import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import {
@@ -198,7 +202,13 @@ export class BudgetPeriodService {
       // rollover (audit A26-M32). No lock on this read, so the join is allowed.
       const openPeriod = await periods.findOne({
         where: { id: locked.id },
-        relations: ["periodCategories", "periodCategories.budgetCategory"],
+        relations: [
+          "periodCategories",
+          "periodCategories.budgetCategory",
+          // Read after the lock, so a plan saved before it is the one the
+          // close restates a rolled line at (INV-BUDGET-007).
+          "periodCategories.budgetCategory.monthAmounts",
+        ],
       });
       if (!openPeriod) {
         // The row was locked a statement ago, so this cannot happen without the
@@ -364,19 +374,29 @@ export class BudgetPeriodService {
   ): Promise<BudgetPeriod> {
     const { periodStart, periodEnd } = dates;
 
-    const budgetCategories = budget.categories || [];
-
-    // Each line's plan for this month (INV-BUDGET-007); an income-linked
-    // budget's expense amounts are percentages, recorded as before.
-    const totalBudgeted = sumMoney(
-      budgetCategories
-        .filter((bc) => !bc.isIncome)
-        .map((bc) => linePlanForMonth(budget, bc, periodStart)),
-    );
-
     const write = async (m: EntityManager): Promise<BudgetPeriod> => {
       const periodsRepo = m.getRepository(BudgetPeriod);
       const periodCatsRepo = m.getRepository(BudgetPeriodCategory);
+
+      // The lines' month amounts for this month, read in this transaction
+      // rather than taken from the caller's copy of the budget: a close loads
+      // the budget before it locks the period, and a plan saved in between
+      // would otherwise open the month at the plan it replaced. A plan save
+      // queues on the open period a close holds (`BudgetPlanService`), so
+      // after that lock this read sees every plan committed before it.
+      const budgetCategories = await withCurrentMonthAmounts(
+        m,
+        budget.categories || [],
+        periodStart,
+      );
+
+      // Each line's plan for this month (INV-BUDGET-007); an income-linked
+      // budget's expense amounts are percentages, recorded as before.
+      const totalBudgeted = sumMoney(
+        budgetCategories
+          .filter((bc) => !bc.isIncome)
+          .map((bc) => linePlanForMonth(budget, bc, periodStart)),
+      );
 
       // `UNIQUE(budget_id, period_start)` decides who creates this month's
       // period, and the loser must be able to carry on: inside a transaction a
@@ -693,4 +713,28 @@ export class BudgetPeriodService {
 /** The period with its Actual Income beside the stored figures. */
 function withCategoryIncome(period: BudgetPeriod): BudgetPeriod {
   return { ...period, categoryIncome: periodCategoryIncome(period) };
+}
+
+/**
+ * `lines` with each one's month amount for `periodStart` as stored now, read
+ * on `m`: the opening of a period plans each line from what is committed when
+ * the period is written, never from an earlier read of the budget.
+ */
+async function withCurrentMonthAmounts(
+  m: EntityManager,
+  lines: BudgetCategory[],
+  periodStart: string,
+): Promise<BudgetCategory[]> {
+  if (lines.length === 0) return lines;
+  const stored = await m.getRepository(BudgetCategoryMonth).find({
+    where: {
+      budgetCategoryId: In(lines.map((line) => line.id)),
+      month: periodStart,
+    },
+  });
+  return lines.map((line) =>
+    Object.assign(Object.create(Object.getPrototypeOf(line)), line, {
+      monthAmounts: stored.filter((row) => row.budgetCategoryId === line.id),
+    }),
+  );
 }

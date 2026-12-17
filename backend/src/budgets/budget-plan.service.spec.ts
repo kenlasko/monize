@@ -63,7 +63,10 @@ describe("BudgetPlanService (INV-BUDGET-007)", () => {
     budgets = { findOne: jest.fn().mockResolvedValue(budget()) };
     lines = { find: jest.fn().mockResolvedValue([line()]) };
     months = { delete: jest.fn() };
-    periods = { find: jest.fn().mockResolvedValue([]) };
+    periods = {
+      find: jest.fn().mockResolvedValue([]),
+      findOne: jest.fn().mockResolvedValue(null),
+    };
     periodLines = { find: jest.fn().mockResolvedValue([]), update: jest.fn() };
     const currencies = {
       query: jest.fn().mockResolvedValue([{ code: "EUR", decimal_places: 2 }]),
@@ -106,10 +109,21 @@ describe("BudgetPlanService (INV-BUDGET-007)", () => {
     await service.savePlan("user-1", "budget-1", [
       { budgetCategoryId: LINE, month: "2027-01", amount: 1200.123456 },
     ]);
+    // FOR NO KEY UPDATE: a close's foreign-key check on this row is not blocked.
     expect(budgets.findOne).toHaveBeenCalledWith({
       where: { id: "budget-1", userId: "user-1" },
+      lock: { mode: "for_no_key_update" },
+    });
+    // Then the open period, so a save queues behind a close in progress.
+    expect(periods.findOne).toHaveBeenCalledWith({
+      where: { budgetId: "budget-1", status: "OPEN" },
       lock: { mode: "pessimistic_write" },
     });
+    // And the lines, so a concurrent update cannot turn rollover on between
+    // the check and the write.
+    expect(lines.find).toHaveBeenCalledWith(
+      expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+    );
     const insert = manager.query.mock.calls.find(([sql]) =>
       String(sql).includes("INSERT INTO budget_category_months"),
     );

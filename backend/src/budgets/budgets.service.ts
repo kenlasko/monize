@@ -12,6 +12,7 @@ import {
   BudgetCategory,
   RolloverType,
 } from "./entities/budget-category.entity";
+import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
 import { CreateTransferIncomeLineDto } from "./dto/create-transfer-income-line.dto";
 import { CreateFloatLineDto } from "./dto/create-float-line.dto";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
@@ -987,6 +988,33 @@ export class BudgetsService {
             "The float is an expense line and cannot be made an income line.",
           ),
         );
+      }
+
+      // A rolling line keeps one amount for every month (INV-BUDGET-007):
+      // turning rollover on is refused while the plan holds month amounts
+      // for the line. The line row is locked first, the row a plan save
+      // locks before it checks the line's rollover, so the two cannot both
+      // pass and leave a rolling line with month amounts.
+      if (
+        dto.rolloverType !== undefined &&
+        dto.rolloverType !== RolloverType.NONE &&
+        budgetCategory.rolloverType === RolloverType.NONE
+      ) {
+        await repo.findOne({
+          where: { id: categoryId, budgetId },
+          lock: { mode: "pessimistic_write" },
+        });
+        const planned = await m
+          .getRepository(BudgetCategoryMonth)
+          .count({ where: { budgetCategoryId: categoryId } });
+        if (planned > 0) {
+          throw new BadRequestException(
+            tr(
+              "errors.budgets.rolloverNeedsNoMonthPlan",
+              "This line has monthly amounts in the annual plan. Clear them before turning on rollover.",
+            ),
+          );
+        }
       }
 
       this.applyCategoryUpdate(budgetCategory, dto);

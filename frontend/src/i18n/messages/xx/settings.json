@@ -967,6 +967,7 @@
         "retirementPlanLimitYears": "[XX-Retirement plan limit figures-XX]",
         "budgetBuckets": "[XX-Budget buckets-XX]",
         "budgetPeriodBuckets": "[XX-Budget period buckets-XX]",
+        "budgetCategoryMonths": "[XX-Budget monthly amounts-XX]",
         "investmentTransactionCharges": "[XX-Investment fees and taxes-XX]",
         "scheduledInvestmentCharges": "[XX-Scheduled investment fees and taxes-XX]",
         "deletedTransactions": "[XX-Deleted transactions-XX]",

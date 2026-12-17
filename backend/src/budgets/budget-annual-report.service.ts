@@ -12,12 +12,17 @@ import {
   CategorySpending,
   budgetTransfersInAsIncome,
   queryCategorySpendingBuckets,
+  resolveBudgetIncomeAggregate,
+  resolveBudgetLineBudgeted,
   resolveCategoryMissingPairs,
   resolveCategorySpentAggregate,
   resolveCategorySpentOrNull,
   resolveOutsideTransferIncomeAggregate,
 } from "./budget-spending.util";
 import { linePlanForMonth } from "./budget-month-plan.util";
+import { Budget, BudgetType } from "./entities/budget.entity";
+import { BudgetCategory } from "./entities/budget-category.entity";
+import { LOAN_PERIODS_PER_YEAR } from "../accounts/payment-frequency.util";
 import {
   AnnualCategoryNode,
   AnnualCell,
@@ -119,15 +124,22 @@ export class BudgetAnnualReportService {
       transferAccountId: bc.transferAccountId,
       includeSubcategories: bc.includeSubcategories === true,
       months: months.map((monthKey): AnnualFigure => {
-        const budgeted = linePlanForMonth(budget, bc, monthKey);
         const spending = buckets.get(monthKey);
-        if (!spending) return figureOf(budgeted, new FxAggregate(), null);
-        const known = resolveCategorySpentOrNull(bc, spending) !== null;
-        return figureOf(
-          budgeted,
-          resolveCategorySpentAggregate(bc, spending),
-          known ? null : resolveCategoryMissingPairs(bc, spending),
-        );
+        const plan = annualLineMonthPlan(budget, lines, bc, monthKey, spending);
+        const actual = spending
+          ? resolveCategorySpentAggregate(bc, spending)
+          : new FxAggregate();
+        const actualMissing =
+          spending && resolveCategorySpentOrNull(bc, spending) === null
+            ? resolveCategoryMissingPairs(bc, spending)
+            : null;
+        // A plan derived from income with no rate is as unknown as an actual
+        // with none: the variance is withheld and the note names the pairs.
+        const missing =
+          actualMissing === null && plan.missingPairs === null
+            ? null
+            : [...(actualMissing ?? []), ...(plan.missingPairs ?? [])];
+        return figureOf(plan.budgeted, actual, missing);
       }),
     }));
 
@@ -188,4 +200,55 @@ export class BudgetAnnualReportService {
       missingRatePairs: [...missing].sort(),
     };
   }
+}
+
+/**
+ * A line's plan for one month of the annual table, in the budget's currency:
+ *  - an income-linked budget's expense line plans its percentage of that
+ *    month's budget income (`resolveBudgetLineBudgeted`), and names the pairs
+ *    behind the income when a row of it had no rate;
+ *  - a monthly budget plans the month's stored amount or the line's own
+ *    (INV-BUDGET-007);
+ *  - an annual or pay-period budget plans its amount's share of a month, the
+ *    proration `enrichWithBudgetVariance` gives a window.
+ */
+export function annualLineMonthPlan(
+  budget: Pick<Budget, "budgetType" | "incomeLinked" | "config">,
+  lines: readonly BudgetCategory[],
+  line: BudgetCategory,
+  monthKey: string,
+  spending: CategorySpending | undefined,
+): { budgeted: number; missingPairs: string[] | null } {
+  if (budget.incomeLinked && !line.isIncome) {
+    const income = spending
+      ? resolveBudgetIncomeAggregate(lines, spending)
+      : new FxAggregate();
+    return {
+      budgeted: resolveBudgetLineBudgeted(
+        line,
+        true,
+        income.knownSubtotal,
+        `${monthKey}-01`,
+      ),
+      missingPairs:
+        income.isComplete || Number(line.amount) === 0
+          ? null
+          : income.missingPairs,
+    };
+  }
+  if (budget.budgetType === BudgetType.ANNUAL) {
+    return { budgeted: Number(line.amount) / 12, missingPairs: null };
+  }
+  if (budget.budgetType === BudgetType.PAY_PERIOD) {
+    const perYear =
+      LOAN_PERIODS_PER_YEAR[budget.config?.payFrequency ?? "MONTHLY"];
+    return {
+      budgeted: (Number(line.amount) * perYear) / 12,
+      missingPairs: null,
+    };
+  }
+  return {
+    budgeted: linePlanForMonth(budget, line, monthKey),
+    missingPairs: null,
+  };
 }

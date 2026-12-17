@@ -17,7 +17,7 @@ import {
   RolloverType,
 } from "./entities/budget-category.entity";
 import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
-import { BudgetPeriod } from "./entities/budget-period.entity";
+import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import { effectiveLineBudget } from "./budget-rollover.util";
 import { BudgetsService } from "./budgets.service";
@@ -71,9 +71,12 @@ export class BudgetPlanService {
     // The budget row first, as `addCategory` locks it before the open
     // period: a concurrent strategy change cannot land between the check
     // below and the writes, and the order matches the other budget writers.
+    // FOR NO KEY UPDATE, not FOR UPDATE: a close holding the open period
+    // inserts the next one, whose foreign key takes KEY SHARE on this row,
+    // and FOR UPDATE would block it while this save waits on that period.
     const budget = await m.getRepository(Budget).findOne({
       where: { id: budgetId, userId },
-      lock: { mode: "pessimistic_write" },
+      lock: { mode: "for_no_key_update" },
     });
     if (!budget) {
       throw new NotFoundException(
@@ -92,6 +95,15 @@ export class BudgetPlanService {
     }
     if (cells.length === 0) return;
 
+    // Then the open period, the row a close locks first: a save queues behind
+    // a close in progress, and so finds the period that close opens, and a
+    // close behind this save reads the month amounts it committed
+    // (`createPeriodForBudget` reads them after that lock).
+    await m.getRepository(BudgetPeriod).findOne({
+      where: { budgetId, status: PeriodStatus.OPEN },
+      lock: { mode: "pessimistic_write" },
+    });
+
     const seen = new Set<string>();
     for (const cell of cells) {
       const key = `${cell.budgetCategoryId}|${cell.month}`;
@@ -107,8 +119,12 @@ export class BudgetPlanService {
     }
 
     const lineIds = [...new Set(cells.map((c) => c.budgetCategoryId))];
+    // Locked, so a concurrent update cannot turn rollover on for a line
+    // between this check and the writes (`BudgetsService.updateCategory`
+    // locks the same row before it counts the line's month amounts).
     const lines = await m.getRepository(BudgetCategory).find({
       where: { id: In(lineIds), budgetId },
+      lock: { mode: "pessimistic_write" },
     });
     const lineById = new Map(lines.map((line) => [line.id, line]));
     for (const id of lineIds) {

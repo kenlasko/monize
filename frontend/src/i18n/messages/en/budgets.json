@@ -874,6 +874,7 @@
     "copyApply": "Copy Actuals",
     "copyFailed": "The actuals could not be loaded",
     "copySkippedUnknown": "{count, plural, one {# month was left as it was: its actual is unknown because an exchange rate is missing.} other {# months were left as they were: their actuals are unknown because an exchange rate is missing.}}",
+    "copySkippedFuture": "{count, plural, one {# month was left as it was: it has not happened yet, so it has no actual to copy.} other {# months were left as they were: they have not happened yet, so they have no actuals to copy.}}",
     "notFixedTitle": "Monthly amounts need a Fixed budget",
     "notFixedDescription": "An annual plan can be kept on a Fixed monthly budget that is not income-linked. Change the budget's strategy to Fixed to plan its months.",
     "editBudget": "Edit Budget"

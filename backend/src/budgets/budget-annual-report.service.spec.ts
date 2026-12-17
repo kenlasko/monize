@@ -10,7 +10,10 @@ import { Category } from "../categories/entities/category.entity";
 import {
   BudgetAnnualReportService,
   OUTSIDE_TRANSFER_INCOME_KEY,
+  annualLineMonthPlan,
 } from "./budget-annual-report.service";
+import { BudgetType } from "./entities/budget.entity";
+import { BudgetCategory } from "./entities/budget-category.entity";
 import { BudgetsService } from "./budgets.service";
 import {
   CategorySpending,
@@ -219,5 +222,106 @@ describe("BudgetAnnualReportService", () => {
     expect(report.income.rows).toEqual([]);
     expect(report.ytdThrough).toBeNull();
     expect(report.net.total).toMatchObject({ budgeted: 0, actual: 0 });
+  });
+});
+
+describe("annualLineMonthPlan", () => {
+  const expense = (amount: number) =>
+    ({
+      id: "line-g",
+      categoryId: GROCERIES,
+      amount,
+      isIncome: false,
+      isTransfer: false,
+      monthAmounts: [],
+    }) as unknown as BudgetCategory;
+  const income = {
+    id: "line-p",
+    categoryId: PENSION,
+    amount: 0,
+    isIncome: true,
+    isTransfer: false,
+    monthAmounts: [],
+  } as unknown as BudgetCategory;
+  const monthly = {
+    budgetType: BudgetType.MONTHLY,
+    incomeLinked: false,
+    config: {},
+  };
+
+  it("plans an income-linked expense line at its share of the month's income, not its percentage", () => {
+    const plan = annualLineMonthPlan(
+      { ...monthly, incomeLinked: true },
+      [income, expense(30)],
+      expense(30),
+      "2027-03",
+      spendingOf({ [PENSION]: 5000 }),
+    );
+    expect(plan).toEqual({ budgeted: 1500, missingPairs: null });
+  });
+
+  it("names the pairs behind an income-linked plan whose income had a row with no rate", () => {
+    const spending = spendingOf({ [PENSION]: 4000 });
+    const partial = FxAggregate.of(4000);
+    partial.add(null, "JPY", "EUR");
+    spending.spendingAggregates!.set(PENSION, partial);
+    const plan = annualLineMonthPlan(
+      { ...monthly, incomeLinked: true },
+      [income, expense(30)],
+      expense(30),
+      "2027-03",
+      spending,
+    );
+    expect(plan).toEqual({ budgeted: 1200, missingPairs: ["JPY->EUR"] });
+  });
+
+  it("plans an income-linked line at zero in a month with no income", () => {
+    expect(
+      annualLineMonthPlan(
+        { ...monthly, incomeLinked: true },
+        [income, expense(30)],
+        expense(30),
+        "2027-03",
+        undefined,
+      ),
+    ).toEqual({ budgeted: 0, missingPairs: null });
+  });
+
+  it("plans a month's share of an annual or pay-period amount", () => {
+    expect(
+      annualLineMonthPlan(
+        { ...monthly, budgetType: BudgetType.ANNUAL },
+        [expense(1200)],
+        expense(1200),
+        "2027-03",
+        undefined,
+      ).budgeted,
+    ).toBe(100);
+    expect(
+      annualLineMonthPlan(
+        {
+          ...monthly,
+          budgetType: BudgetType.PAY_PERIOD,
+          config: { payFrequency: "BIWEEKLY" },
+        },
+        [expense(600)],
+        expense(600),
+        "2027-03",
+        undefined,
+      ).budgeted,
+    ).toBe(1300);
+  });
+
+  it("plans a monthly budget's stored month amount", () => {
+    const line = {
+      ...expense(500),
+      monthAmounts: [{ month: "2027-03-01", amount: 800 }],
+    } as unknown as BudgetCategory;
+    expect(
+      annualLineMonthPlan(monthly, [line], line, "2027-03", undefined).budgeted,
+    ).toBe(800);
+    expect(
+      annualLineMonthPlan(monthly, [line], line, "2027-04", undefined).budgeted,
+    ).toBe(500);
   });
 });

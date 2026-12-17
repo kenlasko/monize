@@ -35,7 +35,10 @@ A budget with no monthly amount behaves exactly as before.
    a line whose `rollover_type` is `NONE`. A rolling line carries its balance
    from one month into the next, so changing a past month would leave every
    later carry wrong; an income-linked expense line's amount is a percentage,
-   not money. The annual plan screen shows those lines read-only.
+   not money. The annual plan screen shows those lines read-only. Turning
+   rollover on for a line that holds month amounts is refused until they are
+   cleared (`errors.budgets.rolloverNeedsNoMonthPlan`); the update locks the
+   line row, which the plan write also locks before it checks the line.
 3. **A stored month amount is read wherever the line's plan for that month
    is read**, whatever the budget's strategy is today, except on an expense
    line of an income-linked budget (a percentage). Changing the strategy
@@ -50,10 +53,16 @@ A budget with no monthly amount behaves exactly as before.
    the same difference for an expense line. Every surface that reads a stored
    period (the Overview table, the health score, the period detail) then agrees
    with the plan and the annual report. A period with no record of the line (a
-   line added after the period opened) is left as it is.
+   line added after the period opened) is left as it is. The write locks the
+   budget row (`FOR NO KEY UPDATE`, as adding a line does) and then the open
+   period, the row a close locks first; a period opening reads the lines' month
+   amounts inside its own transaction, so a plan saved while a close runs is
+   either restated onto the period the close opened or read by the opening.
 7. **Copying actuals into the plan is the client's**: it sends the figures the
    annual report showed as ordinary month amounts through the same write. An
-   unknown actual (a missing exchange rate) is never copied.
+   unknown actual (a missing exchange rate) is never copied, and neither is a
+   month after the report's year to date: nothing has happened in it yet, so
+   its zero is not an actual.
 8. **"Initial values from history"** is the same copy from the previous year's
    annual report: each month planned at what happened in that month last year.
 9. **The report reads the plan, not the stored periods**, and reads every
@@ -66,8 +75,8 @@ A budget with no monthly amount behaves exactly as before.
 
 **INV-BUDGET-007: a line's plan for a month is its month amount when one is
 stored, else its amount, on every surface that reads the line's plan for a
-month.** The one reader is `lineMonthAmount` / `linePlanForPeriod`
-(`backend/src/budgets/budget-month-plan.util.ts`); `resolveBudgetLineBudgeted`
+month.** The readers are `lineMonthAmount`, `linePlanForMonth` and
+`linePlanOverWindow` (`backend/src/budgets/budget-month-plan.util.ts`); `resolveBudgetLineBudgeted`
 and `openingLineBudgeted` take the period and call it, and the period opening,
 the close, the live summary, the alerts, the trend and the custom report's
 budget column read it through them.
@@ -115,6 +124,13 @@ month cells, a year cell and a year-to-date cell (through the reader's current
 month when the year is the current one, the whole year for a past one, no month
 for a future one).
 
+A month's budget is the line's plan for the month (INV-BUDGET-007) on a
+monthly budget; on an income-linked budget an expense line plans its
+percentage of that month's budget income, and on an annual or pay-period
+budget a line plans its amount's share of a month (a twelfth of a year, or
+the pay periods a year holds over twelve), the proration the custom report's
+budget column gives a window (`annualLineMonthPlan`).
+
 A cell is `{ budgeted, actual, variance }`. Every figure is in the budget's
 currency, folded as `FxAggregate` parts and rounded once at the currency's
 places (`docs/specs/report-rounding-and-aggregation.md`).
@@ -123,8 +139,11 @@ places (`docs/specs/report-rounding-and-aggregation.md`).
 `actual` and `variance` are `null`, `knownActual` carries the converted part
 and `missingRatePairs` names the pairs to add. A subtotal, a year cell, the
 section total and the net cash flow are `null` while any part is unknown, with
-the known part beside them. A future month is not missing data: its actual is
-zero (nothing has happened).
+the known part beside them. An income-linked plan derived from income with a
+row that had no rate is unknown in the same way: the cell's variance is
+withheld and its pairs are named. A month that has not happened yet is not
+missing data: its actual is whatever the ledger holds for it (usually
+nothing, sometimes a row entered ahead of its date).
 
 ## 7. Test matrix
 
@@ -138,4 +157,7 @@ zero (nothing has happened).
 | Live summary plans the month amount | `budgets.service.spec.ts` |
 | Annual report: hierarchy, subtotals, net, YTD, an unknown month nulls its totals | `budget-annual-report.service.spec.ts` |
 | Plan editor totals, fill, copy actuals (unknown not copied) | `BudgetAnnualPlan.test.tsx`, `budget-plan.test.ts` |
-| Annual table: collapse, drill-down link, CSV rows, unknown rendered as unknown | `BudgetAnnualReport.test.tsx` |
+| Annual report: an income-linked line's month plan, an annual or pay-period budget's monthly share | `budget-annual-report.service.spec.ts` |
+| Plan write locks the budget, the open period and the lines; turning rollover on with month amounts is refused | `budget-plan.service.spec.ts`, `budgets.service.spec.ts` |
+| Period opening reads the month amounts in its own transaction | `budget-period.service.spec.ts` |
+| Annual table: collapse, drill-down link, CSV rows, unknown rendered as unknown | `BudgetAnnualComparison.test.tsx`, `budget-annual-report.test.ts` |

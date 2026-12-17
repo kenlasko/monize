@@ -120,7 +120,7 @@ export function BudgetAnnualPlan({ budgetId }: BudgetAnnualPlanProps) {
     try {
       const sourceYear = request.source === 'lastYear' ? year - 1 : year;
       const report = await budgetsApi.getAnnualReport(budgetId, sourceYear);
-      const { draft: next, skippedUnknown } = copyActualsIntoPlan(
+      const { draft: next, skippedUnknown, skippedFuture } = copyActualsIntoPlan(
         draft,
         report,
         lineIds,
@@ -129,6 +129,9 @@ export function BudgetAnnualPlan({ budgetId }: BudgetAnnualPlanProps) {
       setDraft(next);
       if (skippedUnknown > 0) {
         toast(t('plan.copySkippedUnknown', { count: skippedUnknown }));
+      }
+      if (skippedFuture > 0) {
+        toast(t('plan.copySkippedFuture', { count: skippedFuture }));
       }
       setDialog(null);
     } catch (err) {

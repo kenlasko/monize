@@ -156,6 +156,7 @@ describe('BudgetAnnualPlan', () => {
 
   it("copies last year's known actuals and says how many were unknown", async () => {
     const report = {
+      ytdThrough: '2026-12',
       expense: {
         rows: [
           {
@@ -193,6 +194,44 @@ describe('BudgetAnnualPlan', () => {
     expect(getAnnualReport).toHaveBeenCalledWith('budget-1', 2026);
     expect(toastMock).toHaveBeenCalledWith(expect.stringContaining('1 month was left'));
     expect(screen.getByText('1 unsaved change')).toBeInTheDocument();
+  });
+
+  it("copies this year's actuals only for the months that have happened", async () => {
+    getAnnualReport.mockResolvedValue({
+      ytdThrough: '2027-03',
+      income: { rows: [] },
+      expense: {
+        rows: [
+          {
+            key: 'groceries',
+            kind: 'line',
+            budgetCategoryId: 'groceries',
+            months: Array.from({ length: 12 }, (_, i) => ({
+              budgeted: 500,
+              actual: i < 3 ? 450 : 0,
+              knownActual: i < 3 ? 450 : 0,
+              variance: i < 3 ? -50 : -500,
+            })),
+            children: [],
+          },
+        ],
+      },
+    } as unknown as BudgetAnnualReport);
+    await renderPlan();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Select Groceries' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy Actuals' }));
+    });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Copy Actuals' }));
+    });
+    expect(getAnnualReport).toHaveBeenCalledWith('budget-1', 2027);
+    expect(toastMock).toHaveBeenCalledWith(expect.stringContaining('9 months were left'));
+    // January to March at 450; April to December keep their 500.
+    expect(screen.getByText('3 unsaved changes')).toBeInTheDocument();
+    expect(within(rowOf('Groceries')).getByText(/5,850/)).toBeInTheDocument();
   });
 
   it('explains why a budget that is not Fixed has no plan', async () => {

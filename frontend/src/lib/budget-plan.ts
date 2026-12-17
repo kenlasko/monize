@@ -184,14 +184,19 @@ export interface CopiedActuals {
   draft: PlanDraft;
   /** Cells left as they were because the actual is unknown (a missing rate). */
   skippedUnknown: number;
+  /** Months left as they were because the report's month has not happened yet. */
+  skippedFuture: number;
 }
 
 /**
  * The report's actuals copied into the plan (spec section 2, decision 7):
  * for each of `lineIds`, each of `months` (this plan's `YYYY-MM`) takes the
  * actual of the report's month with the same number, so last year's report
- * seeds this year's plan. An unknown actual is never copied; a negative one
- * (refunds over spending) plans zero, since a plan is never below zero.
+ * seeds this year's plan. An unknown actual is never copied, and neither is
+ * a month after the report's year to date: nothing has happened in it, so its
+ * zero is not an actual and copying it would wipe the month's plan. A
+ * negative actual (refunds over spending) plans zero, since a plan is never
+ * below zero.
  */
 export function copyActualsIntoPlan(
   draft: PlanDraft,
@@ -200,13 +205,17 @@ export function copyActualsIntoPlan(
   months: readonly string[],
 ): CopiedActuals {
   const rows = annualReportLines(report);
+  // The last month of the report that has begun; none for a future year.
+  const lastHappened = report.ytdThrough === null ? 0 : Number(report.ytdThrough.slice(5, 7));
+  const future = months.filter((month) => Number(month.slice(5, 7)) > lastHappened);
+  const happened = months.filter((month) => Number(month.slice(5, 7)) <= lastHappened);
   let next = draft;
   let skippedUnknown = 0;
   for (const lineId of lineIds) {
     const row = rows.get(lineId);
     if (!row) continue;
     const values: Record<string, number | null> = {};
-    for (const month of months) {
+    for (const month of happened) {
       const cell = row.months[Number(month.slice(5, 7)) - 1];
       if (!cell) continue;
       if (cell.actual === null) {
@@ -217,7 +226,7 @@ export function copyActualsIntoPlan(
     }
     if (Object.keys(values).length > 0) next = withPlanEdits(next, lineId, values);
   }
-  return { draft: next, skippedUnknown };
+  return { draft: next, skippedUnknown, skippedFuture: future.length };
 }
 
 /** The months from `from` to `to` (both `YYYY-MM` of one year), in order. */

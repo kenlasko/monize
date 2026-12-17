@@ -157,6 +157,18 @@ describe('budget-plan', () => {
     expect(skippedUnknown).toBe(1);
   });
 
+  it("leaves the months after the report's year to date as they were, rather than planning them at zero", () => {
+    // This year's report in March: April onwards has not happened.
+    const thisYear = { ...report([row('a', [480, 510, 495, 0, 0, 0, 0, 0, 0, 0, 0, 0])]), ytdThrough: '2027-03' };
+    const { draft, skippedFuture } = copyActualsIntoPlan({}, thisYear, ['a'], planMonths(2027));
+    expect(draft).toEqual({ a: { '2027-01': 480, '2027-02': 510, '2027-03': 495 } });
+    expect(skippedFuture).toBe(9);
+    // A future year's report has no month that has happened.
+    const next = copyActualsIntoPlan({}, { ...thisYear, ytdThrough: null }, ['a'], ['2027-01']);
+    expect(next.draft).toEqual({});
+    expect(next.skippedFuture).toBe(1);
+  });
+
   it('orders a month range either way', () => {
     const months = planMonths(2027);
     expect(monthRange(months, '2027-03', '2027-05')).toEqual(['2027-03', '2027-04', '2027-05']);

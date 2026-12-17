@@ -11,6 +11,7 @@ import {
 } from "./entities/budget-category.entity";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
+import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import {
   BudgetBucket,
@@ -49,6 +50,7 @@ describe("BudgetPeriodService", () => {
   let periodsRepository: Record<string, jest.Mock>;
   let periodCategoriesRepository: Record<string, jest.Mock>;
   let periodBucketsRepository: Record<string, jest.Mock>;
+  let monthAmountsRepository: Record<string, jest.Mock>;
   let bucketsRepository: Record<string, jest.Mock>;
   let currenciesRepository: Record<string, jest.Mock>;
   let transactionsRepository: Record<string, jest.Mock>;
@@ -203,11 +205,15 @@ describe("BudgetPeriodService", () => {
       findOne: jest.fn().mockResolvedValue(mockBudget),
     };
 
+    monthAmountsRepository = { find: jest.fn().mockResolvedValue([]) };
+
     ({ manager: scopedManager, dataSource: scopedDataSource } =
       createScopedDbMocks([
         [BudgetPeriod, periodsRepository as never],
         [BudgetPeriodCategory, periodCategoriesRepository as never],
         [BudgetPeriodBucket, periodBucketsRepository as never],
+        // A period opens from the month amounts stored when it is written.
+        [BudgetCategoryMonth, monthAmountsRepository as never],
         [BudgetBucket, bucketsRepository as never],
         [Currency, currenciesRepository as never],
         [Transaction, transactionsRepository as never],
@@ -1445,6 +1451,43 @@ describe("BudgetPeriodService", () => {
       expect((insert[1] as unknown[])[3]).toBe(800);
       expect((insert[1] as unknown[])[4]).toBe(PeriodStatus.OPEN);
       expect(periodCategoriesRepository.create).toHaveBeenCalledTimes(3);
+    });
+
+    it("opens the month at the month amounts stored when it is written, not the caller's copy (INV-BUDGET-007)", async () => {
+      // The caller's budget was read before a plan save set January to 1,200.
+      const stale = {
+        ...mockBudget,
+        categories: [
+          {
+            ...mockBudgetCategory,
+            id: "bc-1",
+            amount: 0,
+            isIncome: false,
+            monthAmounts: [],
+          },
+        ],
+      };
+      monthAmountsRepository.find.mockResolvedValue([
+        { budgetCategoryId: "bc-1", month: "2027-01-01", amount: 1200 },
+      ]);
+      await service.createPeriodForBudget(stale, undefined, undefined, {
+        periodStart: "2027-01-01",
+        periodEnd: "2027-01-31",
+      });
+
+      expect(monthAmountsRepository.find).toHaveBeenCalledWith({
+        where: { budgetCategoryId: expect.anything(), month: "2027-01-01" },
+      });
+      const insert = scopedManager.query.mock.calls.find((call: unknown[]) =>
+        String(call[0]).includes("INSERT INTO budget_periods"),
+      )!;
+      expect((insert[1] as unknown[])[3]).toBe(1200);
+      expect(periodCategoriesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          budgetCategoryId: "bc-1",
+          budgetedAmount: 1200,
+        }),
+      );
     });
 
     it("applies rollover amounts from previous period", async () => {
