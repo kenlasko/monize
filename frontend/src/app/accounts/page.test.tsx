@@ -655,7 +655,7 @@ describe('AccountsPage', () => {
     });
   });
 
-  it('uses brokerage market values from portfolio summary (holdings only, cash in linked account)', async () => {
+  it('uses brokerage market values from the portfolio valuation (holdings only, cash in linked account)', async () => {
     mockGetAll.mockResolvedValue([
       { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
     ]);
@@ -703,7 +703,7 @@ describe('AccountsPage', () => {
     });
   });
 
-  it('handles portfolio summary fetch failure gracefully', async () => {
+  it('handles portfolio valuation fetch failure gracefully', async () => {
     mockGetAll.mockResolvedValue(mockAccounts);
     mockGetPortfolioValuation.mockRejectedValue(new Error('API error'));
     render(<AccountsPage />);
@@ -1240,7 +1240,7 @@ describe('AccountsPage', () => {
       });
     });
 
-    it('handles brokerage with no portfolio summary (falls back to 0)', async () => {
+    it('handles brokerage with no portfolio valuation (falls back to 0)', async () => {
       mockGetAll.mockResolvedValue([
         { id: 'acc-b', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 9999, isClosed: false },
       ]);
