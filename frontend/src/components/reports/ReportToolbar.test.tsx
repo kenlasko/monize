@@ -82,4 +82,13 @@ describe('ReportToolbar', () => {
     expect(toolbar(container).className).toContain('items-end');
     expect(trailing(container)!.className).not.toContain('sm:self-stretch');
   });
+
+  it('aligns on the first line of text when asked, without stretching the trailing group', () => {
+    const { container } = render(
+      <ReportToolbar align="baseline" dateRange={<div data-testid="date" />} actions={<div data-testid="actions" />} />,
+    );
+
+    expect(toolbar(container).className).toContain('items-baseline');
+    expect(trailing(container)!.className).not.toContain('sm:self-stretch');
+  });
 });

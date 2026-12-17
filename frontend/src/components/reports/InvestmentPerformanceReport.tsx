@@ -19,6 +19,7 @@ import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { CHART_COLOURS } from '@/lib/chart-colours';
 import { gainLossColor } from '@/lib/format';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { SecurityComparisonChart, SecurityComparisonChartHandle } from '@/components/reports/SecurityComparisonChart';
 import { PortfolioReturnChart } from '@/components/reports/PortfolioReturnChart';
@@ -584,26 +585,41 @@ export function InvestmentPerformanceReport() {
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div className="flex flex-wrap gap-2">
+        <ReportToolbar
+          account={
             <ReportAccountMultiSelect
               accounts={accounts}
               value={selectedAccountIds}
               onChange={setSelectedAccountIds}
             />
-            {viewType === 'performance' && !indexCatalogError && indexOptions.length > 0 && (
-              <div className="w-full sm:w-auto sm:min-w-[250px]">
-                <MultiSelect
-                  ariaLabel={t('securityPerformance.selectIndexesPlaceholder')}
-                  options={indexOptions}
-                  value={selectedIndexCodes}
-                  onChange={setSelectedIndexCodes}
-                  placeholder={t('securityPerformance.selectIndexesPlaceholder')}
-                  sizeToLongestOption
-                />
-              </div>
-            )}
-          </div>
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_MARKET}
+              // Only `all` needs translating; the rest are locale-neutral
+              // abbreviations `formatLabel` handles.
+              labels={{ all: t('investmentPerformance.rangeAll') }}
+              value={perfRange}
+              onChange={setPerfRange}
+              periodNav={perfPeriodNav}
+              showCustom
+              customStartDate={perfCustomStart}
+              onCustomStartDateChange={setPerfCustomStart}
+              customEndDate={perfCustomEnd}
+              onCustomEndDateChange={setPerfCustomEnd}
+              activeColour="bg-blue-600"
+              size="sm"
+            />
+          }
+          actions={
+            <ReportToolbarActions
+              onRefreshComplete={() => setReloadKey((k) => k + 1)}
+              onExportPdf={handleExportPdf}
+              // Both requests feed the export; the chart's only its own view.
+              disabled={isLoading || !!error || (viewType === 'performance' && !comparisonExportable)}
+            />
+          }
+        >
           <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
             <button
               type="button"
@@ -622,38 +638,19 @@ export function InvestmentPerformanceReport() {
               {t('investmentPerformance.viewAllocation')}
             </button>
           </div>
-        </div>
-        {/* The chart's window and the export belong to the toolbar, not to the
-            chart: the range selector used to sit loose above the chart, outside
-            the card every other control is in, and the export shared a row it
-            was pushed off the right of on a phone. Stacked below `sm`, so the
-            export is a full-width line under the window it exports; one row
-            from `sm` up, export at the trailing edge whether or not the
-            allocation view has hidden the window. */}
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <DateRangeSelector
-            ranges={REPORT_RANGES_MARKET}
-            // Only `all` needs translating; the rest are locale-neutral
-            // abbreviations `formatLabel` handles.
-            labels={{ all: t('investmentPerformance.rangeAll') }}
-            value={perfRange}
-            onChange={setPerfRange}
-            periodNav={perfPeriodNav}
-            showCustom
-            customStartDate={perfCustomStart}
-            onCustomStartDateChange={setPerfCustomStart}
-            customEndDate={perfCustomEnd}
-            onCustomEndDateChange={setPerfCustomEnd}
-            activeColour="bg-blue-600"
-            size="sm"
-          />
-          <ReportToolbarActions
-            onRefreshComplete={() => setReloadKey((k) => k + 1)}
-            onExportPdf={handleExportPdf}
-            // Both requests feed the export; the chart's only its own view.
-            disabled={isLoading || !!error || (viewType === 'performance' && !comparisonExportable)}
-          />
-        </div>
+          {viewType === 'performance' && !indexCatalogError && indexOptions.length > 0 && (
+            <div className="w-full sm:w-auto sm:min-w-[250px]">
+              <MultiSelect
+                ariaLabel={t('securityPerformance.selectIndexesPlaceholder')}
+                options={indexOptions}
+                value={selectedIndexCodes}
+                onChange={setSelectedIndexCodes}
+                placeholder={t('securityPerformance.selectIndexesPlaceholder')}
+                sizeToLongestOption
+              />
+            </div>
+          )}
+        </ReportToolbar>
       </div>
 
       {error ? (

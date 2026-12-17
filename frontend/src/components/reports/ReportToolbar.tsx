@@ -22,12 +22,22 @@ interface ReportToolbarProps {
    */
   children?: ReactNode;
   /**
-   * `end` for a toolbar whose fields carry a label above them, so the inputs
-   * share a baseline; the trailing group then keeps its own height.
+   * `center` (the default) centres every control on the row and stretches the
+   * export to the height of the tallest one. `baseline` aligns the first line
+   * of text instead, so a custom range's date fields open below the controls
+   * without moving the pickers or the actions. `end` is for fields that carry a
+   * label above them, so the inputs line up. Under both of the latter the
+   * trailing group keeps its own height.
    */
-  align?: 'center' | 'end';
+  align?: 'center' | 'baseline' | 'end';
   className?: string;
 }
+
+const ROW_ALIGN = {
+  center: 'items-center',
+  baseline: 'items-baseline',
+  end: 'items-end',
+} as const;
 
 function isPresent(node: ReactNode): boolean {
   return node !== undefined && node !== null && node !== false && node !== '';
@@ -62,7 +72,7 @@ export function ReportToolbar({
   return (
     <div
       data-report-toolbar=""
-      className={cn('flex flex-wrap gap-4', align === 'end' ? 'items-end' : 'items-center', className)}
+      className={cn('flex flex-wrap gap-4', ROW_ALIGN[align], className)}
     >
       {account}
       {dateRange}
@@ -72,7 +82,7 @@ export function ReportToolbar({
           data-report-toolbar-trailing=""
           className={cn(
             'flex w-full flex-wrap gap-4 sm:ml-auto sm:w-auto',
-            align === 'end' ? 'items-end' : 'items-center sm:self-stretch',
+            align === 'center' ? 'items-center sm:self-stretch' : ROW_ALIGN[align],
             othersBelow && 'order-last sm:order-none',
           )}
         >
