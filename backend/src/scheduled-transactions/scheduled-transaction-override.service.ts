@@ -309,18 +309,19 @@ export class ScheduledTransactionOverrideService {
     overrideId: string,
     forUpdate = false,
   ): Promise<ScheduledTransactionOverride> {
-    const override = await m
-      .getRepository(ScheduledTransactionOverride)
-      .findOne({
-        where: { id: overrideId, scheduledTransactionId },
-        relations: ["category"],
-        lock: forUpdate
-          ? {
-              mode: "pessimistic_write",
-              tables: ["scheduled_transaction_overrides"],
-            }
-          : undefined,
-      });
+    const repo = m.getRepository(ScheduledTransactionOverride);
+    const where = { id: overrideId, scheduledTransactionId };
+    // Lock the override alone before loading its nullable category.
+    const locked =
+      !forUpdate ||
+      (await repo.findOne({
+        where,
+        select: { id: true },
+        lock: { mode: "pessimistic_write" },
+      }));
+    const override = locked
+      ? await repo.findOne({ where, relations: ["category"] })
+      : null;
 
     if (!override) {
       throw new NotFoundException(

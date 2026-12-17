@@ -7434,7 +7434,7 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
-    it("refreshes stored estimates from the latest rate", async () => {
+    it("refreshes estimates using the latest rate and current account fee", async () => {
       const row = {
         isActive: true,
         id: stId,
@@ -7445,10 +7445,11 @@ describe("ScheduledTransactionsService", () => {
         originalAmount: -40,
         originalCurrencyCode: "USD",
         exchangeRate: 1.365234,
-        account: { fxFeePercent: null },
+        accountId: "acc-1",
       };
       scheduledRepo.find.mockResolvedValue([row]);
       scheduledRepo.findOne.mockResolvedValue(row);
+      accountsRepo.findOne.mockResolvedValue({ fxFeePercent: 2.5 });
       mockExchangeRateService.getLatestRate.mockResolvedValue(1.4);
 
       await service.refreshForeignCurrencyEstimates();
@@ -7456,7 +7457,7 @@ describe("ScheduledTransactionsService", () => {
       expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
         ScheduledTransaction,
         stId,
-        { amount: -56, exchangeRate: 1.4 },
+        { amount: -57.4, exchangeRate: 1.4 },
       );
     });
 
@@ -7471,10 +7472,11 @@ describe("ScheduledTransactionsService", () => {
         originalAmount: -12,
         originalCurrencyCode: "USD",
         exchangeRate: 0.0000083333,
-        account: { fxFeePercent: null },
+        accountId: "acc-1",
       };
       scheduledRepo.find.mockResolvedValue([row]);
       scheduledRepo.findOne.mockResolvedValue(row);
+      accountsRepo.findOne.mockResolvedValue({ fxFeePercent: null });
       mockExchangeRateService.getLatestRate.mockResolvedValue(0.0000107696);
 
       await service.refreshForeignCurrencyEstimates();

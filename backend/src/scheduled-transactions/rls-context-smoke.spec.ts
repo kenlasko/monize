@@ -6,6 +6,7 @@ import { ScheduledOccurrenceService } from "./scheduled-occurrence.service";
 import { ScheduledAmountEstimateService } from "./scheduled-amount-estimate.service";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
+import { Account } from "../accounts/entities/account.entity";
 import { AccountsService } from "../accounts/accounts.service";
 import { TransactionsService } from "../transactions/transactions.service";
 import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
@@ -41,6 +42,10 @@ describe("scheduled-transactions module RLS context smoke (real withScopedDb)", 
   ) => {
     const { manager, dataSource } = createScopedDbMocks([
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
+      [
+        Account,
+        { findOne: jest.fn().mockResolvedValue({ fxFeePercent: null }) },
+      ],
       [ScheduledTransaction, scheduledRepo],
       [ScheduledTransactionOverride, overridesRepo],
     ]);
@@ -212,7 +217,7 @@ describe("scheduled-transactions module RLS context smoke (real withScopedDb)", 
       originalAmount: -40,
       originalCurrencyCode: "USD",
       exchangeRate: 1.365234,
-      account: { fxFeePercent: null },
+      accountId: "acc-1",
     };
     const scheduledRepo = {
       find: jest.fn().mockResolvedValue([foreignRow]),

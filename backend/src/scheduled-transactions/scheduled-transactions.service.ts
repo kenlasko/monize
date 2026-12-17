@@ -1077,11 +1077,7 @@ export class ScheduledTransactionsService {
                 .getRepository(ScheduledTransaction)
                 .findOne({
                   where: { id: row.id, userId: row.userId },
-                  relations: ["account"],
-                  lock: {
-                    mode: "pessimistic_write",
-                    tables: ["scheduled_transactions"],
-                  },
+                  lock: { mode: "pessimistic_write" },
                 });
               if (
                 !current ||
@@ -1091,6 +1087,12 @@ export class ScheduledTransactionsService {
                 current.currencyCode !== row.currencyCode
               )
                 return false;
+              // Read the fee for the locked schedule's current account.
+              const account = await m.getRepository(Account).findOne({
+                where: { id: current.accountId },
+                select: { fxFeePercent: true },
+              });
+              if (!account) return false;
               const decimals = moneyDecimalsForCode(
                 places,
                 current.currencyCode,
@@ -1098,7 +1100,7 @@ export class ScheduledTransactionsService {
               const converted = applyFxConversion(
                 Number(current.originalAmount),
                 rate,
-                current.account?.fxFeePercent ?? null,
+                account.fxFeePercent ?? null,
                 { toDecimals: decimals },
               );
               const nextRate = roundFxRate(rate);
