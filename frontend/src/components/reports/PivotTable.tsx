@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
-import { TH_CLASS, TD_CLASS } from '@/components/ui/Table';
+import { TABLE_BODY_CLASS, TABLE_CLASS, TH_CLASS, TD_CLASS } from '@/components/ui/Table';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { cn } from '@/lib/utils';
 import { transposePivot, visiblePivotHeaders } from '@/lib/pivot-table';
@@ -33,8 +34,6 @@ export interface PivotTableProps {
   /** Report title and file name for the exports. */
   title: string;
   exportFilename: string;
-  /** Extra controls on the toolbar line, before the swap and export. */
-  toolbar?: ReactNode;
   /**
    * Swapped rows and columns, for a viewer that exports from its own
    * toolbar and so must know the orientation; uncontrolled when absent.
@@ -60,7 +59,6 @@ export function PivotTable({
   onDrill,
   title,
   exportFilename,
-  toolbar,
   swapped: controlledSwapped,
   onSwappedChange,
   showExport = true,
@@ -128,26 +126,28 @@ export function PivotTable({
 
   return (
     <div>
-      <div className="flex flex-wrap items-stretch gap-2 px-4 py-2">
-        {toolbar}
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full sm:w-auto"
-          aria-pressed={swapped}
-          onClick={() => setSwapped(!swapped)}
-        >
-          {t('pivot.swap')}
-        </Button>
-        {showExport && <ReportToolbarActions onExportCsv={onExportCsv} onExportPdf={onExportPdf} />}
-      </div>
+      <ReportToolbar
+        className="px-4 py-2"
+        view={
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full sm:w-auto"
+            aria-pressed={swapped}
+            onClick={() => setSwapped(!swapped)}
+          >
+            {t('pivot.swap')}
+          </Button>
+        }
+        actions={showExport ? <ReportToolbarActions onExportCsv={onExportCsv} onExportPdf={onExportPdf} /> : undefined}
+      />
       {overlapNote && (
         <p className="px-4 pb-2 text-xs text-gray-500 dark:text-gray-400" role="note" data-testid="pivot-overlap-note">
           {overlapNote}
         </p>
       )}
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700" data-testid="pivot-table">
+        <table className={TABLE_CLASS} data-testid="pivot-table">
           <thead>
             <tr>
               <th scope="col" className={cn(TH_CLASS, 'text-left sticky left-0 bg-white dark:bg-gray-800')}>
@@ -167,7 +167,7 @@ export function PivotTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+          <tbody className={TABLE_BODY_CLASS}>
             {rows.map((row) => {
               const isCollapsed = collapsed.has(row.key);
               return (
