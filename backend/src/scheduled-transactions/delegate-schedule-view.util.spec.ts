@@ -88,6 +88,96 @@ describe("delegateScheduleView", () => {
     );
   });
 
+  it("shows a readable line's account and amount, never its memo, category or tags", () => {
+    const view = delegateScheduleView(
+      row({
+        splits: [
+          {
+            id: "line-1",
+            kind: "transfer",
+            transferAccountId: SHARED,
+            transferAccount: {
+              id: SHARED,
+              name: "Joint Savings",
+              accountType: "SAVINGS",
+              currencyCode: "USD",
+              currentBalance: 12345,
+            },
+            amount: -600,
+            memo: "after the 5000 salary",
+            categoryId: "cat-private",
+            tags: [{ id: "tag-private", name: "private" }],
+            investmentQuantity: 3,
+          },
+        ],
+      }),
+      readable,
+    )!;
+
+    expect(view.splits).toEqual([
+      {
+        id: "line-1",
+        kind: "transfer",
+        transferAccountId: SHARED,
+        transferAccount: {
+          id: SHARED,
+          name: "Joint Savings",
+          accountType: "SAVINGS",
+          currencyCode: "USD",
+        },
+        amount: -600,
+        categoryId: null,
+        category: null,
+        memo: null,
+        tags: [],
+        tagIds: [],
+      },
+    ]);
+  });
+
+  it("withholds the figure of a line crediting a readable loan, which each occurrence prices", () => {
+    const next = override({ amount: 4500 });
+    const view = delegateScheduleView(
+      row({
+        splits: [
+          {
+            transferAccountId: SHARED,
+            transferAccount: {
+              id: SHARED,
+              name: "Mortgage",
+              accountType: "MORTGAGE",
+            },
+            amount: -1200,
+          },
+        ],
+        nextOverride: next,
+      }),
+      readable,
+    )!;
+
+    expect(view).toMatchObject({
+      effectiveAmount: null,
+      effectiveAmountComplete: false,
+      effectiveDirectionAmount: null,
+    });
+    expect(view.nextOverride).toMatchObject({
+      effectiveAmount: null,
+      effectiveAmountComplete: false,
+    });
+  });
+
+  it("carries the payee as its id and name alone", () => {
+    const view = delegateScheduleView(
+      row({
+        payeeId: "payee-1",
+        payee: { id: "payee-1", name: "Employer", defaultCategoryId: "cat-x" },
+      }),
+      readable,
+    )!;
+
+    expect(view.payee).toEqual({ id: "payee-1", name: "Employer" });
+  });
+
   it("is null when no line pays a readable account", () => {
     expect(
       delegateScheduleView(
@@ -198,6 +288,22 @@ describe("delegateOccurrenceAmount", () => {
         readable,
       ),
     ).toBeNull();
+  });
+
+  it("sums a readable line beside an unpriced loan the delegate cannot read", () => {
+    expect(
+      delegateOccurrenceAmount(
+        occurrence({
+          transferLines: [
+            { transferAccountId: "mortgage", amount: -1200 },
+            { transferAccountId: SHARED, amount: -200 },
+          ],
+          transferLinesUnknown: true,
+          loanAccountId: "mortgage",
+        }),
+        readable,
+      ),
+    ).toBe(-200);
   });
 
   it("says nothing about an unpriced loan the delegate cannot read", () => {

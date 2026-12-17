@@ -1,3 +1,4 @@
+import { LOAN_LIKE_ACCOUNT_TYPES } from "../common/currency-minor-unit.util";
 import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { HIDDEN_ACCOUNT_NAME } from "../delegation/transfer-mask.util";
 import type { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
@@ -51,6 +52,49 @@ function readableLines<L extends TransferLine>(
   );
 }
 
+/**
+ * A readable line as the delegate sees it: what pays the account and how much.
+ * Built from named fields like the row, so the line's memo, category, tags and
+ * any column added later stay the hidden account's.
+ */
+type LineSource = TransferLine & {
+  id?: string;
+  kind?: string;
+  splitKind?: string;
+  transferAccount?: {
+    id: string;
+    name: string;
+    accountType?: string;
+    currencyCode?: string;
+  } | null;
+};
+
+function lineView(line: LineSource) {
+  const account = line.transferAccount;
+  return {
+    id: line.id ?? null,
+    ...(line.kind !== undefined ? { kind: line.kind } : {}),
+    ...(line.splitKind !== undefined ? { splitKind: line.splitKind } : {}),
+    transferAccountId: line.transferAccountId,
+    ...(account
+      ? {
+          transferAccount: {
+            id: account.id,
+            name: account.name,
+            accountType: account.accountType,
+            currencyCode: account.currencyCode,
+          },
+        }
+      : {}),
+    amount: line.amount,
+    categoryId: null,
+    category: null,
+    memo: null,
+    tags: [],
+    tagIds: [],
+  };
+}
+
 /** Exact: summed at the column's scale, so no currency's places are needed. */
 const lineTotal = (lines: readonly TransferLine[]): number =>
   sumMoney(
@@ -72,9 +116,10 @@ function overrideView(
   // `isSplit === true` replaces the lines, `false` removes them, and `null`
   // leaves the schedule's own (`effectiveTransferLines`).
   const ownLines = override.isSplit === true && !!override.splits?.length;
-  const splits = ownLines ? readableLines(override.splits, readable) : null;
+  const lines = ownLines ? readableLines(override.splits, readable) : null;
   const unsplit = override.isSplit === false;
-  const amount = splits ? lineTotal(splits) : unsplit ? 0 : null;
+  const amount = lines ? lineTotal(lines) : unsplit ? 0 : null;
+  const splits = lines?.map(lineView) ?? null;
   return {
     id: override.id,
     scheduledTransactionId: override.scheduledTransactionId,
@@ -105,7 +150,7 @@ export function delegateScheduleView(
   row: WithOverrides,
   readable: ReadonlySet<string>,
 ) {
-  const splits = row.isSplit ? readableLines(row.splits, readable) : [];
+  const lines = row.isSplit ? readableLines(row.splits, readable) : [];
   const overrides = [
     ...(row.nextOverride ? [row.nextOverride] : []),
     ...(row.futureOverrides ?? []),
@@ -113,17 +158,25 @@ export function delegateScheduleView(
   const paidByOverride = overrides.some(
     (o) => o.isSplit === true && readableLines(o.splits, readable).length > 0,
   );
-  if (splits.length === 0 && !paidByOverride) return null;
+  if (lines.length === 0 && !paidByOverride) return null;
 
-  const amount = lineTotal(splits);
+  const amount = lineTotal(lines);
+  const splits = lines.map(lineView);
+  // A line crediting a loan is the template's principal: each occurrence
+  // credits its own projected principal, which only the occurrence read
+  // prices. So the schedule's figure is unknown here, not the snapshot.
+  const paysLoan = (lines as LineSource[]).some((line) =>
+    LOAN_LIKE_ACCOUNT_TYPES.has(line.transferAccount?.accountType ?? ""),
+  );
+  const ownEffective = paysLoan ? null : amount;
   // An override that states no lines posts this schedule's own.
   const viewOf = (override: ScheduledTransactionOverride) => {
     const view = overrideView(override, readable);
-    const effective = view.amount ?? amount;
+    const effective = view.amount ?? ownEffective;
     return {
       ...view,
       effectiveAmount: effective,
-      effectiveAmountComplete: true,
+      effectiveAmountComplete: effective !== null,
       effectiveDirectionAmount: effective,
     };
   };
@@ -135,16 +188,16 @@ export function delegateScheduleView(
     settlementAccountId: row.accountId,
     name: row.name,
     payeeId: row.payeeId,
-    payee: row.payee,
+    payee: row.payee ? { id: row.payee.id, name: row.payee.name } : null,
     payeeName: row.payeeName,
     categoryId: null,
     category: null,
     amount,
     currencyCode: row.currencyCode,
-    effectiveAmount: amount,
-    effectiveAmountComplete: true,
+    effectiveAmount: ownEffective,
+    effectiveAmountComplete: !paysLoan,
     effectiveCurrencyCode: row.currencyCode,
-    effectiveDirectionAmount: amount,
+    effectiveDirectionAmount: ownEffective,
     originalAmount: null,
     originalCurrencyCode: null,
     exchangeRate: 1,
@@ -197,7 +250,7 @@ export function delegateOccurrenceAmount(
   const lines = readableLines(occurrence.transferLines, readable);
   const paysReadableLoan =
     occurrence.loanAccountId !== null && readable.has(occurrence.loanAccountId);
-  if (occurrence.transferLinesUnknown && (paysReadableLoan || lines.length > 0))
-    return null;
+  // Only the loan's own credit is unpriced; every other line is exact.
+  if (occurrence.transferLinesUnknown && paysReadableLoan) return null;
   return lines.length > 0 ? lineTotal(lines) : undefined;
 }
