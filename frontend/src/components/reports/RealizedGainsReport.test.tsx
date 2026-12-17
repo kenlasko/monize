@@ -948,7 +948,32 @@ describe('RealizedGainsReport grouping (issue #3097)', () => {
     await renderLoaded(twoMonths());
     const grouping = screen.getByRole('group', { name: 'Group by' });
     expect(within(grouping).getByRole('button', { name: 'Security' })).toHaveAttribute('aria-pressed', 'true');
+    // The month/year choice keeps its space, hidden, so the row does not reflow.
     expect(screen.queryByRole('group', { name: 'Date grouping' })).not.toBeInTheDocument();
+    const periods = document.querySelector('[aria-label="Date grouping"]') as HTMLElement;
+    expect(periods).not.toBeNull();
+    expect(periods).toHaveAttribute('aria-hidden', 'true');
+    expect(periods.className).toMatch(/\binvisible\b/);
+    for (const button of within(periods).getAllByRole('button', { hidden: true })) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it('tells a month of unknown gain apart from a month with no sales', async () => {
+    await renderLoaded([
+      gainEntry({ transactionDate: '2025-06-15', costBasis: null, realizedGain: null }),
+      gainEntry({ transactionId: 'sell-2', transactionDate: '2025-08-02' }),
+    ]);
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('group', { name: 'Group by' })).getByRole('button', { name: 'Date' }));
+    });
+    const periods = screen.getByRole('group', { name: 'Date grouping' });
+    expect(periods).not.toHaveAttribute('aria-hidden');
+    expect(periods.className).not.toMatch(/\binvisible\b/);
+    // June holds a sale of unknown cost; July had no sales and is not named.
+    const note = screen.getByTestId('unknown-periods-note');
+    expect(note).toHaveTextContent(/No bar is drawn for Jun 2025: it holds a sale of unknown cost/);
+    expect(note).not.toHaveTextContent('Jul 2025');
   });
 
   it('groups the summary by month, summing each month across securities', async () => {

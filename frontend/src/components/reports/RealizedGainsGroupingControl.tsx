@@ -57,30 +57,33 @@ export function RealizedGainsGroupingControl({
           </button>
         ))}
       </div>
-      {grouping === 'date' && (
-        <div
-          className={SEGMENTED_GROUP_CLASS}
-          role="group"
-          aria-label={t('realizedGains.periodLabel')}
-        >
-          {PERIODS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => onPeriodChange(option)}
-              aria-pressed={period === option}
-              title={
-                option === autoPeriod
-                  ? t('realizedGains.periodAutoTitle')
-                  : undefined
-              }
-              className={segmentClass(period === option)}
-            >
-              {t(PERIOD_LABEL_KEY[option])}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Always drawn so switching the grouping never reflows the row; under
+          Security it keeps its space, hidden (`invisible` also takes its
+          buttons out of the tab order). */}
+      <div
+        className={`${SEGMENTED_GROUP_CLASS}${grouping === 'date' ? '' : ' invisible'}`}
+        role="group"
+        aria-label={t('realizedGains.periodLabel')}
+        aria-hidden={grouping === 'date' ? undefined : true}
+      >
+        {PERIODS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onPeriodChange(option)}
+            disabled={grouping !== 'date'}
+            aria-pressed={period === option}
+            title={
+              option === autoPeriod
+                ? t('realizedGains.periodAutoTitle')
+                : undefined
+            }
+            className={segmentClass(period === option)}
+          >
+            {t(PERIOD_LABEL_KEY[option])}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

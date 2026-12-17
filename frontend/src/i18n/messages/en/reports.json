@@ -1488,7 +1488,9 @@
     "periodLabel": "Date grouping",
     "periodMonth": "Month",
     "periodYear": "Year",
-    "periodAutoTitle": "Suggested for the length of this period"
+    "periodAutoTitle": "Suggested for the length of this period",
+    "unknownGainShort": "Gain unknown",
+    "unknownPeriodsNote": "No bar is drawn for {periods}: {count, plural, one {it holds a sale} other {they hold sales}} of unknown cost, so the gain cannot be worked out. Point to or tap a period to see the part that is known."
   },
   "recurringExpenses": {
     "recurringExpenses": "Recurring Expenses",

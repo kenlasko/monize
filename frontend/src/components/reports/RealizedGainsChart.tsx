@@ -29,21 +29,43 @@ import {
   CHART_TOOLTIP_CLASS,
 } from '@/lib/chart-style';
 
-interface ChartPoint {
+export interface ChartPoint {
   label: string;
   /** `null` for a period whose gain is unknown: no bar, never a zero. */
   gain: number | null;
+  /** For an unknown period, the gain of its sales of known cost. */
+  knownPart?: number;
 }
 
-function GainTooltip({ active, payload, fmtValue }: {
+/**
+ * The hovered bar's gain. A period whose gain is unknown says so, with why
+ * and the part that is known, so it never reads as a period with no sales.
+ */
+export function GainTooltip({ active, payload, fmtValue }: {
   active?: boolean;
-  payload?: Array<{ value: number | null; payload: ChartPoint }>;
+  payload?: Array<{ value?: number | null; payload: ChartPoint }>;
   fmtValue: (v: number) => string;
 }) {
+  const t = useTranslations('reports');
   if (!active || !payload?.length) return null;
   const data = payload[0];
-  const value = data.value;
-  if (value === null) return null;
+  const value = data.payload.gain;
+  if (value === null) {
+    return (
+      <div className={CHART_TOOLTIP_CLASS}>
+        <p className="font-medium text-gray-900 dark:text-gray-100">{data.payload.label}</p>
+        <p className="text-sm text-gray-900 dark:text-gray-100">{t('realizedGains.unknownGainShort')}</p>
+        {data.payload.knownPart !== undefined && (
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {t('realizedGains.knownPart', { amount: fmtValue(data.payload.knownPart) })}
+          </p>
+        )}
+        <p className="mt-1 max-w-xs text-xs text-gray-500 dark:text-gray-400">
+          {t('realizedGains.unknownBasisReason')}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className={CHART_TOOLTIP_CLASS}>
       <p className="font-medium text-gray-900 dark:text-gray-100">{data.payload.label}</p>
@@ -97,12 +119,18 @@ export function RealizedGainsChart({
       const group = byKey.get(key);
       // A period with no sale realized nothing: a known zero.
       if (!group) return { label: labelFor({ key }), gain: 0 };
-      return {
-        label: labelFor(group),
-        gain: group.unknownCount > 0 ? null : group.realizedGain,
-      };
+      if (group.unknownCount > 0) {
+        return { label: labelFor(group), gain: null, knownPart: group.realizedGain };
+      }
+      return { label: labelFor(group), gain: group.realizedGain };
     });
   }, [byDate, groups, period, labelFor]);
+
+  // The periods drawn without a bar because a sale's cost is unknown, named
+  // under the chart so they do not read as periods with no sales.
+  const unknownPeriods = byDate
+    ? chartData.filter((point) => point.gain === null).map((point) => point.label)
+    : [];
 
   const hasBars = byDate
     ? groups.some((g) => g.unknownCount === 0 && pageSumSign(g.sums.realizedGain) !== 0)
@@ -113,7 +141,7 @@ export function RealizedGainsChart({
       <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
         {t(byDate ? PERIOD_TITLE_KEY[period] : 'realizedGains.bySecurityTitle')}
       </h3>
-      {!hasBars ? (
+      {!hasBars && unknownPeriods.length === 0 ? (
         <EmptyState title={t('realizedGains.noGainsLosses')} />
       ) : (
         <div className="h-80">
@@ -147,6 +175,14 @@ export function RealizedGainsChart({
             )}
           </ResponsiveContainer>
         </div>
+      )}
+      {unknownPeriods.length > 0 && (
+        <p className="mt-3 text-xs text-amber-600 dark:text-amber-400" data-testid="unknown-periods-note">
+          {t('realizedGains.unknownPeriodsNote', {
+            count: unknownPeriods.length,
+            periods: unknownPeriods.join(', '),
+          })}
+        </p>
       )}
     </div>
   );
