@@ -32,6 +32,7 @@ import {
   planMonths,
   planTotals,
   withPlanEdits,
+  withoutSaved,
   type PlanDraft,
 } from '@/lib/budget-plan';
 
@@ -125,6 +126,7 @@ export function BudgetAnnualPlan({ budgetId }: BudgetAnnualPlanProps) {
         report,
         lineIds,
         request.months,
+        today.slice(0, 7),
       );
       setDraft(next);
       if (skippedUnknown > 0) {
@@ -145,9 +147,11 @@ export function BudgetAnnualPlan({ budgetId }: BudgetAnnualPlanProps) {
     if (changes.length === 0) return;
     setIsSaving(true);
     try {
-      const saved = await budgetsApi.savePlan(budgetId, changes);
+      const sent = changes;
+      const saved = await budgetsApi.savePlan(budgetId, sent);
       adoptBudget(saved);
-      setDraft({});
+      // Only what was sent: a cell typed while the save was in flight stays.
+      setDraft((prev) => withoutSaved(prev, sent));
       toast.success(t('plan.saved'));
     } catch (err) {
       toast.error(getErrorMessage(err, t('plan.saveFailed')));

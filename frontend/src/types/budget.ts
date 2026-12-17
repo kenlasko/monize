@@ -210,9 +210,15 @@ export interface AnnualReportCell {
   /** `null` while a row in it had no exchange rate; `knownActual` is the converted part. */
   actual: number | null;
   knownActual: number;
-  /** Actual less budget; `null` while the actual is unknown. */
+  /** Actual less budget; `null` while the actual or the plan is unknown. */
   variance: number | null;
   missingRatePairs?: string[];
+  /**
+   * `false` while the plan derives from income with a row that had no rate
+   * (an income-linked line): `budgeted` is then the known part. Read as `=== false`.
+   */
+  budgetedComplete?: false;
+  budgetedMissingRatePairs?: string[];
 }
 
 export type AnnualReportRowKind = 'line' | 'group' | 'outsideTransferIncome';

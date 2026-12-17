@@ -156,6 +156,7 @@ describe('BudgetAnnualPlan', () => {
 
   it("copies last year's known actuals and says how many were unknown", async () => {
     const report = {
+      year: 2026,
       ytdThrough: '2026-12',
       expense: {
         rows: [
@@ -196,8 +197,9 @@ describe('BudgetAnnualPlan', () => {
     expect(screen.getByText('1 unsaved change')).toBeInTheDocument();
   });
 
-  it("copies this year's actuals only for the months that have happened", async () => {
+  it("copies this year's actuals only for the months that have finished", async () => {
     getAnnualReport.mockResolvedValue({
+      year: 2027,
       ytdThrough: '2027-03',
       income: { rows: [] },
       expense: {
@@ -228,10 +230,10 @@ describe('BudgetAnnualPlan', () => {
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Copy Actuals' }));
     });
     expect(getAnnualReport).toHaveBeenCalledWith('budget-1', 2027);
-    expect(toastMock).toHaveBeenCalledWith(expect.stringContaining('9 months were left'));
-    // January to March at 450; April to December keep their 500.
-    expect(screen.getByText('3 unsaved changes')).toBeInTheDocument();
-    expect(within(rowOf('Groceries')).getByText(/5,850/)).toBeInTheDocument();
+    // Today is 10 March: March is under way, so it is left with April onwards.
+    expect(toastMock).toHaveBeenCalledWith(expect.stringContaining('10 months were left'));
+    expect(screen.getByText('2 unsaved changes')).toBeInTheDocument();
+    expect(within(rowOf('Groceries')).getByText(/5,900/)).toBeInTheDocument();
   });
 
   it('explains why a budget that is not Fixed has no plan', async () => {

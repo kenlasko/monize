@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { lineMonthAmount } from "./budget-month-plan.util";
+import { linePlanForMonth } from "./budget-month-plan.util";
 import { Cron } from "@nestjs/schedule";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -331,7 +331,7 @@ export class BudgetPeriodCronService {
           const budgeted = Number(
             pc?.effectiveBudget ??
               pc?.budgetedAmount ??
-              lineMonthAmount(bc, period.periodStart),
+              linePlanForMonth(budget, bc, period.periodStart),
           );
           const actual = Number(pc?.actualAmount ?? 0);
           return {

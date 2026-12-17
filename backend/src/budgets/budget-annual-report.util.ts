@@ -16,6 +16,13 @@ export interface AnnualFigure {
   /** Every part's actual converted; `false` makes the actual unknown. */
   complete: boolean;
   missingRatePairs: ReadonlySet<string>;
+  /**
+   * Every part's plan known; `false` when an income-linked plan derives from
+   * income with a row that had no rate, which withholds the variance and
+   * leaves the actual as it is.
+   */
+  budgetedComplete: boolean;
+  budgetedMissingRatePairs: ReadonlySet<string>;
 }
 
 /** A figure as the reader receives it. */
@@ -28,6 +35,10 @@ export interface AnnualCell {
   variance: number | null;
   /** The pairs with no rate behind an unknown actual; absent while known. */
   missingRatePairs?: string[];
+  /** `false` while the plan derives from income with no rate; absent while known. */
+  budgetedComplete?: false;
+  /** The pairs behind an unknown plan; with `budgetedComplete` only. */
+  budgetedMissingRatePairs?: string[];
 }
 
 export type AnnualRowKind = "line" | "group" | "outsideTransferIncome";
@@ -87,20 +98,29 @@ export function emptyFigure(): AnnualFigure {
     actual: new FxAggregate(),
     complete: true,
     missingRatePairs: new Set(),
+    budgetedComplete: true,
+    budgetedMissingRatePairs: new Set(),
   };
 }
 
-/** `budgeted` planned and `actual` happened, `missing` the pairs if unknown. */
+/**
+ * `budgeted` planned and `actual` happened; `missing` the pairs behind an
+ * unknown actual and `budgetedMissing` those behind an unknown plan, `null`
+ * while each is known.
+ */
 export function figureOf(
   budgeted: number,
   actual: FxAggregate,
   missing: readonly string[] | null,
+  budgetedMissing: readonly string[] | null = null,
 ): AnnualFigure {
   return {
     budgeted: exactAggregate(budgeted),
     actual,
     complete: missing === null,
     missingRatePairs: new Set(missing ?? []),
+    budgetedComplete: budgetedMissing === null,
+    budgetedMissingRatePairs: new Set(budgetedMissing ?? []),
   };
 }
 
@@ -109,14 +129,25 @@ export function sumFigures(parts: Iterable<AnnualFigure>): AnnualFigure {
   const budgeted = new FxAggregate();
   const actual = new FxAggregate();
   let complete = true;
+  let budgetedComplete = true;
   const pairs = new Set<string>();
+  const budgetedPairs = new Set<string>();
   for (const part of parts) {
     budgeted.merge(part.budgeted);
     actual.merge(part.actual);
     complete &&= part.complete;
+    budgetedComplete &&= part.budgetedComplete;
     for (const pair of part.missingRatePairs) pairs.add(pair);
+    for (const pair of part.budgetedMissingRatePairs) budgetedPairs.add(pair);
   }
-  return { budgeted, actual, complete, missingRatePairs: pairs };
+  return {
+    budgeted,
+    actual,
+    complete,
+    missingRatePairs: pairs,
+    budgetedComplete,
+    budgetedMissingRatePairs: budgetedPairs,
+  };
 }
 
 /** `minuend` less `subtrahend`, budget and actual alike (the net cash flow). */
@@ -132,30 +163,43 @@ export function differenceOfFigures(
       ...minuend.missingRatePairs,
       ...subtrahend.missingRatePairs,
     ]),
+    budgetedComplete: minuend.budgetedComplete && subtrahend.budgetedComplete,
+    budgetedMissingRatePairs: new Set([
+      ...minuend.budgetedMissingRatePairs,
+      ...subtrahend.budgetedMissingRatePairs,
+    ]),
   };
 }
 
-/** A figure read once at `places`. */
+/**
+ * A figure read once at `places`. An unknown actual is `null` beside its
+ * known part; an unknown plan keeps its known part flagged; either withholds
+ * the variance.
+ */
 export function cellOf(figure: AnnualFigure, places: number): AnnualCell {
   const knownActual = figure.actual.knownSubtotalAt(places);
   const budgeted = figure.budgeted.knownSubtotalAt(places);
-  if (!figure.complete) {
-    return {
-      budgeted,
-      actual: null,
-      knownActual,
-      variance: null,
-      missingRatePairs: [...figure.missingRatePairs].sort(),
-    };
-  }
+  const planFlags = figure.budgetedComplete
+    ? {}
+    : {
+        budgetedComplete: false as const,
+        budgetedMissingRatePairs: [...figure.budgetedMissingRatePairs].sort(),
+      };
   return {
     budgeted,
-    actual: knownActual,
+    actual: figure.complete ? knownActual : null,
     knownActual,
-    variance: FxAggregate.difference(
-      figure.actual,
-      figure.budgeted,
-    ).knownSubtotalAt(places),
+    variance:
+      figure.complete && figure.budgetedComplete
+        ? FxAggregate.difference(
+            figure.actual,
+            figure.budgeted,
+          ).knownSubtotalAt(places)
+        : null,
+    ...(figure.complete
+      ? {}
+      : { missingRatePairs: [...figure.missingRatePairs].sort() }),
+    ...planFlags,
   };
 }
 

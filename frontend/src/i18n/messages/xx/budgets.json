@@ -874,7 +874,7 @@
     "copyApply": "[XX-Copy Actuals-XX]",
     "copyFailed": "[XX-The actuals could not be loaded-XX]",
     "copySkippedUnknown": "[XX-{count, plural, one {# month was left as it was: its actual is unknown because an exchange rate is missing.} other {# months were left as they were: their actuals are unknown because an exchange rate is missing.}}-XX]",
-    "copySkippedFuture": "[XX-{count, plural, one {# month was left as it was: it has not happened yet, so it has no actual to copy.} other {# months were left as they were: they have not happened yet, so they have no actuals to copy.}}-XX]",
+    "copySkippedFuture": "[XX-{count, plural, one {# month was left as it was: it has not finished yet, so it has no actual to copy.} other {# months were left as they were: they have not finished yet, so they have no actuals to copy.}}-XX]",
     "notFixedTitle": "[XX-Monthly amounts need a Fixed budget-XX]",
     "notFixedDescription": "[XX-An annual plan can be kept on a Fixed monthly budget that is not income-linked. Change the budget's strategy to Fixed to plan its months.-XX]",
     "editBudget": "[XX-Edit Budget-XX]"

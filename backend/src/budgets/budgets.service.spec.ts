@@ -549,6 +549,35 @@ describe("BudgetsService", () => {
       expect(result.isActive).toBe(false);
     });
 
+    it("refuses to leave the monthly type while the plan holds month amounts, writing nothing (INV-BUDGET-007)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      scopedManager.query.mockResolvedValueOnce([{ planned: 3 }]);
+
+      await expect(
+        service.update("user-1", "budget-1", { budgetType: BudgetType.ANNUAL }),
+      ).rejects.toThrow(BadRequestException);
+      expect(budgetsRepository.findOne).toHaveBeenCalledWith({
+        where: { id: "budget-1", userId: "user-1" },
+        lock: { mode: "for_no_key_update" },
+      });
+      expect(String(scopedManager.query.mock.calls[0][0])).toContain(
+        "budget_category_months",
+      );
+      expect(budgetsRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("leaves the monthly type when the plan holds no month amounts", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetsRepository.save.mockImplementation((data) => data);
+      scopedManager.query.mockResolvedValueOnce([{ planned: 0 }]);
+
+      const result = await service.update("user-1", "budget-1", {
+        budgetType: BudgetType.ANNUAL,
+      });
+
+      expect(result.budgetType).toBe(BudgetType.ANNUAL);
+    });
+
     it("does not overwrite fields not in the dto", async () => {
       budgetsRepository.findOne.mockResolvedValue({
         ...mockBudget,

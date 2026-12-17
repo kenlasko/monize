@@ -133,13 +133,14 @@ export class BudgetAnnualReportService {
           spending && resolveCategorySpentOrNull(bc, spending) === null
             ? resolveCategoryMissingPairs(bc, spending)
             : null;
-        // A plan derived from income with no rate is as unknown as an actual
-        // with none: the variance is withheld and the note names the pairs.
-        const missing =
-          actualMissing === null && plan.missingPairs === null
-            ? null
-            : [...(actualMissing ?? []), ...(plan.missingPairs ?? [])];
-        return figureOf(plan.budgeted, actual, missing);
+        // A plan derived from income with no rate is unknown on its own
+        // account: the variance is withheld, the actual stays as it is.
+        return figureOf(
+          plan.budgeted,
+          actual,
+          actualMissing,
+          plan.missingPairs,
+        );
       }),
     }));
 
@@ -185,6 +186,7 @@ export class BudgetAnnualReportService {
     const missing = new Set<string>([
       ...(income.total.missingRatePairs ?? []),
       ...(expense.total.missingRatePairs ?? []),
+      ...(net.total.budgetedMissingRatePairs ?? []),
     ]);
     return {
       budgetId: budget.id,
@@ -195,8 +197,11 @@ export class BudgetAnnualReportService {
       income,
       expense,
       net,
+      // Whole only while every actual converted and every plan is known.
       valuationComplete:
-        income.total.actual !== null && expense.total.actual !== null,
+        income.total.actual !== null &&
+        expense.total.actual !== null &&
+        net.total.budgetedComplete !== false,
       missingRatePairs: [...missing].sort(),
     };
   }

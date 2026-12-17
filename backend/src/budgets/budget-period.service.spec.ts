@@ -51,6 +51,7 @@ describe("BudgetPeriodService", () => {
   let periodCategoriesRepository: Record<string, jest.Mock>;
   let periodBucketsRepository: Record<string, jest.Mock>;
   let monthAmountsRepository: Record<string, jest.Mock>;
+  let budgetRowRepository: Record<string, jest.Mock>;
   let bucketsRepository: Record<string, jest.Mock>;
   let currenciesRepository: Record<string, jest.Mock>;
   let transactionsRepository: Record<string, jest.Mock>;
@@ -206,6 +207,9 @@ describe("BudgetPeriodService", () => {
     };
 
     monthAmountsRepository = { find: jest.fn().mockResolvedValue([]) };
+    budgetRowRepository = {
+      findOne: jest.fn().mockResolvedValue({ id: "budget-1" }),
+    };
 
     ({ manager: scopedManager, dataSource: scopedDataSource } =
       createScopedDbMocks([
@@ -214,6 +218,8 @@ describe("BudgetPeriodService", () => {
         [BudgetPeriodBucket, periodBucketsRepository as never],
         // A period opens from the month amounts stored when it is written.
         [BudgetCategoryMonth, monthAmountsRepository as never],
+        // The lazy opening locks the budget row first.
+        [Budget, budgetRowRepository as never],
         [BudgetBucket, bucketsRepository as never],
         [Currency, currenciesRepository as never],
         [Transaction, transactionsRepository as never],
@@ -447,6 +453,16 @@ describe("BudgetPeriodService", () => {
       expect(budgetsService.invalidateCategoryActuals).toHaveBeenCalledWith(
         "budget-1",
       );
+      // The closed month's plan is re-read after the period lock (for the
+      // bucket snapshot and the carries), then the next month's for its opening.
+      expect(
+        monthAmountsRepository.find.mock.calls.map(
+          ([options]) => (options as { where: { month: string } }).where.month,
+        ),
+      ).toEqual([openPeriod.periodStart, expect.any(String)]);
+      expect(
+        periodsRepository.findOne.mock.invocationCallOrder[0],
+      ).toBeLessThan(monthAmountsRepository.find.mock.invocationCallOrder[0]);
       // The period categories are loaded with their budget line, which carries
       // the rollover type `computeRollover` reads.
       expect(periodsRepository.findOne.mock.calls[1][0].relations).toContain(
@@ -1396,7 +1412,15 @@ describe("BudgetPeriodService", () => {
           String(call[0]).includes("INSERT INTO budget_periods"),
         ),
       ).toBe(true);
-      expect(periodCategoriesRepository.create).toHaveBeenCalled();
+      expect(periodCategoriesRepository.create).toHaveBeenCalled(); // The budget row is locked before the opening reads the month amounts,
+      // so a plan save cannot commit unseen between the read and the insert.
+      expect(budgetRowRepository.findOne).toHaveBeenCalledWith({
+        where: { id: "budget-1" },
+        lock: { mode: "for_no_key_update" },
+      });
+      expect(
+        budgetRowRepository.findOne.mock.invocationCallOrder[0],
+      ).toBeLessThan(monthAmountsRepository.find.mock.invocationCallOrder[0]);
     });
 
     it("adopts the period another request created rather than failing", async () => {

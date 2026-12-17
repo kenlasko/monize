@@ -77,6 +77,18 @@ describe("budget-annual-report.util", () => {
     });
   });
 
+  it("keeps a known actual beside an unknown plan, withholding only the variance", () => {
+    // An income-linked plan whose income had a row with no rate.
+    expect(cellOf(figureOf(1200, agg(480), null, ["USD->EUR"]), 2)).toEqual({
+      budgeted: 1200,
+      actual: 480,
+      knownActual: 480,
+      variance: null,
+      budgetedComplete: false,
+      budgetedMissingRatePairs: ["USD->EUR"],
+    });
+  });
+
   it("nests a line under its parent category and subtotals the group", () => {
     const section = buildAnnualSection(
       [

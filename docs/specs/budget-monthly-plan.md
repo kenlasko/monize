@@ -35,7 +35,11 @@ A budget with no monthly amount behaves exactly as before.
    a line whose `rollover_type` is `NONE`. A rolling line carries its balance
    from one month into the next, so changing a past month would leave every
    later carry wrong; an income-linked expense line's amount is a percentage,
-   not money. The annual plan screen shows those lines read-only. Turning
+   not money. The annual plan screen shows those lines read-only. Month
+   amounts belong to a monthly budget: changing the budget type away from
+   monthly is refused while the plan holds any
+   (`errors.budgets.budgetTypeNeedsNoMonthPlan`), so no surface has to choose
+   between a stored month and an annual amount prorated. Turning
    rollover on for a line that holds month amounts is refused until they are
    cleared (`errors.budgets.rolloverNeedsNoMonthPlan`); the update locks the
    line row, which the plan write also locks before it checks the line.
@@ -58,11 +62,17 @@ A budget with no monthly amount behaves exactly as before.
    period, the row a close locks first; a period opening reads the lines' month
    amounts inside its own transaction, so a plan saved while a close runs is
    either restated onto the period the close opened or read by the opening.
+   The close re-reads the closed month's plan after its lock too, for its
+   bucket snapshot and carries, and the opening of a month with no open period
+   (the first page load of a month) locks the budget row before it reads.
+   A closed period's bucket snapshot (`budget_period_buckets`) is not
+   restated: buckets are a Bucket budget's, which takes no plan.
 7. **Copying actuals into the plan is the client's**: it sends the figures the
    annual report showed as ordinary month amounts through the same write. An
    unknown actual (a missing exchange rate) is never copied, and neither is a
    month after the report's year to date: nothing has happened in it yet, so
-   its zero is not an actual.
+   its zero is not an actual. The current month has not finished, so it is
+   not copied either.
 8. **"Initial values from history"** is the same copy from the previous year's
    annual report: each month planned at what happened in that month last year.
 9. **The report reads the plan, not the stored periods**, and reads every

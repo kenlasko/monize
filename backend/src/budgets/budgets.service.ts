@@ -7,7 +7,7 @@ import {
 import { tr } from "../i18n/translate";
 import { DataSource, EntityManager, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
-import { Budget } from "./entities/budget.entity";
+import { Budget, BudgetType } from "./entities/budget.entity";
 import {
   BudgetCategory,
   RolloverType,
@@ -621,9 +621,38 @@ export class BudgetsService {
     if (updateBudgetDto.config !== undefined)
       budget.config = updateBudgetDto.config;
 
-    const saved = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Budget).save(budget),
-    );
+    const saved = await withScopedDb(this.dataSource, async (m) => {
+      // Month amounts are a monthly budget's (INV-BUDGET-007): leaving the
+      // monthly type is refused while the plan holds any, so no surface has
+      // to choose between a stored month and a prorated annual amount. The
+      // budget row is locked first, the row a plan save locks before it
+      // checks the type, so the two cannot both pass.
+      if (
+        updateBudgetDto.budgetType !== undefined &&
+        updateBudgetDto.budgetType !== BudgetType.MONTHLY
+      ) {
+        await m.getRepository(Budget).findOne({
+          where: { id, userId },
+          lock: { mode: "for_no_key_update" },
+        });
+        const [{ planned }] = await m.query(
+          `SELECT COUNT(*)::int AS planned
+             FROM budget_category_months bcm
+             JOIN budget_categories bc ON bc.id = bcm.budget_category_id
+            WHERE bc.budget_id = $1`,
+          [id],
+        );
+        if (Number(planned) > 0) {
+          throw new BadRequestException(
+            tr(
+              "errors.budgets.budgetTypeNeedsNoMonthPlan",
+              "This budget has monthly amounts in its annual plan. Clear them before changing the budget type.",
+            ),
+          );
+        }
+      }
+      return m.getRepository(Budget).save(budget);
+    });
     // `config.transfersInAsIncome` changes what the summary counts.
     this.invalidateCategoryActuals(id);
 

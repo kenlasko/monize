@@ -107,9 +107,12 @@ export function annualRowHref(
   return buildTransactionsHref({ startDate, endDate, categoryIds, accountStatus: 'all' });
 }
 
-/** The three figures of a cell for a CSV: an unknown actual and its variance are empty, never zero. */
+/**
+ * The three figures of a cell for a CSV: an unknown actual, an unknown plan
+ * and the variance over either are empty, never zero or a partial figure.
+ */
 function csvCell(cell: AnnualReportCell): CsvValue[] {
-  return [cell.budgeted, cell.actual, cell.variance];
+  return [cell.budgetedComplete === false ? null : cell.budgeted, cell.actual, cell.variance];
 }
 
 export interface AnnualExportLabels {
@@ -199,7 +202,8 @@ export interface AnnualPdfTable {
  * The PDF: one table per figure (Budgeted, Actual, Variance), each with the
  * twelve months, the year and the YTD as columns, so a page holds a table a
  * reader can follow. `format` writes a cell the way the screen does; an
- * unknown actual is written by the caller's `unknown` text.
+ * unknown actual or plan is written by the caller's `unknown` text over its
+ * known part.
  */
 export function annualPdfTables(
   report: BudgetAnnualReport,
@@ -215,7 +219,9 @@ export function annualPdfTables(
     ...(withYtd ? [labels.ytd] : []),
   ];
   const value = (cell: AnnualReportCell, measure: AnnualMeasure): string => {
-    if (measure === 'budgeted') return format(cell.budgeted);
+    if (measure === 'budgeted') {
+      return cell.budgetedComplete === false ? unknown(cell.budgeted) : format(cell.budgeted);
+    }
     if (measure === 'actual') return cell.actual === null ? unknown(cell.knownActual) : format(cell.actual);
     return cell.variance === null ? '' : format(cell.variance);
   };

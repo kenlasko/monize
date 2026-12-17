@@ -12,6 +12,7 @@ import {
   planMonths,
   planTotals,
   withPlanEdits,
+  withoutSaved,
 } from './budget-plan';
 import type { AnnualReportCell, AnnualReportRow, BudgetAnnualReport, BudgetCategory } from '@/types/budget';
 
@@ -152,21 +153,36 @@ describe('budget-plan', () => {
       lastYear,
       ['a', 'missing'],
       ['2027-01', '2027-02', '2027-03'],
+      '2027-06',
     );
     expect(draft).toEqual({ a: { '2027-01': 480, '2027-03': 0 } });
     expect(skippedUnknown).toBe(1);
   });
 
-  it("leaves the months after the report's year to date as they were, rather than planning them at zero", () => {
-    // This year's report in March: April onwards has not happened.
-    const thisYear = { ...report([row('a', [480, 510, 495, 0, 0, 0, 0, 0, 0, 0, 0, 0])]), ytdThrough: '2027-03' };
-    const { draft, skippedFuture } = copyActualsIntoPlan({}, thisYear, ['a'], planMonths(2027));
-    expect(draft).toEqual({ a: { '2027-01': 480, '2027-02': 510, '2027-03': 495 } });
-    expect(skippedFuture).toBe(9);
-    // A future year's report has no month that has happened.
-    const next = copyActualsIntoPlan({}, { ...thisYear, ytdThrough: null }, ['a'], ['2027-01']);
+  it('leaves the months that have not finished as they were, rather than planning them at zero or a part', () => {
+    // This year's report on 10 March: March is under way and April onwards has not begun.
+    const thisYear = { ...report([row('a', [480, 510, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0])]), year: 2027, ytdThrough: '2027-03' };
+    const { draft, skippedFuture } = copyActualsIntoPlan({}, thisYear, ['a'], planMonths(2027), '2027-03');
+    expect(draft).toEqual({ a: { '2027-01': 480, '2027-02': 510 } });
+    expect(skippedFuture).toBe(10);
+    // Last year's report seeds every month of this year's plan.
+    const lastYear = { ...thisYear, year: 2026, ytdThrough: '2026-12' };
+    expect(copyActualsIntoPlan({}, lastYear, ['a'], planMonths(2027), '2027-03').skippedFuture).toBe(0);
+    // A future year's report has no month that has finished.
+    const next = copyActualsIntoPlan({}, { ...thisYear, year: 2028, ytdThrough: null }, ['a'], ['2027-01'], '2027-03');
     expect(next.draft).toEqual({});
     expect(next.skippedFuture).toBe(1);
+  });
+
+  it('drops only the saved cells from the draft, keeping one edited again during the save', () => {
+    const draft = withPlanEdits(withPlanEdits({}, 'a', { '2027-01': 600, '2027-02': 700 }), 'b', { '2027-01': null });
+    const sent = [
+      { budgetCategoryId: 'a', month: '2027-01', amount: 600 },
+      { budgetCategoryId: 'a', month: '2027-02', amount: 650 },
+      { budgetCategoryId: 'b', month: '2027-01', amount: null },
+    ];
+    // February was typed again (700) after 650 was sent.
+    expect(withoutSaved(draft, sent)).toEqual({ a: { '2027-02': 700 } });
   });
 
   it('orders a month range either way', () => {

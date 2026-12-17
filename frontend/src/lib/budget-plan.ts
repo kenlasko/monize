@@ -93,6 +93,24 @@ export function withPlanEdits(
 }
 
 /**
+ * The draft after `saved` was written: each saved cell leaves the draft while
+ * it still holds the value that was sent, and a cell edited again since (while
+ * the save was in flight) stays, to be saved next.
+ */
+export function withoutSaved(draft: PlanDraft, saved: readonly BudgetPlanCell[]): PlanDraft {
+  const next: Record<string, Record<string, number | null>> = {};
+  for (const [lineId, edits] of Object.entries(draft)) next[lineId] = { ...edits };
+  for (const cell of saved) {
+    const edits = next[cell.budgetCategoryId];
+    if (edits && cell.month in edits && edits[cell.month] === cell.amount) {
+      delete edits[cell.month];
+      if (Object.keys(edits).length === 0) delete next[cell.budgetCategoryId];
+    }
+  }
+  return next;
+}
+
+/**
  * The cells to write: each draft cell whose value differs from what the line
  * stores now. An edit back to the stored value, or a clear of a month that
  * stores nothing, sends nothing.
@@ -193,8 +211,9 @@ export interface CopiedActuals {
  * for each of `lineIds`, each of `months` (this plan's `YYYY-MM`) takes the
  * actual of the report's month with the same number, so last year's report
  * seeds this year's plan. An unknown actual is never copied, and neither is
- * a month after the report's year to date: nothing has happened in it, so its
- * zero is not an actual and copying it would wipe the month's plan. A
+ * a month that has not finished by `currentMonth` (`YYYY-MM`): nothing, or
+ * only part of the month, has happened in it, so its figure is not the
+ * month's actual and copying it would wipe or cut the month's plan. A
  * negative actual (refunds over spending) plans zero, since a plan is never
  * below zero.
  */
@@ -203,12 +222,13 @@ export function copyActualsIntoPlan(
   report: BudgetAnnualReport,
   lineIds: readonly string[],
   months: readonly string[],
+  currentMonth: string,
 ): CopiedActuals {
   const rows = annualReportLines(report);
-  // The last month of the report that has begun; none for a future year.
-  const lastHappened = report.ytdThrough === null ? 0 : Number(report.ytdThrough.slice(5, 7));
-  const future = months.filter((month) => Number(month.slice(5, 7)) > lastHappened);
-  const happened = months.filter((month) => Number(month.slice(5, 7)) <= lastHappened);
+  // Whether the report's month with this one's number has finished.
+  const finished = (month: string) => `${report.year}-${month.slice(5, 7)}` < currentMonth;
+  const future = months.filter((month) => !finished(month));
+  const happened = months.filter(finished);
   let next = draft;
   let skippedUnknown = 0;
   for (const lineId of lineIds) {

@@ -131,7 +131,15 @@ export function BudgetAnnualComparisonTable({
     return (
       <>
         <td className={cn(FIGURE_CELL, GROUP_START, 'text-gray-600 dark:text-gray-400')}>
-          {formatCurrency(cell.budgeted)}
+          {cell.budgetedComplete === false ? (
+            <PartialTrendFigure
+              points={[{ valuationComplete: false, missingRatePairs: cell.budgetedMissingRatePairs }]}
+            >
+              {formatCurrency(cell.budgeted)}
+            </PartialTrendFigure>
+          ) : (
+            formatCurrency(cell.budgeted)
+          )}
         </td>
         <td className={cn(FIGURE_CELL, 'text-gray-900 dark:text-gray-100')}>
           {href ? (

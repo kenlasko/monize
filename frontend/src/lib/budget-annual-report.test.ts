@@ -182,6 +182,26 @@ describe('annualCsvSections', () => {
     expect(net.rows.at(-1)).toEqual(['No rate for JPY->EUR']);
   });
 
+  it('writes an unknown plan as an empty cell and keeps its known actual', () => {
+    const planUnknown: AnnualReportCell = {
+      ...cell(1200, 480),
+      variance: null,
+      budgetedComplete: false,
+      budgetedMissingRatePairs: ['USD->EUR'],
+    };
+    const linked = {
+      ...report,
+      expense: {
+        ...report.expense,
+        rows: [row({ key: 'g', name: 'Groceries', months: [planUnknown, ...months(0, 0).slice(1)] })],
+      },
+    };
+    const [, expense] = annualCsvSections(linked, exportLabels);
+    expect(expense.rows[0].slice(1, 4)).toEqual([null, 480, null]);
+    const [budgeted] = annualPdfTables(linked, exportLabels, (v) => `€${v}`, (known) => `€${known} (partial)`);
+    expect(budgeted.rows.find((r) => r[0].trim() === 'Groceries')?.[1]).toBe('€1200 (partial)');
+  });
+
   it('leaves the YTD columns out of a report without one', () => {
     const [income] = annualCsvSections({ ...report, ytdThrough: null }, exportLabels);
     expect(income.headers).toHaveLength(1 + 13 * 3);

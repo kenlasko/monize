@@ -468,11 +468,11 @@ Each line of the budget is a row, under **Income** and **Expenses**, with one am
 Tick one or more lines to work on several months at once:
 
 - **Set Amount** sets one amount for the selected lines in every month of a **From** / **To** range.
-- **Copy Actuals** plans each month of the range at what actually happened in it, for the selected lines. **Actuals from** chooses **This year** (to bring past months in line with what was spent) or **The same months last year** (a starting point for a new year). A month that has not happened yet, or whose actual is unknown because an exchange rate is missing, is left as it was, and Monize says how many were.
+- **Copy Actuals** plans each month of the range at what actually happened in it, for the selected lines. **Actuals from** chooses **This year** (to bring past months in line with what was spent) or **The same months last year** (a starting point for a new year). A month that has not finished yet (the current month included), or whose actual is unknown because an exchange rate is missing, is left as it was, and Monize says how many were.
 
 Nothing is written until you click **Save Plan**; **Discard Changes** drops every unsaved edit. There is one plan per budget: saving overwrites the months you changed, past or future. When you change a month that already has a budget period, that period's budgeted amount changes with it, so the dashboard and the reports agree with the plan.
 
-A line that rolls over (see [Rollover Rules](#rollover-rules)) keeps its one amount for every month and is shown as **Rolls over**. To turn rollover on for a line that has monthly amounts, clear its months in the plan first. On any other strategy, or on an income-linked budget, the page explains that monthly amounts need a Fixed budget.
+A line that rolls over (see [Rollover Rules](#rollover-rules)) keeps its one amount for every month and is shown as **Rolls over**. To turn rollover on for a line that has monthly amounts, clear its months in the plan first. Likewise, a budget whose plan has monthly amounts keeps the **Monthly** budget type until they are cleared. On any other strategy, or on an income-linked budget, the page explains that monthly amounts need a Fixed budget.
 
 ---
 
@@ -504,7 +504,7 @@ Each month, and the **Year**, has three columns: **Budget** (the month's amount 
 
 A category with subcategories in the budget is a row of its own whose figures add up its subcategories; click the arrow beside it to hide or show them, or use **Expand All** and **Collapse All**. Turn on **Year to date** to add a **YTD** column covering January to the current month. Select an actual to open the transactions behind it in that month. A transfer line has no link, because the register cannot show exactly what it counts.
 
-A month whose transactions include one with no exchange rate to the budget's currency shows the converted part marked as partial, with no variance, and the note under the table names the missing rates. **Export** saves the table as CSV (each figure a number, an unknown one left empty) or as PDF (one table each for Budget, Actual and Variance).
+A month whose transactions include one with no exchange rate to the budget's currency shows the converted part marked as partial, with no variance, and the note under the table names the missing rates. On an income-linked budget, a month whose income is missing a rate marks the budget figures partial in the same way. **Export** saves the table as CSV (each figure a number, an unknown one left empty) or as PDF (one table each for Budget, Actual and Variance).
 
 Additionally, a **Budget Variance** metric is available in the [custom report builder](reports.md#custom-report-builder), so you can create your own budget-related reports with flexible filters and groupings.
 

@@ -218,10 +218,25 @@ export class BudgetPeriodService {
         throw new NoOpenPeriodError();
       }
 
+      // The lines' plan for this month as committed now, after the lock: the
+      // budget was read before it, and a plan saved in between is what the
+      // bucket snapshot and the carries must freeze (INV-BUDGET-007).
+      const current: Budget = Object.assign(
+        Object.create(Object.getPrototypeOf(budget)),
+        budget,
+        {
+          categories: await withCurrentMonthAmounts(
+            manager,
+            budget.categories ?? [],
+            openPeriod.periodStart,
+          ),
+        },
+      );
+
       const actuals = await this.computePeriodActuals(
         manager,
         userId,
-        budget,
+        current,
         openPeriod.periodStart,
         openPeriod.periodEnd,
       );
@@ -238,7 +253,7 @@ export class BudgetPeriodService {
         actuals.outsideTransferIncomeAggregate,
       ];
       const linesById = new Map(
-        (budget.categories ?? []).map((line) => [line.id, line]),
+        (current.categories ?? []).map((line) => [line.id, line]),
       );
       const expenseParts: FxAggregate[] = [];
 
@@ -247,7 +262,7 @@ export class BudgetPeriodService {
       const openedLines = new Set(
         openPeriod.periodCategories.map((pc) => pc.budgetCategoryId),
       );
-      for (const line of budget.categories ?? []) {
+      for (const line of current.categories ?? []) {
         if (
           !line.isIncome &&
           line.rolloverType !== RolloverType.NONE &&
@@ -281,7 +296,7 @@ export class BudgetPeriodService {
           // Match the live allocation at close, including percentage-funded lines.
           pc.budgetedAmount = resolveBudgetLineBudgeted(
             bcEntry,
-            budget.incomeLinked,
+            current.incomeLinked,
             actuals.linkedIncome,
             openPeriod.periodStart,
           );
@@ -313,13 +328,13 @@ export class BudgetPeriodService {
 
       const bucketCarry = await this.freezePeriodBuckets(
         manager,
-        budget,
+        current,
         openPeriod.id,
         openPeriod.periodStart,
         actuals,
       );
 
-      await this.createNextPeriod(budget, openPeriod, manager, bucketCarry);
+      await this.createNextPeriod(current, openPeriod, manager, bucketCarry);
 
       return closedPeriod;
     });
@@ -341,6 +356,15 @@ export class BudgetPeriodService {
     // but the loser used to surface as a 500 on a screen that was simply being
     // opened. One transaction, and the insert tolerates losing.
     return withScopedDb(this.dataSource, async (manager) => {
+      // The budget row first, the row a plan save locks before it restates
+      // the periods it finds: with no open period to queue on, this is what
+      // keeps a save from committing between the opening's read of the month
+      // amounts and its insert, which the save could not see to restate.
+      // FOR NO KEY UPDATE, so a close's foreign-key checks are not blocked.
+      await manager.getRepository(Budget).findOne({
+        where: { id: budgetId },
+        lock: { mode: "for_no_key_update" },
+      });
       const repo = manager.getRepository(BudgetPeriod);
       const existingOpen = await repo.findOne({
         where: { budgetId, status: PeriodStatus.OPEN },
