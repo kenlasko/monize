@@ -1,6 +1,7 @@
 import { IsOptional, IsDateString, IsEnum } from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { TimeframeType, TableColumn } from "../entities/custom-report.entity";
+import type { PivotResult } from "./pivot-result.dto";
 
 export class ExecuteReportDto {
   @ApiPropertyOptional({
@@ -156,4 +157,9 @@ export interface ReportResult {
    */
   truncated: boolean;
   tableColumns?: TableColumn[];
+  /**
+   * The pivot table of a PIVOT_TABLE report, whose `data` is empty; the
+   * summary is its grand total (docs/specs/custom-report-pivot.md).
+   */
+  pivot?: PivotResult;
 }

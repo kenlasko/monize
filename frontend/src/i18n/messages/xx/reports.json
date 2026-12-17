@@ -2138,7 +2138,8 @@
       "TABLE": "[XX-Table-XX]",
       "LINE_CHART": "[XX-Line Chart-XX]",
       "BAR_CHART": "[XX-Bar Chart-XX]",
-      "PIE_CHART": "[XX-Pie Chart-XX]"
+      "PIE_CHART": "[XX-Pie Chart-XX]",
+      "PIVOT_TABLE": "[XX-Pivot Table-XX]"
     },
     "timeframe": {
       "LAST_7_DAYS": "[XX-Last 7 Days-XX]",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "[XX-Unknown-XX]",
     "name": "[XX-Unknown Security-XX]"
+  },
+  "pivot": {
+    "total": "[XX-Total-XX]",
+    "corner": "[XX-{rows} / {columns}-XX]",
+    "swap": "[XX-Swap rows and columns-XX]",
+    "expand": "[XX-Expand {name}-XX]",
+    "collapse": "[XX-Collapse {name}-XX]",
+    "knownPart": "[XX-Unknown ({amount} known)-XX]",
+    "partial": "[XX-(partial)-XX]",
+    "shareColumn": "[XX-{name} (%)-XX]",
+    "withShare": "[XX-{amount} ({share})-XX]",
+    "overlapNote": "[XX-A transaction with more than one matching tag appears under each of them, so these headers can add up to more than the total. Every total counts each transaction once.-XX]",
+    "ownPostings": "[XX-{name} (itself)-XX]",
+    "drill": "[XX-Show the transactions in {where}: {amount}-XX]",
+    "drillAll": "[XX-Show every transaction in the report: {amount}-XX]",
+    "special": {
+      "uncategorized": "[XX-Uncategorized-XX]",
+      "noCategory": "[XX-No category-XX]",
+      "noGroup": "[XX-No group-XX]",
+      "noPayee": "[XX-No payee-XX]",
+      "untagged": "[XX-Untagged-XX]",
+      "noValue": "[XX-No {key}-XX]"
+    },
+    "pivotField": {
+      "CATEGORY": "[XX-Category-XX]",
+      "CATEGORY_GROUP": "[XX-Category group-XX]",
+      "PAYEE": "[XX-Payee-XX]",
+      "ACCOUNT": "[XX-Account-XX]",
+      "ACCOUNT_TYPE": "[XX-Account type-XX]",
+      "TAG": "[XX-Tag-XX]",
+      "TAG_KEY": "[XX-Tag key-XX]",
+      "YEAR": "[XX-Year-XX]",
+      "QUARTER": "[XX-Quarter-XX]",
+      "MONTH": "[XX-Month-XX]",
+      "WEEK": "[XX-Week-XX]"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "[XX-Account-XX]",
+      "SECURITY": "[XX-Security-XX]",
+      "SECURITY_TYPE": "[XX-Security type-XX]",
+      "CURRENCY": "[XX-Currency-XX]"
+    },
+    "sort": {
+      "LABEL_ASC": "[XX-Name, A to Z-XX]",
+      "LABEL_DESC": "[XX-Name, Z to A-XX]",
+      "TOTAL_DESC": "[XX-Total, highest first-XX]",
+      "TOTAL_ASC": "[XX-Total, lowest first-XX]"
+    },
+    "percentOf": {
+      "NONE": "[XX-No percentage-XX]",
+      "ROW": "[XX-Percent of row total-XX]",
+      "COLUMN": "[XX-Percent of column total-XX]",
+      "GRAND": "[XX-Percent of grand total-XX]"
+    },
+    "form": {
+      "title": "[XX-Pivot table layout-XX]",
+      "rows": "[XX-Rows-XX]",
+      "columns": "[XX-Columns-XX]",
+      "tagKey": "[XX-Tag key-XX]",
+      "noTagKeys": "[XX-None of your tags is named key:value yet. Name tags like Project:Trip A to compare the values of a key.-XX]",
+      "sortRows": "[XX-Order rows by-XX]",
+      "sortColumns": "[XX-Order columns by-XX]",
+      "percentOf": "[XX-Show percentages-XX]",
+      "sameAxes": "[XX-Choose a different field for the columns than for the rows.-XX]",
+      "incomplete": "[XX-Choose a different field for the rows and the columns, and a tag key where one is needed.-XX]",
+      "metric": "[XX-A pivot table shows a total, a count or an average.-XX]",
+      "help": "[XX-Each cell is the figure for its row and column. Totals count each transaction once, and a category with subcategories shows a subtotal you can fold.-XX]",
+      "layout": "[XX-Layout-XX]",
+      "layoutList": "[XX-Holdings list-XX]",
+      "layoutPivot": "[XX-Pivot table-XX]",
+      "measure": "[XX-Figure-XX]",
+      "investmentHelp": "[XX-Each cell sums the figure over the holdings in its row and column, in your default currency.-XX]",
+      "count": "[XX-Number of holdings-XX]"
+    }
   }
 }

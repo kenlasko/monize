@@ -1,0 +1,94 @@
+import type {
+  PivotField,
+  PivotPercentOf,
+} from "../entities/custom-report.entity";
+
+/**
+ * One pivot figure: a cell, a row or column total, or the grand total
+ * (docs/specs/custom-report-pivot.md section 4).
+ */
+export interface PivotFigure {
+  /**
+   * The metric over the figure's postings in the report's currency (a count
+   * for the count metric). `null` while a posting in it had no rate, or the
+   * read was truncated: `knownValue` then carries the part that did convert.
+   */
+  value: number | null;
+  /** The known part of a withheld figure; absent when nothing converted. */
+  knownValue?: number;
+  /** Something is missing from the figure (a rate, or the truncated rows). */
+  incomplete?: true;
+  /** Transactions in the figure, each counted once. */
+  count: number;
+  /**
+   * The figure's share, in percent, of the total `percentOf` names. Absent
+   * when no percentage is asked for; `null` when either side is withheld or
+   * the whole nets to zero. A signed share keeps its sign against its whole.
+   */
+  percentage?: number | null;
+}
+
+/** A header's place in an axis that has none of its own (no payee, untagged). */
+export type PivotSpecialKey =
+  | "uncategorized"
+  | "noCategory"
+  | "noGroup"
+  | "noPayee"
+  | "untagged"
+  | "noValue";
+
+/**
+ * What a header pins in the Transactions register, read by the client's
+ * drill-down. A header the register cannot narrow to (untagged, no payee)
+ * pins nothing, and the register then lists more than the cell, never less.
+ */
+export interface PivotDrill {
+  categoryId?: string;
+  categoryGroupId?: string;
+  payeeId?: string;
+  accountIds?: string[];
+  tagIds?: string[];
+  /** The tag names `tagIds` are, for a search term when both axes are tags. */
+  tagNames?: string[];
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface PivotHeader {
+  key: string;
+  label: string;
+  /** Nesting depth: 0 at the top; a subcategory sits one below its parent. */
+  depth: number;
+  /** A parent's subtotal over itself and every descendant. */
+  subtotal?: true;
+  /** A parent's own postings, listed under its subtotal beside its children. */
+  own?: true;
+  special?: PivotSpecialKey;
+  color?: string;
+  drill?: PivotDrill;
+}
+
+export interface PivotAxisResult<F extends string = PivotField> {
+  field: F;
+  tagKey?: string;
+  /** In display order: a subtotal comes before the headers it sums. */
+  headers: PivotHeader[];
+  /**
+   * A posting can sit under several headers (a tag axis): the headers then
+   * sum past the total, which counts each posting once.
+   */
+  overlapping: boolean;
+}
+
+export interface PivotResult<F extends string = PivotField> {
+  rows: PivotAxisResult<F>;
+  columns: PivotAxisResult<F>;
+  /** rowKey -> columnKey -> figure; an empty intersection is absent. */
+  cells: Record<string, Record<string, PivotFigure>>;
+  rowTotals: Record<string, PivotFigure>;
+  columnTotals: Record<string, PivotFigure>;
+  /** Every posting once; `null` when the report has no posting. */
+  grandTotal: PivotFigure | null;
+  /** The percentage the figures carry: NONE under an average. */
+  percentOf: PivotPercentOf;
+}

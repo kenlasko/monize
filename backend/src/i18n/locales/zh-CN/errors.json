@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "自定义时间范围需要开始日期和结束日期",
     "transferMeasureBudgetVariance": "转账度量不能与预算差异同时使用",
     "investmentNotFound": "未找到 ID 为 {{ id }} 的投资报告",
-    "yearRangeReversed": "开始年份 {{ startYear }} 晚于结束年份 {{ endYear }}"
+    "yearRangeReversed": "开始年份 {{ startYear }} 晚于结束年份 {{ endYear }}",
+    "pivotLayoutMissing": "数据透视表需要为行和列各指定一个字段",
+    "pivotMetric": "数据透视表显示合计、计数或平均值",
+    "pivotSameField": "数据透视表的行和列必须按不同的字段分组",
+    "pivotTooManyRows": "此数据透视表将有 {{ count }} 行，超过可显示的上限 {{ max }} 行。请选择范围更大的字段或缩短时间段。",
+    "pivotTooManyColumns": "此数据透视表将有 {{ count }} 列，超过可显示的上限 {{ max }} 列。请选择范围更大的字段、缩短时间段，或交换行和列。"
   },
   "scheduled": {
     "notTransferAndInvestment": "计划交易不能同时是转账和投资",

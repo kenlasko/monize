@@ -294,4 +294,46 @@ describe('InvestmentReportForm', () => {
       }),
     ).not.toBeInTheDocument();
   });
+
+  it('lays the holdings out as a pivot of a measure, and hides the list settings', async () => {
+    const onSubmit = await renderForm();
+    fireEvent.change(screen.getByLabelText('Layout'), { target: { value: 'pivot' } });
+    expect(screen.queryByTestId('column-chooser')).toBeNull();
+    expect(screen.queryByText('Grouping & Sorting')).toBeNull();
+    expect(screen.getByLabelText('Rows')).toHaveValue('ACCOUNT');
+    expect(screen.getByLabelText('Columns')).toHaveValue('SECURITY_TYPE');
+    fireEvent.change(screen.getByLabelText('Figure'), { target: { value: 'count' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Swap rows and columns' }));
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText('e.g., Taxable Holdings Overview'), {
+        target: { value: 'Mix' },
+      });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+    });
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].config.pivot).toEqual({
+      rows: { field: 'SECURITY_TYPE' },
+      columns: { field: 'ACCOUNT' },
+      measure: 'count',
+      percentOf: 'NONE',
+    });
+  });
+
+  it('refuses one field on both axes', async () => {
+    const onSubmit = await renderForm();
+    fireEvent.change(screen.getByLabelText('Layout'), { target: { value: 'pivot' } });
+    fireEvent.change(screen.getByLabelText('Columns'), { target: { value: 'ACCOUNT' } });
+    expect(screen.getByText('Choose a different field for the columns than for the rows.')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText('e.g., Taxable Holdings Overview'), {
+        target: { value: 'Mix' },
+      });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

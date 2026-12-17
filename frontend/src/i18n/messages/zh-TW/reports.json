@@ -2138,7 +2138,8 @@
       "TABLE": "表格",
       "LINE_CHART": "折線圖",
       "BAR_CHART": "長條圖",
-      "PIE_CHART": "圓餅圖"
+      "PIE_CHART": "圓餅圖",
+      "PIVOT_TABLE": "樞紐分析表"
     },
     "timeframe": {
       "LAST_7_DAYS": "最近 7 天",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "未知",
     "name": "未知證券"
+  },
+  "pivot": {
+    "total": "總計",
+    "corner": "{rows} / {columns}",
+    "swap": "交換列與欄",
+    "expand": "展開 {name}",
+    "collapse": "收合 {name}",
+    "knownPart": "未知（已知 {amount}）",
+    "partial": "（部分）",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount}（{share}）",
+    "overlapNote": "符合多個標籤的交易會出現在每個標籤之下，因此這些標題的加總可能大於總計。總計中每筆交易只計算一次。",
+    "ownPostings": "{name}（本身）",
+    "drill": "顯示 {where} 中的交易：{amount}",
+    "drillAll": "顯示報表中的所有交易：{amount}",
+    "special": {
+      "uncategorized": "未分類",
+      "noCategory": "無類別",
+      "noGroup": "無群組",
+      "noPayee": "無收款人",
+      "untagged": "無標籤",
+      "noValue": "無 {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "類別",
+      "CATEGORY_GROUP": "類別群組",
+      "PAYEE": "收款人",
+      "ACCOUNT": "帳戶",
+      "ACCOUNT_TYPE": "帳戶類型",
+      "TAG": "標籤",
+      "TAG_KEY": "標籤鍵",
+      "YEAR": "年",
+      "QUARTER": "季",
+      "MONTH": "月",
+      "WEEK": "週"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "帳戶",
+      "SECURITY": "證券",
+      "SECURITY_TYPE": "證券類型",
+      "CURRENCY": "幣別"
+    },
+    "sort": {
+      "LABEL_ASC": "名稱，A 到 Z",
+      "LABEL_DESC": "名稱，Z 到 A",
+      "TOTAL_DESC": "總計，由高到低",
+      "TOTAL_ASC": "總計，由低到高"
+    },
+    "percentOf": {
+      "NONE": "不顯示百分比",
+      "ROW": "佔列總計的百分比",
+      "COLUMN": "佔欄總計的百分比",
+      "GRAND": "佔總計的百分比"
+    },
+    "form": {
+      "title": "樞紐分析表版面配置",
+      "rows": "列",
+      "columns": "欄",
+      "tagKey": "標籤鍵",
+      "noTagKeys": "您尚未有名稱為 key:value 形式的標籤。將標籤命名為 Project:旅行 A 這樣的形式，即可比較同一個鍵的各個值。",
+      "sortRows": "列排序依據",
+      "sortColumns": "欄排序依據",
+      "percentOf": "顯示百分比",
+      "sameAxes": "欄請選擇與列不同的欄位。",
+      "incomplete": "列與欄請選擇不同的欄位，需要時還要選擇標籤鍵。",
+      "metric": "樞紐分析表顯示合計、計數或平均值。",
+      "help": "每個儲存格是其所在列與欄的數值。總計中每筆交易只計算一次，含有子類別的類別會顯示可收合的小計。",
+      "layout": "版面配置",
+      "layoutList": "持股清單",
+      "layoutPivot": "樞紐分析表",
+      "measure": "數值",
+      "investmentHelp": "每個儲存格是其所在列與欄中持股的數值加總，以您的預設幣別計算。",
+      "count": "持股數量"
+    }
   }
 }

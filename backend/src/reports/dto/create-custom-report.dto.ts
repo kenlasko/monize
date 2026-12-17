@@ -35,6 +35,9 @@ import {
   TransferMeasure,
   TableColumn,
   SortDirection,
+  PivotField,
+  PivotSortBy,
+  PivotPercentOf,
 } from "../entities/custom-report.entity";
 import {
   MAX_TAG_MATCH_RULES,
@@ -292,6 +295,84 @@ export class ReportFiltersDto {
   categoryGroupIds?: string[];
 }
 
+/** The longest tag key a pivot axis may name (a tag name is 100 at most). */
+export const MAX_PIVOT_TAG_KEY_LENGTH = 100;
+
+/** `tagKey` names the key of a TAG_KEY axis and no other field carries one. */
+@ValidatorConstraint({ name: "tagKeyOnlyOnTagKeyAxis", async: false })
+class TagKeyOnlyOnTagKeyAxis implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments) {
+    const axis = args.object as { field?: unknown };
+    if (axis.field === PivotField.TAG_KEY) {
+      return typeof value === "string" && value.trim().length > 0;
+    }
+    return value === undefined;
+  }
+
+  defaultMessage() {
+    return "tagKey is required on a TAG_KEY axis and only allowed there";
+  }
+}
+
+export class PivotAxisDto {
+  @ApiProperty({
+    description: "Field the axis is grouped by",
+    enum: PivotField,
+  })
+  @IsEnum(PivotField)
+  field: PivotField;
+
+  @ApiPropertyOptional({
+    description:
+      "TAG_KEY only: the key of key:value tags whose values are the headers",
+    maxLength: MAX_PIVOT_TAG_KEY_LENGTH,
+  })
+  @ValidateIf(
+    (o: PivotAxisDto) =>
+      o.field === PivotField.TAG_KEY || o.tagKey !== undefined,
+  )
+  @Validate(TagKeyOnlyOnTagKeyAxis)
+  @IsString()
+  @MaxLength(MAX_PIVOT_TAG_KEY_LENGTH)
+  @SanitizeHtml()
+  tagKey?: string;
+
+  @ApiPropertyOptional({
+    description: "Order the headers by their label or by their total",
+    enum: PivotSortBy,
+  })
+  @IsOptional()
+  @IsEnum(PivotSortBy)
+  sortBy?: PivotSortBy;
+
+  @ApiPropertyOptional({ enum: SortDirection })
+  @IsOptional()
+  @IsEnum(SortDirection)
+  sortDirection?: SortDirection;
+}
+
+export class PivotConfigDto {
+  @ApiProperty({ type: PivotAxisDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PivotAxisDto)
+  rows: PivotAxisDto;
+
+  @ApiProperty({ type: PivotAxisDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PivotAxisDto)
+  columns: PivotAxisDto;
+
+  @ApiPropertyOptional({
+    description: "What each cell's percentage is a share of",
+    enum: PivotPercentOf,
+  })
+  @IsOptional()
+  @IsEnum(PivotPercentOf)
+  percentOf?: PivotPercentOf;
+}
+
 export class ReportConfigDto {
   @ApiPropertyOptional({ description: "Metric to calculate", enum: MetricType })
   @IsOptional()
@@ -362,6 +443,19 @@ export class ReportConfigDto {
   @IsOptional()
   @IsEnum(SortDirection)
   sortDirection?: SortDirection;
+
+  @ApiPropertyOptional({
+    description:
+      "Pivot table layout (view type PIVOT_TABLE): a field for the rows and " +
+      "one for the columns; null clears it",
+    type: PivotConfigDto,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PivotConfigDto)
+  pivot?: PivotConfigDto | null;
 }
 
 export class CreateCustomReportDto {

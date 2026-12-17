@@ -34,6 +34,10 @@ import { isComplete, reportTotal, type ConvertedTotal } from '@/lib/currency-tot
 import { customReportMeasure } from '@/lib/custom-report-measure';
 import { customReportDrillDownHref, savedGroupFilterBlocksDrill } from '@/lib/custom-report-links';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { PivotTable } from './PivotTable';
+import { pivotDrillDownHrefs } from '@/lib/pivot-table';
+import { pivotAxisLabel, pivotHeaderLabel } from '@/lib/pivot-labels';
+import { PivotField, type PivotHeader } from '@/types/pivot';
 
 /** The viewer's own first button: the timeframe the report was saved with. */
 const SAVED_RANGE = 'saved';
@@ -126,6 +130,22 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           groupNames,
         })
       : null;
+  // A pivot cell opens the register narrowed by both of its headers; a figure
+  // whose headers the register cannot narrow to is not a link.
+  // Each pair of headers is worked out once per result, since every figure
+  // asks whether it links before it is drawn.
+  const reportFilters = report?.filters;
+  const transferMeasure = !!report?.config.transferMeasure;
+  const timeframe = result?.timeframe;
+  const pivotHref = useMemo(
+    () => (timeframe ? pivotDrillDownHrefs(reportFilters, timeframe, { transferMeasure, groupNames }) : () => null),
+    [timeframe, reportFilters, transferMeasure, groupNames],
+  );
+  const handlePivotDrill = (row: PivotHeader | undefined, column: PivotHeader | undefined) => {
+    const href = pivotHref(row, column);
+    if (href) router.push(href);
+  };
+
   const handleDataPointClick = (id: string) => {
     const href = drillHref(id);
     if (href) router.push(href);
@@ -133,8 +153,17 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   // A saved group filter the search cannot say (No group beside a named
   // group, a name holding *, a search too long) keeps the rows of such a
   // report from linking; the note says why. Decided once the names are in.
+  // A pivot ignores the report's grouping: what it is grouped by is its axes.
+  const drillGrouping = result?.pivot
+    ? [result.pivot.rows.field, result.pivot.columns.field].includes(PivotField.CATEGORY_GROUP)
+      ? GroupByType.CATEGORY_GROUP
+      : GroupByType.NONE
+    : result?.groupBy;
   const drillBlockedByGroups =
-    !!result && !!savedGroups.data && savedGroupFilterBlocksDrill(report?.filters, result.groupBy, groupNames);
+    !!result &&
+    !!savedGroups.data &&
+    !!drillGrouping &&
+    savedGroupFilterBlocksDrill(report?.filters, drillGrouping, groupNames);
 
   const rangeLabels = useMemo(
     () => ({ [SAVED_RANGE]: t('customReportViewer.useSavedTimeframe') }),
@@ -352,7 +381,18 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           )}
 
           {/* Chart */}
-          {result.data.length > 0 ? (
+          {result.pivot?.grandTotal ? (
+            <PivotTable
+              pivot={result.pivot}
+              formatValue={formatValue}
+              headerLabel={(axis, header) => pivotHeaderLabel(t, tc, axis, header)}
+              fieldLabel={(axis) => pivotAxisLabel(t, axis)}
+              onDrill={drillBlockedByGroups ? undefined : handlePivotDrill}
+              canDrill={(row, column) => pivotHref(row, column) !== null}
+              title={report.name}
+              exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+            />
+          ) : !result.pivot && result.data.length > 0 ? (
             <ReportChart
               viewType={result.viewType as ReportViewType}
               data={result.data}

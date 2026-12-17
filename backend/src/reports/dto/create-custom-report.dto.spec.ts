@@ -1,6 +1,6 @@
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
-import { FilterConditionDto } from "./create-custom-report.dto";
+import { FilterConditionDto, PivotAxisDto } from "./create-custom-report.dto";
 
 const P1 = "11111111-1111-4111-8111-111111111111";
 
@@ -146,5 +146,36 @@ describe("FilterConditionDto tagRules", () => {
       tagRules: [{ part: "name", op: "contains", term: "<b>x</b>" }],
     });
     expect(dto.tagRules?.[0].term).toBe("bx/b");
+  });
+});
+
+describe("PivotAxisDto tagKey", () => {
+  const errorsFor = async (plain: Record<string, unknown>) =>
+    (await validate(plainToInstance(PivotAxisDto, plain))).map(
+      (e) => e.property,
+    );
+
+  it("requires a key on a TAG_KEY axis", async () => {
+    expect(await errorsFor({ field: "TAG_KEY", tagKey: "project" })).toEqual(
+      [],
+    );
+    expect(await errorsFor({ field: "TAG_KEY" })).toEqual(["tagKey"]);
+    expect(await errorsFor({ field: "TAG_KEY", tagKey: "  " })).toEqual([
+      "tagKey",
+    ]);
+  });
+
+  it("refuses a key on any other axis", async () => {
+    expect(await errorsFor({ field: "MONTH" })).toEqual([]);
+    expect(await errorsFor({ field: "MONTH", tagKey: "project" })).toEqual([
+      "tagKey",
+    ]);
+  });
+
+  it("refuses an unknown field and sort", async () => {
+    expect(await errorsFor({ field: "SECURITY" })).toEqual(["field"]);
+    expect(await errorsFor({ field: "YEAR", sortBy: "VALUE" })).toEqual([
+      "sortBy",
+    ]);
   });
 });

@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "Rentang waktu kustom memerlukan tanggal awal dan akhir",
     "transferMeasureBudgetVariance": "Ukuran transfer tidak dapat digabungkan dengan selisih anggaran",
     "investmentNotFound": "Laporan investasi dengan ID {{ id }} tidak ditemukan",
-    "yearRangeReversed": "Tahun mulai {{ startYear }} lebih lambat dari tahun selesai {{ endYear }}"
+    "yearRangeReversed": "Tahun mulai {{ startYear }} lebih lambat dari tahun selesai {{ endYear }}",
+    "pivotLayoutMissing": "Tabel pivot memerlukan satu bidang untuk baris dan satu untuk kolom",
+    "pivotMetric": "Tabel pivot menampilkan total, jumlah, atau rata-rata",
+    "pivotSameField": "Baris dan kolom tabel pivot harus dikelompokkan menurut bidang yang berbeda",
+    "pivotTooManyRows": "Tabel pivot ini akan memiliki {{ count }} baris, melebihi batas {{ max }} yang dapat ditampilkan. Pilih bidang yang lebih luas atau periode yang lebih pendek.",
+    "pivotTooManyColumns": "Tabel pivot ini akan memiliki {{ count }} kolom, melebihi batas {{ max }} yang dapat ditampilkan. Pilih bidang yang lebih luas atau periode yang lebih pendek, atau tukar baris dan kolom."
   },
   "scheduled": {
     "notTransferAndInvestment": "Transaksi terjadwal tidak dapat sekaligus menjadi transfer dan investasi",

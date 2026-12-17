@@ -703,7 +703,7 @@ export const RULES: Record<string, TableRules> = {
     timeframe_type: keep,
     group_by: keep,
     filters: jsonb("reportFilters"),
-    config: keep, // enums/dates only
+    config: jsonb("reportConfig"), // enums/dates; a pivot's tag key masked
     is_favourite: keep,
     sort_order: keep,
     created_at: keep,

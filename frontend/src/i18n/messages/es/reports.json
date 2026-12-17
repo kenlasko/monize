@@ -2138,7 +2138,8 @@
       "TABLE": "Tabla",
       "LINE_CHART": "Gráfico de líneas",
       "BAR_CHART": "Gráfico de barras",
-      "PIE_CHART": "Gráfico circular"
+      "PIE_CHART": "Gráfico circular",
+      "PIVOT_TABLE": "Tabla dinámica"
     },
     "timeframe": {
       "LAST_7_DAYS": "Últimos 7 días",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Desconocido",
     "name": "Valor desconocido"
+  },
+  "pivot": {
+    "total": "Total",
+    "corner": "{rows} / {columns}",
+    "swap": "Intercambiar filas y columnas",
+    "expand": "Expandir {name}",
+    "collapse": "Contraer {name}",
+    "knownPart": "Desconocido ({amount} conocido)",
+    "partial": "(parcial)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Una transacción con más de una etiqueta coincidente aparece bajo cada una de ellas, por lo que estos encabezados pueden sumar más que el total. Cada total cuenta cada transacción una sola vez.",
+    "ownPostings": "{name} (propias)",
+    "drill": "Mostrar las transacciones en {where}: {amount}",
+    "drillAll": "Mostrar todas las transacciones del informe: {amount}",
+    "special": {
+      "uncategorized": "Sin categorizar",
+      "noCategory": "Sin categoría",
+      "noGroup": "Sin grupo",
+      "noPayee": "Sin beneficiario",
+      "untagged": "Sin etiqueta",
+      "noValue": "Sin {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Categoría",
+      "CATEGORY_GROUP": "Grupo de categorías",
+      "PAYEE": "Beneficiario",
+      "ACCOUNT": "Cuenta",
+      "ACCOUNT_TYPE": "Tipo de cuenta",
+      "TAG": "Etiqueta",
+      "TAG_KEY": "Clave de etiqueta",
+      "YEAR": "Año",
+      "QUARTER": "Trimestre",
+      "MONTH": "Mes",
+      "WEEK": "Semana"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Cuenta",
+      "SECURITY": "Valor",
+      "SECURITY_TYPE": "Tipo de valor",
+      "CURRENCY": "Moneda"
+    },
+    "sort": {
+      "LABEL_ASC": "Nombre, de A a Z",
+      "LABEL_DESC": "Nombre, de Z a A",
+      "TOTAL_DESC": "Total, de mayor a menor",
+      "TOTAL_ASC": "Total, de menor a mayor"
+    },
+    "percentOf": {
+      "NONE": "Sin porcentaje",
+      "ROW": "Porcentaje del total de la fila",
+      "COLUMN": "Porcentaje del total de la columna",
+      "GRAND": "Porcentaje del total general"
+    },
+    "form": {
+      "title": "Diseño de la tabla dinámica",
+      "rows": "Filas",
+      "columns": "Columnas",
+      "tagKey": "Clave de etiqueta",
+      "noTagKeys": "Ninguna de sus etiquetas se llama aún clave:valor. Nombre las etiquetas como Proyecto:Viaje A para comparar los valores de una clave.",
+      "sortRows": "Ordenar filas por",
+      "sortColumns": "Ordenar columnas por",
+      "percentOf": "Mostrar porcentajes",
+      "sameAxes": "Elija un campo distinto para las columnas que para las filas.",
+      "incomplete": "Elija un campo distinto para las filas y las columnas, y una clave de etiqueta donde se necesite.",
+      "metric": "Una tabla dinámica muestra un total, un recuento o un promedio.",
+      "help": "Cada celda es la cifra de su fila y columna. Los totales cuentan cada transacción una sola vez, y una categoría con subcategorías muestra un subtotal que puede contraer.",
+      "layout": "Diseño",
+      "layoutList": "Lista de posiciones",
+      "layoutPivot": "Tabla dinámica",
+      "measure": "Cifra",
+      "investmentHelp": "Cada celda suma la cifra de las posiciones de su fila y columna, en su moneda predeterminada.",
+      "count": "Número de posiciones"
+    }
   }
 }

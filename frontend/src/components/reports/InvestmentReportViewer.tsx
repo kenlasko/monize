@@ -1,7 +1,7 @@
 'use client';
 
 import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ReportDetailHeader } from '@/components/reports/ReportDetailHeader';
@@ -39,6 +39,10 @@ import type { ConvertedTotal } from '@/lib/currency-total';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { PivotTable } from '@/components/reports/PivotTable';
+import { usePivotPresentation } from '@/components/reports/usePivotPresentation';
+import { transposePivot } from '@/lib/pivot-table';
+import { pivotAxisLabel } from '@/lib/pivot-labels';
 
 const logger = createLogger('InvestmentReportViewer');
 
@@ -86,6 +90,8 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
   // Show monetary values in each holding's own currency, or convert to the
   // user's base currency.
   const [currencyMode, setCurrencyMode] = useState<'native' | 'base'>('native');
+  // Rows and columns of a pivot report swapped on screen; the export follows it.
+  const [pivotSwapped, setPivotSwapped] = useState(false);
 
   const { sortField, sortDirection, handleSort } = useSortableTable<string>(
     'reports.investment.table.sort',
@@ -269,6 +275,24 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
     exportToCsv(filename, headers, rows);
   };
 
+  // A pivot report's figures are all its measure in the base currency.
+  const pivotPresentation = {
+    formatValue: (value: number) =>
+      result?.pivot?.measure === 'count' ? formatNumber(value, 0) : formatCurrency(value, result?.baseCurrency),
+    headerLabel: (_axis: unknown, header: { label: string }) => header.label,
+    fieldLabel: (axis: { field: string }) => pivotAxisLabel(t, axis, 'investmentPivotField'),
+  };
+  const resultPivot = result?.pivot ?? null;
+  const shownPivot = useMemo(
+    () => (resultPivot && pivotSwapped ? transposePivot(resultPivot) : resultPivot),
+    [resultPivot, pivotSwapped],
+  );
+  const exportName = report?.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() || 'investment-report';
+  const pivotView = usePivotPresentation(shownPivot, pivotPresentation, {
+    title: report?.name ?? '',
+    filename: exportName,
+  });
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -359,42 +383,56 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
             <>
               {/* CSV only: a custom report is rows, and the viewer draws no chart
                   to put in a PDF. */}
-              <ReportToolbarActions
-                onRefreshComplete={executeReport}
-                onExportCsv={handleExportCsv}
-                disabled={isExecuting || runFailed || !result || result.rowCount === 0}
-                className="sm:self-auto"
-              />
+              {result?.pivot ? (
+                <ReportToolbarActions
+                  onRefreshComplete={executeReport}
+                  onExportCsv={pivotView.onExportCsv}
+                  onExportPdf={pivotView.onExportPdf}
+                  disabled={isExecuting || runFailed || result.rowCount === 0}
+                  className="sm:self-auto"
+                />
+              ) : (
+                <ReportToolbarActions
+                  onRefreshComplete={executeReport}
+                  onExportCsv={handleExportCsv}
+                  disabled={isExecuting || runFailed || !result || result.rowCount === 0}
+                  className="sm:self-auto"
+                />
+              )}
             </>
           }
         >
-          <div>
-            <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {t('investmentReportViewer.currencyLabel')}
-            </span>
-            <div
-              className={SEGMENTED_GROUP_CLASS}
-              role="group"
-              aria-label={t('investmentReportViewer.currencyLabel')}
-            >
-              <button
-                type="button"
-                onClick={() => setCurrencyMode('native')}
-                aria-pressed={currencyMode === 'native'}
-                className={segmentClass(currencyMode === 'native')}
+          {/* A pivot is in the base currency throughout: its figures sum
+              holdings in different currencies. */}
+          {!result?.pivot && (
+            <div>
+              <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {t('investmentReportViewer.currencyLabel')}
+              </span>
+              <div
+                className={SEGMENTED_GROUP_CLASS}
+                role="group"
+                aria-label={t('investmentReportViewer.currencyLabel')}
               >
-                {t('investmentReportViewer.currencyNative')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrencyMode('base')}
-                aria-pressed={currencyMode === 'base'}
-                className={segmentClass(currencyMode === 'base')}
-              >
-                {result?.baseCurrency || t('investmentReportViewer.currencyBase')}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrencyMode('native')}
+                  aria-pressed={currencyMode === 'native'}
+                  className={segmentClass(currencyMode === 'native')}
+                >
+                  {t('investmentReportViewer.currencyNative')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrencyMode('base')}
+                  aria-pressed={currencyMode === 'base'}
+                  className={segmentClass(currencyMode === 'base')}
+                >
+                  {result?.baseCurrency || t('investmentReportViewer.currencyBase')}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </ReportToolbar>
         <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
           {asOfOverride ? (
@@ -409,7 +447,7 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
             t('investmentReportViewer.showingLatest')
           )}
           {' · '}
-          {currencyMode === 'base' && result
+          {(currencyMode === 'base' || result?.pivot) && result
             ? t('investmentReportViewer.baseNote', { currency: result.baseCurrency })
             : t('investmentReportViewer.nativeNote')}
         </p>
@@ -466,6 +504,16 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
             <div className="py-12 text-center text-gray-500 dark:text-gray-400">
               {t('investmentReportViewer.noHoldings')}
             </div>
+          ) : result.pivot ? (
+            <PivotTable
+              pivot={result.pivot}
+              {...pivotPresentation}
+              title={report.name}
+              exportFilename={exportName}
+              swapped={pivotSwapped}
+              onSwappedChange={setPivotSwapped}
+              showExport={false}
+            />
           ) : (
             <div className="overflow-x-auto">
               {/* A single table (one header, one tbody per group) so every group

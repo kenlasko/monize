@@ -2138,7 +2138,8 @@
       "TABLE": "Tableau",
       "LINE_CHART": "Graphique en courbes",
       "BAR_CHART": "Graphique en barres",
-      "PIE_CHART": "Graphique circulaire"
+      "PIE_CHART": "Graphique circulaire",
+      "PIVOT_TABLE": "Tableau croisé dynamique"
     },
     "timeframe": {
       "LAST_7_DAYS": "7 derniers jours",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Inconnu",
     "name": "Titre inconnu"
+  },
+  "pivot": {
+    "total": "Total",
+    "corner": "{rows} / {columns}",
+    "swap": "Permuter les lignes et les colonnes",
+    "expand": "Développer {name}",
+    "collapse": "Réduire {name}",
+    "knownPart": "Inconnu ({amount} connu)",
+    "partial": "(partiel)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Une transaction ayant plus d'une étiquette correspondante apparaît sous chacune d'elles, si bien que ces en-têtes peuvent totaliser plus que le total. Chaque total compte chaque transaction une seule fois.",
+    "ownPostings": "{name} (elle-même)",
+    "drill": "Afficher les transactions de {where} : {amount}",
+    "drillAll": "Afficher toutes les transactions du rapport : {amount}",
+    "special": {
+      "uncategorized": "Non catégorisé",
+      "noCategory": "Aucune catégorie",
+      "noGroup": "Aucun groupe",
+      "noPayee": "Aucun bénéficiaire",
+      "untagged": "Sans étiquette",
+      "noValue": "Aucun {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Catégorie",
+      "CATEGORY_GROUP": "Groupe de catégories",
+      "PAYEE": "Bénéficiaire",
+      "ACCOUNT": "Compte",
+      "ACCOUNT_TYPE": "Type de compte",
+      "TAG": "Étiquette",
+      "TAG_KEY": "Clé d'étiquette",
+      "YEAR": "Année",
+      "QUARTER": "Trimestre",
+      "MONTH": "Mois",
+      "WEEK": "Semaine"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Compte",
+      "SECURITY": "Titre",
+      "SECURITY_TYPE": "Type de titre",
+      "CURRENCY": "Devise"
+    },
+    "sort": {
+      "LABEL_ASC": "Nom, de A à Z",
+      "LABEL_DESC": "Nom, de Z à A",
+      "TOTAL_DESC": "Total, du plus élevé au plus bas",
+      "TOTAL_ASC": "Total, du plus bas au plus élevé"
+    },
+    "percentOf": {
+      "NONE": "Aucun pourcentage",
+      "ROW": "Pourcentage du total de la ligne",
+      "COLUMN": "Pourcentage du total de la colonne",
+      "GRAND": "Pourcentage du total général"
+    },
+    "form": {
+      "title": "Disposition du tableau croisé dynamique",
+      "rows": "Lignes",
+      "columns": "Colonnes",
+      "tagKey": "Clé d'étiquette",
+      "noTagKeys": "Aucune de vos étiquettes n'est encore nommée clé:valeur. Nommez vos étiquettes comme Projet:Voyage A pour comparer les valeurs d'une clé.",
+      "sortRows": "Trier les lignes par",
+      "sortColumns": "Trier les colonnes par",
+      "percentOf": "Afficher les pourcentages",
+      "sameAxes": "Choisissez pour les colonnes un champ différent de celui des lignes.",
+      "incomplete": "Choisissez un champ différent pour les lignes et pour les colonnes, et une clé d'étiquette lorsqu'elle est nécessaire.",
+      "metric": "Un tableau croisé dynamique affiche un total, un nombre ou une moyenne.",
+      "help": "Chaque cellule est le chiffre de sa ligne et de sa colonne. Les totaux comptent chaque transaction une seule fois, et une catégorie avec des sous-catégories affiche un sous-total que vous pouvez réduire.",
+      "layout": "Disposition",
+      "layoutList": "Liste des positions",
+      "layoutPivot": "Tableau croisé dynamique",
+      "measure": "Chiffre",
+      "investmentHelp": "Chaque cellule additionne le chiffre des positions de sa ligne et de sa colonne, dans votre devise par défaut.",
+      "count": "Nombre de positions"
+    }
   }
 }

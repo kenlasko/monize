@@ -54,6 +54,8 @@ import {
   TransferMeasure,
   FilterGroup,
   FilterCondition,
+  PivotField,
+  ReportViewType,
 } from "./entities/custom-report.entity";
 import {
   isFinishedTagPattern,
@@ -61,6 +63,8 @@ import {
   resolveTagPatternIds,
 } from "./tag-pattern-filter";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
+import { buildPivot, validatePivotLayout } from "./report-pivot";
+import { filtersByTag, loadAllLineTags } from "./report-pivot-tags";
 import {
   CategoryGroupFilter,
   CategoryGroupScope,
@@ -323,6 +327,7 @@ export class ReportsService {
   ): Promise<CustomReport> {
     this.validateCustomTimeframe(dto.timeframeType, dto.config);
     this.validateTransferMeasure(dto.config);
+    validatePivotLayout(dto.viewType, dto.config);
 
     const saved = await withScopedDb(this.dataSource, (m) => {
       const repo = m.getRepository(CustomReport);
@@ -398,6 +403,7 @@ export class ReportsService {
       : report.config;
     this.validateCustomTimeframe(effectiveTimeframe, effectiveConfig);
     this.validateTransferMeasure(effectiveConfig);
+    validatePivotLayout(dto.viewType ?? report.viewType, effectiveConfig);
 
     // SECURITY: Explicit property mapping instead of Object.assign to prevent mass assignment
     if (dto.name !== undefined) report.name = dto.name;
@@ -496,7 +502,15 @@ export class ReportsService {
     // id list may name only deleted groups, which filter nothing
     // (`categoryGroupFilterOf`): the scope is loaded to tell, so the raw
     // length only decides whether to look.
-    const byGroup = report.groupBy === GroupByType.CATEGORY_GROUP;
+    // A pivot table reads its two axes in the grouping's place.
+    const pivot =
+      report.viewType === ReportViewType.PIVOT_TABLE
+        ? (report.config.pivot ?? undefined)
+        : undefined;
+    const pivotFields = pivot ? [pivot.rows.field, pivot.columns.field] : [];
+    const byGroup = pivot
+      ? pivotFields.includes(PivotField.CATEGORY_GROUP)
+      : report.groupBy === GroupByType.CATEGORY_GROUP;
     const groupScope =
       byGroup || (report.filters.categoryGroupIds?.length ?? 0) > 0
         ? await withScopedDb(this.dataSource, (m) =>
@@ -522,14 +536,23 @@ export class ReportsService {
     const categoryMap = new Map<string, Category>();
     const payeeMap = new Map<string, Payee>();
 
-    if (report.groupBy === GroupByType.CATEGORY) {
+    if (
+      pivot
+        ? pivotFields.includes(PivotField.CATEGORY)
+        : report.groupBy === GroupByType.CATEGORY
+    ) {
       const categories = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(Category).find({
           where: { userId },
         }),
       );
       for (const c of categories) categoryMap.set(c.id, c);
-    } else if (report.groupBy === GroupByType.PAYEE) {
+    }
+    if (
+      pivot
+        ? pivotFields.includes(PivotField.PAYEE)
+        : report.groupBy === GroupByType.PAYEE
+    ) {
       const payees = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(Payee).find({ where: { userId } }),
       );
@@ -540,8 +563,64 @@ export class ReportsService {
       userId,
       transactions,
       report.config,
-      report.groupBy,
+      pivot ? GroupByType.NONE : report.groupBy,
     );
+    if (pivot) {
+      // A tag filter leaves each row only the tags it named; a Tag key axis
+      // reads every tag a line has.
+      const allTags =
+        pivotFields.includes(PivotField.TAG_KEY) &&
+        filtersByTag(report.filters.filterGroups ?? [])
+          ? await withScopedDb(this.dataSource, (m) =>
+              loadAllLineTags(m, transactions),
+            )
+          : undefined;
+      const outcome = buildPivot({
+        transactions,
+        config: report.config,
+        pivot,
+        conv: {
+          places: converter.places,
+          convert: (line, tx) => converter.convert(line.amount, tx, line.split),
+          onLeftOut: (currency, unit) =>
+            converter.gaps.record(currency, `left-out:${unit}`),
+          onProvisional: (row) => converter.provisionalRows.add(row),
+        },
+        ctx: {
+          categoryMap,
+          payeeMap,
+          groupScope,
+          transferMeasure: !!report.config.transferMeasure,
+          allTags,
+        },
+        truncated,
+      });
+      const summary = {
+        ...outcome.summary,
+        provisionalCount: this.provisionalCount(
+          converter,
+          report.config.metric,
+        ),
+      };
+      return {
+        reportId: report.id,
+        ...(isSignedMoney(report.config.direction, report.config.metric)
+          ? { signedTotal: true as const }
+          : {}),
+        name: report.name,
+        viewType: report.viewType,
+        groupBy: report.groupBy,
+        timeframe: { startDate, endDate, label: timeframeLabel },
+        data: [],
+        summary,
+        currency: converter.currency,
+        missingCurrencies: converter.gaps.missingCurrencies,
+        excludedCount: converter.gaps.excludedCount,
+        provisionalCount: summary.provisionalCount,
+        truncated,
+        pivot: outcome.pivot,
+      };
+    }
     let rows = this.aggregateGroups(
       transactions,
       report.groupBy,

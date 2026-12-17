@@ -1096,4 +1096,104 @@ describe('CustomReportForm', () => {
     const submitData = mockOnSubmit.mock.calls[0][0];
     expect(submitData.config.tableColumns).toBeUndefined();
   });
+
+  describe('pivot table', () => {
+    beforeEach(async () => {
+      mockGetAllAccounts.mockResolvedValue([]);
+      mockGetAllCategories.mockResolvedValue([]);
+      mockGetAllPayees.mockResolvedValue([]);
+      const { tagsApi } = await import('@/lib/tags');
+      vi.mocked(tagsApi.getAll).mockResolvedValue([
+        { id: 't1', name: 'Project:Trip A' },
+        { id: 't2', name: 'project:Trip B' },
+        { id: 't3', name: 'Holiday' },
+      ] as never);
+    });
+
+    it('offers rows and columns in place of Group By and saves the layout', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
+      expect(screen.queryByLabelText('Group By')).toBeNull();
+      expect(screen.getByText('Pivot table layout')).toBeInTheDocument();
+      // A list of transactions and a budget variance have no cells.
+      const metrics = Array.from(screen.getByLabelText('Metric').querySelectorAll('option')).map((o) => o.value);
+      expect(metrics).toEqual(['TOTAL_AMOUNT', 'COUNT', 'AVERAGE']);
+
+      fireEvent.change(screen.getByLabelText('Rows'), { target: { value: 'TAG_KEY' } });
+      // One key however its tags spell it, as first spelled.
+      const keys = Array.from(screen.getByLabelText('Tag key').querySelectorAll('option')).map((o) => o.value);
+      expect(keys).toEqual(['Project']);
+      fireEvent.change(screen.getByLabelText('Columns'), { target: { value: 'QUARTER' } });
+      fireEvent.change(screen.getByLabelText('Order rows by'), { target: { value: 'TOTAL:DESC' } });
+      fireEvent.change(screen.getByLabelText('Show percentages'), { target: { value: 'COLUMN' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Swap rows and columns' }));
+
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Trips' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0]).toMatchObject({
+        viewType: 'PIVOT_TABLE',
+        config: {
+          pivot: {
+            rows: { field: 'QUARTER' },
+            columns: { field: 'TAG_KEY', tagKey: 'Project', sortBy: 'TOTAL', sortDirection: 'DESC' },
+            // A share of each quarter's column, swapped, is a share of its row.
+            percentOf: 'ROW',
+          },
+        },
+      });
+    });
+
+    it('moves a metric a pivot cannot show to Total Amount when the view becomes a pivot', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      fireEvent.change(await screen.findByLabelText('Metric'), { target: { value: 'NONE' } });
+      fireEvent.change(screen.getByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
+      expect(screen.getByLabelText('Metric')).toHaveValue('TOTAL_AMOUNT');
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Trips' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0]).toMatchObject({ config: { metric: 'TOTAL_AMOUNT' } });
+    });
+
+    it('refuses one field on both axes without saving', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
+      fireEvent.change(screen.getByLabelText('Columns'), { target: { value: 'CATEGORY' } });
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Same' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Choose a different field for the rows and the columns');
+      expect(mockOnSubmit).not.toHaveBeenCalled();
+    });
+
+    it('clears a saved layout when the report stops being a pivot', async () => {
+      const pivotReport = {
+        id: 'r1',
+        userId: 'u1',
+        name: 'Was a pivot',
+        description: null,
+        icon: null,
+        backgroundColor: null,
+        viewType: 'PIVOT_TABLE',
+        timeframeType: 'LAST_3_MONTHS',
+        groupBy: 'CATEGORY',
+        filters: {},
+        config: {
+          metric: 'TOTAL_AMOUNT',
+          includeTransfers: false,
+          direction: 'BOTH',
+          pivot: { rows: { field: 'CATEGORY' }, columns: { field: 'MONTH' } },
+        },
+        isFavourite: false,
+        sortOrder: 0,
+        createdAt: '',
+        updatedAt: '',
+      };
+      render(<CustomReportForm report={pivotReport as never} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      expect(await screen.findByLabelText('Rows')).toHaveValue('CATEGORY');
+      fireEvent.change(screen.getByLabelText('View Type'), { target: { value: 'TABLE' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Update Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0].config.pivot).toBeNull();
+    });
+  });
 });

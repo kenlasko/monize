@@ -2138,7 +2138,8 @@
       "TABLE": "Tabela",
       "LINE_CHART": "Wykres liniowy",
       "BAR_CHART": "Wykres słupkowy",
-      "PIE_CHART": "Wykres kołowy"
+      "PIE_CHART": "Wykres kołowy",
+      "PIVOT_TABLE": "Tabela przestawna"
     },
     "timeframe": {
       "LAST_7_DAYS": "Ostatnie 7 dni",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Nieznany",
     "name": "Nieznany papier wartościowy"
+  },
+  "pivot": {
+    "total": "Razem",
+    "corner": "{rows} / {columns}",
+    "swap": "Zamień wiersze i kolumny",
+    "expand": "Rozwiń: {name}",
+    "collapse": "Zwiń: {name}",
+    "knownPart": "Nieznane ({amount} znane)",
+    "partial": "(częściowo)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Transakcja z więcej niż jednym pasującym tagiem pojawia się pod każdym z nich, więc te nagłówki mogą w sumie dawać więcej niż suma ogółem. Każda suma liczy każdą transakcję tylko raz.",
+    "ownPostings": "{name} (własne)",
+    "drill": "Pokaż transakcje w: {where}: {amount}",
+    "drillAll": "Pokaż wszystkie transakcje w raporcie: {amount}",
+    "special": {
+      "uncategorized": "Bez kategorii",
+      "noCategory": "Brak kategorii",
+      "noGroup": "Brak grupy",
+      "noPayee": "Brak odbiorcy",
+      "untagged": "Bez tagu",
+      "noValue": "Brak: {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Kategoria",
+      "CATEGORY_GROUP": "Grupa kategorii",
+      "PAYEE": "Odbiorca",
+      "ACCOUNT": "Konto",
+      "ACCOUNT_TYPE": "Typ konta",
+      "TAG": "Tag",
+      "TAG_KEY": "Klucz tagu",
+      "YEAR": "Rok",
+      "QUARTER": "Kwartał",
+      "MONTH": "Miesiąc",
+      "WEEK": "Tydzień"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Konto",
+      "SECURITY": "Papier wartościowy",
+      "SECURITY_TYPE": "Typ papieru wartościowego",
+      "CURRENCY": "Waluta"
+    },
+    "sort": {
+      "LABEL_ASC": "Nazwa, od A do Z",
+      "LABEL_DESC": "Nazwa, od Z do A",
+      "TOTAL_DESC": "Suma, od najwyższej",
+      "TOTAL_ASC": "Suma, od najniższej"
+    },
+    "percentOf": {
+      "NONE": "Bez procentów",
+      "ROW": "Procent sumy wiersza",
+      "COLUMN": "Procent sumy kolumny",
+      "GRAND": "Procent sumy ogółem"
+    },
+    "form": {
+      "title": "Układ tabeli przestawnej",
+      "rows": "Wiersze",
+      "columns": "Kolumny",
+      "tagKey": "Klucz tagu",
+      "noTagKeys": "Żaden z Twoich tagów nie ma jeszcze nazwy w formie klucz:wartość. Nazywaj tagi tak jak Projekt:Wyjazd A, aby porównywać wartości klucza.",
+      "sortRows": "Sortuj wiersze według",
+      "sortColumns": "Sortuj kolumny według",
+      "percentOf": "Pokaż procenty",
+      "sameAxes": "Wybierz dla kolumn inne pole niż dla wierszy.",
+      "incomplete": "Wybierz inne pole dla wierszy i kolumn oraz klucz tagu tam, gdzie jest potrzebny.",
+      "metric": "Tabela przestawna pokazuje sumę, liczbę lub średnią.",
+      "help": "Każda komórka to wartość dla swojego wiersza i kolumny. Sumy liczą każdą transakcję tylko raz, a kategoria z podkategoriami pokazuje sumę częściową, którą możesz zwinąć.",
+      "layout": "Układ",
+      "layoutList": "Lista pozycji",
+      "layoutPivot": "Tabela przestawna",
+      "measure": "Wartość",
+      "investmentHelp": "Każda komórka sumuje wartość pozycji w swoim wierszu i kolumnie, w Twojej walucie domyślnej.",
+      "count": "Liczba pozycji"
+    }
   }
 }

@@ -1,0 +1,132 @@
+/**
+ * Pivot tables in custom reports and custom investment reports
+ * (docs/specs/custom-report-pivot.md). Mirrors
+ * backend/src/reports/dto/pivot-result.dto.ts and the pivot enums of
+ * backend/src/reports/entities/custom-report.entity.ts.
+ */
+
+/** A custom report's pivot axis field. */
+export enum PivotField {
+  CATEGORY = 'CATEGORY',
+  CATEGORY_GROUP = 'CATEGORY_GROUP',
+  PAYEE = 'PAYEE',
+  ACCOUNT = 'ACCOUNT',
+  ACCOUNT_TYPE = 'ACCOUNT_TYPE',
+  TAG = 'TAG',
+  TAG_KEY = 'TAG_KEY',
+  YEAR = 'YEAR',
+  QUARTER = 'QUARTER',
+  MONTH = 'MONTH',
+  WEEK = 'WEEK',
+}
+
+/** An investment report's pivot axis field. */
+export enum InvestmentPivotField {
+  ACCOUNT = 'ACCOUNT',
+  SECURITY = 'SECURITY',
+  SECURITY_TYPE = 'SECURITY_TYPE',
+  CURRENCY = 'CURRENCY',
+}
+
+export enum PivotSortBy {
+  LABEL = 'LABEL',
+  TOTAL = 'TOTAL',
+}
+
+export enum PivotPercentOf {
+  NONE = 'NONE',
+  ROW = 'ROW',
+  COLUMN = 'COLUMN',
+  GRAND = 'GRAND',
+}
+
+export type PivotSortDirection = 'ASC' | 'DESC';
+
+export interface PivotAxisConfig<F extends string = PivotField> {
+  field: F;
+  /** TAG_KEY only: the key whose values are the headers. */
+  tagKey?: string;
+  sortBy?: PivotSortBy;
+  sortDirection?: PivotSortDirection;
+}
+
+export interface PivotConfig {
+  rows: PivotAxisConfig;
+  columns: PivotAxisConfig;
+  percentOf?: PivotPercentOf;
+}
+
+/** The money columns an investment pivot can sum, or `count` (holdings). */
+export const INVESTMENT_PIVOT_MEASURES = [
+  'marketValue',
+  'costBasis',
+  'gain',
+  'priceAppreciation',
+  'todaysTotalChange',
+  'income',
+  'commissions',
+  'purchases',
+  'sales',
+  'reinvestments',
+  'realizedGains',
+  'count',
+] as const;
+export type InvestmentPivotMeasure = (typeof INVESTMENT_PIVOT_MEASURES)[number];
+
+export interface InvestmentPivotConfig {
+  rows: PivotAxisConfig<InvestmentPivotField>;
+  columns: PivotAxisConfig<InvestmentPivotField>;
+  measure: InvestmentPivotMeasure;
+  percentOf?: PivotPercentOf;
+}
+
+export interface PivotFigure {
+  /** `null` while something is missing from it; `knownValue` is then the known part. */
+  value: number | null;
+  knownValue?: number;
+  incomplete?: true;
+  count: number;
+  /** Absent when no share is asked for; `null` when it cannot be worked out. */
+  percentage?: number | null;
+}
+
+export type PivotSpecialKey = 'uncategorized' | 'noCategory' | 'noGroup' | 'noPayee' | 'untagged' | 'noValue';
+
+export interface PivotDrill {
+  categoryId?: string;
+  categoryGroupId?: string;
+  payeeId?: string;
+  accountIds?: string[];
+  tagIds?: string[];
+  tagNames?: string[];
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface PivotHeader {
+  key: string;
+  label: string;
+  depth: number;
+  subtotal?: true;
+  own?: true;
+  special?: PivotSpecialKey;
+  color?: string;
+  drill?: PivotDrill;
+}
+
+export interface PivotAxisResult<F extends string = string> {
+  field: F;
+  tagKey?: string;
+  headers: PivotHeader[];
+  overlapping: boolean;
+}
+
+export interface PivotResult<F extends string = string> {
+  rows: PivotAxisResult<F>;
+  columns: PivotAxisResult<F>;
+  cells: Record<string, Record<string, PivotFigure>>;
+  rowTotals: Record<string, PivotFigure>;
+  columnTotals: Record<string, PivotFigure>;
+  grandTotal: PivotFigure | null;
+  percentOf: PivotPercentOf;
+}

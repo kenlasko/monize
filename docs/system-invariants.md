@@ -113,6 +113,7 @@ implied.
 | INV-REPORT-005 | A report figure is rounded once, from its own components: no part enters a total as its rounded reading | enforced |
 | INV-REPORT-006 | A split line reads as the whole row it stands for: a transfer line is a leg, and a tag filter counts it once | enforced |
 | INV-REPORT-007 | A liability-type account in credit is held, not owed, on every assets / liabilities split | enforced |
+| INV-REPORT-008 | A pivot table counts a posting once in every total, however many headers it sits under | enforced |
 | INV-SANKEY-001 | The Cash Flow Sankey closes: income + inflows + deficit = expenses + outflows + unspent | enforced |
 | INV-SANKEY-002 | A Sankey transfer leg is counted at most once, by its own account's scope and its counterpart's class | enforced |
 | INV-SANKEY-003 | Investment linkage and VOID are excluded on every Sankey branch | enforced |
@@ -4674,6 +4675,36 @@ Required tests      Unit: net-worth.service.spec.ts "counts a liability-type
                     frontend/src/types/account.test.ts; the "in credit" cases
                     in app/accounts/page.test.tsx, AccountBalancesReport.test.tsx
                     and account-balances/grouping.test.ts.
+Status              enforced
+```
+
+### INV-REPORT-008 -- a pivot table counts a posting once in every total
+
+```text
+Statement           A custom report's pivot table adds each posting line once
+                    to each row total, each column total and the grand total
+                    it belongs to, never once per header it sits under. On a
+                    tag or tag-key axis a line carrying two matching tags sits
+                    under both headers, so the headers can sum past the total;
+                    the table says so. A split line contributes its own amount
+                    under its own tags (a 100 expense split 60/40 across two
+                    projects is 60 and 40). Every figure is settled by the net
+                    cells a one-axis report uses (INV-REPORT-004), and a
+                    figure a missing rate or the row limit left partial is
+                    withheld with its known part (docs/specs/custom-report-pivot.md).
+Source of truth     The report's posting lines (netLinesOf).
+Enforcement         buildPivot (backend/src/reports/report-pivot.ts) keeps one
+                    net-cell set per figure kind (cells, row totals, column
+                    totals, grand total) and adds a line to each total once.
+Concurrency scope   -- (read path)
+Retry semantics     -- (read path)
+Crash semantics     -- (read path)
+Failure response    -- a report answers; past 2000 rows or 200 columns it
+                    refuses with the count, never cuts.
+Required tests      Unit: report-pivot.spec.ts "shows a posting under every
+                    matching tag but counts it once in every total", "puts
+                    each split line under its own project", "lays out the
+                    issue's example".
 Status              enforced
 ```
 

@@ -16,6 +16,7 @@ export type JsonbHandlerName =
   | "overrideSplits"
   | "lumpSums"
   | "reportFilters"
+  | "reportConfig"
   | "assetWeightings"
   | "gemMomentum";
 
@@ -81,6 +82,50 @@ const reportFilters: JsonbHandler = (value) => {
 };
 
 /**
+ * `custom_reports.config`: enums, flags and dates, plus a pivot layout whose
+ * tag key (`Project` of `Project:Trip A`) the user types, so it is masked as
+ * `tags.name` is. Every other key is classified by name.
+ */
+const REPORT_CONFIG_KEYS = [
+  "metric",
+  "includeTransfers",
+  "direction",
+  "transferMeasure",
+  "categoryType",
+  "customStartDate",
+  "customEndDate",
+  "tableColumns",
+  "sortBy",
+  "sortDirection",
+] as const;
+const PIVOT_AXIS_KEYS = ["field", "sortBy", "sortDirection"] as const;
+
+const pivotAxis = (axis: unknown): Record<string, unknown> => {
+  if (!isRecord(axis)) return {};
+  const out: Record<string, unknown> = {};
+  for (const key of PIVOT_AXIS_KEYS) if (key in axis) out[key] = axis[key];
+  if ("tagKey" in axis) out.tagKey = maskText(axis.tagKey);
+  return out;
+};
+
+const reportConfig: JsonbHandler = (value) => {
+  if (!isRecord(value)) return {};
+  const out: Record<string, unknown> = {};
+  for (const key of REPORT_CONFIG_KEYS) if (key in value) out[key] = value[key];
+  if ("pivot" in value) {
+    const pivot = value.pivot;
+    out.pivot = isRecord(pivot)
+      ? {
+          rows: pivotAxis(pivot.rows),
+          columns: pivotAxis(pivot.columns),
+          ...("percentOf" in pivot ? { percentOf: pivot.percentOf } : {}),
+        }
+      : null;
+  }
+  return out;
+};
+
+/**
  * `securities.asset_weightings`: [{ name, weight }]. Unlike country weightings
  * (a canonical public list, kept as-is) asset-class names are free text the
  * user types, so the name is masked and only the weight survives intact.
@@ -123,6 +168,7 @@ const HANDLERS: Record<JsonbHandlerName, JsonbHandler> = {
   overrideSplits,
   lumpSums,
   reportFilters,
+  reportConfig,
   assetWeightings,
   gemMomentum,
 };

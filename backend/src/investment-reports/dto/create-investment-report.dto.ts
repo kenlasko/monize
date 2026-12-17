@@ -17,14 +17,22 @@ import {
   ValidatorConstraintInterface,
   Validate,
   ValidateIf,
+  IsIn,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import {
+  INVESTMENT_PIVOT_MEASURES,
   InvestmentGroupBy,
+  InvestmentPivotField,
   InvestmentSortDirection,
+  type InvestmentPivotMeasure,
 } from "../entities/investment-report.entity";
+import {
+  PivotPercentOf,
+  PivotSortBy,
+} from "../../reports/entities/custom-report.entity";
 import { isValidInvestmentColumn } from "../investment-report-columns";
 
 @ValidatorConstraint({ name: "areValidInvestmentColumns", async: false })
@@ -50,6 +58,58 @@ class IsValidInvestmentColumn implements ValidatorConstraintInterface {
   defaultMessage(): string {
     return "must be a known investment report column key";
   }
+}
+
+export class InvestmentPivotAxisDto {
+  @ApiProperty({
+    description: "Field the axis is grouped by",
+    enum: InvestmentPivotField,
+  })
+  @IsEnum(InvestmentPivotField)
+  field: InvestmentPivotField;
+
+  @ApiPropertyOptional({
+    description: "Order the headers by their label or by their total",
+    enum: PivotSortBy,
+  })
+  @IsOptional()
+  @IsEnum(PivotSortBy)
+  sortBy?: PivotSortBy;
+
+  @ApiPropertyOptional({ enum: InvestmentSortDirection })
+  @IsOptional()
+  @IsEnum(InvestmentSortDirection)
+  sortDirection?: InvestmentSortDirection;
+}
+
+export class InvestmentPivotConfigDto {
+  @ApiProperty({ type: InvestmentPivotAxisDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => InvestmentPivotAxisDto)
+  rows: InvestmentPivotAxisDto;
+
+  @ApiProperty({ type: InvestmentPivotAxisDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => InvestmentPivotAxisDto)
+  columns: InvestmentPivotAxisDto;
+
+  @ApiProperty({
+    description:
+      "What each cell sums, in the base currency: a money column, or count (the holdings)",
+    enum: INVESTMENT_PIVOT_MEASURES,
+  })
+  @IsIn(INVESTMENT_PIVOT_MEASURES)
+  measure: InvestmentPivotMeasure;
+
+  @ApiPropertyOptional({
+    description: "What each cell's percentage is a share of",
+    enum: PivotPercentOf,
+  })
+  @IsOptional()
+  @IsEnum(PivotPercentOf)
+  percentOf?: PivotPercentOf;
 }
 
 export class InvestmentReportConfigDto {
@@ -104,6 +164,18 @@ export class InvestmentReportConfigDto {
   @IsOptional()
   @IsBoolean()
   mergeAccounts?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Lay the holdings out as a pivot table (a field for the rows and one for the columns); null clears it",
+    type: InvestmentPivotConfigDto,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => InvestmentPivotConfigDto)
+  pivot?: InvestmentPivotConfigDto | null;
 }
 
 export class CreateInvestmentReportDto {

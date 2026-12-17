@@ -2138,7 +2138,8 @@
       "TABLE": "Bảng",
       "LINE_CHART": "Biểu đồ đường",
       "BAR_CHART": "Biểu đồ cột",
-      "PIE_CHART": "Biểu đồ tròn"
+      "PIE_CHART": "Biểu đồ tròn",
+      "PIVOT_TABLE": "Bảng tổng hợp (Pivot)"
     },
     "timeframe": {
       "LAST_7_DAYS": "7 ngày qua",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Không xác định",
     "name": "Chứng khoán không xác định"
+  },
+  "pivot": {
+    "total": "Tổng",
+    "corner": "{rows} / {columns}",
+    "swap": "Hoán đổi hàng và cột",
+    "expand": "Mở rộng {name}",
+    "collapse": "Thu gọn {name}",
+    "knownPart": "Không xác định ({amount} đã biết)",
+    "partial": "(một phần)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Một giao dịch có nhiều thẻ khớp sẽ xuất hiện dưới từng thẻ, nên tổng của các tiêu đề này có thể lớn hơn tổng cộng. Tổng cộng chỉ tính mỗi giao dịch một lần.",
+    "ownPostings": "{name} (riêng)",
+    "drill": "Hiển thị các giao dịch trong {where}: {amount}",
+    "drillAll": "Hiển thị mọi giao dịch trong báo cáo: {amount}",
+    "special": {
+      "uncategorized": "Chưa phân loại",
+      "noCategory": "Không có danh mục",
+      "noGroup": "Không có nhóm",
+      "noPayee": "Không có người nhận",
+      "untagged": "Chưa gắn thẻ",
+      "noValue": "Không có {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Danh mục",
+      "CATEGORY_GROUP": "Nhóm danh mục",
+      "PAYEE": "Người nhận",
+      "ACCOUNT": "Tài khoản",
+      "ACCOUNT_TYPE": "Loại tài khoản",
+      "TAG": "Thẻ",
+      "TAG_KEY": "Khóa thẻ",
+      "YEAR": "Năm",
+      "QUARTER": "Quý",
+      "MONTH": "Tháng",
+      "WEEK": "Tuần"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Tài khoản",
+      "SECURITY": "Chứng khoán",
+      "SECURITY_TYPE": "Loại chứng khoán",
+      "CURRENCY": "Tiền tệ"
+    },
+    "sort": {
+      "LABEL_ASC": "Tên, A đến Z",
+      "LABEL_DESC": "Tên, Z đến A",
+      "TOTAL_DESC": "Tổng, cao nhất trước",
+      "TOTAL_ASC": "Tổng, thấp nhất trước"
+    },
+    "percentOf": {
+      "NONE": "Không hiển thị phần trăm",
+      "ROW": "Phần trăm của tổng hàng",
+      "COLUMN": "Phần trăm của tổng cột",
+      "GRAND": "Phần trăm của tổng cộng"
+    },
+    "form": {
+      "title": "Bố cục bảng tổng hợp",
+      "rows": "Hàng",
+      "columns": "Cột",
+      "tagKey": "Khóa thẻ",
+      "noTagKeys": "Chưa có thẻ nào của bạn được đặt tên theo dạng key:value. Hãy đặt tên thẻ như Project:Chuyến đi A để so sánh các giá trị của một khóa.",
+      "sortRows": "Sắp xếp hàng theo",
+      "sortColumns": "Sắp xếp cột theo",
+      "percentOf": "Hiển thị phần trăm",
+      "sameAxes": "Hãy chọn trường cho cột khác với trường cho hàng.",
+      "incomplete": "Hãy chọn trường khác nhau cho hàng và cột, và chọn khóa thẻ khi cần.",
+      "metric": "Bảng tổng hợp hiển thị tổng, số lượng hoặc giá trị trung bình.",
+      "help": "Mỗi ô là số liệu của hàng và cột tương ứng. Tổng chỉ tính mỗi giao dịch một lần, và danh mục có danh mục con sẽ hiển thị một tổng phụ mà bạn có thể thu gọn.",
+      "layout": "Bố cục",
+      "layoutList": "Danh sách khoản nắm giữ",
+      "layoutPivot": "Bảng tổng hợp",
+      "measure": "Số liệu",
+      "investmentHelp": "Mỗi ô cộng số liệu của các khoản nắm giữ trong hàng và cột tương ứng, theo đơn vị tiền tệ mặc định của bạn.",
+      "count": "Số khoản nắm giữ"
+    }
   }
 }

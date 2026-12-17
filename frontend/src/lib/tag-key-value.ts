@@ -49,6 +49,20 @@ export function collectTagKeys(names: Iterable<string>): string[] {
 }
 
 /**
+ * Distinct namespace keys as the user first spelled them (`Project`, not
+ * `project`), one per case-folded key, sorted case-insensitively: what a
+ * picker offers, since the server compares keys case-insensitively anyway.
+ */
+export function collectTagKeySpellings(names: Iterable<string>): string[] {
+  const keys = new Map<string, string>();
+  for (const name of names) {
+    const { key } = parseTag(name);
+    if (key !== null && !keys.has(key.toLowerCase())) keys.set(key.toLowerCase(), key);
+  }
+  return [...keys.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+}
+
+/**
  * Distinct values the user has under one tag key, original case, sorted. The
  * key matches case-insensitively, like the server's tag-key predicates; a tag
  * whose value is empty (`key:`) carries no value and is skipped.

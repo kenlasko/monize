@@ -1,0 +1,225 @@
+import { TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
+import { ReportCurrencyService } from "@/built-in-reports/report-currency.service";
+import { ReportsService } from "@/reports/reports.service";
+import {
+  CustomReport,
+  DirectionFilter,
+  FilterGroup,
+  GroupByType,
+  MetricType,
+  PivotField,
+  ReportViewType,
+  TimeframeType,
+} from "@/reports/entities/custom-report.entity";
+import {
+  Transaction,
+  TransactionStatus,
+} from "@/transactions/entities/transaction.entity";
+import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
+import { withUserContext } from "@/common/db/with-context";
+import {
+  createIntegrationModule,
+  cleanTables,
+  createTestUserDirect,
+} from "../helpers/integration-setup";
+import {
+  createTestAccount,
+  createTestCategory,
+} from "../helpers/test-factories";
+
+/**
+ * A custom report laid out as a pivot table (issue #3095), against
+ * PostgreSQL. A tag filter is a WHERE on the joined tags, so the rows it
+ * returns carry only the tags it named; a Tag key axis must still read the
+ * other tags of each transaction and split line, or every line lands under
+ * "No value" (docs/specs/custom-report-pivot.md).
+ */
+describe("custom report: pivot table (integration)", () => {
+  let module: TestingModule;
+  let dataSource: DataSource;
+  let reports: ReportsService;
+  let userId: string;
+  let accountId: string;
+  let categoryId: string;
+
+  beforeAll(async () => {
+    module = await createIntegrationModule([]);
+    dataSource = module.get(DataSource);
+    const currency = new ReportCurrencyService(dataSource, {
+      getRateIndex: async () => new Map(),
+    } as never);
+    reports = new ReportsService(
+      dataSource,
+      {} as never,
+      { record: jest.fn() } as never,
+      currency,
+    );
+  });
+
+  afterAll(async () => {
+    await module.close();
+  });
+
+  beforeEach(async () => {
+    await cleanTables(dataSource, [
+      "custom_reports",
+      "transaction_splits",
+      "transactions",
+      "accounts",
+      "categories",
+      "payees",
+      "users",
+    ]);
+    await dataSource.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places) VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    userId = (await createTestUserDirect(dataSource)).id;
+    accountId = (
+      await createTestAccount(dataSource, userId, {
+        name: "Chequing",
+        currencyCode: "USD",
+      })
+    ).id;
+    categoryId = (
+      await createTestCategory(dataSource, userId, { name: "Travel" })
+    ).id;
+  });
+
+  async function createTag(name: string): Promise<string> {
+    const [row]: Array<{ id: string }> = await dataSource.query(
+      "INSERT INTO tags (user_id, name) VALUES ($1, $2) RETURNING id",
+      [userId, name],
+    );
+    return row.id;
+  }
+
+  async function spend(amount: number, tagIds: string[]): Promise<string> {
+    const tx = await dataSource.manager.save(
+      dataSource.manager.create(Transaction, {
+        userId,
+        accountId,
+        categoryId,
+        transactionDate: "2026-03-10",
+        amount,
+        currencyCode: "USD",
+        status: TransactionStatus.UNRECONCILED,
+        isSplit: false,
+        isTransfer: false,
+      } as Partial<Transaction>),
+    );
+    for (const tagId of tagIds) {
+      await dataSource.query(
+        "INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1, $2)",
+        [tx.id, tagId],
+      );
+    }
+    return tx.id;
+  }
+
+  async function saveReport(
+    filterGroups: FilterGroup[],
+    rows: { field: PivotField } = { field: PivotField.CATEGORY },
+  ) {
+    return dataSource.manager.save(
+      dataSource.manager.create(CustomReport, {
+        userId,
+        name: "Trips",
+        viewType: ReportViewType.PIVOT_TABLE,
+        timeframeType: TimeframeType.CUSTOM,
+        groupBy: GroupByType.NONE,
+        filters: { filterGroups },
+        config: {
+          metric: MetricType.TOTAL_AMOUNT,
+          includeTransfers: false,
+          direction: DirectionFilter.BOTH,
+          customStartDate: "2026-03-01",
+          customEndDate: "2026-03-31",
+          pivot: {
+            rows,
+            columns: { field: PivotField.TAG_KEY, tagKey: "Project" },
+          },
+        },
+      } as Partial<CustomReport>),
+    );
+  }
+
+  function execute(reportId: string) {
+    return withUserContext(userId, () => reports.execute(userId, reportId));
+  }
+
+  it("reads a Tag key's values on rows a tag filter chose by another tag", async () => {
+    const vacation = await createTag("Vacation");
+    const tripA = await createTag("Project:Trip A");
+    const tripB = await createTag("Project:Trip B");
+    await spend(-100, [vacation, tripA]);
+    await spend(-40, [vacation]);
+    await spend(-500, [tripB]); // not on vacation: filtered out
+
+    const report = await saveReport([
+      { conditions: [{ field: "tag", value: [vacation] }] },
+    ]);
+    const { pivot, summary } = await execute(report.id);
+
+    expect(summary.total).toBe(-140);
+    expect(pivot?.columns.headers.map((h) => h.label)).toEqual([
+      "Trip A",
+      "No value",
+    ]);
+    const [tripAKey, noValueKey] = pivot!.columns.headers.map((h) => h.key);
+    expect(pivot?.columnTotals[tripAKey].value).toBe(-100);
+    expect(pivot?.columnTotals[noValueKey].value).toBe(-40);
+    expect(pivot?.cells[categoryId][tripAKey].value).toBe(-100);
+  });
+
+  it("keeps a Tag axis to the filter's tags beside a Tag key axis", async () => {
+    const vacation = await createTag("Vacation");
+    const food = await createTag("Food");
+    const tripA = await createTag("Project:Trip A");
+    await spend(-100, [vacation, food, tripA]);
+
+    const report = await saveReport(
+      [{ conditions: [{ field: "tag", value: [vacation] }] }],
+      { field: PivotField.TAG },
+    );
+    const { pivot } = await execute(report.id);
+
+    expect(pivot?.rows.headers.map((h) => h.label)).toEqual(["Vacation"]);
+    expect(pivot?.columns.headers.map((h) => h.label)).toEqual(["Trip A"]);
+    expect(pivot?.grandTotal?.value).toBe(-100);
+  });
+
+  it("reads a split line's own Tag key value under a tag filter", async () => {
+    const vacation = await createTag("Vacation");
+    const tripA = await createTag("Project:Trip A");
+    const tripB = await createTag("Project:Trip B");
+    const parentId = await spend(-100, [vacation]);
+    await dataSource.manager.update(Transaction, parentId, {
+      isSplit: true,
+      categoryId: null,
+    });
+    const [first, second] = await dataSource
+      .getRepository(TransactionSplit)
+      .save([
+        { transactionId: parentId, categoryId, amount: -60 },
+        { transactionId: parentId, categoryId, amount: -40 },
+      ]);
+    await dataSource.query(
+      "INSERT INTO transaction_split_tags (transaction_split_id, tag_id) VALUES ($1, $2), ($3, $4)",
+      [first.id, tripA, second.id, tripB],
+    );
+
+    const report = await saveReport([
+      { conditions: [{ field: "tag", value: [vacation] }] },
+    ]);
+    const { pivot } = await execute(report.id);
+
+    const value = (label: string) => {
+      const key = pivot!.columns.headers.find((h) => h.label === label)!.key;
+      return pivot!.columnTotals[key].value;
+    };
+    expect(value("Trip A")).toBe(-60);
+    expect(value("Trip B")).toBe(-40);
+    expect(pivot?.grandTotal?.value).toBe(-100);
+  });
+});

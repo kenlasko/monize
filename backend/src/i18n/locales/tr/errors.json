@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "Özel zaman dilimi için hem başlangıç hem de bitiş tarihi gereklidir",
     "transferMeasureBudgetVariance": "Bir transfer ölçüsü bütçe sapmasıyla birleştirilemez",
     "investmentNotFound": "{{ id }} kimliğine sahip yatırım raporu bulunamadı",
-    "yearRangeReversed": "Başlangıç yılı {{ startYear }}, bitiş yılı {{ endYear }} sonrasında"
+    "yearRangeReversed": "Başlangıç yılı {{ startYear }}, bitiş yılı {{ endYear }} sonrasında",
+    "pivotLayoutMissing": "Pivot tablo için satırlara ve sütunlara birer alan gerekir",
+    "pivotMetric": "Pivot tablo bir toplam, bir sayı veya bir ortalama gösterir",
+    "pivotSameField": "Pivot tablonun satırları ve sütunları farklı alanlara göre gruplanmalıdır",
+    "pivotTooManyRows": "Bu pivot tablo {{ count }} satır içerecekti; bu, gösterebileceği {{ max }} sınırını aşıyor. Daha geniş bir alan veya daha kısa bir dönem seçin.",
+    "pivotTooManyColumns": "Bu pivot tablo {{ count }} sütun içerecekti; bu, gösterebileceği {{ max }} sınırını aşıyor. Daha geniş bir alan veya daha kısa bir dönem seçin ya da satırları ve sütunları değiştirin."
   },
   "scheduled": {
     "notTransferAndInvestment": "Zamanlanmış işlem hem transfer hem de yatırım olamaz",

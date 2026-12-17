@@ -2138,7 +2138,8 @@
       "TABLE": "Tabella",
       "LINE_CHART": "Grafico a linee",
       "BAR_CHART": "Grafico a barre",
-      "PIE_CHART": "Grafico a torta"
+      "PIE_CHART": "Grafico a torta",
+      "PIVOT_TABLE": "Tabella pivot"
     },
     "timeframe": {
       "LAST_7_DAYS": "Ultimi 7 giorni",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Sconosciuto",
     "name": "Titolo sconosciuto"
+  },
+  "pivot": {
+    "total": "Totale",
+    "corner": "{rows} / {columns}",
+    "swap": "Scambia righe e colonne",
+    "expand": "Espandi {name}",
+    "collapse": "Comprimi {name}",
+    "knownPart": "Sconosciuto ({amount} noto)",
+    "partial": "(parziale)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Una transazione con più di un'etichetta corrispondente compare sotto ciascuna di esse, quindi queste intestazioni possono sommarsi a più del totale. Ogni totale conta ogni transazione una sola volta.",
+    "ownPostings": "{name} (stessa)",
+    "drill": "Mostra le transazioni in {where}: {amount}",
+    "drillAll": "Mostra tutte le transazioni del report: {amount}",
+    "special": {
+      "uncategorized": "Senza categoria",
+      "noCategory": "Nessuna categoria",
+      "noGroup": "Nessun gruppo",
+      "noPayee": "Nessun beneficiario",
+      "untagged": "Senza etichetta",
+      "noValue": "Nessun {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Categoria",
+      "CATEGORY_GROUP": "Gruppo di categorie",
+      "PAYEE": "Beneficiario",
+      "ACCOUNT": "Conto",
+      "ACCOUNT_TYPE": "Tipo di conto",
+      "TAG": "Etichetta",
+      "TAG_KEY": "Chiave dell'etichetta",
+      "YEAR": "Anno",
+      "QUARTER": "Trimestre",
+      "MONTH": "Mese",
+      "WEEK": "Settimana"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Conto",
+      "SECURITY": "Titolo",
+      "SECURITY_TYPE": "Tipo di titolo",
+      "CURRENCY": "Valuta"
+    },
+    "sort": {
+      "LABEL_ASC": "Nome, da A a Z",
+      "LABEL_DESC": "Nome, da Z ad A",
+      "TOTAL_DESC": "Totale, dal più alto",
+      "TOTAL_ASC": "Totale, dal più basso"
+    },
+    "percentOf": {
+      "NONE": "Nessuna percentuale",
+      "ROW": "Percentuale del totale di riga",
+      "COLUMN": "Percentuale del totale di colonna",
+      "GRAND": "Percentuale del totale generale"
+    },
+    "form": {
+      "title": "Layout della tabella pivot",
+      "rows": "Righe",
+      "columns": "Colonne",
+      "tagKey": "Chiave dell'etichetta",
+      "noTagKeys": "Nessuna delle tue etichette ha ancora il nome chiave:valore. Assegna alle etichette nomi come Progetto:Viaggio A per confrontare i valori di una chiave.",
+      "sortRows": "Ordina le righe per",
+      "sortColumns": "Ordina le colonne per",
+      "percentOf": "Mostra le percentuali",
+      "sameAxes": "Scegli per le colonne un campo diverso da quello delle righe.",
+      "incomplete": "Scegli un campo diverso per le righe e per le colonne, e una chiave di etichetta dove serve.",
+      "metric": "Una tabella pivot mostra un totale, un conteggio o una media.",
+      "help": "Ogni cella è il valore della sua riga e colonna. I totali contano ogni transazione una sola volta e una categoria con sottocategorie mostra un subtotale che puoi comprimere.",
+      "layout": "Layout",
+      "layoutList": "Elenco delle posizioni",
+      "layoutPivot": "Tabella pivot",
+      "measure": "Valore",
+      "investmentHelp": "Ogni cella somma il valore delle posizioni nella sua riga e colonna, nella tua valuta predefinita.",
+      "count": "Numero di posizioni"
+    }
   }
 }

@@ -360,8 +360,8 @@ Create your own reports with flexible filtering, grouping, and visualization opt
 |---------|---------|---------|
 | **Basic Information** | **Report Name** | A descriptive name for your report |
 | | **Description (optional)**, **Icon**, **Background Color** | How the report's card looks on the Reports page |
-| **Visualization** | **View Type** | Table, Line Chart, Bar Chart, or Pie Chart |
-| | **Group By** | No Grouping, Category, Category group, Payee, Year, Month, Week, Day, or Tag |
+| **Visualization** | **View Type** | Table, Line Chart, Bar Chart, Pie Chart, or Pivot Table |
+| | **Group By** | No Grouping, Category, Category group, Payee, Year, Month, Week, Day, or Tag (not shown for a Pivot Table, which has its own layout; see [Pivot Table](#pivot-table)) |
 | **Table Configuration** (Table only) | **Columns to Display** | Which columns the table shows. In a list of individual transactions, **Amount (account currency)** shows each row's amount in its own account's currency, unconverted and followed by its currency code (for example `100.00 USD`), beside **Amount** in your default currency; it has no total, since its rows can be in several currencies. A transaction with no exchange rate for its date stays in the list, so you can still match it against a statement: its **Amount** shows a dash and the total is marked as partial. **Amount (original currency)** shows what a transaction entered in a foreign currency was entered as, with its currency code in the same way (for example, a hotel bill paid in euros from a Canadian-dollar account); other rows show a dash, and so does each line of a split transaction, since only the whole transaction was entered in that currency. It has no total either |
 | | **Sort By** / **Sort Direction** | Default or any column, Ascending or Descending |
 | **Time Period** | **Timeframe** | Last 7 Days, Last 30 Days, Last Month, Last 3 Months, Last 6 Months, Last 12 Months, Last Year, Year to Date, or Custom Range (with **Start Date** and **End Date**) |
@@ -446,6 +446,7 @@ An **Investment Report** is a table of your holdings with the columns you choose
 | **Accounts** | **Investment accounts to include** -- leave empty for all |
 | **Grouping & Sorting** | **Group By** (No Grouping, Account, Symbol, or Currency), **Sort By**, and **Sort Direction**. Tick **Combine the same security held in multiple accounts** to show one row per security |
 | **Report Date** | **As of date** -- leave empty to always value the report on the latest market day |
+| **Layout** | **Holdings list** (the columns above) or **Pivot table**. A pivot table has **Rows** and **Columns** (Account, Security, Security type or Currency), an order for each, a **Figure** to add up (market value, cost basis, gain, income, commissions and the other money columns, or **Number of holdings**) and **Show percentages**. The **Columns** and **Grouping & Sorting** sections are hidden while it is chosen |
 
 ![The Create Investment Report page, with its column chooser](images/report-investment-builder.png)
 
@@ -453,11 +454,13 @@ A report with no account selected covers all accounts. A closed account that a s
 
 Saved investment reports appear under the **Investment** category. When viewing one, you can change the accounts and the **As of date**, switch the **Currency** between each holding's own currency and your home currency, refresh prices, and export to CSV.
 
+An investment pivot table adds each holding's figure into the cell for its row and column, converted to your default currency, with row, column and grand totals. A holding whose currency has no exchange rate leaves its cells and totals marked as partial, showing the part that could be converted. **Swap rows and columns** turns the table on screen without editing the report, and **Export** saves it as CSV (which opens in Excel) or PDF in the orientation you see. A holding held in two accounts stays two holdings, so a table by account adds up.
+
 ---
 
 ## Chart Types
 
-Custom transaction reports support four visualization types, chosen with **View Type**:
+Custom transaction reports support five visualization types, chosen with **View Type**:
 
 ### Table
 
@@ -478,6 +481,36 @@ Bars comparing values across groups. Best for category or payee comparisons.
 ### Pie Chart
 
 A circular chart showing proportional breakdown. Best for understanding the composition of spending or income.
+
+### Pivot Table
+
+A pivot table lays two fields out against each other, one down the side and one across the top, with a total for every row, every column and the whole table. Choose it as the **View Type**, then set the **Pivot table layout**:
+
+| Setting | Options |
+|---------|---------|
+| **Rows** / **Columns** | Category, Category group, Payee, Account, Account type, Tag, Tag key, Year, Quarter, Month or Week. The two must differ, except two different tag keys |
+| **Tag key** | With **Tag key**, the key whose values become the headers: with tags named `Project:Trip A` and `Project:Trip B`, the key `Project` gives a **Trip A** and a **Trip B** header. Spellings that differ only in case or spacing (`project: Trip A`) share one header. A transaction with no value for the key sits under **No Project** |
+| **Order rows by** / **Order columns by** | Name (A to Z or Z to A) or Total (highest or lowest first), each axis on its own. Periods in name order run in date order; Uncategorized, Untagged and the other "none" headers always come last |
+| **Show percentages** | No percentage, or each figure as a percent of its row total, its column total or the grand total |
+| **Swap rows and columns** | Exchanges the two fields |
+
+The **Metric** is **Total Amount**, **Transaction Count** or **Average Amount**. Each line of a split transaction counts with its own amount, category and tags, so a 100 purchase split 60 to Fuel and 40 to Tolls adds 60 to Fuel and 40 to Tolls. **Transaction Count** counts transactions, so that purchase counts once in each of Fuel and Tolls and once in the grand total. By **Category**, a category with subcategories is a bold subtotal you can fold with the arrow beside it; postings on the parent category itself show on a row of their own, such as **Transport (itself)**.
+
+For example, rows by **Category** and columns by **Tag key** `Project`:
+
+| Category / Project | Trip A | Trip B | Total |
+|---|---|---|---|
+| **Transport** | **−120** | **−45** | **−165** |
+| Fuel | −80 | −45 | −125 |
+| Tolls | −40 | | −40 |
+| Accommodation | −300 | −210 | −510 |
+| **Total** | **−420** | **−255** | **−675** |
+
+A transaction can carry more than one tag, so on a **Tag** or **Tag key** axis it appears under each tag it has, and those headers can add up to more than the total. The table says so above it. Every total, the grand total among them, counts each transaction once. A percentage is the figure's signed share of its whole, and an average has none.
+
+When a figure needs an exchange rate Monize does not have, it shows as unknown with the part that could be converted beside it, and the report names the missing rate. A table with more than 2,000 rows or 200 columns is refused; choose a coarser field or narrow the filters.
+
+Click a figure to open the Transactions page filtered by both its row and its column (a cell), by one of them (a total), or by the report alone (the grand total). **Untagged** opens the transactions with no tag. A header the Transactions page cannot filter by, such as **No payee**, a payee typed without being saved, or **No Project**, leaves its figures as plain text rather than opening a list with more in it than the figure. On the report, **Swap rows and columns** turns the table without editing it, and **Export** saves the table in the orientation you see as CSV, which opens in Excel, or as PDF, with every row, folded or not. With **Show percentages**, the CSV has a percentage column beside each column of figures.
 
 ### Viewing a Custom Report
 

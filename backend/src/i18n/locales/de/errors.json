@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "Benutzerdefinierter Zeitraum erfordert Start- und Enddatum",
     "transferMeasureBudgetVariance": "Ein Überweisungsmaß kann nicht mit einer Budgetabweichung kombiniert werden",
     "investmentNotFound": "Investmentbericht mit ID {{ id }} nicht gefunden",
-    "yearRangeReversed": "Das Startjahr {{ startYear }} liegt nach dem Endjahr {{ endYear }}"
+    "yearRangeReversed": "Das Startjahr {{ startYear }} liegt nach dem Endjahr {{ endYear }}",
+    "pivotLayoutMissing": "Eine Pivot-Tabelle benötigt ein Feld für ihre Zeilen und eines für ihre Spalten",
+    "pivotMetric": "Eine Pivot-Tabelle zeigt eine Summe, eine Anzahl oder einen Durchschnitt",
+    "pivotSameField": "Zeilen und Spalten einer Pivot-Tabelle müssen nach verschiedenen Feldern gruppiert sein",
+    "pivotTooManyRows": "Diese Pivot-Tabelle hätte {{ count }} Zeilen, mehr als die {{ max }}, die angezeigt werden können. Wählen Sie ein gröberes Feld oder einen kürzeren Zeitraum.",
+    "pivotTooManyColumns": "Diese Pivot-Tabelle hätte {{ count }} Spalten, mehr als die {{ max }}, die angezeigt werden können. Wählen Sie ein gröberes Feld oder einen kürzeren Zeitraum, oder vertauschen Sie Zeilen und Spalten."
   },
   "scheduled": {
     "notTransferAndInvestment": "Eine terminierte Buchung kann nicht gleichzeitig eine Überweisung und eine Investition sein",

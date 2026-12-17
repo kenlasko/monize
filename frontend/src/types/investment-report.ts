@@ -1,6 +1,13 @@
 // Mirrors backend/src/investment-reports. The column catalogue below must stay
 // in sync with backend/src/investment-reports/investment-report-columns.ts.
 
+import type {
+  InvestmentPivotConfig,
+  InvestmentPivotField,
+  InvestmentPivotMeasure,
+  PivotResult,
+} from '@/types/pivot';
+
 export enum InvestmentGroupBy {
   NONE = 'NONE',
   ACCOUNT = 'ACCOUNT',
@@ -114,6 +121,8 @@ export interface InvestmentReportConfig {
   sortDirection: InvestmentSortDirection;
   asOfDate: string | null;
   mergeAccounts?: boolean;
+  /** Lay the holdings out as a pivot table; absent or `null` for the list. */
+  pivot?: InvestmentPivotConfig | null;
 }
 
 export interface InvestmentReport {
@@ -144,6 +153,7 @@ export interface CreateInvestmentReportData {
     sortDirection?: InvestmentSortDirection;
     asOfDate?: string | null;
     mergeAccounts?: boolean;
+    pivot?: InvestmentPivotConfig | null;
   };
   isFavourite?: boolean;
   sortOrder?: number;
@@ -198,4 +208,6 @@ export interface InvestmentReportResult {
   pricesComplete?: boolean;
   /** The symbol of each unpriced position. */
   unpricedSymbols?: string[];
+  /** The holdings as a pivot of `measure` in `baseCurrency`, for a pivot report. */
+  pivot?: PivotResult<InvestmentPivotField> & { measure: InvestmentPivotMeasure };
 }

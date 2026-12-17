@@ -2138,7 +2138,8 @@
       "TABLE": "Table",
       "LINE_CHART": "Line Chart",
       "BAR_CHART": "Bar Chart",
-      "PIE_CHART": "Pie Chart"
+      "PIE_CHART": "Pie Chart",
+      "PIVOT_TABLE": "Pivot Table"
     },
     "timeframe": {
       "LAST_7_DAYS": "Last 7 Days",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Unknown",
     "name": "Unknown Security"
+  },
+  "pivot": {
+    "total": "Total",
+    "corner": "{rows} / {columns}",
+    "swap": "Swap rows and columns",
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}",
+    "knownPart": "Unknown ({amount} known)",
+    "partial": "(partial)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "A transaction with more than one matching tag appears under each of them, so these headers can add up to more than the total. Every total counts each transaction once.",
+    "ownPostings": "{name} (itself)",
+    "drill": "Show the transactions in {where}: {amount}",
+    "drillAll": "Show every transaction in the report: {amount}",
+    "special": {
+      "uncategorized": "Uncategorized",
+      "noCategory": "No category",
+      "noGroup": "No group",
+      "noPayee": "No payee",
+      "untagged": "Untagged",
+      "noValue": "No {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Category",
+      "CATEGORY_GROUP": "Category group",
+      "PAYEE": "Payee",
+      "ACCOUNT": "Account",
+      "ACCOUNT_TYPE": "Account type",
+      "TAG": "Tag",
+      "TAG_KEY": "Tag key",
+      "YEAR": "Year",
+      "QUARTER": "Quarter",
+      "MONTH": "Month",
+      "WEEK": "Week"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Account",
+      "SECURITY": "Security",
+      "SECURITY_TYPE": "Security type",
+      "CURRENCY": "Currency"
+    },
+    "sort": {
+      "LABEL_ASC": "Name, A to Z",
+      "LABEL_DESC": "Name, Z to A",
+      "TOTAL_DESC": "Total, highest first",
+      "TOTAL_ASC": "Total, lowest first"
+    },
+    "percentOf": {
+      "NONE": "No percentage",
+      "ROW": "Percent of row total",
+      "COLUMN": "Percent of column total",
+      "GRAND": "Percent of grand total"
+    },
+    "form": {
+      "title": "Pivot table layout",
+      "rows": "Rows",
+      "columns": "Columns",
+      "tagKey": "Tag key",
+      "noTagKeys": "None of your tags is named key:value yet. Name tags like Project:Trip A to compare the values of a key.",
+      "sortRows": "Order rows by",
+      "sortColumns": "Order columns by",
+      "percentOf": "Show percentages",
+      "sameAxes": "Choose a different field for the columns than for the rows.",
+      "incomplete": "Choose a different field for the rows and the columns, and a tag key where one is needed.",
+      "metric": "A pivot table shows a total, a count or an average.",
+      "help": "Each cell is the figure for its row and column. Totals count each transaction once, and a category with subcategories shows a subtotal you can fold.",
+      "layout": "Layout",
+      "layoutList": "Holdings list",
+      "layoutPivot": "Pivot table",
+      "measure": "Figure",
+      "investmentHelp": "Each cell sums the figure over the holdings in its row and column, in your default currency.",
+      "count": "Number of holdings"
+    }
   }
 }

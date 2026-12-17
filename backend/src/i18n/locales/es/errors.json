@@ -756,7 +756,12 @@
     "customTimeframeMissingDates": "El período personalizado requiere fechas de inicio y fin",
     "transferMeasureBudgetVariance": "Una medida de transferencias no se puede combinar con una desviación del presupuesto",
     "investmentNotFound": "Informe de inversión con ID {{ id }} no encontrado",
-    "yearRangeReversed": "El año de inicio {{ startYear }} es posterior al año de fin {{ endYear }}"
+    "yearRangeReversed": "El año de inicio {{ startYear }} es posterior al año de fin {{ endYear }}",
+    "pivotLayoutMissing": "Una tabla dinámica necesita un campo para sus filas y otro para sus columnas",
+    "pivotMetric": "Una tabla dinámica muestra un total, un recuento o un promedio",
+    "pivotSameField": "Las filas y columnas de una tabla dinámica deben agruparse por campos distintos",
+    "pivotTooManyRows": "Esta tabla dinámica tendría {{ count }} filas, más de las {{ max }} que puede mostrar. Elija un campo más amplio o un período más corto.",
+    "pivotTooManyColumns": "Esta tabla dinámica tendría {{ count }} columnas, más de las {{ max }} que puede mostrar. Elija un campo más amplio o un período más corto, o intercambie filas y columnas."
   },
   "scheduled": {
     "notTransferAndInvestment": "Una transacción planificada no puede ser a la vez una transferencia y una inversión",

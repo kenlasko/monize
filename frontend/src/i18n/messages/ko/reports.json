@@ -2138,7 +2138,8 @@
       "TABLE": "표",
       "LINE_CHART": "선형 차트",
       "BAR_CHART": "막대 차트",
-      "PIE_CHART": "파이 차트"
+      "PIE_CHART": "파이 차트",
+      "PIVOT_TABLE": "피벗 테이블"
     },
     "timeframe": {
       "LAST_7_DAYS": "최근 7일",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "알 수 없음",
     "name": "알 수 없는 유가증권"
+  },
+  "pivot": {
+    "total": "합계",
+    "corner": "{rows} / {columns}",
+    "swap": "행과 열 바꾸기",
+    "expand": "{name} 펼치기",
+    "collapse": "{name} 접기",
+    "knownPart": "알 수 없음 ({amount} 확인됨)",
+    "partial": "(일부)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "일치하는 태그가 둘 이상인 거래는 각 태그 아래에 모두 나타나므로 이 머리글의 합이 전체 합계보다 클 수 있습니다. 전체 합계는 각 거래를 한 번만 계산합니다.",
+    "ownPostings": "{name} (자체)",
+    "drill": "{where}의 거래 보기: {amount}",
+    "drillAll": "보고서의 모든 거래 보기: {amount}",
+    "special": {
+      "uncategorized": "미분류",
+      "noCategory": "카테고리 없음",
+      "noGroup": "그룹 없음",
+      "noPayee": "수취인 없음",
+      "untagged": "태그 없음",
+      "noValue": "{key} 없음"
+    },
+    "pivotField": {
+      "CATEGORY": "카테고리",
+      "CATEGORY_GROUP": "카테고리 그룹",
+      "PAYEE": "수취인",
+      "ACCOUNT": "계정",
+      "ACCOUNT_TYPE": "계정 유형",
+      "TAG": "태그",
+      "TAG_KEY": "태그 키",
+      "YEAR": "연도",
+      "QUARTER": "분기",
+      "MONTH": "월",
+      "WEEK": "주"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "계정",
+      "SECURITY": "증권",
+      "SECURITY_TYPE": "증권 유형",
+      "CURRENCY": "통화"
+    },
+    "sort": {
+      "LABEL_ASC": "이름순 (가나다)",
+      "LABEL_DESC": "이름 역순",
+      "TOTAL_DESC": "합계 높은 순",
+      "TOTAL_ASC": "합계 낮은 순"
+    },
+    "percentOf": {
+      "NONE": "비율 없음",
+      "ROW": "행 합계 대비 비율",
+      "COLUMN": "열 합계 대비 비율",
+      "GRAND": "전체 합계 대비 비율"
+    },
+    "form": {
+      "title": "피벗 테이블 레이아웃",
+      "rows": "행",
+      "columns": "열",
+      "tagKey": "태그 키",
+      "noTagKeys": "key:value 형식으로 이름 붙인 태그가 아직 없습니다. Project:출장 A처럼 태그 이름을 지으면 키별 값을 비교할 수 있습니다.",
+      "sortRows": "행 정렬 기준",
+      "sortColumns": "열 정렬 기준",
+      "percentOf": "비율 표시",
+      "sameAxes": "열에는 행과 다른 필드를 선택하세요.",
+      "incomplete": "행과 열에 서로 다른 필드를 선택하고, 필요한 경우 태그 키도 선택하세요.",
+      "metric": "피벗 테이블에는 합계, 개수 또는 평균이 표시됩니다.",
+      "help": "각 셀은 해당 행과 열의 수치입니다. 합계는 각 거래를 한 번만 계산하며, 하위 카테고리가 있는 카테고리는 접을 수 있는 소계를 표시합니다.",
+      "layout": "레이아웃",
+      "layoutList": "보유 종목 목록",
+      "layoutPivot": "피벗 테이블",
+      "measure": "수치",
+      "investmentHelp": "각 셀은 해당 행과 열의 보유 종목에 대한 수치를 기본 통화로 합산한 값입니다.",
+      "count": "보유 종목 수"
+    }
   }
 }

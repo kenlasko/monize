@@ -2138,7 +2138,8 @@
       "TABLE": "表格",
       "LINE_CHART": "折线图",
       "BAR_CHART": "条形图",
-      "PIE_CHART": "饼图"
+      "PIE_CHART": "饼图",
+      "PIVOT_TABLE": "数据透视表"
     },
     "timeframe": {
       "LAST_7_DAYS": "过去 7 天",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "未知",
     "name": "未知证券"
+  },
+  "pivot": {
+    "total": "总计",
+    "corner": "{rows} / {columns}",
+    "swap": "交换行和列",
+    "expand": "展开 {name}",
+    "collapse": "折叠 {name}",
+    "knownPart": "未知（已知 {amount}）",
+    "partial": "（部分）",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount}（{share}）",
+    "overlapNote": "匹配多个标签的交易会出现在每个标签之下，因此这些表头之和可能大于总计。总计中每笔交易只计一次。",
+    "ownPostings": "{name}（本身）",
+    "drill": "显示 {where} 中的交易：{amount}",
+    "drillAll": "显示报告中的所有交易：{amount}",
+    "special": {
+      "uncategorized": "未分类",
+      "noCategory": "无分类",
+      "noGroup": "无分组",
+      "noPayee": "无收款人",
+      "untagged": "无标签",
+      "noValue": "无 {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "分类",
+      "CATEGORY_GROUP": "分类分组",
+      "PAYEE": "收款人",
+      "ACCOUNT": "账户",
+      "ACCOUNT_TYPE": "账户类型",
+      "TAG": "标签",
+      "TAG_KEY": "标签键",
+      "YEAR": "年",
+      "QUARTER": "季度",
+      "MONTH": "月",
+      "WEEK": "周"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "账户",
+      "SECURITY": "证券",
+      "SECURITY_TYPE": "证券类型",
+      "CURRENCY": "币种"
+    },
+    "sort": {
+      "LABEL_ASC": "名称，A 到 Z",
+      "LABEL_DESC": "名称，Z 到 A",
+      "TOTAL_DESC": "总计，从高到低",
+      "TOTAL_ASC": "总计，从低到高"
+    },
+    "percentOf": {
+      "NONE": "不显示百分比",
+      "ROW": "占行总计的百分比",
+      "COLUMN": "占列总计的百分比",
+      "GRAND": "占总计的百分比"
+    },
+    "form": {
+      "title": "数据透视表布局",
+      "rows": "行",
+      "columns": "列",
+      "tagKey": "标签键",
+      "noTagKeys": "您还没有名为 key:value 形式的标签。将标签命名为 Project:旅行 A 这样的形式，即可比较同一个键的各个值。",
+      "sortRows": "行排序依据",
+      "sortColumns": "列排序依据",
+      "percentOf": "显示百分比",
+      "sameAxes": "列请选择与行不同的字段。",
+      "incomplete": "行和列请选择不同的字段，需要时还要选择标签键。",
+      "metric": "数据透视表显示合计、计数或平均值。",
+      "help": "每个单元格是其所在行和列的数值。总计中每笔交易只计一次，包含子分类的分类会显示可折叠的小计。",
+      "layout": "布局",
+      "layoutList": "持仓列表",
+      "layoutPivot": "数据透视表",
+      "measure": "数值",
+      "investmentHelp": "每个单元格是其所在行和列中持仓的数值之和，以您的默认币种计算。",
+      "count": "持仓数量"
+    }
   }
 }

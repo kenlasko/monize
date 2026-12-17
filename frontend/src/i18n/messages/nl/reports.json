@@ -2138,7 +2138,8 @@
       "TABLE": "Tabel",
       "LINE_CHART": "Lijngrafiek",
       "BAR_CHART": "Staafgrafiek",
-      "PIE_CHART": "Cirkeldiagram"
+      "PIE_CHART": "Cirkeldiagram",
+      "PIVOT_TABLE": "Draaitabel"
     },
     "timeframe": {
       "LAST_7_DAYS": "Afgelopen 7 dagen",
@@ -2483,5 +2484,79 @@
   "securityFallback": {
     "symbol": "Onbekend",
     "name": "Onbekend waardepapier"
+  },
+  "pivot": {
+    "total": "Totaal",
+    "corner": "{rows} / {columns}",
+    "swap": "Rijen en kolommen omwisselen",
+    "expand": "{name} uitvouwen",
+    "collapse": "{name} samenvouwen",
+    "knownPart": "Onbekend ({amount} bekend)",
+    "partial": "(gedeeltelijk)",
+    "shareColumn": "{name} (%)",
+    "withShare": "{amount} ({share})",
+    "overlapNote": "Een transactie met meer dan één overeenkomend label verschijnt onder elk daarvan, dus deze koppen kunnen samen meer dan het totaal opleveren. Elk totaal telt elke transactie één keer.",
+    "ownPostings": "{name} (zelf)",
+    "drill": "Toon de transacties in {where}: {amount}",
+    "drillAll": "Toon alle transacties in het rapport: {amount}",
+    "special": {
+      "uncategorized": "Niet gecategoriseerd",
+      "noCategory": "Geen categorie",
+      "noGroup": "Geen groep",
+      "noPayee": "Geen begunstigde",
+      "untagged": "Zonder label",
+      "noValue": "Geen {key}"
+    },
+    "pivotField": {
+      "CATEGORY": "Categorie",
+      "CATEGORY_GROUP": "Categoriegroep",
+      "PAYEE": "Begunstigde",
+      "ACCOUNT": "Rekening",
+      "ACCOUNT_TYPE": "Rekeningtype",
+      "TAG": "Label",
+      "TAG_KEY": "Labelsleutel",
+      "YEAR": "Jaar",
+      "QUARTER": "Kwartaal",
+      "MONTH": "Maand",
+      "WEEK": "Week"
+    },
+    "investmentPivotField": {
+      "ACCOUNT": "Rekening",
+      "SECURITY": "Effect",
+      "SECURITY_TYPE": "Type effect",
+      "CURRENCY": "Valuta"
+    },
+    "sort": {
+      "LABEL_ASC": "Naam, A tot Z",
+      "LABEL_DESC": "Naam, Z tot A",
+      "TOTAL_DESC": "Totaal, hoogste eerst",
+      "TOTAL_ASC": "Totaal, laagste eerst"
+    },
+    "percentOf": {
+      "NONE": "Geen percentage",
+      "ROW": "Percentage van rijtotaal",
+      "COLUMN": "Percentage van kolomtotaal",
+      "GRAND": "Percentage van eindtotaal"
+    },
+    "form": {
+      "title": "Indeling van de draaitabel",
+      "rows": "Rijen",
+      "columns": "Kolommen",
+      "tagKey": "Labelsleutel",
+      "noTagKeys": "Geen van je labels heet al sleutel:waarde. Geef labels namen als Project:Reis A om de waarden van een sleutel te vergelijken.",
+      "sortRows": "Rijen ordenen op",
+      "sortColumns": "Kolommen ordenen op",
+      "percentOf": "Percentages tonen",
+      "sameAxes": "Kies voor de kolommen een ander veld dan voor de rijen.",
+      "incomplete": "Kies een ander veld voor de rijen en de kolommen, en een labelsleutel waar die nodig is.",
+      "metric": "Een draaitabel toont een totaal, een aantal of een gemiddelde.",
+      "help": "Elke cel is het cijfer voor zijn rij en kolom. Totalen tellen elke transactie één keer, en een categorie met subcategorieën toont een subtotaal dat je kunt samenvouwen.",
+      "layout": "Indeling",
+      "layoutList": "Lijst met posities",
+      "layoutPivot": "Draaitabel",
+      "measure": "Cijfer",
+      "investmentHelp": "Elke cel telt het cijfer op over de posities in zijn rij en kolom, in je standaardvaluta.",
+      "count": "Aantal posities"
+    }
   }
 }

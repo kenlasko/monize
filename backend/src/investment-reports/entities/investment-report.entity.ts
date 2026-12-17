@@ -8,6 +8,10 @@ import {
   JoinColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
+import type {
+  PivotPercentOf,
+  PivotSortBy,
+} from "../../reports/entities/custom-report.entity";
 
 /** How report rows are grouped. */
 export enum InvestmentGroupBy {
@@ -20,6 +24,47 @@ export enum InvestmentGroupBy {
 export enum InvestmentSortDirection {
   ASC = "ASC",
   DESC = "DESC",
+}
+
+/** A pivot axis of an investment report (docs/specs/custom-report-pivot.md). */
+export enum InvestmentPivotField {
+  ACCOUNT = "ACCOUNT",
+  SECURITY = "SECURITY",
+  SECURITY_TYPE = "SECURITY_TYPE",
+  CURRENCY = "CURRENCY",
+}
+
+/**
+ * The figures a pivot of holdings can sum: money columns converted to the
+ * base currency at each holding's rate, or `count`, the holdings.
+ */
+export const INVESTMENT_PIVOT_MEASURES = [
+  "marketValue",
+  "costBasis",
+  "gain",
+  "priceAppreciation",
+  "todaysTotalChange",
+  "income",
+  "commissions",
+  "purchases",
+  "sales",
+  "reinvestments",
+  "realizedGains",
+  "count",
+] as const;
+export type InvestmentPivotMeasure = (typeof INVESTMENT_PIVOT_MEASURES)[number];
+
+export interface InvestmentPivotAxisConfig {
+  field: InvestmentPivotField;
+  sortBy?: PivotSortBy;
+  sortDirection?: InvestmentSortDirection;
+}
+
+export interface InvestmentPivotConfig {
+  rows: InvestmentPivotAxisConfig;
+  columns: InvestmentPivotAxisConfig;
+  measure: InvestmentPivotMeasure;
+  percentOf?: PivotPercentOf;
 }
 
 /**
@@ -46,6 +91,11 @@ export interface InvestmentReportConfig {
    * several accounts into one row instead of listing each account separately.
    */
   mergeAccounts?: boolean;
+  /**
+   * Lay the holdings out as a pivot table instead of a list. Absent on every
+   * report saved before it; null clears it.
+   */
+  pivot?: InvestmentPivotConfig | null;
 }
 
 @Entity("investment_reports")

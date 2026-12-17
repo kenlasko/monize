@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { tr } from "../i18n/translate";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -30,6 +34,8 @@ import {
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { ALWAYS_INCLUDED_COLUMN } from "./investment-report-columns";
+import { buildInvestmentPivot } from "./investment-report-pivot";
+import { reportPlacesOf } from "../common/report-figure";
 
 @Injectable()
 export class InvestmentReportsService {
@@ -185,7 +191,11 @@ export class InvestmentReportsService {
     const groupsAcross =
       report.groupBy === InvestmentGroupBy.SYMBOL ||
       report.groupBy === InvestmentGroupBy.CURRENCY;
+    const pivotLayout = report.config.pivot ?? null;
+    // A pivot reads each account's holding of a security as its own, so the
+    // account axis and the security axis both have something to say.
     const mergeAccounts =
+      !pivotLayout &&
       report.groupBy !== InvestmentGroupBy.ACCOUNT &&
       report.config.mergeAccounts === true;
 
@@ -237,6 +247,18 @@ export class InvestmentReportsService {
       // borrowing `fxComplete`.
       pricesComplete,
       unpricedSymbols,
+      ...(pivotLayout
+        ? {
+            pivot: {
+              ...buildInvestmentPivot(
+                holdings,
+                pivotLayout,
+                await reportPlacesOf(this.dataSource, baseCurrency),
+              ),
+              measure: pivotLayout.measure,
+            },
+          }
+        : {}),
     };
   }
 
@@ -249,6 +271,16 @@ export class InvestmentReportsService {
     // On update, an absent field (undefined) keeps the existing value; an
     // explicit null clears it. Using `??` would conflate the two and silently
     // reset accountIds/sortColumn/asOfDate whenever a partial config is sent.
+    const pivot =
+      dto.pivot !== undefined ? dto.pivot : (existing?.pivot ?? null);
+    if (pivot && pivot.rows.field === pivot.columns.field) {
+      throw new BadRequestException(
+        tr(
+          "errors.reports.pivotSameField",
+          "A pivot table's rows and columns must be grouped by different fields",
+        ),
+      );
+    }
     return {
       columns: dto.columns ?? existing?.columns ?? [],
       accountIds:
@@ -268,6 +300,8 @@ export class InvestmentReportsService {
           ? dto.asOfDate
           : (existing?.asOfDate ?? null),
       mergeAccounts: dto.mergeAccounts ?? existing?.mergeAccounts ?? false,
+      // Absent while there is no pivot, so a list report stores as before.
+      ...(pivot ? { pivot } : {}),
     };
   }
 

@@ -1,10 +1,13 @@
 import type { TagMatchRule } from '@/lib/tag-name-match';
+import type { PivotConfig, PivotResult } from '@/types/pivot';
 
 export enum ReportViewType {
   TABLE = 'TABLE',
   LINE_CHART = 'LINE_CHART',
   BAR_CHART = 'BAR_CHART',
   PIE_CHART = 'PIE_CHART',
+  /** Rows and columns each grouped by a field of its own (`config.pivot`). */
+  PIVOT_TABLE = 'PIVOT_TABLE',
 }
 
 export enum TimeframeType {
@@ -135,6 +138,8 @@ export interface ReportConfig {
   tableColumns?: TableColumn[];
   sortBy?: TableColumn;
   sortDirection?: SortDirection;
+  /** The pivot layout, read only under `ReportViewType.PIVOT_TABLE`; `null` on a save clears it. */
+  pivot?: PivotConfig | null;
 }
 
 export interface CustomReport {
@@ -273,6 +278,8 @@ export interface ReportResult {
   /** The row limit cut the read short (newest rows dropped): every figure is a subtotal. */
   truncated?: boolean;
   tableColumns?: TableColumn[];
+  /** A PIVOT_TABLE report's table; `data` is then empty and `summary` is its grand total. */
+  pivot?: PivotResult;
 }
 
 // UI Labels for enums
@@ -281,6 +288,7 @@ export const VIEW_TYPE_LABELS: Record<ReportViewType, string> = {
   [ReportViewType.LINE_CHART]: 'Line Chart',
   [ReportViewType.BAR_CHART]: 'Bar Chart',
   [ReportViewType.PIE_CHART]: 'Pie Chart',
+  [ReportViewType.PIVOT_TABLE]: 'Pivot Table',
 };
 
 export const TIMEFRAME_LABELS: Record<TimeframeType, string> = {

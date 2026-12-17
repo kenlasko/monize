@@ -31,6 +31,14 @@ import { useTranslations } from 'next-intl';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { PivotLayoutEditor } from '@/components/reports/PivotLayoutEditor';
+import {
+  INVESTMENT_PIVOT_MEASURES,
+  InvestmentPivotField,
+  PivotPercentOf,
+  type InvestmentPivotConfig,
+  type InvestmentPivotMeasure,
+} from '@/types/pivot';
 
 const logger = createLogger('InvestmentReportForm');
 
@@ -45,6 +53,14 @@ const DEFAULT_COLUMNS = [
   'gain',
   'gainPercent',
 ];
+
+/** A new pivot's layout: accounts down the side, security types across. */
+const DEFAULT_PIVOT: InvestmentPivotConfig = {
+  rows: { field: InvestmentPivotField.ACCOUNT },
+  columns: { field: InvestmentPivotField.SECURITY_TYPE },
+  measure: 'marketValue',
+  percentOf: PivotPercentOf.NONE,
+};
 
 const buildSchema = (t: (key: string) => string) => z.object({
   name: z.string().min(1, t('reportValidation.nameRequired')).max(100),
@@ -85,6 +101,10 @@ export function InvestmentReportForm({
     report?.config.accountIds ?? [],
   );
   const [asOfDate, setAsOfDate] = useState<string>(report?.config.asOfDate ?? '');
+  // The holdings list, or the layout of a pivot of them.
+  const [isPivot, setIsPivot] = useState(!!report?.config.pivot);
+  const [pivotLayout, setPivotLayout] = useState<InvestmentPivotConfig>(report?.config.pivot ?? DEFAULT_PIVOT);
+  const sameAxes = pivotLayout.rows.field === pivotLayout.columns.field;
 
   const {
     register,
@@ -138,6 +158,7 @@ export function InvestmentReportForm({
   }, []);
 
   const handleFormSubmit = async (data: FormData) => {
+    if (isPivot && sameAxes) return;
     // A removed column can no longer be the sort column.
     const sortColumn =
       data.sortColumn && columns.includes(data.sortColumn) ? data.sortColumn : null;
@@ -154,6 +175,8 @@ export function InvestmentReportForm({
         sortDirection: data.sortDirection,
         asOfDate: asOfDate || null,
         mergeAccounts: data.mergeAccounts ?? false,
+        // null clears a layout the report held when it goes back to a list.
+        ...(isPivot ? { pivot: pivotLayout } : report?.config.pivot ? { pivot: null } : {}),
       },
       isFavourite: data.isFavourite,
     };
@@ -243,7 +266,49 @@ export function InvestmentReportForm({
         </div>
       </div>
 
+      {/* Layout */}
+      <div className={`${CARD_CLASS} p-6`}>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+          {t('pivot.form.layout')}
+        </h3>
+        <div className="max-w-xs mb-4">
+          <Select
+            label={t('pivot.form.layout')}
+            options={[
+              { value: 'list', label: t('pivot.form.layoutList') },
+              { value: 'pivot', label: t('pivot.form.layoutPivot') },
+            ]}
+            value={isPivot ? 'pivot' : 'list'}
+            onChange={(event) => setIsPivot(event.target.value === 'pivot')}
+          />
+        </div>
+        {isPivot && (
+          <>
+            <PivotLayoutEditor
+              value={pivotLayout}
+              onChange={(next) => setPivotLayout({ ...pivotLayout, ...next })}
+              fields={Object.values(InvestmentPivotField)}
+              fieldLabel={(field) => t(`pivot.investmentPivotField.${field}`)}
+              help={t('pivot.form.investmentHelp')}
+            >
+              <Select
+                label={t('pivot.form.measure')}
+                options={INVESTMENT_PIVOT_MEASURES.map((measure) => ({
+                  value: measure,
+                  label: measure === 'count' ? t('pivot.form.count') : investmentColumnLabel(t, measure),
+                }))}
+                value={pivotLayout.measure}
+                onChange={(event) =>
+                  setPivotLayout({ ...pivotLayout, measure: event.target.value as InvestmentPivotMeasure })
+                }
+              />
+            </PivotLayoutEditor>
+          </>
+        )}
+      </div>
+
       {/* Columns */}
+      {!isPivot && (
       <div className={`${CARD_CLASS} p-6`}>
         <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">
           {t('investmentReportForm.columns')}
@@ -253,6 +318,7 @@ export function InvestmentReportForm({
         </p>
         <InvestmentReportColumnChooser value={columns} onChange={setColumns} />
       </div>
+      )}
 
       {/* Accounts */}
       <div className={`${CARD_CLASS} p-6`}>
@@ -272,6 +338,7 @@ export function InvestmentReportForm({
       </div>
 
       {/* Grouping & Sorting */}
+      {!isPivot && (
       <div className={`${CARD_CLASS} p-6`}>
         <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
           {t('investmentReportForm.groupingAndSorting')}
@@ -314,6 +381,7 @@ export function InvestmentReportForm({
           </div>
         )}
       </div>
+      )}
 
       {/* Report Date */}
       <div className={`${CARD_CLASS} p-6`}>
