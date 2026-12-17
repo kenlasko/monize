@@ -36,7 +36,7 @@ const root = issueRoot({ computerName: "DESKTOP-8F3K2QX", now: NOW });
  * below comes from the constraints and nothing else. (Node reports OpenSSL's
  * "permitted subtree violation" only as UNSPECIFIED.)
  */
-function unconstrainedRoot(): PemPair {
+function unconstrainedRoot(now: Date): PemPair {
   const { publicKey, privateKey } = generateKeyPairSync("ec", {
     namedCurve: "prime256v1",
   });
@@ -45,8 +45,8 @@ function unconstrainedRoot(): PemPair {
     serial: Buffer.from([1]),
     issuer: subject,
     subject,
-    notBefore: new Date(NOW.getTime() - DAY),
-    notAfter: new Date(NOW.getTime() + 30 * DAY),
+    notBefore: new Date(now.getTime() - DAY),
+    notAfter: new Date(now.getTime() + 30 * DAY),
     publicKey,
     issuerPublicKey: publicKey,
     signingKey: privateKey,
@@ -180,15 +180,32 @@ describe("issueServer", () => {
 });
 
 describe("the chain under OpenSSL's own verification", () => {
+  // OpenSSL checks validity against the real clock, not NOW: certificates
+  // issued at a fixed date pass until they expire and then fail for that
+  // reason alone. Everything that goes through a handshake is issued now.
+  const liveNow = new Date();
+  const liveRoot = issueRoot({ computerName: "DESKTOP-8F3K2QX", now: liveNow });
+  const liveServer = issueServer({
+    root: liveRoot,
+    names: NAMES,
+    now: liveNow,
+  });
+  const notExpiry = /expired|not yet valid/i;
+
   it("is trusted for monize.local by a device holding the root", async () => {
-    const result = await handshake(server, root.certPem, "monize.local");
+    const result = await handshake(
+      liveServer,
+      liveRoot.certPem,
+      "monize.local",
+    );
     expect(result).toEqual({ authorized: true, error: null });
   });
 
   it("is not trusted by a device without the root", async () => {
-    const other = issueRoot({ computerName: "OTHER", now: NOW });
-    const result = await handshake(server, other.certPem, "monize.local");
+    const other = issueRoot({ computerName: "OTHER", now: liveNow });
+    const result = await handshake(liveServer, other.certPem, "monize.local");
     expect(result.authorized).toBe(false);
+    expect(result.error).not.toMatch(notExpiry);
   });
 
   it.each<[string, SubjectNames, string]>([
@@ -206,13 +223,14 @@ describe("the chain under OpenSSL's own verification", () => {
     "cannot vouch for %s, even with the root's key",
     async (_label, names, servername) => {
       // The Name Constraints are what protect a phone if the key ever leaked.
-      const forged = issueServer({ root, names, now: NOW });
-      const refused = await handshake(forged, root.certPem, servername);
+      const forged = issueServer({ root: liveRoot, names, now: liveNow });
+      const refused = await handshake(forged, liveRoot.certPem, servername);
       expect(refused.authorized).toBe(false);
+      expect(refused.error).not.toMatch(notExpiry);
 
-      const control = unconstrainedRoot();
+      const control = unconstrainedRoot(liveNow);
       const accepted = await handshake(
-        issueServer({ root: control, names, now: NOW }),
+        issueServer({ root: control, names, now: liveNow }),
         control.certPem,
         servername,
       );
