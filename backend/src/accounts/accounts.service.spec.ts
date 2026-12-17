@@ -6462,23 +6462,27 @@ describe("AccountsService", () => {
       expect(ds.query).toHaveBeenCalledTimes(1);
     });
 
-    it("skips invalid timezone users and continues", async () => {
+    it("groups invalid zones under UTC and still checks the next zone", async () => {
       const ds = mockQueryRunner.manager as unknown as { query: jest.Mock };
-      // One sequenced mock serves both the timezone fan-out (still on
-      // dataSource.query -- shared util, converted with a later R task) and the
-      // per-timezone work that now runs through the withScopedDb manager.
       ds.query = mockDataSource.query = jest
         .fn()
-        // userRows
         .mockResolvedValueOnce([
           { user_id: "u1", timezone: "Invalid/Zone" },
           { user_id: "u2", timezone: null },
           { user_id: "u3", timezone: "browser" },
+          { user_id: "u4", timezone: "America/Toronto" },
         ])
-        // accountRows for UTC tz (u2 + u3) - empty so continues
-        .mockResolvedValueOnce([]);
+        .mockResolvedValue([]);
+
       await service.applyDueTransactionBalances();
-      // Should not throw
+
+      const groups = ds.query.mock.calls
+        .filter(([sql]) => sql.includes("SELECT DISTINCT t.account_id"))
+        .map(([, params]) => params[0]);
+      expect(groups).toEqual([
+        ["u1", "u2", "u3"],
+        ["u4"],
+      ]);
     });
 
     it("processes due balances for valid timezone", async () => {
@@ -6550,16 +6554,25 @@ describe("AccountsService", () => {
       ).toBe(false);
     });
 
-    it("logs error when query throws", async () => {
+    it("logs a failed timezone lookup and stops before balance work", async () => {
       const ds = mockQueryRunner.manager as unknown as { query: jest.Mock };
-      // One sequenced mock serves both the timezone fan-out (still on
-      // dataSource.query -- shared util, converted with a later R task) and the
-      // per-timezone work that now runs through the withScopedDb manager.
       ds.query = mockDataSource.query = jest
         .fn()
         .mockRejectedValue(new Error("db down"));
-      await service.applyDueTransactionBalances();
-      // Should not throw
+      const error = jest
+        .spyOn(service["logger"], "error")
+        .mockImplementation(() => undefined);
+
+      try {
+        await service.applyDueTransactionBalances();
+
+        expect(ds.query).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledWith(
+          "Failed to apply deferred transaction balances: db down",
+        );
+      } finally {
+        error.mockRestore();
+      }
     });
   });
 
