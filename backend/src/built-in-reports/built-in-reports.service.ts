@@ -124,18 +124,24 @@ export class BuiltInReportsService {
     },
   ): Promise<IncomeVsExpensesResponse> {
     const { includeRealizedGains, ...rest } = options ?? {};
-    const realizedSales = includeRealizedGains
-      ? (
-          await this.investmentTransactions.getRealizedGains(userId, {
-            accountIds:
-              rest.accountIds && rest.accountIds.length > 0
-                ? rest.accountIds
-                : undefined,
-            startDate,
-            endDate,
-          })
-        ).map(realizedSaleOf)
-      : undefined;
+    // A sale belongs to no category group: under a group filter or the group
+    // breakdown its gain would be added to a net that leaves out every other
+    // group, so the realized figures are not asked for there.
+    const groupScoped =
+      (rest.categoryGroupIds?.length ?? 0) > 0 || rest.groupBy !== undefined;
+    const realizedSales =
+      includeRealizedGains && !groupScoped
+        ? (
+            await this.investmentTransactions.getRealizedGains(userId, {
+              accountIds:
+                rest.accountIds && rest.accountIds.length > 0
+                  ? rest.accountIds
+                  : undefined,
+              startDate,
+              endDate,
+            })
+          ).map(realizedSaleOf)
+        : undefined;
     return this.incomeReports.getIncomeVsExpenses(userId, startDate, endDate, {
       ...rest,
       ...(realizedSales ? { realizedSales } : {}),

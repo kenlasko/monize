@@ -887,6 +887,30 @@ describe("BuiltInReportsService", () => {
         expect(result.totals.net).toBe(600);
       });
 
+      it.each([
+        ["a category group filter", { categoryGroupIds: ["none"] }],
+        ["the category group breakdown", { groupBy: "categoryGroup" as const }],
+      ])(
+        "reads no sales and adds no realized figures under %s",
+        async (_name, groupOptions) => {
+          scopedManager.query.mockResolvedValue([]);
+          categoriesRepository.find.mockResolvedValue([]);
+
+          const result = await service.getIncomeVsExpenses(
+            mockUserId,
+            "2025-01-01",
+            "2025-01-31",
+            { ...groupOptions, includeRealizedGains: true },
+          );
+
+          expect(
+            investmentTransactions.getRealizedGains,
+          ).not.toHaveBeenCalled();
+          expect(result.realized).toBeUndefined();
+          expect(result.data[0]).not.toHaveProperty("totalResult");
+        },
+      );
+
       it("counts a gain stated in another currency as unknown", async () => {
         scopedManager.query.mockResolvedValue([]);
         investmentTransactions.getRealizedGains.mockResolvedValue([
