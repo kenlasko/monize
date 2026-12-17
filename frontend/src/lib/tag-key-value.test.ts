@@ -6,6 +6,7 @@ import {
   tagFilterParams,
   collectTagKeys,
   collectTagValues,
+  collectTagKeySpellings,
 } from "./tag-key-value";
 
 describe("tag-key-value", () => {
@@ -90,5 +91,13 @@ describe('tagFilterParams', () => {
   it('sends nothing unless both are chosen', () => {
     expect(tagFilterParams({ tagKey: 'cc', tagValue: '' })).toBeNull();
     expect(tagFilterParams({ tagKey: '', tagValue: 'home' })).toBeNull();
+  });
+});
+
+describe('collectTagKeySpellings', () => {
+  it('offers one key per case-folded key, as first spelled, sorted', () => {
+    expect(
+      collectTagKeySpellings(['Project:Trip A', 'project:Trip B', 'cost centre:Office', 'Holiday', ':x']),
+    ).toEqual(['cost centre', 'Project']);
   });
 });

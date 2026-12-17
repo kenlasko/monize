@@ -36,6 +36,9 @@ import {
   SORT_DIRECTION_LABELS,
 } from '@/types/custom-report';
 import { activeTagMatchRules } from '@/lib/tag-name-match';
+import { collectTagKeySpellings } from '@/lib/tag-key-value';
+import { PivotField, PivotPercentOf, type PivotConfig } from '@/types/pivot';
+import { PivotLayoutEditor, isPivotLayoutComplete } from '@/components/reports/PivotLayoutEditor';
 import { Account } from '@/types/account';
 import { Category, CategoryGroup } from '@/types/category';
 import { isTransferCategory } from '@/lib/category-type';
@@ -107,6 +110,16 @@ function convertLegacyFilters(filters: CustomReport['filters']): FilterGroup[] {
   return groups;
 }
 
+/** The metrics a pivot table's cells can show (the server's `validatePivotLayout`). */
+const PIVOT_METRICS: readonly MetricType[] = [MetricType.TOTAL_AMOUNT, MetricType.COUNT, MetricType.AVERAGE];
+
+/** A new pivot's layout: categories down the side, months across. */
+const DEFAULT_PIVOT: PivotConfig = {
+  rows: { field: PivotField.CATEGORY },
+  columns: { field: PivotField.MONTH },
+  percentOf: PivotPercentOf.NONE,
+};
+
 const buildCustomReportSchema = (t: (key: string) => string) => z.object({
   name: z.string().min(1, t('reportValidation.nameRequired')).max(255),
   description: z.string().optional(),
@@ -128,6 +141,13 @@ const buildCustomReportSchema = (t: (key: string) => string) => z.object({
   sortBy: z.nativeEnum(TableColumn).optional().nullable(),
   sortDirection: z.nativeEnum(SortDirection).optional(),
 }).superRefine((data, ctx) => {
+  if (data.viewType === ReportViewType.PIVOT_TABLE && !PIVOT_METRICS.includes(data.metric)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: t('pivot.form.metric'),
+      path: ['metric'],
+    });
+  }
   if (data.transferMeasure && data.metric === MetricType.BUDGET_VARIANCE) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -179,6 +199,9 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const [filterGroups, setFilterGroups] = useState<FilterGroup[]>(
     report ? convertLegacyFilters(report.filters) : [],
   );
+  // The pivot layout lives outside react-hook-form, as the filters do.
+  const [pivotLayout, setPivotLayout] = useState<PivotConfig>(report?.config.pivot ?? DEFAULT_PIVOT);
+  const [pivotError, setPivotError] = useState(false);
 
   const {
     register,
@@ -234,9 +257,13 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   // The filter groups and the category-group filter live outside react-hook-form,
   // so its isDirty never sees them: compare them with what the form opened on.
   const [initialFilters] = useState(() =>
-    JSON.stringify([report ? convertLegacyFilters(report.filters) : [], report?.filters.categoryGroupIds ?? []]),
+    JSON.stringify([
+      report ? convertLegacyFilters(report.filters) : [],
+      report?.filters.categoryGroupIds ?? [],
+      report?.config.pivot ?? DEFAULT_PIVOT,
+    ]),
   );
-  const filtersChanged = JSON.stringify([filterGroups, categoryGroupIds]) !== initialFilters;
+  const filtersChanged = JSON.stringify([filterGroups, categoryGroupIds, pivotLayout]) !== initialFilters;
   useFormDirtyNotify(isDirty || filtersChanged, onDirtyChange);
 
   const watchTimeframeType = useWatch({ control, name: 'timeframeType' });
@@ -288,6 +315,11 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   }, []);
 
   const handleFormSubmit = async (data: FormData) => {
+    const isPivot = data.viewType === ReportViewType.PIVOT_TABLE;
+    if (isPivot && !isPivotLayoutComplete(pivotLayout, PivotField.TAG_KEY)) {
+      setPivotError(true);
+      return;
+    }
     const submitData: CreateCustomReportData = {
       name: data.name,
       description: data.description || undefined,
@@ -317,6 +349,8 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
         tableColumns: data.viewType === ReportViewType.TABLE ? data.tableColumns : undefined,
         sortBy: data.sortBy || undefined,
         sortDirection: data.sortBy ? data.sortDirection : undefined,
+        // null clears a layout the report held when it stops being a pivot.
+        ...(isPivot ? { pivot: pivotLayout } : report?.config.pivot ? { pivot: null } : {}),
       },
       isFavourite: data.isFavourite,
     };
@@ -341,10 +375,13 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
     label: t(`customReportLabels.groupBy.${value}`),
   }));
 
-  const metricOptions = Object.keys(METRIC_LABELS).map((value) => ({
-    value,
-    label: t(`customReportLabels.metric.${value}`),
-  }));
+  const metricOptions = Object.keys(METRIC_LABELS)
+    .filter((value) => watchViewType !== ReportViewType.PIVOT_TABLE || PIVOT_METRICS.includes(value as MetricType))
+    .map((value) => ({
+      value,
+      label: t(`customReportLabels.metric.${value}`),
+    }));
+  const tagKeys = useMemo(() => collectTagKeySpellings(tags.map((tag) => tag.name)), [tags]);
 
   const directionOptions = Object.keys(DIRECTION_LABELS).map((value) => ({
     value,
@@ -438,14 +475,41 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
             {...register('viewType')}
             error={errors.viewType?.message}
           />
-          <Select
-            label={t('customReport.labelGroupBy')}
-            options={groupByOptions}
-            {...register('groupBy')}
-            error={errors.groupBy?.message}
-          />
+          {watchViewType !== ReportViewType.PIVOT_TABLE && (
+            <Select
+              label={t('customReport.labelGroupBy')}
+              options={groupByOptions}
+              {...register('groupBy')}
+              error={errors.groupBy?.message}
+            />
+          )}
         </div>
       </div>
+
+      {watchViewType === ReportViewType.PIVOT_TABLE && (
+        <div className={`${CARD_CLASS} p-6`}>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+            {t('pivot.form.title')}
+          </h3>
+          <PivotLayoutEditor
+            value={pivotLayout}
+            onChange={(next) => {
+              setPivotLayout({ ...next, percentOf: next.percentOf ?? PivotPercentOf.NONE });
+              setPivotError(false);
+            }}
+            fields={Object.values(PivotField)}
+            fieldLabel={(field) => t(`pivot.pivotField.${field}`)}
+            tagKeyField={PivotField.TAG_KEY}
+            tagKeys={tagKeys}
+            allowPercent={watchMetric !== MetricType.AVERAGE}
+          />
+          {pivotError && (
+            <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
+              {t('pivot.form.incomplete')}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Table Configuration Section - only shown when view type is TABLE */}
       {watchViewType === ReportViewType.TABLE && (

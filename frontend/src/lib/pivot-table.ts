@@ -1,0 +1,199 @@
+import { buildTransactionsHref } from '@/lib/transactions-href';
+import { MAX_FILTER_IDS } from '@/lib/payee-selection';
+import {
+  categoryGroupsSearchTerm,
+  MAX_TRANSACTION_SEARCH_LENGTH,
+  reportRegisterFilters,
+} from '@/lib/custom-report-links';
+import type { ReportFilters, ReportTimeframe } from '@/types/custom-report';
+import {
+  PivotPercentOf,
+  type PivotFigure,
+  type PivotHeader,
+  type PivotResult,
+} from '@/types/pivot';
+
+/**
+ * The same table with rows and columns swapped, so a reader can turn it
+ * without a second request. A share of the row becomes a share of the
+ * column: it is still the same figure over the same whole.
+ */
+export function transposePivot<F extends string>(pivot: PivotResult<F>): PivotResult<F> {
+  const cells: Record<string, Record<string, PivotFigure>> = {};
+  for (const [rowKey, line] of Object.entries(pivot.cells)) {
+    for (const [columnKey, figure] of Object.entries(line)) {
+      (cells[columnKey] ??= {})[rowKey] = figure;
+    }
+  }
+  const percentOf =
+    pivot.percentOf === PivotPercentOf.ROW
+      ? PivotPercentOf.COLUMN
+      : pivot.percentOf === PivotPercentOf.COLUMN
+        ? PivotPercentOf.ROW
+        : pivot.percentOf;
+  return {
+    rows: pivot.columns,
+    columns: pivot.rows,
+    cells,
+    rowTotals: pivot.columnTotals,
+    columnTotals: pivot.rowTotals,
+    grandTotal: pivot.grandTotal,
+    percentOf,
+  };
+}
+
+/**
+ * The headers left showing once the subtotals in `collapsed` are folded: a
+ * folded subtotal keeps its own line and hides every header nested under it.
+ */
+export function visiblePivotHeaders(headers: readonly PivotHeader[], collapsed: ReadonlySet<string>): PivotHeader[] {
+  const visible: PivotHeader[] = [];
+  let hiddenBelow: number | null = null;
+  for (const header of headers) {
+    if (hiddenBelow !== null) {
+      if (header.depth > hiddenBelow) continue;
+      hiddenBelow = null;
+    }
+    visible.push(header);
+    if (header.subtotal && collapsed.has(header.key)) hiddenBelow = header.depth;
+  }
+  return visible;
+}
+
+/** The figure's text: its value, or its known part marked, or nothing known. */
+export function pivotFigureText(
+  figure: PivotFigure | undefined,
+  format: (value: number) => string,
+  labels: { knownPart: (amount: string) => string; partial: string; unknown: string },
+): string {
+  if (!figure) return '';
+  const text =
+    figure.value !== null
+      ? format(figure.value)
+      : figure.knownValue !== undefined
+        ? labels.knownPart(format(figure.knownValue))
+        : labels.unknown;
+  return figure.incomplete ? `${text} ${labels.partial}`.trim() : text;
+}
+
+/** A tag name as one quoted search value, `\` and `"` escaped. */
+const quoted = (name: string) => `"${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
+/**
+ * Where clicking a pivot cell, a row or column total, or the grand total goes:
+ * the Transactions register over the report's own filters and dates, narrowed
+ * to what each header in `pinned` names (docs/specs/custom-report-pivot.md
+ * section 4). A header the register cannot narrow to (Untagged, no payee)
+ * leaves its field as the report has it, so the register lists more than the
+ * cell, never less. When two headers pin tags, the second becomes a
+ * `tag:=` search term, which the register ANDs. Null where a category group
+ * cannot be said exactly, as the one-axis drill-down refuses it.
+ */
+export function pivotDrillDownHref(
+  filters: ReportFilters | null | undefined,
+  timeframe: ReportTimeframe,
+  pinned: ReadonlyArray<PivotHeader | undefined>,
+  options: { transferMeasure?: boolean; groupNames?: ReadonlyMap<string, string> } = {},
+): string | null {
+  const register = reportRegisterFilters(filters);
+  let categoryIds = register.categoryIds;
+  let payeeIds = register.payeeIds;
+  let excludePayeeIds: string[] | undefined = register.excludePayeeIds;
+  let accountIds = register.accountIds;
+  let tagIds = register.tagIds;
+  let tagsPinned = false;
+  const terms: string[] = register.search ? [register.search] : [];
+  let groupPinned: { id: string; name: string } | null = null;
+  let startDate = timeframe.startDate;
+  let endDate = timeframe.endDate;
+
+  for (const header of pinned) {
+    const drill = header?.drill;
+    if (!header || !drill) continue;
+    if (drill.categoryId) categoryIds = [drill.categoryId];
+    if (drill.categoryGroupId) groupPinned = { id: drill.categoryGroupId, name: header.label };
+    if (drill.payeeId) {
+      payeeIds = [drill.payeeId];
+      excludePayeeIds = undefined;
+    }
+    if (drill.accountIds && drill.accountIds.length > 0) {
+      const own = register.accountIds;
+      const ids = own.length > 0 ? drill.accountIds.filter((id) => own.includes(id)) : drill.accountIds;
+      if (ids.length > 0 && ids.length <= MAX_FILTER_IDS) accountIds = ids;
+    }
+    if (drill.tagIds && drill.tagIds.length > 0) {
+      if (!tagsPinned) {
+        tagsPinned = true;
+        if (drill.tagIds.length <= MAX_FILTER_IDS) tagIds = drill.tagIds;
+      } else {
+        const names = drill.tagNames ?? [];
+        // The search reads any `*` as a wildcard, so such a name cannot be
+        // said exactly: the register then keeps the other tags only.
+        if (names.length > 0 && !names.some((name) => name.includes('*'))) {
+          terms.push(`tag:=${names.map(quoted).join('|')}`);
+        }
+      }
+    }
+    if (drill.startDate && (!startDate || drill.startDate > startDate)) startDate = drill.startDate;
+    if (drill.endDate && (!endDate || drill.endDate < endDate)) endDate = drill.endDate;
+  }
+
+  // The pinned group, else the report's saved ones, as one exact search term.
+  const groups = groupPinned ? [groupPinned.id] : (filters?.categoryGroupIds ?? []);
+  if (groups.length > 0) {
+    const nameOf = (id: string) => (groupPinned?.id === id ? groupPinned.name : options.groupNames?.get(id));
+    const term = categoryGroupsSearchTerm(groups, nameOf, terms.join(' '));
+    if (!term) return null;
+    terms.push(term);
+  }
+
+  if (options.transferMeasure && (categoryIds.length === 0 || (categoryIds.length === 1 && categoryIds[0] === 'uncategorized'))) {
+    categoryIds = ['transfer'];
+  }
+  const search = terms.join(' ');
+  if (search.length > MAX_TRANSACTION_SEARCH_LENGTH) return null;
+
+  return buildTransactionsHref({
+    accountIds,
+    accountStatus: accountIds.length > 0 ? 'all' : undefined,
+    categoryIds,
+    payeeIds,
+    excludePayeeIds,
+    tagIds,
+    search: search || undefined,
+    startDate: startDate || undefined,
+    endDate: endDate || undefined,
+  });
+}
+
+/** What an export needs to say a pivot's headers and figures. */
+export interface PivotExportLabels {
+  corner: string;
+  total: string;
+  rowLabel: (header: PivotHeader) => string;
+  columnLabel: (header: PivotHeader) => string;
+}
+
+/**
+ * A pivot as export rows, every row header included (a folded subtotal still
+ * exports its children), each indented by its depth: the headers line, the
+ * body, and the totals line, each figure through `format`.
+ */
+export function pivotExportRows<T>(
+  pivot: PivotResult,
+  labels: PivotExportLabels,
+  format: (figure: PivotFigure | undefined) => T,
+): { headers: string[]; body: (string | T)[][]; total: (string | T)[] } {
+  const columns = pivot.columns.headers;
+  const body = pivot.rows.headers.map((row) => [
+    `${'  '.repeat(row.depth)}${labels.rowLabel(row)}`,
+    ...columns.map((column) => format(pivot.cells[row.key]?.[column.key])),
+    format(pivot.rowTotals[row.key]),
+  ]);
+  const total = [
+    labels.total,
+    ...columns.map((column) => format(pivot.columnTotals[column.key])),
+    format(pivot.grandTotal ?? undefined),
+  ];
+  return { headers: [labels.corner, ...columns.map(labels.columnLabel), labels.total], body, total };
+}

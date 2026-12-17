@@ -34,6 +34,10 @@ import { isComplete, reportTotal, type ConvertedTotal } from '@/lib/currency-tot
 import { customReportMeasure } from '@/lib/custom-report-measure';
 import { customReportDrillDownHref, savedGroupFilterBlocksDrill } from '@/lib/custom-report-links';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { PivotTable } from './PivotTable';
+import { pivotDrillDownHref } from '@/lib/pivot-table';
+import { pivotAxisLabel, pivotHeaderLabel } from '@/lib/pivot-labels';
+import type { PivotHeader } from '@/types/pivot';
 
 /** The viewer's own first button: the timeframe the report was saved with. */
 const SAVED_RANGE = 'saved';
@@ -126,6 +130,16 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           groupNames,
         })
       : null;
+  // A pivot cell opens the register narrowed by both of its headers.
+  const handlePivotDrill = (row: PivotHeader | undefined, column: PivotHeader | undefined) => {
+    if (!result) return;
+    const href = pivotDrillDownHref(report?.filters, result.timeframe, [row, column], {
+      transferMeasure: !!report?.config.transferMeasure,
+      groupNames,
+    });
+    if (href) router.push(href);
+  };
+
   const handleDataPointClick = (id: string) => {
     const href = drillHref(id);
     if (href) router.push(href);
@@ -352,7 +366,23 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           )}
 
           {/* Chart */}
-          {result.data.length > 0 ? (
+          {result.pivot ? (
+            result.pivot.grandTotal ? (
+              <PivotTable
+                pivot={result.pivot}
+                formatValue={formatValue}
+                headerLabel={(axis, header) => pivotHeaderLabel(t, tc, axis, header)}
+                fieldLabel={(axis) => pivotAxisLabel(t, axis)}
+                onDrill={drillBlockedByGroups ? undefined : handlePivotDrill}
+                title={report.name}
+                exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+              />
+            ) : (
+              <div className="py-12 text-center text-gray-500 dark:text-gray-400">
+                {t('customReportViewer.noData')}
+              </div>
+            )
+          ) : result.data.length > 0 ? (
             <ReportChart
               viewType={result.viewType as ReportViewType}
               data={result.data}

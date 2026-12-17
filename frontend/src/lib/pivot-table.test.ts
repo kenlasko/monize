@@ -1,0 +1,175 @@
+import { describe, it, expect } from 'vitest';
+import {
+  pivotDrillDownHref,
+  pivotExportRows,
+  pivotFigureText,
+  transposePivot,
+  visiblePivotHeaders,
+} from './pivot-table';
+import { PivotPercentOf, type PivotHeader, type PivotResult } from '@/types/pivot';
+
+const A1 = '11111111-1111-4111-8111-111111111111';
+const A2 = '11111111-1111-4111-8111-222222222222';
+const C1 = '22222222-2222-4222-8222-111111111111';
+const T1 = '44444444-4444-4444-8444-111111111111';
+const T2 = '44444444-4444-4444-8444-222222222222';
+const YEAR = { label: 'This year', startDate: '2026-01-01', endDate: '2026-12-31' };
+
+const paramsOf = (href: string | null) => new URLSearchParams((href ?? '').split('?')[1] ?? '');
+
+const header = (key: string, over: Partial<PivotHeader> = {}): PivotHeader => ({
+  key,
+  label: key,
+  depth: 0,
+  ...over,
+});
+
+const pivot: PivotResult = {
+  rows: {
+    field: 'CATEGORY',
+    overlapping: false,
+    headers: [
+      header('tree:t', { label: 'Transport', subtotal: true }),
+      header('fuel', { label: 'Fuel', depth: 1 }),
+      header('tolls', { label: 'Tolls', depth: 1 }),
+      header('lodging', { label: 'Accommodation' }),
+    ],
+  },
+  columns: {
+    field: 'TAG_KEY',
+    tagKey: 'Project',
+    overlapping: true,
+    headers: [header('a', { label: 'Trip A' }), header('b', { label: 'Trip B' })],
+  },
+  cells: {
+    'tree:t': { a: { value: 120, count: 2, percentage: 57 }, b: { value: 90, count: 2 } },
+    fuel: { a: { value: 100, count: 1 } },
+  },
+  rowTotals: { 'tree:t': { value: 210, count: 4 } },
+  columnTotals: { a: { value: 420, count: 3 } },
+  grandTotal: { value: 910, count: 6 },
+  percentOf: PivotPercentOf.ROW,
+};
+
+describe('transposePivot', () => {
+  it('swaps the axes, the cells, the totals and what a share is of', () => {
+    const swapped = transposePivot(pivot);
+    expect(swapped.rows).toBe(pivot.columns);
+    expect(swapped.columns).toBe(pivot.rows);
+    expect(swapped.cells.a['tree:t']).toEqual({ value: 120, count: 2, percentage: 57 });
+    expect(swapped.cells.a.fuel.value).toBe(100);
+    expect(swapped.rowTotals).toBe(pivot.columnTotals);
+    expect(swapped.columnTotals).toBe(pivot.rowTotals);
+    expect(swapped.percentOf).toBe(PivotPercentOf.COLUMN);
+    expect(transposePivot(swapped)).toEqual(pivot);
+  });
+
+  it('keeps a share of the grand total as it is', () => {
+    expect(transposePivot({ ...pivot, percentOf: PivotPercentOf.GRAND }).percentOf).toBe(PivotPercentOf.GRAND);
+  });
+});
+
+describe('visiblePivotHeaders', () => {
+  it('hides what a folded subtotal holds and keeps the subtotal', () => {
+    expect(visiblePivotHeaders(pivot.rows.headers, new Set(['tree:t'])).map((h) => h.key)).toEqual([
+      'tree:t',
+      'lodging',
+    ]);
+    expect(visiblePivotHeaders(pivot.rows.headers, new Set())).toHaveLength(4);
+  });
+});
+
+describe('pivotFigureText', () => {
+  const labels = { knownPart: (a: string) => `Unknown (${a} known)`, partial: '(partial)', unknown: 'n/a' };
+  const format = (v: number) => `€${v}`;
+  it('reads a value, a withheld figure with its known part, and nothing known', () => {
+    expect(pivotFigureText({ value: 5, count: 1 }, format, labels)).toBe('€5');
+    expect(pivotFigureText({ value: null, knownValue: 3, incomplete: true, count: 2 }, format, labels)).toBe(
+      'Unknown (€3 known) (partial)',
+    );
+    expect(pivotFigureText({ value: null, incomplete: true, count: 1 }, format, labels)).toBe('n/a (partial)');
+    expect(pivotFigureText(undefined, format, labels)).toBe('');
+  });
+});
+
+describe('pivotExportRows', () => {
+  it('lists every row indented by depth, then the totals line', () => {
+    const { headers, body, total } = pivotExportRows(
+      pivot,
+      { corner: 'Category / Project', total: 'Total', rowLabel: (h) => h.label, columnLabel: (h) => h.label },
+      (figure) => figure?.value ?? '',
+    );
+    expect(headers).toEqual(['Category / Project', 'Trip A', 'Trip B', 'Total']);
+    expect(body[0]).toEqual(['Transport', 120, 90, 210]);
+    expect(body[1]).toEqual(['  Fuel', 100, '', '']);
+    expect(total).toEqual(['Total', 420, '', 910]);
+  });
+});
+
+describe('pivotDrillDownHref', () => {
+  it('narrows the register by both headers of a cell over the report dates', () => {
+    const href = pivotDrillDownHref(null, YEAR, [
+      header(C1, { drill: { categoryId: C1 } }),
+      header('q1', { drill: { startDate: '2026-01-01', endDate: '2026-03-31' } }),
+    ]);
+    const params = paramsOf(href);
+    expect(params.get('categoryIds')).toBe(C1);
+    expect(params.get('startDate')).toBe('2026-01-01');
+    expect(params.get('endDate')).toBe('2026-03-31');
+  });
+
+  it('keeps a period inside the report window', () => {
+    const params = paramsOf(
+      pivotDrillDownHref(null, { ...YEAR, startDate: '2026-02-10' }, [
+        header('q1', { drill: { startDate: '2026-01-01', endDate: '2026-03-31' } }),
+      ]),
+    );
+    expect(params.get('startDate')).toBe('2026-02-10');
+  });
+
+  it('filters by the first tag header and searches for the second, so the register ANDs them', () => {
+    const params = paramsOf(
+      pivotDrillDownHref(null, YEAR, [
+        header('a', { drill: { tagIds: [T1], tagNames: ['Project:Trip A'] } }),
+        header('o', { drill: { tagIds: [T2], tagNames: ['Cost "Centre":Office'] } }),
+      ]),
+    );
+    expect(params.get('tagIds')).toBe(T1);
+    expect(params.get('search')).toBe('tag:="Cost \\"Centre\\":Office"');
+  });
+
+  it("keeps an account type's accounts within the report's own", () => {
+    const params = paramsOf(
+      pivotDrillDownHref({ accountIds: [A1] }, YEAR, [header('CHEQUING', { drill: { accountIds: [A1, A2] } })]),
+    );
+    expect(params.get('accountIds')).toBe(A1);
+    expect(params.get('accountStatus')).toBe('all');
+  });
+
+  it('leaves a header it cannot narrow to as the report has it', () => {
+    const params = paramsOf(pivotDrillDownHref({ categoryIds: [C1] }, YEAR, [header('none', { special: 'untagged' })]));
+    expect(params.get('categoryIds')).toBe(C1);
+    expect(params.get('tagIds')).toBeNull();
+  });
+
+  it('opens a category group header by its name, and refuses one it cannot say', () => {
+    expect(
+      paramsOf(
+        pivotDrillDownHref(null, YEAR, [header('g1', { label: 'Household', drill: { categoryGroupId: 'g1' } })]),
+      ).get('search'),
+    ).toBe('group:="Household"');
+    expect(
+      pivotDrillDownHref(null, YEAR, [header('g1', { label: 'All*', drill: { categoryGroupId: 'g1' } })]),
+    ).toBeNull();
+  });
+
+  it('stays on transfers under a transfer measure', () => {
+    expect(paramsOf(pivotDrillDownHref(null, YEAR, [], { transferMeasure: true })).get('categoryIds')).toBe('transfer');
+  });
+
+  it('replaces the report payee filter with a payee header', () => {
+    const P1 = '33333333-3333-4333-8333-111111111111';
+    const params = paramsOf(pivotDrillDownHref(null, YEAR, [header(P1, { drill: { payeeId: P1 } })]));
+    expect(params.get('payeeIds')).toBe(P1);
+  });
+});
