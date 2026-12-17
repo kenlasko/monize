@@ -7899,25 +7899,42 @@ describe("ScheduledTransactionsService", () => {
       postSpy.mockRestore();
     });
 
-    it("should continue processing after individual errors", async () => {
-      const st1 = makeScheduled({ id: "st-1", autoPost: true });
-      const st2 = makeScheduled({ id: "st-2", autoPost: true });
-      scheduledRepo.find.mockResolvedValue([st1, st2]);
-
-      // First post fails, second succeeds
-      let callCount = 0;
-      scheduledRepo.findOne.mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) throw new Error("DB error");
-        return Promise.resolve(st2);
+    it("posts the next user's schedule after the first user's post fails", async () => {
+      const first = makeScheduled({ id: "st-1", autoPost: true });
+      const second = makeScheduled({
+        id: "st-2",
+        userId: "22222222-2222-2222-2222-222222222222",
+        autoPost: true,
       });
-      const overrideQb = mockQueryBuilder(null);
-      overrideQb.getOne.mockResolvedValue(null);
-      overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
-      accountsRepo.findOne.mockResolvedValue(null);
+      mockDataSource.query.mockResolvedValueOnce([
+        { user_id: first.userId, timezone: "UTC" },
+        { user_id: second.userId, timezone: "UTC" },
+      ]);
+      scheduledRepo.find.mockResolvedValue([first, second]);
+      overridesRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder([]));
+      const post = jest
+        .spyOn(service, "post")
+        .mockRejectedValueOnce(new Error("DB error"))
+        .mockResolvedValueOnce(second);
 
-      // Should not throw
-      await service.processAutoPostTransactions();
+      try {
+        await service.processAutoPostTransactions();
+
+        expect(post.mock.calls.map(([owner, id]) => [owner, id])).toEqual([
+          [first.userId, first.id],
+          [second.userId, second.id],
+        ]);
+        expect(mockSystemAlerts.raiseUserAlert).toHaveBeenCalledTimes(1);
+        expect(mockSystemAlerts.raiseUserAlert).toHaveBeenCalledWith(
+          first.userId,
+          expect.objectContaining({
+            type: "SCHEDULED_POST_FAILED",
+            data: expect.objectContaining({ scheduledId: first.id }),
+          }),
+        );
+      } finally {
+        post.mockRestore();
+      }
     });
 
     it("raises a SCHEDULED_POST_FAILED alert for the affected user when a post genuinely fails", async () => {
