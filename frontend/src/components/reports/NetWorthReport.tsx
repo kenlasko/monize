@@ -31,6 +31,7 @@ import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ChartViewToggle } from '@/components/ui/ChartViewToggle';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { NetWorthByAccountTypeChart, type NetWorthBarStyle } from '@/components/reports/NetWorthByAccountTypeChart';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { SortableHeader } from '@/components/ui/SortableHeader';
@@ -512,57 +513,58 @@ export function NetWorthReport() {
 
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <DateRangeSelector
-            ranges={['1y', '2y', '5y', '10y', 'all']}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          {/* The row did not wrap, so the export sat past the right edge of a
-              phone. It takes the full width below `sm`, which puts it on a
-              line of its own under the view toggle and the recalculate
-              button, and goes back beside them from `sm` up. */}
-          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+        <ReportToolbar
+          dateRange={
+            <DateRangeSelector
+              ranges={['1y', '2y', '5y', '10y', 'all']}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          view={
             <ChartViewToggle
               value={chartType}
               onChange={(v) => setChartType(v as 'line' | 'bar' | 'stacked' | 'table')}
               options={['bar', 'stacked', 'line', 'table']}
             />
-            {chartType === 'bar' && (
-              <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('netWorth.barStyle')}>
-                {(['netWorth', 'accountType'] as const).map((style) => (
-                  <button
-                    key={style}
-                    type="button"
-                    aria-pressed={barStyle === style}
-                    className={segmentClass(barStyle === style)}
-                    onClick={() => setBarStyle(style)}
-                  >
-                    {style === 'netWorth' ? t('netWorth.barStyleNetWorth') : t('netWorth.barStyleAccountType')}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              onClick={handleRecalculate}
-              disabled={isRecalculating}
-              className="px-3 py-1.5 text-sm font-medium rounded-md transition-colors bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50"
-            >
-              {isRecalculating ? t('netWorth.recalculating') : t('netWorth.recalculate')}
-            </button>
-          </div>
-          <ReportToolbarActions
-            onExportPdf={handleExportPdf}
-            onExportCsv={handleExportCsv}
-            disabled={dataUnavailable || chartData.length === 0}
-          />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions
+              onExportPdf={handleExportPdf}
+              onExportCsv={handleExportCsv}
+              disabled={dataUnavailable || chartData.length === 0}
+            />
+          }
+        >
+          {chartType === 'bar' && (
+            <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('netWorth.barStyle')}>
+              {(['netWorth', 'accountType'] as const).map((style) => (
+                <button
+                  key={style}
+                  type="button"
+                  aria-pressed={barStyle === style}
+                  className={segmentClass(barStyle === style)}
+                  onClick={() => setBarStyle(style)}
+                >
+                  {style === 'netWorth' ? t('netWorth.barStyleNetWorth') : t('netWorth.barStyleAccountType')}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            onClick={handleRecalculate}
+            disabled={isRecalculating}
+            className="px-3 py-1.5 text-sm font-medium rounded-md transition-colors bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50"
+          >
+            {isRecalculating ? t('netWorth.recalculating') : t('netWorth.recalculate')}
+          </button>
+        </ReportToolbar>
       </div>
 
       {/* Chart or Table */}

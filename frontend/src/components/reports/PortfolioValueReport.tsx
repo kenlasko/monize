@@ -37,6 +37,7 @@ import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ChartViewToggle } from '@/components/ui/ChartViewToggle';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { IncompleteDataDetails } from '@/components/reports/IncompleteDataDetails';
 import {
@@ -1439,16 +1440,17 @@ export function PortfolioValueReport() {
         {/* Both rows align on the first line's text rather than centring, so
             the custom range's date fields open below the controls without
             moving the picker, the switches or the actions down with them. */}
-        <div className="flex flex-wrap gap-4 items-baseline">
-          <div className="flex w-full flex-wrap gap-2 items-baseline sm:w-auto">
-            {/* Full width on a phone: at `w-48` the picker and the ten range
-                buttons beside it are wider than the screen. */}
+        <ReportToolbar
+          align="baseline"
+          account={
             <ReportAccountMultiSelect
               accounts={accounts}
               value={selectedAccountIds}
               onChange={setSelectedAccountIds}
               className="w-full sm:w-48"
             />
+          }
+          dateRange={
             <DateRangeSelector
               ranges={REPORT_RANGES_MARKET}
               value={selectedRange}
@@ -1461,45 +1463,44 @@ export function PortfolioValueReport() {
               onCustomEndDateChange={setCustomEndDate}
               activeColour="bg-emerald-600"
             />
-          </div>
-          {/* The view switches and the actions are one trailing group, so the
-              switches sit against Refresh/Export at the right edge. They wrap
-              on a phone rather than carrying the export off the card, and the
-              actions take a line of their own there. */}
-          <div className="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
-            {/* Total vs. per-security stacked view, available on every range. */}
-            <div className={SEGMENTED_GROUP_CLASS}>
-              {(['total', 'securities'] as const).map((mode) => {
-                const isActive = (securitiesActive ? 'securities' : 'total') === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setSeriesMode(mode)}
-                    aria-pressed={isActive}
-                    className={segmentClass(isActive)}
-                  >
-                    {mode === 'total'
-                      ? t('portfolioValue.viewTotal')
-                      : t('portfolioValue.viewSecurities')}
-                  </button>
-                );
-              })}
-            </div>
+          }
+          view={
             <ChartViewToggle
               value={chartViewType}
               onChange={(v) => setChartViewType(v as 'area' | 'table')}
               options={['area', 'table']}
               activeColour="bg-emerald-600"
             />
+          }
+          actions={
             <ReportToolbarActions
               onRefreshComplete={() => setReloadKey((k) => k + 1)}
               onExportPdf={handleExportPdf}
               onExportCsv={handleExportCsv}
               disabled={isLoading || loadFailed || chartPoints.length === 0}
             />
+          }
+        >
+          {/* Total vs. per-security stacked view, available on every range. */}
+          <div className={SEGMENTED_GROUP_CLASS}>
+            {(['total', 'securities'] as const).map((mode) => {
+              const isActive = (securitiesActive ? 'securities' : 'total') === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setSeriesMode(mode)}
+                  aria-pressed={isActive}
+                  className={segmentClass(isActive)}
+                >
+                  {mode === 'total'
+                    ? t('portfolioValue.viewTotal')
+                    : t('portfolioValue.viewSecurities')}
+                </button>
+              );
+            })}
           </div>
-        </div>
+        </ReportToolbar>
       </div>
 
       {/* Chart */}

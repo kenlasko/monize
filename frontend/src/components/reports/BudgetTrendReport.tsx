@@ -19,6 +19,7 @@ import { useChartMonthFormat } from '@/hooks/useChartMonthFormat';
 import { useTranslations } from 'next-intl';
 import { useReportData } from '@/hooks/useReportData';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportError } from '@/components/reports/ReportError';
 import { chartColors } from '@/lib/chart-colors';
 import { resolvePdfColor } from '@/components/reports/resolve-pdf-color';
@@ -139,29 +140,35 @@ export function BudgetTrendReport() {
     <div className="space-y-6">
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center">
-          <select
-            value={selectedBudgetId}
-            onChange={(e) => setSelectedBudgetId(e.target.value)}
-            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-          >
-            {budgets.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-          <DateRangeSelector
-            ranges={REPORT_RANGES_MONTHLY}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+        <ReportToolbar
+          account={
+            <select
+              value={selectedBudgetId}
+              onChange={(e) => setSelectedBudgetId(e.target.value)}
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            >
+              {budgets.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_MONTHLY}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} />
+          }
+        />
       </div>
 
       {/* Chart -- the controls above stay mounted while it reloads, so focus

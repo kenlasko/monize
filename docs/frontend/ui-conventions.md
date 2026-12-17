@@ -508,9 +508,27 @@ own id); a setting already in localStorage needs no second copy. Never read
 `window.location` during a render to tell which report is mounting: mid
 navigation it still holds the page being left.
 
+**A report's toolbar is `ReportToolbar`, one order on every report** (issue
+#3098, `components/reports/ReportToolbar.tsx`). The first row holds the scope
+picker (`account`: the account picker, or where a report has none the one
+picker choosing what it is about -- a budget, a loan, a security) at the left,
+the date selector (`dateRange`: a `DateRangeSelector`, a month stepper, a year
+or as-of field) immediately right of it, then the chart / table switch (`view`,
+also calendar / list) and `ReportToolbarActions` (`actions`) at the right. Every
+other control -- a grouping, a "By group" switch, a series or metric switch, a
+toggle, a link -- is a child, and takes a second row of its own at the left;
+with no date selector there is no second row and the children follow the scope
+picker. A slot the report does not have is left out, never drawn empty. On a
+phone the trailing group moves below the second row (`order-last`), so refresh
+and export stay the last line of the card. `align="baseline"` keeps a custom
+range's fields from moving the row (Portfolio Value); `align="end"` lines up
+labelled fields. `ui-conventions.test.ts` fails a report rendering
+`ReportToolbarActions` outside it; its short exception list names the layouts
+that are not report toolbars.
+
 **The refresh and export buttons are `ReportToolbarActions`, never laid out by
-the report.** Render it as the LAST child of the toolbar's wrapping row and give
-it the handlers; it is a full-width row below every selector on a phone (two
+the report.** Pass it as the `actions` of `ReportToolbar` and give it
+the handlers; it is a full-width row below every selector on a phone (two
 equal halves when the report also refreshes prices) and the toolbar's trailing
 group from `sm` up. Every report wrote that layout for itself once, and a dozen
 wrote it wrong. `ui-conventions.test.ts` fails a report that renders

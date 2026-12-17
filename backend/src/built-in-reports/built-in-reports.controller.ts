@@ -137,6 +137,7 @@ export class BuiltInReportsController {
         transferScopeAccountIds: query.transferScopeAccountIds,
         categoryGroupIds: query.categoryGroupIds,
         groupBy: query.groupBy,
+        includeRealizedGains: query.includeRealizedGains,
       },
     );
   }

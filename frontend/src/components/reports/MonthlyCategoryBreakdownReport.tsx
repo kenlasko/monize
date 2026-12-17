@@ -39,9 +39,12 @@ import { gainLossColor } from '@/lib/format';
 import { spentFromBreakdown } from '@/lib/monthly-funds-summary';
 import { tagFilterParams } from '@/lib/tag-key-value';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
-import { FundingReportControls } from '@/components/reports/FundingReportControls';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
+import { TaggedFundsControls } from '@/components/reports/TaggedFundsControls';
 import { MonthlyTaggedBalanceSummary } from '@/components/reports/MonthlyTaggedBalanceSummary';
 import { useFundingReportControls } from '@/hooks/useFundingReportControls';
+import { nonInvestmentAccounts } from '@/hooks/useReportAccountScope';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import {
@@ -1639,9 +1642,39 @@ export function MonthlyCategoryBreakdownReport() {
     <div className="space-y-6">
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="space-y-4">
-        <div className="flex flex-wrap gap-4 items-center justify-start">
-          <FundingReportControls controls={funds} />
+        <ReportToolbar
+          account={
+            <ReportAccountMultiSelect
+              accounts={funds.scope.offeredAccounts}
+              value={funds.scope.selectedAccountIds}
+              onChange={funds.scope.setSelectedAccountIds}
+              filter={nonInvestmentAccounts}
+            />
+          }
+          dateRange={
+            <DateRangeSelector
+              // Remount on a width change so the custom date fields belong to
+              // the window they edit.
+              key={period}
+              ranges={isYearly ? YEARLY_RANGES : MONTHLY_RANGES}
+              labels={{ all: t('monthlyCategoryBreakdown.rangeAll') }}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          // CSV only: this view is a matrix of figures, with nothing to render
+          // as a picture.
+          actions={
+            <ReportToolbarActions onExportCsv={handleExportCsv} disabled={isLoading || !!error || !hasData} />
+          }
+        >
+          <TaggedFundsControls filter={funds.filter} />
           <div
             className={SEGMENTED_GROUP_CLASS}
             role="group"
@@ -1661,68 +1694,43 @@ export function MonthlyCategoryBreakdownReport() {
               </button>
             ))}
           </div>
-          <DateRangeSelector
-            // Remount on a width change so the custom date fields belong to
-            // the window they edit.
-            key={period}
-            ranges={isYearly ? YEARLY_RANGES : MONTHLY_RANGES}
-            labels={{ all: t('monthlyCategoryBreakdown.rangeAll') }}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-        </div>
-        {/* Toggles share a row with the export button, so a date selector
-            that changes width never reflows them. */}
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-              <ToggleSwitch
-                checked={summaryOnly}
-                onChange={setSummaryOnly}
-                label={t('monthlyCategoryBreakdown.summaryOnly')}
-                size="sm"
-              />
-              <span>{t('monthlyCategoryBreakdown.summaryOnly')}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-              <ToggleSwitch
-                checked={includeCurrentPeriod}
-                onChange={setIncludeCurrentPeriod}
-                label={includeCurrentLabel}
-                size="sm"
-              />
-              <span>{includeCurrentLabel}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-              <ToggleSwitch
-                checked={showPercentages}
-                onChange={setShowPercentages}
-                label={t('monthlyCategoryBreakdown.showPercentages')}
-                size="sm"
-              />
-              <span>{t('monthlyCategoryBreakdown.showPercentages')}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-              <ToggleSwitch
-                checked={showDeviations}
-                onChange={setShowDeviations}
-                label={t('monthlyCategoryBreakdown.showDeviations')}
-                size="sm"
-              />
-              <span>{t('monthlyCategoryBreakdown.showDeviations')}</span>
-            </div>
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <ToggleSwitch
+              checked={summaryOnly}
+              onChange={setSummaryOnly}
+              label={t('monthlyCategoryBreakdown.summaryOnly')}
+              size="sm"
+            />
+            <span>{t('monthlyCategoryBreakdown.summaryOnly')}</span>
           </div>
-          {/* CSV only: this view is a matrix of figures, with nothing to render
-              as a picture. */}
-          <ReportToolbarActions onExportCsv={handleExportCsv} disabled={isLoading || !!error || !hasData} />
-        </div>
-        </div>
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <ToggleSwitch
+              checked={includeCurrentPeriod}
+              onChange={setIncludeCurrentPeriod}
+              label={includeCurrentLabel}
+              size="sm"
+            />
+            <span>{includeCurrentLabel}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <ToggleSwitch
+              checked={showPercentages}
+              onChange={setShowPercentages}
+              label={t('monthlyCategoryBreakdown.showPercentages')}
+              size="sm"
+            />
+            <span>{t('monthlyCategoryBreakdown.showPercentages')}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <ToggleSwitch
+              checked={showDeviations}
+              onChange={setShowDeviations}
+              label={t('monthlyCategoryBreakdown.showDeviations')}
+              size="sm"
+            />
+            <span>{t('monthlyCategoryBreakdown.showDeviations')}</span>
+          </div>
+        </ReportToolbar>
       </div>
 
       {/* Every cell, subtotal and total below sums the rows that converted, so

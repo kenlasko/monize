@@ -544,7 +544,13 @@
     "income": "Przychody",
     "expenses": "Wydatki",
     "net": "Saldo",
-    "loadFailed": "Nie udało się wczytać Twoich przychodów i wydatków. Odśwież pulpit, aby spróbować ponownie."
+    "loadFailed": "Nie udało się wczytać Twoich przychodów i wydatków. Odśwież pulpit, aby spróbować ponownie.",
+    "includeRealizedGains": "Zrealizowane zyski",
+    "includeRealizedGainsHint": "Uwzględnij zrealizowane zyski i straty kapitałowe",
+    "realizedGains": "Zrealizowane zyski",
+    "realizedLosses": "Zrealizowane straty",
+    "operatingResult": "Wynik operacyjny",
+    "totalResult": "Wynik całkowity"
   },
   "customize": {
     "button": "Dostosuj",

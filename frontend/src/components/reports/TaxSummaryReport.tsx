@@ -11,6 +11,7 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { buttonClassName } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportError } from '@/components/reports/ReportError';
 import { PartialDataNotice } from '@/components/reports/PartialDataNotice';
 import { TaxSummarySectionCard, formLabel, sectionShowsClaimable } from '@/components/reports/TaxSummarySectionCard';
@@ -400,8 +401,8 @@ export function TaxSummaryReport() {
   return (
     <div className="space-y-6">
       <div className={`${CARD_CLASS} p-4`} {...tourAnchor(TOUR_ANCHORS.taxSummaryToolbar)}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ReportToolbar
+          dateRange={
             <div className="flex items-center gap-2">
               <label
                 htmlFor="tax-summary-year"
@@ -418,12 +419,15 @@ export function TaxSummaryReport() {
                 />
               </div>
             </div>
-            <Link href="/taxes/forms" className={`${LINK_CLASS} text-sm`}>
-              {t('taxSummary.manageFormsLink')}
-            </Link>
-          </div>
-          <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} disabled={exportDisabled} />
-        </div>
+          }
+          actions={
+            <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} disabled={exportDisabled} />
+          }
+        >
+          <Link href="/taxes/forms" className={`${LINK_CLASS} text-sm`}>
+            {t('taxSummary.manageFormsLink')}
+          </Link>
+        </ReportToolbar>
       </div>
 
       {error ? (

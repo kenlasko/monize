@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { budgetsApi } from '@/lib/budgets';
 import { BudgetHealthGauge } from '@/components/budgets/BudgetHealthGauge';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportError } from '@/components/reports/ReportError';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS } from '@/components/ui/Table';
@@ -376,31 +377,37 @@ export function BudgetHealthScoreReport() {
     <div className="space-y-6">
       {/* Budget and period selectors */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          <select
-            value={selectedBudgetId}
-            onChange={(e) => setSelectedBudgetId(e.target.value)}
-            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-          >
-            {budgets.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          <DateRangeSelector
-            ranges={REPORT_RANGES_MONTHLY}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-            showCustom
-            customStartDate={startDate}
-            onCustomStartDateChange={setStartDate}
-            customEndDate={endDate}
-            onCustomEndDateChange={setEndDate}
-          />
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+        <ReportToolbar
+          account={
+            <select
+              value={selectedBudgetId}
+              onChange={(e) => setSelectedBudgetId(e.target.value)}
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            >
+              {budgets.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          }
+          dateRange={
+            <DateRangeSelector
+              ranges={REPORT_RANGES_MONTHLY}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+              showCustom
+              customStartDate={startDate}
+              onCustomStartDateChange={setStartDate}
+              customEndDate={endDate}
+              onCustomEndDateChange={setEndDate}
+            />
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} />
+          }
+        />
       </div>
 
       {scoreError && <ReportError onRetry={reloadScore} />}

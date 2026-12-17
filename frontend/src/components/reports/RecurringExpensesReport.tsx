@@ -27,6 +27,7 @@ import { chartSeriesColor } from '@/lib/chart-colors';
 import { resolvePdfColor } from '@/components/reports/resolve-pdf-color';
 import { exportToCsv } from '@/lib/csv-export';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS, TH_CLASS } from '@/components/ui/Table';
 import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/interactive-row';
@@ -502,7 +503,14 @@ export function RecurringExpensesReport() {
             phone the two labels either side of the picker squeezed it and the
             export was pushed past the right edge of the card. The sentence
             takes a row of its own below `sm`, the export the row under it. */}
-        <div className="flex flex-wrap items-center gap-3">
+        <ReportToolbar
+          actions={
+            <ReportToolbarActions
+              onExportCsv={handleExportCsv}
+              onExportPdf={handleExportPdf}
+            />
+          }
+        >
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
             <label className="text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
               {t('recurringExpenses.minOccurrencesLabel')}
@@ -522,11 +530,7 @@ export function RecurringExpensesReport() {
               {t('recurringExpenses.inLast6Months')}
             </span>
           </div>
-          <ReportToolbarActions
-            onExportCsv={handleExportCsv}
-            onExportPdf={handleExportPdf}
-          />
-        </div>
+        </ReportToolbar>
       </div>
 
       {recurringData.data.length === 0 ? (

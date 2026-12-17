@@ -46,11 +46,11 @@ type ReportToolbarActionsProps = ReportToolbarActionsBaseProps &
  * grid cell stretches and a flex row would not.
  *
  * `sm:self-stretch` with `h-full` on the buttons is the desktop half: on one
- * line with a picker, a button is the height of the picker, not of its own
- * text. A caller whose toolbar line is taller than a field (a labelled field,
+ * line with another control (in `ReportToolbar`, the chart / table switch), a
+ * button is the height of that control, not of its own text. A caller whose toolbar line is taller than a field (a labelled field,
  * a legend) passes `sm:self-auto`.
  *
- * Render it as the LAST child of the toolbar's wrapping row, so the phone's
+ * Pass it as the `actions` of `ReportToolbar`, which keeps it last on a phone so the
  * wrap puts it under everything else.
  */
 export function ReportToolbarActions({
@@ -81,7 +81,7 @@ export function ReportToolbarActions({
       <ExportDropdown
         {...formats}
         disabled={disabled}
-        containerClassName="w-full sm:w-auto"
+        containerClassName="h-full w-full sm:w-auto"
         className="h-full w-full justify-center whitespace-nowrap sm:w-auto"
       />
     </div>

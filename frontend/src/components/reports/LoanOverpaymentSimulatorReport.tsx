@@ -13,6 +13,7 @@ import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountId } from '@/hooks/usePersistedAccountFilter';
 import { ReportError } from '@/components/reports/ReportError';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { LoanDetailView } from '@/components/accounts/loan-detail/LoanDetailView';
 import { LineOfCreditView } from '@/components/accounts/loan-detail/LineOfCreditView';
 import type { AccountType } from '@/types/account';
@@ -141,19 +142,35 @@ export function LoanOverpaymentSimulatorReport() {
   return (
     <div className="space-y-6">
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <AccountSelect
-              label={t('loanOverpayment.labelSelectAccount')}
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-              options={accounts
-                .slice()
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((account) => accountSelectOption(account, account.name))}
-              className="min-w-[200px]"
-            />
-          </div>
+        <ReportToolbar
+          align="end"
+          account={
+            <div>
+              <AccountSelect
+                label={t('loanOverpayment.labelSelectAccount')}
+                value={selectedAccountId}
+                onChange={(e) => setSelectedAccountId(e.target.value)}
+                options={accounts
+                  .slice()
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((account) => accountSelectOption(account, account.name))}
+                className="min-w-[200px]"
+              />
+            </div>
+          }
+          actions={
+            <>
+              {/* Disabled rather than absent while the loan view is not up (no
+                  account, a line of credit, or still loading): there is nothing to
+                  export yet, and a button that comes and goes moves the row. */}
+              <ReportToolbarActions
+                onExportPdf={() => { void exportPdfRef.current?.(); }}
+                disabled={!showsLoanDetail}
+                className="sm:self-auto"
+              />
+            </>
+          }
+        >
           {selectedAccount && (
             <Button
               variant="outline"
@@ -163,15 +180,7 @@ export function LoanOverpaymentSimulatorReport() {
               {t('loanOverpayment.viewTransactions')}
             </Button>
           )}
-          {/* Disabled rather than absent while the loan view is not up (no
-              account, a line of credit, or still loading): there is nothing to
-              export yet, and a button that comes and goes moves the row. */}
-          <ReportToolbarActions
-            onExportPdf={() => { void exportPdfRef.current?.(); }}
-            disabled={!showsLoanDetail}
-            className="sm:self-auto"
-          />
-        </div>
+        </ReportToolbar>
       </div>
 
       {selectedAccount && isRevolving && <LineOfCreditView account={selectedAccount} />}

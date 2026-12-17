@@ -56,7 +56,9 @@
     "realizedGainLoss": "Realised Gain/Loss",
     "bySecurityTitle": "Realised Gains by Security",
     "detailTitle": "Realised Gains Detail",
-    "pdfTitle": "Realised Gains Report"
+    "pdfTitle": "Realised Gains Report",
+    "byMonthTitle": "Realised Gains by Month",
+    "byYearTitle": "Realised Gains by Year"
   },
   "monteCarloPerformance": {
     "rowAnnualizedVolatilityLabel": "Annualised Volatility"
@@ -74,5 +76,18 @@
   },
   "duplicateTransactions": {
     "uncategorized": "Uncategorised"
+  },
+  "incomeVsExpenses": {
+    "includeRealizedGains": "Include realised capital gains and losses",
+    "colRealizedGains": "Realised Gains",
+    "colRealizedLosses": "Realised Losses",
+    "totalRealizedGains": "Realised Capital Gains",
+    "totalRealizedLosses": "Realised Capital Losses",
+    "totalRealizedResult": "Total Realised Result",
+    "seriesRealizedGains": "Realised gains",
+    "seriesRealizedLosses": "Realised losses",
+    "realizedUnknown": "The realised gain of {count, plural, one {# sale} other {# sales}} cannot be worked out, so it is left out and the realised totals show only the known part. The Realised Gains report shows what each sale is missing.",
+    "realizedUnknownLink": "Open the Realised Gains report",
+    "realizedGroupHint": "A sale belongs to no category group, so realised gains are left out while category groups are filtered or grouped."
   }
 }

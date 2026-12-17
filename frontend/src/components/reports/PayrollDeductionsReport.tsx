@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { Select } from '@/components/ui/Select';
 import { ReportError } from '@/components/reports/ReportError';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import {
   categoryHeading,
   PayrollDeductionsHistoryTable,
@@ -50,27 +51,33 @@ export function PayrollDeductionsReport() {
   return (
     <div className="space-y-6">
       <Card className="p-4">
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          {/* The label sits beside the picker, which only ever holds a 4-digit year. */}
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="payroll-report-year"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
-            >
-              {t('year')}
-            </label>
-            <div className="w-28">
-              <Select
-                id="payroll-report-year"
-                value={String(year)}
-                onChange={(e) => setYear(Number(e.target.value))}
-                options={years.map((y) => ({ value: String(y), label: String(y) }))}
-              />
-            </div>
-            <InfoTooltip text={t('yearHelp')} placement="bottom" />
-          </div>
-          <ReportToolbarActions onExportCsv={handleExportCsv} disabled={!report || report.categories.length === 0} />
-        </div>
+        <ReportToolbar
+          dateRange={
+            <>
+              {/* The label sits beside the picker, which only ever holds a 4-digit year. */}
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="payroll-report-year"
+                  className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
+                >
+                  {t('year')}
+                </label>
+                <div className="w-28">
+                  <Select
+                    id="payroll-report-year"
+                    value={String(year)}
+                    onChange={(e) => setYear(Number(e.target.value))}
+                    options={years.map((y) => ({ value: String(y), label: String(y) }))}
+                  />
+                </div>
+                <InfoTooltip text={t('yearHelp')} placement="bottom" />
+              </div>
+            </>
+          }
+          actions={
+            <ReportToolbarActions onExportCsv={handleExportCsv} disabled={!report || report.categories.length === 0} />
+          }
+        />
       </Card>
 
       {error ? (

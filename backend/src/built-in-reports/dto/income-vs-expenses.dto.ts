@@ -46,6 +46,81 @@ export class IncomeExpensePeriodItem {
 
   @ApiProperty({ example: 1500.0 })
   net: number;
+
+  /**
+   * The period's realized capital gains: the sales whose gain was positive,
+   * in the response's `currency`. Present only with `includeRealizedGains`;
+   * a sale whose gain cannot be worked out is in none of the realized figures
+   * (`IncomeVsExpensesResponse.realized` names it).
+   */
+  @ApiPropertyOptional({ example: 800.0 })
+  realizedGains?: number;
+
+  /** The period's realized capital losses, a negative figure (or zero). */
+  @ApiPropertyOptional({ example: -200.0 })
+  realizedLosses?: number;
+
+  /**
+   * `net` plus the period's realized gains and losses, folded before it is
+   * read once. Present only with `includeRealizedGains`.
+   */
+  @ApiPropertyOptional({ example: 2100.0 })
+  totalResult?: number;
+}
+
+/**
+ * The window's realized capital gains and losses, and the result they make
+ * with the operating net (`net`), asked for with `includeRealizedGains`.
+ * Each total is `null` while a component is unknown, beside the part that is
+ * known, as {@link IncomeExpenseTotals} does.
+ */
+export class IncomeExpenseRealizedTotals {
+  /** Sum of the sales with a positive gain; `null` while a sale's gain is unknown. */
+  @ApiProperty({ example: 8000.0, nullable: true })
+  gains: number | null;
+
+  /** Sum of the sales with a negative gain (a negative figure). */
+  @ApiProperty({ example: -2000.0, nullable: true })
+  losses: number | null;
+
+  /** Gains plus losses. */
+  @ApiProperty({ example: 6000.0, nullable: true })
+  net: number | null;
+
+  /**
+   * The operating net plus the realized net: `null` while either the operating
+   * totals or a sale's gain is unknown.
+   */
+  @ApiProperty({ example: 11000.0, nullable: true })
+  totalResult: number | null;
+
+  @ApiProperty({ example: 8000.0 })
+  knownGains: number;
+
+  @ApiProperty({ example: -2000.0 })
+  knownLosses: number;
+
+  @ApiProperty({ example: 6000.0 })
+  knownNet: number;
+
+  @ApiProperty({ example: 11000.0 })
+  knownTotalResult: number;
+
+  /**
+   * How many sales in the window have a realized gain that cannot be worked
+   * out (a cost basis the ledger cannot state, or no exchange rate into the
+   * reporting currency). They are in none of the figures above.
+   */
+  @ApiProperty({ example: 0 })
+  unknownCount: number;
+
+  /** The symbols of the securities those sales were of, sorted. */
+  @ApiProperty({ type: [String], example: [] })
+  unknownSecurities: string[];
+
+  /** `"USD->CAD"` for each rate those sales lacked, sorted. */
+  @ApiProperty({ type: [String], example: [] })
+  missingRatePairs: string[];
 }
 
 /**
@@ -263,4 +338,12 @@ export class IncomeVsExpensesResponse {
    */
   @ApiPropertyOptional({ type: [IncomeExpenseCategoryGroupBucket] })
   categoryGroups?: IncomeExpenseCategoryGroupBucket[];
+
+  /**
+   * The window's realized capital gains and losses and the total result.
+   * Present only with `includeRealizedGains`; the fields above keep meaning
+   * the operating income and expenses.
+   */
+  @ApiPropertyOptional({ type: IncomeExpenseRealizedTotals })
+  realized?: IncomeExpenseRealizedTotals;
 }

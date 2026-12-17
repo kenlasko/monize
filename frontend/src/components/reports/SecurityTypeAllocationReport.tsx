@@ -22,6 +22,7 @@ import { Account } from '@/types/account';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { resolvePdfColor } from '@/components/reports/resolve-pdf-color';
 import { SortableHeader } from '@/components/ui/SortableHeader';
@@ -493,24 +494,26 @@ export function SecurityTypeAllocationReport() {
     <div className="space-y-6">
       {/* Account Filter */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          {/* Full width on a phone, the toolbar's fixed width from `sm` up:
-              at `w-48` an account name has nowhere to go. */}
-          <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              mode="portfolio"
-              className="w-full sm:w-48"
+        <ReportToolbar
+          account={
+            <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
+              <ReportAccountMultiSelect
+                accounts={accounts}
+                value={selectedAccountIds}
+                onChange={setSelectedAccountIds}
+                mode="portfolio"
+                className="w-full sm:w-48"
+              />
+            </div>
+          }
+          actions={
+            <ReportToolbarActions
+              onRefreshComplete={loadData}
+              onExportPdf={handleExportPdf}
+              disabled={isLoading || !!error}
             />
-          </div>
-          <ReportToolbarActions
-            onRefreshComplete={loadData}
-            onExportPdf={handleExportPdf}
-            disabled={isLoading || !!error}
-          />
-        </div>
+          }
+        />
       </div>
 
       {/* Summary Cards */}

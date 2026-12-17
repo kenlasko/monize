@@ -1383,6 +1383,51 @@ describe('TransactionsPage', () => {
       expect(screen.queryByTestId('chart-account-acc-3')).not.toBeInTheDocument();
     });
 
+    it('keeps zero-balance accounts the reader picked in the Accounts filter (issue #3099)', async () => {
+      mockSearchParams.value = 'accountIds=acc-1,acc-2,acc-3';
+      try {
+        mockGetAllAccounts.mockResolvedValue(mockAccounts);
+        mockGetDailyBalances.mockResolvedValue([
+          { date: '2026-02-15', balance: 1500, accountId: 'acc-1', currencyCode: 'USD' },
+          { date: '2026-02-15', balance: 5200, accountId: 'acc-2', currencyCode: 'USD' },
+          // A card paid in full: explicitly selected, so it is drawn at zero.
+          { date: '2026-02-01', balance: 800, accountId: 'acc-3', currencyCode: 'USD' },
+          { date: '2026-02-15', balance: 0, accountId: 'acc-3', currencyCode: 'USD' },
+        ]);
+
+        render(<TransactionsPage />);
+
+        await waitFor(() => {
+          expect(screen.getByTestId('chart-account-acc-3')).toHaveTextContent('Old Account:0');
+        });
+        expect(screen.getByTestId('chart-account-acc-1')).toBeInTheDocument();
+        expect(screen.getByTestId('chart-account-acc-2')).toBeInTheDocument();
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
+    it('draws explicitly selected all-zero accounts as bars rather than the zero-balance banner', async () => {
+      mockSearchParams.value = 'accountIds=acc-1,acc-2';
+      try {
+        mockGetAllAccounts.mockResolvedValue(mockAccounts);
+        mockGetDailyBalances.mockResolvedValue([
+          { date: '2026-02-15', balance: 0, accountId: 'acc-1', currencyCode: 'USD' },
+          { date: '2026-02-15', balance: 0, accountId: 'acc-2', currencyCode: 'USD' },
+        ]);
+
+        render(<TransactionsPage />);
+
+        await waitFor(() => {
+          expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
+        });
+        expect(screen.getByTestId('chart-account-acc-1')).toHaveTextContent('Checking:0');
+        expect(screen.queryByTestId('chart-zero-balances')).not.toBeInTheDocument();
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it('falls back to Balance History when filtering zeros leaves only one account', async () => {
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetDailyBalances.mockResolvedValue([

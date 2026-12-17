@@ -45,6 +45,10 @@ Every report page has a **Back to Reports** link and, beside its title, an arrow
 
 On a phone or tablet, once you scroll the report's title away, the header bar reads **Reports – *report name*** with the same arrow beside it. If the line does not fit, the header shows just the report's name.
 
+### The Report Toolbar
+
+Every report keeps its controls in the same places, in a card above the figures. The first row starts with the account picker (or, on a report with none, the picker that chooses what the report is about, such as the budget, the loan or the securities), followed by the date range. The **Chart**/**Table** switch and the **Refresh** and **Export** buttons are at the right of the same row. Any other settings, such as a grouping, a view or a toggle, are on a second row underneath. A report with no date range has no second row: its other settings follow the account picker. A report shows only the controls it uses. On a phone the controls stack, and **Refresh** and **Export** are the last line of the card.
+
 ### Date Range Selection
 
 Most reports have a row of range buttons above the chart. Each report offers the ranges that suit it, from **1D**, **1W**, **MTD**, and **1M** through **3M**, **6M**, **YTD**, **1Y**, **2Y**, **5Y**, and **10Y** to **All Time**. Most also have **Custom**, which shows **Start Date** and **End Date** fields for any range you like.
@@ -117,6 +121,24 @@ A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) tha
 ![The Income vs Expenses report](images/report-income-expenses.png)
 
 If you have [category groups](categories-and-payees.md#category-groups), **Income vs Expenses** has the same group filter, and a **By group** view that lists each group's income, expenses and net for the whole period, with the report's own total beneath. A group with a missing exchange rate is marked partial on its own and does not affect the others. Clicking a group opens the Transactions page over the report's accounts and whole period, narrowed to that group with a `group:` search term (**No group** uses `-group:*`). A group whose name holds a `*`, or is too long for a search, is not clickable. The filter and the switch are not remembered between visits.
+
+#### Including Realized Capital Gains
+
+**Income vs Expenses** keeps investments out of income and expenses: buying or selling a security is not spending or earning. To see your whole financial result for a period, turn on **Include realized capital gains and losses**, on its own row under the report's controls. The report then shows:
+
+| Figure | What it is |
+|--------|------------|
+| **Total Income** and **Total Expenses** | Your income and expenses, exactly as without the switch |
+| **Operating Result** | Income less expenses (the Savings figure) |
+| **Realized Capital Gains** | The sales in the period that made a gain |
+| **Realized Capital Losses** | The sales in the period that made a loss, as a negative amount |
+| **Total Realized Result** | The operating result plus the realized gains and losses |
+
+For example, income of 50,000 and expenses of 45,000 give an operating result of 5,000; with 8,000 of realized gains and 2,000 of realized losses the total realized result is 11,000. The chart draws the realized gains and losses beside each month's income and expenses, with the total result in place of savings, and the table, the CSV and the PDF carry the same columns. Unrealized gains and losses (a holding's change in value you have not sold) are never included.
+
+The gains are the ones the **Realized Gains & Losses** report shows, in your reporting currency, counted on the date of each sale. While the switch is on, the account selector also offers your investment accounts, so you can choose which accounts' sales count; with **All Accounts** every account's sales do. Turning the switch off leaves the investment accounts you chose saved for the next time it is on. A sale whose gain cannot be worked out (shares added with no cost, or a missing exchange rate) is left out, the realized figures are marked partial, and a note under them names the securities and the missing rates and links to the **Realized Gains & Losses** report. A trading fee or tax you gave a category is both an expense and inside a gain, as described [above](#investment-fees-taxes-and-income-in-category-reports), and the report says how much of the expenses it is.
+
+Monize remembers the switch in your browser. A sale belongs to no category group, so realized gains are left out while a category group filter is set or the **By group** view is shown, and a note beside the switch says so. The **Include tagged transfers** stacking switch is hidden while realized gains are shown.
 
 #### Tag Breakdowns
 
@@ -208,7 +230,7 @@ Monize includes 13 investment reports for comprehensive portfolio analysis.
 | **Investment Performance** | Track portfolio returns, gains/losses, and asset allocation over time. Shows current portfolio value and cost basis, and the **Gain/Loss** and **Return** over the period you pick (1D, 1W, MTD, 1M, 3M, YTD, 1Y, 2Y, 5Y, All Time or Custom). Each period is measured from the closing value before it starts, so November is measured from the 31 October close. The periods are calendar periods, so the report's 1M is the current month, not the Investments page's last 30 days. The holdings table gives each security's Gain/Loss and Return for the same period, including its dividends and the buys and sells in it, plus its **% Change** (the price move alone). A position sold during the period still gets its own row, so the rows add up to the period's total. The return chart has a **Portfolio / By account / By security** switch. **Portfolio** draws one line, the cumulative time-weighted return of the whole portfolio, so deposits and withdrawals do not show as steps; **By account** draws one line per investment account (up to 25) from a shared start day; **By security** compares individual securities. A line that cannot be measured over the period is left out and the reason is shown instead of a partial line; the last point of the Portfolio line equals the period's **Return**. In any of the three, **Add a market index** overlays one or more benchmarks (such as the S&P 500) as dashed lines, rebased to 0% on the chart's first day, exactly as on the Security Performance report; an index with no prices for the period is listed with the reason instead. |
 | **Gains, Dividends & Interest** | Track capital gains and losses (realized and unrealized) alongside dividend and interest income, by month, by day, or by security |
 | **Sector Weightings** | Analyze portfolio sector exposure from individual stocks and ETFs, with drill-down showing direct stock vs ETF exposure per sector |
-| **Realized Gains & Losses** | Track realized gains and losses from sold securities for tax planning and performance review, with proceeds, cost basis, and transaction counts. A sale's proceeds and a purchase's cost basis are after the fees and taxes on them; a fee or tax that you gave an Expense category also appears in the [category reports](#investment-fees-taxes-and-income-in-category-reports) |
+| **Realized Gains & Losses** | Track realized gains and losses from sold securities for tax planning and performance review, with proceeds, cost basis, and transaction counts. The summary is grouped by security, or by date in months or years (Monize picks months or years from how long the period is, and you can switch); the grouping sits on its own row under the account and date selectors, and the **Bar**/**Table** switch stays beside the refresh and export buttons. A sale's proceeds and a purchase's cost basis are after the fees and taxes on them; a fee or tax that you gave an Expense category also appears in the [category reports](#investment-fees-taxes-and-income-in-category-reports) |
 | **Portfolio Value Over Time** | Visualize total investment portfolio value with historical trends, period returns, and portfolio breakdown. Offers a Total view and a **By-security** stacked-area view (each holding plus a cash band and a rolled-up "other securities" band), a per-security **table view**, **CSV export**, and works across **intraday 1D/1W/1M** ranges as well as longer periods. Like the Investments page chart, it separates the **Value Change** from the **Investment Result**, which leaves out your deposits and withdrawals. |
 | **Investment Transaction History** | Complete history of all investment transactions with filtering by action type (buy, sell, dividend, etc.), account, and date. Each transaction shows its quantity, price, **Fees/Taxes** and total |
 | **Security Type Allocation** | View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into individual holdings |

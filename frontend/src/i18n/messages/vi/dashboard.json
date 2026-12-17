@@ -544,7 +544,13 @@
     "income": "Thu nhập",
     "expenses": "Chi tiêu",
     "net": "Ròng",
-    "loadFailed": "Không thể tải thu nhập và chi tiêu của bạn. Hãy tải lại bảng điều khiển để thử lại."
+    "loadFailed": "Không thể tải thu nhập và chi tiêu của bạn. Hãy tải lại bảng điều khiển để thử lại.",
+    "includeRealizedGains": "Lãi đã thực hiện",
+    "includeRealizedGainsHint": "Bao gồm lãi và lỗ vốn đã thực hiện",
+    "realizedGains": "Lãi đã thực hiện",
+    "realizedLosses": "Lỗ đã thực hiện",
+    "operatingResult": "Kết quả hoạt động",
+    "totalResult": "Kết quả tổng"
   },
   "customize": {
     "button": "Tùy chỉnh",

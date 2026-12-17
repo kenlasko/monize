@@ -1040,13 +1040,14 @@ describe("SpendingByCategoryReport: a reload is not the previous answer", () => 
       });
     });
 
-    it("places the group picker directly after the account picker", async () => {
+    it("puts the group controls on the toolbar's second row, below the account and date pickers", async () => {
       render(<SpendingByCategoryReport />);
       const picker = await screen.findByLabelText("Category groups");
       const accounts = screen.getByRole("button", { name: "Filter by account" });
-      const pair = picker.closest("div.flex") as HTMLElement;
-      expect(pair.contains(accounts)).toBe(true);
-      expect(pair.querySelector('[role="group"]')).toBeNull();
+      const secondRow = picker.closest("[data-report-toolbar-secondary]") as HTMLElement;
+      expect(secondRow).not.toBeNull();
+      expect(secondRow.contains(accounts)).toBe(false);
+      expect(secondRow.contains(screen.getByRole("button", { name: "By group" }))).toBe(true);
     });
 
     it("keeps every view option in the toolbar when a group's share is unknown, disabling pie", async () => {

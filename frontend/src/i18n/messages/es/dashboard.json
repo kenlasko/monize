@@ -544,7 +544,13 @@
     "income": "Ingresos",
     "expenses": "Gastos",
     "net": "Neto",
-    "loadFailed": "No se pudieron cargar tus ingresos y gastos. Recarga el panel para intentarlo de nuevo."
+    "loadFailed": "No se pudieron cargar tus ingresos y gastos. Recarga el panel para intentarlo de nuevo.",
+    "includeRealizedGains": "Ganancias realizadas",
+    "includeRealizedGainsHint": "Incluir ganancias y pérdidas de capital realizadas",
+    "realizedGains": "Ganancias realizadas",
+    "realizedLosses": "Pérdidas realizadas",
+    "operatingResult": "Resultado operativo",
+    "totalResult": "Resultado total"
   },
   "customize": {
     "button": "Personalizar",

@@ -23,6 +23,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { useReportData } from '@/hooks/useReportData';
 import { ReportError } from '@/components/reports/ReportError';
 import { resolvePdfColor } from '@/components/reports/resolve-pdf-color';
@@ -279,13 +280,19 @@ export function WeekendVsWeekdayReport() {
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <DateRangeSelector
-            ranges={['1m', '3m', '6m', '1y']}
-            value={dateRange}
-            onChange={setDateRange}
-            periodNav={periodNav}
-          />
+        <ReportToolbar
+          dateRange={
+            <DateRangeSelector
+              ranges={['1m', '3m', '6m', '1y']}
+              value={dateRange}
+              onChange={setDateRange}
+              periodNav={periodNav}
+            />
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} disabled={dataUnavailable} />
+          }
+        >
           <div
             className={`${SEGMENTED_GROUP_CLASS} flex-wrap`}
             role="group"
@@ -303,8 +310,7 @@ export function WeekendVsWeekdayReport() {
               </button>
             ))}
           </div>
-          <ReportToolbarActions onExportPdf={handleExportPdf} disabled={dataUnavailable} />
-        </div>
+        </ReportToolbar>
       </div>
 
       {error ? (

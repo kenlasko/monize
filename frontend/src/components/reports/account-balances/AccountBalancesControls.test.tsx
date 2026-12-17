@@ -95,6 +95,18 @@ describe('AccountBalancesControls layout', () => {
     expect(toggle.className).not.toContain('self-stretch');
   });
 
+  it('keeps the first row to the date, the view toggle and the export (issue #3098)', () => {
+    renderControls();
+    const date = screen.getByLabelText('Balance as of');
+    const firstRow = date.closest('.grid.items-stretch') as HTMLElement;
+
+    expect(firstRow).toContainElement(tableViewButton());
+    expect(firstRow).toContainElement(screen.getByTestId('export-dropdown'));
+    // Group By and Sort By are the report's other settings: the row below.
+    expect(firstRow).not.toContainElement(screen.getByLabelText('Group by'));
+    expect(firstRow).not.toContainElement(directionToggle());
+  });
+
   it('leaves the reserved label space out of the accessible name', () => {
     renderControls();
     // The spacer is a non-breaking space; announcing it would put a stray

@@ -544,7 +544,13 @@
     "income": "Gelir",
     "expenses": "Giderler",
     "net": "Net",
-    "loadFailed": "Gelir ve giderleriniz yüklenemedi. Yeniden denemek için panoyu yeniden yükleyin."
+    "loadFailed": "Gelir ve giderleriniz yüklenemedi. Yeniden denemek için panoyu yeniden yükleyin.",
+    "includeRealizedGains": "Gerçekleşen kazançlar",
+    "includeRealizedGainsHint": "Gerçekleşen sermaye kazanç ve kayıplarını dahil et",
+    "realizedGains": "Gerçekleşen kazançlar",
+    "realizedLosses": "Gerçekleşen kayıplar",
+    "operatingResult": "Faaliyet sonucu",
+    "totalResult": "Toplam sonuç"
   },
   "customize": {
     "button": "Özelleştir",

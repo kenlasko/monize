@@ -544,7 +544,13 @@
     "income": "Receitas",
     "expenses": "Despesas",
     "net": "Líquido",
-    "loadFailed": "Não foi possível carregar suas receitas e despesas. Recarregue o painel para tentar novamente."
+    "loadFailed": "Não foi possível carregar suas receitas e despesas. Recarregue o painel para tentar novamente.",
+    "includeRealizedGains": "Ganhos realizados",
+    "includeRealizedGainsHint": "Incluir ganhos e perdas de capital realizados",
+    "realizedGains": "Ganhos realizados",
+    "realizedLosses": "Perdas realizadas",
+    "operatingResult": "Resultado operacional",
+    "totalResult": "Resultado total"
   },
   "customize": {
     "button": "Personalizar",
