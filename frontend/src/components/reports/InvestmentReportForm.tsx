@@ -289,6 +289,7 @@ export function InvestmentReportForm({
               onChange={(next) => setPivotLayout({ ...pivotLayout, ...next })}
               fields={Object.values(InvestmentPivotField)}
               fieldLabel={(field) => t(`pivot.investmentPivotField.${field}`)}
+              help={t('pivot.form.investmentHelp')}
             >
               <Select
                 label={t('pivot.form.measure')}
@@ -302,7 +303,6 @@ export function InvestmentReportForm({
                 }
               />
             </PivotLayoutEditor>
-            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t('pivot.form.investmentHelp')}</p>
           </>
         )}
       </div>

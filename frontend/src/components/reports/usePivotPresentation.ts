@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { exportToCsv } from '@/lib/csv-export';
 import { pivotExportRows, pivotFigureText } from '@/lib/pivot-table';
-import type { PivotAxisResult, PivotFigure, PivotHeader, PivotResult } from '@/types/pivot';
+import { PivotPercentOf, type PivotAxisResult, type PivotFigure, type PivotHeader, type PivotResult } from '@/types/pivot';
 
 export interface PivotPresentation {
   /** A figure's value as the reader reads it (money, or a count). */
@@ -49,10 +49,20 @@ export function usePivotPresentation(
     // A spreadsheet takes the number itself; a partial figure keeps its text.
     const raw = (figure: PivotFigure | undefined) =>
       figure === undefined ? '' : figure.value !== null && !figure.incomplete ? figure.value : valueText(figure);
+    // A share asked for gets a column of its own beside each figure.
+    const share =
+      pivot.percentOf === PivotPercentOf.NONE ? undefined : (figure: PivotFigure | undefined) => shareText(figure);
     const { headers, body, total } = pivotExportRows(
       pivot,
-      { corner, total: t('pivot.total'), rowLabel, columnLabel },
+      {
+        corner,
+        total: t('pivot.total'),
+        rowLabel,
+        columnLabel,
+        shareLabel: (name) => t('pivot.shareColumn', { name }),
+      },
       raw,
+      share,
     );
     exportToCsv(exportAs.filename, headers, [...body, total]);
   };

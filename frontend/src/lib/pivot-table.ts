@@ -83,11 +83,14 @@ const quoted = (name: string) => `"${name.replace(/\\/g, '\\\\').replace(/"/g, '
  * Where clicking a pivot cell, a row or column total, or the grand total goes:
  * the Transactions register over the report's own filters and dates, narrowed
  * to what each header in `pinned` names (docs/specs/custom-report-pivot.md
- * section 4). A header the register cannot narrow to (Untagged, no payee)
- * leaves its field as the report has it, so the register lists more than the
- * cell, never less. When two headers pin tags, the second becomes a
- * `tag:=` search term, which the register ANDs. Null where a category group
- * cannot be said exactly, as the one-axis drill-down refuses it.
+ * section 4). Untagged is the `-has:tag` search term. A header the register
+ * cannot narrow to (no payee, a payee known only by name, no value of a tag
+ * key, no category of a transfer) gives null, so its figures do not link
+ * rather than open a register that lists more than they hold. When two
+ * headers pin tags, the second becomes a `tag:=` search term, which the
+ * register ANDs; two headers pinning accounts give the accounts both name.
+ * Null too where a category group cannot be said exactly, as the one-axis
+ * drill-down refuses it, or the search grows too long.
  */
 export function pivotDrillDownHref(
   filters: ReportFilters | null | undefined,
@@ -108,8 +111,13 @@ export function pivotDrillDownHref(
   let endDate = timeframe.endDate;
 
   for (const header of pinned) {
-    const drill = header?.drill;
-    if (!header || !drill) continue;
+    if (!header) continue;
+    const drill = header.drill;
+    if (!drill) {
+      if (header.special !== 'untagged') return null;
+      terms.push('-has:tag');
+      continue;
+    }
     if (drill.categoryId) categoryIds = [drill.categoryId];
     if (drill.categoryGroupId) groupPinned = { id: drill.categoryGroupId, name: header.label };
     if (drill.payeeId) {
@@ -117,7 +125,8 @@ export function pivotDrillDownHref(
       excludePayeeIds = undefined;
     }
     if (drill.accountIds && drill.accountIds.length > 0) {
-      const own = register.accountIds;
+      // Within what the report, and any header before this one, already named.
+      const own = accountIds;
       const ids = own.length > 0 ? drill.accountIds.filter((id) => own.includes(id)) : drill.accountIds;
       if (ids.length > 0 && ids.length <= MAX_FILTER_IDS) accountIds = ids;
     }
@@ -172,28 +181,40 @@ export interface PivotExportLabels {
   total: string;
   rowLabel: (header: PivotHeader) => string;
   columnLabel: (header: PivotHeader) => string;
+  /** The heading of the share column beside a figure column, when shares are exported in their own columns. */
+  shareLabel?: (columnLabel: string) => string;
 }
 
 /**
  * A pivot as export rows, every row header included (a folded subtotal still
  * exports its children), each indented by its depth: the headers line, the
- * body, and the totals line, each figure through `format`.
+ * body, and the totals line, each figure through `format`. With `share`, every
+ * figure column, the totals column too, is followed by a column of its share.
  */
 export function pivotExportRows<T>(
   pivot: PivotResult,
   labels: PivotExportLabels,
   format: (figure: PivotFigure | undefined) => T,
+  share?: (figure: PivotFigure | undefined) => T,
 ): { headers: string[]; body: (string | T)[][]; total: (string | T)[] } {
   const columns = pivot.columns.headers;
+  const figures = (figure: PivotFigure | undefined): T[] =>
+    share ? [format(figure), share(figure)] : [format(figure)];
+  const heading = (label: string): string[] =>
+    share ? [label, labels.shareLabel ? labels.shareLabel(label) : label] : [label];
   const body = pivot.rows.headers.map((row) => [
-    `${'  '.repeat(row.depth)}${labels.rowLabel(row)}`,
-    ...columns.map((column) => format(pivot.cells[row.key]?.[column.key])),
-    format(pivot.rowTotals[row.key]),
+    `${'\u00a0\u00a0'.repeat(row.depth)}${labels.rowLabel(row)}`,
+    ...columns.flatMap((column) => figures(pivot.cells[row.key]?.[column.key])),
+    ...figures(pivot.rowTotals[row.key]),
   ]);
   const total = [
     labels.total,
-    ...columns.map((column) => format(pivot.columnTotals[column.key])),
-    format(pivot.grandTotal ?? undefined),
+    ...columns.flatMap((column) => figures(pivot.columnTotals[column.key])),
+    ...figures(pivot.grandTotal ?? undefined),
   ];
-  return { headers: [labels.corner, ...columns.map(labels.columnLabel), labels.total], body, total };
+  return {
+    headers: [labels.corner, ...columns.flatMap((column) => heading(labels.columnLabel(column))), ...heading(labels.total)],
+    body,
+    total,
+  };
 }

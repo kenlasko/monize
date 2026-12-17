@@ -510,7 +510,7 @@ A transaction can carry more than one tag, so on a **Tag** or **Tag key** axis i
 
 When a figure needs an exchange rate Monize does not have, it shows as unknown with the part that could be converted beside it, and the report names the missing rate. A table with more than 2,000 rows or 200 columns is refused; choose a coarser field or narrow the filters.
 
-Click any figure to open the Transactions page filtered by both its row and its column (a cell), by one of them (a total), or by the report alone (the grand total). On the report, **Swap rows and columns** turns the table without editing it, and **Export** saves the table you see as CSV, which opens in Excel, or as PDF.
+Click a figure to open the Transactions page filtered by both its row and its column (a cell), by one of them (a total), or by the report alone (the grand total). **Untagged** opens the transactions with no tag. A header the Transactions page cannot filter by, such as **No payee**, a payee typed without being saved, or **No Project**, leaves its figures as plain text rather than opening a list with more in it than the figure. On the report, **Swap rows and columns** turns the table without editing it, and **Export** saves the table in the orientation you see as CSV, which opens in Excel, or as PDF, with every row, folded or not. With **Show percentages**, the CSV has a percentage column beside each column of figures.
 
 ### Viewing a Custom Report
 

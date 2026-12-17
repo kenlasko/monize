@@ -37,7 +37,7 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { PivotTable } from './PivotTable';
 import { pivotDrillDownHref } from '@/lib/pivot-table';
 import { pivotAxisLabel, pivotHeaderLabel } from '@/lib/pivot-labels';
-import type { PivotHeader } from '@/types/pivot';
+import { PivotField, type PivotHeader } from '@/types/pivot';
 
 /** The viewer's own first button: the timeframe the report was saved with. */
 const SAVED_RANGE = 'saved';
@@ -130,13 +130,17 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           groupNames,
         })
       : null;
-  // A pivot cell opens the register narrowed by both of its headers.
+  // A pivot cell opens the register narrowed by both of its headers; a figure
+  // whose headers the register cannot narrow to is not a link.
+  const pivotHref = (row: PivotHeader | undefined, column: PivotHeader | undefined) =>
+    result
+      ? pivotDrillDownHref(report?.filters, result.timeframe, [row, column], {
+          transferMeasure: !!report?.config.transferMeasure,
+          groupNames,
+        })
+      : null;
   const handlePivotDrill = (row: PivotHeader | undefined, column: PivotHeader | undefined) => {
-    if (!result) return;
-    const href = pivotDrillDownHref(report?.filters, result.timeframe, [row, column], {
-      transferMeasure: !!report?.config.transferMeasure,
-      groupNames,
-    });
+    const href = pivotHref(row, column);
     if (href) router.push(href);
   };
 
@@ -147,8 +151,17 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   // A saved group filter the search cannot say (No group beside a named
   // group, a name holding *, a search too long) keeps the rows of such a
   // report from linking; the note says why. Decided once the names are in.
+  // A pivot ignores the report's grouping: what it is grouped by is its axes.
+  const drillGrouping = result?.pivot
+    ? [result.pivot.rows.field, result.pivot.columns.field].includes(PivotField.CATEGORY_GROUP)
+      ? GroupByType.CATEGORY_GROUP
+      : GroupByType.NONE
+    : result?.groupBy;
   const drillBlockedByGroups =
-    !!result && !!savedGroups.data && savedGroupFilterBlocksDrill(report?.filters, result.groupBy, groupNames);
+    !!result &&
+    !!savedGroups.data &&
+    !!drillGrouping &&
+    savedGroupFilterBlocksDrill(report?.filters, drillGrouping, groupNames);
 
   const rangeLabels = useMemo(
     () => ({ [SAVED_RANGE]: t('customReportViewer.useSavedTimeframe') }),
@@ -366,23 +379,18 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           )}
 
           {/* Chart */}
-          {result.pivot ? (
-            result.pivot.grandTotal ? (
-              <PivotTable
-                pivot={result.pivot}
-                formatValue={formatValue}
-                headerLabel={(axis, header) => pivotHeaderLabel(t, tc, axis, header)}
-                fieldLabel={(axis) => pivotAxisLabel(t, axis)}
-                onDrill={drillBlockedByGroups ? undefined : handlePivotDrill}
-                title={report.name}
-                exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
-              />
-            ) : (
-              <div className="py-12 text-center text-gray-500 dark:text-gray-400">
-                {t('customReportViewer.noData')}
-              </div>
-            )
-          ) : result.data.length > 0 ? (
+          {result.pivot?.grandTotal ? (
+            <PivotTable
+              pivot={result.pivot}
+              formatValue={formatValue}
+              headerLabel={(axis, header) => pivotHeaderLabel(t, tc, axis, header)}
+              fieldLabel={(axis) => pivotAxisLabel(t, axis)}
+              onDrill={drillBlockedByGroups ? undefined : handlePivotDrill}
+              canDrill={(row, column) => pivotHref(row, column) !== null}
+              title={report.name}
+              exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
+            />
+          ) : !result.pivot && result.data.length > 0 ? (
             <ReportChart
               viewType={result.viewType as ReportViewType}
               data={result.data}

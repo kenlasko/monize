@@ -104,6 +104,31 @@ describe('pivotExportRows', () => {
     expect(body[1]).toEqual(['  Fuel', 100, '', '']);
     expect(total).toEqual(['Total', 420, '', 910]);
   });
+
+  it('follows every figure column with its share when shares are exported', () => {
+    const { headers, body } = pivotExportRows(
+      pivot,
+      {
+        corner: 'Category / Project',
+        total: 'Total',
+        rowLabel: (h) => h.label,
+        columnLabel: (h) => h.label,
+        shareLabel: (name) => `${name} (share)`,
+      },
+      (figure) => figure?.value ?? '',
+      (figure) => figure?.percentage ?? '',
+    );
+    expect(headers).toEqual([
+      'Category / Project',
+      'Trip A',
+      'Trip A (share)',
+      'Trip B',
+      'Trip B (share)',
+      'Total',
+      'Total (share)',
+    ]);
+    expect(body[0]).toHaveLength(headers.length);
+  });
 });
 
 describe('pivotDrillDownHref', () => {
@@ -146,10 +171,27 @@ describe('pivotDrillDownHref', () => {
     expect(params.get('accountStatus')).toBe('all');
   });
 
-  it('leaves a header it cannot narrow to as the report has it', () => {
+  it('narrows an account header within an account type crossed with it, in either orientation', () => {
+    const account = header(A1, { drill: { accountIds: [A1] } });
+    const chequing = header('CHEQUING', { drill: { accountIds: [A1, A2] } });
+    expect(paramsOf(pivotDrillDownHref(null, YEAR, [account, chequing])).get('accountIds')).toBe(A1);
+    expect(paramsOf(pivotDrillDownHref(null, YEAR, [chequing, account])).get('accountIds')).toBe(A1);
+  });
+
+  it('opens Untagged as the transactions with no tag', () => {
     const params = paramsOf(pivotDrillDownHref({ categoryIds: [C1] }, YEAR, [header('none', { special: 'untagged' })]));
     expect(params.get('categoryIds')).toBe(C1);
     expect(params.get('tagIds')).toBeNull();
+    expect(params.get('search')).toBe('-has:tag');
+  });
+
+  it('gives no link for a header the register cannot narrow to', () => {
+    const month = header('m', { drill: { startDate: '2026-01-01', endDate: '2026-01-31' } });
+    expect(pivotDrillDownHref(null, YEAR, [header('none', { special: 'noPayee' }), month])).toBeNull();
+    expect(pivotDrillDownHref(null, YEAR, [month, header('none', { special: 'noValue' })])).toBeNull();
+    expect(pivotDrillDownHref(null, YEAR, [header('name:Corner shop'), month])).toBeNull();
+    // The other axis's total still links.
+    expect(pivotDrillDownHref(null, YEAR, [undefined, month])).not.toBeNull();
   });
 
   it('opens a category group header by its name, and refuses one it cannot say', () => {

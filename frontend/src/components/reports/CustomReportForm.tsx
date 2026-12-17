@@ -208,6 +208,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
     handleSubmit,
     control,
     setValue,
+    getValues,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(customReportSchema),
@@ -472,7 +473,15 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
           <Select
             label={t('customReport.labelViewType')}
             options={viewTypeOptions}
-            {...register('viewType')}
+            {...register('viewType', {
+              // A pivot shows a total, a count or an average: a metric it
+              // cannot show is not left hidden behind a select reading Total.
+              onChange: (event) => {
+                if (event.target.value === ReportViewType.PIVOT_TABLE && !PIVOT_METRICS.includes(getValues('metric'))) {
+                  setValue('metric', MetricType.TOTAL_AMOUNT, { shouldDirty: true });
+                }
+              },
+            })}
             error={errors.viewType?.message}
           />
           {watchViewType !== ReportViewType.PIVOT_TABLE && (
@@ -502,6 +511,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
             tagKeyField={PivotField.TAG_KEY}
             tagKeys={tagKeys}
             allowPercent={watchMetric !== MetricType.AVERAGE}
+            help={t('pivot.form.help')}
           />
           {pivotError && (
             <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">

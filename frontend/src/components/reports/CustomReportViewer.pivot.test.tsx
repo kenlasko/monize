@@ -133,6 +133,17 @@ describe('CustomReportViewer pivot table', () => {
     expect(params.get('startDate')).toBe('2026-01-01');
   });
 
+  it('does not link a figure whose header the register cannot narrow to', async () => {
+    await act(async () => {
+      render(<CustomReportViewer reportId="rpt-1" />);
+    });
+    await screen.findByTestId('pivot-table');
+    // The no-value column and its cells are text, not links to a register
+    // that would list more than they hold; the row totals still link.
+    expect(screen.queryByRole('button', { name: /No Project/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show the transactions in Transport: €-125.00' })).toBeInTheDocument();
+  });
+
   it('folds a subtotal and swaps rows and columns', async () => {
     await act(async () => {
       render(<CustomReportViewer reportId="rpt-1" />);

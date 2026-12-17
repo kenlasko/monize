@@ -26,6 +26,8 @@ interface PivotLayoutEditorProps<F extends string> {
   allowPercent?: boolean;
   /** Controls of the report's own, laid out with the rest (an investment measure). */
   children?: ReactNode;
+  /** What a cell of this report's table holds, under the controls. */
+  help: string;
 }
 
 const SORT_CHOICES: ReadonlyArray<{ sortBy: PivotSortBy; sortDirection: PivotSortDirection }> = [
@@ -53,6 +55,7 @@ export function PivotLayoutEditor<F extends string>({
   tagKeys = [],
   allowPercent = true,
   children,
+  help,
 }: PivotLayoutEditorProps<F>) {
   const t = useTranslations('reports');
   const fieldOptions = fields.map((field) => ({ value: field, label: fieldLabel(field) }));
@@ -60,7 +63,15 @@ export function PivotLayoutEditor<F extends string>({
     value: `${choice.sortBy}:${choice.sortDirection}`,
     label: t(`pivot.sort.${choice.sortBy}_${choice.sortDirection}`),
   }));
-  const tagKeyOptions = tagKeys.map((key) => ({ value: key, label: key }));
+  // A saved key no tag spells that way any more stays offered, so the
+  // select shows the key the report holds rather than the first one listed.
+  const tagKeyOptions = (axisKey: string | undefined) => {
+    const keys =
+      axisKey && !tagKeys.some((key) => key.trim().toLowerCase() === axisKey.trim().toLowerCase())
+        ? [axisKey, ...tagKeys]
+        : tagKeys;
+    return keys.map((key) => ({ value: key, label: key }));
+  };
 
   const setAxis = (which: 'rows' | 'columns', axis: PivotAxisConfig<F>) => onChange({ ...value, [which]: axis });
   const setField = (which: 'rows' | 'columns', field: F) => {
@@ -90,11 +101,15 @@ export function PivotLayoutEditor<F extends string>({
           error={sameAxes && which === 'columns' ? t('pivot.form.sameAxes') : undefined}
         />
         {needsKey &&
-          (tagKeyOptions.length > 0 ? (
+          (tagKeyOptions(axis.tagKey).length > 0 ? (
             <Select
               label={t('pivot.form.tagKey')}
-              options={tagKeyOptions}
-              value={axis.tagKey ?? ''}
+              options={tagKeyOptions(axis.tagKey)}
+              value={
+                tagKeys.find((key) => key.trim().toLowerCase() === (axis.tagKey ?? '').trim().toLowerCase()) ??
+                axis.tagKey ??
+                ''
+              }
               onChange={(event) => setAxis(which, { ...axis, tagKey: event.target.value })}
             />
           ) : (
@@ -123,7 +138,7 @@ export function PivotLayoutEditor<F extends string>({
           type="button"
           variant="outline"
           className="w-full sm:w-auto"
-          onClick={() => onChange({ ...value, rows: value.columns, columns: value.rows })}
+          onClick={() => onChange(swapPivotLayout(value))}
         >
           {t('pivot.swap')}
         </Button>
@@ -142,9 +157,24 @@ export function PivotLayoutEditor<F extends string>({
           />
         )}
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400">{t('pivot.form.help')}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{help}</p>
     </div>
   );
+}
+
+/**
+ * The layout with rows and columns swapped. A share of the row becomes a
+ * share of the column, so every figure keeps the share it had, as the
+ * viewer's swap does (`transposePivot`).
+ */
+export function swapPivotLayout<V extends PivotLayoutValue<string>>(value: V): V {
+  const percentOf =
+    value.percentOf === PivotPercentOf.ROW
+      ? PivotPercentOf.COLUMN
+      : value.percentOf === PivotPercentOf.COLUMN
+        ? PivotPercentOf.ROW
+        : value.percentOf;
+  return { ...value, rows: value.columns, columns: value.rows, ...(percentOf ? { percentOf } : {}) };
 }
 
 /** Whether a layout can be saved: two different axes, and a key where one is needed. */

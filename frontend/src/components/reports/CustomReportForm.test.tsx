@@ -1137,10 +1137,22 @@ describe('CustomReportForm', () => {
           pivot: {
             rows: { field: 'QUARTER' },
             columns: { field: 'TAG_KEY', tagKey: 'Project', sortBy: 'TOTAL', sortDirection: 'DESC' },
-            percentOf: 'COLUMN',
+            // A share of each quarter's column, swapped, is a share of its row.
+            percentOf: 'ROW',
           },
         },
       });
+    });
+
+    it('moves a metric a pivot cannot show to Total Amount when the view becomes a pivot', async () => {
+      render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      fireEvent.change(await screen.findByLabelText('Metric'), { target: { value: 'NONE' } });
+      fireEvent.change(screen.getByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
+      expect(screen.getByLabelText('Metric')).toHaveValue('TOTAL_AMOUNT');
+      fireEvent.change(screen.getByPlaceholderText('e.g., Monthly Food Spending'), { target: { value: 'Trips' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Report' }));
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledOnce());
+      expect(mockOnSubmit.mock.calls[0][0]).toMatchObject({ config: { metric: 'TOTAL_AMOUNT' } });
     });
 
     it('refuses one field on both axes without saving', async () => {

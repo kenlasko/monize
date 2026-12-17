@@ -2493,6 +2493,7 @@
     "collapse": "[XX-Collapse {name}-XX]",
     "knownPart": "[XX-Unknown ({amount} known)-XX]",
     "partial": "[XX-(partial)-XX]",
+    "shareColumn": "[XX-{name} (%)-XX]",
     "overlapNote": "[XX-A transaction with more than one matching tag appears under each of them, so these headers can add up to more than the total. Every total counts each transaction once.-XX]",
     "ownPostings": "[XX-{name} (itself)-XX]",
     "drill": "[XX-Show the transactions in {where}: {amount}-XX]",

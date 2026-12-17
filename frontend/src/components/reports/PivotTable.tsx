@@ -31,6 +31,8 @@ export interface PivotTableProps {
    * report has nowhere to drill to.
    */
   onDrill?: (row: PivotHeader | undefined, column: PivotHeader | undefined) => void;
+  /** Whether a figure has somewhere to drill to; every figure does when absent. */
+  canDrill?: (row: PivotHeader | undefined, column: PivotHeader | undefined) => boolean;
   /** Report title and file name for the exports. */
   title: string;
   exportFilename: string;
@@ -57,6 +59,7 @@ export function PivotTable({
   headerLabel,
   fieldLabel,
   onDrill,
+  canDrill,
   title,
   exportFilename,
   swapped: controlledSwapped,
@@ -108,7 +111,7 @@ export function PivotTable({
         key={column ? `c:${column.key}` : 'total'}
         className={cn(TD_CLASS, 'whitespace-nowrap text-right', emphasis && 'font-semibold bg-gray-50 dark:bg-gray-800/60')}
       >
-        {figure && onDrill ? (
+        {figure && onDrill && (canDrill?.(row, column) ?? true) ? (
           <button
             type="button"
             className="w-full text-right rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
