@@ -46,8 +46,8 @@ type ReportToolbarActionsProps = ReportToolbarActionsBaseProps &
  * grid cell stretches and a flex row would not.
  *
  * `sm:self-stretch` with `h-full` on the buttons is the desktop half: on one
- * line with a picker, a button is the height of the picker, not of its own
- * text. A caller whose toolbar line is taller than a field (a labelled field,
+ * line with another control (in `ReportToolbar`, the chart / table switch), a
+ * button is the height of that control, not of its own text. A caller whose toolbar line is taller than a field (a labelled field,
  * a legend) passes `sm:self-auto`.
  *
  * Pass it as the `actions` of `ReportToolbar`, which keeps it last on a phone so the

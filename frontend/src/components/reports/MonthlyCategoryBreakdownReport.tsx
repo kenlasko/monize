@@ -40,9 +40,11 @@ import { spentFromBreakdown } from '@/lib/monthly-funds-summary';
 import { tagFilterParams } from '@/lib/tag-key-value';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { ReportToolbar } from '@/components/reports/ReportToolbar';
-import { FundingReportControls } from '@/components/reports/FundingReportControls';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
+import { TaggedFundsControls } from '@/components/reports/TaggedFundsControls';
 import { MonthlyTaggedBalanceSummary } from '@/components/reports/MonthlyTaggedBalanceSummary';
 import { useFundingReportControls } from '@/hooks/useFundingReportControls';
+import { nonInvestmentAccounts } from '@/hooks/useReportAccountScope';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import {
@@ -1641,6 +1643,14 @@ export function MonthlyCategoryBreakdownReport() {
       {/* Controls -- always rendered so focus inside DateInput survives reloads */}
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
+          account={
+            <ReportAccountMultiSelect
+              accounts={funds.scope.offeredAccounts}
+              value={funds.scope.selectedAccountIds}
+              onChange={funds.scope.setSelectedAccountIds}
+              filter={nonInvestmentAccounts}
+            />
+          }
           dateRange={
             <DateRangeSelector
               // Remount on a width change so the custom date fields belong to
@@ -1666,7 +1676,7 @@ export function MonthlyCategoryBreakdownReport() {
             </>
           }
         >
-          <FundingReportControls controls={funds} />
+          <TaggedFundsControls filter={funds.filter} />
           <div
             className={SEGMENTED_GROUP_CLASS}
             role="group"

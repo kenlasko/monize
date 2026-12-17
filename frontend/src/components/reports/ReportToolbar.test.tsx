@@ -72,6 +72,10 @@ describe('ReportToolbar', () => {
     expect(leading(container)!.className).toContain('min-w-0');
     expect(leading(container)!.className).toContain('flex-wrap');
     expect(trailing(container)!.className).toContain('sm:shrink-0');
+    // ...and it keeps its own height on that line rather than stretching over
+    // every line the leading group wraps to.
+    expect(trailing(container)!.className).toContain('sm:self-start');
+    expect(trailing(container)!.className).not.toContain('self-stretch');
   });
 
   it('draws no second row when the only extra control is not rendered', () => {

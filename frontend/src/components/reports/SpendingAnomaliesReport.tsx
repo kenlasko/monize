@@ -178,10 +178,6 @@ export function SpendingAnomaliesReport() {
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        {/* The export is the height of the sensitivity picker beside it, not
-            of its own text: `self-stretch` on the box it sits in and `h-full`
-            on the button, so the two read as one row of controls. On a phone
-            the row wraps and the export takes a line of its own. */}
         <ReportToolbar actions={<ReportToolbarActions onExportPdf={handleExportPdf} />}>
           <div className="flex items-center gap-3">
             <label className="text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">

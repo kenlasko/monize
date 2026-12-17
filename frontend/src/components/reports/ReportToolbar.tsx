@@ -22,13 +22,14 @@ interface ReportToolbarProps {
    */
   children?: ReactNode;
   /**
-   * `center` (the default) centres every control on the row and stretches the
-   * export to the height of the tallest one; `stretch` stretches the leading
-   * controls to the row's height too (a range with `fillRowHeight`).
+   * `center` (the default) centres the leading controls on each line;
+   * `stretch` stretches them to the line's height (a range with
+   * `fillRowHeight`).
    * `baseline` aligns the first line of text instead, so a custom range's date
    * fields open below the controls without moving the pickers or the actions.
    * `end` is for fields that carry a label above them, so the inputs line up.
-   * Under the last two the trailing group keeps its own height.
+   * The trailing group always keeps its own height; it sits at the top of the
+   * row, or at its foot under `end`.
    */
   align?: 'center' | 'stretch' | 'baseline' | 'end';
   className?: string;
@@ -74,7 +75,6 @@ export function ReportToolbar({
   const others = Children.toArray(children);
   const othersBelow = isPresent(dateRange) && others.length > 0;
   const hasTrailing = isPresent(view) || isPresent(actions);
-  const stretchesActions = align === 'center' || align === 'stretch';
 
   return (
     <div data-report-toolbar="" className={cn('flex flex-wrap gap-4', ROW_ALIGN[align], className)}>
@@ -94,7 +94,10 @@ export function ReportToolbar({
           data-report-toolbar-trailing=""
           className={cn(
             'flex w-full flex-wrap gap-4 sm:ml-auto sm:w-auto sm:shrink-0',
-            stretchesActions ? 'items-center sm:self-stretch' : ROW_ALIGN[align],
+            // Pinned to the first line rather than stretched over the row: a
+            // leading group that wraps would otherwise draw the export as tall
+            // as every line of pickers beside it.
+            align === 'end' ? ROW_ALIGN.end : 'items-center sm:self-start',
             othersBelow && 'order-last sm:order-none',
           )}
         >
