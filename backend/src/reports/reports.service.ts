@@ -64,6 +64,7 @@ import {
 } from "./tag-pattern-filter";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
 import { buildPivot, validatePivotLayout } from "./report-pivot";
+import { filtersByTag, withAllLineTags } from "./report-pivot-tags";
 import {
   CategoryGroupFilter,
   CategoryGroupScope,
@@ -565,8 +566,17 @@ export class ReportsService {
       pivot ? GroupByType.NONE : report.groupBy,
     );
     if (pivot) {
+      // A tag filter leaves each row only the tags it named; a Tag key axis
+      // reads every tag a line has.
+      const pivotTransactions =
+        pivotFields.includes(PivotField.TAG_KEY) &&
+        filtersByTag(report.filters.filterGroups ?? [])
+          ? await withScopedDb(this.dataSource, (m) =>
+              withAllLineTags(m, transactions),
+            )
+          : transactions;
       const outcome = buildPivot({
-        transactions,
+        transactions: pivotTransactions,
         config: report.config,
         pivot,
         conv: {

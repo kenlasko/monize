@@ -45,6 +45,12 @@ postings plus every descendant's), followed by a header for its own postings
 compared case-insensitively, so `Project:Trip A` and `project: trip a` are one
 header.
 
+A report's tag filter is a condition on the joined tags, so the rows it
+returns carry only the tags it named. A `TAG` axis shows those, as the
+one-axis Tag grouping does; a `TAG_KEY` axis reads every tag of each line
+apart from the filter (`withAllLineTags`, `report-custom-pivot.integration.spec.ts`),
+since the key's values are almost never the tags the filter named.
+
 ## 3. Invariants
 
 | # | Invariant |

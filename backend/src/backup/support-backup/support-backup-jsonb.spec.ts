@@ -91,6 +91,41 @@ describe("JSONB handlers", () => {
     });
   });
 
+  it("reportConfig keeps the settings, masks a pivot's tag key, drops foreign keys", () => {
+    const out = applyJsonbHandler(
+      "reportConfig",
+      {
+        metric: "TOTAL_AMOUNT",
+        includeTransfers: false,
+        direction: "BOTH",
+        customStartDate: "2026-01-01",
+        pivot: {
+          rows: { field: "CATEGORY", sortBy: "TOTAL", odd: 1 },
+          columns: { field: "TAG_KEY", tagKey: "Project" },
+          percentOf: "ROW",
+          odd: 2,
+        },
+        odd: 3,
+      },
+      M,
+    ) as Record<string, unknown>;
+    expect(out).toEqual({
+      metric: "TOTAL_AMOUNT",
+      includeTransfers: false,
+      direction: "BOTH",
+      customStartDate: "2026-01-01",
+      pivot: {
+        rows: { field: "CATEGORY", sortBy: "TOTAL" },
+        columns: { field: "TAG_KEY", tagKey: "Pr***ct" },
+        percentOf: "ROW",
+      },
+    });
+    expect(
+      applyJsonbHandler("reportConfig", { metric: "COUNT", pivot: null }, M),
+    ).toEqual({ metric: "COUNT", pivot: null });
+    expect(applyJsonbHandler("reportConfig", "x", M)).toEqual({});
+  });
+
   it("gemMomentum keeps every role's return untouched and drops foreign keys", () => {
     const out = applyJsonbHandler(
       "gemMomentum",
