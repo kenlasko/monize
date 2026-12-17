@@ -256,13 +256,13 @@ export function IncomeVsExpensesReport() {
               : {}),
             ...(groupIds.length > 0 ? { categoryGroupIds: groupIds } : {}),
             ...(byGroup ? { groupBy: 'categoryGroup' as const } : {}),
-            ...(includeRealized ? { includeRealizedGains: true } : {}),
+            // The group view is a table of categories, which a sale has none of.
+            ...(includeRealized && !byGroup ? { includeRealizedGains: true } : {}),
           })
         : Promise.resolve(null),
     [isValid, rangeStart, rangeEnd, breakdownKey, accountIdsKey, scopeKey, groupIdsKey, byGroup, includeRealized],
   );
-  // The realized figures, once the answer carries them; the group view is a
-  // table of categories, which a sale has none of.
+  // The realized figures, once the answer carries them.
   const realized = includeRealized && !byGroup ? response?.realized : undefined;
   const realizedView = realized !== undefined;
 

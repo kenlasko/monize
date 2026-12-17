@@ -1608,6 +1608,26 @@ describe("IncomeVsExpensesReport: a reload is not the previous answer", () => {
       expect(screen.getByTestId("chart-view-toggle")).toHaveClass("invisible");
     });
 
+    it("does not ask for realized gains in the By group view, which has no place for them", async () => {
+      window.localStorage.setItem("monize-reports-income-vs-expenses-include-realized", "true");
+      render(<IncomeVsExpensesReport />);
+      const byGroupButton = await screen.findByRole("button", { name: "By group" });
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ includeRealizedGains: true }),
+        ),
+      );
+      await act(async () => {
+        fireEvent.click(byGroupButton);
+      });
+      await waitFor(() =>
+        expect(mockGetIncomeVsExpenses).toHaveBeenLastCalledWith(
+          expect.objectContaining({ groupBy: "categoryGroup" }),
+        ),
+      );
+      expect(mockGetIncomeVsExpenses.mock.calls.at(-1)?.[0]).not.toHaveProperty("includeRealizedGains");
+    });
+
     it("sends groupBy=categoryGroup and lists each group, naming No group", async () => {
       render(<IncomeVsExpensesReport />);
       const byGroupButton = await screen.findByRole("button", { name: "By group" });
