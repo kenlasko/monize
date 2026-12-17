@@ -125,13 +125,14 @@ export class AnomalyReportsService {
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
         AND t.transaction_date <= $3
-        -- An outflow of any category, and a refund only of an expense category
-        -- or none, so the month nets as Spending by Category does (INV-REPORT-004).
+        -- An outflow of any category, and a refund only of an expense
+        -- category, so the month nets as Spending by Category does
+        -- (INV-REPORT-004); an uncategorized inflow is income (#2710 L-22).
         AND (
           COALESCE(ts.amount, t.amount) < 0
           OR (
             COALESCE(ts.amount, t.amount) > 0
-            AND (c.id IS NULL OR ${categoryTypeIs("c", "expense")})
+            AND ${categoryTypeIs("c", "expense")}
           )
         )
         AND t.is_transfer = false
