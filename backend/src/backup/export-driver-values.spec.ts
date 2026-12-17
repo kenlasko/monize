@@ -49,6 +49,8 @@ const RETIREMENT_QUERIES_PATH = join(
   __dirname,
   "export-table-queries.retirement-plans.ts",
 );
+/** The budget tables' queries, spread into the builder's list. */
+const BUDGET_QUERIES_PATH = join(__dirname, "export-table-queries.budgets.ts");
 /** Where the restore's insert -- and its bytea decode -- lives. */
 const INSERT_PATH = join(__dirname, "backup-restore-database.service.ts");
 
@@ -56,6 +58,7 @@ const schema = readFileSync(SCHEMA_PATH, "utf8");
 const exportSource = readFileSync(QUERIES_PATH, "utf8");
 const categoryTaxExportSource = readFileSync(CATEGORY_TAX_QUERIES_PATH, "utf8");
 const retirementExportSource = readFileSync(RETIREMENT_QUERIES_PATH, "utf8");
+const budgetExportSource = readFileSync(BUDGET_QUERIES_PATH, "utf8");
 const restoreSource = readFileSync(INSERT_PATH, "utf8");
 
 /** Uncommented schema, so a column documented in prose cannot match. */
@@ -119,7 +122,8 @@ function exportQueries(): Map<string, string> {
   const block =
     exportSource.slice(start) +
     categoryTaxExportSource +
-    retirementExportSource;
+    retirementExportSource +
+    budgetExportSource;
   const queries = new Map<string, string>();
   for (const match of block.matchAll(
     /key:\s*"(\w+)",\s*\n?\s*sql:\s*(`[\s\S]*?`|"[\s\S]*?")/g,

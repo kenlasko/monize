@@ -1,4 +1,5 @@
 import { SHARED_EXPORT_GROUPS, exportedAttachment } from "./shared-backup";
+import { BUDGET_EXPORTS } from "./export-table-queries.budgets";
 import { CATEGORY_TAX_LINE_FILTER_EXPORTS } from "./export-table-queries.category-tax";
 import { RETIREMENT_PLAN_EXPORTS } from "./export-table-queries.retirement-plans";
 /**
@@ -646,48 +647,7 @@ export function buildExportTableQueries(
       key: "loan_scenarios",
       sql: "SELECT * FROM loan_scenarios WHERE user_id = $1",
     },
-    { key: "budgets", sql: "SELECT * FROM budgets WHERE user_id = $1" },
-    {
-      // Before budget_categories, whose bucket_id references it.
-      key: "budget_buckets",
-      sql: `SELECT bb.* FROM budget_buckets bb
-            JOIN budgets b ON bb.budget_id = b.id
-            WHERE b.user_id = $1`,
-    },
-    {
-      key: "budget_categories",
-      sql: `SELECT bc.* FROM budget_categories bc
-            JOIN budgets b ON bc.budget_id = b.id
-            WHERE b.user_id = $1`,
-    },
-    {
-      // After budget_categories, whose id it references.
-      key: "budget_category_months",
-      sql: `SELECT bcm.* FROM budget_category_months bcm
-            JOIN budget_categories bc ON bcm.budget_category_id = bc.id
-            JOIN budgets b ON bc.budget_id = b.id
-            WHERE b.user_id = $1`,
-    },
-    {
-      key: "budget_periods",
-      sql: `SELECT bp.* FROM budget_periods bp
-            JOIN budgets b ON bp.budget_id = b.id
-            WHERE b.user_id = $1`,
-    },
-    {
-      key: "budget_period_categories",
-      sql: `SELECT bpc.* FROM budget_period_categories bpc
-            JOIN budget_periods bp ON bpc.budget_period_id = bp.id
-            JOIN budgets b ON bp.budget_id = b.id
-            WHERE b.user_id = $1`,
-    },
-    {
-      key: "budget_period_buckets",
-      sql: `SELECT bpb.* FROM budget_period_buckets bpb
-            JOIN budget_periods bp ON bpb.budget_period_id = bp.id
-            JOIN budgets b ON bp.budget_id = b.id
-            WHERE b.user_id = $1`,
-    },
+    ...BUDGET_EXPORTS,
     {
       key: "notifications",
       sql: "SELECT * FROM notifications WHERE user_id = $1",
