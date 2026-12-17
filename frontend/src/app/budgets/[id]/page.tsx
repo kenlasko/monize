@@ -25,6 +25,7 @@ import { strategyLabel } from '@/components/budgets/utils/budget-labels';
 import { figuresUnknown } from '@/components/budgets/utils/line-completeness';
 import { FLOAT_BREAKDOWN_HEADING_ID } from '@/components/budgets/BudgetFloatBreakdown';
 import { buildTransactionsHref } from '@/lib/transactions-href';
+import { budgetPlanEditable } from '@/lib/budget-plan';
 import type {
   Budget,
   BudgetSummary,
@@ -360,6 +361,14 @@ function BudgetDetailContent() {
                 selectedPeriodId={selectedPeriodId}
                 onPeriodChange={handlePeriodChange}
               />
+              {budgetPlanEditable(summary.budget) && (
+                <Button
+                  variant="outline"
+                  onClick={() => router.push(`/budgets/${budgetId}/plan`)}
+                >
+                  {t('pages.detail.annualPlan')}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 onClick={() => router.push(`/budgets/${budgetId}/edit`)}

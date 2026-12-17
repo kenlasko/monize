@@ -177,8 +177,85 @@ export interface BudgetCategory {
    * line counts (docs/specs/budget-float-line.md). At most one per budget.
    */
   isFloat?: boolean;
+  /**
+   * The line's planned amount for individual months
+   * (docs/specs/budget-monthly-plan.md); a month with none plans `amount`.
+   * Read through `lineMonthAmount` (`lib/budget-plan.ts`).
+   */
+  monthAmounts?: BudgetCategoryMonth[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** One month's planned amount of a budget line. */
+export interface BudgetCategoryMonth {
+  id: string;
+  budgetCategoryId: string;
+  /** The first day of the month, `YYYY-MM-01`. */
+  month: string;
+  amount: number;
+}
+
+/** One cell of the annual plan to write; `amount: null` clears the month. */
+export interface BudgetPlanCell {
+  budgetCategoryId: string;
+  /** `YYYY-MM`. */
+  month: string;
+  amount: number | null;
+}
+
+/** A figure of the annual Budget vs Actual report. */
+export interface AnnualReportCell {
+  budgeted: number;
+  /** `null` while a row in it had no exchange rate; `knownActual` is the converted part. */
+  actual: number | null;
+  knownActual: number;
+  /** Actual less budget; `null` while the actual is unknown. */
+  variance: number | null;
+  missingRatePairs?: string[];
+}
+
+export type AnnualReportRowKind = 'line' | 'group' | 'outsideTransferIncome';
+
+export interface AnnualReportRow {
+  key: string;
+  kind: AnnualReportRowKind;
+  budgetCategoryId: string | null;
+  categoryId: string | null;
+  /** The category's or the transfer account's own name; the float and the outside row are named by the client. */
+  name: string;
+  isFloat?: true;
+  isTransfer?: true;
+  transferAccountId?: string | null;
+  ownLineOfGroup?: true;
+  includeSubcategories?: true;
+  months: AnnualReportCell[];
+  total: AnnualReportCell;
+  ytd: AnnualReportCell | null;
+  children: AnnualReportRow[];
+}
+
+export interface AnnualReportSection {
+  rows: AnnualReportRow[];
+  months: AnnualReportCell[];
+  total: AnnualReportCell;
+  ytd: AnnualReportCell | null;
+}
+
+/** `GET /budgets/:id/reports/annual`. */
+export interface BudgetAnnualReport {
+  budgetId: string;
+  year: number;
+  currencyCode: string;
+  /** The twelve months, `YYYY-MM`. */
+  months: string[];
+  /** The last month the year-to-date figures cover; `null` for a future year. */
+  ytdThrough: string | null;
+  income: AnnualReportSection;
+  expense: AnnualReportSection;
+  net: { months: AnnualReportCell[]; total: AnnualReportCell; ytd: AnnualReportCell | null };
+  valuationComplete: boolean;
+  missingRatePairs: string[];
 }
 
 export interface BudgetPeriod {

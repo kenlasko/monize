@@ -459,6 +459,23 @@ Once a budget has more than one period, a **Period:** selector appears at the to
 
 ---
 
+## Annual Plan
+
+A Fixed monthly budget that is not income-linked can plan each line month by month: a pension that pays double in April and October, an insurance premium due every January, a holiday in August. Click **Annual Plan** on the budget dashboard to open the plan for the current year, and use the arrows beside the year to move to another one.
+
+Each line of the budget is a row, under **Income** and **Expenses**, with one amount per month and its **Year** total. A grey amount is the line's own monthly amount (its **Budget Amount**); type over it to plan that month differently, or empty the cell to go back to the line's amount. **Total income**, **Total expenses** and the **Net cash flow** of each month and of the year follow every change.
+
+Tick one or more lines to work on several months at once:
+
+- **Set Amount** sets one amount for the selected lines in every month of a **From** / **To** range.
+- **Copy Actuals** plans each month of the range at what actually happened in it, for the selected lines. **Actuals from** chooses **This year** (to bring past months in line with what was spent) or **The same months last year** (a starting point for a new year). A month whose actual is unknown, because an exchange rate is missing, is left as it was, and Monize says how many were.
+
+Nothing is written until you click **Save Plan**; **Discard Changes** drops every unsaved edit. There is one plan per budget: saving overwrites the months you changed, past or future. When you change a month that already has a budget period, that period's budgeted amount changes with it, so the dashboard and the reports agree with the plan.
+
+A line that rolls over (see [Rollover Rules](#rollover-rules)) keeps its one amount for every month and is shown as **Rolls over**. On any other strategy, or on an income-linked budget, the page explains that monthly amounts need a Fixed budget.
+
+---
+
 ## Budget Reports
 
 Nine budget-specific reports are available in the **Budget** category of the [Reports](reports.md#budget-reports) page:
