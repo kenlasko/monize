@@ -818,6 +818,10 @@
     "thisPeriod": "Ten okres",
     "parts": "Rzeczywiste przychody {income}, finansowanie z przelewów {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Na rok. Każdy miesiąc planuje jedną dwunastą.",
+    "PAY_PERIOD": "Na okres rozliczeniowy wypłaty. Każdy miesiąc planuje liczbę okresów wypłaty w roku podzieloną przez dwanaście."
+  },
   "floatForm": {
     "hint": "Pula swobodna obejmuje wydatki, których nie liczy żadna inna pozycja tego budżetu: każdą kategorię bez własnej pozycji oraz wydatki bez kategorii.",
     "amount": "Kwota puli swobodnej",

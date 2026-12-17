@@ -818,6 +818,10 @@
     "thisPeriod": "本期",
     "parts": "實際收入 {income}，轉帳資金 {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "每年金額。每月規劃其十二分之一。",
+    "PAY_PERIOD": "每個發薪週期的金額。每月規劃一年中的發薪週期數除以十二。"
+  },
   "floatForm": {
     "hint": "機動額度涵蓋本預算其他列都不計入的支出：沒有專屬預算列的每個類別，以及沒有類別的支出。",
     "amount": "機動額度金額",

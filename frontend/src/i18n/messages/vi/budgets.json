@@ -818,6 +818,10 @@
     "thisPeriod": "Kỳ này",
     "parts": "Thu nhập thực tế {income}, nguồn vốn từ chuyển khoản {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Mỗi năm. Mỗi tháng lập kế hoạch một phần mười hai.",
+    "PAY_PERIOD": "Mỗi kỳ lương. Mỗi tháng lập kế hoạch số kỳ lương trong năm chia cho mười hai."
+  },
   "floatForm": {
     "hint": "Quỹ linh hoạt bao gồm khoản chi mà không dòng nào khác của ngân sách này tính: mọi danh mục không có dòng riêng và khoản chi không có danh mục.",
     "amount": "Số tiền quỹ linh hoạt",

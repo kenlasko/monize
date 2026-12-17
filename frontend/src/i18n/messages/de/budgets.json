@@ -818,6 +818,10 @@
     "thisPeriod": "Dieser Zeitraum",
     "parts": "Tatsächliche Einnahmen {income}, Überweisungsfinanzierung {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Pro Jahr. Jeder Monat plant ein Zwölftel davon.",
+    "PAY_PERIOD": "Pro Zahlungszeitraum. Jeder Monat plant die Zahlungszeiträume eines Jahres geteilt durch zwölf."
+  },
   "floatForm": {
     "hint": "Der Puffer deckt die Ausgaben ab, die keine andere Zeile dieses Budgets zählt: jede Kategorie ohne eigene Zeile und Ausgaben ohne Kategorie.",
     "amount": "Pufferbetrag",

@@ -818,6 +818,10 @@
     "thisPeriod": "Este periodo",
     "parts": "Ingresos reales {income}, financiación por transferencias {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Por año. Cada mes planifica una doceava parte.",
+    "PAY_PERIOD": "Por periodo de pago. Cada mes planifica los periodos de pago de un año divididos entre doce."
+  },
   "floatForm": {
     "hint": "El fondo flexible cubre el gasto que ninguna otra línea de este presupuesto cuenta: cada categoría sin línea propia y el gasto sin categoría.",
     "amount": "Importe del fondo flexible",

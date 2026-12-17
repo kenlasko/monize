@@ -818,6 +818,10 @@
     "thisPeriod": "Periode ini",
     "parts": "Pemasukan aktual {income}, pendanaan transfer {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Per tahun. Setiap bulan merencanakan seperdua belasnya.",
+    "PAY_PERIOD": "Per periode gaji. Setiap bulan merencanakan jumlah periode gaji setahun dibagi dua belas."
+  },
   "floatForm": {
     "hint": "Dana fleksibel mencakup pengeluaran yang tidak dihitung baris lain di anggaran ini: setiap kategori tanpa baris sendiri, dan pengeluaran tanpa kategori.",
     "amount": "Jumlah dana fleksibel",

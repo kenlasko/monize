@@ -818,6 +818,10 @@
     "thisPeriod": "This period",
     "parts": "Actual Income {income}, Transfer Funding {transfers}"
   },
+  "amountPeriod": {
+    "ANNUAL": "Per year. Each month plans a twelfth of it.",
+    "PAY_PERIOD": "Per pay period. Each month plans the pay periods in a year divided by twelve."
+  },
   "floatForm": {
     "hint": "The float covers the spending no other line of this budget counts: every category without its own line, and spending with no category.",
     "amount": "Float Amount",

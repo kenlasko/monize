@@ -60,4 +60,23 @@ describe('FloatLineForm', () => {
     expect(onCancel).toHaveBeenCalled();
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it('says an Annual budget float is per year, but not a percentage of income (#2710 M-14)', () => {
+    const { unmount } = render(
+      <FloatLineForm currencyCode="CAD" budgetType="ANNUAL" onSave={vi.fn()} onCancel={vi.fn()} />,
+    );
+    expect(screen.getByText('Per year. Each month plans a twelfth of it.')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <FloatLineForm
+        currencyCode="CAD"
+        budgetType="ANNUAL"
+        incomeLinked
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/^Per year\./)).not.toBeInTheDocument();
+  });
 });
