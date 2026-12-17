@@ -72,6 +72,14 @@ export const BUDGET_RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
+  budget_category_months: {
+    id: keep,
+    budget_category_id: keep,
+    month: keep,
+    amount: scale,
+    created_at: keep,
+    updated_at: keep,
+  },
   budget_periods: {
     id: keep,
     budget_id: keep,

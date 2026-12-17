@@ -24,6 +24,7 @@ import { assertNoReferencesBeforeDelete } from "./undo-references";
 import {
   BUDGET_BUCKET_COLUMNS,
   BUDGET_LINE_COLUMNS,
+  BUDGET_LINE_MONTH_COLUMNS,
   restoreBudgetChildren,
 } from "./budget-undo";
 import {
@@ -861,6 +862,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
   ]),
   budget_buckets: BUDGET_BUCKET_COLUMNS,
   budget_categories: BUDGET_LINE_COLUMNS,
+  budget_category_months: BUDGET_LINE_MONTH_COLUMNS,
   custom_reports: new Set([
     "id",
     "user_id",

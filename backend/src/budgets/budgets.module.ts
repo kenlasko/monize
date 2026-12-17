@@ -6,6 +6,7 @@ import { BudgetPeriod } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
+import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
 import { Notification } from "../notification-center/entities/notification.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
@@ -26,6 +27,8 @@ import { BudgetReportsService } from "./budget-reports.service";
 import { BudgetTrendReportsService } from "./budget-trend-reports.service";
 import { BudgetHealthReportsService } from "./budget-health-reports.service";
 import { BudgetActivityReportsService } from "./budget-activity-reports.service";
+import { BudgetPlanService } from "./budget-plan.service";
+import { BudgetAnnualReportService } from "./budget-annual-report.service";
 import { BudgetsController } from "./budgets.controller";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ActionHistoryModule } from "../action-history/action-history.module";
@@ -42,6 +45,7 @@ import { NotificationCenterModule } from "../notification-center/notification-ce
       BudgetPeriodCategory,
       BudgetBucket,
       BudgetPeriodBucket,
+      BudgetCategoryMonth,
       Notification,
       Transaction,
       TransactionSplit,
@@ -77,6 +81,8 @@ import { NotificationCenterModule } from "../notification-center/notification-ce
     BudgetReportsService,
     BudgetBucketsService,
     BudgetBucketReportsService,
+    BudgetPlanService,
+    BudgetAnnualReportService,
   ],
   controllers: [BudgetsController],
   exports: [

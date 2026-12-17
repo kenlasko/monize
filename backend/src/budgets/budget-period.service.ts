@@ -19,6 +19,7 @@ import {
   effectiveLineBudget,
   openingLineBudgeted,
 } from "./budget-rollover.util";
+import { linePlanForMonth } from "./budget-month-plan.util";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -272,6 +273,7 @@ export class BudgetPeriodService {
             bcEntry,
             budget.incomeLinked,
             actuals.linkedIncome,
+            openPeriod.periodStart,
           );
           pc.effectiveBudget = effectiveLineBudget(
             pc.budgetedAmount,
@@ -303,6 +305,7 @@ export class BudgetPeriodService {
         manager,
         budget,
         openPeriod.id,
+        openPeriod.periodStart,
         actuals,
       );
 
@@ -363,10 +366,12 @@ export class BudgetPeriodService {
 
     const budgetCategories = budget.categories || [];
 
+    // Each line's plan for this month (INV-BUDGET-007); an income-linked
+    // budget's expense amounts are percentages, recorded as before.
     const totalBudgeted = sumMoney(
       budgetCategories
         .filter((bc) => !bc.isIncome)
-        .map((bc) => Number(bc.amount)),
+        .map((bc) => linePlanForMonth(budget, bc, periodStart)),
     );
 
     const write = async (m: EntityManager): Promise<BudgetPeriod> => {
@@ -408,7 +413,7 @@ export class BudgetPeriodService {
 
       const periodCategories = budgetCategories.map((bc) => {
         const rolloverIn = rolloverMap?.get(bc.id) ?? 0;
-        const budgetedAmount = openingLineBudgeted(budget, bc);
+        const budgetedAmount = openingLineBudgeted(budget, bc, periodStart);
         const effectiveBudget = effectiveLineBudget(budgetedAmount, rolloverIn);
 
         return periodCatsRepo.create({
@@ -495,6 +500,7 @@ export class BudgetPeriodService {
     manager: EntityManager,
     budget: Budget,
     periodId: string,
+    periodStart: string,
     actuals: PeriodActuals,
   ): Promise<Map<string, number>> {
     const carry = new Map<string, number>();
@@ -538,6 +544,7 @@ export class BudgetPeriodService {
         bc,
         budget.incomeLinked,
         actuals.linkedIncome,
+        periodStart,
       ),
       spent: actuals.lines.get(bc.id) ?? 0,
       // The live card folds the same aggregates (INV-BUDGET-001,

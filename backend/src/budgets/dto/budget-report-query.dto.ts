@@ -124,3 +124,16 @@ export class BudgetReportQueryDto extends BudgetReportMonthsQueryDto {
   })
   categoryIds?: string[];
 }
+
+/** `GET /budgets/:id/reports/annual`: the calendar year to report. */
+export class BudgetAnnualReportQueryDto {
+  @ApiPropertyOptional({
+    description: "Calendar year (1900-2100)",
+    example: 2027,
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  year: number;
+}

@@ -1,6 +1,7 @@
 import { EntityManager, In, Not } from "typeorm";
 import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { Budget } from "./entities/budget.entity";
+import { lineMonthAmount } from "./budget-month-plan.util";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
 import {
   BudgetCategory,
@@ -8,19 +9,29 @@ import {
 } from "./entities/budget-category.entity";
 
 /**
- * The allocation a period records for a line when the period opens: the
- * line's amount, except an income-linked budget's rolling expense line, whose
- * allocation is derived from income at the close.
+ * The allocation a period starting `periodStart` records for a line when it
+ * opens: the line's plan for that month (`lineMonthAmount`, INV-BUDGET-007),
+ * except an income-linked budget's rolling expense line, whose allocation is
+ * derived from income at the close.
  */
 export function openingLineBudgeted(
   budget: Pick<Budget, "incomeLinked">,
-  line: Pick<BudgetCategory, "isIncome" | "rolloverType" | "amount">,
+  line: Pick<BudgetCategory, "isIncome" | "rolloverType" | "amount"> &
+    Partial<Pick<BudgetCategory, "monthAmounts">>,
+  periodStart: string,
 ): number {
-  return budget.incomeLinked &&
+  if (
+    budget.incomeLinked &&
     !line.isIncome &&
     line.rolloverType !== RolloverType.NONE
-    ? 0
-    : Number(line.amount);
+  ) {
+    return 0;
+  }
+  // An income-linked expense line's amount is a percentage: no month amount
+  // replaces it (docs/specs/budget-monthly-plan.md section 4).
+  return budget.incomeLinked && !line.isIncome
+    ? Number(line.amount)
+    : lineMonthAmount(line, periodStart);
 }
 
 /** A period grants its line's allocation plus the signed carry received at opening. */

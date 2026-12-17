@@ -967,6 +967,7 @@
         "retirementPlanLimitYears": "Retirement plan limit figures",
         "budgetBuckets": "Budget buckets",
         "budgetPeriodBuckets": "Budget period buckets",
+        "budgetCategoryMonths": "Budget monthly amounts",
         "investmentTransactionCharges": "Investment fees and taxes",
         "scheduledInvestmentCharges": "Scheduled investment fees and taxes",
         "deletedTransactions": "Deleted transactions",

@@ -661,6 +661,14 @@ export function buildExportTableQueries(
             WHERE b.user_id = $1`,
     },
     {
+      // After budget_categories, whose id it references.
+      key: "budget_category_months",
+      sql: `SELECT bcm.* FROM budget_category_months bcm
+            JOIN budget_categories bc ON bcm.budget_category_id = bc.id
+            JOIN budgets b ON bc.budget_id = b.id
+            WHERE b.user_id = $1`,
+    },
+    {
       key: "budget_periods",
       sql: `SELECT bp.* FROM budget_periods bp
             JOIN budgets b ON bp.budget_id = b.id

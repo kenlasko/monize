@@ -24,6 +24,7 @@ import {
 } from "./budget-spending.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import { lineSpendingKey } from "./budget-float-spending.util";
+import { linePlanForMonth } from "./budget-month-plan.util";
 import { BudgetCategory } from "./entities/budget-category.entity";
 import {
   BudgetReportMonthsQuery,
@@ -573,7 +574,7 @@ export class BudgetTrendReportsService {
       const data: CategoryTrendFigure[] = [];
 
       for (const monthKey of monthKeys) {
-        const budgeted = Number(bc.amount) || 0;
+        const budgeted = linePlanForMonth(budget, bc, monthKey);
         const spending = byMonth.get(monthKey);
         const actualAggregate = spending
           ? resolveCategorySpentAggregate(bc, spending)
@@ -626,8 +627,6 @@ export class BudgetTrendReportsService {
     }
     if (monthKeys.length === 0) return [];
 
-    const totalBudgeted = sumMoney(categories.map((bc) => Number(bc.amount)));
-
     // One converted read over the window, bucketed by month.
     const byMonth = await this.monthlySpending(
       userId,
@@ -643,6 +642,10 @@ export class BudgetTrendReportsService {
     const result: BudgetTrendPoint[] = [];
 
     for (const monthKey of monthKeys) {
+      // Each line's plan for this month (INV-BUDGET-007).
+      const totalBudgeted = sumMoney(
+        categories.map((bc) => linePlanForMonth(budget, bc, monthKey)),
+      );
       const spending = byMonth.get(monthKey);
       const { actual, complete } = spending
         ? netExpenseActual(categories, spending)

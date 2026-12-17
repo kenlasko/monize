@@ -453,6 +453,8 @@ export interface BackupData {
   /** Absent from artifacts written before buckets existed. */
   budget_buckets?: Record<string, unknown>[];
   budget_period_buckets?: Record<string, unknown>[];
+  /** Absent from artifacts written before the monthly plan existed. */
+  budget_category_months?: Record<string, unknown>[];
   notifications: Record<string, unknown>[];
   custom_reports: Record<string, unknown>[];
   investment_reports: Record<string, unknown>[];

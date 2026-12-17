@@ -82,6 +82,7 @@ describe("RLS enforcement (T2, catalog-driven)", () => {
     budget_periods: "budgets",
     budget_period_categories: "budget_periods -> budgets",
     budget_period_buckets: "budget_periods -> budgets",
+    budget_category_months: "budget_categories -> budgets",
     monte_carlo_cash_flows: "monte_carlo_scenarios",
     account_delegate_grants: "account_delegates",
     shared_participants: "shared_groups",

@@ -329,6 +329,12 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "budgetCategories",
     scopeToUser: false,
   },
+  {
+    // After budget_categories, whose id it references.
+    table: "budget_category_months",
+    countKey: "budgetCategoryMonths",
+    scopeToUser: false,
+  },
   { table: "budget_periods", countKey: "budgetPeriods", scopeToUser: false },
   {
     table: "budget_period_categories",

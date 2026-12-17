@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
+import { linePlanOverWindow } from "../budgets/budget-month-plan.util";
 import { budgetCategoryOwners } from "../budgets/budget-category-rollup.util";
 import { foldOwnedCategoryRows } from "./budget-variance-rollup";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
@@ -2149,9 +2150,13 @@ export class ReportsService {
             }
             continue;
           }
+          // A monthly budget plans each month of the window at that month's
+          // plan (INV-BUDGET-007), weighted like `windowMonthFraction`.
           const amount = linked
-            ? resolveBudgetLineBudgeted(bc, true, linked.income)
-            : Number(bc.amount) * periodsInWindow;
+            ? resolveBudgetLineBudgeted(bc, true, linked.income, startDate)
+            : budget.budgetType === BudgetType.MONTHLY
+              ? linePlanOverWindow(bc, startDate, endDate)
+              : Number(bc.amount) * periodsInWindow;
           // Zero converts to zero at any rate, so it records no gap.
           const converted =
             amount === 0

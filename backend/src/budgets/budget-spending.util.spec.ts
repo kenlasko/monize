@@ -1150,16 +1150,48 @@ describe("resolveBudgetLineBudgeted", () => {
         { amount: 33.33, isIncome: false },
         true,
         3333.33,
+        "2027-01-01",
       ),
     ).toBe(1110.9989);
   });
 
   it("keeps the line's own amount otherwise", () => {
     expect(
-      resolveBudgetLineBudgeted({ amount: 4000, isIncome: true }, true, 5000),
+      resolveBudgetLineBudgeted(
+        { amount: 4000, isIncome: true },
+        true,
+        5000,
+        "2027-01-01",
+      ),
     ).toBe(4000);
     expect(
-      resolveBudgetLineBudgeted({ amount: 250, isIncome: false }, false, 5000),
+      resolveBudgetLineBudgeted(
+        { amount: 250, isIncome: false },
+        false,
+        5000,
+        "2027-01-01",
+      ),
     ).toBe(250);
+  });
+
+  it("reads the period's month amount when the line has one (INV-BUDGET-007)", () => {
+    const line = {
+      amount: 2000,
+      isIncome: true,
+      monthAmounts: [{ month: "2027-04-01", amount: 4000 }],
+    } as any;
+    expect(resolveBudgetLineBudgeted(line, false, 0, "2027-04-01")).toBe(4000);
+    expect(resolveBudgetLineBudgeted(line, false, 0, "2027-05-01")).toBe(2000);
+    // An income line of an income-linked budget is money too.
+    expect(resolveBudgetLineBudgeted(line, true, 0, "2027-04-01")).toBe(4000);
+  });
+
+  it("never replaces an income-linked expense line's percentage", () => {
+    const line = {
+      amount: 10,
+      isIncome: false,
+      monthAmounts: [{ month: "2027-04-01", amount: 999 }],
+    } as any;
+    expect(resolveBudgetLineBudgeted(line, true, 5000, "2027-04-01")).toBe(500);
   });
 });

@@ -385,6 +385,13 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     },
     { column: "category_id", refTable: "categories", onMissing: "null" },
   ],
+  budget_category_months: [
+    {
+      column: "budget_category_id",
+      refTable: "budget_categories",
+      onMissing: "dropRow",
+    },
+  ],
   budget_period_buckets: [
     {
       column: "budget_period_id",

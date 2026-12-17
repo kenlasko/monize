@@ -520,7 +520,7 @@ export class BudgetsService {
       m.getRepository(Budget).find({
         where: { userId },
         order: { createdAt: "DESC" },
-        relations: ["categories"],
+        relations: ["categories", "categories.monthAmounts"],
       }),
     );
   }
@@ -573,6 +573,7 @@ export class BudgetsService {
         where: { id, userId },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
@@ -742,7 +743,11 @@ export class BudgetsService {
       // does, or this period's actuals on it would be left out of the close.
       const openPeriod = await lockOpenPeriod(m, budget.id);
       if (openPeriod) {
-        const budgeted = openingLineBudgeted(budget, line);
+        const budgeted = openingLineBudgeted(
+          budget,
+          line,
+          openPeriod.periodStart,
+        );
         const periodCats = m.getRepository(BudgetPeriodCategory);
         await periodCats.save(
           periodCats.create({
@@ -904,7 +909,11 @@ export class BudgetsService {
       // the float gets its row here, as `addCategory` gives a category line.
       const openPeriod = await lockOpenPeriod(m, budgetId);
       if (openPeriod) {
-        const budgeted = openingLineBudgeted(budget, line);
+        const budgeted = openingLineBudgeted(
+          budget,
+          line,
+          openPeriod.periodStart,
+        );
         const periodCats = m.getRepository(BudgetPeriodCategory);
         await periodCats.save(
           periodCats.create({
@@ -1906,6 +1915,7 @@ export class BudgetsService {
         where: { userId, isActive: true },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
@@ -2030,6 +2040,7 @@ export class BudgetsService {
         bc,
         budget.incomeLinked,
         actualIncome,
+        periodStart,
       );
       const budgeted = effectiveLineBudget(planned, rolloverIn.get(bc.id));
 

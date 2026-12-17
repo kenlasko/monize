@@ -478,7 +478,7 @@ describe("BudgetsService", () => {
       expect(budgetsRepository.find).toHaveBeenCalledWith({
         where: { userId: "user-1" },
         order: { createdAt: "DESC" },
-        relations: ["categories"],
+        relations: ["categories", "categories.monthAmounts"],
       });
     });
 
@@ -502,6 +502,7 @@ describe("BudgetsService", () => {
         where: { id: "budget-1", userId: "user-1" },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
@@ -3820,6 +3821,7 @@ describe("BudgetsService", () => {
         where: { userId: "user-1", isActive: true },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
