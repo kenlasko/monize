@@ -280,7 +280,7 @@ You can change a budget's strategy later from its edit page.
 
 ## Budget Types
 
-Every budget period is a calendar month. A line's amount is per budget period, and each month plans its share of it: a **Monthly** budget the whole amount, an **Annual** budget a twelfth (a line of 3,000 a year plans 250 a month, and its alerts fire against 250), and a **Pay Period** budget its pay periods in a year divided by twelve (100 a fortnight plans about 216.67 a month). The dashboard, the period close, the alerts and the reports all use the same monthly figure.
+Every budget period is a calendar month. A line's amount is per budget period, and each month plans its share of it: a **Monthly** budget the whole amount, an **Annual** budget a twelfth (a line of 3,000 a year plans 250 a month, and its alerts fire against 250), and a **Pay Period** budget its pay periods in a year divided by twelve (100 a fortnight plans about 216.67 a month). A bucket's **Amount** target works the same way. The dashboard, the period close, the alerts and the reports all use the same monthly figure. A budget made with the wizard before this rule holds monthly amounts; on an Annual budget, enter the yearly figures again.
 
 ## Rollover Rules
 
