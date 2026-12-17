@@ -260,6 +260,24 @@ test("report-budget-vs-actual", async () => {
   await docShot(page, "report-budget-vs-actual");
 });
 
+test("report-budget-annual", async () => {
+  await openReport("budget-vs-actual");
+  await page.getByRole("button", { name: "By Category", exact: true }).click();
+  const heading = page.getByRole("heading", {
+    name: "Annual Budget vs Actual",
+  });
+  const card = cardOf(heading);
+  await expect(card.getByRole("table")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".animate-spin, .animate-pulse")).toHaveCount(0, {
+    timeout: 90_000,
+  });
+  // The table is taller than the screen: the picture is the viewport from
+  // its heading down, not a crop the sticky app header would cover.
+  await scrollUnderHeader(page, heading);
+  await waitForReady(page);
+  await docShot(page, "report-budget-annual");
+});
+
 test("report-budget-health-score", async () => {
   await openReport(
     "budget-health-score",
