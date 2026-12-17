@@ -1478,7 +1478,17 @@
     "knownPart": "Parte conhecida: {amount}",
     "unknownCostNotice": "{count, plural, one {# venda tem} other {# vendas têm}} um custo desconhecido, porque foram adicionadas ações sem preço. Nenhum ganho é informado para {count, plural, one {ela} other {elas}}, então os totais de ganhos mostram apenas a parte conhecida.",
     "gainerCount": "{count, plural, one {# ganho} other {# ganhos}}",
-    "loserCount": "{count, plural, one {# perda} other {# perdas}}"
+    "loserCount": "{count, plural, one {# perda} other {# perdas}}",
+    "byMonthTitle": "Ganhos realizados por mês",
+    "byYearTitle": "Ganhos realizados por ano",
+    "colPeriod": "Período",
+    "groupByLabel": "Agrupar por",
+    "groupBySecurity": "Ativo",
+    "groupByDate": "Data",
+    "periodLabel": "Agrupamento por data",
+    "periodMonth": "Mês",
+    "periodYear": "Ano",
+    "periodAutoTitle": "Sugerido para a duração deste período"
   },
   "recurringExpenses": {
     "recurringExpenses": "Despesas Recorrentes",

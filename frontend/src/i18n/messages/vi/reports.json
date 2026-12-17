@@ -1478,7 +1478,17 @@
     "knownPart": "Phần đã biết: {amount}",
     "unknownCostNotice": "{count, plural, one {# giao dịch bán} other {# giao dịch bán}} có chi phí không rõ, vì cổ phiếu được thêm vào mà không có giá. Không có lãi/lỗ nào được đưa ra cho {count, plural, one {giao dịch đó} other {các giao dịch đó}}, nên tổng lãi/lỗ chỉ hiển thị phần đã biết.",
     "gainerCount": "{count} khoản lãi",
-    "loserCount": "{count} khoản lỗ"
+    "loserCount": "{count} khoản lỗ",
+    "byMonthTitle": "Lãi đã thực hiện theo tháng",
+    "byYearTitle": "Lãi đã thực hiện theo năm",
+    "colPeriod": "Kỳ",
+    "groupByLabel": "Nhóm theo",
+    "groupBySecurity": "Chứng khoán",
+    "groupByDate": "Ngày",
+    "periodLabel": "Nhóm theo ngày",
+    "periodMonth": "Tháng",
+    "periodYear": "Năm",
+    "periodAutoTitle": "Được gợi ý theo độ dài của khoảng thời gian này"
   },
   "recurringExpenses": {
     "recurringExpenses": "Chi phí định kỳ",

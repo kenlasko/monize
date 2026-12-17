@@ -56,7 +56,9 @@
     "realizedGainLoss": "Realised Gain/Loss",
     "bySecurityTitle": "Realised Gains by Security",
     "detailTitle": "Realised Gains Detail",
-    "pdfTitle": "Realised Gains Report"
+    "pdfTitle": "Realised Gains Report",
+    "byMonthTitle": "Realised Gains by Month",
+    "byYearTitle": "Realised Gains by Year"
   },
   "monteCarloPerformance": {
     "rowAnnualizedVolatilityLabel": "Annualised Volatility"

@@ -1478,7 +1478,17 @@
     "knownPart": "Parte conocida: {amount}",
     "unknownCostNotice": "{count, plural, one {# venta tiene} other {# ventas tienen}} un costo desconocido, porque se añadieron acciones sin precio. No se indica ganancia para {count, plural, one {ella} other {ellas}}, así que los totales de ganancias muestran solo la parte conocida.",
     "gainerCount": "{count, plural, one {# ganancia} other {# ganancias}}",
-    "loserCount": "{count, plural, one {# pérdida} other {# pérdidas}}"
+    "loserCount": "{count, plural, one {# pérdida} other {# pérdidas}}",
+    "byMonthTitle": "Ganancias realizadas por mes",
+    "byYearTitle": "Ganancias realizadas por año",
+    "colPeriod": "Periodo",
+    "groupByLabel": "Agrupar por",
+    "groupBySecurity": "Valor",
+    "groupByDate": "Fecha",
+    "periodLabel": "Agrupación por fecha",
+    "periodMonth": "Mes",
+    "periodYear": "Año",
+    "periodAutoTitle": "Sugerido para la duración de este periodo"
   },
   "recurringExpenses": {
     "recurringExpenses": "Gastos recurrentes",

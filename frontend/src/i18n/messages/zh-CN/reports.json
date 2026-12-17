@@ -1478,7 +1478,17 @@
     "knownPart": "已知部分：{amount}",
     "unknownCostNotice": "{count, plural, one {# 笔卖出} other {# 笔卖出}}的成本未知，因为添加股份时没有价格。{count, plural, one {该笔} other {这些}}不给出收益，因此收益合计只显示已知部分。",
     "gainerCount": "{count} 笔收益",
-    "loserCount": "{count} 笔亏损"
+    "loserCount": "{count} 笔亏损",
+    "byMonthTitle": "按月已实现收益",
+    "byYearTitle": "按年已实现收益",
+    "colPeriod": "期间",
+    "groupByLabel": "分组方式",
+    "groupBySecurity": "证券",
+    "groupByDate": "日期",
+    "periodLabel": "日期分组",
+    "periodMonth": "月",
+    "periodYear": "年",
+    "periodAutoTitle": "根据此期间的长度推荐"
   },
   "recurringExpenses": {
     "recurringExpenses": "定期支出",

@@ -1478,7 +1478,17 @@
     "knownPart": "Bekend deel: {amount}",
     "unknownCostNotice": "{count, plural, one {# verkoop heeft} other {# verkopen hebben}} een onbekende kostprijs, omdat aandelen zonder prijs zijn toegevoegd. Voor {count, plural, one {deze} other {deze}} wordt geen winst opgegeven, dus de winsttotalen tonen alleen het bekende deel.",
     "gainerCount": "{count, plural, one {# winst} other {# winsten}}",
-    "loserCount": "{count, plural, one {# verlies} other {# verliezen}}"
+    "loserCount": "{count, plural, one {# verlies} other {# verliezen}}",
+    "byMonthTitle": "Gerealiseerde winsten per maand",
+    "byYearTitle": "Gerealiseerde winsten per jaar",
+    "colPeriod": "Periode",
+    "groupByLabel": "Groeperen op",
+    "groupBySecurity": "Effect",
+    "groupByDate": "Datum",
+    "periodLabel": "Datumgroepering",
+    "periodMonth": "Maand",
+    "periodYear": "Jaar",
+    "periodAutoTitle": "Voorgesteld voor de lengte van deze periode"
   },
   "recurringExpenses": {
     "recurringExpenses": "Terugkerende uitgaven",

@@ -1478,7 +1478,17 @@
     "knownPart": "Parte nota: {amount}",
     "unknownCostNotice": "{count, plural, one {# vendita ha} other {# vendite hanno}} un costo sconosciuto, perché le azioni sono state aggiunte senza prezzo. Per {count, plural, one {essa} other {esse}} non viene indicato alcun utile, quindi i totali degli utili mostrano solo la parte nota.",
     "gainerCount": "{count, plural, one {# guadagno} other {# guadagni}}",
-    "loserCount": "{count, plural, one {# perdita} other {# perdite}}"
+    "loserCount": "{count, plural, one {# perdita} other {# perdite}}",
+    "byMonthTitle": "Plusvalenze realizzate per mese",
+    "byYearTitle": "Plusvalenze realizzate per anno",
+    "colPeriod": "Periodo",
+    "groupByLabel": "Raggruppa per",
+    "groupBySecurity": "Titolo",
+    "groupByDate": "Data",
+    "periodLabel": "Raggruppamento per data",
+    "periodMonth": "Mese",
+    "periodYear": "Anno",
+    "periodAutoTitle": "Suggerito per la durata di questo periodo"
   },
   "recurringExpenses": {
     "recurringExpenses": "Spese ricorrenti",

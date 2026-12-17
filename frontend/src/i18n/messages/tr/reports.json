@@ -1478,7 +1478,17 @@
     "knownPart": "Bilinen kısım: {amount}",
     "unknownCostNotice": "{count, plural, one {# satışın} other {# satışın}} maliyeti bilinmiyor, çünkü hisseler fiyatsız eklendi. {count, plural, one {Bunun} other {Bunların}} için kazanç verilmedi, bu yüzden kazanç toplamları yalnızca bilinen kısmı gösterir.",
     "gainerCount": "{count} kazanç",
-    "loserCount": "{count} kayıp"
+    "loserCount": "{count} kayıp",
+    "byMonthTitle": "Aylara Göre Gerçekleşen Kazançlar",
+    "byYearTitle": "Yıllara Göre Gerçekleşen Kazançlar",
+    "colPeriod": "Dönem",
+    "groupByLabel": "Grupla",
+    "groupBySecurity": "Menkul kıymet",
+    "groupByDate": "Tarih",
+    "periodLabel": "Tarih gruplaması",
+    "periodMonth": "Ay",
+    "periodYear": "Yıl",
+    "periodAutoTitle": "Bu dönemin uzunluğu için önerilir"
   },
   "recurringExpenses": {
     "recurringExpenses": "Tekrarlayan Giderler",
