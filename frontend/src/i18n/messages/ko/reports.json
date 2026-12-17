@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "청구서 이름",
     "csvColDueDate": "만기일",
+    "csvColKind": "유형",
     "csvColAmount": "금액",
     "csvColCurrency": "통화",
     "csvColFrequency": "빈도",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "연체",
     "csvStatusAuto": "자동",
     "csvStatusManual": "수동",
+    "kind": {
+      "bill": "청구서",
+      "deposit": "입금",
+      "transfer": "이체",
+      "investment": "투자",
+      "reminder": "알림",
+      "unknown": "알 수 없음"
+    },
     "amountUnavailable": "확인할 수 없음",
     "occurrencesUnavailable": "예정된 발생 항목을 불러오지 못해 아래 캘린더와 금액을 사용할 수 없습니다. 등록된 청구 자체는 영향을 받지 않습니다.",
     "csvAmountUnavailable": "확인할 수 없음 (현재 환율 없음)",

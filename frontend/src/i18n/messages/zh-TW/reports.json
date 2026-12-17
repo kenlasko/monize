@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "帳單名稱",
     "csvColDueDate": "到期日",
+    "csvColKind": "類型",
     "csvColAmount": "金額",
     "csvColCurrency": "貨幣",
     "csvColFrequency": "頻率",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "逾期",
     "csvStatusAuto": "自動",
     "csvStatusManual": "手動",
+    "kind": {
+      "bill": "帳單",
+      "deposit": "存款",
+      "transfer": "轉帳",
+      "investment": "投資",
+      "reminder": "提醒",
+      "unknown": "未知"
+    },
     "amountUnavailable": "不可用",
     "occurrencesUnavailable": "無法載入預計的發生紀錄，因此下方的日曆與金額不可用。您的帳單本身未受影響。",
     "csvAmountUnavailable": "不可用（無目前匯率）",

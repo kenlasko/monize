@@ -24,6 +24,7 @@ import {
   SCHEDULED_KIND_AMOUNT_CLASSES,
   SCHEDULED_KIND_CHIP_CLASSES,
   occurrenceKind,
+  type ScheduledKind,
 } from '@/lib/scheduled-kind';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -94,6 +95,20 @@ interface UpcomingBill {
   estimated: boolean;
   isOverdue: boolean;
 }
+
+/**
+ * What an occurrence is, as this report totals and exports it. A scheduled
+ * trade is an investment here, as the server classifies it: a purchase that
+ * leaves the account is not a bill, and a dividend is not a deposit owed.
+ */
+function reportKind(bill: UpcomingBill): ScheduledKind | 'investment' {
+  const kind = occurrenceKind(bill, bill.scheduledTransaction);
+  return kind !== 'transfer' && bill.scheduledTransaction.isInvestment ? 'investment' : kind;
+}
+
+/** The kinds whose amount is money due; the rest are counted, never summed. */
+const isMoneyDue = (bill: UpcomingBill): boolean =>
+  !['transfer', 'deposit', 'investment'].includes(reportKind(bill));
 
 export function UpcomingBillsReport() {
   const t = useTranslations('reports');
@@ -220,9 +235,9 @@ export function UpcomingBillsReport() {
       (b) => !b.isOverdue && b.dueDate <= monthEnd && isSameMonth(b.dueDate, currentMonth)
     );
 
-    // A transfer moves money between the user's own accounts, so it is counted
-    // as something coming up but never added to a money total -- summing it
-    // beside bills and deposits would overstate both. An occurrence whose
+    // Transfers, deposits and investments are counted as something coming up
+    // but never added to the amount due: a pay cheque is not a bill, and its
+    // magnitude beside the rent read as money owed. An occurrence whose
     // current amount is unknown makes the total unknown rather than smaller
     // (issue #1247); the known part is kept separately and never shown under
     // the total's own caption.
@@ -233,7 +248,7 @@ export function UpcomingBillsReport() {
       occurrencesUnavailable
         ? { value: 0, missingCurrencies: [], excludedCount: 1 }
         : sumEffectiveOccurrences(
-            bills.filter((b) => occurrenceKind(b, b.scheduledTransaction) !== 'transfer'),
+            bills.filter(isMoneyDue),
             (b) => ({
               amount: b.amount,
               currencyCode: b.currencyCode,
@@ -259,6 +274,7 @@ export function UpcomingBillsReport() {
     const headers = [
       t('upcomingBills.csvColBillName'),
       t('upcomingBills.csvColDueDate'),
+      t('upcomingBills.csvColKind'),
       t('upcomingBills.csvColAmount'),
       // The amount column holds the occurrence's own figure, so the currency is
       // its own column rather than a fact the reader has to assume. A
@@ -272,6 +288,7 @@ export function UpcomingBillsReport() {
     const rows: (string | number)[][] = upcomingBills.map((bill) => [
       bill.scheduledTransaction.name,
       format(bill.dueDate, 'yyyy-MM-dd'),
+      t(`upcomingBills.kind.${reportKind(bill)}`),
       // An amount nobody can work out is exported as an explicit marker, not as
       // an empty cell (indistinguishable from zero once a spreadsheet totals the
       // column) and not as the stale stored figure (issue #1247).

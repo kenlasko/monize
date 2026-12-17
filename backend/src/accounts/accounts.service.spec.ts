@@ -1646,6 +1646,57 @@ describe("AccountsService", () => {
       expect(saved.termEndDate).toBe("2028-01-15");
     });
 
+    describe("a payment start date edited on its own", () => {
+      const mortgage = (overrides: Record<string, unknown> = {}) => ({
+        ...mockAccount,
+        accountType: "MORTGAGE",
+        paymentStartDate: "2025-01-15",
+        termMonths: 60,
+        termEndDate: "2030-01-15",
+        ...overrides,
+      });
+      const savedAfter = async (
+        account: Record<string, unknown>,
+        dto: Record<string, unknown>,
+      ) => {
+        mockQueryRunner.manager.findOne.mockResolvedValue(account);
+        await service.update("user-1", "account-1", dto);
+        return mockQueryRunner.manager.save.mock.calls[0][0];
+      };
+
+      it("moves termEndDate with it", async () => {
+        const saved = await savedAfter(mortgage(), {
+          paymentStartDate: "2025-03-31",
+        });
+        expect(saved.paymentStartDate).toBe("2025-03-31");
+        expect(saved.termEndDate).toBe("2030-03-31");
+      });
+
+      it("leaves termEndDate alone when the same date is resent", async () => {
+        // A stored end date that differs from the arithmetic stays as it is.
+        const saved = await savedAfter(
+          mortgage({ termEndDate: "2030-02-01" }),
+          {
+            paymentStartDate: "2025-01-15",
+          },
+        );
+        expect(saved.termEndDate).toBe("2030-02-01");
+      });
+
+      it("keeps the end date of an account that states no term", async () => {
+        const saved = await savedAfter(
+          mortgage({ termMonths: null, termEndDate: "2030-01-15" }),
+          { paymentStartDate: "2025-03-31" },
+        );
+        expect(saved.termEndDate).toBe("2030-01-15");
+      });
+
+      it("clears termEndDate when the start date is cleared", async () => {
+        const saved = await savedAfter(mortgage(), { paymentStartDate: null });
+        expect(saved.termEndDate).toBeNull();
+      });
+    });
+
     it("sets termEndDate to null when termMonths is set to 0", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,
@@ -6479,10 +6530,7 @@ describe("AccountsService", () => {
       const groups = ds.query.mock.calls
         .filter(([sql]) => sql.includes("SELECT DISTINCT t.account_id"))
         .map(([, params]) => params[0]);
-      expect(groups).toEqual([
-        ["u1", "u2", "u3"],
-        ["u4"],
-      ]);
+      expect(groups).toEqual([["u1", "u2", "u3"], ["u4"]]);
     });
 
     it("processes due balances for valid timezone", async () => {

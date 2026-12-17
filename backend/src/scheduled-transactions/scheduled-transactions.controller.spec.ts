@@ -219,6 +219,56 @@ describe("ScheduledTransactionsController", () => {
     });
   });
 
+  describe("a split paying an account the delegate can read (issue #2365)", () => {
+    const actingReq = {
+      user: { id: "owner-1", isActing: true, delegationId: "g1" },
+    };
+    const payCheque = {
+      id: "st-1",
+      accountId: "hidden",
+      account: { id: "hidden", name: "Owner Chequing", currentBalance: 98765 },
+      name: "Pay",
+      amount: 4000,
+      currencyCode: "USD",
+      isSplit: true,
+      isTransfer: false,
+      transferAccountId: null,
+      splits: [
+        { categoryId: "salary", transferAccountId: null, amount: 5000 },
+        { transferAccountId: "shared", amount: -600 },
+        { transferAccountId: "other", amount: -400 },
+      ],
+    };
+
+    it.each(["findAll", "findDue", "findUpcoming"] as const)(
+      "%s shows its own line and nothing else of the split",
+      async (method) => {
+        mockService[method].mockResolvedValue([payCheque]);
+        delegationMock.readableAccountIds.mockResolvedValue(["shared"]);
+
+        const result = await controller[method](actingReq, 30);
+
+        expect(result).toHaveLength(1);
+        expect(result[0]).toMatchObject({
+          id: "st-1",
+          amount: -600,
+          account: { id: "hidden", name: "Hidden account" },
+          splits: [{ transferAccountId: "shared", amount: -600 }],
+        });
+        expect(JSON.stringify(result)).not.toMatch(
+          /Owner Chequing|98765|salary|5000|4000|other/,
+        );
+      },
+    );
+
+    it("stays hidden when no line pays a readable account", async () => {
+      mockService.findAll.mockResolvedValue([payCheque]);
+      delegationMock.readableAccountIds.mockResolvedValue(["elsewhere"]);
+
+      expect(await controller.findAll(actingReq)).toEqual([]);
+    });
+  });
+
   describe("findDue()", () => {
     it("delegates to service.findDue with userId", async () => {
       const expected = [{ id: "st-1", isDue: true }];
@@ -296,31 +346,26 @@ describe("ScheduledTransactionsController", () => {
     });
 
     /**
-     * The occurrence payload carries `accountId` / `transferAccountId` /
-     * `isTransfer` precisely so the delegate filter can work on it, exactly as it
-     * does on a schedule list.
+     * The service narrows occurrences itself: it holds each one's transfer
+     * lines, which the payload does not carry (issue #2365).
      */
-    it("hides an occurrence on an account the delegate cannot read", async () => {
-      mockService.findEffectiveOccurrences.mockResolvedValue([
-        {
-          scheduledTransactionId: "st-1",
-          accountId: "readable",
-          isTransfer: false,
-        },
-        {
-          scheduledTransactionId: "st-2",
-          accountId: "hidden",
-          isTransfer: false,
-        },
-      ]);
+    it("hands the service the accounts the delegate can read", async () => {
+      mockService.findEffectiveOccurrences.mockResolvedValue([]);
       delegationMock.readableAccountIds.mockResolvedValue(["readable"]);
 
-      const result = (await controller.findOccurrences(
+      await controller.findOccurrences(
         { user: { id: "user-1", isActing: true, delegationId: "del-1" } },
         { through: "2026-11-30" },
-      )) as { scheduledTransactionId: string }[];
+      );
 
-      expect(result.map((r) => r.scheduledTransactionId)).toEqual(["st-1"]);
+      expect(mockService.findEffectiveOccurrences).toHaveBeenCalledWith(
+        "user-1",
+        {
+          through: "2026-11-30",
+          maxPerSchedule: undefined,
+          delegateReadable: new Set(["readable"]),
+        },
+      );
     });
   });
 

@@ -1719,15 +1719,26 @@ export class AccountsService {
         }
         if (updateAccountDto.termMonths !== undefined) {
           account.termMonths = updateAccountDto.termMonths || null;
-          // Recalculate termEndDate when termMonths changes
-          if (updateAccountDto.termMonths > 0 && account.paymentStartDate) {
-            account.termEndDate = mortgageTermEndDate(
-              account.paymentStartDate,
-              updateAccountDto.termMonths,
-            );
-          } else {
-            account.termEndDate = null;
-          }
+        }
+        // The term ends `termMonths` after the first payment, so a change of
+        // either moves it. A start date resent unchanged is not a change, and
+        // an account that states no term keeps the end date it holds.
+        const paymentStartMoved =
+          (account.paymentStartDate
+            ? ensureYMD(account.paymentStartDate)
+            : null) !==
+          (before.paymentStartDate ? ensureYMD(before.paymentStartDate) : null);
+        if (
+          updateAccountDto.termMonths !== undefined ||
+          (paymentStartMoved && account.termMonths)
+        ) {
+          account.termEndDate =
+            account.termMonths && account.paymentStartDate
+              ? mortgageTermEndDate(
+                  account.paymentStartDate,
+                  account.termMonths,
+                )
+              : null;
         }
         if (updateAccountDto.amortizationMonths !== undefined)
           account.amortizationMonths = updateAccountDto.amortizationMonths;

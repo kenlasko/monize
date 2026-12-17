@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Nama Tagihan",
     "csvColDueDate": "Tanggal Jatuh Tempo",
+    "csvColKind": "Tipe",
     "csvColAmount": "Jumlah",
     "csvColCurrency": "Mata Uang",
     "csvColFrequency": "Frekuensi",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Terlambat",
     "csvStatusAuto": "Otomatis",
     "csvStatusManual": "Manual",
+    "kind": {
+      "bill": "Tagihan",
+      "deposit": "Setoran",
+      "transfer": "Transfer",
+      "investment": "Investasi",
+      "reminder": "Pengingat",
+      "unknown": "Tidak diketahui"
+    },
     "amountUnavailable": "Tidak tersedia",
     "occurrencesUnavailable": "Kemunculan yang diproyeksikan tidak dapat dimuat, sehingga kalender dan jumlah di bawah tidak tersedia. Tagihan Anda sendiri tidak terpengaruh.",
     "csvAmountUnavailable": "Tidak tersedia (tidak ada nilai tukar saat ini)",

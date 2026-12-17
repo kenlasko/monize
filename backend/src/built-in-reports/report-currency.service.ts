@@ -477,9 +477,16 @@ export async function convertDatedRows(
   reportingCurrency: string,
   places: number,
   logger?: RateIndexLogger,
+  fill?: ReportRateFill,
 ): Promise<Map<string, Record<string, number | null>>> {
   return readAggregates(
-    await convertDatedRowAggregates(query, rows, reportingCurrency, logger),
+    await convertDatedRowAggregates(
+      query,
+      rows,
+      reportingCurrency,
+      logger,
+      fill,
+    ),
     places,
   );
 }

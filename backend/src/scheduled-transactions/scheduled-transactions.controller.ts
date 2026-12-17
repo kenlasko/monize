@@ -32,6 +32,11 @@ import { SkipScheduledTransactionDto } from "./dto/skip-scheduled-transaction.dt
 import { ScheduledOccurrencesQueryDto } from "./dto/scheduled-occurrences-query.dto";
 import { AmountEstimateQueryDto } from "./dto/amount-estimate-query.dto";
 import {
+  delegateReadsWholeSchedule,
+  delegateScheduleView,
+} from "./delegate-schedule-view.util";
+import type { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
+import {
   LOAN_OCCURRENCES_DEFAULT_COUNT,
   LoanOccurrencesQueryDto,
 } from "./dto/loan-occurrences-query.dto";
@@ -68,6 +73,10 @@ function withoutDelegateEstimateToggle<
   return rest as T;
 }
 
+type DelegateRequest = {
+  user: { isActing?: boolean; delegationId?: string };
+};
+
 @ApiTags("Scheduled Transactions")
 @AllowPat()
 @Controller("scheduled-transactions")
@@ -85,29 +94,30 @@ export class ScheduledTransactionsController {
    * Restrict a result set to scheduled rows the delegate may see: those on
    * an account they were granted READ on, OR transfers where the granted
    * account is the source or the recipient (the unreadable counterpart is
-   * masked by DelegateScheduledTransferMaskInterceptor). Non-delegate
-   * requests pass through unchanged.
+   * masked by DelegateScheduledTransferMaskInterceptor), OR the transfer lines
+   * of a split that pay a granted account, and nothing else of that split
+   * (`delegateScheduleView`). Non-delegate requests pass through unchanged.
    */
-  private async filterForDelegate<
-    T extends {
-      accountId: string;
-      transferAccountId?: string | null;
-      isTransfer?: boolean;
-    },
-  >(
-    req: { user: { isActing?: boolean; delegationId?: string } },
+  private async filterForDelegate<T extends ScheduledTransaction>(
+    req: DelegateRequest,
     rows: T[],
   ): Promise<T[]> {
-    if (!req.user.isActing || !req.user.delegationId) return rows;
-    const readable = new Set(
+    const readable = await this.delegateReadable(req);
+    if (!readable) return rows;
+    return rows.flatMap((row) => {
+      if (delegateReadsWholeSchedule(row, readable)) return [row];
+      const view = delegateScheduleView(row, readable);
+      return view ? [view as unknown as T] : [];
+    });
+  }
+
+  /** The accounts an acting delegate may read; `undefined` for the owner. */
+  private async delegateReadable(
+    req: DelegateRequest,
+  ): Promise<ReadonlySet<string> | undefined> {
+    if (!req.user.isActing || !req.user.delegationId) return undefined;
+    return new Set(
       await this.delegationService.readableAccountIds(req.user.delegationId),
-    );
-    return rows.filter(
-      (r) =>
-        readable.has(r.accountId) ||
-        (!!r.isTransfer &&
-          !!r.transferAccountId &&
-          readable.has(r.transferAccountId)),
     );
   }
 
@@ -229,12 +239,14 @@ export class ScheduledTransactionsController {
     @Request() req,
     @Query() query: ScheduledOccurrencesQueryDto,
   ) {
-    const rows =
-      await this.scheduledTransactionsService.findEffectiveOccurrences(
-        req.user.id,
-        { through: query.through, maxPerSchedule: query.maxPerSchedule },
-      );
-    return this.filterForDelegate(req, rows);
+    return this.scheduledTransactionsService.findEffectiveOccurrences(
+      req.user.id,
+      {
+        through: query.through,
+        maxPerSchedule: query.maxPerSchedule,
+        delegateReadable: await this.delegateReadable(req),
+      },
+    );
   }
 
   // Before `:id` as well: "amount-estimate" is a literal path segment.

@@ -322,7 +322,7 @@ The report then reloads without the deleted transactions. If **Lock reconciled t
 
 | Report | Description |
 |--------|-------------|
-| **Upcoming Bills Calendar** | Visual calendar of scheduled transactions and upcoming bill due dates |
+| **Upcoming Bills Calendar** | Visual calendar of scheduled transactions and upcoming bill due dates. The **Overdue** and **This Month** counts include every scheduled item, while their amounts add up only the bills: transfers, deposits and investments are left out. The export's **Type** column says which each row is |
 | **Bill Payment History** | Track payments for recurring bills and scheduled transactions. A valuation change with the same payee and amount does not settle a bill |
 
 ### Budget Reports

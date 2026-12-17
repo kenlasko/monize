@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Rekeningnaam",
     "csvColDueDate": "Vervaldatum",
+    "csvColKind": "Type",
     "csvColAmount": "Bedrag",
     "csvColCurrency": "Valuta",
     "csvColFrequency": "Frequentie",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Achterstallig",
     "csvStatusAuto": "Auto",
     "csvStatusManual": "Handmatig",
+    "kind": {
+      "bill": "Factuur",
+      "deposit": "Storting",
+      "transfer": "Overboeking",
+      "investment": "Investering",
+      "reminder": "Herinnering",
+      "unknown": "Onbekend"
+    },
     "amountUnavailable": "Niet beschikbaar",
     "occurrencesUnavailable": "De geprojecteerde termijnen konden niet worden geladen, dus de agenda en de bedragen hieronder zijn niet beschikbaar. Je rekeningen zelf zijn niet gewijzigd.",
     "csvAmountUnavailable": "Niet beschikbaar (geen actuele wisselkoers)",

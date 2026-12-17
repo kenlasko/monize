@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Nome fattura",
     "csvColDueDate": "Data scadenza",
+    "csvColKind": "Tipo",
     "csvColAmount": "Importo",
     "csvColCurrency": "Valuta",
     "csvColFrequency": "Frequenza",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "In scadenza",
     "csvStatusAuto": "Auto",
     "csvStatusManual": "Manuale",
+    "kind": {
+      "bill": "Fattura",
+      "deposit": "Versamento",
+      "transfer": "Trasferimento",
+      "investment": "Investimento",
+      "reminder": "Promemoria",
+      "unknown": "Sconosciuto"
+    },
     "amountUnavailable": "Non disponibile",
     "occurrencesUnavailable": "Non è stato possibile caricare le occorrenze previste, quindi il calendario e gli importi seguenti non sono disponibili. Le tue scadenze non sono state modificate.",
     "csvAmountUnavailable": "Non disponibile (nessun tasso di cambio attuale)",

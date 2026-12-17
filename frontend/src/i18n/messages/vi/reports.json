@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Tên hóa đơn",
     "csvColDueDate": "Ngày đến hạn",
+    "csvColKind": "Loại",
     "csvColAmount": "Số tiền",
     "csvColCurrency": "Tiền tệ",
     "csvColFrequency": "Tần suất",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Quá hạn",
     "csvStatusAuto": "Tự động",
     "csvStatusManual": "Thủ công",
+    "kind": {
+      "bill": "Hóa đơn",
+      "deposit": "Tiền gửi",
+      "transfer": "Chuyển khoản",
+      "investment": "Đầu tư",
+      "reminder": "Nhắc nhở",
+      "unknown": "Không rõ"
+    },
     "amountUnavailable": "Không có",
     "occurrencesUnavailable": "Không thể tải các lần phát sinh dự kiến, vì vậy lịch và số tiền bên dưới không khả dụng. Các hóa đơn của bạn không bị ảnh hưởng.",
     "csvAmountUnavailable": "Không có (không có tỷ giá hiện tại)",

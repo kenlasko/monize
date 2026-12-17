@@ -1301,7 +1301,7 @@ export class TransactionAnalyticsService {
       jointAccountIds?: string[];
     },
   ): Promise<Array<GroupedTotalRow>> {
-    return withScopedDb(this.dataSource, async (m) => {
+    const read = await withScopedDb(this.dataSource, async (m) => {
       const { groupBy, limit, ...filters } = params;
 
       const reporting = await resolveUserDefaultCurrency(
@@ -1435,21 +1435,24 @@ export class TransactionAnalyticsService {
         );
       }
 
-      const groups = await this.groupsWithConvertedTotals(
-        m,
-        parts,
-        reporting,
-        "magnitude",
-        (row) => ({
-          id: (row.id ?? null) as string | null,
-          name: (row.name ?? null) as string | null,
-          categoryType: isCategoryType(row.categoryType)
-            ? row.categoryType
-            : null,
-        }),
-      );
-      return groups.slice(0, groupLimit);
+      return { parts, reporting, groupLimit };
     });
+
+    // Outside the read's transaction: a missing day's rate is fetched from the
+    // provider first, and no provider call runs with one held open.
+    const groups = await this.groupsWithConvertedTotals(
+      read.parts,
+      read.reporting,
+      "magnitude",
+      (row) => ({
+        id: (row.id ?? null) as string | null,
+        name: (row.name ?? null) as string | null,
+        categoryType: isCategoryType(row.categoryType)
+          ? row.categoryType
+          : null,
+      }),
+    );
+    return groups.slice(0, read.groupLimit);
   }
 
   /**
@@ -1460,10 +1463,10 @@ export class TransactionAnalyticsService {
    * date (issue #2106): a surface that sums several currencies reads
    * `convertedTotal` rather than converting a lifetime total at today's rate.
    * `null` is a row with a part no admissible rate reaches. `provisionalCount`
-   * is the provisional legs inside the row's own `total`.
+   * is the provisional legs inside the row's own `total`. Called after the
+   * parts' read has closed, so a missing rate can be fetched first.
    */
   private async groupsWithConvertedTotals<L extends object>(
-    m: EntityManager,
     parts: readonly RawGroupRow[],
     reporting: string,
     magnitude: string,
@@ -1493,7 +1496,7 @@ export class TransactionAnalyticsService {
     );
     if (groups.length === 0) return [];
     const foreign = await convertRateParts(
-      (sql, params) => m.query(sql, params),
+      this.readQuery,
       parts,
       reporting,
       keyOf,
@@ -1502,11 +1505,14 @@ export class TransactionAnalyticsService {
       // figure.
       FIAT_MONEY_DECIMALS,
       this.logger,
+      this.rateFill,
     );
     // Per-currency rows, each rounded at its currency's precision.
-    const places = await loadCurrencyPlacesForRead(
-      m,
-      groups.map((g) => g.first.currencyCode),
+    const places = await withScopedDb(this.dataSource, (m) =>
+      loadCurrencyPlacesForRead(
+        m,
+        groups.map((g) => g.first.currencyCode),
+      ),
     );
     return groups.map((g) => {
       const currencyCode = g.first.currencyCode as string;
@@ -1571,7 +1577,7 @@ export class TransactionAnalyticsService {
       convertedTotal: number | null;
     }>
   > {
-    return withScopedDb(this.dataSource, async (m) => {
+    const read = await withScopedDb(this.dataSource, async (m) => {
       const { limit, ...filters } = params;
       const queryBuilder = await this.createFilteredAnalyticsQuery(
         m,
@@ -1634,14 +1640,17 @@ export class TransactionAnalyticsService {
         clampGroupLimit(limit),
       );
 
-      return this.groupsWithConvertedTotals(
-        m,
-        parts,
-        reporting,
-        "total",
-        (row) => ({ id: row.value as string, name: row.value as string }),
-      );
+      return { parts, reporting };
     });
+
+    // Outside the read's transaction: a missing day's rate is fetched from the
+    // provider first, and no provider call runs with one held open.
+    return this.groupsWithConvertedTotals(
+      read.parts,
+      read.reporting,
+      "total",
+      (row) => ({ id: row.value as string, name: row.value as string }),
+    );
   }
 
   async getMonthlyTotals(
@@ -1843,7 +1852,7 @@ export class TransactionAnalyticsService {
     userId: string,
     accountId: string,
   ): Promise<FxFeeMonthlySummaryRow[]> {
-    return withScopedDb(this.dataSource, async (m) => {
+    const read = await withScopedDb(this.dataSource, async (m) => {
       // The fee is in the account's currency: the converted base is re-derived
       // at that currency's precision, the one `applyFxConversion` rounded it
       // at when the row was written, so a coin account's fee is not the
@@ -1898,56 +1907,73 @@ export class TransactionAnalyticsService {
       // page adds these rows (docs/specs/report-rounding-and-aggregation.md
       // section 6, issue #2413).
       const convertedPlaces = await loadReportPlaces(m, reporting);
-      const converted =
+      const foreignFees =
         accountCurrency && accountCurrency !== reporting && rows.length > 0
-          ? await convertDatedRows(
-              (sql, params) => m.query(sql, params),
-              (
-                await feeRows()
-                  .select(
-                    "TO_CHAR(transaction.transactionDate, 'YYYY-MM')",
-                    "month",
-                  )
-                  .addSelect("transaction.originalCurrencyCode", "currencyCode")
-                  .addSelect(DAY_TX_SQL, "txDate")
-                  .addSelect("transaction.exchangeRate", "exchangeRate")
-                  .addSelect(`COALESCE(SUM(${feeExpr}), 0)`, "feeTotal")
-                  .groupBy("month")
-                  .addGroupBy("transaction.originalCurrencyCode")
-                  .addGroupBy(DAY_TX_SQL)
-                  .addGroupBy("transaction.exchangeRate")
-                  .getRawMany()
-              ).map((row) => ({
-                key: `${row.month}|${row.currencyCode}`,
-                currencyCode: accountCurrency,
-                txDate: row.txDate,
-                originalCurrencyCode: row.currencyCode,
-                exchangeRate: row.exchangeRate,
-                amounts: { feeTotal: Number(row.feeTotal) || 0 },
-              })),
-              reporting,
-              convertedPlaces,
-              this.logger,
-            )
+          ? (
+              await feeRows()
+                .select(
+                  "TO_CHAR(transaction.transactionDate, 'YYYY-MM')",
+                  "month",
+                )
+                .addSelect("transaction.originalCurrencyCode", "currencyCode")
+                .addSelect(DAY_TX_SQL, "txDate")
+                .addSelect("transaction.exchangeRate", "exchangeRate")
+                .addSelect(`COALESCE(SUM(${feeExpr}), 0)`, "feeTotal")
+                .groupBy("month")
+                .addGroupBy("transaction.originalCurrencyCode")
+                .addGroupBy(DAY_TX_SQL)
+                .addGroupBy("transaction.exchangeRate")
+                .getRawMany()
+            ).map((row) => ({
+              key: `${row.month}|${row.currencyCode}`,
+              currencyCode: accountCurrency,
+              txDate: row.txDate,
+              originalCurrencyCode: row.currencyCode,
+              exchangeRate: row.exchangeRate,
+              amounts: { feeTotal: Number(row.feeTotal) || 0 },
+            }))
           : null;
 
-      return rows.map((row) => {
-        const feeTotal = roundMoney(Number(row.feeTotal) || 0, decimals);
-        return {
-          month: row.month,
-          currencyCode: row.currencyCode,
-          feeTotal,
-          count: Number(row.count) || 0,
-          convertedCurrency: reporting,
-          convertedFeeTotal:
-            converted === null
-              ? accountCurrency === reporting
-                ? feeTotal
-                : null
-              : (converted.get(`${row.month}|${row.currencyCode}`)?.feeTotal ??
-                null),
-        };
-      });
+      return {
+        rows,
+        decimals,
+        reporting,
+        accountCurrency,
+        convertedPlaces,
+        foreignFees,
+      };
+    });
+
+    // Outside the read's transaction: a missing day's rate is fetched from the
+    // provider first, and no provider call runs with one held open.
+    const { rows, decimals, reporting, accountCurrency } = read;
+    const converted =
+      read.foreignFees === null
+        ? null
+        : await convertDatedRows(
+            this.readQuery,
+            read.foreignFees,
+            reporting,
+            read.convertedPlaces,
+            this.logger,
+            this.rateFill,
+          );
+    return rows.map((row) => {
+      const feeTotal = roundMoney(Number(row.feeTotal) || 0, decimals);
+      return {
+        month: row.month,
+        currencyCode: row.currencyCode,
+        feeTotal,
+        count: Number(row.count) || 0,
+        convertedCurrency: reporting,
+        convertedFeeTotal:
+          converted === null
+            ? accountCurrency === reporting
+              ? feeTotal
+              : null
+            : (converted.get(`${row.month}|${row.currencyCode}`)?.feeTotal ??
+              null),
+      };
     });
   }
 
@@ -3446,7 +3472,7 @@ export class TransactionAnalyticsService {
       excludeAssetValueChanges?: boolean;
     } = {},
   ): Promise<RecurringCharge[]> {
-    return withScopedDb(this.dataSource, async (m) => {
+    const charges = await withScopedDb(this.dataSource, async (m) => {
       const paymentAmount = reportableTransactionAmountSql(
         "t",
         "reportable_split",
@@ -3537,7 +3563,7 @@ export class TransactionAnalyticsService {
       // reported against "Bills: Cell Phone" in an insight or a forecast.
       const names = await loadQualifiedCategoryNames(m, userId);
 
-      const charges = rows
+      return rows
         .map((r) => {
           const amounts: number[] = (r.amounts || []).map(Number);
           const dates: string[] = r.dates || [];
@@ -3571,14 +3597,12 @@ export class TransactionAnalyticsService {
           };
         })
         .filter((r) => r.charge.frequency !== "irregular");
-
-      if (!options.reportingCurrency) return charges.map((r) => r.charge);
-      return this.convertRecurringCharges(
-        m,
-        charges,
-        options.reportingCurrency,
-      );
     });
+
+    if (!options.reportingCurrency) return charges.map((r) => r.charge);
+    // Outside the read's transaction: a missing day's rate is fetched from the
+    // provider first, and no provider call runs with one held open.
+    return this.convertRecurringCharges(charges, options.reportingCurrency);
   }
 
   /**
@@ -3587,7 +3611,6 @@ export class TransactionAnalyticsService {
    * on its date), or `null` where that occurrence has no rate.
    */
   private async convertRecurringCharges(
-    m: EntityManager,
     charges: ReadonlyArray<{
       charge: RecurringCharge;
       originalCurrencies: Array<string | null>;
@@ -3615,12 +3638,13 @@ export class TransactionAnalyticsService {
       ];
     });
     const converted = await convertDatedRows(
-      (sql, params) => m.query(sql, params),
+      this.readQuery,
       parts,
       reporting,
       // One occurrence each, for the insights and forecast prompts.
       FIAT_MONEY_DECIMALS,
       this.logger,
+      this.rateFill,
     );
     return charges.map((entry, i) => {
       return {

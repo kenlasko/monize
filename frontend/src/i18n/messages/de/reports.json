@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Rechnungsname",
     "csvColDueDate": "Fälligkeitsdatum",
+    "csvColKind": "Typ",
     "csvColAmount": "Betrag",
     "csvColCurrency": "Währung",
     "csvColFrequency": "Häufigkeit",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Überfällig",
     "csvStatusAuto": "Auto",
     "csvStatusManual": "Manuell",
+    "kind": {
+      "bill": "Rechnung",
+      "deposit": "Einzahlung",
+      "transfer": "Überweisung",
+      "investment": "Investition",
+      "reminder": "Erinnerung",
+      "unknown": "Unbekannt"
+    },
     "amountUnavailable": "Nicht verfügbar",
     "occurrencesUnavailable": "Die geplanten Vorkommen konnten nicht geladen werden, daher sind der Kalender und die Beträge unten nicht verfügbar. Ihre Rechnungen selbst sind davon nicht betroffen.",
     "csvAmountUnavailable": "Nicht verfügbar (kein aktueller Wechselkurs)",

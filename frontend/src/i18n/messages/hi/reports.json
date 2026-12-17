@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "बिल नाम",
     "csvColDueDate": "देय तिथि",
+    "csvColKind": "प्रकार",
     "csvColAmount": "राशि",
     "csvColCurrency": "मुद्रा",
     "csvColFrequency": "आवृत्ति",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "अतिदेय",
     "csvStatusAuto": "स्वतः",
     "csvStatusManual": "मैन्युअल",
+    "kind": {
+      "bill": "बिल",
+      "deposit": "जमा",
+      "transfer": "स्थानांतरण",
+      "investment": "निवेश",
+      "reminder": "अनुस्मारक",
+      "unknown": "अज्ञात"
+    },
     "amountUnavailable": "उपलब्ध नहीं",
     "occurrencesUnavailable": "अनुमानित घटनाएं लोड नहीं हो सकीं, इसलिए नीचे कैलेंडर और राशियां उपलब्ध नहीं हैं। आपके बिल स्वयं प्रभावित नहीं हुए हैं।",
     "csvAmountUnavailable": "उपलब्ध नहीं (कोई वर्तमान विनिमय दर नहीं)",

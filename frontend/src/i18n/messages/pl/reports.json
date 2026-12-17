@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Nazwa rachunku",
     "csvColDueDate": "Termin płatności",
+    "csvColKind": "Typ",
     "csvColAmount": "Kwota",
     "csvColCurrency": "Waluta",
     "csvColFrequency": "Częstotliwość",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Zaległe",
     "csvStatusAuto": "Auto",
     "csvStatusManual": "Ręczne",
+    "kind": {
+      "bill": "Rachunek",
+      "deposit": "Wpłata",
+      "transfer": "Przelew",
+      "investment": "Inwestycja",
+      "reminder": "Przypomnienie",
+      "unknown": "Nieznany"
+    },
     "amountUnavailable": "Niedostępna",
     "occurrencesUnavailable": "Nie udało się wczytać prognozowanych wystąpień, więc kalendarz i kwoty poniżej są niedostępne. Same rachunki pozostają bez zmian.",
     "csvAmountUnavailable": "Niedostępna (brak aktualnego kursu wymiany)",

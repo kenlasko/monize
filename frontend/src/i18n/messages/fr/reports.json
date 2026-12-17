@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Nom de la facture",
     "csvColDueDate": "Date d'échéance",
+    "csvColKind": "Type",
     "csvColAmount": "Montant",
     "csvColCurrency": "Devise",
     "csvColFrequency": "Fréquence",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "En retard",
     "csvStatusAuto": "Auto",
     "csvStatusManual": "Manuel",
+    "kind": {
+      "bill": "Facture",
+      "deposit": "Dépôt",
+      "transfer": "Virement",
+      "investment": "Investissement",
+      "reminder": "Rappel",
+      "unknown": "Inconnu"
+    },
     "amountUnavailable": "Non disponible",
     "occurrencesUnavailable": "Les échéances prévues n'ont pas pu être chargées : le calendrier et les montants ci-dessous ne sont donc pas disponibles. Vos factures elles-mêmes ne sont pas affectées.",
     "csvAmountUnavailable": "Non disponible (aucun taux de change actuel)",

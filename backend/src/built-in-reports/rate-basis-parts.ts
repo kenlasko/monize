@@ -270,6 +270,7 @@ export async function convertRateParts(
   names: { sums: readonly string[]; currency: string },
   places: number,
   logger?: RateIndexLogger,
+  fill?: ReportRateFill,
 ): Promise<Map<string, Record<string, number | null>>> {
   return readAggregates(
     await convertRatePartAggregates(
@@ -279,6 +280,7 @@ export async function convertRateParts(
       keyOf,
       names,
       logger,
+      fill,
     ),
     places,
   );
