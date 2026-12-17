@@ -45,7 +45,7 @@ import {
   resolveOutsideTransferIncomeAggregate,
 } from "./budget-spending.util";
 import { lineSpendingKey } from "./budget-float-spending.util";
-import { MONEY_SCALE, roundMoney, sumMoney } from "../common/round.util";
+import { roundMoney, sumMoney } from "../common/round.util";
 import {
   loadCurrencyPlaces,
   moneyDecimalsForCode,
@@ -335,7 +335,6 @@ export class BudgetPeriodService {
           openPeriod.periodCategories
             .filter((pc) => pc.budgetCategory && !pc.budgetCategory.isIncome)
             .map((pc) => Number(pc.budgetedAmount)),
-          MONEY_SCALE,
         );
       }
 
