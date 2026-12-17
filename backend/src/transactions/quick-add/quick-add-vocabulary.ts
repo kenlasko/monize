@@ -1,7 +1,7 @@
 /**
  * The words the Quick Add reader understands besides names, numbers and
  * dates, one entry per base language of `SUPPORTED_LOCALE_CODES`
- * (`docs/future-plans/quick-add.md`, "Vocabulary").
+ * (`docs/specs/quick-add.md`, "Vocabulary").
  *
  * This is grammar, not display copy: nobody reads these words back, so they
  * are a constant checked by `quick-add-vocabulary.spec.ts`, not a translation

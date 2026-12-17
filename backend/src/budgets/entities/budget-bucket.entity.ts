@@ -25,7 +25,7 @@ const decimalTransformer = {
 
 /**
  * One named pot of a Bucket-strategy budget
- * (docs/future-plans/bucket-budget.md section 6.1). The target is a percent of
+ * (docs/specs/bucket-budget.md section 6.1). The target is a percent of
  * bucket income (`PERCENT`) or an amount in the budget's currency per period
  * (`AMOUNT`). Declared unique here as well as in SQL because the integration
  * suite builds tables from the decorators alone; the case-insensitive name

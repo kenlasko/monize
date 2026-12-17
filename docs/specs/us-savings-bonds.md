@@ -1,11 +1,12 @@
 # United States savings bonds (Series I and Series EE)
 
-Phase 5 of `docs/future-plans/us-treasury-bonds.md`: the engine primitives
-designed in `docs/specs/bond-marketable-primitives.md` section 8 and the two
-programs `I` and `EE` of the `US` adapter (`backend/src/bonds/adapters/us/`,
-country spec `docs/specs/us-treasury-securities.md`). This document is the
-specification the implementation follows; where it settles a point section 8
-left open, it says so.
+The engine primitives designed in `docs/specs/bond-marketable-primitives.md`
+section 8 and the two programs `I` and `EE` of the `US` adapter
+(`backend/src/bonds/adapters/us/`, country spec
+`docs/specs/us-treasury-securities.md`). It shipped in PR #2896 (merge
+f10cc24de), the savings-bond phase that followed the marketable securities of
+PR #2024. This document is the specification the implementation follows;
+where it settles a point section 8 left open, it says so.
 
 Scope: electronic (book-entry) bonds bought in TreasuryDirect, Series I issued
 from May 2003 and Series EE issued from May 2005. Out of scope: paper bonds

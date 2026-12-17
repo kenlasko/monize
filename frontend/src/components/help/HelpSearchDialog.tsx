@@ -13,7 +13,7 @@ import { helpApi } from '@/lib/help';
 import { useHelpSearchStore } from '@/store/helpSearchStore';
 import { useHelpStore } from '@/store/helpStore';
 
-/** Rests before becoming a request, per `in-app-help-search.md`. */
+/** Rests before becoming a request, per `docs/specs/in-app-help.md` section 6. */
 export const HELP_SEARCH_DEBOUNCE_MS = 150;
 const RESULT_LIMIT = 10;
 

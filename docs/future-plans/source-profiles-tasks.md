@@ -17,7 +17,7 @@
 | ID | Task | Depends on | Deploy impact | Status |
 |----|------|-----------|---------------|--------|
 | SP1 | Discussion approved; D1 to D4 answered; this plan merged | -- | none | [ ] |
-| SP2 | Bank sync: the operation-code table moves to a built-in profile file for PKO BP, chosen by institution; other banks get the default profile | -- | inert | [x] |
+| SP2 | Bank sync: the operation-code table moves to a built-in profile file for PKO BP, chosen by institution; other banks get the default profile | -- | inert | [x] (96b4deda5: `profiles/default.json`, `profiles/pl/pko-bp.json`, `bank-sync-profiles.ts`) |
 | SP3 | Profile schema, validator (S2), loader for built-in profiles; operation location and labels | SP1 | inert | [ ] |
 | SP4 | Payee and description per type, with the named cleanup steps; preview shows the profile's effect | SP3, unified preview U3 | additive | [ ] |
 | SP5 | User profiles: per-user override, editor in the preview, export and import as JSON | SP4 | additive | [ ] |
@@ -27,7 +27,7 @@
 
 ## Notes per task
 
-- **SP2 (done in the bank sync branch).** Format decisions SP3 inherits:
+- **SP2 (done, on `main` with bank sync, 96b4deda5).** Format decisions SP3 inherits:
   `operation.location` is an ordered array (`remittance_line`,
   `bank_transaction_code`), validated but not yet read; every type has an
   explicit `key` (the tag family); `byDirection` names other types' keys;
@@ -44,5 +44,7 @@
   with `en` required and other supported locales optional), shown in the
   reader's language or English in the connect dialog and on the connection
   card.
+- **The countryless SimpleFIN profiles** (plan section 7's addendum) shipped
+  with SimpleFIN in 5de5001c4: `profiles/simplefin/default.json`.
 - **S3 is still open**: the profile version is not yet part of the plan
-  fingerprint.
+  fingerprint (`backend/src/bank-sync/bank-sync-plan-fingerprint.ts`).

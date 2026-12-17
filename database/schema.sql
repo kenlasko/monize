@@ -1077,7 +1077,7 @@ CREATE TABLE email_receipt_mailboxes (
     auto_apply BOOLEAN NOT NULL DEFAULT false,
     profile_proposals_count_toward_ai_limit BOOLEAN NOT NULL DEFAULT true,
     -- Attach the email's PDF parts to the transaction after approval
-    -- (docs/future-plans/email-receipt-attachments.md).
+    -- (docs/specs/email-receipt-attachments.md).
     attach_pdfs BOOLEAN NOT NULL DEFAULT true,
     uid_validity BIGINT,
     last_uid BIGINT,
@@ -1171,7 +1171,7 @@ CREATE TABLE email_receipts (
     -- The PDF parts' manifest written at ingestion ({index, filename, byteSize,
     -- sha256}, never the bytes): NULL not recorded (never attached), [] none.
     -- attachments_* say how the attach step after approval ended
-    -- (docs/future-plans/email-receipt-attachments.md).
+    -- (docs/specs/email-receipt-attachments.md).
     pdf_parts JSONB,
     attachments_status VARCHAR(12),
     attachments_reason VARCHAR(40),
@@ -2885,7 +2885,7 @@ CREATE INDEX idx_budgets_user ON budgets(user_id);
 CREATE INDEX idx_budgets_user_active ON budgets(user_id, is_active);
 
 -- Budget Buckets - the named pots of a Bucket-strategy budget
--- (docs/future-plans/bucket-budget.md section 6.1). A target is a percent of
+-- (docs/specs/bucket-budget.md section 6.1). A target is a percent of
 -- bucket income or an amount per period; the percent upper bound and the
 -- case-insensitive name rule are the service's.
 CREATE TABLE budget_buckets (
@@ -3019,7 +3019,7 @@ CREATE INDEX idx_bpc_period ON budget_period_categories(budget_period_id);
 CREATE INDEX idx_bpc_category ON budget_period_categories(category_id);
 
 -- Budget Period Buckets - per-bucket carry and frozen figures for each period
--- (docs/future-plans/bucket-budget.md section 6.3). bucket_name keeps the
+-- (docs/specs/bucket-budget.md section 6.3). bucket_name keeps the
 -- name as it was when the row was last written, so a closed period still
 -- reads after its bucket is deleted (bucket_id then NULL).
 CREATE TABLE budget_period_buckets (
@@ -7749,7 +7749,7 @@ CREATE POLICY deleted_transactions_isolation ON deleted_transactions
     USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()))
     WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
 
--- Legacy icon values to Lucide names (docs/future-plans/icon-library.md
+-- Legacy icon values to Lucide names (docs/specs/icon-library.md
 -- section 3): the 16 hand-drawn icons Lucide names differently and the
 -- seeds' emoji. Migration 20261204145327_lucide_icon_names.sql ran it over
 -- every user once; a restore of an older backup runs it for the restoring

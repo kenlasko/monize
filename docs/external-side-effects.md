@@ -93,7 +93,7 @@ swept after the commit.
 
 **A server-side caller uses the same door.** An approved email receipt's PDFs
 (`backend/src/email-receipts/attach/receipt-pdf-attach.service.ts`,
-`docs/future-plans/email-receipt-attachments.md`) are written by
+`docs/specs/email-receipt-attachments.md`) are written by
 `AttachmentsService.create` exactly as an upload is: the intent, the parent
 lock, the cap, the MIME sniff and the sweep below apply unchanged. Its retry
 safety comes from a deterministic `operationId` per (receipt, part), answered by

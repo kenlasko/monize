@@ -309,7 +309,7 @@ describe("investment action replay is written once", () => {
   });
 
   it("decides an Add Shares' basis with the one row-level predicate in every replay", () => {
-    // INV-HOLDING-002, `docs/future-plans/add-shares-cost-basis.md`: an
+    // INV-HOLDING-002, `docs/specs/add-shares-cost-basis.md`: an
     // ADD_SHARES with a positive price states its cost basis and one without
     // does not. The holdings rebuild, the as-of replay, the basis fold, the
     // period flows and the investment report must all decide it the same way

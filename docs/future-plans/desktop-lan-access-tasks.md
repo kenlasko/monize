@@ -88,7 +88,10 @@ layer's checks.
 
 ## Build record
 
-One branch, `feat/desktop-lan-access`, with one commit per task. N0 and N8
+One branch, `feat/desktop-lan-access`, with one commit per task, merged in
+PR #2265 (fff87e05c); the commits below are as merged on `main`, with the
+follow-up fixes 4aca5af17 (the proxy forwards only a path on the frontend) and
+c7c6d2a89 (the LAN port probed on IPv4 and IPv6 separately). N0 and N8
 need a Windows PC and a phone, so both are still open. N1 to N7 were built
 ahead of N0, on the plan's working assumption that Windows lets the app share
 UDP 5353. If N0 finds it cannot, only `src/lan/udp-transport.ts` changes, or
@@ -98,10 +101,10 @@ records where the build departed from the plan.
 
 | Task | Commit | Verified |
 | --- | --- | --- |
-| N1 | 18b255e9e | Config, bootstrap and port specs. A version 1 file stays version 1 until the feature is used |
-| N2 | e0809b84f | Certificate specs over real TLS handshakes: a device holding the root trusts the chain; the Name Constraints refuse `bank.example` and a public IP, which an unconstrained control root accepts |
-| N3 | cdb43be34 | Real-socket proxy specs (Host, Origin, peers, Secure cookies, redirects, streaming, plain-HTTP download). `dev-boot --lan` against the real backend and frontend: login page 200, LAN-origin login 401, foreign origin 403, unknown Host 421, cookies Secure |
-| N4 | 0896bba6a | mDNS specs on a simulated multi-subnet network (claim, conflict to `monize-2`, per-subnet answers, goodbye), and one over a real UDP socket |
-| N5 | 9be4293bf | Service, tray, preload and view specs; the setup page rendered in light and dark through the Playwright image with no console error |
-| N6 | 259b41f0d | Move and packaging specs, the uninstaller's list included |
-| N7 | this commit | `docs:build`, `docs:check`, the help bundle spec, the docs manifest check |
+| N1 | 6f49cc1fc | Config, bootstrap and port specs. A version 1 file stays version 1 until the feature is used |
+| N2 | 19c51c00f | Certificate specs over real TLS handshakes: a device holding the root trusts the chain; the Name Constraints refuse `bank.example` and a public IP, which an unconstrained control root accepts |
+| N3 | 40cac8777 | Real-socket proxy specs (Host, Origin, peers, Secure cookies, redirects, streaming, plain-HTTP download). `dev-boot --lan` against the real backend and frontend: login page 200, LAN-origin login 401, foreign origin 403, unknown Host 421, cookies Secure |
+| N4 | 4afb191e9 | mDNS specs on a simulated multi-subnet network (claim, conflict to `monize-2`, per-subnet answers, goodbye), and one over a real UDP socket |
+| N5 | 1f064d090 | Service, tray, preload and view specs; the setup page rendered in light and dark through the Playwright image with no console error |
+| N6 | d6d1c3a87 | Move and packaging specs, the uninstaller's list included |
+| N7 | aff96dd26 | `docs:build`, `docs:check`, the help bundle spec, the docs manifest check |

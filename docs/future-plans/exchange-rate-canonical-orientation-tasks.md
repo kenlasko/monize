@@ -4,6 +4,10 @@ The task graph for `docs/future-plans/exchange-rate-canonical-orientation.md`.
 The invariants are `docs/specs/exchange-rate-canonical-orientation.md`; the
 maintainer's decisions are the table in the plan.
 
+Status: T1 is done (8efbd927a). T2 is open: it is gated on T1 being deployed
+everywhere and needs the redesign for coin-first crypto pairs described in the
+note under "T2 in full".
+
 ## How to use this list (read first, every session)
 
 - **One task per session/PR.** Each task names the files it may touch. Touching

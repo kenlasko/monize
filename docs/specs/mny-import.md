@@ -64,8 +64,8 @@ trust-builder both PR testers said they needed.
   `key:value` tags; see 8.1.)
 - Writing `.mny` files, or reading `.mbf` backup archives.
 - ~~Money 97/98 files (Jet 3 era).~~ Superseded: Money 97-99 files are read directly. Their
-  code spaces differ from Money 2001+; the evidence and the task list are
-  `docs/future-plans/mny-money99-import.md`.
+  code spaces differ from Money 2001+; the evidence and the measured tables are
+  `docs/specs/mny-money99-import.md`.
 
 ## 3. Assessment of PR #192
 

@@ -1,4 +1,4 @@
--- Stored icons become Lucide names (docs/future-plans/icon-library.md section 3).
+-- Stored icons become Lucide names (docs/specs/icon-library.md section 3).
 --
 -- categories.icon, tags.icon, custom_reports.icon and investment_reports.icon
 -- held either one of the 32 icons the frontend used to draw by hand, or (in a

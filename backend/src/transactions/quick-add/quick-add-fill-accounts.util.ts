@@ -1,5 +1,5 @@
 /**
- * The accounts of a Quick Add entry (`docs/future-plans/quick-add.md`, the
+ * The accounts of a Quick Add entry (`docs/specs/quick-add.md`, the
  * fill table's account and toAccount rows).
  */
 import type { AccountMention } from "./quick-add-names.util";
@@ -129,7 +129,7 @@ function transferSides(
 /**
  * Whether the accounts the text named make the entry a transfer, given the
  * payment or deposit the text typed, if any. A typed kind never outranks the
- * directions (`docs/future-plans/quick-add.md`, "Filling what was not
+ * directions (`docs/specs/quick-add.md`, "Filling what was not
  * typed"): two named accounts are a transfer; so is a `to` account on a
  * payment (`paid 500 to visa` moves money into Visa) and a `from` account on
  * a deposit (`received 100 from savings` moves it out of Savings). A `from`

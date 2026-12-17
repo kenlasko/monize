@@ -5,7 +5,7 @@ import type { Payee } from '@/types/payee';
  * Turning a typed name into a payee happens in two places: the transaction
  * form's payee field ("Create", `TransactionForm`'s `handlePayeeCreate`) and
  * Quick Add's save of a line whose payee nobody has yet
- * (`docs/future-plans/quick-add.md`, "Leftover words"). Both ask first
+ * (`docs/specs/quick-add.md`, "Leftover words"). Both ask first
  * whether an inactive payee holds the name, so the reader is offered that one
  * back rather than a second payee of the same name, which the server refuses.
  * What to do with an inactive match is the caller's: each asks the reader

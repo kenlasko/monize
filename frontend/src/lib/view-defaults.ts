@@ -69,7 +69,7 @@ export type AccountOpenTarget = (typeof VIEW_DEFAULT_FIELDS.accountOpenTarget)[n
 
 /**
  * What the phone's + opens where it starts a new transaction: Quick Add, or the
- * New Transaction form (`docs/future-plans/quick-add.md`, "The + button setting").
+ * New Transaction form (`docs/specs/quick-add.md`, "The + button setting").
  */
 export type MobileAddOpens = (typeof VIEW_DEFAULT_FIELDS.mobileAddOpens)[number];
 

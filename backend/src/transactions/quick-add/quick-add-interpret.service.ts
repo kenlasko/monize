@@ -37,7 +37,7 @@ function given<T>(value: T | null | undefined | ""): T | undefined {
 }
 
 /**
- * Reads a Quick Add line (`docs/future-plans/quick-add.md`). Read-only, and
+ * Reads a Quick Add line (`docs/specs/quick-add.md`). Read-only, and
  * bounded ("Bounds"): one short scoped read loads the candidates and checks
  * the pins, the text is read by the pure reader outside any transaction (it
  * is CPU work, and a pooled connection held open across it is one nobody

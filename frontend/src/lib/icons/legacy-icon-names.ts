@@ -1,6 +1,6 @@
 /**
  * Icon values written before Monize adopted Lucide, by the Lucide icon each
- * one became (`docs/future-plans/icon-library.md` section 3).
+ * one became (`docs/specs/icon-library.md` section 3).
  *
  * Stored icon values (`categories.icon`, `tags.icon`, `custom_reports.icon`,
  * `investment_reports.icon`) are plain Lucide names from then on. Migration

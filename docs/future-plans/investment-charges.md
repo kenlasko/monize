@@ -6,6 +6,15 @@ the spec wins and the disagreement is reported. This plan says what to edit,
 what to run and what to observe. The task list is
 [`investment-charges-tasks.md`](./investment-charges-tasks.md).
 
+Status: **mostly built.** Phases 2 to 8 and 10 are merged (#2656 to #2662,
+#2916), and phase 9 is built (PR #2690). Remaining: phase 1's confirmation of
+spec section 17 by the maintainer; phase 4's drill-down from a posting to its
+investment transaction (the backend sends `investmentTransactionId`, nothing
+on the client opens it yet); phase 10's end-to-end gaps (the phase 9
+preference and a scheduled trade's lines); the per-rule counts of the data
+migration from a real database; and retiring this plan into the spec, which
+is already canonical. The task list has each.
+
 One phase per sub-issue of #2481, in order. Each phase is one pull request and
 leaves `main` releasable: a phase that changes what a writer stores ships the
 readers of it in the same pull request.

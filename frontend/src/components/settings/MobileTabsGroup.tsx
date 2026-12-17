@@ -38,7 +38,7 @@ const SLOTS = Array.from({ length: MOBILE_TAB_LIMIT }, (_, index) => index);
  *
  * Under the places, what the add button opens where it starts a new
  * transaction: Quick Add or the New Transaction form
- * (`docs/future-plans/quick-add.md`, "The + button setting").
+ * (`docs/specs/quick-add.md`, "The + button setting").
  */
 export function MobileTabsGroup({ initial, commit, className }: MobileTabsGroupProps) {
   const t = useTranslations('settings.preferences');

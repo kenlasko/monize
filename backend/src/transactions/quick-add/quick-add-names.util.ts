@@ -1,5 +1,5 @@
 /**
- * Step 2 of the Quick Add reader (`docs/future-plans/quick-add.md`): account,
+ * Step 2 of the Quick Add reader (`docs/specs/quick-add.md`): account,
  * payee (name and import aliases) and category (leaf and "Parent: Child")
  * names found in the text. It runs before the amount so `7-Eleven` is a
  * payee, not 7. The longest match wins and matches never overlap.
@@ -283,7 +283,7 @@ function spanCollector(
 
 /**
  * Every name's spans in the line, each candidate name folded once
- * (`docs/future-plans/quick-add.md`, "Bounds"), and the payees' folded names
+ * (`docs/specs/quick-add.md`, "Bounds"), and the payees' folded names
  * for the partial match. Once {@link NAME_SPAN_BUDGET} is spent the names
  * still to come contribute nothing, though every payee's name is still
  * folded for the partial match.

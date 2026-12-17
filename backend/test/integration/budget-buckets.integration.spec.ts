@@ -47,7 +47,7 @@ import {
 /**
  * Bucket budgets against PostgreSQL with row-level security enforced: the
  * services run as the unprivileged runtime role, fixtures are seeded through
- * the owner connection (docs/future-plans/bucket-budget.md, task Q1).
+ * the owner connection (docs/specs/bucket-budget.md, section 11).
  *
  * - INV-BUDGET-002 (truth table D): a line's bucket is one of its own budget's,
  *   on every writing route (line add, line update, bulk update, wizard apply);

@@ -122,7 +122,7 @@ describe('BUILT_IN_VIEW_DEFAULTS', () => {
       chartCollapsed: false,
       accountOpenTarget: 'register',
       mobileTabs: ['dashboard', 'transactions', 'accounts'],
-      // The agreed default for the + (docs/future-plans/quick-add.md).
+      // The agreed default for the + (docs/specs/quick-add.md).
       mobileAddOpens: 'quickAdd',
     });
   });

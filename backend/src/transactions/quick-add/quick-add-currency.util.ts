@@ -1,5 +1,5 @@
 /**
- * The currency a Quick Add amount was typed in (`docs/future-plans/quick-add.md`,
+ * The currency a Quick Add amount was typed in (`docs/specs/quick-add.md`,
  * "Reading the text", step 4): a symbol or code written next to the number.
  *
  * A spelling maps to every currency it may name (`$` is the US, Canadian,

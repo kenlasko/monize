@@ -10,7 +10,7 @@ interface AppIconProps {
 }
 
 /**
- * A stored icon drawn from Lucide (`docs/future-plans/icon-library.md`).
+ * A stored icon drawn from Lucide (`docs/specs/icon-library.md`).
  *
  * Until the icon data has loaded this is an empty `<svg>` of the same box, so
  * nothing shifts when the drawing arrives and a wrapper's `[&>svg]:` sizing

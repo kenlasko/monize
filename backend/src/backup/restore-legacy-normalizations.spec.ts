@@ -533,7 +533,7 @@ describe("restore legacy normalizations", () => {
     });
   });
 
-  describe("Lucide icon names (docs/future-plans/icon-library.md section 3)", () => {
+  describe("Lucide icon names (docs/specs/icon-library.md section 3)", () => {
     const icons = LEGACY_NORMALIZATIONS.find(
       (e) => e.migration === ICONS_MIGRATION,
     )!;

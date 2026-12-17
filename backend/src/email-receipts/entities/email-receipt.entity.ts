@@ -71,7 +71,7 @@ export const EMAIL_RECEIPT_MAX_CANDIDATES = 10;
 
 /**
  * How the attach step after approval ended for a receipt
- * (docs/future-plans/email-receipt-attachments.md section 5): `pending` waits
+ * (docs/specs/email-receipt-attachments.md section 5): `pending` waits
  * for the mailbox, the other four are final until "Attach again".
  */
 export type EmailReceiptAttachmentsStatus =

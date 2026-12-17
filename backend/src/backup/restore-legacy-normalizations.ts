@@ -294,7 +294,7 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
     },
   },
   {
-    // Stored icons became Lucide names (docs/future-plans/icon-library.md
+    // Stored icons became Lucide names (docs/specs/icon-library.md
     // section 3): the hand-drawn icons Lucide names differently and the
     // seeds' emoji are rewritten by the migration's own function, for the
     // categories, tags and reports this restore inserted. The migration adds

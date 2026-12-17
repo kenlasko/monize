@@ -1,6 +1,11 @@
 # Spec: cryptocurrency wallets as CRYPTO accounts in a crypto currency
 
-Status: approved for implementation on `claude/crypto-account-currency`.
+Status: shipped on 2026-11-05, the backend in ea2e41892 and the frontend in
+5add4d663, with the migrations
+`database/migrations/20261105182924_account_type_crypto.sql` and
+`database/migrations/20261105183544_currencies_kind_quote_symbol.sql`. The
+plan is retired and this document is kept as the specification the code is
+held to; its shared contract and its inventory of type lists are section 11.
 Governs: the `CRYPTO` account type, the `kind` and `quote_symbol` columns of
 `currencies`, the crypto exchange rate provider, and the documentation of
 transfers that carry a network fee.
@@ -126,8 +131,7 @@ account carry a currency and a balance the rest of Monize already understands.
    reconciliation, and is classified with `CASH` wherever a report classifies
    a counterpart by type (the Sankey). It is not eligible for bank sync, shared
    bank payment plans, loan or credit-card features, and it holds no
-   securities. The inventory in `docs/future-plans/crypto-accounts.md` names
-   every comparison.
+   securities. The inventory in section 11.2 names every comparison.
 8. **The account type and the currency kind agree (INV-CRYPTO-001).** A
    `CRYPTO` account's currency is a `CRYPTO` currency, and a `CRYPTO` currency
    is the currency of `CRYPTO` accounts only. Refused on account create and
@@ -280,3 +284,86 @@ Out of scope, each a separate proposal: money precision beyond eight places (`do
 currency codes longer than three letters; on-chain balance sync; a per-wallet
 multi-coin model; crypto securities' prices reused as a currency's rate; a
 database trigger for INV-CRYPTO-001.
+
+## 11. Appendix: the implementation contract and inventory
+
+Carried from the retired plan, so the names it fixed and the places it changed
+stay findable. File paths are as they stood on 2026-11-05.
+
+### 11.1 Contract shared by every phase
+
+- `currencies.kind`: `'FIAT' | 'CRYPTO'`, entity, DTO and API field `kind`,
+  default `FIAT`.
+- `currencies.quote_symbol`: entity and DTO field `quoteSymbol` (string or
+  null), the Yahoo `<COIN>-<FIAT>` pair; `cryptoPairFiat(quoteSymbol)` must be
+  non-null when present; null unless `kind = 'CRYPTO'`.
+- `AccountType.CRYPTO` in `backend/src/accounts/entities/account.entity.ts`
+  and the `AccountType` union in `frontend/src/types/account.ts`.
+- Error keys (backend `errors.*`): `accounts.accountCurrencyKindMismatch`,
+  `currencies.quoteSymbolRequiresCrypto`, `currencies.quoteSymbolNotAPair`,
+  `currencies.kindInUse` (and `quoteSymbolInUse`, section 5).
+- Exchange-rate source slug `yahoo_crypto`.
+- Demo data: currency `BTC` (`kind CRYPTO`, `quoteSymbol BTC-CAD`, symbol
+  `₿`); account "Bitcoin Wallet" (`CRYPTO`, `BTC`); stored `BTC->CAD` rates
+  for the demo window; a transfer in from Primary Chequing with the received
+  amount stated; a purchase; a split that transfers to Primary Chequing with
+  a stated received amount plus a "Network fee" expense line. The plan gave
+  the coin 4 places; `docs/specs/money-precision.md` superseded that, and the
+  demo coin carries 8 (`backend/src/database/demo-seed-data/crypto-rates.ts`).
+
+### 11.2 Inventory of type lists and gates
+
+No shared "cash-like" or "holds securities" helper exists in either layer;
+the type lists are hand-copied, and most gates work by exclusion (anything not
+a liability is an asset; anything not a brokerage half is a transfer target).
+These are the places that had to learn `CRYPTO`.
+
+Backend:
+
+- `assertAccountCurrencyKind(accountType, currency)` in
+  `backend/src/accounts/account-currency-kind.util.ts`, called from
+  `AccountsService` create and update (a type or currency change), the import
+  entity creator, the AI and MCP account-creating tools, and every other
+  `accounts` writer that sets a type or a currency. The linked-half mirror
+  never produces a CRYPTO half.
+- `SecuritiesService` create and update refuse a `CRYPTO` currency as a
+  security's `currencyCode`.
+- `backend/src/import/dto/import.dto.ts` `@IsIn` (new account types).
+- `tool-definitions.ts` enum and `tool-input-schemas.ts` (`.max(11)`);
+  `mcp/tools/accounts.tool.ts` (`.max(11)`).
+- `account-export.service.ts`: `CRYPTO` exports as QIF `Oth A`.
+- `cash-flow-sankey.service.ts` `DEFAULT_SANKEY_SCOPE_TYPES` gains `CRYPTO`,
+  and `cash-flow-sankey-assembly.ts` classifies it as `CASH` is
+  (other_accounts).
+- `net-worth.service.ts`: no change, a wallet is not a liability.
+- `joint-accounts.service.ts`: unchanged, a wallet is not writable jointly.
+- Bank sync: the link path in `bank-sync.service.ts` refuses a `CRYPTO`
+  account where it refuses a brokerage.
+- Pinned specs carrying the new value: `tool-definitions.spec.ts`,
+  `cash-flow-sankey.service.spec.ts` (truth table B and the default scope),
+  the `cash-flow-sankey.property.spec.ts` generator,
+  `account-export.service.spec.ts`.
+
+Frontend:
+
+- The `types/account.ts` union; `account-type-meta.tsx` (`CRYPTO`:
+  `CubeTransparentIcon`, amber ramp); `account-detail-views.ts` (`banking`);
+  `net-worth-account-types.ts` (after `CASH`); `AccountList.tsx` order and
+  filter; `AccountBalancesReport.tsx` keys; `account-utils.ts`
+  `formatAccountType`; `import-utils.ts` options (and its `toHaveLength`
+  test).
+- Bank sync eligibility excludes `CRYPTO`; `InvestmentTransactionForm`
+  funding accounts exclude `CRYPTO`.
+- `AccountForm.tsx`: the picker option; for a `CRYPTO` type the currency
+  picker lists `kind === 'CRYPTO'` currencies only, otherwise `FIAT` only,
+  with a hint linking to the Currencies page when none exists; no institution
+  requirement, credit limit or interest rate; the opening balance takes the
+  currency's decimal places from the registry.
+- `lib/currency-decimals.ts`: `registerCurrencyDecimals(list)` and
+  `decimalPlacesForCurrency(code)`, consulted before `Intl` by
+  `useNumberFormat.formatCurrency`, `formatCurrencyPrecise` and
+  `lib/format.ts getDecimalPlacesForCurrency`, filled once per session by a
+  loader beside `PreferencesLoader` and by the Currencies page after a save.
+- `docs-links.ts`: `cryptoWallets` (accounts, `cryptocurrency-wallets`) and
+  `cryptoCurrencies` (currency-management, `cryptocurrencies`).
+- `e2e/helpers/factories.ts` `AccountType` gains `CRYPTO`.

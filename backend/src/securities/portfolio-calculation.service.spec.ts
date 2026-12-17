@@ -2458,7 +2458,7 @@ describe("one replay behind realized gains, lots and the capital-gains periods (
   /**
    * Invariant: a priced ADD_SHARES states its cost basis on every replay, and
    * an unpriced one (null or a stored 0) stays unknown (INV-HOLDING-002,
-   * `docs/future-plans/add-shares-cost-basis.md` examples 1 to 3).
+   * `docs/specs/add-shares-cost-basis.md` examples 1 to 3).
    * Minimal mutation: route a priced ADD_SHARES back through the quantity-only
    * branch of the basis fold or the period flows.
    * Test that fails under it: each of the first three below.

@@ -1,7 +1,8 @@
 import { test, expect } from '../fixtures';
 
-// Ctrl/Cmd+K and a bare "?" open a search dialog over the bundled guide from
-// any screen (docs/future-plans/in-app-help-search.md). The guide ships in
+// A bare "?" opens a search dialog over the bundled guide from any screen
+// (docs/specs/in-app-help.md section 6; Ctrl/Cmd+K now opens the command
+// palette, which includes the guide). The guide ships in
 // the backend image, so this runs offline like help-panel.spec.ts.
 test.describe('Help search', () => {
   test('"?" on Transactions lists the Transactions sections at once, and Enter opens one', async ({

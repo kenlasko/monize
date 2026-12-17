@@ -2871,7 +2871,7 @@ describe("Backup export/restore round-trip (integration)", () => {
 
   /**
    * Stored icons became Lucide names (20261204145327_lucide_icon_names.sql,
-   * docs/future-plans/icon-library.md section 3). A backup whose marker
+   * docs/specs/icon-library.md section 3). A backup whose marker
    * predates that migration carries the old hand-drawn names and the seeds'
    * emoji; the restore renames them through the migration's own function. A
    * current backup is restored as stored, even where its value is an old name

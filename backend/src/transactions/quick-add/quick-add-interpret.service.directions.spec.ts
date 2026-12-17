@@ -33,7 +33,7 @@ const loaders = jest.mocked(candidatesModule);
 
 /**
  * A payment or deposit word never outranks the accounts' directions
- * (`docs/future-plans/quick-add.md`, "Filling what was not typed"): `paid 500
+ * (`docs/specs/quick-add.md`, "Filling what was not typed"): `paid 500
  * to visa` moves money into Visa, so it is a transfer, not a payment made on
  * Visa. Two named accounts, a `to` account on a payment or a `from` account on
  * a deposit make the kind a transfer unless the kind is pinned.

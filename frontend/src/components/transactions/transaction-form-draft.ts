@@ -1,6 +1,6 @@
 /**
  * What another surface hands the New Transaction form to start from: Quick
- * Add's "Full Form" (`docs/future-plans/quick-add.md`, "The dialog"). It seeds a
+ * Add's "Full Form" (`docs/specs/quick-add.md`, "The dialog"). It seeds a
  * NEW entry only; an edit or a duplicate ignores it, and so do the payee and
  * date defaults the other hosts pass.
  *

@@ -401,7 +401,7 @@ export class EmailReceiptPollService {
   }
 
   /**
-   * "Attach again" (docs/future-plans/email-receipt-attachments.md section 5):
+   * "Attach again" (docs/specs/email-receipt-attachments.md section 5):
    * the attach step alone, under the same mailbox lease as a poll
    * (INV-RECEIPT-006), whether or not the mailbox is set to be read
    * automatically. A held lease is `busy` and the receipt waits for the next

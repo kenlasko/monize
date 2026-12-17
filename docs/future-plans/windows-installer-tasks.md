@@ -4,8 +4,11 @@
 > Each task is one PR. Mark a task done by checking its box and recording the
 > commits under it. Discussion: none opened; the maintainer directed the build
 > on 2026-11-13 and the open questions took their defaults (plan section 12
-> records what the build then changed). Nothing is pushed: each task is a
-> local branch, listed under "Build record" below.
+> records what the build then changed). Every task's branch is merged into
+> `main` (listed under "Build record" below). What remains is Windows-only:
+> the acceptance of D3, D4, D5 and D7, a real release run of C1 and C2, and
+> C3's acceptance, which waits on SignPath's review for the release
+> certificate.
 
 ## How to use this list (read first, every session)
 
@@ -69,13 +72,13 @@
 | C3 | Code signing | C2 | release | [x] SignPath, test certificate, written and statically checked; no signed run yet, acceptance needs the release certificate (see C3) |
 | F2 | The page honours the shell contract: shell flag, push banner, external links | F1, D4 | neutral | [x] |
 | Q1 | README, website and docs: the Windows install path | C2 | none | [x] guide page, notes, site links, README, backup script |
-| D9 | Polish: launch at login, notification bridge, recovery-key dialog, log viewer | D8, F2 | neutral | [ ] |
+| D9 | Polish: launch at login, notification bridge, recovery-key dialog, log viewer | D8, F2 | neutral | [x] on `main`: `src/shell/login-item.ts`, `src/notifications.ts`, `src/shell/recovery-export.ts`, `src/log-viewer*`, `src/move*`; Windows acceptance open |
 
 ## Build record
 
-Branches are local and unpushed. Each is based on what it depends on, so they
-can be opened as PRs in the order of the task graph. `feat/desktop-integration`
-merges them all and is where the whole stack was run.
+Each branch was based on what it depends on. `feat/desktop-integration`
+merged them all and is where the whole stack was run; every commit below is on
+`main`, and bb5274b9e then built the installer for betas and releases.
 
 | Task | Branch | Commits | Verified |
 | --- | --- | --- | --- |

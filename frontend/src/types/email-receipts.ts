@@ -67,7 +67,7 @@ export type EmailReceiptDisplayState = (typeof EMAIL_RECEIPT_DISPLAY_STATES)[num
 
 /**
  * How attaching an approved email's PDFs to its transaction ended
- * (docs/future-plans/email-receipt-attachments.md section 5): `pending` waits
+ * (docs/specs/email-receipt-attachments.md section 5): `pending` waits
  * for the mailbox, the other four are final until "Attach again".
  */
 export const EMAIL_RECEIPT_ATTACHMENTS_STATUSES = ['pending', 'attached', 'partial', 'unavailable', 'failed'] as const;

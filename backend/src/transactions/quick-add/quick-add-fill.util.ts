@@ -1,5 +1,5 @@
 /**
- * Filling what the text did not give (`docs/future-plans/quick-add.md`,
+ * Filling what the text did not give (`docs/specs/quick-add.md`,
  * "Filling what was not typed"), as a pure function of what the reader read
  * and what `QuickAddInterpretService` loaded. A pinned field always wins and
  * is never re-read from the text.

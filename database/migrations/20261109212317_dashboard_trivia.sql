@@ -1,4 +1,4 @@
--- The trivia line beside the dashboard greeting (docs/future-plans/dashboard-trivia.md):
+-- The trivia line beside the dashboard greeting (docs/specs/dashboard-trivia.md):
 -- one row per user, replaced whole by the daily generation, holding the sentences
 -- and the figures they quote.
 --

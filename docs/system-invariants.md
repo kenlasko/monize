@@ -4277,8 +4277,8 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     tools). Applied in the Cash Flow Sankey
                     (cash-flow-sankey-assembly.ts), the custom report
                     (report-net-cells.ts, report-rows.ts), the built-in
-                    reports ticked in stage 1 of
-                    docs/future-plans/report-rounding-and-aggregation-tasks.md,
+                    reports converted in stage 1
+                    (docs/specs/report-rounding-and-aggregation.md section 5),
                     convertDatedRows, convertingTotal
                     (backend/src/common/converting-total.ts, issue #2538),
                     the monthly net worth, the Monthly
@@ -7371,7 +7371,7 @@ Required tests      amount-estimate.spec.ts, transfer-estimate-floor.spec.ts,
                     blocks), occurrence-auto-post.spec.ts and
                     scheduled-occurrence-auto-post.integration.spec.ts (the
                     per-occurrence auto-post choice), forecast.test.ts, the dialog and form tests named
-                    in docs/future-plans/scheduled-amount-estimate-tasks.md.
+                    in docs/specs/scheduled-amount-estimate.md section 8.
 Known scope         GET /scheduled-transactions/due and /upcoming return the raw
                     row with its snapshot amount (no client surface reads them).
                     No CHECK constraint holds auto_post off on an estimated row:
@@ -13008,7 +13008,7 @@ Status              enforced
 
 ## Budgets
 
-Specification: `docs/future-plans/bucket-budget.md` (section 5), where these are
+Specification: `docs/specs/bucket-budget.md` (section 5), where these are
 BUDGET-001 to BUDGET-003.
 
 ### INV-BUDGET-001 -- one function writes the bucket arithmetic

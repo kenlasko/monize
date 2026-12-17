@@ -61,7 +61,7 @@ fact). No new invariant ID: the rules below refine the realized-gain half of
    a `REMOVE_SHARES`, or an `ADD_SHARES` without a positive `price` (a stored
    `0` included). A priced `ADD_SHARES` is an acquisition of
    `acquisitionCost(row)`, as an own-row `TRANSFER_IN` is, with no cash and no
-   income (`docs/future-plans/add-shares-cost-basis.md`). A
+   income (`docs/specs/add-shares-cost-basis.md`). A
    disposal drawn on an unknown basis has `costBasis` and `realizedGain` of
    `null`; its proceeds stay known.
 5. **A subtotal is not a total.** Where a total is `null` the known part goes in

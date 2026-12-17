@@ -1,7 +1,13 @@
 # Spec: money stored at eight decimal places, rounded per currency
 
-Status: approved for implementation on `claude/crypto-account-currency`
-(follows `docs/specs/crypto-accounts.md`, whose decision 4 this supersedes).
+Status: shipped (follows `docs/specs/crypto-accounts.md`, whose decision 4
+this supersedes). Built on `claude/crypto-account-currency` and merged in
+PR #2042: migration `20261106012628_money_scale_8.sql` (fe65df99a), the helpers
+in both layers, the precision refusals on every account-currency writer, and
+the two source guards (`backend/src/common/money-precision.guard.spec.ts`,
+`frontend/src/test/money-precision.guard.test.ts`), whose baselines are both
+empty. Every phase of the retired plan (1A to 1D, 2A and 3) is done; this
+document is kept as the specification the code is held to.
 Governs: the scale of every money column, the per-currency money precision,
 the rounding and summing helpers in both layers, the currency `decimal_places`
 ceiling, and the amount validation on every account-currency write.
@@ -70,7 +76,10 @@ display. Nothing a fiat user does changes.
 3. **`roundMoney` and `sumMoney` take the precision; fiat callers pass
    nothing.** `roundMoney(value, decimals = FIAT_MONEY_DECIMALS)` and
    `sumMoney(values, decimals = FIAT_MONEY_DECIMALS)` keep every existing
-   caller unchanged. A caller on an account-currency path passes
+   caller unchanged. `MONEY_DECIMALS` stays exported in both layers
+   (`backend/src/common/round.util.ts`, `frontend/src/lib/format.ts`) as a
+   deprecated alias of `FIAT_MONEY_DECIMALS`, so an untouched fiat caller
+   compiled unchanged; a new caller names `FIAT_MONEY_DECIMALS`. A caller on an account-currency path passes
    `moneyDecimalsFor(currency.decimalPlaces)`: transactions, transfers,
    splits, scheduled transactions and their posting, reconciliation, the
    balance recompute, the per-account figures of net worth and the account
@@ -206,7 +215,10 @@ contract step dropping the old scale (none exists: widening is the final
 shape).
 
 Subsystems that stay at four places because they hold fiat by construction,
-each with the guard that keeps a coin out: shared expenses (`shared-money.ts`
+each with the guard that keeps a coin out: the Microsoft Money (`.mny`) import
+(Money's amounts are fiat with four places at most, so `toAmount` in
+`backend/src/import/mny/model/mny-values.ts` rounds at `FIAT_MONEY_DECIMALS`
+and says why), shared expenses (`shared-money.ts`
 BigInt scale 10,000; a shared group's currency must be `FIAT`, refused
 otherwise), email receipts (merchant receipts, `MONEY_UNITS` 10,000), payroll
 deduction rules (a bill's account; a `CRYPTO` bill account is refused on the

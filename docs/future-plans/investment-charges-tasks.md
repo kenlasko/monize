@@ -39,7 +39,7 @@ Phase 4, transaction form and register (#2658)
 - [x] Form: the remainder line, gross and net for a distribution, the review note.
 - [x] Register: charges, income category, the review marker, filter and notice.
 - [x] Disclosures of spec section 10 on the report components, built in #2916: `TradingChargesNote` on every category surface and `InvestmentGainNote` on every gain surface (`frontend/src/components/reports/TradingChargesNote.tsx`).
-- [ ] A posting's drill-down opens its investment transaction (spec 9.4), moved from phase 3: the category page's largest row and the custom report's rows carry `investmentTransactionId`; a deep link into the investment editor opens it.
+- [ ] A posting's drill-down opens its investment transaction (spec 9.4), moved from phase 3: the category page's largest row and the custom report's rows carry `investmentTransactionId`; a deep link into the investment editor opens it. Still open: the backend sends the field (`category-detail.service.ts`, `reports.service.ts`), but no client component reads it.
 
 Phase 5, investment lines inside split transactions (#2659)
 
@@ -69,14 +69,16 @@ Phase 8, assistant, MCP and email receipts (#2662)
 
 Phase 9, description as cash payee preference (#2663)
 
-- [ ] The preference and its use by the cash payee label.
+- [x] The preference and its use by the cash payee label. Built in PR #2690 (cc8f13418, c9d829f1e), with `20261202090000_investment_description_as_cash_payee_preference.sql`.
 
 Phase 10, end-to-end tests, user documentation and translations (#2664)
 
-- [x] Playwright spec (`e2e/tests/investment-charges.spec.ts`): a BUY with two fees and a tax, a dividend with three taxes and an income category checked in the cash register, a category report and a budget, a legacy single-commission row, the refusal of a changed commission across several lines, and an investment line with charges inside a split; and the retaken screenshot `investment-dividend-charges`. Still to add by the phases that build them: the description-as-payee preference (phase 9, #2663) and a scheduled trade's lines (phase 6, #2660).
+- [x] Playwright spec (`e2e/tests/investment-charges.spec.ts`): a BUY with two fees and a tax, a dividend with three taxes and an income category checked in the cash register, a category report and a budget, a legacy single-commission row, the refusal of a changed commission across several lines, and an investment line with charges inside a split; and the retaken screenshot `investment-dividend-charges`.
+- [ ] End-to-end cases still to add, now that both phases have landed: the description-as-payee preference (phase 9, #2663; the Playwright file's header still says it has not landed) and a scheduled trade's lines (phase 6, #2660).
 - [x] User documentation pages: investments (phase 4's section, plus the picture), reports, budgets, categories and the QIF, Money and KMyMoney import pages. The reports page says a trading charge is both a category expense and inside the realized gain; since #2916 it names every surface that carries either note. Each of phases 6, 8 and 9 adds its own page text with its change.
 - [x] Every locale translated for the keys that have landed (phases 2 to 5 and 7); the keys of phases 6, 8 and 9 are translated by those phases' own last commit.
 - [x] Invariant statuses updated: INV-CHARGE-001 to 006 are `enforced` since #2916, which shipped the commit-check migration below, the remaining disclosures, the importers' same-action resolver and its writer guard, and the tests each entry names.
+- [ ] Retire this plan into the spec (`docs/specs/investment-charges.md`, already canonical) once the open boxes above are done.
 
 A release after the one that ships phase 2
 

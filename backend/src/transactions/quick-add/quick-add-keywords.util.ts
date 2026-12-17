@@ -1,5 +1,5 @@
 /**
- * Step 5 of the Quick Add reader (`docs/future-plans/quick-add.md`): the
+ * Step 5 of the Quick Add reader (`docs/specs/quick-add.md`): the
  * vocabulary's words set the kind (`deposit`, `payment`, `transfer`), and
  * connector and filler words are dropped. The directions `to` and `from`
  * were already read beside the account names in step 2.

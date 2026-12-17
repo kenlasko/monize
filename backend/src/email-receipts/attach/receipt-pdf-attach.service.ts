@@ -90,7 +90,7 @@ export function receiptPartOperationId(
 
 /**
  * Attach an approved receipt's PDF parts to its transaction
- * (docs/future-plans/email-receipt-attachments.md section 5).
+ * (docs/specs/email-receipt-attachments.md section 5).
  *
  * Run by the poll inside the mailbox's lease (INV-RECEIPT-006), after the
  * stored emails were processed. Per run: the due receipts are read

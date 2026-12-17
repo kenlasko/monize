@@ -8,9 +8,9 @@ writing the two legacy flags) and the contract migration P3-B2 (after 1.21.0:
 the column `NOT NULL`, the two flags dropped) are done, and every truth-table
 row below names the spec that asserts it.
 Governs: issue #1501 (tracking) and its sub-issues #1502 to #1514, agreed in
-discussion #1486 in line with the direction set in #787. The plan is
-`docs/future-plans/mortgage-types.md`, the task list
-`docs/future-plans/mortgage-types-tasks.md`.
+discussion #1486 in line with the direction set in #787. The plan and its task
+list are retired; section 12 keeps where each rule is held and the task
+identifiers this document names.
 Registers INV-LOAN-007 in `docs/system-invariants.md` (status `unenforced`
 at S1, `partial` from P1-Q, `enforced` from P2-Q) and extends INV-LOAN-003, INV-LOAN-004 and INV-LOAN-006.
 
@@ -820,3 +820,34 @@ the E2E one, which has no spec to hold it and says why.
 | Backend unit | `mortgage-type-detection.util.spec.ts`, `loan-mortgage-account.mortgage-type-detection.spec.ts` | table 10; the history route reads one rate period of posted installments and writes nothing | P2-B2 |
 | Frontend unit | `MortgageTypeDetector.test.tsx`, `MortgageTypeHistoryDetector.test.tsx`, `mortgage-type-detection.contract.test.ts` | the suggestion is applied only when accepted; every reason code worded | P2-F2 |
 | E2E | none | no spec under `e2e/` drives the mortgage form or names the old checkboxes, so there was nothing to move; the Select is asserted by `MortgageFields.test.tsx`. E2E is optional for INV-LOAN-007 (`docs/verification-contract.md` section 3) | P1-F2 |
+
+## 12. Where each rule is held
+
+The task identifiers used throughout this document are the sub-issues of
+#1501, each shipped in one PR: S1 #1502 (PR #1515), P1-B1 #1503 (#1517), P1-B2
+#1504 (#1518), P1-B3 #1505 (#1519), P1-F1 #1506 (#1520), P1-F2 #1507 (#1522),
+P1-Q #1508 (#1525), P2-B1 #1509 (#1526), P2-F1 #1510 (#1527), P2-B2 #1511
+(#1529), P2-F2 #1512 (#1530), and P2-Q #1513, P3-B1 #1514 and P3-B2 #1841 in
+the PRs that closed those issues.
+
+| Rule | Mechanism | Task |
+| --- | --- | --- |
+| The database accepts only the four types | CHECK on `accounts.mortgage_type`, reconciled with `MORTGAGE_TYPES` by a contract spec in both directions | P1-B1, P1-B2 |
+| `prepayment_mode` only on LINEAR | CHECK `prepayment_mode IS NULL OR mortgage_type = 'LINEAR'`; the service writes null for other types | P2-B1 |
+| One method per type (INV-LOAN-007) | `MORTGAGE_TYPE_TRAITS` per layer, `mortgage-type-cases.json` parity, the method branch on each surface | P1-B2, P1-F1, P2-B1, P2-F1 |
+| A stored type never disagrees with the flags | from P1-B1, a save that changed either flag cleared the type, so the reader fell back to the flags; from P1-B3, every writer stored the type and the flags it maps to together, and every reader went through `mortgageTypeOf`; from P3-B1 nothing reads or writes the flags, and P3-B2 dropped them | P1-B1, P1-B3, P3-B1, P3-B2 |
+| No new boolean caller | a shrink-only flags guard, from P1-B2 until P3-B1 deleted it with the boolean overloads | P1-B2, P3-B1 |
+| Dated debt on a rate change | `datedLoanDebt` (`backend/src/accounts/dated-loan-debt.util.ts`) called from both rate-change paths and the mortgage rate update | P1-B3 |
+| Every figure matches the spec | fixtures copied from section 7 | P2-B1, P2-F1 |
+| No stored constant payment for LINEAR or INTEREST_ONLY | CHECK on `accounts.payment_amount`; every reader in table 5.6 asks for a dated installment | P2-B1, P2-F1 |
+
+Risks the design was built against, and what answers each:
+
+| Risk | Mitigation |
+| --- | --- |
+| A consumer keeps reading the booleans and disagrees with the type after a save | in Phases 1 and 2 every save wrote both columns and the flags guard named every remaining reader; since P3-B2 the booleans no longer exist |
+| A rollback finds no booleans | P3-B1 waited one release after Phase 1 and kept the booleans and a nullable column; P3-B2, which dropped them, waited one release after P3-B1 |
+| A surface shows the first installment as "the payment" of a LINEAR mortgage long after it fell | `payment_amount` is null for these methods (decision 11) and table 5.6 assigns every reader |
+| A LINEAR installment grows after a rate rise and the posting refuses to grow the parent | section 5.2: the confirmed sync and template advancement target the method installment, tested as a sequence |
+| A residue payment of a fraction of a cent after the last LINEAR installment | decision 8, asserted by the 7.1 fixture |
+| An E2E spec drives the old checkboxes | none does (section 11, the E2E row) |

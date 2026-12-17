@@ -9,8 +9,11 @@ supersedes.
 
 Origin: discussion kenlasko/monize#1908. The author asked for Treasury bills; a
 reply asked for every US Treasury security. This adapter covers every security
-Treasury sells at auction (bills, notes, bonds, TIPS, FRNs) and designs the
-savings bonds (I and EE) for a later phase.
+Treasury sells at auction (bills, notes, bonds, TIPS, FRNs), shipped in PR
+#2024 (merge 66d89ae2e), and the savings bonds (I and EE), shipped in PR #2896
+(merge f10cc24de) from `docs/specs/us-savings-bonds.md`. The plan that phased
+the work is retired; this document, the primitives specification and the
+savings-bond specification are what the code is held to.
 
 ## Official sources (country code `US`)
 

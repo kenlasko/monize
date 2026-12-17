@@ -1,8 +1,13 @@
 # Native KMyMoney (.kmy) Import: design record
 
-> Status: approved design, not yet built. Written 2026-11-18. The plan and the task list that build it
-> are `docs/future-plans/kmymoney-import.md` and `docs/future-plans/kmymoney-import-tasks.md`. The format
-> reference every rule below cites is `docs/kmymoney-data-model.md` ("the reference", sections written
+> Status: shipped. Written 2026-11-18 and built the same day in PR #2280 (merge 566ff6202), one commit
+> per work package of the retired plan: the reader, mappers and shared-pipeline generalisation, the
+> backend wiring and integration spec, the frontend, payee matching with default categories and contact
+> details (17b8f3321 and the commits after it), the e2e spec (2849c77f3), the translations (f79a6e5eb)
+> and the screenshots (d305dd781). The plan and its task list are retired; the plan-only material worth
+> keeping (the corpus evidence, the ground truth and the reviewed guard entries) is in sections 11.1 to
+> 11.3, and this document is kept as the specification the code is held to. The format reference every
+> rule below cites is `docs/kmymoney-data-model.md` ("the reference", sections written
 > as R5.6 and so on). The existing Money importer this reuses is `docs/specs/mny-import.md` and
 > `backend/src/import/mny/README.md`.
 >
@@ -1812,9 +1817,77 @@ payment, so the installment keeps `accounts.payment_amount`).
 | frontend | component, hook, lib specs | mocked API | each component with the kmy descriptor (copy keys, no era, no missing tables, mapped-balance line, download name), Money cases unchanged; the hook with the kmy client; wizard routing of `.kmy` and `.xml`; proxy route tables; currency source label; the "Payee aliases" review tile and the two report tiles shown only when their counts are above zero, and absent for Money |
 | e2e | an e2e spec beside `e2e/tests/import-mny.spec.ts` | committed synthetic `.kmy`; in-test buffers | upload copy names KMyMoney; end to end through verification; refusals: plain text, PGP armour, SQLite header, `.anon.xml` |
 
-Acceptance for the feature: the throwaway corpus run (plan, WP3b) over the 46 upstream samples reports no
-untyped error and no `mappedBalanceDiffers`/`holdingsReplayDiffers`, and every refusal it reports is one
-of section 4.3.
+Acceptance for the feature: the throwaway corpus run (section 11.1) over the 46 upstream samples reports
+no untyped error and no `mappedBalanceDiffers`/`holdingsReplayDiffers`, and every refusal it reports is
+one of section 4.3.
+
+### 11.1 The upstream corpus
+
+The reference was derived from KMyMoney's reader and writer source at commit
+`d3943e0de789efede86b56c4246e7f4338fcc664` and libalkimia; every rule this document relies on cites it.
+The 46 upstream KMyMoney sample files at that commit are not committed (their licence is unclear and two
+contain personal-looking data). The committed fixtures are synthetic: the reference's section 18 file
+(written for that document, free to use) as plain XML and gzipped, plus TypeScript builders. The corpus
+run fetches the upstream files into a scratch directory outside the repository, calls `parseKmyBytes` on
+each complete `KMYMONEY-FILE` document with a fixed `asOf`, and prints the refusal code or the counts,
+every warning code with its count, and any untyped error with its stack; nothing it reads or writes is
+committed.
+
+What the corpus covers: all 46 samples tokenize with `htmlparser2` in XML mode with no nesting error.
+They cover every account type except 6, 8, 11 and 14, every investment action except `Split`, two
+schedules (monthly), a loan with auto-calc schedule splits, multi-currency transfers, BTC (`saf`
+100000000) and fix versions 1 to 12. What it lacks: **no sample contains a stock split or a matched
+transaction** (reference 17.2), so both are covered by builder fixtures only. Throughput: a 59 MB
+synthetic document (120,000 two-split transactions) tokenizes in 1.6 s.
+
+Two facts about the shared code were checked while this design was written and are why no writer
+changed for them: `writeCategories` builds trees of any depth when `parentName` is the parent's
+`fullName` (it looks the parent up by `idByFullName.get(parentName)`), so the category tree imports at
+full depth (5.4); and `HoldingsService.computeHoldingsMap` already carries cost basis from a TRANSFER_OUT
+to its linked TRANSFER_IN, so a security move keeps its basis once the two rows are paired (5.7.4).
+
+### 11.2 Ground truth
+
+Expected numbers come from the reference's section 18 file, checked by script against KMyMoney's balance
+rules when the reference was written, never from the importer's output. The investment rows and the cash
+side are worked through in 5.7.9, the bill in 5.10.3 and the payee aliases in 5.5.5; this table is the
+whole set the integration spec reproduces with every verification delta 0.
+
+| Monize account or object | Expected |
+|---|---|
+| Checking (CHEQUING, USD) | opening 5,000.00; final 2,804.50 |
+| EUR Savings (SAVINGS, EUR) | 1,000.00 |
+| Old Savings (SAVINGS, USD, closed 2024-01-10) | opening 100.00; final 0.00 |
+| Brokerage Account - Cash (INVESTMENT_CASH, USD) | 647.50 |
+| Brokerage Account - Brokerage (INVESTMENT_BROKERAGE) | 0.00; holds 15 EXC, total cost 378.75 |
+| Categories | Utilities > Electricity, Groceries, Bank Fees, Dividends (income) |
+| Payees / tags | Corner Market, City Power / household |
+| Payee aliases | City Power: `*CITY POWER*`, default category Electricity; Corner Market: none (matching disabled, `payeeMatchingDisabled`) |
+| Scheduled transactions | 1: Electricity, MONTHLY, next 2024-03-01, -75.00 from Checking |
+| Prices | EXC 2024-02-10 50, 2024-05-01 30; rate EUR to USD 2024-01-15 1.1 |
+| Transfers linked | 3 (T4, T5, T7) |
+| Investment rows | BUY, DIVIDEND, SPLIT, SELL |
+
+### 11.3 Reviewed guard entries
+
+The feature added these allowlist and ignore entries, each a reviewed decision; no other entry was
+needed, and a change that seems to need one is stopped and reported.
+
+1. `PAT_CONTROLLERS` in `backend/src/auth/guards/pat-access.routes.guard.spec.ts`:
+   `import/kmy/kmy-import.controller.ts` (class `@AllowPat()`, `start` `@NoPat()`, mirroring
+   `MnyImportController`).
+2. `LARGE_UPLOAD_ROUTES` in `frontend/src/lib/proxy-body-limit.ts` and the two matcher alternations in
+   `frontend/src/proxy.ts`: `/api/v1/import/kmy/parse`.
+3. `*.kmy` is ignored in `.gitignore`, `.dockerignore`, `backend/.dockerignore` and
+   `frontend/.dockerignore`, so a user's real file is never committed or copied into an image, with one
+   exception in `.gitignore` for the synthetic fixtures, `backend/src/import/kmy/__fixtures__/sample-*.kmy`.
+4. The `kmy_import` price and rate source literal (`write-prices.ts`) and its frontend label.
+
+The payee writer (5.5) adds no entry: it inserts no transaction, runs in the import's existing
+`withScopedDb` transaction and reuses `insertPayeeAliasIgnoringDuplicate`. Not needed either:
+`WITH_CONTEXT_ALLOWLIST` (the KMyMoney code uses `withScopedDb` only), the derived-state writer guard, the
+rule-application-sites guard, the rate orientation guard, the array-bound DTO list and the Bearer
+baseline.
 
 ## 12. Risks
 

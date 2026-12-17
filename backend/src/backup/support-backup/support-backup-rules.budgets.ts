@@ -11,7 +11,7 @@ import {
  * and periods, and the per-period line and bucket snapshots.
  *
  * Split out of `support-backup-rules.ts` when the bucket tables
- * (docs/future-plans/bucket-budget.md sections 6.1 to 6.3) would have pushed
+ * (docs/specs/bucket-budget.md sections 6.1 to 6.3) would have pushed
  * that file past the repository's 800-line ceiling. Merged back into the one
  * `RULES` map where the budget block stood, so the golden test still reads a
  * single registry and a column with no rule is still dropped.

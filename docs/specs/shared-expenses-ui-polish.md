@@ -1,16 +1,19 @@
 # Shared expenses: maintainer UI feedback specification
 
-Status: The requester approved the narrower first delivery on 28 October 2026.
-Section 0 is the current implementation contract. Sections 1 through 6 record
-the earlier proposal; private-finance work remains deferred. Upstream acceptance
-is separate from this authorization.
+Status: shipped. The requester approved the narrower first delivery on
+28 October 2026 and it was built in `19f84b209` and `c1f61e454`, then merged to
+`main` with PR #1890 on 30 October 2026 after Discussion #1889 received
+`approved-to-build`. Section 0 is the contract the code is held to. Sections 1
+through 6 record the earlier proposal; private-finance work remains deferred.
+The plan and task list are retired; their edit order and acceptance
+observations are folded into section 0.
 
 Source: [Ken's PR review, edited 28 October 2026 at 19:06:46 UTC](https://github.com/kenlasko/monize/pull/1890#issuecomment-6477862506).
 Reviewed PR revision: `dede6ceb934f3fdca8f5b23746bad83823318c38`.
 Ken merged main into that revision; retain this history. The relevant feature
 files match the previously tested `f08198611` implementation. This document is
-the earlier approved proposal with the scope correction below, not a claim that
-its changes or tests have been completed.
+the earlier approved proposal with the scope correction below; only section 0
+was built.
 
 ## 0. Reassessment after the edited review
 
@@ -65,8 +68,47 @@ booking. No schema migration or deletion of stored data is part of this change.
 
 Acceptance of the narrower delivery needs the six-person trip scenario and a
 check that group commands leave private account/transaction data unchanged,
-including direct API access. The paired plan names the edit map and acceptance matrix. Sections 1 through 6 retain the previous proposal
+including direct API access. Sections 1 through 6 retain the previous proposal
 for reference and must not override this section.
+
+The delivery was built in this order:
+
+1. A refusal guard, `SharedFinanceDeferredGuard`, on the private-finance
+   create, preview and book routes and the combined entry/finance controller
+   (`shared-finance.controller.ts`, `shared-entry-finance.controller.ts`),
+   tested through real HTTP routing: refusal happens before any service runs,
+   and the read and unlink routes keep their ownership checks. The deferred
+   calculation tests are kept.
+2. The new-booking affordances are removed from the shared entry, finance and
+   Transactions surfaces; old handoff URLs are handled explicitly. Existing
+   private data is shown only where it exists, with unlink still reachable.
+3. Staged attachments live in `SharedEntryEditor` through `AttachmentsSection`
+   and the shared upload API; the form closes after success and keeps its
+   command and file IDs for a retry, with a saved-entry state after a partial
+   upload failure.
+4. `SharedMoneyInput` is composed with the square `CurrencyPickerButton`; the
+   editable currency belongs to the whole entry and dependent amounts follow it.
+5. Overview and entries use the `Table` primitives with wrapped phone rows and
+   the Transactions filter-panel presentation, keeping server paging, request
+   keys and the empty, failed and stale states distinguishable.
+
+The observations the delivery was accepted on:
+
+- The six-person trip supports a payer with zero benefit, selected
+  beneficiaries, exact 20 plus equal 40/40, an explicit zero and end-of-trip
+  repayments, all after reload.
+- Save closes with no attachments or with successful uploads; a failed file
+  retries on the same saved expense without a duplicate entry or upload.
+- A direct private-finance create call is refused without calling a write
+  service; existing reads and explicit unlink keep their ownership checks.
+- Filters and paging keep their selections, rows work by keyboard and touch,
+  money stays readable at 320 and 390 px, and the viewport does not widen.
+- Group commands leave private accounts and transactions unchanged; group FX is
+  the existing server-authoritative result.
+
+A post-merge review (issue #2854) confirmed the guard still fronts both
+private-finance controllers. UI-06 through UI-11 and the private FX policy of
+section 5 stay deferred by this agreed scope; they are not gaps.
 
 ## 1. Goal and boundary
 
@@ -295,7 +337,8 @@ assertions for the changed flows. Add a regression or mechanical guard for the
 human-reported convention mistakes using existing abstractions; keep current
 guard baselines and allowlists unchanged.
 
-Implementation verification is recorded separately from the specification. The implementation gate and
-resource limits are in `docs/future-plans/shared-expenses-ui-polish-tasks.md`.
-After verification, post NEW comments in the Discussion and issue with working
-screenshots and the actual tested revision; keep older comments as history.
+Implementation verification is recorded separately from the specification: the
+gate the delivery passed (the backend and frontend gates from `AGENTS.md`, the
+three shared-expense PostgreSQL suites with enforced RLS, and nine Chromium
+journeys with one worker and no retries) is in the progress comments on PR #1890
+and issue #1891, posted as new comments with screenshots of the tested revision.

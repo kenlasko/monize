@@ -90,7 +90,7 @@ const STOP_WORDS = new Set([
 /**
  * Words the guide's vocabulary splits that a reader's query may not. Each
  * group is a set of tokens that count as the same word; grow it when a real
- * query misses (`in-app-help-search.md`).
+ * query misses (`docs/specs/in-app-help.md` section 6).
  *
  * "Two-factor" is not here: "two" and "factor" are too generic to treat as
  * synonyms of "2FA" on their own (they match unrelated sections, like a

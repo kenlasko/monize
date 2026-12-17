@@ -50,7 +50,7 @@ must not stop the application booting.
 The drift report above never repairs. `AddSharesBasisRefreshService`
 (`securities/add-shares-basis-refresh.service.ts`, issue #2964) is the one
 boot-time pass that rewrites stored holdings, because the maintainer decided it
-(decision 4 of `docs/future-plans/add-shares-cost-basis.md`): the release that
+(decision 4 of `docs/specs/add-shares-cost-basis.md`): the release that
 made a priced `ADD_SHARES` row a cost basis changes the replay of every
 position holding one, and nothing else would rewrite their stored
 `average_cost`. It rebuilds exactly those positions (account, security) through

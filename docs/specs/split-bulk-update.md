@@ -20,9 +20,21 @@ refund or reversal retains the side of its category.
 | One split parent with uncategorized +5 and −8 | Set the category on +5 only | Set the category on −8 only |
 | Two +5 lines and a −8 line, search matches one +5 | Set the category on the matching +5 only | No matching payment |
 
-Verify both selection modes by reading stored categories and split parent
-amounts after the write. A category-only edit keeps amounts and balances intact.
-The ordinary category-type filter still yields +33 and −21 in the first case.
+The chart, the register and a bulk category write share the report-side posting
+rule. The write uses the register listing query to select the owned transaction
+and split IDs after applying every active filter, validates that selection under
+the batch's existing write locks before changing any category, and reuses the
+bulk update path for category fit, reconciled rows, audit history and the split
+parent's amount. It shipped in e1215f53b through PR #2569 (merge cb6767e51); the
+short plan that described it is retired into this section.
+
+Verify both selection modes on PostgreSQL by reading stored categories and split
+parent amounts after the write: the category of every split line, including its
+hidden siblings and postings outside the date or search filter. Reconcile the two
+clicked bars of the first case with their posting IDs, the register totals and
+pagination, and check that deselection and a change of report side narrow the
+write. A category-only edit keeps amounts and balances intact. The ordinary
+category-type filter still yields +33 and −21 in the first case.
 [Maintainer decision](https://github.com/kenlasko/monize/discussions/2498#discussioncomment-19978570)
 
 ## Product decisions

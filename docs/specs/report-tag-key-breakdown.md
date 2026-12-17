@@ -16,6 +16,14 @@ the value-aggregation precedent
 exist; this feature wires a tag-key dimension into the built-in reports and adds
 the transfer-visibility rule.
 
+It shipped: Phase 1 (sections 1 to 9, Income vs Expenses and Cash Flow;
+87733fed3 and 227c5dd7f, merged in PR #1440), Phases 1b to 1d (section 10),
+Phase 2 (sections 11.1 to 11.5, with the Monthly Breakdown tag filter of 11.5.1
+in 2480fc18f) and Phase 3 (section 11.6). The plan and its task list are
+retired; this document is kept as the specification the code is held to. The
+one item of the plan not built is the Phase 1 E2E smoke, recorded with the
+other open items in 11.7.
+
 ## 0. Why a tag, not a redefinition of income
 
 The reporter is retired and funds daily life by moving money out of registered /
@@ -304,7 +312,7 @@ Frontend:
 
 E2E (Playwright): a smoke path that tags two transactions under a `scope` key,
 opens Income vs Expenses, switches "Break down by tag key" to `scope`, and sees
-the value tabs and a tagged-transfer flow figure.
+the value tabs and a tagged-transfer flow figure. Not built (11.7).
 
 ## 10. Account scope and the funding series (Phase 1b)
 
@@ -845,6 +853,12 @@ untagged, a 200 transfer Chequing -> Savings with both legs tagged `cc:home`):
 
 ### 11.7 Deferred and open
 
+- **The Phase 1 E2E smoke** (section 9) was deferred when Phase 1 shipped,
+  because standing up the full E2E stack was disproportionately costly in that
+  environment, and is still open: no spec under `e2e/tests/` covers the tag
+  breakdown. The backend integration spec
+  (`backend/test/integration/report-tag-key-breakdown.integration.spec.ts`) and
+  the frontend component tests cover the behaviour meanwhile.
 - **Income by Source value partition** (income sources split by tag value) is
   deferred: it needs a `tagKey` partition on `income-by-source` and a decision on
   what a multi-valued row's share means; the funding view above does not need it.

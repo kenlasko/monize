@@ -13,6 +13,21 @@ country's marketable bonds can use it (the "Global readiness" table of
 Origin: discussion kenlasko/monize#1908 (US Treasury bills) and the request in
 the same discussion to cover every US Treasury security, not only bills.
 
+Primitives P1 to P7 shipped with the US adapter in PR #2024 (merge 66d89ae2e)
+and the savings-bond primitives of section 8 in PR #2896 (merge f10cc24de).
+The retired plan that phased the work held it to four assumptions that still
+bind any change here: the engine is country-agnostic
+(`country-agnostic.guard.spec.ts` fails a US literal in `domain/`, `engine/`
+or a shared bond service, so every US rule is data in a template or code under
+`adapters/us/`); stored terms are immutable (INV-BOND-001), so every new terms
+field is optional, its absence means the earlier behaviour and every Polish
+golden stays green unchanged; the work needed no dependency and no migration
+(`benchmark_series.unit` and `bond_instruments.marketability` are free text,
+and `kind` stays `STEP` or `MONTHLY`); and tests never touch the network, the
+fixtures that could not be recorded being constructed and listed in the
+country specification's section 10. Money in the engine is `ExactDecimal`
+(no `Number(`, `parseFloat(` or `Math.`).
+
 ## 1. Sources
 
 Every formula below is taken from an official text; the numerical examples in
@@ -598,7 +613,7 @@ Decisions made in Phase 4 (implementation):
 ## 8. P8 savings-bond primitives (later phase)
 
 Designed here so that the US adapter can declare the programs; specified in full
-and implemented from `docs/specs/us-savings-bonds.md` (phase 5), which settles
+and implemented from `docs/specs/us-savings-bonds.md` (shipped in PR #2896), which settles
 the reference amount (25 USD for Series I, not 100) and where each field lives.
 Each row is one union member.
 

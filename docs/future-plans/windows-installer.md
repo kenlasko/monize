@@ -4,12 +4,16 @@ Design for shipping Monize to Windows as one installer that a person runs and
 then opens like any other desktop application. The task list is
 `docs/future-plans/windows-installer-tasks.md`.
 
-Status: **building**. The maintainer directed the build on 2026-11-13 without
-opening a discussion; the section 11 questions were taken at their stated
-defaults. Nothing in this document has shipped: the work is on local
-`feat/desktop-*` branches (the task list records which). Written from the code
-on 2026-10-19; section 12 lists what the build changed, and it wins where it
-disagrees with an earlier section.
+Status: **built, Windows acceptance open.** The maintainer directed the build on
+2026-11-13 without opening a discussion; the section 11 questions were taken at
+their stated defaults. The whole `desktop/` workspace is on `main`, including
+the D9 polish, and bb5274b9e builds the installer for betas and releases (the
+Windows and SignPath jobs in `.github/workflows/ci.yml`). Remaining: the
+Windows acceptance of D3, D4, D5 and D7, a real release run of C1 and C2, and
+C3's signing acceptance, which waits on SignPath's review for the release
+certificate (the task list records each). Written from the code on 2026-10-19;
+section 12 lists what the build changed, and it wins where it disagrees with an
+earlier section.
 
 ## 1. Goal
 
@@ -248,6 +252,8 @@ existing backup entries.
    that opens the default browser, which keeps Web Push working. Default:
    window plus "Open in browser".
 2. Loopback only (D4) versus an opt-in LAN toggle. Default: loopback in v1.
+   Answered by `docs/future-plans/desktop-lan-access.md`, an opt-in toggle,
+   off by default (merged in PR #2265).
 3. Signing route (D9). Default: SignPath first.
 4. Whether the Windows build is part of every release from the start.
    Default: yes, once C1 has been green for a few releases.

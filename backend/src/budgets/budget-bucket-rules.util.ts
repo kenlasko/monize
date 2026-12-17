@@ -4,7 +4,7 @@ import { tr } from "../i18n/translate";
 import { BudgetBucketTargetType } from "./entities/budget-bucket.entity";
 
 /**
- * The bucket rules of docs/future-plans/bucket-budget.md (decision 10, section
+ * The bucket rules of docs/specs/bucket-budget.md (decision 10, section
  * 6.4), as pure functions. `BudgetBucketsService` applies them to rows it has
  * read; the wizard apply (`BudgetGeneratorService.apply`) applies them to the
  * buckets of a request, so there is one copy of each rule.

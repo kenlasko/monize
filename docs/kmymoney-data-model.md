@@ -1,7 +1,6 @@
 # KMyMoney data file format: an importer's reference
 
-> Adopted as the format reference for the KMyMoney importer (`docs/specs/kmymoney-import.md`,
-> `docs/future-plans/kmymoney-import.md`). Written 2026-11-18 from the KMyMoney and libalkimia sources
+> Adopted as the format reference for the KMyMoney importer (`docs/specs/kmymoney-import.md`). Written 2026-11-18 from the KMyMoney and libalkimia sources
 > at the commits named below. The upstream sample files it inventories in section 17 are **not** in this
 > repository (licence unclear, two contain personal-looking data); fetch them from upstream at the pinned
 > commit when a local robustness run needs them. The synthetic file in section 18 was written for this

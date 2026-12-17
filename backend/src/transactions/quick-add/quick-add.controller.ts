@@ -22,7 +22,7 @@ import { QuickAddInterpretService } from "./quick-add-interpret.service";
 import type { QuickAddInterpretation } from "./quick-add.types";
 
 /**
- * Quick Add on the Transactions page (`docs/future-plans/quick-add.md`).
+ * Quick Add on the Transactions page (`docs/specs/quick-add.md`).
  *
  * The reader's own ledger only: `@OwnerOnly()` makes `AccountDelegateGuard`
  * refuse an acting delegate with 403, the fail-closed default made explicit,
@@ -49,7 +49,7 @@ import type { QuickAddInterpretation } from "./quick-add.types";
  * between words rather than keys, asks far less.
  *
  * The ceiling is not what keeps the event loop free: one reading's CPU work
- * is bounded whatever the reader has stored (`docs/future-plans/quick-add.md`,
+ * is bounded whatever the reader has stored (`docs/specs/quick-add.md`,
  * "Bounds"), and the ceiling only bounds how many such readings one client
  * asks for in a minute.
  */

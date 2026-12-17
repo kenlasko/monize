@@ -23,7 +23,7 @@ interface EmailPreviewFrameProps {
  *   email nothing. It lets THIS page reach into the frame's document to scroll
  *   the focused field's mark into view and to swap the focus rules without
  *   reloading the email (decision Q1 of
- *   `docs/future-plans/email-receipt-live-preview.md`).
+ *   `docs/specs/email-receipt-live-preview.md`).
  * - The document starts with the same policy as `EmailHtmlFrame`
  *   (`buildEmailFrameDocument`): nothing remote loads, inline styles only.
  * - `EmailHtmlFrame.test.tsx` holds that this file alone carries the token and

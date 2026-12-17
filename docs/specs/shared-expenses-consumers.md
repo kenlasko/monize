@@ -9,8 +9,9 @@ The accounting definitions below are retained for those accepted records.
 This accompanies the [approved specification](shared-expenses.md) and
 [invariants SE-001 through SE-012](../system-invariants.md#shared-expenses).
 It describes the implementation's data sources, not a claim that every test
-listed below has passed on every revision. The current verification record is
-[the task list](../future-plans/shared-expenses-tasks.md).
+listed below has passed on every revision. The feature merged in PR #1890; the
+verification record for the merged revision is in that pull request and in
+issue #1891.
 
 ## Two sources, with an explicit acceptance boundary
 

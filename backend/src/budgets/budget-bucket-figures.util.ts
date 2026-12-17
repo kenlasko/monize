@@ -3,7 +3,7 @@ import { roundMoney, sumMoney } from "../common/round.util";
 import { BudgetBucketTargetType } from "./entities/budget-bucket.entity";
 
 /**
- * The one place the bucket arithmetic of docs/future-plans/bucket-budget.md
+ * The one place the bucket arithmetic of docs/specs/bucket-budget.md
  * section 4 is written (INV-BUDGET-001). The live read
  * (`BudgetBucketReportsService`) and the period close
  * (`BudgetPeriodService.closePeriod`) both call it, through

@@ -7,6 +7,15 @@ is forecast as costing more in winter. Agreed with the maintainer on the issue
 on 2026-11-10; the answers are restated in section 9 so this document stands
 alone.
 
+It shipped in PR #2103 (2eb55970a): migration
+`20261110022803_scheduled_amount_is_estimated.sql`, the estimate service, the
+form, the forecast and the occurrence surfaces, held by INV-OCCURRENCE-004.
+Follow-ups refused the estimate form's silent no-ops (09fbb9425), admitted a
+season or a trend only when the history shows it (488c6ca54), and specified
+estimated scheduled transfers (86f8a7b8f, section 10). The plan and its task
+list are retired; this document is kept as the specification the code is held
+to.
+
 ## 1. Goal
 
 - The New/Edit Scheduled Transaction form offers an **Estimate** toggle between
@@ -235,7 +244,12 @@ marker.
 | Per-month pricing, override precedence, unknown is unknown, no read without an estimated schedule | `scheduled-occurrence.service.spec.ts`, "an estimated schedule" |
 | Refusals before write, snapshot, flag dropped on a shape change, posting default and refusal, list read model | `scheduled-transactions.service.spec.ts`, "estimated amounts" |
 | Bill Payment History band | `built-in-reports.service.spec.ts` |
-| Client forecast, Post dialog, editor, list label, form toggle | the frontend tests named in `docs/future-plans/scheduled-amount-estimate-tasks.md` |
+| Client types and `estimatedOccurrenceAmount` | `lib/scheduled-effective-amount.test.ts` |
+| Client forecast: the per-month estimate and the tooltip label | `lib/forecast.test.ts`, `CashFlowForecastChart.test.tsx` |
+| Form toggle, disabled amount, preview, auto-post | `ScheduledTransactionForm.test.tsx` |
+| Post dialog prefill | `PostTransactionDialog.test.tsx` |
+| Occurrence editor prefill and an unchanged save that sends no amount | `OverrideEditorDialog.test.tsx` |
+| Occurrence picker's per-month estimate and badge; the bills list label | `OccurrenceDatePicker.test.tsx`, `ScheduledTransactionList.test.tsx` |
 | A foreign-currency bill: the entry basis, a payment at its charged amount, the conversion with the fee, no rate into the account's currency | `scheduled-amount-estimate.service.spec.ts`, "a foreign-currency bill"; `test/integration/scheduled-amount-estimate.integration.spec.ts` |
 | A foreign-currency bill: create and update store both figures, an unchanged edit writes neither, posting at the posting date's rate, the refresh after posting | `scheduled-transactions.service.spec.ts`, "a foreign-currency bill (issue #2458)" |
 | A foreign-currency bill on the client: the toggle, the preview's currency, the saved figures, the Post dialog's seed | `ScheduledTransactionForm.test.tsx`, `PostTransactionDialog.test.tsx`, `lib/scheduled-effective-amount.test.ts` |

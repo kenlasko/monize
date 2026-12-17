@@ -2,7 +2,7 @@
 
 > Companion task list: [`ui-styles-tasks.md`](./ui-styles-tasks.md).
 
-Status: **phase 1 built**, **phase 2 in progress** on branch `feat/ui-styles-classic-modern` (2026-11-20). The source designs are the "Monize UI directions" canvas: its *Ledger* page became **Folio**, its *Contemporary* page became **Pebble**. The two styles were first built as `classic` and `modern` and renamed to `folio` and `pebble` on 2026-11-21 (the mockup file names keep the old word).
+Status: **built; one ongoing task.** Phases 1 and 2 merged in PR #2303 (a55bf8505, 2026-11-21). What remains is UIS-10, moving the hand-rolled tables onto `TABLE_CLASS` (section 4.3), and open question 1. The source designs are the "Monize UI directions" canvas: its *Ledger* page became **Folio**, its *Contemporary* page became **Pebble**. The two styles were first built as `classic` and `modern` and renamed to `folio` and `pebble` on 2026-11-21 (the mockup file names keep the old word).
 
 ## 1. Goal
 

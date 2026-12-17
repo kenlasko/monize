@@ -166,7 +166,7 @@ function parseAmountWithConvention(
 /**
  * Reads `term` as a number in the `numberFormat` locale's decimal convention,
  * falling back to the other one; signed, at the column scale, or null.
- * Exported for the Quick Add reader (`docs/future-plans/quick-add.md`), which
+ * Exported for the Quick Add reader (`docs/specs/quick-add.md`), which
  * reads amounts exactly as the search does.
  */
 export function parseAmount(term: string, numberFormat: string): number | null {

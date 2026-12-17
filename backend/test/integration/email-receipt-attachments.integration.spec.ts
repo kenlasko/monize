@@ -81,7 +81,7 @@ function orderMail(): Buffer {
 const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
 /**
- * The attach step after approval (docs/future-plans/email-receipt-attachments.md)
+ * The attach step after approval (docs/specs/email-receipt-attachments.md)
  * against a real PostgreSQL enforcing RLS, with the `database` storage provider:
  * which receipts it selects, the attachments it writes and their source-email
  * link, the deterministic key that makes a rerun write nothing twice, the

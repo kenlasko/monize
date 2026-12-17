@@ -3,8 +3,8 @@ import { addDaysYMD } from "../../common/date-utils";
 import { roundFxRate } from "../../common/fx-entry.util";
 
 /**
- * The demo's cryptocurrency (`docs/future-plans/crypto-accounts.md`, the
- * contract shared by every phase): Bitcoin, priced from Yahoo's `BTC-CAD`,
+ * The demo's cryptocurrency (`docs/specs/crypto-accounts.md` section
+ * 11.1, the contract shared by every phase): Bitcoin, priced from Yahoo's `BTC-CAD`,
  * at its own eight places, the most money holds
  * (`docs/specs/money-precision.md` decision 2).
  */

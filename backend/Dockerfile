@@ -1,5 +1,5 @@
 # User guide screenshots for in-app help, converted from the committed PNGs to
-# WebP once per build (docs/future-plans/in-app-help-screenshots.md). A picture
+# WebP once per build (docs/specs/in-app-help.md section 10). A picture
 # is the same bytes on every architecture, so this stage runs on the build
 # machine's own platform: once for both published platforms, and never under
 # QEMU emulation, where cwebp is several times slower. Only /images leaves it.

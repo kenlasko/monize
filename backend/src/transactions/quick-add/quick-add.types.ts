@@ -1,5 +1,5 @@
 /**
- * The Quick Add interpretation contract (`docs/future-plans/quick-add.md`,
+ * The Quick Add interpretation contract (`docs/specs/quick-add.md`,
  * "Response"). The frontend keeps its own copy of these shapes; a change here
  * is a change to that contract.
  */

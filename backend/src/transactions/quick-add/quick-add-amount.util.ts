@@ -1,5 +1,5 @@
 /**
- * Step 4 of the Quick Add reader (`docs/future-plans/quick-add.md`): the first
+ * Step 4 of the Quick Add reader (`docs/specs/quick-add.md`): the first
  * remaining number is the amount, read by the search's locale-aware parser
  * under the reader's `numberFormat` (`12,50` is 12.5 for a German reader). A
  * leading `+` or `-` marks a deposit or a payment, and a currency written

@@ -6,15 +6,20 @@ New booking is deferred; existing private records remain readable/unlinkable.
 The accounting definitions below are retained for those accepted records.
 
 
-Status: **implementation authorized by the requesting user on 2026-10-25**.
-This records local authorization, not upstream maintainer approval. On 2026-10-27
-the requester asked to publish a Draft PR and Discussion to seek that approval
-while verification continues; no approved-to-build label is claimed.
+Status: **shipped**. Implementation was authorized by the requesting user on
+2026-10-25; on 2026-10-27 the requester published Discussion #1889 and a Draft
+PR to seek maintainer approval. Discussion #1889 received the `approved-to-build`
+label, and the feature merged to `main` on 2026-10-30 in PR #1890 (merge
+`7bfba97e4`), with the group-only first delivery of
+`docs/specs/shared-expenses-ui-polish.md` section 0 (`19f84b209`, `c1f61e454`).
+Its invariants are SE-001 through SE-012 in `docs/system-invariants.md`. The
+implementation plan and its task lists are retired; this document is kept as
+the specification the code is held to, and the items left open are recorded
+under Follow-ups at the end.
 Date: 2026-10-25. Based on Monize `b9ee599b2`.
 
 This specification defines the product, financial meaning, screens, data and
-acceptance criteria. It does not implement the feature or constitute the later
-implementation plan. The user confirmed both modes: manage expenses for named
+acceptance criteria. The user confirmed both modes: manage expenses for named
 people without accounts, then optionally invite those people to collaborate.
 
 The [research companion](shared-expenses-research.md) records existing Monize
@@ -525,6 +530,30 @@ These are expected results for independent regression fixtures.
 Test caps/overflow with the actual DTO range, including rejection of values above
 it; accepting `NUMERIC(20,4)` does not authorize unsafe Number arithmetic.
 
+### Mixed-currency trip from an existing payment
+
+The maintainer's walkthrough feedback on Discussion #1889 asked for a USD/CAD
+trip that starts from a payment already recorded in Monize. Three people share
+a CAD group. I paid a cabin bill of USD 900 from a USD account holding
+USD 2,000, and that bank row is already in the register with the trip's tag.
+
+| Step | Expected result |
+| --- | --- |
+| Record the cabin as a USD 900 group expense at the agreed rate 1.35 CAD/USD | Group amount CAD 1,215 (`fxSource` MANUAL); the original USD 900 stays visible with its ISO code. |
+| Anna pays a CAD 135 fuel bill, split equally | Group expenses CAD 1,350; my cost CAD 450. |
+| Positions before repayment | I am owed CAD 1,215 - 450 = 765. |
+| Anna repays me CAD 100 | I am owed CAD 665; expenses and costs are unchanged. |
+| The existing bank row | Keeps its ID, tag and USD 900 debit; the account stays at USD 1,100. |
+
+Under the group-only boundary of `docs/specs/shared-expenses-ui-polish.md`
+section 0 the bank row is left untouched rather than matched, so it carries no
+posting link. Where an accepted private posting matches it, matching still keeps
+the row's ID, tags and original USD debit and never writes a second debit. The
+summary names the currency its balances are in, and preview and saved detail
+show the server's accepted conversion, its source and its observation date. The
+journey is `e2e/tests/shared-expenses-currencies.spec.ts`; no new conversion
+formula or schema backs it.
+
 ## 11. Proposed data contracts
 
 Names below describe proposed entities, not files or tables already implemented.
@@ -784,7 +813,30 @@ requests to invent the behavior during implementation:
 5. **Owner-only bank posting in this release**: no automatic writes through foreign
    joint accounts and no household ownership inference from an account grant.
 
-After agreement, the next deliverable is a separate implementation plan and task
-list under the repository's future-plans convention, with exact files, API/schema
-decisions, migration sequencing, checks and observable results. No implementation
-task list, feature code, migration or external PR is created by this spec change.
+After agreement, the implementation followed a separate plan and task list,
+committed before any financial code. Both shipped with PR #1890 and are retired;
+the open items they left are recorded under Follow-ups below.
+
+## 17. Follow-ups
+
+Four items from the retired plan and task lists were left open on purpose.
+
+- **Batch import by tag is a separate phase 2 proposal.** The first version
+  starts from the register filtered by a trip tag, and each chosen row gets its
+  own explicit sharing review. Importing every tagged row at once, as the
+  maintainer suggested for later, needs its own agreed specification covering
+  candidate selection, duplicate exclusion, previews and consent.
+- **The Transactions dialog has no accessible dialog name.** It shows a visible
+  heading, but the dialog itself is unnamed and its payee input is named only by
+  its placeholder. The shared-expense browser journeys follow the existing
+  form's selectors and also assert its heading; fixing the shared modal is its
+  own accessibility change, not part of this feature.
+- **The human usability study has not been run.** The five-person formative
+  study that `docs/specs/shared-expenses-ux.md` section 7 requires before visual
+  sign-off is outstanding; the automated browser journeys and the single-author
+  review of controls, financial boundaries and failure behavior do not replace
+  it, and no independent three-reviewer audit is claimed.
+- **Two questions only people can answer.** Whether readers are comfortable with
+  the private-ledger vocabulary ("My Finances", the managed settlement account,
+  accepted postings), and whether group navigation stays easy once a group has a
+  long history. Neither can be settled by an automated check.

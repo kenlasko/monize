@@ -172,7 +172,7 @@ export interface EmailReceiptListItem {
    * How many PDF parts the email's manifest records, or null when none was
    * recorded (an archive import, a mailbox with PDF attachments off, or an email
    * stored before they existed): such an email is never attached
-   * (docs/future-plans/email-receipt-attachments.md).
+   * (docs/specs/email-receipt-attachments.md).
    */
   pdfCount: number | null;
   /** How attaching the PDFs after approval ended; null while it has not run. */

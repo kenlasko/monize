@@ -4,7 +4,7 @@ import { tr } from "../i18n/translate";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 
 /**
- * The one membership check of INV-BUDGET-002 (docs/future-plans/bucket-budget.md
+ * The one membership check of INV-BUDGET-002 (docs/specs/bucket-budget.md
  * truth table D). A budget line may carry `bucketId` only when it is a
  * non-income line and the bucket is one of the SAME budget. It takes the
  * caller's transaction `EntityManager` so the check and the write that follows
