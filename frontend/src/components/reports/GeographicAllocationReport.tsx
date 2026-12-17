@@ -20,6 +20,7 @@ import { Account } from '@/types/account';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS } from '@/components/ui/Table';
@@ -559,17 +560,29 @@ export function GeographicAllocationReport() {
     <div className="space-y-6">
       {/* Filters & View Toggle */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          {/* Full width on a phone, the toolbar's fixed width from `sm` up. */}
-          <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              mode="portfolio"
-              className="w-full sm:w-48"
+        <ReportToolbar
+          account={
+            <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
+              <ReportAccountMultiSelect
+                accounts={accounts}
+                value={selectedAccountIds}
+                onChange={setSelectedAccountIds}
+                mode="portfolio"
+                className="w-full sm:w-48"
+              />
+            </div>
+          }
+          actions={
+            <ReportToolbarActions
+              onRefreshComplete={() => {
+                reload();
+                reloadCountry();
+              }}
+              onExportPdf={handleExportPdf}
+              disabled={isLoading || countryUnavailable}
             />
-          </div>
+          }
+        >
           {/* Five controls: they wrap on a phone rather than carrying the
               export off the right of the card. */}
           <div
@@ -602,15 +615,7 @@ export function GeographicAllocationReport() {
               {t('geographicAllocation.viewByCountry')}
             </button>
           </div>
-          <ReportToolbarActions
-            onRefreshComplete={() => {
-              reload();
-              reloadCountry();
-            }}
-            onExportPdf={handleExportPdf}
-            disabled={isLoading || countryUnavailable}
-          />
-        </div>
+        </ReportToolbar>
       </div>
 
       {/* Summary Cards */}

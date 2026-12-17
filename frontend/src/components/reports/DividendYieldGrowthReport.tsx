@@ -35,6 +35,7 @@ import {
 } from '@/lib/page-total';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS } from '@/components/ui/Table';
@@ -622,12 +623,22 @@ export function DividendYieldGrowthReport() {
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <ReportAccountMultiSelect
-            accounts={accounts}
-            value={selectedAccountIds}
-            onChange={setSelectedAccountIds}
-          />
+        <ReportToolbar
+          account={
+            <ReportAccountMultiSelect
+              accounts={accounts}
+              value={selectedAccountIds}
+              onChange={setSelectedAccountIds}
+            />
+          }
+          actions={
+            <ReportToolbarActions
+              onRefreshComplete={reload}
+              onExportPdf={handleExportPdf}
+              disabled={isLoading || !!error}
+            />
+          }
+        >
           <div
             className={`${SEGMENTED_GROUP_CLASS} flex-wrap`}
             role="group"
@@ -658,12 +669,7 @@ export function DividendYieldGrowthReport() {
               {t('dividendYieldGrowth.viewFrequency')}
             </button>
           </div>
-          <ReportToolbarActions
-            onRefreshComplete={reload}
-            onExportPdf={handleExportPdf}
-            disabled={isLoading || !!error}
-          />
-        </div>
+        </ReportToolbar>
       </div>
 
       {transactions.length === 0 ? (

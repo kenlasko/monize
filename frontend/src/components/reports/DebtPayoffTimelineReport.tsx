@@ -38,6 +38,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountId } from '@/hooks/usePersistedAccountFilter';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { ReportError } from '@/components/reports/ReportError';
 import { chartColors } from '@/lib/chart-colors';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
@@ -668,19 +669,25 @@ export function DebtPayoffTimelineReport() {
     <div className="space-y-6">
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div>
-            <AccountSelect
-              label={t('debtPayoff.labelSelectAccount')}
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-              options={accounts
-                .slice()
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((account) => accountSelectOption(account, account.name))}
-              className="min-w-[200px]"
-            />
-          </div>
+        <ReportToolbar
+          account={
+            <div>
+              <AccountSelect
+                label={t('debtPayoff.labelSelectAccount')}
+                value={selectedAccountId}
+                onChange={(e) => setSelectedAccountId(e.target.value)}
+                options={accounts
+                  .slice()
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((account) => accountSelectOption(account, account.name))}
+                className="min-w-[200px]"
+              />
+            </div>
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} />
+          }
+        >
           <div
             className={`${SEGMENTED_GROUP_CLASS} flex-wrap`}
             role="group"
@@ -711,8 +718,7 @@ export function DebtPayoffTimelineReport() {
               {t('debtPayoff.viewPrincipalVsInterest')}
             </button>
           </div>
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+        </ReportToolbar>
       </div>
 
       {/* Summary Cards */}

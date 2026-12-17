@@ -30,6 +30,7 @@ import { useReportData } from '@/hooks/useReportData';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { ReportToolbar } from '@/components/reports/ReportToolbar';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { CAPTION_CLASS, CellLabel, PHONE_HEADER_CLASS } from '@/components/ui/Table';
 import type {
@@ -347,15 +348,19 @@ export function CreditUtilizationReport() {
     <div className="space-y-6">
       {/* Account Filter */}
       <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-stretch justify-between">
-          <ReportAccountMultiSelect
-            accounts={creditAccounts}
-            value={selectedAccountIds}
-            onChange={setSelectedAccountIds}
-            filter={() => true}
-          />
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
+        <ReportToolbar
+          account={
+            <ReportAccountMultiSelect
+              accounts={creditAccounts}
+              value={selectedAccountIds}
+              onChange={setSelectedAccountIds}
+              filter={() => true}
+            />
+          }
+          actions={
+            <ReportToolbarActions onExportPdf={handleExportPdf} />
+          }
+        />
       </div>
 
       {/* Summary Cards. A card with no rate is excluded from the money totals
