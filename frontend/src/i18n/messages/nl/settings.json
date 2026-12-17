@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Bedragen van limieten van pensioenplannen",
         "budgetBuckets": "Budgetpotjes",
         "budgetPeriodBuckets": "Budgetperiodepotjes",
+        "budgetCategoryMonths": "Maandbedragen van budgetten",
         "investmentTransactionCharges": "Beleggingskosten en -belastingen",
         "scheduledInvestmentCharges": "Geplande beleggingskosten en -belastingen",
         "deletedTransactions": "Verwijderde transacties",

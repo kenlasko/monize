@@ -37,17 +37,29 @@ export const BUDGET_LINE_COLUMNS = new Set([
   "is_float",
 ]);
 
+/** A line's month amounts (docs/specs/budget-monthly-plan.md). */
+export const BUDGET_LINE_MONTH_COLUMNS = new Set([
+  "id",
+  "budget_category_id",
+  "month",
+  "amount",
+  "created_at",
+  "updated_at",
+]);
+
 const COLUMNS: Record<string, Set<string>> = {
   budget_buckets: BUDGET_BUCKET_COLUMNS,
   budget_categories: BUDGET_LINE_COLUMNS,
+  budget_category_months: BUDGET_LINE_MONTH_COLUMNS,
 };
 const toSnake = (str: string): string =>
   str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
 /**
- * The snapshot of a deleted budget holds its buckets and lines (the periods
- * cascaded away and are not recorded). Buckets go first: a line points at
- * one. A category or account deleted since is cleared on the line, as the
+ * The snapshot of a deleted budget holds its buckets and lines, each line
+ * with its month amounts (the periods cascaded away and are not recorded).
+ * Buckets go first: a line points at one; a line's month amounts follow it.
+ * A category or account deleted since is cleared on the line, as the
  * foreign key's SET NULL would have done had the budget stayed. The
  * referents are locked (FOR KEY SHARE) before the decision, so one deleted
  * between the read and the insert cannot fail the insert (CONC-011).
@@ -98,5 +110,12 @@ export async function restoreBudgetChildren(
         ? line.transferAccountId
         : null,
     });
+    const months: Record<string, any>[] = line.monthAmounts ?? [];
+    for (const month of months) {
+      await insert("budget_category_months", {
+        ...pick(month, "budget_category_months"),
+        budgetCategoryId: line.id,
+      });
+    }
   }
 }

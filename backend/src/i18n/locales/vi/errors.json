@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Không có hũ nào trong yêu cầu này có khóa \"{{ key }}\"",
     "transferLineDirectionFixed": "Không thể thay đổi chiều của một dòng chuyển khoản. Hãy xóa dòng này và thêm một dòng mới.",
     "floatAlreadyInBudget": "Ngân sách này đã có quỹ linh hoạt",
+    "planNeedsFixedBudget": "Chỉ có thể lập kế hoạch số tiền hàng tháng trên ngân sách hàng tháng Cố định không liên kết với thu nhập.",
+    "planDuplicateCell": "Cùng một dòng và tháng đã được gửi hai lần.",
+    "planRollingLine": "Dòng có chuyển tiếp không thể có số tiền hàng tháng. Hãy tắt chuyển tiếp của dòng trước.",
+    "rolloverNeedsNoMonthPlan": "Dòng này có số tiền hàng tháng trong kế hoạch năm. Hãy xóa chúng trước khi bật chuyển tiếp.",
+    "budgetTypeNeedsNoMonthPlan": "Ngân sách này có số tiền hàng tháng trong kế hoạch năm. Hãy xóa chúng trước khi thay đổi loại ngân sách.",
     "floatCannotBeIncome": "Quỹ linh hoạt là một dòng chi và không thể chuyển thành dòng thu.",
     "floatNotFound": "Ngân sách với ID {{ id }} không có quỹ linh hoạt"
   },

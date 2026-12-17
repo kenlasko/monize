@@ -970,6 +970,15 @@ export class UsersService {
     deleted.budgetPeriods = result[1] ?? 0;
 
     result = await manager.query(
+      `DELETE FROM budget_category_months WHERE budget_category_id IN
+         (SELECT bc.id FROM budget_categories bc
+          JOIN budgets b ON bc.budget_id = b.id
+          WHERE b.user_id = $1)`,
+      [userId],
+    );
+    deleted.budgetCategoryMonths = result[1] ?? 0;
+
+    result = await manager.query(
       `DELETE FROM budget_categories WHERE budget_id IN
          (SELECT id FROM budgets WHERE user_id = $1)`,
       [userId],

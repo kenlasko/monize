@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Geen enkel potje in dit verzoek heeft de sleutel \"{{ key }}\"",
     "transferLineDirectionFixed": "De richting van een overboekingsregel kan niet worden gewijzigd. Verwijder de regel en voeg een nieuwe toe.",
     "floatAlreadyInBudget": "Dit budget heeft al een vrij budget",
+    "planNeedsFixedBudget": "Maandbedragen kunnen alleen worden gepland voor een vast maandbudget dat niet aan inkomsten is gekoppeld.",
+    "planDuplicateCell": "Dezelfde regel en maand zijn twee keer verzonden.",
+    "planRollingLine": "Een regel die wordt overgedragen kan geen maandbedragen hebben. Zet eerst de overdracht van de regel uit.",
+    "rolloverNeedsNoMonthPlan": "Deze regel heeft maandbedragen in het jaarplan. Wis die voordat je overdracht inschakelt.",
+    "budgetTypeNeedsNoMonthPlan": "Dit budget heeft maandbedragen in het jaarplan. Wis die voordat je het budgettype wijzigt.",
     "floatCannotBeIncome": "Het vrije budget is een uitgavenregel en kan geen inkomstenregel worden.",
     "floatNotFound": "Budget met ID {{ id }} heeft geen vrij budget"
   },

@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Aucune enveloppe de cette requête n'a la clé « {{ key }} »",
     "transferLineDirectionFixed": "Le sens d'une ligne de virement ne peut pas être modifié. Supprimez-la et ajoutez une nouvelle ligne.",
     "floatAlreadyInBudget": "Ce budget a déjà une réserve flexible",
+    "planNeedsFixedBudget": "Les montants mensuels ne peuvent être planifiés que sur un budget mensuel Fixe qui n'est pas lié aux revenus.",
+    "planDuplicateCell": "La même ligne et le même mois ont été envoyés deux fois.",
+    "planRollingLine": "Une ligne avec report ne peut pas avoir de montants mensuels. Désactivez d'abord son report.",
+    "rolloverNeedsNoMonthPlan": "Cette ligne a des montants mensuels dans le plan annuel. Effacez-les avant d'activer le report.",
+    "budgetTypeNeedsNoMonthPlan": "Ce budget a des montants mensuels dans son plan annuel. Effacez-les avant de changer le type de budget.",
     "floatCannotBeIncome": "La réserve flexible est une ligne de dépenses et ne peut pas devenir une ligne de revenus.",
     "floatNotFound": "Le budget avec l'ID {{ id }} n'a pas de réserve flexible"
   },

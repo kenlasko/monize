@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Số tiền hạn mức của kế hoạch hưu trí",
         "budgetBuckets": "Hũ ngân sách",
         "budgetPeriodBuckets": "Hũ kỳ ngân sách",
+        "budgetCategoryMonths": "Số tiền hàng tháng của ngân sách",
         "investmentTransactionCharges": "Phí và thuế đầu tư",
         "scheduledInvestmentCharges": "Phí và thuế đầu tư theo lịch",
         "deletedTransactions": "Giao dịch đã xóa",

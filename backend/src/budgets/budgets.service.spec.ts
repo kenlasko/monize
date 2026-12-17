@@ -10,6 +10,7 @@ import {
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { DataSource, In } from "typeorm";
 import { NotFoundException, BadRequestException } from "@nestjs/common";
+import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
 import { BudgetsService } from "./budgets.service";
 import { ScheduledEffectiveAmountService } from "../scheduled-transactions/scheduled-effective-amount.service";
 import { ScheduledOccurrenceService } from "../scheduled-transactions/scheduled-occurrence.service";
@@ -90,6 +91,7 @@ describe("BudgetsService", () => {
   let service: BudgetsService;
   let budgetsRepository: Record<string, jest.Mock>;
   let budgetCategoriesRepository: Record<string, jest.Mock>;
+  let monthAmountsRepository: Record<string, jest.Mock>;
   let bucketsRepository: Record<string, jest.Mock>;
   let budgetAlertsRepository: Record<string, jest.Mock>;
   let dispatchService: Partial<jest.Mocked<NotificationDispatchService>>;
@@ -206,6 +208,7 @@ describe("BudgetsService", () => {
       remove: jest.fn(),
     };
 
+    monthAmountsRepository = { count: jest.fn().mockResolvedValue(0) };
     budgetCategoriesRepository = {
       create: jest
         .fn()
@@ -282,6 +285,7 @@ describe("BudgetsService", () => {
         [Budget, budgetsRepository as never],
         [Currency, currencyPlacesRepoMock({ BTC: 8 })],
         [BudgetCategory, budgetCategoriesRepository as never],
+        [BudgetCategoryMonth, monthAmountsRepository as never],
         [BudgetBucket, bucketsRepository as never],
         [Notification, budgetAlertsRepository as never],
         [Transaction, transactionsRepository as never],
@@ -478,7 +482,7 @@ describe("BudgetsService", () => {
       expect(budgetsRepository.find).toHaveBeenCalledWith({
         where: { userId: "user-1" },
         order: { createdAt: "DESC" },
-        relations: ["categories"],
+        relations: ["categories", "categories.monthAmounts"],
       });
     });
 
@@ -502,6 +506,7 @@ describe("BudgetsService", () => {
         where: { id: "budget-1", userId: "user-1" },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
@@ -542,6 +547,35 @@ describe("BudgetsService", () => {
       expect(result.name).toBe("Updated Budget");
       expect(result.description).toBe("New description");
       expect(result.isActive).toBe(false);
+    });
+
+    it("refuses to leave the monthly type while the plan holds month amounts, writing nothing (INV-BUDGET-007)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      scopedManager.query.mockResolvedValueOnce([{ planned: 3 }]);
+
+      await expect(
+        service.update("user-1", "budget-1", { budgetType: BudgetType.ANNUAL }),
+      ).rejects.toThrow(BadRequestException);
+      expect(budgetsRepository.findOne).toHaveBeenCalledWith({
+        where: { id: "budget-1", userId: "user-1" },
+        lock: { mode: "for_no_key_update" },
+      });
+      expect(String(scopedManager.query.mock.calls[0][0])).toContain(
+        "budget_category_months",
+      );
+      expect(budgetsRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("leaves the monthly type when the plan holds no month amounts", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetsRepository.save.mockImplementation((data) => data);
+      scopedManager.query.mockResolvedValueOnce([{ planned: 0 }]);
+
+      const result = await service.update("user-1", "budget-1", {
+        budgetType: BudgetType.ANNUAL,
+      });
+
+      expect(result.budgetType).toBe(BudgetType.ANNUAL);
     });
 
     it("does not overwrite fields not in the dto", async () => {
@@ -1128,6 +1162,52 @@ describe("BudgetsService", () => {
   });
 
   describe("updateCategory", () => {
+    it("refuses to turn rollover on for a line with month amounts, writing nothing (INV-BUDGET-007)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetCategoriesRepository.findOne.mockResolvedValue({
+        ...mockBudgetCategory,
+        rolloverType: RolloverType.NONE,
+        isFloat: false,
+      });
+      monthAmountsRepository.count.mockResolvedValue(2);
+
+      await expect(
+        service.updateCategory("user-1", "budget-1", "bc-1", {
+          rolloverType: RolloverType.MONTHLY,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      // The line row is locked before the month amounts are counted.
+      expect(budgetCategoriesRepository.findOne).toHaveBeenCalledWith({
+        where: { id: "bc-1", budgetId: "budget-1" },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(monthAmountsRepository.count).toHaveBeenCalledWith({
+        where: { budgetCategoryId: "bc-1" },
+      });
+      expect(budgetCategoriesRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("turns rollover on for a line with no month amounts", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetCategoriesRepository.findOne.mockResolvedValue({
+        ...mockBudgetCategory,
+        rolloverType: RolloverType.NONE,
+        isFloat: false,
+      });
+      budgetCategoriesRepository.save.mockImplementation((data) => data);
+
+      const result = await service.updateCategory(
+        "user-1",
+        "budget-1",
+        "bc-1",
+        {
+          rolloverType: RolloverType.MONTHLY,
+        },
+      );
+
+      expect(result.rolloverType).toBe(RolloverType.MONTHLY);
+    });
+
     it("sets includeSubcategories on a category line (issue #2910)", async () => {
       budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
       budgetCategoriesRepository.findOne.mockResolvedValue({
@@ -3820,6 +3900,7 @@ describe("BudgetsService", () => {
         where: { userId: "user-1", isActive: true },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",

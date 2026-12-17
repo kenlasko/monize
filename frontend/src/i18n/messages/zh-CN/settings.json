@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "退休计划额度金额",
         "budgetBuckets": "预算资金桶",
         "budgetPeriodBuckets": "预算期间资金桶",
+        "budgetCategoryMonths": "预算月度金额",
         "investmentTransactionCharges": "投资费用和税费",
         "scheduledInvestmentCharges": "计划的投资费用和税费",
         "deletedTransactions": "已删除的交易",

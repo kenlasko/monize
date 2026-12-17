@@ -332,3 +332,71 @@ test("budget-category-edit", async () => {
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+interface PlanLine {
+  id: string;
+  amount: string | number;
+  isIncome: boolean;
+  isTransfer: boolean;
+  isFloat?: boolean;
+  rolloverType?: string;
+}
+
+/**
+ * The Fixed monthly budget the showcase seed adds (the demo budget is 50/30/20,
+ * which has no annual plan). Its first income line is planned at double in
+ * April and October, the pension of website/docs/budgets.md "Annual Plan"; a
+ * PUT of the same cells is a no-op, so a second run changes nothing.
+ */
+async function seedPlan(api: ApiClient): Promise<string> {
+  const budgets = await api.get<
+    {
+      id: string;
+      strategy: string;
+      budgetType: string;
+      incomeLinked: boolean;
+    }[]
+  >("/budgets");
+  const fixed = budgets.find(
+    (b) =>
+      b.strategy === "FIXED" && b.budgetType === "MONTHLY" && !b.incomeLinked,
+  );
+  if (!fixed) {
+    throw new Error(
+      "The instance has no Fixed monthly budget. Run readme/01-seed.spec.ts first.",
+    );
+  }
+  const budget = await api.get<{ categories?: PlanLine[] }>(
+    `/budgets/${fixed.id}`,
+  );
+  const income = (budget.categories ?? []).find(
+    (line) =>
+      line.isIncome &&
+      !line.isTransfer &&
+      (line.rolloverType ?? "NONE") === "NONE",
+  );
+  if (income) {
+    const year = todayYmd().slice(0, 4);
+    const doubled = Number(income.amount) * 2;
+    await api.put(`/budgets/${fixed.id}/plan`, {
+      cells: ["04", "10"].map((m) => ({
+        budgetCategoryId: income.id,
+        month: `${year}-${m}`,
+        amount: doubled,
+      })),
+    });
+  }
+  return fixed.id;
+}
+
+test("budget-annual-plan", async () => {
+  const id = await seedPlan(apiFor(page));
+  await go(`/budgets/${id}/plan`);
+  await expect(
+    page.getByRole("heading", { name: "Annual Plan", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByRole("table")).toBeVisible();
+  await waitForReady(page);
+  await top();
+  await docShot(page, "budget-annual-plan");
+});

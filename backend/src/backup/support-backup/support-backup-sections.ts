@@ -39,6 +39,7 @@ export const SECTION_TABLES: Record<SupportBackupSection, string[]> = {
     "budgets",
     "budget_buckets",
     "budget_categories",
+    "budget_category_months",
     "budget_periods",
     "budget_period_categories",
     "budget_period_buckets",

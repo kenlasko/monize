@@ -340,6 +340,7 @@ export class TriviaDailyLoader {
         where: { userId, isActive: true },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
@@ -369,7 +370,7 @@ export class TriviaDailyLoader {
           .map((line) => ({
             spent: resolveCategorySpentOrNull(line, spending),
             budgeted: effectiveLineBudget(
-              resolveBudgetLineBudgeted(line, false, 0),
+              resolveBudgetLineBudgeted(line, false, 0, periodStart),
               rollover.get(line.id),
             ),
           })),

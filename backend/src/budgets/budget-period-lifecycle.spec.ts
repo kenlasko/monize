@@ -14,6 +14,7 @@ import {
 } from "./entities/budget-category.entity";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
+import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import {
   BudgetBucket,
@@ -63,6 +64,7 @@ describe("Budget Period Lifecycle Integration", () => {
   /** The buckets the close's own transaction reads. */
   let currentBucketsForClose: BudgetBucket[] = [];
   let periodBucketsRepository: Record<string, jest.Mock>;
+  let monthAmountsRepository: Record<string, jest.Mock>;
   let transactionsRepository: Record<string, jest.Mock>;
   let splitsRepository: Record<string, jest.Mock>;
   let budgetsService: Record<string, jest.Mock>;
@@ -251,13 +253,19 @@ describe("Budget Period Lifecycle Integration", () => {
 
     budgetsRepository = {
       find: jest.fn().mockResolvedValue([]),
+      // The lazy opening locks the budget row first.
+      findOne: jest.fn().mockResolvedValue({ id: "budget-1" }),
     };
+
+    monthAmountsRepository = { find: jest.fn().mockResolvedValue([]) };
 
     ({ manager: scopedManager, dataSource: scopedDataSource } =
       createScopedDbMocks([
         [BudgetPeriod, periodsRepository as never],
         [BudgetPeriodCategory, periodCategoriesRepository as never],
         [BudgetPeriodBucket, periodBucketsRepository as never],
+        // A period opens from the month amounts stored when it is written.
+        [BudgetCategoryMonth, monthAmountsRepository as never],
         [
           BudgetBucket,
           {

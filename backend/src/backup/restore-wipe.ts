@@ -205,6 +205,14 @@ export async function deleteAllUserData(
      (SELECT id FROM budgets WHERE user_id = $1)`,
     [userId],
   );
+  // Before budget_categories, whose id it references.
+  await manager.query(
+    `DELETE FROM budget_category_months WHERE budget_category_id IN
+     (SELECT bc.id FROM budget_categories bc
+      JOIN budgets b ON bc.budget_id = b.id
+      WHERE b.user_id = $1)`,
+    [userId],
+  );
   await manager.query(
     `DELETE FROM budget_categories WHERE budget_id IN
      (SELECT id FROM budgets WHERE user_id = $1)`,

@@ -48,6 +48,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   budgets: 'Budgets',
   budgetBuckets: { translationKey: 'restoreResult.counts.budgetBuckets' },
   budgetCategories: 'Budget Categories',
+  budgetCategoryMonths: { translationKey: 'restoreResult.counts.budgetCategoryMonths' },
   budgetPeriods: 'Budget Periods',
   budgetPeriodCategories: 'Budget Period Categories',
   budgetPeriodBuckets: { translationKey: 'restoreResult.counts.budgetPeriodBuckets' },

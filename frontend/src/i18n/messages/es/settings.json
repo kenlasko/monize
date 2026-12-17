@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Cifras de límites de planes de jubilación",
         "budgetBuckets": "Bolsillos del presupuesto",
         "budgetPeriodBuckets": "Bolsillos de períodos del presupuesto",
+        "budgetCategoryMonths": "Importes mensuales del presupuesto",
         "investmentTransactionCharges": "Comisiones e impuestos de inversión",
         "scheduledInvestmentCharges": "Comisiones e impuestos de inversión programados",
         "deletedTransactions": "Transacciones eliminadas",

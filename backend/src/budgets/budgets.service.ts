@@ -7,11 +7,12 @@ import {
 import { tr } from "../i18n/translate";
 import { DataSource, EntityManager, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
-import { Budget } from "./entities/budget.entity";
+import { Budget, BudgetType } from "./entities/budget.entity";
 import {
   BudgetCategory,
   RolloverType,
 } from "./entities/budget-category.entity";
+import { BudgetCategoryMonth } from "./entities/budget-category-month.entity";
 import { CreateTransferIncomeLineDto } from "./dto/create-transfer-income-line.dto";
 import { CreateFloatLineDto } from "./dto/create-float-line.dto";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
@@ -520,7 +521,7 @@ export class BudgetsService {
       m.getRepository(Budget).find({
         where: { userId },
         order: { createdAt: "DESC" },
-        relations: ["categories"],
+        relations: ["categories", "categories.monthAmounts"],
       }),
     );
   }
@@ -573,6 +574,7 @@ export class BudgetsService {
         where: { id, userId },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
@@ -619,9 +621,38 @@ export class BudgetsService {
     if (updateBudgetDto.config !== undefined)
       budget.config = updateBudgetDto.config;
 
-    const saved = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Budget).save(budget),
-    );
+    const saved = await withScopedDb(this.dataSource, async (m) => {
+      // Month amounts are a monthly budget's (INV-BUDGET-007): leaving the
+      // monthly type is refused while the plan holds any, so no surface has
+      // to choose between a stored month and a prorated annual amount. The
+      // budget row is locked first, the row a plan save locks before it
+      // checks the type, so the two cannot both pass.
+      if (
+        updateBudgetDto.budgetType !== undefined &&
+        updateBudgetDto.budgetType !== BudgetType.MONTHLY
+      ) {
+        await m.getRepository(Budget).findOne({
+          where: { id, userId },
+          lock: { mode: "for_no_key_update" },
+        });
+        const [{ planned }] = await m.query(
+          `SELECT COUNT(*)::int AS planned
+             FROM budget_category_months bcm
+             JOIN budget_categories bc ON bc.id = bcm.budget_category_id
+            WHERE bc.budget_id = $1`,
+          [id],
+        );
+        if (Number(planned) > 0) {
+          throw new BadRequestException(
+            tr(
+              "errors.budgets.budgetTypeNeedsNoMonthPlan",
+              "This budget has monthly amounts in its annual plan. Clear them before changing the budget type.",
+            ),
+          );
+        }
+      }
+      return m.getRepository(Budget).save(budget);
+    });
     // `config.transfersInAsIncome` changes what the summary counts.
     this.invalidateCategoryActuals(id);
 
@@ -742,7 +773,11 @@ export class BudgetsService {
       // does, or this period's actuals on it would be left out of the close.
       const openPeriod = await lockOpenPeriod(m, budget.id);
       if (openPeriod) {
-        const budgeted = openingLineBudgeted(budget, line);
+        const budgeted = openingLineBudgeted(
+          budget,
+          line,
+          openPeriod.periodStart,
+        );
         const periodCats = m.getRepository(BudgetPeriodCategory);
         await periodCats.save(
           periodCats.create({
@@ -904,7 +939,11 @@ export class BudgetsService {
       // the float gets its row here, as `addCategory` gives a category line.
       const openPeriod = await lockOpenPeriod(m, budgetId);
       if (openPeriod) {
-        const budgeted = openingLineBudgeted(budget, line);
+        const budgeted = openingLineBudgeted(
+          budget,
+          line,
+          openPeriod.periodStart,
+        );
         const periodCats = m.getRepository(BudgetPeriodCategory);
         await periodCats.save(
           periodCats.create({
@@ -978,6 +1017,33 @@ export class BudgetsService {
             "The float is an expense line and cannot be made an income line.",
           ),
         );
+      }
+
+      // A rolling line keeps one amount for every month (INV-BUDGET-007):
+      // turning rollover on is refused while the plan holds month amounts
+      // for the line. The line row is locked first, the row a plan save
+      // locks before it checks the line's rollover, so the two cannot both
+      // pass and leave a rolling line with month amounts.
+      if (
+        dto.rolloverType !== undefined &&
+        dto.rolloverType !== RolloverType.NONE &&
+        budgetCategory.rolloverType === RolloverType.NONE
+      ) {
+        await repo.findOne({
+          where: { id: categoryId, budgetId },
+          lock: { mode: "pessimistic_write" },
+        });
+        const planned = await m
+          .getRepository(BudgetCategoryMonth)
+          .count({ where: { budgetCategoryId: categoryId } });
+        if (planned > 0) {
+          throw new BadRequestException(
+            tr(
+              "errors.budgets.rolloverNeedsNoMonthPlan",
+              "This line has monthly amounts in the annual plan. Clear them before turning on rollover.",
+            ),
+          );
+        }
       }
 
       this.applyCategoryUpdate(budgetCategory, dto);
@@ -1906,6 +1972,7 @@ export class BudgetsService {
         where: { userId, isActive: true },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",
@@ -2030,6 +2097,7 @@ export class BudgetsService {
         bc,
         budget.incomeLinked,
         actualIncome,
+        periodStart,
       );
       const budgeted = effectiveLineBudget(planned, rolloverIn.get(bc.id));
 

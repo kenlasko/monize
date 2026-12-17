@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Emeklilik planı limit tutarları",
         "budgetBuckets": "Bütçe zarfları",
         "budgetPeriodBuckets": "Bütçe dönemi zarfları",
+        "budgetCategoryMonths": "Bütçe aylık tutarları",
         "investmentTransactionCharges": "Yatırım ücretleri ve vergileri",
         "scheduledInvestmentCharges": "Planlanmış yatırım ücretleri ve vergileri",
         "deletedTransactions": "Silinen işlemler",

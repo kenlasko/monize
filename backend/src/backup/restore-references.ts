@@ -227,6 +227,7 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     transfer_account_id: "accounts",
     bucket_id: "budget_buckets",
   },
+  budget_category_months: { budget_category_id: "budget_categories" },
   budget_periods: { budget_id: "budgets" },
   budget_period_categories: {
     budget_period_id: "budget_periods",

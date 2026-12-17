@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Patch,
+  Put,
   Param,
   Delete,
   UseGuards,
@@ -26,6 +27,9 @@ import { BudgetPeriodService } from "./budget-period.service";
 import { BudgetGeneratorService } from "./budget-generator.service";
 import { BudgetReportsService } from "./budget-reports.service";
 import { BudgetBucketsService } from "./budget-buckets.service";
+import { BudgetPlanService } from "./budget-plan.service";
+import { BudgetAnnualReportService } from "./budget-annual-report.service";
+import { UpdateBudgetPlanDto } from "./dto/update-budget-plan.dto";
 import { CreateBudgetBucketDto } from "./dto/create-budget-bucket.dto";
 import { UpdateBudgetBucketDto } from "./dto/update-budget-bucket.dto";
 import { CreateBudgetDto } from "./dto/create-budget.dto";
@@ -38,6 +42,7 @@ import { BulkUpdateBudgetCategoriesDto } from "./dto/bulk-update-budget-categori
 import { GenerateBudgetDto } from "./dto/generate-budget.dto";
 import { ApplyGeneratedBudgetDto } from "./dto/apply-generated-budget.dto";
 import {
+  BudgetAnnualReportQueryDto,
   BudgetReportMonthsQueryDto,
   BudgetReportQueryDto,
   reportMonthsOf,
@@ -65,6 +70,8 @@ export class BudgetsController {
     private readonly budgetGeneratorService: BudgetGeneratorService,
     private readonly budgetReportsService: BudgetReportsService,
     private readonly budgetBucketsService: BudgetBucketsService,
+    private readonly budgetPlanService: BudgetPlanService,
+    private readonly budgetAnnualReportService: BudgetAnnualReportService,
   ) {}
 
   @Post()
@@ -290,6 +297,24 @@ export class BudgetsController {
     );
   }
 
+  @Put(":id/plan")
+  @ApiOperation({
+    summary:
+      "Write monthly planned amounts of a Fixed budget's lines (null clears a month)",
+  })
+  @ApiParam({ name: "id", description: "Budget UUID" })
+  @ApiResponse({ status: 200, description: "The budget with its lines" })
+  @ApiResponse({ status: 400, description: "Bad request" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Budget or line not found" })
+  savePlan(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateBudgetPlanDto,
+  ) {
+    return this.budgetPlanService.savePlan(req.user.id, id, dto.cells);
+  }
+
   @Get(":id/buckets")
   @AllowDelegate()
   @ApiOperation({ summary: "List the buckets of a budget" })
@@ -409,6 +434,29 @@ export class BudgetsController {
   }
 
   // --- Budget Reports ---
+
+  @Get(":id/reports/annual")
+  @AllowDelegate()
+  @ApiOperation({
+    summary:
+      "Annual budget vs actual: every month's budget, actual and variance by line",
+  })
+  @ApiParam({ name: "id", description: "Budget UUID" })
+  @ApiQuery({ name: "year", required: true, type: Number })
+  @ApiResponse({ status: 200, description: "Annual report retrieved" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Budget not found" })
+  getAnnualReport(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query() query: BudgetAnnualReportQueryDto,
+  ) {
+    return this.budgetAnnualReportService.getAnnualReport(
+      req.user.id,
+      id,
+      query.year,
+    );
+  }
 
   @Get(":id/reports/trend")
   @AllowDelegate()

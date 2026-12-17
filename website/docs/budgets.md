@@ -459,13 +459,32 @@ Once a budget has more than one period, a **Period:** selector appears at the to
 
 ---
 
+## Annual Plan
+
+A Fixed monthly budget that is not income-linked can plan each line month by month: a pension that pays double in April and October, an insurance premium due every January, a holiday in August. Click **Annual Plan** on the budget dashboard to open the plan for the current year, and use the arrows beside the year to move to another one.
+
+Each line of the budget is a row, under **Income** and **Expenses**, with one amount per month and its **Year** total. A grey amount is the line's own monthly amount (its **Budget Amount**); type over it to plan that month differently, or empty the cell to go back to the line's amount. **Total income**, **Total expenses** and the **Net cash flow** of each month and of the year follow every change.
+
+Tick one or more lines to work on several months at once:
+
+- **Set Amount** sets one amount for the selected lines in every month of a **From** / **To** range.
+- **Copy Actuals** plans each month of the range at what actually happened in it, for the selected lines. **Actuals from** chooses **This year** (to bring past months in line with what was spent) or **The same months last year** (a starting point for a new year). A month that has not finished yet (the current month included), or whose actual is unknown because an exchange rate is missing, is left as it was, and Monize says how many were.
+
+![The Annual Plan of a Fixed monthly budget](images/budget-annual-plan.png)
+
+Nothing is written until you click **Save Plan**; **Discard Changes** drops every unsaved edit. There is one plan per budget: saving overwrites the months you changed, past or future. When you change a month that already has a budget period, that period's budgeted amount changes with it, so the dashboard and the reports agree with the plan.
+
+A line that rolls over (see [Rollover Rules](#rollover-rules)) keeps its one amount for every month and is shown as **Rolls over**. To turn rollover on for a line that has monthly amounts, clear its months in the plan first. Likewise, a budget whose plan has monthly amounts keeps the **Monthly** budget type until they are cleared. On any other strategy, or on an income-linked budget, the page explains that monthly amounts need a Fixed budget.
+
+---
+
 ## Budget Reports
 
 Nine budget-specific reports are available in the **Budget** category of the [Reports](reports.md#budget-reports) page:
 
 | Report | Description |
 |--------|-------------|
-| **Budget vs Actual** | Compare your budgeted amounts to actual spending over time across all categories |
+| **Budget vs Actual** | Compare your budgeted amounts to actual spending over time across all categories; **By Category** adds the annual table described below |
 | **Budget Health Score** | Get a 0--100 health score for your budget with detailed per-category impact analysis, for the current month or any period you pick (the budget and spending of every month in it are added together and scored as one) |
 | **Seasonal Spending Patterns** | Discover seasonal trends and high-spending months across your budget categories |
 | **Budget Trend** | Line chart showing total budgeted vs total actual spending over the period you pick, to track improvement |
@@ -478,6 +497,18 @@ Nine budget-specific reports are available in the **Budget** category of the [Re
 Budget Health Score, Budget Trend, Category Performance, Savings Rate and Health Score History share the period selector the other reports use (**MTD**, **1M**, **3M**, **YTD**, **1Y**, **2Y**, **5Y**, **All Time** and **Custom**), with arrows to step back through earlier periods. Budgets work in whole months, so **MTD** and **1M** both show the current month, the current **1Y** is the twelve months ending this one, and **All Time** starts at the budget's first month. When the period ends before the current month, Savings Rate shows the **Last Rate in Period** and Health Score History the **Last Score in Period** in place of the current figure. See [Date Range Selection](reports.md#date-range-selection).
 
 ![The Budget vs Actual report](images/report-budget-vs-actual.png)
+
+### Annual Budget vs Actual
+
+Choose **By Category** in the **Budget vs Actual** report to see, below the category charts, the **Annual Budget vs Actual** table for the selected budget. Use the arrows beside the year to move between years.
+
+Each month, and the **Year**, has three columns: **Budget** (the month's amount from the [Annual Plan](#annual-plan), or the line's own amount; on an income-linked budget, the line's percentage of that month's income; on an annual or pay-period budget, the amount's share of a month), **Actual** and **Variance** (actual less budget). Spending over budget and income under budget are shown in red. Income and expenses are separate sections, each with its total, and the **Net cash flow** row below them is income less expenses for every month and for the year.
+
+A category with subcategories in the budget is a row of its own whose figures add up its subcategories; click the arrow beside it to hide or show them, or use **Expand All** and **Collapse All**. Turn on **Year to date** to add a **YTD** column covering January to the current month. Select an actual to open the transactions behind it in that month. A transfer line has no link, because the register cannot show exactly what it counts.
+
+![The Annual Budget vs Actual table](images/report-budget-annual.png)
+
+A month whose transactions include one with no exchange rate to the budget's currency shows the converted part marked as partial, with no variance, and the note under the table names the missing rates. On an income-linked budget, a month whose income is missing a rate marks the budget figures partial in the same way. **Export** saves the table as CSV (each figure a number, an unknown one left empty) or as PDF (one table each for Budget, Actual and Variance).
 
 Additionally, a **Budget Variance** metric is available in the [custom report builder](reports.md#custom-report-builder), so you can create your own budget-related reports with flexible filters and groupings.
 

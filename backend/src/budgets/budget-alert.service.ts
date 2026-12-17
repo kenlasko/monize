@@ -176,6 +176,7 @@ export class BudgetAlertService {
             where: { isActive: true },
             relations: [
               "categories",
+              "categories.monthAmounts",
               "categories.category",
               "categories.category.parent",
               "categories.transferAccount",
@@ -238,6 +239,7 @@ export class BudgetAlertService {
             where: { isActive: true },
             relations: [
               "categories",
+              "categories.monthAmounts",
               "categories.category",
               "categories.category.parent",
               "categories.transferAccount",
@@ -1304,6 +1306,7 @@ export class BudgetAlertService {
         bc,
         budget.incomeLinked,
         actualIncome,
+        periodStart,
       );
       const budgeted = effectiveLineBudget(planned, rolloverIn.get(bc.id));
       const spentAggregate = resolveCategorySpentAggregate(bc, spending);

@@ -363,6 +363,11 @@
     "bucketKeyUnknown": "Nenhum cofre neste pedido tem a chave \"{{ key }}\"",
     "transferLineDirectionFixed": "Não é possível alterar a direção de uma linha de transferência. Remova-a e adicione uma nova linha.",
     "floatAlreadyInBudget": "Este orçamento já tem um fundo flexível",
+    "planNeedsFixedBudget": "Os montantes mensais só podem ser planeados num orçamento mensal Fixo que não esteja ligado à receita.",
+    "planDuplicateCell": "A mesma linha e o mesmo mês foram enviados duas vezes.",
+    "planRollingLine": "Uma linha com transição não pode ter montantes mensais. Desative primeiro a sua transição.",
+    "rolloverNeedsNoMonthPlan": "Esta linha tem montantes mensais no plano anual. Limpe-os antes de ativar a transição.",
+    "budgetTypeNeedsNoMonthPlan": "Este orçamento tem montantes mensais no seu plano anual. Limpe-os antes de alterar o tipo de orçamento.",
     "floatCannotBeIncome": "O fundo flexível é uma linha de despesa e não pode passar a ser uma linha de rendimento.",
     "floatNotFound": "O orçamento com ID {{ id }} não tem fundo flexível"
   },

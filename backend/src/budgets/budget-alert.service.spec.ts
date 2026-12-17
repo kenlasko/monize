@@ -1819,6 +1819,7 @@ describe("BudgetAlertService", () => {
         where: { isActive: true },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.category.parent",
           "categories.transferAccount",

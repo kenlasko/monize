@@ -36,6 +36,7 @@ export const DOCS_LINKS = {
   budgetVelocity: { page: 'budgets', section: 'spending-velocity' },
   budgetBuckets: { page: 'budgets', section: 'buckets' },
   budgetFloat: { page: 'budgets', section: 'the-float' },
+  budgetPlan: { page: 'budgets', section: 'annual-plan' },
   categories: { page: 'categories-and-payees', section: 'categories' },
   payees: { page: 'categories-and-payees', section: 'payees' },
   googlePlacesSetup: { page: 'categories-and-payees', section: 'setting-up-google-places' },

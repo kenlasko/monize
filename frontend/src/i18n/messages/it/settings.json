@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Importi dei limiti dei piani pensionistici",
         "budgetBuckets": "Buste del budget",
         "budgetPeriodBuckets": "Buste dei periodi del budget",
+        "budgetCategoryMonths": "Importi mensili del budget",
         "investmentTransactionCharges": "Commissioni e imposte sugli investimenti",
         "scheduledInvestmentCharges": "Commissioni e imposte sugli investimenti pianificati",
         "deletedTransactions": "Transazioni eliminate",

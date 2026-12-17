@@ -7,6 +7,8 @@ import {
   BudgetVelocity,
   BudgetTrendPoint,
   CategoryTrendSeries,
+  BudgetAnnualReport,
+  BudgetPlanCell,
   HealthScoreResult,
   SeasonalPattern,
   FlexGroupStatus,
@@ -137,6 +139,26 @@ export const budgetsApi = {
       { categories },
     );
     invalidateCache('budgets:');
+    return response.data;
+  },
+
+  /**
+   * Writes monthly planned amounts (docs/specs/budget-monthly-plan.md); a
+   * cell with `amount: null` clears its month. Answers the budget with its
+   * lines and their month amounts.
+   */
+  savePlan: async (budgetId: string, cells: BudgetPlanCell[]): Promise<Budget> => {
+    const response = await apiClient.put<Budget>(`/budgets/${budgetId}/plan`, { cells });
+    invalidateCache('budgets:');
+    return response.data;
+  },
+
+  /** Every month's budget, actual and variance by line for one calendar year. */
+  getAnnualReport: async (budgetId: string, year: number): Promise<BudgetAnnualReport> => {
+    const response = await apiClient.get<BudgetAnnualReport>(
+      `/budgets/${budgetId}/reports/annual`,
+      { params: { year } },
+    );
     return response.data;
   },
 

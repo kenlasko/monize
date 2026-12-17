@@ -63,6 +63,12 @@ vi.mock('@/components/budgets/BudgetCategoryTrend', () => ({
   ),
 }));
 
+vi.mock('@/components/reports/BudgetAnnualComparison', () => ({
+  BudgetAnnualComparison: ({ budgetId, budgetName }: { budgetId: string; budgetName: string }) => (
+    <div data-testid="annual-comparison">{`${budgetId}:${budgetName}`}</div>
+  ),
+}));
+
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
   BarChart: ({ children }: any) => <div data-testid="bar-chart">{children}</div>,
@@ -207,10 +213,13 @@ describe('BudgetVsActualReport', () => {
     await waitFor(() => {
       expect(screen.getByTestId('cat-trend')).toBeInTheDocument();
     });
+    // The annual table sits below the category trend, for the selected budget.
+    expect(screen.getByTestId('annual-comparison')).toHaveTextContent(`${makeBudget().id}:${makeBudget().name}`);
     // Toggle back to overview
     await act(async () => {
       fireEvent.click(screen.getByText('Overview'));
     });
+    expect(screen.queryByTestId('annual-comparison')).toBeNull();
   });
 
   it('switches budget and months selectors and refetches', async () => {

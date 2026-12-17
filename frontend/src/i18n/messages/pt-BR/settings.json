@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Valores dos limites de planos de aposentadoria",
         "budgetBuckets": "Caixinhas do orçamento",
         "budgetPeriodBuckets": "Caixinhas do período do orçamento",
+        "budgetCategoryMonths": "Valores mensais do orçamento",
         "investmentTransactionCharges": "Taxas e impostos de investimento",
         "scheduledInvestmentCharges": "Taxas e impostos de investimento agendados",
         "deletedTransactions": "Transações excluídas",

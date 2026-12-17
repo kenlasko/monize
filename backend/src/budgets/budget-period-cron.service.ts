@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { linePlanForMonth } from "./budget-month-plan.util";
 import { Cron } from "@nestjs/schedule";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -82,6 +83,7 @@ export class BudgetPeriodCronService {
             where: { isActive: true },
             relations: [
               "categories",
+              "categories.monthAmounts",
               "categories.category",
               "categories.transferAccount",
             ],
@@ -327,7 +329,9 @@ export class BudgetPeriodCronService {
         const categoryData = expenseCategories.map((bc) => {
           const pc = frozenByLine.get(bc.id);
           const budgeted = Number(
-            pc?.effectiveBudget ?? pc?.budgetedAmount ?? bc.amount,
+            pc?.effectiveBudget ??
+              pc?.budgetedAmount ??
+              linePlanForMonth(budget, bc, period.periodStart),
           );
           const actual = Number(pc?.actualAmount ?? 0);
           return {

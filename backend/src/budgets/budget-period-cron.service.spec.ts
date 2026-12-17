@@ -303,6 +303,7 @@ describe("BudgetPeriodCronService", () => {
         where: { isActive: true },
         relations: [
           "categories",
+          "categories.monthAmounts",
           "categories.category",
           "categories.transferAccount",
         ],

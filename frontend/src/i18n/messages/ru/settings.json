@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Суммы лимитов пенсионных планов",
         "budgetBuckets": "Конверты бюджета",
         "budgetPeriodBuckets": "Конверты периода бюджета",
+        "budgetCategoryMonths": "Ежемесячные суммы бюджета",
         "investmentTransactionCharges": "Комиссии и налоги по инвестициям",
         "scheduledInvestmentCharges": "Запланированные комиссии и налоги по инвестициям",
         "deletedTransactions": "Удалённые транзакции",

@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Montants des plafonds des plans de retraite",
         "budgetBuckets": "Enveloppes budgétaires",
         "budgetPeriodBuckets": "Enveloppes de périodes budgétaires",
+        "budgetCategoryMonths": "Montants mensuels du budget",
         "investmentTransactionCharges": "Frais et taxes d'investissement",
         "scheduledInvestmentCharges": "Frais et taxes d'investissement planifiés",
         "deletedTransactions": "Transactions supprimées",

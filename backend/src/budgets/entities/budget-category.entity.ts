@@ -8,11 +8,13 @@ import {
   JoinColumn,
   Index,
   Check,
+  OneToMany,
 } from "typeorm";
 import { Budget } from "./budget.entity";
 import { Category } from "../../categories/entities/category.entity";
 import { Account } from "../../accounts/entities/account.entity";
 import { BudgetBucket } from "./budget-bucket.entity";
+import { BudgetCategoryMonth } from "./budget-category-month.entity";
 
 const decimalTransformer = {
   from: (value: string | null): number | null => {
@@ -171,6 +173,14 @@ export class BudgetCategory {
    */
   @Column({ name: "is_float", default: false })
   isFloat: boolean;
+
+  /**
+   * The line's planned amount for individual months
+   * (docs/specs/budget-monthly-plan.md). Loaded where the line's plan for a
+   * month is read; `lineMonthAmount` is the one reader (INV-BUDGET-007).
+   */
+  @OneToMany(() => BudgetCategoryMonth, (m) => m.budgetCategory)
+  monthAmounts?: BudgetCategoryMonth[];
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

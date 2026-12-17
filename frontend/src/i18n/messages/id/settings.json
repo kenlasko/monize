@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "Nilai batas rencana pensiun",
         "budgetBuckets": "Kantong anggaran",
         "budgetPeriodBuckets": "Kantong periode anggaran",
+        "budgetCategoryMonths": "Jumlah bulanan anggaran",
         "investmentTransactionCharges": "Biaya dan pajak investasi",
         "scheduledInvestmentCharges": "Biaya dan pajak investasi terjadwal",
         "deletedTransactions": "Transaksi yang dihapus",

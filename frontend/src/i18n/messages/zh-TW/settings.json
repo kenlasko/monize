@@ -958,6 +958,7 @@
         "retirementPlanLimitYears": "退休計畫額度金額",
         "budgetBuckets": "預算資金桶",
         "budgetPeriodBuckets": "預算期間資金桶",
+        "budgetCategoryMonths": "預算每月金額",
         "investmentTransactionCharges": "投資費用與稅費",
         "scheduledInvestmentCharges": "排程的投資費用與稅費",
         "deletedTransactions": "已刪除的交易",

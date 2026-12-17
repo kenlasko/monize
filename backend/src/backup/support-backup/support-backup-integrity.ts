@@ -1,5 +1,6 @@
 import { TableMap } from "./support-backup-scope";
 import { withSharedSupportRefs } from "./support-backup-shared-refs";
+import { BUDGET_REFS } from "./support-backup-refs.budgets";
 import * as categoryTax from "./support-backup-refs.category-tax";
 
 /**
@@ -359,41 +360,7 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
     { column: "category_id", refTable: "categories", onMissing: "dropRow" },
   ],
-  budget_buckets: [
-    { column: "budget_id", refTable: "budgets", onMissing: "dropRow" },
-  ],
-  budget_categories: [
-    { column: "budget_id", refTable: "budgets", onMissing: "dropRow" },
-    { column: "category_id", refTable: "categories", onMissing: "null" },
-    { column: "transfer_account_id", refTable: "accounts", onMissing: "null" },
-    // Nullable, ON DELETE SET NULL: a line without its bucket is unassigned.
-    { column: "bucket_id", refTable: "budget_buckets", onMissing: "null" },
-  ],
-  budget_periods: [
-    { column: "budget_id", refTable: "budgets", onMissing: "dropRow" },
-  ],
-  budget_period_categories: [
-    {
-      column: "budget_period_id",
-      refTable: "budget_periods",
-      onMissing: "dropRow",
-    },
-    {
-      column: "budget_category_id",
-      refTable: "budget_categories",
-      onMissing: "dropRow",
-    },
-    { column: "category_id", refTable: "categories", onMissing: "null" },
-  ],
-  budget_period_buckets: [
-    {
-      column: "budget_period_id",
-      refTable: "budget_periods",
-      onMissing: "dropRow",
-    },
-    // Nullable, ON DELETE SET NULL: the row keeps bucket_name without it.
-    { column: "bucket_id", refTable: "budget_buckets", onMissing: "null" },
-  ],
+  ...BUDGET_REFS,
   notifications: [
     { column: "budget_id", refTable: "budgets", onMissing: "null" },
     {

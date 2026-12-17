@@ -5,6 +5,8 @@ import { BudgetPeriodService } from "./budget-period.service";
 import { BudgetGeneratorService } from "./budget-generator.service";
 import { BudgetReportsService } from "./budget-reports.service";
 import { BudgetBucketsService } from "./budget-buckets.service";
+import { BudgetPlanService } from "./budget-plan.service";
+import { BudgetAnnualReportService } from "./budget-annual-report.service";
 import { ParseUUIDPipe } from "@nestjs/common";
 import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants";
 import { ALLOW_DELEGATE_KEY } from "../delegation/decorators/delegate-access.decorator";
@@ -24,6 +26,8 @@ describe("BudgetsController", () => {
   let mockBudgetBucketsService: Partial<
     Record<keyof BudgetBucketsService, jest.Mock>
   >;
+  let mockBudgetPlanService: { savePlan: jest.Mock };
+  let mockBudgetAnnualReportService: { getAnnualReport: jest.Mock };
   const mockReq = { user: { id: "user-1" } };
 
   beforeEach(async () => {
@@ -52,6 +56,9 @@ describe("BudgetsController", () => {
       update: jest.fn(),
       remove: jest.fn(),
     };
+
+    mockBudgetPlanService = { savePlan: jest.fn() };
+    mockBudgetAnnualReportService = { getAnnualReport: jest.fn() };
 
     mockBudgetPeriodService = {
       findAll: jest.fn(),
@@ -90,10 +97,53 @@ describe("BudgetsController", () => {
           useValue: mockBudgetReportsService,
         },
         { provide: BudgetBucketsService, useValue: mockBudgetBucketsService },
+        { provide: BudgetPlanService, useValue: mockBudgetPlanService },
+        {
+          provide: BudgetAnnualReportService,
+          useValue: mockBudgetAnnualReportService,
+        },
       ],
     }).compile();
 
     controller = module.get<BudgetsController>(BudgetsController);
+  });
+
+  describe("monthly plan and annual report (docs/specs/budget-monthly-plan.md)", () => {
+    const proto = BudgetsController.prototype as unknown as Record<
+      string,
+      (...args: never[]) => unknown
+    >;
+
+    it("savePlan forwards the cells, and only the annual report is open to a delegate", async () => {
+      mockBudgetPlanService.savePlan.mockResolvedValue("saved");
+      const cells = [
+        { budgetCategoryId: "line-1", month: "2027-04", amount: 4000 },
+      ];
+      await expect(
+        controller.savePlan(mockReq, "budget-1", { cells }),
+      ).resolves.toBe("saved");
+      expect(mockBudgetPlanService.savePlan).toHaveBeenCalledWith(
+        "user-1",
+        "budget-1",
+        cells,
+      );
+      expect(
+        Reflect.getMetadata(ALLOW_DELEGATE_KEY, proto.savePlan),
+      ).toBeUndefined();
+      expect(
+        Reflect.getMetadata(ALLOW_DELEGATE_KEY, proto.getAnnualReport),
+      ).toBe(true);
+    });
+
+    it("getAnnualReport forwards the year", async () => {
+      mockBudgetAnnualReportService.getAnnualReport.mockResolvedValue("report");
+      await expect(
+        controller.getAnnualReport(mockReq, "budget-1", { year: 2027 }),
+      ).resolves.toBe("report");
+      expect(
+        mockBudgetAnnualReportService.getAnnualReport,
+      ).toHaveBeenCalledWith("user-1", "budget-1", 2027);
+    });
   });
 
   describe("bucket routes", () => {
