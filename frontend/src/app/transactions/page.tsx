@@ -1226,6 +1226,8 @@ function TransactionsContent() {
   const registryVersion = useCurrencyDecimalsVersion();
 
   // Derive chart currency, aggregated per-date balances, and latest per-account balances
+  // Explicitly chosen accounts are drawn even at a zero balance.
+  const showZeroBalances = filters.filterAccountIds.length > 0;
   const { chartBalances, chartCurrency, accountBalances, accountCount } = useMemo(() => {
     if (dailyBalances.length === 0) {
       return {
@@ -1288,15 +1290,18 @@ function TransactionsContent() {
       // An unconvertible balance cannot be drawn as a bar, so it is left out
       // rather than shown at an arbitrary length.
       .filter((a): a is typeof a & { balance: number } => a.balance !== null)
-      // Hide zero-balance accounts -- they add no information to the chart.
-      // Compared at the money precision the balance is stored at, so a coin
-      // wallet holding 2,500 satoshis is not hidden as zero.
-      .filter((a) => roundMoney(a.balance, chartMoneyDecimals) !== 0)
+      // Hide zero-balance accounts so a scope of many emptied (often closed)
+      // accounts does not crowd the chart. Accounts the reader picked in the
+      // Accounts filter are kept: a paid-off card at zero is the answer they
+      // asked for (issue #3099). Compared at the money precision the balance
+      // is stored at, so a coin wallet holding 2,500 satoshis is not hidden
+      // as zero.
+      .filter((a) => showZeroBalances || roundMoney(a.balance, chartMoneyDecimals) !== 0)
       .sort((a, b) => b.balance - a.balance);
 
     return { chartBalances: aggregated, chartCurrency: displayCurrency, accountBalances: perAccount, accountCount: latestByAccount.size };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-runs the read
-  }, [dailyBalances, accounts, defaultCurrency, registryVersion]);
+  }, [dailyBalances, accounts, defaultCurrency, registryVersion, showZeroBalances]);
 
   // Label appended to the Monthly Totals download filename so it reflects
   // which category/payee/tag/search the chart is scoped to. When a full list

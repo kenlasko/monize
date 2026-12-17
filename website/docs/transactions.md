@@ -368,7 +368,7 @@ Above the list, a chart summarizes the transactions currently in view. Which cha
 
 ### Account Balances
 
-With more than one account in view and no payee, category, tag, or search filter, a bar chart shows the current balance of each account, with the average and total. The **Auto**, **Linear**, and **Log** buttons set the scale, and clicking a bar filters the list to that account. The chart can be downloaded as a PNG.
+With more than one account in view and no payee, category, tag, or search filter, a bar chart shows the current balance of each account, with the average and total. The **Auto**, **Linear**, and **Log** buttons set the scale, and clicking a bar filters the list to that account. The chart can be downloaded as a PNG. Accounts with a zero balance are left out to keep the chart readable, except the ones you pick in the **Accounts** filter: those are always drawn, so a credit card paid in full shows at $0 rather than disappearing (on the **Log** scale, where zero has no bar, the $0 is written on the axis).
 
 ### Monthly Totals
 

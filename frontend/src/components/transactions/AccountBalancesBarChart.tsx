@@ -47,21 +47,57 @@ function truncateAccountName(name: string): string {
     : name;
 }
 
+// Recharts places an x-axis tick's anchor this far below the axis line:
+// its default 6px tick size plus the axis' `tickMargin`.
+const TICK_SIZE = 6;
+// Gap between the axis line and the baseline of a zero-balance label.
+const ZERO_LABEL_GAP = 4;
+
+interface AccountTickProps {
+  x?: number;
+  y?: number;
+  index?: number;
+  payload?: { value?: string; index?: number };
+  /** Per bar, the value label to draw on the axis when its bar cannot be. */
+  zeroLabels?: ReadonlyArray<string | null>;
+  tickMargin?: number;
+}
+
+// A zero balance has no bar on a log axis, and with no bar Recharts draws
+// no value label either. Its "$0" is drawn from the tick instead, just
+// above the axis line, so a paid-off account reads as zero, not as missing.
+function ZeroBalanceLabel({
+  index,
+  payload,
+  zeroLabels,
+  tickMargin = 0,
+}: AccountTickProps) {
+  const label = zeroLabels?.[index ?? payload?.index ?? -1];
+  if (!label) return null;
+  return (
+    <text
+      data-testid="zero-balance-label"
+      x={0}
+      y={-(TICK_SIZE + tickMargin + ZERO_LABEL_GAP)}
+      textAnchor="middle"
+      fill={chartColors.axis}
+      fontSize={11}
+      fontWeight={500}
+    >
+      {label}
+    </text>
+  );
+}
+
 // Custom tick used when the x-axis is rotated vertical. textAnchor='start'
 // combined with the 90deg rotation anchors the first character at the tick
 // so the label's visual left edge sits flush with the x-axis line, rather
 // than the label straddling the axis as the default centered tick does.
-function VerticalAccountTick({
-  x,
-  y,
-  payload,
-}: {
-  x?: number;
-  y?: number;
-  payload?: { value?: string };
-}) {
+function VerticalAccountTick(props: AccountTickProps) {
+  const { x, y, payload } = props;
   return (
     <g transform={`translate(${x ?? 0},${y ?? 0})`}>
+      <ZeroBalanceLabel {...props} />
       <text
         textAnchor="start"
         fill={chartColors.axis}
@@ -69,6 +105,20 @@ function VerticalAccountTick({
         transform="rotate(90)"
       >
         {truncateAccountName(String(payload?.value ?? ''))}
+      </text>
+    </g>
+  );
+}
+
+// The horizontal tick, drawn by hand only while a zero balance needs its
+// label on the axis; otherwise Recharts' default tick is used.
+function HorizontalAccountTick(props: AccountTickProps) {
+  const { x, y, payload } = props;
+  return (
+    <g transform={`translate(${x ?? 0},${y ?? 0})`}>
+      <ZeroBalanceLabel {...props} />
+      <text textAnchor="middle" dy="0.71em" fill={chartColors.axis} fontSize={12}>
+        {String(payload?.value ?? '')}
       </text>
     </g>
   );
@@ -174,6 +224,27 @@ export function AccountBalancesBarChart({
   const effectiveScale: EffectiveScale =
     scaleMode === 'auto' ? (autoPrefersLog ? 'log' : 'linear') : scaleMode;
 
+  // A zero balance has no logarithm, so on a log axis its bar is left
+  // undrawn (the account keeps its slot and label) instead of handing the
+  // scale a value it cannot place.
+  const plottedData = useMemo<Array<Omit<ChartDataPoint, 'absBalance'> & { absBalance: number | null }>>(
+    () =>
+      effectiveScale === 'log'
+        ? chartData.map((d) => (d.absBalance > 0 ? d : { ...d, absBalance: null }))
+        : chartData,
+    [chartData, effectiveScale],
+  );
+
+  // The label each undrawn bar keeps on the axis; null where the bar is drawn.
+  const zeroLabels = useMemo(
+    () =>
+      effectiveScale === 'log'
+        ? chartData.map((d) => (d.absBalance > 0 ? null : formatValue(d.balance)))
+        : null,
+    [chartData, effectiveScale, formatValue],
+  );
+  const hasZeroLabels = zeroLabels?.some((l) => l !== null) ?? false;
+
   // Mobile always uses fully vertical labels (matching desktop's dense view);
   // desktop switches to vertical once the bar count crosses the crowding threshold.
   const verticalXAxis = isMobile || chartData.length > DESKTOP_VERTICAL_AXIS_THRESHOLD;
@@ -272,7 +343,7 @@ export function AccountBalancesBarChart({
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart
-            data={chartData}
+            data={plottedData}
             // No negative left margin: the Y axis sizes itself to its widest
             // label (`width="auto"`), and pulling the plot left of that clips
             // the start of every tick label against the card.
@@ -300,8 +371,10 @@ export function AccountBalancesBarChart({
               dataKey="accountName"
               tick={
                 verticalXAxis
-                  ? <VerticalAccountTick />
-                  : { fill: chartColors.axis, fontSize: 12 }
+                  ? <VerticalAccountTick zeroLabels={zeroLabels ?? undefined} tickMargin={8} />
+                  : hasZeroLabels
+                    ? <HorizontalAccountTick zeroLabels={zeroLabels ?? undefined} />
+                    : { fill: chartColors.axis, fontSize: 12 }
               }
               tickLine={false}
               axisLine={{ stroke: chartColors.grid }}
