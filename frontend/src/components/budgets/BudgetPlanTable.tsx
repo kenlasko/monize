@@ -98,7 +98,7 @@ export function BudgetPlanTable({
                 allowNegative={false}
                 allowCalculator={false}
                 aria-label={t('plan.cellLabel', { name, month: monthLabel(month) })}
-                className={cn('w-24 text-right', own ? '' : 'text-gray-400 dark:text-gray-500')}
+                className={cn('w-28 px-2! text-sm! text-right', own ? '' : 'text-gray-400! dark:text-gray-500!')}
               />
             ) : (
               <span className="px-2 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap tabular-nums">

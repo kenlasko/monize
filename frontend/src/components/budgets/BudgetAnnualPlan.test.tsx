@@ -105,6 +105,17 @@ describe('BudgetAnnualPlan', () => {
     expect(within(rowOf('Net cash flow')).getByText(/18,800/)).toBeInTheDocument();
   });
 
+  it("greys a line's own amount with an important colour, which the global dark input rule would otherwise override", async () => {
+    await renderPlan();
+    const own = screen.getByRole('textbox', { name: /Pension, Jan/ });
+    const planned = screen.getByRole('textbox', { name: /Pension, Apr/ });
+    // globals.css sets `.dark [type='text'] { color }` outside Tailwind's
+    // layers, so a plain `dark:text-gray-500` loses and every cell reads white.
+    expect(own.className).toContain('dark:text-gray-500!');
+    expect(own.className).toContain('text-gray-400!');
+    expect(planned.className).not.toContain('text-gray-400!');
+  });
+
   it('saves only the edited cells and adopts the answer', async () => {
     savePlan.mockResolvedValue(budget());
     await renderPlan();
