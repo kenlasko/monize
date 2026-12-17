@@ -124,10 +124,12 @@ vi.mock('@/lib/institutions', () => ({
 }));
 
 // Mock investments API
+const mockGetPortfolioValuation = vi.fn().mockResolvedValue(null);
 const mockGetPortfolioSummary = vi.fn().mockResolvedValue(null);
 
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
+    getPortfolioValuation: (...args: any[]) => mockGetPortfolioValuation(...args),
     getPortfolioSummary: (...args: any[]) => mockGetPortfolioSummary(...args),
   },
 }));
@@ -236,7 +238,7 @@ describe('AccountsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAll.mockResolvedValue([]);
-    mockGetPortfolioSummary.mockResolvedValue(null);
+    mockGetPortfolioValuation.mockResolvedValue(null);
     mockGetInstitutions.mockResolvedValue([]);
     mockRates = { USD: 1 };
     // Reset form modal state
@@ -470,11 +472,23 @@ describe('AccountsPage', () => {
     });
   });
 
-  it('fetches portfolio summary on mount', async () => {
+  it('fetches the portfolio valuation on mount', async () => {
     render(<AccountsPage />);
     await waitFor(() => {
-      expect(mockGetPortfolioSummary).toHaveBeenCalled();
+      expect(mockGetPortfolioValuation).toHaveBeenCalled();
     });
+  });
+
+  // Issue #3109: the summary's since-inception returns walk every day of the
+  // portfolio's history, and the list waited for them on a first load.
+  it('does not wait for the portfolio summary and its since-inception returns', async () => {
+    await act(async () => {
+      render(<AccountsPage />);
+    });
+    await waitFor(() => {
+      expect(mockGetPortfolioValuation).toHaveBeenCalled();
+    });
+    expect(mockGetPortfolioSummary).not.toHaveBeenCalled();
   });
 
   it('shows correct account count for active accounts', async () => {
@@ -608,7 +622,7 @@ describe('AccountsPage', () => {
         { id: 'acc-1', name: 'Checking', accountType: 'CHECKING', accountSubType: null, currencyCode: 'USD', currentBalance: 5000, isClosed: false, canDelete: true, excludeFromNetWorth: false },
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false, excludeFromNetWorth: true },
       ]);
-      mockGetPortfolioSummary.mockResolvedValue({
+      mockGetPortfolioValuation.mockResolvedValue({
         holdingsByAccount: [
           { accountId: 'acc-5', totalMarketValue: 50000, cashBalance: 0, unpricedHoldingsCount: 0 },
         ],
@@ -645,7 +659,7 @@ describe('AccountsPage', () => {
     mockGetAll.mockResolvedValue([
       { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
     ]);
-    mockGetPortfolioSummary.mockResolvedValue({
+    mockGetPortfolioValuation.mockResolvedValue({
       holdingsByAccount: [
         { accountId: 'acc-5', totalMarketValue: 50000, cashBalance: 5000 },
       ],
@@ -675,7 +689,7 @@ describe('AccountsPage', () => {
       { id: 'acc-brokerage', name: 'My Investments - Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false, linkedAccountId: 'acc-cash' },
       { id: 'acc-cash', name: 'My Investments - Cash', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', currencyCode: 'USD', currentBalance: 5000, isClosed: false, canDelete: false, linkedAccountId: 'acc-brokerage' },
     ]);
-    mockGetPortfolioSummary.mockResolvedValue({
+    mockGetPortfolioValuation.mockResolvedValue({
       holdingsByAccount: [
         { accountId: 'acc-brokerage', totalMarketValue: 50000, cashBalance: 5000 },
       ],
@@ -691,7 +705,7 @@ describe('AccountsPage', () => {
 
   it('handles portfolio summary fetch failure gracefully', async () => {
     mockGetAll.mockResolvedValue(mockAccounts);
-    mockGetPortfolioSummary.mockRejectedValue(new Error('API error'));
+    mockGetPortfolioValuation.mockRejectedValue(new Error('API error'));
     render(<AccountsPage />);
     // Page should still render without crashing
     await waitFor(() => {
@@ -713,7 +727,7 @@ describe('AccountsPage', () => {
         { id: 'acc-1', name: 'Checking', accountType: 'CHECKING', accountSubType: null, currencyCode: 'USD', currentBalance: 20000, isClosed: false, canDelete: true },
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
       ]);
-      mockGetPortfolioSummary.mockRejectedValue(new Error('API error'));
+      mockGetPortfolioValuation.mockRejectedValue(new Error('API error'));
       render(<AccountsPage />);
 
       await waitFor(() => {
@@ -731,7 +745,7 @@ describe('AccountsPage', () => {
         { id: 'acc-2', name: 'Visa', accountType: 'CREDIT_CARD', accountSubType: null, currencyCode: 'USD', currentBalance: -500, isClosed: false, canDelete: true, provisionalCount: 0 },
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
       ]);
-      mockGetPortfolioSummary.mockRejectedValue(new Error('API error'));
+      mockGetPortfolioValuation.mockRejectedValue(new Error('API error'));
       render(<AccountsPage />);
 
       await waitFor(() => {
@@ -751,7 +765,7 @@ describe('AccountsPage', () => {
       mockGetAll.mockResolvedValue([
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
       ]);
-      mockGetPortfolioSummary.mockResolvedValue({
+      mockGetPortfolioValuation.mockResolvedValue({
         holdingsByAccount: [{
           accountId: 'acc-5', totalMarketValue: 50000, cashBalance: 0,
           unpricedHoldingsCount: 0, fxComplete: false, missingRatePairs: ['USD->CAD'],
@@ -772,7 +786,7 @@ describe('AccountsPage', () => {
       mockGetAll.mockResolvedValue([
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
       ]);
-      mockGetPortfolioSummary.mockResolvedValue({
+      mockGetPortfolioValuation.mockResolvedValue({
         holdingsByAccount: [{
           accountId: 'acc-5', totalMarketValue: 50000, cashBalance: 0,
           unpricedHoldingsCount: 0, valuationComplete: false,
@@ -789,7 +803,7 @@ describe('AccountsPage', () => {
       mockGetAll.mockResolvedValue([
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
       ]);
-      mockGetPortfolioSummary.mockResolvedValue({
+      mockGetPortfolioValuation.mockResolvedValue({
         holdingsByAccount: [{ accountId: 'acc-5', totalMarketValue: 50000, cashBalance: 0, unpricedHoldingsCount: 0 }],
       });
       render(<AccountsPage />);
@@ -804,7 +818,7 @@ describe('AccountsPage', () => {
       mockGetAll.mockResolvedValue([
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
       ]);
-      mockGetPortfolioSummary.mockResolvedValue({
+      mockGetPortfolioValuation.mockResolvedValue({
         holdingsByAccount: [{ accountId: 'acc-5', totalMarketValue: 50000, cashBalance: 0 }],
       });
       render(<AccountsPage />);
@@ -821,7 +835,7 @@ describe('AccountsPage', () => {
       mockGetAll.mockResolvedValue([
         { id: 'acc-5', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 0, isClosed: false, canDelete: false },
       ]);
-      mockGetPortfolioSummary.mockResolvedValue({ holdingsByAccount: [] });
+      mockGetPortfolioValuation.mockResolvedValue({ holdingsByAccount: [] });
       render(<AccountsPage />);
 
       await waitFor(() => {
@@ -1230,7 +1244,7 @@ describe('AccountsPage', () => {
       mockGetAll.mockResolvedValue([
         { id: 'acc-b', name: 'Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD', currentBalance: 9999, isClosed: false },
       ]);
-      mockGetPortfolioSummary.mockResolvedValue(null);
+      mockGetPortfolioValuation.mockResolvedValue(null);
       render(<AccountsPage />);
       await waitFor(() => {
         expect(screen.getByTestId('summary-Total Assets')).toHaveTextContent('$0.00');

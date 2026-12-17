@@ -21,7 +21,7 @@ import {
 } from '@/lib/logical-accounts';
 import { Account, isOwedBalance } from '@/types/account';
 import { Institution } from '@/types/institution';
-import { PortfolioSummary } from '@/types/investment';
+import { PortfolioValuation } from '@/types/investment';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { SummaryCard, SummaryIcons } from '@/components/ui/SummaryCard';
@@ -57,7 +57,7 @@ const ACCOUNTS_SNAPSHOT_KEY = 'accounts';
 interface AccountsSnapshot {
   accounts: Account[];
   institutions: Institution[];
-  portfolioSummary: PortfolioSummary | null;
+  portfolioValuation: PortfolioValuation | null;
   portfolioFailed: boolean;
 }
 
@@ -76,8 +76,8 @@ function AccountsContent() {
   const [snapshot] = useState(() => readPageSnapshot<AccountsSnapshot>(ACCOUNTS_SNAPSHOT_KEY));
   const [accounts, setAccounts] = useState<Account[]>(snapshot?.accounts ?? []);
   const [institutions, setInstitutions] = useState<Institution[]>(snapshot?.institutions ?? []);
-  const [portfolioSummary, setPortfolioSummary] = useState<PortfolioSummary | null>(
-    snapshot?.portfolioSummary ?? null,
+  const [portfolioValuation, setPortfolioValuation] = useState<PortfolioValuation | null>(
+    snapshot?.portfolioValuation ?? null,
   );
   // A failed portfolio request is not an empty portfolio. Kept apart so a
   // brokerage account's market value reads as unknown rather than zero -- the
@@ -111,10 +111,14 @@ function AccountsContent() {
       try {
         const [data, portfolio, insts] = await Promise.all([
           accountsApi.getAll(true),
+          // The valuation, not the summary: this page shows values and
+          // holdings only, and the summary's since-inception returns walk
+          // every calendar day of the portfolio's history, which held the
+          // whole list back for seconds on a first load (issue #3109).
           investmentsApi
-            .getPortfolioSummary()
-            .then((summary) => ({ ok: true as const, summary }))
-            .catch(() => ({ ok: false as const, summary: null })),
+            .getPortfolioValuation()
+            .then((valuation) => ({ ok: true as const, valuation }))
+            .catch(() => ({ ok: false as const, valuation: null })),
           institutionsApi
             .getAll()
             .then((list) => ({ ok: true as const, list }))
@@ -122,7 +126,7 @@ function AccountsContent() {
         ]);
         if (seq !== loadSeq.current) return;
         setAccounts(data);
-        setPortfolioSummary(portfolio.summary);
+        setPortfolioValuation(portfolio.valuation);
         setPortfolioFailed(!portfolio.ok);
         setInstitutions(insts.list);
         // Institutions that failed are drawn without their logos this visit,
@@ -132,7 +136,7 @@ function AccountsContent() {
           writePageSnapshot<AccountsSnapshot>(ACCOUNTS_SNAPSHOT_KEY, {
             accounts: data,
             institutions: insts.list,
-            portfolioSummary: portfolio.summary,
+            portfolioValuation: portfolio.valuation,
             portfolioFailed: !portfolio.ok,
           });
         } else {
@@ -199,8 +203,8 @@ function AccountsContent() {
   // to avoid double-counting in the net worth summary.
   const brokerageMarketValues = useMemo(() => {
     const map = new Map<string, number>();
-    if (!portfolioSummary) return map;
-    for (const accountHoldings of portfolioSummary.holdingsByAccount) {
+    if (!portfolioValuation) return map;
+    for (const accountHoldings of portfolioValuation.holdingsByAccount) {
       // Unrounded where the server sends it, so the totals that add accounts
       // are read once (INV-REPORT-005); every cell rounds it as it formats.
       map.set(
@@ -209,26 +213,26 @@ function AccountsContent() {
       );
     }
     return map;
-  }, [portfolioSummary]);
+  }, [portfolioValuation]);
 
   // How many holdings each account could not be priced. A market value missing
   // a component is a subtotal, so the row for such an account shows no total
   // rather than the cash half alone.
   const unpricedHoldingCounts = useMemo(() => {
     const map = new Map<string, number>();
-    if (!portfolioSummary) return map;
-    for (const accountHoldings of portfolioSummary.holdingsByAccount) {
+    if (!portfolioValuation) return map;
+    for (const accountHoldings of portfolioValuation.holdingsByAccount) {
       map.set(accountHoldings.accountId, accountHoldings.unpricedHoldingsCount ?? 0);
     }
     return map;
-  }, [portfolioSummary]);
+  }, [portfolioValuation]);
 
   // How many positions each account holds, by quantity rather than value: a
   // holding priced at zero still stops a close, so Close reads this count.
   const heldPositionCounts = useMemo(() => {
     const map = new Map<string, number>();
-    if (!portfolioSummary) return map;
-    for (const accountHoldings of portfolioSummary.holdingsByAccount) {
+    if (!portfolioValuation) return map;
+    for (const accountHoldings of portfolioValuation.holdingsByAccount) {
       // No list means no count: the row then falls back to the value test.
       if (!Array.isArray(accountHoldings.holdings)) continue;
       map.set(
@@ -237,23 +241,23 @@ function AccountsContent() {
       );
     }
     return map;
-  }, [portfolioSummary]);
+  }, [portfolioValuation]);
 
   // Which accounts' valuation is a subtotal for ANY cause. `unpricedHoldingsCount`
   // sees a missing price only; `valuationComplete === false` also covers a missing
   // exchange rate with every price present, so the gate reads both.
   const incompleteHoldingAccountIds = useMemo(
-    () => incompleteHoldingAccountIdsOf(portfolioSummary?.holdingsByAccount),
-    [portfolioSummary],
+    () => incompleteHoldingAccountIdsOf(portfolioValuation?.holdingsByAccount),
+    [portfolioValuation],
   );
 
   /**
    * The balance an account contributes, or `null` when it is not known.
    *
    * A brokerage account's contribution is its holdings' market value, which
-   * comes from the portfolio summary. When that request failed the value is
+   * comes from the portfolio valuation. When that request failed the value is
    * unknown -- `?? 0` used to drop the whole position out of the totals without
-   * a trace. A brokerage account genuinely absent from a *successful* summary
+   * a trace. A brokerage account genuinely absent from a *successful* valuation
    * holds no positions, which is a real zero.
    */
   const contributedBalance = (a: Account): number | null => {
