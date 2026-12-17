@@ -2830,6 +2830,61 @@ describe("a report's export and refresh are one actions row", () => {
   });
 });
 
+describe("a report's toolbar puts its controls in one order", () => {
+  /**
+   * Issue #3098: the same controls sat in a different place on every report.
+   * `ReportToolbar` is the one layout -- the scope picker then the date
+   * selector at the left of the first row, the chart / table switch then
+   * refresh / export at its right, every other control on a second row (or
+   * after the scope picker when there is no date selector). A report that
+   * renders `ReportToolbarActions` renders it inside `ReportToolbar`.
+   *
+   * The exceptions are not report toolbars, or are labelled-field layouts that
+   * hold the same order by hand. Shrink-only.
+   */
+  const NOT_A_REPORT_TOOLBAR = new Set([
+    // The export row under a custom report's chart; no selectors beside it.
+    "/src/components/reports/ReportChart.tsx",
+    // The export in a simulation's results card heading.
+    "/src/components/reports/MonteCarloReport.tsx",
+    // The export in the uncategorized list's own card heading.
+    "/src/components/reports/UncategorizedTransactionsReport.tsx",
+    // A lone labelled loan picker with the export at its right, the export
+    // kept to the field's height with `LabelSpacer`.
+    "/src/components/reports/LoanAmortizationReport.tsx",
+    // A grid of labelled fields; its own test holds the order.
+    "/src/components/reports/account-balances/AccountBalancesControls.tsx",
+  ]);
+  const RENDERS_ACTIONS = /<ReportToolbarActions\b/;
+  const RENDERS_TOOLBAR = /<ReportToolbar[\s>]/;
+
+  it("has no report laying out its own toolbar around the actions row", () => {
+    const offenders = productionSources()
+      .filter(([path]) => path.startsWith("/src/components/reports/"))
+      .filter(([path]) => !path.endsWith("/ReportToolbarActions.tsx"))
+      .filter(([path]) => !NOT_A_REPORT_TOOLBAR.has(path))
+      .filter(([, source]) => {
+        const code = withoutComments(source);
+        return RENDERS_ACTIONS.test(code) && !RENDERS_TOOLBAR.test(code);
+      })
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+
+  it("lists only exceptions that still render the actions row", () => {
+    for (const path of NOT_A_REPORT_TOOLBAR) {
+      expect(sources[path], path).toBeDefined();
+      expect(RENDERS_ACTIONS.test(withoutComments(sources[path])), path).toBe(true);
+    }
+  });
+
+  it("tells the toolbar from the actions row", () => {
+    expect(RENDERS_TOOLBAR.test("<ReportToolbar\n  account={x}")).toBe(true);
+    expect(RENDERS_TOOLBAR.test("<ReportToolbar>")).toBe(true);
+    expect(RENDERS_TOOLBAR.test("<ReportToolbarActions onExportPdf={x} />")).toBe(false);
+  });
+});
+
 /**
  * A dashboard widget shows the same figures a report does, so it asks the
  * report rather than aggregating the ledger beside it.

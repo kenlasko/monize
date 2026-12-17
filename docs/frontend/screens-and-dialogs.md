@@ -154,6 +154,7 @@ The two look different on purpose: `Tabs` says "you are now somewhere else", the
 - **A chart / table switch** is `ChartViewToggle`.
 - **Legends**: a pie or donut chart uses `ChartLegend`; every other chart uses the recharts default `<Legend />` at the bottom, at the same font size.
 - **The toolbar wraps** (`ui-conventions.md`, "A report toolbar wraps").
+- **The controls keep one order**: `ReportToolbar` (`ui-conventions.md`, "A report's toolbar is `ReportToolbar`").
 
 ## A settings section is one card
 

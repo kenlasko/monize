@@ -50,7 +50,7 @@ type ReportToolbarActionsProps = ReportToolbarActionsBaseProps &
  * text. A caller whose toolbar line is taller than a field (a labelled field,
  * a legend) passes `sm:self-auto`.
  *
- * Render it as the LAST child of the toolbar's wrapping row, so the phone's
+ * Pass it as the `actions` of `ReportToolbar`, which keeps it last on a phone so the
  * wrap puts it under everything else.
  */
 export function ReportToolbarActions({
