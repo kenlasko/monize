@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "請求書名",
     "csvColDueDate": "支払期日",
+    "csvColKind": "タイプ",
     "csvColAmount": "金額",
     "csvColCurrency": "通貨",
     "csvColFrequency": "頻度",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "期限超過",
     "csvStatusAuto": "自動",
     "csvStatusManual": "手動",
+    "kind": {
+      "bill": "請求書",
+      "deposit": "入金",
+      "transfer": "振替",
+      "investment": "投資",
+      "reminder": "リマインダー",
+      "unknown": "不明"
+    },
     "amountUnavailable": "取得できません",
     "occurrencesUnavailable": "予定されている発生分を読み込めなかったため、以下のカレンダーと金額は利用できません。登録済みの請求そのものには影響ありません。",
     "csvAmountUnavailable": "取得できません（現在の為替レートなし）",

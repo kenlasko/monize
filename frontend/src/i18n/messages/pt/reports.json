@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Nome da Fatura",
     "csvColDueDate": "Data de Vencimento",
+    "csvColKind": "Tipo",
     "csvColAmount": "Montante",
     "csvColCurrency": "Moeda",
     "csvColFrequency": "Frequência",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Em Atraso",
     "csvStatusAuto": "Auto",
     "csvStatusManual": "Manual",
+    "kind": {
+      "bill": "Fatura",
+      "deposit": "Depósito",
+      "transfer": "Transferência",
+      "investment": "Investimento",
+      "reminder": "Lembrete",
+      "unknown": "Desconhecido"
+    },
     "amountUnavailable": "Não disponível",
     "occurrencesUnavailable": "Não foi possível carregar as ocorrências previstas, pelo que o calendário e os valores abaixo não estão disponíveis. As suas contas em si não foram afetadas.",
     "csvAmountUnavailable": "Não disponível (sem taxa de câmbio atual)",

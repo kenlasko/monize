@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Назва рахунку",
     "csvColDueDate": "Термін оплати",
+    "csvColKind": "Тип",
     "csvColAmount": "Сума",
     "csvColCurrency": "Валюта",
     "csvColFrequency": "Частота",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Прострочений",
     "csvStatusAuto": "Авто",
     "csvStatusManual": "Вручну",
+    "kind": {
+      "bill": "Рахунок",
+      "deposit": "Надходження",
+      "transfer": "Переказ",
+      "investment": "Інвестиція",
+      "reminder": "Нагадування",
+      "unknown": "Невідомо"
+    },
     "amountUnavailable": "Недоступно",
     "occurrencesUnavailable": "Не вдалося завантажити прогнозовані події, тому календар і суми нижче недоступні. Самі рахунки при цьому не змінилися.",
     "csvAmountUnavailable": "Недоступно (немає поточного курсу обміну)",

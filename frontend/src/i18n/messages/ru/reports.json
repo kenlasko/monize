@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Название счёта",
     "csvColDueDate": "Дата платежа",
+    "csvColKind": "Тип",
     "csvColAmount": "Сумма",
     "csvColCurrency": "Валюта",
     "csvColFrequency": "Частота",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Просрочено",
     "csvStatusAuto": "Авто",
     "csvStatusManual": "Ручной",
+    "kind": {
+      "bill": "Счёт",
+      "deposit": "Поступление",
+      "transfer": "Перевод",
+      "investment": "Инвестиция",
+      "reminder": "Напоминание",
+      "unknown": "Неизвестно"
+    },
     "amountUnavailable": "Недоступно",
     "occurrencesUnavailable": "Не удалось загрузить прогнозируемые события, поэтому календарь и суммы ниже недоступны. Сами платежи при этом не изменились.",
     "csvAmountUnavailable": "Недоступно (нет текущего курса обмена)",

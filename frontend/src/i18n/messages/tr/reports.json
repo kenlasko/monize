@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "Fatura Adı",
     "csvColDueDate": "Vade Tarihi",
+    "csvColKind": "Tür",
     "csvColAmount": "Miktar",
     "csvColCurrency": "Para Birimi",
     "csvColFrequency": "Sıklık",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "Gecikmiş",
     "csvStatusAuto": "Otomatik",
     "csvStatusManual": "Manuel",
+    "kind": {
+      "bill": "Fatura",
+      "deposit": "Ödeme",
+      "transfer": "Transfer",
+      "investment": "Yatırım",
+      "reminder": "Hatırlatma",
+      "unknown": "Bilinmiyor"
+    },
     "amountUnavailable": "Kullanılamıyor",
     "occurrencesUnavailable": "Öngörülen ödeme tarihleri yüklenemedi, bu nedenle aşağıdaki takvim ve tutarlar kullanılamıyor. Faturalarınızın kendisi etkilenmedi.",
     "csvAmountUnavailable": "Kullanılamıyor (geçerli döviz kuru yok)",

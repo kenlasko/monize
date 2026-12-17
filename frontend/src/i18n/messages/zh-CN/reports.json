@@ -1980,6 +1980,7 @@
     },
     "csvColBillName": "账单名称",
     "csvColDueDate": "到期日",
+    "csvColKind": "类型",
     "csvColAmount": "金额",
     "csvColCurrency": "货币",
     "csvColFrequency": "频率",
@@ -1988,6 +1989,14 @@
     "csvStatusOverdue": "逾期",
     "csvStatusAuto": "自动",
     "csvStatusManual": "手动",
+    "kind": {
+      "bill": "账单",
+      "deposit": "存款",
+      "transfer": "转账",
+      "investment": "投资",
+      "reminder": "提醒",
+      "unknown": "未知"
+    },
     "amountUnavailable": "不可用",
     "occurrencesUnavailable": "无法加载预计的发生记录，因此下方的日历和金额不可用。您的账单本身未受影响。",
     "csvAmountUnavailable": "不可用（无当前汇率）",
