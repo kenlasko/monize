@@ -138,6 +138,17 @@ import {
 const REPORT_ROW_LIMIT = 50000;
 
 /**
+ * The transaction column that names a grouping's dimension. A grouped row
+ * holds that name in its label and leaves the column's own field empty, so a
+ * sort by the column is a sort by the label (issue #3125).
+ */
+const GROUPED_LABEL_COLUMN: Partial<Record<GroupByType, TableColumn>> = {
+  [GroupByType.TAG]: TableColumn.TAG,
+  [GroupByType.CATEGORY]: TableColumn.CATEGORY,
+  [GroupByType.PAYEE]: TableColumn.PAYEE,
+};
+
+/**
  * The one conversion door of a single report execution: the reporting currency
  * and the rate history the rows need are resolved once, and every row is
  * converted through {@link RowConverter.convert} at its own rate, or the market
@@ -661,10 +672,14 @@ export class ReportsService {
     if (report.config.sortBy) {
       // A saved percentage sort keeps its direction after signed totals stop
       // exposing shares. Rank by the monetary value those shares used to order.
+      // A grouped row carries its group's name only as its label, so a sort
+      // by the column the report is grouped by orders by that label.
       const sortBy =
         report.config.sortBy === TableColumn.PERCENTAGE && signedMeasure
           ? TableColumn.VALUE
-          : report.config.sortBy;
+          : GROUPED_LABEL_COLUMN[report.groupBy] === report.config.sortBy
+            ? TableColumn.LABEL
+            : report.config.sortBy;
       rows = this.sortData(
         rows,
         sortBy,
