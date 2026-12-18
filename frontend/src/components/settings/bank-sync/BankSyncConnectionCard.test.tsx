@@ -1834,7 +1834,8 @@ describe('BankSyncConnectionCard', () => {
       await click('Sync now');
 
       expect(mockSyncAccount).not.toHaveBeenCalled();
-      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
+      // A manual sync is always fresh: the preview it opens downloads (issue #3134).
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: true }));
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
     });
 

@@ -29,6 +29,11 @@ interface BankSyncPreviewModalProps {
   bankAccountId: string;
   /** The Monize account the rows would go into, by name. */
   accountName: string;
+  /**
+   * Download from the bank rather than reuse the last day's SimpleFIN
+   * download: a manual "Sync now" is always fresh. Its retries are too.
+   */
+  refresh?: boolean;
   onClose: () => void;
   /** The sync that confirmed the preview finished; the modal has closed its own business. */
   onImported: (result: BankSyncResult) => void;
@@ -71,6 +76,7 @@ export function BankSyncPreviewModal({
   isOpen,
   bankAccountId,
   accountName,
+  refresh = false,
   onClose,
   onImported,
   onOutcomeUnknown,
@@ -124,8 +130,8 @@ export function BankSyncPreviewModal({
   useEffect(() => {
     if (startedFor.current === bankAccountId) return;
     startedFor.current = bankAccountId;
-    void fetchPreview();
-  }, [bankAccountId, fetchPreview]);
+    void fetchPreview(refresh);
+  }, [bankAccountId, fetchPreview, refresh]);
 
   const ready = loaded.state === 'ready' ? loaded.preview : null;
   const chosen = ready ? selection.selectionFor(selectableKeys(ready.rows)) : null;
@@ -251,7 +257,7 @@ export function BankSyncPreviewModal({
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
             {getErrorMessage(loaded.error, t('loadFailed'))}
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void reload(refresh)}>
             {t('retry')}
           </Button>
         </div>
@@ -265,15 +271,18 @@ export function BankSyncPreviewModal({
                   time: formatDateTime(ready.download.fetchedAt),
                 })}
               </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void reload(true)}
-                disabled={busy}
-              >
-                {t('download.again')}
-              </Button>
+              {/* A download seconds old is not worth another of the day's requests. */}
+              {ready.download.reused && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void reload(true)}
+                  disabled={busy}
+                >
+                  {t('download.again')}
+                </Button>
+              )}
             </div>
           )}
           {ready.history && (
