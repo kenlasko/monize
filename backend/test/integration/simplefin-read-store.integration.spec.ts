@@ -7,8 +7,10 @@ import { withSystemContext, withUserContext } from "@/common/db/with-context";
 import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
 import { SimplefinRequestBudgetService } from "@/bank-sync/simplefin-request-budget.service";
 import {
+  SIMPLEFIN_STORED_READ_MAX_CHARS,
   SimplefinReadStoreService,
   type SimplefinReadKey,
+  type SimplefinReadRange,
 } from "@/bank-sync/simplefin-read-store.service";
 import {
   simplefinAccessUrl,
@@ -42,7 +44,11 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
   const scoped = <T>(userId: string, fn: () => Promise<T>) =>
     withUserContext(userId, fn);
   const PAYLOAD = { accounts: [{ id: "a", memo: "Coffee shop" }] };
-  const OCTOBER = { dateFrom: "2026-10-01", dateTo: "2026-10-31" };
+  const OCTOBER = {
+    dateFrom: "2026-10-01",
+    dateTo: "2026-10-31",
+    padded: true,
+  };
   const rows = () =>
     harness.owner.query(
       "SELECT TO_CHAR(date_from, 'YYYY-MM-DD') AS date_from, payload_enc FROM bank_sync_simplefin_reads ORDER BY date_from",
@@ -96,7 +102,11 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
     expect(row.payload_enc).not.toContain("Coffee shop");
     await expect(
       scoped(alice, () =>
-        store.find(key, { dateFrom: "2026-10-05", dateTo: "2026-10-20" }),
+        store.find(key, {
+          dateFrom: "2026-10-05",
+          dateTo: "2026-10-20",
+          padded: true,
+        }),
       ),
     ).resolves.toEqual({ fetchedAt, payloads: [PAYLOAD] });
   });
@@ -104,8 +114,8 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
   it("answers no range it does not cover", async () => {
     await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
     for (const range of [
-      { dateFrom: "2026-09-30", dateTo: "2026-10-20" },
-      { dateFrom: "2026-10-05", dateTo: "2026-11-01" },
+      { dateFrom: "2026-09-30", dateTo: "2026-10-20", padded: true },
+      { dateFrom: "2026-10-05", dateTo: "2026-11-01", padded: true },
     ])
       await expect(scoped(alice, () => store.find(key, range))).resolves.toBe(
         null,
@@ -116,7 +126,11 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
     await scoped(alice, () => store.save(key, OCTOBER, true, [PAYLOAD]));
     await expect(
       scoped(alice, () =>
-        store.find(key, { dateFrom: "2026-10-05", dateTo: "2026-11-01" }),
+        store.find(key, {
+          dateFrom: "2026-10-05",
+          dateTo: "2026-11-01",
+          padded: true,
+        }),
       ),
     ).resolves.toMatchObject({ payloads: [PAYLOAD] });
   });
@@ -155,21 +169,24 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
   });
 
   it("replaces the reads a newer one covers or makes pointless, and keeps the rest", async () => {
-    const save = (hash: string, range: { dateFrom: string; dateTo: string }) =>
+    const save = (hash: string, range: SimplefinReadRange) =>
       scoped(alice, () =>
         store.save({ ...key, accessUrlHash: hash }, range, false, [PAYLOAD]),
       );
     await save(hashToken("old"), {
       dateFrom: "2026-08-01",
       dateTo: "2026-08-02",
+      padded: true,
     });
     await save(key.accessUrlHash, {
       dateFrom: "2026-10-10",
       dateTo: "2026-10-20",
+      padded: true,
     });
     await save(key.accessUrlHash, {
       dateFrom: "2026-09-01",
       dateTo: "2026-09-15",
+      padded: true,
     });
     await save(key.accessUrlHash, OCTOBER);
     // The old access URL's read went with the first read stored after it; the
@@ -178,6 +195,54 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
       "2026-09-01",
       "2026-10-01",
     ]);
+  });
+
+  it("answers a reader outside UTC only from a padded read", async () => {
+    const unpadded = { ...OCTOBER, padded: false };
+    await scoped(alice, () => store.save(key, unpadded, false, [PAYLOAD]));
+    await expect(scoped(alice, () => store.find(key, OCTOBER))).resolves.toBe(
+      null,
+    );
+    await expect(
+      scoped(alice, () => store.find(key, unpadded)),
+    ).resolves.toMatchObject({ payloads: [PAYLOAD] });
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    // The padded read replaced the unpadded one and answers both readers.
+    expect(await rows()).toHaveLength(1);
+    await expect(
+      scoped(alice, () => store.find(key, unpadded)),
+    ).resolves.toMatchObject({ payloads: [PAYLOAD] });
+    // An unpadded read cannot stand in for a padded one, so it keeps it.
+    await scoped(alice, () => store.save(key, unpadded, false, [PAYLOAD]));
+    expect(await rows()).toHaveLength(2);
+    await expect(
+      scoped(alice, () => store.find(key, OCTOBER)),
+    ).resolves.toMatchObject({ payloads: [PAYLOAD] });
+  });
+
+  it("drops the reads a newer download supersedes even when it is too large to keep", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    const large = { memo: "x".repeat(SIMPLEFIN_STORED_READ_MAX_CHARS) };
+    await expect(
+      scoped(alice, () => store.save(key, OCTOBER, false, [large])),
+    ).resolves.toBeNull();
+    // A confirmation must not answer from the read older than its preview's.
+    expect(await rows()).toEqual([]);
+    await expect(scoped(alice, () => store.find(key, OCTOBER))).resolves.toBe(
+      null,
+    );
+  });
+
+  it("drops the reads a newer download supersedes when storing it fails", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    // A payload PostgreSQL refuses: a NUL character cannot be stored in TEXT.
+    const encryption = testEncryption();
+    jest.spyOn(encryption, "encrypt").mockReturnValue("\u0000");
+    const failing = new SimplefinReadStoreService(harness.app, encryption);
+    await expect(
+      scoped(alice, () => failing.save(key, OCTOBER, false, [PAYLOAD])),
+    ).resolves.toBeNull();
+    expect(await rows()).toEqual([]);
   });
 
   it("dies with the credential", async () => {

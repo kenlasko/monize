@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
 import { affectedRowCount } from "../common/db/query-result";
 import { EncryptionService } from "../common/encryption/encryption.service";
@@ -26,11 +26,26 @@ export interface SimplefinReadKey {
   accessUrlHash: string;
 }
 
+/**
+ * The dates a read covers, and whether it asked for a day more on each side
+ * (`simplefinWindowsPadded`): an unpadded read lacks the hours a reader
+ * outside UTC counts into the first and last day.
+ */
+export interface SimplefinReadRange {
+  dateFrom: string;
+  dateTo: string;
+  padded: boolean;
+}
+
 /** A complete read: SimpleFIN's raw Account Set responses, one per window, in order. */
 export interface SimplefinStoredRead {
   /** When SimpleFIN sent it (ISO 8601). */
   fetchedAt: string;
   payloads: unknown[];
+}
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : "unknown error";
 }
 
 interface StoredRow {
@@ -67,34 +82,48 @@ export class SimplefinReadStoreService {
     private readonly encryption: EncryptionService,
   ) {}
 
-  /** The newest unexpired read of this credential and access URL covering the range, or null. */
+  /**
+   * The newest unexpired read of this credential and access URL covering the
+   * range, or null. A read that cannot be looked up or decrypted is null too:
+   * the caller downloads instead.
+   */
   async find(
     key: SimplefinReadKey,
-    range: { dateFrom: string; dateTo: string },
+    range: SimplefinReadRange,
   ): Promise<SimplefinStoredRead | null> {
     this.assertOutsideTransaction();
-    const rows = await withScopedDb(
-      this.dataSource,
-      (m) =>
-        m.query(
-          `SELECT id, payload_enc, fetched_at
-             FROM bank_sync_simplefin_reads
-            WHERE user_id = $1 AND credential_id = $2 AND access_url_hash = $3
-              AND fetched_at > clock_timestamp() - make_interval(hours => $6)
-              AND date_from <= $4::date
-              AND (date_to >= $5::date OR reaches_present)
-            ORDER BY fetched_at DESC
-            LIMIT 1`,
-          [
-            key.userId,
-            key.credentialId,
-            key.accessUrlHash,
-            range.dateFrom,
-            range.dateTo,
-            SIMPLEFIN_READ_REUSE_HOURS,
-          ],
-        ) as Promise<StoredRow[]>,
-    );
+    let rows: StoredRow[];
+    try {
+      rows = await withScopedDb(
+        this.dataSource,
+        (m) =>
+          m.query(
+            `SELECT id, payload_enc, fetched_at
+               FROM bank_sync_simplefin_reads
+              WHERE user_id = $1 AND credential_id = $2 AND access_url_hash = $3
+                AND fetched_at > clock_timestamp() - make_interval(hours => $6)
+                AND date_from <= $4::date
+                AND (date_to >= $5::date OR reaches_present)
+                AND (padded OR NOT $7::boolean)
+              ORDER BY fetched_at DESC
+              LIMIT 1`,
+            [
+              key.userId,
+              key.credentialId,
+              key.accessUrlHash,
+              range.dateFrom,
+              range.dateTo,
+              SIMPLEFIN_READ_REUSE_HOURS,
+              range.padded,
+            ],
+          ) as Promise<StoredRow[]>,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not look up a stored SimpleFIN read; downloading again: ${errorName(error)}`,
+      );
+      return null;
+    }
     if (rows.length === 0) return null;
     const [row] = rows;
     try {
@@ -115,43 +144,36 @@ export class SimplefinReadStoreService {
 
   /**
    * Keep a complete read, and drop what it makes pointless: this credential's
-   * expired reads, its reads made with another access URL, and its reads whose
-   * range this one covers. Answers when it was stored, or null when it was not
-   * (too large, or the store failed: the read it was handed is still good for
-   * the operation that made it, so a failure here is logged, never thrown).
+   * expired reads, its reads made with another access URL, and its reads this
+   * one can stand in for (a range it covers, padded unless it is padded
+   * itself). Answers when it was stored, or null when it was not (too large,
+   * or the store failed: the read it was handed is still good for the
+   * operation that made it, so a failure here is logged, never thrown).
+   *
+   * The superseded reads are dropped even when this one is not kept: a
+   * confirmation must never reuse a download older than the one its preview
+   * showed.
    */
   async save(
     key: SimplefinReadKey,
-    range: { dateFrom: string; dateTo: string },
+    range: SimplefinReadRange,
     reachesPresent: boolean,
     payloads: readonly unknown[],
   ): Promise<string | null> {
     this.assertOutsideTransaction();
     try {
       const serialized = JSON.stringify(payloads);
-      if (serialized.length > SIMPLEFIN_STORED_READ_MAX_CHARS) return null;
-      const ciphertext = this.encryption.encrypt(serialized);
+      const ciphertext =
+        serialized.length > SIMPLEFIN_STORED_READ_MAX_CHARS
+          ? null
+          : this.encryption.encrypt(serialized);
       return await withScopedDb(this.dataSource, async (m) => {
-        await m.query(
-          `DELETE FROM bank_sync_simplefin_reads
-            WHERE user_id = $1 AND credential_id = $2
-              AND (access_url_hash <> $3
-                OR fetched_at <= clock_timestamp() - make_interval(hours => $7)
-                OR (date_from >= $4::date AND (date_to <= $5::date OR $6::boolean)))`,
-          [
-            key.userId,
-            key.credentialId,
-            key.accessUrlHash,
-            range.dateFrom,
-            range.dateTo,
-            reachesPresent,
-            SIMPLEFIN_READ_REUSE_HOURS,
-          ],
-        );
+        await this.dropSuperseded(m, key, range, reachesPresent);
+        if (ciphertext === null) return null;
         const inserted: { fetched_at: Date }[] = await m.query(
           `INSERT INTO bank_sync_simplefin_reads
-             (user_id, credential_id, access_url_hash, date_from, date_to, reaches_present, payload_enc)
-           VALUES ($1, $2, $3, $4::date, $5::date, $6, $7)
+             (user_id, credential_id, access_url_hash, date_from, date_to, reaches_present, padded, payload_enc)
+           VALUES ($1, $2, $3, $4::date, $5::date, $6, $7, $8)
            RETURNING fetched_at`,
           [
             key.userId,
@@ -160,6 +182,7 @@ export class SimplefinReadStoreService {
             range.dateFrom,
             range.dateTo,
             reachesPresent,
+            range.padded,
             ciphertext,
           ],
         );
@@ -167,8 +190,19 @@ export class SimplefinReadStoreService {
       });
     } catch (error) {
       this.logger.warn(
-        `Could not store a SimpleFIN read for reuse: ${error instanceof Error ? error.name : "unknown error"}`,
+        `Could not store a SimpleFIN read for reuse: ${errorName(error)}`,
       );
+      // The insert rolled the delete back with it; drop the superseded reads
+      // on their own so the next reuse downloads rather than answering older.
+      try {
+        await withScopedDb(this.dataSource, (m) =>
+          this.dropSuperseded(m, key, range, reachesPresent),
+        );
+      } catch (retryError) {
+        this.logger.warn(
+          `Could not drop superseded SimpleFIN reads: ${errorName(retryError)}`,
+        );
+      }
       return null;
     }
   }
@@ -187,6 +221,32 @@ export class SimplefinReadStoreService {
       ),
     );
     return affectedRowCount(deleted);
+  }
+
+  private async dropSuperseded(
+    m: EntityManager,
+    key: SimplefinReadKey,
+    range: SimplefinReadRange,
+    reachesPresent: boolean,
+  ): Promise<void> {
+    await m.query(
+      `DELETE FROM bank_sync_simplefin_reads
+        WHERE user_id = $1 AND credential_id = $2
+          AND (access_url_hash <> $3
+            OR fetched_at <= clock_timestamp() - make_interval(hours => $7)
+            OR (date_from >= $4::date AND (date_to <= $5::date OR $6::boolean)
+              AND ($8::boolean OR NOT padded)))`,
+      [
+        key.userId,
+        key.credentialId,
+        key.accessUrlHash,
+        range.dateFrom,
+        range.dateTo,
+        reachesPresent,
+        SIMPLEFIN_READ_REUSE_HOURS,
+        range.padded,
+      ],
+    );
   }
 
   private assertOutsideTransaction(): void {

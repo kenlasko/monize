@@ -3449,6 +3449,7 @@ CREATE TABLE bank_sync_simplefin_reads (
     date_from DATE NOT NULL,
     date_to DATE NOT NULL,
     reaches_present BOOLEAN NOT NULL,
+    padded BOOLEAN NOT NULL,
     fetched_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     payload_enc TEXT NOT NULL,
     CONSTRAINT bank_sync_simplefin_reads_range_check CHECK (date_from <= date_to),

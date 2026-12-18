@@ -9,6 +9,7 @@ import { simplefinAccountId } from "./simplefin.identity";
 import { planBankImport } from "../../bank-transaction-planner";
 import { createScopedDbMocks } from "../../../test-helpers/scoped-db-testing";
 import { simplefinAccessUrl } from "../../bank-sync-testing";
+import { simplefinWindowsPadded } from "./simplefin.windows";
 
 jest.mock("../../../common/db/scoped-db", () =>
   jest
@@ -23,6 +24,8 @@ const creds = {
   accessUrl: simplefinAccessUrl(`${origin}/simplefin`, "user", "bridge-opaque"),
 };
 const range = { dateFrom: "2026-10-01", dateTo: "2026-10-19" };
+/** The stored-read range a reader in this process's time zone asks for. */
+const storedRange = () => ({ ...range, padded: simplefinWindowsPadded() });
 const id = (account: string) => simplefinAccountId(origin, "con", account);
 const tx = (over: Record<string, unknown> = {}) => ({
   id: "same-id",
@@ -109,7 +112,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
         credentialId: "credential",
         accessUrlHash: hashToken(creds.accessUrl),
       },
-      range,
+      storedRange(),
       // The range ended before today: it does not reach the present.
       false,
       [payload()],
@@ -140,13 +143,13 @@ describe("SimpleFIN operation-scoped batch reader", () => {
         credentialId: "credential",
         accessUrlHash: hashToken(creds.accessUrl),
       },
-      range,
+      storedRange(),
     );
     expect(client.accounts).not.toHaveBeenCalled();
     expect(budget.reserve).not.toHaveBeenCalled();
     expect(store.save).not.toHaveBeenCalled();
   });
-  it("maps a stored download's every window, blocking an account missing from one", async () => {
+  it("maps a stored download's every window, and downloads instead when one leaves the account blocked", async () => {
     const partial = payload();
     partial.accounts = partial.accounts.slice(1);
     store.find.mockResolvedValue({
@@ -154,11 +157,62 @@ describe("SimpleFIN operation-scoped batch reader", () => {
       payloads: [payload(), partial],
     });
     const reader = service();
+    const read = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("a"), range),
+    );
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+    expect(store.save).toHaveBeenCalledTimes(1);
+    expect(read.download).toEqual({
+      fetchedAt: "2026-12-18T10:00:00.000Z",
+      reused: false,
+    });
+    // The other account was usable in the stored read: still answered from it.
+    const other = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("b"), range),
+    );
+    expect(other.download!.reused).toBe(true);
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+  });
+  it("downloads instead of answering from a stored download made before the account existed", async () => {
+    const before = payload();
+    before.accounts = before.accounts.slice(1);
+    store.find.mockResolvedValue({
+      fetchedAt: "2026-12-18T08:00:00.000Z",
+      payloads: [before],
+    });
+    const reader = service();
+    const read = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("a"), range),
+    );
+    expect(read.transactions[0]).toMatchObject({ amount: "12.3456" });
+    expect(read.download!.reused).toBe(false);
+    expect(budget.reserve).toHaveBeenCalledTimes(1);
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+  });
+  it("still refuses an account the new download leaves blocked, quoting SimpleFIN", async () => {
+    const before = payload();
+    before.accounts = before.accounts.slice(1);
+    store.find.mockResolvedValue({
+      fetchedAt: "2026-12-18T08:00:00.000Z",
+      payloads: [before],
+    });
+    const blocked = payload();
+    blocked.errlist = [
+      {
+        code: "act.failed",
+        conn_id: "con",
+        account_id: "a",
+        msg: "Sign in again.",
+      },
+    ];
+    client.accounts.mockResolvedValue(blocked);
+    const reader = service();
     await expect(
       reader.withStoredReads(() =>
         reader.readAccount("owner", creds, id("a"), range),
       ),
-    ).rejects.toMatchObject({ kind: "invalid_response" });
+    ).rejects.toMatchObject({ kind: "invalid_response", shownToUser: true });
+    expect(client.accounts).toHaveBeenCalledTimes(1);
   });
   it("downloads and stores when a preview finds nothing to reuse", async () => {
     const reader = service();
@@ -301,6 +355,23 @@ describe("SimpleFIN operation-scoped batch reader", () => {
       'SimpleFIN said: "Daily limit reached for [redacted]."',
     );
     expect(message).not.toContain("bridge-opaque");
+  });
+  it("redacts a credential that SimpleFIN's bounded error text cut in half", async () => {
+    // The transport bounds SimpleFIN's text before Monize sees it whole: here
+    // the bound fell inside the access URL, after "https://user:bridge".
+    const cut = `${"x".repeat(100)} ${creds.accessUrl}`.slice(0, 120);
+    client.accounts.mockRejectedValue(
+      new SimplefinTransportError("http", 403, {
+        detail: cut,
+        retryAt: null,
+      }),
+    );
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    const { message } = error as Error;
+    expect(message).toContain('https://[redacted]:[redacted]"');
+    expect(message).not.toContain("bridge");
   });
   it("keeps the kind's own sentence for an HTTP failure SimpleFIN said nothing about", async () => {
     client.accounts.mockRejectedValue(new SimplefinTransportError("http", 502));

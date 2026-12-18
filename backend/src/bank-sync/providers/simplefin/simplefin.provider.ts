@@ -1,4 +1,7 @@
-import { simplefinRedactor } from "./simplefin-redact";
+import {
+  simplefinMessageRedactor,
+  simplefinRedactor,
+} from "./simplefin-redact";
 import { tr } from "../../../i18n/translate";
 import { Injectable } from "@nestjs/common";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -30,7 +33,7 @@ import {
   simplefinRequestFailure,
 } from "./simplefin.errors";
 import { simplefinAccessRequest } from "./simplefin.urls";
-import { simplefinWindows } from "./simplefin.windows";
+import { simplefinWindows, simplefinWindowsPadded } from "./simplefin.windows";
 import {
   mapSimplefinAccountSet,
   simplefinAccountBlockingErrors,
@@ -76,6 +79,11 @@ function fitsPlanner(amount: string): boolean {
     Number.isSafeInteger(moneyUnits(value, FIAT_MONEY_DECIMALS)) &&
     value.toFixed(4) === canonical
   );
+}
+
+/** An account a read can answer for: present, not blocked, with a currency. */
+function usableAccount(account: StoredRead | undefined): boolean {
+  return !!account && !account.blocked && !!account.currencyCode;
 }
 
 function invalid(): never {
@@ -190,11 +198,20 @@ export class SimplefinProvider {
     ]);
     let read = scope?.reads.get(key);
     if (!read) {
-      read = this.completeRead(userId, credentials, range);
+      read = this.completeRead(userId, credentials, range, true);
       scope?.reads.set(key, read);
     }
-    const { accounts, download } = await read;
-    const account = accounts.get(accountId);
+    let { accounts, download } = await read;
+    let account = accounts.get(accountId);
+    if (download.reused && !usableAccount(account)) {
+      // A stored download that cannot answer for this account (added at
+      // SimpleFIN after it, or blocked in it) would refuse every retry until
+      // it expired: download instead, which replaces it.
+      read = this.completeRead(userId, credentials, range, false);
+      scope?.reads.set(key, read);
+      ({ accounts, download } = await read);
+      account = accounts.get(accountId);
+    }
     if (account?.blocked && account.problems.length > 0)
       throw simplefinReportedFailure(account.problems, (value) => value);
     if (!account || account.blocked || !account.currencyCode) invalid();
@@ -222,14 +239,16 @@ export class SimplefinProvider {
     userId: string,
     credentials: SimplefinCredentials,
     range: { dateFrom: string; dateTo: string },
+    mayReuse: boolean,
   ): Promise<CompleteRead> {
     const key = {
       userId,
       credentialId: credentials.credentialId,
       accessUrlHash: hashToken(credentials.accessUrl),
     };
-    if (this.reuse.getStore()) {
-      const stored = await this.store.find(key, range);
+    const storedRange = { ...range, padded: simplefinWindowsPadded() };
+    if (mayReuse && this.reuse.getStore()) {
+      const stored = await this.store.find(key, storedRange);
       if (stored) {
         const set = this.accountSet(credentials);
         for (const payload of stored.payloads) set.add(payload);
@@ -251,7 +270,7 @@ export class SimplefinProvider {
     );
     if (!reservation.allowed)
       throw simplefinBudgetRefusal(reservation, windows.length);
-    const safeText = simplefinRedactor(credentials.accessUrl);
+    const safeMessage = simplefinMessageRedactor(credentials.accessUrl);
     const set = this.accountSet(credentials);
     const payloads: unknown[] = [];
     for (const window of windows) {
@@ -259,7 +278,7 @@ export class SimplefinProvider {
       try {
         payload = await this.client.accounts(credentials.accessUrl, window);
       } catch (error) {
-        throw simplefinRequestFailure(error, safeText);
+        throw simplefinRequestFailure(error, safeMessage);
       }
       // Mapped as it arrives: a blocking error stops the read before the
       // next window is asked for.
@@ -270,7 +289,7 @@ export class SimplefinProvider {
     const fetchedAt =
       (await this.store.save(
         key,
-        range,
+        storedRange,
         range.dateTo >= todayYMD(),
         payloads,
       )) || new Date().toISOString();
@@ -288,6 +307,7 @@ export class SimplefinProvider {
   } {
     const origin = simplefinAccessRequest(credentials.accessUrl).root.origin;
     const safeText = simplefinRedactor(credentials.accessUrl);
+    const safeMessage = simplefinMessageRedactor(credentials.accessUrl);
     const result = new Map<string, StoredRead>();
     const seenRows = new Map<string, string>();
     const appearances = new Map<string, number>();
@@ -301,7 +321,7 @@ export class SimplefinProvider {
       if (unscoped.length > 0)
         throw simplefinReportedFailure(
           unscoped.map((e) => e.message),
-          safeText,
+          safeMessage,
         );
       for (const remote of set.accounts) {
         count +=
@@ -330,7 +350,7 @@ export class SimplefinProvider {
           remote.remoteAccountId,
         );
         for (const problem of blocking) {
-          const said = safeText(problem.message);
+          const said = safeMessage(problem.message);
           if (said && !account.problems.includes(said))
             account.problems.push(said);
         }

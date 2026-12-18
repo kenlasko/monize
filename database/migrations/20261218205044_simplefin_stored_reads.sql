@@ -10,7 +10,9 @@
 -- the access URL) ties the read to the credential it was made with, so a
 -- replaced access URL never answers from the old one's data. date_from/date_to
 -- is the range the read covered; reaches_present says it ran through the day
--- it was fetched, so a preview the next day may still reuse it. A read is
+-- it was fetched, so a preview the next day may still reuse it. padded says
+-- the download asked for a day more on each side (a reader outside UTC, whose
+-- calendar days straddle UTC's); only a padded read answers such a reader. A read is
 -- reused for 24 hours after fetched_at; expired rows are deleted by
 -- BankSyncCronService.purgeExpiredReads every hour and when a newer read of the
 -- credential is stored. Deleting the credential or the user deletes its rows.
@@ -31,6 +33,7 @@ CREATE TABLE IF NOT EXISTS bank_sync_simplefin_reads (
     date_from DATE NOT NULL,
     date_to DATE NOT NULL,
     reaches_present BOOLEAN NOT NULL,
+    padded BOOLEAN NOT NULL,
     fetched_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     payload_enc TEXT NOT NULL,
     CONSTRAINT bank_sync_simplefin_reads_range_check CHECK (date_from <= date_to),

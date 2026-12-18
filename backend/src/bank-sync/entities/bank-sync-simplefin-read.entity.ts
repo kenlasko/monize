@@ -44,6 +44,8 @@ export class BankSyncSimplefinRead {
   dateTo: string;
   @Column({ type: "boolean", name: "reaches_present" })
   reachesPresent: boolean;
+  @Column({ type: "boolean" })
+  padded: boolean;
   @Column({
     type: "timestamptz",
     name: "fetched_at",
