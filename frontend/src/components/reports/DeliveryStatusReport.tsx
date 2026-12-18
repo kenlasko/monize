@@ -11,6 +11,7 @@ import type {
   DeliveryView,
   UnmatchedDeliveryEventView,
 } from '@/types/delivery';
+import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -45,10 +46,19 @@ export function DeliveryStatusReport() {
   const deliveries = useReportData(
     // `loadedAt` is when the list was read: the span a still-moving package has
     // spent in its status runs to that instant, so a render never reads the clock.
-    async () => ({ items: await deliveriesApi.list(tab), loadedAt: Date.now() }),
+    // `state` says which tab the list is for: the hook keeps the previous value
+    // and error until the new fetch settles, so a mismatch means "still loading".
+    async () => {
+      try {
+        return { items: await deliveriesApi.list(tab), loadedAt: Date.now(), state: tab };
+      } catch (error) {
+        throw Object.assign(error instanceof Error ? error : new Error(String(error)), { state: tab });
+      }
+    },
     [tab],
   );
-  const loaded = deliveries.data;
+  const loaded = deliveries.data?.state === tab ? deliveries.data : null;
+  const loadError = (deliveries.error as (Error & { state?: ReportTab }) | null)?.state === tab ? deliveries.error : null;
   const unmatched = useReportData(() => deliveriesApi.listUnmatched(), []);
 
   return (
@@ -62,7 +72,7 @@ export function DeliveryStatusReport() {
       />
       {tabs.map(({ key }) => (
         <TabPanel key={key} idPrefix={ID_PREFIX} tabKey={key} isActive={key === tab}>
-          {deliveries.error ? (
+          {loadError ? (
             <ReportError message={t('report.loadFailed')} onRetry={deliveries.reload} />
           ) : deliveries.isLoading || !loaded ? (
             <Skeleton className="h-40 w-full" />
@@ -248,26 +258,25 @@ function UnmatchedRow({ item, onChanged }: { item: UnmatchedDeliveryEventView; o
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {item.candidates.length > 0 ? (
           <>
-            <label htmlFor={selectId} className="sr-only">
-              {t('report.unmatched.chooseLabel')}
-            </label>
-            <select
-              id={selectId}
-              value={chosen}
-              onChange={(e) => setChosen(e.target.value)}
-              className="min-w-0 max-w-full rounded-md border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
-            >
-              <option value="">{t('report.unmatched.choosePlaceholder')}</option>
-              {item.candidates.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {t('report.unmatched.candidate', {
-                    payee: candidate.payeeName ?? t('report.noPayee'),
-                    date: formatDate(candidate.transactionDate),
-                    amount: formatCurrency(candidate.amount, candidate.currencyCode),
-                  })}
-                </option>
-              ))}
-            </select>
+            <div className="min-w-0 flex-1 sm:max-w-md">
+              <Select
+                id={selectId}
+                aria-label={t('report.unmatched.chooseLabel')}
+                value={chosen}
+                onChange={(e) => setChosen(e.target.value)}
+                options={[
+                  { value: '', label: t('report.unmatched.choosePlaceholder') },
+                  ...item.candidates.map((candidate) => ({
+                    value: candidate.id,
+                    label: t('report.unmatched.candidate', {
+                      payee: candidate.payeeName ?? t('report.noPayee'),
+                      date: formatDate(candidate.transactionDate),
+                      amount: formatCurrency(candidate.amount, candidate.currencyCode),
+                    }),
+                  })),
+                ]}
+              />
+            </div>
             <Button
               size="sm"
               disabled={!chosen || busy}

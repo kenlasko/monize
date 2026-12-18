@@ -152,4 +152,23 @@ describe('DeliveryProgress', () => {
     render(<DeliveryProgress transactionId="t1" />);
     expect(await screen.findByTestId('delivery-progress-error')).toBeInTheDocument();
   });
+
+  it('shows a skeleton while the first load is pending', async () => {
+    let resolve!: (value: DeliveryView[]) => void;
+    api.forTransaction.mockReturnValue(new Promise((r) => (resolve = r)));
+    render(<DeliveryProgress transactionId="t1" />);
+    expect(screen.getByTestId('delivery-progress-loading')).toBeInTheDocument();
+    resolve([delivery()]);
+    expect(await screen.findByTestId('delivery-stepper')).toBeInTheDocument();
+    expect(screen.queryByTestId('delivery-progress-loading')).not.toBeInTheDocument();
+  });
+
+  it('says the load failed after a reload fails, keeping the earlier packages', async () => {
+    api.forTransaction.mockResolvedValueOnce([delivery()]).mockRejectedValue(new Error('down'));
+    api.removeEvent.mockResolvedValue();
+    render(<DeliveryProgress transactionId="t1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove the In transit event' }));
+    expect(await screen.findByTestId('delivery-progress-error')).toBeInTheDocument();
+    expect(screen.getByTestId('delivery-stepper')).toBeInTheDocument();
+  });
 });

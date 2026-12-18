@@ -7,6 +7,13 @@
  * instant; a transaction date is `YYYY-MM-DD`.
  */
 
+/**
+ * Longest tracking number and carrier the API accepts; mirrored from
+ * `backend/src/deliveries/dto/deliveries.dto.ts`.
+ */
+export const TRACKING_NUMBER_MAX_LENGTH = 60;
+export const CARRIER_MAX_LENGTH = 40;
+
 /** The six statuses, in the order a package moves through them. */
 export const DELIVERY_STATUSES = [
   'order_received',

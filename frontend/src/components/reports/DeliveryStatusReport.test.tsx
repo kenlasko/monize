@@ -107,6 +107,35 @@ describe('DeliveryStatusReport', () => {
     expect(listMock).toHaveBeenCalledWith('past');
   });
 
+  it('shows a skeleton, not the Current list, on the Past tab until it loads', async () => {
+    let resolvePast!: (value: DeliveryView[]) => void;
+    listMock.mockImplementation((state: string) =>
+      state === 'past' ? new Promise((r) => (resolvePast = r)) : Promise.resolve([delivery()]),
+    );
+    await renderReport();
+    expect(await screen.findAllByTestId('delivery-report-row')).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Past' }));
+    });
+    expect(screen.queryByTestId('delivery-report-row')).not.toBeInTheDocument();
+    await act(async () => {
+      resolvePast([]);
+    });
+    expect(await screen.findByText('No past deliveries.')).toBeInTheDocument();
+  });
+
+  it('does not carry the Current tab error over to the Past tab', async () => {
+    listMock.mockImplementation((state: string) =>
+      state === 'active' ? Promise.reject(new Error('down')) : new Promise(() => {}),
+    );
+    await renderReport();
+    expect(await screen.findByText('Could not load your deliveries.')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Past' }));
+    });
+    expect(screen.queryByText('Could not load your deliveries.')).not.toBeInTheDocument();
+  });
+
   it('shows a row with payee, amount, tracking, status and the transaction link', async () => {
     await renderReport();
     const row = await screen.findByTestId('delivery-report-row');

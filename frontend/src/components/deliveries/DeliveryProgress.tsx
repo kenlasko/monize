@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { deliveriesApi } from '@/lib/deliveries';
 import { getErrorMessage } from '@/lib/errors';
@@ -126,7 +127,13 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
       </p>
     );
   }
-  if (deliveries === null) return null;
+  if (deliveries === null) {
+    return (
+      <div aria-busy="true" data-testid="delivery-progress-loading">
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
 
   return (
     <section
@@ -143,6 +150,12 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
           </Button>
         )}
       </div>
+
+      {loadFailed && (
+        <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="delivery-progress-error">
+          {t('loadFailed')}
+        </p>
+      )}
 
       {deliveries.length === 0 && panel?.kind !== 'track' && (
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('none')}</p>

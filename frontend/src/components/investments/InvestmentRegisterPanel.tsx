@@ -544,6 +544,7 @@ export function InvestmentRegisterPanel({
               onCancel={cashForm.close}
               onDirtyChange={cashForm.setFormDirty}
               submitRef={cashForm.formSubmitRef}
+              onDeliveriesChanged={afterWrite}
             />
           </Modal>
           <UnsavedChangesDialog {...cashForm.unsavedChangesDialog} />

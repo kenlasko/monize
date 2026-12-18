@@ -6,8 +6,13 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { useDateFormat } from '@/hooks/useDateFormat';
-import { datetimeLocalToIso, resolveTimezone } from '@/lib/utils';
-import { DELIVERY_STATUSES, type DeliveryStatus } from '@/types/delivery';
+import { datetimeLocalToIso, isoToDatetimeLocal, resolveTimezone } from '@/lib/utils';
+import {
+  CARRIER_MAX_LENGTH,
+  DELIVERY_STATUSES,
+  TRACKING_NUMBER_MAX_LENGTH,
+  type DeliveryStatus,
+} from '@/types/delivery';
 
 export interface DeliveryStatusFormValues {
   status: DeliveryStatus;
@@ -50,6 +55,10 @@ export function DeliveryStatusForm({
   const [trackingNumber, setTrackingNumber] = useState('');
   const [carrier, setCarrier] = useState('');
 
+  // A package cannot have been seen in the future: the input's latest value is
+  // now, written in the zone the typed value is read in.
+  const maxOccurredAt = isoToDatetimeLocal(new Date().toISOString(), resolveTimezone(timezone));
+
   const submit = () => {
     const values: DeliveryStatusFormValues = { status };
     if (occurredAt) values.occurredAt = datetimeLocalToIso(occurredAt, resolveTimezone(timezone));
@@ -72,6 +81,7 @@ export function DeliveryStatusForm({
         <Input
           label={t('form.occurredAt')}
           type="datetime-local"
+          max={maxOccurredAt}
           value={occurredAt}
           onChange={(event) => setOccurredAt(event.target.value)}
         />
@@ -80,13 +90,13 @@ export function DeliveryStatusForm({
             <Input
               label={t('form.trackingNumber')}
               value={trackingNumber}
-              maxLength={60}
+              maxLength={TRACKING_NUMBER_MAX_LENGTH}
               onChange={(event) => setTrackingNumber(event.target.value)}
             />
             <Input
               label={t('form.carrier')}
               value={carrier}
-              maxLength={40}
+              maxLength={CARRIER_MAX_LENGTH}
               onChange={(event) => setCarrier(event.target.value)}
             />
           </>
