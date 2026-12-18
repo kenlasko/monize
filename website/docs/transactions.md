@@ -247,6 +247,20 @@ Transactions are paginated at 50 per page. Use the controls above and below the 
 
 **Export** saves the transactions that match your filters as a CSV file.
 
+### Upcoming Bills and Deposits in the List
+
+When the list shows a single account and the date range runs past today, the upcoming payments and deposits from [Bills & Deposits](bills-and-deposits.md) appear among the transactions on their dates, so you can see what is still to come without leaving the account. They are not transactions yet, and they look different: each is in italics on a light purple background with a **Scheduled** badge beside the payee. One that was due and has not been posted or skipped yet also carries an **Overdue** badge.
+
+- The **Balance** column continues through them: a scheduled payment lowers the balance on its row and every row after it, the same projected balance the [Balance History](#balance-history) chart draws. Transactions dated today or earlier keep their actual balance. An overdue payment counts from tomorrow, so its own row shows no balance.
+- Scheduled rows cannot be selected for bulk changes and are not included in the export.
+- They appear only in date order and with no other filter than the account and the dates: a category, payee, tag, search, amount or status filter shows only real transactions.
+
+Click a scheduled row (or its **Edit** button) to change it without going to Bills & Deposits. You are asked what to change:
+
+- **Change this occurrence only** changes just that date's payment, the same as editing one occurrence on Bills & Deposits.
+- **Change the entire schedule** opens the schedule itself. If some occurrences were already changed individually, you are asked whether to keep those changes, as on Bills & Deposits.
+- On the schedule's next payment you can also **Post now** or **Skip this occurrence**.
+
 ---
 
 ## Calendar View
