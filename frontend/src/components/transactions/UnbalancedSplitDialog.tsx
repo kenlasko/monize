@@ -133,7 +133,7 @@ function UnbalancedSplitDialogBody({
                 checked={choice === option.id}
                 disabled={option.disabled}
                 onChange={() => setChoice(option.id)}
-                className="mt-0.5 text-blue-600 focus:ring-blue-500"
+                className="mt-0.5 text-blue-600 focus-visible:ring-blue-500"
               />
               <span className="text-gray-700 dark:text-gray-300">
                 {option.label}
