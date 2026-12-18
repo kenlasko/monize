@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Eine Dokumentart gilt nur für die Dokumente einer Garantie",
     "copyNotOwnDocument": "Nur eines Ihrer eigenen Dokumente kann zu einer Garantie hinzugefügt werden",
     "copyAlreadyOnWarranty": "Dieses Dokument gehört bereits zu dieser Garantie",
-    "copySourceChanged": "Das Dokument hat sich beim Hinzufügen geändert. Bitte versuchen Sie es erneut."
+    "copySourceChanged": "Das Dokument hat sich beim Hinzufügen geändert. Bitte versuchen Sie es erneut.",
+    "accountNotFound": "Konto nicht gefunden",
+    "statementNotFound": "Kontoauszug nicht gefunden",
+    "tooManyForAccount": "Dieses Konto hat bereits die maximale Anzahl von {{ max }} Dokumenten",
+    "tooManyForStatement": "Dieser Kontoauszug hat bereits die maximale Anzahl von {{ max }} Dateien"
+  },
+  "accountStatements": {
+    "accountNotFound": "Konto nicht gefunden",
+    "notFound": "Kontoauszug nicht gefunden",
+    "dateTaken": "Für dieses Konto gibt es bereits einen Kontoauszug vom {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Konto mit ID {{ id }} nicht gefunden",

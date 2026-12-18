@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "書類の種類は保証の書類にのみ指定できます",
     "copyNotOwnDocument": "保証に追加できるのは、自分の書類のみです",
     "copyAlreadyOnWarranty": "この書類はすでにこの保証に追加されています",
-    "copySourceChanged": "追加中にドキュメントが変更されました。もう一度お試しください。"
+    "copySourceChanged": "追加中にドキュメントが変更されました。もう一度お試しください。",
+    "accountNotFound": "勘定科目が見つかりません",
+    "statementNotFound": "明細が見つかりません",
+    "tooManyForAccount": "この勘定科目のドキュメントはすでに上限の {{ max }} 件です",
+    "tooManyForStatement": "この明細のファイルはすでに上限の {{ max }} 件です"
+  },
+  "accountStatements": {
+    "accountNotFound": "勘定科目が見つかりません",
+    "notFound": "明細が見つかりません",
+    "dateTaken": "この勘定科目には{{ date }}の明細がすでにあります"
   },
   "accounts": {
     "accountWithIdNotFound": "ID {{ id }} の口座が見つかりません",

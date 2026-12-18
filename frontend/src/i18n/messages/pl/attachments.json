@@ -83,5 +83,17 @@
     "page": "Strona {page} z {total}",
     "open": "Podgląd {name}"
   },
-  "fromEmail": "Z e-maila: {subject}"
+  "fromEmail": "Z e-maila: {subject}",
+  "account": {
+    "title": "Dokumenty",
+    "empty": "Brak dokumentów",
+    "tooMany": "Maksymalnie {max} dokumentów na konto",
+    "pendingHint": "Dokumenty zostaną przesłane po zapisaniu konta.",
+    "uploadFailedAfterCreate": "Konto zostało utworzone, ale nie udało się przesłać {count, plural, one {tego dokumentu} other {tych dokumentów}}: {names}. Dodaj {count, plural, one {go} other {je}} w sekcji Dokumenty konta."
+  },
+  "statement": {
+    "title": "Pliki wyciągu",
+    "empty": "Brak plików wyciągu",
+    "tooMany": "Maksymalnie {max} plików na wyciąg"
+  }
 }

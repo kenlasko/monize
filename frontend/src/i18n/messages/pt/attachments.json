@@ -83,5 +83,17 @@
     "page": "Página {page} de {total}",
     "open": "Pré-visualizar {name}"
   },
-  "fromEmail": "Do email: {subject}"
+  "fromEmail": "Do email: {subject}",
+  "account": {
+    "title": "Documentos",
+    "empty": "Ainda sem documentos",
+    "tooMany": "Máximo de {max} documentos por conta",
+    "pendingHint": "Os documentos serão carregados quando guardar a conta.",
+    "uploadFailedAfterCreate": "Conta criada, mas {count, plural, one {não foi possível carregar este documento} other {não foi possível carregar estes documentos}}: {names}. {count, plural, one {Adicione-o} other {Adicione-os}} a partir da secção Documentos da conta."
+  },
+  "statement": {
+    "title": "Ficheiros do extrato",
+    "empty": "Ainda sem ficheiros do extrato",
+    "tooMany": "Máximo de {max} ficheiros por extrato"
+  }
 }

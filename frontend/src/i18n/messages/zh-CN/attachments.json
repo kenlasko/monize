@@ -83,5 +83,17 @@
     "page": "第 {page} 页，共 {total} 页",
     "open": "预览 {name}"
   },
-  "fromEmail": "来自邮件：{subject}"
+  "fromEmail": "来自邮件：{subject}",
+  "account": {
+    "title": "文档",
+    "empty": "暂无文档",
+    "tooMany": "每个账户最多 {max} 个文档",
+    "pendingHint": "保存账户时将上传文档。",
+    "uploadFailedAfterCreate": "账户已创建，但{count, plural, one {此文档} other {这些文档}}无法上传：{names}。请在账户的“文档”部分添加。"
+  },
+  "statement": {
+    "title": "对账单文件",
+    "empty": "暂无对账单文件",
+    "tooMany": "每份对账单最多 {max} 个文件"
+  }
 }

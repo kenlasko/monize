@@ -53,7 +53,13 @@
     "noPayment": "未找到此科目的排程付款。您是否要為已對帳結餘 <b>{amount}</b> 建立一筆？",
     "createPayment": "建立排程付款",
     "backToAccounts": "返回科目",
-    "reconcileAnother": "對帳另一個科目"
+    "reconcileAnother": "對帳另一個科目",
+    "viewStatements": "檢視此科目的對帳單"
+  },
+  "statementFiles": {
+    "hint": "將日期為 {date} 的對帳單與此科目一起保存。新增檔案即會記錄該對帳單。",
+    "add": "新增對帳單檔案",
+    "ensureFailed": "記錄對帳單失敗"
   },
   "toasts": {
     "loadAccountsFailed": "載入科目失敗",

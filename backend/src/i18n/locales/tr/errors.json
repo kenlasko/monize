@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Belge türü yalnızca bir garantinin belgeleri için geçerlidir",
     "copyNotOwnDocument": "Bir garantiye yalnızca kendi belgelerinizden biri eklenebilir",
     "copyAlreadyOnWarranty": "Bu belge zaten bu garantide var",
-    "copySourceChanged": "Belge eklenirken değişti. Lütfen tekrar deneyin."
+    "copySourceChanged": "Belge eklenirken değişti. Lütfen tekrar deneyin.",
+    "accountNotFound": "Hesap bulunamadı",
+    "statementNotFound": "Ekstre bulunamadı",
+    "tooManyForAccount": "Bu hesapta zaten izin verilen en fazla {{ max }} belge var",
+    "tooManyForStatement": "Bu ekstrede zaten izin verilen en fazla {{ max }} dosya var"
+  },
+  "accountStatements": {
+    "accountNotFound": "Hesap bulunamadı",
+    "notFound": "Ekstre bulunamadı",
+    "dateTaken": "Bu hesapta {{ date }} tarihli bir ekstre zaten var"
   },
   "accounts": {
     "accountWithIdNotFound": "{{ id }} kimliğine sahip hesap bulunamadı",

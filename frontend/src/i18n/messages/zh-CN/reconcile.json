@@ -53,7 +53,13 @@
     "noPayment": "未找到此账户的计划还款。是否为已对账余额 <b>{amount}</b> 创建一笔计划还款？",
     "createPayment": "创建计划还款",
     "backToAccounts": "返回账户",
-    "reconcileAnother": "对账另一个账户"
+    "reconcileAnother": "对账另一个账户",
+    "viewStatements": "查看此账户的对账单"
+  },
+  "statementFiles": {
+    "hint": "将日期为 {date} 的对账单与此账户一起保存。添加文件即会记录该对账单。",
+    "add": "添加对账单文件",
+    "ensureFailed": "记录对账单失败"
   },
   "toasts": {
     "loadAccountsFailed": "加载账户失败",

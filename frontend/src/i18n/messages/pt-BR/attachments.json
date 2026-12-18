@@ -83,5 +83,17 @@
     "page": "Página {page} de {total}",
     "open": "Pré-visualizar {name}"
   },
-  "fromEmail": "Do e-mail: {subject}"
+  "fromEmail": "Do e-mail: {subject}",
+  "account": {
+    "title": "Documentos",
+    "empty": "Nenhum documento ainda",
+    "tooMany": "Máximo de {max} documentos por conta",
+    "pendingHint": "Os documentos serão enviados quando você salvar a conta.",
+    "uploadFailedAfterCreate": "Conta criada, mas {count, plural, one {não foi possível enviar este documento} other {não foi possível enviar estes documentos}}: {names}. {count, plural, one {Adicione-o} other {Adicione-os}} pela seção Documentos da conta."
+  },
+  "statement": {
+    "title": "Arquivos do extrato",
+    "empty": "Nenhum arquivo do extrato ainda",
+    "tooMany": "Máximo de {max} arquivos por extrato"
+  }
 }

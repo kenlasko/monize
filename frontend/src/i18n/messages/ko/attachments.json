@@ -83,5 +83,17 @@
     "page": "{total}페이지 중 {page}페이지",
     "open": "{name} 미리보기"
   },
-  "fromEmail": "이메일에서: {subject}"
+  "fromEmail": "이메일에서: {subject}",
+  "account": {
+    "title": "문서",
+    "empty": "문서가 아직 없습니다",
+    "tooMany": "계정당 문서는 최대 {max}개까지 가능합니다",
+    "pendingHint": "계정을 저장할 때 문서가 업로드됩니다.",
+    "uploadFailedAfterCreate": "계정을 만들었지만 {count, plural, one {이 문서를} other {이 문서들을}} 업로드하지 못했습니다: {names}. 계정의 문서 섹션에서 추가하세요."
+  },
+  "statement": {
+    "title": "명세서 파일",
+    "empty": "명세서 파일이 아직 없습니다",
+    "tooMany": "명세서당 파일은 최대 {max}개까지 가능합니다"
+  }
 }

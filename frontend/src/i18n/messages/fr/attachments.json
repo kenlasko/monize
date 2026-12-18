@@ -83,5 +83,17 @@
     "page": "Page {page} sur {total}",
     "open": "Aperçu de {name}"
   },
-  "fromEmail": "De l'e-mail : {subject}"
+  "fromEmail": "De l'e-mail : {subject}",
+  "account": {
+    "title": "Documents",
+    "empty": "Aucun document pour l'instant",
+    "tooMany": "Maximum de {max} documents par compte",
+    "pendingHint": "Les documents seront téléversés lorsque vous enregistrerez le compte.",
+    "uploadFailedAfterCreate": "Compte créé, mais {count, plural, one {ce document n'a pas pu être téléversé} other {ces documents n'ont pas pu être téléversés}} : {names}. {count, plural, one {Ajoutez-le} other {Ajoutez-les}} depuis la section Documents du compte."
+  },
+  "statement": {
+    "title": "Fichiers du relevé",
+    "empty": "Aucun fichier de relevé pour l'instant",
+    "tooMany": "Maximum de {max} fichiers par relevé"
+  }
 }

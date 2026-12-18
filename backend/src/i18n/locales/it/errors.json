@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Il tipo di documento si applica solo ai documenti di una garanzia",
     "copyNotOwnDocument": "A una garanzia si può aggiungere solo un tuo documento",
     "copyAlreadyOnWarranty": "Questo documento è già su questa garanzia",
-    "copySourceChanged": "Il documento è cambiato mentre veniva aggiunto. Riprova."
+    "copySourceChanged": "Il documento è cambiato mentre veniva aggiunto. Riprova.",
+    "accountNotFound": "Conto non trovato",
+    "statementNotFound": "Estratto conto non trovato",
+    "tooManyForAccount": "Questo conto ha già il massimo di {{ max }} documenti",
+    "tooManyForStatement": "Questo estratto conto ha già il massimo di {{ max }} file"
+  },
+  "accountStatements": {
+    "accountNotFound": "Conto non trovato",
+    "notFound": "Estratto conto non trovato",
+    "dateTaken": "Questo conto ha già un estratto conto datato {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Conto con ID {{ id }} non trovato",

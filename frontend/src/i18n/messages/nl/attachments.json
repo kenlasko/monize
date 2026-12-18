@@ -83,5 +83,17 @@
     "page": "Pagina {page} van {total}",
     "open": "Voorbeeld van {name}"
   },
-  "fromEmail": "Uit e-mail: {subject}"
+  "fromEmail": "Uit e-mail: {subject}",
+  "account": {
+    "title": "Documenten",
+    "empty": "Nog geen documenten",
+    "tooMany": "Maximaal {max} documenten per rekening",
+    "pendingHint": "Documenten worden geüpload wanneer je de rekening opslaat.",
+    "uploadFailedAfterCreate": "Rekening aangemaakt, maar {count, plural, one {dit document kon} other {deze documenten konden}} niet worden geüpload: {names}. Voeg {count, plural, one {het} other {ze}} toe via het gedeelte Documenten van de rekening."
+  },
+  "statement": {
+    "title": "Afschriftbestanden",
+    "empty": "Nog geen afschriftbestanden",
+    "tooMany": "Maximaal {max} bestanden per afschrift"
+  }
 }

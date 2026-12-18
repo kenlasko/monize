@@ -53,7 +53,13 @@
     "noPayment": "Không tìm thấy thanh toán định kỳ nào cho tài khoản này. Bạn có muốn tạo một thanh toán cho số dư đã đối soát là <b>{amount}</b> không?",
     "createPayment": "Tạo Thanh Toán Định Kỳ",
     "backToAccounts": "Quay Lại Tài Khoản",
-    "reconcileAnother": "Đối Soát Tài Khoản Khác"
+    "reconcileAnother": "Đối Soát Tài Khoản Khác",
+    "viewStatements": "Xem sao kê của tài khoản này"
+  },
+  "statementFiles": {
+    "hint": "Lưu sao kê ngày {date} cùng với tài khoản này. Thêm một tệp sẽ ghi lại sao kê.",
+    "add": "Thêm tệp sao kê",
+    "ensureFailed": "Không thể ghi lại sao kê"
   },
   "toasts": {
     "loadAccountsFailed": "Không thể tải tài khoản",

@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Een documentsoort geldt alleen voor de documenten van een garantie",
     "copyNotOwnDocument": "Alleen een van je eigen documenten kan aan een garantie worden toegevoegd",
     "copyAlreadyOnWarranty": "Dit document staat al bij deze garantie",
-    "copySourceChanged": "Het document is gewijzigd terwijl het werd toegevoegd. Probeer het opnieuw."
+    "copySourceChanged": "Het document is gewijzigd terwijl het werd toegevoegd. Probeer het opnieuw.",
+    "accountNotFound": "Rekening niet gevonden",
+    "statementNotFound": "Afschrift niet gevonden",
+    "tooManyForAccount": "Deze rekening heeft al het maximum van {{ max }} documenten",
+    "tooManyForStatement": "Dit afschrift heeft al het maximum van {{ max }} bestanden"
+  },
+  "accountStatements": {
+    "accountNotFound": "Rekening niet gevonden",
+    "notFound": "Afschrift niet gevonden",
+    "dateTaken": "Deze rekening heeft al een afschrift van {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Rekening met ID {{ id }} niet gevonden",

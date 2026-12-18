@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Тип документа применяется только к документам гарантии",
     "copyNotOwnDocument": "К гарантии можно добавить только собственный документ",
     "copyAlreadyOnWarranty": "Этот документ уже есть в этой гарантии",
-    "copySourceChanged": "Документ изменился во время добавления. Повторите попытку."
+    "copySourceChanged": "Документ изменился во время добавления. Повторите попытку.",
+    "accountNotFound": "Счёт не найден",
+    "statementNotFound": "Выписка не найдена",
+    "tooManyForAccount": "В этом счёте уже максимальное число документов: {{ max }}",
+    "tooManyForStatement": "В этой выписке уже максимальное число файлов: {{ max }}"
+  },
+  "accountStatements": {
+    "accountNotFound": "Счёт не найден",
+    "notFound": "Выписка не найдена",
+    "dateTaken": "Для этого счёта уже есть выписка от {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Счёт с ID {{ id }} не найден",

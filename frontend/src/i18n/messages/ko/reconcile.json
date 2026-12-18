@@ -53,7 +53,13 @@
     "noPayment": "이 계정에 예정된 결제가 없습니다. 조정된 잔액 <b>{amount}</b>으로 새로 생성하시겠습니까?",
     "createPayment": "예정된 결제 생성",
     "backToAccounts": "계정으로 돌아가기",
-    "reconcileAnother": "다른 계정 조정"
+    "reconcileAnother": "다른 계정 조정",
+    "viewStatements": "이 계정의 명세서 보기"
+  },
+  "statementFiles": {
+    "hint": "{date} 명세서를 이 계정과 함께 보관하세요. 파일을 추가하면 명세서가 기록됩니다.",
+    "add": "명세서 파일 추가",
+    "ensureFailed": "명세서를 기록하지 못했습니다"
   },
   "toasts": {
     "loadAccountsFailed": "계정을 불러오지 못했습니다",

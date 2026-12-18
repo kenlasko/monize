@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Loại tài liệu chỉ áp dụng cho tài liệu của bảo hành",
     "copyNotOwnDocument": "Chỉ có thể thêm tài liệu của chính bạn vào một bảo hành",
     "copyAlreadyOnWarranty": "Tài liệu này đã có trong bảo hành này",
-    "copySourceChanged": "Tài liệu đã thay đổi trong khi đang được thêm. Vui lòng thử lại."
+    "copySourceChanged": "Tài liệu đã thay đổi trong khi đang được thêm. Vui lòng thử lại.",
+    "accountNotFound": "Không tìm thấy tài khoản",
+    "statementNotFound": "Không tìm thấy sao kê",
+    "tooManyForAccount": "Tài khoản này đã đạt tối đa {{ max }} tài liệu",
+    "tooManyForStatement": "Sao kê này đã đạt tối đa {{ max }} tệp"
+  },
+  "accountStatements": {
+    "accountNotFound": "Không tìm thấy tài khoản",
+    "notFound": "Không tìm thấy sao kê",
+    "dateTaken": "Tài khoản này đã có sao kê ngày {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Không tìm thấy tài khoản với ID {{ id }}",

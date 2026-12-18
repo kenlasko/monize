@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "文档类型仅适用于保修的文档",
     "copyNotOwnDocument": "只能向保修添加您自己的文档",
     "copyAlreadyOnWarranty": "此文档已在该保修中",
-    "copySourceChanged": "添加过程中文档已更改。请重试。"
+    "copySourceChanged": "添加过程中文档已更改。请重试。",
+    "accountNotFound": "未找到账户",
+    "statementNotFound": "未找到对账单",
+    "tooManyForAccount": "此账户已达到 {{ max }} 个文档的上限",
+    "tooManyForStatement": "此对账单已达到 {{ max }} 个文件的上限"
+  },
+  "accountStatements": {
+    "accountNotFound": "未找到账户",
+    "notFound": "未找到对账单",
+    "dateTaken": "此账户已有日期为 {{ date }} 的对账单"
   },
   "accounts": {
     "accountWithIdNotFound": "未找到 ID 为 {{ id }} 的账户",
