@@ -268,6 +268,10 @@ export class EmailReceipt {
   @Column({ type: "int", name: "attachments_attempts", default: 0 })
   attachmentsAttempts: number;
 
+  /** When the delivery pass read the email (docs/specs/delivery-tracking.md section 4); null not read yet. */
+  @Column({ type: "timestamptz", name: "delivery_scanned_at", nullable: true })
+  deliveryScannedAt: Date | null;
+
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 

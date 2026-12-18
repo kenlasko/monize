@@ -279,6 +279,15 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // and both of its receipt ids would name rows that a restore never brings
   // back; the rows rebuild when the receipts are read again.
   "email_receipt_links",
+  // Delivery tracking: a package's status read from the stored emails above,
+  // or set by hand. Derived from mailbox copies that are not exported, so an
+  // event would restore naming an email that is not there, and every row names
+  // a transaction id that a restore re-mints. The deliveries cascade from their
+  // transactions, so a restore's deletes clear them, and the next poll reads
+  // the mailbox again. A hand-entered status is lost on restore: the stated
+  // cost (docs/specs/delivery-tracking.md section 3).
+  "deliveries",
+  "delivery_events",
 ]);
 
 export function buildExportTableQueries(
