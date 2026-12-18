@@ -140,7 +140,7 @@ describe('SplitEditor -- a coin account', () => {
     expect(screen.getAllByText('Balanced').length).toBeGreaterThan(0);
   });
 
-  it('distributes a coin total evenly at eight places, the last line taking the remainder', () => {
+  it('distributes a coin total evenly at eight places, the leftover satoshi on the first line', () => {
     registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }]);
     render(
       <Harness
@@ -151,7 +151,7 @@ describe('SplitEditor -- a coin account', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Distribute Evenly' }));
     const stored = onChangeSpy.mock.calls.at(-1)?.[0] as SplitRow[];
-    expect(stored.map((s) => s.amount)).toEqual([-0.00000003, -0.00000003, -0.00000004]);
+    expect(stored.map((s) => s.amount)).toEqual([-0.00000004, -0.00000003, -0.00000003]);
   });
 
   it.each([
