@@ -1,0 +1,101 @@
+{
+  "title": "Delivery",
+  "none": "This purchase is not being tracked.",
+  "loadFailed": "Could not load the delivery status.",
+  "package": "Package {number}",
+  "trackingNumber": "Tracking number {number}",
+  "carrier": "Carrier {carrier}",
+  "status": {
+    "order_received": "Order received",
+    "ready_to_ship": "Ready to ship",
+    "picked_up": "Picked up",
+    "in_transit": "In transit",
+    "out_for_delivery": "Out for delivery",
+    "delivered": "Delivered"
+  },
+  "badge": {
+    "partial": "{delivered} of {count} delivered",
+    "ariaLabel": "Delivery: {label}"
+  },
+  "stepper": {
+    "reached": " (reached)",
+    "notReached": " (not reached)"
+  },
+  "source": {
+    "email": "Email",
+    "ai": "Read by AI from an email",
+    "manual": "Added by hand"
+  },
+  "form": {
+    "status": "Status",
+    "occurredAt": "Date and time",
+    "occurredAtHelp": "Leave the date and time empty to use now.",
+    "trackingNumber": "Tracking number (optional)",
+    "carrier": "Carrier (optional)",
+    "cancel": "Cancel"
+  },
+  "actions": {
+    "track": "Track delivery",
+    "startTracking": "Start tracking",
+    "update": "Update status",
+    "saveStatus": "Save status",
+    "stop": "Stop tracking"
+  },
+  "events": {
+    "title": "Delivery events",
+    "remove": "Remove the {status} event",
+    "removeTitle": "Remove this event"
+  },
+  "stopDialog": {
+    "title": "Stop tracking?",
+    "message": "This package is no longer tracked. Events read from emails are set aside and events you added by hand are deleted.",
+    "confirm": "Stop tracking"
+  },
+  "toasts": {
+    "tracking": "Tracking this delivery",
+    "trackFailed": "Could not start tracking",
+    "updated": "Status updated",
+    "updateFailed": "Could not update the status",
+    "stopped": "Stopped tracking",
+    "stopFailed": "Could not stop tracking",
+    "eventRemoved": "Event removed",
+    "eventRemoveFailed": "Could not remove the event"
+  },
+  "report": {
+    "tabsLabel": "Delivery status",
+    "current": "Current",
+    "past": "Past",
+    "loadFailed": "Could not load your deliveries.",
+    "emptyCurrent": "No packages are on the way.",
+    "emptyPast": "No past deliveries.",
+    "noPayee": "—",
+    "noRecentUpdate": "No recent update",
+    "timeline": "Timeline",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "Open the transaction for {payee}",
+    "duration": {
+      "days": "{days}d {hours}h",
+      "hours": "{hours}h {minutes}m",
+      "minutes": "{minutes}m",
+      "lessThanMinute": "Under 1m"
+    },
+    "unmatched": {
+      "title": "Unmatched emails",
+      "description": "Delivery emails that could not be matched to a purchase.",
+      "empty": "No unmatched delivery emails.",
+      "loadFailed": "Could not load the unmatched emails.",
+      "from": "From {sender}",
+      "reads": "Reads as {status}",
+      "chooseLabel": "Purchase to link",
+      "choosePlaceholder": "Choose a purchase",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "No likely purchases",
+      "link": "Link",
+      "dismiss": "Dismiss",
+      "linked": "Email linked to the purchase",
+      "linkFailed": "Could not link the email",
+      "dismissed": "Email dismissed",
+      "dismissFailed": "Could not dismiss the email"
+    }
+  }
+}

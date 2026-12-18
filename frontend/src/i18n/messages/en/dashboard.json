@@ -460,6 +460,12 @@
     "empty": "Nothing expires in the next 30 days",
     "loadFailed": "Couldn't load your expiring warranties. Reload the dashboard to try again."
   },
+  "deliveries": {
+    "title": "Deliveries",
+    "empty": "No packages are being tracked right now",
+    "loadFailed": "Couldn't load your deliveries. Reload the dashboard to try again.",
+    "updated": "Updated {time}"
+  },
   "retirementPlans": {
     "title": "Retirement Plans",
     "plans": "Plans",

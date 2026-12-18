@@ -46,6 +46,13 @@ describe('widget-registry', () => {
     expect(def!.delegateVisible!(null)).toBe(false);
   });
 
+  it('registers the deliveries widget as opt-in and never for a delegate', () => {
+    const def = DASHBOARD_WIDGETS.find((w) => w.id === 'deliveries');
+    expect(def).toBeDefined();
+    expect(def!.defaultEnabled).toBe(false);
+    expect(def!.delegateVisible).toBeUndefined();
+  });
+
   it('registers the cash flow forecast right after Upcoming Bills, and not for delegates', () => {
     const ids = DASHBOARD_WIDGETS.map((w) => w.id);
     expect(ids.indexOf('cash-flow-forecast')).toBe(ids.indexOf('upcoming-bills') + 1);
@@ -87,7 +94,7 @@ describe('widget-registry', () => {
   });
 
   it('every widget declares a valid minWidth and defaultHeight', () => {
-    expect(DASHBOARD_WIDGETS).toHaveLength(27);
+    expect(DASHBOARD_WIDGETS).toHaveLength(28);
     for (const w of DASHBOARD_WIDGETS) {
       expect(['third', 'half'], w.id).toContain(w.minWidth);
       expect([...WIDGET_HEIGHTS], w.id).toContain(w.defaultHeight);

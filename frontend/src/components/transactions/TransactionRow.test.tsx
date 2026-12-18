@@ -1596,3 +1596,22 @@ describe('TransactionRow: a provisional amount (issue #2397)', () => {
     expect(screen.queryByRole('button', { name: 'Confirm amount' })).not.toBeInTheDocument();
   });
 });
+
+describe('TransactionRow deliveries', () => {
+  it('renders no delivery pill on a row without deliveries', () => {
+    renderRow({}, { deliveryCount: 0, deliveryStatus: null });
+    expect(screen.queryByTestId('delivery-status-badge')).not.toBeInTheDocument();
+  });
+
+  it('shows the status pill beside the payee on the table row and on the phone card', () => {
+    renderRow({}, { deliveryCount: 1, deliveryDeliveredCount: 0, deliveryStatus: 'in_transit' });
+    const pills = screen.getAllByTestId('delivery-status-badge');
+    expect(pills.length).toBeGreaterThan(0);
+    pills.forEach((pill) => expect(pill).toHaveTextContent('In transit'));
+  });
+
+  it('reads how many of several packages are delivered', () => {
+    renderRow({}, { deliveryCount: 2, deliveryDeliveredCount: 1, deliveryStatus: 'in_transit' });
+    expect(screen.getAllByText('1 of 2 delivered').length).toBeGreaterThan(0);
+  });
+});
