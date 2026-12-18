@@ -38,15 +38,17 @@ const WIDGET_ID = 'spending-by-payee';
 const MAX_BARS = 8;
 
 interface SpendingByPayeeWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   isLoading: boolean;
 }
 
-export function SpendingByPayeeWidget({ isLoading }: SpendingByPayeeWidgetProps) {
+export function SpendingByPayeeWidget({ widgetId = WIDGET_ID, isLoading }: SpendingByPayeeWidgetProps) {
   const t = useTranslations('dashboard');
   const router = useRouter();
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent, defaultCurrency } = useNumberFormat();
   const { config, updateConfig } = useWidgetConfig<RangeConfig>(
-    WIDGET_ID,
+    widgetId,
     SPENDING_BY_PAYEE_DEFAULT,
   );
 
@@ -108,7 +110,7 @@ export function SpendingByPayeeWidget({ isLoading }: SpendingByPayeeWidgetProps)
     <WidgetCard
       title={t('spendingByPayee.title')}
       titleHref="/reports/spending-by-payee"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <span className="text-sm text-gray-500 dark:text-gray-400">
           {t(`widgets.rangeLabels.${config.range}` as Parameters<typeof t>[0])}

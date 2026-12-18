@@ -35,6 +35,9 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["loan_fees", "user_id"],
   ["loan_rate_changes", "user_id"],
   ["loan_scenarios", "user_id"],
+  // Cascades from `accounts`; listed for its owner column. Its files cascade
+  // from it.
+  ["account_statements", "user_id"],
   ["gem_strategies", "user_id"],
   ["monte_carlo_scenarios", "user_id"],
   ["bank_sync_connections", "user_id"],
@@ -44,6 +47,10 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["kmy_sync_files", "user_id"],
   ["import_staged_files", "user_id"],
   ["import_column_mappings", "user_id"],
+  // An unmatched delivery event has no delivery to cascade from, and the
+  // email's delete only clears its reference (ON DELETE SET NULL), so the
+  // events are listed; a matched one would go with its transaction's delivery.
+  ["delivery_events", "user_id"],
   ["email_receipts", "user_id"],
   ["email_receipt_mailboxes", "user_id"],
   ["email_receipt_parsers", "user_id"],
@@ -113,6 +120,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   bank_sync_credentials: "cascades from bank_sync_connections",
   bank_sync_imported_transactions: "cascades from bank_sync_connections",
   bank_sync_provider_requests: "cascades from bank_sync_connections",
+  bank_sync_simplefin_reads: "cascades from bank_sync_credentials",
   email_receipt_links: "cascades from email_receipts",
   gem_strategy_accounts: "cascades from gem_strategies",
   gem_strategy_assets: "cascades from gem_strategies",
@@ -137,7 +145,9 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   shared_delivery_receipts: "cascades from shared_activity",
   shared_memberships: "cascades from shared_groups",
   shared_person_links: "cascades from shared_people and shared_groups",
-  transaction_attachments: "cascades from transactions",
+  transaction_attachments:
+    "cascades from its parent: a transaction, warranty, account or statement",
+  deliveries: "cascades from transactions",
   transaction_rule_applications: "cascades from transaction_rules",
   warranty_claims: "cascades from warranties",
   ai_relay_attachment_blobs: "cascades from ai_relay_attachments",

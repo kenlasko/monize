@@ -83,5 +83,18 @@
     "page": "Sayfa {page} / {total}",
     "open": "{name} önizlemesi"
   },
-  "fromEmail": "E-postadan: {subject}"
+  "fromEmail": "E-postadan: {subject}",
+  "account": {
+    "title": "Belgeler",
+    "empty": "Henüz belge yok",
+    "tooMany": "Hesap başına en fazla {max} belge",
+    "pendingHint": "Belgeler, hesabı kaydettiğinizde yüklenecektir.",
+    "uploadFailedAfterCreate": "Hesap oluşturuldu, ancak {count, plural, one {bu belge} other {bu belgeler}} yüklenemedi: {names}. Hesabın Belgeler bölümünden ekleyin."
+  },
+  "statement": {
+    "title": "Ekstre dosyaları",
+    "empty": "Henüz ekstre dosyası yok",
+    "tooMany": "Ekstre başına en fazla {max} dosya",
+    "pendingHint": "Dosyalar, ekstreyi kaydettiğinizde yüklenecektir."
+  }
 }

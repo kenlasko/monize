@@ -16,10 +16,15 @@ export const DOCUMENT_KINDS: readonly DocumentKind[] = [
 ];
 
 /**
- * The row an attachment hangs off: a transaction or a warranty, never both
- * (WTY-003). A caller names one; the API module builds the route from it.
+ * The row an attachment hangs off: a transaction, a warranty, an account (its
+ * documents) or an account statement (its files), never two (WTY-003). A
+ * caller names one; the API module builds the route from it.
  */
-export type AttachmentParent = { transactionId: string } | { warrantyId: string };
+export type AttachmentParent =
+  | { transactionId: string }
+  | { warrantyId: string }
+  | { accountId: string }
+  | { accountStatementId: string };
 
 /**
  * Metadata for a file attached to a transaction or a warranty. The bytes
@@ -109,6 +114,10 @@ export interface WarrantyDocumentCandidatePage {
 /** Client-side limits mirroring the server (server remains authoritative). */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_ATTACHMENTS_PER_TRANSACTION = 10;
+/** An account's documents (`MAX_ACCOUNT_ATTACHMENTS` on the server). */
+export const MAX_ACCOUNT_ATTACHMENTS = 50;
+/** One statement's files (`MAX_STATEMENT_ATTACHMENTS` on the server). */
+export const MAX_STATEMENT_ATTACHMENTS = 10;
 /**
  * A file staged against a transaction that does not exist yet.
  *

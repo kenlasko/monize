@@ -24,15 +24,17 @@ const MIN_OCCURRENCE_OPTIONS = [2, 3, 4, 5, 6];
 type RecurringSlice = DonutCalloutSlice & { item: RecurringExpenseItem };
 
 interface RecurringExpensesWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   isLoading: boolean;
 }
 
-export function RecurringExpensesWidget({ isLoading }: RecurringExpensesWidgetProps) {
+export function RecurringExpensesWidget({ widgetId = WIDGET_ID, isLoading }: RecurringExpensesWidgetProps) {
   const t = useTranslations('dashboard');
   const router = useRouter();
   const { formatCurrency, formatCurrencyCompact, formatCurrencyTight, defaultCurrency } = useNumberFormat();
   const { config, updateConfig } = useWidgetConfig<RecurringConfig>(
-    WIDGET_ID,
+    widgetId,
     RECURRING_EXPENSES_DEFAULT,
   );
 
@@ -113,7 +115,7 @@ export function RecurringExpensesWidget({ isLoading }: RecurringExpensesWidgetPr
     <WidgetCard
       title={t('recurringExpenses.title')}
       titleHref="/reports/recurring-expenses"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <span className="text-sm text-gray-500 dark:text-gray-400">{rangeLabel(config.range)}</span>
       }

@@ -5,6 +5,7 @@ import { AiReviewQueueModule } from "../ai-review/ai-review-queue.module";
 import { AttachmentsModule } from "../attachments/attachments.module";
 import { SingleUseTokenModule } from "../auth/single-use-token.module";
 import { EncryptionModule } from "../common/encryption/encryption.module";
+import { DeliveryScanModule } from "../deliveries/delivery-scan.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { PayeesModule } from "../payees/payees.module";
 import { TransactionsModule } from "../transactions/transactions.module";
@@ -77,6 +78,9 @@ import { EmailReceiptProfileBatchService } from "./receipts/email-receipt-profil
     forwardRef(() => PayeesModule),
     // The parsers service and the shared `email_receipt_parsers` tool logic.
     EmailReceiptParsersModule,
+    // The poll's delivery pass (docs/specs/delivery-tracking.md section 4);
+    // the deliveries modules import nothing of this one.
+    DeliveryScanModule,
   ],
   controllers: [
     EmailReceiptMailboxController,

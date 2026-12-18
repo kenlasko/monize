@@ -1,0 +1,53 @@
+{
+  "title": "对账单",
+  "add": "添加对账单",
+  "loadFailed": "加载对账单失败",
+  "retry": "重试",
+  "empty": {
+    "title": "暂无对账单",
+    "description": "完成对账时会记录对账单，您也可以在此添加对账单，将其文件与账户保存在一起。"
+  },
+  "columns": {
+    "period": "期间",
+    "statementDate": "对账单日期",
+    "balance": "余额",
+    "files": "文件",
+    "actions": "操作"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "截至 {end}"
+  },
+  "balanceUnknown": "未记录余额",
+  "expand": "显示日期为 {date} 的对账单的文件",
+  "collapse": "隐藏日期为 {date} 的对账单的文件",
+  "filesCount": "{count, plural, one {# 个文件} other {# 个文件}}",
+  "edit": "编辑日期为 {date} 的对账单",
+  "delete": "删除日期为 {date} 的对账单",
+  "form": {
+    "addTitle": "添加对账单",
+    "editTitle": "编辑对账单",
+    "date": "对账单日期",
+    "balance": "对账单余额",
+    "balanceHint": "可选。如果没有，请留空。",
+    "save": "保存",
+    "dateRequired": "请选择对账单日期",
+    "dateTaken": "另一份对账单已使用此日期"
+  },
+  "alreadyExisted": "日期为 {date} 的对账单已存在，因此已打开该对账单。",
+  "alreadyExistedBalanceSaved": "日期为 {date} 的对账单已存在，因此已打开该对账单，并将您输入的余额保存到其中。",
+  "alreadyExistedFilesAdded": "日期为 {date} 的对账单已存在，因此文件已添加到该对账单。",
+  "alreadyExistedBalanceSavedFilesAdded": "日期为 {date} 的对账单已存在，因此文件已添加到该对账单，并保存了您输入的余额。",
+  "uploadFailed": "对账单已保存，但以下文件无法上传：{names}。请从对账单的文件中添加。",
+  "added": "对账单已添加",
+  "saved": "对账单已保存",
+  "saveFailed": "保存对账单失败",
+  "deleted": "对账单已删除",
+  "deleteFailed": "删除对账单失败",
+  "deleteConfirm": {
+    "title": "删除对账单？",
+    "message": "日期为 {date} 的对账单及其 {count, plural, one {# 个文件} other {# 个文件}}将被永久删除。",
+    "messageNoFiles": "日期为 {date} 的对账单将被永久删除。",
+    "confirm": "删除"
+  }
+}

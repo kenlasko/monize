@@ -52,6 +52,7 @@ const reportComponents: Record<string, React.LazyExoticComponent<React.Component
   // Maintenance & Cleanup
   'uncategorized-transactions': lazy(() => import('@/components/reports/UncategorizedTransactionsReport').then(m => ({ default: m.UncategorizedTransactionsReport }))),
   'duplicate-transactions': lazy(() => import('@/components/reports/DuplicateTransactionReport').then(m => ({ default: m.DuplicateTransactionReport }))),
+  'delivery-status': lazy(() => import('@/components/reports/DeliveryStatusReport').then(m => ({ default: m.DeliveryStatusReport }))),
   // Scheduled & Bills
   'upcoming-bills': lazy(() => import('@/components/reports/UpcomingBillsReport').then(m => ({ default: m.UpcomingBillsReport }))),
   'bill-payment-history': lazy(() => import('@/components/reports/BillPaymentHistoryReport').then(m => ({ default: m.BillPaymentHistoryReport }))),

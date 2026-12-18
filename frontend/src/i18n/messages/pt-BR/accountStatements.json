@@ -1,0 +1,53 @@
+{
+  "title": "Extratos",
+  "add": "Adicionar extrato",
+  "loadFailed": "Falha ao carregar os extratos",
+  "retry": "Tentar novamente",
+  "empty": {
+    "title": "Nenhum extrato ainda",
+    "description": "Os extratos são registrados quando você conclui uma reconciliação, ou você pode adicionar um aqui para manter os arquivos dele com a conta."
+  },
+  "columns": {
+    "period": "Período",
+    "statementDate": "Data do extrato",
+    "balance": "Saldo",
+    "files": "Arquivos",
+    "actions": "Ações"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Até {end}"
+  },
+  "balanceUnknown": "Nenhum saldo registrado",
+  "expand": "Mostrar os arquivos do extrato de {date}",
+  "collapse": "Ocultar os arquivos do extrato de {date}",
+  "filesCount": "{count, plural, one {# arquivo} other {# arquivos}}",
+  "edit": "Editar o extrato de {date}",
+  "delete": "Excluir o extrato de {date}",
+  "form": {
+    "addTitle": "Adicionar extrato",
+    "editTitle": "Editar extrato",
+    "date": "Data do extrato",
+    "balance": "Saldo do extrato",
+    "balanceHint": "Opcional. Deixe vazio se você não o tiver.",
+    "save": "Salvar",
+    "dateRequired": "Escolha a data do extrato",
+    "dateTaken": "Outro extrato já tem esta data"
+  },
+  "alreadyExisted": "Já existe um extrato de {date}, então ele foi aberto.",
+  "alreadyExistedBalanceSaved": "Já existe um extrato de {date}, então ele foi aberto e o saldo que você informou foi salvo nele.",
+  "alreadyExistedFilesAdded": "Já existe um extrato de {date}, então {count, plural, one {o arquivo foi adicionado a ele} other {os arquivos foram adicionados a ele}}.",
+  "alreadyExistedBalanceSavedFilesAdded": "Já existe um extrato de {date}, então {count, plural, one {o arquivo foi adicionado a ele} other {os arquivos foram adicionados a ele}} e o saldo informado foi salvo.",
+  "uploadFailed": "Extrato salvo, mas não foi possível enviar {count, plural, one {este arquivo} other {estes arquivos}}: {names}. Adicione-o pelos arquivos do extrato.",
+  "added": "Extrato adicionado",
+  "saved": "Extrato salvo",
+  "saveFailed": "Falha ao salvar o extrato",
+  "deleted": "Extrato excluído",
+  "deleteFailed": "Falha ao excluir o extrato",
+  "deleteConfirm": {
+    "title": "Excluir extrato?",
+    "message": "O extrato de {date} e {count, plural, one {o seu # arquivo} other {os seus # arquivos}} serão excluídos permanentemente.",
+    "messageNoFiles": "O extrato de {date} será excluído permanentemente.",
+    "confirm": "Excluir"
+  }
+}

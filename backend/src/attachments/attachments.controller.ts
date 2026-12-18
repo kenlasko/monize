@@ -164,6 +164,78 @@ export class AttachmentsController {
     );
   }
 
+  @Post("accounts/:accountId/attachments")
+  @ApiOperation({ summary: "Upload a document to an account" })
+  @ApiConsumes("multipart/form-data")
+  @ApiResponse({ status: 201, description: "Attachment metadata" })
+  @ApiResponse({ status: 404, description: "Account not found" })
+  @UseInterceptors(uploadPairInterceptor)
+  uploadForAccount(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @UploadedFiles() files: UploadParts,
+  ): Promise<TransactionAttachment> {
+    return this.attachmentsService.create(
+      req.user.id,
+      { kind: "account", id: accountId },
+      files?.file?.[0],
+      files?.original?.[0],
+    );
+  }
+
+  @Get("accounts/:accountId/attachments")
+  @ApiOperation({ summary: "List an account's documents" })
+  @ApiResponse({
+    status: 200,
+    description: "Attachment metadata list",
+    type: [AttachmentListItemDto],
+  })
+  findAllForAccount(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+  ): Promise<AttachmentListItem[]> {
+    return this.attachmentsService.findAllFor(req.user.id, {
+      kind: "account",
+      id: accountId,
+    });
+  }
+
+  @Post("account-statements/:statementId/attachments")
+  @ApiOperation({ summary: "Upload a file to an account statement" })
+  @ApiConsumes("multipart/form-data")
+  @ApiResponse({ status: 201, description: "Attachment metadata" })
+  @ApiResponse({ status: 404, description: "Statement not found" })
+  @UseInterceptors(uploadPairInterceptor)
+  uploadForStatement(
+    @Request() req,
+    @Param("statementId", ParseUUIDPipe) statementId: string,
+    @UploadedFiles() files: UploadParts,
+  ): Promise<TransactionAttachment> {
+    return this.attachmentsService.create(
+      req.user.id,
+      { kind: "account-statement", id: statementId },
+      files?.file?.[0],
+      files?.original?.[0],
+    );
+  }
+
+  @Get("account-statements/:statementId/attachments")
+  @ApiOperation({ summary: "List an account statement's files" })
+  @ApiResponse({
+    status: 200,
+    description: "Attachment metadata list",
+    type: [AttachmentListItemDto],
+  })
+  findAllForStatement(
+    @Request() req,
+    @Param("statementId", ParseUUIDPipe) statementId: string,
+  ): Promise<AttachmentListItem[]> {
+    return this.attachmentsService.findAllFor(req.user.id, {
+      kind: "account-statement",
+      id: statementId,
+    });
+  }
+
   @Get("attachments/:id/download")
   @AllowDelegate()
   @DelegateRequiresSection("warranties")

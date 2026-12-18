@@ -114,6 +114,11 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
   { route: /^\/shared-expenses\/(?!groups\/:x\/(entry-finances$|finances\/(enable$|entries\/:x\/(book|unlink)$)))/, why: 'shared groups, entries and documents; booking one into the ledger invalidates' },
   { route: /^\/net-worth\/recalculate$/, why: 'recomputes snapshots from the ledger; netWorthApi drops its own family' },
   { route: /^\/payees(?!\/(:x$|category-suggestions\/apply$))/, why: "payees, aliases and merges re-point a row's payee only (a default-category backfill invalidates)" },
+  { route: /^\/(accounts\/:x\/statements|account-statements\/:x)$/, why: 'a statement is a date, a printed balance and its files; it moves no balance the ledger sums' },
+  {
+    route: /^\/deliveries(?:\/:x(?:\/events)?|\/events\/:x(?:\/(?:link|dismiss))?)?$/,
+    why: 'tracking and event links change only delivery records, never the linked transaction (INV-DELIVERY-003)',
+  },
   { route: /^\/attachments\//, why: 'a receipt or document attached to a row changes nothing a balance sums' },
   { route: /^\/transactions\/quick-add\/interpret$/, why: 'reads the typed line; the save goes through the create, which invalidates' },
   { route: /^\/transactions\/:x\/(clear|reconcile|unreconcile)$/, why: 'clearing and reconciling touch neither the amount nor the VOID flag (voiding is /status, which invalidates)' },

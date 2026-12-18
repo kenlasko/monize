@@ -10,6 +10,17 @@ export interface SimplefinWindow {
   endDate: number;
 }
 
+/**
+ * Whether a read asks for a day more on each side: when the reader's time zone
+ * is not UTC, its calendar days straddle UTC's.
+ */
+export function simplefinWindowsPadded(): boolean {
+  return (
+    (getRequestTimezone() ??
+      Intl.DateTimeFormat().resolvedOptions().timeZone) !== "UTC"
+  );
+}
+
 /** Inclusive UTC calendar days become contiguous, exclusive-end API windows. */
 export function simplefinWindows(
   dateFrom: string,
@@ -22,9 +33,7 @@ export function simplefinWindows(
   ) {
     throw new Error("Invalid SimpleFIN date range");
   }
-  const padded =
-    (getRequestTimezone() ??
-      Intl.DateTimeFormat().resolvedOptions().timeZone) !== "UTC";
+  const padded = simplefinWindowsPadded();
   const start =
     Date.parse(`${dateFrom}T00:00:00Z`) / 1000 - (padded ? DAY_SECONDS : 0);
   const end =

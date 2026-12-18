@@ -1991,6 +1991,11 @@
           "tag": "Tag dari jenis operasi bank: {tag}"
         }
       },
+      "download": {
+        "fresh": "Diunduh dari SimpleFIN pada {time}.",
+        "reused": "Menampilkan data yang diunduh dari SimpleFIN pada {time}; tidak ada yang diunduh ulang. Transaksi yang dibukukan bank sejak saat itu tidak tercantum. Mengunduh ulang menggunakan salah satu permintaan harian SimpleFIN.",
+        "again": "Unduh ulang"
+      },
       "historyBatch": "Kelompok riwayat: {from} hingga {to}.",
       "historyBatchRemaining": "Kelompok riwayat: {from} hingga {to}. Masih ada riwayat lainnya. Setelah impor ini, buka pratinjau kelompok berikutnya.",
       "applyDecisions": "Terapkan keputusan",

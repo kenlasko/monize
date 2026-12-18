@@ -6,6 +6,7 @@ import { WIDGET_HEIGHTS, WIDGET_WIDTHS, type DashboardLayoutItem } from './dashb
 
 const itemOf = (over: Partial<DashboardLayoutItem> = {}): DashboardLayoutItem => ({
   id: 'net-worth',
+  key: 'net-worth',
   width: 'half',
   height: 'standard',
   ...over,
@@ -43,8 +44,12 @@ describe('DashboardGridItem', () => {
     expect(renderItem(itemOf({ height: 'auto' })).className).not.toMatch(/min-h-/);
   });
 
-  it('names its widget for the reorder hit test', () => {
-    expect(renderItem(itemOf({ id: 'insights' }))).toHaveAttribute('data-widget-id', 'insights');
+  it('names its widget for the reorder hit test by its instance key', () => {
+    expect(renderItem(itemOf({ id: 'insights', key: 'insights' }))).toHaveAttribute('data-widget-id', 'insights');
+  });
+
+  it('names a later copy by its own key, not the widget id', () => {
+    expect(renderItem(itemOf({ key: 'net-worth--2' }))).toHaveAttribute('data-widget-id', 'net-worth--2');
   });
 
   it('is a one-cell grid that places every child in its cell', () => {

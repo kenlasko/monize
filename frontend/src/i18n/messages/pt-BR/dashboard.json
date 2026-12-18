@@ -460,6 +460,12 @@
     "empty": "Nada expira nos próximos 30 dias",
     "loadFailed": "Não foi possível carregar as garantias que estão expirando. Recarregue o painel para tentar novamente."
   },
+  "deliveries": {
+    "title": "Entregas",
+    "empty": "Nenhum pacote está sendo acompanhado no momento",
+    "loadFailed": "Não foi possível carregar suas entregas. Recarregue o painel para tentar novamente.",
+    "updated": "Atualizado {time}"
+  },
   "retirementPlans": {
     "title": "Planos de aposentadoria",
     "plans": "Planos",

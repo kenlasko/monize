@@ -83,5 +83,18 @@
     "page": "Página {page} de {total}",
     "open": "Vista previa de {name}"
   },
-  "fromEmail": "Del correo: {subject}"
+  "fromEmail": "Del correo: {subject}",
+  "account": {
+    "title": "Documentos",
+    "empty": "Aún no hay documentos",
+    "tooMany": "Máximo de {max} documentos por cuenta",
+    "pendingHint": "Los documentos se subirán cuando guardes la cuenta.",
+    "uploadFailedAfterCreate": "Cuenta creada, pero {count, plural, one {no se pudo subir este documento} other {no se pudieron subir estos documentos}}: {names}. {count, plural, one {Añádelo} other {Añádelos}} desde la sección Documentos de la cuenta."
+  },
+  "statement": {
+    "title": "Archivos del estado de cuenta",
+    "empty": "Aún no hay archivos del estado de cuenta",
+    "tooMany": "Máximo de {max} archivos por estado de cuenta",
+    "pendingHint": "Los archivos se subirán cuando guardes el estado de cuenta."
+  }
 }

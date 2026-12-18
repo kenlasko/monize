@@ -600,6 +600,42 @@ describe("Money precision per currency (integration)", () => {
     });
   });
 
+  describe("lowering decimal places under an account statement balance", () => {
+    // A statement balance is stored in its account's currency
+    // (account_statements.statement_balance), so the lowering gate counts it.
+    beforeEach(async () => {
+      await db.query(
+        `UPDATE currencies SET created_by_user_id = $1 WHERE code = 'BTC'`,
+        [userId],
+      );
+    });
+
+    it("refuses lowering BTC to two places under a five-place statement balance", async () => {
+      // Two places keep amounts at moneyDecimalsFor(2) = 4, so the balance
+      // that does not fit carries a fifth.
+      await db.query(
+        `INSERT INTO account_statements
+           (user_id, account_id, statement_date, statement_balance)
+         VALUES ($1, $2, '2026-11-30', 0.12345)`,
+        [userId, walletId],
+      );
+      const currencies = new CurrenciesService(db, {} as FxProviderChain);
+
+      await expect(
+        asUser(() => currencies.update(userId, "BTC", { decimalPlaces: 2 })),
+      ).rejects.toBeInstanceOf(ConflictException);
+      const [{ places }] = await db.query(
+        `SELECT decimal_places AS places FROM currencies WHERE code = 'BTC'`,
+      );
+      expect(Number(places)).toBe(8);
+      // Nothing else in BTC carries a place, so five is the statement's.
+      const [{ fitting }] = await db.query(
+        `SELECT currency_min_decimal_places_in_use('BTC') AS fitting`,
+      );
+      expect(Number(fitting)).toBe(5);
+    });
+  });
+
   describe("moving a row to an account in another currency", () => {
     let usdId: string;
 

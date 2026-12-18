@@ -460,6 +460,12 @@
     "empty": "未來 30 天內沒有即將到期的保固",
     "loadFailed": "無法載入即將到期的保固。請重新載入儀表板後再試。"
   },
+  "deliveries": {
+    "title": "配送",
+    "empty": "目前沒有正在追蹤的包裹",
+    "loadFailed": "無法載入您的配送資訊。請重新載入儀表板再試一次。",
+    "updated": "更新於 {time}"
+  },
   "retirementPlans": {
     "title": "退休計畫",
     "plans": "計畫",

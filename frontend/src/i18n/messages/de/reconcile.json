@@ -53,7 +53,13 @@
     "noPayment": "Für dieses Konto wurde keine terminierte Zahlung gefunden. Möchten Sie eine für den abgeglichenen Saldo von <b>{amount}</b> erstellen?",
     "createPayment": "Terminierte Zahlung erstellen",
     "backToAccounts": "Zurück zu den Konten",
-    "reconcileAnother": "Weiteres Konto abgleichen"
+    "reconcileAnother": "Weiteres Konto abgleichen",
+    "viewStatements": "Kontoauszüge dieses Kontos anzeigen"
+  },
+  "statementFiles": {
+    "hint": "Bewahren Sie den Kontoauszug vom {date} bei diesem Konto auf. Beim Hinzufügen einer Datei wird der Kontoauszug erfasst.",
+    "add": "Kontoauszugsdateien hinzufügen",
+    "ensureFailed": "Kontoauszug konnte nicht erfasst werden"
   },
   "toasts": {
     "loadAccountsFailed": "Konten konnten nicht geladen werden",

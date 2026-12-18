@@ -14,6 +14,7 @@ import { deepMerge } from "./deep-merge";
 const NAMESPACES = [
   "common",
   "attachments",
+  "accountStatements",
   "settings",
   "auth",
   "navigation",
@@ -37,6 +38,7 @@ const NAMESPACES = [
   "currencies",
   "currencyDetail",
   "dashboard",
+  "deliveries",
   "emailReceipts",
   "emergencyAccess",
   "help",

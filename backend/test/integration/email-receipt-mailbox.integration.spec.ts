@@ -347,6 +347,55 @@ describe("email receipt mailbox (integration)", () => {
     );
     expect(request).toEqual({ status: "rejected", email_receipt_id: null });
   });
+
+  it("deletes the unmatched delivery events of the emails it removes; a matched event outlives them (delivery tracking spec section 3)", async () => {
+    await asAlice(() => service.upsert(aliceId, dto()));
+    const { id: mailboxId } = await row();
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places) VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    const [account] = await db.query(
+      `INSERT INTO accounts (user_id, account_type, name, currency_code)
+       VALUES ($1, 'CHEQUING', 'Checking', 'USD') RETURNING id`,
+      [aliceId],
+    );
+    const [tx] = await db.query(
+      `INSERT INTO transactions (user_id, account_id, transaction_date, amount, currency_code, status)
+       VALUES ($1, $2, '2026-03-10', -5, 'USD', 'UNRECONCILED') RETURNING id`,
+      [aliceId, account.id],
+    );
+    const email = async (uid: number) =>
+      (
+        await db.query(
+          `INSERT INTO email_receipts
+             (user_id, mailbox_id, uid_validity, uid, from_address, from_domain, subject, received_at, body_text)
+           VALUES ($1, $2, 1, $3, 'a@b', 'b', 's', now(), 't') RETURNING id`,
+          [aliceId, mailboxId, uid],
+        )
+      )[0].id as string;
+    const unmatchedEmail = await email(1);
+    const matchedEmail = await email(2);
+    const [delivery] = await db.query(
+      `INSERT INTO deliveries (user_id, transaction_id, status, status_at)
+       VALUES ($1, $2, 'in_transit', now()) RETURNING id`,
+      [aliceId, tx.id],
+    );
+    await db.query(
+      `INSERT INTO delivery_events
+         (user_id, email_receipt_id, delivery_id, status, occurred_at, source, detected_by, match_kind)
+       VALUES ($1, $2, NULL, 'in_transit', now(), 'email', 'rules', NULL),
+              ($1, $3, $4, 'in_transit', now(), 'email', 'rules', 'receipt')`,
+      [aliceId, unmatchedEmail, matchedEmail, delivery.id],
+    );
+
+    await asAlice(() => service.remove(aliceId));
+
+    expect(
+      await db.query(
+        `SELECT email_receipt_id, delivery_id FROM delivery_events`,
+      ),
+    ).toEqual([{ email_receipt_id: null, delivery_id: delivery.id }]);
+  });
   describe("OAuth2 mailbox (design 3a, INV-RECEIPT-005, INV-RECEIPT-007)", () => {
     const REFRESH = "1//refresh-token-abc";
     const ACCESS = "ya29.access-token-abc";

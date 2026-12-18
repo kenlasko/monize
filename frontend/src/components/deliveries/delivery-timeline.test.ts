@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest';
+import { buildDeliveryTimeline, splitDuration } from './delivery-timeline';
+import type { DeliveryEventView, DeliveryStatus, DeliveryView } from '@/types/delivery';
+
+const event = (status: DeliveryStatus, occurredAt: string): DeliveryEventView => ({
+  id: `${status}-${occurredAt}`,
+  status,
+  occurredAt,
+  source: 'email',
+  detectedBy: 'rules',
+  matchKind: null,
+  trackingNumber: null,
+  carrier: null,
+  emailReceiptId: null,
+  createdAt: occurredAt,
+});
+
+const delivery = (over: Partial<DeliveryView>): DeliveryView =>
+  ({ status: 'in_transit', stale: false, events: [], ...over }) as DeliveryView;
+
+describe('buildDeliveryTimeline', () => {
+  it('measures each status to the next change and the open one to now', () => {
+    const d = delivery({
+      events: [
+        event('in_transit', '2026-12-02T00:00:00Z'),
+        event('order_received', '2026-12-01T00:00:00Z'),
+        event('in_transit', '2026-12-03T00:00:00Z'),
+      ],
+    });
+    const now = new Date('2026-12-04T00:00:00Z').getTime();
+    expect(buildDeliveryTimeline(d, now).map((e) => [e.status, e.durationMs])).toEqual([
+      ['order_received', 86_400_000],
+      ['in_transit', 2 * 86_400_000],
+    ]);
+  });
+
+  it('ends a delivered package at delivery, with no span for the last status', () => {
+    const d = delivery({
+      status: 'delivered',
+      events: [event('in_transit', '2026-12-01T00:00:00Z'), event('delivered', '2026-12-02T00:00:00Z')],
+    });
+    expect(buildDeliveryTimeline(d, Date.now()).map((e) => e.durationMs)).toEqual([86_400_000, null]);
+  });
+
+  it('gives a stale package no open span', () => {
+    const d = delivery({ stale: true, events: [event('order_received', '2026-10-01T00:00:00Z')] });
+    expect(buildDeliveryTimeline(d, Date.now())[0].durationMs).toBeNull();
+  });
+});
+
+describe('splitDuration', () => {
+  it('keeps the two largest units', () => {
+    expect(splitDuration(2 * 86_400_000 + 3 * 3_600_000 + 5 * 60_000)).toEqual({ days: 2, hours: 3, minutes: 0 });
+    expect(splitDuration(3 * 3_600_000 + 5 * 60_000)).toEqual({ days: 0, hours: 3, minutes: 5 });
+    expect(splitDuration(30_000)).toEqual({ days: 0, hours: 0, minutes: 0 });
+  });
+});

@@ -19,6 +19,7 @@ import {
   registerPayeeLayout,
 } from '@/components/transactions/register-columns';
 import { PayeeLogo } from '@/components/payees/PayeeLogo';
+import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
 import { Transaction, TransactionSplit, TransactionStatus } from '@/types/transaction';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { CategoryBudgetStatus } from '@/types/budget';
@@ -459,6 +460,7 @@ export const TransactionRow = memo(function TransactionRow({
                   </div>
                 )}
                 {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
+                {rowHasDeliveries(transaction) && <DeliveryStatusBadge transaction={transaction} />}
               </div>
             </div>
             <div
@@ -761,6 +763,7 @@ export const TransactionRow = memo(function TransactionRow({
             </div>
           )}
           {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
+          {rowHasDeliveries(transaction) && <DeliveryStatusBadge transaction={transaction} />}
           {splitAmount && !hideMemo && transaction.description && (
             <span className="ui-register-memo truncate text-sm" title={transaction.description}>
               {'\u00B7 '}<LinkifiedText text={transaction.description} />

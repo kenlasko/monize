@@ -1,0 +1,53 @@
+{
+  "title": "Afschriften",
+  "add": "Afschrift toevoegen",
+  "loadFailed": "Afschriften laden mislukt",
+  "retry": "Opnieuw proberen",
+  "empty": {
+    "title": "Nog geen afschriften",
+    "description": "Afschriften worden vastgelegd wanneer je een afstemming afrondt. Je kunt hier ook een afschrift toevoegen om de bestanden bij de rekening te bewaren."
+  },
+  "columns": {
+    "period": "Periode",
+    "statementDate": "Afschriftdatum",
+    "balance": "Saldo",
+    "files": "Bestanden",
+    "actions": "Acties"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Tot en met {end}"
+  },
+  "balanceUnknown": "Geen saldo vastgelegd",
+  "expand": "Bestanden tonen voor het afschrift van {date}",
+  "collapse": "Bestanden verbergen voor het afschrift van {date}",
+  "filesCount": "{count, plural, one {# bestand} other {# bestanden}}",
+  "edit": "Afschrift van {date} bewerken",
+  "delete": "Afschrift van {date} verwijderen",
+  "form": {
+    "addTitle": "Afschrift toevoegen",
+    "editTitle": "Afschrift bewerken",
+    "date": "Afschriftdatum",
+    "balance": "Afschriftsaldo",
+    "balanceHint": "Optioneel. Laat leeg als je het niet hebt.",
+    "save": "Opslaan",
+    "dateRequired": "Kies de afschriftdatum",
+    "dateTaken": "Een ander afschrift heeft al deze datum"
+  },
+  "alreadyExisted": "Er bestaat al een afschrift van {date}, dus dat is geopend.",
+  "alreadyExistedBalanceSaved": "Er bestaat al een afschrift van {date}, dus dat is geopend en het ingevoerde saldo is erin opgeslagen.",
+  "alreadyExistedFilesAdded": "Er bestaat al een afschrift van {date}, dus {count, plural, one {het bestand is eraan} other {de bestanden zijn eraan}} toegevoegd.",
+  "alreadyExistedBalanceSavedFilesAdded": "Er bestaat al een afschrift van {date}, dus {count, plural, one {het bestand is eraan} other {de bestanden zijn eraan}} toegevoegd en het ingevoerde saldo is opgeslagen.",
+  "uploadFailed": "Afschrift opgeslagen, maar {count, plural, one {dit bestand} other {deze bestanden}} kon niet worden geüpload: {names}. Voeg het toe via de bestanden van het afschrift.",
+  "added": "Afschrift toegevoegd",
+  "saved": "Afschrift opgeslagen",
+  "saveFailed": "Afschrift opslaan mislukt",
+  "deleted": "Afschrift verwijderd",
+  "deleteFailed": "Afschrift verwijderen mislukt",
+  "deleteConfirm": {
+    "title": "Afschrift verwijderen?",
+    "message": "Het afschrift van {date} en {count, plural, one {het bijbehorende # bestand} other {de bijbehorende # bestanden}} worden permanent verwijderd.",
+    "messageNoFiles": "Het afschrift van {date} wordt permanent verwijderd.",
+    "confirm": "Verwijderen"
+  }
+}

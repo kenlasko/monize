@@ -13,6 +13,7 @@ import { markSuperseded } from "../common/db/delete-audit";
 import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { lockCategoryOwnerShared, lockHoldingScope } from "../common/db/locks";
+import { holdDeliveriesOf } from "../deliveries/delivery-carry-over";
 import {
   Account,
   AccountType,
@@ -1806,6 +1807,7 @@ export class ImportService {
                   await this.regularProcessor.processTransaction(ctx, qifTx);
                 } finally {
                   ctx.supersedes = undefined;
+                  ctx.supersededDeliveries = undefined;
                 }
                 if (duplicate?.action === "replace") {
                   importResult.duplicatesReplaced =
@@ -1927,10 +1929,20 @@ export class ImportService {
         return true;
       case "replace":
         // An import records no history entry per row, so neither does the
-        // delete; what it moved is dispatched after the commit.
+        // delete; what it moved is dispatched after the commit. Its tracked
+        // deliveries are read under the delete's row lock, and the processor
+        // carries them to the row replacing it (`delivery-carry-over.ts`).
+        ctx.supersededDeliveries = undefined;
         await this.transactionsService.remove(ctx.userId, plan.existing.id, {
           recordHistory: false,
           deferDerivedRecompute: deferredRecompute,
+          beforeWrite: async (m) => {
+            ctx.supersededDeliveries = await holdDeliveriesOf(
+              m,
+              ctx.userId,
+              plan.existing.id,
+            );
+          },
         });
         // The deleted row no longer holds its bank id, so the row replacing
         // it may take that id (the processor looks it up here).
@@ -2330,9 +2342,10 @@ export class ImportService {
   }
 
   /**
-   * Shared with the `.mny` pipeline: balance recalculation, price/FX backfill
-   * and net-worth recalc live in `ImportPostProcessingService` so both importers
-   * run one implementation. See that file for why the balance query matters.
+   * Shared with the `.mny` pipeline: balance recalculation, price/FX backfill,
+   * net-worth recalc and the delivery rematch live in
+   * `ImportPostProcessingService` so both importers run one implementation.
+   * See that file for why the balance query matters.
    */
   private async postImportProcessing(
     userId: string,

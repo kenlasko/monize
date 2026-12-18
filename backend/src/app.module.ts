@@ -61,6 +61,7 @@ import { OAuthModule } from "./oauth/oauth.module";
 import { BudgetsModule } from "./budgets/budgets.module";
 import { CalendarModule } from "./calendar/calendar.module";
 import { WarrantiesModule } from "./warranties/warranties.module";
+import { DeliveriesModule } from "./deliveries/deliveries.module";
 import { PayrollDeductionsModule } from "./payroll-deductions/payroll-deductions.module";
 import { RetirementPlansModule } from "./retirement-plans/retirement-plans.module";
 import { LoanFeesModule } from "./loan-fees/loan-fees.module";
@@ -222,6 +223,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     BudgetsModule,
     CalendarModule,
     WarrantiesModule,
+    DeliveriesModule,
     PayrollDeductionsModule,
     RetirementPlansModule,
     LoanFeesModule,

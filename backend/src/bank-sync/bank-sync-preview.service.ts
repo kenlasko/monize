@@ -76,6 +76,8 @@ export interface BuildBankSyncPreviewInput {
   plannedCurrencyCode: string;
   explained: ExplainedBankImport;
   balance: NormalizedBankBalance | null;
+  /** When the data was downloaded and whether it was reused; null when read live. */
+  download?: { fetchedAt: string; reused: boolean } | null;
   /** The connection's `tag_operation_type`: whether the preview shows the operation-type tag. */
   tagOperationType: boolean;
   /**
@@ -306,6 +308,7 @@ export class BankSyncPreviewService {
             ).toFixed(BANK_SYNC_MONEY_DECIMALS)
           : null,
         planFingerprint: planFingerprint(newRows, plan.review, duplicates),
+        download: input.download ?? null,
         history: plan.review
           ? {
               dateFrom: plan.review.dateFrom,

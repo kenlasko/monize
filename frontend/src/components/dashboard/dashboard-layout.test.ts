@@ -9,6 +9,7 @@ import {
   WIDTH_CLASSES,
   WIDTH_SPANS,
   defaultDashboardLayout,
+  MAX_DASHBOARD_WIDGETS,
   layoutReducer,
   layoutsEqual,
   moveIntoGap,
@@ -23,6 +24,7 @@ import {
 import {
   DASHBOARD_WIDGETS,
   DEFAULT_DASHBOARD_WIDGET_IDS,
+  widgetInstanceKey,
   type DashboardWidgetId,
 } from './widget-registry';
 
@@ -37,8 +39,8 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-const item = (id: DashboardWidgetId, width = 'half', height?: string) =>
-  ({ id, width, height: height ?? def(id).defaultHeight }) as DashboardLayout[number];
+const item = (id: DashboardWidgetId, width = 'half', height?: string, key: string = id) =>
+  ({ id, key, width, height: height ?? def(id).defaultHeight }) as DashboardLayout[number];
 
 describe('presets and class maps', () => {
   it('lists the presets narrowest and shortest first', () => {
@@ -102,6 +104,26 @@ describe('resolveDashboardLayout', () => {
     expect(layout.map((i) => i.id)).toEqual(['net-worth', 'expenses-pie']);
   });
 
+  it('resolves each copy of a repeatable widget with its own key and size', () => {
+    const layout = resolveDashboardLayout(['net-worth', 'insights', 'net-worth--2'], {
+      'net-worth': { gridWidth: 'full' },
+      'net-worth--2': { gridHeight: 'tall' },
+    });
+    expect(layout).toEqual([
+      { id: 'net-worth', key: 'net-worth', width: 'full', height: 'standard' },
+      { id: 'insights', key: 'insights', width: 'half', height: 'compact' },
+      { id: 'net-worth', key: 'net-worth--2', width: 'half', height: 'tall' },
+    ]);
+  });
+
+  it('drops a copy of a widget that cannot repeat, and a malformed copy number', () => {
+    const layout = resolveDashboardLayout(
+      ['insights', 'insights--2', 'net-worth--1', 'net-worth--02', 'net-worth--x', 'net-worth--3'],
+      {},
+    );
+    expect(layout.map((i) => i.key)).toEqual(['insights', 'net-worth--3']);
+  });
+
   // Truth table B.
   it('B: absent width resolves to half', () => {
     expect(resolveDashboardLayout(['expenses-pie'], {})[0].width).toBe('half');
@@ -138,7 +160,7 @@ describe('resolveDashboardLayout', () => {
 
   it('ignores a slice that is not an object', () => {
     const layout = resolveDashboardLayout(['insights'], { insights: 'oops' } as never);
-    expect(layout[0]).toEqual({ id: 'insights', width: 'half', height: 'compact' });
+    expect(layout[0]).toEqual({ id: 'insights', key: 'insights', width: 'half', height: 'compact' });
   });
 
   it('keeps stored order and drops unknown ids', () => {
@@ -247,6 +269,46 @@ describe('serializeDashboardLayout', () => {
     expect(out.dashboardWidgetConfig['net-worth']).toEqual({ range: '2y' });
   });
 
+  it('a removed later copy loses its whole slice; the first copy keeps its settings', () => {
+    const out = serializeDashboardLayout([item('insights')], {
+      'net-worth': { range: '2y', gridWidth: 'full' },
+      'net-worth--2': { range: '5y', displayName: 'Long view' },
+      'net-worth--3': { gridHeight: 'tall' },
+    });
+    expect(out.dashboardWidgetConfig).toEqual({
+      'net-worth': { range: '2y' },
+      'net-worth--2': null,
+      'net-worth--3': null,
+    });
+  });
+
+  it('stores each copy under its own key, sizes and order included', () => {
+    const draft = [
+      item('net-worth', 'full'),
+      item('insights'),
+      item('net-worth', 'half', 'tall', 'net-worth--2'),
+    ];
+    const before = { 'net-worth--2': { range: '5y' } };
+    const out = serializeDashboardLayout(draft, before);
+    expect(out.dashboardWidgets).toEqual(['net-worth', 'insights', 'net-worth--2']);
+    expect(out.dashboardWidgetConfig).toEqual({
+      'net-worth': { gridWidth: 'full' },
+      'net-worth--2': { range: '5y', gridHeight: 'tall' },
+    });
+    expect(resolveDashboardLayout(out.dashboardWidgets, mergedOnServer(before, out.dashboardWidgetConfig))).toEqual(
+      draft,
+    );
+  });
+
+  it('never sends a slice whose key names no widget or a copy of one that cannot repeat', () => {
+    const out = serializeDashboardLayout([item('insights')], {
+      'insights--2': { gridWidth: 'full' },
+      'net-worth--1': { gridWidth: 'full' },
+      'net-worth--02': { gridWidth: 'full' },
+    });
+    expect(out.dashboardWidgetConfig).toEqual({});
+  });
+
   it('an emptied slice is sent as null, so the server removes it', () => {
     const out = serializeDashboardLayout([item('insights')], {
       'net-worth': { gridWidth: 'full', gridHeight: 'tall' },
@@ -338,6 +400,7 @@ describe('serializeDashboardLayout', () => {
   it('output for a layout of every widget with non-default sizes passes the server bounds', () => {
     const draft = DASHBOARD_WIDGETS.map((w, i) => ({
       id: w.id,
+      key: w.id,
       width: WIDGET_WIDTHS[(i + 2) % 4],
       height: WIDGET_HEIGHTS[(i + 1) % 4],
     })) as DashboardLayout;
@@ -373,7 +436,7 @@ describe('layoutReducer', () => {
     const state = base();
     const next = layoutReducer(state, { type: 'add', id: 'trivia' });
     expect(next.map((i) => i.id)).toEqual(['net-worth', 'insights', 'expenses-pie', 'trivia']);
-    expect(next[3]).toEqual({ id: 'trivia', width: 'half', height: 'compact' });
+    expect(next[3]).toEqual({ id: 'trivia', key: 'trivia', width: 'half', height: 'compact' });
     expect(state).toHaveLength(3);
   });
 
@@ -383,13 +446,58 @@ describe('layoutReducer', () => {
     expect(layoutReducer(state, { type: 'add', id: 'nope' as DashboardWidgetId })).toBe(state);
   });
 
+  it('add of a shown repeatable widget appends a copy under the next free key', () => {
+    const state = base();
+    const once = layoutReducer(state, { type: 'add', id: 'net-worth' });
+    expect(once[3]).toEqual({ id: 'net-worth', key: 'net-worth--2', width: 'half', height: 'standard' });
+    const twice = layoutReducer(once, { type: 'add', id: 'net-worth' });
+    expect(twice.map((i) => i.key)).toEqual(['net-worth', 'insights', 'expenses-pie', 'net-worth--2', 'net-worth--3']);
+  });
+
+  it('add takes the key it is given, and refuses one that is taken or names another widget', () => {
+    const state = base();
+    expect(layoutReducer(state, { type: 'add', id: 'net-worth', key: 'net-worth--5' })[3].key).toBe('net-worth--5');
+    expect(layoutReducer(state, { type: 'add', id: 'net-worth', key: 'net-worth' })).toBe(state);
+    expect(layoutReducer(state, { type: 'add', id: 'net-worth', key: 'expenses-pie--2' })).toBe(state);
+    expect(layoutReducer(state, { type: 'add', id: 'insights', key: 'insights--2' })).toBe(state);
+    expect(layoutReducer(state, { type: 'add', id: 'net-worth', key: 'net-worth--1' })).toBe(state);
+  });
+
+  it('add and insert refuse a widget once the layout holds as many as the server keeps', () => {
+    const full = deepFreeze(
+      Array.from({ length: MAX_DASHBOARD_WIDGETS }, (_, n) => item('net-worth', 'half', undefined, widgetInstanceKey('net-worth', n + 1))),
+    );
+    expect(layoutReducer(full, { type: 'add', id: 'insights' })).toBe(full);
+    expect(layoutReducer(full, { type: 'insert', id: 'insights', index: 0, width: 'third' })).toBe(full);
+    expect(layoutReducer(full.slice(1), { type: 'add', id: 'insights' })).toHaveLength(MAX_DASHBOARD_WIDGETS);
+  });
+
+  it('insert puts a copy of a shown repeatable widget at the gap', () => {
+    const state = base();
+    const next = layoutReducer(state, { type: 'insert', id: 'expenses-pie', index: 1, width: 'third' });
+    expect(next.map((i) => i.key)).toEqual(['net-worth', 'expenses-pie--2', 'insights', 'expenses-pie']);
+    expect(layoutReducer(state, { type: 'insert', id: 'insights', index: 1, width: 'third' })).toBe(state);
+  });
+
+  it('remove and resize touch only the copy they name', () => {
+    const state = deepFreeze([item('net-worth'), item('net-worth', 'full', 'tall', 'net-worth--2')]);
+    const resized = layoutReducer(state, { type: 'resize', key: 'net-worth--2', width: 'half' });
+    expect(resized.map((i) => [i.key, i.width])).toEqual([
+      ['net-worth', 'half'],
+      ['net-worth--2', 'half'],
+    ]);
+    expect(resized[1].height).toBe('tall');
+    expect(layoutReducer(state, { type: 'remove', key: 'net-worth--2' }).map((i) => i.key)).toEqual(['net-worth']);
+    expect(layoutReducer(state, { type: 'remove', key: 'net-worth' }).map((i) => i.key)).toEqual(['net-worth--2']);
+  });
+
   it('remove drops the widget; an absent one is a no-op', () => {
     const state = base();
-    expect(layoutReducer(state, { type: 'remove', id: 'insights' }).map((i) => i.id)).toEqual([
+    expect(layoutReducer(state, { type: 'remove', key: 'insights' }).map((i) => i.id)).toEqual([
       'net-worth',
       'expenses-pie',
     ]);
-    expect(layoutReducer(state, { type: 'remove', id: 'trivia' })).toBe(state);
+    expect(layoutReducer(state, { type: 'remove', key: 'trivia' })).toBe(state);
   });
 
   it('move puts the widget at the target index', () => {
@@ -415,26 +523,27 @@ describe('layoutReducer', () => {
 
   it('resize changes width and height, together or alone', () => {
     const state = base();
-    const next = layoutReducer(state, { type: 'resize', id: 'insights', width: 'twoThirds', height: 'tall' });
-    expect(next[1]).toEqual({ id: 'insights', width: 'twoThirds', height: 'tall' });
-    expect(layoutReducer(state, { type: 'resize', id: 'insights', height: 'auto' })[1]).toEqual({
+    const next = layoutReducer(state, { type: 'resize', key: 'insights', width: 'twoThirds', height: 'tall' });
+    expect(next[1]).toEqual({ id: 'insights', key: 'insights', width: 'twoThirds', height: 'tall' });
+    expect(layoutReducer(state, { type: 'resize', key: 'insights', height: 'auto' })[1]).toEqual({
       id: 'insights',
+      key: 'insights',
       width: 'half',
       height: 'auto',
     });
-    expect(layoutReducer(state, { type: 'resize', id: 'insights', width: 'third' })[1].width).toBe('third');
+    expect(layoutReducer(state, { type: 'resize', key: 'insights', width: 'third' })[1].width).toBe('third');
   });
 
   it('resize below minWidth is refused with the same reference', () => {
     const state = base();
-    const refused = layoutReducer(state, { type: 'resize', id: 'net-worth', width: 'third', height: 'tall' });
+    const refused = layoutReducer(state, { type: 'resize', key: 'net-worth', width: 'third', height: 'tall' });
     expect(refused).toBe(state);
   });
 
   it('a resize that changes nothing, or names an absent widget, returns the same reference', () => {
     const state = base();
-    expect(layoutReducer(state, { type: 'resize', id: 'insights', width: 'half' })).toBe(state);
-    expect(layoutReducer(state, { type: 'resize', id: 'trivia', width: 'full' })).toBe(state);
+    expect(layoutReducer(state, { type: 'resize', key: 'insights', width: 'half' })).toBe(state);
+    expect(layoutReducer(state, { type: 'resize', key: 'trivia', width: 'full' })).toBe(state);
   });
 
   it('reset returns the default layout', () => {
@@ -548,13 +657,13 @@ describe('the gap slot actions', () => {
     const state = layout();
     const next = layoutReducer(state, { type: 'insert', id: 'trivia', index: 1, width: 'third' });
     expect(next.map((i) => i.id)).toEqual(['net-worth', 'trivia', 'income-expenses', 'insights', 'budget-status']);
-    expect(next[1]).toEqual({ id: 'trivia', width: 'third', height: def('trivia').defaultHeight });
+    expect(next[1]).toEqual({ id: 'trivia', key: 'trivia', width: 'third', height: def('trivia').defaultHeight });
     expect(rowGaps(next)[0]?.index).not.toBe(1);
   });
 
   it('insert at the end appends', () => {
     const next = layoutReducer(layout(), { type: 'insert', id: 'trivia', index: 4, width: 'half' });
-    expect(next.at(-1)).toEqual({ id: 'trivia', width: 'half', height: def('trivia').defaultHeight });
+    expect(next.at(-1)).toEqual({ id: 'trivia', key: 'trivia', width: 'half', height: def('trivia').defaultHeight });
   });
 
   it('insert refuses a shown widget, a width below its minimum, an index out of range, an unknown id', () => {

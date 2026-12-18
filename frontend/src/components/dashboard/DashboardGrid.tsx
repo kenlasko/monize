@@ -95,15 +95,15 @@ export function DashboardGrid({
           if (!editing) {
             if (!hasContent) return [];
             return [
-              <DashboardGridItem key={item.id} item={item}>
-                {widget.render(context)}
+              <DashboardGridItem key={item.key} item={item}>
+                {widget.render(context, item.key)}
               </DashboardGridItem>,
             ];
           }
           return [
             ...slotsAt(index),
             <DashboardGridItem
-              key={item.id}
+              key={item.key}
               item={item}
               overlay={editing.overlay(item, index)}
               dragging={reorder?.draggingIndex === index}
@@ -111,7 +111,7 @@ export function DashboardGrid({
                 reorder && <DropIndicatorLine position={reorder.dropIndicator(index)} axis={reorder.axis} />
               }
             >
-              {hasContent ? widget.render(context) : editing.placeholder(item)}
+              {hasContent ? widget.render(context, item.key) : editing.placeholder(item)}
             </DashboardGridItem>,
           ];
         })}

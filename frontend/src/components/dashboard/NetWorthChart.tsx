@@ -86,6 +86,8 @@ function NetWorthCompositionTooltip({
 }
 
 interface NetWorthChartProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   isLoading: boolean;
   /**
    * Bumped by the dashboard when a price refresh wrote new prices: the
@@ -94,15 +96,24 @@ interface NetWorthChartProps {
   refreshKey?: number;
 }
 
-export function NetWorthChart({ isLoading, refreshKey = 0 }: NetWorthChartProps) {
+export function NetWorthChart({ widgetId = WIDGET_ID, isLoading, refreshKey = 0 }: NetWorthChartProps) {
   const t = useTranslations('dashboard');
   const { formatCurrencyCompact: formatCurrency, formatCurrencyLabel, formatPercent, defaultCurrency } = useNumberFormat();
   const formatChartDate = useChartDateFormat();
-  const [chartType, setChartType] = useLocalStorage<'bar' | 'stacked'>(
+  const { config, updateConfig } = useWidgetConfig<NetWorthConfig>(widgetId, NET_WORTH_DEFAULT);
+  // The first copy's bar or stacked view is a choice of this browser, as it
+  // always was. A later copy keeps it in its own settings, which are deleted
+  // with the copy, so a copy added again under its key starts at `bar`.
+  const [storedChartType, setStoredChartType] = useLocalStorage<'bar' | 'stacked'>(
     'dashboard.net-worth.chartType',
     'bar',
   );
-  const { config, updateConfig } = useWidgetConfig<NetWorthConfig>(WIDGET_ID, NET_WORTH_DEFAULT);
+  const isFirstCopy = widgetId === WIDGET_ID;
+  const chartType = isFirstCopy ? storedChartType : config.chartType === 'stacked' ? 'stacked' : 'bar';
+  const setChartType = (next: 'bar' | 'stacked') => {
+    if (isFirstCopy) setStoredChartType(next);
+    else void updateConfig({ chartType: next });
+  };
   const tCommon = useTranslations('common');
   const tReports = useTranslations('reports');
   const compositionLabels = {
@@ -210,7 +221,7 @@ export function NetWorthChart({ isLoading, refreshKey = 0 }: NetWorthChartProps)
     <WidgetCard
       title={t('netWorth.title')}
       titleHref="/reports/net-worth"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <>
           <span className="hidden sm:inline text-sm text-gray-500 dark:text-gray-400">{rangeLabel(config.range)}</span>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -17,6 +18,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { ReconcileTable } from '@/components/reconcile/ReconcileTable';
+import { ReconcileStatementFiles } from '@/components/reconcile/ReconcileStatementFiles';
 import {
   carryReconcileSelection,
   initialReconcileSelection,
@@ -29,7 +31,7 @@ import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
-import { Account } from '@/types/account';
+import { Account, isLiabilityAccountType } from '@/types/account';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { ReconciliationData, Transaction } from '@/types/transaction';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -49,6 +51,7 @@ import {
   withCurrencyCode,
 } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
+import { nextLiabilityEntry } from '@/lib/liability-sign';
 import { notifyReconciliationChanged } from '@/lib/reconciliationSignal';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
@@ -59,7 +62,6 @@ const TransactionForm = dynamic(
   { ssr: false, loading: TransactionFormPlaceholder },
 );
 
-const LIABILITY_TYPES = new Set(['CREDIT_CARD', 'LOAN', 'MORTGAGE', 'LINE_OF_CREDIT']);
 
 // Revolving-credit accounts whose balance changes each statement, so the
 // payment that pays them off should track the reconciled balance. Loans and
@@ -133,6 +135,8 @@ function ReconcileContent() {
 
   const financialToday = useFinancialToday();
   const [step, setStep] = useState<ReconcileStep>('setup');
+  // Bumped when a reconciliation finishes, so the statement files panel re-reads.
+  const [finishCount, setFinishCount] = useState(0);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(preselectedAccountId || '');
   const [statementDate, setStatementDate] = useState<string>(
@@ -239,7 +243,7 @@ function ReconcileContent() {
     [accounts, selectedAccountId]
   );
 
-  const isLiability = selectedAccount ? LIABILITY_TYPES.has(selectedAccount.accountType) : false;
+  const isLiability = isLiabilityAccountType(selectedAccount?.accountType);
 
   // Only revolving-credit accounts get the post-reconciliation payment prompt.
   const offersPaymentPrompt = selectedAccount
@@ -252,23 +256,7 @@ function ReconcileContent() {
   const handleStatementBalanceChange = (value: number | undefined) => {
     // The user's own figure outranks a ledger balance still on its way.
     balanceTicketRef.current += 1;
-    if (value === undefined || value === 0 || !isLiability) {
-      // A typed "-0" parses to negative zero, and Intl formats -0 with a
-      // leading minus -- an entered zero is stored as plain 0 either way.
-      setStatementBalance(value === 0 ? 0 : value);
-      return;
-    }
-
-    const currentAbs = statementBalance !== undefined ? Math.abs(statementBalance) : 0;
-    const newAbs = Math.abs(value);
-    const isJustSignChange = currentAbs === newAbs && currentAbs !== 0;
-
-    if (isJustSignChange) {
-      setStatementBalance(value);
-      return;
-    }
-
-    setStatementBalance(value > 0 ? -value : value);
+    setStatementBalance(nextLiabilityEntry(statementBalance, value, isLiability));
   };
 
   const handleStartReconciliation = async () => {
@@ -455,7 +443,8 @@ function ReconcileContent() {
       const result = await transactionsApi.bulkReconcile(
         selectedAccountId,
         Array.from(selectedTransactionIds),
-        statementDate
+        statementDate,
+        statementBalance
       );
       toast.success(t('toasts.success', { count: result.reconciled }));
       notifyReconciliationChanged();
@@ -476,6 +465,7 @@ function ReconcileContent() {
         }
       }
 
+      setFinishCount((n) => n + 1);
       setStep('complete');
     } catch (error) {
       toast.error(getErrorMessage(error, t('toasts.reconcileFailed')));
@@ -791,6 +781,18 @@ function ReconcileContent() {
           </div>
         )}
 
+        {/* The loaded account's id, never the ?accountId= text, goes into the href. */}
+        {selectedAccount && (
+          <p className="mb-6 text-sm">
+            <Link
+              href={`/accounts/${selectedAccount.id}`}
+              className="text-blue-600 hover:underline dark:text-blue-400"
+            >
+              {t('complete.viewStatements')}
+            </Link>
+          </p>
+        )}
+
         <div className="flex justify-center space-x-4">
           <Button variant="outline" onClick={() => router.push('/accounts')}>
             {t('complete.backToAccounts')}
@@ -820,6 +822,13 @@ function ReconcileContent() {
         {step === 'setup' && renderSetupStep()}
         {step === 'reconcile' && renderReconcileStep()}
         {step === 'complete' && renderCompleteStep()}
+
+        {/* Below the step's own actions, so it never pushes them off screen. */}
+        <ReconcileStatementFiles
+          account={selectedAccount}
+          statementDate={statementDate}
+          reloadCount={finishCount}
+        />
 
         <Modal
           isOpen={transactionModal.showForm}

@@ -13,6 +13,7 @@ import {
   roundMoney,
 } from "../common/round.util";
 import { returnedRows } from "../common/db/query-result";
+import type { HeldDeliveries } from "../deliveries/delivery-carry-over";
 import { tr } from "../i18n/translate";
 import { TransactionRule } from "../transaction-rules/transaction-rule.entity";
 import {
@@ -98,6 +99,11 @@ export interface ImportContext {
    * superseded by that row. Set by the import loop around one row.
    */
   supersedes?: string;
+  /**
+   * The deliveries `supersedes` tracked, read under its delete's row lock
+   * (`holdDeliveriesOf`); the processor carries them to the replacing row.
+   */
+  supersededDeliveries?: HeldDeliveries;
   /**
    * The money precision of `account`'s currency (`moneyDecimalsFor` of its
    * `decimal_places`), loaded once per file by the import service. Absent

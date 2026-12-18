@@ -1655,10 +1655,11 @@ describe("TransactionsController", () => {
   });
 
   describe("bulkReconcile()", () => {
-    it("delegates to service.bulkReconcile with userId, accountId, transactionIds, and reconciledDate", async () => {
+    it("delegates to service.bulkReconcile with userId, accountId, transactionIds, reconciledDate and statementBalance", async () => {
       const body = {
         transactionIds: ["tx-1", "tx-2"],
         reconciledDate: "2024-01-31",
+        statementBalance: -1234.56,
       };
       const expected = { reconciled: 2 };
       mockService.bulkReconcile.mockResolvedValue(expected);
@@ -1671,6 +1672,7 @@ describe("TransactionsController", () => {
         uuid1,
         ["tx-1", "tx-2"],
         "2024-01-31",
+        -1234.56,
       );
     });
   });

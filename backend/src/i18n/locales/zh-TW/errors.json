@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "文件類型僅適用於保固的文件",
     "copyNotOwnDocument": "只能向保固新增您自己的文件",
     "copyAlreadyOnWarranty": "此文件已在該保固中",
-    "copySourceChanged": "新增過程中文件已變更。請再試一次。"
+    "copySourceChanged": "新增過程中文件已變更。請再試一次。",
+    "accountNotFound": "找不到科目",
+    "statementNotFound": "找不到對帳單",
+    "tooManyForAccount": "此科目已達 {{ max }} 份文件的上限",
+    "tooManyForStatement": "此對帳單已達 {{ max }} 個檔案的上限"
+  },
+  "accountStatements": {
+    "accountNotFound": "找不到科目",
+    "notFound": "找不到對帳單",
+    "dateTaken": "此科目已有日期為 {{ date }} 的對帳單"
   },
   "accounts": {
     "accountWithIdNotFound": "找不到 ID 為 {{ id }} 的科目",
@@ -49,6 +58,7 @@
     "updateClosed": "無法更新已關閉的科目",
     "changeCurrencyWithTransactions": "無法更改有交易記錄的科目貨幣。",
     "changeCurrencyWithBalanceOrSchedules": "無法變更有期初餘額或排程交易的帳戶的貨幣。",
+    "changeCurrencyWithStatementBalances": "此帳戶有已記錄結餘的對帳單。變更其貨幣前，請清除這些結餘或刪除這些對帳單。",
     "alreadyClosed": "科目已關閉",
     "closeWithFutureTransactions": "無法關閉含有未來日期交易的帳戶。此帳戶有 {{ count }} 筆日期晚於今天的交易；請先刪除或作廢這些交易。",
     "closeWithHoldings": "無法關閉仍持有證券的投資帳戶（{{ symbols }}）；請先賣出或轉出。",
@@ -1081,6 +1091,7 @@
     "jointMoveHasOpenReview": "此交易的 AI 審核尚未完成，因此無法移動到共享帳戶。請先套用或拒絕該審核，再進行移動。",
     "jointMoveHasEmailReceipt": "此交易是根據電子郵件收據記錄的，移動它會遺失與收據的連結。請改為在共享帳戶中輸入。",
     "jointMoveHasSharedExpense": "此交易屬於一筆共享費用，因此無法移動到共享帳戶。請先在共享費用中取消連結，再進行移動。",
+    "jointMoveHasDeliveries": "此交易有正在追蹤的配送，移動到共享帳戶會遺失它們。請先停止追蹤，再進行移動。",
     "currencyMustMatchAccount": "交易貨幣 {{ supplied }} 必須與帳戶貨幣 {{ account }} 一致。外幣記帳請使用 originalAmount 與 originalCurrencyCode。",
     "transferSameCurrencyMustConserve": "兩個 {{ currency }} 帳戶之間的轉帳，兩側金額必須相同",
     "transferSameCurrencyRateMustBeOne": "兩個 {{ currency }} 帳戶之間的轉帳，匯率只能為 1",
@@ -1216,6 +1227,12 @@
     "simplefinSubscriptionRequired": "SimpleFIN Bridge 需要有效訂閱。請在 SimpleFIN Bridge 中檢查帳單。",
     "simplefinReadFailed": "SimpleFIN 未能提供完整的帳戶資料。請在 SimpleFIN Bridge 中檢查連線。",
     "simplefinQuotaExhausted": "SimpleFIN 請求配額已用盡。請等待配額恢復後重試目前批次。",
+    "simplefinDailyLimitReached": "未下載任何內容：本次讀取需要 {{ needed }} 次 SimpleFIN 請求，而 Monize 在 24 小時內為自己設定的 {{ limit }} 次請求只剩 {{ remaining }} 次。",
+    "simplefinLimitReason": "SimpleFIN 會停用請求更頻繁的應用程式的存取權。",
+    "simplefinReadTooLarge": "未下載任何內容：本次讀取需要 {{ needed }} 次 SimpleFIN 請求，超過 Monize 在 24 小時內為自己設定的 {{ limit }} 次。請為此銀行帳戶設定較晚的起始日期。",
+    "simplefinThrottled": "由於請求過多，SimpleFIN Bridge 拒絕了該請求。未匯入任何內容。",
+    "simplefinSaid": "SimpleFIN 回覆：「{{ detail }}」",
+    "simplefinNextRequestAt": "下一次請求可在 {{ time }} 發出。",
     "simplefinClaimNotSent": "SimpleFIN 暫時無法使用。設定權杖尚未傳送；請稍後使用同一權杖重試。",
     "selectionConflict": "一筆交易只能有一個決定：匯入、加入例外、合併、保留您的或取代您的。",
     "duplicateNeedsPreview": "關於可能重複項目的決定需要顯示它的那次預覽。未匯入任何內容；請重新預覽。",
@@ -1263,6 +1280,16 @@
       "invalidUrl": "ProductURL 必須是 http 或 https 網址",
       "invalidField": "{{ field }} 無效"
     }
+  },
+  "deliveries": {
+    "notFound": "找不到該配送。",
+    "eventNotFound": "找不到該配送狀態。",
+    "invalidTrackingNumber": "追蹤編號由 8 到 40 個字母和數字組成，且至少包含一個數字。",
+    "occurredAtInFuture": "狀態日期不能是未來的日期。",
+    "alreadyTracked": "此交易已在追蹤該包裹。請改為更新其狀態。",
+    "duplicateTrackingNumber": "此交易的另一個包裹已使用該追蹤編號。",
+    "eventNotUnmatched": "此狀態已屬於某個配送。請改為將其從該配送中移除。",
+    "changed": "您操作期間此配送已被變更。請重新載入後再試。"
   },
   "loanFees": {
     "duplicateCategory": "每項抵押貸款費用都需要獨立的類別。",

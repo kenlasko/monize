@@ -1,0 +1,101 @@
+{
+  "title": "Lieferung",
+  "none": "Dieser Einkauf wird nicht verfolgt.",
+  "loadFailed": "Der Lieferstatus konnte nicht geladen werden.",
+  "package": "Paket {number}",
+  "trackingNumber": "Sendungsnummer {number}",
+  "carrier": "Versanddienstleister {carrier}",
+  "status": {
+    "order_received": "Bestellung eingegangen",
+    "ready_to_ship": "Versandbereit",
+    "picked_up": "Abgeholt",
+    "in_transit": "Unterwegs",
+    "out_for_delivery": "In Zustellung",
+    "delivered": "Zugestellt"
+  },
+  "badge": {
+    "partial": "{delivered} von {count} zugestellt",
+    "ariaLabel": "Lieferung: {label}"
+  },
+  "stepper": {
+    "reached": " (erreicht)",
+    "notReached": " (nicht erreicht)"
+  },
+  "source": {
+    "email": "E-Mail",
+    "ai": "Von der KI aus einer E-Mail gelesen",
+    "manual": "Manuell hinzugefügt"
+  },
+  "form": {
+    "status": "Status",
+    "occurredAt": "Datum und Uhrzeit",
+    "occurredAtHelp": "Lassen Sie Datum und Uhrzeit leer, um den aktuellen Zeitpunkt zu verwenden.",
+    "trackingNumber": "Sendungsnummer (optional)",
+    "carrier": "Versanddienstleister (optional)",
+    "cancel": "Abbrechen"
+  },
+  "actions": {
+    "track": "Lieferung verfolgen",
+    "startTracking": "Verfolgung starten",
+    "update": "Status aktualisieren",
+    "saveStatus": "Status speichern",
+    "stop": "Verfolgung beenden"
+  },
+  "events": {
+    "title": "Lieferereignisse",
+    "remove": "Ereignis „{status}“ entfernen",
+    "removeTitle": "Dieses Ereignis entfernen"
+  },
+  "stopDialog": {
+    "title": "Verfolgung beenden?",
+    "message": "Dieses Paket wird nicht mehr verfolgt. Aus E-Mails gelesene Ereignisse werden beiseitegelegt, von Hand hinzugefügte Ereignisse werden gelöscht.",
+    "confirm": "Verfolgung beenden"
+  },
+  "toasts": {
+    "tracking": "Lieferung wird verfolgt",
+    "trackFailed": "Verfolgung konnte nicht gestartet werden",
+    "updated": "Status aktualisiert",
+    "updateFailed": "Status konnte nicht aktualisiert werden",
+    "stopped": "Verfolgung beendet",
+    "stopFailed": "Verfolgung konnte nicht beendet werden",
+    "eventRemoved": "Ereignis entfernt",
+    "eventRemoveFailed": "Ereignis konnte nicht entfernt werden"
+  },
+  "report": {
+    "tabsLabel": "Lieferstatus",
+    "current": "Aktuell",
+    "past": "Vergangen",
+    "loadFailed": "Ihre Lieferungen konnten nicht geladen werden.",
+    "emptyCurrent": "Es sind keine Pakete unterwegs.",
+    "emptyPast": "Keine früheren Lieferungen.",
+    "noPayee": "—",
+    "noRecentUpdate": "Keine aktuelle Aktualisierung",
+    "timeline": "Verlauf",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "Buchung für {payee} öffnen",
+    "duration": {
+      "days": "{days} T {hours} Std.",
+      "hours": "{hours} Std. {minutes} Min.",
+      "minutes": "{minutes} Min.",
+      "lessThanMinute": "Unter 1 Min."
+    },
+    "unmatched": {
+      "title": "Nicht zugeordnete E-Mails",
+      "description": "Liefer-E-Mails, die keinem Einkauf zugeordnet werden konnten.",
+      "empty": "Keine nicht zugeordneten Liefer-E-Mails.",
+      "loadFailed": "Die nicht zugeordneten E-Mails konnten nicht geladen werden.",
+      "from": "Von {sender}",
+      "reads": "Gelesen als {status}",
+      "chooseLabel": "Einkauf zum Verknüpfen",
+      "choosePlaceholder": "Einkauf auswählen",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "Keine passenden Einkäufe",
+      "link": "Verknüpfen",
+      "dismiss": "Verwerfen",
+      "linked": "E-Mail mit dem Einkauf verknüpft",
+      "linkFailed": "E-Mail konnte nicht verknüpft werden",
+      "dismissed": "E-Mail verworfen",
+      "dismissFailed": "E-Mail konnte nicht verworfen werden"
+    }
+  }
+}

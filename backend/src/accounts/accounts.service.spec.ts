@@ -43,10 +43,11 @@ import { LoanPaymentDetectorService } from "./loan-payment-detector.service";
 import { LoanPaymentMatchingService } from "./loan-payment-matching.service";
 import { constantLinearPrincipal } from "./mortgage-installment.util";
 import { ledgerMovementPredicate } from "../common/ledger-balance.sql";
-import { DataSource } from "typeorm";
+import { DataSource, IsNull, Not } from "typeorm";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { ScheduledOccurrenceService } from "../scheduled-transactions/scheduled-occurrence.service";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
+import { AccountStatement } from "./entities/account-statement.entity";
 import { ScheduledTransactionSplit } from "../scheduled-transactions/entities/scheduled-transaction-split.entity";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
@@ -1168,6 +1169,52 @@ describe("AccountsService", () => {
       await expect(
         service.update("user-1", "account-1", { currencyCode: "EUR" }),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it("refuses a currency change on an account with a statement that records a balance", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        openingBalance: 0,
+      });
+      mockQueryRunner.manager.count.mockImplementation(
+        async (entity: unknown) => (entity === AccountStatement ? 1 : 0),
+      );
+
+      await expect(
+        service.update("user-1", "account-1", { currencyCode: "EUR" }),
+      ).rejects.toThrow(/statements with a recorded balance/);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    it("counts only statements with a balance when guarding a currency change", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        openingBalance: 0,
+      });
+      // The database holds only a statement without a balance: the filtered
+      // count is 0.
+      mockQueryRunner.manager.count.mockImplementation(
+        async (
+          entity: unknown,
+          options?: { where?: { statementBalance?: unknown } },
+        ) =>
+          entity === AccountStatement &&
+          options?.where?.statementBalance === undefined
+            ? 1
+            : 0,
+      );
+
+      const result = await service.update("user-1", "account-1", {
+        currencyCode: "EUR",
+      });
+
+      expect(result.currencyCode).toBe("EUR");
+      expect(mockQueryRunner.manager.count).toHaveBeenCalledWith(
+        AccountStatement,
+        {
+          where: { accountId: "account-1", statementBalance: Not(IsNull()) },
+        },
+      );
     });
 
     it("counts only active schedules when guarding a currency change", async () => {

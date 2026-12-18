@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Eine Dokumentart gilt nur für die Dokumente einer Garantie",
     "copyNotOwnDocument": "Nur eines Ihrer eigenen Dokumente kann zu einer Garantie hinzugefügt werden",
     "copyAlreadyOnWarranty": "Dieses Dokument gehört bereits zu dieser Garantie",
-    "copySourceChanged": "Das Dokument hat sich beim Hinzufügen geändert. Bitte versuchen Sie es erneut."
+    "copySourceChanged": "Das Dokument hat sich beim Hinzufügen geändert. Bitte versuchen Sie es erneut.",
+    "accountNotFound": "Konto nicht gefunden",
+    "statementNotFound": "Kontoauszug nicht gefunden",
+    "tooManyForAccount": "Dieses Konto hat bereits die maximale Anzahl von {{ max }} Dokumenten",
+    "tooManyForStatement": "Dieser Kontoauszug hat bereits die maximale Anzahl von {{ max }} Dateien"
+  },
+  "accountStatements": {
+    "accountNotFound": "Konto nicht gefunden",
+    "notFound": "Kontoauszug nicht gefunden",
+    "dateTaken": "Für dieses Konto gibt es bereits einen Kontoauszug vom {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Konto mit ID {{ id }} nicht gefunden",
@@ -49,6 +58,7 @@
     "updateClosed": "Ein geschlossenes Konto kann nicht aktualisiert werden",
     "changeCurrencyWithTransactions": "Die Währung eines Kontos mit Buchungen kann nicht geändert werden.",
     "changeCurrencyWithBalanceOrSchedules": "Die Währung eines Kontos mit Anfangssaldo oder geplanten Buchungen kann nicht geändert werden.",
+    "changeCurrencyWithStatementBalances": "Dieses Konto hat Kontoauszüge mit erfasstem Saldo. Entfernen Sie diese Salden oder löschen Sie die Kontoauszüge, bevor Sie die Währung ändern.",
     "alreadyClosed": "Konto ist bereits geschlossen",
     "closeWithFutureTransactions": "Ein Konto mit Buchungen in der Zukunft kann nicht geschlossen werden. Es hat {{ count }} Buchung(en) nach dem heutigen Datum; löschen oder stornieren Sie diese zuerst.",
     "closeWithHoldings": "Ein Anlagekonto mit Wertpapierbestand kann nicht geschlossen werden ({{ symbols }}); verkaufen oder übertragen Sie diese zuerst.",
@@ -1081,6 +1091,7 @@
     "jointMoveHasOpenReview": "Eine KI-Prüfung dieser Buchung ist noch offen, daher kann sie nicht in ein geteiltes Konto verschoben werden. Übernimm oder verwirf die Prüfung zuerst und verschiebe sie dann.",
     "jointMoveHasEmailReceipt": "Diese Buchung wurde aus einem E-Mail-Beleg erfasst; durch das Verschieben ginge die Verknüpfung des Belegs verloren. Erfasse sie stattdessen im geteilten Konto.",
     "jointMoveHasSharedExpense": "Diese Buchung gehört zu einer gemeinsamen Ausgabe und kann daher nicht in ein geteiltes Konto verschoben werden. Löse sie zuerst unter Gemeinsame Ausgaben und verschiebe sie dann.",
+    "jointMoveHasDeliveries": "Diese Buchung hat Sendungen in Verfolgung, daher würden sie beim Verschieben in ein geteiltes Konto verloren gehen. Beende zuerst die Verfolgung und verschiebe sie dann.",
     "currencyMustMatchAccount": "Transaktionswährung {{ supplied }} muss der Kontowährung {{ account }} entsprechen. Verwenden Sie originalAmount und originalCurrencyCode für eine Fremdwährungsbuchung.",
     "transferSameCurrencyMustConserve": "Eine Übertragung zwischen zwei {{ currency }}-Konten muss auf beiden Seiten denselben Betrag bewegen",
     "transferSameCurrencyRateMustBeOne": "Eine Übertragung zwischen zwei {{ currency }}-Konten kann keinen Wechselkurs außer 1 haben",
@@ -1216,6 +1227,12 @@
     "simplefinSubscriptionRequired": "SimpleFIN Bridge erfordert ein aktives Abonnement. Prüfen Sie die Abrechnung in SimpleFIN Bridge.",
     "simplefinReadFailed": "SimpleFIN konnte keine vollständigen Kontodaten liefern. Prüfen Sie die Verbindung in SimpleFIN Bridge.",
     "simplefinQuotaExhausted": "Das SimpleFIN-Anfragelimit ist erreicht. Warten Sie, bis wieder Anfragen verfügbar sind, und versuchen Sie den aktuellen Abschnitt erneut.",
+    "simplefinDailyLimitReached": "Nichts wurde heruntergeladen: Dieser Abruf benötigt {{ needed }} SimpleFIN-Anfragen, und von den {{ limit }}, die Monize sich in 24 Stunden erlaubt, sind nur noch {{ remaining }} übrig.",
+    "simplefinLimitReason": "SimpleFIN sperrt den Zugang für Apps, die häufiger anfragen.",
+    "simplefinReadTooLarge": "Nichts wurde heruntergeladen: Dieser Abruf benötigt {{ needed }} SimpleFIN-Anfragen, mehr als die {{ limit }}, die Monize sich in 24 Stunden erlaubt. Legen Sie für dieses Bankkonto ein späteres Stichtagsdatum fest.",
+    "simplefinThrottled": "SimpleFIN Bridge hat die Anfrage abgelehnt, weil zu viele gestellt wurden. Nichts wurde importiert.",
+    "simplefinSaid": "SimpleFIN meldete: \"{{ detail }}\"",
+    "simplefinNextRequestAt": "Die nächste Anfrage ist möglich am {{ time }}.",
     "simplefinClaimNotSent": "SimpleFIN ist vorübergehend nicht verfügbar. Das Einrichtungstoken wurde nicht gesendet; versuchen Sie es später mit demselben Token erneut.",
     "selectionConflict": "Für eine Buchung ist nur eine Entscheidung möglich: importieren, zu den Ausnahmen hinzufügen, zusammenführen, Ihre behalten oder Ihre ersetzen.",
     "duplicateNeedsPreview": "Eine Entscheidung über ein mögliches Duplikat erfordert die Vorschau, in der es angezeigt wurde. Es wurde nichts importiert; erstellen Sie die Vorschau erneut.",
@@ -1263,6 +1280,16 @@
       "invalidUrl": "ProductURL muss eine http- oder https-Adresse sein",
       "invalidField": "{{ field }} ist ungültig"
     }
+  },
+  "deliveries": {
+    "notFound": "Diese Lieferung wurde nicht gefunden.",
+    "eventNotFound": "Dieser Lieferstatus wurde nicht gefunden.",
+    "invalidTrackingNumber": "Eine Sendungsnummer besteht aus 8 bis 40 Buchstaben und Ziffern, mit mindestens einer Ziffer.",
+    "occurredAtInFuture": "Ein Status kann nicht in der Zukunft datiert sein.",
+    "alreadyTracked": "Diese Buchung verfolgt dieses Paket bereits. Aktualisiere stattdessen seinen Status.",
+    "duplicateTrackingNumber": "Ein anderes Paket dieser Buchung hat bereits diese Sendungsnummer.",
+    "eventNotUnmatched": "Dieser Status gehört bereits zu einer Lieferung. Entferne ihn stattdessen aus der Lieferung.",
+    "changed": "Diese Lieferung wurde geändert, während du daran gearbeitet hast. Lade neu und versuche es erneut."
   },
   "loanFees": {
     "duplicateCategory": "Jede Hypothekengebühr benötigt eine eigene Kategorie.",

@@ -2193,6 +2193,59 @@ describe("UsersService", () => {
       ).toBe(true);
     });
 
+    it("deletes the account statements when the accounts are kept (account documents D11)", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+      mockQueryRunner.query.mockImplementation(async (sql: string) =>
+        sql.includes("DELETE FROM account_statements") ? [[], 3] : [[], 0],
+      );
+
+      const result = await service.deleteData("user-1", {
+        password: "CorrectPass123!",
+        deleteAccounts: false,
+      });
+
+      const calls: unknown[][] = mockQueryRunner.query.mock.calls;
+      const statements = calls.find((c) =>
+        String(c[0]).includes("DELETE FROM account_statements"),
+      );
+      expect(statements?.[1]).toEqual(["user-1"]);
+      expect(result.deleted.accountStatements).toBe(3);
+      // The account's own documents stay with it: nothing deletes attachments
+      // by account.
+      expect(
+        calls.some((c) =>
+          String(c[0]).includes("DELETE FROM transaction_attachments"),
+        ),
+      ).toBe(false);
+    });
+
+    it("leaves the statements to the accounts' cascade when the accounts are deleted", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+
+      await service.deleteData("user-1", {
+        password: "CorrectPass123!",
+        deleteAccounts: true,
+      });
+
+      const queries = mockQueryRunner.query.mock.calls.map((c) => c[0]);
+      expect(
+        queries.some((q: string) => q.includes("DELETE FROM accounts")),
+      ).toBe(true);
+      expect(
+        queries.some((q: string) =>
+          q.includes("DELETE FROM account_statements"),
+        ),
+      ).toBe(false);
+    });
+
     it("rolls back transaction on error", async () => {
       const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
       usersRepository.findOne.mockResolvedValue({

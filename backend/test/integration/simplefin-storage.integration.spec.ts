@@ -10,6 +10,9 @@ import { withUserContext } from "@/common/db/with-context";
 import { BankSyncCredential } from "@/bank-sync/entities/bank-sync-credential.entity";
 import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
 import { SimplefinRequestBudgetService } from "@/bank-sync/simplefin-request-budget.service";
+import { SimplefinReadStoreService } from "@/bank-sync/simplefin-read-store.service";
+import { hashToken } from "@/auth/crypto.util";
+import type { Logger } from "@nestjs/common";
 import {
   simplefinAccessUrl,
   testEncryption,
@@ -139,6 +142,26 @@ describe("SimpleFIN storage and quota under real PostgreSQL/RLS", () => {
       await scoped(alice, () => budget.reserve(alice, credentialId)),
     ).toMatchObject({ allowed: true, remaining: 23, nextEligibleAt: null });
   });
+  it("says when enough reservations leave the rolling day for a refused read to fit", async () => {
+    // 23 held, one per hour from 23 hours ago: one slot is free, a two-window
+    // read needs one more, which the oldest frees in one hour; a three-window
+    // read needs two, the second oldest frees them in two.
+    await harness.owner.query(
+      "INSERT INTO bank_sync_provider_requests (user_id,credential_id,requested_at) SELECT $1,$2,clock_timestamp() - make_interval(hours => 24 - n) FROM generate_series(1,23) AS n",
+      [alice, credentialId],
+    );
+    const hoursAway = (iso: string | null | undefined) =>
+      Math.round((Date.parse(iso as string) - Date.now()) / 3_600_000);
+    const two = await scoped(alice, () =>
+      budget.reserve(alice, credentialId, 2),
+    );
+    expect(two).toMatchObject({ allowed: false, remaining: 1 });
+    expect(hoursAway(two.availableAt)).toBe(1);
+    const three = await scoped(alice, () =>
+      budget.reserve(alice, credentialId, 3),
+    );
+    expect(hoursAway(three.availableAt)).toBe(2);
+  });
   it("locks the owner before the credential, the order discovery takes them", async () => {
     // Discovery reconciles under users FOR UPDATE, then the credential FOR
     // UPDATE. A reservation that locked the credential first and reached the
@@ -171,6 +194,63 @@ describe("SimpleFIN storage and quota under real PostgreSQL/RLS", () => {
     } finally {
       await discovery.query("ROLLBACK").catch(() => undefined);
       await discovery.end();
+    }
+  });
+  it("stores a download under the owner and credential locks, so removing the credential cannot deadlock with it", async () => {
+    // A save that deleted its superseded reads first reached the credential
+    // only through its INSERT's foreign key, after locking those rows; a
+    // removal holding the credential and cascading into them closed the
+    // cycle (40P01, the removal failing with a 500).
+    const store = new SimplefinReadStoreService(harness.app, testEncryption());
+    const warn = jest.spyOn(
+      (store as unknown as { logger: Logger }).logger,
+      "warn",
+    );
+    const key = {
+      userId: alice,
+      credentialId,
+      accessUrlHash: hashToken(access),
+    };
+    const range = {
+      dateFrom: "2026-10-01",
+      dateTo: "2026-10-31",
+      padded: true,
+    };
+    await scoped(alice, () =>
+      store.save(key, range, false, [{ accounts: [] }]),
+    );
+    const removal = new Client({
+      host: process.env.DATABASE_HOST,
+      port: Number(process.env.DATABASE_PORT),
+      user: process.env.DATABASE_USER,
+      password: process.env.DATABASE_PASSWORD,
+      database: process.env.DATABASE_NAME,
+    });
+    await removal.connect();
+    try {
+      await removal.query("BEGIN");
+      await removal.query(
+        "SELECT id FROM bank_sync_credentials WHERE id=$1 FOR UPDATE",
+        [credentialId],
+      );
+      const saving = scoped(alice, () =>
+        store.save(key, range, false, [{ accounts: [] }]),
+      );
+      saving.catch(() => undefined);
+      await waitForLockWaiters(harness.owner, 1);
+      await removal.query("DELETE FROM bank_sync_credentials WHERE id=$1", [
+        credentialId,
+      ]);
+      await removal.query("COMMIT");
+      // The credential is gone: nothing to store, and nothing failed.
+      await expect(saving).resolves.toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+      expect(
+        await harness.owner.query("SELECT id FROM bank_sync_simplefin_reads"),
+      ).toEqual([]);
+    } finally {
+      await removal.query("ROLLBACK").catch(() => undefined);
+      await removal.end();
     }
   });
   it("refuses reservations in an outer transaction so HTTP cannot precede commit", async () => {

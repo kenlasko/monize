@@ -1,0 +1,101 @@
+{
+  "title": "Entrega",
+  "none": "Esta compra não está sendo acompanhada.",
+  "loadFailed": "Não foi possível carregar o status da entrega.",
+  "package": "Pacote {number}",
+  "trackingNumber": "Código de rastreio {number}",
+  "carrier": "Transportadora {carrier}",
+  "status": {
+    "order_received": "Pedido recebido",
+    "ready_to_ship": "Pronto para envio",
+    "picked_up": "Coletado",
+    "in_transit": "Em trânsito",
+    "out_for_delivery": "Saiu para entrega",
+    "delivered": "Entregue"
+  },
+  "badge": {
+    "partial": "{delivered} de {count} entregues",
+    "ariaLabel": "Entrega: {label}"
+  },
+  "stepper": {
+    "reached": " (atingido)",
+    "notReached": " (não atingido)"
+  },
+  "source": {
+    "email": "E-mail",
+    "ai": "Lido pela IA a partir de um e-mail",
+    "manual": "Adicionado manualmente"
+  },
+  "form": {
+    "status": "Status",
+    "occurredAt": "Data e hora",
+    "occurredAtHelp": "Deixe a data e a hora vazias para usar o momento atual.",
+    "trackingNumber": "Código de rastreio (opcional)",
+    "carrier": "Transportadora (opcional)",
+    "cancel": "Cancelar"
+  },
+  "actions": {
+    "track": "Acompanhar entrega",
+    "startTracking": "Iniciar acompanhamento",
+    "update": "Atualizar status",
+    "saveStatus": "Salvar status",
+    "stop": "Parar acompanhamento"
+  },
+  "events": {
+    "title": "Eventos de entrega",
+    "remove": "Remover o evento {status}",
+    "removeTitle": "Remover este evento"
+  },
+  "stopDialog": {
+    "title": "Parar o acompanhamento?",
+    "message": "Parar o acompanhamento?",
+    "confirm": "Parar acompanhamento"
+  },
+  "toasts": {
+    "tracking": "Acompanhando esta entrega",
+    "trackFailed": "Não foi possível iniciar o acompanhamento",
+    "updated": "Status atualizado",
+    "updateFailed": "Não foi possível atualizar o status",
+    "stopped": "Acompanhamento interrompido",
+    "stopFailed": "Não foi possível interromper o acompanhamento",
+    "eventRemoved": "Evento removido",
+    "eventRemoveFailed": "Não foi possível remover o evento"
+  },
+  "report": {
+    "tabsLabel": "Status da entrega",
+    "current": "Atual",
+    "past": "Anteriores",
+    "loadFailed": "Não foi possível carregar suas entregas.",
+    "emptyCurrent": "Nenhum pacote a caminho.",
+    "emptyPast": "Sem entregas anteriores.",
+    "noPayee": "—",
+    "noRecentUpdate": "Nenhuma atualização recente",
+    "timeline": "Cronologia",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "Abrir a transação de {payee}",
+    "duration": {
+      "days": "{days} d {hours} h",
+      "hours": "{hours} h {minutes} min",
+      "minutes": "{minutes} min",
+      "lessThanMinute": "Menos de 1 min"
+    },
+    "unmatched": {
+      "title": "E-mails não associados",
+      "description": "E-mails de entrega que não foi possível associar a uma compra.",
+      "empty": "Nenhum e-mail de entrega não associado.",
+      "loadFailed": "Não foi possível carregar os e-mails não associados.",
+      "from": "De {sender}",
+      "reads": "Interpretado como {status}",
+      "chooseLabel": "Compra a associar",
+      "choosePlaceholder": "Escolha uma compra",
+      "candidate": "Nenhuma compra provável",
+      "noCandidates": "Sem compras prováveis",
+      "link": "Associar",
+      "dismiss": "Dispensar",
+      "linked": "E-mail associado à compra",
+      "linkFailed": "Não foi possível associar o e-mail",
+      "dismissed": "E-mail dispensado",
+      "dismissFailed": "Não foi possível dispensar o e-mail"
+    }
+  }
+}

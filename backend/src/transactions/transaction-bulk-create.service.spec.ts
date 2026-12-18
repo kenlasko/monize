@@ -47,6 +47,7 @@ const row = (id: string) => ({ id }) as Transaction;
 describe("TransactionBulkCreateService", () => {
   let transactionsService: {
     createWithOutcome: jest.Mock<Promise<CreateTransactionOutcome>>;
+    rematchDeliveriesAfterCommit: jest.Mock<void>;
     createTransferWithOutcome: jest.Mock<
       Promise<{ transfer: TransferResult; created: boolean }>
     >;
@@ -63,6 +64,7 @@ describe("TransactionBulkCreateService", () => {
     written = [];
     let next = 0;
     transactionsService = {
+      rematchDeliveriesAfterCommit: jest.fn(),
       createWithOutcome: jest.fn(async (_userId, dto: CreateTransactionDto) => {
         written.push(dto.externalId ?? "");
         return { transaction: row(`tx-${++next}`), created: true };
@@ -133,6 +135,20 @@ describe("TransactionBulkCreateService", () => {
       expect.objectContaining({ externalId: "b" }),
       actor,
     );
+  });
+
+  it("leaves the delivery rematch to each row's own create, which the scheduler debounces into one", async () => {
+    await run([
+      { transaction: txDto({ externalId: "a" }) },
+      { transaction: txDto({ externalId: "b" }) },
+    ]);
+    for (const [, , options] of transactionsService.createWithOutcome.mock
+      .calls) {
+      expect(options).not.toHaveProperty("deferDeliveryRematch");
+    }
+    expect(
+      transactionsService.rematchDeliveriesAfterCommit,
+    ).not.toHaveBeenCalled();
   });
 
   it("writes rows in date order, keeping the request's order within a date, and still reports by index", async () => {

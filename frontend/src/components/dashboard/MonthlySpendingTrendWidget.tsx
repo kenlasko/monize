@@ -37,15 +37,17 @@ import { ChartActiveDot } from '@/components/ui/ChartActiveDot';
 const WIDGET_ID = 'monthly-spending-trend';
 
 interface MonthlySpendingTrendWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   isLoading: boolean;
 }
 
-export function MonthlySpendingTrendWidget({ isLoading }: MonthlySpendingTrendWidgetProps) {
+export function MonthlySpendingTrendWidget({ widgetId = WIDGET_ID, isLoading }: MonthlySpendingTrendWidgetProps) {
   const t = useTranslations('dashboard');
   const { formatCurrency, formatCurrencyAxis } = useNumberFormat();
   const formatChartDate = useChartDateFormat();
   const { config, updateConfig } = useWidgetConfig<RangeConfig>(
-    WIDGET_ID,
+    widgetId,
     MONTHLY_SPENDING_TREND_DEFAULT,
   );
 
@@ -96,7 +98,7 @@ export function MonthlySpendingTrendWidget({ isLoading }: MonthlySpendingTrendWi
     <WidgetCard
       title={t('monthlySpendingTrend.title')}
       titleHref="/reports/monthly-spending-trend"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <span className="text-sm text-gray-500 dark:text-gray-400">
           {t(`widgets.rangeLabels.${config.range}` as Parameters<typeof t>[0])}

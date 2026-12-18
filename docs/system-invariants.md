@@ -273,6 +273,11 @@ implied.
 | INV-RECEIPT-006 | One poll per mailbox at a time across replicas | enforced |
 | INV-RECEIPT-007 | An OAuth callback completes only the flow the same user started, once | enforced |
 | INV-RECEIPT-008 | A trade confirmation creates an investment transaction only through the review card and the confirm path | enforced |
+| INV-DELIVERY-001 | A delivery's status is the furthest status among its events, its time the earliest of that status, and a delivery with no events does not exist | enforced |
+| INV-DELIVERY-002 | One stored email yields at most one delivery event | enforced |
+| INV-DELIVERY-003 | Delivery tracking writes no ledger row and no transaction column | enforced |
+| INV-DELIVERY-004 | An event is linked only to a transaction its owner owns, checked in the linking transaction before the write | enforced |
+| INV-DELIVERY-005 | A dismissed or removed email event is never matched again | enforced |
 | INV-SEARCH-001 | A transaction search string has one door: one parser, one clause builder, escaped once | enforced |
 | INV-SEARCH-002 | A single bare search term finds exactly what it found before the search syntax | enforced |
 | INV-SEARCH-003 | Every term of a search holds on the row the query counts; every call site searches at split grain | enforced |
@@ -280,11 +285,12 @@ implied.
 | INV-SEARCH-005 | The assistant's totals and rows read the search string alike | enforced |
 | INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | enforced |
 | INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | enforced |
-| INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group or shared-entry parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
+| INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group, shared-entry, account or account-statement parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
 | INV-WTY-004 | Each warranty reminder threshold notifies once per (warranty, expiry date, threshold), across replicas | enforced |
 | INV-WTY-005 | A warranty or claim write naming a row the caller does not own is refused before the write | enforced |
 | INV-WTY-006 | A warranty import's preview and commit are one computation | enforced |
 | INV-WTY-007 | A delegate never learns a transaction outside their readable accounts through a warranty | enforced |
+| INV-STATEMENT-001 | An account has at most one statement per statement date, and finishing a reconciliation records it in the same transaction as the status writes | enforced |
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
 | INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
@@ -687,13 +693,21 @@ Enforcement         Encrypted with EncryptionService (AES-256-GCM). The view typ
                     has privateKeySet: boolean and no field for the key; the
                     table is in INTENTIONALLY_EXCLUDED_TABLES; the column is not
                     named api_key_enc, so the backup key transport ignores it.
+                    Stored SimpleFIN downloads (bank_sync_simplefin_reads,
+                    issue #3134), whose raw responses can echo the access URL,
+                    are encrypted the same way, keyed by the access URL's
+                    SHA-256 rather than the URL, excluded from every backup, and
+                    reach a client only as the redacted rows the mapping makes.
 Concurrency scope   user
 Retry semantics     --
 Crash semantics     --
 Failure response    --
 Required tests      Unit: the credentials view and every controller answer carry
                     no key material (bank-sync-credentials.service.spec.ts and
-                    simplefin-credentials.service.spec.ts).
+                    simplefin-credentials.service.spec.ts). Integration: a
+                    stored download is ciphertext at rest and answers no other
+                    user or access URL
+                    (test/integration/simplefin-read-store.integration.spec.ts).
 Status              enforced
 ```
 
@@ -3086,7 +3100,26 @@ Enforcement         Service-level, in the write's own transaction before the
                     (common/currency-places.util.ts); a retirement plan's yearly
                     limit figures read the plan currency FOR KEY SHARE
                     (assertKnownCurrency, retirement-plans putYear) for the
-                    same reason. roundMoney(x, decimals)
+                    same reason. An account statement's balance
+                    (account_statements.statement_balance) goes through
+                    assertAmountPrecision like every other writer, with no
+                    exception: assertStatementBalancePrecision
+                    (accounts/account-statement-write.ts), under
+                    lockStatementAccount, which reads the currency FOR KEY
+                    SHARE, in upsertAccountStatement (get-or-create and
+                    bulkReconcile, which also asks it before its first status
+                    write) and the statement PATCH, before the first write.
+                    The decimal-places lowering gate
+                    (CurrenciesService.assertDecimalPlacesFit) refuses a
+                    lowering below the places any stored amount carries,
+                    through currency_min_decimal_places_in_use, which scans
+                    every money column in the currency: transactions and
+                    their splits, the account balances and thresholds,
+                    account statement balances
+                    (20261218172630_statement_balance_decimal_places_gate.sql),
+                    scheduled transactions, their splits and overrides, and
+                    retirement plan limit figures; currency-references.spec.ts
+                    holds it to those columns. roundMoney(x, decimals)
                     and sumMoney(values, decimals) at every derivation site, with
                     sumMoney exact in BigInt (common/round.util.ts), and
                     applyFxConversion(amount, rate, fxFeePercent, { toDecimals })
@@ -3126,7 +3159,9 @@ Required tests      Unit: assertAmountPrecision, roundMoney / sumMoney /
                     applyFxConversion at eight places, the validators, and each
                     writer's refusal. Source scan: the backend and frontend
                     guards above. PG integration (the column holds
-                    eight places and a fiat value is unchanged):
+                    eight places and a fiat value is unchanged; the lowering
+                    gate refused under a retirement limit figure and a
+                    statement balance):
                     backend/test/integration/money-precision.integration.spec.ts.
 Status              enforced
 ```
@@ -12516,6 +12551,186 @@ Required tests      Present: email-receipt-trade.service.spec.ts,
 Status              enforced
 ```
 
+## Deliveries
+
+Design: `docs/specs/delivery-tracking.md` (section 7). A delivery is a record
+beside a transaction; it never moves money, so no FX or rounding invariant
+applies.
+
+### INV-DELIVERY-001 -- a delivery's status is its events' furthest
+
+```text
+Statement           A delivery's status is the furthest of its events'
+                    statuses and its status_at the earliest occurred_at among
+                    the events with that status. A late "shipped" after
+                    "delivered" leaves the status; removing the furthest event
+                    moves it back. A delivery whose last event is gone is
+                    deleted, so none exists without an event.
+Source of truth     delivery_events (the rows); deliveries.status and
+                    status_at are derived from them
+Enforcement         recomputeDelivery (backend/src/deliveries/delivery-recorder.ts)
+                    locks the delivery row (pessimistic_write), reads its
+                    events, applies the pure computeDeliveryState
+                    (backend/src/deliveries/delivery-status.ts) and writes the
+                    result or deletes the emptied delivery. It runs in the
+                    transaction of every event write (place, link, move,
+                    remove, stop tracking, carry-over). lockDeliveries takes
+                    the target transaction FOR KEY SHARE, then every delivery
+                    a write needs in one statement ORDER BY id FOR UPDATE;
+                    the email and event locks come after (lock order in the
+                    header of delivery-recorder.ts). The register computes the
+                    least advanced status of a transaction's deliveries in
+                    SQL, not from this state.
+Concurrency scope   delivery
+Retry semantics     a recompute is idempotent: it writes nothing when the state
+                    is unchanged
+Crash semantics     the event write and the recompute share one transaction:
+                    before commit neither happened, after commit both did
+Failure response    a lost placement race re-chooses the delivery (up to
+                    MAX_PLACE_ATTEMPTS), then 409
+Required tests      Present: delivery-status.spec.ts (the pure state),
+                    delivery-recorder.spec.ts (lock before read, furthest wins
+                    at the earliest time, move back, delete on empty, no write
+                    when unchanged), delivery-carry-over.spec.ts (merge by
+                    tracking number), delivery-overrides.spec.ts, and the
+                    integration spec's "moves the status back when an event is
+                    removed" case plus the bank-sync and import-duplicates
+                    carry-over cases against real PostgreSQL.
+                    Missing: a two-connection race of two event writers to one
+                    delivery; the only two-connection case is a transaction
+                    delete against a scan (INV-DELIVERY-002), and the delivery
+                    lock itself is asserted by the unit spec.
+Status              enforced
+```
+
+### INV-DELIVERY-002 -- one email yields at most one event
+
+```text
+Statement           A stored email has at most one delivery event, however
+                    often the delivery pass reads it.
+Source of truth     delivery_events.email_receipt_id
+Enforcement         the partial unique index uq_delivery_events_email_receipt
+                    (WHERE email_receipt_id IS NOT NULL) in database/schema.sql;
+                    insertEmailEvent (delivery-recorder.ts) inserts
+                    ON CONFLICT DO NOTHING under the email's row lock and
+                    answers null when the event exists. The scan reads and
+                    matches the email unlocked, takes the transaction and
+                    delivery locks, then locks the email and re-checks
+                    delivery_scanned_at and the receipt link
+                    (DeliveriesService.recordEmailEvent). A gone or unlinkable
+                    target leaves the event unmatched, never a failure.
+                    A backup restore resets delivery_scanned_at together with
+                    deleting the events (forgetDeliveriesForRestore), and the
+                    three email-delete paths delete the emails' unmatched
+                    events (deleteUnmatchedEventsOfEmails).
+Concurrency scope   email
+Retry semantics     a second pass over the same email is a no-op
+Crash semantics     the event and email_receipts.delivery_scanned_at are written
+                    in one transaction, so a crash leaves the email unscanned
+                    and the next poll reads it again
+Failure response    null from the insert (no second row)
+Required tests      Present: delivery-recorder.spec.ts (insertEmailEvent),
+                    delivery-email-disposal.spec.ts,
+                    deliveries.integration.spec.ts (a second recording is a
+                    no-op; the index refuses a second row for one email; a
+                    transaction delete and a scan of its receipt-linked email,
+                    on two connections, both complete; a VOID target leaves the
+                    event unmatched; single, bulk and mailbox delete remove
+                    the unmatched events), backup-restore.integration.spec.ts
+                    (a restore clears deliveries and marks emails unread).
+Status              enforced
+```
+
+### INV-DELIVERY-003 -- delivery tracking writes no ledger row
+
+```text
+Statement           Delivery tracking writes only deliveries, delivery_events
+                    and email_receipts.delivery_scanned_at. It never writes a
+                    transaction, a balance or any transaction column.
+Source of truth     the module's own source
+Enforcement         backend/src/deliveries/deliveries.guard.spec.ts reads
+                    every non-spec file under backend/src/deliveries/ and fails
+                    on a SQL or repository write to any other table, or to
+                    another column of email_receipts. The rematch that follows
+                    a transaction write is scheduled after its commit, not
+                    awaited, and never writes the transaction
+                    (DeliveryRematchScheduler;
+                    rematchDeliveriesAfterCommit in
+                    backend/src/transactions/transactions.service.ts). The
+                    carry-over (delivery-carry-over.ts) and the restore wipe
+                    write only the delivery tables and delivery_scanned_at.
+Concurrency scope   --
+Retry semantics     --
+Crash semantics     --
+Failure response    the guard fails the build
+Required tests      Present: deliveries.guard.spec.ts. The guard is textual: it
+                    scans the deliveries directory only, so a write added in
+                    another module's file is outside it (the email deletes and
+                    the restore wipe call into delivery-email-disposal.ts, which
+                    is inside it).
+Status              enforced
+```
+
+### INV-DELIVERY-004 -- an event links only to a transaction its owner owns
+
+```text
+Statement           An event is placed on, linked to or moved to a transaction
+                    only if the caller owns it (and it is a transaction a
+                    delivery may sit on: not a transfer). A refused link has
+                    written nothing.
+Source of truth     transactions.user_id
+Enforcement         loadLinkableTransaction
+                    (backend/src/email-receipts/pipeline/linkable-transaction.ts)
+                    is read in the same withScopedDb transaction as the link,
+                    before any lock or write (delivery-overrides.ts); RLS on
+                    deliveries and delivery_events (Direct bucket) is the
+                    second wall. A joint-account move refuses a transaction that
+                    has deliveries (joint-move.util.ts).
+Concurrency scope   user
+Retry semantics     a refused call is safe to repeat
+Crash semantics     the check and the write share one transaction
+Failure response    404 for another user's transaction or event, 409 for a
+                    transfer or a changed event
+Required tests      Present: delivery-overrides.spec.ts (another user's
+                    transaction refused before any lock or write, for start and
+                    link), deliveries.integration.spec.ts (a link to another
+                    user's transaction leaves nothing written; RLS enforcing).
+Status              enforced
+```
+
+### INV-DELIVERY-005 -- a dismissed event is never matched again
+
+```text
+Statement           An unmatched event a person dismissed, and an email event
+                    removed from a delivery or set aside by "Stop tracking", is
+                    not matched again by the poll, a rematch or a transaction
+                    write, and its email is not read into a second event.
+Source of truth     delivery_events.dismissed_at
+Enforcement         dismissEmailEvent (delivery-recorder.ts) and dismissEvent
+                    (delivery-overrides.ts) set dismissed_at in the removing
+                    transaction; every automatic selection filters on it
+                    (rematchUnmatched and its per-event read in
+                    deliveries.service.ts; the report's unmatched list in
+                    deliveries-read.ts), and the row stays so INV-DELIVERY-002
+                    stops the email from yielding a new event.
+Concurrency scope   event
+Retry semantics     dismissing a dismissed event is a no-op
+Crash semantics     the dismissal and the status recompute share one
+                    transaction
+Failure response    an event dismissed while a rematch was matching it is not
+                    attached (409 on a manual link)
+Required tests      Present: deliveries.service.spec.ts (the selection asserts
+                    "e.dismissed_at IS NULL"; an event dismissed mid-match is
+                    not attached), delivery-overrides.spec.ts (removeEvent,
+                    dismissEvent).
+                    Missing: an integration case that runs a rematch over a
+                    dismissed row against real PostgreSQL (the integration
+                    rematch cases cover the date window and the owner's
+                    identity); the filter is asserted on the SQL text and on
+                    the mocked row.
+Status              enforced
+```
+
 ## Transaction search
 
 Design: `docs/specs/advanced-search.md` (sections 4 and 5). The
@@ -12795,7 +13010,8 @@ Status              enforced
 
 ```text
 Statement           Every transaction_attachments row belongs to exactly one
-                    transaction, warranty, shared-group or shared-entry parent; a transaction's
+                    transaction, warranty, shared-group, shared-entry, account
+                    or account-statement parent; a transaction's
                     attachments are its own rows plus the documents of every
                     warranty linked to it, archived or not, reached through
                     warranties.transaction_id by one fragment; and, to its
@@ -12803,17 +13019,28 @@ Statement           Every transaction_attachments row belongs to exactly one
                     linked purchase's own attachments, reached the same way
                     and never copied (issue 2818).
 Source of truth     transaction_attachments.transaction_id, warranty_id,
-                    shared_group_id and shared_entry_id
-Enforcement         chk_attachment_one_parent requires num_nonnulls of the four
+                    shared_group_id, shared_entry_id, account_id and
+                    account_statement_id
+Enforcement         chk_attachment_one_parent requires num_nonnulls of the six
                     parent columns to equal 1, extended by
-                    20261025192210_shared_expense_documents.sql and declared in
-                    database/schema.sql (in SQL only; the entity does not
-                    carry it). AttachmentsService.create and findAllFor take
-                    an AttachmentParent union (attachment-parent.ts), never
-                    two ids, and the controller has one route per parent; both
-                    halves of a scan pair carry the parent, and the cap of ten
-                    is counted per parent under lockTransactionRow or
-                    lockWarrantyRow (shared parents use lockSharedGroup).
+                    20261025192210_shared_expense_documents.sql and again for
+                    the account and account-statement columns by
+                    20261218162002_account_documents_and_statements.sql,
+                    and declared in database/schema.sql (in SQL only; the
+                    entity does not carry it).
+                    AttachmentsService.create and findAllFor take
+                    an AttachmentParent union (attachment-parent.ts; kinds
+                    transaction, warranty, shared-group, shared-entry, account
+                    and account-statement, every switch ending in
+                    unreachableParent), never two ids, and the controller has
+                    one route per parent; both halves of a scan pair carry the
+                    parent, and the cap (ten per transaction, warranty and
+                    statement, fifty per account and shared group) is counted
+                    on primaries per parent under lockAttachmentParent:
+                    lockTransactionRow, lockWarrantyRow, lockAccountRow or
+                    lockAccountStatementRow, each owner-scoped FOR UPDATE that
+                    answers a missing or foreign parent 404 before any write
+                    (shared parents use lockSharedGroup).
                     The private transaction/warranty reach is written once,
                     attachmentReachableFromTransactionSql and
                     reachedTransactionIdSql in attachment-parent.ts, used by
@@ -12858,7 +13085,12 @@ Required tests      Present: warranty-attachments.integration.spec.ts (no
                     warranty-attachments.integration.spec.ts (the purchase's
                     attachment listed and counted for the owner and not the
                     delegate, gone on unlink, never offered or copied by Add
-                    Existing).
+                    Existing); for the account parents,
+                    account-attachments.integration.spec.ts (a scan pair under
+                    each, another user's 404 with nothing written, a row
+                    naming both refused by the six-column check, a deleted
+                    statement's files tombstoned),
+                    attachments.account-parents.spec.ts and locks.spec.ts.
 Status              enforced
 ```
 
@@ -13003,6 +13235,107 @@ Required tests      Present: warranties.integration.spec.ts (truth table C,
                     its row), warranties.service.spec.ts (the transactionId
                     filter for a delegate), warranties.controller.spec.ts,
                     rls-context-smoke.spec.ts.
+Status              enforced
+```
+
+## Account statements
+
+Design: `docs/future-plans/account-documents.md` (D1, D4, D5, D6, D11).
+
+### INV-STATEMENT-001 -- one statement per account and date, recorded with the reconcile
+
+```text
+Statement           An account has at most one account_statements row per
+                    statement date. Finishing a reconciliation
+                    (bulkReconcile) records the statement for its reconciled
+                    date in the same transaction as its status writes: a
+                    refused reconcile leaves no statement row, a repeated one
+                    leaves one row, and a repeat without a balance keeps the
+                    stored balance.
+Source of truth     account_statements (account_id, statement_date,
+                    statement_balance)
+Enforcement         The unique index uq_account_statements_account_date
+                    (ACCOUNT_STATEMENT_DATE_INDEX on the entity, and
+                    database/schema.sql). One writer for (account, date):
+                    upsertAccountStatement (accounts/account-statement-write.ts),
+                    an INSERT ... ON CONFLICT (account_id, statement_date) DO
+                    UPDATE arbitrated by that index, which writes a given
+                    balance only when it IS DISTINCT FROM the stored one, so
+                    an unchanged repeat writes nothing; a balance with more
+                    places than the account currency's money precision is
+                    refused first (assertAmountPrecision, INV-MONEY-001),
+                    never rounded.
+                    Both POST /accounts/:accountId/statements
+                    (AccountStatementsService.ensure) and
+                    TransactionReconciliationService.bulkReconcile call it
+                    under lockStatementAccount, owner-scoped. The statement
+                    routes (POST, PATCH, DELETE) take the account FOR UPDATE
+                    (lockAccountRow); bulkReconcile takes it FOR KEY SHARE
+                    (lockAccountRowKeyShare) as the first statement of its
+                    transaction, before its transaction rows (accounts before
+                    transactions, docs/concurrency-and-idempotency.md
+                    section 5). KEY SHARE conflicts with FOR UPDATE, so every
+                    statement writer still serializes on the account; it does
+                    not conflict with the FOR NO KEY UPDATE of a transaction
+                    edit's plain balance UPDATE, taken after the edit has
+                    row-locked the transaction, so an edit holding a row
+                    bulkReconcile waits for never waits on bulkReconcile (no
+                    40P01). A bank sync, an import or a recalculation
+                    (lockAccountsForBalanceWrite, FOR UPDATE, account first)
+                    serializes with it on the account. The statement INSERT's
+                    foreign-key check takes the KEY SHARE already held.
+                    bulkReconcile calls the upsert inside its existing
+                    withScopedDb transaction after every refusal (not found,
+                    the reconciled lock, a closed account, a VOID row, a
+                    statement balance with too many places, which is asked
+                    right after the account lock) and
+                    after the status UPDATE, so a refusal is a throw that
+                    rolls the transaction back before or with the statement.
+                    A PATCH to another date is refused 409 by a read under
+                    the account's FOR UPDATE: every statement writer locks the
+                    account in a conflicting mode before the statement row
+                    (lockStatementAccount, then lockAccountStatementRow), so
+                    no row can land on the date between the read and the
+                    commit.
+                    A statement balance is in the account's currency, so
+                    AccountsService.update refuses a currency change (400
+                    errors.accounts.changeCurrencyWithStatementBalances) while
+                    any statement of the account has a non-null
+                    statement_balance, counted inside the update's
+                    transaction under its FOR UPDATE on the account, which
+                    every statement writer's lock waits for. A statement
+                    without a balance, and an account document, do not block
+                    it.
+Concurrency scope   the account row for every statement write (FOR UPDATE in
+                    the statement routes, FOR KEY SHARE in bulkReconcile);
+                    the unique index for the (account, date) key
+Retry semantics     A repeated POST or reconcile is the same row: the upsert
+                    is idempotent on (account, date).
+Crash semantics     -- (one PostgreSQL transaction)
+Failure response    404 for a missing or foreign account or statement; 409 for
+                    a PATCH onto another statement's date; 400 for a currency
+                    change while a statement records a balance
+Required tests      Present: account-statements.integration.spec.ts (real
+                    PostgreSQL under RLS enforcement: a repeated bulkReconcile
+                    leaves one row with the last given balance and keeps it
+                    when the next call omits it; a refused bulkReconcile
+                    leaves no row; another user's statements are invisible and
+                    refused; periodStart is the previous date under the date
+                    filter; the account's delete cascades its statements and
+                    their files with tombstones; "delete my data" removes the
+                    statements of kept accounts; a statement with a balance
+                    blocks a currency change and one without does not; a
+                    two-connection case in which a connection holding a
+                    transaction row FOR UPDATE then updates the account
+                    balance while bulkReconcile waits on that row, and
+                    neither gets 40P01),
+                    account-statements.service.spec.ts,
+                    account-statement-write.spec.ts,
+                    transaction-reconciliation.service.spec.ts (the upsert in
+                    bulkReconcile's transaction after the status write, none
+                    on a refusal; the account locked in keyShare mode),
+                    accounts.service.spec.ts (the currency-change refusal),
+                    locks.spec.ts (lockAccountRowKeyShare's SQL).
 Status              enforced
 ```
 

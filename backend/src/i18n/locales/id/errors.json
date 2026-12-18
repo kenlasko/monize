@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Jenis dokumen hanya berlaku untuk dokumen garansi",
     "copyNotOwnDocument": "Hanya dokumen milik Anda sendiri yang dapat ditambahkan ke garansi",
     "copyAlreadyOnWarranty": "Dokumen ini sudah ada di garansi ini",
-    "copySourceChanged": "Dokumen berubah saat sedang ditambahkan. Silakan coba lagi."
+    "copySourceChanged": "Dokumen berubah saat sedang ditambahkan. Silakan coba lagi.",
+    "accountNotFound": "Akun tidak ditemukan",
+    "statementNotFound": "Laporan tidak ditemukan",
+    "tooManyForAccount": "Akun ini sudah mencapai maksimum {{ max }} dokumen",
+    "tooManyForStatement": "Laporan ini sudah mencapai maksimum {{ max }} file"
+  },
+  "accountStatements": {
+    "accountNotFound": "Akun tidak ditemukan",
+    "notFound": "Laporan tidak ditemukan",
+    "dateTaken": "Akun ini sudah memiliki laporan tertanggal {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Akun dengan ID {{ id }} tidak ditemukan",
@@ -49,6 +58,7 @@
     "updateClosed": "Tidak dapat memperbarui akun yang sudah ditutup",
     "changeCurrencyWithTransactions": "Tidak dapat mengubah mata uang akun yang memiliki transaksi.",
     "changeCurrencyWithBalanceOrSchedules": "Tidak dapat mengubah mata uang akun yang memiliki saldo awal atau transaksi terjadwal.",
+    "changeCurrencyWithStatementBalances": "Akun ini memiliki laporan dengan saldo yang dicatat. Kosongkan saldo tersebut atau hapus laporannya sebelum mengubah mata uangnya.",
     "alreadyClosed": "Akun sudah ditutup",
     "closeWithFutureTransactions": "Akun dengan transaksi bertanggal masa depan tidak dapat ditutup. Akun ini memiliki {{ count }} transaksi bertanggal setelah hari ini; hapus atau batalkan transaksi tersebut terlebih dahulu.",
     "closeWithHoldings": "Tidak dapat menutup akun investasi yang masih memiliki efek ({{ symbols }}); jual atau pindahkan terlebih dahulu.",
@@ -1081,6 +1091,7 @@
     "jointMoveHasOpenReview": "Tinjauan AI untuk transaksi ini masih terbuka, jadi transaksi tidak dapat dipindahkan ke akun bersama. Terapkan atau tolak dulu tinjauannya, lalu pindahkan.",
     "jointMoveHasEmailReceipt": "Transaksi ini dicatat dari tanda terima email, jadi memindahkannya akan menghilangkan tautan tanda terima. Catat di akun bersama saja.",
     "jointMoveHasSharedExpense": "Transaksi ini bagian dari pengeluaran bersama, jadi tidak dapat dipindahkan ke akun bersama. Lepaskan dulu di Pengeluaran bersama, lalu pindahkan.",
+    "jointMoveHasDeliveries": "Transaksi ini memiliki pengiriman yang sedang dilacak, jadi memindahkannya ke akun bersama akan menghilangkannya. Hentikan dulu pelacakannya, lalu pindahkan.",
     "currencyMustMatchAccount": "Mata uang transaksi {{ supplied }} harus sama dengan mata uang akun {{ account }}. Gunakan originalAmount dan originalCurrencyCode untuk entri mata uang asing.",
     "transferSameCurrencyMustConserve": "Transfer antara dua akun {{ currency }} harus memindahkan jumlah yang sama di kedua sisi",
     "transferSameCurrencyRateMustBeOne": "Transfer antara dua akun {{ currency }} tidak boleh memiliki nilai tukar selain 1",
@@ -1216,6 +1227,12 @@
     "simplefinSubscriptionRequired": "SimpleFIN Bridge memerlukan langganan aktif. Periksa penagihan di SimpleFIN Bridge.",
     "simplefinReadFailed": "SimpleFIN tidak dapat menyediakan data rekening lengkap. Periksa koneksi di SimpleFIN Bridge.",
     "simplefinQuotaExhausted": "Kuota permintaan SimpleFIN habis. Tunggu hingga kuota tersedia kembali lalu coba ulang kelompok saat ini.",
+    "simplefinDailyLimitReached": "Tidak ada yang diunduh: pembacaan ini memerlukan {{ needed }} permintaan SimpleFIN dan hanya tersisa {{ remaining }} dari {{ limit }} yang diizinkan Monize untuk dirinya sendiri dalam 24 jam.",
+    "simplefinLimitReason": "SimpleFIN menonaktifkan akses aplikasi yang meminta lebih sering.",
+    "simplefinReadTooLarge": "Tidak ada yang diunduh: pembacaan ini memerlukan {{ needed }} permintaan SimpleFIN, lebih dari {{ limit }} yang diizinkan Monize untuk dirinya sendiri dalam 24 jam. Tetapkan tanggal batas yang lebih baru untuk rekening bank ini.",
+    "simplefinThrottled": "SimpleFIN Bridge menolak permintaan karena terlalu banyak permintaan yang dibuat. Tidak ada yang diimpor.",
+    "simplefinSaid": "SimpleFIN menyatakan: \"{{ detail }}\"",
+    "simplefinNextRequestAt": "Permintaan berikutnya dapat dilakukan pada {{ time }}.",
     "simplefinClaimNotSent": "SimpleFIN sementara tidak tersedia. Token penyiapan belum dikirim; coba lagi nanti dengan token yang sama.",
     "selectionConflict": "Satu transaksi hanya dapat memiliki satu keputusan: impor, tambahkan ke pengecualian, gabungkan, simpan milik Anda, atau ganti milik Anda.",
     "duplicateNeedsPreview": "Keputusan tentang kemungkinan duplikat memerlukan pratinjau yang menampilkannya. Tidak ada yang diimpor; buat pratinjau lagi.",
@@ -1263,6 +1280,16 @@
       "invalidUrl": "ProductURL harus berupa alamat http atau https",
       "invalidField": "{{ field }} tidak valid"
     }
+  },
+  "deliveries": {
+    "notFound": "Pengiriman itu tidak ditemukan.",
+    "eventNotFound": "Status pengiriman itu tidak ditemukan.",
+    "invalidTrackingNumber": "Nomor pelacakan terdiri dari 8 sampai 40 huruf dan angka, dengan setidaknya satu angka.",
+    "occurredAtInFuture": "Status tidak boleh bertanggal di masa depan.",
+    "alreadyTracked": "Transaksi ini sudah melacak paket itu. Perbarui statusnya saja.",
+    "duplicateTrackingNumber": "Paket lain dari transaksi ini sudah memiliki nomor pelacakan itu.",
+    "eventNotUnmatched": "Status ini sudah menjadi bagian dari suatu pengiriman. Hapus saja dari pengiriman.",
+    "changed": "Pengiriman ini berubah saat Anda mengerjakannya. Muat ulang lalu coba lagi."
   },
   "loanFees": {
     "duplicateCategory": "Setiap biaya hipotek memerlukan kategorinya sendiri.",

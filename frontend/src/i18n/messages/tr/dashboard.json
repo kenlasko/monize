@@ -460,6 +460,12 @@
     "empty": "Önümüzdeki 30 gün içinde süresi dolan bir şey yok",
     "loadFailed": "Süresi dolmak üzere olan garantileriniz yüklenemedi. Yeniden denemek için panoyu yenileyin."
   },
+  "deliveries": {
+    "title": "Teslimatlar",
+    "empty": "Şu anda takip edilen paket yok",
+    "loadFailed": "Teslimatlarınız yüklenemedi. Tekrar denemek için panoyu yeniden yükleyin.",
+    "updated": "{time} güncellendi"
+  },
   "retirementPlans": {
     "title": "Emeklilik Planları",
     "plans": "Planlar",

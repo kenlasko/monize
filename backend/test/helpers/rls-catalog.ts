@@ -275,6 +275,15 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   monte_carlo_scenarios: { years_to_retirement: 30 },
   // chk_warranty_expiry: a warranty is lifetime or has an expiry date.
   warranties: { is_lifetime: true },
+  // The delivery vocabulary CHECKs (delivery-status.ts). The event is an
+  // unmatched email event, the one shape with no delivery
+  // (chk_delivery_events_manual_has_delivery).
+  deliveries: { status: "order_received" },
+  delivery_events: {
+    status: "order_received",
+    source: "email",
+    detected_by: "rules",
+  },
   // chk_loan_fees_calculation / chk_loan_fees_value: a fixed fee carries an
   // amount and no rate.
   loan_fees: {

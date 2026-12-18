@@ -22,6 +22,7 @@ import {
   Inject,
   forwardRef,
   Logger,
+  Optional,
 } from "@nestjs/common";
 import {
   Brackets,
@@ -54,6 +55,11 @@ import {
   reachingWarrantyJoinSql,
 } from "../attachments/attachment-parent";
 import { Warranty } from "../warranties/entities/warranty.entity";
+import { Delivery } from "../deliveries/entities/delivery.entity";
+import {
+  DELIVERY_STATUSES,
+  DeliveryStatus,
+} from "../deliveries/delivery-status";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
@@ -120,6 +126,7 @@ import {
   assertSplitInvestmentCashLeg,
   editChangesCashLegFigures,
   editReplacesSplits,
+  isInvestmentCashLeg,
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
@@ -195,6 +202,15 @@ import {
 } from "../common/bulk-create.types";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
+import {
+  ALL_RECENT_EVENTS,
+  DeliveryRematchScheduler,
+  type RematchRequest,
+} from "../deliveries/delivery-rematch-scheduler";
+import {
+  rematchDatesForCreate,
+  rematchDatesForUpdate,
+} from "./delivery-rematch-dates";
 import {
   readSplitLegs,
   supersedeReplacedSplitLegs,
@@ -295,6 +311,12 @@ export interface TransactionWithInvestmentLink
   attachmentCount?: number;
   /** Unarchived warranties linked to the row. */
   warrantyCount?: number;
+  /** The least advanced status among the row's deliveries; null with none. */
+  deliveryStatus?: DeliveryStatus | null;
+  /** How many deliveries the row has. */
+  deliveryCount?: number;
+  /** How many of them are `delivered` ("1 of 2 delivered"). */
+  deliveryDeliveredCount?: number;
 }
 
 /**
@@ -713,6 +735,9 @@ export class TransactionsService {
     // so it reaches this file back through its imports.
     @Inject(forwardRef(() => TransactionRulesApplierService))
     private rulesApplier: TransactionRulesApplierService,
+    // Optional, last, so hand-built specs need no double; TransactionsModule
+    // imports DeliveriesModule, so the application always supplies it.
+    @Optional() private readonly deliveryRematch?: DeliveryRematchScheduler,
   ) {}
 
   async create(
@@ -1085,6 +1110,13 @@ export class TransactionsService {
     }
 
     const result = await this.findOne(userId, savedTransactionId);
+    // Read back after the create rules ran, so a rule that made the row a
+    // transfer is seen. A row created here has no investment row of its own
+    // (a trade writes its cash leg through the investment service), so the
+    // row's own values decide whether it is linkable.
+    if (!deferred) {
+      this.rematchDeliveriesAfterCommit(userId, rematchDatesForCreate(result));
+    }
     if (options?.recordHistory !== false) {
       this.recordTransactionAction(userId, result, "create");
     }
@@ -3781,6 +3813,10 @@ export class TransactionsService {
     const investmentLinkMap = new Map<string, string>();
     const attachmentCountMap = new Map<string, number>();
     const warrantyCountMap = new Map<string, number>();
+    const deliverySummaryMap = new Map<
+      string,
+      { status: DeliveryStatus; count: number; delivered: number }
+    >();
 
     if (transactionIds.length > 0) {
       // includes VOID rows: records read -- the register links a VOID cash
@@ -3841,6 +3877,41 @@ export class TransactionsService {
       for (const row of warrantyCounts) {
         warrantyCountMap.set(row.transactionId, Number(row.count));
       }
+
+      // One grouped read for deliveries (uq_deliveries_transaction_tracking
+      // leads with transaction_id). The least advanced status is the lowest
+      // rank in DELIVERY_STATUSES, the one ordered list, passed in as a
+      // parameter.
+      const deliverySummaries = await m
+        .getRepository(Delivery)
+        .createQueryBuilder("d")
+        .select("d.transactionId", "transactionId")
+        .addSelect(
+          "MIN(array_position(ARRAY[:...deliveryStatuses]::text[], d.status))",
+          "minRank",
+        )
+        .addSelect("COUNT(*)", "count")
+        .addSelect("COUNT(*) FILTER (WHERE d.status = :delivered)", "delivered")
+        .where("d.transactionId IN (:...transactionIds)", { transactionIds })
+        .setParameters({
+          deliveryStatuses: [...DELIVERY_STATUSES],
+          delivered: "delivered" satisfies DeliveryStatus,
+        })
+        .groupBy("d.transactionId")
+        .getRawMany<{
+          transactionId: string;
+          minRank: string;
+          count: string;
+          delivered: string;
+        }>();
+
+      for (const row of deliverySummaries) {
+        deliverySummaryMap.set(row.transactionId, {
+          status: DELIVERY_STATUSES[Number(row.minRank) - 1],
+          count: Number(row.count),
+          delivered: Number(row.delivered),
+        });
+      }
     }
 
     return data.map((tx) => ({
@@ -3851,6 +3922,9 @@ export class TransactionsService {
       linkedInvestmentTransactionId: investmentLinkMap.get(tx.id) || null,
       attachmentCount: attachmentCountMap.get(tx.id) ?? 0,
       warrantyCount: warrantyCountMap.get(tx.id) ?? 0,
+      deliveryStatus: deliverySummaryMap.get(tx.id)?.status ?? null,
+      deliveryCount: deliverySummaryMap.get(tx.id)?.count ?? 0,
+      deliveryDeliveredCount: deliverySummaryMap.get(tx.id)?.delivered ?? 0,
     }));
   }
 
@@ -4814,6 +4888,11 @@ export class TransactionsService {
         userId,
         touchedSecurityIds,
       );
+      await this.rematchDeliveriesAfterUpdate(
+        userId,
+        transaction,
+        finalTransaction,
+      );
     }
 
     if (options?.recordHistory === false) return finalTransaction;
@@ -5096,6 +5175,59 @@ export class TransactionsService {
   }
 
   /**
+   * Delivery tracking's second match (docs/specs/delivery-tracking.md section
+   * 1, "Matched twice"): a status email often arrives before the person
+   * enters the purchase, so after a write commits, `userId`'s unmatched
+   * delivery events around `request`'s transaction dates are matched again.
+   * Scheduled, never awaited: `DeliveryRematchScheduler` debounces the
+   * owner's writes into one `rematchUnmatched` under the owner's own
+   * identity, so a save, a bulk create or a grantee's joint write pays
+   * nothing for it, and a failure is logged there, never thrown.
+   *
+   * Never armed inside a caller's open transaction (an ambient scoped
+   * manager): the write has not committed, and the timer could fire before
+   * it does. A path that skips it (a write deferred into a caller's
+   * transaction, a bulk edit) is caught up by the mailbox poll, whose
+   * delivery pass ends with the full rematch.
+   */
+  rematchDeliveriesAfterCommit(userId: string, request: RematchRequest): void {
+    if (request !== ALL_RECENT_EVENTS && request.length === 0) return;
+    if (!this.deliveryRematch || getActiveScopedManager()) return;
+    this.deliveryRematch.schedule(userId, request);
+  }
+
+  /**
+   * The rematch after an edit: only when a value matching reads changed
+   * (`rematchDatesForUpdate`, against the row read before the write; a
+   * concurrent write between that read and the lock scheduled its own), and
+   * never for an investment row's cash leg, which no email is matched to.
+   */
+  private async rematchDeliveriesAfterUpdate(
+    userId: string,
+    before: Transaction,
+    after: Transaction,
+  ): Promise<void> {
+    const dates = rematchDatesForUpdate(before, after);
+    if (dates.length === 0 || !this.deliveryRematch) return;
+    if (getActiveScopedManager()) return;
+    try {
+      const cashLeg = await withScopedDb(this.dataSource, (m) =>
+        isInvestmentCashLeg(m, after.id),
+      );
+      if (cashLeg) return;
+    } catch (error) {
+      // The edit has committed: an unanswered question only costs a rematch
+      // that finds nothing to place.
+      this.logger.warn(
+        `Investment check before a delivery rematch failed user=${userId}: ${
+          error instanceof Error ? error.constructor.name : "unknown error"
+        }`,
+      );
+    }
+    this.rematchDeliveriesAfterCommit(userId, dates);
+  }
+
+  /**
    * What a write deferred with `deferDerivedRecompute`, after the caller's
    * commit: the net-worth recompute of every account it moved and the bond
    * prices of every security it touched (INV-CACHE-001).
@@ -5371,12 +5503,14 @@ export class TransactionsService {
     accountId: string,
     transactionIds: string[],
     reconciledDate: string,
+    statementBalance?: number | null,
   ) {
     return this.reconciliationService.bulkReconcile(
       userId,
       accountId,
       transactionIds,
       reconciledDate,
+      statementBalance,
     );
   }
 

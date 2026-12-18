@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "O tipo de documento aplica-se apenas aos documentos de uma garantia",
     "copyNotOwnDocument": "Só um dos seus próprios documentos pode ser adicionado a uma garantia",
     "copyAlreadyOnWarranty": "Este documento já está nesta garantia",
-    "copySourceChanged": "O documento foi alterado enquanto era adicionado. Tente novamente."
+    "copySourceChanged": "O documento foi alterado enquanto era adicionado. Tente novamente.",
+    "accountNotFound": "Conta não encontrada",
+    "statementNotFound": "Extrato não encontrado",
+    "tooManyForAccount": "Esta conta já tem o máximo de {{ max }} documentos",
+    "tooManyForStatement": "Este extrato já tem o máximo de {{ max }} ficheiros"
+  },
+  "accountStatements": {
+    "accountNotFound": "Conta não encontrada",
+    "notFound": "Extrato não encontrado",
+    "dateTaken": "Esta conta já tem um extrato com a data {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Conta com ID {{ id }} não encontrada",
@@ -49,6 +58,7 @@
     "updateClosed": "Não é possível atualizar uma conta encerrada",
     "changeCurrencyWithTransactions": "Não é possível alterar a moeda de uma conta que tem transações.",
     "changeCurrencyWithBalanceOrSchedules": "Não é possível alterar a moeda de uma conta com saldo inicial ou transações agendadas.",
+    "changeCurrencyWithStatementBalances": "Esta conta tem extratos com um saldo registado. Limpe esses saldos ou elimine os extratos antes de alterar a sua moeda.",
     "alreadyClosed": "A conta já está encerrada",
     "closeWithFutureTransactions": "Não é possível fechar uma conta com transações com data futura. Tem {{ count }} transação(ões) com data posterior a hoje; elimine-as ou anule-as primeiro.",
     "closeWithHoldings": "Não é possível fechar uma conta de investimento que ainda detém títulos ({{ symbols }}); venda-os ou transfira-os primeiro.",
@@ -1081,6 +1091,7 @@
     "jointMoveHasOpenReview": "Ainda há uma revisão de IA desta transação em aberto, pelo que não pode ser movida para uma conta partilhada. Aplique ou rejeite primeiro a revisão e depois mova-a.",
     "jointMoveHasEmailReceipt": "Esta transação foi registada a partir de um recibo por email, pelo que movê-la faria perder a ligação ao recibo. Registe-a antes na conta partilhada.",
     "jointMoveHasSharedExpense": "Esta transação faz parte de uma despesa partilhada, pelo que não pode ser movida para uma conta partilhada. Desligue-a primeiro em Despesas partilhadas e depois mova-a.",
+    "jointMoveHasDeliveries": "Esta transação tem entregas em acompanhamento, pelo que movê-la para uma conta partilhada faria perdê-las. Pare primeiro o acompanhamento e depois mova-a.",
     "currencyMustMatchAccount": "A moeda da transação {{ supplied }} deve corresponder à moeda da conta {{ account }}. Utilize originalAmount e originalCurrencyCode para um lançamento em moeda estrangeira.",
     "transferSameCurrencyMustConserve": "Uma transferência entre duas contas em {{ currency }} deve movimentar o mesmo valor em ambos os lados",
     "transferSameCurrencyRateMustBeOne": "Uma transferência entre duas contas em {{ currency }} não pode ter uma taxa de câmbio diferente de 1",
@@ -1216,6 +1227,12 @@
     "simplefinSubscriptionRequired": "O SimpleFIN Bridge requer uma subscrição ativa. Verifique a faturação no SimpleFIN Bridge.",
     "simplefinReadFailed": "O SimpleFIN não forneceu os dados completos das contas. Verifique a ligação no SimpleFIN Bridge.",
     "simplefinQuotaExhausted": "A quota de pedidos SimpleFIN foi esgotada. Aguarde a reposição e tente novamente o lote atual.",
+    "simplefinDailyLimitReached": "Nada foi transferido: esta leitura precisa de {{ needed }} pedidos ao SimpleFIN e só restam {{ remaining }} dos {{ limit }} que o Monize se permite em 24 horas.",
+    "simplefinLimitReason": "O SimpleFIN desativa o acesso de aplicações que pedem com mais frequência.",
+    "simplefinReadTooLarge": "Nada foi transferido: esta leitura precisa de {{ needed }} pedidos ao SimpleFIN, mais do que os {{ limit }} que o Monize se permite em 24 horas. Defina uma data de início posterior para esta conta bancária.",
+    "simplefinThrottled": "O SimpleFIN Bridge recusou o pedido porque foram feitos demasiados. Nada foi importado.",
+    "simplefinSaid": "O SimpleFIN indicou: \"{{ detail }}\"",
+    "simplefinNextRequestAt": "O próximo pedido poderá ser feito em {{ time }}.",
     "simplefinClaimNotSent": "O SimpleFIN está temporariamente indisponível. O token de configuração não foi enviado; tente mais tarde com o mesmo token.",
     "selectionConflict": "Uma transação só pode ter uma decisão: importá-la, adicioná-la às exceções, uni-la, manter a sua ou substituir a sua.",
     "duplicateNeedsPreview": "Uma decisão sobre um possível duplicado precisa da pré-visualização que o mostrou. Nada foi importado; volte a pré-visualizar.",
@@ -1263,6 +1280,16 @@
       "invalidUrl": "ProductURL tem de ser um endereço http ou https",
       "invalidField": "{{ field }} não é válido"
     }
+  },
+  "deliveries": {
+    "notFound": "Essa entrega não foi encontrada.",
+    "eventNotFound": "Esse estado de entrega não foi encontrado.",
+    "invalidTrackingNumber": "Um número de seguimento tem 8 a 40 letras e dígitos, com pelo menos um dígito.",
+    "occurredAtInFuture": "Um estado não pode ter data futura.",
+    "alreadyTracked": "Esta transação já acompanha esse pacote. Atualize antes o seu estado.",
+    "duplicateTrackingNumber": "Outro pacote desta transação já tem esse número de seguimento.",
+    "eventNotUnmatched": "Este estado já pertence a uma entrega. Remova-o antes da entrega.",
+    "changed": "Esta entrega foi alterada enquanto trabalhava nela. Recarregue e tente novamente."
   },
   "loanFees": {
     "duplicateCategory": "Cada encargo do crédito habitação precisa da sua própria categoria.",

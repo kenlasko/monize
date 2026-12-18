@@ -11,6 +11,7 @@ import {
   JobClaimService,
   JobClaimType,
 } from "../../common/jobs/job-claim.service";
+import { DeliveryScanService } from "../../deliveries/delivery-scan.service";
 import { tr } from "../../i18n/translate";
 import { EmailReceiptAiService } from "../ai/email-receipt-ai.service";
 import { ReceiptPdfAttachService } from "../attach/receipt-pdf-attach.service";
@@ -103,7 +104,8 @@ const EMPTY: EmailReceiptPollOutcome = {
  * The poll of the receipts mailboxes (design sections 6 and 8): every 15
  * minutes, per enabled mailbox, under a per-mailbox lease, read what arrived
  * since the cursor, store it, run the pipeline over what is pending, retry what
- * did not match, and (mode `automatic`) take the bounded AI step.
+ * did not match, read the stored emails for a delivery status
+ * (`DeliveryScanService`), and (mode `automatic`) take the bounded AI step.
  *
  * What stops a second replica repeating it (docs/concurrency-and-idempotency.md
  * section 7): `claimLease(EmailReceiptPoll, userId, mailboxId)`, taken per
@@ -136,6 +138,7 @@ export class EmailReceiptPollService {
     private readonly ai: EmailReceiptAiService,
     private readonly attention: EmailReceiptsAttentionAlertService,
     private readonly pdfAttach: ReceiptPdfAttachService,
+    private readonly deliveryScan: DeliveryScanService,
   ) {}
 
   @Cron("*/15 * * * *")
@@ -495,7 +498,10 @@ export class EmailReceiptPollService {
     }
   }
 
-  /** Pending emails, the re-match and the automatic AI step; `outcome.processed` counts. */
+  /**
+   * Pending emails, the re-match, the delivery pass and the automatic AI step;
+   * `outcome.processed` counts the receipts.
+   */
   private async processStored(
     userId: string,
     mailboxId: string,
@@ -522,6 +528,12 @@ export class EmailReceiptPollService {
       );
     }
 
+    // The delivery pass (docs/specs/delivery-tracking.md section 4): after the
+    // pipeline, whatever each email's receipt status, under this lease and
+    // identity. Before the automatic AI step, which may spend the rest of the
+    // work budget; its own AI questions draw on this poll's budget.
+    await this.scanDeliveries(userId, mailboxId, aiMode, budget, deadline);
+
     if (aiMode === "automatic" && Date.now() <= deadline) {
       try {
         await this.ai.runAutomaticStep(userId, { deadline });
@@ -530,6 +542,28 @@ export class EmailReceiptPollService {
           `Receipt AI step failed user=${userId} (${describeFailure(error)})`,
         );
       }
+    }
+  }
+
+  /** The delivery pass; a failure is logged and never fails the poll. */
+  private async scanDeliveries(
+    userId: string,
+    mailboxId: string,
+    aiMode: EmailReceiptAiMode,
+    aiBudget: { remaining: number },
+    deadline: number,
+  ): Promise<void> {
+    if (Date.now() > deadline) return;
+    try {
+      await this.deliveryScan.scanMailbox(userId, mailboxId, {
+        aiMode,
+        aiBudget,
+        deadline,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Delivery pass failed user=${userId} (${describeFailure(error)})`,
+      );
     }
   }
 

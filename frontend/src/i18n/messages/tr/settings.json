@@ -1991,6 +1991,11 @@
           "tag": "Bankanın işlem türünden etiket: {tag}"
         }
       },
+      "download": {
+        "fresh": "SimpleFIN'den {time} tarihinde indirildi.",
+        "reused": "{time} tarihinde SimpleFIN'den indirilenler gösteriliyor; hiçbir şey yeniden indirilmedi. Bankanın o zamandan beri kaydettiği işlemler listelenmez. Yeniden indirmek, SimpleFIN'in günlük isteklerinden birini kullanır.",
+        "again": "Yeniden indir"
+      },
       "historyBatch": "Geçmiş grubu: {from} – {to}.",
       "historyBatchRemaining": "Geçmiş grubu: {from} – {to}. Daha fazla geçmiş var. Bu grubu içe aktardıktan sonra sonraki grubun önizlemesini açın.",
       "applyDecisions": "Kararları uygula",

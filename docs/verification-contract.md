@@ -280,6 +280,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-WTY-005 a warranty refusal before the write | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-WTY-006 an import's preview and commit agree | **required** | -- | required | -- | -- | -- | -- | -- |
 | INV-WTY-007 no transaction through a warranty | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-STATEMENT-001 one statement per account and date, recorded with the reconcile | required | -- | **required** | -- | -- | -- | -- | optional |
 | INV-BUDGET-001 one function for every bucket figure | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BUDGET-002 a line's bucket is its own budget's | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BUDGET-003 a closed period's buckets are frozen and carry once | required | -- | **required** | supporting | -- | -- | -- | -- |
@@ -297,6 +298,11 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-RETIRE-004 one function for a kind's rows | -- | -- | **required** | -- | -- | -- | -- | -- |
 | INV-RETIRE-005 a row a treated kind counts is in no category's tax figure | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-RETIRE-006 unknown is never zero or room | **required** | -- | required | -- | -- | -- | -- | -- |
+| INV-DELIVERY-001 status and time follow the remaining events | **required** | -- | required | required (not yet met) | -- | -- | -- | -- |
+| INV-DELIVERY-002 at most one event per stored email | required | -- | **required** | required | -- | -- | -- | -- |
+| INV-DELIVERY-003 tracking never writes the ledger | -- | **required** | -- | -- | -- | -- | -- | -- |
+| INV-DELIVERY-004 an event links only to its owner's transaction | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-DELIVERY-005 dismissed or removed email events never rematch | required | -- | **required (not yet met)** | -- | -- | -- | -- | -- |
 | SE-001 allocation conservation | **required** | -- | **required** | supporting | -- | -- | -- | required |
 | SE-002 participant history and one invitation claimant | required | -- | required | **required** | -- | -- | -- | optional |
 | SE-003 membership is not private access | required | required | **required** | optional | -- | -- | -- | optional |

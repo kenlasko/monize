@@ -60,6 +60,8 @@ const WIDGET_ID = 'portfolio-value';
 const DAILY_RANGES = new Set(['1w', 'mtd', '3m', '6m', 'ytd']);
 
 interface PortfolioValueWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
   /**
@@ -78,6 +80,7 @@ interface PortfolioValueWidgetProps {
 }
 
 export function PortfolioValueWidget({
+  widgetId = WIDGET_ID,
   accounts,
   isLoading,
   refreshKey = 0,
@@ -94,7 +97,7 @@ export function PortfolioValueWidget({
   // accessible names in one card.
   const isMobile = useIsMobile();
   const { config, updateConfig } = useWidgetConfig<PortfolioValueConfig>(
-    WIDGET_ID,
+    widgetId,
     PORTFOLIO_VALUE_DEFAULT,
   );
 
@@ -301,7 +304,7 @@ export function PortfolioValueWidget({
     <WidgetCard
       title={t('portfolioValue.title')}
       titleHref="/reports/portfolio-value"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         /* The window the chart draws, and on a desktop the control that
            reprices it, to its left. The figures are not here: a header-right

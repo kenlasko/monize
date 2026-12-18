@@ -1171,6 +1171,15 @@ export class UsersService {
         "UPDATE accounts SET current_balance = opening_balance WHERE user_id = $1",
         [userId],
       );
+      // The statements recorded reconciliations of the transactions just
+      // deleted, so they go too (account documents D11); their files cascade
+      // and the tombstone trigger schedules the bytes. The account's own
+      // documents stay with the account. Deleted accounts take both by cascade.
+      result = await manager.query(
+        "DELETE FROM account_statements WHERE user_id = $1",
+        [userId],
+      );
+      deleted.accountStatements = result[1] ?? 0;
     }
 
     // Optional: delete categories (must come after transactions and budgets)

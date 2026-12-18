@@ -53,7 +53,13 @@
     "noPayment": "この勘定科目に定期支払いが見つかりませんでした。照合済み残高 <b>{amount}</b> で定期支払いを作成しますか？",
     "createPayment": "定期支払いを作成",
     "backToAccounts": "勘定科目一覧に戻る",
-    "reconcileAnother": "別の勘定科目を照合"
+    "reconcileAnother": "別の勘定科目を照合",
+    "viewStatements": "この勘定科目の明細を表示"
+  },
+  "statementFiles": {
+    "hint": "{date}の明細をこの勘定科目と一緒に保管します。ファイルを追加すると明細が記録されます。",
+    "add": "明細ファイルを追加",
+    "ensureFailed": "明細の記録に失敗しました"
   },
   "toasts": {
     "loadAccountsFailed": "勘定科目の読み込みに失敗しました",

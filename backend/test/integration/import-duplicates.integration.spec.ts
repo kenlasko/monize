@@ -229,6 +229,43 @@ describe("file import possible duplicates (integration)", () => {
     ).toEqual([]);
   });
 
+  it("delete-and-import carries the replaced transaction's deliveries to the statement's row", async () => {
+    const [delivery] = await db.query(
+      `INSERT INTO deliveries (user_id, transaction_id, status, status_at)
+       VALUES ($1, $2, 'in_transit', '2026-01-14T10:00:00Z') RETURNING id`,
+      [aliceId, manualId],
+    );
+    await db.query(
+      `INSERT INTO delivery_events
+         (user_id, delivery_id, status, occurred_at, source, detected_by, match_kind)
+       VALUES ($1, $2, 'in_transit', '2026-01-14T10:00:00Z', 'manual', 'manual', 'manual')`,
+      [aliceId, delivery.id],
+    );
+
+    await asAlice(() =>
+      importer.importOfxFile(
+        aliceId,
+        body(ofx(HYDRO), [
+          { row: 0, transactionId: manualId, action: "replace" },
+        ]),
+      ),
+    );
+
+    const [replacement] = await stored();
+    expect(
+      await db.query(`SELECT id, transaction_id, status FROM deliveries`),
+    ).toEqual([
+      {
+        id: delivery.id,
+        transaction_id: replacement.id,
+        status: "in_transit",
+      },
+    ]);
+    expect(
+      await db.query(`SELECT delivery_id, source FROM delivery_events`),
+    ).toEqual([{ delivery_id: delivery.id, source: "manual" }]);
+  });
+
   it("refuses a decision about a pair that changed, with nothing written", async () => {
     await db.query(
       `INSERT INTO transactions

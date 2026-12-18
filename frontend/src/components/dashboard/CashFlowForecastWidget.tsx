@@ -24,6 +24,8 @@ const WIDGET_ID = 'cash-flow-forecast';
 const NO_FUTURE_TRANSACTIONS: FutureTransaction[] = [];
 
 interface CashFlowForecastWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   scheduledTransactions: ScheduledTransaction[];
   accounts: Account[];
   isLoading: boolean;
@@ -41,6 +43,7 @@ interface CashFlowForecastWidgetProps {
  * The period and the account selection are the widget's own settings.
  */
 export function CashFlowForecastWidget({
+  widgetId = WIDGET_ID,
   scheduledTransactions,
   accounts,
   isLoading,
@@ -50,7 +53,7 @@ export function CashFlowForecastWidget({
   const t = useTranslations('dashboard');
   const tb = useTranslations('bills');
   const { config, updateConfig } = useWidgetConfig<CashFlowForecastConfig>(
-    WIDGET_ID,
+    widgetId,
     CASH_FLOW_FORECAST_DEFAULT,
   );
   // Stored settings are whatever the preference row holds; read each through
@@ -100,7 +103,7 @@ export function CashFlowForecastWidget({
     <WidgetCard
       title={t('cashFlowForecast.title')}
       titleHref="/bills"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <WidgetSegmentedControl
           ariaLabel={t('cashFlowForecast.period')}

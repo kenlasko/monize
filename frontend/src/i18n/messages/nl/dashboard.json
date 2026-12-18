@@ -460,6 +460,12 @@
     "empty": "Er verloopt niets in de komende 30 dagen",
     "loadFailed": "Je aflopende garanties konden niet worden geladen. Laad het dashboard opnieuw om het nog eens te proberen."
   },
+  "deliveries": {
+    "title": "Bezorgingen",
+    "empty": "Er worden momenteel geen pakketten gevolgd",
+    "loadFailed": "Je bezorgingen konden niet worden geladen. Laad het dashboard opnieuw om het nog eens te proberen.",
+    "updated": "Bijgewerkt {time}"
+  },
   "retirementPlans": {
     "title": "Pensioenplannen",
     "plans": "Plannen",

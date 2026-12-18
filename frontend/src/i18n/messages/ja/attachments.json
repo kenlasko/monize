@@ -83,5 +83,18 @@
     "page": "{total} ページ中 {page} ページ",
     "open": "{name} をプレビュー"
   },
-  "fromEmail": "メールから：{subject}"
+  "fromEmail": "メールから：{subject}",
+  "account": {
+    "title": "ドキュメント",
+    "empty": "ドキュメントはまだありません",
+    "tooMany": "勘定科目あたり最大 {max} 件のドキュメント",
+    "pendingHint": "勘定科目を保存するとドキュメントがアップロードされます。",
+    "uploadFailedAfterCreate": "勘定科目を作成しましたが、{count, plural, one {このドキュメント} other {これらのドキュメント}}をアップロードできませんでした：{names}。勘定科目の「ドキュメント」セクションから追加してください。"
+  },
+  "statement": {
+    "title": "明細ファイル",
+    "empty": "明細ファイルはまだありません",
+    "tooMany": "明細あたり最大 {max} 件のファイル",
+    "pendingHint": "明細を保存するとファイルがアップロードされます。"
+  }
 }

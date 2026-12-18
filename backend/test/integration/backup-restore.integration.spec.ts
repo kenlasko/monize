@@ -474,6 +474,80 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
+  it("clears delivery tracking and marks the stored emails unread, so the next poll reads them again (delivery tracking spec section 3)", async () => {
+    const user = await createTestUserDirect(dataSource, {
+      email: "deliveries-restore@example.com",
+    });
+    const seeded = await seedUserData(user.id);
+    const { buffer } = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+    const [mailbox] = await dataSource.query(
+      `INSERT INTO email_receipt_mailboxes (user_id, host, username, password_enc)
+       VALUES ($1, 'imap.example.com', 'r@example.com', 'ciphertext') RETURNING id`,
+      [user.id],
+    );
+    const email = async (uid: number) =>
+      (
+        await dataSource.query(
+          `INSERT INTO email_receipts
+             (user_id, mailbox_id, uid_validity, uid, from_address, from_domain,
+              subject, received_at, body_text, delivery_scanned_at)
+           VALUES ($1, $2, 1, $3, 'a@shop.example.com', 'shop.example.com',
+                   'Shipped', now(), 'x', now())
+           RETURNING id`,
+          [user.id, mailbox.id, uid],
+        )
+      )[0].id as string;
+    const matchedEmail = await email(1);
+    const unmatchedEmail = await email(2);
+    const [delivery] = await dataSource.query(
+      `INSERT INTO deliveries (user_id, transaction_id, status, status_at)
+       VALUES ($1, $2, 'in_transit', now()) RETURNING id`,
+      [user.id, seeded.expenseTxId],
+    );
+    await dataSource.query(
+      `INSERT INTO delivery_events
+         (user_id, delivery_id, email_receipt_id, status, occurred_at, source,
+          detected_by, match_kind)
+       VALUES ($1, $2, $3, 'in_transit', now(), 'email', 'rules', 'reference'),
+              ($1, NULL, $4, 'in_transit', now(), 'email', 'rules', NULL),
+              ($1, $2, NULL, 'delivered', now(), 'manual', 'manual', 'manual')`,
+      [user.id, delivery.id, matchedEmail, unmatchedEmail],
+    );
+
+    await withUserContext(user.id, () =>
+      service.restoreData(user.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+        keepOriginalUuids: true,
+      }),
+    );
+
+    expect(
+      await dataSource.query(
+        `SELECT 1 FROM delivery_events WHERE user_id = $1`,
+        [user.id],
+      ),
+    ).toEqual([]);
+    expect(
+      await dataSource.query(`SELECT 1 FROM deliveries WHERE user_id = $1`, [
+        user.id,
+      ]),
+    ).toEqual([]);
+    // The emails stay (they are not in a backup), unread by the delivery pass.
+    expect(
+      await dataSource.query(
+        `SELECT id, delivery_scanned_at FROM email_receipts
+          WHERE user_id = $1 ORDER BY uid`,
+        [user.id],
+      ),
+    ).toEqual([
+      { id: matchedEmail, delivery_scanned_at: null },
+      { id: unmatchedEmail, delivery_scanned_at: null },
+    ]);
+  });
+
   it("rolls back a UUID-preserving restore if the source records still belong to another user", async () => {
     const source = await createTestUserDirect(dataSource, {
       email: "uuid-source@example.com",
@@ -1115,6 +1189,142 @@ describe("Backup export/restore round-trip (integration)", () => {
       "receipt-scan.jpg": enhancedBytes.toString("utf-8"),
       "receipt.jpg": originalBytes.toString("utf-8"),
     });
+  });
+
+  it("restores an account's statement and documents with their files", async () => {
+    const userA = await createTestUserDirect(dataSource, {
+      email: "statement-a@example.com",
+    });
+    const userB = await createTestUserDirect(dataSource, {
+      email: "statement-b@example.com",
+    });
+    const seeded = await seedUserData(userA.id);
+
+    const statementId = randomUUID();
+    await dataSource.query(
+      `INSERT INTO account_statements
+         (id, user_id, account_id, statement_date, statement_balance)
+       VALUES ($1, $2, $3, '2026-05-31', -1234.5678)`,
+      [statementId, userA.id, seeded.accountId],
+    );
+
+    const insertAttachment = async (
+      filename: string,
+      parent: { accountId: string | null; statementId: string | null },
+    ) => {
+      const id = randomUUID();
+      const bytes = Buffer.from(`the bytes of ${filename}`);
+      await dataSource.query(
+        `INSERT INTO transaction_attachments
+           (id, user_id, account_id, account_statement_id, filename,
+            content_type, byte_size, sha256, storage_provider, storage_key)
+         VALUES ($1, $2, $3, $4, $5, 'application/pdf', $6, $7, 'database', $8)`,
+        [
+          id,
+          userA.id,
+          parent.accountId,
+          parent.statementId,
+          filename,
+          bytes.length,
+          createHash("sha256").update(bytes).digest("hex"),
+          id,
+        ],
+      );
+      await dataSource.query(
+        `INSERT INTO attachment_blobs (attachment_id, data) VALUES ($1, $2)`,
+        [id, bytes],
+      );
+    };
+    await insertAttachment("may-statement.pdf", {
+      accountId: null,
+      statementId,
+    });
+    await insertAttachment("terms.pdf", {
+      accountId: seeded.accountId,
+      statementId: null,
+    });
+
+    const { buffer: backup, report } = await withUserContext(userA.id, () =>
+      service.exportToBuffer(userA.id),
+    );
+    expect(report).toMatchObject({
+      complete: true,
+      expectedAttachments: 2,
+      includedAttachments: 2,
+    });
+
+    const result = await withUserContext(userB.id, () =>
+      service.restoreData(userB.id, {
+        compressedData: backup,
+        password: PASSWORD,
+      }),
+    );
+    expect(result.restored.accountStatements).toBe(1);
+    expect(result.restored.transactionAttachments).toBe(2);
+
+    // The statement lands on B's copy of the account, with its date and its
+    // balance as stored.
+    const [sourceAccount] = await dataSource.query(
+      `SELECT name FROM accounts WHERE id = $1`,
+      [seeded.accountId],
+    );
+    const statements = await dataSource.query(
+      `SELECT s.id, s.account_id, a.user_id AS account_user,
+              TO_CHAR(s.statement_date, 'YYYY-MM-DD') AS statement_date,
+              s.statement_balance::TEXT AS statement_balance
+         FROM account_statements s
+         JOIN accounts a ON a.id = s.account_id
+        WHERE s.user_id = $1`,
+      [userB.id],
+    );
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatchObject({
+      account_user: userB.id,
+      statement_date: "2026-05-31",
+      statement_balance: "-1234.56780000",
+    });
+    const [restoredAccount] = await dataSource.query(
+      `SELECT id FROM accounts WHERE user_id = $1 AND name = $2`,
+      [userB.id, sourceAccount.name],
+    );
+    expect(statements[0].account_id).toBe(restoredAccount.id);
+
+    // Each file keeps its parent: the statement file names B's statement, the
+    // account document B's account, and both carry their own bytes.
+    const files: Array<{
+      filename: string;
+      account_id: string | null;
+      account_statement_id: string | null;
+      data: Buffer;
+    }> = await dataSource.query(
+      `SELECT ta.filename, ta.account_id, ta.account_statement_id, ab.data
+         FROM transaction_attachments ta
+         JOIN attachment_blobs ab ON ab.attachment_id = ta.id
+        WHERE ta.user_id = $1
+        ORDER BY ta.filename`,
+      [userB.id],
+    );
+    expect(
+      files.map((f) => ({
+        filename: f.filename,
+        account_id: f.account_id,
+        account_statement_id: f.account_statement_id,
+        data: f.data.toString("utf-8"),
+      })),
+    ).toEqual([
+      {
+        filename: "may-statement.pdf",
+        account_id: null,
+        account_statement_id: statements[0].id,
+        data: "the bytes of may-statement.pdf",
+      },
+      {
+        filename: "terms.pdf",
+        account_id: restoredAccount.id,
+        account_statement_id: null,
+        data: "the bytes of terms.pdf",
+      },
+    ]);
   });
 
   /**

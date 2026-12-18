@@ -1,0 +1,53 @@
+{
+  "title": "Statements",
+  "add": "Add statement",
+  "loadFailed": "Failed to load statements",
+  "retry": "Try again",
+  "empty": {
+    "title": "No statements yet",
+    "description": "Statements are recorded when you finish a reconciliation, or you can add one here to keep its files with the account."
+  },
+  "columns": {
+    "period": "Period",
+    "statementDate": "Statement date",
+    "balance": "Balance",
+    "files": "Files",
+    "actions": "Actions"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Through {end}"
+  },
+  "balanceUnknown": "No balance recorded",
+  "expand": "Show files for the statement dated {date}",
+  "collapse": "Hide files for the statement dated {date}",
+  "filesCount": "{count, plural, one {# file} other {# files}}",
+  "edit": "Edit statement dated {date}",
+  "delete": "Delete statement dated {date}",
+  "form": {
+    "addTitle": "Add statement",
+    "editTitle": "Edit statement",
+    "date": "Statement date",
+    "balance": "Statement balance",
+    "balanceHint": "Optional. Leave empty if you do not have it.",
+    "save": "Save",
+    "dateRequired": "Choose the statement date",
+    "dateTaken": "Another statement already has this date"
+  },
+  "alreadyExisted": "A statement dated {date} already exists, so it was opened instead.",
+  "alreadyExistedBalanceSaved": "A statement dated {date} already exists, so it was opened and the balance you entered was saved to it.",
+  "alreadyExistedFilesAdded": "A statement dated {date} already exists, so {count, plural, one {the file was} other {the files were}} added to it.",
+  "alreadyExistedBalanceSavedFilesAdded": "A statement dated {date} already exists, so {count, plural, one {the file was} other {the files were}} added to it and the balance you entered was saved.",
+  "uploadFailed": "Statement saved, but {count, plural, one {this file} other {these files}} could not be uploaded: {names}. Add {count, plural, one {it} other {them}} from the statement's files.",
+  "added": "Statement added",
+  "saved": "Statement saved",
+  "saveFailed": "Failed to save the statement",
+  "deleted": "Statement deleted",
+  "deleteFailed": "Failed to delete the statement",
+  "deleteConfirm": {
+    "title": "Delete statement?",
+    "message": "The statement dated {date} and {count, plural, one {its # file} other {its # files}} will be permanently deleted.",
+    "messageNoFiles": "The statement dated {date} will be permanently deleted.",
+    "confirm": "Delete"
+  }
+}

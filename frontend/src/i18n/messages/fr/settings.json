@@ -1991,6 +1991,11 @@
           "tag": "Tag issu du type d'opération de la banque : {tag}"
         }
       },
+      "download": {
+        "fresh": "Téléchargé depuis SimpleFIN le {time}.",
+        "reused": "Affiche ce qui a été téléchargé depuis SimpleFIN le {time} ; rien n'a été téléchargé à nouveau. Les opérations enregistrées par la banque depuis ne sont pas listées. Un nouveau téléchargement utilise l'une des requêtes quotidiennes de SimpleFIN.",
+        "again": "Télécharger à nouveau"
+      },
       "historyBatch": "Lot d’historique : du {from} au {to}.",
       "historyBatchRemaining": "Lot d’historique : du {from} au {to}. Il reste de l’historique. Après cet import, ouvrez l’aperçu du lot suivant.",
       "applyDecisions": "Appliquer les décisions",

@@ -1,0 +1,53 @@
+{
+  "title": "Laporan",
+  "add": "Tambah laporan",
+  "loadFailed": "Gagal memuat laporan",
+  "retry": "Coba lagi",
+  "empty": {
+    "title": "Belum ada laporan",
+    "description": "Laporan dicatat saat Anda menyelesaikan rekonsiliasi, atau Anda dapat menambahkannya di sini untuk menyimpan file-nya bersama akun."
+  },
+  "columns": {
+    "period": "Periode",
+    "statementDate": "Tanggal laporan",
+    "balance": "Saldo",
+    "files": "File",
+    "actions": "Tindakan"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Hingga {end}"
+  },
+  "balanceUnknown": "Tidak ada saldo yang dicatat",
+  "expand": "Tampilkan file untuk laporan tertanggal {date}",
+  "collapse": "Sembunyikan file untuk laporan tertanggal {date}",
+  "filesCount": "{count, plural, one {# file} other {# file}}",
+  "edit": "Edit laporan tertanggal {date}",
+  "delete": "Hapus laporan tertanggal {date}",
+  "form": {
+    "addTitle": "Tambah laporan",
+    "editTitle": "Edit laporan",
+    "date": "Tanggal laporan",
+    "balance": "Saldo laporan",
+    "balanceHint": "Opsional. Biarkan kosong jika Anda tidak memilikinya.",
+    "save": "Simpan",
+    "dateRequired": "Pilih tanggal laporan",
+    "dateTaken": "Laporan lain sudah memiliki tanggal ini"
+  },
+  "alreadyExisted": "Laporan tertanggal {date} sudah ada, jadi laporan itu dibuka.",
+  "alreadyExistedBalanceSaved": "Laporan tertanggal {date} sudah ada, jadi laporan itu dibuka dan saldo yang Anda masukkan disimpan ke dalamnya.",
+  "alreadyExistedFilesAdded": "Laporan tertanggal {date} sudah ada, jadi file ditambahkan ke laporan itu.",
+  "alreadyExistedBalanceSavedFilesAdded": "Laporan tertanggal {date} sudah ada, jadi file ditambahkan ke laporan itu dan saldo yang Anda masukkan disimpan.",
+  "uploadFailed": "Laporan disimpan, tetapi file berikut tidak dapat diunggah: {names}. Tambahkan dari file laporan.",
+  "added": "Laporan ditambahkan",
+  "saved": "Laporan disimpan",
+  "saveFailed": "Gagal menyimpan laporan",
+  "deleted": "Laporan dihapus",
+  "deleteFailed": "Gagal menghapus laporan",
+  "deleteConfirm": {
+    "title": "Hapus laporan?",
+    "message": "Laporan tertanggal {date} dan {count, plural, one {# file-nya} other {# file-nya}} akan dihapus secara permanen.",
+    "messageNoFiles": "Laporan tertanggal {date} akan dihapus secara permanen.",
+    "confirm": "Hapus"
+  }
+}

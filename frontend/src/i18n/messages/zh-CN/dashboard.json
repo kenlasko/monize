@@ -460,6 +460,12 @@
     "empty": "未来 30 天内没有即将到期的保修",
     "loadFailed": "无法加载即将到期的保修。请刷新仪表板后重试。"
   },
+  "deliveries": {
+    "title": "配送",
+    "empty": "目前没有正在跟踪的包裹",
+    "loadFailed": "无法加载您的配送信息。请重新加载仪表板以重试。",
+    "updated": "更新于 {time}"
+  },
   "retirementPlans": {
     "title": "退休计划",
     "plans": "计划",

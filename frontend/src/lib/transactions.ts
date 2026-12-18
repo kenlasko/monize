@@ -727,10 +727,13 @@ export const transactionsApi = {
     accountId: string,
     transactionIds: string[],
     reconciledDate: string,
+    statementBalance?: number,
   ): Promise<BulkReconcileResult> => {
     const response = await apiClient.post<BulkReconcileResult>(
       `/transactions/reconcile/${accountId}`,
-      { transactionIds, reconciledDate },
+      statementBalance === undefined
+        ? { transactionIds, reconciledDate }
+        : { transactionIds, reconciledDate, statementBalance },
     );
     invalidateBalanceCaches();
     return response.data;

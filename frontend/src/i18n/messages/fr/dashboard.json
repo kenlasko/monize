@@ -460,6 +460,12 @@
     "empty": "Rien n'expire dans les 30 prochains jours",
     "loadFailed": "Impossible de charger vos garanties qui expirent. Rechargez le tableau de bord pour réessayer."
   },
+  "deliveries": {
+    "title": "Livraisons",
+    "empty": "Aucun colis n'est suivi pour le moment",
+    "loadFailed": "Impossible de charger vos livraisons. Rechargez le tableau de bord pour réessayer.",
+    "updated": "Mis à jour {time}"
+  },
   "retirementPlans": {
     "title": "Plans de retraite",
     "plans": "Plans",

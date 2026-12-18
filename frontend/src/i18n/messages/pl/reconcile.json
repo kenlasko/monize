@@ -53,7 +53,13 @@
     "noPayment": "Nie znaleziono zaplanowanej płatności dla tego konta. Czy chcesz utworzyć płatność dla uzgodnionego salda <b>{amount}</b>?",
     "createPayment": "Utwórz zaplanowaną płatność",
     "backToAccounts": "Powrót do kont",
-    "reconcileAnother": "Uzgodnij kolejne konto"
+    "reconcileAnother": "Uzgodnij kolejne konto",
+    "viewStatements": "Zobacz wyciągi tego konta"
+  },
+  "statementFiles": {
+    "hint": "Przechowuj wyciąg z dnia {date} razem z tym kontem. Dodanie pliku zapisuje wyciąg.",
+    "add": "Dodaj pliki wyciągu",
+    "ensureFailed": "Nie udało się zarejestrować wyciągu"
   },
   "toasts": {
     "loadAccountsFailed": "Nie udało się wczytać kont",

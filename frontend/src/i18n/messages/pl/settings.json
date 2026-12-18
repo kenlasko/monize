@@ -1991,6 +1991,11 @@
           "tag": "Tag z typu operacji z banku: {tag}"
         }
       },
+      "download": {
+        "fresh": "Pobrano z SimpleFIN: {time}.",
+        "reused": "Pokazano dane pobrane z SimpleFIN: {time}; nic nie zostało pobrane ponownie. Transakcje zaksięgowane przez bank od tego czasu nie są wymienione. Ponowne pobranie zużywa jedno z dziennych żądań SimpleFIN.",
+        "again": "Pobierz ponownie"
+      },
       "historyBatch": "Partia historii: od {from} do {to}.",
       "historyBatchRemaining": "Partia historii: od {from} do {to}. Pozostała dalsza historia. Po imporcie tej partii otwórz podgląd następnej.",
       "applyDecisions": "Zastosuj decyzje",

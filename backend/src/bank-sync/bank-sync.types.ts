@@ -342,4 +342,10 @@ export interface BankSyncPreviewView {
   difference: string | null;
   /** Pass it to the sync to import exactly these rows. */
   planFingerprint: string;
+  /**
+   * When the bank data shown was downloaded, and whether a stored download
+   * answered instead of a new request (SimpleFIN, issue #3134). Null for a
+   * provider that is always read live.
+   */
+  download: { fetchedAt: string; reused: boolean } | null;
 }

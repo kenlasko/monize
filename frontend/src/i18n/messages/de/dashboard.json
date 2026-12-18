@@ -460,6 +460,12 @@
     "empty": "In den nächsten 30 Tagen läuft nichts ab",
     "loadFailed": "Ihre ablaufenden Garantien konnten nicht geladen werden. Laden Sie das Dashboard neu, um es erneut zu versuchen."
   },
+  "deliveries": {
+    "title": "Lieferungen",
+    "empty": "Derzeit werden keine Pakete verfolgt",
+    "loadFailed": "Ihre Lieferungen konnten nicht geladen werden. Laden Sie das Dashboard neu, um es erneut zu versuchen.",
+    "updated": "Aktualisiert {time}"
+  },
   "retirementPlans": {
     "title": "Altersvorsorgepläne",
     "plans": "Pläne",

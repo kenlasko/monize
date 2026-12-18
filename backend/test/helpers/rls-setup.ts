@@ -237,9 +237,16 @@ export function declaredPolicyTables(rawSql: string): string[] {
  * timestamps (C5) would pass without testing anything.
  *
  * The DDL is read from `schema.sql` rather than rebuilt from a list here, so a
- * table that gains a trigger gains it in the harness too.
+ * table that gains a trigger gains it in the harness too, with its `WHEN`
+ * condition (email_receipts keeps `updated_at` on a delivery scan mark). A
+ * condition holding parentheses of its own is not read: write it without.
  */
-function updatedAtTriggers(): { trigger: string; table: string }[] {
+function updatedAtTriggers(): {
+  trigger: string;
+  table: string;
+  /** The trigger's `WHEN (...)` condition, when schema.sql gives it one. */
+  when: string | null;
+}[] {
   if (!fs.existsSync(SCHEMA_SQL)) {
     throw new Error(`Schema not found at ${SCHEMA_SQL}`);
   }
@@ -248,11 +255,12 @@ function updatedAtTriggers(): { trigger: string; table: string }[] {
   // Whitespace-tolerant: schema.sql has these in both one-line and multi-line
   // form, and the two are otherwise identical.
   const pattern =
-    /CREATE\s+TRIGGER\s+(\w+)\s+BEFORE\s+UPDATE\s+ON\s+(\w+)\s+FOR\s+EACH\s+ROW\s+EXECUTE\s+(?:FUNCTION|PROCEDURE)\s+update_updated_at_column\(\)/gi;
+    /CREATE\s+TRIGGER\s+(\w+)\s+BEFORE\s+UPDATE\s+ON\s+(\w+)\s+FOR\s+EACH\s+ROW\s+(?:WHEN\s*\(([^()]*)\)\s+)?EXECUTE\s+(?:FUNCTION|PROCEDURE)\s+update_updated_at_column\(\)/gi;
 
   const triggers = [...sql.matchAll(pattern)].map((m) => ({
     trigger: m[1],
     table: m[2],
+    when: m[3]?.trim() ?? null,
   }));
 
   if (triggers.length === 0) {
@@ -453,7 +461,7 @@ export async function applyRlsPolicies(
   }
 
   // 5. The updated_at triggers, which synchronize never creates.
-  for (const { trigger, table } of updatedAtTriggers()) {
+  for (const { trigger, table, when } of updatedAtTriggers()) {
     // Skip a table the entities do not produce -- the harness synchronizes from
     // entity metadata, so schema.sql can legitimately be ahead of it.
     const [{ exists: tableExists }] = await dataSource.query(
@@ -465,7 +473,8 @@ export async function applyRlsPolicies(
     await dataSource.query(`DROP TRIGGER IF EXISTS "${trigger}" ON "${table}"`);
     await dataSource.query(
       `CREATE TRIGGER "${trigger}" BEFORE UPDATE ON "${table}"
-       FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()`,
+       FOR EACH ROW ${when === null ? "" : `WHEN (${when})`}
+       EXECUTE FUNCTION update_updated_at_column()`,
     );
   }
 

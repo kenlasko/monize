@@ -10,6 +10,7 @@ import { EXTERNAL_ID_INDEX } from "../transactions/transaction-external-id";
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
+import * as deliveryCarryOver from "../deliveries/delivery-carry-over";
 import { ImportService } from "./import.service";
 import * as qifCategoryTax from "./qif-category-tax";
 import {
@@ -40,6 +41,10 @@ import { HoldingsService } from "../securities/holdings.service";
 import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import { CurrenciesService } from "../currencies/currencies.service";
 import { ImportPostProcessingService } from "./import-post-processing.service";
+import {
+  ALL_RECENT_EVENTS,
+  DeliveryRematchScheduler,
+} from "../deliveries/delivery-rematch-scheduler";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
@@ -129,6 +134,7 @@ describe("ImportService", () => {
     remove: jest.Mock;
     dispatchDeferredRecompute: jest.Mock;
   };
+  let mockDeliveryRematch: { schedule: jest.Mock };
   let mockRulesApplier: Record<string, jest.Mock>;
   /** How many categories the import created via the guarded insert. */
   let importedCategoryCount: number;
@@ -358,6 +364,7 @@ describe("ImportService", () => {
       remove: jest.fn().mockResolvedValue(undefined),
       dispatchDeferredRecompute: jest.fn().mockResolvedValue(undefined),
     };
+    mockDeliveryRematch = { schedule: jest.fn() };
     mockHoldingsService = {
       rebuildAccountsFromTransactions: jest.fn().mockResolvedValue(undefined),
     };
@@ -392,6 +399,7 @@ describe("ImportService", () => {
         },
         { provide: HoldingsService, useValue: mockHoldingsService },
         { provide: TransactionsService, useValue: mockTransactionsService },
+        { provide: DeliveryRematchScheduler, useValue: mockDeliveryRematch },
         ImportPostProcessingService,
         ImportEntityCreatorService,
         ImportInvestmentProcessorService,
@@ -668,6 +676,51 @@ describe("ImportService", () => {
           });
         },
       );
+    });
+
+    it("schedules one delivery rematch over every recent event after the import commits, never per row", async () => {
+      mockedParseQif.mockReturnValue({
+        accountType: "CHEQUING",
+        accountName: "",
+        transactions: [
+          makeQifTransaction(),
+          makeQifTransaction({ number: "1002" }),
+        ],
+        categories: ["Food"],
+        transferAccounts: [],
+        securities: [],
+        detectedDateFormat: "MM/DD/YYYY",
+        sampleDates: ["01/15/2025"],
+        openingBalance: null,
+        openingBalanceDate: null,
+      });
+      const inTransaction: boolean[] = [];
+      const base = mockDataSource.transaction.getMockImplementation() as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      let open = 0;
+      mockDataSource.transaction.mockImplementation(
+        async (...args: unknown[]) => {
+          open++;
+          try {
+            return await base(...args);
+          } finally {
+            open--;
+          }
+        },
+      );
+      mockDeliveryRematch.schedule.mockImplementation(() => {
+        inTransaction.push(open > 0);
+      });
+
+      await service.importQifFile(userId, makeBaseDto());
+
+      expect(mockDeliveryRematch.schedule).toHaveBeenCalledTimes(1);
+      expect(mockDeliveryRematch.schedule).toHaveBeenCalledWith(
+        userId,
+        ALL_RECENT_EVENTS,
+      );
+      expect(inTransaction).toEqual([false]);
     });
 
     describe("validation", () => {
@@ -953,10 +1006,43 @@ describe("ImportService", () => {
               accountIds: expect.any(Set),
               securityIds: expect.any(Set),
             },
+            beforeWrite: expect.any(Function),
           },
         );
         expect(spy).toHaveBeenCalledTimes(1);
         expect(result.duplicatesReplaced).toBe(1);
+      });
+
+      it("replaces: reads the deleted row's deliveries under its delete's lock and hands them to the processor for the row replacing it", async () => {
+        accountHolding();
+        const held = { deliveries: [] };
+        const hold = jest
+          .spyOn(deliveryCarryOver, "holdDeliveriesOf")
+          .mockResolvedValue(held);
+        const lockedManager = { marker: "delete's manager" };
+        mockTransactionsService.remove.mockImplementationOnce(
+          async (
+            _user: string,
+            _id: string,
+            options: { beforeWrite: (m: unknown) => Promise<void> },
+          ) => {
+            await options.beforeWrite(lockedManager);
+            return [];
+          },
+        );
+        const seen: unknown[] = [];
+        jest
+          .spyOn(ImportRegularProcessorService.prototype, "processTransaction")
+          .mockImplementationOnce(async (ctx) => {
+            seen.push([ctx.supersedes, ctx.supersededDeliveries]);
+          });
+        try {
+          await service.importQifFile(userId, decide("replace"));
+          expect(hold).toHaveBeenCalledWith(lockedManager, userId, EXISTING.id);
+          expect(seen).toEqual([[EXISTING.id, held]]);
+        } finally {
+          hold.mockRestore();
+        }
       });
 
       it("refuses with 409, before writing, a decision about a pair that is not the one checked", async () => {

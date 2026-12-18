@@ -23,6 +23,8 @@ import { ASSETS_LIABILITIES_DEFAULT, AssetsLiabilitiesConfig } from './widget-co
 const WIDGET_ID = 'assets-liabilities';
 
 interface AssetsVsLiabilitiesProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   data: MonthlyNetWorth[];
   isLoading: boolean;
   /** The request failed: `data` is empty because nothing came back, not because there is no history. */
@@ -51,11 +53,11 @@ function AssetsTooltip({ slice, total, formatCurrency, formatPercent }: AssetsTo
   );
 }
 
-export function AssetsVsLiabilities({ data, isLoading, error = false }: AssetsVsLiabilitiesProps) {
+export function AssetsVsLiabilities({ widgetId = WIDGET_ID, data, isLoading, error = false }: AssetsVsLiabilitiesProps) {
   const t = useTranslations('dashboard');
   const { formatCurrencyCompact: formatCurrency, formatCurrencyTight, formatPercent, defaultCurrency } = useNumberFormat();
   const { config, updateConfig } = useWidgetConfig<AssetsLiabilitiesConfig>(
-    WIDGET_ID,
+    widgetId,
     ASSETS_LIABILITIES_DEFAULT,
   );
 
@@ -121,7 +123,7 @@ export function AssetsVsLiabilities({ data, isLoading, error = false }: AssetsVs
     <WidgetCard
       title={t('assetsVsLiabilities.title')}
       titleHref="/reports/net-worth"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <span className="text-sm text-gray-500 dark:text-gray-400">{t('assetsVsLiabilities.current')}</span>
       }

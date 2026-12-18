@@ -83,5 +83,18 @@
     "page": "Trang {page} / {total}",
     "open": "Xem trước {name}"
   },
-  "fromEmail": "Từ email: {subject}"
+  "fromEmail": "Từ email: {subject}",
+  "account": {
+    "title": "Tài liệu",
+    "empty": "Chưa có tài liệu",
+    "tooMany": "Tối đa {max} tài liệu cho mỗi tài khoản",
+    "pendingHint": "Tài liệu sẽ được tải lên khi bạn lưu tài khoản.",
+    "uploadFailedAfterCreate": "Đã tạo tài khoản, nhưng không thể tải lên {count, plural, one {tài liệu này} other {các tài liệu này}}: {names}. Hãy thêm {count, plural, one {tài liệu đó} other {chúng}} từ mục Tài liệu của tài khoản."
+  },
+  "statement": {
+    "title": "Tệp sao kê",
+    "empty": "Chưa có tệp sao kê",
+    "tooMany": "Tối đa {max} tệp cho mỗi sao kê",
+    "pendingHint": "Tệp sẽ được tải lên khi bạn lưu sao kê."
+  }
 }

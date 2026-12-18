@@ -14,6 +14,7 @@ import { isPublicPath } from '@/lib/public-paths';
  * here, so add the namespace it names rather than loosening the check.
  */
 export const PUBLIC_CLIENT_NAMESPACES = [
+  'accountDetail',
   'ai',
   'auth',
   'common',

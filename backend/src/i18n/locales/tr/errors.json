@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Belge türü yalnızca bir garantinin belgeleri için geçerlidir",
     "copyNotOwnDocument": "Bir garantiye yalnızca kendi belgelerinizden biri eklenebilir",
     "copyAlreadyOnWarranty": "Bu belge zaten bu garantide var",
-    "copySourceChanged": "Belge eklenirken değişti. Lütfen tekrar deneyin."
+    "copySourceChanged": "Belge eklenirken değişti. Lütfen tekrar deneyin.",
+    "accountNotFound": "Hesap bulunamadı",
+    "statementNotFound": "Ekstre bulunamadı",
+    "tooManyForAccount": "Bu hesapta zaten izin verilen en fazla {{ max }} belge var",
+    "tooManyForStatement": "Bu ekstrede zaten izin verilen en fazla {{ max }} dosya var"
+  },
+  "accountStatements": {
+    "accountNotFound": "Hesap bulunamadı",
+    "notFound": "Ekstre bulunamadı",
+    "dateTaken": "Bu hesapta {{ date }} tarihli bir ekstre zaten var"
   },
   "accounts": {
     "accountWithIdNotFound": "{{ id }} kimliğine sahip hesap bulunamadı",
@@ -49,6 +58,7 @@
     "updateClosed": "Kapalı bir hesap güncellenemiyor",
     "changeCurrencyWithTransactions": "İşlem içeren bir hesabın para birimi değiştirilemez.",
     "changeCurrencyWithBalanceOrSchedules": "Açılış bakiyesi veya planlanmış işlemleri olan bir hesabın para birimi değiştirilemez.",
+    "changeCurrencyWithStatementBalances": "Bu hesabın kayıtlı bakiyesi olan ekstreleri var. Para birimini değiştirmeden önce bu bakiyeleri temizleyin veya ekstreleri silin.",
     "alreadyClosed": "Hesap zaten kapalı",
     "closeWithFutureTransactions": "Gelecek tarihli işlemleri olan bir hesap kapatılamaz. Hesapta bugünden sonraki bir tarihe ait {{ count }} işlem var; önce bunları silin veya geçersiz kılın.",
     "closeWithHoldings": "Hâlâ menkul kıymet bulunan bir yatırım hesabı kapatılamaz ({{ symbols }}); önce bunları satın veya devredin.",
@@ -1081,6 +1091,7 @@
     "jointMoveHasOpenReview": "Bu işlemin yapay zekâ incelemesi hâlâ açık olduğundan paylaşılan hesaba taşınamaz. Önce incelemeyi uygulayın veya reddedin, sonra taşıyın.",
     "jointMoveHasEmailReceipt": "Bu işlem bir e-posta makbuzundan kaydedildi; taşınırsa makbuz bağlantısı kaybolur. Bunun yerine paylaşılan hesaba girin.",
     "jointMoveHasSharedExpense": "Bu işlem paylaşılan bir giderin parçası olduğundan paylaşılan hesaba taşınamaz. Önce Paylaşılan giderler bölümünde bağlantısını kaldırın, sonra taşıyın.",
+    "jointMoveHasDeliveries": "Bu işlemin takip edilen teslimatları var; paylaşılan hesaba taşınırsa kaybolurlar. Önce takibi durdurun, sonra taşıyın.",
     "currencyMustMatchAccount": "İşlem para birimi {{ supplied }}, hesap para birimi {{ account }} ile aynı olmalıdır. Yabancı para girişi için originalAmount ve originalCurrencyCode kullanın.",
     "transferSameCurrencyMustConserve": "İki {{ currency }} hesabı arasındaki transfer her iki tarafta da aynı tutarı hareket ettirmelidir",
     "transferSameCurrencyRateMustBeOne": "İki {{ currency }} hesabı arasındaki transferin döviz kuru 1'den farklı olamaz",
@@ -1216,6 +1227,12 @@
     "simplefinSubscriptionRequired": "SimpleFIN Bridge için etkin bir abonelik gerekir. SimpleFIN Bridge üzerinden faturalandırmayı kontrol edin.",
     "simplefinReadFailed": "SimpleFIN eksiksiz hesap verileri sağlayamadı. SimpleFIN Bridge bağlantısını kontrol edin.",
     "simplefinQuotaExhausted": "SimpleFIN istek kotası tükendi. Kota yenilendiğinde geçerli grubu yeniden deneyin.",
+    "simplefinDailyLimitReached": "Hiçbir şey indirilmedi: bu okuma {{ needed }} SimpleFIN isteği gerektiriyor ve Monize'nin 24 saatte kendine izin verdiği {{ limit }} istekten yalnızca {{ remaining }} tanesi kaldı.",
+    "simplefinLimitReason": "SimpleFIN, daha sık istekte bulunan uygulamaların erişimini devre dışı bırakır.",
+    "simplefinReadTooLarge": "Hiçbir şey indirilmedi: bu okuma {{ needed }} SimpleFIN isteği gerektiriyor; bu, Monize'nin 24 saatte kendine izin verdiği {{ limit }} istekten fazla. Bu banka hesabı için daha sonraki bir başlangıç tarihi belirleyin.",
+    "simplefinThrottled": "Çok fazla istek yapıldığı için SimpleFIN Bridge isteği reddetti. Hiçbir şey içe aktarılmadı.",
+    "simplefinSaid": "SimpleFIN şunu bildirdi: \"{{ detail }}\"",
+    "simplefinNextRequestAt": "Bir sonraki istek {{ time }} tarihinde yapılabilir.",
     "simplefinClaimNotSent": "SimpleFIN geçici olarak kullanılamıyor. Kurulum belirteci gönderilmedi; aynı belirteçle daha sonra yeniden deneyin.",
     "selectionConflict": "Bir işlem için yalnızca bir karar verilebilir: içe aktarmak, istisnalara eklemek, birleştirmek, sizinkini tutmak veya sizinkini değiştirmek.",
     "duplicateNeedsPreview": "Olası bir mükerrerle ilgili karar, onu gösteren önizlemeyi gerektirir. Hiçbir şey içe aktarılmadı; yeniden önizleyin.",
@@ -1263,6 +1280,16 @@
       "invalidUrl": "ProductURL bir http veya https adresi olmalıdır",
       "invalidField": "{{ field }} geçerli değil"
     }
+  },
+  "deliveries": {
+    "notFound": "Bu teslimat bulunamadı.",
+    "eventNotFound": "Bu teslimat durumu bulunamadı.",
+    "invalidTrackingNumber": "Takip numarası, en az bir rakam içeren 8 ila 40 harf ve rakamdan oluşur.",
+    "occurredAtInFuture": "Bir durum gelecekteki bir tarihle belirtilemez.",
+    "alreadyTracked": "Bu işlem bu paketi zaten takip ediyor. Bunun yerine durumunu güncelleyin.",
+    "duplicateTrackingNumber": "Bu işlemin başka bir paketi zaten bu takip numarasına sahip.",
+    "eventNotUnmatched": "Bu durum zaten bir teslimata ait. Bunun yerine teslimattan kaldırın.",
+    "changed": "Siz üzerinde çalışırken bu teslimat değişti. Yeniden yükleyip tekrar deneyin."
   },
   "loanFees": {
     "duplicateCategory": "Her ipotek ücretinin kendine ait bir kategorisi olmalıdır.",

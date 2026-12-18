@@ -14,6 +14,11 @@ import {
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
 import { AccountsService } from "../accounts/accounts.service";
+import {
+  assertStatementBalancePrecision,
+  lockStatementAccount,
+  upsertAccountStatement,
+} from "../accounts/account-statement-write";
 import { isTransactionInFuture, todayYMD } from "../common/date-utils";
 import {
   RECONCILED_THROUGH_SQL,
@@ -639,6 +644,7 @@ export class TransactionReconciliationService {
     accountId: string,
     transactionIds: string[],
     reconciledDate: string,
+    statementBalance?: number | null,
   ): Promise<{ reconciled: number }> {
     await this.accountsService.findOne(userId, accountId);
 
@@ -648,6 +654,34 @@ export class TransactionReconciliationService {
 
     let changedTransferLegId: string | undefined;
     const outcome = await withScopedDb(this.dataSource, async (m) => {
+      // The account first (docs/concurrency-and-idempotency.md section 5,
+      // rule 1: accounts before transactions), FOR KEY SHARE, owner-scoped.
+      // That mode conflicts with the FOR UPDATE the statement routes, the
+      // account-document upload and lockAccountsForBalanceWrite (bank sync,
+      // import, recalculation) take on the account first, so those serialize
+      // with this reconcile rather than cross it, and no statement lands
+      // between the PATCH's date read and its commit. It does not conflict
+      // with the FOR NO KEY UPDATE a transaction edit's plain balance UPDATE
+      // takes after row-locking the transaction, so an edit holding a row
+      // locked below never waits on this lock: no cycle (the full reasoning
+      // is in account-statement-write.ts). The statement INSERT's foreign-key
+      // check takes the same KEY SHARE, already held. A missing or foreign
+      // account is refused here, before any row is locked or written.
+      const account = await lockStatementAccount(
+        m,
+        accountId,
+        userId,
+        "keyShare",
+      );
+      if (!account) {
+        throw new NotFoundException(
+          tr("errors.accountStatements.accountNotFound", "Account not found"),
+        );
+      }
+      // The statement balance is refused here, before any row is locked or
+      // written, if it carries more places than the account currency allows
+      // (INV-MONEY-001); the upsert below repeats the check on its own.
+      assertStatementBalancePrecision(statementBalance, account);
       // Locked in ascending id order and re-checked here: the VOID exclusion
       // below is a refusal, so it has to be evaluated against the status this
       // statement is about to overwrite, not against one read a moment earlier.
@@ -730,6 +764,19 @@ export class TransactionReconciliationService {
           (t) => !splitLegIds.has(t.id),
         )?.id;
       }
+
+      // Finishing a reconciliation records its statement (account documents
+      // D4, INV-STATEMENT-001) in this transaction, after every refusal above
+      // and every status write, so a refused reconcile leaves no statement and
+      // a repeated one leaves one row (the shared upsert), under the account
+      // KEY SHARE lock taken at the top of the transaction.
+      await upsertAccountStatement(
+        m,
+        userId,
+        account,
+        reconciledDate,
+        statementBalance,
+      );
 
       return { reconciled: transactions.length };
     });

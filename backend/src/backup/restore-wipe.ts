@@ -1,5 +1,6 @@
 import { EntityManager } from "typeorm";
 import { skipDeleteAudit } from "../common/db/delete-audit";
+import { forgetDeliveriesForRestore } from "../deliveries/delivery-email-disposal";
 
 /**
  * The FK-safe teardown of everything a user owns, before a restore inserts
@@ -276,6 +277,12 @@ export async function deleteAllUserData(
     userId,
   ]);
 
+  // Delivery tracking is not in a backup either: its deliveries would cascade
+  // from the transactions below while the stored emails they were read from
+  // stayed marked as read. They are cleared and the emails marked unread, so
+  // the next poll reads them again against the restored ledger.
+  await forgetDeliveriesForRestore(manager, userId);
+
   // Transactions
   await manager.query("DELETE FROM transactions WHERE user_id = $1", [userId]);
 
@@ -394,6 +401,11 @@ export async function deleteAllUserData(
   // carries none must not leave the destination's fees behind.
   await manager.query("DELETE FROM loan_fees WHERE user_id = $1", [userId]);
   await manager.query("DELETE FROM loan_scenarios WHERE user_id = $1", [
+    userId,
+  ]);
+  // Statements cascade from accounts; their files went with the attachments
+  // above. Cleared here so a backup that carries none leaves none behind.
+  await manager.query("DELETE FROM account_statements WHERE user_id = $1", [
     userId,
   ]);
 

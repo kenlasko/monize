@@ -1,0 +1,101 @@
+{
+  "title": "配送",
+  "none": "此筆購買未被追蹤。",
+  "loadFailed": "無法載入配送狀態。",
+  "package": "包裹 {number}",
+  "trackingNumber": "追蹤編號 {number}",
+  "carrier": "物流業者 {carrier}",
+  "status": {
+    "order_received": "已收到訂單",
+    "ready_to_ship": "待出貨",
+    "picked_up": "已取件",
+    "in_transit": "運送中",
+    "out_for_delivery": "配送中",
+    "delivered": "已送達"
+  },
+  "badge": {
+    "partial": "{count} 件中已送達 {delivered} 件",
+    "ariaLabel": "配送：{label}"
+  },
+  "stepper": {
+    "reached": " （已到達）",
+    "notReached": " （未到達）"
+  },
+  "source": {
+    "email": "電子郵件",
+    "ai": "由 AI 從電子郵件讀取",
+    "manual": "手動新增"
+  },
+  "form": {
+    "status": "狀態",
+    "occurredAt": "日期和時間",
+    "occurredAtHelp": "將日期和時間留空則使用目前時間。",
+    "trackingNumber": "追蹤編號（選填）",
+    "carrier": "物流業者（選填）",
+    "cancel": "取消"
+  },
+  "actions": {
+    "track": "追蹤配送",
+    "startTracking": "開始追蹤",
+    "update": "更新狀態",
+    "saveStatus": "儲存狀態",
+    "stop": "停止追蹤"
+  },
+  "events": {
+    "title": "配送事件",
+    "remove": "刪除「{status}」事件",
+    "removeTitle": "刪除此事件"
+  },
+  "stopDialog": {
+    "title": "停止追蹤？",
+    "message": "此包裹將不再被追蹤。從電子郵件讀取的事件會被擱置，手動新增的事件會被刪除。",
+    "confirm": "停止追蹤"
+  },
+  "toasts": {
+    "tracking": "正在追蹤此配送",
+    "trackFailed": "無法開始追蹤",
+    "updated": "狀態已更新",
+    "updateFailed": "無法更新狀態",
+    "stopped": "已停止追蹤",
+    "stopFailed": "無法停止追蹤",
+    "eventRemoved": "事件已移除",
+    "eventRemoveFailed": "無法移除事件"
+  },
+  "report": {
+    "tabsLabel": "配送狀態",
+    "current": "目前",
+    "past": "過往",
+    "loadFailed": "無法載入您的配送資訊。",
+    "emptyCurrent": "沒有在途的包裹。",
+    "emptyPast": "沒有過往配送。",
+    "noPayee": "—",
+    "noRecentUpdate": "近期無更新",
+    "timeline": "時間軸",
+    "statusSince": "{status}，{time}",
+    "openTransaction": "開啟 {payee} 的交易",
+    "duration": {
+      "days": "{days}天{hours}小時",
+      "hours": "{hours}小時{minutes}分鐘",
+      "minutes": "{minutes}分鐘",
+      "lessThanMinute": "不到 1 分鐘"
+    },
+    "unmatched": {
+      "title": "未配對的郵件",
+      "description": "無法與任何購買配對的配送郵件。",
+      "empty": "沒有未配對的配送郵件。",
+      "loadFailed": "無法載入未配對的郵件。",
+      "from": "寄件者：{sender}",
+      "reads": "判讀為{status}",
+      "chooseLabel": "要連結的購買",
+      "choosePlaceholder": "選擇一筆購買",
+      "candidate": "{payee}，{date}，{amount}",
+      "noCandidates": "沒有可能相符的購買",
+      "link": "連結",
+      "dismiss": "忽略",
+      "linked": "郵件已連結至該購買",
+      "linkFailed": "無法連結郵件",
+      "dismissed": "郵件已忽略",
+      "dismissFailed": "無法忽略郵件"
+    }
+  }
+}

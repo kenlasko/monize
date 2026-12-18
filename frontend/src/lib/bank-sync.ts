@@ -218,12 +218,19 @@ export const bankSyncApi = {
    * written. It reads the bank, so it takes a sync's timeout. A failure drops
    * `bank-sync:` because the server may have recorded a lapsed consent on the
    * connection; a success changes nothing a cache holds.
+   *
+   * A SimpleFIN preview reuses a download of the last 24 hours when one covers
+   * the account, so a preview spends none of SimpleFIN's daily requests;
+   * `refresh` is the person asking to download again.
    */
-  previewAccount: async (id: string): Promise<BankSyncPreview> => {
+  previewAccount: async (
+    id: string,
+    options: { refresh?: boolean } = {},
+  ): Promise<BankSyncPreview> => {
     try {
       const response = await apiClient.post<BankSyncPreview>(
         `/bank-sync/accounts/${id}/preview`,
-        undefined,
+        options.refresh ? { refresh: true } : undefined,
         { timeout: SYNC_TIMEOUT_MS },
       );
       return response.data;

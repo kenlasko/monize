@@ -274,6 +274,16 @@ describe("BankSyncPreviewService", () => {
     });
   });
 
+  describe("when the data was downloaded (issue #3134)", () => {
+    it("says when, and whether a stored download answered", async () => {
+      const download = { fetchedAt: "2026-09-29T06:00:00.000Z", reused: true };
+      expect((await service.build(input({ download }))).download).toEqual(
+        download,
+      );
+      expect((await service.build(input())).download).toBeNull();
+    });
+  });
+
   describe("the summary and the balances", () => {
     it("counts every outcome", async () => {
       ledgerHolding([KEY_R1]);

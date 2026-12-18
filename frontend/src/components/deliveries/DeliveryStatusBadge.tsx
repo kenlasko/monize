@@ -1,0 +1,53 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { Badge, type BadgeVariant } from '@/components/ui/Badge';
+import type { DeliveryStatus } from '@/types/delivery';
+import type { Transaction } from '@/types/transaction';
+
+export const DELIVERY_STATUS_VARIANT: Record<DeliveryStatus, BadgeVariant> = {
+  order_received: 'gray',
+  ready_to_ship: 'purple',
+  picked_up: 'blue',
+  in_transit: 'blue',
+  out_for_delivery: 'amber',
+  delivered: 'green',
+};
+
+type DeliveryRowFields = Pick<Transaction, 'deliveryStatus' | 'deliveryCount' | 'deliveryDeliveredCount'>;
+
+/**
+ * Whether a register row carries a tracked delivery. The counts are the
+ * server's; they are absent on a surface whose endpoint does not count them,
+ * which reads as none.
+ */
+export function rowHasDeliveries(transaction: DeliveryRowFields): boolean {
+  return transaction.deliveryCount !== undefined && transaction.deliveryCount > 0;
+}
+
+/**
+ * The pill beside a register row's payee name (docs/specs/delivery-tracking.md
+ * section 10). One package reads its status ("In transit"); several read
+ * "1 of 2 delivered", or "Delivered" once every one is. The caller shows it
+ * only when `rowHasDeliveries`.
+ */
+export function DeliveryStatusBadge({ transaction }: { transaction: DeliveryRowFields }) {
+  const t = useTranslations('deliveries');
+  const count = transaction.deliveryCount ?? 0;
+  const delivered = transaction.deliveryDeliveredCount ?? 0;
+  const allDelivered = count > 0 && delivered >= count;
+  const status: DeliveryStatus = allDelivered ? 'delivered' : (transaction.deliveryStatus ?? 'order_received');
+  const label =
+    count > 1 && !allDelivered ? t('badge.partial', { delivered, count }) : t(`status.${status}`);
+
+  return (
+    <Badge
+      variant={DELIVERY_STATUS_VARIANT[status]}
+      data-testid="delivery-status-badge"
+      aria-label={t('badge.ariaLabel', { label })}
+      className="shrink-0"
+    >
+      {label}
+    </Badge>
+  );
+}

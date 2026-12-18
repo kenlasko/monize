@@ -83,5 +83,18 @@
     "page": "Pagina {page} di {total}",
     "open": "Anteprima di {name}"
   },
-  "fromEmail": "Dall'email: {subject}"
+  "fromEmail": "Dall'email: {subject}",
+  "account": {
+    "title": "Documenti",
+    "empty": "Ancora nessun documento",
+    "tooMany": "Massimo {max} documenti per conto",
+    "pendingHint": "I documenti verranno caricati quando salvi il conto.",
+    "uploadFailedAfterCreate": "Conto creato, ma {count, plural, one {non è stato possibile caricare questo documento} other {non è stato possibile caricare questi documenti}}: {names}. {count, plural, one {Aggiungilo} other {Aggiungili}} dalla sezione Documenti del conto."
+  },
+  "statement": {
+    "title": "File dell'estratto conto",
+    "empty": "Ancora nessun file dell'estratto conto",
+    "tooMany": "Massimo {max} file per estratto conto",
+    "pendingHint": "I file verranno caricati quando salvi l'estratto conto."
+  }
 }

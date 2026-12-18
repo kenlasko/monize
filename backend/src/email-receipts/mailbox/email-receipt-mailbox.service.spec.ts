@@ -599,30 +599,68 @@ describe("EmailReceiptMailboxService.updateSettings", () => {
 });
 
 describe("EmailReceiptMailboxService.remove", () => {
-  it("deletes the user's mailbox, then rejects the open requests raised for its emails", async () => {
+  it("locks the mailbox, then its emails, deletes their unmatched delivery events, the mailbox, and rejects the open requests raised for its emails", async () => {
     const { service, mailboxRepo, manager } = setup();
+    mailboxRepo.findOne.mockResolvedValue({ id: "mb-1", userId: USER });
+    mailboxRepo.delete.mockResolvedValue({ affected: 1 });
+    manager.query.mockImplementation(async (sql: string) =>
+      /FROM email_receipts r/.test(sql) ? [{ id: "e-1" }, { id: "e-2" }] : [],
+    );
+
+    await service.remove(USER);
+
+    expect(mailboxRepo.findOne).toHaveBeenCalledWith({
+      where: { userId: USER },
+      lock: { mode: "pessimistic_write" },
+    });
+    expect(mailboxRepo.delete).toHaveBeenCalledWith({
+      id: "mb-1",
+      userId: USER,
+    });
+    const [lock, events, requests] = manager.query.mock.calls;
+    expect(lock[0]).toMatch(/ORDER BY r\.id\s+FOR UPDATE/);
+    expect(lock[1]).toEqual([USER, "mb-1"]);
+    // Only the unmatched ones: a matched event outlives the mailbox copy.
+    expect(events[0]).toMatch(
+      /DELETE FROM delivery_events[\s\S]*delivery_id IS NULL/,
+    );
+    expect(events[1]).toEqual([["e-1", "e-2"], USER]);
+    expect(manager.query.mock.invocationCallOrder[1]).toBeLessThan(
+      mailboxRepo.delete.mock.invocationCallOrder[0],
+    );
+    expect(requests[0]).toMatch(
+      /UPDATE ai_review_requests\s+SET status = 'rejected'/,
+    );
+    // a receipt's proposal, a trade confirmation's and a request to draft a parser from its emails
+    expect(requests[0]).toMatch(
+      /kind IN \('email_receipt', 'email_parser_draft', 'email_trade'\)/,
+    );
+    expect(requests[1]).toEqual([USER]);
+  });
+
+  it("deletes no delivery event for a mailbox with no stored email", async () => {
+    const { service, mailboxRepo, manager } = setup();
+    mailboxRepo.findOne.mockResolvedValue({ id: "mb-1", userId: USER });
     mailboxRepo.delete.mockResolvedValue({ affected: 1 });
 
     await service.remove(USER);
 
-    expect(mailboxRepo.delete).toHaveBeenCalledWith({ userId: USER });
-    const [sql, params] = manager.query.mock.calls[0];
-    expect(sql).toMatch(/UPDATE ai_review_requests\s+SET status = 'rejected'/);
-    // a receipt's proposal, a trade confirmation's and a request to draft a parser from its emails
-    expect(sql).toMatch(
-      /kind IN \('email_receipt', 'email_parser_draft', 'email_trade'\)/,
-    );
-    expect(params).toEqual([USER]);
+    expect(
+      manager.query.mock.calls.some(([sql]) =>
+        /DELETE FROM delivery_events/.test(String(sql)),
+      ),
+    ).toBe(false);
   });
 
   it("refuses a missing mailbox before writing anything else", async () => {
     const { service, mailboxRepo, manager } = setup();
-    mailboxRepo.delete.mockResolvedValue({ affected: 0 });
+    mailboxRepo.findOne.mockResolvedValue(null);
 
     await expect(service.remove(USER)).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(manager.query).not.toHaveBeenCalled();
+    expect(mailboxRepo.delete).not.toHaveBeenCalled();
   });
 });
 

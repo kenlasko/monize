@@ -3,10 +3,13 @@ import { SimplefinProvider } from "./simplefin.provider";
 import { SimplefinClient } from "./simplefin.client";
 import { SimplefinTransportError } from "./simplefin.transport";
 import { SimplefinRequestBudgetService } from "../../simplefin-request-budget.service";
+import { SimplefinReadStoreService } from "../../simplefin-read-store.service";
+import { hashToken } from "../../../auth/crypto.util";
 import { simplefinAccountId } from "./simplefin.identity";
 import { planBankImport } from "../../bank-transaction-planner";
 import { createScopedDbMocks } from "../../../test-helpers/scoped-db-testing";
 import { simplefinAccessUrl } from "../../bank-sync-testing";
+import { simplefinWindowsPadded } from "./simplefin.windows";
 
 jest.mock("../../../common/db/scoped-db", () =>
   jest
@@ -21,6 +24,8 @@ const creds = {
   accessUrl: simplefinAccessUrl(`${origin}/simplefin`, "user", "bridge-opaque"),
 };
 const range = { dateFrom: "2026-10-01", dateTo: "2026-10-19" };
+/** The stored-read range a reader in this process's time zone asks for. */
+const storedRange = () => ({ ...range, padded: simplefinWindowsPadded() });
 const id = (account: string) => simplefinAccountId(origin, "con", account);
 const tx = (over: Record<string, unknown> = {}) => ({
   id: "same-id",
@@ -51,16 +56,23 @@ describe("SimpleFIN operation-scoped batch reader", () => {
   const client: jest.Mocked<Pick<SimplefinClient, "accounts">> = {
     accounts: jest.fn(),
   };
+  const store: jest.Mocked<Pick<SimplefinReadStoreService, "find" | "save">> = {
+    find: jest.fn(),
+    save: jest.fn(),
+  };
   const service = () =>
     new SimplefinProvider(
       dataSource as unknown as DataSource,
       budget as unknown as SimplefinRequestBudgetService,
       client as unknown as SimplefinClient,
+      store as unknown as SimplefinReadStoreService,
     );
   beforeEach(() => {
     jest.clearAllMocks();
     client.accounts.mockReset();
     budget.reserve.mockReset();
+    store.find.mockReset().mockResolvedValue(null);
+    store.save.mockReset().mockResolvedValue("2026-12-18T10:00:00.000Z");
     manager.query.mockResolvedValue([]);
     budget.reserve.mockResolvedValue({
       allowed: true,
@@ -87,11 +99,150 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     });
     expect(client.accounts).toHaveBeenCalledTimes(1);
   });
-  it("does not retain provider data between operations", async () => {
+  it("downloads for every operation that may not reuse a download, and stores each one", async () => {
     const reader = service();
-    await reader.readAccount("owner", creds, id("a"), range);
+    const first = await reader.readAccount("owner", creds, id("a"), range);
     await reader.readAccount("owner", creds, id("a"), range);
     expect(client.accounts).toHaveBeenCalledTimes(2);
+    expect(store.find).not.toHaveBeenCalled();
+    expect(store.save).toHaveBeenCalledTimes(2);
+    expect(store.save).toHaveBeenCalledWith(
+      {
+        userId: "owner",
+        credentialId: "credential",
+        accessUrlHash: hashToken(creds.accessUrl),
+      },
+      storedRange(),
+      // The range ended before today: it does not reach the present.
+      false,
+      [payload()],
+    );
+    expect(first.download).toEqual({
+      fetchedAt: "2026-12-18T10:00:00.000Z",
+      reused: false,
+    });
+  });
+  it("answers a preview from a stored download without asking SimpleFIN or spending quota", async () => {
+    store.find.mockResolvedValue({
+      fetchedAt: "2026-12-18T08:00:00.000Z",
+      payloads: [payload()],
+    });
+    const reader = service();
+    const read = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("a"), range),
+    );
+    expect(read.transactions[0]).toMatchObject({ amount: "12.3456" });
+    expect(read.balance?.amount).toBe("-50.2500");
+    expect(read.download).toEqual({
+      fetchedAt: "2026-12-18T08:00:00.000Z",
+      reused: true,
+    });
+    expect(store.find).toHaveBeenCalledWith(
+      {
+        userId: "owner",
+        credentialId: "credential",
+        accessUrlHash: hashToken(creds.accessUrl),
+      },
+      storedRange(),
+    );
+    expect(client.accounts).not.toHaveBeenCalled();
+    expect(budget.reserve).not.toHaveBeenCalled();
+    expect(store.save).not.toHaveBeenCalled();
+  });
+  it("maps a stored download's every window, and downloads instead when one leaves the account blocked", async () => {
+    const partial = payload();
+    partial.accounts = partial.accounts.slice(1);
+    store.find.mockResolvedValue({
+      fetchedAt: "2026-12-18T08:00:00.000Z",
+      payloads: [payload(), partial],
+    });
+    const reader = service();
+    const read = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("a"), range),
+    );
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+    expect(store.save).toHaveBeenCalledTimes(1);
+    expect(read.download).toEqual({
+      fetchedAt: "2026-12-18T10:00:00.000Z",
+      reused: false,
+    });
+    // The other account was usable in the stored read: still answered from it.
+    const other = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("b"), range),
+    );
+    expect(other.download!.reused).toBe(true);
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+  });
+  it("downloads instead of answering from a stored download made before the account existed", async () => {
+    const before = payload();
+    before.accounts = before.accounts.slice(1);
+    store.find.mockResolvedValue({
+      fetchedAt: "2026-12-18T08:00:00.000Z",
+      payloads: [before],
+    });
+    const reader = service();
+    const read = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("a"), range),
+    );
+    expect(read.transactions[0]).toMatchObject({ amount: "12.3456" });
+    expect(read.download!.reused).toBe(false);
+    expect(budget.reserve).toHaveBeenCalledTimes(1);
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+  });
+  it("still refuses an account the new download leaves blocked, quoting SimpleFIN", async () => {
+    const before = payload();
+    before.accounts = before.accounts.slice(1);
+    store.find.mockResolvedValue({
+      fetchedAt: "2026-12-18T08:00:00.000Z",
+      payloads: [before],
+    });
+    const blocked = payload();
+    blocked.errlist = [
+      {
+        code: "act.failed",
+        conn_id: "con",
+        account_id: "a",
+        msg: "Sign in again.",
+      },
+    ];
+    client.accounts.mockResolvedValue(blocked);
+    const reader = service();
+    await expect(
+      reader.withStoredReads(() =>
+        reader.readAccount("owner", creds, id("a"), range),
+      ),
+    ).rejects.toMatchObject({ kind: "invalid_response", shownToUser: true });
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+  });
+  it("downloads and stores when a preview finds nothing to reuse", async () => {
+    const reader = service();
+    const read = await reader.withStoredReads(() =>
+      reader.readAccount("owner", creds, id("a"), range),
+    );
+    expect(client.accounts).toHaveBeenCalledTimes(1);
+    expect(store.save).toHaveBeenCalledTimes(1);
+    expect(read.download).toEqual({
+      fetchedAt: "2026-12-18T10:00:00.000Z",
+      reused: false,
+    });
+  });
+  it("still answers with a download it could not store", async () => {
+    store.save.mockResolvedValue(null);
+    const before = Date.now();
+    const read = await service().readAccount("owner", creds, id("a"), range);
+    expect(Date.parse(read.download!.fetchedAt)).toBeGreaterThanOrEqual(before);
+    expect(read.download!.reused).toBe(false);
+  });
+  it("never stores a download SimpleFIN reported as failed", async () => {
+    client.accounts.mockResolvedValue({
+      connections: [],
+      accounts: [],
+      errlist: [{ code: "gen.api", msg: "down" }],
+    });
+    await expect(
+      service().readAccount("owner", creds, id("a"), range),
+    ).rejects.toMatchObject({ kind: "invalid_response" });
+    expect(store.save).not.toHaveBeenCalled();
   });
   it("does not share cached data after credential rotation", async () => {
     const reader = service();
@@ -149,6 +300,85 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     ).rejects.toMatchObject({ kind: "rate_limited" });
     expect(client.accounts).not.toHaveBeenCalled();
   });
+  it("names Monize's own daily limit and when the next request fits", async () => {
+    budget.reserve.mockResolvedValue({
+      allowed: false,
+      remaining: 0,
+      nextEligibleAt: "2026-12-18T10:00:00.000Z",
+      availableAt: "2026-12-18T11:30:00.000Z",
+    });
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: "rate_limited",
+      retryAt: "2026-12-18T11:30:00.000Z",
+      shownToUser: true,
+      providerCode: "simplefin.daily_limit",
+    });
+    const { message } = error as Error;
+    expect(message).toContain("needs 1 SimpleFIN requests");
+    expect(message).toContain("only 0 of the 24");
+    // No request time zone outside a request: the hour is UTC, and says so.
+    expect(message).toMatch(/next request can be made at .*11:30.*UTC/);
+  });
+  it("refuses a read needing more requests than the whole daily limit before reserving", async () => {
+    const error = await service()
+      .readAccount("owner", creds, id("a"), {
+        dateFrom: "2023-01-01",
+        dateTo: "2026-10-19",
+      })
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ kind: "rate_limited", shownToUser: true });
+    expect((error as Error).message).toContain("more than the 24");
+    expect(budget.reserve).not.toHaveBeenCalled();
+  });
+  it("quotes SimpleFIN's own words and Retry-After for its HTTP 429", async () => {
+    client.accounts.mockRejectedValue(
+      new SimplefinTransportError("http", 429, {
+        detail: "Daily limit reached for bridge-opaque.",
+        retryAt: "2026-12-19T08:00:00.000Z",
+      }),
+    );
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: "rate_limited",
+      status: 429,
+      retryAt: "2026-12-19T08:00:00.000Z",
+      shownToUser: true,
+    });
+    const { message } = error as Error;
+    expect(message).toContain("too many were made");
+    expect(message).toContain(
+      'SimpleFIN said: "Daily limit reached for [redacted]."',
+    );
+    expect(message).not.toContain("bridge-opaque");
+  });
+  it("redacts a credential that SimpleFIN's bounded error text cut in half", async () => {
+    // The transport bounds SimpleFIN's text before Monize sees it whole: here
+    // the bound fell inside the access URL, after "https://user:bridge".
+    const cut = `${"x".repeat(100)} ${creds.accessUrl}`.slice(0, 120);
+    client.accounts.mockRejectedValue(
+      new SimplefinTransportError("http", 403, {
+        detail: cut,
+        retryAt: null,
+      }),
+    );
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    const { message } = error as Error;
+    expect(message).toContain('https://[redacted]:[redacted]"');
+    expect(message).not.toContain("bridge");
+  });
+  it("keeps the kind's own sentence for an HTTP failure SimpleFIN said nothing about", async () => {
+    client.accounts.mockRejectedValue(new SimplefinTransportError("http", 502));
+    await expect(
+      service().readAccount("owner", creds, id("a"), range),
+    ).rejects.toMatchObject({ kind: "unavailable", shownToUser: false });
+  });
   it("shares a failed read without automatically retrying it for another account", async () => {
     client.accounts.mockRejectedValue(new SimplefinTransportError("transport"));
     const reader = service();
@@ -194,7 +424,11 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     await reader.withReadContext("owner", [], async () => {
       await expect(
         reader.readAccount("owner", creds, id("a"), range),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({
+        kind: "invalid_response",
+        shownToUser: true,
+        message: expect.stringContaining('SimpleFIN said: "provider error"'),
+      });
       await expect(
         reader.readAccount("owner", creds, id("b"), range),
       ).resolves.toMatchObject({ transactions: expect.any(Array) });
@@ -209,6 +443,26 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     await expect(
       service().readAccount("owner", creds, id("a"), range),
     ).rejects.toMatchObject({ kind: "invalid_response" });
+  });
+  it("quotes a blocking global error, with the credential redacted", async () => {
+    client.accounts.mockResolvedValue({
+      connections: [],
+      accounts: [],
+      errlist: [
+        { code: "gen.api", msg: "Request rejected for bridge-opaque." },
+      ],
+    });
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: "invalid_response",
+      shownToUser: true,
+      providerCode: "simplefin.errlist",
+    });
+    expect((error as Error).message).toContain(
+      'SimpleFIN said: "Request rejected for [redacted]."',
+    );
   });
   it("never returns missing account identities as empty success", async () => {
     await expect(

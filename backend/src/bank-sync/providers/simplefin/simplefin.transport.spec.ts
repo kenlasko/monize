@@ -5,7 +5,10 @@ import type { IncomingMessage, ClientRequest } from "node:http";
 import { simplefinLookup } from "./simplefin.lookup";
 import {
   SimplefinTransport,
+  SIMPLEFIN_ERROR_BODY_LIMIT,
   SIMPLEFIN_RESPONSE_LIMIT,
+  simplefinErrorBodyText,
+  simplefinRetryAt,
   SIMPLEFIN_REQUEST_DEADLINE_MS,
 } from "./simplefin.transport";
 
@@ -96,6 +99,8 @@ describe("SimpleFIN bounded HTTPS transport", () => {
       h.response.statusCode = status;
       h.response.headers.location = access;
       const result = h.transport.claim(setup);
+      await Promise.resolve();
+      h.response.end();
       await expect(result).rejects.toMatchObject({
         status,
         message: "SimpleFIN request failed",
@@ -104,6 +109,63 @@ describe("SimpleFIN bounded HTTPS transport", () => {
       expect(h.request.destroy).toHaveBeenCalled();
     },
   );
+
+  it("keeps SimpleFIN's own error text and Retry-After apart from the message", async () => {
+    const h = harness();
+    h.response.statusCode = 429;
+    h.response.headers["content-type"] = "application/json";
+    h.response.headers["retry-after"] = "3600";
+    const before = Date.now();
+    const result = h.transport.accounts(access);
+    await Promise.resolve();
+    h.response.end(
+      JSON.stringify({
+        errlist: [{ code: "gen.api", msg: "Too many\nrequests today." }],
+      }),
+    );
+    const error = await result.catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: "http",
+      status: 429,
+      message: "SimpleFIN request failed",
+      detail: "Too many requests today.",
+    });
+    const retryAt = Date.parse((error as { retryAt: string }).retryAt);
+    expect(retryAt).toBeGreaterThanOrEqual(before + 3_600_000);
+    expect(retryAt).toBeLessThanOrEqual(Date.now() + 3_600_000);
+  });
+
+  it("reads only the first few KiB of an error body and ignores an HTML page", async () => {
+    const h = harness();
+    h.response.statusCode = 500;
+    h.response.headers["content-type"] = "text/html";
+    const result = h.transport.accounts(access);
+    await Promise.resolve();
+    h.response.write(Buffer.alloc(SIMPLEFIN_ERROR_BODY_LIMIT + 10, "a"));
+    await expect(result).rejects.toMatchObject({
+      status: 500,
+      detail: null,
+      retryAt: null,
+    });
+    expect(h.response.destroyed).toBe(true);
+  });
+
+  it("settles a stalled error body as the HTTP error it is", async () => {
+    jest.useFakeTimers();
+    try {
+      const h = harness();
+      h.response.statusCode = 403;
+      const result = h.transport.accounts(access);
+      const assertion = expect(result).rejects.toMatchObject({
+        kind: "http",
+        status: 403,
+      });
+      await jest.advanceTimersByTimeAsync(SIMPLEFIN_REQUEST_DEADLINE_MS);
+      await assertion;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   it("never includes underlying transport secrets in an error", async () => {
     const h = harness();
@@ -179,5 +241,51 @@ describe("SimpleFIN bounded HTTPS transport", () => {
       h.transport.accounts(access, { startDate: 0, endDate: 91 * 86400 }),
     ).rejects.toMatchObject({ kind: "invalid_response" });
     expect(h.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("SimpleFIN error body text", () => {
+  it.each([
+    [
+      '{"errlist":[{"msg":"Quota exceeded."}]}',
+      "application/json",
+      "Quota exceeded.",
+    ],
+    [
+      '{"errors":["Old style."],"message":"New style."}',
+      undefined,
+      "Old style. New style.",
+    ],
+    ["Access denied.\r\n", "text/plain; charset=utf-8", "Access denied."],
+    ["<html>Bad gateway</html>", "text/html", null],
+    ["{not json", "application/json", null],
+    ['{"other":1}', "application/json", null],
+    ["", "text/plain", null],
+  ])("reads %j (%s)", (body, type, expected) => {
+    expect(simplefinErrorBodyText(body, type)).toBe(expected);
+  });
+
+  it("bounds the text", () => {
+    expect(simplefinErrorBodyText("x".repeat(1000), "text/plain")).toHaveLength(
+      300,
+    );
+  });
+});
+
+describe("SimpleFIN Retry-After", () => {
+  const now = Date.parse("2026-12-18T12:00:00Z");
+  it.each([
+    ["120", "2026-12-18T12:02:00.000Z"],
+    ["Fri, 18 Dec 2026 13:00:00 GMT", "2026-12-18T13:00:00.000Z"],
+    [["60", "999"], "2026-12-18T12:01:00.000Z"],
+    [undefined, null],
+    ["", null],
+    ["soon", null],
+    ["Thu, 17 Dec 2026 13:00:00 GMT", null],
+    [String(30 * 86_400), null],
+  ])("reads %j", (header, expected) => {
+    expect(simplefinRetryAt(header as string | string[] | undefined, now)).toBe(
+      expected,
+    );
   });
 });

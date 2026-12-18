@@ -1,0 +1,101 @@
+{
+  "title": "배송",
+  "none": "이 구매는 추적 중이 아닙니다.",
+  "loadFailed": "배송 상태를 불러오지 못했습니다.",
+  "package": "택배 {number}",
+  "trackingNumber": "운송장 번호 {number}",
+  "carrier": "택배사 {carrier}",
+  "status": {
+    "order_received": "주문 접수",
+    "ready_to_ship": "출고 준비",
+    "picked_up": "집화 완료",
+    "in_transit": "이동 중",
+    "out_for_delivery": "배송 출발",
+    "delivered": "배송 완료"
+  },
+  "badge": {
+    "partial": "{count}개 중 {delivered}개 배송 완료",
+    "ariaLabel": "배송: {label}"
+  },
+  "stepper": {
+    "reached": " (도달함)",
+    "notReached": " (도달하지 않음)"
+  },
+  "source": {
+    "email": "이메일",
+    "ai": "이메일에서 AI가 읽음",
+    "manual": "직접 추가"
+  },
+  "form": {
+    "status": "상태",
+    "occurredAt": "날짜 및 시간",
+    "occurredAtHelp": "날짜와 시간을 비워 두면 현재 시각을 사용합니다.",
+    "trackingNumber": "운송장 번호 (선택)",
+    "carrier": "택배사 (선택)",
+    "cancel": "취소"
+  },
+  "actions": {
+    "track": "배송 추적",
+    "startTracking": "추적 시작",
+    "update": "상태 업데이트",
+    "saveStatus": "상태 저장",
+    "stop": "추적 중지"
+  },
+  "events": {
+    "title": "배송 이벤트",
+    "remove": "{status} 이벤트 삭제",
+    "removeTitle": "이 이벤트 삭제"
+  },
+  "stopDialog": {
+    "title": "추적을 중지하시겠습니까?",
+    "message": "이 택배는 더 이상 추적되지 않습니다. 이메일에서 읽은 이벤트는 보류되고 직접 추가한 이벤트는 삭제됩니다.",
+    "confirm": "추적 중지"
+  },
+  "toasts": {
+    "tracking": "이 배송을 추적 중입니다",
+    "trackFailed": "추적을 시작하지 못했습니다",
+    "updated": "상태를 업데이트했습니다",
+    "updateFailed": "상태를 업데이트하지 못했습니다",
+    "stopped": "추적을 중지했습니다",
+    "stopFailed": "추적을 중지하지 못했습니다",
+    "eventRemoved": "이벤트를 삭제했습니다",
+    "eventRemoveFailed": "이벤트를 삭제하지 못했습니다"
+  },
+  "report": {
+    "tabsLabel": "배송 상태",
+    "current": "진행 중",
+    "past": "지난 배송",
+    "loadFailed": "배송 정보를 불러오지 못했습니다.",
+    "emptyCurrent": "배송 중인 택배가 없습니다.",
+    "emptyPast": "지난 배송이 없습니다.",
+    "noPayee": "—",
+    "noRecentUpdate": "최근 업데이트 없음",
+    "timeline": "타임라인",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "{payee} 거래 열기",
+    "duration": {
+      "days": "{days}일 {hours}시간",
+      "hours": "{hours}시간 {minutes}분",
+      "minutes": "{minutes}분",
+      "lessThanMinute": "1분 미만"
+    },
+    "unmatched": {
+      "title": "연결되지 않은 이메일",
+      "description": "구매와 연결하지 못한 배송 이메일입니다.",
+      "empty": "연결되지 않은 배송 이메일이 없습니다.",
+      "loadFailed": "연결되지 않은 이메일을 불러오지 못했습니다.",
+      "from": "보낸 사람: {sender}",
+      "reads": "{status}(으)로 읽힘",
+      "chooseLabel": "연결할 구매",
+      "choosePlaceholder": "구매 선택",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "일치할 만한 구매가 없습니다",
+      "link": "연결",
+      "dismiss": "무시",
+      "linked": "이메일을 구매에 연결했습니다",
+      "linkFailed": "이메일을 연결하지 못했습니다",
+      "dismissed": "이메일을 무시했습니다",
+      "dismissFailed": "이메일을 무시하지 못했습니다"
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { SimplefinClient } from "./providers/simplefin/simplefin.client";
 import { SimplefinTransport } from "./providers/simplefin/simplefin.transport";
 import { SimplefinCredentialsService } from "./simplefin-credentials.service";
 import { SimplefinRequestBudgetService } from "./simplefin-request-budget.service";
+import { SimplefinReadStoreService } from "./simplefin-read-store.service";
 import { Module, type OnModuleInit } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { AccountsModule } from "../accounts/accounts.module";
@@ -84,6 +85,7 @@ import { EnableBankingProvider } from "./providers/enable-banking/enable-banking
     SimplefinProvider,
     { provide: SimplefinTransport, useFactory: () => new SimplefinTransport() },
     SimplefinRequestBudgetService,
+    SimplefinReadStoreService,
     BankSyncConnectionsService,
     BankSyncWriterService,
     BankSyncPreviewService,

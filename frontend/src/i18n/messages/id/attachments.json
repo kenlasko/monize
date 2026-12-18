@@ -83,5 +83,18 @@
     "page": "Halaman {page} dari {total}",
     "open": "Pratinjau {name}"
   },
-  "fromEmail": "Dari email: {subject}"
+  "fromEmail": "Dari email: {subject}",
+  "account": {
+    "title": "Dokumen",
+    "empty": "Belum ada dokumen",
+    "tooMany": "Maksimum {max} dokumen per akun",
+    "pendingHint": "Dokumen akan diunggah saat Anda menyimpan akun.",
+    "uploadFailedAfterCreate": "Akun dibuat, tetapi {count, plural, one {dokumen berikut} other {dokumen berikut}} tidak dapat diunggah: {names}. Tambahkan dari bagian Dokumen pada akun."
+  },
+  "statement": {
+    "title": "File laporan",
+    "empty": "Belum ada file laporan",
+    "tooMany": "Maksimum {max} file per laporan",
+    "pendingHint": "File akan diunggah saat Anda menyimpan laporan."
+  }
 }

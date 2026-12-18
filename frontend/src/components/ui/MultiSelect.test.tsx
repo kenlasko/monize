@@ -704,6 +704,42 @@ describe('MultiSelect', () => {
     });
   });
 
+  describe('group', () => {
+    const sectioned: MultiSelectOption[] = [
+      { value: 'a', label: 'Alpha', group: 'Favourites' },
+      { value: 'b', label: 'Beta', group: 'Other accounts' },
+      { value: 'c', label: 'Gamma', group: 'Other accounts' },
+    ];
+
+    it('draws one heading above each run of options sharing a group', () => {
+      render(<MultiSelect options={sectioned} value={[]} onChange={onChange} />);
+      fireEvent.click(screen.getByRole('button'));
+
+      expect(screen.getAllByText('Favourites')).toHaveLength(1);
+      expect(screen.getAllByText('Other accounts')).toHaveLength(1);
+      const text = screen.getByText('Favourites').parentElement!.textContent!;
+      expect(text.indexOf('Favourites')).toBeLessThan(text.indexOf('Alpha'));
+      expect(text.indexOf('Alpha')).toBeLessThan(text.indexOf('Other accounts'));
+      expect(text.indexOf('Other accounts')).toBeLessThan(text.indexOf('Beta'));
+    });
+
+    it('drops the heading of a group a search emptied', () => {
+      render(<MultiSelect options={sectioned} value={[]} onChange={onChange} />);
+      fireEvent.click(screen.getByRole('button'));
+      fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'gam' } });
+
+      expect(screen.queryByText('Favourites')).not.toBeInTheDocument();
+      expect(screen.getByText('Other accounts')).toBeInTheDocument();
+    });
+
+    it('draws no heading on an ungrouped list', () => {
+      render(<MultiSelect options={flatOptions} value={[]} onChange={onChange} />);
+      fireEvent.click(screen.getByRole('button'));
+
+      expect(document.querySelector('p.uppercase')).toBeNull();
+    });
+  });
+
   describe('caret variant', () => {
     it('draws only a named chevron, and opens the same checklist', () => {
       render(

@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Loại tài liệu chỉ áp dụng cho tài liệu của bảo hành",
     "copyNotOwnDocument": "Chỉ có thể thêm tài liệu của chính bạn vào một bảo hành",
     "copyAlreadyOnWarranty": "Tài liệu này đã có trong bảo hành này",
-    "copySourceChanged": "Tài liệu đã thay đổi trong khi đang được thêm. Vui lòng thử lại."
+    "copySourceChanged": "Tài liệu đã thay đổi trong khi đang được thêm. Vui lòng thử lại.",
+    "accountNotFound": "Không tìm thấy tài khoản",
+    "statementNotFound": "Không tìm thấy sao kê",
+    "tooManyForAccount": "Tài khoản này đã đạt tối đa {{ max }} tài liệu",
+    "tooManyForStatement": "Sao kê này đã đạt tối đa {{ max }} tệp"
+  },
+  "accountStatements": {
+    "accountNotFound": "Không tìm thấy tài khoản",
+    "notFound": "Không tìm thấy sao kê",
+    "dateTaken": "Tài khoản này đã có sao kê ngày {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Không tìm thấy tài khoản với ID {{ id }}",
@@ -49,6 +58,7 @@
     "updateClosed": "Không thể cập nhật tài khoản đã đóng",
     "changeCurrencyWithTransactions": "Không thể thay đổi tiền tệ của tài khoản đã có giao tác.",
     "changeCurrencyWithBalanceOrSchedules": "Không thể đổi tiền tệ của tài khoản có số dư đầu kỳ hoặc giao dịch định kỳ.",
+    "changeCurrencyWithStatementBalances": "Tài khoản này có sao kê đã ghi số dư. Hãy xóa các số dư đó hoặc xóa sao kê trước khi đổi tiền tệ của tài khoản.",
     "alreadyClosed": "Tài khoản đã được đóng",
     "closeWithFutureTransactions": "Không thể đóng tài khoản có giao dịch mang ngày trong tương lai. Tài khoản có {{ count }} giao dịch mang ngày sau hôm nay; hãy xóa hoặc hủy bỏ chúng trước.",
     "closeWithHoldings": "Không thể đóng tài khoản đầu tư vẫn còn nắm giữ chứng khoán ({{ symbols }}); hãy bán hoặc chuyển đi trước.",
@@ -1081,6 +1091,7 @@
     "jointMoveHasOpenReview": "Một đánh giá AI cho giao dịch này vẫn đang mở nên không thể chuyển sang tài khoản được chia sẻ. Hãy áp dụng hoặc từ chối đánh giá trước, rồi chuyển.",
     "jointMoveHasEmailReceipt": "Giao dịch này được ghi từ một biên lai email, nên chuyển nó sẽ làm mất liên kết với biên lai. Thay vào đó, hãy nhập nó trong tài khoản được chia sẻ.",
     "jointMoveHasSharedExpense": "Giao dịch này thuộc một chi phí chung nên không thể chuyển sang tài khoản được chia sẻ. Hãy hủy liên kết trong Chi phí chung trước, rồi chuyển.",
+    "jointMoveHasDeliveries": "Giao dịch này có các đơn giao hàng đang được theo dõi nên chuyển sang tài khoản được chia sẻ sẽ làm mất chúng. Hãy dừng theo dõi trước, rồi chuyển.",
     "currencyMustMatchAccount": "Tiền tệ giao dịch {{ supplied }} phải khớp với tiền tệ của tài khoản {{ account }}. Hãy dùng originalAmount và originalCurrencyCode cho bút toán ngoại tệ.",
     "transferSameCurrencyMustConserve": "Giao dịch chuyển khoản giữa hai tài khoản {{ currency }} phải chuyển cùng một số tiền ở cả hai bên",
     "transferSameCurrencyRateMustBeOne": "Giao dịch chuyển khoản giữa hai tài khoản {{ currency }} không thể có tỷ giá khác 1",
@@ -1216,6 +1227,12 @@
     "simplefinSubscriptionRequired": "SimpleFIN Bridge yêu cầu gói đăng ký đang hoạt động. Hãy kiểm tra thanh toán trong SimpleFIN Bridge.",
     "simplefinReadFailed": "SimpleFIN không cung cấp được dữ liệu tài khoản đầy đủ. Hãy kiểm tra kết nối trong SimpleFIN Bridge.",
     "simplefinQuotaExhausted": "Đã hết hạn mức yêu cầu SimpleFIN. Chờ hạn mức được bổ sung rồi thử lại lô hiện tại.",
+    "simplefinDailyLimitReached": "Không có gì được tải xuống: lần đọc này cần {{ needed }} yêu cầu SimpleFIN và chỉ còn {{ remaining }} trong số {{ limit }} yêu cầu mà Monize tự cho phép trong 24 giờ.",
+    "simplefinLimitReason": "SimpleFIN vô hiệu hóa quyền truy cập của các ứng dụng yêu cầu thường xuyên hơn.",
+    "simplefinReadTooLarge": "Không có gì được tải xuống: lần đọc này cần {{ needed }} yêu cầu SimpleFIN, nhiều hơn {{ limit }} yêu cầu mà Monize tự cho phép trong 24 giờ. Hãy đặt ngày bắt đầu muộn hơn cho tài khoản ngân hàng này.",
+    "simplefinThrottled": "SimpleFIN Bridge đã từ chối yêu cầu vì có quá nhiều yêu cầu. Không có gì được nhập.",
+    "simplefinSaid": "SimpleFIN cho biết: \"{{ detail }}\"",
+    "simplefinNextRequestAt": "Yêu cầu tiếp theo có thể thực hiện lúc {{ time }}.",
     "simplefinClaimNotSent": "SimpleFIN tạm thời không khả dụng. Mã thiết lập chưa được gửi; hãy thử lại sau bằng chính mã này.",
     "selectionConflict": "Mỗi giao dịch chỉ có thể có một quyết định: nhập, thêm vào ngoại lệ, gộp, giữ của bạn hoặc thay thế của bạn.",
     "duplicateNeedsPreview": "Quyết định về một giao dịch có thể trùng lặp cần phần xem trước đã hiển thị nó. Chưa có gì được nhập; hãy xem trước lại.",
@@ -1263,6 +1280,16 @@
       "invalidUrl": "ProductURL phải là địa chỉ http hoặc https",
       "invalidField": "{{ field }} không hợp lệ"
     }
+  },
+  "deliveries": {
+    "notFound": "Không tìm thấy đơn giao hàng đó.",
+    "eventNotFound": "Không tìm thấy trạng thái giao hàng đó.",
+    "invalidTrackingNumber": "Mã theo dõi gồm 8 đến 40 chữ cái và chữ số, có ít nhất một chữ số.",
+    "occurredAtInFuture": "Trạng thái không thể có ngày ở tương lai.",
+    "alreadyTracked": "Giao dịch này đã theo dõi kiện hàng đó. Hãy cập nhật trạng thái của nó.",
+    "duplicateTrackingNumber": "Một kiện hàng khác của giao dịch này đã có mã theo dõi đó.",
+    "eventNotUnmatched": "Trạng thái này đã thuộc về một đơn giao hàng. Hãy gỡ nó khỏi đơn giao hàng.",
+    "changed": "Đơn giao hàng này đã thay đổi trong lúc bạn đang thao tác. Hãy tải lại rồi thử lại."
   },
   "loanFees": {
     "duplicateCategory": "Mỗi khoản phí của khoản vay thế chấp cần một danh mục riêng.",

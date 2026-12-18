@@ -183,6 +183,49 @@ describe("AttachmentsController", () => {
     });
   });
 
+  // Account documents D3/D7: one route per parent, owner-only, no kind on
+  // the request (D8), so the service gets the parent and the pair only.
+  describe("the account and statement routes", () => {
+    it.each([
+      ["uploadForAccount", "account", "acc-1"],
+      ["uploadForStatement", "account-statement", "stmt-1"],
+    ] as const)(
+      "%s uploads a scanned pair under its parent with no kind",
+      async (method, kind, id) => {
+        const file = { originalname: "s-scan.jpg" } as Express.Multer.File;
+        const original = { originalname: "s.jpg" } as Express.Multer.File;
+        const created = { id: "a3" } as TransactionAttachment;
+        service.create.mockResolvedValue(created);
+
+        const result = await controller[method](req, id, {
+          file: [file],
+          original: [original],
+        });
+
+        expect(result).toBe(created);
+        expect(service.create).toHaveBeenCalledWith(
+          "user-1",
+          { kind, id },
+          file,
+          original,
+        );
+      },
+    );
+
+    it.each([
+      ["findAllForAccount", "account", "acc-1"],
+      ["findAllForStatement", "account-statement", "stmt-1"],
+    ] as const)("%s lists under its parent", async (method, kind, id) => {
+      const rows = [{ id: "a3" }] as AttachmentListItem[];
+      service.findAllFor.mockResolvedValue(rows);
+
+      const result = await controller[method](req, id);
+
+      expect(result).toBe(rows);
+      expect(service.findAllFor).toHaveBeenCalledWith("user-1", { kind, id });
+    });
+  });
+
   it("streams a download with hardened headers", async () => {
     service.getForDownload.mockResolvedValue({
       data: Buffer.from("bytes"),
@@ -246,6 +289,10 @@ describe("AttachmentsController", () => {
       "upload",
       "findAll",
       "uploadForWarranty",
+      "uploadForAccount",
+      "findAllForAccount",
+      "uploadForStatement",
+      "findAllForStatement",
       "updateDocumentKind",
       "remove",
     ]) {

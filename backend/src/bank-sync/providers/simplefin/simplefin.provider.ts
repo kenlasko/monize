@@ -1,4 +1,7 @@
-import { simplefinRedactor } from "./simplefin-redact";
+import {
+  simplefinMessageRedactor,
+  simplefinRedactor,
+} from "./simplefin-redact";
 import { tr } from "../../../i18n/translate";
 import { Injectable } from "@nestjs/common";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -11,20 +14,29 @@ import {
 import { todayYMD } from "../../../common/date-utils";
 import { FIAT_MONEY_DECIMALS, moneyUnits } from "../../../common/round.util";
 import { syncWindow } from "../../bank-sync-window";
-import { SimplefinRequestBudgetService } from "../../simplefin-request-budget.service";
+import {
+  SIMPLEFIN_DAILY_REQUEST_LIMIT,
+  SimplefinRequestBudgetService,
+} from "../../simplefin-request-budget.service";
 import { BankSyncProviderError } from "../bank-sync-provider.errors";
 import type {
   BankBalance,
   BankTransaction,
   SimplefinCredentials,
 } from "../bank-sync-provider.interface";
+import { SimplefinReadStoreService } from "../../simplefin-read-store.service";
 import { SimplefinClient } from "./simplefin.client";
-import { SimplefinTransportError } from "./simplefin.transport";
+import {
+  simplefinBudgetRefusal,
+  simplefinReadTooLarge,
+  simplefinReportedFailure,
+  simplefinRequestFailure,
+} from "./simplefin.errors";
 import { simplefinAccessRequest } from "./simplefin.urls";
-import { simplefinWindows } from "./simplefin.windows";
+import { simplefinWindows, simplefinWindowsPadded } from "./simplefin.windows";
 import {
   mapSimplefinAccountSet,
-  simplefinAccountBlocked,
+  simplefinAccountBlockingErrors,
 } from "./simplefin.mapper";
 
 interface AccountRead {
@@ -32,15 +44,29 @@ interface AccountRead {
   transactions: BankTransaction[];
   balance: BankBalance | null;
   pending: number;
+  download?: SimplefinDownload;
 }
 interface StoredRead extends AccountRead {
   blocked: boolean;
+  /** What SimpleFIN said about the account when it blocked it (redacted). */
+  problems: string[];
   balanceAt: number | null;
+}
+/** When the data of a read was downloaded, and whether a stored download answered it. */
+export interface SimplefinDownload {
+  /** When SimpleFIN sent the data (ISO 8601). */
+  fetchedAt: string;
+  /** True when a stored download answered, nothing being asked of SimpleFIN. */
+  reused: boolean;
+}
+interface CompleteRead {
+  accounts: Map<string, StoredRead>;
+  download: SimplefinDownload;
 }
 interface ReadScope {
   userId: string;
   window: { dateFrom: string; dateTo: string } | null;
-  reads: Map<string, Promise<Map<string, StoredRead>>>;
+  reads: Map<string, Promise<CompleteRead>>;
 }
 
 /** The existing planner uses numbers; refuse values that lose a four-decimal unit. */
@@ -53,6 +79,11 @@ function fitsPlanner(amount: string): boolean {
     Number.isSafeInteger(moneyUnits(value, FIAT_MONEY_DECIMALS)) &&
     value.toFixed(4) === canonical
   );
+}
+
+/** An account a read can answer for: present, not blocked, with a currency. */
+function usableAccount(account: StoredRead | undefined): boolean {
+  return !!account && !account.blocked && !!account.currencyCode;
 }
 
 function invalid(): never {
@@ -70,12 +101,25 @@ function invalid(): never {
 export class SimplefinProvider {
   readonly name = "simplefin" as const;
   private readonly scope = new AsyncLocalStorage<ReadScope>();
+  /** Set while the operation may be answered from a stored download. */
+  private readonly reuse = new AsyncLocalStorage<true>();
 
   constructor(
     private readonly dataSource: DataSource,
     private readonly budget: SimplefinRequestBudgetService,
     private readonly client: SimplefinClient,
+    private readonly store: SimplefinReadStoreService,
   ) {}
+
+  /**
+   * Let the reads `run` makes be answered from a stored download of the last
+   * `SIMPLEFIN_READ_REUSE_HOURS` (issue #3134): a preview and the
+   * confirmation of its plan. Everything else (a manual sync, the daily sync,
+   * "Download again") downloads, and stores what it downloaded.
+   */
+  withStoredReads<T>(run: () => Promise<T>): Promise<T> {
+    return this.reuse.run(true, run);
+  }
 
   /** A connection sync or daily user run shares one complete read across its eligible accounts. */
   async withReadContext<T>(
@@ -154,11 +198,22 @@ export class SimplefinProvider {
     ]);
     let read = scope?.reads.get(key);
     if (!read) {
-      read = this.fetchComplete(userId, credentials, range);
+      read = this.completeRead(userId, credentials, range, true);
       scope?.reads.set(key, read);
     }
-    const accounts = await read;
-    const account = accounts.get(accountId);
+    let { accounts, download } = await read;
+    let account = accounts.get(accountId);
+    if (download.reused && !usableAccount(account)) {
+      // A stored download that cannot answer for this account (added at
+      // SimpleFIN after it, or blocked in it) would refuse every retry until
+      // it expired: download instead, which replaces it.
+      read = this.completeRead(userId, credentials, range, false);
+      scope?.reads.set(key, read);
+      ({ accounts, download } = await read);
+      account = accounts.get(accountId);
+    }
+    if (account?.blocked && account.problems.length > 0)
+      throw simplefinReportedFailure(account.problems, (value) => value);
     if (!account || account.blocked || !account.currencyCode) invalid();
     return {
       currencyCode: account.currencyCode,
@@ -171,85 +226,103 @@ export class SimplefinProvider {
       ),
       balance: account.balance,
       pending: account.pending,
+      download,
     };
   }
 
-  private async fetchComplete(
+  /**
+   * One complete read of `range`: a stored download when this operation may
+   * reuse one (`withStoredReads`) and one covers it, otherwise a new download,
+   * which is then stored for the operations that may reuse it.
+   */
+  private async completeRead(
     userId: string,
     credentials: SimplefinCredentials,
     range: { dateFrom: string; dateTo: string },
-  ): Promise<Map<string, StoredRead>> {
-    const origin = simplefinAccessRequest(credentials.accessUrl).root.origin;
-    const safeText = simplefinRedactor(credentials.accessUrl);
+    mayReuse: boolean,
+  ): Promise<CompleteRead> {
+    const key = {
+      userId,
+      credentialId: credentials.credentialId,
+      accessUrlHash: hashToken(credentials.accessUrl),
+    };
+    const storedRange = { ...range, padded: simplefinWindowsPadded() };
+    if (mayReuse && this.reuse.getStore()) {
+      const stored = await this.store.find(key, storedRange);
+      if (stored) {
+        const set = this.accountSet(credentials);
+        for (const payload of stored.payloads) set.add(payload);
+        return {
+          accounts: set.finish(stored.payloads.length),
+          download: { fetchedAt: stored.fetchedAt, reused: true },
+        };
+      }
+    }
     const windows = simplefinWindows(range.dateFrom, range.dateTo);
-    const result = new Map<string, StoredRead>();
-    const seenRows = new Map<string, string>();
-    const appearances = new Map<string, number>();
-    let count = 0;
     // A failed later window rejects this promise before any account is handed
     // to the planner/writer. Reservations are durable and never refunded.
-    if (windows.length > 24)
-      throw new BankSyncProviderError(
-        "rate_limited",
-        tr(
-          "errors.bankSync.simplefinQuotaExhausted",
-          "SimpleFIN request quota exhausted. Wait for quota to replenish and retry the current batch.",
-        ),
-      );
+    if (windows.length > SIMPLEFIN_DAILY_REQUEST_LIMIT)
+      throw simplefinReadTooLarge(windows.length);
     const reservation = await this.budget.reserve(
       userId,
       credentials.credentialId,
       windows.length,
     );
     if (!reservation.allowed)
-      throw new BankSyncProviderError(
-        "rate_limited",
-        tr(
-          "errors.bankSync.simplefinQuotaExhausted",
-          "SimpleFIN request quota exhausted. Wait for quota to replenish and retry the current batch.",
-        ),
-      );
+      throw simplefinBudgetRefusal(reservation, windows.length);
+    const safeMessage = simplefinMessageRedactor(credentials.accessUrl);
+    const set = this.accountSet(credentials);
+    const payloads: unknown[] = [];
     for (const window of windows) {
       let payload: unknown;
       try {
         payload = await this.client.accounts(credentials.accessUrl, window);
       } catch (error) {
-        const status =
-          error instanceof SimplefinTransportError ? error.status : undefined;
-        const kind =
-          status === 401 || status === 403
-            ? "bad_request"
-            : status === 402
-              ? "bad_request"
-              : status === 429
-                ? "rate_limited"
-                : error instanceof SimplefinTransportError &&
-                    error.kind !== "transport" &&
-                    (status ?? 0) < 500
-                  ? "invalid_response"
-                  : "unavailable";
-        throw new BankSyncProviderError(
-          kind,
-          status === 401 || status === 403
-            ? tr(
-                "errors.bankSync.simplefinCredentialsUnreadable",
-                "The stored SimpleFIN credentials cannot be read. Reconnect using a new setup token from SimpleFIN Bridge.",
-              )
-            : status === 402
-              ? tr(
-                  "errors.bankSync.simplefinSubscriptionRequired",
-                  "SimpleFIN Bridge requires an active subscription. Review billing in SimpleFIN Bridge.",
-                )
-              : tr(
-                  "errors.bankSync.simplefinReadFailed",
-                  "SimpleFIN could not provide complete account data. Review the connection in SimpleFIN Bridge.",
-                ),
-          status ?? null,
-        );
+        throw simplefinRequestFailure(error, safeMessage);
       }
+      // Mapped as it arrives: a blocking error stops the read before the
+      // next window is asked for.
+      set.add(payload);
+      payloads.push(payload);
+    }
+    const accounts = set.finish(windows.length);
+    const fetchedAt =
+      (await this.store.save(
+        key,
+        storedRange,
+        range.dateTo >= todayYMD(),
+        payloads,
+      )) || new Date().toISOString();
+    return { accounts, download: { fetchedAt, reused: false } };
+  }
+
+  /**
+   * Folds the Account Set responses of one read, window by window, into each
+   * account's rows, balance and blocking state. A new download and a stored
+   * one go through the same mapping.
+   */
+  private accountSet(credentials: SimplefinCredentials): {
+    add(payload: unknown): void;
+    finish(windowCount: number): Map<string, StoredRead>;
+  } {
+    const origin = simplefinAccessRequest(credentials.accessUrl).root.origin;
+    const safeText = simplefinRedactor(credentials.accessUrl);
+    const safeMessage = simplefinMessageRedactor(credentials.accessUrl);
+    const result = new Map<string, StoredRead>();
+    const seenRows = new Map<string, string>();
+    const appearances = new Map<string, number>();
+    let count = 0;
+    const add = (payload: unknown): void => {
       const set = mapSimplefinAccountSet(payload, origin);
       // Unknown/unscoped errors must also refuse a payload containing no accounts.
-      if (set.errors.some((e) => !e.connectionId && !e.accountId)) invalid();
+      const unscoped = set.errors.filter(
+        (e) => !e.connectionId && !e.accountId,
+      );
+      if (unscoped.length > 0)
+        throw simplefinReportedFailure(
+          unscoped.map((e) => e.message),
+          safeMessage,
+        );
       for (const remote of set.accounts) {
         count +=
           remote.transactions.length +
@@ -265,18 +338,25 @@ export class SimplefinProvider {
             balance: null,
             pending: 0,
             blocked: false,
+            problems: [],
             currencyCode: remote.descriptor.currencyCode,
             balanceAt: null,
           };
           result.set(id, account);
         }
+        const blocking = simplefinAccountBlockingErrors(
+          set.errors,
+          remote.connectionId,
+          remote.remoteAccountId,
+        );
+        for (const problem of blocking) {
+          const said = safeMessage(problem.message);
+          if (said && !account.problems.includes(said))
+            account.problems.push(said);
+        }
         if (
           !remote.transactionsComplete ||
-          simplefinAccountBlocked(
-            set.errors,
-            remote.connectionId,
-            remote.remoteAccountId,
-          ) ||
+          blocking.length > 0 ||
           account.currencyCode !== remote.descriptor.currencyCode
         )
           account.blocked = true;
@@ -327,9 +407,14 @@ export class SimplefinProvider {
           });
         }
       }
-    }
-    for (const [id, account] of result)
-      if (appearances.get(id) !== windows.length) account.blocked = true;
-    return result;
+    };
+    return {
+      add,
+      finish: (windowCount) => {
+        for (const [id, account] of result)
+          if (appearances.get(id) !== windowCount) account.blocked = true;
+        return result;
+      },
+    };
   }
 }

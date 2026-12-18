@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "書類の種類は保証の書類にのみ指定できます",
     "copyNotOwnDocument": "保証に追加できるのは、自分の書類のみです",
     "copyAlreadyOnWarranty": "この書類はすでにこの保証に追加されています",
-    "copySourceChanged": "追加中にドキュメントが変更されました。もう一度お試しください。"
+    "copySourceChanged": "追加中にドキュメントが変更されました。もう一度お試しください。",
+    "accountNotFound": "勘定科目が見つかりません",
+    "statementNotFound": "明細が見つかりません",
+    "tooManyForAccount": "この勘定科目のドキュメントはすでに上限の {{ max }} 件です",
+    "tooManyForStatement": "この明細のファイルはすでに上限の {{ max }} 件です"
+  },
+  "accountStatements": {
+    "accountNotFound": "勘定科目が見つかりません",
+    "notFound": "明細が見つかりません",
+    "dateTaken": "この勘定科目には{{ date }}の明細がすでにあります"
   },
   "accounts": {
     "accountWithIdNotFound": "ID {{ id }} の口座が見つかりません",
@@ -49,6 +58,7 @@
     "updateClosed": "閉鎖された口座は更新できません",
     "changeCurrencyWithTransactions": "取引のある口座の通貨は変更できません。",
     "changeCurrencyWithBalanceOrSchedules": "開始残高または予定取引がある口座の通貨は変更できません。",
+    "changeCurrencyWithStatementBalances": "この口座には残高が記録された明細があります。通貨を変更する前に、それらの残高を消去するか明細を削除してください。",
     "alreadyClosed": "口座はすでに閉鎖されています",
     "closeWithFutureTransactions": "将来の日付の取引がある口座は閉鎖できません。今日より後の日付の取引が {{ count }} 件あります。先に削除または無効化してください。",
     "closeWithHoldings": "証券を保有している投資口座は閉鎖できません（{{ symbols }}）。先に売却または移管してください。",
@@ -1081,6 +1091,7 @@
     "jointMoveHasOpenReview": "この取引の AI レビューがまだ未完了のため、共有口座に移動できません。先にレビューを適用または却下してから移動してください。",
     "jointMoveHasEmailReceipt": "この取引はメールの領収書から登録されたため、移動すると領収書とのリンクが失われます。代わりに共有口座で入力してください。",
     "jointMoveHasSharedExpense": "この取引は共有経費の一部のため、共有口座に移動できません。先に共有経費でリンクを解除してから移動してください。",
+    "jointMoveHasDeliveries": "この取引には追跡中の配送があるため、共有口座に移動するとそれらが失われます。先に追跡を停止してから移動してください。",
     "currencyMustMatchAccount": "取引通貨 {{ supplied }} は口座通貨 {{ account }} と一致する必要があります。外貨での入力には originalAmount と originalCurrencyCode を使用してください。",
     "transferSameCurrencyMustConserve": "{{ currency }} 口座間の振替は両側で同じ金額でなければなりません",
     "transferSameCurrencyRateMustBeOne": "{{ currency }} 口座間の振替に 1 以外の為替レートは指定できません",
@@ -1216,6 +1227,12 @@
     "simplefinSubscriptionRequired": "SimpleFIN Bridge には有効なサブスクリプションが必要です。SimpleFIN Bridge で請求情報を確認してください。",
     "simplefinReadFailed": "SimpleFINから完全な口座データを取得できませんでした。SimpleFIN Bridgeで接続を確認してください。",
     "simplefinQuotaExhausted": "SimpleFINのリクエスト上限に達しました。利用枠が回復したら、現在のバッチを再試行してください。",
+    "simplefinDailyLimitReached": "何もダウンロードされていません。この読み取りには {{ needed }} 件の SimpleFIN リクエストが必要ですが、Monize が 24 時間で自らに許可している {{ limit }} 件のうち残りは {{ remaining }} 件だけです。",
+    "simplefinLimitReason": "SimpleFIN は、より頻繁にリクエストするアプリのアクセスを無効にします。",
+    "simplefinReadTooLarge": "何もダウンロードされていません。この読み取りには {{ needed }} 件の SimpleFIN リクエストが必要で、Monize が 24 時間で自らに許可している {{ limit }} 件を超えています。この銀行口座の開始日をより新しい日付に設定してください。",
+    "simplefinThrottled": "リクエストが多すぎるため、SimpleFIN Bridge がリクエストを拒否しました。何もインポートされていません。",
+    "simplefinSaid": "SimpleFIN からのメッセージ:「{{ detail }}」",
+    "simplefinNextRequestAt": "次のリクエストは {{ time }} に実行できます。",
     "simplefinClaimNotSent": "SimpleFINは一時的に利用できません。設定トークンは送信されていません。後で同じトークンを再試行してください。",
     "selectionConflict": "1 つの取引に指定できる判断は 1 つだけです: インポート、例外に追加、マージ、自分の取引を残す、自分の取引を置き換えるのいずれかです。",
     "duplicateNeedsPreview": "重複の可能性に関する判断には、それを表示したプレビューが必要です。何もインポートされていません。もう一度プレビューしてください。",
@@ -1263,6 +1280,16 @@
       "invalidUrl": "ProductURL は http または https のアドレスにしてください",
       "invalidField": "{{ field }} が無効です"
     }
+  },
+  "deliveries": {
+    "notFound": "その配送が見つかりません。",
+    "eventNotFound": "その配送ステータスが見つかりません。",
+    "invalidTrackingNumber": "追跡番号は、8～40文字の英数字で、数字を1文字以上含める必要があります。",
+    "occurredAtInFuture": "ステータスの日付を未来にすることはできません。",
+    "alreadyTracked": "この取引ではすでにその荷物を追跡しています。代わりにステータスを更新してください。",
+    "duplicateTrackingNumber": "この取引の別の荷物にすでにその追跡番号が設定されています。",
+    "eventNotUnmatched": "このステータスはすでに配送に属しています。代わりに配送から削除してください。",
+    "changed": "作業中にこの配送が変更されました。再読み込みしてもう一度お試しください。"
   },
   "loanFees": {
     "duplicateCategory": "住宅ローンの各費用には個別のカテゴリが必要です。",

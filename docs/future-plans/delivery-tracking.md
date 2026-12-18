@@ -5,8 +5,9 @@ Companion files: [`delivery-tracking-tasks.md`](./delivery-tracking-tasks.md)
 (the specification every task is held to).
 
 Status: **approved** by the maintainer on 2026-12-15, written against `main` at
-`cce1e68e`. **Not started**: only the specification and this plan exist (task
-S1). The build begins at D1 in a later session.
+`cce1e68e`. **Built** on the `feat/delivery-tracking` branch: tasks S1 to X1 are done and
+the translations (T1) remain. The decisions the build added to the
+specification are in its section 13.
 
 ## 1. Assumptions a fresh session must restate
 

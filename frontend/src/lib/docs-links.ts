@@ -117,6 +117,7 @@ export const DOCS_LINKS = {
   quickAdd: { page: 'transactions', section: 'quick-add' },
   transactionStatus: { page: 'transactions', section: 'transaction-status' },
   transactionReconcile: { page: 'accounts', section: 'account-reconciliation' },
+  accountStatements: { page: 'accounts', section: 'statements' },
   warranties: { page: 'warranties' },
   warrantyClaims: { page: 'warranties', section: 'claims' },
 } as const satisfies Record<string, DocsTarget>;
