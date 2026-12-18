@@ -26,6 +26,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 | **Bank Sync** | Import booked transactions straight from your bank (see [Bank Sync](#bank-sync)) |
 | **Email Receipts** | A mailbox for order confirmations and the profiles that read them (see [Email Receipts](email-receipts.md)) |
 | **Payee Lookup** | Where a payee's contact details come from (see [Payee Lookup](#payee-lookup)) |
+| **Documents** | Every file you have uploaded, with where it is stored and what it is attached to (see [Documents](#documents)) |
 | **Backup & Restore** | Your own manual export and restore (see [Backup and Restore](backup-and-restore.md)). Scheduled backups are configured by an administrator on [Admin > Backups](#automatic-backups-admin) |
 | **Help & Support** | Documentation links and the support backup (see [Help and Support](#help-and-support)) |
 | **Guided Tours** | Every walkthrough Monize offers (see [Guided Tours](#guided-tours)) |
@@ -413,6 +414,43 @@ GOOGLE_PLACES_MONTHLY_CAP=1000   # optional, default 1000
 When this is set, Google Places is available to every user on the instance and the operator's limit is the only one that applies. Users then see only *"Configured by this server's administrator"* and an on/off switch -- they cannot enter or see a key, and cannot change the limit. Every user's lookups spend the operator's allowance.
 
 Leave `GOOGLE_PLACES_API_KEY` unset and each user configures their own key and their own limit, as described above.
+
+---
+
+## Documents
+
+**Settings > Documents** lists every file you have uploaded to Monize, wherever it is attached: receipts on transactions, a warranty's receipt, manual and photos, an account's documents, the files of an account statement, and documents on a shared expense or shared group.
+
+### Summary
+
+Above the list, a summary covers all of your documents, not only the page you are looking at:
+
+- **Total items** and **Total size**. The size includes the original photos kept with scanned documents.
+- **Scan originals**: how many original photos are kept beside their scans, and how much space they take.
+- **Largest file**.
+- **By type** (images, PDF, other), **By attached to** (transaction, warranty, account, and so on) and **By storage location**.
+- Where **new uploads are stored** on this server.
+
+### The list
+
+Each row shows the file's name, its size, when it was uploaded, what it is attached to and where it is stored. Filter the list by what files are attached to, search by filename, and sort by name, size or upload date.
+
+The **Path** column says where each file is stored. Only an administrator sees the file's actual location; everyone else sees the kind of storage (**Database**, **Local folder** or **S3 object storage**) without the path. For an administrator, the column depends on how the server stores attachments:
+
+| Storage | What an administrator sees |
+|---------|----------------------------|
+| Database (the default) | *Stored in the database*. The file has no path of its own. |
+| Local folder | The file's path on the host, labelled **Host path**, under the folder named by `ATTACHMENT_HOST_DIR` (shown as written, so a relative folder such as `./monize/attachments` is relative to the folder holding your docker-compose file). If that variable does not reach the backend, the path is labelled **Container path**: the path inside the Monize container, under `ATTACHMENT_CONTAINER_DIR`. |
+| S3 object storage | The object's address, `s3://bucket/key`. |
+
+Files written by Monize versions that kept every file directly in the attachments folder are still found there, not in the two-level subfolders the path shows.
+
+### Actions
+
+- **Preview** opens the file in the same viewer the register and the warranty page use.
+- **Edit transaction** opens the transaction in its edit window without leaving the page; **View in Transactions** opens the register with the transaction highlighted.
+- **Open warranty**, **Open account** and **Open shared group** take you to the item the file is attached to. A statement's file opens its account.
+- **Delete** removes the file from the item it is attached to, after you confirm. Deleting a scanned document also deletes the original photo kept with it.
 
 ---
 

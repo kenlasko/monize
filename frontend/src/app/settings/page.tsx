@@ -423,6 +423,22 @@ function OwnerSettingsView() {
               </div>
             )}
 
+            {!isDemoMode && (
+              <div id="documents" className="scroll-mt-32 lg:scroll-mt-22">
+                <Link
+                  href="/settings/documents"
+                  className={`${CARD_CLASS} block p-6 mb-6 ${HOVER_ROW_ON_CARD}`}
+                >
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
+                    {t('documentsCard.title')}
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {t('documentsCard.description')}
+                  </p>
+                </Link>
+              </div>
+            )}
+
             {!isDemoMode && user && (
               <div id="backup-restore" className="scroll-mt-32 lg:scroll-mt-22">
                 <BackupRestoreSection user={user} />

@@ -39,7 +39,35 @@ export interface AttachmentStorageProvider {
 
   /** Remove the bytes stored under `key`. Idempotent. */
   delete(key: string): Promise<void>;
+
+  /**
+   * Where the bytes under `key` live, described for a person reading the
+   * Settings > Documents list, or `null` when there is no such place to name
+   * (the `database` provider, an unaddressable backend, a key that fails
+   * `assertSafeStorageKey`).
+   *
+   * Descriptive only: nothing reads or writes through this answer, and it
+   * never touches the backend (no `stat`, no `HeadObject`), so it says where a
+   * key's bytes belong, not that they are there. It never throws: a key this
+   * provider would refuse is `null`, because a list row is not the place to
+   * report a malformed key.
+   */
+  locate(key: string): AttachmentObjectLocation | null;
 }
+
+/**
+ * A storage key's place, as `AttachmentStorageProvider.locate` names it.
+ *
+ * `host` is a path on the machine running the container (the folder
+ * `ATTACHMENT_HOST_DIR` mounts), `container` a path inside it, and `object` an
+ * object-store URL such as `s3://bucket/prefix/key`.
+ */
+export interface AttachmentObjectLocation {
+  readonly path: string;
+  readonly pathKind: AttachmentPathKind;
+}
+
+export type AttachmentPathKind = "host" | "container" | "object";
 
 /** DI token for the active AttachmentStorageProvider. */
 export const ATTACHMENT_STORAGE_PROVIDER = Symbol(

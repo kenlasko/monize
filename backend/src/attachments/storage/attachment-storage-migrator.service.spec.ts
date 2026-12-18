@@ -56,6 +56,7 @@ function makeStore(name: string, addressable = true): FakeStore {
   return {
     name,
     addressable,
+    locate: jest.fn().mockReturnValue(null),
     objects,
     contexts,
     save: jest.fn(async (key: string, data: Buffer) => {

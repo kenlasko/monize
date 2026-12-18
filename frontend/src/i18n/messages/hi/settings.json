@@ -1197,6 +1197,7 @@
     "dangerZone": "खतरनाक क्षेत्र",
     "about": "परिचय",
     "payeeLookup": "प्राप्तकर्ता खोज",
+    "documents": "दस्तावेज़",
     "bankSync": "बैंक सिंक"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "बैंक सिंक",
       "description": "Open Banking के माध्यम से अपना बैंक कनेक्ट करें और उसके दर्ज लेन-देन अपने खातों में आयात करें।"
+    },
+    "documentsCard": {
+      "title": "दस्तावेज़",
+      "description": "आपके द्वारा अपलोड की गई सभी रसीदें, मैनुअल, स्कैन और स्टेटमेंट, यह जानकारी के साथ कि वे कहाँ संग्रहीत हैं और किससे जुड़ी हैं।"
     },
     "delegateSecurityError": "आपकी सुरक्षा सेटिंग लोड करने में असमर्थ।",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "सिंक फिर शुरू करें",
       "lastKnownConnected": "पिछली सफल जाँच के समय SimpleFIN जुड़ा हुआ था।"
+    }
+  },
+  "documents": {
+    "backLink": "सेटिंग्स पर वापस जाएं",
+    "title": "दस्तावेज़",
+    "subtitle": "आपके द्वारा अपलोड की गई हर फ़ाइल, चाहे वह कहीं भी संलग्न हो।",
+    "loadFailed": "आपके दस्तावेज़ लोड नहीं हो सके। कुछ भी नहीं खोया है; फिर से प्रयास करें।",
+    "summaryFailed": "कुल योग लोड नहीं हो सके। कुछ भी नहीं खोया है; फिर से प्रयास करें।",
+    "retry": "फिर से प्रयास करें",
+    "empty": {
+      "title": "अभी तक कोई दस्तावेज़ नहीं",
+      "description": "लेनदेन, वारंटी, खातों, स्टेटमेंट और साझा खर्चों से जोड़ी गई फ़ाइलें यहाँ दिखाई देती हैं।"
+    },
+    "emptyFiltered": {
+      "title": "कोई दस्तावेज़ मेल नहीं खाता",
+      "description": "अधिक देखने के लिए फ़िल्टर या खोज बदलें।"
+    },
+    "summary": {
+      "heading": "सारांश",
+      "totalItems": "कुल आइटम",
+      "totalSize": "कुल आकार",
+      "totalSizeHint": "इसमें स्कैन के साथ रखी गई मूल फ़ोटो शामिल हैं।",
+      "scanOriginals": "स्कैन के मूल",
+      "scanOriginalsValue": "{count, plural, one {# फ़ाइल} other {# फ़ाइलें}}, {size}",
+      "largest": "सबसे बड़ी फ़ाइल",
+      "largestNone": "कोई नहीं",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "नए अपलोड यहाँ संग्रहीत किए जाते हैं",
+      "byType": "प्रकार के अनुसार",
+      "byKind": "संलग्न आइटम के अनुसार",
+      "byLocation": "संग्रहण स्थान के अनुसार",
+      "byLocationHint": "स्कैन के मूल सहित हर संग्रहीत फ़ाइल गिनता है।",
+      "countAndSize": "{count, plural, one {# फ़ाइल} other {# फ़ाइलें}}, {size}",
+      "none": "कुछ भी संग्रहीत नहीं"
+    },
+    "typeGroups": {
+      "images": "चित्र",
+      "pdf": "PDF",
+      "other": "अन्य"
+    },
+    "providers": {
+      "database": "डेटाबेस",
+      "local": "स्थानीय फ़ोल्डर",
+      "s3": "S3 ऑब्जेक्ट स्टोरेज"
+    },
+    "kinds": {
+      "transaction": "लेनदेन",
+      "warranty": "वारंटी",
+      "account": "खाता",
+      "account-statement": "खाता स्टेटमेंट",
+      "shared-group": "साझा समूह",
+      "shared-entry": "साझा खर्च"
+    },
+    "toolbar": {
+      "kindLabel": "संलग्न है",
+      "kindAll": "सभी",
+      "searchLabel": "फ़ाइल नाम से खोजें",
+      "searchPlaceholder": "फ़ाइल नाम से खोजें"
+    },
+    "columns": {
+      "filename": "फ़ाइल नाम",
+      "path": "पाथ",
+      "attachedTo": "संलग्न है",
+      "size": "आकार",
+      "uploaded": "अपलोड किया गया",
+      "actions": "क्रियाएं"
+    },
+    "location": {
+      "database": "डेटाबेस में संग्रहीत",
+      "noPath": "इस फ़ाइल के लिए कोई पाथ उपलब्ध नहीं है",
+      "withheld": "केवल व्यवस्थापक ही देख सकता है कि फ़ाइलें सर्वर पर कहाँ संग्रहीत हैं।",
+      "host": "होस्ट पाथ",
+      "container": "कंटेनर पाथ",
+      "object": "ऑब्जेक्ट स्टोर का पता"
+    },
+    "attached": {
+      "unknown": "अज्ञात",
+      "unavailable": "उपलब्ध नहीं: जिस आइटम से यह फ़ाइल जुड़ी है उसे पढ़ा नहीं जा सका",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "{date} की तारीख का स्टेटमेंट",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "{group} में"
+    },
+    "size": {
+      "original": "मूल फ़ोटो: {size}"
+    },
+    "actions": {
+      "preview": "पूर्वावलोकन",
+      "previewLabel": "{name} का पूर्वावलोकन",
+      "editTransaction": "लेनदेन संपादित करें",
+      "editTransactionLabel": "वह लेनदेन संपादित करें जिससे {name} जुड़ी है",
+      "viewInTransactions": "लेनदेन में देखें",
+      "viewInTransactionsLabel": "वह लेनदेन लेनदेन में देखें जिससे {name} जुड़ी है",
+      "openWarranty": "वारंटी खोलें",
+      "openAccount": "खाता खोलें",
+      "openSharedGroup": "साझा समूह खोलें",
+      "openLabel": "वह आइटम खोलें जिससे {name} जुड़ी है",
+      "delete": "हटाएं",
+      "deleteLabel": "{name} हटाएं"
+    },
+    "transactionLoadFailed": "लेनदेन लोड नहीं हो सका। फिर से प्रयास करें।",
+    "pagination": {
+      "itemName": "दस्तावेज़",
+      "total": "{count, plural, one {# दस्तावेज़} other {# दस्तावेज़}}"
     }
   }
 }

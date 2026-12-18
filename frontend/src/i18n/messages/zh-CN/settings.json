@@ -1197,6 +1197,7 @@
     "dangerZone": "危险区域",
     "about": "关于",
     "payeeLookup": "收款方查询",
+    "documents": "文档",
     "bankSync": "银行同步"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "银行同步",
       "description": "通过 Open Banking 连接您的银行，并将其已入账的交易导入您的账户。"
+    },
+    "documentsCard": {
+      "title": "文档",
+      "description": "您上传的所有收据、手册、扫描件和对账单，以及它们的存储位置和所附加的项目。"
     },
     "delegateSecurityError": "无法加载您的安全设置。",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "恢复同步",
       "lastKnownConnected": "上次成功检查时 SimpleFIN 已连接。"
+    }
+  },
+  "documents": {
+    "backLink": "返回设置",
+    "title": "文档",
+    "subtitle": "您上传的每个文件，无论附加在何处。",
+    "loadFailed": "无法加载您的文档。没有任何内容丢失；请重试。",
+    "summaryFailed": "无法加载合计。没有任何内容丢失；请重试。",
+    "retry": "重试",
+    "empty": {
+      "title": "暂无文档",
+      "description": "您附加到交易、保修、账户、对账单和共同支出的文件会显示在这里。"
+    },
+    "emptyFiltered": {
+      "title": "没有匹配的文档",
+      "description": "更改筛选条件或搜索以查看更多。"
+    },
+    "summary": {
+      "heading": "摘要",
+      "totalItems": "项目总数",
+      "totalSize": "总大小",
+      "totalSizeHint": "包含与扫描件一起保留的原始照片。",
+      "scanOriginals": "扫描原件",
+      "scanOriginalsValue": "{count, plural, other {# 个文件}}，{size}",
+      "largest": "最大的文件",
+      "largestNone": "无",
+      "largestValue": "{filename}（{size}）",
+      "activeProvider": "新上传的文件存储在",
+      "byType": "按类型",
+      "byKind": "按附加对象",
+      "byLocation": "按存储位置",
+      "byLocationHint": "统计每个已存储的文件，包括扫描原件。",
+      "countAndSize": "{count, plural, other {# 个文件}}，{size}",
+      "none": "没有任何存储内容"
+    },
+    "typeGroups": {
+      "images": "图片",
+      "pdf": "PDF",
+      "other": "其他"
+    },
+    "providers": {
+      "database": "数据库",
+      "local": "本地文件夹",
+      "s3": "S3 对象存储"
+    },
+    "kinds": {
+      "transaction": "交易",
+      "warranty": "保修",
+      "account": "账户",
+      "account-statement": "账户对账单",
+      "shared-group": "共享群组",
+      "shared-entry": "共同支出"
+    },
+    "toolbar": {
+      "kindLabel": "附加到",
+      "kindAll": "全部",
+      "searchLabel": "按文件名搜索",
+      "searchPlaceholder": "按文件名搜索"
+    },
+    "columns": {
+      "filename": "文件名",
+      "path": "路径",
+      "attachedTo": "附加到",
+      "size": "大小",
+      "uploaded": "上传时间",
+      "actions": "操作"
+    },
+    "location": {
+      "database": "存储在数据库中",
+      "noPath": "此文件没有可用的路径",
+      "withheld": "只有管理员才能看到文件在服务器上的存储位置。",
+      "host": "主机路径",
+      "container": "容器路径",
+      "object": "对象存储地址"
+    },
+    "attached": {
+      "unknown": "未知",
+      "unavailable": "不可用：无法读取此文件所附加的项目",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "日期为 {date} 的对账单",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "在 {group} 中"
+    },
+    "size": {
+      "original": "原始照片：{size}"
+    },
+    "actions": {
+      "preview": "预览",
+      "previewLabel": "预览 {name}",
+      "editTransaction": "编辑交易",
+      "editTransactionLabel": "编辑 {name} 所附加的交易",
+      "viewInTransactions": "在交易中查看",
+      "viewInTransactionsLabel": "在交易中查看 {name} 所附加的交易",
+      "openWarranty": "打开保修",
+      "openAccount": "打开账户",
+      "openSharedGroup": "打开共享群组",
+      "openLabel": "打开 {name} 所附加的项目",
+      "delete": "删除",
+      "deleteLabel": "删除 {name}"
+    },
+    "transactionLoadFailed": "无法加载交易。请重试。",
+    "pagination": {
+      "itemName": "文档",
+      "total": "{count, plural, other {# 个文档}}"
     }
   }
 }

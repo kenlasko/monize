@@ -1197,6 +1197,7 @@
     "dangerZone": "Tehlikeli Alan",
     "about": "Hakkında",
     "payeeLookup": "Alacaklı arama",
+    "documents": "Belgeler",
     "bankSync": "Banka Senkronizasyonu"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Banka Senkronizasyonu",
       "description": "Bankanızı Open Banking üzerinden bağlayın ve hesaba işlenmiş işlemlerini hesaplarınıza aktarın."
+    },
+    "documentsCard": {
+      "title": "Belgeler",
+      "description": "Yüklediğiniz tüm makbuzlar, kılavuzlar, taramalar ve ekstreler; nerede saklandıkları ve neye eklendikleriyle birlikte."
     },
     "delegateSecurityError": "Güvenlik ayarlarınız yüklenemiyor.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Eşitlemeyi sürdür",
       "lastKnownConnected": "Son başarılı kontrolde SimpleFIN bağlıydı."
+    }
+  },
+  "documents": {
+    "backLink": "Ayarlar'a Dön",
+    "title": "Belgeler",
+    "subtitle": "Nereye eklenmiş olursa olsun, yüklediğiniz her dosya.",
+    "loadFailed": "Belgeleriniz yüklenemedi. Hiçbir şey kaybolmadı; tekrar deneyin.",
+    "summaryFailed": "Toplamlar yüklenemedi. Hiçbir şey kaybolmadı; tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "empty": {
+      "title": "Henüz belge yok",
+      "description": "İşlemlere, garantilere, hesaplara, ekstrelere ve paylaşılan giderlere eklediğiniz dosyalar burada görünür."
+    },
+    "emptyFiltered": {
+      "title": "Eşleşen belge yok",
+      "description": "Daha fazlasını görmek için filtreyi veya aramayı değiştirin."
+    },
+    "summary": {
+      "heading": "Özet",
+      "totalItems": "Toplam öğe",
+      "totalSize": "Toplam boyut",
+      "totalSizeHint": "Taramalarla birlikte saklanan orijinal fotoğrafları içerir.",
+      "scanOriginals": "Tarama orijinalleri",
+      "scanOriginalsValue": "{count, plural, one {# dosya} other {# dosya}}, {size}",
+      "largest": "En büyük dosya",
+      "largestNone": "Yok",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Yeni yüklemeler şurada saklanır:",
+      "byType": "Türe göre",
+      "byKind": "Eklendiği öğeye göre",
+      "byLocation": "Depolama konumuna göre",
+      "byLocationHint": "Tarama orijinalleri dahil, saklanan her dosyayı sayar.",
+      "countAndSize": "{count, plural, one {# dosya} other {# dosya}}, {size}",
+      "none": "Hiçbir şey saklanmıyor"
+    },
+    "typeGroups": {
+      "images": "Görseller",
+      "pdf": "PDF",
+      "other": "Diğer"
+    },
+    "providers": {
+      "database": "Veritabanı",
+      "local": "Yerel klasör",
+      "s3": "S3 nesne depolama"
+    },
+    "kinds": {
+      "transaction": "İşlem",
+      "warranty": "Garanti",
+      "account": "Hesap",
+      "account-statement": "Hesap ekstresi",
+      "shared-group": "Paylaşılan grup",
+      "shared-entry": "Paylaşılan gider"
+    },
+    "toolbar": {
+      "kindLabel": "Eklendiği yer",
+      "kindAll": "Tümü",
+      "searchLabel": "Dosya adına göre ara",
+      "searchPlaceholder": "Dosya adına göre ara"
+    },
+    "columns": {
+      "filename": "Dosya adı",
+      "path": "Yol",
+      "attachedTo": "Eklendiği yer",
+      "size": "Boyut",
+      "uploaded": "Yüklendi",
+      "actions": "İşlemler"
+    },
+    "location": {
+      "database": "Veritabanında saklanıyor",
+      "noPath": "Bu dosya için kullanılabilir bir yol yok",
+      "withheld": "Dosyaların sunucuda nerede saklandığını yalnızca bir yönetici görebilir.",
+      "host": "Ana makine yolu",
+      "container": "Kapsayıcı yolu",
+      "object": "Nesne deposu adresi"
+    },
+    "attached": {
+      "unknown": "Bilinmiyor",
+      "unavailable": "Kullanılamıyor: bu dosyanın eklendiği öğe okunamadı",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "{date} tarihli ekstre",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "{group} içinde"
+    },
+    "size": {
+      "original": "Orijinal fotoğraf: {size}"
+    },
+    "actions": {
+      "preview": "Önizleme",
+      "previewLabel": "{name} önizlemesi",
+      "editTransaction": "İşlemi düzenle",
+      "editTransactionLabel": "{name} dosyasının eklendiği işlemi düzenle",
+      "viewInTransactions": "İşlemler'de görüntüle",
+      "viewInTransactionsLabel": "{name} dosyasının eklendiği işlemi İşlemler'de görüntüle",
+      "openWarranty": "Garantiyi aç",
+      "openAccount": "Hesabı aç",
+      "openSharedGroup": "Paylaşılan grubu aç",
+      "openLabel": "{name} dosyasının eklendiği öğeyi aç",
+      "delete": "Sil",
+      "deleteLabel": "{name} dosyasını sil"
+    },
+    "transactionLoadFailed": "İşlem yüklenemedi. Tekrar deneyin.",
+    "pagination": {
+      "itemName": "belge",
+      "total": "{count, plural, one {# belge} other {# belge}}"
     }
   }
 }

@@ -32,6 +32,23 @@ export type AttachmentParent =
 export type AttachmentParentKind = AttachmentParent["kind"];
 
 /**
+ * Every parent kind, for a validator or a query that enumerates them. Built
+ * from a record keyed by the kind so a kind added to the union above fails to
+ * compile here until it is listed.
+ */
+const PARENT_KIND_SET: Record<AttachmentParentKind, true> = {
+  transaction: true,
+  warranty: true,
+  account: true,
+  "account-statement": true,
+  "shared-group": true,
+  "shared-entry": true,
+};
+export const ATTACHMENT_PARENT_KINDS = Object.keys(
+  PARENT_KIND_SET,
+) as readonly AttachmentParentKind[];
+
+/**
  * What a warranty's document is. A transaction's attachment carries `other`
  * (the design's open question W4 keeps the picker off the register) unless a
  * warranty linked to the transaction lists it and its owner set its kind there

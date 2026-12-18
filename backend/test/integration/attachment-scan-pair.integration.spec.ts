@@ -114,6 +114,7 @@ describe("a scanned attachment and the original it came from", () => {
       // which is the harder of the two shapes for the pair to get right.
       name: "s3",
       addressable: true,
+      locate: () => null,
       save: async (key: string, data: Buffer) => {
         objects.set(key, data);
       },

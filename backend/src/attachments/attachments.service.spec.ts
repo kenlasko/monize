@@ -194,6 +194,7 @@ describe("AttachmentsService", () => {
     storage = {
       name: "database",
       addressable: true,
+      locate: jest.fn().mockReturnValue(null),
       save: jest.fn().mockResolvedValue(undefined),
       load: jest.fn(),
       delete: jest.fn().mockResolvedValue(undefined),
@@ -244,6 +245,7 @@ describe("AttachmentsService", () => {
     const previous = {
       name,
       addressable: true,
+      locate: jest.fn().mockReturnValue(null),
       save: jest.fn().mockResolvedValue(undefined),
       load: jest.fn(),
       delete: jest.fn().mockResolvedValue(undefined),

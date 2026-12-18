@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { AttachmentsController } from "./attachments.controller";
 import { AttachmentsService } from "./attachments.service";
+import { DocumentLibraryService } from "./document-library.service";
 import { WarrantyAttachmentCopyController } from "./warranty-attachment-copy.controller";
 import { WarrantyAttachmentCopyService } from "./warranty-attachment-copy.service";
 import { WarrantyDocumentCandidatesService } from "./warranty-document-candidates.service";
@@ -36,6 +37,7 @@ import { AttachmentStorageMigrator } from "./storage/attachment-storage-migrator
   controllers: [AttachmentsController, WarrantyAttachmentCopyController],
   providers: [
     AttachmentsService,
+    DocumentLibraryService,
     WarrantyAttachmentCopyService,
     WarrantyDocumentCandidatesService,
     AttachmentToolPrepService,

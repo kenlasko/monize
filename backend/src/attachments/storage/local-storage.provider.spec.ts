@@ -196,3 +196,86 @@ describe("LocalStorageProvider", () => {
     });
   });
 });
+
+describe("LocalStorageProvider.locate", () => {
+  const KEY = "abcd1234-5678-4abc-9def-0123456789ab";
+  const configWith = (values: Record<string, string | undefined>) =>
+    ({ get: (key: string) => values[key] }) as unknown as ConfigService;
+
+  it("names the sharded container path when no host folder is configured", () => {
+    const provider = new LocalStorageProvider(
+      configWith({ ATTACHMENT_CONTAINER_DIR: "/data/attachments" }),
+    );
+    expect(provider.locate(KEY)).toEqual({
+      path: `/data/attachments/ab/cd/${KEY}`,
+      pathKind: "container",
+    });
+  });
+
+  it("names the default container folder when nothing is configured", () => {
+    const provider = new LocalStorageProvider(configWith({}));
+    expect(provider.locate(KEY)).toEqual({
+      path: `${DEFAULT_ATTACHMENT_CONTAINER_DIR}/ab/cd/${KEY}`,
+      pathKind: "container",
+    });
+  });
+
+  it("names the host path, as the operator wrote it, when ATTACHMENT_HOST_DIR is set", () => {
+    const provider = new LocalStorageProvider(
+      configWith({
+        ATTACHMENT_CONTAINER_DIR: "/data/attachments",
+        ATTACHMENT_HOST_DIR: "./monize/attachments/",
+      }),
+    );
+    expect(provider.locate(KEY)).toEqual({
+      path: `./monize/attachments/ab/cd/${KEY}`,
+      pathKind: "host",
+    });
+  });
+
+  // The compose default is relative to the compose project, which this
+  // process cannot know, so it is joined as written, never resolved against
+  // the backend's working directory.
+  it("joins a relative host folder with / without resolving it", () => {
+    const provider = new LocalStorageProvider(
+      configWith({
+        ATTACHMENT_CONTAINER_DIR: "/data/attachments",
+        ATTACHMENT_HOST_DIR: "./monize/attachments",
+      }),
+    );
+    expect(provider.locate(KEY)).toEqual({
+      path: `./monize/attachments/ab/cd/${KEY}`,
+      pathKind: "host",
+    });
+  });
+
+  it("keeps a Windows host folder's separator", () => {
+    const provider = new LocalStorageProvider(
+      configWith({ ATTACHMENT_HOST_DIR: "C:\\monize\\attachments\\" }),
+    );
+    expect(provider.locate(KEY)).toEqual({
+      path: `C:\\monize\\attachments\\ab\\cd\\${KEY}`,
+      pathKind: "host",
+    });
+  });
+
+  it("ignores a blank ATTACHMENT_HOST_DIR", () => {
+    const provider = new LocalStorageProvider(
+      configWith({
+        ATTACHMENT_CONTAINER_DIR: "/data/attachments",
+        ATTACHMENT_HOST_DIR: "   ",
+      }),
+    );
+    expect(provider.locate(KEY)?.pathKind).toBe("container");
+  });
+
+  it.each(["../etc/passwd", "a/b", "a.b", "", "abc"])(
+    "answers null, never a throw, for the unusable key %p",
+    (key) => {
+      const provider = new LocalStorageProvider(
+        configWith({ ATTACHMENT_CONTAINER_DIR: "/data/attachments" }),
+      );
+      expect(provider.locate(key)).toBeNull();
+    },
+  );
+});

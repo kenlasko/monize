@@ -168,6 +168,7 @@ describe("attachment bytes written after their intent was swept", () => {
       // writes cannot join a PostgreSQL transaction.
       name: "s3",
       addressable: true,
+      locate: () => null,
       save: async (key: string, data: Buffer) => {
         objects.set(key, data);
       },

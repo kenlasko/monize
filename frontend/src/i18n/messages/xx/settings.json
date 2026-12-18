@@ -1197,6 +1197,7 @@
     "dangerZone": "[XX-Danger Zone-XX]",
     "about": "[XX-About-XX]",
     "payeeLookup": "[XX-Payee Lookup-XX]",
+    "documents": "[XX-Documents-XX]",
     "bankSync": "[XX-Bank Sync-XX]"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "[XX-Bank Sync-XX]",
       "description": "[XX-Connect your bank through Open Banking and import its booked transactions into your accounts.-XX]"
+    },
+    "documentsCard": {
+      "title": "[XX-Documents-XX]",
+      "description": "[XX-Every receipt, manual, scan and statement you have uploaded, with where it is stored and what it is attached to.-XX]"
     },
     "delegateSecurityError": "[XX-Unable to load your security settings.-XX]",
     "toasts": {
@@ -2041,6 +2046,112 @@
       "stopped": "[XX-Syncing stopped-XX]",
       "resume": "[XX-Resume syncing-XX]",
       "lastKnownConnected": "[XX-SimpleFIN was connected at the last successful check.-XX]"
+    }
+  },
+  "documents": {
+    "backLink": "[XX-Back to Settings-XX]",
+    "title": "[XX-Documents-XX]",
+    "subtitle": "[XX-Every file you have uploaded, wherever it is attached.-XX]",
+    "loadFailed": "[XX-Your documents could not be loaded. Nothing has been lost; try again.-XX]",
+    "summaryFailed": "[XX-The totals could not be loaded. Nothing has been lost; try again.-XX]",
+    "retry": "[XX-Try again-XX]",
+    "empty": {
+      "title": "[XX-No documents yet-XX]",
+      "description": "[XX-Files you attach to transactions, warranties, accounts, statements and shared expenses appear here.-XX]"
+    },
+    "emptyFiltered": {
+      "title": "[XX-No documents match-XX]",
+      "description": "[XX-Change the filter or the search to see more.-XX]"
+    },
+    "summary": {
+      "heading": "[XX-Summary-XX]",
+      "totalItems": "[XX-Total items-XX]",
+      "totalSize": "[XX-Total size-XX]",
+      "totalSizeHint": "[XX-Includes the original photos kept with scans.-XX]",
+      "scanOriginals": "[XX-Scan originals-XX]",
+      "scanOriginalsValue": "[XX-{count, plural, one {# file} other {# files}}, {size}-XX]",
+      "largest": "[XX-Largest file-XX]",
+      "largestNone": "[XX-None-XX]",
+      "largestValue": "[XX-{filename} ({size})-XX]",
+      "activeProvider": "[XX-New uploads are stored in-XX]",
+      "byType": "[XX-By type-XX]",
+      "byKind": "[XX-By attached to-XX]",
+      "byLocation": "[XX-By storage location-XX]",
+      "byLocationHint": "[XX-Counts every stored file, scan originals included.-XX]",
+      "countAndSize": "[XX-{count, plural, one {# file} other {# files}}, {size}-XX]",
+      "none": "[XX-Nothing stored-XX]"
+    },
+    "typeGroups": {
+      "images": "[XX-Images-XX]",
+      "pdf": "[XX-PDF-XX]",
+      "other": "[XX-Other-XX]"
+    },
+    "providers": {
+      "database": "[XX-Database-XX]",
+      "local": "[XX-Local folder-XX]",
+      "s3": "[XX-S3 object storage-XX]"
+    },
+    "kinds": {
+      "transaction": "[XX-Transaction-XX]",
+      "warranty": "[XX-Warranty-XX]",
+      "account": "[XX-Account-XX]",
+      "account-statement": "[XX-Account statement-XX]",
+      "shared-group": "[XX-Shared group-XX]",
+      "shared-entry": "[XX-Shared expense-XX]"
+    },
+    "toolbar": {
+      "kindLabel": "[XX-Attached to-XX]",
+      "kindAll": "[XX-All-XX]",
+      "searchLabel": "[XX-Search by filename-XX]",
+      "searchPlaceholder": "[XX-Search by filename-XX]"
+    },
+    "columns": {
+      "filename": "[XX-Filename-XX]",
+      "path": "[XX-Path-XX]",
+      "attachedTo": "[XX-Attached to-XX]",
+      "size": "[XX-Size-XX]",
+      "uploaded": "[XX-Uploaded-XX]",
+      "actions": "[XX-Actions-XX]"
+    },
+    "location": {
+      "database": "[XX-Stored in the database-XX]",
+      "noPath": "[XX-No path is available for this file-XX]",
+      "withheld": "[XX-Only an administrator can see where files are stored on the server.-XX]",
+      "host": "[XX-Host path-XX]",
+      "container": "[XX-Container path-XX]",
+      "object": "[XX-Object store address-XX]"
+    },
+    "attached": {
+      "unknown": "[XX-Unknown-XX]",
+      "unavailable": "[XX-Unavailable: the item this file is attached to could not be read-XX]",
+      "transaction": "[XX-{payee}-XX]",
+      "transactionDetail": "[XX-{date} · {amount} · {account}-XX]",
+      "statement": "[XX-{account}-XX]",
+      "statementDetail": "[XX-Statement dated {date}-XX]",
+      "sharedEntry": "[XX-{title}-XX]",
+      "sharedEntryDetail": "[XX-In {group}-XX]"
+    },
+    "size": {
+      "original": "[XX-Original photo: {size}-XX]"
+    },
+    "actions": {
+      "preview": "[XX-Preview-XX]",
+      "previewLabel": "[XX-Preview {name}-XX]",
+      "editTransaction": "[XX-Edit transaction-XX]",
+      "editTransactionLabel": "[XX-Edit the transaction {name} is attached to-XX]",
+      "viewInTransactions": "[XX-View in Transactions-XX]",
+      "viewInTransactionsLabel": "[XX-View the transaction {name} is attached to in Transactions-XX]",
+      "openWarranty": "[XX-Open warranty-XX]",
+      "openAccount": "[XX-Open account-XX]",
+      "openSharedGroup": "[XX-Open shared group-XX]",
+      "openLabel": "[XX-Open the item {name} is attached to-XX]",
+      "delete": "[XX-Delete-XX]",
+      "deleteLabel": "[XX-Delete {name}-XX]"
+    },
+    "transactionLoadFailed": "[XX-The transaction could not be loaded. Try again.-XX]",
+    "pagination": {
+      "itemName": "[XX-documents-XX]",
+      "total": "[XX-{count, plural, one {# document} other {# documents}}-XX]"
     }
   }
 }

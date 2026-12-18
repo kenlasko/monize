@@ -1,6 +1,9 @@
 import { ServiceUnavailableException } from "@nestjs/common";
 import { tr } from "../../i18n/translate";
-import { AttachmentStorageProvider } from "./attachment-storage.interface";
+import {
+  AttachmentObjectLocation,
+  AttachmentStorageProvider,
+} from "./attachment-storage.interface";
 
 /**
  * Every storage backend this build knows how to address, and which of them is
@@ -110,6 +113,18 @@ export class AttachmentStorageRegistry {
     const provider = this.resolve(providerName);
     if (!provider) throw new AttachmentStoreUnreachableError(providerName);
     return provider;
+  }
+
+  /**
+   * Where a row's bytes live, described through the row's own backend, or
+   * `null` when that backend is not one this deployment can reach (the same
+   * two cases `resolve` answers `null` for) or has no path to name.
+   *
+   * Unlike `require`, never a refusal: a list that shows every document must
+   * still show the row whose backend is missing, with its place unknown.
+   */
+  locate(providerName: string, key: string): AttachmentObjectLocation | null {
+    return this.resolve(providerName)?.locate(key) ?? null;
   }
 
   /**

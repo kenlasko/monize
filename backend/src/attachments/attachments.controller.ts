@@ -6,6 +6,7 @@ import {
   Delete,
   Param,
   Patch,
+  Query,
   Request,
   Res,
   UseGuards,
@@ -38,7 +39,17 @@ import { TransactionAttachment } from "./entities/transaction-attachment.entity"
 import { WarrantyAttachmentUploadDto } from "./dto/warranty-attachment-upload.dto";
 import { UpdateDocumentKindDto } from "./dto/update-document-kind.dto";
 import { AttachmentListItemDto } from "./dto/attachment-list-item.dto";
-import { AllowPat } from "../auth/pat-access/pat-access.decorator";
+import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
+import {
+  DocumentLibraryPage,
+  DocumentLibraryService,
+  DocumentLibrarySummary,
+} from "./document-library.service";
+import { ListDocumentLibraryDto } from "./dto/list-document-library.dto";
+import {
+  DocumentLibraryPageDto,
+  DocumentLibrarySummaryDto,
+} from "./dto/document-library.dto";
 
 /** The two named parts of one request, the same on every upload route. */
 interface UploadParts {
@@ -77,7 +88,48 @@ const uploadPairInterceptor = FileFieldsInterceptor(
 @AllowPat()
 @Controller()
 export class AttachmentsController {
-  constructor(private readonly attachmentsService: AttachmentsService) {}
+  constructor(
+    private readonly attachmentsService: AttachmentsService,
+    private readonly documentLibrary: DocumentLibraryService,
+  ) {}
+
+  /*
+   * Settings > Documents. Owner-only (no `@AllowDelegate`): the library lists
+   * every document the caller uploaded, whatever it hangs off, and a delegate's
+   * reach is per section. Session-only too (`@NoPat`): the rows carry
+   * shared-group and shared-entry names and titles, which every shared-expenses
+   * route refuses to a personal access token. Two literal segments, so neither
+   * can be read as an `attachments/:id` route, and declared before them all the
+   * same.
+   */
+  @Get("attachments/summary")
+  @NoPat()
+  @ApiOperation({
+    summary:
+      "Totals over every document the caller stores: counts, bytes, and their breakdowns",
+  })
+  @ApiResponse({ status: 200, type: DocumentLibrarySummaryDto })
+  librarySummary(@Request() req): Promise<DocumentLibrarySummary> {
+    return this.documentLibrary.summary(req.user.id);
+  }
+
+  @Get("attachments")
+  @NoPat()
+  @ApiOperation({
+    summary:
+      "One page of every document the caller uploaded, each with what it is attached to and where its bytes live",
+  })
+  @ApiResponse({ status: 200, type: DocumentLibraryPageDto })
+  listLibrary(
+    @Request() req,
+    @Query() query: ListDocumentLibraryDto,
+  ): Promise<DocumentLibraryPage> {
+    // The role as `RolesGuard` reads it, from the authenticated user, never
+    // from the request: only an administrator is shown a storage path.
+    return this.documentLibrary.list(req.user.id, query, {
+      revealPaths: req.user.role === "admin",
+    });
+  }
 
   @Post("transactions/:transactionId/attachments")
   @ApiOperation({ summary: "Upload a file attachment to a transaction" })

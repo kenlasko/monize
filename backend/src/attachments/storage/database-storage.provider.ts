@@ -3,7 +3,10 @@ import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { tr } from "../../i18n/translate";
 import { AttachmentBlob } from "../entities/attachment-blob.entity";
-import { AttachmentStorageProvider } from "./attachment-storage.interface";
+import {
+  AttachmentObjectLocation,
+  AttachmentStorageProvider,
+} from "./attachment-storage.interface";
 
 /**
  * Stores attachment bytes in PostgreSQL (`attachment_blobs`), keyed by the
@@ -47,5 +50,10 @@ export class DatabaseStorageProvider implements AttachmentStorageProvider {
     await withScopedDb(this.dataSource, (m) =>
       m.getRepository(AttachmentBlob).delete({ attachmentId: key }),
     );
+  }
+
+  /** The bytes are a row of `attachment_blobs`: there is no path to name. */
+  locate(_key: string): AttachmentObjectLocation | null {
+    return null;
   }
 }

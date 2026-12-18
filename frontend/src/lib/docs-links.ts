@@ -90,6 +90,7 @@ export const DOCS_LINKS = {
   rulesHistory: { page: 'rules', section: 'a-rules-history' },
   settings: { page: 'settings-and-security' },
   bankSync: { page: 'settings-and-security', section: 'bank-sync' },
+  documents: { page: 'settings-and-security', section: 'documents' },
   sharedAccess: { page: 'settings-and-security', section: 'shared-access-delegated-users' },
   connectedApps: { page: 'settings-and-security', section: 'connected-apps' },
   emergencyAccess: { page: 'settings-and-security', section: 'emergency-access' },

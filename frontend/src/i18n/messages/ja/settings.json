@@ -1197,6 +1197,7 @@
     "dangerZone": "危険な操作",
     "about": "このアプリについて",
     "payeeLookup": "支払先検索",
+    "documents": "ドキュメント",
     "bankSync": "銀行同期"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "銀行同期",
       "description": "オープンバンキングで銀行に接続し、計上済みの取引を口座にインポートします。"
+    },
+    "documentsCard": {
+      "title": "ドキュメント",
+      "description": "アップロードしたすべての領収書、取扱説明書、スキャン、明細書を、保存場所と添付先とともに表示します。"
     },
     "delegateSecurityError": "セキュリティ設定を読み込めません。",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "同期を再開",
       "lastKnownConnected": "前回の確認成功時にはSimpleFINに接続されていました。"
+    }
+  },
+  "documents": {
+    "backLink": "設定に戻る",
+    "title": "ドキュメント",
+    "subtitle": "添付先を問わず、アップロードしたすべてのファイルです。",
+    "loadFailed": "ドキュメントを読み込めませんでした。失われたものはありません。もう一度お試しください。",
+    "summaryFailed": "合計を読み込めませんでした。失われたものはありません。もう一度お試しください。",
+    "retry": "再試行",
+    "empty": {
+      "title": "ドキュメントはまだありません",
+      "description": "取引、保証、口座、明細書、共同支出に添付したファイルがここに表示されます。"
+    },
+    "emptyFiltered": {
+      "title": "一致するドキュメントはありません",
+      "description": "フィルターまたは検索を変更すると、さらに表示されます。"
+    },
+    "summary": {
+      "heading": "概要",
+      "totalItems": "項目の合計",
+      "totalSize": "合計サイズ",
+      "totalSizeHint": "スキャンとともに保持される元の写真を含みます。",
+      "scanOriginals": "スキャンの元ファイル",
+      "scanOriginalsValue": "{count, plural, other {#個のファイル}}、{size}",
+      "largest": "最大のファイル",
+      "largestNone": "なし",
+      "largestValue": "{filename}({size})",
+      "activeProvider": "新しいアップロードの保存先",
+      "byType": "種類別",
+      "byKind": "添付先別",
+      "byLocation": "保存場所別",
+      "byLocationHint": "スキャンの元ファイルを含め、保存されているすべてのファイルを数えます。",
+      "countAndSize": "{count, plural, other {#個のファイル}}、{size}",
+      "none": "保存されているものはありません"
+    },
+    "typeGroups": {
+      "images": "画像",
+      "pdf": "PDF",
+      "other": "その他"
+    },
+    "providers": {
+      "database": "データベース",
+      "local": "ローカルフォルダー",
+      "s3": "S3 オブジェクトストレージ"
+    },
+    "kinds": {
+      "transaction": "取引",
+      "warranty": "保証",
+      "account": "口座",
+      "account-statement": "口座明細書",
+      "shared-group": "共有グループ",
+      "shared-entry": "共同支出"
+    },
+    "toolbar": {
+      "kindLabel": "添付先",
+      "kindAll": "すべて",
+      "searchLabel": "ファイル名で検索",
+      "searchPlaceholder": "ファイル名で検索"
+    },
+    "columns": {
+      "filename": "ファイル名",
+      "path": "パス",
+      "attachedTo": "添付先",
+      "size": "サイズ",
+      "uploaded": "アップロード日時",
+      "actions": "操作"
+    },
+    "location": {
+      "database": "データベースに保存されています",
+      "noPath": "このファイルに利用できるパスはありません",
+      "withheld": "ファイルがサーバー上のどこに保存されているかは、管理者のみ確認できます。",
+      "host": "ホストのパス",
+      "container": "コンテナーのパス",
+      "object": "オブジェクトストアのアドレス"
+    },
+    "attached": {
+      "unknown": "不明",
+      "unavailable": "利用不可: このファイルの添付先の項目を読み取れませんでした",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "{date} 付の明細書",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "{group} 内"
+    },
+    "size": {
+      "original": "元の写真: {size}"
+    },
+    "actions": {
+      "preview": "プレビュー",
+      "previewLabel": "{name} をプレビュー",
+      "editTransaction": "取引を編集",
+      "editTransactionLabel": "{name} の添付先の取引を編集",
+      "viewInTransactions": "取引で表示",
+      "viewInTransactionsLabel": "{name} の添付先の取引を取引で表示",
+      "openWarranty": "保証を開く",
+      "openAccount": "口座を開く",
+      "openSharedGroup": "共有グループを開く",
+      "openLabel": "{name} の添付先の項目を開く",
+      "delete": "削除",
+      "deleteLabel": "{name} を削除"
+    },
+    "transactionLoadFailed": "取引を読み込めませんでした。もう一度お試しください。",
+    "pagination": {
+      "itemName": "ドキュメント",
+      "total": "{count, plural, other {#件のドキュメント}}"
     }
   }
 }

@@ -76,6 +76,9 @@ services:
       BACKUP_CONTAINER_DIR: ${BACKUP_CONTAINER_DIR:-/data/backups}
       # Attachments (used by ATTACHMENT_STORAGE_PROVIDER=local)
       ATTACHMENT_CONTAINER_DIR: ${ATTACHMENT_CONTAINER_DIR:-/data/attachments}
+      # The same host folder the volume below mounts, so Settings > Documents can
+      # show an administrator where each file is on the host. Display only.
+      ATTACHMENT_HOST_DIR: ${ATTACHMENT_HOST_DIR:-./monize/attachments}
       # Demo mode (optional)
       DEMO_MODE: ${DEMO_MODE:-false}
       # OIDC (optional)

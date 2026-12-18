@@ -1197,6 +1197,7 @@
     "dangerZone": "Khu vực nguy hiểm",
     "about": "Giới thiệu",
     "payeeLookup": "Tra cứu người nhận",
+    "documents": "Tài liệu",
     "bankSync": "Đồng bộ ngân hàng"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Đồng bộ ngân hàng",
       "description": "Kết nối ngân hàng của bạn qua Open Banking và nhập các giao dịch đã ghi sổ vào tài khoản của bạn."
+    },
+    "documentsCard": {
+      "title": "Tài liệu",
+      "description": "Mọi biên lai, hướng dẫn sử dụng, bản quét và sao kê bạn đã tải lên, cùng nơi lưu trữ và mục chúng được đính kèm."
     },
     "delegateSecurityError": "Không thể tải cài đặt bảo mật của bạn.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Tiếp tục đồng bộ",
       "lastKnownConnected": "SimpleFIN đã kết nối ở lần kiểm tra thành công gần nhất."
+    }
+  },
+  "documents": {
+    "backLink": "Quay lại Cài đặt",
+    "title": "Tài liệu",
+    "subtitle": "Mọi tệp bạn đã tải lên, dù được đính kèm ở đâu.",
+    "loadFailed": "Không thể tải tài liệu của bạn. Không có gì bị mất; hãy thử lại.",
+    "summaryFailed": "Không thể tải các số tổng. Không có gì bị mất; hãy thử lại.",
+    "retry": "Thử lại",
+    "empty": {
+      "title": "Chưa có tài liệu",
+      "description": "Các tệp bạn đính kèm vào giao dịch, bảo hành, tài khoản, sao kê và chi phí chung sẽ xuất hiện ở đây."
+    },
+    "emptyFiltered": {
+      "title": "Không có tài liệu phù hợp",
+      "description": "Hãy thay đổi bộ lọc hoặc tìm kiếm để xem thêm."
+    },
+    "summary": {
+      "heading": "Tóm tắt",
+      "totalItems": "Tổng số mục",
+      "totalSize": "Tổng dung lượng",
+      "totalSizeHint": "Bao gồm các ảnh gốc được giữ cùng với bản quét.",
+      "scanOriginals": "Bản gốc của bản quét",
+      "scanOriginalsValue": "{count, plural, other {# tệp}}, {size}",
+      "largest": "Tệp lớn nhất",
+      "largestNone": "Không có",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Các tệp tải lên mới được lưu trong",
+      "byType": "Theo loại",
+      "byKind": "Theo mục đính kèm",
+      "byLocation": "Theo nơi lưu trữ",
+      "byLocationHint": "Tính mọi tệp đã lưu, bao gồm cả bản gốc của bản quét.",
+      "countAndSize": "{count, plural, other {# tệp}}, {size}",
+      "none": "Chưa lưu gì"
+    },
+    "typeGroups": {
+      "images": "Hình ảnh",
+      "pdf": "PDF",
+      "other": "Khác"
+    },
+    "providers": {
+      "database": "Cơ sở dữ liệu",
+      "local": "Thư mục cục bộ",
+      "s3": "Lưu trữ đối tượng S3"
+    },
+    "kinds": {
+      "transaction": "Giao dịch",
+      "warranty": "Bảo hành",
+      "account": "Tài khoản",
+      "account-statement": "Sao kê tài khoản",
+      "shared-group": "Nhóm chung",
+      "shared-entry": "Chi phí chung"
+    },
+    "toolbar": {
+      "kindLabel": "Đính kèm vào",
+      "kindAll": "Tất cả",
+      "searchLabel": "Tìm theo tên tệp",
+      "searchPlaceholder": "Tìm theo tên tệp"
+    },
+    "columns": {
+      "filename": "Tên tệp",
+      "path": "Đường dẫn",
+      "attachedTo": "Đính kèm vào",
+      "size": "Kích thước",
+      "uploaded": "Đã tải lên",
+      "actions": "Thao tác"
+    },
+    "location": {
+      "database": "Được lưu trong cơ sở dữ liệu",
+      "noPath": "Không có đường dẫn cho tệp này",
+      "withheld": "Chỉ quản trị viên mới xem được nơi các tệp được lưu trên máy chủ.",
+      "host": "Đường dẫn trên máy chủ",
+      "container": "Đường dẫn trong container",
+      "object": "Địa chỉ kho đối tượng"
+    },
+    "attached": {
+      "unknown": "Không rõ",
+      "unavailable": "Không khả dụng: không thể đọc mục mà tệp này được đính kèm",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Sao kê ngày {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "Trong {group}"
+    },
+    "size": {
+      "original": "Ảnh gốc: {size}"
+    },
+    "actions": {
+      "preview": "Xem trước",
+      "previewLabel": "Xem trước {name}",
+      "editTransaction": "Chỉnh sửa giao dịch",
+      "editTransactionLabel": "Chỉnh sửa giao dịch mà {name} được đính kèm",
+      "viewInTransactions": "Xem trong Giao dịch",
+      "viewInTransactionsLabel": "Xem trong Giao dịch giao dịch mà {name} được đính kèm",
+      "openWarranty": "Mở bảo hành",
+      "openAccount": "Mở tài khoản",
+      "openSharedGroup": "Mở nhóm chung",
+      "openLabel": "Mở mục mà {name} được đính kèm",
+      "delete": "Xóa",
+      "deleteLabel": "Xóa {name}"
+    },
+    "transactionLoadFailed": "Không thể tải giao dịch. Hãy thử lại.",
+    "pagination": {
+      "itemName": "tài liệu",
+      "total": "{count, plural, other {# tài liệu}}"
     }
   }
 }

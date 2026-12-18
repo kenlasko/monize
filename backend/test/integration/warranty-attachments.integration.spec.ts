@@ -154,6 +154,7 @@ describe("A warranty's documents under RLS enforcement (WTY-003)", () => {
     const storage: AttachmentStorageProvider = {
       name: "s3",
       addressable: true,
+      locate: () => null,
       save: async (key: string, data: Buffer) => {
         objects.set(key, data);
       },

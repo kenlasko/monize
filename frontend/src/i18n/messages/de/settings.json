@@ -1197,6 +1197,7 @@
     "dangerZone": "Gefahrenbereich",
     "about": "Über",
     "payeeLookup": "Zahlungsempfänger-Suche",
+    "documents": "Dokumente",
     "bankSync": "Bank-Synchronisierung"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Bank-Synchronisierung",
       "description": "Verbinde deine Bank über Open Banking und importiere ihre gebuchten Umsätze in deine Konten."
+    },
+    "documentsCard": {
+      "title": "Dokumente",
+      "description": "Alle Belege, Anleitungen, Scans und Kontoauszüge, die Sie hochgeladen haben, mit Speicherort und Zuordnung."
     },
     "delegateSecurityError": "Ihre Sicherheitseinstellungen konnten nicht geladen werden.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Synchronisierung fortsetzen",
       "lastKnownConnected": "Bei der letzten erfolgreichen Prüfung war SimpleFIN verbunden."
+    }
+  },
+  "documents": {
+    "backLink": "Zurück zu den Einstellungen",
+    "title": "Dokumente",
+    "subtitle": "Alle hochgeladenen Dateien, egal wo sie angehängt sind.",
+    "loadFailed": "Ihre Dokumente konnten nicht geladen werden. Es ist nichts verloren gegangen; versuchen Sie es erneut.",
+    "summaryFailed": "Die Summen konnten nicht geladen werden. Es ist nichts verloren gegangen; versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
+    "empty": {
+      "title": "Noch keine Dokumente",
+      "description": "Dateien, die Sie an Transaktionen, Garantien, Konten, Kontoauszüge und gemeinsame Ausgaben anhängen, erscheinen hier."
+    },
+    "emptyFiltered": {
+      "title": "Keine passenden Dokumente",
+      "description": "Ändern Sie den Filter oder die Suche, um mehr zu sehen."
+    },
+    "summary": {
+      "heading": "Zusammenfassung",
+      "totalItems": "Elemente insgesamt",
+      "totalSize": "Gesamtgröße",
+      "totalSizeHint": "Enthält die Originalfotos, die zu Scans aufbewahrt werden.",
+      "scanOriginals": "Scan-Originale",
+      "scanOriginalsValue": "{count, plural, one {# Datei} other {# Dateien}}, {size}",
+      "largest": "Größte Datei",
+      "largestNone": "Keine",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Neue Uploads werden gespeichert in",
+      "byType": "Nach Typ",
+      "byKind": "Nach Zuordnung",
+      "byLocation": "Nach Speicherort",
+      "byLocationHint": "Zählt jede gespeicherte Datei, einschließlich der Scan-Originale.",
+      "countAndSize": "{count, plural, one {# Datei} other {# Dateien}}, {size}",
+      "none": "Nichts gespeichert"
+    },
+    "typeGroups": {
+      "images": "Bilder",
+      "pdf": "PDF",
+      "other": "Sonstige"
+    },
+    "providers": {
+      "database": "Datenbank",
+      "local": "Lokaler Ordner",
+      "s3": "S3-Objektspeicher"
+    },
+    "kinds": {
+      "transaction": "Transaktion",
+      "warranty": "Garantie",
+      "account": "Konto",
+      "account-statement": "Kontoauszug",
+      "shared-group": "Gemeinsame Gruppe",
+      "shared-entry": "Gemeinsame Ausgabe"
+    },
+    "toolbar": {
+      "kindLabel": "Angehängt an",
+      "kindAll": "Alle",
+      "searchLabel": "Nach Dateinamen suchen",
+      "searchPlaceholder": "Nach Dateinamen suchen"
+    },
+    "columns": {
+      "filename": "Dateiname",
+      "path": "Pfad",
+      "attachedTo": "Angehängt an",
+      "size": "Größe",
+      "uploaded": "Hochgeladen",
+      "actions": "Aktionen"
+    },
+    "location": {
+      "database": "In der Datenbank gespeichert",
+      "noPath": "Für diese Datei ist kein Pfad verfügbar",
+      "withheld": "Nur ein Administrator kann sehen, wo Dateien auf dem Server gespeichert sind.",
+      "host": "Host-Pfad",
+      "container": "Container-Pfad",
+      "object": "Adresse im Objektspeicher"
+    },
+    "attached": {
+      "unknown": "Unbekannt",
+      "unavailable": "Nicht verfügbar: Das Element, an das diese Datei angehängt ist, konnte nicht gelesen werden",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Kontoauszug vom {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "In {group}"
+    },
+    "size": {
+      "original": "Originalfoto: {size}"
+    },
+    "actions": {
+      "preview": "Vorschau",
+      "previewLabel": "Vorschau von {name}",
+      "editTransaction": "Transaktion bearbeiten",
+      "editTransactionLabel": "Die Transaktion bearbeiten, an die {name} angehängt ist",
+      "viewInTransactions": "In Transaktionen anzeigen",
+      "viewInTransactionsLabel": "Die Transaktion, an die {name} angehängt ist, in Transaktionen anzeigen",
+      "openWarranty": "Garantie öffnen",
+      "openAccount": "Konto öffnen",
+      "openSharedGroup": "Gemeinsame Gruppe öffnen",
+      "openLabel": "Das Element öffnen, an das {name} angehängt ist",
+      "delete": "Löschen",
+      "deleteLabel": "{name} löschen"
+    },
+    "transactionLoadFailed": "Die Transaktion konnte nicht geladen werden. Versuchen Sie es erneut.",
+    "pagination": {
+      "itemName": "Dokumente",
+      "total": "{count, plural, one {# Dokument} other {# Dokumente}}"
     }
   }
 }
