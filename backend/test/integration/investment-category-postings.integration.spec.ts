@@ -52,6 +52,7 @@ import {
   createIntegrationModule,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import { stubFxProviders } from "../helpers/fx-provider-stub";
 import {
   createTestAccount,
   createTestCategory,
@@ -78,6 +79,7 @@ describe("investment category postings (integration)", () => {
   let feeCategoryId: string;
   let taxCategoryId: string;
   let incomeCategoryId: string;
+  let fxProviders: ReturnType<typeof stubFxProviders>;
 
   const asUser = <T>(fn: () => Promise<T>): Promise<T> =>
     withUserContext(userId, fn);
@@ -156,6 +158,12 @@ describe("investment category postings (integration)", () => {
       SecuritiesModule,
       CategoriesModule,
     ]);
+    // No live rate provider: a write that finds no stored rate would otherwise
+    // fetch one over the network and can outlast the test's timeout (#3128).
+    // The stub answers USD/CAD the day before the reinvestment below.
+    fxProviders = stubFxProviders(module, [
+      { from: "USD", to: "CAD", date: "2026-03-14", rate: 1.4 },
+    ]);
     service = module.get(InvestmentTransactionsService);
     dataSource = module.get(DataSource);
   });
@@ -166,6 +174,7 @@ describe("investment category postings (integration)", () => {
   });
 
   beforeEach(async () => {
+    fxProviders.dailySeries.mockClear();
     await cleanTables(dataSource, [
       "action_history",
       "holdings",
@@ -178,6 +187,7 @@ describe("investment category postings (integration)", () => {
       "categories",
       "payees",
       "monthly_account_balances",
+      "exchange_rates",
       "users",
     ]);
     await dataSource.query(
@@ -392,6 +402,14 @@ describe("investment category postings (integration)", () => {
         charges: [{ kind: TAX, amount: 7.5, categoryId: taxCategoryId }],
         incomeCategoryId,
       }),
+    );
+    // The write asked for the day's rate, and the stub, not a live provider,
+    // answered it.
+    expect(fxProviders.dailySeries).toHaveBeenCalledWith(
+      "USD",
+      "CAD",
+      expect.any(String),
+      expect.any(String),
     );
 
     const rows = await postings();
