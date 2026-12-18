@@ -466,6 +466,17 @@
     "submitOptions": "Chọn điều xảy ra sau khi tạo",
     "submitUpdate": "Cập nhật {mode}",
     "submitConvert": "Chuyển đổi thành {mode}",
+    "unbalancedSplit": {
+      "title": "Số tiền chia chưa phân bổ",
+      "message": "Số tiền giao dịch là {total}, nhưng tổng các dòng chia là {splitsTotal}. Còn {remaining} chưa được phân bổ.",
+      "question": "Bạn muốn xử lý {remaining} chưa phân bổ như thế nào?",
+      "returnToEditor": "Quay lại và sửa các dòng chia",
+      "changeTotal": "Đổi số tiền giao dịch thành {splitsTotal}",
+      "distribute": "Phân bổ {remaining} cho các dòng chia theo tỷ lệ số tiền của chúng",
+      "distributeUnavailable": "Không khả dụng khi có dòng là khoản đầu tư hoặc chuyển khoản sang loại tiền tệ khác.",
+      "leaveUncategorized": "Để {remaining} không có danh mục (không khuyến nghị)",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Chỉnh sửa giao dịch đã điều hoà?",
       "message": "Giao dịch này đã được điều hoà. Việc thay đổi sẽ ảnh hưởng đến một lần điều hoà đã hoàn tất. Bạn vẫn muốn lưu các thay đổi chứ?",

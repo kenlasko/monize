@@ -466,6 +466,17 @@
     "submitOptions": "만든 후 동작 선택",
     "submitUpdate": "{mode} 업데이트",
     "submitConvert": "{mode}(으)로 변환",
+    "unbalancedSplit": {
+      "title": "할당되지 않은 분할 금액",
+      "message": "거래 금액은 {total}이지만 분할 줄의 합계는 {splitsTotal}입니다. {remaining}이(가) 할당되지 않았습니다.",
+      "question": "할당되지 않은 {remaining}을(를) 어떻게 처리할까요?",
+      "returnToEditor": "돌아가서 분할 줄 편집",
+      "changeTotal": "거래 금액을 {splitsTotal}(으)로 변경",
+      "distribute": "{remaining}을(를) 분할 줄 금액에 비례하여 배분",
+      "distributeUnavailable": "투자 줄이나 다른 통화로의 이체 줄이 있는 동안에는 사용할 수 없습니다.",
+      "leaveUncategorized": "{remaining}을(를) 미분류로 두기(권장하지 않음)",
+      "confirm": "확인"
+    },
     "reconciledConfirm": {
       "title": "조정된 거래를 편집하시겠습니까?",
       "message": "이 거래는 조정되었습니다. 변경하면 완료된 조정에 영향을 줍니다. 그래도 변경 사항을 저장하시겠습니까?",

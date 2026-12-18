@@ -466,6 +466,17 @@
     "submitOptions": "Pilih apa yang terjadi setelah membuat",
     "submitUpdate": "Perbarui {mode}",
     "submitConvert": "Konversi ke {mode}",
+    "unbalancedSplit": {
+      "title": "Jumlah pemisahan yang belum dialokasikan",
+      "message": "Jumlah transaksi adalah {total}, tetapi baris pemisahan berjumlah {splitsTotal}. Masih ada {remaining} yang belum dialokasikan.",
+      "question": "Apa yang harus dilakukan dengan {remaining} yang belum dialokasikan?",
+      "returnToEditor": "Kembali dan edit baris pemisahan",
+      "changeTotal": "Ubah jumlah transaksi menjadi {splitsTotal}",
+      "distribute": "Bagikan {remaining} ke baris pemisahan secara proporsional sesuai jumlahnya",
+      "distributeUnavailable": "Tidak tersedia selama ada baris berupa investasi atau transfer dalam mata uang lain.",
+      "leaveUncategorized": "Biarkan {remaining} tanpa kategori (tidak disarankan)",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Edit transaksi yang telah direkonsiliasi?",
       "message": "Transaksi ini telah direkonsiliasi. Mengubahnya akan memengaruhi rekonsiliasi yang telah selesai. Apakah Anda tetap ingin menyimpan perubahan?",

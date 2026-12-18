@@ -466,6 +466,17 @@
     "submitOptions": "作成後の動作を選択",
     "submitUpdate": "{mode}を更新",
     "submitConvert": "{mode}に変換",
+    "unbalancedSplit": {
+      "title": "未割り当ての分割金額",
+      "message": "取引金額は {total} ですが、分割行の合計は {splitsTotal} です。{remaining} が未割り当てです。",
+      "question": "未割り当ての {remaining} をどうしますか？",
+      "returnToEditor": "戻って分割行を編集する",
+      "changeTotal": "取引金額を {splitsTotal} に変更する",
+      "distribute": "{remaining} を分割行の金額に比例して配分する",
+      "distributeUnavailable": "投資の行、または別の通貨への振替の行がある間は使用できません。",
+      "leaveUncategorized": "{remaining} を未分類のままにする（非推奨）",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "照合済みの取引を編集しますか？",
       "message": "この取引は照合済みです。変更すると完了した照合に影響します。それでも変更を保存しますか？",

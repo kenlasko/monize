@@ -466,6 +466,17 @@
     "submitOptions": "Elegir qué ocurre después de crear",
     "submitUpdate": "Actualizar {mode}",
     "submitConvert": "Convertir en {mode}",
+    "unbalancedSplit": {
+      "title": "Importe de división sin asignar",
+      "message": "El importe de la transacción es {total}, pero las líneas de la división suman {splitsTotal}. Quedan {remaining} sin asignar.",
+      "question": "¿Qué desea hacer con los {remaining} sin asignar?",
+      "returnToEditor": "Volver y editar las líneas de la división",
+      "changeTotal": "Cambiar el importe de la transacción a {splitsTotal}",
+      "distribute": "Repartir {remaining} entre las líneas de la división en proporción a sus importes",
+      "distributeUnavailable": "No disponible mientras una línea sea una inversión o una transferencia en otra moneda.",
+      "leaveUncategorized": "Dejar {remaining} sin categoría (no recomendado)",
+      "confirm": "Aceptar"
+    },
     "reconciledConfirm": {
       "title": "¿Editar transacción conciliada?",
       "message": "Esta transacción está conciliada. Modificarla afectará a una conciliación completada. ¿Desea guardar los cambios de todas formas?",

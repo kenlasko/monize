@@ -466,6 +466,17 @@
     "submitOptions": "选择创建后的行为",
     "submitUpdate": "更新{mode}",
     "submitConvert": "转换为{mode}",
+    "unbalancedSplit": {
+      "title": "未分配的拆分金额",
+      "message": "交易金额为 {total}，但拆分行合计为 {splitsTotal}，还有 {remaining} 未分配。",
+      "question": "未分配的 {remaining} 应如何处理？",
+      "returnToEditor": "返回编辑拆分行",
+      "changeTotal": "将交易金额改为 {splitsTotal}",
+      "distribute": "按拆分行金额比例分摊 {remaining}",
+      "distributeUnavailable": "有投资行或转账到其他币种账户的行时不可用。",
+      "leaveUncategorized": "将 {remaining} 保留为未分类（不推荐）",
+      "confirm": "确定"
+    },
     "reconciledConfirm": {
       "title": "编辑已对账的交易？",
       "message": "此交易已对账。更改它会影响已完成的对账。仍要保存更改吗？",

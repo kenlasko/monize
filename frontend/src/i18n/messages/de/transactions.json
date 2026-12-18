@@ -466,6 +466,17 @@
     "submitOptions": "Wählen, was nach dem Erstellen passiert",
     "submitUpdate": "{mode} aktualisieren",
     "submitConvert": "In {mode} umwandeln",
+    "unbalancedSplit": {
+      "title": "Nicht zugewiesener Splitbetrag",
+      "message": "Der Buchungsbetrag lautet {total}, die Splitzeilen ergeben jedoch {splitsTotal}. Damit sind {remaining} nicht zugewiesen.",
+      "question": "Was soll mit dem nicht zugewiesenen Betrag von {remaining} geschehen?",
+      "returnToEditor": "Zurück zu den Splitzeilen und diese bearbeiten",
+      "changeTotal": "Buchungsbetrag in {splitsTotal} ändern",
+      "distribute": "{remaining} anteilig auf die Splitzeilen verteilen",
+      "distributeUnavailable": "Nicht verfügbar, solange eine Zeile eine Investition oder eine Überweisung in einer anderen Währung ist.",
+      "leaveUncategorized": "{remaining} nicht zuweisen (nicht empfehlenswert)",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Abgeglichene Transaktion bearbeiten?",
       "message": "Diese Transaktion ist abgeglichen. Eine Änderung wirkt sich auf einen abgeschlossenen Abgleich aus. Möchten Sie Ihre Änderungen trotzdem speichern?",
