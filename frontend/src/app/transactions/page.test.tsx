@@ -394,6 +394,10 @@ vi.mock('@/components/transactions/TransactionList', () => ({
           uses to change the view. */}
       {props.viewToggle}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
+      <span data-testid="scheduled-rows">
+        {(props.scheduledRows ?? []).map((r: any) => `${r.id}=${r.transaction.amount}`).join(',')}
+      </span>
+      <span data-testid="scheduled-occurrences">{(props.scheduledOccurrences ?? []).length}</span>
       {props.transactions?.map((t: any) => (
         <div key={t.id} data-testid={`tx-${t.id}`} onClick={() => props.onEdit(t)}>
           {t.payee?.name || 'No payee'}
@@ -1423,6 +1427,71 @@ describe('TransactionsPage', () => {
         { date: ymd(-1), balance: 1000 },
         { date: ymd(0), balance: 1000 },
       ]);
+    });
+
+    it('lists the occurrences the forecast applied in the register (issue #3131)', async () => {
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [
+          { date: ymd(0), balance: 1000 },
+          { date: ymd(2), balance: 950 },
+          { date: ymd(3), balance: 750 },
+        ],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Rent',
+            originalDate: ymd(3),
+            occurrenceDate: ymd(3),
+            appliedOn: ymd(3),
+            overdue: false,
+            amount: -200,
+          },
+        ],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}=-200`);
+      });
+      expect(screen.getByTestId('scheduled-occurrences')).toHaveTextContent('1');
+    });
+
+    it('lists no occurrences once a filter narrows the register to a subset', async () => {
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }, { date: ymd(3), balance: 800 }],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Rent',
+            originalDate: ymd(3),
+            occurrenceDate: ymd(3),
+            appliedOn: ymd(3),
+            overdue: false,
+            amount: -200,
+          },
+        ],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}&amountTo=-0.01`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(mockGetBalanceForecast).toHaveBeenCalled();
+      });
+      expect(screen.getByTestId('scheduled-rows').textContent).toBe('');
+      expect(screen.getByTestId('scheduled-occurrences').textContent).toBe('0');
     });
 
     it('asks for no forecast when the range ends today', async () => {

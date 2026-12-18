@@ -1,0 +1,222 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@/test/render';
+import { TransactionList } from './TransactionList';
+import { Transaction, TransactionStatus } from '@/types/transaction';
+import type { Account } from '@/types/account';
+import type { AppliedForecastOccurrence } from '@/types/banking-detail';
+import { toScheduledRegisterRow } from '@/lib/scheduled-register-rows';
+
+/**
+ * Scheduled occurrences drawn in the register as projected rows (issue
+ * #3131): marked as coming from Bills & Deposits in every layout, carrying
+ * the projected running balance, never selectable, and opened through their
+ * own handler rather than the transaction editor.
+ */
+
+const style = vi.hoisted(() => ({ value: 'standard' as 'standard' | 'folio' | 'pebble' }));
+vi.mock('@/hooks/useUiStyle', () => ({ useUiStyle: () => style.value }));
+vi.mock('@/hooks/useIsMobile', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/useIsMobile')>()),
+  useIsMobile: () => false,
+  useIsLgUp: () => true,
+}));
+vi.mock('@/lib/transactions', () => ({
+  transactionsApi: { delete: vi.fn(), deleteTransfer: vi.fn(), updateStatus: vi.fn() },
+}));
+vi.mock('@/lib/attachments', async (orig) => ({
+  ...(await orig<typeof import('@/lib/attachments')>()),
+  attachmentsApi: { list: vi.fn().mockResolvedValue([]) },
+}));
+vi.mock('@/lib/warranties', async (orig) => ({
+  ...(await orig<typeof import('@/lib/warranties')>()),
+  warrantiesApi: { list: vi.fn().mockResolvedValue([]) },
+}));
+vi.mock('@/hooks/useDateFormat', () => ({
+  useDateFormat: () => ({
+    dateFormat: 'browser',
+    datePattern: 'YYYY-MM-DD',
+    formatDate: (d: string) => d,
+    formatDateWithoutYear: (d: Date | string) => String(d).slice(5),
+  }),
+}));
+vi.mock('@/hooks/useNumberFormat', async () => {
+  const { numberFormatMockDefaults } = await import('@/test/number-format-mock');
+  return {
+    useNumberFormat: () => ({
+      ...numberFormatMockDefaults(),
+      formatCurrency: (n: number) => `$${n.toFixed(2)}`,
+    }),
+  };
+});
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-12-18' }));
+
+const account = {
+  id: 'acc-1',
+  userId: 'u',
+  name: 'Chequing',
+  accountType: 'CHEQUING',
+  currencyCode: 'CAD',
+} as unknown as Account;
+
+function posted(id: string, date: string, amount: number): Transaction {
+  return {
+    id,
+    userId: 'u',
+    accountId: 'acc-1',
+    account,
+    transactionDate: date,
+    payeeId: null,
+    payeeName: `Posted ${id}`,
+    payee: null,
+    categoryId: null,
+    category: null,
+    amount,
+    currencyCode: 'CAD',
+    exchangeRate: 1,
+    originalAmount: null,
+    originalCurrencyCode: null,
+    description: null,
+    referenceNumber: null,
+    status: TransactionStatus.UNRECONCILED,
+    isCleared: false,
+    isReconciled: false,
+    isVoid: false,
+    reconciledDate: null,
+    isSplit: false,
+    parentTransactionId: null,
+    isTransfer: false,
+    linkedTransactionId: null,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+  };
+}
+
+const rent: AppliedForecastOccurrence = {
+  scheduledTransactionId: 'st-1',
+  name: 'Rent',
+  originalDate: '2026-12-20',
+  occurrenceDate: '2026-12-20',
+  appliedOn: '2026-12-20',
+  overdue: false,
+  amount: -200,
+};
+const phone: AppliedForecastOccurrence = {
+  scheduledTransactionId: 'st-2',
+  name: 'Phone bill',
+  originalDate: '2026-12-01',
+  occurrenceDate: '2026-12-01',
+  appliedOn: '2026-12-19',
+  overdue: true,
+  amount: -50,
+};
+
+// Newest first: a posted future row, today's row, an older one. The ledger
+// after the newest row is 920.
+const page = [
+  posted('future', '2026-12-22', -50),
+  posted('today', '2026-12-18', -10),
+  posted('past', '2026-11-30', -20),
+];
+const rows = [phone, rent].map((o) => toScheduledRegisterRow(o, null, account));
+
+function renderList(overrides: Partial<React.ComponentProps<typeof TransactionList>> = {}) {
+  return render(
+    <TransactionList
+      transactions={page}
+      scheduledRows={rows}
+      scheduledOccurrences={[rent, phone]}
+      isSingleAccountView
+      startingBalance={920}
+      sort={{ field: 'date', direction: 'desc' }}
+      rowsSort={{ field: 'date', direction: 'desc' }}
+      onEdit={vi.fn()}
+      {...overrides}
+    />,
+  );
+}
+
+describe('TransactionList scheduled rows (issue #3131)', () => {
+  beforeEach(() => {
+    style.value = 'standard';
+  });
+
+  it('draws each occurrence among the posted rows by date, marked as scheduled', async () => {
+    await act(async () => {
+      renderList();
+    });
+    const drawn = Array.from(document.querySelectorAll('tbody tr.ui-register-row')).map(
+      (tr) => tr.textContent ?? '',
+    );
+    expect(drawn.map((text) => text.match(/Posted \w+|Rent|Phone bill/)?.[0])).toEqual([
+      'Posted future',
+      'Rent',
+      'Posted today',
+      'Phone bill',
+      'Posted past',
+    ]);
+    expect(document.querySelectorAll('tr[data-scheduled="true"]')).toHaveLength(2);
+    expect(screen.getAllByTestId('scheduled-row-badge')).toHaveLength(2);
+    // Only the overdue one says so.
+    expect(screen.getAllByText('Overdue')).toHaveLength(1);
+  });
+
+  it('carries the projected balance on the occurrence and every row after it', async () => {
+    await act(async () => {
+      renderList();
+    });
+    const balanceOf = (name: string) =>
+      Array.from(document.querySelectorAll('tbody tr.ui-register-row'))
+        .find((tr) => tr.textContent?.includes(name))
+        ?.textContent ?? '';
+    // The ledger walk from 920 after `future`: today 970, past 980. Both are
+    // facts and keep their ledger balance.
+    expect(balanceOf('Posted past')).toContain('$980.00');
+    expect(balanceOf('Posted today')).toContain('$970.00');
+    // The overdue bill lands tomorrow (-50) and rent on 12-20 (-200).
+    expect(balanceOf('Rent')).toContain('$720.00');
+    expect(balanceOf('Posted future')).toContain('$670.00');
+  });
+
+  it('opens an occurrence through its own handler, never the editor', async () => {
+    const onEdit = vi.fn();
+    const onScheduledRowClick = vi.fn();
+    await act(async () => {
+      renderList({ onEdit, onScheduledRowClick });
+    });
+    fireEvent.click(screen.getByText('Rent'));
+    expect(onScheduledRowClick).toHaveBeenCalledWith(expect.objectContaining({ id: 'scheduled:st-1:2026-12-20' }));
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it('offers no checkbox on a scheduled row in selection mode', async () => {
+    await act(async () => {
+      renderList({ selectionMode: true, selectedIds: new Set(), onToggleSelection: vi.fn() });
+    });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(
+      // The header's select-all and the three posted rows.
+      1 + page.length,
+    );
+  });
+
+  it('marks the rows in the Pebble register and keeps them out of the inspector', async () => {
+    style.value = 'pebble';
+    const onScheduledRowClick = vi.fn();
+    await act(async () => {
+      renderList({ onScheduledRowClick });
+    });
+    const scheduled = document.querySelectorAll('[data-testid="pebble-row"][data-scheduled="true"]');
+    expect(scheduled).toHaveLength(2);
+    // The inspector opens on the first posted row, not the scheduled one above it.
+    expect(scheduled[0].getAttribute('aria-current')).toBeNull();
+    fireEvent.click(scheduled[0]);
+    expect(onScheduledRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the rows in the Folio register', async () => {
+    style.value = 'folio';
+    await act(async () => {
+      renderList();
+    });
+    expect(document.querySelectorAll('tr[data-scheduled="true"]')).toHaveLength(2);
+  });
+});

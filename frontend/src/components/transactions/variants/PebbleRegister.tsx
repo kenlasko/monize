@@ -26,6 +26,8 @@ import {
 } from '../register-style-data';
 import type { SortDirection } from '@/hooks/useSortableTable';
 import { DayClosingBalance } from './DayClosingBalance';
+import { ScheduledRowBadge } from '@/components/transactions/ScheduledRowBadge';
+import type { ScheduledRegisterRow } from '@/lib/scheduled-register-rows';
 import {
   PEBBLE_INSPECTOR_DELETE_PILL,
   PEBBLE_INSPECTOR_PILL,
@@ -52,6 +54,11 @@ import { PebbleRowTags, PebbleTagPill } from './PebbleRowTags';
  */
 export interface PebbleRegisterProps {
   transactions: Transaction[];
+  /**
+   * The rows among `transactions` that are scheduled occurrences drawn as a
+   * projection (issue #3131): marked, never selected or inspected, no status.
+   */
+  scheduledById?: ReadonlyMap<string, ScheduledRegisterRow>;
   today: string;
   locale: string;
   todayDividerIndex: number;
@@ -246,6 +253,8 @@ interface PebbleRowProps {
   inspected: boolean;
   isFuture: boolean;
   highlighted: boolean;
+  /** The row is a scheduled occurrence, not a posted transaction. */
+  scheduled: ScheduledRegisterRow | undefined;
   onRowClick: PebbleRegisterProps['onRowClick'];
   onPayeeClick: PebbleRegisterProps['onPayeeClick'];
   onTagClick: PebbleRegisterProps['onTagClick'];
@@ -291,6 +300,7 @@ const PebbleRow = React.memo(function PebbleRow({
   inspected,
   isFuture,
   highlighted,
+  scheduled,
   ...p
 }: PebbleRowProps) {
   const isVoid = tx.status === TransactionStatus.VOID;
@@ -301,6 +311,7 @@ const PebbleRow = React.memo(function PebbleRow({
     <li
       ref={rowRef}
       data-testid="pebble-row"
+      data-scheduled={scheduled ? 'true' : undefined}
       tabIndex={0}
       aria-current={inspected ? 'true' : undefined}
       onClick={open}
@@ -322,10 +333,12 @@ const PebbleRow = React.memo(function PebbleRow({
           ? 'bg-gray-900 text-gray-50 dark:bg-gray-100 dark:text-gray-900'
           : selected
             ? 'bg-blue-50 dark:bg-blue-900/20'
-            : HOVER_ROW_ON_PAGE
-      } ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid ? 'opacity-60' : ''} ${highlighted ? HIGHLIGHT_FLASH : ''}`}
+            : scheduled
+              ? `italic bg-purple-50/60 dark:bg-purple-900/10 ${HOVER_ROW_ON_PAGE}`
+              : HOVER_ROW_ON_PAGE
+      } ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid && !scheduled ? 'opacity-60' : ''} ${highlighted ? HIGHLIGHT_FLASH : ''}`}
     >
-      {selectionMode && (
+      {selectionMode && !scheduled && (
         <span onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
@@ -340,6 +353,11 @@ const PebbleRow = React.memo(function PebbleRow({
       <span className="min-w-0 flex-1 sm:flex-[3_1_0%]">
         <span className={`block truncate font-semibold text-[15px] ${isVoid ? 'line-through' : ''}`}>
           {label || '-'}
+          {scheduled && (
+            <span className="ml-2 align-middle not-italic">
+              <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />
+            </span>
+          )}
           {tx.description && showDescription && (
             <span className={`font-normal ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'} max-sm:hidden`}>
               {' · '}<LinkifiedText text={tx.description} />
@@ -351,9 +369,11 @@ const PebbleRow = React.memo(function PebbleRow({
             wider row has (a tap cycles it; it never opens the row). */}
         <span className={`sm:hidden flex items-center gap-1 min-w-0 text-xs ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
           <span className="truncate">{categoryLabel}</span>
+          {!scheduled && (
           <span className="shrink-0 -ml-1 [&>button]:text-xs [&>button]:px-2">
             <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
           </span>
+          )}
           {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
         </span>
       </span>
@@ -374,7 +394,9 @@ const PebbleRow = React.memo(function PebbleRow({
         {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
       </span>
       <span className="hidden sm:flex shrink-0 w-24 justify-start">
+        {!scheduled && (
         <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
+        )}
       </span>
       <span className={`shrink-0 text-right font-semibold text-[15px] sm:w-28 whitespace-nowrap ${isVoid ? 'line-through' : ''} ${amountTone(amount, inspected)}`}>
         <MoneyFigure amount={amount} currencyCode={tx.currencyCode} />
@@ -527,8 +549,13 @@ export function PebbleRegister(p: PebbleRegisterProps) {
   const categoryLabelOf = useCategoryLabel(p.categoryLabelMap);
   const registerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  // The inspector shows a posted transaction; a scheduled row opens its own
+  // choices instead, so it is never the one inspected.
+  const isScheduled = (tx: Transaction) => p.scheduledById?.has(tx.id) === true;
   const inspected =
-    p.transactions.find((tx) => tx.id === p.inspectedId) ?? p.transactions[0] ?? null;
+    p.transactions.find((tx) => tx.id === p.inspectedId && !isScheduled(tx)) ??
+    p.transactions.find((tx) => !isScheduled(tx)) ??
+    null;
 
   const groupTitle = (date: string) =>
     date === p.today
@@ -618,10 +645,11 @@ export function PebbleRegister(p: PebbleRegisterProps) {
         showAttachments={!p.hidden.has('attachments')}
         showTags={!p.hidden.has('tags')}
         selectionMode={!!p.selectionMode}
-        selected={p.selectionMode ? p.isRowSelected(tx.id) : false}
+        selected={p.selectionMode && !isScheduled(tx) ? p.isRowSelected(tx.id) : false}
         inspected={p.inspectorVisible && inspected?.id === tx.id}
         isFuture={tx.transactionDate > p.today}
         highlighted={!!p.highlightTransactionId && p.highlightTransactionId === tx.id}
+        scheduled={p.scheduledById?.get(tx.id)}
         onRowClick={p.onRowClick}
         onPayeeClick={p.onPayeeClick}
         onTagClick={p.onTagClick}

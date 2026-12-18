@@ -37,6 +37,8 @@ import { CalendarIcon, CheckCircleIcon, ChevronDownIcon, DocumentDuplicateIcon }
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { Badge } from '@/components/ui/Badge';
+import { ScheduledRowBadge } from '@/components/transactions/ScheduledRowBadge';
+import type { ScheduledRegisterRow } from '@/lib/scheduled-register-rows';
 import type { UiStyle } from '@/lib/ui-styles';
 
 /**
@@ -265,6 +267,13 @@ export interface TransactionRowProps {
   uiStyle?: UiStyle;
   /** The list draws this row's date as a group row above it, so the Date cell is omitted. */
   groupedByDate?: boolean;
+  /**
+   * The row is a scheduled occurrence from Bills & Deposits drawn as a
+   * projection, not a posted transaction (issue #3131). It is marked as such,
+   * cannot be selected, has no status, and its one action opens the
+   * occurrence's choices through `onRowClick`.
+   */
+  scheduled?: ScheduledRegisterRow;
 }
 
 export const TransactionRow = memo(function TransactionRow({
@@ -315,6 +324,7 @@ export const TransactionRow = memo(function TransactionRow({
   hideMemo = false,
   uiStyle = 'standard',
   groupedByDate = false,
+  scheduled,
 }: TransactionRowProps) {
   // Folio splits Amount into Payment / Deposit; the foreign-currency fee
   // surface keeps its own columns, so it keeps one Amount.
@@ -339,6 +349,9 @@ export const TransactionRow = memo(function TransactionRow({
   const formatAmountLocal = useLocalizedAmount();
   const isVoid = transaction.status === TransactionStatus.VOID;
   const hasWarranties = rowHasWarranties(transaction);
+  // A projected row reads as one at a glance: italic on a purple tint, beside
+  // the Scheduled badge, never the plain look of a posted future-dated row.
+  const scheduledRowClass = scheduled ? 'italic bg-purple-50/60 dark:bg-purple-900/10' : '';
 
   // When this row is the deep-link target, scroll it into view once it mounts
   // and keep it there while the page above it settles, so the user lands on
@@ -392,12 +405,13 @@ export const TransactionRow = memo(function TransactionRow({
         onTouchEnd={onLongPressEnd}
         onTouchCancel={onLongPressEnd}
         data-band={index % 2}
-        className={`ui-register-row group ${HOVER_ROW_ON_PAGE} select-none touch-manipulation bg-white dark:bg-gray-900 ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid ? 'opacity-60' : ''} ${onEdit ? 'cursor-pointer' : ''} ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''} ${isHighlighted ? HIGHLIGHT_FLASH : ''}`}
+        data-scheduled={scheduled ? 'true' : undefined}
+        className={`ui-register-row group ${HOVER_ROW_ON_PAGE} select-none touch-manipulation ${scheduled ? scheduledRowClass : 'bg-white dark:bg-gray-900'} ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid && !scheduled ? 'opacity-60' : ''} ${onEdit || scheduled ? 'cursor-pointer' : ''} ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''} ${isHighlighted ? HIGHLIGHT_FLASH : ''}`}
       >
         <td className="p-0">
           <div className={`px-4 py-3 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 items-start ${groupedByDate ? 'ui-register-card-grouped' : ''}`}>
             <div className="ui-register-card-lead flex items-center gap-2">
-              {selectionMode && (
+              {selectionMode && !scheduled && (
                 <span onClick={(e) => e.stopPropagation()}>
                   <input
                     type="checkbox"
@@ -444,6 +458,7 @@ export const TransactionRow = memo(function TransactionRow({
                     {payeeLabel || '-'}
                   </div>
                 )}
+                {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
               </div>
             </div>
             <div
@@ -580,7 +595,7 @@ export const TransactionRow = memo(function TransactionRow({
               <span className="ml-auto flex items-center gap-2">
                 {/* StatusCellButton stops the click itself, so it needs no
                     wrapper here -- the tier branch mounts it bare too. */}
-                {isVisible('status') && (
+                {isVisible('status') && !scheduled && (
                   <StatusCellButton
                     status={transaction.status}
                     dense={false}
@@ -665,16 +680,20 @@ export const TransactionRow = memo(function TransactionRow({
       onTouchEnd={onLongPressEnd}
       onTouchCancel={onLongPressEnd}
       data-band={index % 2}
-      className={`ui-register-row group ${HOVER_ROW_ON_PAGE} select-none touch-manipulation ${density !== 'normal' && index % 2 === 1 ? 'bg-gray-50 dark:bg-table-stripe-dark' : 'bg-white dark:bg-gray-900'} ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid ? 'opacity-60' : ''} ${onEdit ? 'cursor-pointer' : ''} ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''} ${isHighlighted ? HIGHLIGHT_FLASH : ''}`}
+      data-scheduled={scheduled ? 'true' : undefined}
+      className={`ui-register-row group ${HOVER_ROW_ON_PAGE} select-none touch-manipulation ${scheduled ? scheduledRowClass : density !== 'normal' && index % 2 === 1 ? 'bg-gray-50 dark:bg-table-stripe-dark' : 'bg-white dark:bg-gray-900'} ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid && !scheduled ? 'opacity-60' : ''} ${onEdit || scheduled ? 'cursor-pointer' : ''} ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''} ${isHighlighted ? HIGHLIGHT_FLASH : ''}`}
     >
       {selectionMode && (
         <td className={`${cellPadding} whitespace-nowrap w-10`} onClick={e => e.stopPropagation()}>
+          {/* A projected occurrence is not a transaction a bulk command can act on. */}
+          {!scheduled && (
           <input
             type="checkbox"
             checked={isSelected || false}
             onChange={() => onToggleSelection?.()}
             className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
           />
+          )}
         </td>
       )}
       {!groupedByDate && (
@@ -741,6 +760,7 @@ export const TransactionRow = memo(function TransactionRow({
               {payeeLabel || '-'}
             </div>
           )}
+          {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
           {splitAmount && !hideMemo && transaction.description && (
             <span className="ui-register-memo truncate text-sm" title={transaction.description}>
               {'\u00B7 '}<LinkifiedText text={transaction.description} />
@@ -1101,15 +1121,30 @@ export const TransactionRow = memo(function TransactionRow({
       )}
       {isVisible('status') && (
         <td className={`${cellPadding} whitespace-nowrap text-center ${registerColumnClass('status')}`}>
+          {/* Not posted, so it has no status to cycle. */}
+          {!scheduled && (
           <StatusCellButton
             status={transaction.status}
             dense={density === 'dense' || splitAmount}
             onCycle={() => onCycleStatus(transaction)}
             disabled={transaction.account?.isClosed === true}
           />
+          )}
         </td>
       )}
       <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium space-x-2 ${registerColumnClass('actions')} sticky right-0 ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : density !== 'normal' && index % 2 === 1 ? 'bg-gray-50 dark:bg-table-stripe-dark' : 'bg-white dark:bg-gray-900'} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
+        {scheduled ? (
+          // One action: the occurrence's choices (this one, the schedule,
+          // post, skip), opened through the list exactly as a row click is.
+          <button
+            onClick={(e) => { e.stopPropagation(); onRowClick(transaction); }}
+            className="not-italic text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+            title={t('list.scheduled.optionsTitle')}
+          >
+            {density === 'dense' ? '\u270E' : tc('edit')}
+          </button>
+        ) : (
+        <>
         {onEdit && (
           <button
             onClick={(e) => { e.stopPropagation(); onEdit(transaction); }}
@@ -1152,6 +1187,8 @@ export const TransactionRow = memo(function TransactionRow({
           >
             {isDeleting ? '...' : density === 'dense' ? '\u2715' : tc('delete')}
           </button>
+        )}
+        </>
         )}
       </td>
     </tr>

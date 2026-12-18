@@ -111,6 +111,13 @@ import { WidgetFilterParams } from '@/components/transactions/widget-shared';
 import { computeBalanceSummary } from '@/lib/balance-history';
 import { registerForecastHorizon, spliceRegisterForecast } from '@/lib/register-balance-forecast';
 import {
+  scheduledOccurrencesOnPage,
+  toScheduledRegisterRow,
+  type ScheduledRegisterRow,
+} from '@/lib/scheduled-register-rows';
+import { isSortedByDate } from '@/lib/transaction-sort';
+import { ScheduledOccurrenceActions } from '@/components/transactions/ScheduledOccurrenceActions';
+import {
   EMPTY_BALANCE_FORECAST_STATE,
   readBalanceForecast,
   type BalanceForecastState,
@@ -1415,6 +1422,51 @@ function TransactionsContent() {
     );
   }, [filters.filterAccountIds, filters.selectedAccounts, accounts]);
 
+  // The scheduled occurrences the forecast applied, drawn in the register as
+  // projected rows (issue #3131). Only where the chart projects them (one
+  // account, a range past today) and the register is the account's plain
+  // ledger in date order: a category, payee, tag, search, amount or status
+  // filter narrows the rows to a subset no projection describes, and a
+  // running balance is only drawn in date order.
+  const registerNarrowed = useMemo(() => {
+    const { accountIds, tagKeyOp, ...narrowing } = calendarFilters;
+    return Object.values(narrowing).some((value) => value !== undefined);
+  }, [calendarFilters]);
+  const scheduledOccurrences = useMemo(
+    () =>
+      balanceForecast &&
+      singleFilteredAccount &&
+      !registerNarrowed &&
+      isSortedByDate(rowsSort)
+        ? balanceForecast.occurrences
+        : [],
+    [balanceForecast, singleFilteredAccount, registerNarrowed, rowsSort],
+  );
+  const scheduledRows = useMemo<ScheduledRegisterRow[]>(() => {
+    if (scheduledOccurrences.length === 0 || !singleFilteredAccount) return [];
+    const schedulesById = new Map(scheduledTransactions.map((st) => [st.id, st]));
+    return scheduledOccurrencesOnPage(
+      scheduledOccurrences,
+      transactions,
+      rowsSort.direction,
+      pagination?.page ?? filters.currentPage,
+      pagination?.totalPages ?? 1,
+      filters.filterStartDate,
+      filters.filterEndDate,
+    )
+      // In time order by the day each falls on; the forecast's own order is
+      // by the day it was applied, which moves an overdue one to tomorrow.
+      .sort((a, b) => a.occurrenceDate.localeCompare(b.occurrenceDate))
+      .map((occurrence) =>
+        toScheduledRegisterRow(
+          occurrence,
+          schedulesById.get(occurrence.scheduledTransactionId) ?? null,
+          singleFilteredAccount,
+        ),
+      );
+  }, [scheduledOccurrences, singleFilteredAccount, scheduledTransactions, transactions, rowsSort.direction, pagination, filters.currentPage, filters.filterStartDate, filters.filterEndDate]);
+  const [scheduledRowTarget, setScheduledRowTarget] = useState<ScheduledRegisterRow | null>(null);
+
   // Selecting from the widget's caret is the same command as picking one
   // account in the Accounts filter, never `handleAccountFilterClick`, which
   // resets the Show Accounts toggle to All.
@@ -2165,6 +2217,17 @@ function TransactionsContent() {
           />
         )}
 
+        {/* A scheduled occurrence the register lists as a projected row:
+            this occurrence, the whole schedule, post or skip (issue #3131). */}
+        <ScheduledOccurrenceActions
+          row={scheduledRowTarget}
+          accounts={accounts}
+          categories={categories}
+          scheduledTransactions={scheduledTransactions}
+          onClose={() => setScheduledRowTarget(null)}
+          onChanged={() => void loadAllData()}
+        />
+
         {/* Schedule as Recurring Modal */}
         {showScheduleForm && (
           <Modal isOpen={showScheduleForm} onClose={handleScheduleFormClose} maxWidth="6xl" className="p-6 !max-w-[69rem]" pushHistory title={t('page.editModal.scheduleTitle')}>
@@ -2384,6 +2447,9 @@ function TransactionsContent() {
           ) : (
             <TransactionList
               transactions={transactions}
+              scheduledRows={scheduledRows}
+              scheduledOccurrences={scheduledOccurrences}
+              onScheduledRowClick={setScheduledRowTarget}
               jointPermissionsByAccount={jointPermissionsByAccount}
               onEdit={handleEdit}
               onDuplicate={handleDuplicate}
