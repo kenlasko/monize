@@ -855,14 +855,16 @@ export function TransactionList({
 
   // The running balance walks the page at its rows' money precision: one
   // account's register is one currency, and the widest keeps a coin's eight.
+  // The scheduled rows count too (they carry the account's currency): a page
+  // with nothing posted on it still projects at the account's places.
   const runningBalanceDecimals = useMemo(
     () =>
-      transactions.reduce(
+      [...transactions, ...scheduledRows.map((row) => row.transaction)].reduce(
         (widest, tx) => Math.max(widest, moneyDecimalsForCurrency(tx.currencyCode)),
         FIAT_MONEY_DECIMALS,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-runs the read
-    [transactions, registryVersion],
+    [transactions, scheduledRows, registryVersion],
   );
 
   // The running balance beside each row: the backend's starting balance run

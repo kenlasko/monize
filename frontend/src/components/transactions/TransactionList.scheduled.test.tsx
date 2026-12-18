@@ -5,6 +5,7 @@ import { Transaction, TransactionStatus } from '@/types/transaction';
 import type { Account } from '@/types/account';
 import type { AppliedForecastOccurrence } from '@/types/banking-detail';
 import { toScheduledRegisterRow } from '@/lib/scheduled-register-rows';
+import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 
 /**
  * Scheduled occurrences drawn in the register as projected rows (issue
@@ -44,7 +45,8 @@ vi.mock('@/hooks/useNumberFormat', async () => {
   return {
     useNumberFormat: () => ({
       ...numberFormatMockDefaults(),
-      formatCurrency: (n: number) => `$${n.toFixed(2)}`,
+      // A coin's figures print whole, so its eight places can be read.
+      formatCurrency: (n: number, code?: string) => (code === 'BTC' ? `${n} BTC` : `$${n.toFixed(2)}`),
     }),
   };
 });
@@ -203,6 +205,33 @@ describe('TransactionList scheduled rows (issue #3131)', () => {
       tr.textContent?.includes('Rent'),
     );
     expect(rentRow?.textContent).toContain('$750.00');
+  });
+
+  it("projects a coin account's empty page at the coin's eight places", async () => {
+    registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }]);
+    try {
+      const wallet = { ...account, currencyCode: 'BTC' } as Account;
+      const coinRent = { ...rent, amount: -0.00012345 };
+      await act(async () => {
+        renderList({
+          transactions: [],
+          scheduledRows: [toScheduledRegisterRow(coinRent, null, wallet, new Map())],
+          scheduledOccurrences: [coinRent],
+          startingBalance: undefined,
+          scheduledForecastPoints: [
+            { date: '2026-12-18', balance: 1.23456789 },
+            { date: '2026-12-20', balance: 1.23444444 },
+          ],
+        });
+      });
+      const rentRow = Array.from(document.querySelectorAll('tbody tr.ui-register-row')).find((tr) =>
+        tr.textContent?.includes('Rent'),
+      );
+      // 1.23456789 - 0.00012345; at a fiat's four places it would read 1.2345.
+      expect(rentRow?.textContent).toContain('1.23444444 BTC');
+    } finally {
+      act(() => clearCurrencyDecimals());
+    }
   });
 
   it('opens an occurrence through its own handler, never the editor', async () => {
