@@ -47,6 +47,7 @@ const row = (id: string) => ({ id }) as Transaction;
 describe("TransactionBulkCreateService", () => {
   let transactionsService: {
     createWithOutcome: jest.Mock<Promise<CreateTransactionOutcome>>;
+    rematchDeliveriesAfterCommit: jest.Mock<Promise<void>>;
     createTransferWithOutcome: jest.Mock<
       Promise<{ transfer: TransferResult; created: boolean }>
     >;
@@ -63,6 +64,7 @@ describe("TransactionBulkCreateService", () => {
     written = [];
     let next = 0;
     transactionsService = {
+      rematchDeliveriesAfterCommit: jest.fn(async () => undefined),
       createWithOutcome: jest.fn(async (_userId, dto: CreateTransactionDto) => {
         written.push(dto.externalId ?? "");
         return { transaction: row(`tx-${++next}`), created: true };
@@ -126,13 +128,40 @@ describe("TransactionBulkCreateService", () => {
     expect(transactionsService.createWithOutcome).toHaveBeenCalledWith(
       "user-1",
       expect.objectContaining({ externalId: "a" }),
-      { actorIsNotOwner: false },
+      { actorIsNotOwner: false, deferDeliveryRematch: true },
     );
     expect(transactionsService.createTransferWithOutcome).toHaveBeenCalledWith(
       "user-1",
       expect.objectContaining({ externalId: "b" }),
       actor,
     );
+  });
+
+  it("rematches delivery events once for the batch, after its last row, not per row", async () => {
+    await run([
+      { transaction: txDto({ externalId: "a" }) },
+      { transaction: txDto({ externalId: "b" }) },
+    ]);
+    expect(
+      transactionsService.rematchDeliveriesAfterCommit,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      transactionsService.rematchDeliveriesAfterCommit,
+    ).toHaveBeenCalledWith("user-1");
+    expect(
+      transactionsService.createWithOutcome.mock.invocationCallOrder[1],
+    ).toBeLessThan(
+      transactionsService.rematchDeliveriesAfterCommit.mock
+        .invocationCallOrder[0],
+    );
+  });
+
+  it("rematches nothing when no row was created", async () => {
+    transactionsService.createWithOutcome.mockRejectedValue(new Error("boom"));
+    await run([{ transaction: txDto({ externalId: "a" }) }]);
+    expect(
+      transactionsService.rematchDeliveriesAfterCommit,
+    ).not.toHaveBeenCalled();
   });
 
   it("writes rows in date order, keeping the request's order within a date, and still reports by index", async () => {

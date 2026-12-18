@@ -658,14 +658,18 @@ export class BankSyncWriterService {
   }
 
   /**
-   * After the write committed: the bond prices of the securities a replaced
-   * transaction's deletion touched (INV-CACHE-001). The net-worth recompute of
+   * After the write committed: the delivery rematch, and the bond prices of
+   * the securities a replaced transaction's deletion touched (INV-CACHE-001). The net-worth recompute of
    * the accounts it moved is the caller's, through `affectedAccountIds`.
    */
   async dispatchAfterCommit(
     userId: string,
     outcome: Pick<BankSyncWriteOutcome, "touchedSecurityIds">,
   ): Promise<void> {
+    // The bank's rows are usually the purchases delivery emails arrived
+    // ahead of: one rematch per write, never per row (delivery-tracking spec
+    // section 1). It logs and never throws.
+    await this.transactionsService.rematchDeliveriesAfterCommit(userId);
     if (outcome.touchedSecurityIds.length === 0) return;
     await this.transactionsService.dispatchDeferredRecompute(userId, {
       accountIds: new Set(),

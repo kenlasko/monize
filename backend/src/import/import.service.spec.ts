@@ -128,6 +128,7 @@ describe("ImportService", () => {
   let mockTransactionsService: {
     remove: jest.Mock;
     dispatchDeferredRecompute: jest.Mock;
+    rematchDeliveriesAfterCommit: jest.Mock;
   };
   let mockRulesApplier: Record<string, jest.Mock>;
   /** How many categories the import created via the guarded insert. */
@@ -357,6 +358,7 @@ describe("ImportService", () => {
     mockTransactionsService = {
       remove: jest.fn().mockResolvedValue(undefined),
       dispatchDeferredRecompute: jest.fn().mockResolvedValue(undefined),
+      rematchDeliveriesAfterCommit: jest.fn().mockResolvedValue(undefined),
     };
     mockHoldingsService = {
       rebuildAccountsFromTransactions: jest.fn().mockResolvedValue(undefined),
@@ -668,6 +670,54 @@ describe("ImportService", () => {
           });
         },
       );
+    });
+
+    it("rematches delivery events once after the import commits, never per row", async () => {
+      mockedParseQif.mockReturnValue({
+        accountType: "CHEQUING",
+        accountName: "",
+        transactions: [
+          makeQifTransaction(),
+          makeQifTransaction({ number: "1002" }),
+        ],
+        categories: ["Food"],
+        transferAccounts: [],
+        securities: [],
+        detectedDateFormat: "MM/DD/YYYY",
+        sampleDates: ["01/15/2025"],
+        openingBalance: null,
+        openingBalanceDate: null,
+      });
+      const inTransaction: boolean[] = [];
+      const base = mockDataSource.transaction.getMockImplementation() as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      let open = 0;
+      mockDataSource.transaction.mockImplementation(
+        async (...args: unknown[]) => {
+          open++;
+          try {
+            return await base(...args);
+          } finally {
+            open--;
+          }
+        },
+      );
+      mockTransactionsService.rematchDeliveriesAfterCommit.mockImplementation(
+        async () => {
+          inTransaction.push(open > 0);
+        },
+      );
+
+      await service.importQifFile(userId, makeBaseDto());
+
+      expect(
+        mockTransactionsService.rematchDeliveriesAfterCommit,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        mockTransactionsService.rematchDeliveriesAfterCommit,
+      ).toHaveBeenCalledWith(userId);
+      expect(inTransaction).toEqual([false]);
     });
 
     describe("validation", () => {

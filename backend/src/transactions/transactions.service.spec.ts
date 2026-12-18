@@ -59,6 +59,7 @@ import {
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { Delivery } from "../deliveries/entities/delivery.entity";
+import { DeliveriesService } from "../deliveries/deliveries.service";
 import { DELIVERY_STATUSES } from "../deliveries/delivery-status";
 import {
   lockAccountRowKeyShare,
@@ -130,6 +131,7 @@ describe("TransactionsService", () => {
   let tagsService: Record<string, jest.Mock>;
   let transactionTagsRepository: Record<string, jest.Mock>;
   let rulesApplier: Record<string, jest.Mock>;
+  let deliveries: jest.Mocked<Pick<DeliveriesService, "rematchUnmatched">>;
   // The withScopedDb EntityManager, under the legacy `mockQueryRunner.manager`
   // shape so the pre-RLS manager assertions still read naturally.
   let mockQueryRunner: Record<string, any>;
@@ -466,9 +468,16 @@ describe("TransactionsService", () => {
       previewForRow: jest.fn().mockResolvedValue(null),
     };
 
+    deliveries = {
+      rematchUnmatched: jest
+        .fn()
+        .mockResolvedValue({ examined: 0, matched: 0 }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TransactionsService,
+        { provide: DeliveriesService, useValue: deliveries },
         { provide: TransactionRulesApplierService, useValue: rulesApplier },
         { provide: AccountsService, useValue: accountsService },
         { provide: PayeesService, useValue: payeesService },
@@ -12791,6 +12800,102 @@ describe("TransactionsService", () => {
     });
   });
 
+  describe("the delivery rematch after a write (delivery-tracking spec section 1)", () => {
+    const dto = {
+      accountId: "account-1",
+      transactionDate: "2026-01-15",
+      amount: -50,
+      currencyCode: "USD",
+    } as any;
+    const row = {
+      id: "tx-1",
+      userId: "user-1",
+      accountId: "account-1",
+      amount: -50,
+      status: TransactionStatus.UNRECONCILED,
+      isSplit: false,
+      splits: [],
+    };
+
+    /** Whether a withScopedDb transaction was open each time the rematch ran. */
+    function watchTransactions(): boolean[] {
+      const base = mockDataSource.transaction.getMockImplementation() as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      let open = 0;
+      mockDataSource.transaction.mockImplementation(
+        async (...args: unknown[]) => {
+          open++;
+          try {
+            return await base(...args);
+          } finally {
+            open--;
+          }
+        },
+      );
+      const seen: boolean[] = [];
+      deliveries.rematchUnmatched.mockImplementation(async () => {
+        seen.push(open > 0);
+        return { examined: 0, matched: 0 };
+      });
+      return seen;
+    }
+
+    beforeEach(() => {
+      transactionsRepository.findOne.mockResolvedValue({ ...row });
+      lockedRow = { ...row };
+    });
+
+    it("rematches the user's events after a create commits, outside its transaction", async () => {
+      const insideTransaction = watchTransactions();
+      await service.create("user-1", dto);
+      expect(deliveries.rematchUnmatched).toHaveBeenCalledWith("user-1");
+      expect(insideTransaction).toEqual([false]);
+      expect(
+        accountsService.updateBalance.mock.invocationCallOrder[0],
+      ).toBeLessThan(deliveries.rematchUnmatched.mock.invocationCallOrder[0]);
+    });
+
+    it("rematches after an edit commits, outside its transaction", async () => {
+      const insideTransaction = watchTransactions();
+      await service.update("user-1", "tx-1", { description: "x" } as any);
+      expect(deliveries.rematchUnmatched).toHaveBeenCalledWith("user-1");
+      expect(insideTransaction).toEqual([false]);
+    });
+
+    it("a failing rematch is logged and neither fails nor undoes the create", async () => {
+      const warn = jest
+        .spyOn((service as any).logger, "warn")
+        .mockImplementation(() => undefined);
+      deliveries.rematchUnmatched.mockRejectedValue(new Error("db down"));
+      await expect(service.create("user-1", dto)).resolves.toMatchObject({
+        id: "tx-1",
+      });
+      expect(accountsService.updateBalance).toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        "Delivery rematch after a transaction write failed user=user-1: Error",
+      );
+    });
+
+    it("is left to the caller of a bulk create, and to the dispatch of a deferred write", async () => {
+      await service.create("user-1", dto, { deferDeliveryRematch: true });
+      await service.create("user-1", dto, {
+        deferDerivedRecompute: {
+          accountIds: new Set(),
+          securityIds: new Set(),
+          settledScheduleIds: new Set(),
+        },
+      });
+      expect(deliveries.rematchUnmatched).not.toHaveBeenCalled();
+    });
+
+    it("does nothing inside a caller's open transaction, whose write has not committed", async () => {
+      (getActiveScopedManager as jest.Mock).mockReturnValueOnce({});
+      await service.rematchDeliveriesAfterCommit("user-1");
+      expect(deliveries.rematchUnmatched).not.toHaveBeenCalled();
+    });
+  });
+
   describe("createBulk", () => {
     const row = (amount: number) => ({
       dto: {
@@ -12814,10 +12919,21 @@ describe("TransactionsService", () => {
       expect(createSpy).toHaveBeenLastCalledWith(
         "user-1",
         expect.objectContaining({ amount: -20 }),
-        { createPayeeIfMissing: true },
+        { createPayeeIfMissing: true, deferDeliveryRematch: true },
       );
       expect(result.created.map((t) => t.id)).toEqual(["tx-1", "tx-2"]);
       expect(result.skipped).toEqual([]);
+      // Each row deferred its delivery rematch: one for the batch.
+      expect(deliveries.rematchUnmatched).toHaveBeenCalledTimes(1);
+      expect(deliveries.rematchUnmatched).toHaveBeenCalledWith("user-1");
+    });
+
+    it("rematches nothing when no row was created", async () => {
+      jest
+        .spyOn(service, "create")
+        .mockRejectedValue(new BadRequestException("Unknown account"));
+      await service.createBulk("user-1", [row(-10)]);
+      expect(deliveries.rematchUnmatched).not.toHaveBeenCalled();
     });
 
     it("collects a failing row into skipped without aborting the batch", async () => {

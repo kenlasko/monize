@@ -3867,7 +3867,13 @@ CREATE TRIGGER update_transaction_rules_updated_at BEFORE UPDATE ON transaction_
 CREATE TRIGGER update_ai_review_requests_updated_at BEFORE UPDATE ON ai_review_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_email_receipt_mailboxes_updated_at BEFORE UPDATE ON email_receipt_mailboxes FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_email_receipt_parsers_updated_at BEFORE UPDATE ON email_receipt_parsers FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-CREATE TRIGGER update_email_receipts_updated_at BEFORE UPDATE ON email_receipts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+-- The delivery pass's write of delivery_scanned_at keeps updated_at: bulk
+-- reprocessing takes each email once by `updated_at < since`, and a profile's
+-- reprocess count treats an email updated after the profile as read by it,
+-- so a scan mark must not read as a receipt change.
+CREATE TRIGGER update_email_receipts_updated_at BEFORE UPDATE ON email_receipts FOR EACH ROW
+    WHEN (OLD.delivery_scanned_at IS NOT DISTINCT FROM NEW.delivery_scanned_at)
+    EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_email_receipt_links_updated_at BEFORE UPDATE ON email_receipt_links FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Action History (undo/redo support)

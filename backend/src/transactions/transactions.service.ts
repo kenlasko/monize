@@ -22,6 +22,7 @@ import {
   Inject,
   forwardRef,
   Logger,
+  Optional,
 } from "@nestjs/common";
 import {
   Brackets,
@@ -200,6 +201,7 @@ import {
 } from "../common/bulk-create.types";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
+import { DeliveriesService } from "../deliveries/deliveries.service";
 import {
   readSplitLegs,
   supersedeReplacedSplitLegs,
@@ -281,6 +283,13 @@ export interface CreateTransactionOptions {
     securityIds: Set<string>;
     settledScheduleIds: Set<string>;
   };
+  /**
+   * Set by a caller writing many rows one create at a time (`createBulk`,
+   * `POST /transactions/bulk`): this create does not rematch delivery
+   * events, and the caller calls `rematchDeliveriesAfterCommit` once after
+   * its last row.
+   */
+  deferDeliveryRematch?: boolean;
 }
 
 /**
@@ -724,6 +733,9 @@ export class TransactionsService {
     // so it reaches this file back through its imports.
     @Inject(forwardRef(() => TransactionRulesApplierService))
     private rulesApplier: TransactionRulesApplierService,
+    // Optional, last, so hand-built specs need no double; TransactionsModule
+    // imports DeliveriesModule, so the application always supplies it.
+    @Optional() private readonly deliveries?: DeliveriesService,
   ) {}
 
   async create(
@@ -1093,6 +1105,9 @@ export class TransactionsService {
         userId,
         touchedSecurityIds,
       );
+      if (options?.deferDeliveryRematch !== true) {
+        await this.rematchDeliveriesAfterCommit(userId);
+      }
     }
 
     const result = await this.findOne(userId, savedTransactionId);
@@ -1129,7 +1144,12 @@ export class TransactionsService {
     for (let index = 0; index < rows.length; index++) {
       const { dto, createPayeeIfMissing } = rows[index];
       try {
-        created.push(await createRow(dto, { createPayeeIfMissing }));
+        created.push(
+          await createRow(dto, {
+            createPayeeIfMissing,
+            deferDeliveryRematch: true,
+          }),
+        );
       } catch (error) {
         skipped.push({ index, reason: bulkSkipReason(error) });
         this.logger.warn(
@@ -1139,6 +1159,7 @@ export class TransactionsService {
         );
       }
     }
+    if (created.length > 0) await this.rematchDeliveriesAfterCommit(userId);
     return { created, skipped };
   }
 
@@ -4867,6 +4888,7 @@ export class TransactionsService {
         userId,
         touchedSecurityIds,
       );
+      await this.rematchDeliveriesAfterCommit(userId);
     }
 
     if (options?.recordHistory === false) return finalTransaction;
@@ -5146,6 +5168,35 @@ export class TransactionsService {
       beforeSnapshot,
     );
     return removedIds;
+  }
+
+  /**
+   * Delivery tracking's second match (docs/specs/delivery-tracking.md section
+   * 1, "Matched twice"): a status email often arrives before the person
+   * enters the purchase, so after a create or an edit commits, the user's
+   * unmatched delivery events are matched again
+   * (`DeliveriesService.rematchUnmatched`, one transaction per event). One
+   * indexed read (`idx_delivery_events_unmatched`) when there are none.
+   *
+   * Never inside the write's transaction, and never able to fail it: inside
+   * a caller's open transaction (an ambient scoped manager) it does nothing,
+   * because the write has not committed and a failed statement there would
+   * abort the caller's transaction; and a failure is logged, not thrown. A
+   * path that skips it (a write deferred into a caller's transaction, a bulk
+   * edit) is caught up by the mailbox poll, whose delivery pass ends with
+   * the same rematch. Bulk writers call it once after their last row.
+   */
+  async rematchDeliveriesAfterCommit(userId: string): Promise<void> {
+    if (!this.deliveries || getActiveScopedManager()) return;
+    try {
+      await this.deliveries.rematchUnmatched(userId);
+    } catch (error) {
+      this.logger.warn(
+        `Delivery rematch after a transaction write failed user=${userId}: ${
+          error instanceof Error ? error.constructor.name : "unknown error"
+        }`,
+      );
+    }
   }
 
   /**

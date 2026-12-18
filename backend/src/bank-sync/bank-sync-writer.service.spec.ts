@@ -116,8 +116,15 @@ describe("BankSyncWriterService", () => {
     addTransactionTags: jest.fn(),
   };
   const transactionsService: jest.Mocked<
-    Pick<TransactionsService, "remove" | "dispatchDeferredRecompute">
-  > = { remove: jest.fn(), dispatchDeferredRecompute: jest.fn() };
+    Pick<
+      TransactionsService,
+      "remove" | "dispatchDeferredRecompute" | "rematchDeliveriesAfterCommit"
+    >
+  > = {
+    remove: jest.fn(),
+    dispatchDeferredRecompute: jest.fn(),
+    rematchDeliveriesAfterCommit: jest.fn(),
+  };
   /** Answers the catalogue key with `<language>:<English>`, so a translated label is seen. */
   const i18n = {
     translate: jest.fn(
@@ -632,6 +639,18 @@ describe("BankSyncWriterService", () => {
           /current_balance\s*=/.test(String(call[0])),
         ),
       ).toBe(false);
+    });
+  });
+
+  describe("after the write committed", () => {
+    it("rematches the user's delivery events once, even with no security touched", async () => {
+      await service.dispatchAfterCommit("user-1", { touchedSecurityIds: [] });
+      expect(
+        transactionsService.rematchDeliveriesAfterCommit,
+      ).toHaveBeenCalledWith("user-1");
+      expect(
+        transactionsService.dispatchDeferredRecompute,
+      ).not.toHaveBeenCalled();
     });
   });
 

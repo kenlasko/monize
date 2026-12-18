@@ -6,6 +6,8 @@ import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import { DeliveriesModule } from "@/deliveries/deliveries.module";
 import { DeliveriesService } from "@/deliveries/deliveries.service";
+import { DeliveryScanService } from "@/deliveries/delivery-scan.service";
+import type { DeliveryStatusAiService } from "@/deliveries/delivery-status-ai.service";
 import {
   deleteLockedReceipt,
   lockReceipt,
@@ -85,16 +87,26 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
     return row.id;
   }
 
-  async function seedEmail(subject: string): Promise<string> {
+  async function seedEmail(
+    subject: string,
+    over: { receivedAt?: string; status?: string } = {},
+  ): Promise<string> {
     uid++;
     const [row] = await query<{ id: string }>(
       `INSERT INTO email_receipts
          (user_id, mailbox_id, uid_validity, uid, from_address, from_domain,
-          subject, received_at, body_text)
+          subject, received_at, body_text, status, updated_at)
        VALUES ($1, $2, 1, $3, 'orders@shop.example.com', 'shop.example.com',
-               $4, '2026-12-02T10:00:00Z', 'Thanks for shopping')
+               $4, $5, 'Thanks for shopping', $6, '2026-12-02T10:00:00Z')
        RETURNING id`,
-      [aliceId, mailboxId, uid, subject],
+      [
+        aliceId,
+        mailboxId,
+        uid,
+        subject,
+        over.receivedAt ?? "2026-12-02T10:00:00Z",
+        over.status ?? "pending",
+      ],
     );
     return row.id;
   }
@@ -209,6 +221,107 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
       await expect(seedUnmatchedEvent(emailId)).rejects.toMatchObject({
         code: "23505",
       });
+    });
+  });
+
+  describe("the delivery pass (spec section 4)", () => {
+    const NOW = new Date("2026-12-18T12:00:00Z");
+    /** Never asked on the rules path with the AI mode off: any call fails the test. */
+    const noAi = {
+      canAnswerNow: jest.fn(async () => {
+        throw new Error("the AI must not be consulted");
+      }),
+      readStatus: jest.fn(async () => {
+        throw new Error("the AI must not be consulted");
+      }),
+    } as unknown as DeliveryStatusAiService;
+    const scan = () =>
+      asAlice(() =>
+        new DeliveryScanService(app, deliveries, noAi).scanMailbox(
+          aliceId,
+          mailboxId,
+          {
+            aiMode: "off",
+            aiBudget: { remaining: 10 },
+            deadline: Date.now() + 60_000,
+            now: NOW,
+          },
+        ),
+      );
+    const emailRow = (id: string) =>
+      query<{ delivery_scanned_at: Date | null; updated_at: Date }>(
+        `SELECT delivery_scanned_at, updated_at FROM email_receipts WHERE id = $1`,
+        [id],
+      ).then((rows) => rows[0]);
+
+    it("reads a stored email once, records its event matched by Ref #, and leaves older and skipped emails alone", async () => {
+      const shipped = await seedEmail("Your order ABCD1234 has shipped");
+      const newsletter = await seedEmail("Our winter catalogue is here");
+      const old = await seedEmail("Your order ABCD1234 has shipped", {
+        receivedAt: "2026-09-01T10:00:00Z",
+      });
+      const skipped = await seedEmail("Your order ABCD1234 has shipped", {
+        status: "skipped",
+      });
+
+      await expect(scan()).resolves.toEqual({
+        scanned: 2,
+        events: 1,
+        failed: 0,
+        aiAsked: 0,
+      });
+
+      const events = await query<{
+        email_receipt_id: string;
+        status: string;
+        detected_by: string;
+        match_kind: string;
+      }>(
+        `SELECT email_receipt_id, status, detected_by, match_kind FROM delivery_events`,
+      );
+      expect(events).toEqual([
+        {
+          email_receipt_id: shipped,
+          status: "in_transit",
+          detected_by: "rules",
+          match_kind: "reference",
+        },
+      ]);
+      expect(await deliveryRows()).toEqual([
+        expect.objectContaining({ status: "in_transit" }),
+      ]);
+      expect((await emailRow(shipped)).delivery_scanned_at).not.toBeNull();
+      expect((await emailRow(newsletter)).delivery_scanned_at).not.toBeNull();
+      expect((await emailRow(old)).delivery_scanned_at).toBeNull();
+      expect((await emailRow(skipped)).delivery_scanned_at).toBeNull();
+
+      // A second pass finds nothing left to read.
+      await expect(scan()).resolves.toMatchObject({ scanned: 0, events: 0 });
+      expect(await count("delivery_events")).toBe(1);
+    });
+
+    it("keeps updated_at on the scan mark, which bulk reprocessing and a profile's count key on; any other write still stamps it", async () => {
+      const emailId = await seedEmail("Your order ABCD1234 has shipped");
+      const before = (await emailRow(emailId)).updated_at;
+
+      await scan();
+      const scanned = await emailRow(emailId);
+      expect(scanned.delivery_scanned_at).not.toBeNull();
+      expect(scanned.updated_at).toEqual(before);
+
+      // The receipts service's "passed over" touch is a no-op assignment
+      // that must still move updated_at.
+      await asAlice(() =>
+        withScopedDb(app, (m) =>
+          m.query(
+            `UPDATE email_receipts SET status_reason = status_reason WHERE id = $1`,
+            [emailId],
+          ),
+        ),
+      );
+      expect((await emailRow(emailId)).updated_at.getTime()).toBeGreaterThan(
+        before.getTime(),
+      );
     });
   });
 

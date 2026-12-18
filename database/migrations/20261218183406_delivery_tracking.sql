@@ -17,7 +17,10 @@
 -- in database/schema.sql.
 --
 -- Expand only: two new tables nothing earlier reads, and a nullable column with
--- a partial index on email_receipts.
+-- a partial index on email_receipts. The email_receipts updated_at trigger is
+-- replaced by one that does not fire on a write of delivery_scanned_at, so the
+-- delivery pass's scan mark leaves updated_at alone; the previous release
+-- never writes that column, so its writes stamp updated_at as before.
 
 CREATE TABLE IF NOT EXISTS deliveries (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -101,3 +104,13 @@ ALTER TABLE email_receipts ADD COLUMN IF NOT EXISTS delivery_scanned_at TIMESTAM
 CREATE INDEX IF NOT EXISTS idx_email_receipts_delivery_scan
     ON email_receipts(mailbox_id, received_at)
     WHERE delivery_scanned_at IS NULL AND status <> 'skipped';
+
+-- Bulk reprocessing takes each email once by `updated_at < since`, and a
+-- profile's reprocess count treats an email updated after the profile as read
+-- by it (email-receipts.service.ts, email-receipt-parsers.service.ts): the
+-- scan mark is not a change to the receipt and must not move either. The only
+-- writer of delivery_scanned_at (markDeliveryScanned) sets that column alone.
+DROP TRIGGER IF EXISTS update_email_receipts_updated_at ON email_receipts;
+CREATE TRIGGER update_email_receipts_updated_at BEFORE UPDATE ON email_receipts FOR EACH ROW
+    WHEN (OLD.delivery_scanned_at IS NOT DISTINCT FROM NEW.delivery_scanned_at)
+    EXECUTE FUNCTION update_updated_at_column();

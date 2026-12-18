@@ -2348,6 +2348,10 @@ export class ImportService {
       settledScheduleIds,
       importedSecurityIds,
     );
+    // The imported rows may be the purchases waiting delivery emails were
+    // about: one rematch for the whole import, after its commit, never one
+    // per row (docs/specs/delivery-tracking.md section 1).
+    await this.transactionsService.rematchDeliveriesAfterCommit(userId);
   }
 
   /**
