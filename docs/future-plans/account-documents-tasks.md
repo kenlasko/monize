@@ -24,7 +24,7 @@
 | F2 | `accountStatementsApi` + types; `AccountStatementsSection` on Account Details (table, add, edit, delete, expand to files) | B3, F1 | [x] dbd0fd7a4 |
 | F3 | Reconcile page: the "Statement files" panel on every step; `statementBalance` on finish; link from the complete step | F2 | [x] 973c87a9c |
 | D1 | `website/docs/accounts.md` (documents, statements, reconcile upload); `npm run docs:build`; list the screenshots to retake | F3 | [x] d68b506ef |
-| Q1 | Translate every non-English locale, backend and frontend, for every key this branch added | D1 | [x] (this commit) |
+| Q1 | Translate every non-English locale, backend and frontend, for every key this branch added | D1 | [x] ccd80b57d |
 
 ## B1: schema and backup classification
 
