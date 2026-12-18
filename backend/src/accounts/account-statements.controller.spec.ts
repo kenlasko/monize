@@ -31,10 +31,10 @@ describe("AccountStatementsController", () => {
     controller = module.get(AccountStatementsController);
   });
 
-  it("is session-only (no PAT) and offers no delegate access", () => {
+  it("is open to a personal access token and offers no delegate access", () => {
     expect(
       Reflect.getMetadata(ALLOW_PAT_KEY, AccountStatementsController),
-    ).toBeUndefined();
+    ).toBe(true);
     expect(
       Reflect.getMetadata(ALLOW_DELEGATE_KEY, AccountStatementsController),
     ).toBeUndefined();

@@ -25,6 +25,7 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { Response } from "express";
 import { ParseOptionalCalendarDatePipe } from "../common/pipes/parse-calendar-date.pipe";
+import { AllowPat } from "../auth/pat-access/pat-access.decorator";
 import { AccountStatementsService } from "./account-statements.service";
 import {
   AccountStatementResponseDto,
@@ -36,13 +37,14 @@ import {
  * An account's reconciliation statements (docs/future-plans/account-documents.md
  * section 5). Owner-only: no `@AllowDelegate` (D7), so a delegate is refused by
  * the delegate guard, and a joint-account grantee reads the owner's account as
- * absent (404). Session-only for now: opening a controller to personal access
- * tokens is a reviewed entry in `pat-access.routes.guard.spec.ts`, not taken
- * here.
+ * absent (404). Reachable with a personal access token, like the account and
+ * attachment controllers (reviewed entry in `pat-access.routes.guard.spec.ts`):
+ * the list is a read, and the three writes need a write-scoped token.
  */
 @ApiTags("Accounts")
 @ApiBearerAuth()
 @UseGuards(AuthGuard("jwt"))
+@AllowPat()
 @Controller()
 export class AccountStatementsController {
   constructor(private readonly statementsService: AccountStatementsService) {}
