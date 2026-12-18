@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import { DataSource, IsNull, LessThan } from "typeorm";
+import { DataSource, IsNull, Raw } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { affectedRowCount, returnedRows } from "../common/db/query-result";
 import { withSystemContext } from "../common/db/with-context";
@@ -154,6 +154,14 @@ export class AttachmentOrphanSweeper {
     // an upload intent has one until its request is done with it. A row already
     // swept has its lease cleared, so it falls into the first arm again -- which is
     // how a quarantined intent is revisited until its window passes.
+    //
+    // "Expired" is decided on the database's clock, as the claim decides it. The
+    // lease is `CURRENT_TIMESTAMP + interval` stored in a TIMESTAMP column, so a JS
+    // `Date` compared with it is right only while the driver serialises the Date
+    // in the zone the session wrote in. node-postgres uses the process's local
+    // zone unless `main.ts`'s UTC serialiser is installed, and that one assumes a
+    // UTC session: a process west of UTC skipped every lease that had expired less
+    // than its offset ago (attachment-late-write.integration.spec.ts).
     const pending = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(AttachmentBlobTombstone).find({
         where: [
@@ -163,7 +171,9 @@ export class AttachmentOrphanSweeper {
           },
           {
             storageProvider: storage.name,
-            uploadLeaseExpiresAt: LessThan(new Date()),
+            uploadLeaseExpiresAt: Raw(
+              (column) => `${column} < CURRENT_TIMESTAMP`,
+            ),
           },
         ],
         order: { deletedAt: "ASC" },
