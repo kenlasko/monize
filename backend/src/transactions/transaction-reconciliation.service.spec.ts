@@ -26,6 +26,10 @@ import {
 } from "../test-helpers/locks-testing";
 import { Currency } from "../currencies/entities/currency.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
+import {
+  lockStatementAccount,
+  upsertAccountStatement,
+} from "../accounts/account-statement-write";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -37,6 +41,19 @@ jest.mock("../common/db/scoped-db", () =>
 jest.mock("../common/db/locks", () =>
   jest.requireActual("../test-helpers/locks-testing").locksMockModule(),
 );
+
+// The statement upsert's own SQL is the helper's spec
+// (accounts/account-statement-write.spec.ts); here the question is where it
+// runs: in bulkReconcile's transaction, after the status writes.
+jest.mock("../accounts/account-statement-write", () => ({
+  // The real refusal: it is pure, and the point of the case below is that it
+  // runs before the status write.
+  assertStatementBalancePrecision: jest.requireActual(
+    "../accounts/account-statement-write",
+  ).assertStatementBalancePrecision,
+  lockStatementAccount: jest.fn(),
+  upsertAccountStatement: jest.fn(),
+}));
 
 jest.mock("../common/date-utils", () => ({
   ...jest.requireActual("../common/date-utils"),
@@ -128,6 +145,14 @@ describe("TransactionReconciliationService", () => {
 
   beforeEach(async () => {
     mockedIsTransactionInFuture.mockReturnValue(false);
+    (lockStatementAccount as jest.Mock).mockReset().mockResolvedValue({
+      id: accountId,
+      currencyCode: "USD",
+      precision: { code: "USD", decimalPlaces: 2 },
+    });
+    (upsertAccountStatement as jest.Mock)
+      .mockReset()
+      .mockResolvedValue({ id: "st-1", created: true });
 
     transactionsRepository = {
       update: jest.fn().mockResolvedValue(undefined),
@@ -2088,6 +2113,133 @@ describe("TransactionReconciliationService", () => {
       expect(mockQueryBuilder.set).toHaveBeenCalledWith({
         status: TransactionStatus.RECONCILED,
         reconciledDate: "2026-03-15",
+      });
+    });
+
+    describe("the statement (INV-STATEMENT-001)", () => {
+      let manager: unknown;
+
+      beforeEach(() => {
+        mockQueryBuilder.getMany.mockResolvedValue([
+          makeTransaction({ id: "tx-1" }),
+        ]);
+        dataSource.transaction.mockImplementation(async (fn) => {
+          manager = dataSource.manager;
+          return fn(dataSource.manager);
+        });
+      });
+
+      it("upserts the statement with the balance in the same transaction, after the status writes", async () => {
+        await service.bulkReconcile(
+          userId,
+          accountId,
+          ["tx-1"],
+          "2026-01-31",
+          -1234.56,
+        );
+
+        expect(lockStatementAccount).toHaveBeenCalledWith(
+          manager,
+          accountId,
+          userId,
+        );
+        expect(upsertAccountStatement).toHaveBeenCalledWith(
+          manager,
+          userId,
+          {
+            id: accountId,
+            currencyCode: "USD",
+            precision: { code: "USD", decimalPlaces: 2 },
+          },
+          "2026-01-31",
+          -1234.56,
+        );
+        const statusWrite =
+          mockQueryBuilder.execute.mock.invocationCallOrder[0];
+        expect(
+          (upsertAccountStatement as jest.Mock).mock.invocationCallOrder[0],
+        ).toBeGreaterThan(statusWrite);
+      });
+
+      it("upserts without a balance when none is given, keeping a stored one", async () => {
+        await service.bulkReconcile(userId, accountId, ["tx-1"], "2026-01-31");
+
+        expect(upsertAccountStatement).toHaveBeenCalledWith(
+          manager,
+          userId,
+          expect.objectContaining({ id: accountId }),
+          "2026-01-31",
+          undefined,
+        );
+      });
+
+      it("locks the account before it locks the transaction rows (accounts before transactions)", async () => {
+        await service.bulkReconcile(userId, accountId, ["tx-1"], "2026-01-31");
+
+        const accountLock = (lockStatementAccount as jest.Mock).mock
+          .invocationCallOrder[0];
+        expect(mockQueryBuilder.setLock).toHaveBeenCalledWith(
+          "pessimistic_write",
+        );
+        expect(accountLock).toBeLessThan(
+          mockQueryBuilder.setLock.mock.invocationCallOrder[0],
+        );
+        expect(accountLock).toBeLessThan(
+          mockQueryBuilder.getMany.mock.invocationCallOrder[0],
+        );
+      });
+
+      it("refuses with 404 when the account is gone under the lock, before any row is locked or written", async () => {
+        (lockStatementAccount as jest.Mock).mockResolvedValue(null);
+
+        await expect(
+          service.bulkReconcile(userId, accountId, ["tx-1"], "2026-01-31", 5),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(mockQueryBuilder.getMany).not.toHaveBeenCalled();
+        expect(mockQueryBuilder.execute).not.toHaveBeenCalled();
+        expect(upsertAccountStatement).not.toHaveBeenCalled();
+      });
+
+      it("refuses a five-place balance on a fiat account before any status write, recording no statement", async () => {
+        await expect(
+          service.bulkReconcile(
+            userId,
+            accountId,
+            ["tx-1"],
+            "2026-01-31",
+            -1234.56789,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        await expect(
+          service.bulkReconcile(
+            userId,
+            accountId,
+            ["tx-1"],
+            "2026-01-31",
+            -1234.56789,
+          ),
+        ).rejects.toThrow(/more decimal places than USD carries \(4\)/);
+        expect(mockQueryBuilder.getMany).not.toHaveBeenCalled();
+        expect(mockQueryBuilder.execute).not.toHaveBeenCalled();
+        expect(upsertAccountStatement).not.toHaveBeenCalled();
+      });
+
+      it("records no statement for a refused reconcile", async () => {
+        mockQueryBuilder.getMany.mockResolvedValue([
+          makeTransaction({ id: "tx-1", status: TransactionStatus.VOID }),
+        ]);
+
+        await expect(
+          service.bulkReconcile(userId, accountId, ["tx-1"], "2026-01-31", 5),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(mockQueryBuilder.execute).not.toHaveBeenCalled();
+        expect(upsertAccountStatement).not.toHaveBeenCalled();
+      });
+
+      it("records no statement when no transaction was sent", async () => {
+        await service.bulkReconcile(userId, accountId, [], "2026-01-31", 5);
+
+        expect(upsertAccountStatement).not.toHaveBeenCalled();
       });
     });
 

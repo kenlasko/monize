@@ -280,6 +280,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-WTY-005 a warranty refusal before the write | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-WTY-006 an import's preview and commit agree | **required** | -- | required | -- | -- | -- | -- | -- |
 | INV-WTY-007 no transaction through a warranty | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-STATEMENT-001 one statement per account and date, recorded with the reconcile | required | -- | **required** | -- | -- | -- | -- | optional |
 | INV-BUDGET-001 one function for every bucket figure | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BUDGET-002 a line's bucket is its own budget's | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BUDGET-003 a closed period's buckets are frozen and carry once | required | -- | **required** | supporting | -- | -- | -- | -- |

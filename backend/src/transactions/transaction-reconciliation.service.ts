@@ -14,6 +14,11 @@ import {
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
 import { AccountsService } from "../accounts/accounts.service";
+import {
+  assertStatementBalancePrecision,
+  lockStatementAccount,
+  upsertAccountStatement,
+} from "../accounts/account-statement-write";
 import { isTransactionInFuture, todayYMD } from "../common/date-utils";
 import {
   RECONCILED_THROUGH_SQL,
@@ -639,6 +644,7 @@ export class TransactionReconciliationService {
     accountId: string,
     transactionIds: string[],
     reconciledDate: string,
+    statementBalance?: number | null,
   ): Promise<{ reconciled: number }> {
     await this.accountsService.findOne(userId, accountId);
 
@@ -648,6 +654,21 @@ export class TransactionReconciliationService {
 
     let changedTransferLegId: string | undefined;
     const outcome = await withScopedDb(this.dataSource, async (m) => {
+      // The account first (docs/concurrency-and-idempotency.md section 5,
+      // rule 1: accounts before transactions), as every statement writer takes
+      // it before the statement row. Its statement is written below, after the
+      // status writes; a missing or foreign account is refused here, before
+      // any row is locked or written.
+      const account = await lockStatementAccount(m, accountId, userId);
+      if (!account) {
+        throw new NotFoundException(
+          tr("errors.accountStatements.accountNotFound", "Account not found"),
+        );
+      }
+      // The statement balance is refused here, before any row is locked or
+      // written, if it carries more places than the account currency allows
+      // (INV-MONEY-001); the upsert below repeats the check on its own.
+      assertStatementBalancePrecision(statementBalance, account);
       // Locked in ascending id order and re-checked here: the VOID exclusion
       // below is a refusal, so it has to be evaluated against the status this
       // statement is about to overwrite, not against one read a moment earlier.
@@ -730,6 +751,19 @@ export class TransactionReconciliationService {
           (t) => !splitLegIds.has(t.id),
         )?.id;
       }
+
+      // Finishing a reconciliation records its statement (account documents
+      // D4, INV-STATEMENT-001) in this transaction, after every refusal above
+      // and every status write, so a refused reconcile leaves no statement and
+      // a repeated one leaves one row (the shared upsert), under the account
+      // lock taken at the top of the transaction.
+      await upsertAccountStatement(
+        m,
+        userId,
+        account,
+        reconciledDate,
+        statementBalance,
+      );
 
       return { reconciled: transactions.length };
     });

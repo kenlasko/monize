@@ -280,11 +280,12 @@ implied.
 | INV-SEARCH-005 | The assistant's totals and rows read the search string alike | enforced |
 | INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | enforced |
 | INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | enforced |
-| INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group or shared-entry parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
+| INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group, shared-entry, account or account-statement parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
 | INV-WTY-004 | Each warranty reminder threshold notifies once per (warranty, expiry date, threshold), across replicas | enforced |
 | INV-WTY-005 | A warranty or claim write naming a row the caller does not own is refused before the write | enforced |
 | INV-WTY-006 | A warranty import's preview and commit are one computation | enforced |
 | INV-WTY-007 | A delegate never learns a transaction outside their readable accounts through a warranty | enforced |
+| INV-STATEMENT-001 | An account has at most one statement per statement date, and finishing a reconciliation records it in the same transaction as the status writes | enforced |
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
 | INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
@@ -3086,7 +3087,26 @@ Enforcement         Service-level, in the write's own transaction before the
                     (common/currency-places.util.ts); a retirement plan's yearly
                     limit figures read the plan currency FOR KEY SHARE
                     (assertKnownCurrency, retirement-plans putYear) for the
-                    same reason. roundMoney(x, decimals)
+                    same reason. An account statement's balance
+                    (account_statements.statement_balance) goes through
+                    assertAmountPrecision like every other writer, with no
+                    exception: assertStatementBalancePrecision
+                    (accounts/account-statement-write.ts), under
+                    lockStatementAccount, which reads the currency FOR KEY
+                    SHARE, in upsertAccountStatement (get-or-create and
+                    bulkReconcile, which also asks it before its first status
+                    write) and the statement PATCH, before the first write.
+                    The decimal-places lowering gate
+                    (CurrenciesService.assertDecimalPlacesFit) refuses a
+                    lowering below the places any stored amount carries,
+                    through currency_min_decimal_places_in_use, which scans
+                    every money column in the currency: transactions and
+                    their splits, the account balances and thresholds,
+                    account statement balances
+                    (20261218172630_statement_balance_decimal_places_gate.sql),
+                    scheduled transactions, their splits and overrides, and
+                    retirement plan limit figures; currency-references.spec.ts
+                    holds it to those columns. roundMoney(x, decimals)
                     and sumMoney(values, decimals) at every derivation site, with
                     sumMoney exact in BigInt (common/round.util.ts), and
                     applyFxConversion(amount, rate, fxFeePercent, { toDecimals })
@@ -3126,7 +3146,9 @@ Required tests      Unit: assertAmountPrecision, roundMoney / sumMoney /
                     applyFxConversion at eight places, the validators, and each
                     writer's refusal. Source scan: the backend and frontend
                     guards above. PG integration (the column holds
-                    eight places and a fiat value is unchanged):
+                    eight places and a fiat value is unchanged; the lowering
+                    gate refused under a retirement limit figure and a
+                    statement balance):
                     backend/test/integration/money-precision.integration.spec.ts.
 Status              enforced
 ```
@@ -12795,7 +12817,8 @@ Status              enforced
 
 ```text
 Statement           Every transaction_attachments row belongs to exactly one
-                    transaction, warranty, shared-group or shared-entry parent; a transaction's
+                    transaction, warranty, shared-group, shared-entry, account
+                    or account-statement parent; a transaction's
                     attachments are its own rows plus the documents of every
                     warranty linked to it, archived or not, reached through
                     warranties.transaction_id by one fragment; and, to its
@@ -12803,17 +12826,28 @@ Statement           Every transaction_attachments row belongs to exactly one
                     linked purchase's own attachments, reached the same way
                     and never copied (issue 2818).
 Source of truth     transaction_attachments.transaction_id, warranty_id,
-                    shared_group_id and shared_entry_id
-Enforcement         chk_attachment_one_parent requires num_nonnulls of the four
+                    shared_group_id, shared_entry_id, account_id and
+                    account_statement_id
+Enforcement         chk_attachment_one_parent requires num_nonnulls of the six
                     parent columns to equal 1, extended by
-                    20261025192210_shared_expense_documents.sql and declared in
-                    database/schema.sql (in SQL only; the entity does not
-                    carry it). AttachmentsService.create and findAllFor take
-                    an AttachmentParent union (attachment-parent.ts), never
-                    two ids, and the controller has one route per parent; both
-                    halves of a scan pair carry the parent, and the cap of ten
-                    is counted per parent under lockTransactionRow or
-                    lockWarrantyRow (shared parents use lockSharedGroup).
+                    20261025192210_shared_expense_documents.sql and again for
+                    the account and account-statement columns by
+                    20261218162002_account_documents_and_statements.sql,
+                    and declared in database/schema.sql (in SQL only; the
+                    entity does not carry it).
+                    AttachmentsService.create and findAllFor take
+                    an AttachmentParent union (attachment-parent.ts; kinds
+                    transaction, warranty, shared-group, shared-entry, account
+                    and account-statement, every switch ending in
+                    unreachableParent), never two ids, and the controller has
+                    one route per parent; both halves of a scan pair carry the
+                    parent, and the cap (ten per transaction, warranty and
+                    statement, fifty per account and shared group) is counted
+                    on primaries per parent under lockAttachmentParent:
+                    lockTransactionRow, lockWarrantyRow, lockAccountRow or
+                    lockAccountStatementRow, each owner-scoped FOR UPDATE that
+                    answers a missing or foreign parent 404 before any write
+                    (shared parents use lockSharedGroup).
                     The private transaction/warranty reach is written once,
                     attachmentReachableFromTransactionSql and
                     reachedTransactionIdSql in attachment-parent.ts, used by
@@ -12858,7 +12892,12 @@ Required tests      Present: warranty-attachments.integration.spec.ts (no
                     warranty-attachments.integration.spec.ts (the purchase's
                     attachment listed and counted for the owner and not the
                     delegate, gone on unlink, never offered or copied by Add
-                    Existing).
+                    Existing); for the account parents,
+                    account-attachments.integration.spec.ts (a scan pair under
+                    each, another user's 404 with nothing written, a row
+                    naming both refused by the six-column check, a deleted
+                    statement's files tombstoned),
+                    attachments.account-parents.spec.ts and locks.spec.ts.
 Status              enforced
 ```
 
@@ -13003,6 +13042,77 @@ Required tests      Present: warranties.integration.spec.ts (truth table C,
                     its row), warranties.service.spec.ts (the transactionId
                     filter for a delegate), warranties.controller.spec.ts,
                     rls-context-smoke.spec.ts.
+Status              enforced
+```
+
+## Account statements
+
+Design: `docs/future-plans/account-documents.md` (D1, D4, D5, D6, D11).
+
+### INV-STATEMENT-001 -- one statement per account and date, recorded with the reconcile
+
+```text
+Statement           An account has at most one account_statements row per
+                    statement date. Finishing a reconciliation
+                    (bulkReconcile) records the statement for its reconciled
+                    date in the same transaction as its status writes: a
+                    refused reconcile leaves no statement row, a repeated one
+                    leaves one row, and a repeat without a balance keeps the
+                    stored balance.
+Source of truth     account_statements (account_id, statement_date,
+                    statement_balance)
+Enforcement         The unique index uq_account_statements_account_date
+                    (ACCOUNT_STATEMENT_DATE_INDEX on the entity, and
+                    database/schema.sql). One writer for (account, date):
+                    upsertAccountStatement (accounts/account-statement-write.ts),
+                    an INSERT ... ON CONFLICT (account_id, statement_date) DO
+                    UPDATE arbitrated by that index, which writes a given
+                    balance only when it IS DISTINCT FROM the stored one, so
+                    an unchanged repeat writes nothing; a balance with more
+                    places than the account currency's money precision is
+                    refused first (assertAmountPrecision, INV-MONEY-001),
+                    never rounded.
+                    Both POST /accounts/:accountId/statements
+                    (AccountStatementsService.ensure) and
+                    TransactionReconciliationService.bulkReconcile call it
+                    under lockStatementAccount (lockAccountRow, owner-scoped
+                    FOR UPDATE); bulkReconcile takes that lock as the first
+                    statement of its transaction, before its transaction rows
+                    (accounts before transactions,
+                    docs/concurrency-and-idempotency.md section 5).
+                    bulkReconcile calls the upsert inside its existing
+                    withScopedDb transaction after every refusal (not found,
+                    the reconciled lock, a closed account, a VOID row, a
+                    statement balance with too many places, which is asked
+                    right after the account lock) and
+                    after the status UPDATE, so a refusal is a throw that
+                    rolls the transaction back before or with the statement.
+                    A PATCH to another date is refused 409 by a read under
+                    the account lock: every statement writer takes that lock
+                    before the statement row (lockAccountRow, then
+                    lockAccountStatementRow), so no row can land on the date
+                    between the read and the commit.
+Concurrency scope   the account row (FOR UPDATE) for every statement write;
+                    the unique index for the (account, date) key
+Retry semantics     A repeated POST or reconcile is the same row: the upsert
+                    is idempotent on (account, date).
+Crash semantics     -- (one PostgreSQL transaction)
+Failure response    404 for a missing or foreign account or statement; 409 for
+                    a PATCH onto another statement's date
+Required tests      Present: account-statements.integration.spec.ts (real
+                    PostgreSQL under RLS enforcement: a repeated bulkReconcile
+                    leaves one row with the last given balance and keeps it
+                    when the next call omits it; a refused bulkReconcile
+                    leaves no row; another user's statements are invisible and
+                    refused; periodStart is the previous date under the date
+                    filter; the account's delete cascades its statements and
+                    their files with tombstones; "delete my data" removes the
+                    statements of kept accounts),
+                    account-statements.service.spec.ts,
+                    account-statement-write.spec.ts,
+                    transaction-reconciliation.service.spec.ts (the upsert in
+                    bulkReconcile's transaction after the status write, none
+                    on a refusal).
 Status              enforced
 ```
 

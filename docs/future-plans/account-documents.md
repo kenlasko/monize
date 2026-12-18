@@ -91,8 +91,11 @@ commit per task.
   second one (the unique index). A balance in the request is written only when
   it differs from the stored one ("a change is a value difference").
 - **D6: the statement balance is stored, never derived.** It is
-  `NUMERIC(24,8)`, rounded with `roundMoney(x, moneyDecimalsFor(currency
-  decimal places))` before it is written, and signed like the account balance,
+  `NUMERIC(24,8)`. A balance with more places than
+  `moneyDecimalsFor(currency decimal places)` is refused by
+  `assertAmountPrecision`, never rounded (INV-MONEY-001), and
+  `currency_min_decimal_places_in_use` counts the column so that a currency's
+  places cannot be lowered under a stored balance. It is signed like the account balance,
   exactly as the reconcile page takes it. It is nullable: a statement added by
   hand without a balance shows none. Nothing sums it, so no FX question
   arises.

@@ -43,6 +43,11 @@
     "tooManyForAccount": "This account already has the maximum of {{ max }} documents",
     "tooManyForStatement": "This statement already has the maximum of {{ max }} files"
   },
+  "accountStatements": {
+    "accountNotFound": "Account not found",
+    "notFound": "Statement not found",
+    "dateTaken": "This account already has a statement dated {{ date }}"
+  },
   "accounts": {
     "accountWithIdNotFound": "Account with ID {{ id }} not found",
     "notInvestmentPair": "This account is not part of an investment account pair",

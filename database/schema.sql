@@ -7466,6 +7466,9 @@ AS $$
         (a.low_balance_threshold), (a.high_balance_threshold)
       ) AS v(amount)
       WHERE a.currency_code = p_code
+    UNION ALL SELECT ast.statement_balance
+      FROM account_statements ast JOIN accounts a ON a.id = ast.account_id
+      WHERE a.currency_code = p_code
     UNION ALL SELECT st.amount
       FROM scheduled_transactions st JOIN accounts a ON a.id = st.account_id
       WHERE a.currency_code = p_code
@@ -7493,9 +7496,9 @@ $$;
 COMMENT ON FUNCTION currency_min_decimal_places_in_use(VARCHAR) IS
   'The smallest number of decimal places (0..8) that every stored amount in '
   'currency p_code fits without losing a digit, across every user: '
-  'transactions, their splits, account balances and thresholds, scheduled '
-  'transactions, their splits and overrides, and retirement plan limit '
-  'figures. 0 when nothing is stored. '
+  'transactions, their splits, account balances and thresholds, account '
+  'statement balances, scheduled transactions, their splits and overrides, '
+  'and retirement plan limit figures. 0 when nothing is stored. '
   'SECURITY DEFINER so the answer is global rather than the calling tenant''s '
   'view of it; the decimal-places lowering gate (INV-MONEY-001) runs it in '
   'its transaction after locking the currency row. Held to the referencing '
