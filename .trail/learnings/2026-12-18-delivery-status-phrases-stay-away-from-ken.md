@@ -25,6 +25,9 @@ touches:
 - When in doubt, leave a phrase out: the AI fallback, asked only when the email has a basis, catches what the rules miss.
 - Writing the delivery pass's scan mark on a stored email must not move the email's `updated_at`. Two readers key on it: the bulk reprocess runs (`processBatch` / `reprocessSelection`) take each email once per run by `updated_at < since`, and a run spans several client calls without the poll lease, so a scan mid-run would silently drop emails from it; and the profile "reprocess N emails" count treats an email updated after its profile as already read by that profile.
 - Fixed in the trigger, not in the writer: the email_receipts updated_at trigger carries `WHEN (OLD.delivery_scanned_at IS NOT DISTINCT FROM NEW.delivery_scanned_at)`.
+- Every delivery writer locks in one order: the target transaction FOR KEY SHARE, then its deliveries (one ORDER BY id FOR UPDATE), then the email FOR UPDATE, then events. The scan reads and matches the email unlocked, then locks and re-checks delivery_scanned_at and the receipt link.
+- A replace (bank sync replacing a hand-entered row, import duplicate "replace") holds the old row's deliveries and events inside the delete's own lock and writes them back on the new row after it exists, keeping their ids.
+- The rematch after a transaction write is debounced per user and runs after the write under the owner's withUserContext, like the net-worth recalc; the poll's full 45-day rematch catches up a timer lost with its pod.
 
 ## Watch out
 - Single-word phrases are the riskiest; the non-English tables should keep only compound or status-specific words (Versandbestätigung, Zustellversuch, awizo, doręczono).
@@ -39,6 +42,14 @@ In the code:
 - database/migrations/20261218183406_delivery_tracking.sql, database/schema.sql (update_email_receipts_updated_at)
 - backend/src/deliveries/delivery-recorder.ts (markDeliveryScanned), backend/src/deliveries/deliveries.guard.spec.ts
 - backend/test/helpers/rls-setup.ts (updatedAtTriggers), backend/test/integration/deliveries.integration.spec.ts
+- A new path that deletes or replaces a transaction with deliveries must carry them (or the joint-move refusal style) or the email events vanish while the emails stay scanned.
+- Restore clears deliveries and scan marks so the next poll re-reads the mailbox; only hand-entered statuses are lost.
+
+- backend/src/deliveries/delivery-recorder.ts (lock order header), delivery-match-target.ts, delivery-carry-over.ts, delivery-rematch-scheduler.ts, delivery-email-disposal.ts (forgetDeliveriesForRestore, deleteUnmatchedEventsOfEmails)
+- docs/concurrency-and-idempotency.md (delivery lock row)
 
 ## Tried and ruled out
 - A generic "nothing changed, keep updated_at" trigger: the receipts service's touch (`SET status_reason = status_reason`) relies on a no-op assignment moving updated_at.
+- Locking the email first in the scan: a transaction delete locks the transaction and then, through ON DELETE SET NULL on email_receipts.transaction_id, the same email; strategy 2 (receipt link) makes the two meet in opposite orders, a reproduced deadlock.
+- Moving deliveries to the new row before deleting the old one: the import's replacement takes the deleted row's bank id under a unique index, so it cannot exist before the delete.
+- Awaiting the rematch inside the save: up to 200 events, ~6-8 statements each, added seconds to every save for heavy users.
