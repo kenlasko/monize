@@ -114,6 +114,12 @@ vi.mock('@/components/accounts/shared/AccountDocumentsSection', () => ({
   ),
 }));
 
+vi.mock('@/components/accounts/shared/AccountStatementsSection', () => ({
+  AccountStatementsSection: ({ account }: { account: Account }) => (
+    <div data-testid="account-statements-section" data-account-id={account.id} />
+  ),
+}));
+
 const mockGetAllTransactions = vi.fn();
 const mockGetAllPages = vi.fn();
 const mockGetSummary = vi.fn();
@@ -373,6 +379,20 @@ describe('AccountDetailPage', () => {
     expect(documents).toHaveAttribute('data-account-id', 'loan-1');
     // Right after the foreign-currency section, as the design places it.
     expect(screen.getByTestId('fx-fees-section').nextElementSibling).toBe(documents);
+  });
+
+  it.each([
+    ['LOAN', 'loan'],
+    ['CHEQUING', 'banking'],
+    ['INVESTMENT', 'investment'],
+  ])('mounts the statements section right after the documents section for a %s account (%s view)', async (accountType) => {
+    mockGetById.mockResolvedValue(makeAccount({ accountType: accountType as Account['accountType'] }));
+
+    await renderPage();
+
+    const statements = screen.getByTestId('account-statements-section');
+    expect(statements).toHaveAttribute('data-account-id', 'loan-1');
+    expect(screen.getByTestId('account-documents-section').nextElementSibling).toBe(statements);
   });
 
   it('surfaces a scenarios load failure instead of a silent empty list (issue: saved scenario "gone" but re-save hits 409)', async () => {

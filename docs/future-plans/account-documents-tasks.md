@@ -19,9 +19,9 @@
 | P0 | This plan and the design | -- | [x] |
 | B1 | Schema: migration + `schema.sql` (`account_statements` with direct RLS, two attachment parent columns, widened check, partial indexes); `AccountStatement` entity; `TransactionAttachment` columns; backup export, restore plan, restore references, restore wipe, support backup refs and rules; demo-clear | P0 | [x] d6ab9ec84 |
 | B2 | Attachment parents `account` and `account-statement`: `attachment-parent.ts` switches; `lockAccountRow` / `lockAccountStatementRow` in `locks.ts`; `lockAttachmentParent`, caps (D9) and their messages; the four attachment routes; unit specs | B1 | [x] 796c57a5c |
-| B3 | Statements: `AccountStatementsService` + controller (list with `periodStart`, get-or-create, patch, delete); DTOs; `bulkReconcile` upsert with optional `statementBalance` (D4); integration specs (design 8); INV-STATEMENT-001 and the INV-WTY-003 update in `docs/system-invariants.md` | B2 | [x] (this commit) |
+| B3 | Statements: `AccountStatementsService` + controller (list with `periodStart`, get-or-create, patch, delete); DTOs; `bulkReconcile` upsert with optional `statementBalance` (D4); integration specs (design 8); INV-STATEMENT-001 and the INV-WTY-003 update in `docs/system-invariants.md` | B2 | [x] 8e4a38e66 |
 | F1 | Frontend parents: types, `attachmentParentPath`, `AttachmentsSection` for `accountId` / `accountStatementId`; account form (edit shows saved documents, create stages); `AccountDocumentsSection` on Account Details | B2 | [x] 59f57e781 |
-| F2 | `accountStatementsApi` + types; `AccountStatementsSection` on Account Details (table, add, edit, delete, expand to files) | B3, F1 | [ ] |
+| F2 | `accountStatementsApi` + types; `AccountStatementsSection` on Account Details (table, add, edit, delete, expand to files) | B3, F1 | [x] (this commit) |
 | F3 | Reconcile page: the "Statement files" panel on every step; `statementBalance` on finish; link from the complete step | F2 | [ ] |
 | D1 | `website/docs/accounts.md` (documents, statements, reconcile upload); `npm run docs:build`; list the screenshots to retake | F3 | [ ] |
 | Q1 | Translate every non-English locale, backend and frontend, for every key this branch added | D1 | [ ] |
