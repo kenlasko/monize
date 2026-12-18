@@ -261,6 +261,7 @@ export class BalanceForecastService {
               : null
             : this.gapFor(occurrence, account, isTransferTarget);
       const landing = forecastLanding(occurrence.dueDate, today);
+      const settles = occurrence.settlementAccountId === accountId;
       inputs.push({
         scheduledTransactionId: occurrence.scheduledTransactionId,
         name: row.name,
@@ -271,9 +272,14 @@ export class BalanceForecastService {
         overdue: landing.overdue,
         originalDate: occurrence.originalDate,
         occurrenceDate: occurrence.dueDate,
-        categoryId: occurrence.categoryId,
-        description: occurrence.description,
-        isSplit: occurrence.isSplit,
+        // The memo, category and split choice belong to the account that
+        // settles the occurrence. On an account that only receives it (a
+        // transfer or a split line paying in) they describe the source's
+        // movement, and a delegate or joint reader may not see that account
+        // (`delegateScheduleView` blanks them), so none are sent.
+        categoryId: settles ? occurrence.categoryId : null,
+        description: settles ? occurrence.description : null,
+        isSplit: settles ? occurrence.isSplit : false,
         amount: gap ? null : lineOnly ? 0 : occurrence.amount,
         gapReason: gap?.reason,
         gapFromCurrency: gap?.from ?? null,

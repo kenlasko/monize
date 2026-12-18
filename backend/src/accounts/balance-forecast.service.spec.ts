@@ -567,6 +567,45 @@ describe("BalanceForecastService", () => {
       });
     });
 
+    it("sends a receiving account none of the source's memo, category or split choice", async () => {
+      accountsRepo.findOne.mockResolvedValue({ ...chequing, id: "acc-2" });
+      stubBalances("1000");
+      dataSource.query.mockResolvedValueOnce([{ id: "st-split" }]);
+      scheduledRepo.find.mockResolvedValue([
+        {
+          ...splitSchedule,
+          categoryId: "cat-pay",
+          description: "Owner's private memo",
+        },
+      ]);
+
+      const result = await service.getBalanceForecast("user-1", "acc-2", 60);
+
+      expect(result.occurrences.length).toBeGreaterThan(0);
+      for (const occurrence of result.occurrences) {
+        expect(occurrence).toMatchObject({
+          categoryId: null,
+          description: null,
+          isSplit: false,
+        });
+      }
+    });
+
+    it("keeps the memo and split choice on the account that settles it", async () => {
+      accountsRepo.findOne.mockResolvedValue(chequing);
+      stubBalances("1000");
+      scheduledRepo.find.mockResolvedValue([
+        { ...splitSchedule, categoryId: null, description: "Pay day" },
+      ]);
+
+      const result = await service.getBalanceForecast("user-1", "acc-1", 60);
+
+      expect(result.occurrences[0]).toMatchObject({
+        description: "Pay day",
+        isSplit: true,
+      });
+    });
+
     it("still charges the source account the whole split", async () => {
       accountsRepo.findOne.mockResolvedValue(chequing);
       stubBalances("1000");
