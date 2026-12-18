@@ -273,6 +273,11 @@ implied.
 | INV-RECEIPT-006 | One poll per mailbox at a time across replicas | enforced |
 | INV-RECEIPT-007 | An OAuth callback completes only the flow the same user started, once | enforced |
 | INV-RECEIPT-008 | A trade confirmation creates an investment transaction only through the review card and the confirm path | enforced |
+| INV-DELIVERY-001 | A delivery's status is the furthest status among its events, its time the earliest of that status, and a delivery with no events does not exist | enforced |
+| INV-DELIVERY-002 | One stored email yields at most one delivery event | enforced |
+| INV-DELIVERY-003 | Delivery tracking writes no ledger row and no transaction column | enforced |
+| INV-DELIVERY-004 | An event is linked only to a transaction its owner owns, checked in the linking transaction before the write | enforced |
+| INV-DELIVERY-005 | A dismissed or removed email event is never matched again | enforced |
 | INV-SEARCH-001 | A transaction search string has one door: one parser, one clause builder, escaped once | enforced |
 | INV-SEARCH-002 | A single bare search term finds exactly what it found before the search syntax | enforced |
 | INV-SEARCH-003 | Every term of a search holds on the row the query counts; every call site searches at split grain | enforced |
@@ -12535,6 +12540,186 @@ Required tests      Present: email-receipt-trade.service.spec.ts,
                     10 000.00; the owner's forward waits for a person).
                     Absent: the two-connection race of two confirms, or of a
                     link and a confirm, against real PostgreSQL.
+Status              enforced
+```
+
+## Deliveries
+
+Design: `docs/specs/delivery-tracking.md` (section 7). A delivery is a record
+beside a transaction; it never moves money, so no FX or rounding invariant
+applies.
+
+### INV-DELIVERY-001 -- a delivery's status is its events' furthest
+
+```text
+Statement           A delivery's status is the furthest of its events'
+                    statuses and its status_at the earliest occurred_at among
+                    the events with that status. A late "shipped" after
+                    "delivered" leaves the status; removing the furthest event
+                    moves it back. A delivery whose last event is gone is
+                    deleted, so none exists without an event.
+Source of truth     delivery_events (the rows); deliveries.status and
+                    status_at are derived from them
+Enforcement         recomputeDelivery (backend/src/deliveries/delivery-recorder.ts)
+                    locks the delivery row (pessimistic_write), reads its
+                    events, applies the pure computeDeliveryState
+                    (backend/src/deliveries/delivery-status.ts) and writes the
+                    result or deletes the emptied delivery. It runs in the
+                    transaction of every event write (place, link, move,
+                    remove, stop tracking, carry-over). lockDeliveries takes
+                    the target transaction FOR KEY SHARE, then every delivery
+                    a write needs in one statement ORDER BY id FOR UPDATE;
+                    the email and event locks come after (lock order in the
+                    header of delivery-recorder.ts). The register computes the
+                    least advanced status of a transaction's deliveries in
+                    SQL, not from this state.
+Concurrency scope   delivery
+Retry semantics     a recompute is idempotent: it writes nothing when the state
+                    is unchanged
+Crash semantics     the event write and the recompute share one transaction:
+                    before commit neither happened, after commit both did
+Failure response    a lost placement race re-chooses the delivery (up to
+                    MAX_PLACE_ATTEMPTS), then 409
+Required tests      Present: delivery-status.spec.ts (the pure state),
+                    delivery-recorder.spec.ts (lock before read, furthest wins
+                    at the earliest time, move back, delete on empty, no write
+                    when unchanged), delivery-carry-over.spec.ts (merge by
+                    tracking number), delivery-overrides.spec.ts, and the
+                    integration spec's "moves the status back when an event is
+                    removed" case plus the bank-sync and import-duplicates
+                    carry-over cases against real PostgreSQL.
+                    Missing: a two-connection race of two event writers to one
+                    delivery; the only two-connection case is a transaction
+                    delete against a scan (INV-DELIVERY-002), and the delivery
+                    lock itself is asserted by the unit spec.
+Status              enforced
+```
+
+### INV-DELIVERY-002 -- one email yields at most one event
+
+```text
+Statement           A stored email has at most one delivery event, however
+                    often the delivery pass reads it.
+Source of truth     delivery_events.email_receipt_id
+Enforcement         the partial unique index uq_delivery_events_email_receipt
+                    (WHERE email_receipt_id IS NOT NULL) in database/schema.sql;
+                    insertEmailEvent (delivery-recorder.ts) inserts
+                    ON CONFLICT DO NOTHING under the email's row lock and
+                    answers null when the event exists. The scan reads and
+                    matches the email unlocked, takes the transaction and
+                    delivery locks, then locks the email and re-checks
+                    delivery_scanned_at and the receipt link
+                    (DeliveriesService.recordEmailEvent). A gone or unlinkable
+                    target leaves the event unmatched, never a failure.
+                    A backup restore resets delivery_scanned_at together with
+                    deleting the events (forgetDeliveriesForRestore), and the
+                    three email-delete paths delete the emails' unmatched
+                    events (deleteUnmatchedEventsOfEmails).
+Concurrency scope   email
+Retry semantics     a second pass over the same email is a no-op
+Crash semantics     the event and email_receipts.delivery_scanned_at are written
+                    in one transaction, so a crash leaves the email unscanned
+                    and the next poll reads it again
+Failure response    null from the insert (no second row)
+Required tests      Present: delivery-recorder.spec.ts (insertEmailEvent),
+                    delivery-email-disposal.spec.ts,
+                    deliveries.integration.spec.ts (a second recording is a
+                    no-op; the index refuses a second row for one email; a
+                    transaction delete and a scan of its receipt-linked email,
+                    on two connections, both complete; a VOID target leaves the
+                    event unmatched; single, bulk and mailbox delete remove
+                    the unmatched events), backup-restore.integration.spec.ts
+                    (a restore clears deliveries and marks emails unread).
+Status              enforced
+```
+
+### INV-DELIVERY-003 -- delivery tracking writes no ledger row
+
+```text
+Statement           Delivery tracking writes only deliveries, delivery_events
+                    and email_receipts.delivery_scanned_at. It never writes a
+                    transaction, a balance or any transaction column.
+Source of truth     the module's own source
+Enforcement         backend/src/deliveries/deliveries.guard.spec.ts reads
+                    every non-spec file under backend/src/deliveries/ and fails
+                    on a SQL or repository write to any other table, or to
+                    another column of email_receipts. The rematch that follows
+                    a transaction write is scheduled after its commit, not
+                    awaited, and never writes the transaction
+                    (DeliveryRematchScheduler;
+                    rematchDeliveriesAfterCommit in
+                    backend/src/transactions/transactions.service.ts). The
+                    carry-over (delivery-carry-over.ts) and the restore wipe
+                    write only the delivery tables and delivery_scanned_at.
+Concurrency scope   --
+Retry semantics     --
+Crash semantics     --
+Failure response    the guard fails the build
+Required tests      Present: deliveries.guard.spec.ts. The guard is textual: it
+                    scans the deliveries directory only, so a write added in
+                    another module's file is outside it (the email deletes and
+                    the restore wipe call into delivery-email-disposal.ts, which
+                    is inside it).
+Status              enforced
+```
+
+### INV-DELIVERY-004 -- an event links only to a transaction its owner owns
+
+```text
+Statement           An event is placed on, linked to or moved to a transaction
+                    only if the caller owns it (and it is a transaction a
+                    delivery may sit on: not a transfer). A refused link has
+                    written nothing.
+Source of truth     transactions.user_id
+Enforcement         loadLinkableTransaction
+                    (backend/src/email-receipts/pipeline/linkable-transaction.ts)
+                    is read in the same withScopedDb transaction as the link,
+                    before any lock or write (delivery-overrides.ts); RLS on
+                    deliveries and delivery_events (Direct bucket) is the
+                    second wall. A joint-account move refuses a transaction that
+                    has deliveries (joint-move.util.ts).
+Concurrency scope   user
+Retry semantics     a refused call is safe to repeat
+Crash semantics     the check and the write share one transaction
+Failure response    404 for another user's transaction or event, 409 for a
+                    transfer or a changed event
+Required tests      Present: delivery-overrides.spec.ts (another user's
+                    transaction refused before any lock or write, for start and
+                    link), deliveries.integration.spec.ts (a link to another
+                    user's transaction leaves nothing written; RLS enforcing).
+Status              enforced
+```
+
+### INV-DELIVERY-005 -- a dismissed event is never matched again
+
+```text
+Statement           An unmatched event a person dismissed, and an email event
+                    removed from a delivery or set aside by "Stop tracking", is
+                    not matched again by the poll, a rematch or a transaction
+                    write, and its email is not read into a second event.
+Source of truth     delivery_events.dismissed_at
+Enforcement         dismissEmailEvent (delivery-recorder.ts) and dismissEvent
+                    (delivery-overrides.ts) set dismissed_at in the removing
+                    transaction; every automatic selection filters on it
+                    (rematchUnmatched and its per-event read in
+                    deliveries.service.ts; the report's unmatched list in
+                    deliveries-read.ts), and the row stays so INV-DELIVERY-002
+                    stops the email from yielding a new event.
+Concurrency scope   event
+Retry semantics     dismissing a dismissed event is a no-op
+Crash semantics     the dismissal and the status recompute share one
+                    transaction
+Failure response    an event dismissed while a rematch was matching it is not
+                    attached (409 on a manual link)
+Required tests      Present: deliveries.service.spec.ts (the selection asserts
+                    "e.dismissed_at IS NULL"; an event dismissed mid-match is
+                    not attached), delivery-overrides.spec.ts (removeEvent,
+                    dismissEvent).
+                    Missing: an integration case that runs a rematch over a
+                    dismissed row against real PostgreSQL (the integration
+                    rematch cases cover the date window and the owner's
+                    identity); the filter is asserted on the SQL text and on
+                    the mocked row.
 Status              enforced
 ```
 
