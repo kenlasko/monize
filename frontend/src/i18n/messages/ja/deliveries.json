@@ -1,0 +1,101 @@
+{
+  "title": "配送",
+  "none": "この購入は追跡されていません。",
+  "loadFailed": "配送状況を読み込めませんでした。",
+  "package": "荷物 {number}",
+  "trackingNumber": "追跡番号 {number}",
+  "carrier": "配送業者 {carrier}",
+  "status": {
+    "order_received": "注文受付",
+    "ready_to_ship": "出荷準備中",
+    "picked_up": "集荷済み",
+    "in_transit": "輸送中",
+    "out_for_delivery": "配達中",
+    "delivered": "配達完了"
+  },
+  "badge": {
+    "partial": "{count}個中{delivered}個が配達完了",
+    "ariaLabel": "配送: {label}"
+  },
+  "stepper": {
+    "reached": " (到達済み)",
+    "notReached": " (未到達)"
+  },
+  "source": {
+    "email": "メール",
+    "ai": "メールからAIが読み取り",
+    "manual": "手動で追加"
+  },
+  "form": {
+    "status": "ステータス",
+    "occurredAt": "日時",
+    "occurredAtHelp": "日時を空欄にすると現在の日時になります。",
+    "trackingNumber": "追跡番号 (任意)",
+    "carrier": "配送業者 (任意)",
+    "cancel": "キャンセル"
+  },
+  "actions": {
+    "track": "配送を追跡",
+    "startTracking": "追跡を開始",
+    "update": "ステータスを更新",
+    "saveStatus": "ステータスを保存",
+    "stop": "追跡を停止"
+  },
+  "events": {
+    "title": "配送イベント",
+    "remove": "{status}のイベントを削除",
+    "removeTitle": "このイベントを削除"
+  },
+  "stopDialog": {
+    "title": "追跡を停止しますか?",
+    "message": "この荷物は追跡されなくなります。メールから読み取ったイベントは保留され、手動で追加したイベントは削除されます。",
+    "confirm": "追跡を停止"
+  },
+  "toasts": {
+    "tracking": "この配送を追跡しています",
+    "trackFailed": "追跡を開始できませんでした",
+    "updated": "ステータスを更新しました",
+    "updateFailed": "ステータスを更新できませんでした",
+    "stopped": "追跡を停止しました",
+    "stopFailed": "追跡を停止できませんでした",
+    "eventRemoved": "イベントを削除しました",
+    "eventRemoveFailed": "イベントを削除できませんでした"
+  },
+  "report": {
+    "tabsLabel": "配送状況",
+    "current": "現在",
+    "past": "過去",
+    "loadFailed": "配送を読み込めませんでした。",
+    "emptyCurrent": "配送中の荷物はありません。",
+    "emptyPast": "過去の配送はありません。",
+    "noPayee": "—",
+    "noRecentUpdate": "最近の更新なし",
+    "timeline": "タイムライン",
+    "statusSince": "{status}、{time}",
+    "openTransaction": "{payee}の取引を開く",
+    "duration": {
+      "days": "{days}日{hours}時間",
+      "hours": "{hours}時間{minutes}分",
+      "minutes": "{minutes}分",
+      "lessThanMinute": "1分未満"
+    },
+    "unmatched": {
+      "title": "未照合のメール",
+      "description": "購入と照合できなかった配送メールです。",
+      "empty": "未照合の配送メールはありません。",
+      "loadFailed": "未照合のメールを読み込めませんでした。",
+      "from": "送信元: {sender}",
+      "reads": "{status}と判定",
+      "chooseLabel": "リンクする購入",
+      "choosePlaceholder": "購入を選択",
+      "candidate": "{payee}、{date}、{amount}",
+      "noCandidates": "該当しそうな購入はありません",
+      "link": "リンク",
+      "dismiss": "無視",
+      "linked": "メールを購入にリンクしました",
+      "linkFailed": "メールをリンクできませんでした",
+      "dismissed": "メールを無視しました",
+      "dismissFailed": "メールを無視できませんでした"
+    }
+  }
+}

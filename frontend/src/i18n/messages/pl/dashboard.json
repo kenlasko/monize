@@ -460,6 +460,12 @@
     "empty": "W ciągu najbliższych 30 dni nic nie wygasa",
     "loadFailed": "Nie udało się wczytać wygasających gwarancji. Odśwież pulpit, aby spróbować ponownie."
   },
+  "deliveries": {
+    "title": "Dostawy",
+    "empty": "Obecnie nie są śledzone żadne paczki",
+    "loadFailed": "Nie udało się wczytać dostaw. Odśwież pulpit, aby spróbować ponownie.",
+    "updated": "Zaktualizowano {time}"
+  },
   "retirementPlans": {
     "title": "Plany emerytalne",
     "plans": "Plany",

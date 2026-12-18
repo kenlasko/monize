@@ -47,6 +47,10 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["kmy_sync_files", "user_id"],
   ["import_staged_files", "user_id"],
   ["import_column_mappings", "user_id"],
+  // An unmatched delivery event has no delivery to cascade from, and the
+  // email's delete only clears its reference (ON DELETE SET NULL), so the
+  // events are listed; a matched one would go with its transaction's delivery.
+  ["delivery_events", "user_id"],
   ["email_receipts", "user_id"],
   ["email_receipt_mailboxes", "user_id"],
   ["email_receipt_parsers", "user_id"],
@@ -143,6 +147,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   shared_person_links: "cascades from shared_people and shared_groups",
   transaction_attachments:
     "cascades from its parent: a transaction, warranty, account or statement",
+  deliveries: "cascades from transactions",
   transaction_rule_applications: "cascades from transaction_rules",
   warranty_claims: "cascades from warranties",
   ai_relay_attachment_blobs: "cascades from ai_relay_attachments",

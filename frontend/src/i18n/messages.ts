@@ -38,6 +38,7 @@ const NAMESPACES = [
   "currencies",
   "currencyDetail",
   "dashboard",
+  "deliveries",
   "emailReceipts",
   "emergencyAccess",
   "help",

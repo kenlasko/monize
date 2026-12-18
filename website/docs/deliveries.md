@@ -1,0 +1,97 @@
+# Delivery tracking
+
+Monize can show **where the things you bought are**. It reads the shipping emails that reach your [Email Receipts](email-receipts.md) mailbox ("your order has shipped", "out for delivery", "delivered"), finds the purchase each one belongs to, and shows the package's progress beside that transaction.
+
+A delivery **never moves money** and never changes the transaction: it is a record kept beside the purchase.
+
+Delivery tracking needs a connected Email Receipts mailbox (see [Email Receipts](email-receipts.md)). It reads the shop's and the carrier's emails; it does not call a carrier's website, and it does not tell you when a package arrives. Only the account owner sees it.
+
+---
+
+## How Monize Finds the Purchase
+
+Every email the mailbox stores is read once for a status: **Order received**, **Ready to ship**, **Picked up**, **In transit**, **Out for delivery** or **Delivered**. Monize recognizes the usual phrases in the languages the app supports, reads the subject first and the start of the body only when the subject says nothing, and ignores marketing ("Free shipping on orders over $50"). Only emails from about the last two months are read, so turning the feature on does not flood you with old orders.
+
+An email that carries a status is then matched to a transaction, trying these in turn and stopping at the first that answers:
+
+1. **A tracking number Monize already knows**, from an earlier email about the same package.
+2. **The receipt**: the email is already linked to a transaction by [Email Receipts](email-receipts.md).
+3. **The order number**: a transaction whose **Ref #** appears in the email's subject or text. This is the reliable key, so keep the order number in the **Reference Number** (**Ref #**) field of the transaction (the receipt reader fills it in when it can). It must be at least four characters and match as a whole word.
+4. **The shop's website**: the email comes from the same website as a payee (put the shop's website on the payee), and one of that payee's recent transactions is the one the email is about. When the payee has several recent purchases, an "order received" email goes to the one nearest its date and a later status to the one that is still on its way; if Monize cannot tell, it leaves the email for you.
+
+A carrier's email (UPS, Canada Post and so on) reaches a purchase only by the tracking number or the order number, never by the sender. An email that matches nothing waits in the report's [unmatched list](#unmatched-emails). If the email arrives before you have entered the purchase, Monize tries again after you create or edit a transaction, after an import or bank sync, and at the end of every mailbox poll.
+
+A transaction can have **several packages**, told apart by tracking number: an order whose first parcel ships as one number and the second as another shows two deliveries.
+
+A status never moves backwards by itself: a late "shipped" email after "delivered" is recorded and the status stays **Delivered**. To move it back, remove the event that is wrong (see [In the Transaction Form](#in-the-transaction-form)).
+
+---
+
+## On the Transactions Page
+
+A transaction with a tracked package shows a **status pill** beside its payee, on the desktop register and on a phone. The pill shows the package that is least far along; with several packages it reads, for example, **1 of 2 delivered**.
+
+![The Transactions page with a pill beside the payee of a purchase that is out for delivery](images/deliveries-register.png)
+
+---
+
+## In the Transaction Form
+
+Open a transaction that has a delivery and a **Delivery** section sits at the top of the form: one stepper for each package, six dots joined by lines, with the time under each step that was reached. A step the emails skipped (shipped with no "ready to ship") is drawn as passed, with no time. Under each package are its events and where each came from: an email, an email read by the AI, or added by hand.
+
+![The Delivery section at the top of the transaction form, with a stepper showing the package in transit and the events under it](images/deliveries-stepper.png)
+
+- **Update status** adds a status by hand, with a time (empty means now), and a tracking number and carrier if you know them.
+- **Stop tracking** ends a package: the emails it was built from are set aside and never matched again, and the events you entered by hand are deleted. Use it for an order that will never ship, such as a subscription or a download.
+- **Track delivery** appears when the purchase has no delivery: choose the status it is at and **Start tracking**. Use it for a purchase with no email. A package you already track under the same tracking number is refused rather than added twice; update that package instead.
+- The remove button beside an event deletes it (an email event is set aside, not matched again) and the status moves back to what the remaining events say.
+
+Deliveries are not offered on a transaction in a shared account or while acting for someone else, and a transaction that has deliveries cannot be moved into a shared account until you stop tracking them.
+
+---
+
+## The Delivery Status Report
+
+**Delivery Status** is under **Reports**, in **Maintenance**.
+
+![The Delivery Status report: the Current tab listing packages with their timelines, and the unmatched emails below](images/deliveries-report.png)
+
+- **Current** lists the packages on the way, each with its payee, its timeline and the time spent in each status. Click the payee to open the transaction.
+- **Past** lists the delivered ones, and those marked **No recent update**: a package that is not delivered and has had no new email for 30 days. An order confirmation for something that never ships ends up there; **Stop tracking** removes it. The pill on the register keeps showing its last status.
+
+### Unmatched Emails
+
+Below the tabs, **Unmatched emails** lists the delivery emails Monize read a status from but could not match, with the sender and what it reads as. Choose the purchase from the list of likely ones and click **Link**, or click **Dismiss** if the email is not about anything of yours. A dismissed email is never matched again. A linked email can be moved to another purchase later from the transaction form.
+
+---
+
+## The Dashboard Widget
+
+**Deliveries** is an optional widget. Add it from the dashboard: click the **Customize** gear, then **Add Widget**, choose it and click **Done** (see [Dashboard](dashboard.md#customizing-your-dashboard)). It shows the packages on the way, then the most recently delivered, and leaves out those with no recent update.
+
+---
+
+## When the Emails Say Nothing Clear
+
+Monize reads status with fixed phrase rules first. When they read nothing, an email can be passed to the AI, but only when all of these hold:
+
+- the email's sender is a known carrier, or Monize found a purchase it could belong to (an order number that matches, or the shop's own recent transactions);
+- the mailbox's **AI mode** is not **Off** (see [Mailbox Settings](email-receipts.md#mailbox-settings));
+- an AI provider is configured and can answer, and the poll's AI allowance is not used up.
+
+A newsletter from a sender that is none of your payees never reaches the AI, so it costs nothing. The AI answers with one of the six statuses or "none", and its events say they were read by the AI. If the AI is off and the rules read nothing, the email appears nowhere: start tracking by hand with **Track delivery**.
+
+---
+
+## Backups
+
+Deliveries are rebuilt from the mailbox copies and are **not included in backups**. A status you entered by hand is lost on restore.
+
+---
+
+## Related
+
+- [Email Receipts](email-receipts.md) -- the mailbox the shipping emails are read from, and the order number on the transaction
+- [Transactions](transactions.md) -- the register, the **Reference Number** field and the transaction form
+- [Reports](reports.md#maintenance-reports) -- where the Delivery Status report sits
+- [Dashboard](dashboard.md) -- adding optional widgets

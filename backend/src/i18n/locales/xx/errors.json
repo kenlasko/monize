@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "[XX-An AI review of this transaction is still open, so it cannot be moved into a shared account. Apply or reject the review first, then move it.-XX]",
     "jointMoveHasEmailReceipt": "[XX-This transaction was booked from an email receipt, so moving it would lose the receipt's link. Enter it in the shared account instead.-XX]",
     "jointMoveHasSharedExpense": "[XX-This transaction is part of a shared expense, so it cannot be moved into a shared account. Unlink it in Shared expenses first, then move it.-XX]",
+    "jointMoveHasDeliveries": "[XX-This transaction has deliveries being tracked, so moving it into a shared account would lose them. Stop tracking them first, then move it.-XX]",
     "currencyMustMatchAccount": "[XX-Transaction currency {{ supplied }} must match the account currency {{ account }}. Use originalAmount and originalCurrencyCode for a foreign-currency entry.-XX]",
     "transferSameCurrencyMustConserve": "[XX-A transfer between two {{ currency }} accounts must move the same amount on both sides-XX]",
     "transferSameCurrencyRateMustBeOne": "[XX-A transfer between two {{ currency }} accounts cannot have an exchange rate other than 1-XX]",
@@ -1279,6 +1280,16 @@
       "invalidUrl": "[XX-ProductURL must be an http or https address-XX]",
       "invalidField": "[XX-{{ field }} is not valid-XX]"
     }
+  },
+  "deliveries": {
+    "notFound": "[XX-That delivery was not found.-XX]",
+    "eventNotFound": "[XX-That delivery status was not found.-XX]",
+    "invalidTrackingNumber": "[XX-A tracking number is 8 to 40 letters and digits, with at least one digit.-XX]",
+    "occurredAtInFuture": "[XX-A status cannot be dated in the future.-XX]",
+    "alreadyTracked": "[XX-This transaction already tracks that package. Update its status instead.-XX]",
+    "duplicateTrackingNumber": "[XX-Another package of this transaction already has that tracking number.-XX]",
+    "eventNotUnmatched": "[XX-This status already belongs to a delivery. Remove it from the delivery instead.-XX]",
+    "changed": "[XX-This delivery changed while you were working on it. Reload and try again.-XX]"
   },
   "loanFees": {
     "duplicateCategory": "[XX-Each mortgage fee needs its own category.-XX]",

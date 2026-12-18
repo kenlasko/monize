@@ -460,6 +460,12 @@
     "empty": "Nada vence en los próximos 30 días",
     "loadFailed": "No se pudieron cargar tus garantías por vencer. Recarga el panel para intentarlo de nuevo."
   },
+  "deliveries": {
+    "title": "Entregas",
+    "empty": "Ahora mismo no se sigue ningún paquete",
+    "loadFailed": "No se pudieron cargar tus entregas. Recarga el panel para intentarlo de nuevo.",
+    "updated": "Actualizado {time}"
+  },
   "retirementPlans": {
     "title": "Planes de jubilación",
     "plans": "Planes",

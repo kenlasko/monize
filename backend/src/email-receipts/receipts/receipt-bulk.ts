@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { returnedRows } from "../../common/db/query-result";
+import { deleteUnmatchedEventsOfEmails } from "../../deliveries/delivery-email-disposal";
 import { tr } from "../../i18n/translate";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
 import { removeLinkRows } from "../linking/link-rows";
@@ -127,6 +128,11 @@ export async function bulkActOnReceipts(
   // receipts spec 5); the rows go first, so a component only they used falls back
   // to awaiting_settlement.
   await removeLinkRows(m, userId, targets);
+  // Their unmatched delivery events go with them (delivery tracking spec
+  // section 3), under the row locks taken above.
+  if (action === "delete") {
+    await deleteUnmatchedEventsOfEmails(m, userId, targets);
+  }
   const written =
     action === "delete"
       ? returnedRows<{ id: string }>(

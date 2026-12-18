@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
+import { deleteUnmatchedEventsOfEmails } from "../../deliveries/delivery-email-disposal";
 import { tr } from "../../i18n/translate";
 import { EmailReceipt } from "../entities/email-receipt.entity";
 import { removeLinkRows } from "../linking/link-rows";
@@ -91,7 +92,11 @@ export async function ignoreLockedReceipt(
   );
 }
 
-/** Delete a locked email; its open request is dismissed in the same transaction. */
+/**
+ * Delete a locked email; its open request is dismissed and its unmatched
+ * delivery event deleted in the same transaction (delivery tracking spec
+ * section 3).
+ */
 export async function deleteLockedReceipt(
   m: EntityManager,
   userId: string,
@@ -104,5 +109,6 @@ export async function deleteLockedReceipt(
   // The rows go through the helper first, so a component only this settlement
   // used falls back to awaiting_settlement (the cascade would leave its reason).
   await removeLinkRows(m, userId, [receipt.id]);
+  await deleteUnmatchedEventsOfEmails(m, userId, [receipt.id]);
   await m.getRepository(EmailReceipt).delete({ id: receipt.id, userId });
 }

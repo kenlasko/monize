@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Tinjauan AI untuk transaksi ini masih terbuka, jadi transaksi tidak dapat dipindahkan ke akun bersama. Terapkan atau tolak dulu tinjauannya, lalu pindahkan.",
     "jointMoveHasEmailReceipt": "Transaksi ini dicatat dari tanda terima email, jadi memindahkannya akan menghilangkan tautan tanda terima. Catat di akun bersama saja.",
     "jointMoveHasSharedExpense": "Transaksi ini bagian dari pengeluaran bersama, jadi tidak dapat dipindahkan ke akun bersama. Lepaskan dulu di Pengeluaran bersama, lalu pindahkan.",
+    "jointMoveHasDeliveries": "Transaksi ini memiliki pengiriman yang sedang dilacak, jadi memindahkannya ke akun bersama akan menghilangkannya. Hentikan dulu pelacakannya, lalu pindahkan.",
     "currencyMustMatchAccount": "Mata uang transaksi {{ supplied }} harus sama dengan mata uang akun {{ account }}. Gunakan originalAmount dan originalCurrencyCode untuk entri mata uang asing.",
     "transferSameCurrencyMustConserve": "Transfer antara dua akun {{ currency }} harus memindahkan jumlah yang sama di kedua sisi",
     "transferSameCurrencyRateMustBeOne": "Transfer antara dua akun {{ currency }} tidak boleh memiliki nilai tukar selain 1",
@@ -1279,6 +1280,16 @@
       "invalidUrl": "ProductURL harus berupa alamat http atau https",
       "invalidField": "{{ field }} tidak valid"
     }
+  },
+  "deliveries": {
+    "notFound": "Pengiriman itu tidak ditemukan.",
+    "eventNotFound": "Status pengiriman itu tidak ditemukan.",
+    "invalidTrackingNumber": "Nomor pelacakan terdiri dari 8 sampai 40 huruf dan angka, dengan setidaknya satu angka.",
+    "occurredAtInFuture": "Status tidak boleh bertanggal di masa depan.",
+    "alreadyTracked": "Transaksi ini sudah melacak paket itu. Perbarui statusnya saja.",
+    "duplicateTrackingNumber": "Paket lain dari transaksi ini sudah memiliki nomor pelacakan itu.",
+    "eventNotUnmatched": "Status ini sudah menjadi bagian dari suatu pengiriman. Hapus saja dari pengiriman.",
+    "changed": "Pengiriman ini berubah saat Anda mengerjakannya. Muat ulang lalu coba lagi."
   },
   "loanFees": {
     "duplicateCategory": "Setiap biaya hipotek memerlukan kategorinya sendiri.",

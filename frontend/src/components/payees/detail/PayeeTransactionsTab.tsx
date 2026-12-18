@@ -212,6 +212,7 @@ export function PayeeTransactionsTab({
             onCancel={close}
             onDirtyChange={setFormDirty}
             submitRef={formSubmitRef}
+            onDeliveriesChanged={handleChanged}
           />
         )}
       </Modal>

@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Hay una revisión de IA de esta transacción todavía abierta, por lo que no se puede mover a una cuenta compartida. Aplica o rechaza primero la revisión y luego muévela.",
     "jointMoveHasEmailReceipt": "Esta transacción se registró desde un recibo por correo electrónico, así que moverla haría perder el vínculo del recibo. Regístrala en la cuenta compartida.",
     "jointMoveHasSharedExpense": "Esta transacción forma parte de un gasto compartido, por lo que no se puede mover a una cuenta compartida. Desvincúlala primero en Gastos compartidos y luego muévela.",
+    "jointMoveHasDeliveries": "Esta transacción tiene envíos en seguimiento, por lo que moverla a una cuenta compartida los haría perder. Detén primero el seguimiento y luego muévela.",
     "currencyMustMatchAccount": "La moneda de la transacción {{ supplied }} debe coincidir con la moneda de la cuenta {{ account }}. Use originalAmount y originalCurrencyCode para un asiento en moneda extranjera.",
     "transferSameCurrencyMustConserve": "Una transferencia entre dos cuentas en {{ currency }} debe mover el mismo importe en ambos lados",
     "transferSameCurrencyRateMustBeOne": "Una transferencia entre dos cuentas en {{ currency }} no puede tener un tipo de cambio distinto de 1",
@@ -1279,6 +1280,16 @@
       "invalidUrl": "ProductURL debe ser una dirección http o https",
       "invalidField": "{{ field }} no es válido"
     }
+  },
+  "deliveries": {
+    "notFound": "No se encontró ese envío.",
+    "eventNotFound": "No se encontró ese estado de envío.",
+    "invalidTrackingNumber": "Un número de seguimiento tiene de 8 a 40 letras y dígitos, con al menos un dígito.",
+    "occurredAtInFuture": "Un estado no puede tener una fecha futura.",
+    "alreadyTracked": "Esta transacción ya hace seguimiento de ese paquete. Actualiza su estado en su lugar.",
+    "duplicateTrackingNumber": "Otro paquete de esta transacción ya tiene ese número de seguimiento.",
+    "eventNotUnmatched": "Este estado ya pertenece a un envío. Quítalo del envío en su lugar.",
+    "changed": "Este envío cambió mientras trabajabas en él. Recarga e inténtalo de nuevo."
   },
   "loanFees": {
     "duplicateCategory": "Cada gasto de la hipoteca necesita su propia categoría.",

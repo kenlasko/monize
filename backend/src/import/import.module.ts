@@ -21,6 +21,7 @@ import { UsersModule } from "../users/users.module";
 import { TransactionRulesModule } from "../transaction-rules/transaction-rules.module";
 import { TagsModule } from "../tags/tags.module";
 import { TransactionsModule } from "../transactions/transactions.module";
+import { DeliveriesModule } from "../deliveries/deliveries.module";
 
 @Module({
   imports: [
@@ -33,6 +34,10 @@ import { TransactionsModule } from "../transactions/transactions.module";
     // For TransactionsService.remove: "delete mine and import" of a possible
     // duplicate goes through the one delete path, in the import's transaction.
     TransactionsModule,
+    // The delivery rematch after an import commits
+    // (`ImportPostProcessingService.run`); DeliveriesModule imports no feature
+    // module.
+    DeliveriesModule,
   ],
   controllers: [ImportController, MnyImportController, KmyImportController],
   providers: [

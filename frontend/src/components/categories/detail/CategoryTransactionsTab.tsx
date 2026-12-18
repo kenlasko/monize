@@ -214,6 +214,7 @@ export function CategoryTransactionsTab({
             onCancel={close}
             onDirtyChange={setFormDirty}
             submitRef={formSubmitRef}
+            onDeliveriesChanged={handleChanged}
           />
         )}
       </Modal>

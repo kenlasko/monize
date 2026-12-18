@@ -420,6 +420,7 @@ export function ForeignCurrencyFeesReport() {
           onCancel={close}
           onDirtyChange={setFormDirty}
           submitRef={formSubmitRef}
+          onDeliveriesChanged={refresh}
         />
       </Modal>
       <UnsavedChangesDialog {...unsavedChangesDialog} />

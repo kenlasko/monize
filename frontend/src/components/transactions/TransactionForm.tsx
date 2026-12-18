@@ -87,6 +87,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { AttachmentsSection } from './AttachmentsSection';
 import { useAutoGrowTextarea } from '@/hooks/useAutoGrowTextarea';
 import { TransactionWarrantiesLine } from './TransactionWarrantiesLine';
+import { DeliveryProgress } from '@/components/deliveries/DeliveryProgress';
 import { rowHasWarranties } from './WarrantyBadge';
 import { attachmentsApi } from '@/lib/attachments';
 import type { StagedAttachment } from '@/types/attachment';
@@ -304,6 +305,12 @@ interface TransactionFormProps {
    * row a warranty can link to (`isLinkablePurchase`).
    */
   onWarrantyLinked?: () => void;
+  /**
+   * The delivery panel at the top of the form changed this transaction's
+   * deliveries; the host refreshes what shows its delivery pill (the
+   * register's row).
+   */
+  onDeliveriesChanged?: () => void;
 }
 
 interface TransactionFormFieldsProps extends TransactionFormProps {
@@ -317,7 +324,7 @@ type AfterCreate = 'addWarranty';
 // Transaction mode type
 type TransactionMode = 'normal' | 'split' | 'transfer';
 
-function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, defaultCategoryId, defaultDate, defaultPayee, draft, onSuccess, onCancel, onDirtyChange, submitRef, onCreateAnother, initialStagedFiles, onAddWarranty, onAddWarrantyAfterCreate, onShareAfterCreate, onOpenWarranty, onWarrantyLinked }: TransactionFormFieldsProps) {
+function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, defaultCategoryId, defaultDate, defaultPayee, draft, onSuccess, onCancel, onDirtyChange, submitRef, onCreateAnother, initialStagedFiles, onAddWarranty, onAddWarrantyAfterCreate, onShareAfterCreate, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged }: TransactionFormFieldsProps) {
   const t = useTranslations('transactions');
   const th = useTranslations('help');
   const sharedT = useTranslations('sharedExpenses');
@@ -2129,6 +2136,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       onSubmit={(event) => guardedSubmit(undefined, event)}
       className="ui-entry space-y-4"
     >
+      {/* Delivery tracking: a saved purchase on the reader's own account. */}
+      {transaction && !selectedIsJoint && !actingAsDelegate && <DeliveryProgress key={transaction.id} transactionId={transaction.id} onChanged={onDeliveriesChanged} />}
+
       {/* Mode selector: every mode, for a new entry and for an edit alike. An
           edit saved in the other family converts the row in place through its
           own route (issue #1937). Only a leg whose pairing is not this form's

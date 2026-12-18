@@ -5,7 +5,8 @@ emails ("your order has shipped", "out for delivery", "delivered") in the Email
 Receipts mailbox are matched to the transaction that paid for the order, and
 the transaction shows where its packages are. Requested and approved directly
 by the maintainer on 2026-12-15 (the four design questions of section 12 were
-answered the same day). **Not built yet**: the maintainer asked for the
+answered the same day). **Built** on the `feat/delivery-tracking` branch
+(tasks D1 to X1; the translations, T1, remain): the maintainer asked for the
 specification first and the build later. The plan is
 [`../future-plans/delivery-tracking.md`](../future-plans/delivery-tracking.md).
 
@@ -80,13 +81,18 @@ email_receipts
 `ON DELETE CASCADE` from the transaction: a delivery has no meaning without its
 purchase. Deleting the stored email keeps the event (`SET NULL`): the history
 of a delivery outlives the mailbox copy. An unmatched event whose email is
-deleted can no longer be shown or matched and is deleted with it by the
-receipt disposal path.
+deleted can no longer be shown or matched and is deleted with it by
+all three email-delete paths (one email, the bulk delete, a mailbox removal;
+`deleteUnmatchedEventsOfEmails`).
 
 Backup: both tables are in `INTENTIONALLY_EXCLUDED_TABLES`, for the reason
 `email_receipts` is: they are derived from mailbox copies that are not
 exported, and an event would restore pointing at an email that is not there.
-A hand-entered status is lost on restore; that is the stated cost.
+A restore deletes the user's deliveries and events and resets
+`email_receipts.delivery_scanned_at` (`forgetDeliveriesForRestore`, called from
+the restore's wipe), so the next poll reads the stored emails again and
+rebuilds the deliveries against the restored ledger; only hand-entered statuses
+are lost, which is the stated cost.
 
 ## 4. The delivery pass
 
@@ -101,10 +107,15 @@ receipt pipeline's `status`: an order confirmation is both a receipt and an
    (200). Older stored emails are never read: no backlog flood when the
    feature first runs.
 2. **Read** each (section 5): a status or none, a tracking number or none.
-3. **Record** in one `withScopedDb` transaction per email, under the email's
-   row lock: the event (when a status was read), its match (section 6), the
-   delivery's recomputed status, and `delivery_scanned_at`. The unique index
-   makes a second pass over the same email a no-op.
+3. **Record** in one `withScopedDb` transaction per email. The email is read
+   and matched (section 6) without a lock; then the locks are taken in the
+   order target transaction `FOR KEY SHARE`, its deliveries `ORDER BY id FOR
+   UPDATE`, the email `FOR UPDATE`, the events. With the email locked the pass
+   re-checks `delivery_scanned_at` and the receipt link the match read, then
+   writes the event (when a status was read), the delivery's recomputed status
+   and `delivery_scanned_at`. The unique index makes a second pass over the
+   same email a no-op. The order is the one a transaction delete takes, so the
+   two never wait on each other's next lock.
 4. **Rematch** the user's unmatched, undismissed events whose `occurred_at` is
    within `DELIVERY_REMATCH_DAYS` (45), each in its own transaction.
 
@@ -292,3 +303,58 @@ enrichment as `attachmentCount`.
    otherwise they wait in the unmatched list.
 3. Rules first, in every supported language; AI only as the fallback above.
 4. Several deliveries per transaction, keyed by tracking number.
+
+## 13. Build notes
+
+Decisions the build made that sections 1 to 12 did not state.
+
+- **The register carries a third field**, `deliveryDeliveredCount` (the
+  number of the row's deliveries that are `delivered`), beside `deliveryStatus`
+  and `deliveryCount`; the pill reads "1 of 2 delivered" from it.
+- **Start tracking refuses a duplicate.** `POST /deliveries` on a transaction
+  that already tracks that package (same tracking number, or none where one
+  without a number exists) answers 409 `alreadyTracked` instead of joining it;
+  a person adds a status to an existing package with `POST /deliveries/:id/events`.
+- **A joint-account move refuses a transaction with deliveries** (the
+  transaction's owner would change, and deliveries are owner only): the person
+  stops tracking first (`joint-move.util.ts`).
+- **The `email_receipts` `updated_at` trigger skips a write of
+  `delivery_scanned_at`**, so marking an email as scanned does not make bulk
+  reprocessing or a profile's count see it as changed. Any other write still
+  stamps `updated_at`.
+- **The AI basis rule** (section 5) is: the sender is a known carrier, or the
+  matcher, run read-only as though the email carried a status, matches a
+  transaction or names candidates (several Ref # hits, or several of the sender
+  payee's transactions it could not choose between). The status is immaterial
+  to having candidates, so the probe uses a fixed one.
+- **Rematch** of unmatched events (`DeliveriesService.rematchUnmatched`) runs at
+  the end of every delivery pass and, after a transaction write, through
+  `DeliveryRematchScheduler`. The write does not await it: the scheduler
+  debounces per user (about 2 seconds) and runs it under
+  `withUserContext(owner)`, so a joint write rematches for the owner. It is
+  scheduled only for linkable rows (not a transfer, VOID or investment), and
+  on an update only when the date, payee, payee name or Ref # changed or the
+  row crossed the transfer/VOID line. It selects only the events within
+  `[date - 3 days, date + 120 days]` of the written dates (always within the
+  45-day floor). A bulk create, an import (`ImportPostProcessingService.run`,
+  so a .mny import too) and a bank sync (only when it wrote rows) merge their
+  dates through the same debounce. It does nothing inside a caller's open
+  transaction and a failure is logged, never thrown. A path that skips it (a
+  write deferred into a caller's transaction, a bulk edit) is caught up by the
+  next mailbox poll.
+- **Lock order** is target transaction (`FOR KEY SHARE`), its deliveries
+  (`ORDER BY id FOR UPDATE`), the email, the events
+  (`delivery-recorder.ts`). The scan reads and matches the email unlocked, then
+  locks and re-checks `delivery_scanned_at` and the receipt link. A transaction
+  delete racing a scan therefore cannot deadlock.
+- **A gone or unlinkable target leaves the event unmatched**, for every
+  strategy, 1 and 2 included: a deleted row, a transfer, a VOID or an
+  investment row (`lockTargetTransaction`).
+- **A replace carries deliveries over.** A bank sync that replaces a
+  hand-entered row and an import duplicate "replace" move the old transaction's
+  deliveries and events to the new row (`delivery-carry-over.ts`), merging by
+  tracking number. To a new row that cannot hold deliveries, email events
+  return to the unmatched list and manual events are dropped.
+- **A restore forgets deliveries** (section 3): events and deliveries are
+  deleted and `delivery_scanned_at` reset, so the poll reads the emails again.
+- **Every email delete removes the email's unmatched events** (section 3).

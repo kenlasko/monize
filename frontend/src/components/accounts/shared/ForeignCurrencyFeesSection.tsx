@@ -329,6 +329,7 @@ export function ForeignCurrencyFeesSection({ account }: ForeignCurrencyFeesSecti
           onCancel={close}
           onDirtyChange={setFormDirty}
           submitRef={formSubmitRef}
+          onDeliveriesChanged={refresh}
         />
       </Modal>
       <UnsavedChangesDialog {...unsavedChangesDialog} />

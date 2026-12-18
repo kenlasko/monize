@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "이 거래에 대한 AI 검토가 아직 진행 중이므로 공유 계좌로 이동할 수 없습니다. 먼저 검토를 적용하거나 거부한 다음 이동하세요.",
     "jointMoveHasEmailReceipt": "이 거래는 이메일 영수증으로 기록되었으므로 이동하면 영수증 연결이 사라집니다. 대신 공유 계좌에 입력하세요.",
     "jointMoveHasSharedExpense": "이 거래는 공유 비용의 일부이므로 공유 계좌로 이동할 수 없습니다. 먼저 공유 비용에서 연결을 해제한 다음 이동하세요.",
+    "jointMoveHasDeliveries": "이 거래에는 추적 중인 배송이 있어 공유 계좌로 이동하면 사라집니다. 먼저 추적을 중지한 다음 이동하세요.",
     "currencyMustMatchAccount": "거래 통화 {{ supplied }}은(는) 계좌 통화 {{ account }}와 일치해야 합니다. 외화 입력에는 originalAmount와 originalCurrencyCode를 사용하세요.",
     "transferSameCurrencyMustConserve": "{{ currency }} 계좌 간 이체는 양쪽 금액이 같아야 합니다",
     "transferSameCurrencyRateMustBeOne": "{{ currency }} 계좌 간 이체에는 1 이외의 환율을 지정할 수 없습니다",
@@ -1279,6 +1280,16 @@
       "invalidUrl": "ProductURL은 http 또는 https 주소여야 합니다",
       "invalidField": "{{ field }}이(가) 유효하지 않습니다"
     }
+  },
+  "deliveries": {
+    "notFound": "해당 배송을 찾을 수 없습니다.",
+    "eventNotFound": "해당 배송 상태를 찾을 수 없습니다.",
+    "invalidTrackingNumber": "운송장 번호는 영문자와 숫자 8~40자이며 숫자가 하나 이상 있어야 합니다.",
+    "occurredAtInFuture": "상태 날짜는 미래일 수 없습니다.",
+    "alreadyTracked": "이 거래는 이미 해당 소포를 추적하고 있습니다. 대신 상태를 업데이트하세요.",
+    "duplicateTrackingNumber": "이 거래의 다른 소포에 이미 해당 운송장 번호가 있습니다.",
+    "eventNotUnmatched": "이 상태는 이미 배송에 속해 있습니다. 대신 배송에서 제거하세요.",
+    "changed": "작업하는 동안 이 배송이 변경되었습니다. 새로고침한 다음 다시 시도하세요."
   },
   "loanFees": {
     "duplicateCategory": "각 모기지 비용에는 별도의 카테고리가 필요합니다.",

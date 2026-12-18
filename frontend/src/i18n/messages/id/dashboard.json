@@ -460,6 +460,12 @@
     "empty": "Tidak ada yang berakhir dalam 30 hari ke depan",
     "loadFailed": "Garansi Anda yang akan berakhir tidak dapat dimuat. Muat ulang dasbor untuk mencoba lagi."
   },
+  "deliveries": {
+    "title": "Pengiriman",
+    "empty": "Tidak ada paket yang sedang dilacak saat ini",
+    "loadFailed": "Tidak dapat memuat pengiriman Anda. Muat ulang dasbor untuk mencoba lagi.",
+    "updated": "Diperbarui {time}"
+  },
   "retirementPlans": {
     "title": "Rencana Pensiun",
     "plans": "Rencana",

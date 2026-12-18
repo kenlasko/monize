@@ -73,6 +73,7 @@ describe("JointRegisterService.moveIntoJoint", () => {
     has_open_review: boolean;
     has_email_receipt: boolean;
     has_shared_expense: boolean;
+    has_delivery: boolean;
   };
   /** Every statement and service call, in the order it ran. */
   let order: string[];
@@ -87,6 +88,7 @@ describe("JointRegisterService.moveIntoJoint", () => {
       has_open_review: false,
       has_email_receipt: false,
       has_shared_expense: false,
+      has_delivery: false,
     };
     txRepo = {
       findOne: jest.fn().mockResolvedValue(ownRow),
@@ -366,6 +368,7 @@ describe("JointRegisterService.moveIntoJoint", () => {
     ["an open AI review", { has_open_review: true }],
     ["a linked email receipt", { has_email_receipt: true }],
     ["a shared-expense link", { has_shared_expense: true }],
+    ["a tracked delivery", { has_delivery: true }],
   ])(
     "refuses a row with %s before removing or creating anything",
     async (_label, found) => {

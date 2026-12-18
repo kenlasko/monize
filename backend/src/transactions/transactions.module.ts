@@ -30,6 +30,7 @@ import { SecuritiesModule } from "../securities/securities.module";
 import { DelegationModule } from "../delegation/delegation.module";
 import { TransactionRulesModule } from "../transaction-rules/transaction-rules.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
+import { DeliveriesModule } from "../deliveries/deliveries.module";
 
 @Module({
   imports: [
@@ -60,6 +61,10 @@ import { CurrenciesModule } from "../currencies/currencies.module";
     // Transfers resolve a cross-currency rate server-side rather than posting
     // at 1:1 when the request omits one (audit P5-002).
     forwardRef(() => CurrenciesModule),
+    // The delivery rematch after a create or edit commits
+    // (`rematchDeliveriesAfterCommit`); DeliveriesModule imports no feature
+    // module.
+    DeliveriesModule,
   ],
   providers: [
     TransactionsService,

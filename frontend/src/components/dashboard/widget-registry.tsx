@@ -27,6 +27,7 @@ import type { WidgetHeight, WidgetWidth } from './dashboard-layout';
 function WidgetSkeleton() {
   return <Card padding="md" />;
 }
+const DeliveriesWidget = dynamic(() => import('./DeliveriesWidget').then(m => m.DeliveriesWidget), { ssr: false, loading: WidgetSkeleton });
 const WarrantiesExpiringWidget = dynamic(() => import('./WarrantiesExpiringWidget').then(m => m.WarrantiesExpiringWidget), { ssr: false, loading: WidgetSkeleton });
 const ExpensesPieChart = dynamic(() => import('./ExpensesPieChart').then(m => m.ExpensesPieChart), {
   ssr: false,
@@ -86,6 +87,7 @@ export type DashboardWidgetId =
   | 'weekend-weekday'
   | 'cash-flow-sankey'
   | 'warranties-expiring'
+  | 'deliveries'
   | 'retirement-plans'
   | 'trivia';
 
@@ -568,6 +570,16 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultHeight: 'compact',
     delegateVisible: (sections) => !!sections?.warranties,
     render: (ctx) => <WarrantiesExpiringWidget isLoading={ctx.isLoading} />,
+  },
+  // Opt-in, owner only: deliveries are read from the owner's email.
+  {
+    id: 'deliveries',
+    titleSection: 'deliveries',
+    iconType: 'list',
+    defaultEnabled: false,
+    minWidth: 'third',
+    defaultHeight: 'compact',
+    render: (ctx) => <DeliveriesWidget isLoading={ctx.isLoading} />,
   },
   // Opt-in, as every widget added after the default layout was set. The
   // backend builds the facts only for a layout that holds it.

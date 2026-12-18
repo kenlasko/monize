@@ -1,0 +1,101 @@
+{
+  "title": "Giao hàng",
+  "none": "Giao dịch mua này không được theo dõi.",
+  "loadFailed": "Không thể tải trạng thái giao hàng.",
+  "package": "Kiện hàng {number}",
+  "trackingNumber": "Mã vận đơn {number}",
+  "carrier": "Đơn vị vận chuyển {carrier}",
+  "status": {
+    "order_received": "Đã nhận đơn hàng",
+    "ready_to_ship": "Sẵn sàng giao",
+    "picked_up": "Đã lấy hàng",
+    "in_transit": "Đang vận chuyển",
+    "out_for_delivery": "Đang giao hàng",
+    "delivered": "Đã giao"
+  },
+  "badge": {
+    "partial": "Đã giao {delivered}/{count}",
+    "ariaLabel": "Giao hàng: {label}"
+  },
+  "stepper": {
+    "reached": " (đã đạt)",
+    "notReached": " (chưa đạt)"
+  },
+  "source": {
+    "email": "Email",
+    "ai": "AI đọc từ email",
+    "manual": "Thêm thủ công"
+  },
+  "form": {
+    "status": "Trạng thái",
+    "occurredAt": "Ngày và giờ",
+    "occurredAtHelp": "Để trống ngày và giờ để dùng thời điểm hiện tại.",
+    "trackingNumber": "Mã vận đơn (tùy chọn)",
+    "carrier": "Đơn vị vận chuyển (tùy chọn)",
+    "cancel": "Hủy"
+  },
+  "actions": {
+    "track": "Theo dõi giao hàng",
+    "startTracking": "Bắt đầu theo dõi",
+    "update": "Cập nhật trạng thái",
+    "saveStatus": "Lưu trạng thái",
+    "stop": "Dừng theo dõi"
+  },
+  "events": {
+    "title": "Sự kiện giao hàng",
+    "remove": "Xóa sự kiện {status}",
+    "removeTitle": "Xóa sự kiện này"
+  },
+  "stopDialog": {
+    "title": "Dừng theo dõi?",
+    "message": "Kiện hàng này sẽ không còn được theo dõi. Các sự kiện đọc từ email sẽ được gác lại và các sự kiện bạn thêm thủ công sẽ bị xóa.",
+    "confirm": "Dừng theo dõi"
+  },
+  "toasts": {
+    "tracking": "Đang theo dõi lần giao hàng này",
+    "trackFailed": "Không thể bắt đầu theo dõi",
+    "updated": "Đã cập nhật trạng thái",
+    "updateFailed": "Không thể cập nhật trạng thái",
+    "stopped": "Đã dừng theo dõi",
+    "stopFailed": "Không thể dừng theo dõi",
+    "eventRemoved": "Đã xóa sự kiện",
+    "eventRemoveFailed": "Không thể xóa sự kiện"
+  },
+  "report": {
+    "tabsLabel": "Trạng thái giao hàng",
+    "current": "Hiện tại",
+    "past": "Đã qua",
+    "loadFailed": "Không thể tải các lần giao hàng của bạn.",
+    "emptyCurrent": "Không có kiện hàng nào đang trên đường.",
+    "emptyPast": "Không có lần giao hàng nào trước đây.",
+    "noPayee": "—",
+    "noRecentUpdate": "Chưa có cập nhật gần đây",
+    "timeline": "Dòng thời gian",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "Mở giao tác của {payee}",
+    "duration": {
+      "days": "{days} ngày {hours} giờ",
+      "hours": "{hours} giờ {minutes} phút",
+      "minutes": "{minutes} phút",
+      "lessThanMinute": "Dưới 1 phút"
+    },
+    "unmatched": {
+      "title": "Email chưa khớp",
+      "description": "Các email giao hàng không thể khớp với giao dịch mua nào.",
+      "empty": "Không có email giao hàng chưa khớp.",
+      "loadFailed": "Không thể tải các email chưa khớp.",
+      "from": "Từ {sender}",
+      "reads": "Được hiểu là {status}",
+      "chooseLabel": "Giao dịch mua cần liên kết",
+      "choosePlaceholder": "Chọn một giao dịch mua",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "Không có giao dịch mua nào phù hợp",
+      "link": "Liên kết",
+      "dismiss": "Bỏ qua",
+      "linked": "Đã liên kết email với giao dịch mua",
+      "linkFailed": "Không thể liên kết email",
+      "dismissed": "Đã bỏ qua email",
+      "dismissFailed": "Không thể bỏ qua email"
+    }
+  }
+}

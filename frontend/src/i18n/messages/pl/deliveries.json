@@ -1,0 +1,101 @@
+{
+  "title": "Dostawa",
+  "none": "Ten zakup nie jest śledzony.",
+  "loadFailed": "Nie udało się wczytać statusu dostawy.",
+  "package": "Paczka {number}",
+  "trackingNumber": "Numer przesyłki {number}",
+  "carrier": "Przewoźnik {carrier}",
+  "status": {
+    "order_received": "Zamówienie przyjęte",
+    "ready_to_ship": "Gotowe do wysyłki",
+    "picked_up": "Odebrane",
+    "in_transit": "W transporcie",
+    "out_for_delivery": "W doręczeniu",
+    "delivered": "Dostarczone"
+  },
+  "badge": {
+    "partial": "Dostarczono {delivered} z {count}",
+    "ariaLabel": "Dostawa: {label}"
+  },
+  "stepper": {
+    "reached": " (osiągnięty)",
+    "notReached": " (nieosiągnięty)"
+  },
+  "source": {
+    "email": "E-mail",
+    "ai": "Odczytane przez AI z e-maila",
+    "manual": "Dodane ręcznie"
+  },
+  "form": {
+    "status": "Status",
+    "occurredAt": "Data i godzina",
+    "occurredAtHelp": "Zostaw datę i godzinę puste, aby użyć bieżącego czasu.",
+    "trackingNumber": "Numer przesyłki (opcjonalnie)",
+    "carrier": "Przewoźnik (opcjonalnie)",
+    "cancel": "Anuluj"
+  },
+  "actions": {
+    "track": "Śledź dostawę",
+    "startTracking": "Rozpocznij śledzenie",
+    "update": "Zaktualizuj status",
+    "saveStatus": "Zapisz status",
+    "stop": "Zakończ śledzenie"
+  },
+  "events": {
+    "title": "Zdarzenia dostawy",
+    "remove": "Usuń zdarzenie {status}",
+    "removeTitle": "Usuń to zdarzenie"
+  },
+  "stopDialog": {
+    "title": "Zakończyć śledzenie?",
+    "message": "Ta paczka nie jest już śledzona. Zdarzenia odczytane z e-maili zostaną odłożone na bok, a zdarzenia dodane ręcznie zostaną usunięte.",
+    "confirm": "Zakończ śledzenie"
+  },
+  "toasts": {
+    "tracking": "Śledzenie tej dostawy",
+    "trackFailed": "Nie udało się rozpocząć śledzenia",
+    "updated": "Status zaktualizowany",
+    "updateFailed": "Nie udało się zaktualizować statusu",
+    "stopped": "Zakończono śledzenie",
+    "stopFailed": "Nie udało się zakończyć śledzenia",
+    "eventRemoved": "Zdarzenie usunięte",
+    "eventRemoveFailed": "Nie udało się usunąć zdarzenia"
+  },
+  "report": {
+    "tabsLabel": "Status dostawy",
+    "current": "Bieżące",
+    "past": "Przeszłe",
+    "loadFailed": "Nie udało się wczytać dostaw.",
+    "emptyCurrent": "Żadne paczki nie są w drodze.",
+    "emptyPast": "Brak minionych dostaw.",
+    "noPayee": "—",
+    "noRecentUpdate": "Brak niedawnej aktualizacji",
+    "timeline": "Oś czasu",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "Otwórz transakcję dla {payee}",
+    "duration": {
+      "days": "{days} d {hours} godz.",
+      "hours": "{hours} godz. {minutes} min",
+      "minutes": "{minutes} min",
+      "lessThanMinute": "Poniżej 1 min"
+    },
+    "unmatched": {
+      "title": "Niedopasowane e-maile",
+      "description": "E-maile o dostawie, których nie udało się dopasować do zakupu.",
+      "empty": "Brak niedopasowanych e-maili o dostawie.",
+      "loadFailed": "Nie udało się wczytać niedopasowanych e-maili.",
+      "from": "Od {sender}",
+      "reads": "Odczytane jako {status}",
+      "chooseLabel": "Zakup do powiązania",
+      "choosePlaceholder": "Wybierz zakup",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "Brak prawdopodobnych zakupów",
+      "link": "Powiąż",
+      "dismiss": "Odrzuć",
+      "linked": "E-mail powiązany z zakupem",
+      "linkFailed": "Nie udało się powiązać e-maila",
+      "dismissed": "E-mail odrzucony",
+      "dismissFailed": "Nie udało się odrzucić e-maila"
+    }
+  }
+}

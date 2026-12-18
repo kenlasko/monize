@@ -58,6 +58,9 @@ import {
 } from "./transaction-search-query.util";
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { Warranty } from "../warranties/entities/warranty.entity";
+import { Delivery } from "../deliveries/entities/delivery.entity";
+import { DeliveryRematchScheduler } from "../deliveries/delivery-rematch-scheduler";
+import { DELIVERY_STATUSES } from "../deliveries/delivery-status";
 import {
   lockAccountRowKeyShare,
   lockTransactionRow,
@@ -121,12 +124,14 @@ describe("TransactionsService", () => {
   let userPreferenceRepository: Record<string, jest.Mock>;
   let attachmentsRepository: Record<string, jest.Mock>;
   let warrantiesRepository: Record<string, jest.Mock>;
+  let deliveriesRepository: Record<string, jest.Mock>;
   let accountsService: Record<string, jest.Mock>;
   let payeesService: Record<string, jest.Mock>;
   let netWorthService: Record<string, jest.Mock>;
   let tagsService: Record<string, jest.Mock>;
   let transactionTagsRepository: Record<string, jest.Mock>;
   let rulesApplier: Record<string, jest.Mock>;
+  let deliveryRematch: jest.Mocked<Pick<DeliveryRematchScheduler, "schedule">>;
   // The withScopedDb EntityManager, under the legacy `mockQueryRunner.manager`
   // shape so the pre-RLS manager assertions still read naturally.
   let mockQueryRunner: Record<string, any>;
@@ -221,6 +226,18 @@ describe("TransactionsService", () => {
       }),
     };
 
+    // Delivery summaries are one more grouped read; none by default.
+    deliveriesRepository = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        setParameters: jest.fn().mockReturnThis(),
+        groupBy: jest.fn().mockReturnThis(),
+        getRawMany: jest.fn().mockResolvedValue([]),
+      }),
+    };
+
     accountsService = {
       findOne: jest.fn().mockResolvedValue(mockAccount),
       updateBalance: jest.fn().mockResolvedValue(mockAccount),
@@ -252,6 +269,7 @@ describe("TransactionsService", () => {
       // findAll reads attachment counts through the transaction manager.
       [TransactionAttachment, attachmentsRepository],
       [Warranty, warrantiesRepository],
+      [Delivery, deliveriesRepository],
       // `decimal_places` per currency, for the precision refusals.
       [Currency, currencyPlacesRepoMock({ BTC: 8, USD: 2, EUR: 2 })],
     ]);
@@ -450,9 +468,12 @@ describe("TransactionsService", () => {
       previewForRow: jest.fn().mockResolvedValue(null),
     };
 
+    deliveryRematch = { schedule: jest.fn() };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TransactionsService,
+        { provide: DeliveryRematchScheduler, useValue: deliveryRematch },
         { provide: TransactionRulesApplierService, useValue: rulesApplier },
         { provide: AccountsService, useValue: accountsService },
         { provide: PayeesService, useValue: payeesService },
@@ -4861,6 +4882,91 @@ describe("TransactionsService", () => {
       expect(warrantyQb.groupBy).toHaveBeenCalledWith("w.transactionId");
       // The warranty count never borrows the attachment count's rows.
       expect(result.data[1].attachmentCount).toBe(0);
+    });
+
+    describe("delivery summary", () => {
+      const page = async (raw: Record<string, string>[]) => {
+        const mockQb = createMockQueryBuilder();
+        mockQb.getManyAndCount.mockResolvedValue([
+          [
+            {
+              id: "tx-1",
+              isCleared: false,
+              isReconciled: false,
+              isVoid: false,
+            },
+            {
+              id: "tx-2",
+              isCleared: false,
+              isReconciled: false,
+              isVoid: false,
+            },
+          ],
+          2,
+        ]);
+        transactionsRepository.createQueryBuilder.mockReturnValue(mockQb);
+        investmentTxRepository.find.mockResolvedValue([]);
+        const qb = {
+          select: jest.fn().mockReturnThis(),
+          addSelect: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          setParameters: jest.fn().mockReturnThis(),
+          groupBy: jest.fn().mockReturnThis(),
+          getRawMany: jest.fn().mockResolvedValue(raw),
+        };
+        deliveriesRepository.createQueryBuilder.mockReturnValue(qb);
+        const result = await service.findAll("user-1");
+        return { result, qb };
+      };
+
+      it("reports no status and zero counts for rows without deliveries", async () => {
+        const { result } = await page([]);
+
+        for (const row of result.data) {
+          expect(row.deliveryStatus).toBeNull();
+          expect(row.deliveryCount).toBe(0);
+          expect(row.deliveryDeliveredCount).toBe(0);
+        }
+      });
+
+      it("reports a single delivery's status", async () => {
+        const { result } = await page([
+          { transactionId: "tx-2", minRank: "4", count: "1", delivered: "0" },
+        ]);
+
+        expect(result.data[0].deliveryStatus).toBeNull();
+        expect(result.data[1]).toMatchObject({
+          deliveryStatus: "in_transit",
+          deliveryCount: 1,
+          deliveryDeliveredCount: 0,
+        });
+      });
+
+      it("takes the least advanced status of several deliveries and counts the delivered ones", async () => {
+        const { result, qb } = await page([
+          // ranks 3 (picked_up) and 6 (delivered): min rank 3.
+          { transactionId: "tx-1", minRank: "3", count: "2", delivered: "1" },
+        ]);
+
+        expect(result.data[0]).toMatchObject({
+          deliveryStatus: "picked_up",
+          deliveryCount: 2,
+          deliveryDeliveredCount: 1,
+        });
+        // One grouped query over the page's ids, ranked by the one list.
+        expect(deliveriesRepository.createQueryBuilder).toHaveBeenCalledTimes(
+          1,
+        );
+        expect(qb.where).toHaveBeenCalledWith(
+          "d.transactionId IN (:...transactionIds)",
+          { transactionIds: ["tx-1", "tx-2"] },
+        );
+        expect(qb.setParameters).toHaveBeenCalledWith({
+          deliveryStatuses: [...DELIVERY_STATUSES],
+          delivered: "delivered",
+        });
+        expect(qb.groupBy).toHaveBeenCalledWith("d.transactionId");
+      });
     });
 
     it("reports warrantyCount 0 on every row of a page without warranties", async () => {
@@ -12687,6 +12793,183 @@ describe("TransactionsService", () => {
         .mockResolvedValue(["tx-from", "tx-to"]);
 
       await expect(service.removeAny("user-1", "tx-from")).resolves.toEqual([]);
+    });
+  });
+
+  describe("the delivery rematch after a write (delivery-tracking spec section 1)", () => {
+    const dto = {
+      accountId: "account-1",
+      transactionDate: "2026-01-15",
+      amount: -50,
+      currencyCode: "USD",
+    } as any;
+    const row = {
+      id: "tx-1",
+      userId: "user-1",
+      accountId: "account-1",
+      amount: -50,
+      transactionDate: "2026-01-15",
+      payeeId: "payee-1",
+      payeeName: "Shop",
+      referenceNumber: null,
+      status: TransactionStatus.UNRECONCILED,
+      isTransfer: false,
+      isSplit: false,
+      splits: [],
+    };
+
+    /** Whether a withScopedDb transaction was open each time a rematch was scheduled. */
+    function watchTransactions(): boolean[] {
+      const base = mockDataSource.transaction.getMockImplementation() as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      let open = 0;
+      mockDataSource.transaction.mockImplementation(
+        async (...args: unknown[]) => {
+          open++;
+          try {
+            return await base(...args);
+          } finally {
+            open--;
+          }
+        },
+      );
+      const seen: boolean[] = [];
+      deliveryRematch.schedule.mockImplementation(() => {
+        seen.push(open > 0);
+      });
+      return seen;
+    }
+
+    /** The row before the edit, then the row after it, as findOne reads them. */
+    function editRow(after: Record<string, unknown>) {
+      transactionsRepository.findOne
+        .mockReset()
+        .mockResolvedValueOnce({ ...row })
+        .mockResolvedValue({ ...row, ...after });
+    }
+
+    beforeEach(() => {
+      transactionsRepository.findOne.mockResolvedValue({ ...row });
+      lockedRow = { ...row };
+    });
+
+    it("schedules a rematch around the new row's date after a create commits, outside its transaction", async () => {
+      const insideTransaction = watchTransactions();
+      await service.create("user-1", dto);
+      expect(deliveryRematch.schedule).toHaveBeenCalledWith("user-1", [
+        "2026-01-15",
+      ]);
+      expect(insideTransaction).toEqual([false]);
+      expect(
+        accountsService.updateBalance.mock.invocationCallOrder[0],
+      ).toBeLessThan(deliveryRematch.schedule.mock.invocationCallOrder[0]);
+    });
+
+    it("schedules for the owner a joint write names, and does no rematch work itself", async () => {
+      await service.create("owner-1", dto);
+      expect(deliveryRematch.schedule).toHaveBeenCalledWith("owner-1", [
+        "2026-01-15",
+      ]);
+    });
+
+    it.each([
+      ["a transfer", { isTransfer: true }],
+      ["a VOID row", { status: TransactionStatus.VOID }],
+    ])("schedules nothing after creating %s", async (_label, values) => {
+      transactionsRepository.findOne.mockResolvedValue({ ...row, ...values });
+      await service.create("user-1", dto);
+      expect(deliveryRematch.schedule).not.toHaveBeenCalled();
+    });
+
+    it("schedules nothing for a deferred write, which its caller dispatches", async () => {
+      await service.create("user-1", dto, {
+        deferDerivedRecompute: {
+          accountIds: new Set(),
+          securityIds: new Set(),
+          settledScheduleIds: new Set(),
+        },
+      });
+      expect(deliveryRematch.schedule).not.toHaveBeenCalled();
+    });
+
+    it("schedules with the old and the new date when an edit moves the row's date", async () => {
+      editRow({ transactionDate: "2026-02-20" });
+      const insideTransaction = watchTransactions();
+      await service.update("user-1", "tx-1", {
+        transactionDate: "2026-02-20",
+      } as any);
+      expect(deliveryRematch.schedule).toHaveBeenCalledWith("user-1", [
+        "2026-01-15",
+        "2026-02-20",
+      ]);
+      expect(insideTransaction).toEqual([false]);
+    });
+
+    it("schedules after an edit of the payee or the Ref #", async () => {
+      editRow({ referenceNumber: "ORDER-1234" });
+      await service.update("user-1", "tx-1", {
+        referenceNumber: "ORDER-1234",
+      } as any);
+      expect(deliveryRematch.schedule).toHaveBeenCalledWith("user-1", [
+        "2026-01-15",
+      ]);
+    });
+
+    it("schedules nothing after an edit no match reads, or a form resending the row's own values", async () => {
+      editRow({ description: "new memo", amount: -60 });
+      await service.update("user-1", "tx-1", {
+        description: "new memo",
+        transactionDate: "2026-01-15",
+        payeeId: "payee-1",
+      } as any);
+      expect(deliveryRematch.schedule).not.toHaveBeenCalled();
+    });
+
+    it("schedules nothing after an edit of a transfer or a VOID row", async () => {
+      transactionsRepository.findOne
+        .mockReset()
+        .mockResolvedValueOnce({ ...row, status: TransactionStatus.VOID })
+        .mockResolvedValue({
+          ...row,
+          status: TransactionStatus.VOID,
+          referenceNumber: "ORDER-1234",
+        });
+      await service.update("user-1", "tx-1", {
+        referenceNumber: "ORDER-1234",
+      } as any);
+      expect(deliveryRematch.schedule).not.toHaveBeenCalled();
+    });
+
+    it("schedules nothing after an edit of an investment row's cash leg", async () => {
+      editRow({ referenceNumber: "ORDER-1234" });
+      mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
+        String(sql).includes(
+          "FROM investment_transactions WHERE transaction_id",
+        )
+          ? [{ id: "inv-1" }]
+          : [],
+      );
+      await service.update("user-1", "tx-1", {
+        referenceNumber: "ORDER-1234",
+      } as any);
+      expect(deliveryRematch.schedule).not.toHaveBeenCalled();
+    });
+
+    it("schedules the old date when an edit voids a row, which can end an ambiguity", async () => {
+      editRow({ status: TransactionStatus.VOID });
+      await service.update("user-1", "tx-1", {
+        status: TransactionStatus.VOID,
+      } as any);
+      expect(deliveryRematch.schedule).toHaveBeenCalledWith("user-1", [
+        "2026-01-15",
+      ]);
+    });
+
+    it("arms nothing inside a caller's open transaction, whose write has not committed", () => {
+      (getActiveScopedManager as jest.Mock).mockReturnValueOnce({});
+      service.rematchDeliveriesAfterCommit("user-1", ["2026-01-15"]);
+      expect(deliveryRematch.schedule).not.toHaveBeenCalled();
     });
   });
 

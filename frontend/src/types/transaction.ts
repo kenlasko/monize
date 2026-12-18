@@ -1,4 +1,5 @@
 import type { BudgetFloatFields } from '@/lib/budget-float-filter';
+import type { DeliveryStatus } from './delivery';
 import { Payee } from './payee';
 import { Category } from './category';
 import { Account } from './account';
@@ -138,6 +139,12 @@ export interface Transaction {
   attachmentCount?: number;
   /** Number of unarchived warranties linked to this transaction (populated by the list endpoint). */
   warrantyCount?: number;
+  /** The least advanced status among this transaction's deliveries, null when none (populated by the list endpoint). */
+  deliveryStatus?: DeliveryStatus | null;
+  /** Number of deliveries tracked for this transaction (populated by the list endpoint). */
+  deliveryCount?: number;
+  /** How many of those are delivered (populated by the list endpoint). */
+  deliveryDeliveredCount?: number;
   /** The reader's reporting currency `reportingRate` converts into (populated by the list endpoint). */
   reportingCurrencyCode?: string;
   /** Amount of the visible split lines when opened from an Income vs Expenses bar. */

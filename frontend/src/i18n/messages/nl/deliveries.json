@@ -1,0 +1,101 @@
+{
+  "title": "Bezorging",
+  "none": "Deze aankoop wordt niet gevolgd.",
+  "loadFailed": "De bezorgstatus kon niet worden geladen.",
+  "package": "Pakket {number}",
+  "trackingNumber": "Trackingnummer {number}",
+  "carrier": "Vervoerder {carrier}",
+  "status": {
+    "order_received": "Bestelling ontvangen",
+    "ready_to_ship": "Klaar voor verzending",
+    "picked_up": "Opgehaald",
+    "in_transit": "Onderweg",
+    "out_for_delivery": "Wordt bezorgd",
+    "delivered": "Bezorgd"
+  },
+  "badge": {
+    "partial": "{delivered} van {count} bezorgd",
+    "ariaLabel": "Bezorging: {label}"
+  },
+  "stepper": {
+    "reached": " (bereikt)",
+    "notReached": " (niet bereikt)"
+  },
+  "source": {
+    "email": "E-mail",
+    "ai": "Door AI gelezen uit een e-mail",
+    "manual": "Handmatig toegevoegd"
+  },
+  "form": {
+    "status": "Status",
+    "occurredAt": "Datum en tijd",
+    "occurredAtHelp": "Laat de datum en tijd leeg om het huidige moment te gebruiken.",
+    "trackingNumber": "Trackingnummer (optioneel)",
+    "carrier": "Vervoerder (optioneel)",
+    "cancel": "Annuleren"
+  },
+  "actions": {
+    "track": "Bezorging volgen",
+    "startTracking": "Volgen starten",
+    "update": "Status bijwerken",
+    "saveStatus": "Status opslaan",
+    "stop": "Stoppen met volgen"
+  },
+  "events": {
+    "title": "Bezorggebeurtenissen",
+    "remove": "De gebeurtenis {status} verwijderen",
+    "removeTitle": "Deze gebeurtenis verwijderen"
+  },
+  "stopDialog": {
+    "title": "Stoppen met volgen?",
+    "message": "Dit pakket wordt niet meer gevolgd. Gebeurtenissen die uit e-mails zijn gelezen worden apart gezet en gebeurtenissen die je handmatig hebt toegevoegd worden verwijderd.",
+    "confirm": "Stoppen met volgen"
+  },
+  "toasts": {
+    "tracking": "Deze bezorging wordt gevolgd",
+    "trackFailed": "Volgen kon niet worden gestart",
+    "updated": "Status bijgewerkt",
+    "updateFailed": "De status kon niet worden bijgewerkt",
+    "stopped": "Gestopt met volgen",
+    "stopFailed": "Volgen kon niet worden gestopt",
+    "eventRemoved": "Gebeurtenis verwijderd",
+    "eventRemoveFailed": "De gebeurtenis kon niet worden verwijderd"
+  },
+  "report": {
+    "tabsLabel": "Bezorgstatus",
+    "current": "Huidig",
+    "past": "Eerder",
+    "loadFailed": "Je bezorgingen konden niet worden geladen.",
+    "emptyCurrent": "Er zijn geen pakketten onderweg.",
+    "emptyPast": "Geen eerdere bezorgingen.",
+    "noPayee": "—",
+    "noRecentUpdate": "Geen recente update",
+    "timeline": "Tijdlijn",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "De transactie voor {payee} openen",
+    "duration": {
+      "days": "{days}d {hours}u",
+      "hours": "{hours}u {minutes}m",
+      "minutes": "{minutes}m",
+      "lessThanMinute": "Minder dan 1m"
+    },
+    "unmatched": {
+      "title": "Niet-gekoppelde e-mails",
+      "description": "Bezorg-e-mails die niet aan een aankoop konden worden gekoppeld.",
+      "empty": "Geen niet-gekoppelde bezorg-e-mails.",
+      "loadFailed": "De niet-gekoppelde e-mails konden niet worden geladen.",
+      "from": "Van {sender}",
+      "reads": "Gelezen als {status}",
+      "chooseLabel": "Aankoop om te koppelen",
+      "choosePlaceholder": "Kies een aankoop",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "Geen waarschijnlijke aankopen",
+      "link": "Koppelen",
+      "dismiss": "Negeren",
+      "linked": "E-mail aan de aankoop gekoppeld",
+      "linkFailed": "De e-mail kon niet worden gekoppeld",
+      "dismissed": "E-mail genegeerd",
+      "dismissFailed": "De e-mail kon niet worden genegeerd"
+    }
+  }
+}

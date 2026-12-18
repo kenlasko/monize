@@ -166,6 +166,10 @@ const WITH_CONTEXT_ALLOWLIST = [
   // grantee's session cannot see the owner's users row under enforcement;
   // only the display label leaves the method).
   "src/delegation/joint-accounts.service.ts",
+  // The delivery rematch after a transaction write: runs on a debounced
+  // post-commit timer (no request), so it seeds the row owner's own
+  // withUserContext -- no bypass, even when a joint grantee's write armed it.
+  "src/deliveries/delivery-rematch-scheduler.ts",
   // The nightly purge of notifications the reader is done with: a cross-user
   // sweep from a cron entry point, with no request to inherit an identity
   // from. Every other method here runs under the caller's own context.

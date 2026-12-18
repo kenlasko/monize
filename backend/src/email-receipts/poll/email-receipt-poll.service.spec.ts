@@ -18,6 +18,7 @@ import type { EmailReceiptMailboxView } from "../mailbox/email-receipt-mailbox.v
 import type { EmailReceiptPipelineService } from "../pipeline/email-receipt-pipeline.service";
 import type { EmailReceiptsAttentionAlertService } from "./email-receipts-attention-alert.service";
 import type { ReceiptPdfAttachService } from "../attach/receipt-pdf-attach.service";
+import type { DeliveryScanService } from "../../deliveries/delivery-scan.service";
 import {
   EmailReceiptPollService,
   AI_CATEGORY_CALLS_PER_POLL,
@@ -204,6 +205,15 @@ function setup() {
     retry: jest.fn(async () => undefined),
   } as unknown as jest.Mocked<ReceiptPdfAttachService>;
 
+  const deliveryScan = {
+    scanMailbox: jest.fn(async () => ({
+      scanned: 0,
+      events: 0,
+      failed: 0,
+      aiAsked: 0,
+    })),
+  } as unknown as jest.Mocked<DeliveryScanService>;
+
   const service = new EmailReceiptPollService(
     dataSource as never,
     mailbox,
@@ -213,6 +223,7 @@ function setup() {
     ai,
     attention,
     pdfAttach,
+    deliveryScan,
   );
   return {
     service,
@@ -229,6 +240,7 @@ function setup() {
     ai,
     attention,
     pdfAttach,
+    deliveryScan,
   };
 }
 
@@ -888,6 +900,88 @@ describe("processing and rematching", () => {
       .mockResolvedValueOnce({ unchanged: false } as never);
     await expect(poll(h)).resolves.toMatchObject({ ok: true, processed: 1 });
     expect(h.pipeline.process).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the delivery pass (docs/specs/delivery-tracking.md section 4)", () => {
+  it("runs after the pipeline and the rematch, inside the lease, with the poll's AI budget", async () => {
+    const h = setup();
+    h.mailbox.loadConnection.mockResolvedValue(loaded({ aiMode: "on_demand" }));
+    h.pending.push("r1");
+    h.rematch.push("r2");
+    await poll(h);
+
+    expect(h.deliveryScan.scanMailbox).toHaveBeenCalledTimes(1);
+    expect(h.deliveryScan.scanMailbox).toHaveBeenCalledWith(USER, MAILBOX, {
+      aiMode: "on_demand",
+      aiBudget: expect.any(Object),
+      deadline: expect.any(Number),
+    });
+    const scanOrder = h.deliveryScan.scanMailbox.mock.invocationCallOrder[0];
+    for (const order of h.pipeline.process.mock.invocationCallOrder) {
+      expect(order).toBeLessThan(scanOrder);
+    }
+    expect(scanOrder).toBeLessThan(
+      h.jobClaims.releaseLease.mock.invocationCallOrder[0],
+    );
+    // The same object the pipeline's category questions spend.
+    const pipelineBudget =
+      h.pipeline.process.mock.calls[0][2]?.aiCategoryBudget;
+    const [, , scanOptions] = h.deliveryScan.scanMailbox.mock.calls[0];
+    expect(scanOptions.aiBudget).toBe(pipelineBudget);
+  });
+
+  it("runs before the automatic AI step, which may spend the rest of the work budget", async () => {
+    const h = setup();
+    h.mailbox.loadConnection.mockResolvedValue(loaded({ aiMode: "automatic" }));
+    await poll(h);
+    expect(h.deliveryScan.scanMailbox.mock.invocationCallOrder[0]).toBeLessThan(
+      h.ai.runAutomaticStep.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("runs on the stored emails even when the mailbox could not be read", async () => {
+    const h = setup();
+    h.imap.fetchSince.mockRejectedValue(new Error("down"));
+    await expect(poll(h)).resolves.toMatchObject({ ok: false });
+    expect(h.deliveryScan.scanMailbox).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failure of the pass does not fail the poll and the lease is still released", async () => {
+    const h = setup();
+    h.deliveryScan.scanMailbox.mockRejectedValue(new Error("boom"));
+    await expect(poll(h)).resolves.toMatchObject({ ok: true });
+    expect(h.jobClaims.releaseLease).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not started once the work deadline has passed", async () => {
+    const h = setup();
+    h.pending.push("r1");
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    h.pipeline.process.mockImplementation(async () => {
+      now.mockReturnValue(start + 9 * 60_000);
+      return { unchanged: false } as never;
+    });
+    await poll(h);
+    expect(h.deliveryScan.scanMailbox).not.toHaveBeenCalled();
+  });
+
+  it("is not run while another poll holds the lease", async () => {
+    const h = setup();
+    h.jobClaims.claimLease.mockResolvedValue(null);
+    await poll(h);
+    expect(h.deliveryScan.scanMailbox).not.toHaveBeenCalled();
+  });
+
+  it("runs in the archive import's processing step too", async () => {
+    const h = setup();
+    await h.service.processStoredNow(USER);
+    expect(h.deliveryScan.scanMailbox).toHaveBeenCalledWith(
+      USER,
+      MAILBOX,
+      expect.objectContaining({ deadline: expect.any(Number) }),
+    );
   });
 });
 

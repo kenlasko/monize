@@ -20,6 +20,11 @@ import {
 import { returnedRows } from "../common/db/query-result";
 import { orderByDateStable } from "../common/date-order.util";
 import { withScopedDb } from "../common/db/scoped-db";
+import {
+  carryHeldDeliveries,
+  holdDeliveriesOf,
+  type HeldDeliveries,
+} from "../deliveries/delivery-carry-over";
 import { assertTransactionCurrencyMatchesAccount } from "../common/fx-entry.util";
 import { emailTranslator } from "../i18n/email-translator";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
@@ -172,6 +177,13 @@ export interface BankSyncWriteOutcome {
    * of; the sync reprices each template after the commit (INV-CACHE-001).
    */
   settledScheduleIds: string[];
+  /**
+   * The dates of the transactions this write created or merged into (the
+   * merged row's date before and after), which the delivery rematch after
+   * the commit is narrowed to (`dispatchAfterCommit`). Empty when the write
+   * changed no transaction.
+   */
+  writtenDates: string[];
 }
 
 /**
@@ -467,6 +479,7 @@ export class BankSyncWriterService {
       };
       let heldDuplicates = 0;
       let leftForLater = 0;
+      const mergedDates = new Set<string>();
       for (const row of plan.planned) {
         if (held.has(row.externalKey)) {
           if (importKeys === null || importKeys.has(row.externalKey)) {
@@ -496,8 +509,13 @@ export class BankSyncWriterService {
           if (
             await this.linkToExisting(m, userId, accountId, row, pair, decision)
           ) {
-            if (decision === "merge") merged += 1;
-            else kept += 1;
+            if (decision === "merge") {
+              merged += 1;
+              mergedDates.add(pair.transactionDate);
+              mergedDates.add(row.transactionDate);
+            } else {
+              kept += 1;
+            }
           } else {
             skipped += 1;
           }
@@ -518,18 +536,29 @@ export class BankSyncWriterService {
           continue;
         }
         let replacedId: string | null = null;
+        let heldDeliveries = null as HeldDeliveries | null;
         if (pair !== undefined && decision === "replace") {
           // Only once the key is this write's: a key a concurrent sync
           // claimed writes nothing, so it must delete nothing either. Through
           // the one delete path, which reverses what the row contributed and
           // cleans up what hangs off it, in this transaction. A sync records
-          // no history entry, so neither does its delete.
-          await this.transactionsService.remove(userId, pair.id, {
+          // no history entry, so neither does its delete. The row's tracked
+          // deliveries are read under the delete's row lock and carried to
+          // the bank's row below (`delivery-carry-over.ts`).
+          const replacedPairId = pair.id;
+          await this.transactionsService.remove(userId, replacedPairId, {
             recordHistory: false,
             deferDerivedRecompute: deferred,
+            beforeWrite: async (locked) => {
+              heldDeliveries = await holdDeliveriesOf(
+                locked,
+                userId,
+                replacedPairId,
+              );
+            },
           });
           replaced += 1;
-          replacedId = pair.id;
+          replacedId = replacedPairId;
         }
 
         const payee = await this.resolvePayee(
@@ -562,11 +591,15 @@ export class BankSyncWriterService {
             createdAt: new Date(baseTime + counter),
           }),
         );
-        // The bank's row replaces the one it matched: not a deletion.
+        // The bank's row replaces the one it matched: not a deletion, and
+        // the deliveries it tracked are now the bank row's.
         if (replacedId !== null) {
           await markSuperseded(m, userId, [
             { oldId: replacedId, newId: saved.id },
           ]);
+        }
+        if (heldDeliveries !== null) {
+          await carryHeldDeliveries(m, userId, heldDeliveries, saved.id);
         }
         await m.query(
           `UPDATE bank_sync_imported_transactions
@@ -653,19 +686,32 @@ export class BankSyncWriterService {
         touchedSecurityIds: [...deferred.securityIds],
         affectedAccountIds: [...affectedAccountIds],
         settledScheduleIds: [...settledScheduleIds],
+        writtenDates: [
+          ...new Set([...createdDateById.values(), ...mergedDates]),
+        ],
       };
     });
   }
 
   /**
-   * After the write committed: the bond prices of the securities a replaced
-   * transaction's deletion touched (INV-CACHE-001). The net-worth recompute of
+   * After the write committed: the delivery rematch, and the bond prices of
+   * the securities a replaced transaction's deletion touched (INV-CACHE-001). The net-worth recompute of
    * the accounts it moved is the caller's, through `affectedAccountIds`.
    */
   async dispatchAfterCommit(
     userId: string,
-    outcome: Pick<BankSyncWriteOutcome, "touchedSecurityIds">,
+    outcome: Pick<BankSyncWriteOutcome, "touchedSecurityIds" | "writtenDates">,
   ): Promise<void> {
+    // The bank's rows are usually the purchases delivery emails arrived
+    // ahead of: scheduled around the dates this write touched, and only when
+    // it touched any; the scheduler merges a sync of several accounts into
+    // one rematch (delivery-tracking spec section 1). It never throws.
+    if (outcome.writtenDates.length > 0) {
+      this.transactionsService.rematchDeliveriesAfterCommit(
+        userId,
+        outcome.writtenDates,
+      );
+    }
     if (outcome.touchedSecurityIds.length === 0) return;
     await this.transactionsService.dispatchDeferredRecompute(userId, {
       accountIds: new Set(),

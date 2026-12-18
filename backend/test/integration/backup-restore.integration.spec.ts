@@ -474,6 +474,80 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
+  it("clears delivery tracking and marks the stored emails unread, so the next poll reads them again (delivery tracking spec section 3)", async () => {
+    const user = await createTestUserDirect(dataSource, {
+      email: "deliveries-restore@example.com",
+    });
+    const seeded = await seedUserData(user.id);
+    const { buffer } = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+    const [mailbox] = await dataSource.query(
+      `INSERT INTO email_receipt_mailboxes (user_id, host, username, password_enc)
+       VALUES ($1, 'imap.example.com', 'r@example.com', 'ciphertext') RETURNING id`,
+      [user.id],
+    );
+    const email = async (uid: number) =>
+      (
+        await dataSource.query(
+          `INSERT INTO email_receipts
+             (user_id, mailbox_id, uid_validity, uid, from_address, from_domain,
+              subject, received_at, body_text, delivery_scanned_at)
+           VALUES ($1, $2, 1, $3, 'a@shop.example.com', 'shop.example.com',
+                   'Shipped', now(), 'x', now())
+           RETURNING id`,
+          [user.id, mailbox.id, uid],
+        )
+      )[0].id as string;
+    const matchedEmail = await email(1);
+    const unmatchedEmail = await email(2);
+    const [delivery] = await dataSource.query(
+      `INSERT INTO deliveries (user_id, transaction_id, status, status_at)
+       VALUES ($1, $2, 'in_transit', now()) RETURNING id`,
+      [user.id, seeded.expenseTxId],
+    );
+    await dataSource.query(
+      `INSERT INTO delivery_events
+         (user_id, delivery_id, email_receipt_id, status, occurred_at, source,
+          detected_by, match_kind)
+       VALUES ($1, $2, $3, 'in_transit', now(), 'email', 'rules', 'reference'),
+              ($1, NULL, $4, 'in_transit', now(), 'email', 'rules', NULL),
+              ($1, $2, NULL, 'delivered', now(), 'manual', 'manual', 'manual')`,
+      [user.id, delivery.id, matchedEmail, unmatchedEmail],
+    );
+
+    await withUserContext(user.id, () =>
+      service.restoreData(user.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+        keepOriginalUuids: true,
+      }),
+    );
+
+    expect(
+      await dataSource.query(
+        `SELECT 1 FROM delivery_events WHERE user_id = $1`,
+        [user.id],
+      ),
+    ).toEqual([]);
+    expect(
+      await dataSource.query(`SELECT 1 FROM deliveries WHERE user_id = $1`, [
+        user.id,
+      ]),
+    ).toEqual([]);
+    // The emails stay (they are not in a backup), unread by the delivery pass.
+    expect(
+      await dataSource.query(
+        `SELECT id, delivery_scanned_at FROM email_receipts
+          WHERE user_id = $1 ORDER BY uid`,
+        [user.id],
+      ),
+    ).toEqual([
+      { id: matchedEmail, delivery_scanned_at: null },
+      { id: unmatchedEmail, delivery_scanned_at: null },
+    ]);
+  });
+
   it("rolls back a UUID-preserving restore if the source records still belong to another user", async () => {
     const source = await createTestUserDirect(dataSource, {
       email: "uuid-source@example.com",

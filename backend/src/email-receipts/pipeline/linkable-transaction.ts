@@ -11,6 +11,20 @@ export interface LinkableTransaction extends ReceiptProposalTransaction {
 }
 
 /**
+ * The exclusions of `loadLinkableTransaction` as one SQL predicate over the
+ * transactions alias `t`: not a transfer, not VOID, not an investment row. A
+ * query that offers transactions to be named for an email (delivery tracking's
+ * candidates, `backend/src/deliveries/delivery-match-input.ts`) selects with it
+ * and with `t.user_id = <the user>`, so it never proposes a row
+ * `loadLinkableTransaction` would refuse. Keep the two in step.
+ */
+export function linkableTransactionSql(t: string): string {
+  return `${t}.is_transfer = false
+          AND ${t}.status IS DISTINCT FROM 'VOID'
+          AND ${investmentLinkedTransactionExclusion(t)}`;
+}
+
+/**
  * The one predicate for "this transaction may be named by a person for an
  * email": the user's own, not a transfer, not VOID and not an investment row.
  * "Link" (`EmailReceiptPipelineService.process` with `link`) and "Recognize with

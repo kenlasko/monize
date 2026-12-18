@@ -748,6 +748,7 @@ function InvestmentsContent() {
           onCancel={data.closeCash}
           onDirtyChange={data.setCashFormDirty}
           submitRef={data.cashFormSubmitRef}
+          onDeliveriesChanged={data.refreshAfterWrite}
         />
       </Modal>
       <UnsavedChangesDialog {...data.cashUnsavedChangesDialog} />

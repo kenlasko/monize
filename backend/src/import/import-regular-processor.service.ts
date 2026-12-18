@@ -1,5 +1,6 @@
 import { statusFromQifFlags } from "./qif-status.util";
 import { markSuperseded } from "../common/db/delete-audit";
+import { carryHeldDeliveries } from "../deliveries/delivery-carry-over";
 import {
   categoryIdForCategoryRow,
   categoryRowFit,
@@ -192,6 +193,14 @@ export class ImportRegularProcessorService {
       await markSuperseded(ctx.manager, ctx.userId, [
         { oldId: ctx.supersedes, newId: savedTx.id },
       ]);
+      if (ctx.supersededDeliveries) {
+        await carryHeldDeliveries(
+          ctx.manager,
+          ctx.userId,
+          ctx.supersededDeliveries,
+          savedTx.id,
+        );
+      }
     }
 
     // Assign tags to the transaction
