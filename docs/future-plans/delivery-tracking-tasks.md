@@ -17,6 +17,6 @@
 | F1 | Types, API client, `DeliveryStatusBadge` on the row, `DeliveryProgress` in the form | B2, B4 | [x] |
 | F2 | Report `delivery-status` and widget `deliveries` | F1 | [x] |
 | X1 | Invariants in `docs/system-invariants.md`, website page | B3, F2 | [x] |
-| T1 | Translate every locale, backend and frontend | F2 | [ ] |
+| T1 | Translate every locale, backend and frontend | F2 | [x] |
 
 Definition of done per layer: `AGENTS.md` "Required before you push".

@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Ainda há uma revisão de IA desta transação em aberto, pelo que não pode ser movida para uma conta partilhada. Aplique ou rejeite primeiro a revisão e depois mova-a.",
     "jointMoveHasEmailReceipt": "Esta transação foi registada a partir de um recibo por email, pelo que movê-la faria perder a ligação ao recibo. Registe-a antes na conta partilhada.",
     "jointMoveHasSharedExpense": "Esta transação faz parte de uma despesa partilhada, pelo que não pode ser movida para uma conta partilhada. Desligue-a primeiro em Despesas partilhadas e depois mova-a.",
+    "jointMoveHasDeliveries": "Esta transação tem entregas em acompanhamento, pelo que movê-la para uma conta partilhada faria perdê-las. Pare primeiro o acompanhamento e depois mova-a.",
     "currencyMustMatchAccount": "A moeda da transação {{ supplied }} deve corresponder à moeda da conta {{ account }}. Utilize originalAmount e originalCurrencyCode para um lançamento em moeda estrangeira.",
     "transferSameCurrencyMustConserve": "Uma transferência entre duas contas em {{ currency }} deve movimentar o mesmo valor em ambos os lados",
     "transferSameCurrencyRateMustBeOne": "Uma transferência entre duas contas em {{ currency }} não pode ter uma taxa de câmbio diferente de 1",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL tem de ser um endereço http ou https",
       "invalidField": "{{ field }} não é válido"
     }
+  },
+  "deliveries": {
+    "notFound": "Essa entrega não foi encontrada.",
+    "eventNotFound": "Esse estado de entrega não foi encontrado.",
+    "invalidTrackingNumber": "Um número de seguimento tem 8 a 40 letras e dígitos, com pelo menos um dígito.",
+    "occurredAtInFuture": "Um estado não pode ter data futura.",
+    "alreadyTracked": "Esta transação já acompanha esse pacote. Atualize antes o seu estado.",
+    "duplicateTrackingNumber": "Outro pacote desta transação já tem esse número de seguimento.",
+    "eventNotUnmatched": "Este estado já pertence a uma entrega. Remova-o antes da entrega.",
+    "changed": "Esta entrega foi alterada enquanto trabalhava nela. Recarregue e tente novamente."
   },
   "loanFees": {
     "duplicateCategory": "Cada encargo do crédito habitação precisa da sua própria categoria.",

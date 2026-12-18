@@ -460,6 +460,12 @@
     "empty": "Không có gì hết hạn trong 30 ngày tới",
     "loadFailed": "Không thể tải các bảo hành sắp hết hạn của bạn. Hãy tải lại bảng điều khiển để thử lại."
   },
+  "deliveries": {
+    "title": "Giao hàng",
+    "empty": "Hiện không có kiện hàng nào đang được theo dõi",
+    "loadFailed": "Không thể tải các lần giao hàng của bạn. Hãy tải lại bảng điều khiển để thử lại.",
+    "updated": "Cập nhật {time}"
+  },
   "retirementPlans": {
     "title": "Kế hoạch hưu trí",
     "plans": "Kế hoạch",

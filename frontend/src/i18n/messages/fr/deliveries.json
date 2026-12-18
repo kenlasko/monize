@@ -1,0 +1,101 @@
+{
+  "title": "Livraison",
+  "none": "Cet achat n'est pas suivi.",
+  "loadFailed": "Impossible de charger l'état de la livraison.",
+  "package": "Colis {number}",
+  "trackingNumber": "Numéro de suivi {number}",
+  "carrier": "Transporteur {carrier}",
+  "status": {
+    "order_received": "Commande reçue",
+    "ready_to_ship": "Prêt à expédier",
+    "picked_up": "Pris en charge",
+    "in_transit": "En transit",
+    "out_for_delivery": "En cours de livraison",
+    "delivered": "Livré"
+  },
+  "badge": {
+    "partial": "{delivered} sur {count} livrés",
+    "ariaLabel": "Livraison : {label}"
+  },
+  "stepper": {
+    "reached": " (atteint)",
+    "notReached": " (non atteint)"
+  },
+  "source": {
+    "email": "E-mail",
+    "ai": "Lu par l'IA dans un e-mail",
+    "manual": "Ajouté manuellement"
+  },
+  "form": {
+    "status": "Statut",
+    "occurredAt": "Date et heure",
+    "occurredAtHelp": "Laissez la date et l'heure vides pour utiliser le moment présent.",
+    "trackingNumber": "Numéro de suivi (facultatif)",
+    "carrier": "Transporteur (facultatif)",
+    "cancel": "Annuler"
+  },
+  "actions": {
+    "track": "Suivre la livraison",
+    "startTracking": "Démarrer le suivi",
+    "update": "Mettre à jour le statut",
+    "saveStatus": "Enregistrer le statut",
+    "stop": "Arrêter le suivi"
+  },
+  "events": {
+    "title": "Événements de livraison",
+    "remove": "Supprimer l'événement {status}",
+    "removeTitle": "Supprimer cet événement"
+  },
+  "stopDialog": {
+    "title": "Arrêter le suivi ?",
+    "message": "Ce colis n'est plus suivi. Les événements lus dans les e-mails sont mis de côté et les événements que vous avez ajoutés manuellement sont supprimés.",
+    "confirm": "Arrêter le suivi"
+  },
+  "toasts": {
+    "tracking": "Suivi de cette livraison en cours",
+    "trackFailed": "Impossible de démarrer le suivi",
+    "updated": "Statut mis à jour",
+    "updateFailed": "Impossible de mettre à jour le statut",
+    "stopped": "Suivi arrêté",
+    "stopFailed": "Impossible d'arrêter le suivi",
+    "eventRemoved": "Événement supprimé",
+    "eventRemoveFailed": "Impossible de supprimer l'événement"
+  },
+  "report": {
+    "tabsLabel": "Statut de livraison",
+    "current": "En cours",
+    "past": "Passées",
+    "loadFailed": "Impossible de charger vos livraisons.",
+    "emptyCurrent": "Aucun colis en route.",
+    "emptyPast": "Aucune livraison passée.",
+    "noPayee": "—",
+    "noRecentUpdate": "Aucune mise à jour récente",
+    "timeline": "Chronologie",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "Ouvrir la transaction pour {payee}",
+    "duration": {
+      "days": "{days} j {hours} h",
+      "hours": "{hours} h {minutes} min",
+      "minutes": "{minutes} min",
+      "lessThanMinute": "Moins d'1 min"
+    },
+    "unmatched": {
+      "title": "E-mails non associés",
+      "description": "E-mails de livraison qui n'ont pas pu être associés à un achat.",
+      "empty": "Aucun e-mail de livraison non associé.",
+      "loadFailed": "Impossible de charger les e-mails non associés.",
+      "from": "De {sender}",
+      "reads": "Interprété comme {status}",
+      "chooseLabel": "Achat à associer",
+      "choosePlaceholder": "Choisir un achat",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "Aucun achat probable",
+      "link": "Associer",
+      "dismiss": "Ignorer",
+      "linked": "E-mail associé à l'achat",
+      "linkFailed": "Impossible d'associer l'e-mail",
+      "dismissed": "E-mail ignoré",
+      "dismissFailed": "Impossible d'ignorer l'e-mail"
+    }
+  }
+}

@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Bu işlemin yapay zekâ incelemesi hâlâ açık olduğundan paylaşılan hesaba taşınamaz. Önce incelemeyi uygulayın veya reddedin, sonra taşıyın.",
     "jointMoveHasEmailReceipt": "Bu işlem bir e-posta makbuzundan kaydedildi; taşınırsa makbuz bağlantısı kaybolur. Bunun yerine paylaşılan hesaba girin.",
     "jointMoveHasSharedExpense": "Bu işlem paylaşılan bir giderin parçası olduğundan paylaşılan hesaba taşınamaz. Önce Paylaşılan giderler bölümünde bağlantısını kaldırın, sonra taşıyın.",
+    "jointMoveHasDeliveries": "Bu işlemin takip edilen teslimatları var; paylaşılan hesaba taşınırsa kaybolurlar. Önce takibi durdurun, sonra taşıyın.",
     "currencyMustMatchAccount": "İşlem para birimi {{ supplied }}, hesap para birimi {{ account }} ile aynı olmalıdır. Yabancı para girişi için originalAmount ve originalCurrencyCode kullanın.",
     "transferSameCurrencyMustConserve": "İki {{ currency }} hesabı arasındaki transfer her iki tarafta da aynı tutarı hareket ettirmelidir",
     "transferSameCurrencyRateMustBeOne": "İki {{ currency }} hesabı arasındaki transferin döviz kuru 1'den farklı olamaz",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL bir http veya https adresi olmalıdır",
       "invalidField": "{{ field }} geçerli değil"
     }
+  },
+  "deliveries": {
+    "notFound": "Bu teslimat bulunamadı.",
+    "eventNotFound": "Bu teslimat durumu bulunamadı.",
+    "invalidTrackingNumber": "Takip numarası, en az bir rakam içeren 8 ila 40 harf ve rakamdan oluşur.",
+    "occurredAtInFuture": "Bir durum gelecekteki bir tarihle belirtilemez.",
+    "alreadyTracked": "Bu işlem bu paketi zaten takip ediyor. Bunun yerine durumunu güncelleyin.",
+    "duplicateTrackingNumber": "Bu işlemin başka bir paketi zaten bu takip numarasına sahip.",
+    "eventNotUnmatched": "Bu durum zaten bir teslimata ait. Bunun yerine teslimattan kaldırın.",
+    "changed": "Siz üzerinde çalışırken bu teslimat değişti. Yeniden yükleyip tekrar deneyin."
   },
   "loanFees": {
     "duplicateCategory": "Her ipotek ücretinin kendine ait bir kategorisi olmalıdır.",

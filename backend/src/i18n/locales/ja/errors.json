@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "この取引の AI レビューがまだ未完了のため、共有口座に移動できません。先にレビューを適用または却下してから移動してください。",
     "jointMoveHasEmailReceipt": "この取引はメールの領収書から登録されたため、移動すると領収書とのリンクが失われます。代わりに共有口座で入力してください。",
     "jointMoveHasSharedExpense": "この取引は共有経費の一部のため、共有口座に移動できません。先に共有経費でリンクを解除してから移動してください。",
+    "jointMoveHasDeliveries": "この取引には追跡中の配送があるため、共有口座に移動するとそれらが失われます。先に追跡を停止してから移動してください。",
     "currencyMustMatchAccount": "取引通貨 {{ supplied }} は口座通貨 {{ account }} と一致する必要があります。外貨での入力には originalAmount と originalCurrencyCode を使用してください。",
     "transferSameCurrencyMustConserve": "{{ currency }} 口座間の振替は両側で同じ金額でなければなりません",
     "transferSameCurrencyRateMustBeOne": "{{ currency }} 口座間の振替に 1 以外の為替レートは指定できません",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL は http または https のアドレスにしてください",
       "invalidField": "{{ field }} が無効です"
     }
+  },
+  "deliveries": {
+    "notFound": "その配送が見つかりません。",
+    "eventNotFound": "その配送ステータスが見つかりません。",
+    "invalidTrackingNumber": "追跡番号は、8～40文字の英数字で、数字を1文字以上含める必要があります。",
+    "occurredAtInFuture": "ステータスの日付を未来にすることはできません。",
+    "alreadyTracked": "この取引ではすでにその荷物を追跡しています。代わりにステータスを更新してください。",
+    "duplicateTrackingNumber": "この取引の別の荷物にすでにその追跡番号が設定されています。",
+    "eventNotUnmatched": "このステータスはすでに配送に属しています。代わりに配送から削除してください。",
+    "changed": "作業中にこの配送が変更されました。再読み込みしてもう一度お試しください。"
   },
   "loanFees": {
     "duplicateCategory": "住宅ローンの各費用には個別のカテゴリが必要です。",

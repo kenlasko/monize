@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Una revisione IA di questa transazione è ancora aperta, quindi non può essere spostata in un conto condiviso. Applica o rifiuta prima la revisione, poi spostala.",
     "jointMoveHasEmailReceipt": "Questa transazione è stata registrata da una ricevuta via email, quindi spostarla farebbe perdere il collegamento della ricevuta. Registrala invece nel conto condiviso.",
     "jointMoveHasSharedExpense": "Questa transazione fa parte di una spesa condivisa, quindi non può essere spostata in un conto condiviso. Scollegala prima in Spese condivise, poi spostala.",
+    "jointMoveHasDeliveries": "Questa transazione ha consegne monitorate, quindi spostarla in un conto condiviso le farebbe perdere. Interrompi prima il monitoraggio, poi spostala.",
     "currencyMustMatchAccount": "La valuta della transazione {{ supplied }} deve corrispondere alla valuta del conto {{ account }}. Usa originalAmount e originalCurrencyCode per una registrazione in valuta estera.",
     "transferSameCurrencyMustConserve": "Un trasferimento tra due conti in {{ currency }} deve muovere lo stesso importo su entrambi i lati",
     "transferSameCurrencyRateMustBeOne": "Un trasferimento tra due conti in {{ currency }} non può avere un tasso di cambio diverso da 1",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL deve essere un indirizzo http o https",
       "invalidField": "{{ field }} non è valido"
     }
+  },
+  "deliveries": {
+    "notFound": "Quella consegna non è stata trovata.",
+    "eventNotFound": "Quello stato di consegna non è stato trovato.",
+    "invalidTrackingNumber": "Un numero di tracciamento è composto da 8 a 40 lettere e cifre, con almeno una cifra.",
+    "occurredAtInFuture": "Uno stato non può avere una data futura.",
+    "alreadyTracked": "Questa transazione traccia già quel pacco. Aggiorna invece il suo stato.",
+    "duplicateTrackingNumber": "Un altro pacco di questa transazione ha già quel numero di tracciamento.",
+    "eventNotUnmatched": "Questo stato appartiene già a una consegna. Rimuovilo invece dalla consegna.",
+    "changed": "Questa consegna è cambiata mentre la modificavi. Ricarica e riprova."
   },
   "loanFees": {
     "duplicateCategory": "Ogni spesa del mutuo richiede una propria categoria.",

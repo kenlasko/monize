@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Một đánh giá AI cho giao dịch này vẫn đang mở nên không thể chuyển sang tài khoản được chia sẻ. Hãy áp dụng hoặc từ chối đánh giá trước, rồi chuyển.",
     "jointMoveHasEmailReceipt": "Giao dịch này được ghi từ một biên lai email, nên chuyển nó sẽ làm mất liên kết với biên lai. Thay vào đó, hãy nhập nó trong tài khoản được chia sẻ.",
     "jointMoveHasSharedExpense": "Giao dịch này thuộc một chi phí chung nên không thể chuyển sang tài khoản được chia sẻ. Hãy hủy liên kết trong Chi phí chung trước, rồi chuyển.",
+    "jointMoveHasDeliveries": "Giao dịch này có các đơn giao hàng đang được theo dõi nên chuyển sang tài khoản được chia sẻ sẽ làm mất chúng. Hãy dừng theo dõi trước, rồi chuyển.",
     "currencyMustMatchAccount": "Tiền tệ giao dịch {{ supplied }} phải khớp với tiền tệ của tài khoản {{ account }}. Hãy dùng originalAmount và originalCurrencyCode cho bút toán ngoại tệ.",
     "transferSameCurrencyMustConserve": "Giao dịch chuyển khoản giữa hai tài khoản {{ currency }} phải chuyển cùng một số tiền ở cả hai bên",
     "transferSameCurrencyRateMustBeOne": "Giao dịch chuyển khoản giữa hai tài khoản {{ currency }} không thể có tỷ giá khác 1",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL phải là địa chỉ http hoặc https",
       "invalidField": "{{ field }} không hợp lệ"
     }
+  },
+  "deliveries": {
+    "notFound": "Không tìm thấy đơn giao hàng đó.",
+    "eventNotFound": "Không tìm thấy trạng thái giao hàng đó.",
+    "invalidTrackingNumber": "Mã theo dõi gồm 8 đến 40 chữ cái và chữ số, có ít nhất một chữ số.",
+    "occurredAtInFuture": "Trạng thái không thể có ngày ở tương lai.",
+    "alreadyTracked": "Giao dịch này đã theo dõi kiện hàng đó. Hãy cập nhật trạng thái của nó.",
+    "duplicateTrackingNumber": "Một kiện hàng khác của giao dịch này đã có mã theo dõi đó.",
+    "eventNotUnmatched": "Trạng thái này đã thuộc về một đơn giao hàng. Hãy gỡ nó khỏi đơn giao hàng.",
+    "changed": "Đơn giao hàng này đã thay đổi trong lúc bạn đang thao tác. Hãy tải lại rồi thử lại."
   },
   "loanFees": {
     "duplicateCategory": "Mỗi khoản phí của khoản vay thế chấp cần một danh mục riêng.",

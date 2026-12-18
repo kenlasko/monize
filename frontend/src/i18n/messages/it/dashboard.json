@@ -460,6 +460,12 @@
     "empty": "Nessuna scadenza nei prossimi 30 giorni",
     "loadFailed": "Impossibile caricare le garanzie in scadenza. Ricarica la dashboard per riprovare."
   },
+  "deliveries": {
+    "title": "Consegne",
+    "empty": "Al momento nessun pacco è monitorato",
+    "loadFailed": "Impossibile caricare le consegne. Ricarica la dashboard per riprovare.",
+    "updated": "Aggiornato {time}"
+  },
   "retirementPlans": {
     "title": "Piani pensione",
     "plans": "Piani",

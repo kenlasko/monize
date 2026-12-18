@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "此交易的 AI 审核尚未完成，因此无法移动到共享账户。请先应用或拒绝该审核，再进行移动。",
     "jointMoveHasEmailReceipt": "此交易是根据电子邮件收据记录的，移动它会丢失与收据的关联。请改为在共享账户中录入。",
     "jointMoveHasSharedExpense": "此交易属于一笔共享费用，因此无法移动到共享账户。请先在共享费用中取消关联，再进行移动。",
+    "jointMoveHasDeliveries": "此交易有正在跟踪的配送，移动到共享账户会丢失它们。请先停止跟踪，再进行移动。",
     "currencyMustMatchAccount": "交易货币 {{ supplied }} 必须与账户货币 {{ account }} 一致。外币记账请使用 originalAmount 和 originalCurrencyCode。",
     "transferSameCurrencyMustConserve": "两个 {{ currency }} 账户之间的转账，两侧金额必须相同",
     "transferSameCurrencyRateMustBeOne": "两个 {{ currency }} 账户之间的转账，汇率只能为 1",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL 必须是 http 或 https 地址",
       "invalidField": "{{ field }} 无效"
     }
+  },
+  "deliveries": {
+    "notFound": "未找到该配送。",
+    "eventNotFound": "未找到该配送状态。",
+    "invalidTrackingNumber": "快递单号由 8 到 40 个字母和数字组成，且至少包含一个数字。",
+    "occurredAtInFuture": "状态日期不能是未来的日期。",
+    "alreadyTracked": "此交易已在跟踪该包裹。请改为更新其状态。",
+    "duplicateTrackingNumber": "此交易的另一个包裹已使用该快递单号。",
+    "eventNotUnmatched": "此状态已属于某个配送。请改为将其从该配送中移除。",
+    "changed": "您操作期间此配送已被更改。请重新加载后再试。"
   },
   "loanFees": {
     "duplicateCategory": "每项抵押贷款费用都需要单独的科目。",

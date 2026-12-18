@@ -1,0 +1,101 @@
+{
+  "title": "डिलीवरी",
+  "none": "इस खरीदारी को ट्रैक नहीं किया जा रहा है।",
+  "loadFailed": "डिलीवरी की स्थिति लोड नहीं हो सकी।",
+  "package": "पैकेज {number}",
+  "trackingNumber": "ट्रैकिंग नंबर {number}",
+  "carrier": "कूरियर {carrier}",
+  "status": {
+    "order_received": "ऑर्डर प्राप्त",
+    "ready_to_ship": "शिप करने के लिए तैयार",
+    "picked_up": "पिक अप हो गया",
+    "in_transit": "रास्ते में",
+    "out_for_delivery": "डिलीवरी के लिए निकला",
+    "delivered": "डिलीवर हो गया"
+  },
+  "badge": {
+    "partial": "{count} में से {delivered} डिलीवर हुए",
+    "ariaLabel": "डिलीवरी: {label}"
+  },
+  "stepper": {
+    "reached": " (पहुँचा)",
+    "notReached": " (नहीं पहुँचा)"
+  },
+  "source": {
+    "email": "ईमेल",
+    "ai": "ईमेल से AI द्वारा पढ़ा गया",
+    "manual": "हाथ से जोड़ा गया"
+  },
+  "form": {
+    "status": "स्थिति",
+    "occurredAt": "तारीख और समय",
+    "occurredAtHelp": "अभी का समय उपयोग करने के लिए तारीख और समय खाली छोड़ें।",
+    "trackingNumber": "ट्रैकिंग नंबर (वैकल्पिक)",
+    "carrier": "कूरियर (वैकल्पिक)",
+    "cancel": "रद्द करें"
+  },
+  "actions": {
+    "track": "डिलीवरी ट्रैक करें",
+    "startTracking": "ट्रैकिंग शुरू करें",
+    "update": "स्थिति अपडेट करें",
+    "saveStatus": "स्थिति सहेजें",
+    "stop": "ट्रैकिंग रोकें"
+  },
+  "events": {
+    "title": "डिलीवरी इवेंट",
+    "remove": "{status} इवेंट हटाएँ",
+    "removeTitle": "यह इवेंट हटाएँ"
+  },
+  "stopDialog": {
+    "title": "ट्रैकिंग रोकें?",
+    "message": "इस पैकेज को अब ट्रैक नहीं किया जाएगा। ईमेल से पढ़े गए इवेंट अलग रख दिए जाते हैं और हाथ से जोड़े गए इवेंट हटा दिए जाते हैं।",
+    "confirm": "ट्रैकिंग रोकें"
+  },
+  "toasts": {
+    "tracking": "इस डिलीवरी को ट्रैक किया जा रहा है",
+    "trackFailed": "ट्रैकिंग शुरू नहीं हो सकी",
+    "updated": "स्थिति अपडेट की गई",
+    "updateFailed": "स्थिति अपडेट नहीं हो सकी",
+    "stopped": "ट्रैकिंग रोक दी गई",
+    "stopFailed": "ट्रैकिंग रोकी नहीं जा सकी",
+    "eventRemoved": "इवेंट हटाया गया",
+    "eventRemoveFailed": "इवेंट हटाया नहीं जा सका"
+  },
+  "report": {
+    "tabsLabel": "डिलीवरी की स्थिति",
+    "current": "वर्तमान",
+    "past": "पिछली",
+    "loadFailed": "आपकी डिलीवरी लोड नहीं हो सकीं।",
+    "emptyCurrent": "कोई पैकेज रास्ते में नहीं है।",
+    "emptyPast": "कोई पिछली डिलीवरी नहीं।",
+    "noPayee": "—",
+    "noRecentUpdate": "हाल में कोई अपडेट नहीं",
+    "timeline": "टाइमलाइन",
+    "statusSince": "{status}, {time}",
+    "openTransaction": "{payee} के लिए लेनदेन खोलें",
+    "duration": {
+      "days": "{days}दिन {hours}घं",
+      "hours": "{hours}घं {minutes}मि",
+      "minutes": "{minutes}मि",
+      "lessThanMinute": "1 मि से कम"
+    },
+    "unmatched": {
+      "title": "बिना मिलान वाले ईमेल",
+      "description": "डिलीवरी ईमेल जिनका किसी खरीदारी से मिलान नहीं हो सका।",
+      "empty": "बिना मिलान वाला कोई डिलीवरी ईमेल नहीं।",
+      "loadFailed": "बिना मिलान वाले ईमेल लोड नहीं हो सके।",
+      "from": "प्रेषक: {sender}",
+      "reads": "{status} के रूप में पढ़ा गया",
+      "chooseLabel": "जोड़ने के लिए खरीदारी",
+      "choosePlaceholder": "कोई खरीदारी चुनें",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "कोई संभावित खरीदारी नहीं",
+      "link": "जोड़ें",
+      "dismiss": "खारिज करें",
+      "linked": "ईमेल को खरीदारी से जोड़ा गया",
+      "linkFailed": "ईमेल जोड़ा नहीं जा सका",
+      "dismissed": "ईमेल खारिज किया गया",
+      "dismissFailed": "ईमेल खारिज नहीं हो सका"
+    }
+  }
+}

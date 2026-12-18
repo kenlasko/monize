@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Eine KI-Prüfung dieser Buchung ist noch offen, daher kann sie nicht in ein geteiltes Konto verschoben werden. Übernimm oder verwirf die Prüfung zuerst und verschiebe sie dann.",
     "jointMoveHasEmailReceipt": "Diese Buchung wurde aus einem E-Mail-Beleg erfasst; durch das Verschieben ginge die Verknüpfung des Belegs verloren. Erfasse sie stattdessen im geteilten Konto.",
     "jointMoveHasSharedExpense": "Diese Buchung gehört zu einer gemeinsamen Ausgabe und kann daher nicht in ein geteiltes Konto verschoben werden. Löse sie zuerst unter Gemeinsame Ausgaben und verschiebe sie dann.",
+    "jointMoveHasDeliveries": "Diese Buchung hat Sendungen in Verfolgung, daher würden sie beim Verschieben in ein geteiltes Konto verloren gehen. Beende zuerst die Verfolgung und verschiebe sie dann.",
     "currencyMustMatchAccount": "Transaktionswährung {{ supplied }} muss der Kontowährung {{ account }} entsprechen. Verwenden Sie originalAmount und originalCurrencyCode für eine Fremdwährungsbuchung.",
     "transferSameCurrencyMustConserve": "Eine Übertragung zwischen zwei {{ currency }}-Konten muss auf beiden Seiten denselben Betrag bewegen",
     "transferSameCurrencyRateMustBeOne": "Eine Übertragung zwischen zwei {{ currency }}-Konten kann keinen Wechselkurs außer 1 haben",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL muss eine http- oder https-Adresse sein",
       "invalidField": "{{ field }} ist ungültig"
     }
+  },
+  "deliveries": {
+    "notFound": "Diese Lieferung wurde nicht gefunden.",
+    "eventNotFound": "Dieser Lieferstatus wurde nicht gefunden.",
+    "invalidTrackingNumber": "Eine Sendungsnummer besteht aus 8 bis 40 Buchstaben und Ziffern, mit mindestens einer Ziffer.",
+    "occurredAtInFuture": "Ein Status kann nicht in der Zukunft datiert sein.",
+    "alreadyTracked": "Diese Buchung verfolgt dieses Paket bereits. Aktualisiere stattdessen seinen Status.",
+    "duplicateTrackingNumber": "Ein anderes Paket dieser Buchung hat bereits diese Sendungsnummer.",
+    "eventNotUnmatched": "Dieser Status gehört bereits zu einer Lieferung. Entferne ihn stattdessen aus der Lieferung.",
+    "changed": "Diese Lieferung wurde geändert, während du daran gearbeitet hast. Lade neu und versuche es erneut."
   },
   "loanFees": {
     "duplicateCategory": "Jede Hypothekengebühr benötigt eine eigene Kategorie.",

@@ -1091,6 +1091,7 @@
     "jointMoveHasOpenReview": "Une revue IA de cette transaction est encore ouverte ; elle ne peut donc pas être déplacée vers un compte partagé. Appliquez ou rejetez d'abord la revue, puis déplacez-la.",
     "jointMoveHasEmailReceipt": "Cette transaction a été enregistrée à partir d'un reçu reçu par e-mail ; la déplacer ferait perdre le lien du reçu. Saisissez-la plutôt dans le compte partagé.",
     "jointMoveHasSharedExpense": "Cette transaction fait partie d'une dépense partagée ; elle ne peut donc pas être déplacée vers un compte partagé. Dissociez-la d'abord dans Dépenses partagées, puis déplacez-la.",
+    "jointMoveHasDeliveries": "Cette transaction a des livraisons suivies ; la déplacer vers un compte partagé les ferait perdre. Arrêtez d'abord leur suivi, puis déplacez-la.",
     "currencyMustMatchAccount": "La devise de la transaction {{ supplied }} doit correspondre à la devise du compte {{ account }}. Utilisez originalAmount et originalCurrencyCode pour une saisie en devise étrangère.",
     "transferSameCurrencyMustConserve": "Un transfert entre deux comptes en {{ currency }} doit déplacer le même montant des deux côtés",
     "transferSameCurrencyRateMustBeOne": "Un transfert entre deux comptes en {{ currency }} ne peut pas avoir un taux de change autre que 1",
@@ -1273,6 +1274,16 @@
       "invalidUrl": "ProductURL doit être une adresse http ou https",
       "invalidField": "{{ field }} n'est pas valide"
     }
+  },
+  "deliveries": {
+    "notFound": "Cette livraison est introuvable.",
+    "eventNotFound": "Ce statut de livraison est introuvable.",
+    "invalidTrackingNumber": "Un numéro de suivi comporte de 8 à 40 lettres et chiffres, dont au moins un chiffre.",
+    "occurredAtInFuture": "Un statut ne peut pas être daté dans le futur.",
+    "alreadyTracked": "Cette transaction suit déjà ce colis. Mettez plutôt à jour son statut.",
+    "duplicateTrackingNumber": "Un autre colis de cette transaction a déjà ce numéro de suivi.",
+    "eventNotUnmatched": "Ce statut appartient déjà à une livraison. Retirez-le plutôt de la livraison.",
+    "changed": "Cette livraison a changé pendant que vous la modifiiez. Rechargez la page et réessayez."
   },
   "loanFees": {
     "duplicateCategory": "Chaque ligne de frais du prêt hypothécaire doit avoir sa propre catégorie.",
