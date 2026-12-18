@@ -235,7 +235,7 @@
       "badgeTitle": "Projetado a partir de Faturas e depósitos. Ainda não registado.",
       "overdue": "Em atraso",
       "overdueTitle": "Vencia nesta data e não foi registado nem ignorado. O saldo projetado conta-o amanhã.",
-      "optionsTitle": "Alterar, registar ou ignorar este pagamento agendado"
+      "optionsTitle": "Alterar este pagamento agendado"
     }
   },
   "row": {

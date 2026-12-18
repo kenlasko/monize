@@ -59,6 +59,12 @@ export interface AppliedForecastOccurrence {
   overdue: boolean;
   /** Its signed effect on this account's balance, in the account's currency. */
   amount: number;
+  /** The category it would post under: its override's own, else the schedule's. */
+  categoryId: string | null;
+  /** The memo it would post with: its override's own, else the schedule's. */
+  description: string | null;
+  /** Whether it would post as a split, by its override where one decides. */
+  isSplit: boolean;
 }
 
 /** A projected balance series from GET /accounts/:id/balance-forecast. */

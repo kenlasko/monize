@@ -235,7 +235,7 @@
       "badgeTitle": "Previsto da Fatture & Versamenti. Non ancora registrato.",
       "overdue": "Scaduto",
       "overdueTitle": "Era dovuto in questa data e non è stato registrato né saltato. Il saldo previsto lo conteggia domani.",
-      "optionsTitle": "Modifica, registra o salta questo pagamento pianificato"
+      "optionsTitle": "Modifica questo pagamento pianificato"
     }
   },
   "row": {

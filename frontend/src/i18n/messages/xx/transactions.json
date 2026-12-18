@@ -235,7 +235,7 @@
       "badgeTitle": "[XX-Projected from Bills & Deposits. Not posted yet.-XX]",
       "overdue": "[XX-Overdue-XX]",
       "overdueTitle": "[XX-Was due on this date and has not been posted or skipped. The projected balance counts it tomorrow.-XX]",
-      "optionsTitle": "[XX-Change, post or skip this scheduled payment-XX]"
+      "optionsTitle": "[XX-Change this scheduled payment-XX]"
     }
   },
   "row": {

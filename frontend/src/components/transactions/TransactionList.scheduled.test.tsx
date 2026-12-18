@@ -99,6 +99,9 @@ const rent: AppliedForecastOccurrence = {
   appliedOn: '2026-12-20',
   overdue: false,
   amount: -200,
+  categoryId: null,
+  description: null,
+  isSplit: false,
 };
 const phone: AppliedForecastOccurrence = {
   scheduledTransactionId: 'st-2',
@@ -108,6 +111,9 @@ const phone: AppliedForecastOccurrence = {
   appliedOn: '2026-12-19',
   overdue: true,
   amount: -50,
+  categoryId: null,
+  description: null,
+  isSplit: false,
 };
 
 // Newest first: a posted future row, today's row, an older one. The ledger
@@ -117,7 +123,7 @@ const page = [
   posted('today', '2026-12-18', -10),
   posted('past', '2026-11-30', -20),
 ];
-const rows = [phone, rent].map((o) => toScheduledRegisterRow(o, null, account));
+const rows = [phone, rent].map((o) => toScheduledRegisterRow(o, null, account, new Map()));
 
 function renderList(overrides: Partial<React.ComponentProps<typeof TransactionList>> = {}) {
   return render(
@@ -210,6 +216,17 @@ describe('TransactionList scheduled rows (issue #3131)', () => {
     expect(scheduled[0].getAttribute('aria-current')).toBeNull();
     fireEvent.click(scheduled[0]);
     expect(onScheduledRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('nets a projected row on its own day, but not an overdue one, which moves the balance tomorrow', async () => {
+    style.value = 'pebble';
+    await act(async () => {
+      renderList();
+    });
+    const headingOf = (name: string) =>
+      screen.getAllByText(name)[0].closest('section')?.querySelector('div')?.textContent ?? '';
+    expect(headingOf('Rent')).toContain('200.00');
+    expect(headingOf('Phone bill')).not.toContain('50.00');
   });
 
   it('marks the rows in the Folio register', async () => {

@@ -235,7 +235,7 @@
       "badgeTitle": "根据账单与存款预测，尚未入账。",
       "overdue": "已逾期",
       "overdueTitle": "本应在此日期到期，但尚未入账或跳过。预测余额将在明天计入。",
-      "optionsTitle": "更改、入账或跳过此计划付款"
+      "optionsTitle": "更改此计划付款"
     }
   },
   "row": {

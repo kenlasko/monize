@@ -235,7 +235,7 @@
       "badgeTitle": "Aus Rechnungen & Einzahlungen hochgerechnet. Noch nicht gebucht.",
       "overdue": "Überfällig",
       "overdueTitle": "War an diesem Datum fällig und wurde weder gebucht noch übersprungen. Der prognostizierte Saldo berücksichtigt den Betrag morgen.",
-      "optionsTitle": "Diese geplante Zahlung ändern, buchen oder überspringen"
+      "optionsTitle": "Diese geplante Zahlung ändern"
     }
   },
   "row": {

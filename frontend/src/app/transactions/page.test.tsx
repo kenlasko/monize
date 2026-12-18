@@ -395,7 +395,9 @@ vi.mock('@/components/transactions/TransactionList', () => ({
       {props.viewToggle}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
       <span data-testid="scheduled-rows">
-        {(props.scheduledRows ?? []).map((r: any) => `${r.id}=${r.transaction.amount}`).join(',')}
+        {(props.scheduledRows ?? [])
+          .map((r: any) => `${r.id}=${r.transaction.amount}${r.transaction.category ? `:${r.transaction.category.name}` : ''}`)
+          .join(',')}
       </span>
       <span data-testid="scheduled-occurrences">{(props.scheduledOccurrences ?? []).length}</span>
       {props.transactions?.map((t: any) => (
@@ -1430,6 +1432,7 @@ describe('TransactionsPage', () => {
     });
 
     it('lists the occurrences the forecast applied in the register (issue #3131)', async () => {
+      mockGetAllCategories.mockResolvedValue(mockCategories);
       mockGetBalanceForecast.mockResolvedValue({
         accountId: 'acc-1',
         currencyCode: 'USD',
@@ -1450,6 +1453,10 @@ describe('TransactionsPage', () => {
             appliedOn: ymd(3),
             overdue: false,
             amount: -200,
+            // The occurrence's own category (an override's), not the schedule's.
+            categoryId: 'cat-2',
+            description: null,
+            isSplit: false,
           },
         ],
       });
@@ -1458,9 +1465,64 @@ describe('TransactionsPage', () => {
       render(<TransactionsPage />);
 
       await waitFor(() => {
-        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}=-200`);
+        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}=-200:Groceries`);
       });
       expect(screen.getByTestId('scheduled-occurrences')).toHaveTextContent('1');
+      // One page only: nothing to read about a next one.
+      expect(mockGetAll.mock.calls.every(([params]) => params.limit !== 1)).toBe(true);
+    });
+
+    it("bounds a page's scheduled rows by where the next page begins", async () => {
+      const row = (id: string, date: string) => ({
+        id,
+        accountId: 'acc-1',
+        transactionDate: date,
+        amount: -5,
+        currencyCode: 'USD',
+        status: 'UNRECONCILED',
+        isTransfer: false,
+        isSplit: false,
+      });
+      // Newest first. Page 1 ends on +2; page 2 begins on -1, so a bill on +1
+      // falls between the two pages' rows and belongs at the foot of page 1.
+      mockGetAll.mockImplementation(async (params: any) =>
+        params.limit === 1
+          ? { data: [row('next', ymd(-1))], pagination: { page: params.page, limit: 1, totalPages: 60, total: 60 } }
+          : { data: [row('a', ymd(3)), row('b', ymd(2))], pagination: { page: 1, limit: 50, totalPages: 2, total: 60 } },
+      );
+      const bill = (date: string) => ({
+        scheduledTransactionId: 'st-1',
+        name: 'Rent',
+        originalDate: date,
+        occurrenceDate: date,
+        appliedOn: date,
+        overdue: false,
+        amount: -200,
+        categoryId: null,
+        description: null,
+        isSplit: false,
+      });
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }, { date: ymd(3), balance: 600 }],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [bill(ymd(1)), bill(ymd(3))],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-5)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(1)}=-200`);
+      });
+      expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}=-200`);
+      // The next page's first row: one row at offset 50, in the same order.
+      expect(mockGetAll).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 51, limit: 1, accountIds: ['acc-1'], sortBy: 'date' }),
+      );
     });
 
     it('lists no occurrences once a filter narrows the register to a subset', async () => {

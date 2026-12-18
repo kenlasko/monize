@@ -68,7 +68,7 @@ type Step =
   | { kind: 'choose' }
   | { kind: 'occurrence'; existingOverride: ScheduledTransactionOverride | null }
   | { kind: 'overridesConfirm'; count: number }
-  | { kind: 'schedule' }
+  | { kind: 'schedule'; overridesDeleted?: boolean }
   | { kind: 'post'; futureTransactions: FutureTransaction[] }
   | { kind: 'skip' };
 
@@ -78,6 +78,13 @@ interface ScheduledOccurrenceActionsProps {
   accounts: Account[];
   categories: Category[];
   scheduledTransactions: ScheduledTransaction[];
+  /**
+   * The schedule list failed to load, so a row without its schedule is
+   * unknown, not someone else's: the dialog says so and offers a retry.
+   */
+  schedulesUnavailable: boolean;
+  /** Reads the schedule list again; resolves once it has answered. */
+  onRetrySchedules: () => Promise<void>;
   onClose: () => void;
   /** A change was saved: the page reloads the schedules, the register and the chart. */
   onChanged: () => void;
@@ -104,6 +111,8 @@ function OccurrenceActions({
   accounts,
   categories,
   scheduledTransactions,
+  schedulesUnavailable,
+  onRetrySchedules,
   onClose,
   onChanged,
 }: ScheduledOccurrenceActionsProps & { row: ScheduledRegisterRow }) {
@@ -162,11 +171,20 @@ function OccurrenceActions({
     try {
       await scheduledTransactionsApi.deleteAllOverrides(schedule.id);
       toast.success(tb('toasts.overridesDeleted'));
-      setStep({ kind: 'schedule' });
+      setStep({ kind: 'schedule', overridesDeleted: true });
     } catch (error) {
       toast.error(getErrorMessage(error, tb('toasts.overridesDeleteFailed')));
       logger.error(error);
       onClose();
+    }
+  };
+
+  const retrySchedules = async () => {
+    setBusy(true);
+    try {
+      await onRetrySchedules();
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -244,10 +262,13 @@ function OccurrenceActions({
   }
 
   if (step.kind === 'schedule' && schedule) {
+    // The overrides are gone whether or not the form is saved: closing it
+    // still reloads the register, whose rows and balances counted them.
+    const closeSchedule = step.overridesDeleted ? finish : onClose;
     return (
       <Modal
         isOpen
-        onClose={onClose}
+        onClose={closeSchedule}
         maxWidth="6xl"
         className="p-6 !max-w-[69rem]"
         pushHistory
@@ -257,7 +278,7 @@ function OccurrenceActions({
           key={schedule.id}
           scheduledTransaction={schedule}
           onSuccess={finish}
-          onCancel={onClose}
+          onCancel={closeSchedule}
         />
       </Modal>
     );
@@ -330,6 +351,13 @@ function OccurrenceActions({
               </Button>
             </div>
           )}
+        </div>
+      ) : schedulesUnavailable ? (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-gray-600 dark:text-gray-300">{t('scheduledActions.loadFailed')}</p>
+          <Button variant="outline" onClick={retrySchedules} disabled={busy}>
+            {tc('errorPage.tryAgain')}
+          </Button>
         </div>
       ) : (
         <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">{t('scheduledActions.notOwn')}</p>

@@ -900,10 +900,14 @@ export function TransactionList({
     () => {
       if (uiStyle === 'standard') return null;
       const reporting = pageReportingCurrency(transactions, defaultCurrency);
+      // A scheduled row listed on a day already come (overdue) moves the
+      // balance tomorrow, not on the day it is listed under, so neither that
+      // day's net nor its closing balance counts it.
+      const movesOwnDay = rows.filter((row) => !scheduledById.has(row.id) || row.transactionDate > today);
       return {
-        // A day's heading nets everything drawn under it, the projected rows
-        // included; the page totals below are what was posted.
-        dayNet: netByDate(rows, displayAmounts, reporting),
+        // A day's heading nets the projected rows that fall on it as well as
+        // the posted ones; the page totals below are what was posted.
+        dayNet: netByDate(movesOwnDay, displayAmounts, reporting),
         // A phone's day heading prints the balance the day ended on where the
         // register has one; the rows' own balance column is not drawn there.
         // An empty walk (no seed yet, or one withheld) has no balance to
@@ -911,10 +915,7 @@ export function TransactionList({
         dayBalance:
           showRunningBalance && runningBalances.size > 0
             ? balanceByDate(
-                // A scheduled row listed on a day already come (overdue)
-                // moves the balance tomorrow, so the day closes on its
-                // posted rows.
-                rows.filter((row) => !scheduledById.has(row.id) || runningBalances.has(row.id)),
+                movesOwnDay,
                 runningBalances,
                 registerDirection,
                 hasNewerPage(registerDirection, currentPage, totalPages),
@@ -924,7 +925,7 @@ export function TransactionList({
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-reads each currency's precision
-    [uiStyle, transactions, rows, scheduledById, displayAmounts, defaultCurrency, runningBalances, showRunningBalance, registerDirection, currentPage, totalPages, registryVersion],
+    [uiStyle, transactions, rows, scheduledById, displayAmounts, defaultCurrency, runningBalances, showRunningBalance, registerDirection, currentPage, totalPages, registryVersion, today],
   );
 
   const formatAmount = useCallback((amount: number, currencyCode?: string) => {

@@ -53,6 +53,7 @@ vi.mock('next/dynamic', () => ({
       return (
         <div data-testid="schedule-form" data-id={props.scheduledTransaction?.id}>
           <button onClick={props.onSuccess}>save schedule</button>
+          <button onClick={props.onCancel}>cancel schedule</button>
         </div>
       );
     },
@@ -82,23 +83,34 @@ const occurrence = (over: Partial<AppliedForecastOccurrence> = {}): AppliedForec
   appliedOn: '2026-12-20',
   overdue: false,
   amount: -200,
+  categoryId: null,
+  description: null,
+  isSplit: false,
   ...over,
 });
+const rowOf = (o: AppliedForecastOccurrence, s: ScheduledTransaction | null) =>
+  toScheduledRegisterRow(o, s, account, new Map());
 
-function renderActions(row = toScheduledRegisterRow(occurrence(), schedule, account)) {
+function renderActions(
+  row = rowOf(occurrence(), schedule),
+  { schedulesUnavailable = false }: { schedulesUnavailable?: boolean } = {},
+) {
   const onClose = vi.fn();
   const onChanged = vi.fn();
+  const onRetrySchedules = vi.fn().mockResolvedValue(undefined);
   render(
     <ScheduledOccurrenceActions
       row={row}
       accounts={[account]}
       categories={[]}
       scheduledTransactions={[schedule]}
+      schedulesUnavailable={schedulesUnavailable}
+      onRetrySchedules={onRetrySchedules}
       onClose={onClose}
       onChanged={onChanged}
     />,
   );
-  return { onClose, onChanged };
+  return { onClose, onChanged, onRetrySchedules };
 }
 
 describe('ScheduledOccurrenceActions', () => {
@@ -118,11 +130,7 @@ describe('ScheduledOccurrenceActions', () => {
   it("opens this occurrence's editor on its recurrence slot, with any override it has", async () => {
     api.getOverrideByDate.mockResolvedValue({ id: 'ov-1', originalDate: '2026-12-20' });
     const { onChanged } = renderActions(
-      toScheduledRegisterRow(
-        occurrence({ originalDate: '2026-12-20', occurrenceDate: '2026-12-22' }),
-        schedule,
-        account,
-      ),
+      rowOf(occurrence({ originalDate: '2026-12-20', occurrenceDate: '2026-12-22' }), schedule),
     );
     await act(async () => {
       fireEvent.click(screen.getByText('Change this occurrence only'));
@@ -158,6 +166,33 @@ describe('ScheduledOccurrenceActions', () => {
     expect(api.deleteAllOverrides).not.toHaveBeenCalled();
   });
 
+  it('reloads the register when the schedule form is closed after its overrides were deleted', async () => {
+    api.hasOverrides.mockResolvedValue({ hasOverrides: true, count: 2 });
+    api.deleteAllOverrides.mockResolvedValue(undefined);
+    const { onChanged, onClose } = renderActions();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Change the entire schedule'));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Delete All Modifications'));
+    });
+    expect(api.deleteAllOverrides).toHaveBeenCalledWith('st-1');
+    fireEvent.click(screen.getByText('cancel schedule'));
+    // The overrides are gone though the form was not saved.
+    expect(onChanged).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('closes without a reload when the form is cancelled and nothing was deleted', async () => {
+    const { onChanged, onClose } = renderActions();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Change the entire schedule'));
+    });
+    fireEvent.click(screen.getByText('cancel schedule'));
+    expect(onClose).toHaveBeenCalled();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
   it("offers Post and Skip on the schedule's next occurrence", async () => {
     renderActions();
     await act(async () => {
@@ -183,24 +218,30 @@ describe('ScheduledOccurrenceActions', () => {
 
   it('offers neither on a later occurrence, which they would not act on', () => {
     renderActions(
-      toScheduledRegisterRow(
-        occurrence({ originalDate: '2027-01-20', occurrenceDate: '2027-01-20' }),
-        schedule,
-        account,
-      ),
+      rowOf(occurrence({ originalDate: '2027-01-20', occurrenceDate: '2027-01-20' }), schedule),
     );
     expect(screen.queryByText('Post now')).not.toBeInTheDocument();
     expect(screen.queryByText('Skip this occurrence')).not.toBeInTheDocument();
   });
 
   it("says a schedule it cannot see is the owner's to change", () => {
-    renderActions(toScheduledRegisterRow(occurrence(), null, account));
+    renderActions(rowOf(occurrence(), null));
     expect(screen.queryByText('Change this occurrence only')).not.toBeInTheDocument();
     expect(screen.getByText(/belongs to the account's owner/)).toBeInTheDocument();
   });
 
+  it('says the schedules could not be loaded, not whose they are, and offers a retry', async () => {
+    const { onRetrySchedules } = renderActions(rowOf(occurrence(), null), { schedulesUnavailable: true });
+    expect(screen.queryByText(/belongs to the account's owner/)).not.toBeInTheDocument();
+    expect(screen.getByText('The scheduled payment could not be opened. Try again.')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(onRetrySchedules).toHaveBeenCalled();
+  });
+
   it('reads the next occurrence off the schedule', () => {
-    expect(isNextOccurrence(toScheduledRegisterRow(occurrence(), schedule, account))).toBe(true);
-    expect(isNextOccurrence(toScheduledRegisterRow(occurrence(), null, account))).toBe(false);
+    expect(isNextOccurrence(rowOf(occurrence(), schedule))).toBe(true);
+    expect(isNextOccurrence(rowOf(occurrence(), null))).toBe(false);
   });
 });

@@ -235,7 +235,7 @@
       "badgeTitle": "Projeté à partir de Factures et dépôts. Pas encore enregistré.",
       "overdue": "En retard",
       "overdueTitle": "Était dû à cette date et n'a été ni enregistré ni ignoré. Le solde projeté le compte demain.",
-      "optionsTitle": "Modifier, enregistrer ou ignorer ce paiement planifié"
+      "optionsTitle": "Modifier ce paiement planifié"
     }
   },
   "row": {

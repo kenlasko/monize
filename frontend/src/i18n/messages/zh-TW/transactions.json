@@ -235,7 +235,7 @@
       "badgeTitle": "根據帳單與存款預測，尚未入帳。",
       "overdue": "已逾期",
       "overdueTitle": "本應於此日期到期，但尚未入帳或略過。預測餘額將於明天計入。",
-      "optionsTitle": "變更、入帳或略過此排程付款"
+      "optionsTitle": "變更此排程付款"
     }
   },
   "row": {

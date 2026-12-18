@@ -1,5 +1,6 @@
 import type { SortDirection } from '@/hooks/useSortableTable';
 import type { Account } from '@/types/account';
+import type { Category } from '@/types/category';
 import type { AppliedForecastOccurrence } from '@/types/banking-detail';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { TransactionStatus, type Transaction } from '@/types/transaction';
@@ -42,20 +43,38 @@ export function isScheduledRowId(id: string): boolean {
 }
 
 /**
+ * Whether a register request narrows the account's rows to a subset (a
+ * category, payee, tag, search, amount or status filter): such a page is not
+ * the ledger a projection describes, so it lists no scheduled rows. The
+ * account selection and the tag operator alone narrow nothing.
+ */
+export function registerNarrowed(filters: Readonly<Record<string, unknown>>): boolean {
+  return Object.entries(filters).some(
+    ([key, value]) => key !== 'accountIds' && key !== 'tagKeyOp' && value !== undefined,
+  );
+}
+
+/**
  * Which of the forecast's occurrences this page of the register lists.
  *
- * Only an occurrence inside the register's date range, and on the page whose
- * span of dates holds its own date. The page that holds the newest rows also
- * takes every occurrence newer than them, and the page with the oldest rows
- * every occurrence older, so each occurrence in range is listed on some page.
- * An empty page (nothing posted in the range) lists them all.
+ * Only an occurrence inside the register's date range, and each on exactly one
+ * page: the one where the merge (`mergeScheduledRows`) would draw it among the
+ * whole register's rows. A page takes what falls from its own first row up to
+ * the next page's first row (`nextPageFirstDate`), so an occurrence dated in
+ * the gap between two pages, or on a day split across them, is listed once.
+ * The first page also takes everything drawn before its first row, and the
+ * last page (`nextPageFirstDate` null) everything after its last.
+ *
+ * `nextPageFirstDate` undefined means the next page's first row could not be
+ * read: the page then lists only what falls within its own rows, which can
+ * leave an occurrence in the gap unlisted but never lists one twice.
  */
 export function scheduledOccurrencesOnPage(
   occurrences: ReadonlyArray<AppliedForecastOccurrence>,
   pageRows: ReadonlyArray<{ transactionDate: string }>,
   direction: SortDirection,
-  page: number,
-  totalPages: number,
+  isFirstPage: boolean,
+  nextPageFirstDate: string | null | undefined,
   startDate: string,
   endDate: string,
 ): AppliedForecastOccurrence[] {
@@ -64,34 +83,36 @@ export function scheduledOccurrencesOnPage(
       (!startDate || o.occurrenceDate >= startDate) && (!endDate || o.occurrenceDate <= endDate),
   );
   if (pageRows.length === 0) return inRange;
-  let oldest = pageRows[0].transactionDate;
-  let newest = oldest;
-  for (const row of pageRows) {
-    if (row.transactionDate < oldest) oldest = row.transactionDate;
-    if (row.transactionDate > newest) newest = row.transactionDate;
-  }
-  const lastPage = Math.max(totalPages, 1);
-  const holdsNewest = direction === 'asc' ? page >= lastPage : page <= 1;
-  const holdsOldest = direction === 'asc' ? page <= 1 : page >= lastPage;
-  return inRange.filter(
-    (o) =>
-      (holdsOldest || o.occurrenceDate >= oldest) && (holdsNewest || o.occurrenceDate <= newest),
-  );
+  // Drawn above a posted row dated `date`: newest-first, a scheduled row sits
+  // above the posted rows of its own day; oldest-first, below them.
+  const drawnBefore = (o: AppliedForecastOccurrence, date: string) =>
+    direction === 'desc' ? o.occurrenceDate >= date : o.occurrenceDate < date;
+  const first = pageRows[0].transactionDate;
+  const last = pageRows[pageRows.length - 1].transactionDate;
+  return inRange.filter((o) => {
+    if (!isFirstPage && drawnBefore(o, first)) return false;
+    if (nextPageFirstDate === null) return true;
+    if (nextPageFirstDate !== undefined) return drawnBefore(o, nextPageFirstDate);
+    return direction === 'desc' ? o.occurrenceDate >= last : o.occurrenceDate <= last;
+  });
 }
 
 /**
  * The occurrence in the shape the register's rows draw: the schedule's payee,
- * category and memo, the forecast's signed amount on this account, on the
- * date it falls on. Never a transfer or a split here: there is no linked leg
- * to open, and the amount is already this account's side of it.
+ * the occurrence's own category and memo (an override's where it states them,
+ * as the server resolved them), the forecast's signed amount on this account,
+ * on the date it falls on. Never a transfer or a split here: there is no
+ * linked leg to open, and the amount is already this account's side of it.
  */
 export function toScheduledRegisterRow(
   occurrence: AppliedForecastOccurrence,
   schedule: ScheduledTransaction | null,
   account: Account,
+  categoryById: ReadonlyMap<string, Category>,
 ): ScheduledRegisterRow {
   const id = scheduledRowId(occurrence);
   const payeeName = schedule?.payeeName || schedule?.payee?.name || occurrence.name;
+  const drawsCategory = !schedule?.isTransfer && !occurrence.isSplit;
   const transaction: Transaction = {
     id,
     userId: account.userId,
@@ -103,14 +124,14 @@ export function toScheduledRegisterRow(
     payee: schedule?.payee ?? null,
     // A transfer's category names the other leg's movement, and a split's
     // lines are not this row's; neither is drawn on the projected row.
-    categoryId: schedule && !schedule.isTransfer && !schedule.isSplit ? schedule.categoryId : null,
-    category: schedule && !schedule.isTransfer && !schedule.isSplit ? schedule.category : null,
+    categoryId: drawsCategory ? occurrence.categoryId : null,
+    category: drawsCategory && occurrence.categoryId ? (categoryById.get(occurrence.categoryId) ?? null) : null,
     amount: occurrence.amount,
     currencyCode: account.currencyCode,
     exchangeRate: null,
     originalAmount: null,
     originalCurrencyCode: null,
-    description: schedule?.description ?? null,
+    description: occurrence.description,
     referenceNumber: null,
     status: TransactionStatus.UNRECONCILED,
     isCleared: false,
@@ -172,6 +193,8 @@ export function mergeScheduledRows(
  *  - an occurrence listed on a day that has already come (overdue, or due
  *    today) has no balance of its own: it moves the balance tomorrow, not on
  *    the day it is listed under.
+ *    It counts before tomorrow's posted rows, so their balances and the
+ *    day's close include it, as the chart's point for tomorrow does.
  *
  * Every occurrence the forecast applied counts, not only the ones this page
  * lists, so a later page's balances are right too. Summed in integer units of
@@ -218,7 +241,10 @@ export function projectScheduledBalances(
     })),
     ...occurrences.map((occurrence, index) => ({
       date: occurrence.appliedOn,
-      order: 1,
+      // One already due (applied on a later day than its own) counts from the
+      // start of the day it lands on, before that day's posted rows, as the
+      // chart's point for the day does; one due that day comes after them.
+      order: occurrence.appliedOn === occurrence.occurrenceDate ? 1 : -1,
       index,
       row: null as Transaction | null,
       occurrence,

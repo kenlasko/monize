@@ -235,7 +235,7 @@
       "badgeTitle": "Projetado a partir de Faturas e depósitos. Ainda não lançado.",
       "overdue": "Atrasado",
       "overdueTitle": "Vencia nesta data e não foi lançado nem pulado. O saldo projetado o considera amanhã.",
-      "optionsTitle": "Alterar, lançar ou pular este pagamento agendado"
+      "optionsTitle": "Alterar este pagamento agendado"
     }
   },
   "row": {

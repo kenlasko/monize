@@ -111,6 +111,7 @@ import { WidgetFilterParams } from '@/components/transactions/widget-shared';
 import { computeBalanceSummary } from '@/lib/balance-history';
 import { registerForecastHorizon, spliceRegisterForecast } from '@/lib/register-balance-forecast';
 import {
+  registerNarrowed,
   scheduledOccurrencesOnPage,
   toScheduledRegisterRow,
   type ScheduledRegisterRow,
@@ -216,6 +217,9 @@ function TransactionsContent() {
   const [scheduledTransactions, setScheduledTransactions] = useState<ScheduledTransaction[]>(
     staticSnapshot?.scheduledTransactions ?? [],
   );
+  // The schedule list failed to load: an empty list then means unknown, not
+  // "none of these schedules are yours".
+  const [schedulesUnavailable, setSchedulesUnavailable] = useState(false);
   const [categories, setCategories] = useState<Category[]>(staticSnapshot?.categories ?? []);
   const [payees, setPayees] = useState<Payee[]>(staticSnapshot?.payees ?? []);
   const [tags, setTags] = useState<Tag[]>(staticSnapshot?.tags ?? []);
@@ -224,6 +228,7 @@ function TransactionsContent() {
   // The server's balance forecast for the one account in view, when the
   // range runs past today; `null` when the chart projects nothing (issue #3131).
   const [balanceForecast, setBalanceForecast] = useState<BalanceForecastState | null>(null);
+  const [nextPageFirstDate, setNextPageFirstDate] = useState<string | null | undefined>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { showForm, editingItem: editingTransaction, openCreate, openEdit, close, modalProps, setFormDirty, unsavedChangesDialog, formSubmitRef } = useFormModal<Transaction>();
   const { view, setView } = useViewMode('transactions');
@@ -482,6 +487,7 @@ function TransactionsContent() {
     setDailyBalances(snapshot.dailyBalances);
     setMonthlyTotals(snapshot.monthlyTotals);
     setBalanceForecast(snapshot.balanceForecast);
+    setNextPageFirstDate(snapshot.nextPageFirstDate);
     setIsLoading(false);
   });
   // A deep link names its own place: the linked row scrolls itself into view,
@@ -533,6 +539,7 @@ function TransactionsContent() {
       // A side list that failed is drawn empty this visit, but is not kept as
       // the answer for the next one.
       let partial = false;
+      let schedulesFailed = false;
       try {
         const [accountsData, categoriesData, payeesData, tagsData, institutionsData, scheduledData] = await Promise.all([
           accountsApi.getAll(true),
@@ -545,6 +552,7 @@ function TransactionsContent() {
           }),
           scheduledTransactionsApi.getAll().catch(() => {
             partial = true;
+            schedulesFailed = true;
             return [] as ScheduledTransaction[];
           }),
         ]);
@@ -554,6 +562,7 @@ function TransactionsContent() {
         setTags(tagsData);
         setInstitutions(institutionsData);
         setScheduledTransactions(scheduledData);
+        setSchedulesUnavailable(schedulesFailed);
         if (partial) {
           forgetTransactionsStaticSnapshot();
         } else {
@@ -696,6 +705,33 @@ function TransactionsContent() {
         ]);
         const forecastState = forecastResult === undefined ? null : readBalanceForecast(forecastResult);
 
+        // Where the next page begins, which decides the scheduled rows this
+        // page lists (issue #3131): one row read at the next page's first
+        // offset, under the same filters and order. Asked only where the page
+        // lists scheduled rows and is not the last one.
+        const landed = transactionsResponse.pagination;
+        const nextPageFirstDate: string | null | undefined =
+          forecastState &&
+          forecastState.occurrences.length > 0 &&
+          !registerNarrowed(calendarFilters) &&
+          landed.page < landed.totalPages
+            ? await transactionsApi
+                .getAll({
+                  ...calendarFilters,
+                  startDate: filters.filterStartDate || undefined,
+                  endDate: filters.filterEndDate || undefined,
+                  page: landed.page * landed.limit + 1,
+                  limit: 1,
+                  sortBy: effectiveSort.field,
+                  sortDirection: effectiveSort.direction,
+                })
+                .then((next) => next.data[0]?.transactionDate ?? null)
+                .catch((error) => {
+                  logger.error('Failed to read where the next register page begins:', error);
+                  return undefined;
+                })
+            : null;
+
         // A reply that a newer request has already superseded is discarded whole
         // -- rows, pagination, balance, order and charts together -- rather than
         // written over half of the newer one's state.
@@ -731,6 +767,7 @@ function TransactionsContent() {
           setMonthlyTotals([]);
         }
         setBalanceForecast(forecastState);
+        setNextPageFirstDate(nextPageFirstDate);
 
         // Kept for a return, under the request that produced it. A read for one
         // row resolves its own page, so it is not a request a return repeats.
@@ -754,6 +791,7 @@ function TransactionsContent() {
             dailyBalances: hasCategoryOrPayeeFilter ? [] : (chartResult as DailyAccountBalance[]),
             monthlyTotals: hasCategoryOrPayeeFilter ? (chartResult as MonthlyTotal[]) : [],
             balanceForecast: forecastState,
+            nextPageFirstDate,
           });
         }
 
@@ -1428,29 +1466,27 @@ function TransactionsContent() {
   // ledger in date order: a category, payee, tag, search, amount or status
   // filter narrows the rows to a subset no projection describes, and a
   // running balance is only drawn in date order.
-  const registerNarrowed = useMemo(() => {
-    const { accountIds, tagKeyOp, ...narrowing } = calendarFilters;
-    return Object.values(narrowing).some((value) => value !== undefined);
-  }, [calendarFilters]);
+  const isRegisterNarrowed = useMemo(() => registerNarrowed(calendarFilters), [calendarFilters]);
   const scheduledOccurrences = useMemo(
     () =>
       balanceForecast &&
       singleFilteredAccount &&
-      !registerNarrowed &&
+      !isRegisterNarrowed &&
       isSortedByDate(rowsSort)
         ? balanceForecast.occurrences
         : [],
-    [balanceForecast, singleFilteredAccount, registerNarrowed, rowsSort],
+    [balanceForecast, singleFilteredAccount, isRegisterNarrowed, rowsSort],
   );
   const scheduledRows = useMemo<ScheduledRegisterRow[]>(() => {
     if (scheduledOccurrences.length === 0 || !singleFilteredAccount) return [];
     const schedulesById = new Map(scheduledTransactions.map((st) => [st.id, st]));
+    const categoryById = new Map(categories.map((category) => [category.id, category]));
     return scheduledOccurrencesOnPage(
       scheduledOccurrences,
       transactions,
       rowsSort.direction,
-      pagination?.page ?? filters.currentPage,
-      pagination?.totalPages ?? 1,
+      (pagination?.page ?? filters.currentPage) <= 1,
+      nextPageFirstDate,
       filters.filterStartDate,
       filters.filterEndDate,
     )
@@ -1462,10 +1498,29 @@ function TransactionsContent() {
           occurrence,
           schedulesById.get(occurrence.scheduledTransactionId) ?? null,
           singleFilteredAccount,
+          categoryById,
         ),
       );
-  }, [scheduledOccurrences, singleFilteredAccount, scheduledTransactions, transactions, rowsSort.direction, pagination, filters.currentPage, filters.filterStartDate, filters.filterEndDate]);
+  }, [scheduledOccurrences, singleFilteredAccount, scheduledTransactions, categories, transactions, rowsSort.direction, pagination, filters.currentPage, nextPageFirstDate, filters.filterStartDate, filters.filterEndDate]);
   const [scheduledRowTarget, setScheduledRowTarget] = useState<ScheduledRegisterRow | null>(null);
+  // The open row with its schedule read from the current list, so a retried
+  // list reaches a dialog that opened while it was missing.
+  const scheduledRowTargetWithSchedule = useMemo(() => {
+    if (!scheduledRowTarget || scheduledRowTarget.schedule) return scheduledRowTarget;
+    const schedule = scheduledTransactions.find(
+      (st) => st.id === scheduledRowTarget.occurrence.scheduledTransactionId,
+    );
+    return schedule ? { ...scheduledRowTarget, schedule } : scheduledRowTarget;
+  }, [scheduledRowTarget, scheduledTransactions]);
+  const retryScheduledTransactions = useCallback(async () => {
+    try {
+      const data = await scheduledTransactionsApi.getAll();
+      setScheduledTransactions(data);
+      setSchedulesUnavailable(false);
+    } catch (error) {
+      logger.error('Failed to load scheduled transactions:', error);
+    }
+  }, []);
 
   // Selecting from the widget's caret is the same command as picking one
   // account in the Accounts filter, never `handleAccountFilterClick`, which
@@ -2220,10 +2275,12 @@ function TransactionsContent() {
         {/* A scheduled occurrence the register lists as a projected row:
             this occurrence, the whole schedule, post or skip (issue #3131). */}
         <ScheduledOccurrenceActions
-          row={scheduledRowTarget}
+          row={scheduledRowTargetWithSchedule}
           accounts={accounts}
           categories={categories}
           scheduledTransactions={scheduledTransactions}
+          schedulesUnavailable={schedulesUnavailable}
+          onRetrySchedules={retryScheduledTransactions}
           onClose={() => setScheduledRowTarget(null)}
           onChanged={() => void loadAllData()}
         />
