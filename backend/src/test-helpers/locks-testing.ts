@@ -66,6 +66,8 @@ export function locksMockModule() {
     lockTransactionRow: jest.fn().mockResolvedValue(null),
     lockTransactionRows: jest.fn().mockResolvedValue(new Map()),
     lockWarrantyRow: jest.fn().mockResolvedValue(null),
+    lockAccountRow: jest.fn().mockResolvedValue(null),
+    lockAccountStatementRow: jest.fn().mockResolvedValue(null),
     lockInvestmentTransactionRow: jest.fn().mockResolvedValue(null),
   };
 }

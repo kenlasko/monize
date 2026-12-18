@@ -17,8 +17,8 @@
 | ID | Task | Depends on | Status |
 |----|------|-----------|--------|
 | P0 | This plan and the design | -- | [x] |
-| B1 | Schema: migration + `schema.sql` (`account_statements` with direct RLS, two attachment parent columns, widened check, partial indexes); `AccountStatement` entity; `TransactionAttachment` columns; backup export, restore plan, restore references, restore wipe, support backup refs and rules; demo-clear | P0 | [ ] |
-| B2 | Attachment parents `account` and `account-statement`: `attachment-parent.ts` switches; `lockAccountRow` / `lockAccountStatementRow` in `locks.ts`; `lockParent`, caps (D9) and their messages; the four attachment routes; unit specs | B1 | [ ] |
+| B1 | Schema: migration + `schema.sql` (`account_statements` with direct RLS, two attachment parent columns, widened check, partial indexes); `AccountStatement` entity; `TransactionAttachment` columns; backup export, restore plan, restore references, restore wipe, support backup refs and rules; demo-clear | P0 | [x] d6ab9ec84 |
+| B2 | Attachment parents `account` and `account-statement`: `attachment-parent.ts` switches; `lockAccountRow` / `lockAccountStatementRow` in `locks.ts`; `lockAttachmentParent`, caps (D9) and their messages; the four attachment routes; unit specs | B1 | [x] (this commit) |
 | B3 | Statements: `AccountStatementsService` + controller (list with `periodStart`, get-or-create, patch, delete); DTOs; `bulkReconcile` upsert with optional `statementBalance` (D4); integration specs (design 8); INV-STATEMENT-001 and the INV-WTY-003 update in `docs/system-invariants.md` | B2 | [ ] |
 | F1 | Frontend parents: types, `attachmentParentPath`, `AttachmentsSection` for `accountId` / `accountStatementId`; account form (edit shows saved documents, create stages); `AccountDocumentsSection` on Account Details | B2 | [ ] |
 | F2 | `accountStatementsApi` + types; `AccountStatementsSection` on Account Details (table, add, edit, delete, expand to files) | B3, F1 | [ ] |
@@ -44,7 +44,7 @@ Acceptance: `migration:lint` passes; `scripts/verify-schema.sh` is a no-op; `res
 Files: `backend/src/attachments/attachment-parent.ts`, `attachments.service.ts`, `attachments.controller.ts`, `backend/src/common/db/locks.ts`, their specs, `en` backend error strings.
 
 - `lockAccountRow(m, accountId, userId)` is owner-scoped `SELECT ... FOR UPDATE`, returning `null` for a missing or foreign row. `lockAccountStatementRow` locks the statement row joined to an account the user owns.
-- `lockParent` runs first inside the existing `withScopedDb`, before the idempotency lookup, the cap and the insert, and a `null` becomes a 404 named for the kind.
+- `lockAttachmentParent` runs first inside the existing `withScopedDb`, before the idempotency lookup, the cap and the insert, and a `null` becomes a 404 named for the kind.
 - Routes: `POST`/`GET accounts/:accountId/attachments` and `account-statements/:statementId/attachments`, with `uploadPairInterceptor` on the POSTs, `ParseUUIDPipe`, and no delegate decorators (D7).
 
 Acceptance: unit cases for 404 on a foreign parent with no write, the caps, a scan pair on each new parent, and list ordering.

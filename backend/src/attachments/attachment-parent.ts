@@ -4,11 +4,15 @@ import { primaryAttachmentSql } from "./primary-attachment.util";
  * Which row an attachment hangs off.
  *
  * An attachment has exactly one parent (WTY-003): a transaction, whose
- * receipts and invoices the register shows, or a warranty, whose receipt,
- * manual and photos prove the purchase. `transaction_attachments` keeps its
- * historical name and carries both columns, `transaction_id` and
- * `warranty_id`, with `chk_attachment_one_parent` requiring exactly one of
- * them; this union is the application-side form of that rule. A caller names
+ * receipts and invoices the register shows; a warranty, whose receipt, manual
+ * and photos prove the purchase; a shared-expense group or entry (SE-011); an
+ * account, whose documents (an agreement, a tax slip) belong to no one
+ * transaction; or an account statement, whose files are the bank's statement
+ * for one reconciliation period. `transaction_attachments` keeps its
+ * historical name and carries one column per kind, `transaction_id`,
+ * `warranty_id`, `shared_group_id`, `shared_entry_id`, `account_id` and
+ * `account_statement_id`, with `chk_attachment_one_parent` requiring exactly
+ * one of them; this union is the application-side form of that rule. A caller names
  * the parent as a kind and an id and never passes two ids, and every query
  * that reads under a parent derives its column from the kind here rather
  * than spelling it per site.
@@ -21,7 +25,9 @@ export type AttachmentParent =
   | { readonly kind: "transaction"; readonly id: string }
   | { readonly kind: "warranty"; readonly id: string }
   | { readonly kind: "shared-group"; readonly id: string }
-  | { readonly kind: "shared-entry"; readonly id: string };
+  | { readonly kind: "shared-entry"; readonly id: string }
+  | { readonly kind: "account"; readonly id: string }
+  | { readonly kind: "account-statement"; readonly id: string };
 
 export type AttachmentParentKind = AttachmentParent["kind"];
 
@@ -44,7 +50,13 @@ export const DEFAULT_DOCUMENT_KIND: DocumentKind = "other";
 /** The SQL column that holds a parent of this kind. */
 export function parentColumn(
   parent: AttachmentParent,
-): "transaction_id" | "warranty_id" | "shared_group_id" | "shared_entry_id" {
+):
+  | "transaction_id"
+  | "warranty_id"
+  | "shared_group_id"
+  | "shared_entry_id"
+  | "account_id"
+  | "account_statement_id" {
   switch (parent.kind) {
     case "transaction":
       return "transaction_id";
@@ -54,6 +66,10 @@ export function parentColumn(
       return "shared_group_id";
     case "shared-entry":
       return "shared_entry_id";
+    case "account":
+      return "account_id";
+    case "account-statement":
+      return "account_statement_id";
     default:
       return unreachableParent(parent);
   }
@@ -71,7 +87,9 @@ export function attachmentParentWhere(
   | { transactionId: string }
   | { warrantyId: string }
   | { sharedGroupId: string }
-  | { sharedEntryId: string } {
+  | { sharedEntryId: string }
+  | { accountId: string }
+  | { accountStatementId: string } {
   switch (parent.kind) {
     case "transaction":
       return { transactionId: parent.id };
@@ -81,40 +99,49 @@ export function attachmentParentWhere(
       return { sharedGroupId: parent.id };
     case "shared-entry":
       return { sharedEntryId: parent.id };
+    case "account":
+      return { accountId: parent.id };
+    case "account-statement":
+      return { accountStatementId: parent.id };
     default:
       return unreachableParent(parent);
   }
 }
 
 /**
- * Both parent columns as a row carries them: the named one set, the other
- * `null`. For an INSERT, where the CHECK needs the pair to be explicit.
+ * Every parent column as a row carries them: the named one set, the other
+ * five `null`. For an INSERT, where `chk_attachment_one_parent` counts all six
+ * and each one is written explicitly rather than left to the column default.
  */
 export function attachmentParentColumns(parent: AttachmentParent): {
   transactionId: string | null;
   warrantyId: string | null;
-  sharedGroupId?: string | null;
-  sharedEntryId?: string | null;
+  sharedGroupId: string | null;
+  sharedEntryId: string | null;
+  accountId: string | null;
+  accountStatementId: string | null;
 } {
+  const none = {
+    transactionId: null,
+    warrantyId: null,
+    sharedGroupId: null,
+    sharedEntryId: null,
+    accountId: null,
+    accountStatementId: null,
+  };
   switch (parent.kind) {
     case "transaction":
-      return { transactionId: parent.id, warrantyId: null };
+      return { ...none, transactionId: parent.id };
     case "warranty":
-      return { transactionId: null, warrantyId: parent.id };
+      return { ...none, warrantyId: parent.id };
     case "shared-group":
-      return {
-        transactionId: null,
-        warrantyId: null,
-        sharedGroupId: parent.id,
-        sharedEntryId: null,
-      };
+      return { ...none, sharedGroupId: parent.id };
     case "shared-entry":
-      return {
-        transactionId: null,
-        warrantyId: null,
-        sharedGroupId: null,
-        sharedEntryId: parent.id,
-      };
+      return { ...none, sharedEntryId: parent.id };
+    case "account":
+      return { ...none, accountId: parent.id };
+    case "account-statement":
+      return { ...none, accountStatementId: parent.id };
     default:
       return unreachableParent(parent);
   }

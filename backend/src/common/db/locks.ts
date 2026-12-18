@@ -523,6 +523,75 @@ export async function lockWarrantyRow(
 }
 
 /**
+ * Row-lock one account, or null when it is gone or not this user's.
+ *
+ * The same owner-scoped `FOR UPDATE` doctrine as `lockWarrantyRow`, for the
+ * writes that hang off an account rather than move its balance: an account
+ * document's upload, which counts the account's documents against its cap
+ * under this lock (audit P4-017), and a statement's write. `FOR UPDATE`, the
+ * mode `lockAccountsForBalanceWrite` takes, so a transaction that holds this
+ * and later moves the balance re-enters its own lock rather than upgrading a
+ * weaker one. Scoped to `userId` in the query, not only by the policy, so a
+ * joint-account grantee or a delegate reads the owner's account as absent
+ * whatever the `RLS_MODE`.
+ */
+export interface LockedAccountRow {
+  id: string;
+}
+
+export async function lockAccountRow(
+  manager: EntityManager,
+  id: string,
+  userId: string,
+): Promise<LockedAccountRow | null> {
+  const rows: { id: string }[] = await manager.query(
+    `SELECT id
+       FROM accounts
+      WHERE id = $1 AND user_id = $2
+        FOR UPDATE`,
+    [id, userId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return { id: row.id };
+}
+
+/**
+ * Row-lock one account statement, or null when it is gone or its account is
+ * not this user's.
+ *
+ * Ownership is read through the account (`a.user_id`) as well as the
+ * statement's own `user_id`, so the answer is the account owner's whatever the
+ * `RLS_MODE`. Only the statement row is locked (`FOR UPDATE OF s`): a
+ * statement's attachment cap is the statement's alone, and leaving the account
+ * unlocked keeps this path out of the account-then-statement order a statement
+ * write takes (`lockAccountRow`, then this), so neither can wait on the other
+ * in a cycle.
+ */
+export interface LockedAccountStatementRow {
+  id: string;
+  accountId: string;
+}
+
+export async function lockAccountStatementRow(
+  manager: EntityManager,
+  id: string,
+  userId: string,
+): Promise<LockedAccountStatementRow | null> {
+  const rows: { id: string; account_id: string }[] = await manager.query(
+    `SELECT s.id, s.account_id
+       FROM account_statements s
+       JOIN accounts a ON a.id = s.account_id
+      WHERE s.id = $1 AND s.user_id = $2 AND a.user_id = $2
+        FOR UPDATE OF s`,
+    [id, userId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return { id: row.id, accountId: row.account_id };
+}
+
+/**
  * Row-lock one investment transaction and return the columns its holdings and
  * cash effects are derived from, or null when it is gone or not this user's.
  * Same P4-003 doctrine as `lockTransactionRow`: the status a transition is

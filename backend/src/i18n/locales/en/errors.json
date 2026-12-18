@@ -37,7 +37,11 @@
     "documentKindNotForTransaction": "A document kind applies only to a warranty's documents",
     "copyNotOwnDocument": "Only one of your own documents can be added to a warranty",
     "copyAlreadyOnWarranty": "This document is already on this warranty",
-    "copySourceChanged": "The document changed while it was being added. Please try again."
+    "copySourceChanged": "The document changed while it was being added. Please try again.",
+    "accountNotFound": "Account not found",
+    "statementNotFound": "Statement not found",
+    "tooManyForAccount": "This account already has the maximum of {{ max }} documents",
+    "tooManyForStatement": "This statement already has the maximum of {{ max }} files"
   },
   "accounts": {
     "accountWithIdNotFound": "Account with ID {{ id }} not found",

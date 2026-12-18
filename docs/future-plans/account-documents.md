@@ -26,7 +26,7 @@ commit per task.
 - Upload, list, download, delete, scan pairs (INV-ATTACHMENT-002), the
   per-parent cap, idempotent upload keys, tombstones and the orphan sweeper all
   already exist. They are keyed by attachment id or by `user_id`, never by
-  parent, except where `AttachmentsService.lockParent` locks the parent and the
+  parent, except where `lockAttachmentParent` (`backend/src/attachments/attachment-parent-lock.ts`) locks the parent and the
   cap counts per parent.
 - RLS on `transaction_attachments`: rows with no shared parent are owner-only
   by `user_id` (`shared_attachments_read` and its siblings in
@@ -107,7 +107,17 @@ commit per task.
 - **D9: caps.** An account holds at most 50 documents
   (`MAX_ACCOUNT_ATTACHMENTS`) and a statement at most 10
   (`MAX_STATEMENT_ATTACHMENTS`), counted on primaries only under the parent
-  lock, as the transaction cap is.
+  lock, as the transaction cap is. An account document's upload holds the
+  account row (`FOR UPDATE`) until it commits, including an external
+  storage put, so a balance write on that account waits for the upload. The
+  insert's foreign-key check would take a conflicting lock on the account
+  anyway; a statement's upload locks only the statement row.
+- **D11: "Delete my data" treats statements as reconciliation history.**
+  When it deletes transactions and keeps the accounts (balances reset to
+  their opening balance), `runOwnedDataDeletes` also deletes the accounts'
+  statements, and their files cascade. The statements described
+  reconciliations that no longer exist. Account documents stay with the
+  account. When the accounts themselves are deleted, both go by cascade.
 - **D10: out of scope for v1.** AI Assistant and MCP tools for statements;
   attachments on a grantee's view of a joint account; OCR or parsing of a
   statement; a "missing statement" reminder. Each is a follow-up.
@@ -200,7 +210,7 @@ regenerated; all locales are translated in the final task.
 
 ## 8. Tests that must exist
 
-- Unit: `attachment-parent` switches for both new kinds; service `lockParent`
+- Unit: `attachment-parent` switches for both new kinds; `lockAttachmentParent`
   refuses a foreign account and a foreign statement with 404 before any write;
   caps; statements service period derivation (`periodStart` is the previous
   date, `null` for the first); get-or-create idempotency; PATCH collision 409;
