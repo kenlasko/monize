@@ -378,6 +378,16 @@ describe('transactionsApi', () => {
     });
   });
 
+  it('bulkReconcile sends the statement balance when given, a zero included', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { reconciled: 1 } });
+    await transactionsApi.bulkReconcile('acc-1', ['tx-1'], '2025-01-31', 0);
+    expect(apiClient.post).toHaveBeenCalledWith('/transactions/reconcile/acc-1', {
+      transactionIds: ['tx-1'],
+      reconciledDate: '2025-01-31',
+      statementBalance: 0,
+    });
+  });
+
   it('getAll forwards tagIds as comma-separated string', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { items: [], total: 0 } });
     await transactionsApi.getAll({ tagIds: ['t1', 't2'] });

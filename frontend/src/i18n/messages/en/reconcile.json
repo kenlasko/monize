@@ -53,7 +53,13 @@
     "noPayment": "No scheduled payment was found for this account. Would you like to create one for the reconciled balance of <b>{amount}</b>?",
     "createPayment": "Create Scheduled Payment",
     "backToAccounts": "Back to Accounts",
-    "reconcileAnother": "Reconcile Another Account"
+    "reconcileAnother": "Reconcile Another Account",
+    "viewStatements": "View this account's statements"
+  },
+  "statementFiles": {
+    "hint": "Keep the statement dated {date} with this account. Adding a file records the statement.",
+    "add": "Add statement files",
+    "ensureFailed": "Failed to record the statement"
   },
   "toasts": {
     "loadAccountsFailed": "Failed to load accounts",

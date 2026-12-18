@@ -100,6 +100,19 @@ vi.mock('@/lib/accounts', () => ({
   },
 }));
 
+// The panel has its own suite; here only what the page hands it.
+vi.mock('@/components/reconcile/ReconcileStatementFiles', () => ({
+  ReconcileStatementFiles: (props: any) =>
+    props.account && props.statementDate ? (
+      <div
+        data-testid="reconcile-statement-files"
+        data-account={props.account.id}
+        data-date={props.statementDate}
+        data-balance={props.statementBalance ?? ''}
+      />
+    ) : null,
+}));
+
 vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: {
     getAll: (...args: any[]) => mockScheduledGetAll(...args),
@@ -983,6 +996,30 @@ describe('ReconcilePage', () => {
       fireEvent.click(screen.getByText('Finish Reconciliation'));
       await waitFor(() => expect(screen.getByText('Reconciliation Complete')).toBeInTheDocument(), { timeout: 3000 });
     }
+
+    it('sends the statement balance when finishing', async () => {
+      await setupFinishable();
+      expect(mockBulkReconcile).toHaveBeenCalledWith('acc-1', ['tx-a'], expect.any(String), 1500);
+    });
+
+    it("links to the account's details page", async () => {
+      await setupFinishable();
+      expect(screen.getByRole('link', { name: /view this account's statements/i })).toHaveAttribute(
+        'href',
+        '/accounts/acc-1',
+      );
+    });
+
+    it('shows the statement files panel once an account is chosen, and not before', async () => {
+      render(<ReconcilePage />);
+      await waitFor(() => expect(accountOption(/Checking/)).toBeInTheDocument(), { timeout: 3000 });
+      expect(screen.queryByTestId('reconcile-statement-files')).not.toBeInTheDocument();
+      fireEvent.change(getSelectByLabel('Account'), { target: { value: 'acc-1' } });
+      expect(await screen.findByTestId('reconcile-statement-files')).toHaveAttribute(
+        'data-account',
+        'acc-1',
+      );
+    });
 
     it('shows completion message after successful reconciliation', async () => {
       await setupFinishable();

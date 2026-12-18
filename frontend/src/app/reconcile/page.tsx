@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -17,6 +18,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { ReconcileTable } from '@/components/reconcile/ReconcileTable';
+import { ReconcileStatementFiles } from '@/components/reconcile/ReconcileStatementFiles';
 import {
   carryReconcileSelection,
   initialReconcileSelection,
@@ -455,7 +457,8 @@ function ReconcileContent() {
       const result = await transactionsApi.bulkReconcile(
         selectedAccountId,
         Array.from(selectedTransactionIds),
-        statementDate
+        statementDate,
+        statementBalance
       );
       toast.success(t('toasts.success', { count: result.reconciled }));
       notifyReconciliationChanged();
@@ -791,6 +794,15 @@ function ReconcileContent() {
           </div>
         )}
 
+        <p className="mb-6 text-sm">
+          <Link
+            href={`/accounts/${selectedAccountId}`}
+            className="text-blue-600 hover:underline dark:text-blue-400"
+          >
+            {t('complete.viewStatements')}
+          </Link>
+        </p>
+
         <div className="flex justify-center space-x-4">
           <Button variant="outline" onClick={() => router.push('/accounts')}>
             {t('complete.backToAccounts')}
@@ -820,6 +832,13 @@ function ReconcileContent() {
         {step === 'setup' && renderSetupStep()}
         {step === 'reconcile' && renderReconcileStep()}
         {step === 'complete' && renderCompleteStep()}
+
+        {/* Below the step's own actions, so it never pushes them off screen. */}
+        <ReconcileStatementFiles
+          account={selectedAccount}
+          statementDate={statementDate}
+          statementBalance={statementBalance}
+        />
 
         <Modal
           isOpen={transactionModal.showForm}
