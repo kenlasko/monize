@@ -15,6 +15,7 @@ export const SETTINGS_SECTION_IDS = [
   { id: 'bank-sync', navKey: 'bankSync', href: '/settings/bank-sync', demoVisible: false },
   { id: 'email-receipts', navKey: 'emailReceipts', href: '/email-receipts', demoVisible: false },
   { id: 'payee-lookup', navKey: 'payeeLookup', demoVisible: false },
+  { id: 'documents', navKey: 'documents', href: '/settings/documents', demoVisible: false },
   // Manual export/restore for the current user's own data. Automatic-backup
   // configuration is a deployment/operator concern and lives on its own
   // admin-only surface (Admin -> Backups, `/admin/backups`), not here.

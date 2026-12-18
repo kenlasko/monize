@@ -1197,6 +1197,7 @@
     "dangerZone": "Danger Zone",
     "about": "About",
     "payeeLookup": "Payee Lookup",
+    "documents": "Documents",
     "bankSync": "Bank Sync"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Bank Sync",
       "description": "Connect your bank through Open Banking and import its booked transactions into your accounts."
+    },
+    "documentsCard": {
+      "title": "Documents",
+      "description": "Every receipt, manual, scan and statement you have uploaded, with where it is stored and what it is attached to."
     },
     "delegateSecurityError": "Unable to load your security settings.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       "stopped": "Syncing stopped",
       "resume": "Resume syncing",
       "lastKnownConnected": "SimpleFIN was connected at the last successful check."
+    }
+  },
+  "documents": {
+    "backLink": "Back to Settings",
+    "title": "Documents",
+    "subtitle": "Every file you have uploaded, wherever it is attached.",
+    "loadFailed": "Your documents could not be loaded. Nothing has been lost; try again.",
+    "summaryFailed": "The totals could not be loaded. Nothing has been lost; try again.",
+    "retry": "Try again",
+    "empty": {
+      "title": "No documents yet",
+      "description": "Files you attach to transactions, warranties, accounts, statements and shared expenses appear here."
+    },
+    "emptyFiltered": {
+      "title": "No documents match",
+      "description": "Change the filter or the search to see more."
+    },
+    "summary": {
+      "heading": "Summary",
+      "totalItems": "Total items",
+      "totalSize": "Total size",
+      "totalSizeHint": "Includes the original photos kept with scans.",
+      "scanOriginals": "Scan originals",
+      "scanOriginalsValue": "{count, plural, one {# file} other {# files}}, {size}",
+      "largest": "Largest file",
+      "largestNone": "None",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "New uploads are stored in",
+      "byType": "By type",
+      "byKind": "By attached to",
+      "byLocation": "By storage location",
+    "byLocationHint": "Counts every stored file, scan originals included.",
+      "countAndSize": "{count, plural, one {# file} other {# files}}, {size}",
+      "none": "Nothing stored"
+    },
+    "typeGroups": {
+      "images": "Images",
+      "pdf": "PDF",
+      "other": "Other"
+    },
+    "providers": {
+      "database": "Database",
+      "local": "Local folder",
+      "s3": "S3 object storage"
+    },
+    "kinds": {
+      "transaction": "Transaction",
+      "warranty": "Warranty",
+      "account": "Account",
+      "account-statement": "Account statement",
+      "shared-group": "Shared group",
+      "shared-entry": "Shared expense"
+    },
+    "toolbar": {
+      "kindLabel": "Attached to",
+      "kindAll": "All",
+      "searchLabel": "Search by filename",
+      "searchPlaceholder": "Search by filename"
+    },
+    "columns": {
+      "filename": "Filename",
+      "path": "Path",
+      "attachedTo": "Attached to",
+      "size": "Size",
+      "uploaded": "Uploaded",
+      "actions": "Actions"
+    },
+    "location": {
+      "database": "Stored in the database",
+      "noPath": "No path is available for this file",
+    "withheld": "Only an administrator can see where files are stored on the server.",
+      "host": "Host path",
+      "container": "Container path",
+      "object": "Object store address"
+    },
+    "attached": {
+      "unknown": "Unknown",
+      "unavailable": "Unavailable: the item this file is attached to could not be read",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Statement dated {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "In {group}"
+    },
+    "size": {
+      "original": "Original photo: {size}"
+    },
+    "actions": {
+      "preview": "Preview",
+      "previewLabel": "Preview {name}",
+      "editTransaction": "Edit transaction",
+      "editTransactionLabel": "Edit the transaction {name} is attached to",
+      "viewInTransactions": "View in Transactions",
+      "viewInTransactionsLabel": "View the transaction {name} is attached to in Transactions",
+      "openWarranty": "Open warranty",
+      "openAccount": "Open account",
+      "openSharedGroup": "Open shared group",
+      "openLabel": "Open the item {name} is attached to",
+      "delete": "Delete",
+      "deleteLabel": "Delete {name}"
+    },
+    "transactionLoadFailed": "The transaction could not be loaded. Try again.",
+    "pagination": {
+      "itemName": "documents",
+      "total": "{count, plural, one {# document} other {# documents}}"
     }
   }
 }
