@@ -10,6 +10,9 @@ import { withUserContext } from "@/common/db/with-context";
 import { BankSyncCredential } from "@/bank-sync/entities/bank-sync-credential.entity";
 import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
 import { SimplefinRequestBudgetService } from "@/bank-sync/simplefin-request-budget.service";
+import { SimplefinReadStoreService } from "@/bank-sync/simplefin-read-store.service";
+import { hashToken } from "@/auth/crypto.util";
+import type { Logger } from "@nestjs/common";
 import {
   simplefinAccessUrl,
   testEncryption,
@@ -191,6 +194,63 @@ describe("SimpleFIN storage and quota under real PostgreSQL/RLS", () => {
     } finally {
       await discovery.query("ROLLBACK").catch(() => undefined);
       await discovery.end();
+    }
+  });
+  it("stores a download under the owner and credential locks, so removing the credential cannot deadlock with it", async () => {
+    // A save that deleted its superseded reads first reached the credential
+    // only through its INSERT's foreign key, after locking those rows; a
+    // removal holding the credential and cascading into them closed the
+    // cycle (40P01, the removal failing with a 500).
+    const store = new SimplefinReadStoreService(harness.app, testEncryption());
+    const warn = jest.spyOn(
+      (store as unknown as { logger: Logger }).logger,
+      "warn",
+    );
+    const key = {
+      userId: alice,
+      credentialId,
+      accessUrlHash: hashToken(access),
+    };
+    const range = {
+      dateFrom: "2026-10-01",
+      dateTo: "2026-10-31",
+      padded: true,
+    };
+    await scoped(alice, () =>
+      store.save(key, range, false, [{ accounts: [] }]),
+    );
+    const removal = new Client({
+      host: process.env.DATABASE_HOST,
+      port: Number(process.env.DATABASE_PORT),
+      user: process.env.DATABASE_USER,
+      password: process.env.DATABASE_PASSWORD,
+      database: process.env.DATABASE_NAME,
+    });
+    await removal.connect();
+    try {
+      await removal.query("BEGIN");
+      await removal.query(
+        "SELECT id FROM bank_sync_credentials WHERE id=$1 FOR UPDATE",
+        [credentialId],
+      );
+      const saving = scoped(alice, () =>
+        store.save(key, range, false, [{ accounts: [] }]),
+      );
+      saving.catch(() => undefined);
+      await waitForLockWaiters(harness.owner, 1);
+      await removal.query("DELETE FROM bank_sync_credentials WHERE id=$1", [
+        credentialId,
+      ]);
+      await removal.query("COMMIT");
+      // The credential is gone: nothing to store, and nothing failed.
+      await expect(saving).resolves.toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+      expect(
+        await harness.owner.query("SELECT id FROM bank_sync_simplefin_reads"),
+      ).toEqual([]);
+    } finally {
+      await removal.query("ROLLBACK").catch(() => undefined);
+      await removal.end();
     }
   });
   it("refuses reservations in an outer transaction so HTTP cannot precede commit", async () => {

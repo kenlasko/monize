@@ -168,6 +168,7 @@ export class SimplefinReadStoreService {
           ? null
           : this.encryption.encrypt(serialized);
       return await withScopedDb(this.dataSource, async (m) => {
+        if (!(await this.lockOwner(m, key))) return null;
         await this.dropSuperseded(m, key, range, reachesPresent);
         if (ciphertext === null) return null;
         const inserted: { fetched_at: Date }[] = await m.query(
@@ -195,9 +196,10 @@ export class SimplefinReadStoreService {
       // The insert rolled the delete back with it; drop the superseded reads
       // on their own so the next reuse downloads rather than answering older.
       try {
-        await withScopedDb(this.dataSource, (m) =>
-          this.dropSuperseded(m, key, range, reachesPresent),
-        );
+        await withScopedDb(this.dataSource, async (m) => {
+          if (await this.lockOwner(m, key))
+            await this.dropSuperseded(m, key, range, reachesPresent);
+        });
       } catch (retryError) {
         this.logger.warn(
           `Could not drop superseded SimpleFIN reads: ${errorName(retryError)}`,
@@ -221,6 +223,29 @@ export class SimplefinReadStoreService {
       ),
     );
     return affectedRowCount(deleted);
+  }
+
+  /**
+   * The owner row, then the credential, FOR KEY SHARE, before any read row is
+   * touched: the order the other SimpleFIN writers take
+   * (`SimplefinRequestBudgetService.reserve`). Reached only through the
+   * INSERT's foreign keys, after the DELETE had locked read rows, the
+   * credential's lock closed a cycle with a removal of the credential that
+   * held it and cascaded into those rows (40P01, the removal failing). False
+   * when the credential is gone: there is nothing to store a read for.
+   */
+  private async lockOwner(
+    m: EntityManager,
+    key: SimplefinReadKey,
+  ): Promise<boolean> {
+    await m.query("SELECT id FROM users WHERE id = $1 FOR KEY SHARE", [
+      key.userId,
+    ]);
+    const held: { id: string }[] = await m.query(
+      "SELECT id FROM bank_sync_credentials WHERE id = $1 AND user_id = $2 FOR KEY SHARE",
+      [key.credentialId, key.userId],
+    );
+    return held.length > 0;
   }
 
   private async dropSuperseded(
