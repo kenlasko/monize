@@ -20,8 +20,11 @@ const logger = createLogger('ReconcileStatementFiles');
 interface ReconcileStatementFilesProps {
   account: Account | undefined;
   statementDate: string;
-  /** The balance typed on the setup step; recorded if this panel creates the statement. */
-  statementBalance: number | undefined;
+  /**
+   * Bumped by the page when the reconciliation finishes (which creates the
+   * statement and records its balance), so the panel re-reads what exists.
+   */
+  refreshToken?: number;
 }
 
 /**
@@ -32,13 +35,14 @@ interface ReconcileStatementFilesProps {
  * Owner-only like the Account Details sections: a joint account's grantee and
  * an acting delegate see nothing, since the server answers 404. With no
  * statement for the date yet, "Add statement files" gets or creates it (with
- * the typed balance) and then shows the saved uploader, so there is no
+ * no balance: the printed figure is recorded when the reconciliation finishes,
+ * never a pre-filled ledger figure) and then shows the saved uploader, so there is no
  * unsaved state to lose.
  */
 export function ReconcileStatementFiles({
   account,
   statementDate,
-  statementBalance,
+  refreshToken = 0,
 }: ReconcileStatementFilesProps) {
   const isDelegateView = useAuthStore((s) => !!s.actingAsUserId);
   if (!account || !statementDate || isDelegateView || account.isJoint) return null;
@@ -46,7 +50,7 @@ export function ReconcileStatementFiles({
     <StatementFilesCard
       accountId={account.id}
       statementDate={statementDate}
-      statementBalance={statementBalance}
+      refreshToken={refreshToken}
     />
   );
 }
@@ -59,11 +63,11 @@ type Loaded =
 function StatementFilesCard({
   accountId,
   statementDate,
-  statementBalance,
+  refreshToken,
 }: {
   accountId: string;
   statementDate: string;
-  statementBalance: number | undefined;
+  refreshToken: number;
 }) {
   const t = useTranslations('reconcile.statementFiles');
   const ta = useTranslations('accountStatements');
@@ -73,6 +77,12 @@ function StatementFilesCard({
   const keyRef = useRef(key);
   const [result, setResult] = useState<Loaded | null>(null);
   const [tick, setTick] = useState(0);
+  // Re-read when the page says the data changed (info from the previous render).
+  const [seenToken, setSeenToken] = useState(refreshToken);
+  if (seenToken !== refreshToken) {
+    setSeenToken(refreshToken);
+    setTick((n) => n + 1);
+  }
   const [ensuring, setEnsuring] = useState(false);
 
   useEffect(() => {
@@ -107,7 +117,6 @@ function StatementFilesCard({
     try {
       const { statement } = await accountStatementsApi.ensure(accountId, {
         statementDate,
-        statementBalance,
       });
       // The account or date may have changed while the request was in flight.
       if (keyRef.current === askedKey) setResult({ key: askedKey, rows: [statement] });

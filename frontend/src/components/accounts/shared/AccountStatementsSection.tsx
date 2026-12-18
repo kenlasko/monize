@@ -289,6 +289,7 @@ function StatementsCard({ account }: AccountStatementsSectionProps) {
           isOpen
           statement={form.statement}
           currencyCode={form.statement?.currencyCode ?? account.currencyCode}
+          accountType={account.accountType}
           onSubmit={submit}
           onClose={() => setForm(null)}
         />

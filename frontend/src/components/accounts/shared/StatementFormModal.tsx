@@ -7,6 +7,8 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
 import { Modal } from '@/components/ui/Modal';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
+import { nextLiabilityEntry } from '@/lib/liability-sign';
+import { isLiabilityAccountType, type AccountType } from '@/types/account';
 import type { AccountStatement } from '@/types/account-statement';
 
 export interface StatementFormValues {
@@ -20,6 +22,8 @@ interface StatementFormModalProps {
   /** The statement being edited, or null to add one. */
   statement: AccountStatement | null;
   currencyCode: string;
+  /** Decides the sign rule: a liability's figure is stored negative, as on the reconcile page. */
+  accountType: AccountType;
   /** Resolves to a message to show on the date field, or null on success. */
   onSubmit: (values: StatementFormValues) => Promise<string | null>;
   onClose: () => void;
@@ -30,6 +34,7 @@ export function StatementFormModal({
   isOpen,
   statement,
   currencyCode,
+  accountType,
   onSubmit,
   onClose,
 }: StatementFormModalProps) {
@@ -94,7 +99,11 @@ export function StatementFormModal({
           prefix={getCurrencySymbol(currencyCode)}
           decimalPlaces={entryDecimalPlaces(currencyCode)}
           value={balance}
-          onChange={setBalance}
+          onChange={(typed) =>
+            setBalance((previous) =>
+              nextLiabilityEntry(previous, typed, isLiabilityAccountType(accountType)),
+            )
+          }
         />
         <p className="text-xs text-gray-500 dark:text-gray-400">{t('form.balanceHint')}</p>
       </div>
