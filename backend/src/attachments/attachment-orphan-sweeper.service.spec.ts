@@ -73,6 +73,7 @@ describe("AttachmentOrphanSweeper", () => {
     storage = {
       name: providerName,
       addressable: true,
+      locate: jest.fn().mockReturnValue(null),
       save: jest.fn().mockResolvedValue(undefined),
       load: jest.fn(),
       delete: jest.fn().mockResolvedValue(undefined),
@@ -361,6 +362,7 @@ describe("AttachmentOrphanSweeper", () => {
       const previous = {
         name: "local",
         addressable: true,
+        locate: jest.fn().mockReturnValue(null),
         save: jest.fn(),
         load: jest.fn(),
         delete: jest.fn().mockResolvedValue(undefined),

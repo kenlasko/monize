@@ -44,6 +44,7 @@ describe("attachments module RLS context smoke (real withScopedDb)", () => {
     return {
       name,
       addressable: true,
+      locate: jest.fn().mockReturnValue(null),
       objects,
       save: jest.fn(async (key: string, data: Buffer) => {
         objects.set(key, Buffer.from(data));

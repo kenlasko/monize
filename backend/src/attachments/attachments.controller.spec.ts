@@ -1,4 +1,5 @@
 import { Response } from "express";
+import { ALLOW_PAT_KEY } from "../auth/pat-access/pat-access.decorator";
 import {
   ALLOW_DELEGATE_KEY,
   DELEGATE_SECTION_KEY,
@@ -9,6 +10,11 @@ import {
 } from "./attachments.controller";
 import { AttachmentListItem, AttachmentsService } from "./attachments.service";
 import { TransactionAttachment } from "./entities/transaction-attachment.entity";
+import {
+  DocumentLibraryPage,
+  DocumentLibraryService,
+  DocumentLibrarySummary,
+} from "./document-library.service";
 
 describe("AttachmentsController", () => {
   let controller: AttachmentsController;
@@ -22,6 +28,7 @@ describe("AttachmentsController", () => {
       | "remove"
     >
   >;
+  let library: jest.Mocked<Pick<DocumentLibraryService, "list" | "summary">>;
   const req = { user: { id: "user-1" } };
 
   beforeEach(() => {
@@ -32,8 +39,10 @@ describe("AttachmentsController", () => {
       updateDocumentKind: jest.fn(),
       remove: jest.fn(),
     };
+    library = { list: jest.fn(), summary: jest.fn() };
     controller = new AttachmentsController(
       service as unknown as AttachmentsService,
+      library as unknown as DocumentLibraryService,
     );
   });
 
@@ -295,6 +304,8 @@ describe("AttachmentsController", () => {
       "findAllForStatement",
       "updateDocumentKind",
       "remove",
+      "librarySummary",
+      "listLibrary",
     ]) {
       expect([
         name,
@@ -324,6 +335,100 @@ describe("AttachmentsController", () => {
       "user-1",
       "a1",
       "manual",
+    );
+  });
+
+  // Settings > Documents: the caller's own id, never one from the query, and
+  // the validated query handed down whole.
+  it("lists the caller's document library with the validated query", async () => {
+    const page: DocumentLibraryPage = {
+      data: [],
+      pagination: {
+        page: 2,
+        limit: 25,
+        total: 30,
+        totalPages: 2,
+        hasMore: false,
+      },
+    };
+    library.list.mockResolvedValue(page);
+    const query = {
+      page: 2,
+      parentKind: "warranty" as const,
+      search: "manual",
+      sort: "byteSize" as const,
+      order: "asc" as const,
+    };
+
+    await expect(controller.listLibrary(req, query)).resolves.toBe(page);
+    expect(library.list).toHaveBeenCalledWith("user-1", query, {
+      revealPaths: false,
+    });
+  });
+
+  // Only an administrator is shown a storage path, decided from the
+  // authenticated user's role the way RolesGuard reads it, never from the
+  // request; a user with no role on the token is not an administrator.
+  it.each([
+    ["an administrator", { id: "user-1", role: "admin" }, true],
+    ["a user", { id: "user-1", role: "user" }, false],
+    ["a token with no role", { id: "user-1" }, false],
+  ])("reveals storage paths to %s: %p", async (_who, user, revealPaths) => {
+    library.list.mockResolvedValue({
+      data: [],
+      pagination: {
+        page: 1,
+        limit: 25,
+        total: 0,
+        totalPages: 0,
+        hasMore: false,
+      },
+    });
+    await controller.listLibrary({ user }, { search: "x" });
+    expect(library.list).toHaveBeenCalledWith(
+      "user-1",
+      { search: "x" },
+      { revealPaths },
+    );
+  });
+
+  it("answers the caller's document library summary", async () => {
+    const summary = { totalItems: 0 } as DocumentLibrarySummary;
+    library.summary.mockResolvedValue(summary);
+
+    await expect(controller.librarySummary(req)).resolves.toBe(summary);
+    expect(library.summary).toHaveBeenCalledWith("user-1");
+  });
+
+  // A personal access token reaches the other attachment routes through the
+  // controller's @AllowPat, but the library lists shared-group and
+  // shared-entry labels, which the shared-expenses routes refuse to a PAT.
+  it("keeps the library session-only inside the PAT-enabled controller", () => {
+    expect(Reflect.getMetadata(ALLOW_PAT_KEY, AttachmentsController)).toBe(
+      true,
+    );
+    const proto = AttachmentsController.prototype as unknown as Record<
+      string,
+      object
+    >;
+    for (const name of ["listLibrary", "librarySummary"]) {
+      expect([name, Reflect.getMetadata(ALLOW_PAT_KEY, proto[name])]).toEqual([
+        name,
+        false,
+      ]);
+    }
+  });
+
+  // `attachments/summary` must never be routed as an id; both routes are
+  // literal paths, so Nest matches them before any `attachments/:id` route.
+  it("serves the library on literal paths under attachments", () => {
+    const proto = AttachmentsController.prototype as unknown as Record<
+      string,
+      object
+    >;
+    expect(Reflect.getMetadata("path", proto.listLibrary)).toBe("attachments");
+    expect(Reflect.getMetadata("path", proto.librarySummary)).toBe(
+      "attachments/summary",
     );
   });
 

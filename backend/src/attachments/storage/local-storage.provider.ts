@@ -3,8 +3,11 @@ import { ConfigService } from "@nestjs/config";
 import { promises as fs } from "fs";
 import { dirname, resolve, sep } from "path";
 import { tr } from "../../i18n/translate";
-import { shardedSegments } from "../../common/shard-path.util";
-import { AttachmentStorageProvider } from "./attachment-storage.interface";
+import { isShardableId, shardedSegments } from "../../common/shard-path.util";
+import {
+  AttachmentObjectLocation,
+  AttachmentStorageProvider,
+} from "./attachment-storage.interface";
 import { writeFileAtomic } from "../../backup/atomic-file";
 import { assertSafeStorageKey } from "./storage-key.util";
 
@@ -54,6 +57,13 @@ export class LocalStorageProvider implements AttachmentStorageProvider {
 
   private readonly logger = new Logger(LocalStorageProvider.name);
   private readonly baseDir: string;
+  /**
+   * The host folder mounted at `baseDir`, when the deployment says which one
+   * (`ATTACHMENT_HOST_DIR`, the bind-mount source in the docker-compose files).
+   * Read only to describe a file's place to its owner; nothing is written or
+   * read through it, since this process sees the container side alone.
+   */
+  private readonly hostDir: string | null;
 
   constructor(config: ConfigService) {
     // ATTACHMENT_LOCAL_DIR is the pre-rename name. Existing deployments keep
@@ -69,6 +79,40 @@ export class LocalStorageProvider implements AttachmentStorageProvider {
     this.baseDir = resolve(
       configured ?? legacy ?? DEFAULT_ATTACHMENT_CONTAINER_DIR,
     );
+    const hostDir = (config.get<string>("ATTACHMENT_HOST_DIR") ?? "").trim();
+    this.hostDir = hostDir.length > 0 ? hostDir : null;
+  }
+
+  /**
+   * Where a key's bytes are written: `<base>/<ab>/<cd>/<key>`, the sharded
+   * layout `save` uses. The base is the host folder when `ATTACHMENT_HOST_DIR`
+   * is configured (`pathKind: "host"`, as the operator wrote it, relative paths
+   * included), otherwise the container folder (`pathKind: "container"`).
+   *
+   * A file written before sharding was introduced sits at the flat legacy path
+   * `<base>/<key>` instead, which `load` still falls back to; this answer names
+   * the sharded path regardless, because telling the two apart would mean a
+   * filesystem `stat` per listed row and this is a description, not a lookup.
+   */
+  locate(key: string): AttachmentObjectLocation | null {
+    let safe: string;
+    try {
+      safe = this.safeKey(key);
+    } catch {
+      return null;
+    }
+    if (!isShardableId(safe)) return null;
+    const segments = shardedSegments(safe);
+    if (this.hostDir !== null) {
+      return {
+        path: joinDescriptive(this.hostDir, segments),
+        pathKind: "host",
+      };
+    }
+    return {
+      path: joinDescriptive(this.baseDir, segments),
+      pathKind: "container",
+    };
   }
 
   /**
@@ -158,4 +202,16 @@ export class LocalStorageProvider implements AttachmentStorageProvider {
       }
     }
   }
+}
+
+/**
+ * `base` followed by `segments`, in the separator `base` is written in: a host
+ * folder may be a Windows path (Docker Desktop), which `path.join` on this
+ * Linux process would mix with forward slashes. Never used to open a file.
+ */
+function joinDescriptive(base: string, segments: readonly string[]): string {
+  const separator = base.includes("\\") && !base.includes("/") ? "\\" : "/";
+  let end = base.length;
+  while (end > 0 && (base[end - 1] === "/" || base[end - 1] === "\\")) end--;
+  return `${base.slice(0, end)}${separator}${segments.join(separator)}`;
 }

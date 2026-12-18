@@ -7,7 +7,10 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { tr } from "../../i18n/translate";
-import { AttachmentStorageProvider } from "./attachment-storage.interface";
+import {
+  AttachmentObjectLocation,
+  AttachmentStorageProvider,
+} from "./attachment-storage.interface";
 import { assertSafeStorageKey } from "./storage-key.util";
 import {
   buildS3Client,
@@ -185,6 +188,22 @@ export class S3StorageProvider implements AttachmentStorageProvider {
         options,
       ),
     );
+  }
+
+  /**
+   * `s3://<bucket>/<prefix><key>`: the object `load` would ask for, named the
+   * way the AWS CLI and most S3-compatible tools accept it. `null` without a
+   * bucket (nothing to address) or for a key `objectKey` would refuse.
+   */
+  locate(key: string): AttachmentObjectLocation | null {
+    if (!this.addressable) return null;
+    let objectKey: string;
+    try {
+      objectKey = this.objectKey(key);
+    } catch {
+      return null;
+    }
+    return { path: `s3://${this.bucket}/${objectKey}`, pathKind: "object" };
   }
 
   private isNotFound(error: unknown): boolean {

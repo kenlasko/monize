@@ -66,4 +66,8 @@ describe("DatabaseStorageProvider", () => {
     await provider.delete("a1");
     expect(repo.delete).toHaveBeenCalledWith({ attachmentId: "a1" });
   });
+
+  it("has no path to name: the bytes are a database row", () => {
+    expect(provider.locate("a1")).toBeNull();
+  });
 });

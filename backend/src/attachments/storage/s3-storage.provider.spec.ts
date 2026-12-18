@@ -247,3 +247,38 @@ describe("S3StorageProvider", () => {
     expect((S3Client as unknown as jest.Mock).mock.calls.length).toBe(1);
   });
 });
+
+describe("S3StorageProvider.locate", () => {
+  const KEY = "abcd1234-5678-4abc-9def-0123456789ab";
+
+  it("names the object URL with the configured prefix", () => {
+    const provider = new S3StorageProvider(
+      configFor({
+        ATTACHMENT_S3_BUCKET: "my-bucket",
+        ATTACHMENT_S3_PREFIX: "monize/attachments//",
+      }),
+    );
+    expect(provider.locate(KEY)).toEqual({
+      path: `s3://my-bucket/monize/attachments/${KEY}`,
+      pathKind: "object",
+    });
+  });
+
+  it("names the object URL without a prefix", () => {
+    const provider = new S3StorageProvider(
+      configFor({ ATTACHMENT_S3_BUCKET: "my-bucket" }),
+    );
+    expect(provider.locate(KEY)?.path).toBe(`s3://my-bucket/${KEY}`);
+  });
+
+  it("answers null when no bucket is configured", () => {
+    expect(new S3StorageProvider(configFor({})).locate(KEY)).toBeNull();
+  });
+
+  it("answers null for a key it would refuse to address", () => {
+    const provider = new S3StorageProvider(
+      configFor({ ATTACHMENT_S3_BUCKET: "my-bucket" }),
+    );
+    expect(provider.locate("../other-object")).toBeNull();
+  });
+});

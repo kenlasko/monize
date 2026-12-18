@@ -9,6 +9,7 @@ import {
   investmentExclusionSql,
   investmentLinkedSplitExclusion,
   investmentLinkedTransactionExclusion,
+  linkedInvestmentTransactionIdSql,
 } from "./investment-filter.util";
 
 describe("applyInvestmentTransactionFilters", () => {
@@ -45,6 +46,19 @@ describe("applyInvestmentTransactionFilters", () => {
     expect(andWhere.mock.calls[0][0]).toBe(brokerageExclusionForEntity("acc"));
     expect(andWhere.mock.calls[1][0]).toBe(
       investmentLinkedTransactionExclusion("tx"),
+    );
+  });
+});
+
+describe("the investment link of a cash transaction", () => {
+  // One predicate for "is the leg of an investment transaction": the
+  // exclusion and the id lookup must read the same column, every status.
+  it("is read by the exclusion and the id lookup through one predicate", () => {
+    expect(investmentLinkedTransactionExclusion("t")).toBe(
+      "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = t.id)",
+    );
+    expect(linkedInvestmentTransactionIdSql("t")).toBe(
+      "(SELECT it.id FROM investment_transactions it WHERE it.transaction_id = t.id ORDER BY it.id LIMIT 1)",
     );
   });
 });

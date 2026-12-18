@@ -9,6 +9,7 @@ function store(name: string, addressable = true): AttachmentStorageProvider {
   return {
     name,
     addressable,
+    locate: jest.fn().mockReturnValue(null),
     save: jest.fn(),
     load: jest.fn(),
     delete: jest.fn(),
@@ -81,6 +82,34 @@ describe("AttachmentStorageRegistry", () => {
       const registry = new AttachmentStorageRegistry(local, [database, local]);
 
       expect(registry.require("database")).toBe(database);
+    });
+  });
+
+  describe("locate", () => {
+    it("asks the row's own provider, not the active one", () => {
+      const located = {
+        path: "/data/attachments/ab/cd/abcd",
+        pathKind: "container" as const,
+      };
+      const disk = store("local");
+      disk.locate = jest.fn().mockReturnValue(located);
+      const registry = new AttachmentStorageRegistry(database, [
+        database,
+        disk,
+      ]);
+
+      expect(registry.locate("local", "abcd")).toBe(located);
+      expect(disk.locate).toHaveBeenCalledWith("abcd");
+      expect(database.locate).not.toHaveBeenCalled();
+    });
+
+    it("answers null, never a refusal, for an unknown or unaddressable provider", () => {
+      const registry = new AttachmentStorageRegistry(database, [
+        database,
+        store("s3", false),
+      ]);
+      expect(registry.locate("s3", "abcd")).toBeNull();
+      expect(registry.locate("future", "abcd")).toBeNull();
     });
   });
 

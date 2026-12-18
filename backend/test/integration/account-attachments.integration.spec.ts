@@ -76,6 +76,7 @@ describe("Account and statement attachments under RLS enforcement", () => {
     const storage: AttachmentStorageProvider = {
       name: "s3",
       addressable: true,
+      locate: () => null,
       save: async (key: string, data: Buffer) => {
         objects.set(key, data);
       },

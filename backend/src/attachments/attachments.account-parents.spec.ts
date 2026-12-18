@@ -102,6 +102,7 @@ describe("AttachmentsService: account and statement parents", () => {
     storage = {
       name: "database",
       addressable: true,
+      locate: jest.fn().mockReturnValue(null),
       save: jest.fn().mockResolvedValue(undefined),
       load: jest.fn(),
       delete: jest.fn().mockResolvedValue(undefined),
