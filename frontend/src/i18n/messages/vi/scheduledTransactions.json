@@ -323,7 +323,6 @@
       "selectTransferDestination": "Vui lòng chọn tài khoản đích cho chuyển khoản",
       "differentTransferAccounts": "Tài khoản nguồn và đích phải khác nhau",
       "splitsMinimum": "Giao tác chia cần ít nhất 2 phần",
-      "splitsTotal": "Tổng số tiền các phần phải bằng số tiền giao tác",
       "brokerageAccountRequired": "Giao tác đầu tư đã định cần tài khoản môi giới",
       "securityRequired": "Hành động đầu tư này cần giấy chứng khoán",
       "quantityRequired": "Số lượng phải lớn hơn không",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Số tiền ước tính được xác nhận khi bạn ghi, nên không được ghi tự động."
   },
   "postTransaction": {
-    "minSplits": "Giao tác chia cần ít nhất 2 phần",
-    "splitMismatch": "Tổng số tiền các phần phải bằng số tiền giao tác"
+    "minSplits": "Giao tác chia cần ít nhất 2 phần"
   },
   "frequency": {
     "ONCE": "Một lần",

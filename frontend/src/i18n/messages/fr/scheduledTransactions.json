@@ -323,7 +323,6 @@
       "selectTransferDestination": "Veuillez sélectionner un compte de destination pour le virement",
       "differentTransferAccounts": "Les comptes source et destination doivent être différents",
       "splitsMinimum": "Les transactions réparties nécessitent au moins 2 répartitions",
-      "splitsTotal": "Le total des répartitions doit être égal au montant de la transaction",
       "brokerageAccountRequired": "Les transactions d'investissement récurrentes nécessitent un compte de courtage",
       "securityRequired": "Cette action d'investissement nécessite un titre",
       "quantityRequired": "La quantité doit être supérieure à zéro",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Un montant estimé est confirmé lors de l'enregistrement, il n'est donc pas enregistré automatiquement."
   },
   "postTransaction": {
-    "minSplits": "Les transactions réparties nécessitent au moins 2 répartitions",
-    "splitMismatch": "Le total des répartitions doit être égal au montant de la transaction"
+    "minSplits": "Les transactions réparties nécessitent au moins 2 répartitions"
   },
   "frequency": {
     "ONCE": "Une fois",

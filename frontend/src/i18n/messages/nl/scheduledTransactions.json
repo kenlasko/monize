@@ -323,7 +323,6 @@
       "selectTransferDestination": "Selecteer een doelrekening voor de overboeking",
       "differentTransferAccounts": "Bron- en doelrekening moeten verschillend zijn",
       "splitsMinimum": "Gesplitste transacties vereisen minimaal 2 splitsingen",
-      "splitsTotal": "Splitsingsbedragen moeten gelijk zijn aan het transactiebedrag",
       "brokerageAccountRequired": "Geplande investeringstransacties vereisen een brokeragerekening",
       "securityRequired": "Deze investeringsactie vereist een waardepapier",
       "quantityRequired": "Hoeveelheid moet groter zijn dan nul",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Een geschat bedrag bevestigt u bij het boeken, dus het wordt niet automatisch geboekt."
   },
   "postTransaction": {
-    "minSplits": "Gesplitste transacties vereisen minimaal 2 splitsingen",
-    "splitMismatch": "Splitsingsbedragen moeten gelijk zijn aan het transactiebedrag"
+    "minSplits": "Gesplitste transacties vereisen minimaal 2 splitsingen"
   },
   "frequency": {
     "ONCE": "Eenmalig",

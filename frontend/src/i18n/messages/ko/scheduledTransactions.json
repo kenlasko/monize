@@ -323,7 +323,6 @@
       "selectTransferDestination": "이체할 목적지 계정을 선택하세요",
       "differentTransferAccounts": "출금 계정과 입금 계정은 달라야 합니다",
       "splitsMinimum": "분할 거래에는 최소 2개의 분할이 필요합니다",
-      "splitsTotal": "분할 금액의 합계가 거래 금액과 같아야 합니다",
       "brokerageAccountRequired": "예정 투자 거래에는 증권사 계정이 필요합니다",
       "securityRequired": "이 투자 작업에는 유가증권이 필요합니다",
       "quantityRequired": "수량은 0보다 커야 합니다",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "예상 금액은 게시할 때 확인하므로 자동으로 게시되지 않습니다."
   },
   "postTransaction": {
-    "minSplits": "분할 거래에는 최소 2개의 분할이 필요합니다",
-    "splitMismatch": "분할 금액의 합계가 거래 금액과 같아야 합니다"
+    "minSplits": "분할 거래에는 최소 2개의 분할이 필요합니다"
   },
   "frequency": {
     "ONCE": "1회",

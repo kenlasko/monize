@@ -1688,6 +1688,84 @@ describe('ScheduledTransactionForm', () => {
     });
   });
 
+  // Issue #3119: split lines that leave part of the amount unassigned ask what
+  // to do with the difference, as the transaction form does.
+  describe('unassigned split amount on save', () => {
+    // Amount -100 against lines of -60 and -20: -20 is unassigned.
+    const unbalancedSchedule = {
+      id: 's1', accountId: 'acc-1', name: 'Split Bill',
+      amount: -100, currencyCode: 'CAD', frequency: 'MONTHLY' as const,
+      nextDueDate: '2024-02-01', isActive: true, autoPost: false,
+      reminderDaysBefore: 3, isTransfer: false, isSplit: true,
+      transferAccountId: null,
+      splits: [
+        { id: 'sp1', categoryId: 'cat-1', amount: -60, memo: null, transferAccountId: null },
+        { id: 'sp2', categoryId: 'cat-2', amount: -20, memo: null, transferAccountId: null },
+      ],
+    } as any;
+
+    const saveUnbalanced = async () => {
+      mockUpdate.mockClear();
+      mockToSplitRows.mockImplementation(() => [
+        { id: 'sp1', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' },
+        { id: 'sp2', splitType: 'category', categoryId: 'cat-2', amount: -20, memo: '' },
+      ]);
+      mockToCreateSplitData.mockImplementation((rows: any) =>
+        rows.map((r: any) => ({ categoryId: r.categoryId, amount: r.amount })),
+      );
+      onTestFinished(() => {
+        mockToSplitRows.mockImplementation(() => []);
+        mockToCreateSplitData.mockImplementation(() => []);
+      });
+      const { container } = render(<ScheduledTransactionForm scheduledTransaction={unbalancedSchedule} />);
+      await waitFor(() => expect(screen.getByTestId('split-editor')).toBeInTheDocument());
+      await act(async () => {
+        fireEvent.click(container.querySelector('button[type="submit"]') as HTMLButtonElement);
+      });
+      return screen.findByRole('dialog', { name: 'Unassigned split amount' });
+    };
+
+    const choose = async (dialog: HTMLElement, name: RegExp) => {
+      fireEvent.click(within(dialog).getByRole('radio', { name }));
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+      });
+    };
+
+    it('asks before saving, defaults to going back, and saves nothing then', async () => {
+      const dialog = await saveUnbalanced();
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(within(dialog).getByRole('radio', { name: /Go back/ })).toBeChecked();
+      expect(within(dialog).getAllByRole('radio')).toHaveLength(3);
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Unassigned split amount' })).not.toBeInTheDocument(),
+      );
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('changes the amount to the lines\' sum and saves', async () => {
+      const dialog = await saveUnbalanced();
+      await choose(dialog, /Change the transaction amount/);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      const payload = mockUpdate.mock.calls[0][1];
+      expect(payload.amount).toBe(-80);
+      expect(payload.splits.map((s: any) => s.amount)).toEqual([-60, -20]);
+    });
+
+    it('spreads the difference over the lines in proportion and saves', async () => {
+      const dialog = await saveUnbalanced();
+      await choose(dialog, /Spread .* across the split lines/);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      const payload = mockUpdate.mock.calls[0][1];
+      expect(payload.amount).toBe(-100);
+      expect(payload.splits.map((s: any) => s.amount)).toEqual([-75, -25]);
+    });
+  });
+
   // ============================================================
   // NEW TESTS: submitRef
   // ============================================================

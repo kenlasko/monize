@@ -323,7 +323,6 @@
       "selectTransferDestination": "请选择转账目标账户",
       "differentTransferAccounts": "来源账户和目标账户必须不同",
       "splitsMinimum": "拆分交易至少需要 2 个拆分项",
-      "splitsTotal": "拆分金额之和必须等于交易金额",
       "brokerageAccountRequired": "计划投资交易需要一个经纪账户",
       "securityRequired": "此投资操作需要选择证券",
       "quantityRequired": "数量必须大于零",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "估算金额需在入账时确认，因此不会自动入账。"
   },
   "postTransaction": {
-    "minSplits": "拆分交易至少需要 2 个拆分项",
-    "splitMismatch": "拆分金额之和必须等于交易金额"
+    "minSplits": "拆分交易至少需要 2 个拆分项"
   },
   "frequency": {
     "ONCE": "单次",

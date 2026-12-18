@@ -323,7 +323,6 @@
       "selectTransferDestination": "Selecciona una cuenta destino para la transferencia",
       "differentTransferAccounts": "Las cuentas origen y destino deben ser diferentes",
       "splitsMinimum": "Los desgloses de transacción requieren al menos 2 partes",
-      "splitsTotal": "Los montos de las partes deben ser iguales a la cantidad de la transacción",
       "brokerageAccountRequired": "Las transacciones de inversión planificadas requieren una cuenta de corredora",
       "securityRequired": "Esta acción de inversión requiere un valor",
       "quantityRequired": "La cantidad debe ser mayor que cero",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Un importe estimado se confirma al registrarlo, así que no se registra automáticamente."
   },
   "postTransaction": {
-    "minSplits": "Los desgloses de transacción requieren al menos 2 partes",
-    "splitMismatch": "Los montos de las partes deben ser iguales a la cantidad de la transacción"
+    "minSplits": "Los desgloses de transacción requieren al menos 2 partes"
   },
   "frequency": {
     "ONCE": "Una vez",

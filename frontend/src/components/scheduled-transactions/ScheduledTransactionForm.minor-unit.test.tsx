@@ -4,7 +4,6 @@ import { ScheduledTransactionForm } from './ScheduledTransactionForm';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
-import toast from 'react-hot-toast';
 
 // Issue #1581, the template form: editing a LINEAR mortgage installment
 // (864.5833 + 306.0625 = 1,170.6458) loaded the amount in cents and the lines
@@ -244,8 +243,8 @@ describe('ScheduledTransactionForm: a coin schedule', () => {
       try {
         await save(coinSplit(-0.00002499));
         // At four places (and under a one-cent tolerance) this saved, and the
-        // server refused it.
-        expect(toast.error).toHaveBeenCalledWith('Split amounts must equal the transaction amount');
+        // server refused it. The form asks what to do with the satoshi instead.
+        expect(screen.getByRole('dialog', { name: 'Unassigned split amount' })).toBeInTheDocument();
         expect(scheduledTransactionsApi.update).not.toHaveBeenCalled();
       } finally {
         await act(async () => clearCurrencyDecimals());
@@ -257,7 +256,7 @@ describe('ScheduledTransactionForm: a coin schedule', () => {
       vi.mocked(scheduledTransactionsApi.update).mockResolvedValue({} as never);
       try {
         await save(coinSplit(-0.000025));
-        expect(toast.error).not.toHaveBeenCalledWith('Split amounts must equal the transaction amount');
+        expect(screen.queryByRole('dialog', { name: 'Unassigned split amount' })).not.toBeInTheDocument();
         await waitFor(() => expect(scheduledTransactionsApi.update).toHaveBeenCalled());
       } finally {
         await act(async () => clearCurrencyDecimals());

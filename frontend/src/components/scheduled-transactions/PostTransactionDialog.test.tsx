@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@/test/render';
+import { render, screen, fireEvent, waitFor, act, within } from '@/test/render';
 import { PostTransactionDialog } from './PostTransactionDialog';
 import toast from 'react-hot-toast';
 
@@ -1075,6 +1075,61 @@ describe('PostTransactionDialog', () => {
         splits: expect.any(Array),
         categoryId: null,
       }));
+    });
+  });
+
+  // Issue #3119: lines that leave part of the amount unassigned ask what to do
+  // with the difference, as the transaction form does.
+  describe('unassigned split amount on post', () => {
+    // Amount -20 against lines of -8 and -7.99: -4.01 is unassigned.
+    const unbalanced = { ...splitTransaction, amount: -20 } as any;
+
+    const postUnbalanced = async () => {
+      render(<PostTransactionDialog {...defaultProps} scheduledTransaction={unbalanced} />);
+      const buttons = screen.getAllByText('Post Transaction');
+      await act(async () => {
+        fireEvent.click(buttons[buttons.length - 1]);
+      });
+      return screen.findByRole('dialog', { name: 'Unassigned split amount' });
+    };
+
+    const choose = async (dialog: HTMLElement, name: RegExp) => {
+      fireEvent.click(within(dialog).getByRole('radio', { name }));
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+      });
+    };
+
+    it('asks before posting and posts nothing when the user goes back', async () => {
+      const dialog = await postUnbalanced();
+      expect(mockPostApi).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(within(dialog).getByRole('radio', { name: /Go back/ })).toBeChecked();
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Unassigned split amount' })).not.toBeInTheDocument(),
+      );
+      expect(mockPostApi).not.toHaveBeenCalled();
+    });
+
+    it("changes the amount to the lines' sum and posts", async () => {
+      const dialog = await postUnbalanced();
+      await choose(dialog, /Change the transaction amount/);
+      await waitFor(() => expect(mockPostApi).toHaveBeenCalledTimes(1));
+      const payload = mockPostApi.mock.calls[0][1];
+      expect(payload.amount).toBe(-15.99);
+      expect(payload.splits.map((s: any) => s.amount)).toEqual([-8, -7.99]);
+    });
+
+    it('spreads the difference over the lines in whole cents and posts', async () => {
+      const dialog = await postUnbalanced();
+      await choose(dialog, /Spread .* across the split lines/);
+      await waitFor(() => expect(mockPostApi).toHaveBeenCalledTimes(1));
+      const payload = mockPostApi.mock.calls[0][1];
+      expect(payload.amount).toBe(-20);
+      expect(payload.splits.map((s: any) => s.amount)).toEqual([-10.01, -9.99]);
     });
   });
 
