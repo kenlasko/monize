@@ -227,6 +227,45 @@ describe('NetWorthChart', () => {
     expect(screen.getAllByTestId('bar')).toHaveLength(2);
   });
 
+  describe('a later copy', () => {
+    async function renderCopy() {
+      getMonthly.mockResolvedValue(twoMonths);
+      await act(async () => {
+        render(<NetWorthChart widgetId="net-worth--2" isLoading={false} />);
+      });
+    }
+
+    it('keeps its bar or stacked view in its own settings, not in this browser', async () => {
+      await renderCopy();
+      fireEvent.click(screen.getByTitle('100% Stacked Bar'));
+      expect(updateConfig).toHaveBeenCalledWith({ chartType: 'stacked' });
+      expect(window.localStorage.getItem('dashboard.net-worth.chartType')).toBeNull();
+      expect(window.localStorage.getItem('dashboard.net-worth--2.chartType')).toBeNull();
+    });
+
+    it('draws the stacked view its settings hold', async () => {
+      configState.current = { ...configState.current, chartType: 'stacked' };
+      await renderCopy();
+      expect(screen.getAllByTestId('bar')).toHaveLength(2);
+    });
+
+    it('starts at bar when its settings hold no view, whatever the first copy chose here', async () => {
+      // A copy added again under a removed copy's key has no slice: the
+      // removed copy's view went with it.
+      window.localStorage.setItem('dashboard.net-worth.chartType', '"stacked"');
+      window.localStorage.setItem('dashboard.net-worth--2.chartType', '"stacked"');
+      await renderCopy();
+      expect(screen.getByRole('button', { name: 'Bar Chart' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getAllByTestId('bar')).toHaveLength(1);
+    });
+  });
+
+  it('the first copy ignores a view stored in its settings', async () => {
+    configState.current = { ...configState.current, chartType: 'stacked' };
+    await renderWidget(twoMonths);
+    expect(screen.getAllByTestId('bar')).toHaveLength(1);
+  });
+
   it('renders abbreviated value labels above the bars', async () => {
     await renderWidget(twoMonths);
     // A LabelList at the top of each bar formats each value via

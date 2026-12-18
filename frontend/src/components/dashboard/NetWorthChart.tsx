@@ -100,12 +100,20 @@ export function NetWorthChart({ widgetId = WIDGET_ID, isLoading, refreshKey = 0 
   const t = useTranslations('dashboard');
   const { formatCurrencyCompact: formatCurrency, formatCurrencyLabel, formatPercent, defaultCurrency } = useNumberFormat();
   const formatChartDate = useChartDateFormat();
-  // A device-local choice, one per copy: the first copy's key is the widget id.
-  const [chartType, setChartType] = useLocalStorage<'bar' | 'stacked'>(
-    `dashboard.${widgetId}.chartType`,
+  const { config, updateConfig } = useWidgetConfig<NetWorthConfig>(widgetId, NET_WORTH_DEFAULT);
+  // The first copy's bar or stacked view is a choice of this browser, as it
+  // always was. A later copy keeps it in its own settings, which are deleted
+  // with the copy, so a copy added again under its key starts at `bar`.
+  const [storedChartType, setStoredChartType] = useLocalStorage<'bar' | 'stacked'>(
+    'dashboard.net-worth.chartType',
     'bar',
   );
-  const { config, updateConfig } = useWidgetConfig<NetWorthConfig>(widgetId, NET_WORTH_DEFAULT);
+  const isFirstCopy = widgetId === WIDGET_ID;
+  const chartType = isFirstCopy ? storedChartType : config.chartType === 'stacked' ? 'stacked' : 'bar';
+  const setChartType = (next: 'bar' | 'stacked') => {
+    if (isFirstCopy) setStoredChartType(next);
+    else void updateConfig({ chartType: next });
+  };
   const tCommon = useTranslations('common');
   const tReports = useTranslations('reports');
   const compositionLabels = {
