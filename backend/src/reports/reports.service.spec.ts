@@ -2107,41 +2107,118 @@ describe("ReportsService", () => {
         },
       );
 
-      it("sorts a report grouped by category by its category names", async () => {
-        setupExecuteMocks(
-          {
-            groupBy: GroupByType.CATEGORY,
-            config: {
-              ...defaultConfig,
-              metric: MetricType.TOTAL_AMOUNT,
-              sortBy: TableColumn.CATEGORY,
-              sortDirection: SortDirection.ASC,
-            },
-          },
-          [
-            createMockTransaction({
-              id: "tx-1",
-              categoryId: "cat-1",
-              amount: -10,
-            }),
-            createMockTransaction({
-              id: "tx-2",
-              categoryId: "cat-2",
-              amount: -50,
-            }),
-          ],
-        );
+      // Three groups whose amount order (Mike, Zulu, Alpha by size) matches
+      // neither alphabetical direction, so a sort that falls back to the
+      // amount order cannot pass.
+      const categoryRows = () => {
         categoriesRepository.find.mockResolvedValue([
-          mockCategory,
-          { ...mockCategory, id: "cat-2", name: "Aardvark Expenses" },
+          { ...mockCategory, id: "cat-m", name: "Mike" },
+          { ...mockCategory, id: "cat-z", name: "Zulu" },
+          { ...mockCategory, id: "cat-a", name: "Alpha" },
         ]);
+        return [
+          createMockTransaction({
+            id: "tx-m",
+            categoryId: "cat-m",
+            amount: -90,
+          }),
+          createMockTransaction({
+            id: "tx-z",
+            categoryId: "cat-z",
+            amount: -50,
+          }),
+          createMockTransaction({
+            id: "tx-a",
+            categoryId: "cat-a",
+            amount: -10,
+          }),
+        ];
+      };
 
-        const result = await service.execute("user-1", "report-1");
+      it.each([
+        [SortDirection.ASC, ["Alpha", "Mike", "Zulu"]],
+        [SortDirection.DESC, ["Zulu", "Mike", "Alpha"]],
+      ])(
+        "sorts a report grouped by category by its category names (%s)",
+        async (sortDirection, expected) => {
+          setupExecuteMocks(
+            {
+              groupBy: GroupByType.CATEGORY,
+              config: {
+                ...defaultConfig,
+                metric: MetricType.TOTAL_AMOUNT,
+                sortBy: TableColumn.CATEGORY,
+                sortDirection,
+              },
+            },
+            categoryRows(),
+          );
 
-        expect(result.data.map((row) => row.label)).toEqual([
-          "Aardvark Expenses",
-          "Groceries",
-        ]);
+          const result = await service.execute("user-1", "report-1");
+
+          expect(result.data.map((row) => row.label)).toEqual(expected);
+        },
+      );
+
+      it.each([
+        [SortDirection.ASC, ["Alpha", "Mike", "Zulu"]],
+        [SortDirection.DESC, ["Zulu", "Mike", "Alpha"]],
+      ])(
+        "sorts a report grouped by payee by its payee names (%s)",
+        async (sortDirection, expected) => {
+          const paid = (id: string, payeeName: string, amount: number) =>
+            createMockTransaction({
+              id: `tx-${id}`,
+              payeeId: null,
+              payeeName,
+              amount,
+            });
+          setupExecuteMocks(
+            {
+              groupBy: GroupByType.PAYEE,
+              config: {
+                ...defaultConfig,
+                metric: MetricType.TOTAL_AMOUNT,
+                sortBy: TableColumn.PAYEE,
+                sortDirection,
+              },
+            },
+            [
+              paid("m", "Mike", -90),
+              paid("z", "Zulu", -50),
+              paid("a", "Alpha", -10),
+            ],
+          );
+
+          const result = await service.execute("user-1", "report-1");
+
+          expect(result.data.map((row) => row.label)).toEqual(expected);
+        },
+      );
+
+      it("leaves a grouped report's order alone for a column it is not grouped by", async () => {
+        const run = async (sortBy?: TableColumn) => {
+          setupExecuteMocks(
+            {
+              groupBy: GroupByType.CATEGORY,
+              config: {
+                ...defaultConfig,
+                metric: MetricType.TOTAL_AMOUNT,
+                ...(sortBy ? { sortBy, sortDirection: SortDirection.ASC } : {}),
+              },
+            },
+            categoryRows(),
+          );
+          const result = await service.execute("user-1", "report-1");
+          return result.data.map((row) => row.label);
+        };
+
+        const unsorted = await run();
+        const byTag = await run(TableColumn.TAG);
+
+        expect(byTag).toEqual(unsorted);
+        // The rows stay in their amount order, not a label sort.
+        expect(byTag).not.toEqual(["Alpha", "Mike", "Zulu"]);
       });
 
       it("defaults sort direction to DESC when not specified", async () => {
