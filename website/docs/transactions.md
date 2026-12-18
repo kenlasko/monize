@@ -274,7 +274,7 @@ The filter panel provides powerful options for finding specific transactions. **
 | Filter | Description |
 |--------|-------------|
 | **Show Accounts** | Offer **All**, **Active**, or **Closed** accounts in the account filter |
-| **Accounts** | Filter by one or more accounts |
+| **Accounts** | Filter by one or more accounts. Your [favourite accounts](accounts.md#favourite-accounts) are listed first under **Favourites**, in the order you arranged them, then the rest alphabetically under **Other accounts** |
 | **Payees** | Filter by one or more payees, or by [every payee but a few](#every-payee-but-a-few) |
 | **Categories** | Filter by one or more categories |
 | **Tags** | Filter by one or more [tags](tags.md). A transaction, or a line of a split, that carries several of the chosen tags counts once in the totals |

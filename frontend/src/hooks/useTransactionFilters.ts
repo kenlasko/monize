@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { isInvestmentBrokerageAccount } from '@/lib/account-utils';
+import { useTranslations } from 'next-intl';
+import { isInvestmentBrokerageAccount, orderAccountsForPicker } from '@/lib/account-utils';
+import type { MultiSelectOption } from '@/components/ui/MultiSelect';
 import {
   buildCategoryColorMap,
   buildCategoryIconMap,
@@ -424,6 +426,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
 
   // Memoize filter option arrays
   const accountIcon = useAccountPickerIcon();
+  const tAccountDetail = useTranslations('accountDetail');
   const categoryFilterOptions = useMemo(
     () => withCategoryIcons(buildCategoryFilterOptions(categories, categoryFilterLabels), categories),
     [categories, categoryFilterLabels],
@@ -434,13 +437,24 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
 
   const accountFilterOptions = useMemo(() => {
-    // Copy before sorting: `filteredAccounts` is a memoized array other
-    // consumers read (it is what the bulk-update account scope is derived
-    // from), and Array.prototype.sort reorders in place.
-    return [...filteredAccounts]
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(account => ({ value: account.id, label: account.name, icon: accountIcon(account) }));
-  }, [filteredAccounts, accountIcon]);
+    // Favourites first, in the user's own arrangement, then the rest A-Z --
+    // the order and the "Favourites" / "Other accounts" headings of the
+    // account switcher beside this filter. `orderAccountsForPicker` returns
+    // new arrays, so `filteredAccounts` (a memo other consumers read) is
+    // left in its own order. Headings only when both sections have rows.
+    const { favourites, rest } = orderAccountsForPicker(filteredAccounts);
+    const sectioned = favourites.length > 0 && rest.length > 0;
+    const toOption = (account: Account, group: string): MultiSelectOption => ({
+      value: account.id,
+      label: account.name,
+      icon: accountIcon(account),
+      ...(sectioned ? { group } : {}),
+    });
+    return [
+      ...favourites.map(account => toOption(account, tAccountDetail('header.switchFavourites'))),
+      ...rest.map(account => toOption(account, tAccountDetail('header.switchOtherAccounts'))),
+    ];
+  }, [filteredAccounts, accountIcon, tAccountDetail]);
 
   // Active payees, plus every payee the filter names, so a payee made
   // inactive after it was picked or hidden can still be unticked or shown
