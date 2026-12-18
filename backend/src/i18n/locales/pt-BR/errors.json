@@ -58,6 +58,7 @@
     "updateClosed": "Não é possível atualizar uma conta encerrada",
     "changeCurrencyWithTransactions": "Não é possível alterar a moeda de uma conta que tem transações.",
     "changeCurrencyWithBalanceOrSchedules": "Não é possível alterar a moeda de uma conta com saldo inicial ou transações agendadas.",
+    "changeCurrencyWithStatementBalances": "Esta conta tem extratos com um saldo registrado. Limpe esses saldos ou exclua os extratos antes de alterar a moeda.",
     "alreadyClosed": "A conta já está encerrada",
     "closeWithFutureTransactions": "Não é possível fechar uma conta com transações com data futura. Ela tem {{ count }} transação(ões) com data posterior a hoje; exclua-as ou anule-as primeiro.",
     "closeWithHoldings": "Não é possível encerrar uma conta de investimento que ainda tem títulos ({{ symbols }}); venda ou transfira antes.",

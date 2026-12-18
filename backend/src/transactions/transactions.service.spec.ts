@@ -59,7 +59,7 @@ import {
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import {
-  lockAccountRow,
+  lockAccountRowKeyShare,
   lockTransactionRow,
   lockTransactionRows,
 } from "../common/db/locks";
@@ -7345,8 +7345,10 @@ describe("TransactionsService", () => {
       ]);
 
       transactionsRepository.createQueryBuilder.mockReturnValue(verifyQb);
-      // The account is locked first and is the caller's.
-      (lockAccountRow as jest.Mock).mockResolvedValueOnce({ id: "account-1" });
+      // The account is locked first (FOR KEY SHARE) and is the caller's.
+      (lockAccountRowKeyShare as jest.Mock).mockResolvedValueOnce({
+        id: "account-1",
+      });
       mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
         sql.includes("SELECT currency_code FROM accounts")
           ? [{ currency_code: "USD" }]
@@ -7383,7 +7385,9 @@ describe("TransactionsService", () => {
         .mockReturnValueOnce(updateQb); // update query
       // The statement the reconcile records (INV-STATEMENT-001), under the
       // account's lock and at its currency's places.
-      (lockAccountRow as jest.Mock).mockResolvedValueOnce({ id: "account-1" });
+      (lockAccountRowKeyShare as jest.Mock).mockResolvedValueOnce({
+        id: "account-1",
+      });
       mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
         sql.includes("SELECT currency_code FROM accounts")
           ? [{ currency_code: "USD" }]

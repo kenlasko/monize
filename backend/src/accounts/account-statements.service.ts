@@ -49,10 +49,11 @@ interface StatementRow {
  * the list included, since the resource hangs off the account.
  *
  * Every write runs in one `withScopedDb` transaction behind the account lock
- * (`lockStatementAccount`), then the statement's (`lockAccountStatementRow`),
- * the order `account-statement-write.ts` documents. Every writer of
- * `account_statements` takes the account lock first, so a date check made
- * under it holds until the commit.
+ * (`lockStatementAccount`, `FOR UPDATE`), then the statement's
+ * (`lockAccountStatementRow`), the order `account-statement-write.ts`
+ * documents. Every writer of `account_statements` takes the account first, in
+ * a mode that conflicts with this one (`bulkReconcile` takes `FOR KEY SHARE`),
+ * so a date check made under it holds until the commit.
  */
 @Injectable()
 export class AccountStatementsService {
@@ -85,7 +86,12 @@ export class AccountStatementsService {
     dto: CreateAccountStatementDto,
   ): Promise<EnsuredAccountStatement> {
     return withScopedDb(this.dataSource, async (m) => {
-      const account = await lockStatementAccount(m, accountId, userId);
+      const account = await lockStatementAccount(
+        m,
+        accountId,
+        userId,
+        "update",
+      );
       if (!account) throw accountNotFound();
       const { id, created } = await upsertAccountStatement(
         m,
@@ -210,7 +216,12 @@ async function lockStatement(
     [id, userId],
   );
   if (found.length === 0) throw statementNotFound();
-  const account = await lockStatementAccount(m, found[0].account_id, userId);
+  const account = await lockStatementAccount(
+    m,
+    found[0].account_id,
+    userId,
+    "update",
+  );
   if (!account) throw statementNotFound();
   const statement = await lockAccountStatementRow(m, id, userId);
   if (!statement || statement.accountId !== account.id) {

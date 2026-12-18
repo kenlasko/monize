@@ -7,7 +7,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { assertCategoryTakesCategoryRow } from "../categories/category-fit";
-import { DataSource, EntityManager, In } from "typeorm";
+import { DataSource, EntityManager, In, IsNull, Not } from "typeorm";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +22,7 @@ import {
 } from "../transactions/entities/transaction.entity";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
+import { AccountStatement } from "./entities/account-statement.entity";
 import { HELD_QUANTITY_THRESHOLD } from "../securities/investment-replay.util";
 import { Institution } from "../institutions/entities/institution.entity";
 import { CreateAccountDto } from "./dto/create-account.dto";
@@ -1455,6 +1456,23 @@ export class AccountsService {
               tr(
                 "errors.accounts.changeCurrencyWithBalanceOrSchedules",
                 "Cannot change the currency of an account that has an opening balance or scheduled transactions.",
+              ),
+            );
+          }
+
+          // A statement balance is denominated in the account's currency too
+          // (INV-STATEMENT-001). A statement without one, and an account
+          // document, carry no amount to relabel. Every statement writer
+          // locks this account row first in a mode the FOR UPDATE above
+          // excludes, so none can record a balance before this commits.
+          const balancedStatementCount = await m.count(AccountStatement, {
+            where: { accountId: id, statementBalance: Not(IsNull()) },
+          });
+          if (balancedStatementCount > 0) {
+            throw new BadRequestException(
+              tr(
+                "errors.accounts.changeCurrencyWithStatementBalances",
+                "This account has statements with a recorded balance. Clear those balances or delete the statements before changing its currency.",
               ),
             );
           }

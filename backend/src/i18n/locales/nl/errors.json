@@ -58,6 +58,7 @@
     "updateClosed": "Kan een gesloten rekening niet bijwerken",
     "changeCurrencyWithTransactions": "Kan de valuta van een rekening met transacties niet wijzigen.",
     "changeCurrencyWithBalanceOrSchedules": "De valuta van een rekening met een beginsaldo of geplande transacties kan niet worden gewijzigd.",
+    "changeCurrencyWithStatementBalances": "Deze rekening heeft afschriften met een vastgelegd saldo. Wis die saldi of verwijder de afschriften voordat u de valuta wijzigt.",
     "alreadyClosed": "Rekening is al gesloten",
     "closeWithFutureTransactions": "Een rekening met transacties in de toekomst kan niet worden gesloten. Er zijn {{ count }} transactie(s) gedateerd na vandaag; verwijder of annuleer ze eerst.",
     "closeWithHoldings": "Een beleggingsrekening met effecten kan niet worden gesloten ({{ symbols }}); verkoop of verplaats deze eerst.",

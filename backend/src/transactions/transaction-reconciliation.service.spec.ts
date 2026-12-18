@@ -2142,6 +2142,7 @@ describe("TransactionReconciliationService", () => {
           manager,
           accountId,
           userId,
+          "keyShare",
         );
         expect(upsertAccountStatement).toHaveBeenCalledWith(
           manager,
@@ -2175,6 +2176,13 @@ describe("TransactionReconciliationService", () => {
 
       it("locks the account before it locks the transaction rows (accounts before transactions)", async () => {
         await service.bulkReconcile(userId, accountId, ["tx-1"], "2026-01-31");
+
+        // FOR KEY SHARE, never FOR UPDATE: a transaction edit holding one of
+        // these rows moves the balance with a plain UPDATE (FOR NO KEY
+        // UPDATE), which KEY SHARE does not block, so the two cannot cycle.
+        expect(
+          (lockStatementAccount as jest.Mock).mock.calls.map((c) => c[3]),
+        ).toEqual(["keyShare"]);
 
         const accountLock = (lockStatementAccount as jest.Mock).mock
           .invocationCallOrder[0];

@@ -58,6 +58,7 @@
     "updateClosed": "Tidak dapat memperbarui akun yang sudah ditutup",
     "changeCurrencyWithTransactions": "Tidak dapat mengubah mata uang akun yang memiliki transaksi.",
     "changeCurrencyWithBalanceOrSchedules": "Tidak dapat mengubah mata uang akun yang memiliki saldo awal atau transaksi terjadwal.",
+    "changeCurrencyWithStatementBalances": "Akun ini memiliki laporan dengan saldo yang dicatat. Kosongkan saldo tersebut atau hapus laporannya sebelum mengubah mata uangnya.",
     "alreadyClosed": "Akun sudah ditutup",
     "closeWithFutureTransactions": "Akun dengan transaksi bertanggal masa depan tidak dapat ditutup. Akun ini memiliki {{ count }} transaksi bertanggal setelah hari ini; hapus atau batalkan transaksi tersebut terlebih dahulu.",
     "closeWithHoldings": "Tidak dapat menutup akun investasi yang masih memiliki efek ({{ symbols }}); jual atau pindahkan terlebih dahulu.",

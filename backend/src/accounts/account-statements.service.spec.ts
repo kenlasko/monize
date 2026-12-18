@@ -5,7 +5,11 @@ import {
 } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
-import { lockAccountRow, lockAccountStatementRow } from "../common/db/locks";
+import {
+  lockAccountRow,
+  lockAccountRowKeyShare,
+  lockAccountStatementRow,
+} from "../common/db/locks";
 import { Currency } from "../currencies/entities/currency.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
@@ -190,11 +194,13 @@ describe("AccountStatementsService", () => {
 
       expect(result.created).toBe(true);
       expect(result.statement.id).toBe("st-1");
+      // FOR UPDATE: every statement route excludes bulkReconcile's KEY SHARE.
       expect(lockAccountRow).toHaveBeenCalledWith(
         expect.anything(),
         accountId,
         userId,
       );
+      expect(lockAccountRowKeyShare).not.toHaveBeenCalled();
       const insert = query.mock.calls.find((c) =>
         String(c[0]).includes("INSERT INTO account_statements"),
       )!;
@@ -291,6 +297,7 @@ describe("AccountStatementsService", () => {
 
       await service.update(userId, statementId, { statementBalance: 20 });
 
+      expect(lockAccountRowKeyShare).not.toHaveBeenCalled();
       expect(
         (lockAccountRow as jest.Mock).mock.invocationCallOrder[0],
       ).toBeLessThan(

@@ -13075,11 +13075,22 @@ Enforcement         The unique index uq_account_statements_account_date
                     Both POST /accounts/:accountId/statements
                     (AccountStatementsService.ensure) and
                     TransactionReconciliationService.bulkReconcile call it
-                    under lockStatementAccount (lockAccountRow, owner-scoped
-                    FOR UPDATE); bulkReconcile takes that lock as the first
-                    statement of its transaction, before its transaction rows
-                    (accounts before transactions,
-                    docs/concurrency-and-idempotency.md section 5).
+                    under lockStatementAccount, owner-scoped. The statement
+                    routes (POST, PATCH, DELETE) take the account FOR UPDATE
+                    (lockAccountRow); bulkReconcile takes it FOR KEY SHARE
+                    (lockAccountRowKeyShare) as the first statement of its
+                    transaction, before its transaction rows (accounts before
+                    transactions, docs/concurrency-and-idempotency.md
+                    section 5). KEY SHARE conflicts with FOR UPDATE, so every
+                    statement writer still serializes on the account; it does
+                    not conflict with the FOR NO KEY UPDATE of a transaction
+                    edit's plain balance UPDATE, taken after the edit has
+                    row-locked the transaction, so an edit holding a row
+                    bulkReconcile waits for never waits on bulkReconcile (no
+                    40P01). A bank sync, an import or a recalculation
+                    (lockAccountsForBalanceWrite, FOR UPDATE, account first)
+                    serializes with it on the account. The statement INSERT's
+                    foreign-key check takes the KEY SHARE already held.
                     bulkReconcile calls the upsert inside its existing
                     withScopedDb transaction after every refusal (not found,
                     the reconciled lock, a closed account, a VOID row, a
@@ -13088,17 +13099,29 @@ Enforcement         The unique index uq_account_statements_account_date
                     after the status UPDATE, so a refusal is a throw that
                     rolls the transaction back before or with the statement.
                     A PATCH to another date is refused 409 by a read under
-                    the account lock: every statement writer takes that lock
-                    before the statement row (lockAccountRow, then
-                    lockAccountStatementRow), so no row can land on the date
-                    between the read and the commit.
-Concurrency scope   the account row (FOR UPDATE) for every statement write;
+                    the account's FOR UPDATE: every statement writer locks the
+                    account in a conflicting mode before the statement row
+                    (lockStatementAccount, then lockAccountStatementRow), so
+                    no row can land on the date between the read and the
+                    commit.
+                    A statement balance is in the account's currency, so
+                    AccountsService.update refuses a currency change (400
+                    errors.accounts.changeCurrencyWithStatementBalances) while
+                    any statement of the account has a non-null
+                    statement_balance, counted inside the update's
+                    transaction under its FOR UPDATE on the account, which
+                    every statement writer's lock waits for. A statement
+                    without a balance, and an account document, do not block
+                    it.
+Concurrency scope   the account row for every statement write (FOR UPDATE in
+                    the statement routes, FOR KEY SHARE in bulkReconcile);
                     the unique index for the (account, date) key
 Retry semantics     A repeated POST or reconcile is the same row: the upsert
                     is idempotent on (account, date).
 Crash semantics     -- (one PostgreSQL transaction)
 Failure response    404 for a missing or foreign account or statement; 409 for
-                    a PATCH onto another statement's date
+                    a PATCH onto another statement's date; 400 for a currency
+                    change while a statement records a balance
 Required tests      Present: account-statements.integration.spec.ts (real
                     PostgreSQL under RLS enforcement: a repeated bulkReconcile
                     leaves one row with the last given balance and keeps it
@@ -13107,12 +13130,19 @@ Required tests      Present: account-statements.integration.spec.ts (real
                     refused; periodStart is the previous date under the date
                     filter; the account's delete cascades its statements and
                     their files with tombstones; "delete my data" removes the
-                    statements of kept accounts),
+                    statements of kept accounts; a statement with a balance
+                    blocks a currency change and one without does not; a
+                    two-connection case in which a connection holding a
+                    transaction row FOR UPDATE then updates the account
+                    balance while bulkReconcile waits on that row, and
+                    neither gets 40P01),
                     account-statements.service.spec.ts,
                     account-statement-write.spec.ts,
                     transaction-reconciliation.service.spec.ts (the upsert in
                     bulkReconcile's transaction after the status write, none
-                    on a refusal).
+                    on a refusal; the account locked in keyShare mode),
+                    accounts.service.spec.ts (the currency-change refusal),
+                    locks.spec.ts (lockAccountRowKeyShare's SQL).
 Status              enforced
 ```
 

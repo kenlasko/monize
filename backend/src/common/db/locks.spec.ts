@@ -4,6 +4,7 @@ import {
   acquireAdvisoryLock,
   acquireAdvisoryLocks,
   lockAccountRow,
+  lockAccountRowKeyShare,
   lockAccountStatementRow,
   lockAccountsForBalanceWrite,
   lockCategoryOwnerExclusive,
@@ -238,6 +239,7 @@ describe("common/db/locks", () => {
       const [sql, params] = manager.query.mock.calls[0];
       expect(sql).toContain("FROM accounts");
       expect(sql).toContain("FOR UPDATE");
+      expect(sql).not.toContain("KEY SHARE");
       expect(sql).toContain("user_id = $2");
       expect(params).toEqual(["acc-1", "user-1"]);
       expect(row).toEqual({ id: "acc-1" });
@@ -247,6 +249,30 @@ describe("common/db/locks", () => {
       manager.query.mockResolvedValue([]);
 
       expect(await lockAccountRow(asManager(), "acc-1", "user-1")).toBeNull();
+    });
+  });
+
+  describe("lockAccountRowKeyShare", () => {
+    it("selects FOR KEY SHARE, never FOR UPDATE, scoped to the owner", async () => {
+      manager.query.mockResolvedValue([{ id: "acc-1" }]);
+
+      const row = await lockAccountRowKeyShare(asManager(), "acc-1", "user-1");
+
+      const [sql, params] = manager.query.mock.calls[0];
+      expect(sql).toContain("FROM accounts");
+      expect(sql).toContain("FOR KEY SHARE");
+      expect(sql).not.toContain("FOR UPDATE");
+      expect(sql).toContain("user_id = $2");
+      expect(params).toEqual(["acc-1", "user-1"]);
+      expect(row).toEqual({ id: "acc-1" });
+    });
+
+    it("returns null when no row matched", async () => {
+      manager.query.mockResolvedValue([]);
+
+      expect(
+        await lockAccountRowKeyShare(asManager(), "acc-1", "user-1"),
+      ).toBeNull();
     });
   });
 

@@ -1,5 +1,5 @@
 import { EntityManager } from "typeorm";
-import { lockAccountRow } from "../common/db/locks";
+import { lockAccountRow, lockAccountRowKeyShare } from "../common/db/locks";
 import {
   AmountPrecisionCurrency,
   assertAmountPrecision,
@@ -15,13 +15,40 @@ import {
  * `TransactionReconciliationService.bulkReconcile` (D4), so both answer the
  * same way to a repeat and refuse the same balances (INV-STATEMENT-001).
  *
- * Lock order for every statement writer, `bulkReconcile` included: the account
- * row first (`lockStatementAccount`, owner-scoped `FOR UPDATE`), then anything
- * else -- `bulkReconcile`'s transaction rows, a PATCH's or DELETE's statement
- * row (`lockAccountStatementRow`), the upsert's conflicting row. That is rule 1
- * of docs/concurrency-and-idempotency.md section 5 (accounts before
- * transactions), the order a bank sync takes, so a reconcile and a sync of
- * one account serialize on the account row instead of crossing.
+ * Lock order for every statement writer: the account row first
+ * (`lockStatementAccount`), then anything else -- `bulkReconcile`'s transaction
+ * rows, a PATCH's or DELETE's statement row (`lockAccountStatementRow`), the
+ * upsert's conflicting row. That is rule 1 of
+ * docs/concurrency-and-idempotency.md section 5 (accounts before
+ * transactions). Two modes are taken on the account:
+ *
+ *   - `"update"` (`FOR UPDATE`, `lockAccountRow`): the statement routes (POST,
+ *     PATCH, DELETE). The account-document upload and every balance writer
+ *     that calls `lockAccountsForBalanceWrite` take the same mode.
+ *   - `"keyShare"` (`FOR KEY SHARE`, `lockAccountRowKeyShare`): `bulkReconcile`,
+ *     which then row-locks the account's transactions.
+ *
+ * Why no pair forms a cycle:
+ *
+ *   - statement route vs `bulkReconcile`: `FOR UPDATE` and `FOR KEY SHARE`
+ *     conflict, and each takes the account as its first lock, so the second
+ *     waits for the first to commit. Every statement writer is therefore
+ *     serialized on the account, which keeps the PATCH's date-collision read
+ *     sound: no statement can land between that read and the commit.
+ *   - `bulkReconcile` vs a bank sync, an import or a recalculation
+ *     (`lockAccountsForBalanceWrite`, then transactions): same conflict, same
+ *     account-first order, so they serialize too.
+ *   - `bulkReconcile` vs a transaction edit (`TransactionsService.update`,
+ *     `updateStatus`, `remove`), which row-locks the transaction and then
+ *     writes `current_balance` with a plain `UPDATE`, a `FOR NO KEY UPDATE`
+ *     row lock: that does not conflict with `FOR KEY SHARE`, so the edit never
+ *     waits on `bulkReconcile`'s account lock and the only wait between them
+ *     is `bulkReconcile` waiting on the edit's transaction row. A `FOR UPDATE`
+ *     here would make the edit wait on the account while holding the
+ *     transaction row `bulkReconcile` waits for: `40P01`.
+ *
+ * The statement `INSERT` in `bulkReconcile` needs nothing stronger: its
+ * foreign-key check takes `FOR KEY SHARE` on the account, already held.
  */
 
 /** The account a statement write runs under, locked, with its currency. */
@@ -33,18 +60,31 @@ export interface StatementAccount {
 }
 
 /**
- * Row-lock the account owner-scoped and read its currency's places, or null
- * when the account is missing or not `userId`'s (a delegate and a joint-account
- * grantee included, D7). The currency row is read `FOR KEY SHARE`
- * (`loadCurrencyPlaces`), as every writer of an account-currency amount reads
- * it, so a decimal-places lowering in flight is waited out.
+ * How `lockStatementAccount` locks the account row: `"update"` for the
+ * statement routes, `"keyShare"` for `bulkReconcile` (the reasoning is at the
+ * top of this file).
+ */
+export type StatementAccountLockMode = "update" | "keyShare";
+
+/**
+ * Lock the account owner-scoped in `mode` and read its currency's places, or
+ * null when the account is missing or not `userId`'s (a delegate and a
+ * joint-account grantee included, D7). The currency row is read `FOR KEY
+ * SHARE` (`loadCurrencyPlaces`), as every writer of an account-currency amount
+ * reads it, so a decimal-places lowering in flight is waited out. Either mode
+ * conflicts with the `FOR UPDATE` an account update takes, so the currency
+ * read below cannot change before the commit.
  */
 export async function lockStatementAccount(
   manager: EntityManager,
   accountId: string,
   userId: string,
+  mode: StatementAccountLockMode,
 ): Promise<StatementAccount | null> {
-  const locked = await lockAccountRow(manager, accountId, userId);
+  const locked =
+    mode === "keyShare"
+      ? await lockAccountRowKeyShare(manager, accountId, userId)
+      : await lockAccountRow(manager, accountId, userId);
   if (!locked) return null;
   const rows: { currency_code: string }[] = await manager.query(
     `SELECT currency_code FROM accounts WHERE id = $1 AND user_id = $2`,

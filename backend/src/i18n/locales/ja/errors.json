@@ -58,6 +58,7 @@
     "updateClosed": "閉鎖された口座は更新できません",
     "changeCurrencyWithTransactions": "取引のある口座の通貨は変更できません。",
     "changeCurrencyWithBalanceOrSchedules": "開始残高または予定取引がある口座の通貨は変更できません。",
+    "changeCurrencyWithStatementBalances": "この口座には残高が記録された明細があります。通貨を変更する前に、それらの残高を消去するか明細を削除してください。",
     "alreadyClosed": "口座はすでに閉鎖されています",
     "closeWithFutureTransactions": "将来の日付の取引がある口座は閉鎖できません。今日より後の日付の取引が {{ count }} 件あります。先に削除または無効化してください。",
     "closeWithHoldings": "証券を保有している投資口座は閉鎖できません（{{ symbols }}）。先に売却または移管してください。",

@@ -655,11 +655,24 @@ export class TransactionReconciliationService {
     let changedTransferLegId: string | undefined;
     const outcome = await withScopedDb(this.dataSource, async (m) => {
       // The account first (docs/concurrency-and-idempotency.md section 5,
-      // rule 1: accounts before transactions), as every statement writer takes
-      // it before the statement row. Its statement is written below, after the
-      // status writes; a missing or foreign account is refused here, before
-      // any row is locked or written.
-      const account = await lockStatementAccount(m, accountId, userId);
+      // rule 1: accounts before transactions), FOR KEY SHARE, owner-scoped.
+      // That mode conflicts with the FOR UPDATE the statement routes, the
+      // account-document upload and lockAccountsForBalanceWrite (bank sync,
+      // import, recalculation) take on the account first, so those serialize
+      // with this reconcile rather than cross it, and no statement lands
+      // between the PATCH's date read and its commit. It does not conflict
+      // with the FOR NO KEY UPDATE a transaction edit's plain balance UPDATE
+      // takes after row-locking the transaction, so an edit holding a row
+      // locked below never waits on this lock: no cycle (the full reasoning
+      // is in account-statement-write.ts). The statement INSERT's foreign-key
+      // check takes the same KEY SHARE, already held. A missing or foreign
+      // account is refused here, before any row is locked or written.
+      const account = await lockStatementAccount(
+        m,
+        accountId,
+        userId,
+        "keyShare",
+      );
       if (!account) {
         throw new NotFoundException(
           tr("errors.accountStatements.accountNotFound", "Account not found"),
@@ -756,7 +769,7 @@ export class TransactionReconciliationService {
       // D4, INV-STATEMENT-001) in this transaction, after every refusal above
       // and every status write, so a refused reconcile leaves no statement and
       // a repeated one leaves one row (the shared upsert), under the account
-      // lock taken at the top of the transaction.
+      // KEY SHARE lock taken at the top of the transaction.
       await upsertAccountStatement(
         m,
         userId,

@@ -58,6 +58,7 @@
     "updateClosed": "[XX-Cannot update a closed account-XX]",
     "changeCurrencyWithTransactions": "[XX-Cannot change the currency of an account that has transactions.-XX]",
     "changeCurrencyWithBalanceOrSchedules": "[XX-Cannot change the currency of an account that has an opening balance or scheduled transactions.-XX]",
+    "changeCurrencyWithStatementBalances": "[XX-This account has statements with a recorded balance. Clear those balances or delete the statements before changing its currency.-XX]",
     "alreadyClosed": "[XX-Account is already closed-XX]",
     "closeWithFutureTransactions": "[XX-Cannot close an account with future-dated transactions. It has {{ count }} transaction(s) dated after today; delete or void them first.-XX]",
     "closeWithHoldings": "[XX-Cannot close an investment account that still holds securities ({{ symbols }}); sell or transfer them first.-XX]",

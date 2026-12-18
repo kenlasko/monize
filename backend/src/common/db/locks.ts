@@ -528,12 +528,12 @@ export async function lockWarrantyRow(
  * The same owner-scoped `FOR UPDATE` doctrine as `lockWarrantyRow`, for the
  * writes that hang off an account rather than move its balance: an account
  * document's upload, which counts the account's documents against its cap
- * under this lock (audit P4-017), and a statement's write. `FOR UPDATE`, the
- * mode `lockAccountsForBalanceWrite` takes, so a transaction that holds this
- * and later moves the balance re-enters its own lock rather than upgrading a
- * weaker one. Scoped to `userId` in the query, not only by the policy, so a
- * joint-account grantee or a delegate reads the owner's account as absent
- * whatever the `RLS_MODE`.
+ * under this lock (audit P4-017), and the statement routes' writes. `FOR
+ * UPDATE`, the mode `lockAccountsForBalanceWrite` takes, so a transaction that
+ * holds this and later moves the balance re-enters its own lock rather than
+ * upgrading a weaker one. Scoped to `userId` in the query, not only by the
+ * policy, so a joint-account grantee or a delegate reads the owner's account
+ * as absent whatever the `RLS_MODE`.
  */
 export interface LockedAccountRow {
   id: string;
@@ -544,11 +544,59 @@ export async function lockAccountRow(
   id: string,
   userId: string,
 ): Promise<LockedAccountRow | null> {
-  const rows: { id: string }[] = await manager.query(
-    `SELECT id
+  return selectOwnedAccountRow(manager, id, userId, "update");
+}
+
+/**
+ * Lock one account `FOR KEY SHARE`, owner-scoped like `lockAccountRow`, or
+ * null when it is gone or not this user's.
+ *
+ * For a writer that must exclude the account's `FOR UPDATE` holders but not
+ * the plain `UPDATE accounts SET current_balance = ...` of a transaction edit.
+ * Row-lock modes in PostgreSQL: `FOR KEY SHARE` conflicts only with `FOR
+ * UPDATE` (and a key-changing `UPDATE` or `DELETE`), never with `FOR NO KEY
+ * UPDATE`, which is what a plain `UPDATE` of a non-key column takes. So:
+ *
+ *   - against `lockAccountRow` / `lockAccountsForBalanceWrite` (`FOR UPDATE`)
+ *     it serializes, both waiting on the account row they each take first;
+ *   - against a transaction edit, which row-locks the transaction and then
+ *     moves the balance with a plain `UPDATE` (`FOR NO KEY UPDATE`), it never
+ *     waits and is never waited on, so an edit holding the transaction row
+ *     cannot form a cycle with a holder of this lock waiting for that row.
+ *
+ * It is the lock an `INSERT` of a row referencing the account takes anyway
+ * (the foreign-key check), so a holder that then inserts such a row re-enters
+ * its own lock. `TransactionReconciliationService.bulkReconcile` takes it,
+ * through `lockStatementAccount(..., "keyShare")`.
+ */
+export async function lockAccountRowKeyShare(
+  manager: EntityManager,
+  id: string,
+  userId: string,
+): Promise<LockedAccountRow | null> {
+  return selectOwnedAccountRow(manager, id, userId, "keyShare");
+}
+
+/** The two literal statements, so no SQL text is interpolated. */
+const OWNED_ACCOUNT_ROW_SQL = {
+  update: `SELECT id
        FROM accounts
       WHERE id = $1 AND user_id = $2
         FOR UPDATE`,
+  keyShare: `SELECT id
+       FROM accounts
+      WHERE id = $1 AND user_id = $2
+        FOR KEY SHARE`,
+} as const;
+
+async function selectOwnedAccountRow(
+  manager: EntityManager,
+  id: string,
+  userId: string,
+  mode: keyof typeof OWNED_ACCOUNT_ROW_SQL,
+): Promise<LockedAccountRow | null> {
+  const rows: { id: string }[] = await manager.query(
+    OWNED_ACCOUNT_ROW_SQL[mode],
     [id, userId],
   );
   const row = rows[0];
@@ -565,8 +613,8 @@ export async function lockAccountRow(
  * `RLS_MODE`. Only the statement row is locked (`FOR UPDATE OF s`): a
  * statement's attachment cap is the statement's alone, and leaving the account
  * unlocked keeps this path out of the account-then-statement order a statement
- * write takes (`lockAccountRow`, then this), so neither can wait on the other
- * in a cycle.
+ * write takes (`lockStatementAccount`, then this), so neither can wait on the
+ * other in a cycle.
  */
 export interface LockedAccountStatementRow {
   id: string;

@@ -58,6 +58,7 @@
     "updateClosed": "Impossibile aggiornare un conto chiuso",
     "changeCurrencyWithTransactions": "Impossibile cambiare la valuta di un conto che ha transazioni.",
     "changeCurrencyWithBalanceOrSchedules": "Impossibile cambiare la valuta di un conto con saldo iniziale o transazioni pianificate.",
+    "changeCurrencyWithStatementBalances": "Questo conto ha estratti conto con un saldo registrato. Cancella quei saldi o elimina gli estratti conto prima di cambiarne la valuta.",
     "alreadyClosed": "Il conto è già chiuso",
     "closeWithFutureTransactions": "Impossibile chiudere un conto con transazioni con data futura. Ha {{ count }} transazione/i con data successiva a oggi; eliminale o annullale prima.",
     "closeWithHoldings": "Impossibile chiudere un conto di investimento che detiene ancora titoli ({{ symbols }}); vendili o trasferiscili prima.",

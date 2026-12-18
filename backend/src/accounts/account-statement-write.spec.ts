@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
-import { lockAccountRow } from "../common/db/locks";
+import { lockAccountRow, lockAccountRowKeyShare } from "../common/db/locks";
 import { Currency } from "../currencies/entities/currency.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
@@ -37,14 +37,18 @@ describe("account-statement-write", () => {
     currencies = currencyPlacesRepoMock({ BTC: 8 });
     manager = createScopedDbMocks([[Currency, currencies]]).manager;
     (lockAccountRow as jest.Mock).mockReset().mockResolvedValue(null);
+    (lockAccountRowKeyShare as jest.Mock).mockReset().mockResolvedValue(null);
   });
 
   const m = () => manager as unknown as EntityManager;
 
   describe("lockStatementAccount", () => {
     it("is null for a missing or foreign account and reads nothing further", async () => {
-      expect(await lockStatementAccount(m(), "acc-1", userId)).toBeNull();
+      expect(
+        await lockStatementAccount(m(), "acc-1", userId, "update"),
+      ).toBeNull();
       expect(lockAccountRow).toHaveBeenCalledWith(m(), "acc-1", userId);
+      expect(lockAccountRowKeyShare).not.toHaveBeenCalled();
       expect(manager.query).not.toHaveBeenCalled();
       expect(currencies.query).not.toHaveBeenCalled();
     });
@@ -53,7 +57,12 @@ describe("account-statement-write", () => {
       (lockAccountRow as jest.Mock).mockResolvedValue({ id: "acc-2" });
       manager.query.mockResolvedValue([{ currency_code: "BTC" }]);
 
-      const account = await lockStatementAccount(m(), "acc-2", userId);
+      const account = await lockStatementAccount(
+        m(),
+        "acc-2",
+        userId,
+        "update",
+      );
 
       expect(account).toEqual(coin);
       expect(
@@ -63,11 +72,31 @@ describe("account-statement-write", () => {
       expect(currencies.query.mock.calls[0][0]).toContain("FOR KEY SHARE");
     });
 
+    it("locks FOR KEY SHARE in keyShare mode, never FOR UPDATE", async () => {
+      (lockAccountRowKeyShare as jest.Mock).mockResolvedValue({ id: "acc-1" });
+      manager.query.mockResolvedValue([{ currency_code: "USD" }]);
+
+      expect(
+        await lockStatementAccount(m(), "acc-1", userId, "keyShare"),
+      ).toEqual(fiat);
+      expect(lockAccountRowKeyShare).toHaveBeenCalledWith(m(), "acc-1", userId);
+      expect(lockAccountRow).not.toHaveBeenCalled();
+    });
+
+    it("is null in keyShare mode for a missing or foreign account", async () => {
+      expect(
+        await lockStatementAccount(m(), "acc-1", userId, "keyShare"),
+      ).toBeNull();
+      expect(manager.query).not.toHaveBeenCalled();
+    });
+
     it("reads a fiat currency at four money places", async () => {
       (lockAccountRow as jest.Mock).mockResolvedValue({ id: "acc-1" });
       manager.query.mockResolvedValue([{ currency_code: "USD" }]);
 
-      expect(await lockStatementAccount(m(), "acc-1", userId)).toEqual(fiat);
+      expect(
+        await lockStatementAccount(m(), "acc-1", userId, "update"),
+      ).toEqual(fiat);
     });
   });
 

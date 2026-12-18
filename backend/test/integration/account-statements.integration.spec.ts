@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
 import { AccountStatementsService } from "@/accounts/account-statements.service";
+import { AccountsService } from "@/accounts/accounts.service";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import { Transaction } from "@/transactions/entities/transaction.entity";
@@ -20,6 +21,7 @@ import {
   clockStamps,
   createTestAccount,
 } from "../helpers/test-factories";
+import { waitForLockWaiters } from "../helpers/race";
 
 /**
  * Account statements against a real PostgreSQL under RLS enforcement
@@ -37,6 +39,7 @@ describe("Account statements under RLS enforcement", () => {
   let db: DataSource;
   let statements: AccountStatementsService;
   let transactions: TransactionsService;
+  let accounts: AccountsService;
 
   let aliceId: string;
   let bobId: string;
@@ -72,6 +75,7 @@ describe("Account statements under RLS enforcement", () => {
       strict: false,
     });
     transactions = harness.module.get(TransactionsService);
+    accounts = harness.module.get(AccountsService, { strict: false });
   });
 
   afterAll(async () => {
@@ -90,7 +94,8 @@ describe("Account statements under RLS enforcement", () => {
       "users",
     ]);
     await db.query(
-      `INSERT INTO currencies (code, name, symbol) VALUES ('USD', 'US Dollar', '$')
+      `INSERT INTO currencies (code, name, symbol)
+       VALUES ('USD', 'US Dollar', '$'), ('EUR', 'Euro', 'E')
        ON CONFLICT DO NOTHING`,
     );
     aliceId = (await createTestUserDirect(db, { firstName: "Alice" })).id;
@@ -420,6 +425,96 @@ describe("Account statements under RLS enforcement", () => {
       );
       expect(files).toEqual([{ account_id: accountId }]);
       expect(await tombstones()).toBe(1);
+    });
+  });
+
+  describe("bulkReconcile against a transaction edit (two connections)", () => {
+    it("never deadlocks with an edit that holds the row and then moves the balance", async () => {
+      const txId = await seedTransaction();
+      // Connection A is the edit path's lock order: the transaction row
+      // FOR UPDATE, then a plain UPDATE of the account balance (FOR NO KEY
+      // UPDATE). bulkReconcile, on its own connection, takes the account
+      // first and then waits on the transaction row A holds. A FOR UPDATE on
+      // the account there makes A's balance UPDATE wait on it: 40P01.
+      const editor = db.createQueryRunner();
+      await editor.connect();
+      try {
+        await editor.startTransaction();
+        await editor.query(
+          `SELECT id FROM transactions WHERE id = $1 FOR UPDATE`,
+          [txId],
+        );
+
+        let reconcileSettled = false;
+        const reconcile = asAlice(() =>
+          transactions.bulkReconcile(
+            aliceId,
+            accountId,
+            [txId],
+            "2026-11-30",
+            -10,
+          ),
+        ).finally(() => {
+          reconcileSettled = true;
+        });
+        reconcile.catch(() => undefined);
+        await waitForLockWaiters(db, 1, { stop: () => reconcileSettled });
+
+        await editor.query(
+          `UPDATE accounts SET current_balance = current_balance + 1 WHERE id = $1`,
+          [accountId],
+        );
+        await editor.commitTransaction();
+
+        await expect(reconcile).resolves.toEqual({ reconciled: 1 });
+      } finally {
+        if (editor.isTransactionActive) await editor.rollbackTransaction();
+        await editor.release();
+      }
+      const [{ current_balance }] = await db.query(
+        `SELECT current_balance FROM accounts WHERE id = $1`,
+        [accountId],
+      );
+      expect(current_balance).toBe("1.00000000");
+      expect(await statementRows()).toEqual([
+        { statement_date: "2026-11-30", statement_balance: "-10.00000000" },
+      ]);
+    });
+  });
+
+  describe("the account's currency", () => {
+    const currencyOf = async (): Promise<string> =>
+      (
+        await db.query(`SELECT currency_code FROM accounts WHERE id = $1`, [
+          accountId,
+        ])
+      )[0].currency_code;
+
+    it("refuses a currency change while a statement records a balance", async () => {
+      await asAlice(() =>
+        statements.ensure(aliceId, accountId, {
+          statementDate: "2026-11-30",
+          statementBalance: -100,
+        }),
+      );
+
+      await expect(
+        asAlice(() =>
+          accounts.update(aliceId, accountId, { currencyCode: "EUR" }),
+        ),
+      ).rejects.toThrow(/statements with a recorded balance/);
+      expect(await currencyOf()).toBe("USD");
+    });
+
+    it("allows it when no statement records a balance", async () => {
+      await asAlice(() =>
+        statements.ensure(aliceId, accountId, { statementDate: "2026-11-30" }),
+      );
+
+      await asAlice(() =>
+        accounts.update(aliceId, accountId, { currencyCode: "EUR" }),
+      );
+      expect(await currencyOf()).toBe("EUR");
     });
   });
 });

@@ -58,6 +58,7 @@
     "updateClosed": "無法更新已關閉的科目",
     "changeCurrencyWithTransactions": "無法更改有交易記錄的科目貨幣。",
     "changeCurrencyWithBalanceOrSchedules": "無法變更有期初餘額或排程交易的帳戶的貨幣。",
+    "changeCurrencyWithStatementBalances": "此帳戶有已記錄結餘的對帳單。變更其貨幣前，請清除這些結餘或刪除這些對帳單。",
     "alreadyClosed": "科目已關閉",
     "closeWithFutureTransactions": "無法關閉含有未來日期交易的帳戶。此帳戶有 {{ count }} 筆日期晚於今天的交易；請先刪除或作廢這些交易。",
     "closeWithHoldings": "無法關閉仍持有證券的投資帳戶（{{ symbols }}）；請先賣出或轉出。",
