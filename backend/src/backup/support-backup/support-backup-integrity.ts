@@ -91,12 +91,20 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       refTable: "transactions",
       onMissing: "dropRow",
     },
-    // The other parent (WTY-003: exactly one of the two is set, so a null here
-    // is a transaction's attachment, not a dangling link). A warranty's
+    // Another parent (WTY-003: exactly one parent is set, so a null here is
+    // another parent's attachment, not a dangling link). A warranty's
     // document cannot outlive its warranty (ON DELETE CASCADE), hence dropRow.
     {
       column: "warranty_id",
       refTable: "warranties",
+      onMissing: "dropRow",
+    },
+    // The account parents: an account's document and a statement's file
+    // cannot outlive their parent (ON DELETE CASCADE), hence dropRow.
+    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+    {
+      column: "account_statement_id",
+      refTable: "account_statements",
       onMissing: "dropRow",
     },
     // A scan pair's original points at the visible attachment it was scanned
@@ -353,6 +361,10 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
   ],
   loan_scenarios: [
+    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+  ],
+  // A statement cannot outlive its account (NOT NULL, CASCADE).
+  account_statements: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
   ],
   // A fee cannot outlive its mortgage or its category (both NOT NULL, CASCADE).

@@ -494,6 +494,13 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM warranty_claims WHERE user_id = $1 ORDER BY claim_date, created_at, id",
     },
     {
+      // An account's statements (one per statement date). Restored after
+      // accounts and before transaction_attachments, whose rows can name a
+      // statement as their parent.
+      key: "account_statements",
+      sql: "SELECT * FROM account_statements WHERE user_id = $1 ORDER BY account_id, statement_date, id",
+    },
+    {
       // The deleted-transactions audit (issue #777): the user's own record of
       // what they removed, kept for as long as the account exists. Ids inside it
       // name rows that no longer exist and are not references.

@@ -35,6 +35,9 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["loan_fees", "user_id"],
   ["loan_rate_changes", "user_id"],
   ["loan_scenarios", "user_id"],
+  // Cascades from `accounts`; listed for its owner column. Its files cascade
+  // from it.
+  ["account_statements", "user_id"],
   ["gem_strategies", "user_id"],
   ["monte_carlo_scenarios", "user_id"],
   ["bank_sync_connections", "user_id"],
@@ -137,7 +140,8 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   shared_delivery_receipts: "cascades from shared_activity",
   shared_memberships: "cascades from shared_groups",
   shared_person_links: "cascades from shared_people and shared_groups",
-  transaction_attachments: "cascades from transactions",
+  transaction_attachments:
+    "cascades from its parent: a transaction, warranty, account or statement",
   transaction_rule_applications: "cascades from transaction_rules",
   warranty_claims: "cascades from warranties",
   ai_relay_attachment_blobs: "cascades from ai_relay_attachments",

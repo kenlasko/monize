@@ -396,6 +396,11 @@ export async function deleteAllUserData(
   await manager.query("DELETE FROM loan_scenarios WHERE user_id = $1", [
     userId,
   ]);
+  // Statements cascade from accounts; their files went with the attachments
+  // above. Cleared here so a backup that carries none leaves none behind.
+  await manager.query("DELETE FROM account_statements WHERE user_id = $1", [
+    userId,
+  ]);
 
   // Clear account FK references to categories before deleting accounts
   await manager.query(

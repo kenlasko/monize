@@ -269,6 +269,14 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
   },
   { table: "warranty_claims", countKey: "warrantyClaims", scopeToUser: true },
   {
+    // After `accounts`, which it references (NOT NULL, ON DELETE CASCADE),
+    // and before `transaction_attachments`, whose rows can name a statement
+    // as their parent.
+    table: "account_statements",
+    countKey: "accountStatements",
+    scopeToUser: true,
+  },
+  {
     table: "transaction_attachments",
     countKey: "transactionAttachments",
     scopeToUser: true,

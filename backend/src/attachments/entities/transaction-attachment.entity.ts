@@ -12,6 +12,8 @@ import { ApiProperty } from "@nestjs/swagger";
 import { User } from "../../users/entities/user.entity";
 import { Transaction } from "../../transactions/entities/transaction.entity";
 import { Warranty } from "../../warranties/entities/warranty.entity";
+import { Account } from "../../accounts/entities/account.entity";
+import { AccountStatement } from "../../accounts/entities/account-statement.entity";
 import {
   DEFAULT_DOCUMENT_KIND,
   DOCUMENT_KINDS,
@@ -19,11 +21,12 @@ import {
 } from "../attachment-parent";
 
 /**
- * Metadata for a file attached to a transaction, warranty, shared group or
- * shared entry. Shared publication creates an independent attachment.
+ * Metadata for a file attached to a transaction, warranty, shared group,
+ * shared entry, account or account statement. Shared publication creates an
+ * independent attachment.
  *
- * Exactly one of `transactionId`, `warrantyId`, `sharedGroupId` and
- * `sharedEntryId` is set (WTY-003, SE-011,
+ * Exactly one of `transactionId`, `warrantyId`, `sharedGroupId`,
+ * `sharedEntryId`, `accountId` and `accountStatementId` is set (WTY-003, SE-011,
  * `chk_attachment_one_parent` in database/schema.sql). That CHECK is declared
  * in SQL only, as the warranty entity's cross-column rules are: the RLS spec's
  * generic row seeder leaves every nullable, non-ownership foreign key NULL and
@@ -37,6 +40,12 @@ import {
 @Entity("transaction_attachments")
 @Index(["transactionId"])
 @Index(["warrantyId"])
+@Index("idx_attachments_account", ["accountId"], {
+  where: "account_id IS NOT NULL",
+})
+@Index("idx_attachments_account_statement", ["accountStatementId"], {
+  where: "account_statement_id IS NOT NULL",
+})
 // Declared here as well as in the migration, because the database-backed suites
 // build their schema from the entities: without them a scan pair's integrity is
 // a property of production alone, and the suites that exist to prove it would
@@ -89,6 +98,24 @@ export class TransactionAttachment {
 
   @Column({ type: "uuid", name: "shared_entry_id", nullable: true })
   sharedEntryId: string | null;
+
+  /** The private parent account, when this is one of an account's documents. */
+  @ApiProperty({ example: "account-uuid", nullable: true })
+  @Column({ type: "uuid", name: "account_id", nullable: true })
+  accountId: string | null;
+
+  @ManyToOne(() => Account, { onDelete: "CASCADE", nullable: true })
+  @JoinColumn({ name: "account_id" })
+  account?: Account | null;
+
+  /** The private parent statement, when this is one of a statement's files. */
+  @ApiProperty({ example: "account-statement-uuid", nullable: true })
+  @Column({ type: "uuid", name: "account_statement_id", nullable: true })
+  accountStatementId: string | null;
+
+  @ManyToOne(() => AccountStatement, { onDelete: "CASCADE", nullable: true })
+  @JoinColumn({ name: "account_statement_id" })
+  accountStatement?: AccountStatement | null;
 
   @Column({
     type: "varchar",
