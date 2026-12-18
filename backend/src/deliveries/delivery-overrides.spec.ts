@@ -6,6 +6,7 @@ import {
 import {
   fakeDeliveryDb,
   isWrite,
+  TARGET_LOCKED,
   type FakeDeliveryDb,
 } from "../test-helpers/delivery-testing";
 import {
@@ -109,6 +110,20 @@ describe("startTracking", () => {
     expect(db.query.mock.calls[0][1]).toEqual([TX, USER]);
   });
 
+  it("locks the transaction before reading it, so a delete that commits first is a 404, not a foreign-key violation", async () => {
+    const db = fakeDeliveryDb([[/FROM transactions t/, []]]);
+
+    await expect(startTracking(db.manager, USER, input)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+
+    const [first, second] = db.statements();
+    expect(first).toMatch(/FOR KEY SHARE OF t/);
+    expect(second).toMatch(/FROM transactions t/);
+    expect(second).not.toMatch(/FOR KEY SHARE/);
+    expect(writes(db)).toEqual([]);
+  });
+
   it("refuses a transfer, as an email link is refused", async () => {
     const db = fakeDeliveryDb([
       [/FROM transactions t/, [linkable({ is_transfer: true })]],
@@ -170,6 +185,7 @@ describe("startTracking", () => {
 describe("updateDelivery", () => {
   it("refuses a tracking number another package of the transaction holds", async () => {
     const db = fakeDeliveryDb([
+      TARGET_LOCKED,
       [
         /FROM deliveries d/,
         [
@@ -187,7 +203,10 @@ describe("updateDelivery", () => {
   });
 
   it("locks every delivery of the transaction, then writes only what changed", async () => {
-    const db = fakeDeliveryDb([[/FROM deliveries d/, [deliveryRow()]]]);
+    const db = fakeDeliveryDb([
+      TARGET_LOCKED,
+      [/FROM deliveries d/, [deliveryRow()]],
+    ]);
     db.deliveries.findOne.mockResolvedValue(deliveryEntity());
 
     await updateDelivery(db.manager, USER, D1, {
@@ -208,6 +227,19 @@ describe("updateDelivery", () => {
     await expect(
       updateDelivery(db.manager, USER, D1, { carrier: "UPS" }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("is a 404 when the transaction went away since the delivery was read", async () => {
+    const db = fakeDeliveryDb([[/FROM deliveries d/, [deliveryRow()]]]);
+    db.deliveries.findOne.mockResolvedValue(deliveryEntity());
+
+    await expect(
+      updateDelivery(db.manager, USER, D1, { carrier: "UPS" }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.statements().some((sql) => /FROM deliveries d/.test(sql))).toBe(
+      false,
+    );
+    expect(writes(db)).toEqual([]);
   });
 });
 
@@ -291,7 +323,7 @@ describe("stopTracking", () => {
 });
 
 describe("linkEvent", () => {
-  it("refuses another user's transaction before any lock or write (INV-DELIVERY-004)", async () => {
+  it("refuses another user's transaction before any delivery lock or write (INV-DELIVERY-004)", async () => {
     const db = fakeDeliveryDb([[/FROM transactions t/, []]]);
     db.events.findOne.mockResolvedValue(eventEntity({ deliveryId: null }));
 

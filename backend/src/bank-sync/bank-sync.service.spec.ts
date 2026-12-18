@@ -269,6 +269,7 @@ describe("BankSyncService", () => {
       touchedSecurityIds: [],
       affectedAccountIds: [],
       settledScheduleIds: [],
+      writtenDates: [],
     });
 
     const module: TestingModule = await Test.createTestingModule({
@@ -545,6 +546,7 @@ describe("BankSyncService", () => {
           touchedSecurityIds: [],
           affectedAccountIds: [],
           settledScheduleIds: ["st-loan"],
+          writtenDates: [],
         };
       });
       (repriceSettledLoanTemplates as jest.Mock).mockImplementation(
@@ -580,6 +582,7 @@ describe("BankSyncService", () => {
           touchedSecurityIds: [],
           affectedAccountIds: ["loan-1", ACCOUNT_ID, "loan-1"],
           settledScheduleIds: [],
+          writtenDates: [],
         };
       });
       netWorth.triggerDebouncedRecalc.mockImplementation((accountId) => {
@@ -619,6 +622,7 @@ describe("BankSyncService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
 
       const result = await sync();
@@ -716,6 +720,7 @@ describe("BankSyncService", () => {
           touchedSecurityIds: [],
           affectedAccountIds: [],
           settledScheduleIds: [],
+          writtenDates: [],
         };
       });
       jobClaims.releaseLease.mockImplementation(async () => {
@@ -776,6 +781,7 @@ describe("BankSyncService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
       await sync();
       expect(netWorth.triggerDebouncedRecalc).toHaveBeenCalledWith(
@@ -795,6 +801,7 @@ describe("BankSyncService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
       await sync();
       expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
@@ -815,6 +822,7 @@ describe("BankSyncService", () => {
           touchedSecurityIds: [],
           affectedAccountIds: ["loan-1", ACCOUNT_ID, "loan-1"],
           settledScheduleIds: [],
+          writtenDates: [],
         };
       });
       rateHistoryCatchUp.start.mockImplementation(() => {
@@ -856,6 +864,7 @@ describe("BankSyncService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
 
       await sync();
@@ -1390,6 +1399,7 @@ describe("BankSyncService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
       const result = await service.syncAccount(
         USER_ID,
@@ -1413,6 +1423,7 @@ describe("BankSyncService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
       await service.syncAccount(
         USER_ID,

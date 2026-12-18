@@ -1,5 +1,6 @@
 import type { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
+import { linkableTransactionSql } from "../email-receipts/pipeline/linkable-transaction";
 import { MAX_PLACE_ATTEMPTS } from "./delivery-limits";
 import { deliveryChanged } from "./delivery-errors";
 import {
@@ -26,24 +27,30 @@ import { chooseDelivery } from "./match/choose-delivery";
  * other way round, so two writers cannot hold each other's next lock
  * (docs/concurrency-and-idempotency.md section 5):
  *
- *   1. the email (`email_receipts`, `FOR UPDATE`), only on the scan's path
- *      and the receipt delete (`deleteLockedReceipt`);
- *   2. the target transaction, `FOR KEY SHARE` (`lockDeliveries`), the lock a
- *      new delivery's foreign key would take anyway, taken before any
- *      delivery lock: a transaction delete, which cascades into the
- *      deliveries, then waits for this write or this write for it, never
- *      both;
- *   3. deliveries, every one the write touches in ONE statement,
+ *   1. the target transaction, `FOR KEY SHARE` (`lockTargetTransaction`,
+ *      also the first statement of `lockDeliveries`), the lock a new
+ *      delivery's foreign key would take anyway. A transaction delete takes
+ *      the row `FOR UPDATE` first and then, through its cascades, the email
+ *      that names it (`email_receipts.transaction_id ON DELETE SET NULL`),
+ *      its deliveries and their events; taken first here, the two queue on
+ *      the transaction and never hold each other's next lock;
+ *   2. deliveries, every one the write touches in ONE statement,
  *      `ORDER BY id FOR UPDATE` (`lockDeliveries`): the target transaction's
  *      and the delivery an event leaves;
+ *   3. the email (`email_receipts`, `FOR UPDATE`), only on the scan's path
+ *      (`DeliveriesService.recordEmailEvent`) and the email deletes
+ *      (`deleteLockedReceipt`, the bulk delete, the mailbox removal), which
+ *      take no transaction or delivery lock before it;
  *   4. delivery events, by id.
  *
- * A writer that must know which delivery an event is on reads the event
- * without a lock first, takes 2 and 3, then locks the event and re-checks
- * that it is still where it was read (`deliveryChanged` when not). An event a
- * transaction inserts itself is invisible to every other transaction until it
- * commits, so the scan's insert before step 2 orders nothing.
- * `recomputeDelivery`'s own lock of the delivery is re-entrant under step 3.
+ * The scan therefore reads the email and matches it without a lock, takes 1
+ * and 2 for the transaction the match names, then locks the email and
+ * re-checks it (`delivery_scanned_at`, and the receipt link the match read)
+ * before inserting the event. A writer that must know which delivery an
+ * event is on likewise reads the event without a lock first, takes 1 and 2,
+ * then locks the event and re-checks that it is still where it was read
+ * (`deliveryChanged` when not). `recomputeDelivery`'s own lock of the
+ * delivery is re-entrant under step 2.
  */
 
 /** A delivery row as `lockDeliveries` returns it, locked. */
@@ -56,23 +63,59 @@ export interface LockedDelivery {
   createdAt: Date;
 }
 
+/** The target transaction as `lockTargetTransaction` locked it. */
+export interface LockedTarget {
+  /**
+   * Whether it may be named for an email (`linkableTransactionSql`: not a
+   * transfer, not VOID, not an investment row). An automatic match places an
+   * event only on a linkable one; a person's link is refused with
+   * `loadLinkableTransaction`'s words.
+   */
+  linkable: boolean;
+}
+
 /**
- * Lock (steps 2 and 3) `transactionId` `FOR KEY SHARE`, then every delivery
+ * Step 1 of the lock order: the user's transaction, `FOR KEY SHARE`, or null
+ * when the user has none by that id (a delete that committed first, or
+ * another user's). Re-entrant: a second call in the transaction takes
+ * nothing new.
+ */
+export async function lockTargetTransaction(
+  m: EntityManager,
+  userId: string,
+  transactionId: string,
+): Promise<LockedTarget | null> {
+  const rows = returnedRows<{ linkable: boolean }>(
+    await m.query(
+      `SELECT (${linkableTransactionSql("t")}) AS linkable
+         FROM transactions t
+        WHERE t.id = $1 AND t.user_id = $2
+          FOR KEY SHARE OF t`,
+      [transactionId, userId],
+    ),
+  );
+  const row = rows[0];
+  return row ? { linkable: row.linkable === true } : null;
+}
+
+/**
+ * Lock (steps 1 and 2) `transactionId` `FOR KEY SHARE`, then every delivery
  * of it and each of `deliveryIds`, the user's only, in one statement ordered
- * by id.
+ * by id. A `transactionId` the user no longer has is refused with
+ * `deliveryChanged` before any delivery is locked, so no caller goes on to a
+ * foreign-key violation; a caller for whom a gone target is an answer (the
+ * scan, the rematch) asks `lockTargetTransaction` first.
  */
 export async function lockDeliveries(
   m: EntityManager,
   userId: string,
   scope: { transactionId?: string | null; deliveryIds?: readonly string[] },
 ): Promise<LockedDelivery[]> {
-  if (scope.transactionId) {
-    await m.query(
-      `SELECT t.id FROM transactions t
-        WHERE t.id = $1 AND t.user_id = $2
-          FOR KEY SHARE`,
-      [scope.transactionId, userId],
-    );
+  if (
+    scope.transactionId &&
+    !(await lockTargetTransaction(m, userId, scope.transactionId))
+  ) {
+    throw deliveryChanged();
   }
   const rows = returnedRows<{
     id: string;
@@ -158,7 +201,7 @@ export interface PlacedEvent {
  * Attach a locked (or newly inserted) event to the delivery `chooseDelivery`
  * picks among `transactionId`'s deliveries, creating or adopting one, then
  * recompute that delivery. `locked` holds the rows the caller locked under
- * step 2; the transaction's are taken from it. A delivery created by a
+ * steps 1 and 2; the transaction's are taken from it. A delivery created by a
  * concurrent writer between the lock and the insert makes the insert a no-op
  * (`ON CONFLICT DO NOTHING` on `uq_deliveries_transaction_tracking`), and the
  * choice is made again over the deliveries as they now are. The caller has
@@ -327,7 +370,7 @@ export async function dismissEmailEvent(
 
 /**
  * The user's event, or null. With `lock`, the row is locked (`FOR UPDATE`,
- * step 3 of the lock order): take the deliveries it may touch first.
+ * step 4 of the lock order): take the deliveries it may touch first.
  */
 export function findEvent(
   m: EntityManager,

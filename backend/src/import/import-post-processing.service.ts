@@ -1,4 +1,10 @@
-import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  forwardRef,
+} from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
@@ -14,6 +20,10 @@ import { RateHistoryCatchUpService } from "../currencies/rate-history-catch-up.s
 import { moneyDecimalsFor, roundMoney } from "../common/round.util";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import { todayYMD } from "../common/date-utils";
+import {
+  ALL_RECENT_EVENTS,
+  DeliveryRematchScheduler,
+} from "../deliveries/delivery-rematch-scheduler";
 
 /**
  * The work every import pipeline does once its rows are written: recompute
@@ -46,6 +56,9 @@ export class ImportPostProcessingService {
     private securitiesService: SecuritiesService,
     @Inject(forwardRef(() => RateHistoryCatchUpService))
     private rateHistoryCatchUp: RateHistoryCatchUpService,
+    // Optional, last, so hand-built specs need no double; ImportModule
+    // imports DeliveriesModule, so the application always supplies it.
+    @Optional() private readonly deliveryRematch?: DeliveryRematchScheduler,
   ) {}
 
   async run(
@@ -218,6 +231,13 @@ export class ImportPostProcessingService {
     // schedule's next installment is priced on the ledger the import left,
     // in its own transaction after the commit (INV-CACHE-001).
     await repriceSettledLoanTemplates(this.dataSource, settledScheduleIds);
+
+    // The imported rows may be the purchases waiting delivery emails were
+    // about: one rematch for the whole import, scheduled after its commit,
+    // over every recent unmatched event, since an import does not collect
+    // its rows' dates (docs/specs/delivery-tracking.md section 1). Both
+    // importers end here, the `.mny` one included.
+    this.deliveryRematch?.schedule(userId, ALL_RECENT_EVENTS);
   }
 
   private recalculateNetWorth(

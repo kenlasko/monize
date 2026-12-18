@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
-import { deleteUnmatchedEventOfEmail } from "../../deliveries/delivery-email-disposal";
+import { deleteUnmatchedEventsOfEmails } from "../../deliveries/delivery-email-disposal";
 import { tr } from "../../i18n/translate";
 import { EmailReceipt } from "../entities/email-receipt.entity";
 import { removeLinkRows } from "../linking/link-rows";
@@ -109,6 +109,6 @@ export async function deleteLockedReceipt(
   // The rows go through the helper first, so a component only this settlement
   // used falls back to awaiting_settlement (the cascade would leave its reason).
   await removeLinkRows(m, userId, [receipt.id]);
-  await deleteUnmatchedEventOfEmail(m, userId, receipt.id);
+  await deleteUnmatchedEventsOfEmails(m, userId, [receipt.id]);
   await m.getRepository(EmailReceipt).delete({ id: receipt.id, userId });
 }

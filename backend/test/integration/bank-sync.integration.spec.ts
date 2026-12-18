@@ -3296,6 +3296,59 @@ describe("Bank sync (integration)", () => {
       );
     });
 
+    it("delete-and-import carries the deleted row's deliveries, with their events and ids, to the bank's row", async () => {
+      const [delivery] = await query<{ id: string }>(
+        `INSERT INTO deliveries
+           (user_id, transaction_id, tracking_number, carrier, status, status_at)
+         VALUES ($1, $2, '1Z999AA10123456784', 'UPS', 'delivered',
+                 '2026-12-04T15:00:00Z')
+         RETURNING id`,
+        [aliceId, manualId],
+      );
+      await query(
+        `INSERT INTO delivery_events
+           (user_id, delivery_id, status, occurred_at, source, detected_by,
+            match_kind)
+         VALUES ($1, $2, 'in_transit', '2026-12-02T10:00:00Z', 'email', 'rules', 'reference'),
+                ($1, $2, 'delivered', '2026-12-04T15:00:00Z', 'manual', 'manual', 'manual')`,
+        [aliceId, delivery.id],
+      );
+      const eventsBefore = await query(
+        `SELECT id, status, source, match_kind, occurred_at FROM delivery_events ORDER BY id`,
+      );
+
+      const view = await preview();
+      await syncWith(view.planFingerprint, {
+        importKeys: [KEY.r2, KEY.r3, KEY.r4],
+        replaceKeys: [KEY.r1],
+      });
+
+      const bankRowId = (await ledgerOf(KEY.r1))?.transaction_id;
+      expect(bankRowId).toBeTruthy();
+      expect(
+        await query(
+          `SELECT id, transaction_id, tracking_number, carrier, status
+             FROM deliveries`,
+        ),
+      ).toEqual([
+        {
+          id: delivery.id,
+          transaction_id: bankRowId,
+          tracking_number: "1Z999AA10123456784",
+          carrier: "UPS",
+          status: "delivered",
+        },
+      ]);
+      expect(
+        await query(
+          `SELECT id, status, source, match_kind, occurred_at FROM delivery_events ORDER BY id`,
+        ),
+      ).toEqual(eventsBefore);
+      expect(
+        await query(`SELECT DISTINCT delivery_id FROM delivery_events`),
+      ).toEqual([{ delivery_id: delivery.id }]);
+    });
+
     it("refuses a merge once the pair is not the one the preview showed, and writes nothing", async () => {
       const view = await preview();
       // A closer match entered in another tab: r1 now pairs with it.

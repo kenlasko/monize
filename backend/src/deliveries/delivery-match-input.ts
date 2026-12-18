@@ -63,8 +63,9 @@ export function toDeliveryEmail(row: DeliveryEmailRow): DeliveryEmail {
 
 /**
  * The user's stored email, or null. With `lock`, the row is locked
- * (`FOR UPDATE`) for the rest of the transaction: the first lock of the
- * delivery lock order (`delivery-recorder.ts`).
+ * (`FOR UPDATE`) for the rest of the transaction: step 3 of the delivery
+ * lock order (`delivery-recorder.ts`), after the target transaction and its
+ * deliveries.
  */
 export async function loadDeliveryEmail(
   m: EntityManager,

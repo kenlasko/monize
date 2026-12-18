@@ -32,6 +32,7 @@ import { settlePendingPriceWrites } from "@/securities/security-price.service";
 import { settlePendingHistoryWrites } from "@/action-history/action-history.service";
 import { settlePendingAccountRecalcs } from "@/net-worth/net-worth.service";
 import { settlePendingRateHistoryFills } from "@/currencies/rate-history-catch-up.service";
+import { settlePendingDeliveryRematches } from "@/deliveries/delivery-rematch-scheduler";
 import { DatabaseStorageProvider } from "@/attachments/storage/database-storage.provider";
 import type { AttachmentStorageProvider } from "@/attachments/storage/attachment-storage.interface";
 import { ATTACHMENT_STORAGE_PROVIDER } from "@/attachments/storage/attachment-storage.interface";
@@ -229,6 +230,10 @@ export async function cleanTables(
   // without awaiting it, and its reads of `transactions` deadlocked against
   // this truncate (ofx-import-fitid, "deadlock detected" in cleanTables).
   await settlePendingAccountRecalcs();
+  // And for the delivery rematch a transaction write schedules on a debounce
+  // timer: it reads `transactions` and writes `deliveries` well after the
+  // write that armed it returned.
+  await settlePendingDeliveryRematches();
   const tables = tableNames.join(", ");
   await dataSource.query(`TRUNCATE ${tables} CASCADE`);
 }

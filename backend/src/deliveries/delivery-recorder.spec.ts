@@ -1,10 +1,14 @@
 import { ConflictException } from "@nestjs/common";
-import { fakeDeliveryDb } from "../test-helpers/delivery-testing";
+import {
+  fakeDeliveryDb,
+  TARGET_LOCKED,
+} from "../test-helpers/delivery-testing";
 import type { DeliveryEmail } from "./delivery-match-input";
 import {
   dismissEmailEvent,
   insertEmailEvent,
   lockDeliveries,
+  lockTargetTransaction,
   markDeliveryScanned,
   placeEvent,
   recomputeDelivery,
@@ -132,9 +136,41 @@ describe("recomputeDelivery (INV-DELIVERY-001)", () => {
   });
 });
 
+describe("lockTargetTransaction (step 1 of the lock order)", () => {
+  it("locks the user's transaction FOR KEY SHARE and says whether it may be named for an email", async () => {
+    const db = fakeDeliveryDb([[/FOR KEY SHARE OF t/, [{ linkable: false }]]]);
+
+    await expect(lockTargetTransaction(db.manager, USER, TX)).resolves.toEqual({
+      linkable: false,
+    });
+
+    const [sql, params] = db.query.mock.calls[0];
+    expect(sql).toMatch(/is_transfer = false[\s\S]*'VOID'[\s\S]*investment/);
+    expect(sql).toMatch(/t\.user_id = \$2\s+FOR KEY SHARE OF t/);
+    expect(params).toEqual([TX, USER]);
+  });
+
+  it("answers null for a transaction the user no longer has", async () => {
+    const db = fakeDeliveryDb();
+    await expect(
+      lockTargetTransaction(db.manager, USER, TX),
+    ).resolves.toBeNull();
+  });
+});
+
 describe("lockDeliveries", () => {
+  it("refuses a target transaction that is gone before locking any delivery", async () => {
+    const db = fakeDeliveryDb();
+
+    await expect(
+      lockDeliveries(db.manager, USER, { transactionId: TX }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(db.statements()).toHaveLength(1);
+  });
+
   it("locks the transaction's deliveries and the named ones in ONE statement ordered by id", async () => {
     const db = fakeDeliveryDb([
+      TARGET_LOCKED,
       [
         /FROM deliveries d/,
         [
@@ -260,6 +296,7 @@ describe("placeEvent", () => {
   it("chooses again over the deliveries as they now are when a concurrent writer created one first", async () => {
     let inserts = 0;
     const db = fakeDeliveryDb([
+      TARGET_LOCKED,
       [
         /INSERT INTO deliveries/,
         () => {

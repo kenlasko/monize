@@ -126,6 +126,7 @@ import {
   assertSplitInvestmentCashLeg,
   editChangesCashLegFigures,
   editReplacesSplits,
+  isInvestmentCashLeg,
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
@@ -201,7 +202,15 @@ import {
 } from "../common/bulk-create.types";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
-import { DeliveriesService } from "../deliveries/deliveries.service";
+import {
+  ALL_RECENT_EVENTS,
+  DeliveryRematchScheduler,
+  type RematchRequest,
+} from "../deliveries/delivery-rematch-scheduler";
+import {
+  rematchDatesForCreate,
+  rematchDatesForUpdate,
+} from "./delivery-rematch-dates";
 import {
   readSplitLegs,
   supersedeReplacedSplitLegs,
@@ -283,13 +292,6 @@ export interface CreateTransactionOptions {
     securityIds: Set<string>;
     settledScheduleIds: Set<string>;
   };
-  /**
-   * Set by a caller writing many rows one create at a time (`createBulk`,
-   * `POST /transactions/bulk`): this create does not rematch delivery
-   * events, and the caller calls `rematchDeliveriesAfterCommit` once after
-   * its last row.
-   */
-  deferDeliveryRematch?: boolean;
 }
 
 /**
@@ -735,7 +737,7 @@ export class TransactionsService {
     private rulesApplier: TransactionRulesApplierService,
     // Optional, last, so hand-built specs need no double; TransactionsModule
     // imports DeliveriesModule, so the application always supplies it.
-    @Optional() private readonly deliveries?: DeliveriesService,
+    @Optional() private readonly deliveryRematch?: DeliveryRematchScheduler,
   ) {}
 
   async create(
@@ -1105,12 +1107,16 @@ export class TransactionsService {
         userId,
         touchedSecurityIds,
       );
-      if (options?.deferDeliveryRematch !== true) {
-        await this.rematchDeliveriesAfterCommit(userId);
-      }
     }
 
     const result = await this.findOne(userId, savedTransactionId);
+    // Read back after the create rules ran, so a rule that made the row a
+    // transfer is seen. A row created here has no investment row of its own
+    // (a trade writes its cash leg through the investment service), so the
+    // row's own values decide whether it is linkable.
+    if (!deferred) {
+      this.rematchDeliveriesAfterCommit(userId, rematchDatesForCreate(result));
+    }
     if (options?.recordHistory !== false) {
       this.recordTransactionAction(userId, result, "create");
     }
@@ -1144,12 +1150,7 @@ export class TransactionsService {
     for (let index = 0; index < rows.length; index++) {
       const { dto, createPayeeIfMissing } = rows[index];
       try {
-        created.push(
-          await createRow(dto, {
-            createPayeeIfMissing,
-            deferDeliveryRematch: true,
-          }),
-        );
+        created.push(await createRow(dto, { createPayeeIfMissing }));
       } catch (error) {
         skipped.push({ index, reason: bulkSkipReason(error) });
         this.logger.warn(
@@ -1159,7 +1160,6 @@ export class TransactionsService {
         );
       }
     }
-    if (created.length > 0) await this.rematchDeliveriesAfterCommit(userId);
     return { created, skipped };
   }
 
@@ -4888,7 +4888,11 @@ export class TransactionsService {
         userId,
         touchedSecurityIds,
       );
-      await this.rematchDeliveriesAfterCommit(userId);
+      await this.rematchDeliveriesAfterUpdate(
+        userId,
+        transaction,
+        finalTransaction,
+      );
     }
 
     if (options?.recordHistory === false) return finalTransaction;
@@ -5173,30 +5177,54 @@ export class TransactionsService {
   /**
    * Delivery tracking's second match (docs/specs/delivery-tracking.md section
    * 1, "Matched twice"): a status email often arrives before the person
-   * enters the purchase, so after a create or an edit commits, the user's
-   * unmatched delivery events are matched again
-   * (`DeliveriesService.rematchUnmatched`, one transaction per event). One
-   * indexed read (`idx_delivery_events_unmatched`) when there are none.
+   * enters the purchase, so after a write commits, `userId`'s unmatched
+   * delivery events around `request`'s transaction dates are matched again.
+   * Scheduled, never awaited: `DeliveryRematchScheduler` debounces the
+   * owner's writes into one `rematchUnmatched` under the owner's own
+   * identity, so a save, a bulk create or a grantee's joint write pays
+   * nothing for it, and a failure is logged there, never thrown.
    *
-   * Never inside the write's transaction, and never able to fail it: inside
-   * a caller's open transaction (an ambient scoped manager) it does nothing,
-   * because the write has not committed and a failed statement there would
-   * abort the caller's transaction; and a failure is logged, not thrown. A
-   * path that skips it (a write deferred into a caller's transaction, a bulk
-   * edit) is caught up by the mailbox poll, whose delivery pass ends with
-   * the same rematch. Bulk writers call it once after their last row.
+   * Never armed inside a caller's open transaction (an ambient scoped
+   * manager): the write has not committed, and the timer could fire before
+   * it does. A path that skips it (a write deferred into a caller's
+   * transaction, a bulk edit) is caught up by the mailbox poll, whose
+   * delivery pass ends with the full rematch.
    */
-  async rematchDeliveriesAfterCommit(userId: string): Promise<void> {
-    if (!this.deliveries || getActiveScopedManager()) return;
+  rematchDeliveriesAfterCommit(userId: string, request: RematchRequest): void {
+    if (request !== ALL_RECENT_EVENTS && request.length === 0) return;
+    if (!this.deliveryRematch || getActiveScopedManager()) return;
+    this.deliveryRematch.schedule(userId, request);
+  }
+
+  /**
+   * The rematch after an edit: only when a value matching reads changed
+   * (`rematchDatesForUpdate`, against the row read before the write; a
+   * concurrent write between that read and the lock scheduled its own), and
+   * never for an investment row's cash leg, which no email is matched to.
+   */
+  private async rematchDeliveriesAfterUpdate(
+    userId: string,
+    before: Transaction,
+    after: Transaction,
+  ): Promise<void> {
+    const dates = rematchDatesForUpdate(before, after);
+    if (dates.length === 0 || !this.deliveryRematch) return;
+    if (getActiveScopedManager()) return;
     try {
-      await this.deliveries.rematchUnmatched(userId);
+      const cashLeg = await withScopedDb(this.dataSource, (m) =>
+        isInvestmentCashLeg(m, after.id),
+      );
+      if (cashLeg) return;
     } catch (error) {
+      // The edit has committed: an unanswered question only costs a rematch
+      // that finds nothing to place.
       this.logger.warn(
-        `Delivery rematch after a transaction write failed user=${userId}: ${
+        `Investment check before a delivery rematch failed user=${userId}: ${
           error instanceof Error ? error.constructor.name : "unknown error"
         }`,
       );
     }
+    this.rematchDeliveriesAfterCommit(userId, dates);
   }
 
   /**

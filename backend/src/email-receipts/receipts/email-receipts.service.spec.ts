@@ -1275,7 +1275,7 @@ describe("EmailReceiptsService.remove", () => {
     const [sql, params] = manager.query.mock.calls[index];
     // Only the unmatched one: a matched event outlives the mailbox copy.
     expect(sql).toContain("delivery_id IS NULL");
-    expect(params).toEqual([ID, USER]);
+    expect(params).toEqual([[ID], USER]);
     expect(manager.query.mock.invocationCallOrder[index]).toBeLessThan(
       receiptRepo.delete.mock.invocationCallOrder[0],
     );
@@ -2045,8 +2045,40 @@ describe("EmailReceiptsService.bulk", () => {
   it("runs in one transaction", async () => {
     const h = bulkSetup([locked(A)]);
     await h.service.bulk(USER, "delete", { ids: [A] }, 1);
-    // Lock, close, the link rows (a component loses its reason first), delete.
-    expect(h.manager.query.mock.calls.length).toBe(4);
+    // Lock, close, the link rows (a component loses its reason first), the
+    // unmatched delivery events, delete.
+    expect(h.manager.query.mock.calls.length).toBe(5);
+  });
+
+  it("deletes the unmatched delivery events of the emails it deletes, after their locks and before the emails", async () => {
+    const h = bulkSetup([locked(A)]);
+    await h.service.bulk(USER, "delete", { ids: [A] }, 1);
+    const calls = h.manager.query.mock.calls.map(([sql, params]) => ({
+      sql: String(sql),
+      params,
+    }));
+    const lock = calls.findIndex((c) => /FOR UPDATE OF r/.test(c.sql));
+    const events = calls.findIndex((c) =>
+      c.sql.includes("DELETE FROM delivery_events"),
+    );
+    const receipts = calls.findIndex((c) =>
+      c.sql.includes("DELETE FROM email_receipts"),
+    );
+    expect(lock).toBeGreaterThanOrEqual(0);
+    expect(events).toBeGreaterThan(lock);
+    expect(events).toBeLessThan(receipts);
+    expect(calls[events].sql).toContain("delivery_id IS NULL");
+    expect(calls[events].params).toEqual([[A], USER]);
+  });
+
+  it("deletes no delivery event when it only ignores", async () => {
+    const h = bulkSetup([locked(A)]);
+    await h.service.bulk(USER, "ignore", { ids: [A] }, 1);
+    expect(
+      h.manager.query.mock.calls.some(([sql]) =>
+        String(sql).includes("DELETE FROM delivery_events"),
+      ),
+    ).toBe(false);
   });
 
   it("deletes the link rows of deleted settlements before the receipts", async () => {

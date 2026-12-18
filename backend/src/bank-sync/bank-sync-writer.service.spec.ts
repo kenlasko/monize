@@ -7,6 +7,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { I18nService } from "nestjs-i18n";
 import { DataSource } from "typeorm";
 import { AccountsService } from "../accounts/accounts.service";
+import * as deliveryCarryOver from "../deliveries/delivery-carry-over";
 import {
   Account,
   AccountSubType,
@@ -267,6 +268,7 @@ describe("BankSyncWriterService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: ["2026-09-10"],
       });
       const ledgerInsert = statements(
         "INSERT INTO bank_sync_imported_transactions",
@@ -341,6 +343,7 @@ describe("BankSyncWriterService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: ["2026-09-10"],
       });
       expect(manager.create).toHaveBeenCalledTimes(1);
       expect(payees.findByName).toHaveBeenCalledTimes(1);
@@ -405,6 +408,7 @@ describe("BankSyncWriterService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
       expect(manager.create).not.toHaveBeenCalled();
       expect(rulesApplier.applyToNew).not.toHaveBeenCalled();
@@ -643,13 +647,26 @@ describe("BankSyncWriterService", () => {
   });
 
   describe("after the write committed", () => {
-    it("rematches the user's delivery events once, even with no security touched", async () => {
-      await service.dispatchAfterCommit("user-1", { touchedSecurityIds: [] });
+    it("schedules the delivery rematch around the written dates, even with no security touched", async () => {
+      await service.dispatchAfterCommit("user-1", {
+        touchedSecurityIds: [],
+        writtenDates: ["2026-05-01", "2026-05-03"],
+      });
       expect(
         transactionsService.rematchDeliveriesAfterCommit,
-      ).toHaveBeenCalledWith("user-1");
+      ).toHaveBeenCalledWith("user-1", ["2026-05-01", "2026-05-03"]);
       expect(
         transactionsService.dispatchDeferredRecompute,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("schedules no rematch when the sync wrote no transaction", async () => {
+      await service.dispatchAfterCommit("user-1", {
+        touchedSecurityIds: [],
+        writtenDates: [],
+      });
+      expect(
+        transactionsService.rematchDeliveriesAfterCommit,
       ).not.toHaveBeenCalled();
     });
   });
@@ -1482,6 +1499,7 @@ describe("BankSyncWriterService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: ["2026-09-10"],
       });
       expect(insertedKeys()).toEqual(["ref:1", "ref:3"]);
       expect(manager.create).toHaveBeenCalledTimes(2);
@@ -1517,6 +1535,7 @@ describe("BankSyncWriterService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: ["2026-09-10"],
       });
       const exceptions = statements(
         "INSERT INTO bank_sync_imported_transactions",
@@ -1605,6 +1624,7 @@ describe("BankSyncWriterService", () => {
         touchedSecurityIds: [],
         affectedAccountIds: [],
         settledScheduleIds: [],
+        writtenDates: [],
       });
       expect(manager.create).not.toHaveBeenCalled();
       expect(insertedKeys()).toEqual([]);
@@ -1895,6 +1915,11 @@ describe("BankSyncWriterService", () => {
         }),
       );
       expect(outcome).toMatchObject({ imported: 2, merged: 1 });
+      // The delivery rematch covers the merged row's date before and after.
+      expect([...outcome.writtenDates].sort()).toEqual([
+        "2026-09-08",
+        "2026-09-10",
+      ]);
       const claim = ledgerClaims().find((params) => params[2] === "ref:1");
       expect(claim?.[4]).toBe("tx-manual");
       expect(merges()).toHaveLength(1);
@@ -1969,11 +1994,57 @@ describe("BankSyncWriterService", () => {
             accountIds: expect.any(Set),
             securityIds: expect.any(Set),
           },
+          beforeWrite: expect.any(Function),
         },
       );
       expect(order).toEqual(["remove", "create"]);
       expect(outcome).toMatchObject({ imported: 1, replaced: 1 });
       expect(ledgerClaims()[0][4]).toBeUndefined();
+    });
+
+    it("replaces: carries the deleted row's deliveries, read under its delete's lock, to the bank's row", async () => {
+      accountHolding();
+      const held = { deliveries: [] };
+      const hold = jest
+        .spyOn(deliveryCarryOver, "holdDeliveriesOf")
+        .mockResolvedValue(held);
+      const carry = jest
+        .spyOn(deliveryCarryOver, "carryHeldDeliveries")
+        .mockResolvedValue(undefined);
+      const lockedManager = { marker: "delete's manager" };
+      transactionsService.remove.mockImplementation(
+        async (
+          _user: string,
+          _id: string,
+          options: { beforeWrite: (m: unknown) => Promise<void> },
+        ) => {
+          await options.beforeWrite(lockedManager);
+          return [];
+        },
+      );
+      manager.save.mockImplementation(async (entity: object) => ({
+        ...entity,
+        id: "tx-bank",
+      }));
+      try {
+        await service.write(
+          input(rows(), {
+            expectedFingerprint: planFingerprint(rows(), undefined, PAIRS),
+            selection: { ...NO_LISTS, replaceKeys: ["ref:1"] },
+          }),
+        );
+        expect(hold).toHaveBeenCalledWith(lockedManager, USER_ID, "tx-manual");
+        expect(carry).toHaveBeenCalledWith(
+          expect.anything(),
+          USER_ID,
+          held,
+          "tx-bank",
+        );
+        expect(carry).toHaveBeenCalledTimes(1);
+      } finally {
+        hold.mockRestore();
+        carry.mockRestore();
+      }
     });
 
     it("deletes nothing for a replace whose key a concurrent sync claimed first", async () => {

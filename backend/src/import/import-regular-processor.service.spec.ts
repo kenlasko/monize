@@ -1,3 +1,4 @@
+import * as deliveryCarryOver from "../deliveries/delivery-carry-over";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
@@ -137,6 +138,55 @@ describe("ImportRegularProcessorService", () => {
       } as unknown as TransactionRulesApplierService,
       exchangeRateService as unknown as ExchangeRateService,
     );
+  });
+
+  describe("processTransaction: a duplicate's replacement", () => {
+    it("carries the replaced row's held deliveries to the row it writes, which it marks as the replacement", async () => {
+      const held = { deliveries: [] };
+      const carry = jest
+        .spyOn(deliveryCarryOver, "carryHeldDeliveries")
+        .mockResolvedValue(undefined);
+      try {
+        const ctx = makeContext({
+          supersedes: "old-tx",
+          supersededDeliveries: held,
+        });
+
+        await service.processTransaction(ctx, {
+          date: "2025-01-15",
+          amount: -10,
+          payee: "Shop",
+        });
+
+        const created = managerOf(ctx).create.mock;
+        const at = (created.calls as unknown[][]).findIndex(
+          ([entity]) => entity === Transaction,
+        );
+        const { id } = created.results[at].value as { id: string };
+        expect(carry).toHaveBeenCalledWith(ctx.manager, userId, held, id);
+        const superseded = (managerOf(ctx).query.mock.calls as unknown[][])
+          .map(([sql]) => String(sql))
+          .some((sql) => sql.includes("UPDATE deleted_transactions"));
+        expect(superseded).toBe(true);
+      } finally {
+        carry.mockRestore();
+      }
+    });
+
+    it("carries nothing for a row that replaces nothing", async () => {
+      const carry = jest
+        .spyOn(deliveryCarryOver, "carryHeldDeliveries")
+        .mockResolvedValue(undefined);
+      try {
+        await service.processTransaction(makeContext(), {
+          date: "2025-01-15",
+          amount: -10,
+        });
+        expect(carry).not.toHaveBeenCalled();
+      } finally {
+        carry.mockRestore();
+      }
+    });
   });
 
   describe("processTransaction: money precision", () => {

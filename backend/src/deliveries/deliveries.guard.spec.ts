@@ -181,6 +181,8 @@ describe("INV-DELIVERY-003: delivery tracking writes only its own tables", () =>
         "delivery-recorder.ts",
         "delivery-overrides.ts",
         "delivery-email-disposal.ts",
+        "delivery-carry-over.ts",
+        "delivery-match-target.ts",
         "deliveries-read.ts",
       ]),
     );

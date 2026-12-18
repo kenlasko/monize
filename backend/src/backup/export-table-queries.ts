@@ -282,10 +282,11 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // Delivery tracking: a package's status read from the stored emails above,
   // or set by hand. Derived from mailbox copies that are not exported, so an
   // event would restore naming an email that is not there, and every row names
-  // a transaction id that a restore re-mints. The deliveries cascade from their
-  // transactions, so a restore's deletes clear them, and the next poll reads
-  // the mailbox again. A hand-entered status is lost on restore: the stated
-  // cost (docs/specs/delivery-tracking.md section 3).
+  // a transaction id that a restore re-mints. A restore deletes the user's
+  // deliveries and events and marks the stored emails unread by the delivery
+  // pass (`forgetDeliveriesForRestore`), so the next poll reads them again. A
+  // hand-entered status is lost on restore: the stated cost
+  // (docs/specs/delivery-tracking.md section 3).
   "deliveries",
   "delivery_events",
 ]);

@@ -88,12 +88,6 @@ export class TransactionBulkCreateService {
       results.push(await this.createRow(actor, row, position - 1));
     }
     results.sort((a, b) => a.index - b.index);
-    // Each owned row deferred its delivery rematch; one for the whole batch.
-    if (results.some((r) => r.status === "created")) {
-      await this.transactionsService.rematchDeliveriesAfterCommit(
-        actor.effectiveUserId,
-      );
-    }
 
     const count = (status: BulkCreateRowStatus) =>
       results.filter((r) => r.status === status).length;
@@ -165,7 +159,6 @@ export class TransactionBulkCreateService {
     return owned
       ? this.transactionsService.createWithOutcome(actor.effectiveUserId, dto, {
           actorIsNotOwner: false,
-          deferDeliveryRematch: true,
         })
       : this.jointRegister.createWithOutcome(actor.realUserId, dto);
   }

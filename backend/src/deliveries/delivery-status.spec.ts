@@ -4,7 +4,6 @@ import {
   type DeliveryStateEvent,
   furthestStatus,
   isDeliveryStatus,
-  leastAdvancedStatus,
   statusRank,
 } from "./delivery-status";
 
@@ -21,14 +20,6 @@ describe("status order", () => {
     );
     expect(furthestStatus(["delivered", "in_transit"])).toBe("delivered");
     expect(furthestStatus([])).toBeNull();
-  });
-
-  it("leastAdvancedStatus picks the least advanced, null for none", () => {
-    expect(leastAdvancedStatus(["delivered", "in_transit", "delivered"])).toBe(
-      "in_transit",
-    );
-    expect(leastAdvancedStatus(["out_for_delivery"])).toBe("out_for_delivery");
-    expect(leastAdvancedStatus([])).toBeNull();
   });
 });
 

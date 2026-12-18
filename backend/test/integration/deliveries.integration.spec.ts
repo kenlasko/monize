@@ -6,8 +6,13 @@ import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import { DeliveriesModule } from "@/deliveries/deliveries.module";
 import { DeliveriesService } from "@/deliveries/deliveries.service";
+import {
+  DeliveryRematchScheduler,
+  settlePendingDeliveryRematches,
+} from "@/deliveries/delivery-rematch-scheduler";
 import { DeliveryScanService } from "@/deliveries/delivery-scan.service";
 import type { DeliveryStatusAiService } from "@/deliveries/delivery-status-ai.service";
+import { bulkActOnReceipts } from "@/email-receipts/receipts/receipt-bulk";
 import {
   deleteLockedReceipt,
   lockReceipt,
@@ -89,15 +94,19 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
 
   async function seedEmail(
     subject: string,
-    over: { receivedAt?: string; status?: string } = {},
+    over: {
+      receivedAt?: string;
+      status?: string;
+      transactionId?: string;
+    } = {},
   ): Promise<string> {
     uid++;
     const [row] = await query<{ id: string }>(
       `INSERT INTO email_receipts
          (user_id, mailbox_id, uid_validity, uid, from_address, from_domain,
-          subject, received_at, body_text, status, updated_at)
+          subject, received_at, body_text, status, updated_at, transaction_id)
        VALUES ($1, $2, 1, $3, 'orders@shop.example.com', 'shop.example.com',
-               $4, $5, 'Thanks for shopping', $6, '2026-12-02T10:00:00Z')
+               $4, $5, 'Thanks for shopping', $6, '2026-12-02T10:00:00Z', $7)
        RETURNING id`,
       [
         aliceId,
@@ -106,6 +115,7 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
         subject,
         over.receivedAt ?? "2026-12-02T10:00:00Z",
         over.status ?? "pending",
+        over.transactionId ?? null,
       ],
     );
     return row.id;
@@ -409,5 +419,229 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
     expect(left).toEqual([
       { email_receipt_id: null, delivery_id: expect.any(String) },
     ]);
+  });
+
+  describe("the rematch a transaction write schedules (spec section 1)", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+    /**
+     * An unmatched event whose email names the seeded transaction's Ref #,
+     * dated against the real clock: the scheduler passes no `now`, so the
+     * 45-day recency is today's.
+     */
+    async function recentUnmatchedEvent(): Promise<{
+      eventId: string;
+      transactionDate: string;
+    }> {
+      const today = Date.now();
+      const transactionDate = ymd(new Date(today - 3 * DAY));
+      await query(
+        `UPDATE transactions SET transaction_date = $1 WHERE id = $2`,
+        [transactionDate, aliceTxId],
+      );
+      const sentAt = new Date(today - 2 * DAY).toISOString();
+      const emailId = await seedEmail("Your order ABCD1234 has shipped", {
+        receivedAt: sentAt,
+      });
+      const [row] = await query<{ id: string }>(
+        `INSERT INTO delivery_events
+           (user_id, email_receipt_id, status, occurred_at, source, detected_by)
+         VALUES ($1, $2, 'in_transit', $3, 'email', 'rules') RETURNING id`,
+        [aliceId, emailId, sentAt],
+      );
+      return { eventId: row.id, transactionDate };
+    }
+
+    const eventDelivery = async (eventId: string) =>
+      (
+        await query<{ delivery_id: string | null }>(
+          `SELECT delivery_id FROM delivery_events WHERE id = $1`,
+          [eventId],
+        )
+      )[0].delivery_id;
+
+    it("selects only the events a write's dates can match", async () => {
+      const { eventId, transactionDate } = await recentUnmatchedEvent();
+      const farAfter = ymd(new Date(Date.now() + 30 * DAY));
+
+      await expect(
+        asAlice(() =>
+          deliveries.rematchUnmatched(aliceId, {
+            transactionDates: [farAfter],
+          }),
+        ),
+      ).resolves.toEqual({ examined: 0, matched: 0 });
+      expect(await eventDelivery(eventId)).toBeNull();
+
+      await expect(
+        asAlice(() =>
+          deliveries.rematchUnmatched(aliceId, {
+            transactionDates: [farAfter, transactionDate],
+          }),
+        ),
+      ).resolves.toEqual({ examined: 1, matched: 1 });
+      expect(await eventDelivery(eventId)).toEqual(expect.any(String));
+    });
+
+    it("matches the event once the debounced rematch runs under the owner's own identity", async () => {
+      const { eventId, transactionDate } = await recentUnmatchedEvent();
+
+      // Armed with no ambient identity at all, as a timer fires.
+      module.get(DeliveryRematchScheduler).schedule(aliceId, [transactionDate]);
+      expect(await eventDelivery(eventId)).toBeNull();
+      await settlePendingDeliveryRematches();
+
+      expect(await eventDelivery(eventId)).toEqual(expect.any(String));
+    });
+  });
+
+  describe("the lock order: transaction, deliveries, email, event (delivery-recorder.ts)", () => {
+    const read = {
+      status: "in_transit" as const,
+      trackingNumber: null,
+      detectedBy: "rules" as const,
+    };
+
+    /** Polls until some backend waits on a row lock: the scan is queued. */
+    async function untilSomeoneWaits(): Promise<void> {
+      const deadline = Date.now() + 15_000;
+      while (Date.now() < deadline) {
+        const [row] = await query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`,
+        );
+        if (row.n > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      throw new Error("the scan never waited on a lock");
+    }
+
+    /**
+     * Two connections. A transaction delete takes the row FOR UPDATE, then
+     * its cascade sets `email_receipts.transaction_id` to NULL on the email
+     * the receipt pipeline linked to it (strategy 2's pair). The scan used to
+     * lock that email first and the transaction second, so the two held each
+     * other's next lock and PostgreSQL aborted one with 40P01. Now the scan
+     * queues on the transaction holding nothing, the delete goes through, and
+     * the scan finds its target gone: the event stays unmatched and the email
+     * is marked scanned.
+     */
+    it("a transaction delete and a scan of its receipt-linked email both complete", async () => {
+      const emailId = await seedEmail("Shipped", {
+        transactionId: aliceTxId,
+      });
+      const deleter = db.createQueryRunner();
+      await deleter.connect();
+      try {
+        await deleter.startTransaction();
+        await deleter.query(
+          `SELECT id FROM transactions WHERE id = $1 FOR UPDATE`,
+          [aliceTxId],
+        );
+
+        const scan = asAlice(() =>
+          deliveries.recordEmailEvent(aliceId, emailId, read),
+        ).then(
+          (outcome) => ({ outcome, error: null }),
+          (error: unknown) => ({ outcome: null, error }),
+        );
+        await untilSomeoneWaits();
+
+        // The cascade reaches the email the scan has already read.
+        await deleter.query(`DELETE FROM transactions WHERE id = $1`, [
+          aliceTxId,
+        ]);
+        await deleter.commitTransaction();
+
+        const { outcome, error } = await scan;
+        expect(error).toBeNull();
+        expect(outcome).toEqual({
+          kind: "scanned",
+          eventId: expect.any(String),
+          transactionId: null,
+          deliveryId: null,
+          matchKind: null,
+        });
+      } finally {
+        if (deleter.isTransactionActive) await deleter.rollbackTransaction();
+        await deleter.release();
+      }
+
+      expect(
+        await query(
+          `SELECT email_receipt_id, delivery_id FROM delivery_events`,
+        ),
+      ).toEqual([{ email_receipt_id: emailId, delivery_id: null }]);
+      const [email] = await query<{
+        transaction_id: string | null;
+        delivery_scanned_at: Date | null;
+      }>(
+        `SELECT transaction_id, delivery_scanned_at FROM email_receipts WHERE id = $1`,
+        [emailId],
+      );
+      expect(email.transaction_id).toBeNull();
+      expect(email.delivery_scanned_at).not.toBeNull();
+      expect(await count("deliveries")).toBe(0);
+    });
+
+    it("places a receipt-linked email's event on its transaction when nothing races it (strategy 2)", async () => {
+      const emailId = await seedEmail("Shipped", {
+        transactionId: aliceTxId,
+      });
+      await expect(
+        asAlice(() => deliveries.recordEmailEvent(aliceId, emailId, read)),
+      ).resolves.toMatchObject({
+        kind: "scanned",
+        transactionId: aliceTxId,
+        matchKind: "receipt",
+      });
+    });
+
+    it("leaves the event unmatched when the receipt-linked transaction is VOID", async () => {
+      await db.query(`UPDATE transactions SET status = 'VOID' WHERE id = $1`, [
+        aliceTxId,
+      ]);
+      const emailId = await seedEmail("Shipped", {
+        transactionId: aliceTxId,
+      });
+      await expect(
+        asAlice(() => deliveries.recordEmailEvent(aliceId, emailId, read)),
+      ).resolves.toMatchObject({
+        kind: "scanned",
+        eventId: expect.any(String),
+        transactionId: null,
+      });
+      expect(await count("deliveries")).toBe(0);
+    });
+  });
+
+  it("the bulk delete takes the unmatched events of the emails it deletes; a matched event outlives them", async () => {
+    const unmatchedEmail = await seedEmail("Shipped");
+    await seedUnmatchedEvent(unmatchedEmail);
+    const matchedEmail = await seedEmail("Your order ABCD1234 has shipped");
+    await asAlice(() =>
+      deliveries.recordEmailEvent(aliceId, matchedEmail, {
+        status: "in_transit",
+        trackingNumber: null,
+        detectedBy: "rules",
+      }),
+    );
+
+    const result = await asAlice(() =>
+      withScopedDb(app, (m) =>
+        bulkActOnReceipts(
+          m,
+          aliceId,
+          "delete",
+          { ids: [unmatchedEmail, matchedEmail] },
+          2,
+        ),
+      ),
+    );
+
+    expect(result.affected).toBe(2);
+    expect(
+      await query(`SELECT email_receipt_id, delivery_id FROM delivery_events`),
+    ).toEqual([{ email_receipt_id: null, delivery_id: expect.any(String) }]);
   });
 });

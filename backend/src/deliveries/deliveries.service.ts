@@ -18,9 +18,11 @@ import {
   DELIVERY_EMAIL_COLUMNS,
   loadDeliveryEmail,
   loadMatchInput,
+  loadProfilePayeeDomains,
   toDeliveryEmail,
   type DeliveryRead,
 } from "./delivery-match-input";
+import { lockMatchTarget } from "./delivery-match-target";
 import {
   addManualStatus,
   dismissEvent,
@@ -33,7 +35,6 @@ import {
 import {
   findEvent,
   insertEmailEvent,
-  lockDeliveries,
   markDeliveryScanned,
   placedEventOf,
   placeEvent,
@@ -44,6 +45,7 @@ import type {
   DeliveryStatus,
 } from "./delivery-status";
 import { readDeliveries, readUnmatched } from "./deliveries-read";
+import { rematchWindows } from "./rematch-window";
 import { normalizeTrackingNumber } from "./detect/read-tracking-number";
 import type {
   AddDeliveryEventDto,
@@ -55,10 +57,16 @@ import type {
   DeliveryView,
   UnmatchedDeliveryEventView,
 } from "./dto/delivery-response";
-import {
-  matchDeliveryEvent,
-  type DeliveryMatchInput,
+import type {
+  DeliveryMatchInput,
+  ProfilePayeeDomain,
 } from "./match/match-delivery-event";
+
+/** The event lies in one of the windows passed as `$4` (starts) and `$5` (ends). */
+const IN_REMATCH_WINDOWS = `AND EXISTS (
+       SELECT 1
+         FROM unnest($4::timestamptz[], $5::timestamptz[]) AS w(lo, hi)
+        WHERE e.occurred_at >= w.lo AND e.occurred_at < w.hi)`;
 
 /** What the delivery pass read from one email; `status: null` when it read none. */
 export interface EmailDeliveryRead {
@@ -145,6 +153,14 @@ export class DeliveriesService {
    * its match (section 6) and its delivery's recomputed status; and always
    * `delivery_scanned_at`. An email already scanned is left alone, so a
    * second pass over it is a no-op.
+   *
+   * The lock order (`delivery-recorder.ts`) puts the matched transaction and
+   * its deliveries before the email, so the email is read and matched
+   * without a lock, the target locked, and only then the email locked and
+   * re-checked. A target that is gone or may not be named for an email by
+   * then, or a receipt link that moved since the match read it, leaves the
+   * event unmatched (the rematch places it later); the email is still
+   * marked scanned.
    */
   async recordEmailEvent(
     userId: string,
@@ -152,11 +168,25 @@ export class DeliveriesService {
     read: EmailDeliveryRead,
   ): Promise<RecordEmailOutcome> {
     return withScopedDb(this.dataSource, async (m) => {
+      const seen = await loadDeliveryEmail(m, userId, emailReceiptId, {
+        lock: false,
+      });
+      if (!seen) return { kind: "missing" };
+      if (seen.deliveryScannedAt !== null) return { kind: "already_scanned" };
+      let target =
+        read.status === null
+          ? null
+          : await lockMatchTarget(m, userId, seen, {
+              status: read.status,
+              trackingNumber: read.trackingNumber,
+            });
+
       const email = await loadDeliveryEmail(m, userId, emailReceiptId, {
         lock: true,
       });
       if (!email) return { kind: "missing" };
       if (email.deliveryScannedAt !== null) return { kind: "already_scanned" };
+      if (email.transactionId !== seen.transactionId) target = null;
 
       let outcome: RecordEmailOutcome = {
         kind: "scanned",
@@ -173,29 +203,20 @@ export class DeliveriesService {
         });
         if (event) {
           outcome = { ...outcome, eventId: event.id };
-          const match = matchDeliveryEvent(
-            await loadMatchInput(m, userId, email, {
-              status: read.status,
-              trackingNumber: read.trackingNumber,
-            }),
-          );
-          if (match.kind === "matched") {
-            const rows = await lockDeliveries(m, userId, {
-              transactionId: match.transactionId,
-            });
+          if (target) {
             const deliveryId = await placeEvent(
               m,
               userId,
               event,
-              match.transactionId,
-              match.matchKind,
-              rows,
+              target.transactionId,
+              target.matchKind,
+              target.locked,
             );
             outcome = {
               ...outcome,
-              transactionId: match.transactionId,
+              transactionId: target.transactionId,
               deliveryId,
-              matchKind: match.matchKind,
+              matchKind: target.matchKind,
             };
           }
         }
@@ -242,34 +263,63 @@ export class DeliveriesService {
    * transaction, so one failure does not undo or stop the others. A dismissed
    * event is never selected (INV-DELIVERY-005), and each is re-checked under
    * its row lock before it is attached.
+   *
+   * `transactionDates` narrows the selection to the events a write of
+   * transactions on those dates can change the match of (`rematchWindows`),
+   * still within the last `DELIVERY_REMATCH_DAYS`; absent, every recent event
+   * is selected (the poll's own end-of-pass rematch). The owner's receipt
+   * profile domains are read once for the run, not once per event.
    */
   async rematchUnmatched(
     userId: string,
-    options: { now?: Date } = {},
+    options: { now?: Date; transactionDates?: readonly string[] } = {},
   ): Promise<RematchResult> {
     const now = options.now ?? new Date();
     const since = new Date(now.getTime() - DELIVERY_REMATCH_DAYS * DAY_MS);
-    const ids = await withScopedDb(this.dataSource, async (m) =>
-      returnedRows<{ id: string }>(
-        await m.query(
-          `SELECT e.id
-             FROM delivery_events e
-            WHERE e.user_id = $1
-              AND e.delivery_id IS NULL
-              AND e.dismissed_at IS NULL
-              AND e.email_receipt_id IS NOT NULL
-              AND e.occurred_at >= $2
-            ORDER BY e.occurred_at DESC, e.id
-            LIMIT $3`,
-          [userId, since, MAX_REMATCHED_PER_PASS],
-        ),
-      ).map((row) => row.id),
+    const windows =
+      options.transactionDates === undefined
+        ? null
+        : rematchWindows(options.transactionDates);
+    if (windows !== null && windows.length === 0) {
+      return { examined: 0, matched: 0 };
+    }
+    const { ids, profilePayeeDomains } = await withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const ids = returnedRows<{ id: string }>(
+          await m.query(
+            `SELECT e.id
+               FROM delivery_events e
+              WHERE e.user_id = $1
+                AND e.delivery_id IS NULL
+                AND e.dismissed_at IS NULL
+                AND e.email_receipt_id IS NOT NULL
+                AND e.occurred_at >= $2
+                ${windows === null ? "" : IN_REMATCH_WINDOWS}
+              ORDER BY e.occurred_at DESC, e.id
+              LIMIT $3`,
+            [
+              userId,
+              since,
+              MAX_REMATCHED_PER_PASS,
+              ...(windows === null
+                ? []
+                : [windows.map((w) => w.from), windows.map((w) => w.to)]),
+            ],
+          ),
+        ).map((row) => row.id);
+        return {
+          ids,
+          profilePayeeDomains:
+            ids.length === 0 ? [] : await loadProfilePayeeDomains(m, userId),
+        };
+      },
     );
     let matched = 0;
     for (const id of ids) {
       try {
         const placed = await withScopedDb(this.dataSource, (m) =>
-          this.rematchOne(m, userId, id),
+          this.rematchOne(m, userId, id, profilePayeeDomains),
         );
         if (placed) matched++;
       } catch (error) {
@@ -285,6 +335,7 @@ export class DeliveriesService {
     m: EntityManager,
     userId: string,
     eventId: string,
+    profilePayeeDomains: readonly ProfilePayeeDomain[],
   ): Promise<boolean> {
     const rows = returnedRows<
       Parameters<typeof toDeliveryEmail>[0] & {
@@ -305,16 +356,14 @@ export class DeliveriesService {
     );
     const row = rows[0];
     if (!row) return false;
-    const match = matchDeliveryEvent(
-      await loadMatchInput(m, userId, toDeliveryEmail(row), {
-        status: row.status,
-        trackingNumber: row.tracking_number,
-      }),
+    const target = await lockMatchTarget(
+      m,
+      userId,
+      toDeliveryEmail(row),
+      { status: row.status, trackingNumber: row.tracking_number },
+      { profilePayeeDomains },
     );
-    if (match.kind !== "matched") return false;
-    const locked = await lockDeliveries(m, userId, {
-      transactionId: match.transactionId,
-    });
+    if (!target) return false;
     const current = await findEvent(m, userId, eventId, { lock: true });
     if (!current || current.deliveryId !== null || current.dismissedAt) {
       return false;
@@ -323,9 +372,9 @@ export class DeliveriesService {
       m,
       userId,
       placedEventOf(current),
-      match.transactionId,
-      match.matchKind,
-      locked,
+      target.transactionId,
+      target.matchKind,
+      target.locked,
     );
     return true;
   }

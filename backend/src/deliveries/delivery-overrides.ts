@@ -14,6 +14,7 @@ import {
   findEvent,
   insertDelivery,
   lockDeliveries,
+  lockTargetTransaction,
   placedEventOf,
   placeEvent,
   recomputeDelivery,
@@ -29,6 +30,21 @@ import { DeliveryEvent } from "./entities/delivery-event.entity";
  * transaction a person names is read with `loadLinkableTransaction` in that
  * transaction, before anything is written (INV-DELIVERY-004).
  */
+
+/**
+ * Lock a transaction a person names (step 1 of the lock order), then refuse
+ * it in `loadLinkableTransaction`'s words. Read under the lock, so a delete
+ * that commits first answers 404 here instead of a foreign-key violation at
+ * the insert.
+ */
+async function lockNamedTransaction(
+  m: EntityManager,
+  userId: string,
+  transactionId: string,
+): Promise<void> {
+  await lockTargetTransaction(m, userId, transactionId);
+  await loadLinkableTransaction(m, userId, transactionId);
+}
 
 /** A manual status on a delivery: no email, no tracking number of its own. */
 async function insertManualEvent(
@@ -68,7 +84,7 @@ export async function startTracking(
   userId: string,
   input: StartTracking,
 ): Promise<string> {
-  await loadLinkableTransaction(m, userId, input.transactionId);
+  await lockNamedTransaction(m, userId, input.transactionId);
   const rows = await lockDeliveries(m, userId, {
     transactionId: input.transactionId,
   });
@@ -112,6 +128,10 @@ export async function updateDelivery(
     .getRepository(Delivery)
     .findOne({ where: { id: deliveryId, userId } });
   if (!target) throw deliveryNotFound();
+  // Gone with its transaction since the read: the delivery cascaded away.
+  if (!(await lockTargetTransaction(m, userId, target.transactionId))) {
+    throw deliveryNotFound();
+  }
   const rows = await lockDeliveries(m, userId, {
     transactionId: target.transactionId,
   });
@@ -206,7 +226,7 @@ export async function linkEvent(
 ): Promise<string> {
   const event = await findEvent(m, userId, eventId, { lock: false });
   if (!event) throw deliveryEventNotFound();
-  await loadLinkableTransaction(m, userId, transactionId);
+  await lockNamedTransaction(m, userId, transactionId);
 
   const leaving = event.deliveryId;
   const rows = await lockDeliveries(m, userId, {

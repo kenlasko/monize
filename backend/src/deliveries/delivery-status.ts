@@ -67,19 +67,6 @@ export function furthestStatus(
   return best;
 }
 
-/** The least advanced of `statuses`, or null when there are none. */
-export function leastAdvancedStatus(
-  statuses: Iterable<DeliveryStatus>,
-): DeliveryStatus | null {
-  let least: DeliveryStatus | null = null;
-  for (const status of statuses) {
-    if (least === null || statusRank(status) < statusRank(least)) {
-      least = status;
-    }
-  }
-  return least;
-}
-
 /** What `computeDeliveryState` reads of one event. */
 export interface DeliveryStateEvent {
   status: DeliveryStatus;

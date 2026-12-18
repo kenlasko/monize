@@ -92,3 +92,13 @@ export function isWrite(entry: string): boolean {
   if (entry.startsWith("sql:")) return WRITE_SQL.test(entry.slice(4));
   return /\.(update|delete|insert|save)$/.test(entry);
 }
+
+/**
+ * The answer `lockTargetTransaction` (step 1 of the delivery lock order) gets
+ * for a transaction the user has and may name for an email. Without it the
+ * fake answers `[]`, which reads as a transaction that is gone.
+ */
+export const TARGET_LOCKED: readonly [RegExp, QueryAnswer] = [
+  /FOR KEY SHARE OF t/,
+  [{ linkable: true }],
+];

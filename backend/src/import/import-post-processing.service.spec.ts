@@ -3,6 +3,10 @@ import { DataSource } from "typeorm";
 import { Logger } from "@nestjs/common";
 import { ImportPostProcessingService } from "./import-post-processing.service";
 import {
+  ALL_RECENT_EVENTS,
+  DeliveryRematchScheduler,
+} from "../deliveries/delivery-rematch-scheduler";
+import {
   BULK_RECALC_CONCURRENCY,
   NetWorthService,
   settlePendingAccountRecalcs,
@@ -63,6 +67,7 @@ describe("ImportPostProcessingService", () => {
   let rates: { backfillHistoricalRates: jest.Mock };
   let securities: { recomputeBondPricesOfAccounts: jest.Mock };
   let rateHistory: { fillRateGaps: jest.Mock };
+  let deliveryRematch: { schedule: jest.Mock };
   let errorSpy: jest.SpyInstance;
   let warnSpy: jest.SpyInstance;
 
@@ -83,6 +88,7 @@ describe("ImportPostProcessingService", () => {
       recomputeBondPricesOfAccounts: jest.fn().mockResolvedValue(undefined),
     };
     rateHistory = { fillRateGaps: jest.fn() };
+    deliveryRematch = { schedule: jest.fn() };
 
     errorSpy = jest.spyOn(Logger.prototype, "error").mockImplementation();
     warnSpy = jest.spyOn(Logger.prototype, "warn").mockImplementation();
@@ -99,6 +105,7 @@ describe("ImportPostProcessingService", () => {
         // The real catch-up, so the rounds below are the import's own.
         RateHistoryCatchUpService,
         { provide: ExchangeRateHistoryService, useValue: rateHistory },
+        { provide: DeliveryRematchScheduler, useValue: deliveryRematch },
       ],
     }).compile();
 
@@ -587,6 +594,24 @@ describe("ImportPostProcessingService", () => {
       expect(repriceSettledLoanTemplates).toHaveBeenCalledWith(
         expect.anything(),
         new Set(),
+      );
+    });
+  });
+
+  describe("the delivery rematch (delivery-tracking spec section 1)", () => {
+    it("schedules one rematch over every recent event for the user, for every importer that ends here", async () => {
+      await service.run(userId, false, new Set([accountA, accountB]));
+      expect(deliveryRematch.schedule).toHaveBeenCalledTimes(1);
+      expect(deliveryRematch.schedule).toHaveBeenCalledWith(
+        userId,
+        ALL_RECENT_EVENTS,
+      );
+    });
+
+    it("schedules after the balances are written", async () => {
+      await service.run(userId, false, new Set([accountA]));
+      expect(lockAccounts.mock.invocationCallOrder[0]).toBeLessThan(
+        deliveryRematch.schedule.mock.invocationCallOrder[0],
       );
     });
   });
