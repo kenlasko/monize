@@ -76,23 +76,60 @@ describe('SplitEditor -- distributing allocates in the currency\'s displayed pla
     render(<Harness currencyCode="EUR" transactionAmount={-99.99} initial={zeroLines(2)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Distribute Evenly' }));
     const amounts = storedAmounts();
-    // Each share rounds half away from zero to -50.00; the last line takes the
-    // remainder, -49.99.
+    // 9999 cents over two lines: 4999 each, the leftover cent on the first.
     expect(amounts).toEqual([-50, -49.99]);
     expect(sumOfCents(amounts)).toBe(-9999);
     expect(screen.getAllByText('Balanced').length).toBeGreaterThan(0);
   });
 
-  it('distributes -100 USD across three lines as -33.33, -33.33, -33.34', () => {
+  it('distributes -100 USD across three lines as -33.34, -33.33, -33.33', () => {
     render(<Harness currencyCode="USD" transactionAmount={-100} initial={zeroLines(3)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Distribute Evenly' }));
-    expect(storedAmounts()).toEqual([-33.33, -33.33, -33.34]);
+    expect(storedAmounts()).toEqual([-33.34, -33.33, -33.33]);
   });
 
   it('distributes a JPY total evenly in whole yen', () => {
     render(<Harness currencyCode="JPY" transactionAmount={-1000} initial={zeroLines(3)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Distribute Evenly' }));
-    expect(storedAmounts()).toEqual([-333, -333, -334]);
+    expect(storedAmounts()).toEqual([-334, -333, -333]);
+  });
+
+  // Rounding every share to the unit and leaving the remainder on the last
+  // line drifted with more lines: -0.02 over four came out -0.01, -0.01,
+  // -0.01, +0.01 (an income line in an expense), -1000 JPY over six as five
+  // lines of -167 and one of -165.
+  describe.each(['Distribute Evenly', 'Distribute Proportionally'])('%s', (button) => {
+    it('never gives a line the opposite sign: -0.02 EUR over four lines', () => {
+      render(<Harness currencyCode="EUR" transactionAmount={-0.02} initial={zeroLines(4)} />);
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      const amounts = storedAmounts();
+      expect(amounts).toEqual([-0.01, -0.01, 0, 0]);
+      amounts.forEach((amount) => expect(amount).toBeLessThanOrEqual(0));
+      expect(sumOfCents(amounts)).toBe(-2);
+    });
+
+    it('keeps the lines within one yen of each other: -1000 JPY over six lines', () => {
+      render(<Harness currencyCode="JPY" transactionAmount={-1000} initial={zeroLines(6)} />);
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      const amounts = storedAmounts();
+      expect(amounts).toEqual([-167, -167, -167, -167, -166, -166]);
+      expect(Math.max(...amounts) - Math.min(...amounts)).toBeLessThanOrEqual(1);
+      expect(amounts.reduce((a, b) => a + b, 0)).toBe(-1000);
+    });
+  });
+
+  it('distributes a proportional remainder within a cent of each exact share', () => {
+    // -1.00 remaining over three equal lines: -0.34, -0.33, -0.33 on top of
+    // each, never -0.33, -0.33, -0.34 drifting with more lines.
+    render(
+      <Harness
+        currencyCode="EUR"
+        transactionAmount={-31}
+        initial={[line('a', -10), line('b', -10), line('c', -10)]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Distribute Proportionally' }));
+    expect(storedAmounts()).toEqual([-10.34, -10.33, -10.33]);
   });
 
   it('falls back to an equal share in cents when every line is zero', () => {
