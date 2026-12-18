@@ -3,6 +3,7 @@ import {
   distributeRemainderProportionally,
   splitRemainder,
   remainderLine,
+  splitLinePlaces,
 } from './split-remainder';
 import type { SplitRow } from './split-rows';
 
@@ -30,14 +31,15 @@ describe('splitRemainder', () => {
 
 describe('distributeRemainderProportionally', () => {
   it('spreads the remainder in proportion to each line', () => {
-    const next = distributeRemainderProportionally([line('a', 30), line('b', 30)], 40, 4);
+    const next = distributeRemainderProportionally([line('a', 30), line('b', 30)], 40, 2, 4);
     expect(next.map((s) => s.amount)).toEqual([50, 50]);
   });
 
-  it('puts the rounding on the last line so the lines sum exactly', () => {
+  it('puts a part finer than a cent on the last line so the lines sum exactly', () => {
     const next = distributeRemainderProportionally(
       [line('a', 1), line('b', 1), line('c', 1)],
       0.0001,
+      2,
       4,
     );
     const sum = next.reduce((acc, s) => acc + s.amount, 0);
@@ -45,23 +47,40 @@ describe('distributeRemainderProportionally', () => {
   });
 
   it('weighs a line by its magnitude whatever its sign', () => {
-    const next = distributeRemainderProportionally([line('a', -30), line('b', -10)], -40, 4);
+    const next = distributeRemainderProportionally([line('a', -30), line('b', -10)], -40, 2, 4);
     expect(next.map((s) => s.amount)).toEqual([-60, -20]);
   });
 
   it('shares the remainder equally among lines that are all zero', () => {
-    const next = distributeRemainderProportionally([line('a', 0), line('b', 0), line('c', 0)], 10, 4);
-    expect(next.map((s) => s.amount)).toEqual([3.3333, 3.3333, 3.3334]);
+    const next = distributeRemainderProportionally([line('a', 0), line('b', 0), line('c', 0)], 10, 2, 4);
+    expect(next.map((s) => s.amount)).toEqual([3.34, 3.33, 3.33]);
+  });
+
+  it('gives each line whole cents, never half a cent shown as a whole one (#3118)', () => {
+    const next = distributeRemainderProportionally([line('a', 1), line('b', 1)], 99.99, 2, 4);
+    expect(next.map((s) => s.amount)).toEqual([51, 50.99]);
+  });
+
+  it('gives whole yen in a currency with no minor unit', () => {
+    const next = distributeRemainderProportionally([line('a', 1), line('b', 1), line('c', 1)], 1000, 0, 4);
+    expect(next.map((s) => s.amount)).toEqual([335, 334, 334]);
   });
 
   it('returns the lines unchanged when nothing is unassigned', () => {
     const lines = [line('a', 10)];
-    expect(distributeRemainderProportionally(lines, 0, 4)).toBe(lines);
+    expect(distributeRemainderProportionally(lines, 0, 2, 4)).toBe(lines);
   });
 
   it('keeps every other field of a line', () => {
-    const [next] = distributeRemainderProportionally([line('a', 10, 'cat-1')], 5, 4);
+    const [next] = distributeRemainderProportionally([line('a', 10, 'cat-1')], 5, 2, 4);
     expect(next).toMatchObject({ id: 'a', categoryId: 'cat-1', amount: 15 });
+  });
+});
+
+describe('splitLinePlaces', () => {
+  it('is the currency\'s own displayed places', () => {
+    expect(splitLinePlaces('EUR')).toBe(2);
+    expect(splitLinePlaces('JPY')).toBe(0);
   });
 });
 

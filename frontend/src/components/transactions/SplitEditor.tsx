@@ -25,10 +25,9 @@ import {
   roundToEntryPlaces,
   getCurrencySymbol,
   getDecimalPlacesForCurrency,
-  awaitsRegisteredPlaces,
-  MONEY_SCALE,
   moneyDecimalsForCurrency,
 } from '@/lib/format';
+import { allocateEvenly } from '@/lib/split-distribution';
 import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
@@ -48,6 +47,7 @@ import {
   distributeRemainderProportionally,
   splitRemainder,
   remainderLine,
+  splitLinePlaces,
 } from './split-remainder';
 import { SplitAmountFields } from './SplitAmountFields';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
@@ -162,12 +162,15 @@ export function SplitEditor({
   // A coin the registry does not hold yet is entered at the column scale
   // (`awaitsRegisteredPlaces`), not `Intl`'s guess of two, so a line typed
   // before `GET /currencies` answers is not rounded to cents.
-  const decimals = awaitsRegisteredPlaces(currencyCode)
-    ? MONEY_SCALE
-    : getDecimalPlacesForCurrency(currencyCode);
+  const decimals = splitLinePlaces(currencyCode);
   // The account currency's money precision: four for fiat, a coin's eight.
-  // Every line, total, remainder and distribution rounds and sums at it.
+  // Every line, total and remainder sums and compares at it.
   const money = moneyDecimalsForCurrency(currencyCode);
+  // A share the editor computes itself (Distribute Evenly / Proportionally) is
+  // allocated in whole units of the places the line is shown in (`decimals`:
+  // cents for EUR, whole yen, a coin's own places) by `allocateByWeight`,
+  // never at the money precision: 99.99 / 2 at four places is 49.995 twice,
+  // which sums exactly yet shows as 50.00 + 50.00 (#3118).
   const [localSplits, setLocalSplits] = useState<SplitRow[]>(splits);
 
   // Foreign-currency editing toggle. Available only when a display currency and
@@ -575,20 +578,9 @@ export function SplitEditor({
     if (localSplits.length === 0) return;
 
     const totalAmount = roundMoney(Number(transactionAmount), money);
-    // Each split at the currency's money precision.
-    const amountPerSplit = roundMoney(totalAmount / localSplits.length, money);
-
-    // Distribute evenly, putting the remainder on the last row for an exact sum.
-    const newSplits = localSplits.map((split, index) => {
-      if (index === localSplits.length - 1) {
-        const otherSplitsTotal = roundMoney(amountPerSplit * (localSplits.length - 1), money);
-        const lastAmount = roundMoney(totalAmount - otherSplitsTotal, money);
-        return { ...split, amount: lastAmount };
-      }
-      return { ...split, amount: amountPerSplit };
-    });
-
-    commitSplits(newSplits);
+    // Whole units each, the lines within one unit of each other.
+    const shares = allocateEvenly(totalAmount, localSplits.length, decimals, money);
+    commitSplits(localSplits.map((split, index) => ({ ...split, amount: shares[index] })));
   };
 
   // Add unassigned amount to a specific split
@@ -602,10 +594,11 @@ export function SplitEditor({
   };
 
   // Distribute the remaining amount proportionally across the splits based on
-  // their current amounts.
+  // their current amounts (evenly when every line is zero), each portion in
+  // whole units by the largest-remainder method (`allocateByWeight`).
   const distributeProportionally = () => {
     if (localSplits.length === 0 || isBalanced) return;
-    commitSplits(distributeRemainderProportionally(localSplits, remaining, money));
+    commitSplits(distributeRemainderProportionally(localSplits, remaining, decimals, money));
   };
 
   // Set the transaction total to the sum of splits

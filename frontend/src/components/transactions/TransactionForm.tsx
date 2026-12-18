@@ -18,6 +18,7 @@ import { splitTotalSigningCategoryId } from './split-rows';
 import { crossCurrencyTransferTarget, receivedAmountToSend } from './split-transfer-currency';
 import {
   distributeRemainderProportionally,
+  splitLinePlaces,
   splitRemainder,
 } from './split-remainder';
 import { UnbalancedSplitDialog, type UnbalancedSplitResolution } from './UnbalancedSplitDialog';
@@ -1983,7 +1984,12 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       await submitThen({ ...pending.data, amount }, pending.then);
       return;
     }
-    const next = distributeRemainderProportionally(splits, pending.remaining, splitMoneyDecimals);
+    const next = distributeRemainderProportionally(
+      splits,
+      pending.remaining,
+      splitLinePlaces(watchedCurrencyCode || defaultCurrency),
+      splitMoneyDecimals,
+    );
     setSplits(next);
     await submitThen(pending.data, pending.then, next);
   };
