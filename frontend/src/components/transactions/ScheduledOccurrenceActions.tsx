@@ -9,7 +9,10 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
-import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+import { LOAN_OCCURRENCES_MAX_COUNT, scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+import { isLoanBillCandidate } from '@/lib/loan-occurrence';
+import { createCategoryFromInput } from '@/lib/category-create';
+import type { CategoryHolder } from '@/lib/category-type';
 import { loadFutureTransactions } from '@/lib/future-transactions';
 import { projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
 import { getErrorMessage } from '@/lib/errors';
@@ -24,6 +27,7 @@ import type { Category } from '@/types/category';
 import type {
   ScheduledTransaction,
   ScheduledTransactionOverride,
+  SelectedLoanOccurrence,
 } from '@/types/scheduled-transaction';
 
 const ScheduledTransactionForm = dynamic(
@@ -66,7 +70,11 @@ const logger = createLogger('ScheduledOccurrenceActions');
  */
 type Step =
   | { kind: 'choose' }
-  | { kind: 'occurrence'; existingOverride: ScheduledTransactionOverride | null }
+  | {
+      kind: 'occurrence';
+      existingOverride: ScheduledTransactionOverride | null;
+      loanOccurrence: SelectedLoanOccurrence | null;
+    }
   | { kind: 'overridesConfirm'; count: number }
   | { kind: 'schedule'; overridesDeleted?: boolean }
   | { kind: 'post'; futureTransactions: FutureTransaction[] }
@@ -85,6 +93,11 @@ interface ScheduledOccurrenceActionsProps {
   schedulesUnavailable: boolean;
   /** Reads the schedule list again; resolves once it has answered. */
   onRetrySchedules: () => Promise<void>;
+  /**
+   * Categories created from a name typed into one of the dialogs' pickers,
+   * for the page that owns the category list to add.
+   */
+  onCategoriesCreated: (created: Category[]) => void;
   onClose: () => void;
   /** A change was saved: the page reloads the schedules, the register and the chart. */
   onChanged: () => void;
@@ -117,6 +130,7 @@ function OccurrenceActions({
   scheduledTransactions,
   schedulesUnavailable,
   onRetrySchedules,
+  onCategoriesCreated,
   onClose,
   onChanged,
 }: ScheduledOccurrenceActionsProps & { row: ScheduledRegisterRow }) {
@@ -138,6 +152,58 @@ function OccurrenceActions({
     onClose();
   };
 
+  // As on Bills & Deposits: a name typed into a category picker creates the
+  // category, a Transfer one where it was typed on a transfer (INV-CATEGORY-001).
+  const createCategory = async (
+    name: string,
+    holder: CategoryHolder = 'category',
+  ): Promise<Category | null> => {
+    try {
+      const result = await createCategoryFromInput(
+        name,
+        categories,
+        holder === 'transfer' ? { type: 'transfer' } : {},
+      );
+      if (!result) return null;
+      onCategoriesCreated(result.created);
+      toast.success(tsched('form.toasts.categoryCreated', { name: result.displayName }));
+      return result.category;
+    } catch (error) {
+      logger.error('Failed to create category:', error);
+      toast.error(getErrorMessage(error, tsched('form.toasts.categoryCreateFailed')));
+      return null;
+    }
+  };
+
+  // A loan bill's occurrences are each priced by the server at their own due
+  // date (INV-LOAN-009), and the editor opens a later one on its own
+  // principal and interest, as Bills & Deposits' occurrence picker hands it.
+  // Without that projection the editor would open on the template's lines,
+  // the next payment's split, and a save would store them on this one, so a
+  // failed read opens nothing.
+  const readLoanOccurrence = async (
+    st: ScheduledTransaction,
+  ): Promise<{ ok: true; value: SelectedLoanOccurrence | null } | { ok: false }> => {
+    if (!isLoanBillCandidate(st)) return { ok: true, value: null };
+    try {
+      const projection = await scheduledTransactionsApi.getLoanOccurrences(
+        st.id,
+        LOAN_OCCURRENCES_MAX_COUNT,
+      );
+      if (projection.status !== 'priced') return { ok: true, value: null };
+      const found = projection.occurrences.find(
+        (o) => o.dueDate === occurrence.occurrenceDate,
+      );
+      return {
+        ok: true,
+        value: found ? { loanAccountId: projection.loanAccountId, occurrence: found } : null,
+      };
+    } catch (error) {
+      logger.error('Failed to load loan occurrences:', error);
+      return { ok: false };
+    }
+  };
+
   const openOccurrence = async () => {
     if (!schedule) return;
     setBusy(true);
@@ -151,8 +217,13 @@ function OccurrenceActions({
       // As on Bills & Deposits: the editor opens on the template's figures.
       logger.error('Failed to load the occurrence override:', error);
     }
+    const loan = await readLoanOccurrence(schedule);
     setBusy(false);
-    setStep({ kind: 'occurrence', existingOverride });
+    if (!loan.ok) {
+      toast.error(t('scheduledActions.loadFailed'));
+      return;
+    }
+    setStep({ kind: 'occurrence', existingOverride, loanOccurrence: loan.value });
   };
 
   const openSchedule = async () => {
@@ -225,6 +296,8 @@ function OccurrenceActions({
         categories={categories}
         accounts={accounts}
         existingOverride={step.existingOverride}
+        loanOccurrence={step.loanOccurrence}
+        onCreateCategory={createCategory}
         payrollDeductions={projectPayrollOccurrence(
           scheduledTransactions,
           schedule.id,
@@ -297,6 +370,7 @@ function OccurrenceActions({
         accounts={accounts}
         scheduledTransactions={scheduledTransactions}
         futureTransactions={step.futureTransactions}
+        onCreateCategory={createCategory}
         onClose={onClose}
         onPosted={onChanged}
       />

@@ -18,8 +18,14 @@ const api = vi.hoisted(() => ({
   hasOverrides: vi.fn(),
   deleteAllOverrides: vi.fn(),
   skip: vi.fn(),
+  getLoanOccurrences: vi.fn(),
 }));
-vi.mock('@/lib/scheduled-transactions', () => ({ scheduledTransactionsApi: api }));
+vi.mock('@/lib/scheduled-transactions', () => ({
+  scheduledTransactionsApi: api,
+  LOAN_OCCURRENCES_MAX_COUNT: 60,
+}));
+const mockCreateCategory = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/category-create', () => ({ createCategoryFromInput: mockCreateCategory }));
 const mockLoadFuture = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/future-transactions', () => ({ loadFutureTransactions: mockLoadFuture }));
 vi.mock('@/lib/logger', () => ({
@@ -37,9 +43,15 @@ vi.mock('next/dynamic', () => ({
     function DialogStub(props: any) {
       if (props.overrideDate !== undefined) {
         return (
-          <div data-testid="override-editor" data-date={props.overrideDate}>
+          <div
+            data-testid="override-editor"
+            data-date={props.overrideDate}
+            data-loan-due={props.loanOccurrence?.occurrence.dueDate ?? ''}
+            data-loan-account={props.loanOccurrence?.loanAccountId ?? ''}
+          >
             {props.existingOverride ? 'existing' : 'none'}
             <button onClick={props.onSave}>save occurrence</button>
+            <button onClick={() => props.onCreateCategory?.('Gas')}>create in editor</button>
           </div>
         );
       }
@@ -47,6 +59,7 @@ vi.mock('next/dynamic', () => ({
         return (
           <div data-testid="post-dialog" data-future={props.futureTransactions.length}>
             <button onClick={props.onPosted}>posted</button>
+            <button onClick={() => props.onCreateCategory?.('Fuel', 'transfer')}>create in post</button>
           </div>
         );
       }
@@ -98,6 +111,7 @@ function renderActions(
   const onClose = vi.fn();
   const onChanged = vi.fn();
   const onRetrySchedules = vi.fn().mockResolvedValue(undefined);
+  const onCategoriesCreated = vi.fn();
   render(
     <ScheduledOccurrenceActions
       row={row}
@@ -106,11 +120,12 @@ function renderActions(
       scheduledTransactions={[schedule]}
       schedulesUnavailable={schedulesUnavailable}
       onRetrySchedules={onRetrySchedules}
+      onCategoriesCreated={onCategoriesCreated}
       onClose={onClose}
       onChanged={onChanged}
     />,
   );
-  return { onClose, onChanged, onRetrySchedules };
+  return { onClose, onChanged, onRetrySchedules, onCategoriesCreated };
 }
 
 describe('ScheduledOccurrenceActions', () => {
@@ -141,6 +156,102 @@ describe('ScheduledOccurrenceActions', () => {
     expect(editor).toHaveTextContent('existing');
     fireEvent.click(screen.getByText('save occurrence'));
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  describe('a loan bill', () => {
+    const mortgage = {
+      ...schedule,
+      isSplit: true,
+      splits: [
+        { id: 'sp-1', transferAccountId: 'loan-1', transferAccount: { accountType: 'MORTGAGE' }, amount: -800 },
+        { id: 'sp-2', categoryId: 'cat-int', amount: -400 },
+      ],
+    } as unknown as ScheduledTransaction;
+    const later = occurrence({ originalDate: '2027-01-20', occurrenceDate: '2027-01-20' });
+
+    it("opens a later occurrence on its own projected principal and interest", async () => {
+      api.getLoanOccurrences.mockResolvedValue({
+        scheduledTransactionId: 'st-1',
+        loanAccountId: 'loan-1',
+        status: 'priced',
+        currencyCode: 'CAD',
+        occurrences: [
+          { originalDate: '2026-12-20', dueDate: '2026-12-20', principal: 800, interest: 400 },
+          { originalDate: '2027-01-20', dueDate: '2027-01-20', principal: 804, interest: 396 },
+        ],
+      });
+      renderActions(rowOf(later, mortgage));
+      await act(async () => {
+        fireEvent.click(screen.getByText('Change this occurrence only'));
+      });
+      expect(api.getLoanOccurrences).toHaveBeenCalledWith('st-1', 60);
+      const editor = screen.getByTestId('override-editor');
+      expect(editor).toHaveAttribute('data-loan-due', '2027-01-20');
+      expect(editor).toHaveAttribute('data-loan-account', 'loan-1');
+    });
+
+    it('opens nothing when the projection could not be read, rather than the next payment\'s split', async () => {
+      api.getLoanOccurrences.mockRejectedValue(new Error('offline'));
+      renderActions(rowOf(later, mortgage));
+      await act(async () => {
+        fireEvent.click(screen.getByText('Change this occurrence only'));
+      });
+      expect(screen.queryByTestId('override-editor')).not.toBeInTheDocument();
+      expect(screen.getByText('Change this occurrence only')).toBeInTheDocument();
+    });
+
+    it('opens on the template where the server does not price the loan', async () => {
+      api.getLoanOccurrences.mockResolvedValue({
+        scheduledTransactionId: 'st-1',
+        loanAccountId: null,
+        status: 'declined',
+        currencyCode: 'CAD',
+        occurrences: [],
+      });
+      renderActions(rowOf(later, mortgage));
+      await act(async () => {
+        fireEvent.click(screen.getByText('Change this occurrence only'));
+      });
+      expect(screen.getByTestId('override-editor')).toHaveAttribute('data-loan-due', '');
+    });
+  });
+
+  it('reads no loan projection for a schedule that pays no loan', async () => {
+    renderActions();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Change this occurrence only'));
+    });
+    expect(api.getLoanOccurrences).not.toHaveBeenCalled();
+    expect(screen.getByTestId('override-editor')).toHaveAttribute('data-loan-due', '');
+  });
+
+  it('creates a category typed into the occurrence editor or the post dialog, as Bills & Deposits does', async () => {
+    const gas = { id: 'cat-gas', name: 'Gas' };
+    mockCreateCategory.mockResolvedValue({ created: [gas], category: gas, displayName: 'Gas' });
+    const { onCategoriesCreated } = renderActions();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Change this occurrence only'));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('create in editor'));
+    });
+    expect(mockCreateCategory).toHaveBeenCalledWith('Gas', [], {});
+    expect(onCategoriesCreated).toHaveBeenCalledWith([gas]);
+  });
+
+  it('creates a Transfer category for a name typed on a transfer in the post dialog', async () => {
+    const fuel = { id: 'cat-fuel', name: 'Fuel' };
+    mockCreateCategory.mockResolvedValue({ created: [fuel], category: fuel, displayName: 'Fuel' });
+    const { onCategoriesCreated } = renderActions();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Post now'));
+    });
+    await waitFor(() => expect(screen.getByTestId('post-dialog')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.click(screen.getByText('create in post'));
+    });
+    expect(mockCreateCategory).toHaveBeenCalledWith('Fuel', [], { type: 'transfer' });
+    expect(onCategoriesCreated).toHaveBeenCalledWith([fuel]);
   });
 
   it('opens the schedule form directly when no occurrence has been changed', async () => {

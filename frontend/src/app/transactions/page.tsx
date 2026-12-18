@@ -2301,6 +2301,7 @@ function TransactionsContent() {
           scheduledTransactions={scheduledTransactions}
           schedulesUnavailable={schedulesUnavailable}
           onRetrySchedules={retryScheduledTransactions}
+          onCategoriesCreated={(created) => setCategories((prev) => [...prev, ...created])}
           onClose={() => setScheduledRowTarget(null)}
           onChanged={() => void loadAllData()}
         />
