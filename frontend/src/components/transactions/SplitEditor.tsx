@@ -163,8 +163,15 @@ export function SplitEditor({
     ? MONEY_SCALE
     : getDecimalPlacesForCurrency(currencyCode);
   // The account currency's money precision: four for fiat, a coin's eight.
-  // Every line, total, remainder and distribution rounds and sums at it.
+  // Every line, total and remainder sums and compares at it.
   const money = moneyDecimalsForCurrency(currencyCode);
+  // A share the editor computes itself (Distribute Evenly / Proportionally) is
+  // allocated in the places the line is shown and entered in (`decimals`:
+  // cents for EUR, whole yen, a coin's own places), never at the money
+  // precision: 99.99 / 2 at four places is 49.995 twice, which sums exactly
+  // yet shows as 50.00 + 50.00 against a 99.99 total (#3118). The last line
+  // takes the remainder, so the lines still sum to the total at `money`.
+  const allocate = (value: number) => roundToDecimals(value, decimals);
   const [localSplits, setLocalSplits] = useState<SplitRow[]>(splits);
 
   // Foreign-currency editing toggle. Available only when a display currency and
@@ -581,8 +588,8 @@ export function SplitEditor({
     if (localSplits.length === 0) return;
 
     const totalAmount = roundMoney(Number(transactionAmount), money);
-    // Each split at the currency's money precision.
-    const amountPerSplit = roundMoney(totalAmount / localSplits.length, money);
+    // Each split in the currency's displayed places (`allocate`).
+    const amountPerSplit = allocate(totalAmount / localSplits.length);
 
     // Distribute evenly, putting the remainder on the last row for an exact sum.
     const newSplits = localSplits.map((split, index) => {
@@ -617,7 +624,7 @@ export function SplitEditor({
 
     // If all splits are zero, fall back to equal distribution.
     if (absTotal === 0) {
-      const perSplit = roundMoney(remaining / localSplits.length, money);
+      const perSplit = allocate(remaining / localSplits.length);
       const newSplits = localSplits.map((split, index) => {
         const currentAmount = Number(split.amount) || 0;
         if (index === localSplits.length - 1) {
@@ -642,8 +649,8 @@ export function SplitEditor({
         return { ...split, amount: roundMoney(currentAmount + lastPortion, money) };
       }
 
-      const portion = roundMoney(remaining * proportion, money);
-      distributedSoFar += portion;
+      const portion = allocate(remaining * proportion);
+      distributedSoFar = roundMoney(distributedSoFar + portion, money);
       return { ...split, amount: roundMoney(currentAmount + portion, money) };
     });
 

@@ -245,11 +245,11 @@ describe('SplitEditor', () => {
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     const newSplits = mockOnChange.mock.calls[0][0];
     expect(newSplits).toHaveLength(3);
-    // -100 / 3 = -33.3333 each (the stored four decimals), last gets remainder
-    expect(newSplits[0].amount).toBe(-33.3333);
-    expect(newSplits[1].amount).toBe(-33.3333);
-    // Last split absorbs remainder: -100 - (-33.3333 * 2) = -33.3334
-    expect(newSplits[2].amount).toBe(-33.3334);
+    // -100 / 3 = -33.33 each (the currency's cents), last gets remainder
+    expect(newSplits[0].amount).toBe(-33.33);
+    expect(newSplits[1].amount).toBe(-33.33);
+    // Last split absorbs remainder: -100 - (-33.33 * 2) = -33.34
+    expect(newSplits[2].amount).toBe(-33.34);
   });
 
   it('removes a split when more than 2 exist', () => {
