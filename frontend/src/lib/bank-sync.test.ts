@@ -283,7 +283,7 @@ describe('bankSyncApi', () => {
       );
     });
 
-        it('writes nothing, so it drops no cache when it succeeds', async () => {
+    it('writes nothing, so it drops no cache when it succeeds', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
       seedCaches();
       await bankSyncApi.previewAccount('ba-1');
