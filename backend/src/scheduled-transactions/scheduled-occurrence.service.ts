@@ -194,6 +194,16 @@ export interface ResolvedScheduledOccurrence extends EffectiveScheduledOccurrenc
    */
   categoryId: string | null;
   /**
+   * The memo this occurrence would post with: its override's own when it
+   * states one, else the template's (the post path's rule).
+   */
+  description: string | null;
+  /**
+   * Whether this occurrence posts as a split: an override's own lines make it
+   * one, an override that unsplits it does not, else the template decides.
+   */
+  isSplit: boolean;
+  /**
    * `transferLines` could not be priced for this occurrence (a loan bill whose
    * projection states the amount but not its principal): a consumer withholds
    * what depends on them instead of reading the template's lines.
@@ -247,6 +257,14 @@ export function nonTransferAmount(
   const internal = o.transferLines.filter((l) => !isSpending(l));
   if (internal.length === 0) return o.amount;
   return sumMoney([o.amount, -transferLineTotal(o, internal)], o.moneyDecimals);
+}
+
+function occurrenceIsSplit(
+  row: ScheduledTransaction,
+  override: ScheduledTransactionOverride | undefined,
+): boolean {
+  if (override?.isSplit === true && !!override.splits?.length) return true;
+  return override?.isSplit !== false && !!row.isSplit;
 }
 
 function effectiveTransferLines(
@@ -376,6 +394,8 @@ export class ScheduledOccurrenceService {
           autoPosts: occurrenceAutoPosts(row, slot.override),
           schedule: row,
           categoryId: slot.override?.categoryId ?? row.categoryId,
+          description: slot.override?.description ?? row.description ?? null,
+          isSplit: occurrenceIsSplit(row, slot.override ?? undefined),
           transferLinesUnknown: false,
           loanAccountId: null,
           moneyDecimals: FIAT_MONEY_DECIMALS,

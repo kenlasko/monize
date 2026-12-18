@@ -243,7 +243,30 @@ describe("balance-forecast.util", () => {
           appliedOn: "2024-07-20",
           overdue: false,
           amount: 300,
+          categoryId: null,
+          description: null,
+          isSplit: false,
         },
+      ]);
+    });
+
+    it("carries the category, memo and split flag the occurrence would post with", () => {
+      const { applied } = accumulateForecastDeltas(
+        [
+          occurrence({
+            categoryId: "cat-gas",
+            description: "catch-up",
+            isSplit: true,
+          }),
+        ],
+        "acc-1",
+      );
+      expect(applied).toEqual([
+        expect.objectContaining({
+          categoryId: "cat-gas",
+          description: "catch-up",
+          isSplit: true,
+        }),
       ]);
     });
 

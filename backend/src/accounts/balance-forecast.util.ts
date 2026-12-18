@@ -86,6 +86,14 @@ export interface ForecastOccurrenceInput {
   originalDate?: string;
   occurrenceDate?: string;
   /**
+   * What the occurrence would post as, an override's own values where it
+   * states them: carried into `applied` so a listed occurrence shows its own
+   * category and memo, not the template's (INV-OCCURRENCE-003).
+   */
+  categoryId?: string | null;
+  description?: string | null;
+  isSplit?: boolean;
+  /**
    * What this occurrence would post today, or `null` when that cannot be
    * determined. `null` is never the persisted snapshot: an occurrence nobody can
    * price makes the running balance after it unknown, so it is reported as a gap
@@ -135,6 +143,12 @@ export interface AppliedForecastOccurrence {
   overdue: boolean;
   /** Its signed effect on this account's balance, in the account's currency. */
   amount: number;
+  /** The category it would post under: its override's own, else the schedule's. */
+  categoryId: string | null;
+  /** The memo it would post with: its override's own, else the schedule's. */
+  description: string | null;
+  /** Whether it would post as a split, by its override where one decides. */
+  isSplit: boolean;
 }
 
 /**
@@ -262,6 +276,9 @@ export function accumulateForecastDeltas(
       appliedOn: occurrence.dueDate,
       overdue: occurrence.overdue === true,
       amount: delta,
+      categoryId: occurrence.categoryId ?? null,
+      description: occurrence.description ?? null,
+      isSplit: occurrence.isSplit === true,
     });
     // A zero delta contributes nothing, and emitting it would add a flat point
     // to the series for a day on which nothing happens.

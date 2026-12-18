@@ -985,6 +985,9 @@ describe("BalanceForecastService", () => {
           appliedOn: "2024-07-09",
           overdue: true,
           amount: -200,
+          categoryId: null,
+          description: null,
+          isSplit: false,
         },
         expect.objectContaining({
           occurrenceDate: "2024-07-20",
@@ -995,6 +998,40 @@ describe("BalanceForecastService", () => {
           occurrenceDate: "2024-08-20",
           appliedOn: "2024-08-20",
         }),
+      ]);
+    });
+
+    it("lists an occurrence with its override's category and memo, the rest with the schedule's", async () => {
+      scheduledRepo.find.mockResolvedValue([
+        rent({ categoryId: "cat-rent", description: "Unit 4" }),
+      ]);
+      overridesRepo.find.mockResolvedValue([
+        {
+          id: "ovr-jul",
+          scheduledTransactionId: "st-1",
+          originalDate: "2024-07-20",
+          overrideDate: "2024-07-20",
+          amount: null,
+          categoryId: "cat-parking",
+          description: "Parking instead",
+          isSplit: null,
+          splits: null,
+        },
+      ]);
+
+      const result = await service.getBalanceForecast("user-1", "acc-1", 60);
+
+      expect(
+        result.occurrences.map((o) => [
+          o.occurrenceDate,
+          o.categoryId,
+          o.description,
+          o.isSplit,
+        ]),
+      ).toEqual([
+        ["2024-06-20", "cat-rent", "Unit 4", false],
+        ["2024-07-20", "cat-parking", "Parking instead", false],
+        ["2024-08-20", "cat-rent", "Unit 4", false],
       ]);
     });
 
