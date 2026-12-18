@@ -202,9 +202,11 @@ describe("the category page's per-account breakdown of investment postings (inte
   });
 
   it("withholds the account's total when the posting has no rate into its currency", async () => {
+    // A stored rate keeps the write from fetching one from a provider (a
+    // network call that can outlast the test's timeout when the provider
+    // stalls); the read must then find none.
+    await usdToCad(1.4, "2026-03-14");
     await reinvest();
-    // The writer may have fetched a rate for the row; the read must not
-    // find one.
     await dataSource.query(`DELETE FROM exchange_rates`);
 
     const { stats, accounts } = await detail();
