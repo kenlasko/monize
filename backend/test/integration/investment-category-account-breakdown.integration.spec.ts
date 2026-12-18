@@ -20,6 +20,7 @@ import {
   createIntegrationModule,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import { stubFxProviders } from "../helpers/fx-provider-stub";
 import {
   createTestAccount,
   createTestCategory,
@@ -90,6 +91,9 @@ describe("the category page's per-account breakdown of investment postings (inte
       SecuritiesModule,
       CategoriesModule,
     ]);
+    // No live rate provider: a write that finds no stored rate would otherwise
+    // fetch one over the network and can outlast the test's timeout (#3128).
+    stubFxProviders(module);
     service = module.get(InvestmentTransactionsService);
     dataSource = module.get(DataSource);
   });
