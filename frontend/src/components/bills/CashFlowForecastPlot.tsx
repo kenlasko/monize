@@ -40,6 +40,8 @@ import {
   estimateSubjectOf,
   useAmountEstimateText,
 } from '@/components/scheduled-transactions/useAmountEstimateText';
+import { useLoanOccurrenceMissingText } from '@/components/scheduled-transactions/useLoanOccurrenceMissingText';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 function CashFlowTooltip({
   active,
@@ -178,6 +180,7 @@ export function CashFlowForecastPlot({
     useNumberFormat();
   const formatChartDate = useChartDateFormat();
   const estimateText = useAmountEstimateText();
+  const loanMissingText = useLoanOccurrenceMissingText();
   const { chartCurrency, isMultiAccount, accountLines, summary, totalForecastedTransactions } =
     forecast;
   const forecastData = forecast.points;
@@ -234,6 +237,17 @@ export function CashFlowForecastPlot({
       dismissLabel: tc('chartFlag.dismiss'),
     });
 
+  // A loan bill's later payments wait on the server's projection of each: no
+  // answer yet is neither a forecast nor a refusal. A window holding only the
+  // next payment needs none, and is drawn at once.
+  if (forecast.loanProjectionStatus === 'loading' && forecast.unknownLoanCredits.length > 0) {
+    return (
+      <div className={chartClassName} data-testid="cash-flow-forecast-loan-loading" aria-busy="true">
+        <Skeleton className="w-full h-full" />
+      </div>
+    );
+  }
+
   // A projected balance is cumulative, so one missing rate makes every day after
   // it wrong. The forecast builders return no points in that case and name the
   // currencies; the chart says so instead of drawing a plausible line.
@@ -272,8 +286,6 @@ export function CashFlowForecastPlot({
             </ul>
           </>
         )}
-        {/* A loan bill's principal is priced per occurrence by the server, so
-            the credit to the loan after the next occurrence is unknown here. */}
         {/* The amount that lands in an account of another currency is fixed
             when the payment posts: no rate the reader adds can make it known. */}
         {forecast.crossCurrencyCredits.length > 0 && (
@@ -286,15 +298,46 @@ export function CashFlowForecastPlot({
             })}
           </p>
         )}
-        {forecast.unknownLoanCredits.length > 0 && (
-          <p>
-            {t('forecast.unavailableUnknownLoanCredits', {
-              names: forecast.unknownLoanCredits
-                .map((id) => scheduledTransactions.find((s) => s.id === id)?.name)
-                .filter((name): name is string => !!name)
-                .join(', '),
-            })}
-          </p>
+        {/* A loan bill's later payments are priced by the server, each on the
+            debt the earlier ones leave: a request that failed is said to be
+            one, and a payment it cannot price names what is missing. */}
+        {forecast.unknownLoanCredits.length > 0 && forecast.loanProjectionStatus === 'failed' && (
+          <div className="flex flex-wrap items-center gap-x-2">
+            <span>
+              {t('forecast.loanProjectionsFailed', {
+                names: forecast.unknownLoanCredits
+                  .map((id) => scheduledTransactions.find((s) => s.id === id)?.name)
+                  .filter((name): name is string => !!name)
+                  .join(', '),
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={forecast.retryLoanProjections}
+              className="font-medium text-blue-600 hover:underline focus-visible:underline dark:text-blue-400"
+            >
+              {t('forecast.loanProjectionsRetry')}
+            </button>
+          </div>
+        )}
+        {forecast.unknownLoanCredits.length > 0 && forecast.loanProjectionStatus !== 'failed' && (
+          <>
+            <p>{t('forecast.unavailableUnknownLoanPrincipal')}</p>
+            <ul className="list-disc pl-5">
+              {forecast.unknownLoanCredits.map((id) => {
+                const st = scheduledTransactions.find((s) => s.id === id);
+                if (!st) return null;
+                return (
+                  <li key={id}>
+                    {t('forecast.unknownLoanPrincipalItem', {
+                      name: st.name,
+                      reason: loanMissingText(forecast.unknownLoanCreditReasons[id] ?? null),
+                    })}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </div>
     );

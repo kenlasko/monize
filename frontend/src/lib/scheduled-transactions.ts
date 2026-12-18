@@ -22,8 +22,9 @@ type OccurrencePinData = Pick<
   'expectedOccurrenceDate' | 'expectedOverrideId'
 >;
 
-/** The most occurrences one loan projection prices (spec 8.5; the server's DTO bound). */
-export const LOAN_OCCURRENCES_MAX_COUNT = 60;
+// Defined beside the loan pricing helpers, which a pure module can import
+// without the API client; re-exported for the callers that ask the API.
+export { LOAN_OCCURRENCES_MAX_COUNT } from '@/lib/loan-occurrence';
 
 export const scheduledTransactionsApi = {
   // Create a new scheduled transaction
