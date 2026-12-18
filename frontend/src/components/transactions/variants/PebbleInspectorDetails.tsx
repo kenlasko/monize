@@ -17,6 +17,7 @@ import { transferDirection } from '@/lib/transfer-label';
 import { warrantiesApi } from '@/lib/warranties';
 import type { Attachment } from '@/types/attachment';
 import type { Tag } from '@/types/tag';
+import { PebbleTagPill } from './PebbleRowTags';
 import type { Transaction, TransactionSplit } from '@/types/transaction';
 import type { Warranty } from '@/types/warranty';
 
@@ -132,18 +133,7 @@ function SplitLineTags({ tags }: { tags: Tag[] }) {
       className="mt-1 flex flex-wrap gap-1"
     >
       {tags.map((tag) => (
-        <span
-          key={tag.id}
-          role="listitem"
-          title={tag.name}
-          className="inline-flex max-w-full items-center rounded px-1.5 h-5 text-xs font-medium"
-          style={{
-            backgroundColor: tag.color ? `${tag.color}20` : '#9ca3af20',
-            color: tag.color || '#6b7280',
-          }}
-        >
-          <span className="truncate">{tag.name}</span>
-        </span>
+        <PebbleTagPill key={tag.id} tag={tag} role="listitem" />
       ))}
     </span>
   );

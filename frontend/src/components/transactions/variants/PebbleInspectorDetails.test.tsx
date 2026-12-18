@@ -188,7 +188,7 @@ describe('InspectorSplits', () => {
           id: 's1',
           amount: -80,
           tags: [
-            { id: 'tg1', name: 'Cost Centre B', color: '#ff0000', icon: null } as NonNullable<TransactionSplit['tags']>[number],
+            { id: 'tg1', name: 'Cost Centre B', color: '#ff0000', icon: 'building' } as NonNullable<TransactionSplit['tags']>[number],
             { id: 'tg2', name: 'Project X', color: null, icon: null } as NonNullable<TransactionSplit['tags']>[number],
           ],
         }),
@@ -203,6 +203,10 @@ describe('InspectorSplits', () => {
       'Cost Centre B',
       'Project X',
     ]);
+    // A tag's icon shows on its line's pill as it does on the row's.
+    const [withIcon, withoutIcon] = within(firstTags).getAllByRole('listitem');
+    expect(withIcon.querySelector('svg')).not.toBeNull();
+    expect(withoutIcon.querySelector('svg')).toBeNull();
     expect(within(lines[1]).queryByRole('list', { name: 'Split tags' })).toBeNull();
   });
 });
