@@ -126,8 +126,7 @@ const mockGetForecastSummary = vi.fn().mockReturnValue({
 // The builders are mocked; the tooltip's overdue count is the real helper, so
 // a point the mocks hand over is counted the way the chart counts it.
 vi.mock('@/lib/forecast', async (importOriginal) => ({
-  countOverdueOccurrences: (await importOriginal<typeof import('@/lib/forecast')>())
-    .countOverdueOccurrences,
+  ...(await importOriginal<typeof import('@/lib/forecast')>()),
   buildForecast: (...args: any[]) => mockBuildForecast(...args),
   buildMultiAccountForecast: (...args: any[]) => mockBuildMultiAccountForecast(...args),
   getForecastSummary: (...args: any[]) => mockGetForecastSummary(...args),
@@ -422,6 +421,7 @@ describe('CashFlowForecastChart', () => {
       futureTransactions,
       undefined, // no conversion needed for single-currency
       expect.any(String), // the user's day
+      expect.any(Map), // the loan projections
     );
   });
 
@@ -440,6 +440,7 @@ describe('CashFlowForecastChart', () => {
       [],
       undefined, // no conversion needed for single-currency
       expect.any(String), // the user's day
+      expect.any(Map), // the loan projections
     );
   });
 
@@ -520,6 +521,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         mockConvertToDefault,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -542,6 +544,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
   });
@@ -1002,6 +1005,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String),
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1052,6 +1056,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String),
+        expect.any(Map), // the loan projections
       );
     });
   });
@@ -1080,6 +1085,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1103,6 +1109,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1124,6 +1131,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1146,6 +1154,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1185,6 +1194,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
   });
