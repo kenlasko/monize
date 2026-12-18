@@ -102,10 +102,23 @@ export function DensityToggle({
  * toggle kept at the right (the Accounts list's grouping switch), so a list
  * that needs one more control does not copy the strip's chrome.
  */
-export function DensityToggleBar({ view, start }: { view: DensityView; start?: React.ReactNode }) {
+/**
+ * `alignWithFilters` gives the bar the horizontal padding of a list's filter
+ * panel (`px-3 sm:px-6`) so a control in `start` lines up with the filter
+ * segments above it.
+ */
+export function DensityToggleBar({
+  view,
+  start,
+  alignWithFilters = false,
+}: {
+  view: DensityView;
+  start?: React.ReactNode;
+  alignWithFilters?: boolean;
+}) {
   return (
     <div
-      className={`flex items-center ${start ? 'justify-between gap-2' : 'justify-end'} p-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800`}
+      className={`flex items-center ${start ? 'justify-between gap-2' : 'justify-end'} ${alignWithFilters ? 'px-3 sm:px-6 py-2' : 'p-2'} border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800`}
     >
       {start}
       <DensityToggle view={view} />
