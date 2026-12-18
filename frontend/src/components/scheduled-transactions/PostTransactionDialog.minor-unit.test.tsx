@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@/test/render';
 import { PostTransactionDialog } from './PostTransactionDialog';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
-import toast from 'react-hot-toast';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 
 // Issue #1581: a LINEAR mortgage installment is priced at storage precision
@@ -213,15 +212,16 @@ describe('PostTransactionDialog: a coin account', () => {
     await act(async () => {
       fireEvent.click(buttons[buttons.length - 1]);
     });
-    // At four places both sides read -0.0050 and this posted; the server refused it.
-    expect(toast.error).toHaveBeenCalledWith('Split amounts must equal the transaction amount');
+    // At four places both sides read -0.0050 and this posted; the server
+    // refused it. The dialog asks what to do with the satoshi instead.
+    expect(screen.getByRole('dialog', { name: 'Unassigned split amount' })).toBeInTheDocument();
     expect(mockPostApi).not.toHaveBeenCalled();
   });
 
   it('posts -0.00502500 split into -0.00500000 and a -0.00002500 fee', async () => {
     renderCoin({ amount: -0.005025, isSplit: true, splits: saleSplits(-0.000025) });
     await post();
-    expect(toast.error).not.toHaveBeenCalledWith('Split amounts must equal the transaction amount');
+    expect(screen.queryByRole('dialog', { name: 'Unassigned split amount' })).not.toBeInTheDocument();
   });
 
   it('posts a typed 0.00002500 BTC as 0.00002500, not cents', async () => {

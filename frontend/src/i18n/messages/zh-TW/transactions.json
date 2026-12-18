@@ -468,6 +468,18 @@
     "submitOptions": "選擇建立後的行為",
     "submitUpdate": "更新{mode}",
     "submitConvert": "轉換為{mode}",
+    "unbalancedSplit": {
+      "title": "未分配的分割金額",
+      "message": "交易金額為 {total}，但分割列合計為 {splitsTotal}，尚有 {remaining} 未分配。",
+      "question": "未分配的 {remaining} 應如何處理？",
+      "returnToEditor": "返回編輯分割列",
+      "changeTotal": "將交易金額改為 {splitsTotal}",
+      "changeTotalUnavailableForeign": "金額以其他幣別輸入時無法使用。請改為修改該幣別的金額。",
+      "changeTotalUnavailableZero": "分割列合計為零時無法使用。",
+      "distribute": "依分割列金額比例分攤 {remaining}",
+      "distributeUnavailable": "有投資列或轉帳到其他幣別帳戶的列時無法使用。",
+      "confirm": "確定"
+    },
     "reconciledConfirm": {
       "title": "編輯已對帳的交易？",
       "message": "此交易已對帳。變更將影響已完成的對帳。仍要儲存變更嗎？",

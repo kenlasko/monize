@@ -468,6 +468,18 @@
     "submitOptions": "Kiezen wat er na het aanmaken gebeurt",
     "submitUpdate": "{mode} bijwerken",
     "submitConvert": "Omzetten naar {mode}",
+    "unbalancedSplit": {
+      "title": "Niet-toegewezen splitsbedrag",
+      "message": "Het transactiebedrag is {total}, maar de splitsregels tellen op tot {splitsTotal}. Er blijft {remaining} niet toegewezen.",
+      "question": "Wat moet er met de niet-toegewezen {remaining} gebeuren?",
+      "returnToEditor": "Terug om de splitsregels te bewerken",
+      "changeTotal": "Het transactiebedrag wijzigen in {splitsTotal}",
+      "changeTotalUnavailableForeign": "Niet beschikbaar zolang het bedrag in een andere valuta is ingevoerd. Wijzig in plaats daarvan het bedrag in die valuta.",
+      "changeTotalUnavailableZero": "Niet beschikbaar zolang de splitsregels optellen tot nul.",
+      "distribute": "{remaining} naar verhouding van hun bedragen over de splitsregels verdelen",
+      "distributeUnavailable": "Niet beschikbaar zolang een regel een belegging of een overboeking in een andere valuta is.",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Afgestemde transactie bewerken?",
       "message": "Deze transactie is afgestemd. Het wijzigen ervan heeft invloed op een voltooide afstemming. Wilt u uw wijzigingen toch opslaan?",

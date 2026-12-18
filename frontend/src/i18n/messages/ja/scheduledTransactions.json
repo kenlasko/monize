@@ -323,7 +323,6 @@
       "selectTransferDestination": "振替先口座を選択してください",
       "differentTransferAccounts": "振替元と振替先の口座は異なる必要があります",
       "splitsMinimum": "分割取引には少なくとも2つの分割が必要です",
-      "splitsTotal": "分割金額の合計は取引金額と一致する必要があります",
       "brokerageAccountRequired": "定期投資取引には証券口座が必要です",
       "securityRequired": "この投資アクションには証券が必要です",
       "quantityRequired": "数量はゼロより大きい必要があります",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "見積もり金額は記帳時に確認するため、自動では記帳されません。"
   },
   "postTransaction": {
-    "minSplits": "分割取引には少なくとも2つの分割が必要です",
-    "splitMismatch": "分割金額の合計は取引金額と一致する必要があります"
+    "minSplits": "分割取引には少なくとも2つの分割が必要です"
   },
   "frequency": {
     "ONCE": "1回のみ",

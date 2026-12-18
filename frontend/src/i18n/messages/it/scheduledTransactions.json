@@ -323,7 +323,6 @@
       "selectTransferDestination": "Seleziona un conto di destinazione per il trasferimento",
       "differentTransferAccounts": "I conti di origine e destinazione devono essere diversi",
       "splitsMinimum": "Le transazioni suddivise richiedono almeno 2 suddivisioni",
-      "splitsTotal": "Gli importi delle suddivisioni devono corrispondere all'importo della transazione",
       "brokerageAccountRequired": "Le transazioni di investimento pianificate richiedono un conto di intermediazione",
       "securityRequired": "Questa azione di investimento richiede un titolo",
       "quantityRequired": "La quantità deve essere maggiore di zero",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Un importo stimato si conferma quando lo registri, quindi non viene registrato automaticamente."
   },
   "postTransaction": {
-    "minSplits": "Le transazioni suddivise richiedono almeno 2 suddivisioni",
-    "splitMismatch": "Gli importi delle suddivisioni devono corrispondere all'importo della transazione"
+    "minSplits": "Le transazioni suddivise richiedono almeno 2 suddivisioni"
   },
   "frequency": {
     "ONCE": "Una volta",

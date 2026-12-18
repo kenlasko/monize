@@ -468,6 +468,18 @@
     "submitOptions": "Wybierz, co dzieje się po utworzeniu",
     "submitUpdate": "Zaktualizuj: {mode}",
     "submitConvert": "Przekonwertuj na {mode}",
+    "unbalancedSplit": {
+      "title": "Nieprzypisana kwota podziału",
+      "message": "Kwota transakcji wynosi {total}, ale wiersze podziału sumują się do {splitsTotal}. Nieprzypisane pozostaje {remaining}.",
+      "question": "Co zrobić z nieprzypisaną kwotą {remaining}?",
+      "returnToEditor": "Wróć i edytuj wiersze podziału",
+      "changeTotal": "Zmień kwotę transakcji na {splitsTotal}",
+      "changeTotalUnavailableForeign": "Niedostępne, dopóki kwota jest wprowadzona w innej walucie. Zamiast tego zmień kwotę w tej walucie.",
+      "changeTotalUnavailableZero": "Niedostępne, dopóki wiersze podziału sumują się do zera.",
+      "distribute": "Rozdziel {remaining} między wiersze podziału proporcjonalnie do ich kwot",
+      "distributeUnavailable": "Niedostępne, dopóki któryś wiersz jest inwestycją lub przelewem w innej walucie.",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Edytować uzgodnioną transakcję?",
       "message": "Ta transakcja jest uzgodniona. Jej zmiana wpłynie na zakończone uzgodnienie. Czy mimo to chcesz zapisać zmiany?",

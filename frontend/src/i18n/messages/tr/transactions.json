@@ -468,6 +468,18 @@
     "submitOptions": "Oluşturduktan sonra ne olacağını seçin",
     "submitUpdate": "{mode} Güncelle",
     "submitConvert": "{mode} olarak dönüştür",
+    "unbalancedSplit": {
+      "title": "Atanmamış bölme tutarı",
+      "message": "İşlem tutarı {total}, ancak bölme satırlarının toplamı {splitsTotal}. Bu durumda {remaining} atanmamış kalıyor.",
+      "question": "Atanmamış {remaining} ne olsun?",
+      "returnToEditor": "Geri dönüp bölme satırlarını düzenle",
+      "changeTotal": "İşlem tutarını {splitsTotal} olarak değiştir",
+      "changeTotalUnavailableForeign": "Tutar başka bir para biriminde girildiği sürece kullanılamaz. Bunun yerine o para birimindeki tutarı değiştirin.",
+      "changeTotalUnavailableZero": "Bölme satırlarının toplamı sıfır olduğu sürece kullanılamaz.",
+      "distribute": "{remaining} tutarını bölme satırlarına tutarlarıyla orantılı dağıt",
+      "distributeUnavailable": "Bir satır yatırım ya da başka bir para birimine transfer olduğu sürece kullanılamaz.",
+      "confirm": "Tamam"
+    },
     "reconciledConfirm": {
       "title": "Mutabakatlı işlem düzenlensin mi?",
       "message": "Bu işlemde mutabakat sağlandı. Değiştirmek, tamamlanmış bir mutabakatı etkiler. Yine de değişiklikleri kaydetmek istiyor musunuz?",

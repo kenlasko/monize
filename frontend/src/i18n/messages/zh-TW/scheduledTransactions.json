@@ -323,7 +323,6 @@
       "selectTransferDestination": "請選擇轉帳的目的科目",
       "differentTransferAccounts": "來源科目與目的科目不能相同",
       "splitsMinimum": "分割交易至少需要 2 筆分割",
-      "splitsTotal": "分割金額總計必須等於交易金額",
       "brokerageAccountRequired": "排程投資交易需要券商科目",
       "securityRequired": "此投資操作需要證券",
       "quantityRequired": "數量必須大於零",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "估算金額需在入帳時確認，因此不會自動入帳。"
   },
   "postTransaction": {
-    "minSplits": "分割交易至少需要 2 筆分割",
-    "splitMismatch": "分割金額總計必須等於交易金額"
+    "minSplits": "分割交易至少需要 2 筆分割"
   },
   "frequency": {
     "ONCE": "一次性",

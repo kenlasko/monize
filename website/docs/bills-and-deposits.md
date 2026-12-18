@@ -76,7 +76,7 @@ The note under the **Transfer Amount**, and the **Estimated** label's tooltip in
 
 ### Split Scheduled Transactions
 
-Like regular transactions, scheduled transactions support splits across multiple categories. Choose **Split** at the top of the form (or click **Split Transaction**) to add multiple category/amount rows; the rows must add up to the **Total Amount**. **Cancel Split** returns to a single category.
+Like regular transactions, scheduled transactions support splits across multiple categories. Choose **Split** at the top of the form (or click **Split Transaction**) to add multiple category/amount rows; the rows must add up to the **Total Amount**. If you save, or post an occurrence with **Post Transaction**, while part of the amount is still unassigned, Monize asks what to do with it, as it does for [a split transaction](transactions.md#split-transactions): go back to the rows (the default), change the amount to what the rows add up to, or spread the unassigned amount across the rows in proportion to their amounts. A split is never saved with part of its amount unassigned. **Cancel Split** returns to a single category.
 
 A **Transfer** row whose account is in another currency is converted at the exchange rate for the date the occurrence is posted. To record what your bank actually credited instead, enter the **Amount Received** when you post the occurrence or in **Edit Occurrence** (see [Posting a Transaction](#posting-a-transaction)); the schedule itself keeps one amount per row.
 

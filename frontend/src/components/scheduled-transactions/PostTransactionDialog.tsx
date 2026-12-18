@@ -16,6 +16,16 @@ import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows } from '@/components/transactions/SplitEditor';
 import {
+  distributeRemainderProportionally,
+  splitLinePlaces,
+  splitRemainder,
+} from '@/components/transactions/split-remainder';
+import { crossCurrencyTransferTarget } from '@/components/transactions/split-transfer-currency';
+import {
+  UnbalancedSplitDialog,
+  type UnbalancedSplitResolution,
+} from '@/components/transactions/UnbalancedSplitDialog';
+import {
   occurrenceReceivedAmount,
   overrideSplitsForEditing,
   toOverrideSplits,
@@ -45,7 +55,6 @@ import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import type { CategoryHolder } from '@/lib/category-type';
 import {
   roundMoney,
-  sumMoney,
   roundToDecimals,
   roundToEntryPlaces,
   entryDecimalPlaces,
@@ -163,6 +172,14 @@ export function PostTransactionDialog({
   const [categoryId, setCategoryId] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [isSplit, setIsSplit] = useState(false);
+  // A post whose split lines leave part of the amount unassigned, held while
+  // the user chooses what to do with the difference (issue #3119).
+  const [unbalancedSplit, setUnbalancedSplit] = useState<{
+    amount: number;
+    splitsTotal: number;
+    remaining: number;
+  } | null>(null);
+  const splitMoneyDecimals = moneyDecimalsForCurrency(scheduledTransaction.currencyCode);
   const [splits, setSplits] = useState<SplitRow[]>([]);
   // A loan bill's rows as the stored template books them (the rows an
   // unchanged post echoes back), and the projection's rows once the server's
@@ -907,12 +924,16 @@ export function PostTransactionDialog({
     [categories, scheduledTransaction.isTransfer],
   );
 
-  const handlePost = async () => {
+  // `override` is what a choice in the unassigned-amount dialog just produced
+  // (the amount or the lines), which this render's state does not hold yet.
+  const handlePost = async (override?: { amount?: number; splits?: SplitRow[] }) => {
+    const postingAmount = override?.amount ?? amount;
+    const postingLines = override?.splits ?? splits;
     // An unknown estimate opened the field at zero; posting that unchanged
     // would book a figure nobody stated.
     // A foreign bill's figure is the biller's amount, which the server
     // converts even when the rate preview has not answered (issue #2458).
-    const enteredZero = isForeignPosting ? foreignAmount === 0 : amount === 0;
+    const enteredZero = isForeignPosting ? foreignAmount === 0 : postingAmount === 0;
     if (!isInvestmentKind && postEstimate === null && enteredZero) {
       toast.error(t('postDialog.toasts.estimateUnknown'));
       return;
@@ -946,17 +967,22 @@ export function PostTransactionDialog({
         }
       }
     } else if (isSplit) {
-      if (splits.length < 2) {
+      if (postingLines.length < 2) {
         toast.error(t('postTransaction.minSplits'));
         return;
       }
       // At the server's precision (`validateSplitAmountSum`): the lines must
       // equal the amount exactly at the currency's money precision (four for
-      // fiat, a coin's eight), not within a cent.
-      const splitsMoneyDecimals = moneyDecimalsForCurrency(scheduledTransaction.currencyCode);
-      const splitsTotal = sumMoney(splits.map((s) => Number(s.amount) || 0), splitsMoneyDecimals);
-      if (splitsTotal !== roundMoney(amount, splitsMoneyDecimals)) {
-        toast.error(t('postTransaction.splitMismatch'));
+      // fiat, a coin's eight), not within a cent. Lines that leave part of the
+      // amount unassigned are a choice for the user (issue #3119), never
+      // posted as they stand.
+      const { splitsTotal, remaining } = splitRemainder(
+        postingLines,
+        postingAmount,
+        splitMoneyDecimals,
+      );
+      if (remaining !== 0) {
+        setUnbalancedSplit({ splitsTotal, remaining, amount: postingAmount });
         return;
       }
     }
@@ -969,13 +995,13 @@ export function PostTransactionDialog({
     const previewUnchanged =
       loanPrefill !== null &&
       templateBaseline !== null &&
-      amount === loanPrefill.amount &&
-      splits.length === loanPrefill.rows.length &&
-      splits.every((row, index) => row.amount === loanPrefill.rows[index].amount);
-    const postAmount = previewUnchanged ? templateBaseline.amount : amount;
+      postingAmount === loanPrefill.amount &&
+      postingLines.length === loanPrefill.rows.length &&
+      postingLines.every((row, index) => row.amount === loanPrefill.rows[index].amount);
+    const postAmount = previewUnchanged ? templateBaseline.amount : postingAmount;
     const postSplits = previewUnchanged
-      ? splits.map((row, index) => ({ ...row, amount: templateBaseline.rows[index].amount }))
-      : splits;
+      ? postingLines.map((row, index) => ({ ...row, amount: templateBaseline.rows[index].amount }))
+      : postingLines;
 
     setIsLoading(true);
     try {
@@ -1036,6 +1062,36 @@ export function PostTransactionDialog({
   const handleAmountChange = (newAmount: number) => {
     setAmount(toAccountPlaces(newAmount));
   };
+
+  // The unassigned-amount dialog's choice: change the amount or the lines,
+  // show the change in the dialog, then post through the same checks.
+  const handleUnbalancedSplitResolve = async (resolution: UnbalancedSplitResolution) => {
+    const pending = unbalancedSplit;
+    setUnbalancedSplit(null);
+    if (!pending) return;
+    if (resolution === 'changeTotal') {
+      const total = roundMoney(pending.splitsTotal, splitMoneyDecimals);
+      setAmount(total);
+      await handlePost({ amount: total });
+      return;
+    }
+    const next = distributeRemainderProportionally(
+      splits,
+      pending.remaining,
+      splitLinePlaces(scheduledTransaction.currencyCode),
+      splitMoneyDecimals,
+    );
+    setSplits(next);
+    await handlePost({ amount: pending.amount, splits: next });
+  };
+  // A line whose amount is tied to something else cannot take a share of the
+  // difference: an investment line's to its trade, a cross-currency transfer
+  // line's to what it delivers.
+  const canDistributeUnassigned = splits.every(
+    (split) =>
+      split.splitType !== 'investment' &&
+      !crossCurrencyTransferTarget(split, accounts, scheduledTransaction.currencyCode),
+  );
 
   // Copy the unsigned amount (no minus sign, no currency symbol or commas) so it
   // pastes cleanly into other fields, e.g. when reconciling against a statement.
@@ -1551,10 +1607,29 @@ export function PostTransactionDialog({
         <Button variant="outline" onClick={onClose} disabled={isLoading}>
           {tc('cancel')}
         </Button>
-        <Button onClick={handlePost} isLoading={isLoading}>
+        <Button onClick={() => void handlePost()} isLoading={isLoading}>
           {t('postDialog.postButton')}
         </Button>
       </div>
+
+      {/* Ask what to do with an amount the split lines leave unassigned */}
+      <UnbalancedSplitDialog
+        isOpen={unbalancedSplit !== null}
+        transactionAmount={unbalancedSplit?.amount ?? 0}
+        splitsTotal={unbalancedSplit?.splitsTotal ?? 0}
+        remaining={unbalancedSplit?.remaining ?? 0}
+        currencyCode={scheduledTransaction.currencyCode}
+        changeTotalBlocked={
+          isForeignPosting
+            ? 'foreignEntry'
+            : (unbalancedSplit?.splitsTotal ?? 0) === 0
+              ? 'zeroLines'
+              : null
+        }
+        canDistribute={canDistributeUnassigned}
+        onReturn={() => setUnbalancedSplit(null)}
+        onResolve={(resolution) => void handleUnbalancedSplitResolve(resolution)}
+      />
     </Modal>
   );
 }

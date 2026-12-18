@@ -323,7 +323,6 @@
       "selectTransferDestination": "Wybierz konto docelowe przelewu",
       "differentTransferAccounts": "Konto źródłowe i docelowe muszą być różne",
       "splitsMinimum": "Transakcje podzielone wymagają co najmniej 2 podziałów",
-      "splitsTotal": "Suma podziałów musi być równa kwocie transakcji",
       "brokerageAccountRequired": "Zaplanowane transakcje inwestycyjne wymagają konta maklerskiego",
       "securityRequired": "Ta akcja inwestycyjna wymaga papieru wartościowego",
       "quantityRequired": "Ilość musi być większa od zera",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Szacowaną kwotę potwierdzasz przy księgowaniu, więc nie jest księgowana automatycznie."
   },
   "postTransaction": {
-    "minSplits": "Transakcje podzielone wymagają co najmniej 2 podziałów",
-    "splitMismatch": "Suma podziałów musi być równa kwocie transakcji"
+    "minSplits": "Transakcje podzielone wymagają co najmniej 2 podziałów"
   },
   "frequency": {
     "ONCE": "Jednorazowo",

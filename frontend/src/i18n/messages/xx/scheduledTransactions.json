@@ -323,7 +323,6 @@
       "selectTransferDestination": "[XX-Please select a destination account for the transfer-XX]",
       "differentTransferAccounts": "[XX-Source and destination accounts must be different-XX]",
       "splitsMinimum": "[XX-Split transactions require at least 2 splits-XX]",
-      "splitsTotal": "[XX-Split amounts must equal the transaction amount-XX]",
       "brokerageAccountRequired": "[XX-Scheduled investment transactions require a brokerage account-XX]",
       "securityRequired": "[XX-This investment action requires a security-XX]",
       "quantityRequired": "[XX-Quantity must be greater than zero-XX]",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "[XX-An estimated amount is confirmed when you post it, so it is not posted automatically.-XX]"
   },
   "postTransaction": {
-    "minSplits": "[XX-Split transactions require at least 2 splits-XX]",
-    "splitMismatch": "[XX-Split amounts must equal the transaction amount-XX]"
+    "minSplits": "[XX-Split transactions require at least 2 splits-XX]"
   },
   "frequency": {
     "ONCE": "[XX-One Time-XX]",

@@ -21,16 +21,13 @@ import { categoryFitsHolder, type CategoryHolder } from '@/lib/category-type';
 import { FALLBACK_DEFAULT_CURRENCY } from '@/lib/default-currency';
 import {
   roundMoney,
-  sumMoney,
   roundToDecimals,
   roundToEntryPlaces,
   getCurrencySymbol,
   getDecimalPlacesForCurrency,
-  awaitsRegisteredPlaces,
-  MONEY_SCALE,
   moneyDecimalsForCurrency,
 } from '@/lib/format';
-import { allocateByWeight, allocateEvenly } from '@/lib/split-distribution';
+import { allocateEvenly } from '@/lib/split-distribution';
 import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
@@ -46,11 +43,16 @@ import {
   SplitFxPatch,
 } from './useSplitTransferFxAutofill';
 import { splitTransferPair } from './split-transfer-currency';
+import {
+  distributeRemainderProportionally,
+  splitRemainder,
+  remainderLine,
+  splitLinePlaces,
+} from './split-remainder';
 import { SplitAmountFields } from './SplitAmountFields';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { buildTagOptions } from '@/lib/tag-options';
 import { Th } from '@/components/ui/Table';
-import { newClientId } from '@/lib/client-id';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
@@ -160,9 +162,7 @@ export function SplitEditor({
   // A coin the registry does not hold yet is entered at the column scale
   // (`awaitsRegisteredPlaces`), not `Intl`'s guess of two, so a line typed
   // before `GET /currencies` answers is not rounded to cents.
-  const decimals = awaitsRegisteredPlaces(currencyCode)
-    ? MONEY_SCALE
-    : getDecimalPlacesForCurrency(currencyCode);
+  const decimals = splitLinePlaces(currencyCode);
   // The account currency's money precision: four for fiat, a coin's eight.
   // Every line, total and remainder sums and compares at it.
   const money = moneyDecimalsForCurrency(currencyCode);
@@ -316,8 +316,7 @@ export function SplitEditor({
   // one-cent tolerance read a 0.0049 BTC remainder as balanced, disabled "Add
   // remaining", and the save was refused. A fiat amount is entered at two
   // places, so its lines already sum exactly.
-  const splitsTotal = sumMoney(localSplits.map((s) => Number(s.amount) || 0), money);
-  const remaining = roundMoney(roundMoney(Number(transactionAmount), money) - splitsTotal, money);
+  const { splitsTotal, remaining } = splitRemainder(localSplits, Number(transactionAmount), money);
   // Balance is always judged in the account currency so distribution and the
   // balanced/remaining indicators stay exact regardless of the display currency.
   const isBalanced = remaining === 0;
@@ -538,17 +537,9 @@ export function SplitEditor({
     />
   );
 
+  // A new line is pre-filled with the remaining amount, at the currency's money precision.
   const addSplit = () => {
-    const newSplit: SplitRow = {
-      id: `temp-${newClientId()}`,
-      splitType: 'category',
-      categoryId: undefined,
-      transferAccountId: undefined,
-      amount: roundMoney(remaining, money), // Pre-fill with the remaining amount, at the currency's money precision
-      memo: '',
-    };
-    const newSplits = [...localSplits, newSplit];
-    commitSplits(newSplits);
+    commitSplits([...localSplits, remainderLine(remaining, money)]);
   };
 
   // Whether removing the row at `index` is allowed. Above two splits removal is
@@ -607,18 +598,7 @@ export function SplitEditor({
   // whole units by the largest-remainder method (`allocateByWeight`).
   const distributeProportionally = () => {
     if (localSplits.length === 0 || isBalanced) return;
-
-    const portions = allocateByWeight(
-      remaining,
-      localSplits.map((s) => Number(s.amount) || 0),
-      decimals,
-      money,
-    );
-    const newSplits = localSplits.map((split, index) => ({
-      ...split,
-      amount: roundMoney((Number(split.amount) || 0) + portions[index], money),
-    }));
-    commitSplits(newSplits);
+    commitSplits(distributeRemainderProportionally(localSplits, remaining, decimals, money));
   };
 
   // Set the transaction total to the sum of splits

@@ -468,6 +468,18 @@
     "submitOptions": "Scegli cosa succede dopo la creazione",
     "submitUpdate": "Aggiorna {mode}",
     "submitConvert": "Converti in {mode}",
+    "unbalancedSplit": {
+      "title": "Importo della suddivisione non assegnato",
+      "message": "L’importo della transazione è {total}, ma le righe della suddivisione sommano {splitsTotal}. Restano {remaining} non assegnati.",
+      "question": "Cosa fare dei {remaining} non assegnati?",
+      "returnToEditor": "Torna a modificare le righe della suddivisione",
+      "changeTotal": "Cambia l’importo della transazione in {splitsTotal}",
+      "changeTotalUnavailableForeign": "Non disponibile finché l’importo è inserito in un’altra valuta. Modifica invece l’importo in quella valuta.",
+      "changeTotalUnavailableZero": "Non disponibile finché le righe della suddivisione sommano zero.",
+      "distribute": "Ripartisci {remaining} tra le righe della suddivisione in proporzione ai loro importi",
+      "distributeUnavailable": "Non disponibile finché una riga è un investimento o un trasferimento in un’altra valuta.",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Modificare la transazione riconciliata?",
       "message": "Questa transazione è riconciliata. Modificarla influirà su una riconciliazione completata. Vuoi salvare comunque le modifiche?",

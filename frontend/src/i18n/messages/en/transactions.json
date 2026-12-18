@@ -468,6 +468,18 @@
     "submitOptions": "Choose what happens after creating",
     "submitUpdate": "Update {mode}",
     "submitConvert": "Convert to {mode}",
+    "unbalancedSplit": {
+      "title": "Unassigned split amount",
+      "message": "The transaction amount is {total}, but the split lines add up to {splitsTotal}. That leaves {remaining} unassigned.",
+      "question": "What should happen to the unassigned {remaining}?",
+      "returnToEditor": "Go back and edit the split lines",
+      "changeTotal": "Change the transaction amount to {splitsTotal}",
+      "changeTotalUnavailableForeign": "Not available while the amount is entered in another currency. Change the amount in that currency instead.",
+      "changeTotalUnavailableZero": "Not available while the split lines add up to zero.",
+      "distribute": "Spread {remaining} across the split lines in proportion to their amounts",
+      "distributeUnavailable": "Not available while a line is an investment or a transfer in another currency.",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Edit reconciled transaction?",
       "message": "This transaction is reconciled. Changing its date or amount will affect a completed reconciliation. Do you want to save your changes anyway?",

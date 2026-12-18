@@ -28,6 +28,16 @@ import { TagForm } from '@/components/tags/TagForm';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows, toCreateSplitData } from '@/components/transactions/SplitEditor';
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
 import { CurrencyPickerButton } from '@/components/transactions/CurrencyPickerButton';
+import {
+  distributeRemainderProportionally,
+  splitLinePlaces,
+  splitRemainder,
+} from '@/components/transactions/split-remainder';
+import { crossCurrencyTransferTarget } from '@/components/transactions/split-transfer-currency';
+import {
+  UnbalancedSplitDialog,
+  type UnbalancedSplitResolution,
+} from '@/components/transactions/UnbalancedSplitDialog';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { estimateEntryOn } from '@/lib/scheduled-effective-amount';
 import { useAmountEstimateText } from './useAmountEstimateText';
@@ -1343,7 +1353,27 @@ export function ScheduledTransactionForm({
     setShowTagForm(false);
   };
 
-  const onSubmit = async (data: ScheduledTransactionFormData) => {
+  // A save whose split lines leave part of the amount unassigned, held while
+  // the user chooses what to do with the difference (issue #3119), as the
+  // transaction form does.
+  const [unbalancedSplit, setUnbalancedSplit] = useState<{
+    data: ScheduledTransactionFormData;
+    splitsTotal: number;
+    remaining: number;
+  } | null>(null);
+  const splitCurrencyCode = watchedCurrencyCode || defaultCurrency;
+  const splitMoneyDecimals = moneyDecimalsForCurrency(splitCurrencyCode);
+
+  // One argument only: react-hook-form passes the submit event second.
+  const onSubmit = (data: ScheduledTransactionFormData) => submitSchedule(data);
+
+  // `splitsOverride` is the lines a choice in the unassigned-amount dialog just
+  // produced, which the `splits` state of this render does not hold yet.
+  const submitSchedule = async (
+    data: ScheduledTransactionFormData,
+    splitsOverride?: SplitRow[],
+  ) => {
+    const splitLines = splitsOverride ?? splits;
     // A foreign entry without a rate would save whatever happens to be in the
     // account-currency amount field -- refuse rather than guess.
     // An estimated foreign bill sends the estimate's own figures instead,
@@ -1380,7 +1410,7 @@ export function ScheduledTransactionForm({
 
     // Validate splits if in split mode
     if (mode === 'split') {
-      if (splits.length < 2) {
+      if (splitLines.length < 2) {
         toast.error(t('form.toasts.splitsMinimum'));
         return;
       }
@@ -1388,11 +1418,15 @@ export function ScheduledTransactionForm({
       // equal the amount exactly at the split currency's money precision (four
       // for fiat, a coin's eight), the currency the split editor enters them
       // in. A one-cent tolerance let a 0.0049 BTC remainder through to a save
-      // the server refuses.
-      const splitsMoneyDecimals = moneyDecimalsForCurrency(watchedCurrencyCode || defaultCurrency);
-      const splitsTotal = sumMoney(splits.map((s) => Number(s.amount) || 0), splitsMoneyDecimals);
-      if (splitsTotal !== roundMoney(Number(data.amount), splitsMoneyDecimals)) {
-        toast.error(t('form.toasts.splitsTotal'));
+      // the server refuses. Lines that leave part of the amount unassigned are
+      // a choice for the user (issue #3119), never saved as they stand.
+      const { splitsTotal, remaining } = splitRemainder(
+        splitLines,
+        Number(data.amount),
+        splitMoneyDecimals,
+      );
+      if (remaining !== 0) {
+        setUnbalancedSplit({ data, splitsTotal, remaining });
         return;
       }
     }
@@ -1492,7 +1526,7 @@ export function ScheduledTransactionForm({
           categoryId: undefined,
           // An investment line states its template's fees, taxes and income
           // category (docs/specs/investment-charges.md 2.4).
-          splits: toCreateSplitData(splits, {
+          splits: toCreateSplitData(splitLines, {
             includeSourceIdentity: true,
             investmentCharges: true,
             editing: !!scheduledTransaction,
@@ -1603,6 +1637,39 @@ export function ScheduledTransactionForm({
     }
   };
   useFormSubmitRef(submitRef, handleSubmit, onSubmit);
+
+  // The unassigned-amount dialog's choice: change the amount or the lines, show
+  // the change in the form, then save through the same checks as any save.
+  // Split mode is never a foreign entry nor an estimate (`isForeign` and
+  // `estimating` need transaction or transfer mode), so the amount is the
+  // account-currency figure the lines are in.
+  const handleUnbalancedSplitResolve = async (resolution: UnbalancedSplitResolution) => {
+    const pending = unbalancedSplit;
+    setUnbalancedSplit(null);
+    if (!pending) return;
+    if (resolution === 'changeTotal') {
+      const amount = roundMoney(pending.splitsTotal, splitMoneyDecimals);
+      setValue('amount', amount, { shouldDirty: true, shouldValidate: true });
+      await submitSchedule({ ...pending.data, amount });
+      return;
+    }
+    const next = distributeRemainderProportionally(
+      splits,
+      pending.remaining,
+      splitLinePlaces(splitCurrencyCode),
+      splitMoneyDecimals,
+    );
+    setSplits(next);
+    await submitSchedule(pending.data, next);
+  };
+  // A line whose amount is tied to something else cannot take a share of the
+  // difference: an investment line's to its trade, a cross-currency transfer
+  // line's to what it delivers.
+  const canDistributeUnassigned = splits.every(
+    (split) =>
+      split.splitType !== 'investment' &&
+      !crossCurrencyTransferTarget(split, accounts, splitCurrencyCode),
+  );
 
   const customRecurrence = useCustomRecurrenceField({
     scheduledTransaction,
@@ -2637,6 +2704,19 @@ export function ScheduledTransactionForm({
           {renderFooter('Inv')}
         </div>
       )}
+
+      {/* Ask what to do with an amount the split lines leave unassigned */}
+      <UnbalancedSplitDialog
+        isOpen={unbalancedSplit !== null}
+        transactionAmount={Number(unbalancedSplit?.data.amount ?? 0)}
+        splitsTotal={unbalancedSplit?.splitsTotal ?? 0}
+        remaining={unbalancedSplit?.remaining ?? 0}
+        currencyCode={splitCurrencyCode}
+        changeTotalBlocked={(unbalancedSplit?.splitsTotal ?? 0) === 0 ? 'zeroLines' : null}
+        canDistribute={canDistributeUnassigned}
+        onReturn={() => setUnbalancedSplit(null)}
+        onResolve={(resolution) => void handleUnbalancedSplitResolve(resolution)}
+      />
     </form>
   );
 }

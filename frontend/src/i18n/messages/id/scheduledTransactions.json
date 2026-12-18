@@ -323,7 +323,6 @@
       "selectTransferDestination": "Pilih akun tujuan untuk transfer",
       "differentTransferAccounts": "Akun sumber dan tujuan harus berbeda",
       "splitsMinimum": "Transaksi terbagi memerlukan setidaknya 2 pembagian",
-      "splitsTotal": "Jumlah pembagian harus sama dengan jumlah transaksi",
       "brokerageAccountRequired": "Transaksi investasi terjadwal memerlukan akun broker",
       "securityRequired": "Tindakan investasi ini memerlukan sekuritas",
       "quantityRequired": "Kuantitas harus lebih dari nol",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Jumlah perkiraan dikonfirmasi saat Anda mempostingnya, jadi tidak diposting secara otomatis."
   },
   "postTransaction": {
-    "minSplits": "Transaksi terbagi memerlukan setidaknya 2 pembagian",
-    "splitMismatch": "Jumlah pembagian harus sama dengan jumlah transaksi"
+    "minSplits": "Transaksi terbagi memerlukan setidaknya 2 pembagian"
   },
   "frequency": {
     "ONCE": "Sekali",

@@ -468,6 +468,18 @@
     "submitOptions": "Choisir ce qui se passe après la création",
     "submitUpdate": "Mettre à jour {mode}",
     "submitConvert": "Convertir en {mode}",
+    "unbalancedSplit": {
+      "title": "Montant de ventilation non attribué",
+      "message": "Le montant de l’opération est de {total}, mais les lignes de ventilation totalisent {splitsTotal}. Il reste donc {remaining} non attribués.",
+      "question": "Que faire des {remaining} non attribués ?",
+      "returnToEditor": "Revenir modifier les lignes de ventilation",
+      "changeTotal": "Changer le montant de l’opération en {splitsTotal}",
+      "changeTotalUnavailableForeign": "Indisponible tant que le montant est saisi dans une autre devise. Modifiez plutôt le montant dans cette devise.",
+      "changeTotalUnavailableZero": "Indisponible tant que les lignes de ventilation totalisent zéro.",
+      "distribute": "Répartir {remaining} entre les lignes de ventilation au prorata de leurs montants",
+      "distributeUnavailable": "Indisponible tant qu’une ligne est un placement ou un virement dans une autre devise.",
+      "confirm": "OK"
+    },
     "reconciledConfirm": {
       "title": "Modifier une transaction rapprochée ?",
       "message": "Cette transaction est rapprochée. La modifier affectera un rapprochement terminé. Voulez-vous quand même enregistrer vos modifications ?",

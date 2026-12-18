@@ -323,7 +323,6 @@
       "selectTransferDestination": "Bitte wählen Sie ein Zielkonto für die Überweisung",
       "differentTransferAccounts": "Quell- und Zielkonto müssen unterschiedlich sein",
       "splitsMinimum": "Aufgeteilte Buchungen erfordern mindestens 2 Buchungsteile",
-      "splitsTotal": "Die Summe der Buchungsteile muss dem Buchungsbetrag entsprechen",
       "brokerageAccountRequired": "Terminierte Investitionsbuchungen erfordern ein Brokerage-Konto",
       "securityRequired": "Diese Investitionsaktion erfordert ein Wertpapier",
       "quantityRequired": "Menge muss größer als null sein",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Ein geschätzter Betrag wird beim Buchen bestätigt und daher nicht automatisch gebucht."
   },
   "postTransaction": {
-    "minSplits": "Aufgeteilte Buchungen erfordern mindestens 2 Buchungsteile",
-    "splitMismatch": "Die Summe der Buchungsteile muss dem Buchungsbetrag entsprechen"
+    "minSplits": "Aufgeteilte Buchungen erfordern mindestens 2 Buchungsteile"
   },
   "frequency": {
     "ONCE": "Einmalig",

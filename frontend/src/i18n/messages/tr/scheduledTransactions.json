@@ -323,7 +323,6 @@
       "selectTransferDestination": "Lütfen transfer için hedef hesap seçin",
       "differentTransferAccounts": "Kaynak ve hedef hesaplar farklı olmalıdır",
       "splitsMinimum": "Bölünmüş işlemler için en az 2 bölüm gereklidir",
-      "splitsTotal": "Bölüm tutarları işlem tutarına eşit olmalıdır",
       "brokerageAccountRequired": "Zamanlanmış yatırım işlemleri için aracılık hesabı gereklidir",
       "securityRequired": "Bu yatırım işlemi için menkul kıymet gereklidir",
       "quantityRequired": "Miktar sıfırdan büyük olmalıdır",
@@ -346,8 +345,7 @@
     "autoPostDisabledEstimate": "Tahmini tutar kaydederken onaylanır, bu yüzden otomatik olarak kaydedilmez."
   },
   "postTransaction": {
-    "minSplits": "Bölünmüş işlemler için en az 2 bölüm gereklidir",
-    "splitMismatch": "Bölüm tutarları işlem tutarına eşit olmalıdır"
+    "minSplits": "Bölünmüş işlemler için en az 2 bölüm gereklidir"
   },
   "frequency": {
     "ONCE": "Tek Seferlik",
