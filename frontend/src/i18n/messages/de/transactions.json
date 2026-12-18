@@ -221,6 +221,8 @@
       "inspectorLabel": "Ausgewählte Transaktion",
       "balanceAfter": "Saldo danach",
       "splits": "Buchungsteile",
+      "splitTags": "Tags des Buchungsteils",
+      "transactionTags": "Tags der Transaktion",
       "yesterday": "Gestern"
     },
     "dayHeading": {

@@ -221,6 +221,8 @@
       "inspectorLabel": "選択中の取引",
       "balanceAfter": "取引後の残高",
       "splits": "分割明細",
+      "splitTags": "分割明細のタグ",
+      "transactionTags": "取引のタグ",
       "yesterday": "昨日"
     },
     "dayHeading": {

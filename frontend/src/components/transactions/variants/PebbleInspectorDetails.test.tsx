@@ -179,6 +179,32 @@ describe('InspectorSplits', () => {
       'Buy: XEQTCAD:0.00',
     ]);
   });
+
+  it("shows each line's own tags under it, and none under a line without tags (issue #3121)", () => {
+    const tx = makeTx({
+      isSplit: true,
+      splits: [
+        makeSplit({
+          id: 's1',
+          amount: -80,
+          tags: [
+            { id: 'tg1', name: 'Cost Centre B', color: '#ff0000', icon: null } as NonNullable<TransactionSplit['tags']>[number],
+            { id: 'tg2', name: 'Project X', color: null, icon: null } as NonNullable<TransactionSplit['tags']>[number],
+          ],
+        }),
+        makeSplit({ id: 's2', amount: -40, tags: [] }),
+      ],
+    });
+    render(<InspectorSplits tx={tx} />);
+    const lines = Array.from(screen.getByTestId('pebble-inspector-splits').children) as HTMLElement[];
+    expect(lines).toHaveLength(2);
+    const firstTags = within(lines[0]).getByRole('list', { name: 'Split tags' });
+    expect(within(firstTags).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Cost Centre B',
+      'Project X',
+    ]);
+    expect(within(lines[1]).queryByRole('list', { name: 'Split tags' })).toBeNull();
+  });
 });
 
 describe('InspectorAttachments', () => {

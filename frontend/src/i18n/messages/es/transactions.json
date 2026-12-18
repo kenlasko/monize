@@ -221,6 +221,8 @@
       "inspectorLabel": "Transacción seleccionada",
       "balanceAfter": "Saldo después",
       "splits": "Desglose",
+      "splitTags": "Etiquetas del desglose",
+      "transactionTags": "Etiquetas de la transacción",
       "yesterday": "Ayer"
     },
     "dayHeading": {

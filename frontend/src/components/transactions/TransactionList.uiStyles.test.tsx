@@ -634,6 +634,38 @@ describe('Pebble register', () => {
     expect(within(screen.getByRole('complementary')).getByText('Grocery Store')).toBeTruthy();
   });
 
+  it("captions a split row's own tags as the transaction's and lists each line's tags under it (issue #3121)", () => {
+    const split = makeTx({
+      id: 'a',
+      isSplit: true,
+      categoryId: null,
+      category: null,
+      tags: [{ id: 'tg-a', name: 'Cost Centre A', color: null, icon: null }] as Transaction['tags'],
+      splits: [
+        { id: 's1', transactionId: 'a', categoryId: null, category: null, transferAccountId: null, transferAccount: null, linkedTransactionId: null, amount: -30, memo: null, createdAt: '', tags: [{ id: 'tg-b', name: 'Cost Centre B', color: null, icon: null }] },
+        { id: 's2', transactionId: 'a', categoryId: null, category: null, transferAccountId: null, transferAccount: null, linkedTransactionId: null, amount: -20, memo: null, createdAt: '', tags: [{ id: 'tg-c', name: 'Cost Centre C', color: null, icon: null }] },
+      ] as Transaction['splits'],
+    });
+    renderList({ transactions: [split] });
+    const inspector = screen.getByRole('complementary');
+    expect(within(inspector).getByText('Transaction tags')).toBeTruthy();
+    expect(within(inspector).queryByText('Tags')).toBeNull();
+    const splits = within(inspector).getByRole('region', { name: 'Splits' });
+    const lineTags = within(splits).getAllByRole('list', { name: 'Split tags' });
+    expect(lineTags.map((l) => l.textContent)).toEqual(['Cost Centre B', 'Cost Centre C']);
+  });
+
+  it("captions a plain row's tags as Tags", () => {
+    renderList({
+      transactions: rows.map((r, i) =>
+        i === 0 ? { ...r, tags: [{ id: 'tg-a', name: 'Cost Centre A', color: null, icon: null }] as Transaction['tags'] } : r,
+      ),
+    });
+    const inspector = screen.getByRole('complementary');
+    expect(within(inspector).getByText('Tags')).toBeTruthy();
+    expect(within(inspector).queryByText('Transaction tags')).toBeNull();
+  });
+
   it('shows the reference number in the inspector only when the row has one', () => {
     renderList({ transactions: rows.map((r) => (r.id === 'b' ? { ...r, referenceNumber: 'CHQ-1042' } : r)) });
     expect(within(screen.getByRole('complementary')).queryByText('CHQ-1042')).toBeNull();

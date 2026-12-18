@@ -221,6 +221,8 @@
       "inspectorLabel": "Выбранная транзакция",
       "balanceAfter": "Остаток после",
       "splits": "Части",
+      "splitTags": "Теги части",
+      "transactionTags": "Теги операции",
       "yesterday": "Вчера"
     },
     "dayHeading": {

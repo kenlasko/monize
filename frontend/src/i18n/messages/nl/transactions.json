@@ -221,6 +221,8 @@
       "inspectorLabel": "Geselecteerde transactie",
       "balanceAfter": "Saldo erna",
       "splits": "Splitsingen",
+      "splitTags": "Tags van splitsing",
+      "transactionTags": "Transactietags",
       "yesterday": "Gisteren"
     },
     "dayHeading": {
