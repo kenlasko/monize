@@ -2069,6 +2069,81 @@ describe("ReportsService", () => {
         expect(result.data[1].label).toBe("Groceries");
       });
 
+      // Issue #3125: a grouped row holds its group's name only as its label,
+      // so a sort by the grouped column used to tie every row and leave them
+      // in amount order.
+      it.each([
+        [SortDirection.ASC, ["Alpha", "Mike", "Zulu"]],
+        [SortDirection.DESC, ["Zulu", "Mike", "Alpha"]],
+      ])(
+        "sorts a report grouped by tag by its tag names (%s)",
+        async (sortDirection, expected) => {
+          const tagged = (id: string, name: string, amount: number) =>
+            createMockTransaction({
+              id: `tx-${id}`,
+              amount,
+              tags: [{ id: `tag-${id}`, name, color: "#ff0000" }] as any,
+            });
+          setupExecuteMocks(
+            {
+              groupBy: GroupByType.TAG,
+              config: {
+                ...defaultConfig,
+                metric: MetricType.TOTAL_AMOUNT,
+                sortBy: TableColumn.TAG,
+                sortDirection,
+              },
+            },
+            [
+              tagged("m", "Mike", -90),
+              tagged("z", "Zulu", -50),
+              tagged("a", "Alpha", -10),
+            ],
+          );
+
+          const result = await service.execute("user-1", "report-1");
+
+          expect(result.data.map((row) => row.label)).toEqual(expected);
+        },
+      );
+
+      it("sorts a report grouped by category by its category names", async () => {
+        setupExecuteMocks(
+          {
+            groupBy: GroupByType.CATEGORY,
+            config: {
+              ...defaultConfig,
+              metric: MetricType.TOTAL_AMOUNT,
+              sortBy: TableColumn.CATEGORY,
+              sortDirection: SortDirection.ASC,
+            },
+          },
+          [
+            createMockTransaction({
+              id: "tx-1",
+              categoryId: "cat-1",
+              amount: -10,
+            }),
+            createMockTransaction({
+              id: "tx-2",
+              categoryId: "cat-2",
+              amount: -50,
+            }),
+          ],
+        );
+        categoriesRepository.find.mockResolvedValue([
+          mockCategory,
+          { ...mockCategory, id: "cat-2", name: "Aardvark Expenses" },
+        ]);
+
+        const result = await service.execute("user-1", "report-1");
+
+        expect(result.data.map((row) => row.label)).toEqual([
+          "Aardvark Expenses",
+          "Groceries",
+        ]);
+      });
+
       it("defaults sort direction to DESC when not specified", async () => {
         const transactions = [
           createMockTransaction({
