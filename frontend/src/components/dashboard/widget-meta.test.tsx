@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@/test/render';
-import { WIDGET_DOMAINS, WIDGET_ICONS, WidgetIconPuck, WidgetHeading, widgetTintClass } from './widget-meta';
+import {
+  WIDGET_DOMAINS,
+  WIDGET_ICONS,
+  WidgetIconPuck,
+  WidgetHeading,
+  widgetIdOfInstanceKey,
+  widgetTintClass,
+} from './widget-meta';
 import { DASHBOARD_WIDGETS } from './widget-registry';
 
 describe('widget-meta', () => {
@@ -48,5 +55,13 @@ describe('widget-meta', () => {
     rerender(<WidgetHeading id="net-worth">Net Worth</WidgetHeading>);
     expect(queryByRole('link')).toBeNull();
     expect(getByRole('heading', { name: 'Net Worth' })).toBeInTheDocument();
+  });
+
+  it('reads the widget an instance key belongs to', () => {
+    expect(widgetIdOfInstanceKey('net-worth')).toBe('net-worth');
+    expect(widgetIdOfInstanceKey('net-worth--2')).toBe('net-worth');
+    expect(widgetIdOfInstanceKey('spending-by-payee--14')).toBe('spending-by-payee');
+    expect(widgetIdOfInstanceKey('nope--2')).toBeNull();
+    expect(widgetIdOfInstanceKey('toString')).toBeNull();
   });
 });

@@ -113,6 +113,22 @@ describe('WidgetCard', () => {
     expect(screen.queryByText('config body')).not.toBeInTheDocument();
   });
 
+  it('draws a later copy with the same widget icon as its first copy', () => {
+    const { container: first } = render(<WidgetCard title="Net Worth" widgetId="net-worth">a</WidgetCard>);
+    const { container: copy } = render(<WidgetCard title="Net Worth" widgetId="net-worth--2">b</WidgetCard>);
+    const firstPuck = first.querySelector('.ui-widget-puck');
+    const copyPuck = copy.querySelector('.ui-widget-puck');
+    expect(firstPuck).not.toBeNull();
+    expect(copyPuck).not.toBeNull();
+    expect(copyPuck!.className).toBe(firstPuck!.className);
+    expect(copyPuck!.innerHTML).toBe(firstPuck!.innerHTML);
+  });
+
+  it('draws no icon for a key that names no widget', () => {
+    const { container } = render(<WidgetCard title="X" widgetId="no-such-widget--2">x</WidgetCard>);
+    expect(container.querySelector('.ui-widget-puck')).toBeNull();
+  });
+
   it('renders headerRight content', () => {
     render(
       <WidgetCard title="My Widget" headerRight={<span>3M</span>}>

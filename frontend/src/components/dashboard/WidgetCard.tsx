@@ -6,8 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Cog6ToothIcon } from '@heroicons/react/24/outline';
-import { WidgetIconPuck, WidgetTitle } from './widget-meta';
-import type { DashboardWidgetId } from './widget-registry';
+import { WidgetIconPuck, WidgetTitle, widgetIdOfInstanceKey } from './widget-meta';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import {
   WidgetIdentityConfig,
@@ -76,6 +75,8 @@ export function WidgetCard({
   const displayTitle = (identityEnabled && identity.displayName?.trim()) || title;
   const description = identityEnabled ? identity.description?.trim() : undefined;
   const hasGear = !!configControls || identityEnabled;
+  // `widgetId` is the copy's instance key; the icon is the widget's own.
+  const iconId = widgetId ? widgetIdOfInstanceKey(widgetId) : null;
 
   return (
     <Card
@@ -95,7 +96,7 @@ export function WidgetCard({
           widget. Above the wrap the row is unchanged. */}
       <div className="ui-widget-head flex flex-wrap items-start justify-between gap-2 mb-4">
         <div className="flex min-w-0 items-start gap-2.5">
-          {widgetId && <WidgetIconPuck id={widgetId as DashboardWidgetId} />}
+          {iconId && <WidgetIconPuck id={iconId} />}
           <div className="min-w-0">
             <WidgetTitle href={titleHref}>{displayTitle}</WidgetTitle>
             {description && (

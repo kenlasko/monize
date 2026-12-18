@@ -17,7 +17,7 @@ import { InsightsWidget } from './InsightsWidget';
 import { BudgetStatusWidget } from './BudgetStatusWidget';
 import { FavouriteReportsWidget } from './FavouriteReportsWidget';
 import { Card } from '@/components/ui/Card';
-import { WidgetHeading } from './widget-meta';
+import { WIDGET_COPY_SEPARATOR, WidgetHeading } from './widget-meta';
 import type { WidgetHeight, WidgetWidth } from './dashboard-layout';
 
 /**
@@ -586,14 +586,10 @@ export const DEFAULT_DASHBOARD_WIDGET_IDS: DashboardWidgetId[] = DASHBOARD_WIDGE
   (w) => w.defaultEnabled,
 ).map((w) => w.id);
 
-/**
- * The separator between a widget id and its copy number in an instance key:
- * the first copy of a widget is keyed by its bare id (`spending-by-payee`),
- * later copies by `<id>--<n>` with n >= 2 (`spending-by-payee--2`). No widget
- * id holds `--`, and the key still matches the server's `[a-z0-9-]` pattern
- * for `dashboardWidgets` and the `dashboardWidgetConfig` keys.
- */
-export const WIDGET_COPY_SEPARATOR = '--';
+// Instance keys: the bare id, then `<id>--<n>` with n >= 2
+// (`WIDGET_COPY_SEPARATOR`, in widget-meta). No widget id holds `--`, and the
+// key still matches the server's `[a-z0-9-]` pattern for `dashboardWidgets`
+// and the `dashboardWidgetConfig` keys.
 
 const DEFINITIONS_BY_ID: ReadonlyMap<string, DashboardWidgetDefinition> = new Map(
   DASHBOARD_WIDGETS.map((w) => [w.id, w]),
