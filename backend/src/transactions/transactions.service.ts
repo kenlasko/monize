@@ -54,6 +54,11 @@ import {
   reachingWarrantyJoinSql,
 } from "../attachments/attachment-parent";
 import { Warranty } from "../warranties/entities/warranty.entity";
+import { Delivery } from "../deliveries/entities/delivery.entity";
+import {
+  DELIVERY_STATUSES,
+  DeliveryStatus,
+} from "../deliveries/delivery-status";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
@@ -295,6 +300,12 @@ export interface TransactionWithInvestmentLink
   attachmentCount?: number;
   /** Unarchived warranties linked to the row. */
   warrantyCount?: number;
+  /** The least advanced status among the row's deliveries; null with none. */
+  deliveryStatus?: DeliveryStatus | null;
+  /** How many deliveries the row has. */
+  deliveryCount?: number;
+  /** How many of them are `delivered` ("1 of 2 delivered"). */
+  deliveryDeliveredCount?: number;
 }
 
 /**
@@ -3781,6 +3792,10 @@ export class TransactionsService {
     const investmentLinkMap = new Map<string, string>();
     const attachmentCountMap = new Map<string, number>();
     const warrantyCountMap = new Map<string, number>();
+    const deliverySummaryMap = new Map<
+      string,
+      { status: DeliveryStatus; count: number; delivered: number }
+    >();
 
     if (transactionIds.length > 0) {
       // includes VOID rows: records read -- the register links a VOID cash
@@ -3841,6 +3856,41 @@ export class TransactionsService {
       for (const row of warrantyCounts) {
         warrantyCountMap.set(row.transactionId, Number(row.count));
       }
+
+      // One grouped read for deliveries (uq_deliveries_transaction_tracking
+      // leads with transaction_id). The least advanced status is the lowest
+      // rank in DELIVERY_STATUSES, the one ordered list, passed in as a
+      // parameter.
+      const deliverySummaries = await m
+        .getRepository(Delivery)
+        .createQueryBuilder("d")
+        .select("d.transactionId", "transactionId")
+        .addSelect(
+          "MIN(array_position(ARRAY[:...deliveryStatuses]::text[], d.status))",
+          "minRank",
+        )
+        .addSelect("COUNT(*)", "count")
+        .addSelect("COUNT(*) FILTER (WHERE d.status = :delivered)", "delivered")
+        .where("d.transactionId IN (:...transactionIds)", { transactionIds })
+        .setParameters({
+          deliveryStatuses: [...DELIVERY_STATUSES],
+          delivered: "delivered" satisfies DeliveryStatus,
+        })
+        .groupBy("d.transactionId")
+        .getRawMany<{
+          transactionId: string;
+          minRank: string;
+          count: string;
+          delivered: string;
+        }>();
+
+      for (const row of deliverySummaries) {
+        deliverySummaryMap.set(row.transactionId, {
+          status: DELIVERY_STATUSES[Number(row.minRank) - 1],
+          count: Number(row.count),
+          delivered: Number(row.delivered),
+        });
+      }
     }
 
     return data.map((tx) => ({
@@ -3851,6 +3901,9 @@ export class TransactionsService {
       linkedInvestmentTransactionId: investmentLinkMap.get(tx.id) || null,
       attachmentCount: attachmentCountMap.get(tx.id) ?? 0,
       warrantyCount: warrantyCountMap.get(tx.id) ?? 0,
+      deliveryStatus: deliverySummaryMap.get(tx.id)?.status ?? null,
+      deliveryCount: deliverySummaryMap.get(tx.id)?.count ?? 0,
+      deliveryDeliveredCount: deliverySummaryMap.get(tx.id)?.delivered ?? 0,
     }));
   }
 

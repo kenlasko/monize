@@ -58,6 +58,8 @@ import {
 } from "./transaction-search-query.util";
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { Warranty } from "../warranties/entities/warranty.entity";
+import { Delivery } from "../deliveries/entities/delivery.entity";
+import { DELIVERY_STATUSES } from "../deliveries/delivery-status";
 import {
   lockAccountRowKeyShare,
   lockTransactionRow,
@@ -121,6 +123,7 @@ describe("TransactionsService", () => {
   let userPreferenceRepository: Record<string, jest.Mock>;
   let attachmentsRepository: Record<string, jest.Mock>;
   let warrantiesRepository: Record<string, jest.Mock>;
+  let deliveriesRepository: Record<string, jest.Mock>;
   let accountsService: Record<string, jest.Mock>;
   let payeesService: Record<string, jest.Mock>;
   let netWorthService: Record<string, jest.Mock>;
@@ -221,6 +224,18 @@ describe("TransactionsService", () => {
       }),
     };
 
+    // Delivery summaries are one more grouped read; none by default.
+    deliveriesRepository = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        setParameters: jest.fn().mockReturnThis(),
+        groupBy: jest.fn().mockReturnThis(),
+        getRawMany: jest.fn().mockResolvedValue([]),
+      }),
+    };
+
     accountsService = {
       findOne: jest.fn().mockResolvedValue(mockAccount),
       updateBalance: jest.fn().mockResolvedValue(mockAccount),
@@ -252,6 +267,7 @@ describe("TransactionsService", () => {
       // findAll reads attachment counts through the transaction manager.
       [TransactionAttachment, attachmentsRepository],
       [Warranty, warrantiesRepository],
+      [Delivery, deliveriesRepository],
       // `decimal_places` per currency, for the precision refusals.
       [Currency, currencyPlacesRepoMock({ BTC: 8, USD: 2, EUR: 2 })],
     ]);
@@ -4861,6 +4877,91 @@ describe("TransactionsService", () => {
       expect(warrantyQb.groupBy).toHaveBeenCalledWith("w.transactionId");
       // The warranty count never borrows the attachment count's rows.
       expect(result.data[1].attachmentCount).toBe(0);
+    });
+
+    describe("delivery summary", () => {
+      const page = async (raw: Record<string, string>[]) => {
+        const mockQb = createMockQueryBuilder();
+        mockQb.getManyAndCount.mockResolvedValue([
+          [
+            {
+              id: "tx-1",
+              isCleared: false,
+              isReconciled: false,
+              isVoid: false,
+            },
+            {
+              id: "tx-2",
+              isCleared: false,
+              isReconciled: false,
+              isVoid: false,
+            },
+          ],
+          2,
+        ]);
+        transactionsRepository.createQueryBuilder.mockReturnValue(mockQb);
+        investmentTxRepository.find.mockResolvedValue([]);
+        const qb = {
+          select: jest.fn().mockReturnThis(),
+          addSelect: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          setParameters: jest.fn().mockReturnThis(),
+          groupBy: jest.fn().mockReturnThis(),
+          getRawMany: jest.fn().mockResolvedValue(raw),
+        };
+        deliveriesRepository.createQueryBuilder.mockReturnValue(qb);
+        const result = await service.findAll("user-1");
+        return { result, qb };
+      };
+
+      it("reports no status and zero counts for rows without deliveries", async () => {
+        const { result } = await page([]);
+
+        for (const row of result.data) {
+          expect(row.deliveryStatus).toBeNull();
+          expect(row.deliveryCount).toBe(0);
+          expect(row.deliveryDeliveredCount).toBe(0);
+        }
+      });
+
+      it("reports a single delivery's status", async () => {
+        const { result } = await page([
+          { transactionId: "tx-2", minRank: "4", count: "1", delivered: "0" },
+        ]);
+
+        expect(result.data[0].deliveryStatus).toBeNull();
+        expect(result.data[1]).toMatchObject({
+          deliveryStatus: "in_transit",
+          deliveryCount: 1,
+          deliveryDeliveredCount: 0,
+        });
+      });
+
+      it("takes the least advanced status of several deliveries and counts the delivered ones", async () => {
+        const { result, qb } = await page([
+          // ranks 3 (picked_up) and 6 (delivered): min rank 3.
+          { transactionId: "tx-1", minRank: "3", count: "2", delivered: "1" },
+        ]);
+
+        expect(result.data[0]).toMatchObject({
+          deliveryStatus: "picked_up",
+          deliveryCount: 2,
+          deliveryDeliveredCount: 1,
+        });
+        // One grouped query over the page's ids, ranked by the one list.
+        expect(deliveriesRepository.createQueryBuilder).toHaveBeenCalledTimes(
+          1,
+        );
+        expect(qb.where).toHaveBeenCalledWith(
+          "d.transactionId IN (:...transactionIds)",
+          { transactionIds: ["tx-1", "tx-2"] },
+        );
+        expect(qb.setParameters).toHaveBeenCalledWith({
+          deliveryStatuses: [...DELIVERY_STATUSES],
+          delivered: "delivered",
+        });
+        expect(qb.groupBy).toHaveBeenCalledWith("d.transactionId");
+      });
     });
 
     it("reports warrantyCount 0 on every row of a page without warranties", async () => {
