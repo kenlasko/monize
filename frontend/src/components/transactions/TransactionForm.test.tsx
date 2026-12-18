@@ -7119,14 +7119,10 @@ describe('TransactionForm', () => {
       expect(payload.splits.map((s: any) => s.categoryId)).toEqual(['cat-1', 'cat-2']);
     });
 
-    it('keeps the difference as an uncategorized line and saves', async () => {
+    it('offers no option to save with part of the total unassigned', async () => {
       const dialog = await saveUnbalanced();
-      await choose(dialog, /uncategorized \(not recommended\)/);
-      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
-      const payload = mockUpdate.mock.calls[0][1];
-      expect(payload.amount).toBe(-80);
-      expect(payload.splits.map((s: any) => s.amount)).toEqual([-30, -20, -30]);
-      expect(payload.splits[2].categoryId).toBeUndefined();
+      expect(within(dialog).getAllByRole('radio')).toHaveLength(3);
+      expect(within(dialog).queryByRole('radio', { name: /uncategorized/i })).not.toBeInTheDocument();
     });
 
     it('saves a balanced split without asking', async () => {

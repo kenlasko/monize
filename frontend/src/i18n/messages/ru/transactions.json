@@ -472,9 +472,10 @@
       "question": "Что сделать с нераспределённой суммой {remaining}?",
       "returnToEditor": "Вернуться и изменить строки разделения",
       "changeTotal": "Изменить сумму транзакции на {splitsTotal}",
+      "changeTotalUnavailableForeign": "Недоступно, пока сумма введена в другой валюте. Измените сумму в этой валюте.",
+      "changeTotalUnavailableZero": "Недоступно, пока строки разделения в сумме дают ноль.",
       "distribute": "Распределить {remaining} по строкам разделения пропорционально их суммам",
       "distributeUnavailable": "Недоступно, пока одна из строк является инвестицией или переводом в другой валюте.",
-      "leaveUncategorized": "Оставить {remaining} без категории (не рекомендуется)",
       "confirm": "ОК"
     },
     "reconciledConfirm": {

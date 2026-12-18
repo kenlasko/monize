@@ -47,7 +47,7 @@ import { splitTransferPair } from './split-transfer-currency';
 import {
   distributeRemainderProportionally,
   splitRemainder,
-  uncategorizedRemainderLine,
+  remainderLine,
 } from './split-remainder';
 import { SplitAmountFields } from './SplitAmountFields';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
@@ -536,7 +536,7 @@ export function SplitEditor({
 
   // A new line is pre-filled with the remaining amount, at the currency's money precision.
   const addSplit = () => {
-    commitSplits([...localSplits, uncategorizedRemainderLine(remaining, money)]);
+    commitSplits([...localSplits, remainderLine(remaining, money)]);
   };
 
   // Whether removing the row at `index` is allowed. Above two splits removal is

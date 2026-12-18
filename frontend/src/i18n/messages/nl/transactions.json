@@ -472,9 +472,10 @@
       "question": "Wat moet er met de niet-toegewezen {remaining} gebeuren?",
       "returnToEditor": "Terug om de splitsregels te bewerken",
       "changeTotal": "Het transactiebedrag wijzigen in {splitsTotal}",
+      "changeTotalUnavailableForeign": "Niet beschikbaar zolang het bedrag in een andere valuta is ingevoerd. Wijzig in plaats daarvan het bedrag in die valuta.",
+      "changeTotalUnavailableZero": "Niet beschikbaar zolang de splitsregels optellen tot nul.",
       "distribute": "{remaining} naar verhouding van hun bedragen over de splitsregels verdelen",
       "distributeUnavailable": "Niet beschikbaar zolang een regel een belegging of een overboeking in een andere valuta is.",
-      "leaveUncategorized": "{remaining} zonder categorie laten (niet aanbevolen)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

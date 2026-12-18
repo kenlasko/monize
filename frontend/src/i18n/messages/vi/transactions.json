@@ -472,9 +472,10 @@
       "question": "Bạn muốn xử lý {remaining} chưa phân bổ như thế nào?",
       "returnToEditor": "Quay lại và sửa các dòng chia",
       "changeTotal": "Đổi số tiền giao dịch thành {splitsTotal}",
+      "changeTotalUnavailableForeign": "Không khả dụng khi số tiền được nhập bằng loại tiền tệ khác. Hãy đổi số tiền theo loại tiền tệ đó.",
+      "changeTotalUnavailableZero": "Không khả dụng khi tổng các dòng chia bằng không.",
       "distribute": "Phân bổ {remaining} cho các dòng chia theo tỷ lệ số tiền của chúng",
       "distributeUnavailable": "Không khả dụng khi có dòng là khoản đầu tư hoặc chuyển khoản sang loại tiền tệ khác.",
-      "leaveUncategorized": "Để {remaining} không có danh mục (không khuyến nghị)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

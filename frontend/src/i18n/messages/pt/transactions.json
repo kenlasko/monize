@@ -472,9 +472,10 @@
       "question": "O que fazer com os {remaining} por atribuir?",
       "returnToEditor": "Voltar e editar as linhas da divisão",
       "changeTotal": "Alterar o montante da transação para {splitsTotal}",
+      "changeTotalUnavailableForeign": "Indisponível enquanto o montante for introduzido noutra moeda. Altere antes o montante nessa moeda.",
+      "changeTotalUnavailableZero": "Indisponível enquanto as linhas da divisão somarem zero.",
       "distribute": "Repartir {remaining} pelas linhas da divisão na proporção dos seus montantes",
       "distributeUnavailable": "Indisponível enquanto uma linha for um investimento ou uma transferência noutra moeda.",
-      "leaveUncategorized": "Deixar {remaining} sem categoria (não recomendado)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

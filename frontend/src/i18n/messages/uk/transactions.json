@@ -472,9 +472,10 @@
       "question": "Що зробити з нерозподіленою сумою {remaining}?",
       "returnToEditor": "Повернутися й змінити рядки розподілу",
       "changeTotal": "Змінити суму транзакції на {splitsTotal}",
+      "changeTotalUnavailableForeign": "Недоступно, поки сума введена в іншій валюті. Натомість змініть суму в цій валюті.",
+      "changeTotalUnavailableZero": "Недоступно, поки рядки розподілу в сумі дають нуль.",
       "distribute": "Розподілити {remaining} між рядками пропорційно до їхніх сум",
       "distributeUnavailable": "Недоступно, поки один із рядків є інвестицією або переказом в іншій валюті.",
-      "leaveUncategorized": "Залишити {remaining} без категорії (не рекомендовано)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

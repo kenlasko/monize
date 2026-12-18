@@ -472,9 +472,10 @@
       "question": "Apa yang harus dilakukan dengan {remaining} yang belum dialokasikan?",
       "returnToEditor": "Kembali dan edit baris pemisahan",
       "changeTotal": "Ubah jumlah transaksi menjadi {splitsTotal}",
+      "changeTotalUnavailableForeign": "Tidak tersedia selama jumlah dimasukkan dalam mata uang lain. Ubah jumlah dalam mata uang tersebut.",
+      "changeTotalUnavailableZero": "Tidak tersedia selama baris pemisahan berjumlah nol.",
       "distribute": "Bagikan {remaining} ke baris pemisahan secara proporsional sesuai jumlahnya",
       "distributeUnavailable": "Tidak tersedia selama ada baris berupa investasi atau transfer dalam mata uang lain.",
-      "leaveUncategorized": "Biarkan {remaining} tanpa kategori (tidak disarankan)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

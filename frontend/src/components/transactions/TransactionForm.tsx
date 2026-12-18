@@ -19,7 +19,6 @@ import { crossCurrencyTransferTarget, receivedAmountToSend } from './split-trans
 import {
   distributeRemainderProportionally,
   splitRemainder,
-  uncategorizedRemainderLine,
 } from './split-remainder';
 import { UnbalancedSplitDialog, type UnbalancedSplitResolution } from './UnbalancedSplitDialog';
 import { NormalTransactionFields } from './NormalTransactionFields';
@@ -1984,10 +1983,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       await submitThen({ ...pending.data, amount }, pending.then);
       return;
     }
-    const next =
-      resolution === 'distribute'
-        ? distributeRemainderProportionally(splits, pending.remaining, splitMoneyDecimals)
-        : [...splits, uncategorizedRemainderLine(pending.remaining, splitMoneyDecimals)];
+    const next = distributeRemainderProportionally(splits, pending.remaining, splitMoneyDecimals);
     setSplits(next);
     await submitThen(pending.data, pending.then, next);
   };
@@ -2509,7 +2505,13 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         splitsTotal={unbalancedSplit?.splitsTotal ?? 0}
         remaining={unbalancedSplit?.remaining ?? 0}
         currencyCode={watchedCurrencyCode || defaultCurrency}
-        canChangeTotal={!isForeign && (unbalancedSplit?.splitsTotal ?? 0) !== 0}
+        changeTotalBlocked={
+          isForeign
+            ? 'foreignEntry'
+            : (unbalancedSplit?.splitsTotal ?? 0) === 0
+              ? 'zeroLines'
+              : null
+        }
         canDistribute={canDistributeUnassigned}
         onReturn={() => setUnbalancedSplit(null)}
         onResolve={(resolution) => void handleUnbalancedSplitResolve(resolution)}

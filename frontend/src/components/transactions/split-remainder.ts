@@ -57,8 +57,11 @@ export function distributeRemainderProportionally(
   });
 }
 
-/** A new category line with no category, holding `remaining`. */
-export function uncategorizedRemainderLine(remaining: number, money: number): SplitRow {
+/**
+ * The split editor's Add Split row: a category line, its category not yet
+ * picked, pre-filled with `remaining`. The save-time dialog never adds one.
+ */
+export function remainderLine(remaining: number, money: number): SplitRow {
   return {
     id: `temp-${newClientId()}`,
     splitType: 'category',

@@ -472,9 +472,10 @@
       "question": "Cosa fare dei {remaining} non assegnati?",
       "returnToEditor": "Torna a modificare le righe della suddivisione",
       "changeTotal": "Cambia l’importo della transazione in {splitsTotal}",
+      "changeTotalUnavailableForeign": "Non disponibile finché l’importo è inserito in un’altra valuta. Modifica invece l’importo in quella valuta.",
+      "changeTotalUnavailableZero": "Non disponibile finché le righe della suddivisione sommano zero.",
       "distribute": "Ripartisci {remaining} tra le righe della suddivisione in proporzione ai loro importi",
       "distributeUnavailable": "Non disponibile finché una riga è un investimento o un trasferimento in un’altra valuta.",
-      "leaveUncategorized": "Lascia {remaining} senza categoria (sconsigliato)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

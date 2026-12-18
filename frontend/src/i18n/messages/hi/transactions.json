@@ -472,9 +472,10 @@
       "question": "अनिर्दिष्ट {remaining} का क्या किया जाए?",
       "returnToEditor": "वापस जाकर विभाजन पंक्तियाँ संपादित करें",
       "changeTotal": "लेन-देन की राशि को {splitsTotal} में बदलें",
+      "changeTotalUnavailableForeign": "जब तक राशि किसी अन्य मुद्रा में दर्ज है, यह उपलब्ध नहीं है। इसके बजाय उसी मुद्रा में राशि बदलें।",
+      "changeTotalUnavailableZero": "जब तक विभाजन पंक्तियों का योग शून्य है, यह उपलब्ध नहीं है।",
       "distribute": "{remaining} को विभाजन पंक्तियों में उनकी राशियों के अनुपात में बाँटें",
       "distributeUnavailable": "जब तक कोई पंक्ति निवेश या किसी अन्य मुद्रा में स्थानांतरण है, यह उपलब्ध नहीं है।",
-      "leaveUncategorized": "{remaining} को बिना श्रेणी के छोड़ें (अनुशंसित नहीं)",
       "confirm": "ठीक है"
     },
     "reconciledConfirm": {

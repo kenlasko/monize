@@ -472,9 +472,10 @@
       "question": "未割り当ての {remaining} をどうしますか？",
       "returnToEditor": "戻って分割行を編集する",
       "changeTotal": "取引金額を {splitsTotal} に変更する",
+      "changeTotalUnavailableForeign": "金額が別の通貨で入力されている間は使用できません。代わりにその通貨の金額を変更してください。",
+      "changeTotalUnavailableZero": "分割行の合計がゼロの間は使用できません。",
       "distribute": "{remaining} を分割行の金額に比例して配分する",
       "distributeUnavailable": "投資の行、または別の通貨への振替の行がある間は使用できません。",
-      "leaveUncategorized": "{remaining} を未分類のままにする（非推奨）",
       "confirm": "OK"
     },
     "reconciledConfirm": {

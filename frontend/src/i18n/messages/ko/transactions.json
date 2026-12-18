@@ -472,9 +472,10 @@
       "question": "할당되지 않은 {remaining}을(를) 어떻게 처리할까요?",
       "returnToEditor": "돌아가서 분할 줄 편집",
       "changeTotal": "거래 금액을 {splitsTotal}(으)로 변경",
+      "changeTotalUnavailableForeign": "금액이 다른 통화로 입력되어 있는 동안에는 사용할 수 없습니다. 대신 해당 통화의 금액을 변경하세요.",
+      "changeTotalUnavailableZero": "분할 줄의 합계가 0인 동안에는 사용할 수 없습니다.",
       "distribute": "{remaining}을(를) 분할 줄 금액에 비례하여 배분",
       "distributeUnavailable": "투자 줄이나 다른 통화로의 이체 줄이 있는 동안에는 사용할 수 없습니다.",
-      "leaveUncategorized": "{remaining}을(를) 미분류로 두기(권장하지 않음)",
       "confirm": "확인"
     },
     "reconciledConfirm": {

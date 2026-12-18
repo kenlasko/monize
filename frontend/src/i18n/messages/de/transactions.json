@@ -472,9 +472,10 @@
       "question": "Was soll mit dem nicht zugewiesenen Betrag von {remaining} geschehen?",
       "returnToEditor": "Zurück zu den Splitzeilen und diese bearbeiten",
       "changeTotal": "Buchungsbetrag in {splitsTotal} ändern",
+      "changeTotalUnavailableForeign": "Nicht verfügbar, solange der Betrag in einer anderen Währung erfasst wird. Ändern Sie stattdessen den Betrag in dieser Währung.",
+      "changeTotalUnavailableZero": "Nicht verfügbar, solange die Splitzeilen null ergeben.",
       "distribute": "{remaining} anteilig auf die Splitzeilen verteilen",
       "distributeUnavailable": "Nicht verfügbar, solange eine Zeile eine Investition oder eine Überweisung in einer anderen Währung ist.",
-      "leaveUncategorized": "{remaining} nicht zuweisen (nicht empfehlenswert)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

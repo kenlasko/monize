@@ -472,9 +472,10 @@
       "question": "Co zrobić z nieprzypisaną kwotą {remaining}?",
       "returnToEditor": "Wróć i edytuj wiersze podziału",
       "changeTotal": "Zmień kwotę transakcji na {splitsTotal}",
+      "changeTotalUnavailableForeign": "Niedostępne, dopóki kwota jest wprowadzona w innej walucie. Zamiast tego zmień kwotę w tej walucie.",
+      "changeTotalUnavailableZero": "Niedostępne, dopóki wiersze podziału sumują się do zera.",
       "distribute": "Rozdziel {remaining} między wiersze podziału proporcjonalnie do ich kwot",
       "distributeUnavailable": "Niedostępne, dopóki któryś wiersz jest inwestycją lub przelewem w innej walucie.",
-      "leaveUncategorized": "Pozostaw {remaining} bez kategorii (niezalecane)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

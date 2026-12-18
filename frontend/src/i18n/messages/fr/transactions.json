@@ -472,9 +472,10 @@
       "question": "Que faire des {remaining} non attribués ?",
       "returnToEditor": "Revenir modifier les lignes de ventilation",
       "changeTotal": "Changer le montant de l’opération en {splitsTotal}",
+      "changeTotalUnavailableForeign": "Indisponible tant que le montant est saisi dans une autre devise. Modifiez plutôt le montant dans cette devise.",
+      "changeTotalUnavailableZero": "Indisponible tant que les lignes de ventilation totalisent zéro.",
       "distribute": "Répartir {remaining} entre les lignes de ventilation au prorata de leurs montants",
       "distributeUnavailable": "Indisponible tant qu’une ligne est un placement ou un virement dans une autre devise.",
-      "leaveUncategorized": "Laisser {remaining} sans catégorie (déconseillé)",
       "confirm": "OK"
     },
     "reconciledConfirm": {

@@ -472,9 +472,10 @@
       "question": "未分配的 {remaining} 應如何處理？",
       "returnToEditor": "返回編輯分割列",
       "changeTotal": "將交易金額改為 {splitsTotal}",
+      "changeTotalUnavailableForeign": "金額以其他幣別輸入時無法使用。請改為修改該幣別的金額。",
+      "changeTotalUnavailableZero": "分割列合計為零時無法使用。",
       "distribute": "依分割列金額比例分攤 {remaining}",
       "distributeUnavailable": "有投資列或轉帳到其他幣別帳戶的列時無法使用。",
-      "leaveUncategorized": "將 {remaining} 保留為未分類（不建議）",
       "confirm": "確定"
     },
     "reconciledConfirm": {

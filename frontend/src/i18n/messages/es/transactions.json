@@ -472,9 +472,10 @@
       "question": "¿Qué desea hacer con los {remaining} sin asignar?",
       "returnToEditor": "Volver y editar las líneas de la división",
       "changeTotal": "Cambiar el importe de la transacción a {splitsTotal}",
+      "changeTotalUnavailableForeign": "No disponible mientras el importe se introduce en otra moneda. Cambie el importe en esa moneda.",
+      "changeTotalUnavailableZero": "No disponible mientras las líneas de la división sumen cero.",
       "distribute": "Repartir {remaining} entre las líneas de la división en proporción a sus importes",
       "distributeUnavailable": "No disponible mientras una línea sea una inversión o una transferencia en otra moneda.",
-      "leaveUncategorized": "Dejar {remaining} sin categoría (no recomendado)",
       "confirm": "Aceptar"
     },
     "reconciledConfirm": {

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   distributeRemainderProportionally,
   splitRemainder,
-  uncategorizedRemainderLine,
+  remainderLine,
 } from './split-remainder';
 import type { SplitRow } from './split-rows';
 
@@ -65,9 +65,9 @@ describe('distributeRemainderProportionally', () => {
   });
 });
 
-describe('uncategorizedRemainderLine', () => {
+describe('remainderLine', () => {
   it('is a category line with no category holding the remainder', () => {
-    const next = uncategorizedRemainderLine(40.00004, 4);
+    const next = remainderLine(40.00004, 4);
     expect(next).toMatchObject({ splitType: 'category', categoryId: undefined, amount: 40 });
     expect(next.id).toMatch(/^temp-/);
   });

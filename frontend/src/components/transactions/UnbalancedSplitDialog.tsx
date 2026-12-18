@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 
 /** What to do with the amount the split lines leave unassigned. */
-export type UnbalancedSplitResolution = 'changeTotal' | 'distribute' | 'leaveUncategorized';
+export type UnbalancedSplitResolution = 'changeTotal' | 'distribute';
+
+/** Why the total cannot be set to the lines' sum, or null when it can. */
+export type ChangeTotalBlocked = 'foreignEntry' | 'zeroLines' | null;
 
 type Choice = 'edit' | UnbalancedSplitResolution;
 
@@ -21,10 +24,10 @@ interface UnbalancedSplitDialogProps {
   remaining: number;
   currencyCode: string;
   /**
-   * Whether the total may be set to the lines' sum. Not while the total is
-   * derived from a foreign amount and a rate, nor when the lines sum to zero.
+   * Why the total may not be set to the lines' sum: it is derived from a
+   * foreign amount and a rate, or the lines sum to zero. Null when it may.
    */
-  canChangeTotal: boolean;
+  changeTotalBlocked: ChangeTotalBlocked;
   /**
    * Whether the difference may be spread over the lines. Not when a line's
    * amount is tied to something else: an investment line's to its trade, a
@@ -40,8 +43,9 @@ interface UnbalancedSplitDialogProps {
 /**
  * Asked on save when the split lines do not add up to the transaction's total
  * (issue #3119): go back to the editor (the default), set the total to the
- * lines' sum, spread the difference over the lines, or keep the difference as
- * a line with no category.
+ * lines' sum, or spread the difference over the lines. There is deliberately
+ * no way to save with part of the total unassigned (maintainer's decision on
+ * the issue): a line with no category for the difference is not offered.
  */
 export function UnbalancedSplitDialog(props: UnbalancedSplitDialogProps) {
   // Mounted only while open, so every opening starts on the default choice.
@@ -54,7 +58,7 @@ function UnbalancedSplitDialogBody({
   splitsTotal,
   remaining,
   currencyCode,
-  canChangeTotal,
+  changeTotalBlocked,
   canDistribute,
   onReturn,
   onResolve,
@@ -73,17 +77,19 @@ function UnbalancedSplitDialogBody({
     {
       id: 'changeTotal',
       label: t('form.unbalancedSplit.changeTotal', { splitsTotal: sum }),
-      disabled: !canChangeTotal,
+      disabled: changeTotalBlocked !== null,
+      hint:
+        changeTotalBlocked === 'foreignEntry'
+          ? t('form.unbalancedSplit.changeTotalUnavailableForeign')
+          : changeTotalBlocked === 'zeroLines'
+            ? t('form.unbalancedSplit.changeTotalUnavailableZero')
+            : undefined,
     },
     {
       id: 'distribute',
       label: t('form.unbalancedSplit.distribute', { remaining: unassigned }),
       disabled: !canDistribute,
       hint: canDistribute ? undefined : t('form.unbalancedSplit.distributeUnavailable'),
-    },
-    {
-      id: 'leaveUncategorized',
-      label: t('form.unbalancedSplit.leaveUncategorized', { remaining: unassigned }),
     },
   ];
 

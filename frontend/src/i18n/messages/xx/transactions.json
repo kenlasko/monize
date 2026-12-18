@@ -472,9 +472,10 @@
       "question": "[XX-What should happen to the unassigned {remaining}?-XX]",
       "returnToEditor": "[XX-Go back and edit the split lines-XX]",
       "changeTotal": "[XX-Change the transaction amount to {splitsTotal}-XX]",
+      "changeTotalUnavailableForeign": "[XX-Not available while the amount is entered in another currency. Change the amount in that currency instead.-XX]",
+      "changeTotalUnavailableZero": "[XX-Not available while the split lines add up to zero.-XX]",
       "distribute": "[XX-Spread {remaining} across the split lines in proportion to their amounts-XX]",
       "distributeUnavailable": "[XX-Not available while a line is an investment or a transfer in another currency.-XX]",
-      "leaveUncategorized": "[XX-Leave {remaining} uncategorized (not recommended)-XX]",
       "confirm": "[XX-OK-XX]"
     },
     "reconciledConfirm": {

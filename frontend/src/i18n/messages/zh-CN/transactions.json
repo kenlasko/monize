@@ -472,9 +472,10 @@
       "question": "未分配的 {remaining} 应如何处理？",
       "returnToEditor": "返回编辑拆分行",
       "changeTotal": "将交易金额改为 {splitsTotal}",
+      "changeTotalUnavailableForeign": "金额以其他币种输入时不可用。请改为修改该币种的金额。",
+      "changeTotalUnavailableZero": "拆分行合计为零时不可用。",
       "distribute": "按拆分行金额比例分摊 {remaining}",
       "distributeUnavailable": "有投资行或转账到其他币种账户的行时不可用。",
-      "leaveUncategorized": "将 {remaining} 保留为未分类（不推荐）",
       "confirm": "确定"
     },
     "reconciledConfirm": {
