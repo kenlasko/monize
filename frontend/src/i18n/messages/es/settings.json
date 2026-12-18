@@ -1991,6 +1991,11 @@
           "tag": "Etiqueta del tipo de operación del banco: {tag}"
         }
       },
+      "download": {
+        "fresh": "Descargado de SimpleFIN el {time}.",
+        "reused": "Se muestra lo descargado de SimpleFIN el {time}; no se volvió a descargar nada. No aparecen las transacciones que el banco registró desde entonces. Volver a descargar usa una de las solicitudes diarias de SimpleFIN.",
+        "again": "Volver a descargar"
+      },
       "historyBatch": "Lote del historial: del {from} al {to}.",
       "historyBatchRemaining": "Lote del historial: del {from} al {to}. Queda más historial. Después de importar este lote, abre la vista previa del siguiente.",
       "applyDecisions": "Aplicar decisiones",

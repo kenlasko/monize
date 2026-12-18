@@ -1991,6 +1991,11 @@
           "tag": "Tag uit het bewerkingstype van de bank: {tag}"
         }
       },
+      "download": {
+        "fresh": "Gedownload van SimpleFIN op {time}.",
+        "reused": "Dit is wat op {time} van SimpleFIN is gedownload; er is niets opnieuw gedownload. Transacties die de bank sindsdien heeft geboekt, staan er niet bij. Opnieuw downloaden gebruikt een van de dagelijkse SimpleFIN-verzoeken.",
+        "again": "Opnieuw downloaden"
+      },
       "historyBatch": "Geschiedenisbatch: {from} tot {to}.",
       "historyBatchRemaining": "Geschiedenisbatch: {from} tot {to}. Er is meer geschiedenis. Open na deze import het voorbeeld van de volgende batch.",
       "applyDecisions": "Beslissingen toepassen",

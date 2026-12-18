@@ -1991,6 +1991,11 @@
           "tag": "Tag aus der Vorgangsart der Bank: {tag}"
         }
       },
+      "download": {
+        "fresh": "Von SimpleFIN heruntergeladen am {time}.",
+        "reused": "Angezeigt wird, was am {time} von SimpleFIN heruntergeladen wurde; es wurde nichts erneut heruntergeladen. Buchungen, die die Bank seitdem verbucht hat, sind nicht aufgeführt. Ein erneuter Download verbraucht eine der täglichen SimpleFIN-Anfragen.",
+        "again": "Erneut herunterladen"
+      },
       "historyBatch": "Verlaufsabschnitt: {from} bis {to}.",
       "historyBatchRemaining": "Verlaufsabschnitt: {from} bis {to}. Weiterer Verlauf ist vorhanden. Öffnen Sie nach diesem Import die Vorschau des nächsten Abschnitts.",
       "applyDecisions": "Entscheidungen anwenden",

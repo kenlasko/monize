@@ -1834,7 +1834,7 @@ describe('BankSyncConnectionCard', () => {
       await click('Sync now');
 
       expect(mockSyncAccount).not.toHaveBeenCalled();
-      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1'));
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
     });
 
@@ -1863,7 +1863,7 @@ describe('BankSyncConnectionCard', () => {
       expect(mockPreviewAccount).not.toHaveBeenCalled();
 
       await click('Preview');
-      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1'));
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
     });
 
