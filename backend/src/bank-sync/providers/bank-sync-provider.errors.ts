@@ -40,6 +40,22 @@ export type BankSyncProviderErrorKind =
 /** Longest message carried; it is stored on a row and rendered in the UI. */
 export const MAX_BANK_SYNC_PROVIDER_MESSAGE_LENGTH = 300;
 
+/** What a provider knows about a failure beyond its kind and message. */
+export interface BankSyncProviderErrorDetail {
+  /**
+   * When the next request can be made (ISO 8601), when the provider or
+   * Monize's own request budget says so; null when nobody knows.
+   */
+  retryAt?: string | null;
+  /**
+   * The message is the one to show the person, already translated and
+   * sanitized (it names the limit that was hit, or quotes the provider's own
+   * sanitized error text), so the HTTP mapping answers with it instead of the
+   * kind's generic sentence.
+   */
+  shownToUser?: boolean;
+}
+
 /**
  * A failed provider call. The message is safe to store and to show: it is
  * bounded and built from the HTTP status and a bounded provider error code and
@@ -47,6 +63,11 @@ export const MAX_BANK_SYNC_PROVIDER_MESSAGE_LENGTH = 300;
  * body beyond those two fields.
  */
 export class BankSyncProviderError extends Error {
+  /** When the next request can be made (ISO 8601); null when unknown. */
+  readonly retryAt: string | null;
+  /** Whether the HTTP mapping answers with this message (see `BankSyncProviderErrorDetail`). */
+  readonly shownToUser: boolean;
+
   constructor(
     readonly kind: BankSyncProviderErrorKind,
     message: string,
@@ -54,9 +75,12 @@ export class BankSyncProviderError extends Error {
     readonly status: number | null = null,
     /** The provider's own error code, bounded, when it sent one. */
     readonly providerCode: string | null = null,
+    detail: BankSyncProviderErrorDetail = {},
   ) {
     super(message.slice(0, MAX_BANK_SYNC_PROVIDER_MESSAGE_LENGTH));
     this.name = "BankSyncProviderError";
+    this.retryAt = detail.retryAt ?? null;
+    this.shownToUser = detail.shownToUser ?? false;
   }
 }
 

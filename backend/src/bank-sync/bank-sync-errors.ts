@@ -48,72 +48,97 @@ export const SYNC_RUNNING_CODE = "sync_running";
 /** The code of a bank account the sync skipped because it needs its preview. */
 export const NEEDS_PREVIEW_CODE = "needs_preview";
 
-/** The HTTP exception a provider failure is answered with. */
+/**
+ * The machine code of a refusal because a request limit was reached: the
+ * provider's or the bank's throttling, or Monize's own SimpleFIN request
+ * budget. The body carries `retryAt` when the time of the next request is known.
+ */
+export const BANK_SYNC_RATE_LIMITED_CODE = "BANK_SYNC_RATE_LIMITED";
+
+/**
+ * The HTTP exception a provider failure is answered with. A failure whose
+ * message is meant for the person (`shownToUser`: it names the limit that was
+ * hit, or quotes the provider's own sanitized error) is answered with that
+ * message under its kind's status; any other gets the kind's own sentence.
+ */
 export function mapBankSyncProviderError(
   error: BankSyncProviderError,
 ): HttpException {
+  const text = (
+    key: string,
+    fallback: string,
+    args?: Record<string, string>,
+  ) => (error.shownToUser ? error.message : tr(key, fallback, args));
   switch (error.kind) {
     case "unauthorized":
       return new BadRequestException(
-        tr(
+        text(
           "errors.bankSync.credentialsRejected",
           "The bank sync provider rejected your application credentials. Check the application id and the private key.",
         ),
       );
     case "session_expired":
       return new ConflictException(
-        tr(
+        text(
           "errors.bankSync.consentExpired",
           "Your consent at the bank has expired or was withdrawn. Renew the connection to keep syncing.",
         ),
       );
     case "ip_not_allowed":
       return new BadRequestException(
-        tr(
+        text(
           "errors.bankSync.ipNotAllowed",
           "Enable Banking does not accept this server's IP address for your application. Allow this server's public IP address for the application at Enable Banking (or ask Enable Banking support to), then try again.",
         ),
       );
     case "no_accounts_linked":
       return new BadRequestException(
-        tr(
+        text(
           "errors.bankSync.noAccountsLinked",
           'Enable Banking returned no accounts for your application. A production application in restricted mode reads only the accounts linked to it: link your bank accounts to the application ("Activate by linking accounts") in the Enable Banking control panel, then connect again.',
         ),
       );
     case "period_unavailable":
       return new BadRequestException(
-        tr(
+        text(
           "errors.bankSync.periodUnavailable",
           "The bank does not provide transactions for that period. Many banks provide only the last 90 days, except during the first hour after you authorize access. Set a later cut-off date for this bank account and sync again.",
         ),
       );
     case "rate_limited":
+      // An object body with a code: the global filter answers a bare 429 with
+      // its generic "wait a few minutes", which is wrong for a daily quota.
       return new HttpException(
-        tr(
-          "errors.bankSync.rateLimited",
-          "The bank or the provider limited how often this account can be read. Banks allow only a few unattended reads a day; try again later.",
-        ),
+        {
+          message: text(
+            "errors.bankSync.rateLimited",
+            "The bank or the provider limited how often this account can be read. Banks allow only a few unattended reads a day; try again later.",
+          ),
+          errorCode: BANK_SYNC_RATE_LIMITED_CODE,
+          retryAt: error.retryAt,
+        },
         HttpStatus.TOO_MANY_REQUESTS,
       );
     case "bad_request":
       return new BadRequestException(
-        tr(
-          "errors.bankSync.providerRejected",
-          `The bank sync provider rejected the request: ${error.message}`,
-          { detail: error.message },
-        ),
+        error.shownToUser
+          ? error.message
+          : tr(
+              "errors.bankSync.providerRejected",
+              `The bank sync provider rejected the request: ${error.message}`,
+              { detail: error.message },
+            ),
       );
     case "unavailable":
       return new ServiceUnavailableException(
-        tr(
+        text(
           "errors.bankSync.providerUnavailable",
           "The bank sync provider did not answer. Nothing was changed; try again later.",
         ),
       );
     case "invalid_response":
       return new BadGatewayException(
-        tr(
+        text(
           "errors.bankSync.providerInvalidResponse",
           "The bank sync provider sent an answer this version of Monize does not understand.",
         ),

@@ -149,6 +149,68 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     ).rejects.toMatchObject({ kind: "rate_limited" });
     expect(client.accounts).not.toHaveBeenCalled();
   });
+  it("names Monize's own daily limit and when the next request fits", async () => {
+    budget.reserve.mockResolvedValue({
+      allowed: false,
+      remaining: 0,
+      nextEligibleAt: "2026-12-18T10:00:00.000Z",
+      availableAt: "2026-12-18T11:30:00.000Z",
+    });
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: "rate_limited",
+      retryAt: "2026-12-18T11:30:00.000Z",
+      shownToUser: true,
+      providerCode: "simplefin.daily_limit",
+    });
+    const { message } = error as Error;
+    expect(message).toContain("needs 1 SimpleFIN requests");
+    expect(message).toContain("only 0 of the 24");
+    // No request time zone outside a request: the hour is UTC, and says so.
+    expect(message).toMatch(/next request can be made at .*11:30.*UTC/);
+  });
+  it("refuses a read needing more requests than the whole daily limit before reserving", async () => {
+    const error = await service()
+      .readAccount("owner", creds, id("a"), {
+        dateFrom: "2023-01-01",
+        dateTo: "2026-10-19",
+      })
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ kind: "rate_limited", shownToUser: true });
+    expect((error as Error).message).toContain("more than the 24");
+    expect(budget.reserve).not.toHaveBeenCalled();
+  });
+  it("quotes SimpleFIN's own words and Retry-After for its HTTP 429", async () => {
+    client.accounts.mockRejectedValue(
+      new SimplefinTransportError("http", 429, {
+        detail: "Daily limit reached for bridge-opaque.",
+        retryAt: "2026-12-19T08:00:00.000Z",
+      }),
+    );
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: "rate_limited",
+      status: 429,
+      retryAt: "2026-12-19T08:00:00.000Z",
+      shownToUser: true,
+    });
+    const { message } = error as Error;
+    expect(message).toContain("too many were made");
+    expect(message).toContain(
+      'SimpleFIN said: "Daily limit reached for [redacted]."',
+    );
+    expect(message).not.toContain("bridge-opaque");
+  });
+  it("keeps the kind's own sentence for an HTTP failure SimpleFIN said nothing about", async () => {
+    client.accounts.mockRejectedValue(new SimplefinTransportError("http", 502));
+    await expect(
+      service().readAccount("owner", creds, id("a"), range),
+    ).rejects.toMatchObject({ kind: "unavailable", shownToUser: false });
+  });
   it("shares a failed read without automatically retrying it for another account", async () => {
     client.accounts.mockRejectedValue(new SimplefinTransportError("transport"));
     const reader = service();
@@ -194,7 +256,11 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     await reader.withReadContext("owner", [], async () => {
       await expect(
         reader.readAccount("owner", creds, id("a"), range),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({
+        kind: "invalid_response",
+        shownToUser: true,
+        message: expect.stringContaining('SimpleFIN said: "provider error"'),
+      });
       await expect(
         reader.readAccount("owner", creds, id("b"), range),
       ).resolves.toMatchObject({ transactions: expect.any(Array) });
@@ -209,6 +275,26 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     await expect(
       service().readAccount("owner", creds, id("a"), range),
     ).rejects.toMatchObject({ kind: "invalid_response" });
+  });
+  it("quotes a blocking global error, with the credential redacted", async () => {
+    client.accounts.mockResolvedValue({
+      connections: [],
+      accounts: [],
+      errlist: [
+        { code: "gen.api", msg: "Request rejected for bridge-opaque." },
+      ],
+    });
+    const error = await service()
+      .readAccount("owner", creds, id("a"), range)
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: "invalid_response",
+      shownToUser: true,
+      providerCode: "simplefin.errlist",
+    });
+    expect((error as Error).message).toContain(
+      'SimpleFIN said: "Request rejected for [redacted]."',
+    );
   });
   it("never returns missing account identities as empty success", async () => {
     await expect(

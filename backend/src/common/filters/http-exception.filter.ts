@@ -15,7 +15,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       return;
     }
 
-    const { statusCode, message, errorCode, errors, currentCount } =
+    const { statusCode, message, errorCode, errors, currentCount, retryAt } =
       httpErrorBody(exception, this.logger);
 
     response.status(statusCode).json({
@@ -24,6 +24,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       ...(errorCode ? { errorCode } : {}),
       ...(errors ? { errors } : {}),
       ...(currentCount !== undefined ? { currentCount } : {}),
+      ...(retryAt !== undefined ? { retryAt } : {}),
       ...(this.isProduction ? {} : { timestamp: new Date().toISOString() }),
     });
   }

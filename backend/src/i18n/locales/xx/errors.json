@@ -1220,6 +1220,11 @@
     "simplefinSubscriptionRequired": "[XX-SimpleFIN Bridge requires an active subscription. Review billing in SimpleFIN Bridge.-XX]",
     "simplefinReadFailed": "[XX-SimpleFIN could not provide complete account data. Review the connection in SimpleFIN Bridge.-XX]",
     "simplefinQuotaExhausted": "[XX-SimpleFIN request quota exhausted. Wait for quota to replenish and retry the current batch.-XX]",
+    "simplefinDailyLimitReached": "[XX-Nothing was downloaded: this read needs {{ needed }} SimpleFIN requests and only {{ remaining }} of the {{ limit }} that Monize allows itself in any 24 hours are left. SimpleFIN disables access for apps that ask more often.-XX]",
+    "simplefinReadTooLarge": "[XX-Nothing was downloaded: this read needs {{ needed }} SimpleFIN requests, more than the {{ limit }} that Monize allows itself in any 24 hours. Set a later cut-off date for this bank account.-XX]",
+    "simplefinThrottled": "[XX-SimpleFIN Bridge refused the request because too many were made. Nothing was imported.-XX]",
+    "simplefinSaid": "[XX-SimpleFIN said: \"{{ detail }}\"-XX]",
+    "simplefinNextRequestAt": "[XX-The next request can be made at {{ time }}.-XX]",
     "simplefinClaimNotSent": "[XX-SimpleFIN is temporarily unavailable. The setup token was not sent; try this token again later.-XX]"
   },
   "warranties": {

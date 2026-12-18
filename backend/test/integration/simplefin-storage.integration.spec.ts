@@ -139,6 +139,26 @@ describe("SimpleFIN storage and quota under real PostgreSQL/RLS", () => {
       await scoped(alice, () => budget.reserve(alice, credentialId)),
     ).toMatchObject({ allowed: true, remaining: 23, nextEligibleAt: null });
   });
+  it("says when enough reservations leave the rolling day for a refused read to fit", async () => {
+    // 23 held, one per hour from 23 hours ago: one slot is free, a two-window
+    // read needs one more, which the oldest frees in one hour; a three-window
+    // read needs two, the second oldest frees them in two.
+    await harness.owner.query(
+      "INSERT INTO bank_sync_provider_requests (user_id,credential_id,requested_at) SELECT $1,$2,clock_timestamp() - make_interval(hours => 24 - n) FROM generate_series(1,23) AS n",
+      [alice, credentialId],
+    );
+    const hoursAway = (iso: string | null | undefined) =>
+      Math.round((Date.parse(iso as string) - Date.now()) / 3_600_000);
+    const two = await scoped(alice, () =>
+      budget.reserve(alice, credentialId, 2),
+    );
+    expect(two).toMatchObject({ allowed: false, remaining: 1 });
+    expect(hoursAway(two.availableAt)).toBe(1);
+    const three = await scoped(alice, () =>
+      budget.reserve(alice, credentialId, 3),
+    );
+    expect(hoursAway(three.availableAt)).toBe(2);
+  });
   it("locks the owner before the credential, the order discovery takes them", async () => {
     // Discovery reconciles under users FOR UPDATE, then the credential FOR
     // UPDATE. A reservation that locked the credential first and reached the

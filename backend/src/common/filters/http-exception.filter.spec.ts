@@ -234,6 +234,28 @@ describe("GlobalExceptionFilter", () => {
     );
   });
 
+  it("keeps the message and retry time of a 429 that names its own limit", () => {
+    const exception = new HttpException(
+      {
+        message: "SimpleFIN allows 24 requests a day.",
+        errorCode: "BANK_SYNC_RATE_LIMITED",
+        retryAt: "2026-12-19T08:00:00.000Z",
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+
+    filter.catch(exception, mockHost);
+
+    expect(mockResponse.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: HttpStatus.TOO_MANY_REQUESTS,
+        message: "SimpleFIN allows 24 requests a day.",
+        errorCode: "BANK_SYNC_RATE_LIMITED",
+        retryAt: "2026-12-19T08:00:00.000Z",
+      }),
+    );
+  });
+
   it("handles non-Error thrown values", () => {
     filter.catch("string error", mockHost);
 

@@ -10,6 +10,12 @@ export interface SimplefinRequestBudget {
 }
 export type SimplefinReservation = SimplefinRequestBudget & {
   allowed: boolean;
+  /**
+   * For a refused reservation, when enough earlier requests have left the
+   * rolling 24 hours for this one to fit (ISO 8601); null when it was allowed
+   * or could never fit.
+   */
+  availableAt?: string | null;
 };
 
 /** All request-budget writers lock the owned credential row (after the owner row) before counting/inserting. */
@@ -59,7 +65,17 @@ export class SimplefinRequestBudgetService {
         [credentialId, userId],
       );
       const budget = await this.readBudget(m, userId, credentialId);
-      if (budget.remaining < count) return { ...budget, allowed: false };
+      if (budget.remaining < count)
+        return {
+          ...budget,
+          allowed: false,
+          availableAt: await this.availableAt(
+            m,
+            userId,
+            credentialId,
+            count - budget.remaining,
+          ),
+        };
       await m.query(
         "INSERT INTO bank_sync_provider_requests (user_id, credential_id, requested_at) SELECT $1, $2, clock_timestamp() FROM generate_series(1, $3::integer)",
         [userId, credentialId, count],
@@ -86,6 +102,29 @@ export class SimplefinRequestBudgetService {
           "Connect SimpleFIN before syncing accounts.",
         ),
       );
+  }
+
+  /**
+   * When the `missing`-th oldest reservation of the rolling 24 hours expires:
+   * the moment `missing` more requests fit. Null when fewer are held (it could
+   * never fit).
+   */
+  private async availableAt(
+    m: EntityManager,
+    userId: string,
+    credentialId: string,
+    missing: number,
+  ): Promise<string | null> {
+    const rows: { available_at: Date }[] = await m.query(
+      `SELECT requested_at + INTERVAL '24 hours' AS available_at
+       FROM bank_sync_provider_requests
+       WHERE credential_id = $1 AND user_id = $2
+         AND requested_at > clock_timestamp() - INTERVAL '24 hours'
+       ORDER BY requested_at, id
+       OFFSET $3 LIMIT 1`,
+      [credentialId, userId, missing - 1],
+    );
+    return rows.length === 0 ? null : rows[0].available_at.toISOString();
   }
 
   private async readBudget(

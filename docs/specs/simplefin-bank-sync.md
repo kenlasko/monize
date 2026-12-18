@@ -198,6 +198,8 @@ Enable Banking continues to match source, country and normalized bank name.
 
 Error text is sanitized, bounded, translated where app-authored, and redacted before storage or display. Scope errors before permitting unaffected accounts; a top-level error cannot be attributed optimistically.
 
+**What a failed read tells the person (issue #3134).** A refusal names the limit that was hit and when the next request can be made, never only "too many requests". Monize's own budget refusal states how many requests the read needs, how many of the 24 are left, and the instant enough reservations leave the rolling 24 hours (`SimplefinRequestBudgetService.reserve` returns it as `availableAt`); SimpleFIN's own HTTP 429 carries its `Retry-After`. Where SimpleFIN sent words (an `errlist` message that blocks the batch or the account, or a plain-text or JSON HTTP error body, at most 4 KiB read), the message quotes them after redacting the credential and bounding them (`simplefin.errors.ts`). The time is written in the request's language and time zone, UTC (named) without one. Such a message is marked `shownToUser`, so `mapBankSyncProviderError` answers with it under the kind's status; a rate limit is answered as `{ message, errorCode: "BANK_SYNC_RATE_LIMITED", retryAt }`, which the global exception filter passes through (it replaces only a 429 that carries no `errorCode`, the throttler's).
+
 ## 11. Write and security invariants
 
 Preserve INV-BANKSYNC-001/002/003, INV-BALANCE-001, and INV-CACHE-001. Extend the credential invariant wording to cover access URLs as well as private keys.
