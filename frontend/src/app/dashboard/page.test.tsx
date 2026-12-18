@@ -216,7 +216,9 @@ vi.mock('@/components/dashboard/TopMovers', () => ({
 }));
 
 vi.mock('@/components/dashboard/NetWorthChart', () => ({
-  NetWorthChart: () => <div data-testid="net-worth-chart">NetWorthChart</div>,
+  NetWorthChart: ({ widgetId }: any) => (
+    <div data-testid="net-worth-chart" data-settings-key={widgetId}>NetWorthChart</div>
+  ),
 }));
 
 vi.mock('@/components/dashboard/AssetsVsLiabilities', () => ({
@@ -955,13 +957,51 @@ describe('DashboardPage', () => {
       await enterEditMode();
       await click(screen.getByTestId('add-widget-tile'));
       const dialog = await screen.findByRole('dialog', { name: 'Add Widget' });
-      expect(within(dialog).queryByTestId('add-widget-net-worth')).not.toBeInTheDocument();
+      expect(within(dialog).queryByTestId('add-widget-insights')).not.toBeInTheDocument();
       await click(within(dialog).getByTestId('add-widget-favourite-reports'));
       expect(screen.queryByRole('dialog', { name: 'Add Widget' })).not.toBeInTheDocument();
       await waitFor(() => {
         expect(screen.getByTestId('favourite-reports')).toBeInTheDocument();
       });
       expect(widgetIds()).toEqual([...DEFAULT_DASHBOARD_WIDGET_IDS, 'favourite-reports']);
+    });
+
+    it('adds a second copy of a shown repeatable widget, with its own key, and stores it on Done', async () => {
+      prefsState.current.dashboardWidgetConfig = { 'net-worth--2': { range: '10y' } };
+      await renderLoaded();
+      await enterEditMode();
+      await click(screen.getByTestId('add-widget-tile'));
+      const dialog = await screen.findByRole('dialog', { name: 'Add Widget' });
+      await click(within(dialog).getByTestId('add-widget-net-worth'));
+      // A key a stored slice still holds is skipped, so the copy starts at its defaults.
+      await waitFor(() => {
+        expect(widgetIds()).toEqual([...DEFAULT_DASHBOARD_WIDGET_IDS, 'net-worth--3']);
+      });
+      expect(screen.getAllByTestId('net-worth-chart').map((el) => el.getAttribute('data-settings-key'))).toEqual([
+        'net-worth',
+        'net-worth--3',
+      ]);
+      await click(done());
+      expect(mockUpdatePreferences).toHaveBeenCalledWith({
+        dashboardWidgets: [...DEFAULT_DASHBOARD_WIDGET_IDS, 'net-worth--3'],
+        dashboardWidgetConfig: { 'net-worth--2': null },
+      });
+    });
+
+    it('removes one copy of a widget and leaves the other', async () => {
+      prefsState.current.dashboardWidgets = ['net-worth', 'net-worth--2'];
+      prefsState.current.dashboardWidgetConfig = { 'net-worth--2': { range: '10y', gridWidth: 'full' } };
+      await renderLoaded();
+      expect(widgetIds()).toEqual(['net-worth', 'net-worth--2']);
+      await enterEditMode();
+      const removes = screen.getAllByRole('button', { name: 'Remove Net Worth' });
+      await click(removes[1]);
+      expect(widgetIds()).toEqual(['net-worth']);
+      await click(done());
+      expect(mockUpdatePreferences).toHaveBeenCalledWith({
+        dashboardWidgets: ['net-worth'],
+        dashboardWidgetConfig: { 'net-worth--2': null },
+      });
     });
 
     it('opens the Add Widget dialog from the bar too', async () => {

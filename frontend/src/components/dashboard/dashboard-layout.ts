@@ -1,6 +1,8 @@
 import {
   DASHBOARD_WIDGETS,
-  resolveDashboardWidgets,
+  nextWidgetInstanceKey,
+  resolveDashboardWidgetInstances,
+  widgetOfInstanceKey,
   type DashboardWidgetId,
 } from './widget-registry';
 import { isRecord } from '@/lib/helpers/is-record';
@@ -44,7 +46,14 @@ export const HEIGHT_CLASSES: Record<WidgetHeight, string> = {
 export const DEFAULT_WIDGET_WIDTH: WidgetWidth = 'half';
 
 export type DashboardLayoutItem = {
+  /** Which widget this is. */
   id: DashboardWidgetId;
+  /**
+   * This copy's instance key (`widgetInstanceKey`): its entry in
+   * `dashboardWidgets`, the key of its `dashboardWidgetConfig` slice, and what
+   * the layout's actions name it by. The bare `id` for a widget's first copy.
+   */
+  key: string;
   width: WidgetWidth;
   height: WidgetHeight;
 };
@@ -54,21 +63,26 @@ export type DashboardLayout = readonly DashboardLayoutItem[];
 export type WidgetConfigMap = Record<string, Record<string, unknown>>;
 
 /**
- * A `dashboardWidgetConfig` save: the server merges it by widget id, so each
+ * A `dashboardWidgetConfig` save: the server merges it by instance key, so each
  * slice sent replaces that widget's slice, `null` removes it, and a slice not
  * sent is kept.
  */
 export type WidgetConfigPatch = Record<string, Record<string, unknown> | null>;
 
+/**
+ * `add` and `insert` take the new copy's `key` (`nextWidgetInstanceKey`, which
+ * also avoids the keys of stored settings); without one the reducer picks the
+ * next key the layout does not use.
+ */
 export type DashboardLayoutAction =
-  | { type: 'add'; id: DashboardWidgetId }
-  | { type: 'remove'; id: DashboardWidgetId }
+  | { type: 'add'; id: DashboardWidgetId; key?: string }
+  | { type: 'remove'; key: string }
   | { type: 'move'; from: number; to: number }
-  /** Put a hidden widget at `index`, at `width`: added from a row's gap slot. */
-  | { type: 'insert'; id: DashboardWidgetId; index: number; width: WidgetWidth }
+  /** Put a widget at `index`, at `width`: added from a row's gap slot. */
+  | { type: 'insert'; id: DashboardWidgetId; key?: string; index: number; width: WidgetWidth }
   /** A move that may also narrow the widget: a drop on a row's gap slot. */
   | { type: 'moveTo'; from: number; to: number; width?: WidgetWidth }
-  | { type: 'resize'; id: DashboardWidgetId; width?: WidgetWidth; height?: WidgetHeight }
+  | { type: 'resize'; key: string; width?: WidgetWidth; height?: WidgetHeight }
   | { type: 'reset' };
 
 const definitionOf = (id: DashboardWidgetId) => DASHBOARD_WIDGETS.find((w) => w.id === id);
@@ -141,8 +155,20 @@ export function moveIntoGap(
 }
 
 /** A widget at its default size: the width every widget starts at, and its own height floor. */
-export function defaultLayoutItem(id: DashboardWidgetId): DashboardLayoutItem {
-  return { id, width: DEFAULT_WIDGET_WIDTH, height: definitionOf(id)?.defaultHeight ?? 'auto' };
+export function defaultLayoutItem(id: DashboardWidgetId, key: string = id): DashboardLayoutItem {
+  return { id, key, width: DEFAULT_WIDGET_WIDTH, height: definitionOf(id)?.defaultHeight ?? 'auto' };
+}
+
+/**
+ * The key a new copy of `id` takes in `state`, or null when it cannot join:
+ * an unknown widget, a widget already shown that cannot repeat, or a `key`
+ * that names another widget or is already in the layout.
+ */
+function keyForNewCopy(state: DashboardLayout, id: DashboardWidgetId, key?: string): string | null {
+  if (!definitionOf(id)) return null;
+  if (key === undefined) return nextWidgetInstanceKey(id, state.map((i) => i.key));
+  if (widgetOfInstanceKey(key)?.id !== id || state.some((i) => i.key === key)) return null;
+  return key;
 }
 
 /** The registry's default widgets in registry order, each at its default size. */
@@ -159,14 +185,15 @@ export function resolveDashboardLayout(
   dashboardWidgets: string[] | null | undefined,
   dashboardWidgetConfig: WidgetConfigMap | null | undefined,
 ): DashboardLayout {
-  return resolveDashboardWidgets(dashboardWidgets).map((w) => {
-    const slice: unknown = dashboardWidgetConfig?.[w.id];
+  return resolveDashboardWidgetInstances(dashboardWidgets).map(({ key, widget: w }) => {
+    const slice: unknown = dashboardWidgetConfig?.[key];
     const stored = isRecord(slice) ? slice : {};
     const storedWidth = stored[GRID_WIDTH_KEY];
     const storedHeight = stored[GRID_HEIGHT_KEY];
     const width = isOneOf(WIDGET_WIDTHS, storedWidth) ? storedWidth : DEFAULT_WIDGET_WIDTH;
     return {
       id: w.id,
+      key,
       width: widthRank(width) < widthRank(w.minWidth) ? w.minWidth : width,
       height: isOneOf(WIDGET_HEIGHTS, storedHeight) ? storedHeight : w.defaultHeight,
     };
@@ -176,17 +203,19 @@ export function resolveDashboardLayout(
 export function layoutsEqual(a: DashboardLayout, b: DashboardLayout): boolean {
   return (
     a.length === b.length &&
-    a.every((x, i) => x.id === b[i].id && x.width === b[i].width && x.height === b[i].height)
+    a.every((x, i) => x.id === b[i].id && x.key === b[i].key && x.width === b[i].width && x.height === b[i].height)
   );
 }
 
 /**
  * What Done writes. Only the two size keys are changed, and only the slices
- * whose sizes changed are sent (the server merges by widget id), each carrying
- * its other keys from `configBefore`; a slice left empty is sent as `null`.
- * Sizes equal to the default are stored as absent keys, and a widget that
- * left the layout loses its size keys so it returns at its default size.
- * Slices the registry does not know (the hero's included) are never sent.
+ * whose sizes changed are sent (the server merges by instance key), each
+ * carrying its other keys from `configBefore`; a slice left empty is sent as
+ * `null`. Sizes equal to the default are stored as absent keys, and a widget
+ * that left the layout loses its size keys so it returns at its default size.
+ * A second or later copy that left the layout loses its whole slice: it never
+ * comes back under that key. Slices whose keys name no widget (the hero's
+ * included) are never sent.
  * The default widgets in the default order store `[]` whatever their sizes,
  * so the reader keeps following later default-layout changes (DASH-1);
  * `resolveDashboardLayout` reads the sizes from the map with `[]` ids.
@@ -196,12 +225,19 @@ export function serializeDashboardLayout(
   configBefore: WidgetConfigMap | null | undefined,
 ): { dashboardWidgets: string[]; dashboardWidgetConfig: WidgetConfigPatch } {
   const config: WidgetConfigPatch = {};
-  const inDraft = new Map(draft.map((item) => [item.id, item]));
+  const inDraft = new Map(draft.map((item) => [item.key, item]));
+  const keys = new Set([...inDraft.keys(), ...Object.keys(configBefore ?? {})]);
 
-  for (const def of DASHBOARD_WIDGETS) {
-    const before: unknown = configBefore?.[def.id];
-    const item = inDraft.get(def.id);
+  for (const key of keys) {
+    const def = widgetOfInstanceKey(key);
+    if (!def) continue;
+    const before: unknown = configBefore?.[key];
+    const item = inDraft.get(key);
     if (!isRecord(before) && !item) continue;
+    if (!item && key !== def.id) {
+      config[key] = null;
+      continue;
+    }
 
     const slice: Record<string, unknown> = isRecord(before) ? { ...before } : {};
     delete slice[GRID_WIDTH_KEY];
@@ -213,10 +249,10 @@ export function serializeDashboardLayout(
     const unchanged =
       stored[GRID_WIDTH_KEY] === slice[GRID_WIDTH_KEY] && stored[GRID_HEIGHT_KEY] === slice[GRID_HEIGHT_KEY];
     if (unchanged) continue;
-    config[def.id] = Object.keys(slice).length === 0 ? null : slice;
+    config[key] = Object.keys(slice).length === 0 ? null : slice;
   }
 
-  const ids = draft.map((i) => i.id);
+  const ids = draft.map((i) => i.key);
   const defaultIds = defaultDashboardLayout().map((i) => i.id);
   const isDefaultOrder = ids.length === defaultIds.length && ids.every((id, i) => id === defaultIds[i]);
   return { dashboardWidgets: isDefaultOrder ? [] : ids, dashboardWidgetConfig: config };
@@ -229,12 +265,13 @@ export function layoutReducer(
 ): DashboardLayout {
   switch (action.type) {
     case 'add': {
-      if (!definitionOf(action.id) || state.some((i) => i.id === action.id)) return state;
-      return [...state, defaultLayoutItem(action.id)];
+      const key = keyForNewCopy(state, action.id, action.key);
+      if (key === null) return state;
+      return [...state, defaultLayoutItem(action.id, key)];
     }
     case 'remove': {
-      if (!state.some((i) => i.id === action.id)) return state;
-      return state.filter((i) => i.id !== action.id);
+      if (!state.some((i) => i.key === action.key)) return state;
+      return state.filter((i) => i.key !== action.key);
     }
     case 'move': {
       const { from, to } = action;
@@ -247,10 +284,11 @@ export function layoutReducer(
     }
     case 'insert': {
       const { id, index, width } = action;
-      if (!definitionOf(id) || state.some((i) => i.id === id)) return state;
+      const key = keyForNewCopy(state, id, action.key);
+      if (key === null) return state;
       if (!Number.isInteger(index) || index < 0 || index > state.length || !fitsWidth(id, width)) return state;
       const next = [...state];
-      next.splice(index, 0, { ...defaultLayoutItem(id), width });
+      next.splice(index, 0, { ...defaultLayoutItem(id, key), width });
       return next;
     }
     case 'moveTo': {
@@ -267,13 +305,13 @@ export function layoutReducer(
       return next;
     }
     case 'resize': {
-      const index = state.findIndex((i) => i.id === action.id);
+      const index = state.findIndex((i) => i.key === action.key);
       if (index < 0) return state;
       const current = state[index];
       const width = action.width ?? current.width;
       const height = action.height ?? current.height;
       if (!isOneOf(WIDGET_WIDTHS, width) || !isOneOf(WIDGET_HEIGHTS, height)) return state;
-      if (!widthsOfferedFor(action.id).includes(width)) return state;
+      if (!widthsOfferedFor(current.id).includes(width)) return state;
       if (width === current.width && height === current.height) return state;
       const next = [...state];
       next[index] = { ...current, width, height };

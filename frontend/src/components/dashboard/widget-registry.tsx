@@ -146,9 +146,19 @@ export interface DashboardWidgetDefinition {
   defaultHeight: WidgetHeight;
   /** Rendered for a delegate acting on behalf of the account owner. */
   delegateVisible?: (delegateSections: DelegateSectionGrants | null) => boolean;
+  /**
+   * The layout may hold more than one copy, each with its own settings: a
+   * widget whose settings (range, accounts, view) make a second copy show
+   * something the first does not.
+   */
+  repeatable?: boolean;
   /** Data-driven condition; when false the widget is skipped entirely. */
   shouldRender?: (ctx: DashboardWidgetContext) => boolean;
-  render: (ctx: DashboardWidgetContext) => ReactNode;
+  /**
+   * `widgetKey` is this copy's instance key (`widgetInstanceKey`), the key its
+   * settings are stored under; a repeatable widget passes it to its component.
+   */
+  render: (ctx: DashboardWidgetContext, widgetKey: string) => ReactNode;
 }
 
 const upcomingBillsMaxItems = (accounts: Account[]) =>
@@ -212,11 +222,11 @@ function withAccountsFailure(def: DashboardWidgetDefinition): DashboardWidgetDef
       def.shouldRender && GATED_ON_INVESTMENTS.has(def.id)
         ? (ctx) => ctx.accountsFailed || def.shouldRender!(ctx)
         : def.shouldRender,
-    render: (ctx) =>
+    render: (ctx, widgetKey) =>
       ctx.accountsFailed && !ctx.isLoading ? (
         <AccountsUnavailable id={def.id} titleSection={def.titleSection} href={href} />
       ) : (
-        def.render(ctx)
+        def.render(ctx, widgetKey)
       ),
   };
 }
@@ -271,8 +281,9 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => (
-      <CashFlowForecastWidget
+    repeatable: true,
+    render: (ctx, widgetKey) => (
+      <CashFlowForecastWidget widgetId={widgetKey}
         scheduledTransactions={ctx.scheduledTransactions}
         accounts={ctx.accounts}
         isLoading={ctx.isLoading}
@@ -326,8 +337,9 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     minWidth: 'half',
     defaultHeight: 'standard',
     shouldRender: (ctx) => ctx.isLoading || ctx.hasInvestments,
-    render: (ctx) => (
-      <PortfolioValueWidget
+    repeatable: true,
+    render: (ctx, widgetKey) => (
+      <PortfolioValueWidget widgetId={widgetKey}
         accounts={ctx.accounts}
         isLoading={ctx.isLoading}
         refreshKey={ctx.priceRefreshKey}
@@ -343,7 +355,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: true,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => <NetWorthChart isLoading={ctx.isLoading} refreshKey={ctx.priceRefreshKey} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <NetWorthChart widgetId={widgetKey} isLoading={ctx.isLoading} refreshKey={ctx.priceRefreshKey} />,
   },
   {
     id: 'assets-liabilities',
@@ -352,7 +365,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: true,
     minWidth: 'third',
     defaultHeight: 'standard',
-    render: (ctx) => <AssetsVsLiabilities data={ctx.netWorthData} isLoading={ctx.isLoading} error={ctx.netWorthFailed} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <AssetsVsLiabilities widgetId={widgetKey} data={ctx.netWorthData} isLoading={ctx.isLoading} error={ctx.netWorthFailed} />,
   },
   {
     id: 'expenses-pie',
@@ -361,8 +375,9 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: true,
     minWidth: 'third',
     defaultHeight: 'standard',
-    render: (ctx) => (
-      <ExpensesPieChart accounts={ctx.accounts} isLoading={ctx.isLoading} />
+    repeatable: true,
+    render: (ctx, widgetKey) => (
+      <ExpensesPieChart widgetId={widgetKey} accounts={ctx.accounts} isLoading={ctx.isLoading} />
     ),
   },
   {
@@ -372,8 +387,9 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: true,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => (
-      <IncomeExpensesBarChart accounts={ctx.accounts} isLoading={ctx.isLoading} />
+    repeatable: true,
+    render: (ctx, widgetKey) => (
+      <IncomeExpensesBarChart widgetId={widgetKey} accounts={ctx.accounts} isLoading={ctx.isLoading} />
     ),
   },
   {
@@ -413,7 +429,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => <SpendingByPayeeWidget isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <SpendingByPayeeWidget widgetId={widgetKey} isLoading={ctx.isLoading} />,
   },
   {
     id: 'monthly-spending-trend',
@@ -422,7 +439,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => <MonthlySpendingTrendWidget isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <MonthlySpendingTrendWidget widgetId={widgetKey} isLoading={ctx.isLoading} />,
   },
   {
     id: 'income-by-source',
@@ -431,7 +449,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'third',
     defaultHeight: 'standard',
-    render: (ctx) => <IncomeBySourceWidget isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <IncomeBySourceWidget widgetId={widgetKey} isLoading={ctx.isLoading} />,
   },
   {
     id: 'credit-utilization-accounts',
@@ -440,7 +459,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => <CreditUtilizationAccountsWidget accounts={ctx.accountsWithClosed} isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <CreditUtilizationAccountsWidget widgetId={widgetKey} accounts={ctx.accountsWithClosed} isLoading={ctx.isLoading} />,
   },
   {
     id: 'credit-utilization-total',
@@ -449,7 +469,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'third',
     defaultHeight: 'standard',
-    render: (ctx) => <CreditUtilizationTotalWidget accounts={ctx.accountsWithClosed} isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <CreditUtilizationTotalWidget widgetId={widgetKey} accounts={ctx.accountsWithClosed} isLoading={ctx.isLoading} />,
   },
   {
     id: 'sector-weightings',
@@ -459,7 +480,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     minWidth: 'third',
     defaultHeight: 'standard',
     shouldRender: (ctx) => ctx.isLoading || ctx.hasInvestments,
-    render: (ctx) => <SectorWeightingsWidget accounts={ctx.accounts} isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <SectorWeightingsWidget widgetId={widgetKey} accounts={ctx.accounts} isLoading={ctx.isLoading} />,
   },
   {
     id: 'security-type-allocation',
@@ -469,8 +491,9 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     minWidth: 'third',
     defaultHeight: 'standard',
     shouldRender: (ctx) => ctx.isLoading || ctx.hasInvestments,
-    render: (ctx) => (
-      <SecurityTypeAllocationWidget
+    repeatable: true,
+    render: (ctx, widgetKey) => (
+      <SecurityTypeAllocationWidget widgetId={widgetKey}
         accounts={ctx.accounts}
         isLoading={ctx.isLoading}
         refreshKey={ctx.priceRefreshKey}
@@ -485,8 +508,9 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     minWidth: 'third',
     defaultHeight: 'standard',
     shouldRender: (ctx) => ctx.isLoading || ctx.hasInvestments,
-    render: (ctx) => (
-      <GeographicAllocationWidget
+    repeatable: true,
+    render: (ctx, widgetKey) => (
+      <GeographicAllocationWidget widgetId={widgetKey}
         accounts={ctx.accounts}
         isLoading={ctx.isLoading}
         refreshKey={ctx.priceRefreshKey}
@@ -500,7 +524,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'third',
     defaultHeight: 'standard',
-    render: (ctx) => <RecurringExpensesWidget isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <RecurringExpensesWidget widgetId={widgetKey} isLoading={ctx.isLoading} />,
   },
   {
     id: 'weekend-weekday',
@@ -509,7 +534,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => <WeekendVsWeekdayWidget isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <WeekendVsWeekdayWidget widgetId={widgetKey} isLoading={ctx.isLoading} />,
   },
   {
     id: 'cash-flow-sankey',
@@ -518,7 +544,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'half',
     defaultHeight: 'standard',
-    render: (ctx) => <CashFlowSankeyWidget accounts={ctx.accounts} isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <CashFlowSankeyWidget widgetId={widgetKey} accounts={ctx.accounts} isLoading={ctx.isLoading} />,
   },
   // Opt-in, and owner-only: retirement plans are not shared with a delegate.
   {
@@ -528,7 +555,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
     defaultEnabled: false,
     minWidth: 'third',
     defaultHeight: 'auto',
-    render: (ctx) => <RetirementPlansWidget isLoading={ctx.isLoading} />,
+    repeatable: true,
+    render: (ctx, widgetKey) => <RetirementPlansWidget widgetId={widgetKey} isLoading={ctx.isLoading} />,
   },
   // Opt-in for the owner; a delegate sees it with the warranties section.
   {
@@ -559,24 +587,90 @@ export const DEFAULT_DASHBOARD_WIDGET_IDS: DashboardWidgetId[] = DASHBOARD_WIDGE
 ).map((w) => w.id);
 
 /**
- * Resolve the stored `dashboardWidgets` preference into the ordered list of
- * widget definitions to render. An empty/missing preference means the user
- * never customized and gets the default layout; unknown ids (e.g. from a
- * newer/older app version) are silently dropped, and so is a repeated id (the
- * first wins): a duplicate would give React two keys and split a resize
- * between two copies of one widget.
+ * The separator between a widget id and its copy number in an instance key:
+ * the first copy of a widget is keyed by its bare id (`spending-by-payee`),
+ * later copies by `<id>--<n>` with n >= 2 (`spending-by-payee--2`). No widget
+ * id holds `--`, and the key still matches the server's `[a-z0-9-]` pattern
+ * for `dashboardWidgets` and the `dashboardWidgetConfig` keys.
  */
+export const WIDGET_COPY_SEPARATOR = '--';
+
+const DEFINITIONS_BY_ID: ReadonlyMap<string, DashboardWidgetDefinition> = new Map(
+  DASHBOARD_WIDGETS.map((w) => [w.id, w]),
+);
+
+/** The instance key of copy `copy` (1-based) of widget `id`. */
+export function widgetInstanceKey(id: DashboardWidgetId, copy = 1): string {
+  return copy <= 1 ? id : `${id}${WIDGET_COPY_SEPARATOR}${copy}`;
+}
+
+/**
+ * The widget an instance key names, or null for a key that names no widget:
+ * an unknown id, a copy number that is not a whole number of 2 or more
+ * written without leading zeros, or a copy of a widget that is not repeatable.
+ */
+export function widgetOfInstanceKey(key: string): DashboardWidgetDefinition | null {
+  const at = key.indexOf(WIDGET_COPY_SEPARATOR);
+  if (at < 0) return DEFINITIONS_BY_ID.get(key) ?? null;
+  const def = DEFINITIONS_BY_ID.get(key.slice(0, at));
+  const copy = key.slice(at + WIDGET_COPY_SEPARATOR.length);
+  if (!def?.repeatable || !/^[1-9][0-9]*$/.test(copy) || Number(copy) < 2) return null;
+  return def;
+}
+
+/**
+ * The key for a new copy of `id`: its bare id while the layout does not hold
+ * it (a widget that was removed comes back under its own key, so with the
+ * settings it kept), else the lowest copy number neither the layout nor the
+ * stored settings use, so a copy never inherits a removed copy's settings.
+ * Null when the widget is already shown and cannot be repeated.
+ */
+export function nextWidgetInstanceKey(
+  id: DashboardWidgetId,
+  layoutKeys: readonly string[],
+  storedConfigKeys: readonly string[] = [],
+): string | null {
+  const shown = new Set(layoutKeys);
+  if (!shown.has(id)) return id;
+  if (!DEFINITIONS_BY_ID.get(id)?.repeatable) return null;
+  const taken = new Set([...layoutKeys, ...storedConfigKeys]);
+  let copy = 2;
+  while (taken.has(widgetInstanceKey(id, copy))) copy += 1;
+  return widgetInstanceKey(id, copy);
+}
+
+export interface DashboardWidgetInstance {
+  /** The instance key: where this copy sits in `dashboardWidgets` and keys its settings. */
+  key: string;
+  widget: DashboardWidgetDefinition;
+}
+
+/**
+ * Resolve the stored `dashboardWidgets` preference into the ordered list of
+ * widget instances to render. An empty/missing preference means the user
+ * never customized and gets the default layout; unknown keys (e.g. from a
+ * newer/older app version, or a copy of a widget that cannot repeat) are
+ * silently dropped, and so is a repeated key (the first wins): a duplicate
+ * would give React two keys and split a resize between two copies.
+ */
+export function resolveDashboardWidgetInstances(
+  preferredKeys: string[] | null | undefined,
+): DashboardWidgetInstance[] {
+  const known = [...new Set(preferredKeys ?? [])].flatMap((key) => {
+    const widget = widgetOfInstanceKey(key);
+    return widget ? [{ key, widget }] : [];
+  });
+  if (known.length === 0) {
+    return DASHBOARD_WIDGETS.filter((w) => w.defaultEnabled).map((widget) => ({ key: widget.id, widget }));
+  }
+  return known;
+}
+
+/** The widget definitions `resolveDashboardWidgetInstances` resolves, one per instance. */
 export function resolveDashboardWidgets(
   preferredIds: string[] | null | undefined,
 ): DashboardWidgetDefinition[] {
-  const byId = new Map(DASHBOARD_WIDGETS.map((w) => [w.id, w]));
-  const known = [...new Set(preferredIds ?? [])].filter((id): id is DashboardWidgetId =>
-    byId.has(id as DashboardWidgetId),
-  );
-  if (known.length === 0) {
-    return DASHBOARD_WIDGETS.filter((w) => w.defaultEnabled);
-  }
-  return known.map((id) => byId.get(id)!);
+  return resolveDashboardWidgetInstances(preferredIds).map((i) => i.widget);
 }
 
 /** The widgets a delegate may see, regardless of the owner's stored layout. */

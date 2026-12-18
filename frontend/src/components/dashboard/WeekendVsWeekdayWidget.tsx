@@ -41,16 +41,18 @@ const WEEKEND_COLOR = CHART_SERIES[4];
 const WEEKDAY_COLOR = CHART_SERIES[0];
 
 interface WeekendVsWeekdayWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   isLoading: boolean;
 }
 
-export function WeekendVsWeekdayWidget({ isLoading }: WeekendVsWeekdayWidgetProps) {
+export function WeekendVsWeekdayWidget({ widgetId = WIDGET_ID, isLoading }: WeekendVsWeekdayWidgetProps) {
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
   const dayNames = tc.raw('weekdaysShort') as string[];
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent, defaultCurrency } = useNumberFormat();
   const { config, updateConfig } = useWidgetConfig<WeekendConfig>(
-    WIDGET_ID,
+    widgetId,
     WEEKEND_WEEKDAY_DEFAULT,
   );
 
@@ -128,7 +130,7 @@ export function WeekendVsWeekdayWidget({ isLoading }: WeekendVsWeekdayWidgetProp
   return (
     <WidgetCard
       title={t('weekendVsWeekday.title')}
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <span className="text-sm text-gray-500 dark:text-gray-400">
           {t(`widgets.rangeLabels.${config.range}` as Parameters<typeof t>[0])}

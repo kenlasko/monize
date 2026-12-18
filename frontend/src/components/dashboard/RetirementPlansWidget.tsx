@@ -37,6 +37,8 @@ export function plansToShow(
 }
 
 interface RetirementPlansWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   isLoading: boolean;
 }
 
@@ -47,10 +49,10 @@ interface RetirementPlansWidgetProps {
  * contribution window ends soon. Every figure is the server's, in the plan's
  * own currency; plans are never summed across currencies.
  */
-export function RetirementPlansWidget({ isLoading: parentLoading }: RetirementPlansWidgetProps) {
+export function RetirementPlansWidget({ widgetId = WIDGET_ID, isLoading: parentLoading }: RetirementPlansWidgetProps) {
   const t = useTranslations('dashboard');
   const router = useRouter();
-  const { config, updateConfig } = useWidgetConfig<RetirementPlansConfig>(WIDGET_ID, RETIREMENT_PLANS_DEFAULT);
+  const { config, updateConfig } = useWidgetConfig<RetirementPlansConfig>(widgetId, RETIREMENT_PLANS_DEFAULT);
   const [summaries, setSummaries] = useState<RetirementPlanSummary[] | null>(null);
   const [hasError, setHasError] = useState(false);
 
@@ -133,7 +135,7 @@ export function RetirementPlansWidget({ isLoading: parentLoading }: RetirementPl
     <WidgetCard
       title={t('retirementPlans.title')}
       titleHref={PAGE_HREF}
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       configControls={configControls}
       configTitle={t('retirementPlans.title')}
     >

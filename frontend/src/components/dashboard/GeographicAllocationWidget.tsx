@@ -36,6 +36,8 @@ const WIDGET_ID = 'geographic-allocation';
 const MAX_EXCHANGE_BARS = 8;
 
 interface GeographicAllocationWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
   /**
@@ -53,6 +55,7 @@ interface SimpleSlice {
 }
 
 export function GeographicAllocationWidget({
+  widgetId = WIDGET_ID,
   accounts,
   isLoading,
   refreshKey = 0,
@@ -62,7 +65,7 @@ export function GeographicAllocationWidget({
   const { formatCurrency, formatCurrencyAxis, formatPercent } = useNumberFormat();
   const { conversionToDefault, defaultCurrency } = useExchangeRates();
   const { config, updateConfig } = useWidgetConfig<GeographicConfig>(
-    WIDGET_ID,
+    widgetId,
     GEOGRAPHIC_ALLOCATION_DEFAULT,
   );
 
@@ -214,7 +217,7 @@ export function GeographicAllocationWidget({
     <WidgetCard
       title={t('geographicAllocation.title')}
       titleHref="/investments"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       configControls={configControls}
       configTitle={t('geographicAllocation.title')}
     >

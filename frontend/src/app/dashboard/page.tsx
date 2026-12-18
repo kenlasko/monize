@@ -13,6 +13,7 @@ import { GettingStarted } from '@/components/dashboard/GettingStarted';
 import {
   DashboardWidgetContext,
   delegateDashboardWidgets,
+  nextWidgetInstanceKey,
   type DashboardWidgetId,
 } from '@/components/dashboard/widget-registry';
 import { useWidgetName } from '@/components/dashboard/widget-glyphs';
@@ -466,13 +467,13 @@ function DashboardContent() {
   const moveWidget = useCallback(
     (from: number, to: number, focus: 'button' | 'grip' | 'none' = 'button') => {
       if (!draft || saving || to < 0 || to >= draft.length || from === to) return;
-      const { id } = draft[from];
+      const { id, key } = draft[from];
       dispatchLayout({ type: 'move', from, to });
       setAnnouncement(t('edit.moved', { name: widgetName(id), position: to + 1, count: draft.length }));
       if (focus === 'none') return;
       const direction = to < from ? 'earlier' : 'later';
       requestAnimationFrame(() => {
-        const item = document.querySelector(`[data-widget-id="${id}"]`);
+        const item = document.querySelector(`[data-widget-id="${key}"]`);
         if (focus === 'grip') {
           item?.querySelector<HTMLButtonElement>('[data-edit-slot="grip"] button')?.focus();
           return;
@@ -488,12 +489,12 @@ function DashboardContent() {
 
   const gridRef = useRef<HTMLDivElement>(null);
 
-  // Focus a widget's grip once the grid has drawn the change, or the Add
-  // widget tile when there is no widget to focus.
-  const focusGrip = (id: DashboardWidgetId | undefined) => {
+  // Focus a widget's grip (by its instance key) once the grid has drawn the
+  // change, or the Add widget tile when there is no widget to focus.
+  const focusGrip = (key: string | undefined) => {
     requestAnimationFrame(() => {
       const grid = gridRef.current;
-      const item = id ? grid?.querySelector(`[data-widget-id="${id}"]`) : null;
+      const item = key ? grid?.querySelector(`[data-widget-id="${key}"]`) : null;
       const target =
         item?.querySelector<HTMLElement>('[data-edit-slot="grip"] button') ??
         grid?.querySelector<HTMLElement>('[data-edit-slot="add"]');
@@ -503,30 +504,45 @@ function DashboardContent() {
 
   // Each change is read out, and focus moves to what is left in place of a
   // removed widget, or onto a widget just added.
-  const removeWidget = (id: DashboardWidgetId) => {
+  const removeWidget = (key: string) => {
     if (!draft || saving) return;
-    const index = draft.findIndex((item) => item.id === id);
+    const index = draft.findIndex((item) => item.key === key);
     if (index < 0) return;
-    dispatchLayout({ type: 'remove', id });
-    setAnnouncement(t('edit.removed', { name: widgetName(id) }));
-    focusGrip((draft[index + 1] ?? draft[index - 1])?.id);
+    dispatchLayout({ type: 'remove', key });
+    setAnnouncement(t('edit.removed', { name: widgetName(draft[index].id) }));
+    focusGrip((draft[index + 1] ?? draft[index - 1])?.key);
   };
 
-  const addWidget = (id: DashboardWidgetId) => {
-    if (!draft || saving || draft.some((item) => item.id === id)) return;
-    dispatchLayout({ type: 'add', id });
+  // The key a new copy of `id` takes: never one a stored slice still holds,
+  // so a copy removed in this visit does not pass its settings to a new one.
+  const newCopyKey = (id: DashboardWidgetId) =>
+    draft
+      ? nextWidgetInstanceKey(
+          id,
+          draft.map((item) => item.key),
+          Object.keys(dashboardWidgetConfig ?? {}),
+        )
+      : null;
+
+  const addWidget = (id: DashboardWidgetId): string | null => {
+    const key = newCopyKey(id);
+    if (!draft || saving || key === null) return null;
+    dispatchLayout({ type: 'add', id, key });
     setAnnouncement(t('edit.added', { name: widgetName(id) }));
-    focusGrip(id);
+    focusGrip(key);
+    return key;
   };
 
   // From a gap slot: the widget goes at the slot's place, filling its space.
-  const insertWidget = (id: DashboardWidgetId, gap: RowGap) => {
-    if (!draft || saving || draft.some((item) => item.id === id)) return;
-    const action = { type: 'insert', id, index: gap.index, width: gap.width } as const;
-    if (layoutReducer(draft, action) === draft) return;
+  const insertWidget = (id: DashboardWidgetId, gap: RowGap): string | null => {
+    const key = newCopyKey(id);
+    if (!draft || saving || key === null) return null;
+    const action = { type: 'insert', id, key, index: gap.index, width: gap.width } as const;
+    if (layoutReducer(draft, action) === draft) return null;
     dispatchLayout(action);
     setAnnouncement(t('edit.added', { name: widgetName(id) }));
-    focusGrip(id);
+    focusGrip(key);
+    return key;
   };
 
   const openAddWidget = (gap: RowGap | null) => {
@@ -550,16 +566,16 @@ function DashboardContent() {
     setAnnouncement(moved && resized ? t('edit.twoChanges', { first: moved, second: resized }) : (moved ?? resized ?? ''));
   };
 
-  const resizeWidget = (id: DashboardWidgetId, size: { width?: WidgetWidth; height?: WidgetHeight }) => {
+  const resizeWidget = (key: string, size: { width?: WidgetWidth; height?: WidgetHeight }) => {
     if (!draft || saving) return;
-    const action = { type: 'resize', id, ...size } as const;
+    const action = { type: 'resize', key, ...size } as const;
     // The reducer refuses a size the widget does not offer; nothing is read out then.
     const next = layoutReducer(draft, action);
-    const before = draft.find((item) => item.id === id);
-    const after = next.find((item) => item.id === id);
+    const before = draft.find((item) => item.key === key);
+    const after = next.find((item) => item.key === key);
     if (next === draft || !before || !after) return;
     dispatchLayout(action);
-    const name = widgetName(id);
+    const name = widgetName(before.id);
     const width = t(`edit.widthName.${after.width}`);
     const height = t(`edit.heightName.${after.height}`);
     const widthChanged = after.width !== before.width;
@@ -588,7 +604,7 @@ function DashboardContent() {
             index={index}
             count={draft.length}
             onMove={moveWidget}
-            onRemove={(removed) => removeWidget(removed.id)}
+            onRemove={(removed) => removeWidget(removed.key)}
             onResize={resizeWidget}
             grip={reorder.grip(index)}
           />

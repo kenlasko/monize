@@ -26,9 +26,9 @@ const context = (over: Partial<DashboardWidgetContext> = {}) =>
   ({ hasSecurities: true, ...over }) as DashboardWidgetContext;
 
 const LAYOUT: DashboardLayout = [
-  { id: 'insights', width: 'third', height: 'compact' },
-  { id: 'top-movers', width: 'half', height: 'standard' },
-  { id: 'net-worth', width: 'full', height: 'tall' },
+  { id: 'insights', key: 'insights', width: 'third', height: 'compact' },
+  { id: 'top-movers', key: 'top-movers', width: 'half', height: 'standard' },
+  { id: 'net-worth', key: 'net-worth', width: 'full', height: 'tall' },
 ];
 
 const renderedIds = () =>
@@ -145,10 +145,10 @@ describe('DashboardGrid', () => {
     describe('gap slots', () => {
       // Row 1 (8 of 12) ends a third short, row 2 (10 of 12) two columns short, row 3 (4 of 12) two thirds short.
       const SECTION_8: DashboardLayout = [
-        { id: 'net-worth', width: 'twoThirds', height: 'auto' },
-        { id: 'top-movers', width: 'half', height: 'auto' },
-        { id: 'insights', width: 'third', height: 'auto' },
-        { id: 'trivia', width: 'third', height: 'auto' },
+        { id: 'net-worth', key: 'net-worth', width: 'twoThirds', height: 'auto' },
+        { id: 'top-movers', key: 'top-movers', width: 'half', height: 'auto' },
+        { id: 'insights', key: 'insights', width: 'third', height: 'auto' },
+        { id: 'trivia', key: 'trivia', width: 'third', height: 'auto' },
       ];
       const withSlots = () =>
         editing({

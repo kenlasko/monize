@@ -76,8 +76,8 @@ describe('useDashboardLayoutDraft', () => {
     act(() => result.current.enter());
     expect(result.current.editing).toBe(true);
     expect(result.current.draft).toEqual([
-      { id: 'insights', width: 'half', height: 'compact' },
-      { id: 'net-worth', width: 'full', height: 'standard' },
+      { id: 'insights', key: 'insights', width: 'half', height: 'compact' },
+      { id: 'net-worth', key: 'net-worth', width: 'full', height: 'standard' },
     ]);
     expect(result.current.dirty).toBe(false);
     expect(pushState).toHaveBeenCalledTimes(1);
@@ -115,7 +115,7 @@ describe('useDashboardLayoutDraft', () => {
   it('asks before cancelling a changed draft, and discards only when told to (DASH-4)', () => {
     const { result } = setup();
     act(() => result.current.enter());
-    act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
+    act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
     act(() => result.current.cancel());
     expect(result.current.editing).toBe(true);
     expect(result.current.confirmingLeave).toBe(true);
@@ -191,7 +191,7 @@ describe('useDashboardLayoutDraft', () => {
   it('puts its entry back and asks on Back with a changed draft', () => {
     const { result } = setup();
     act(() => result.current.enter());
-    act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
+    act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
     act(back);
     expect(result.current.editing).toBe(true);
     expect(result.current.confirmingLeave).toBe(true);
@@ -235,8 +235,8 @@ describe('useDashboardLayoutDraft', () => {
     store.preferences = { dashboardWidgets: [], dashboardWidgetConfig: { 'net-worth': { range: '2y' } } };
     const { result } = setup();
     act(() => result.current.enter());
-    act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
-    act(() => result.current.dispatch({ type: 'resize', id: 'net-worth', width: 'full' }));
+    act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
+    act(() => result.current.dispatch({ type: 'resize', key: 'net-worth', width: 'full' }));
     // A widget's gear saved a setting while the draft was open.
     store.preferences = {
       dashboardWidgets: [],
@@ -281,7 +281,7 @@ describe('useDashboardLayoutDraft', () => {
     updatePreferences.mockRejectedValue(new Error('nope'));
     const { result } = setup();
     act(() => result.current.enter());
-    act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
+    act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
     const draft = result.current.draft;
     await act(async () => {
       await result.current.save();
@@ -322,7 +322,7 @@ describe('useDashboardLayoutDraft', () => {
       const save = pendingSave();
       const { result } = setup();
       act(() => result.current.enter());
-      act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
+      act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
       let saving!: Promise<void>;
       act(() => {
         saving = result.current.save();
@@ -343,13 +343,13 @@ describe('useDashboardLayoutDraft', () => {
       const save = pendingSave();
       const { result } = setup();
       act(() => result.current.enter());
-      act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
+      act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
       const pressed = result.current.draft;
       let saving!: Promise<void>;
       act(() => {
         saving = result.current.save();
       });
-      act(() => result.current.dispatch({ type: 'remove', id: 'net-worth' }));
+      act(() => result.current.dispatch({ type: 'remove', key: 'net-worth' }));
       act(() => result.current.dispatch({ type: 'add', id: 'favourite-reports' }));
       expect(result.current.draft).toBe(pressed);
       await act(async () => {
@@ -366,7 +366,7 @@ describe('useDashboardLayoutDraft', () => {
       const save = pendingSave();
       const { result } = setup();
       act(() => result.current.enter());
-      act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
+      act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
       let saving!: Promise<void>;
       act(() => {
         saving = result.current.save();
@@ -438,7 +438,7 @@ describe('useDashboardLayoutDraft', () => {
     store.preferences = { dashboardWidgets: ['insights'], dashboardWidgetConfig: {} };
     const { result } = setup();
     act(() => result.current.enter());
-    act(() => result.current.dispatch({ type: 'remove', id: 'insights' }));
+    act(() => result.current.dispatch({ type: 'remove', key: 'insights' }));
     await act(async () => {
       await result.current.save();
     });

@@ -31,16 +31,18 @@ const WIDGET_ID = 'sector-weightings';
 // Holdings are keyed off the brokerage sub-account; the sibling cash account is
 // excluded from the picker.
 interface SectorWeightingsWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
 }
 
-export function SectorWeightingsWidget({ accounts, isLoading }: SectorWeightingsWidgetProps) {
+export function SectorWeightingsWidget({ widgetId = WIDGET_ID, accounts, isLoading }: SectorWeightingsWidgetProps) {
   const t = useTranslations('dashboard');
   const { formatCurrency, formatCurrencyAxis, formatPercent } = useNumberFormat();
   const { defaultCurrency } = useExchangeRates();
   const { config, updateConfig } = useWidgetConfig<AccountsConfig>(
-    WIDGET_ID,
+    widgetId,
     SECTOR_WEIGHTINGS_DEFAULT,
   );
 
@@ -86,7 +88,7 @@ export function SectorWeightingsWidget({ accounts, isLoading }: SectorWeightings
   return (
     <WidgetCard
       title={t('sectorWeightings.title')}
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       configControls={configControls}
       configTitle={t('sectorWeightings.title')}
     >
