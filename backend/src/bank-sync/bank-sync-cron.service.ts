@@ -23,6 +23,7 @@ import {
 } from "../common/jobs/job-claim.service";
 import type { BankSyncNotifySuccessMode } from "./bank-sync.constants";
 import { BankSyncService } from "./bank-sync.service";
+import { SimplefinReadStoreService } from "./simplefin-read-store.service";
 import {
   SYNC_RUNNING_CODE,
   describeSyncFailure,
@@ -70,8 +71,31 @@ export class BankSyncCronService {
     private readonly jobClaims: JobClaimService,
     private readonly bankSync: BankSyncService,
     private readonly notifier: BankSyncOutcomeNotifier,
+    private readonly storedReads: SimplefinReadStoreService,
     @Optional() private readonly i18n?: I18nService,
   ) {}
+
+  /**
+   * Delete the stored SimpleFIN downloads past their 24 hours of reuse, of
+   * every user (issue #3134). A cross-user delete by age alone, so it runs
+   * under a system context and a second replica finds nothing left.
+   */
+  @Cron("41 * * * *", { timeZone: "UTC" })
+  async purgeExpiredReads(): Promise<void> {
+    try {
+      const purged = await withSystemContext(() =>
+        this.storedReads.purgeExpired(),
+      );
+      if (purged > 0)
+        this.logger.log(
+          `Purged ${purged} expired stored SimpleFIN download(s)`,
+        );
+    } catch (error) {
+      this.logger.error(
+        `Could not purge expired stored SimpleFIN downloads: ${describeSyncFailure(error)}`,
+      );
+    }
+  }
 
   @Cron("17 5 * * *", { timeZone: "UTC" })
   async handleDailySync(): Promise<void> {

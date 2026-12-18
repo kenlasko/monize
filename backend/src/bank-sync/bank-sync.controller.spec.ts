@@ -458,11 +458,29 @@ describe("BankSyncController", () => {
     });
 
     it("previews and matches as a user-present read, with the user from the JWT", async () => {
-      await controller.previewAccount(req(), BANK_ACCOUNT_ID, "Mozilla/5.0");
+      await controller.previewAccount(
+        req(),
+        BANK_ACCOUNT_ID,
+        undefined,
+        "Mozilla/5.0",
+      );
       expect(bankSync.previewAccount).toHaveBeenCalledWith(
         USER_ID,
         BANK_ACCOUNT_ID,
         { ipAddress: "203.0.113.4", userAgent: "Mozilla/5.0" },
+        false,
+      );
+      await controller.previewAccount(
+        req(),
+        BANK_ACCOUNT_ID,
+        { refresh: true },
+        "Mozilla/5.0",
+      );
+      expect(bankSync.previewAccount).toHaveBeenLastCalledWith(
+        USER_ID,
+        BANK_ACCOUNT_ID,
+        { ipAddress: "203.0.113.4", userAgent: "Mozilla/5.0" },
+        true,
       );
       await controller.matchAccounts(req(), CONNECTION_ID, "Mozilla/5.0");
       expect(connections.matchAccounts).toHaveBeenCalledWith(

@@ -128,6 +128,12 @@ export interface BankAccountRead {
   transactions: BankTransaction[];
   balance: BankBalance | null;
   pending: number;
+  /**
+   * When the data was downloaded, and whether a stored download answered the
+   * read instead of the provider (SimpleFIN, issue #3134); absent for a
+   * provider that is always read live.
+   */
+  download?: { fetchedAt: string; reused: boolean };
 }
 export interface BankReadProvider {
   readAccount(

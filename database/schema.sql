@@ -3438,6 +3438,28 @@ CREATE TABLE bank_sync_provider_requests (
 CREATE INDEX idx_bank_sync_provider_requests_window
     ON bank_sync_provider_requests(credential_id, requested_at);
 
+-- SimpleFIN downloads kept for reuse (issue #3134): the raw Account Set
+-- responses of one complete read, encrypted under ENCRYPTION_KEY, reused by a
+-- preview and its confirmation for 24 hours after fetched_at, then purged.
+CREATE TABLE bank_sync_simplefin_reads (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    credential_id UUID NOT NULL,
+    access_url_hash VARCHAR(64) NOT NULL,
+    date_from DATE NOT NULL,
+    date_to DATE NOT NULL,
+    reaches_present BOOLEAN NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    payload_enc TEXT NOT NULL,
+    CONSTRAINT bank_sync_simplefin_reads_range_check CHECK (date_from <= date_to),
+    CONSTRAINT fk_bank_sync_simplefin_reads_credential_owner
+      FOREIGN KEY (credential_id, user_id) REFERENCES bank_sync_credentials(id, user_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_bank_sync_simplefin_reads_credential
+    ON bank_sync_simplefin_reads(credential_id, fetched_at);
+CREATE INDEX idx_bank_sync_simplefin_reads_fetched_at
+    ON bank_sync_simplefin_reads(fetched_at);
+
 -- Connections: one authorization of one user at one institution.
 -- auth_state_hash is the SHA-256 hex of the one-time OAuth state; clearing it
 -- is the claim that makes a replayed callback find nothing. psu_type is kept
@@ -5654,6 +5676,7 @@ DECLARE
         'bank_sync_connections',
         'bank_sync_credentials',
         'bank_sync_provider_requests',
+        'bank_sync_simplefin_reads',
         'bank_sync_imported_transactions',
         'budgets',
         'calendar_day_notes',
@@ -6599,6 +6622,8 @@ END $$;
 
 -- SimpleFIN request reservations are direct user-owned instance state.
 ALTER TABLE bank_sync_provider_requests ENABLE ROW LEVEL SECURITY;
+-- Stored SimpleFIN downloads are direct user-owned instance state.
+ALTER TABLE bank_sync_simplefin_reads ENABLE ROW LEVEL SECURITY;
 
 -- Shared expense journal and private financial projections.
 -- Shared expenses: independent group journal, authenticated memberships and

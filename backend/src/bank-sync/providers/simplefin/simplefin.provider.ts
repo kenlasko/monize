@@ -21,6 +21,7 @@ import type {
   BankTransaction,
   SimplefinCredentials,
 } from "../bank-sync-provider.interface";
+import { SimplefinReadStoreService } from "../../simplefin-read-store.service";
 import { SimplefinClient } from "./simplefin.client";
 import {
   simplefinBudgetRefusal,
@@ -40,6 +41,7 @@ interface AccountRead {
   transactions: BankTransaction[];
   balance: BankBalance | null;
   pending: number;
+  download?: SimplefinDownload;
 }
 interface StoredRead extends AccountRead {
   blocked: boolean;
@@ -47,10 +49,21 @@ interface StoredRead extends AccountRead {
   problems: string[];
   balanceAt: number | null;
 }
+/** When the data of a read was downloaded, and whether a stored download answered it. */
+export interface SimplefinDownload {
+  /** When SimpleFIN sent the data (ISO 8601). */
+  fetchedAt: string;
+  /** True when a stored download answered, nothing being asked of SimpleFIN. */
+  reused: boolean;
+}
+interface CompleteRead {
+  accounts: Map<string, StoredRead>;
+  download: SimplefinDownload;
+}
 interface ReadScope {
   userId: string;
   window: { dateFrom: string; dateTo: string } | null;
-  reads: Map<string, Promise<Map<string, StoredRead>>>;
+  reads: Map<string, Promise<CompleteRead>>;
 }
 
 /** The existing planner uses numbers; refuse values that lose a four-decimal unit. */
@@ -80,12 +93,25 @@ function invalid(): never {
 export class SimplefinProvider {
   readonly name = "simplefin" as const;
   private readonly scope = new AsyncLocalStorage<ReadScope>();
+  /** Set while the operation may be answered from a stored download. */
+  private readonly reuse = new AsyncLocalStorage<true>();
 
   constructor(
     private readonly dataSource: DataSource,
     private readonly budget: SimplefinRequestBudgetService,
     private readonly client: SimplefinClient,
+    private readonly store: SimplefinReadStoreService,
   ) {}
+
+  /**
+   * Let the reads `run` makes be answered from a stored download of the last
+   * `SIMPLEFIN_READ_REUSE_HOURS` (issue #3134): a preview and the
+   * confirmation of its plan. Everything else (a manual sync, the daily sync,
+   * "Download again") downloads, and stores what it downloaded.
+   */
+  withStoredReads<T>(run: () => Promise<T>): Promise<T> {
+    return this.reuse.run(true, run);
+  }
 
   /** A connection sync or daily user run shares one complete read across its eligible accounts. */
   async withReadContext<T>(
@@ -164,10 +190,10 @@ export class SimplefinProvider {
     ]);
     let read = scope?.reads.get(key);
     if (!read) {
-      read = this.fetchComplete(userId, credentials, range);
+      read = this.completeRead(userId, credentials, range);
       scope?.reads.set(key, read);
     }
-    const accounts = await read;
+    const { accounts, download } = await read;
     const account = accounts.get(accountId);
     if (account?.blocked && account.problems.length > 0)
       throw simplefinReportedFailure(account.problems, (value) => value);
@@ -183,21 +209,37 @@ export class SimplefinProvider {
       ),
       balance: account.balance,
       pending: account.pending,
+      download,
     };
   }
 
-  private async fetchComplete(
+  /**
+   * One complete read of `range`: a stored download when this operation may
+   * reuse one (`withStoredReads`) and one covers it, otherwise a new download,
+   * which is then stored for the operations that may reuse it.
+   */
+  private async completeRead(
     userId: string,
     credentials: SimplefinCredentials,
     range: { dateFrom: string; dateTo: string },
-  ): Promise<Map<string, StoredRead>> {
-    const origin = simplefinAccessRequest(credentials.accessUrl).root.origin;
-    const safeText = simplefinRedactor(credentials.accessUrl);
+  ): Promise<CompleteRead> {
+    const key = {
+      userId,
+      credentialId: credentials.credentialId,
+      accessUrlHash: hashToken(credentials.accessUrl),
+    };
+    if (this.reuse.getStore()) {
+      const stored = await this.store.find(key, range);
+      if (stored) {
+        const set = this.accountSet(credentials);
+        for (const payload of stored.payloads) set.add(payload);
+        return {
+          accounts: set.finish(stored.payloads.length),
+          download: { fetchedAt: stored.fetchedAt, reused: true },
+        };
+      }
+    }
     const windows = simplefinWindows(range.dateFrom, range.dateTo);
-    const result = new Map<string, StoredRead>();
-    const seenRows = new Map<string, string>();
-    const appearances = new Map<string, number>();
-    let count = 0;
     // A failed later window rejects this promise before any account is handed
     // to the planner/writer. Reservations are durable and never refunded.
     if (windows.length > SIMPLEFIN_DAILY_REQUEST_LIMIT)
@@ -209,6 +251,9 @@ export class SimplefinProvider {
     );
     if (!reservation.allowed)
       throw simplefinBudgetRefusal(reservation, windows.length);
+    const safeText = simplefinRedactor(credentials.accessUrl);
+    const set = this.accountSet(credentials);
+    const payloads: unknown[] = [];
     for (const window of windows) {
       let payload: unknown;
       try {
@@ -216,6 +261,38 @@ export class SimplefinProvider {
       } catch (error) {
         throw simplefinRequestFailure(error, safeText);
       }
+      // Mapped as it arrives: a blocking error stops the read before the
+      // next window is asked for.
+      set.add(payload);
+      payloads.push(payload);
+    }
+    const accounts = set.finish(windows.length);
+    const fetchedAt =
+      (await this.store.save(
+        key,
+        range,
+        range.dateTo >= todayYMD(),
+        payloads,
+      )) || new Date().toISOString();
+    return { accounts, download: { fetchedAt, reused: false } };
+  }
+
+  /**
+   * Folds the Account Set responses of one read, window by window, into each
+   * account's rows, balance and blocking state. A new download and a stored
+   * one go through the same mapping.
+   */
+  private accountSet(credentials: SimplefinCredentials): {
+    add(payload: unknown): void;
+    finish(windowCount: number): Map<string, StoredRead>;
+  } {
+    const origin = simplefinAccessRequest(credentials.accessUrl).root.origin;
+    const safeText = simplefinRedactor(credentials.accessUrl);
+    const result = new Map<string, StoredRead>();
+    const seenRows = new Map<string, string>();
+    const appearances = new Map<string, number>();
+    let count = 0;
+    const add = (payload: unknown): void => {
       const set = mapSimplefinAccountSet(payload, origin);
       // Unknown/unscoped errors must also refuse a payload containing no accounts.
       const unscoped = set.errors.filter(
@@ -310,9 +387,14 @@ export class SimplefinProvider {
           });
         }
       }
-    }
-    for (const [id, account] of result)
-      if (appearances.get(id) !== windows.length) account.blocked = true;
-    return result;
+    };
+    return {
+      add,
+      finish: (windowCount) => {
+        for (const [id, account] of result)
+          if (appearances.get(id) !== windowCount) account.blocked = true;
+        return result;
+      },
+    };
   }
 }

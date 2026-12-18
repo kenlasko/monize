@@ -7,6 +7,8 @@ import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { BankSyncConsentReminderService } from "./bank-sync-consent-reminder.service";
 import { BankSyncCronService } from "./bank-sync-cron.service";
 import { BankSyncOutcomeNotifier } from "./bank-sync-outcome-notifier.service";
+import { SimplefinReadStoreService } from "./simplefin-read-store.service";
+import { testEncryption } from "./bank-sync-testing";
 import { BankSyncService } from "./bank-sync.service";
 import type { BankSyncResult } from "./bank-sync.types";
 import { USER_ID } from "./bank-sync-testing";
@@ -132,6 +134,12 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
         { provide: DataSource, useValue: dataSource },
         { provide: BankSyncService, useValue: bankSync },
         { provide: NotificationDispatchService, useValue: dispatch },
+        {
+          provide: SimplefinReadStoreService,
+          useFactory: (ds: DataSource) =>
+            new SimplefinReadStoreService(ds, testEncryption()),
+          inject: [DataSource],
+        },
       ],
     }).compile();
     const cron = module.get(BankSyncCronService);
@@ -147,7 +155,15 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
     );
     jest.spyOn(cron["logger"], "log").mockImplementation(() => undefined);
     jest.spyOn(reminders["logger"], "log").mockImplementation(() => undefined);
-    return { cron, reminders, seen, errorSpies, bankSync, dispatch };
+    return {
+      cron,
+      reminders,
+      seen,
+      errorSpies,
+      bankSync,
+      dispatch,
+      storedReads: module.get(SimplefinReadStoreService),
+    };
   }
 
   it("runs the daily sync's fan-out under the system context and each user's claim, reads and notifications under that user", async () => {
@@ -206,8 +222,21 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
     expect(dispatch.notify).toHaveBeenCalledTimes(1);
   });
 
+  it("purges expired stored SimpleFIN downloads under the system context", async () => {
+    const { cron, seen, errorSpies } = await build();
+
+    await cron.purgeExpiredReads();
+
+    for (const spy of errorSpies) expect(spy).not.toHaveBeenCalled();
+    expect(seen.map((s) => [s.system, s.userId])).toEqual([[true, undefined]]);
+    expect(seen[0].what).toContain("DELETE FROM bank_sync_simplefin_reads");
+  });
+
   it("refuses the same paths without their context wrappers", async () => {
-    const { cron, reminders } = await build();
+    const { cron, reminders, storedReads } = await build();
+    await expect(storedReads.purgeExpired()).rejects.toThrow(
+      /outside request\/user\/system context/,
+    );
     await expect(cron["usersToSync"]()).rejects.toThrow(
       /outside request\/user\/system context/,
     );
