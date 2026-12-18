@@ -708,12 +708,14 @@ function TransactionsContent() {
         // Where the next page begins, which decides the scheduled rows this
         // page lists (issue #3131): one row read at the next page's first
         // offset, under the same filters and order. Asked only where the page
-        // lists scheduled rows and is not the last one.
+        // lists scheduled rows (date order, nothing narrowed) and is not the
+        // last one.
         const landed = transactionsResponse.pagination;
         const nextPageFirstDate: string | null | undefined =
           forecastState &&
           forecastState.occurrences.length > 0 &&
           !registerNarrowed(calendarFilters) &&
+          isSortedByDate(effectiveSort) &&
           landed.page < landed.totalPages
             ? await transactionsApi
                 .getAll({

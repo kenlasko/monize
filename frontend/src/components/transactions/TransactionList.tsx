@@ -888,6 +888,7 @@ export function TransactionList({
       today,
       runningBalanceDecimals,
       displayAmounts,
+      startingBalance,
     );
   }, [transactions, startingBalance, dataSort?.direction, displayAmounts, runningBalanceDecimals, scheduledOccurrences, today]);
 

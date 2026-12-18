@@ -98,6 +98,10 @@ interface ScheduledOccurrenceActionsProps {
 export function isNextOccurrence(row: ScheduledRegisterRow): boolean {
   const schedule = row.schedule;
   if (!schedule?.nextDueDate) return false;
+  // Slot against slot: `nextDueDate` is the next occurrence's recurrence slot
+  // (an override that moves it carries the moved date separately, which is
+  // what `nextOccurrenceDueDate` reads), and `originalDate` is the row's.
+  // Neither is shown or priced here, so the occurrence helpers do not apply.
   return schedule.nextDueDate.split('T')[0] === row.occurrence.originalDate;
 }
 

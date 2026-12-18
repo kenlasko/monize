@@ -35,6 +35,13 @@ export function registerForecastHorizon(endDate: string, today: string): number 
  * rows. History therefore stops at the anchor and the forecast owns every day
  * after it, exactly as the account detail page draws it.
  *
+ * The forecast's own points fall only on today and the days a delta lands,
+ * so the projected stretch is drawn on every day the recorded series has
+ * there, plus the range's own first and last day, each at the forecast's
+ * balance as of that day (the last point on or before it). A range that
+ * starts after today, or runs on past the last bill, keeps its full width.
+ * Nothing is drawn past the forecast's reach (`REGISTER_FORECAST_MAX_DAYS`).
+ *
  * A withheld or failed forecast has no points, and then the series stops at
  * today: a forward line built from the posted rows alone is the projection
  * that ignores a bill, under the same "Projected" label. The page says why
@@ -49,16 +56,35 @@ export function spliceRegisterForecast(
 ): DailyBalancePoint[] {
   // The forecast's first point is the server's today, carrying today's
   // recorded balance; without one, the reader's today is the boundary.
-  const anchor = forecast.points[0]?.date ?? today;
+  const points = forecast.points;
+  const anchor = points[0]?.date ?? today;
   const head = history.filter((point) => point.date <= anchor);
-  const tail = forecast.points
-    .slice(1)
-    .filter(
-      (point) =>
-        point.date > anchor &&
-        (!startDate || point.date >= startDate) &&
-        (!endDate || point.date <= endDate),
-    )
-    .map((point) => ({ date: point.date, balance: point.balance }));
+  if (points.length === 0) return head;
+
+  const projected = (date: string) => {
+    if (date <= anchor) return false;
+    if (startDate && date < startDate) return false;
+    if (endDate && date > endDate) return false;
+    const reach = daysBetweenYmd(anchor, date);
+    return reach !== null && reach <= REGISTER_FORECAST_MAX_DAYS;
+  };
+  const dates = [
+    ...new Set(
+      [...history.map((point) => point.date), ...points.map((point) => point.date), startDate, endDate].filter(
+        (date) => !!date && projected(date),
+      ),
+    ),
+  ].sort();
+
+  // A step through the forecast: each day takes the last point on or before it.
+  let next = 0;
+  let balance = points[0].balance;
+  const tail = dates.map((date) => {
+    while (next < points.length && points[next].date <= date) {
+      balance = points[next].balance;
+      next += 1;
+    }
+    return { date, balance };
+  });
   return [...head, ...tail];
 }

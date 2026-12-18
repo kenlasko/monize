@@ -200,6 +200,11 @@ export function mergeScheduledRows(
  * lists, so a later page's balances are right too. Summed in integer units of
  * `decimals`. An empty `ledger` (no seed) stays empty: no balance is not a
  * balance of nothing.
+ *
+ * A page with no posted rows (a range with nothing posted in it, such as one
+ * that starts tomorrow) projects from `startingBalance`, the server's seed:
+ * the balance after the page's newest row, which with no rows on it is the
+ * balance before every occurrence. Without a seed it stays empty.
  */
 export function projectScheduledBalances(
   posted: ReadonlyArray<Transaction>,
@@ -209,26 +214,28 @@ export function projectScheduledBalances(
   today: string,
   decimals: number,
   displayAmounts?: ReadonlyMap<string, number>,
+  startingBalance?: number,
 ): Map<string, number> {
   const balances = new Map<string, number>();
-  if (ledger.size === 0) return balances;
   const chronological = direction === 'asc' ? [...posted] : [...posted].reverse();
-  if (chronological.length > 0 && !ledger.has(chronological[0].id)) return balances;
 
   // The ledger balance before the page's oldest row: the starting point for
   // an occurrence applied before anything on this page.
-  let ledgerUnits = BigInt(0);
+  let ledgerUnits: bigint;
   if (chronological.length > 0) {
     const oldest = chronological[0];
+    const oldestBalance = ledger.get(oldest.id);
+    if (oldestBalance === undefined) return balances;
     const moved = rowAffectsBalance(oldest)
       ? (displayAmounts?.get(oldest.id) ?? Number(oldest.amount))
       : 0;
     ledgerUnits =
-      toMoneyUnits(ledger.get(oldest.id) as number, decimals) -
+      toMoneyUnits(oldestBalance, decimals) -
       (Number.isFinite(moved) ? toMoneyUnits(moved, decimals) : BigInt(0));
   } else {
-    // A page with no posted rows has no seed of its own to project from.
-    return balances;
+    const seed = Number(startingBalance);
+    if (startingBalance === undefined || !Number.isFinite(seed)) return balances;
+    ledgerUnits = toMoneyUnits(seed, decimals);
   }
 
   const events = [

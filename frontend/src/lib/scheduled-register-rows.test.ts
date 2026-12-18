@@ -317,6 +317,30 @@ describe('projectScheduledBalances', () => {
     );
   });
 
+  it("projects from the server's seed on a page with no posted rows", () => {
+    // A range that starts tomorrow, with nothing posted in it: the seed is the
+    // balance before every occurrence.
+    const balances = projectScheduledBalances(
+      [],
+      new Map(),
+      [
+        occurrence({ amount: -200 }),
+        occurrence({ originalDate: '2027-01-20', occurrenceDate: '2027-01-20', appliedOn: '2027-01-20', amount: -200 }),
+      ],
+      'desc',
+      TODAY,
+      4,
+      undefined,
+      1000,
+    );
+    expect(balances.get('scheduled:st-1:2026-12-20')).toBe(800);
+    expect(balances.get('scheduled:st-1:2027-01-20')).toBe(600);
+  });
+
+  it('stays empty on a page with no posted rows and no seed', () => {
+    expect(projectScheduledBalances([], new Map(), [occurrence()], 'desc', TODAY, 4).size).toBe(0);
+  });
+
   it('stays empty without a ledger seed', () => {
     expect(
       projectScheduledBalances(page, new Map(), [occurrence()], 'desc', TODAY, 4).size,
