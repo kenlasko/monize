@@ -3,7 +3,7 @@ import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
 import { LOAN_LIKE_ACCOUNT_TYPES } from '@/lib/minor-unit-booking';
-import { loanLineCredit, type LoanProjections } from '@/lib/forecast-loan-credit';
+import { loanLineCredit, serverPricesAsLoanBill, type LoanProjections } from '@/lib/forecast-loan-credit';
 import { advanceSchedule, isOneTime } from '@/lib/frequency';
 import {
   estimatedOccurrenceAmount,
@@ -873,6 +873,35 @@ function unpricedLineCredit(
     return 'loan';
   }
   return null;
+}
+
+// Use the same moved dates and overdue carry as both forecast builders.
+export function loanBillIdsForForecast(
+  bills: readonly ScheduledTransaction[],
+  accounts: readonly Account[],
+  accountIds: readonly string[],
+  period: ForecastPeriod,
+  todayYmd: string,
+): string[] {
+  const targets = accounts.filter((a) =>
+    accountIds.includes(a.id) && LOAN_LIKE_ACCOUNT_TYPES.has(a.accountType),
+  );
+  if (!targets.length) return [];
+  const start = startOfUserDay(todayYmd);
+  const end = new Date(start);
+  end.setDate(end.getDate() + FORECAST_PERIOD_DAYS[period]);
+  return bills
+    .filter((tx) => tx.isActive && serverPricesAsLoanBill(tx) && targets.some((a) => hasLineInto(tx, a.id)))
+    .filter((tx) =>
+      generateOccurrences(tx, start, end, { carryOverdue: true }).some((occ) =>
+        targets.some((target) =>
+          occ.transferLines?.some((line) => line.accountId === target.id) &&
+          unpricedLineCredit(tx, target, occ) === 'loan',
+        ),
+      ),
+    )
+    .map((tx) => tx.id)
+    .sort();
 }
 
 /** Whether a split schedule's template or any override sends a transfer line to `accountId`. */

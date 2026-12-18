@@ -6,6 +6,7 @@ import { chartSeriesColorAsidePrimary } from '@/lib/chart-colors';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import {
   buildForecast,
+  loanBillIdsForForecast,
   buildMultiAccountForecast,
   getForecastSummary,
   ForecastPeriod,
@@ -16,7 +17,6 @@ import {
 import {
   FORECAST_LOAN_OCCURRENCE_COUNT,
   firstUnpricedLoanOccurrence,
-  loanBillIdsForForecast,
   type LoanProjections,
 } from '@/lib/forecast-loan-credit';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
@@ -149,8 +149,8 @@ export function useCashFlowForecast({
   // payload is kept with the request that produced it, so a late answer for
   // an earlier selection, ledger or attempt is never read as the current one.
   const loanBillIds = useMemo(
-    () => loanBillIdsForForecast(scheduledTransactions, accounts, orderedAccountIds),
-    [scheduledTransactions, accounts, orderedAccountIds],
+    () => loanBillIdsForForecast(scheduledTransactions, accounts, orderedAccountIds, period, today),
+    [scheduledTransactions, accounts, orderedAccountIds, period, today],
   );
   // Every input that changes what a projection says is in the key: the bills
   // as they were read (cursor, amount, lines, overrides) and the balance of

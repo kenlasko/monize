@@ -126,8 +126,7 @@ const mockGetForecastSummary = vi.fn().mockReturnValue({
 // The builders are mocked; the tooltip's overdue count is the real helper, so
 // a point the mocks hand over is counted the way the chart counts it.
 vi.mock('@/lib/forecast', async (importOriginal) => ({
-  countOverdueOccurrences: (await importOriginal<typeof import('@/lib/forecast')>())
-    .countOverdueOccurrences,
+  ...(await importOriginal<typeof import('@/lib/forecast')>()),
   buildForecast: (...args: any[]) => mockBuildForecast(...args),
   buildMultiAccountForecast: (...args: any[]) => mockBuildMultiAccountForecast(...args),
   getForecastSummary: (...args: any[]) => mockGetForecastSummary(...args),

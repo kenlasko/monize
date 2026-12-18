@@ -123,11 +123,15 @@ describe('the cash flow forecast of a loan account', () => {
     const answer = deferred<LoanOccurrencesProjection>();
     getLoanOccurrences.mockReturnValue(answer.promise);
     await act(async () => {
-      render(<Harness scheduledTransactions={[bill()]} />);
+      render(<Harness scheduledTransactions={[
+        bill(),
+        bill({ id: 'cursor-only', nextDueDate: '2025-04-10' }),
+      ]} />);
     });
     // Waiting on the projection is neither a forecast nor a refusal.
     expect(screen.getByTestId('cash-flow-forecast-loan-loading')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(getLoanOccurrences).toHaveBeenCalledTimes(1);
     expect(getLoanOccurrences).toHaveBeenCalledWith('st-loan', 60);
 
     await act(async () => {

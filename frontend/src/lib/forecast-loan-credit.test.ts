@@ -5,11 +5,10 @@ import type {
   LoanOccurrencesProjection,
   ScheduledTransaction,
 } from '@/types/scheduled-transaction';
-import { buildForecast, buildMultiAccountForecast } from './forecast';
+import { buildForecast, buildMultiAccountForecast, loanBillIdsForForecast } from './forecast';
 import {
   FORECAST_LOAN_OCCURRENCE_COUNT,
   firstUnpricedLoanOccurrence,
-  loanBillIdsForForecast,
   loanLineCredit,
 } from './forecast-loan-credit';
 
@@ -99,7 +98,12 @@ describe('loanLineCredit', () => {
   });
 
   it('keeps the lines an override states for its own occurrence', () => {
-    expect(loanLineCredit(mortgageBill(), 'acc-2', '2025-02-20', true, new Map())).toEqual({ kind: 'lines' });
+    expect(loanLineCredit(mortgageBill(), 'acc-2', '2025-02-20', true, projections(priced))).toEqual({ kind: 'lines' });
+  });
+
+  it('checks settlement before applying an override with its own lines', () => {
+    expect(loanLineCredit(mortgageBill(), 'acc-2', '2025-04-20', true, new Map())).toEqual({ kind: 'unknown' });
+    expect(loanLineCredit(mortgageBill(), 'acc-2', '2025-04-20', true, projections(priced))).toEqual({ kind: 'settled' });
   });
 
   it('keeps the lines into a loan other than the one the projection prices', () => {
@@ -135,12 +139,12 @@ describe('loanBillIdsForForecast', () => {
 
   it('names the active non-investment bills with a line into a selected loan', () => {
     const bills = [other, rent, paused, investment, mortgageBill()];
-    expect(loanBillIdsForForecast(bills, [chequing, mortgage], ['acc-1', 'acc-2'])).toEqual(['st-loan']);
+    expect(loanBillIdsForForecast(bills, [chequing, mortgage], ['acc-1', 'acc-2'], '90days', TODAY)).toEqual(['st-loan']);
   });
 
   it('names none when no selected account is a loan', () => {
-    expect(loanBillIdsForForecast([mortgageBill()], [chequing, mortgage], ['acc-1'])).toEqual([]);
-    expect(loanBillIdsForForecast([mortgageBill()], [chequing, mortgage], [])).toEqual([]);
+    expect(loanBillIdsForForecast([mortgageBill()], [chequing, mortgage], ['acc-1'], '90days', TODAY)).toEqual([]);
+    expect(loanBillIdsForForecast([mortgageBill()], [chequing, mortgage], [], '90days', TODAY)).toEqual([]);
   });
 });
 

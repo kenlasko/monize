@@ -1,7 +1,5 @@
-import { LOAN_LIKE_ACCOUNT_TYPES } from '@/lib/minor-unit-booking';
 import { sumMoney } from '@/lib/format';
 import { LOAN_OCCURRENCES_MAX_COUNT } from '@/lib/loan-occurrence';
-import type { Account } from '@/types/account';
 import type {
   LoanOccurrence,
   LoanOccurrencesProjection,
@@ -44,35 +42,8 @@ export type LoanLineCredit =
  * a transfer line. The caller has already found the line's target loan-like;
  * the projection's `status` decides whether it IS a loan bill.
  */
-function serverPricesAsLoanBill(tx: ScheduledTransaction): boolean {
+export function serverPricesAsLoanBill(tx: ScheduledTransaction): boolean {
   return !tx.isInvestment && (tx.splits ?? []).some((split) => !!split.transferAccountId);
-}
-
-/**
- * The loan bills whose projection a forecast over `accountIds` needs: active
- * schedules the server re-prices with a template line into one of the
- * selected loan-like accounts. Sorted, so the list is a stable request key.
- */
-export function loanBillIdsForForecast(
-  scheduledTransactions: readonly ScheduledTransaction[],
-  accounts: readonly Account[],
-  accountIds: readonly string[],
-): string[] {
-  const selectedLoans = new Set(
-    accounts
-      .filter((a) => accountIds.includes(a.id) && LOAN_LIKE_ACCOUNT_TYPES.has(a.accountType))
-      .map((a) => a.id),
-  );
-  if (selectedLoans.size === 0) return [];
-  return scheduledTransactions
-    .filter(
-      (tx) =>
-        tx.isActive &&
-        serverPricesAsLoanBill(tx) &&
-        (tx.splits ?? []).some((s) => !!s.transferAccountId && selectedLoans.has(s.transferAccountId)),
-    )
-    .map((tx) => tx.id)
-    .sort();
 }
 
 const ymd = (date: string): string => date.split('T')[0];
@@ -90,11 +61,10 @@ export function loanLineCredit(
   ownLines: boolean,
   projections: LoanProjections,
 ): LoanLineCredit {
-  if (!serverPricesAsLoanBill(tx) || ownLines) return { kind: 'lines' };
+  if (!serverPricesAsLoanBill(tx)) return { kind: 'lines' };
   const projection = projections.get(tx.id);
   if (!projection) return { kind: 'unknown' };
   if (projection.status !== 'priced') return { kind: 'lines' };
-  if (projection.loanAccountId !== loanAccountId) return { kind: 'lines' };
 
   const rows = projection.occurrences;
   const row = rows.find((o) => ymd(o.originalDate) === slotDate);
@@ -107,6 +77,8 @@ export function loanLineCredit(
     // the two reads) the server leaves as its template.
     return lastSlot !== '' && slotDate > lastSlot ? { kind: 'settled' } : { kind: 'lines' };
   }
+  // Settlement cancels the entire occurrence, including any stated lines.
+  if (ownLines || projection.loanAccountId !== loanAccountId) return { kind: 'lines' };
   if (row.principal === null || row.extraPrincipal === null) return { kind: 'unknown' };
   // The template's sign is the bill's direction (the projection is unsigned);
   // a line of that sign credits its target by the negated amount.
