@@ -1,0 +1,53 @@
+{
+  "title": "Extratos",
+  "add": "Adicionar extrato",
+  "loadFailed": "Falha ao carregar os extratos",
+  "retry": "Tentar novamente",
+  "empty": {
+    "title": "Ainda sem extratos",
+    "description": "Os extratos são registados quando conclui uma reconciliação, ou pode adicionar um aqui para manter os respetivos ficheiros com a conta."
+  },
+  "columns": {
+    "period": "Período",
+    "statementDate": "Data do extrato",
+    "balance": "Saldo",
+    "files": "Ficheiros",
+    "actions": "Ações"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Até {end}"
+  },
+  "balanceUnknown": "Sem saldo registado",
+  "expand": "Mostrar os ficheiros do extrato de {date}",
+  "collapse": "Ocultar os ficheiros do extrato de {date}",
+  "filesCount": "{count, plural, one {# ficheiro} other {# ficheiros}}",
+  "edit": "Editar o extrato de {date}",
+  "delete": "Eliminar o extrato de {date}",
+  "form": {
+    "addTitle": "Adicionar extrato",
+    "editTitle": "Editar extrato",
+    "date": "Data do extrato",
+    "balance": "Saldo do extrato",
+    "balanceHint": "Opcional. Deixe vazio se não o tiver.",
+    "save": "Guardar",
+    "dateRequired": "Escolha a data do extrato",
+    "dateTaken": "Outro extrato já tem esta data"
+  },
+  "alreadyExisted": "Já existe um extrato de {date}, por isso foi aberto esse.",
+  "alreadyExistedBalanceSaved": "Já existe um extrato de {date}, por isso foi aberto e o saldo que introduziu foi guardado nele.",
+  "alreadyExistedFilesAdded": "Já existe um extrato de {date}, por isso {count, plural, one {o ficheiro foi adicionado a esse} other {os ficheiros foram adicionados a esse}}.",
+  "alreadyExistedBalanceSavedFilesAdded": "Já existe um extrato de {date}, por isso {count, plural, one {o ficheiro foi adicionado a esse} other {os ficheiros foram adicionados a esse}} e o saldo introduzido foi guardado.",
+  "uploadFailed": "Extrato guardado, mas não foi possível carregar {count, plural, one {este ficheiro} other {estes ficheiros}}: {names}. Adicione-o a partir dos ficheiros do extrato.",
+  "added": "Extrato adicionado",
+  "saved": "Extrato guardado",
+  "saveFailed": "Falha ao guardar o extrato",
+  "deleted": "Extrato eliminado",
+  "deleteFailed": "Falha ao eliminar o extrato",
+  "deleteConfirm": {
+    "title": "Eliminar extrato?",
+    "message": "O extrato de {date} e {count, plural, one {o seu # ficheiro} other {os seus # ficheiros}} serão eliminados permanentemente.",
+    "messageNoFiles": "O extrato de {date} será eliminado permanentemente.",
+    "confirm": "Eliminar"
+  }
+}

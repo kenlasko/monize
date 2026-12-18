@@ -53,7 +53,13 @@
     "noPayment": "Bu hesap için zamanlanmış ödeme bulunamadı. <b>{amount}</b> mutabakat bakiyesi için bir ödeme oluşturmak ister misiniz?",
     "createPayment": "Zamanlanmış Ödeme Oluştur",
     "backToAccounts": "Hesaplara Geri Dön",
-    "reconcileAnother": "Başka Hesap Mutabık Kıl"
+    "reconcileAnother": "Başka Hesap Mutabık Kıl",
+    "viewStatements": "Bu hesabın ekstrelerini görüntüle"
+  },
+  "statementFiles": {
+    "hint": "{date} tarihli ekstreyi bu hesapla birlikte tutun. Dosya eklemek ekstreyi kaydeder.",
+    "add": "Ekstre dosyaları ekle",
+    "ensureFailed": "Ekstre kaydı oluşturulamadı"
   },
   "toasts": {
     "loadAccountsFailed": "Hesaplar yüklenemedi",

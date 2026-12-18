@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Een documentsoort geldt alleen voor de documenten van een garantie",
     "copyNotOwnDocument": "Alleen een van je eigen documenten kan aan een garantie worden toegevoegd",
     "copyAlreadyOnWarranty": "Dit document staat al bij deze garantie",
-    "copySourceChanged": "Het document is gewijzigd terwijl het werd toegevoegd. Probeer het opnieuw."
+    "copySourceChanged": "Het document is gewijzigd terwijl het werd toegevoegd. Probeer het opnieuw.",
+    "accountNotFound": "Rekening niet gevonden",
+    "statementNotFound": "Afschrift niet gevonden",
+    "tooManyForAccount": "Deze rekening heeft al het maximum van {{ max }} documenten",
+    "tooManyForStatement": "Dit afschrift heeft al het maximum van {{ max }} bestanden"
+  },
+  "accountStatements": {
+    "accountNotFound": "Rekening niet gevonden",
+    "notFound": "Afschrift niet gevonden",
+    "dateTaken": "Deze rekening heeft al een afschrift van {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Rekening met ID {{ id }} niet gevonden",
@@ -49,6 +58,7 @@
     "updateClosed": "Kan een gesloten rekening niet bijwerken",
     "changeCurrencyWithTransactions": "Kan de valuta van een rekening met transacties niet wijzigen.",
     "changeCurrencyWithBalanceOrSchedules": "De valuta van een rekening met een beginsaldo of geplande transacties kan niet worden gewijzigd.",
+    "changeCurrencyWithStatementBalances": "Deze rekening heeft afschriften met een vastgelegd saldo. Wis die saldi of verwijder de afschriften voordat u de valuta wijzigt.",
     "alreadyClosed": "Rekening is al gesloten",
     "closeWithFutureTransactions": "Een rekening met transacties in de toekomst kan niet worden gesloten. Er zijn {{ count }} transactie(s) gedateerd na vandaag; verwijder of annuleer ze eerst.",
     "closeWithHoldings": "Een beleggingsrekening met effecten kan niet worden gesloten ({{ symbols }}); verkoop of verplaats deze eerst.",

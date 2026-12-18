@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Eine Dokumentart gilt nur für die Dokumente einer Garantie",
     "copyNotOwnDocument": "Nur eines Ihrer eigenen Dokumente kann zu einer Garantie hinzugefügt werden",
     "copyAlreadyOnWarranty": "Dieses Dokument gehört bereits zu dieser Garantie",
-    "copySourceChanged": "Das Dokument hat sich beim Hinzufügen geändert. Bitte versuchen Sie es erneut."
+    "copySourceChanged": "Das Dokument hat sich beim Hinzufügen geändert. Bitte versuchen Sie es erneut.",
+    "accountNotFound": "Konto nicht gefunden",
+    "statementNotFound": "Kontoauszug nicht gefunden",
+    "tooManyForAccount": "Dieses Konto hat bereits die maximale Anzahl von {{ max }} Dokumenten",
+    "tooManyForStatement": "Dieser Kontoauszug hat bereits die maximale Anzahl von {{ max }} Dateien"
+  },
+  "accountStatements": {
+    "accountNotFound": "Konto nicht gefunden",
+    "notFound": "Kontoauszug nicht gefunden",
+    "dateTaken": "Für dieses Konto gibt es bereits einen Kontoauszug vom {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Konto mit ID {{ id }} nicht gefunden",
@@ -49,6 +58,7 @@
     "updateClosed": "Ein geschlossenes Konto kann nicht aktualisiert werden",
     "changeCurrencyWithTransactions": "Die Währung eines Kontos mit Buchungen kann nicht geändert werden.",
     "changeCurrencyWithBalanceOrSchedules": "Die Währung eines Kontos mit Anfangssaldo oder geplanten Buchungen kann nicht geändert werden.",
+    "changeCurrencyWithStatementBalances": "Dieses Konto hat Kontoauszüge mit erfasstem Saldo. Entfernen Sie diese Salden oder löschen Sie die Kontoauszüge, bevor Sie die Währung ändern.",
     "alreadyClosed": "Konto ist bereits geschlossen",
     "closeWithFutureTransactions": "Ein Konto mit Buchungen in der Zukunft kann nicht geschlossen werden. Es hat {{ count }} Buchung(en) nach dem heutigen Datum; löschen oder stornieren Sie diese zuerst.",
     "closeWithHoldings": "Ein Anlagekonto mit Wertpapierbestand kann nicht geschlossen werden ({{ symbols }}); verkaufen oder übertragen Sie diese zuerst.",

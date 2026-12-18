@@ -83,5 +83,18 @@
     "page": "第 {page} 頁，共 {total} 頁",
     "open": "預覽 {name}"
   },
-  "fromEmail": "來自郵件：{subject}"
+  "fromEmail": "來自郵件：{subject}",
+  "account": {
+    "title": "文件",
+    "empty": "尚無文件",
+    "tooMany": "每個科目最多 {max} 份文件",
+    "pendingHint": "儲存科目時將上傳文件。",
+    "uploadFailedAfterCreate": "科目已建立，但{count, plural, one {此文件} other {這些文件}}無法上傳：{names}。請在科目的「文件」區段新增。"
+  },
+  "statement": {
+    "title": "對帳單檔案",
+    "empty": "尚無對帳單檔案",
+    "tooMany": "每份對帳單最多 {max} 個檔案",
+    "pendingHint": "儲存對帳單時將上傳檔案。"
+  }
 }

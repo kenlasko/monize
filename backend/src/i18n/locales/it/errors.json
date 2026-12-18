@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Il tipo di documento si applica solo ai documenti di una garanzia",
     "copyNotOwnDocument": "A una garanzia si può aggiungere solo un tuo documento",
     "copyAlreadyOnWarranty": "Questo documento è già su questa garanzia",
-    "copySourceChanged": "Il documento è cambiato mentre veniva aggiunto. Riprova."
+    "copySourceChanged": "Il documento è cambiato mentre veniva aggiunto. Riprova.",
+    "accountNotFound": "Conto non trovato",
+    "statementNotFound": "Estratto conto non trovato",
+    "tooManyForAccount": "Questo conto ha già il massimo di {{ max }} documenti",
+    "tooManyForStatement": "Questo estratto conto ha già il massimo di {{ max }} file"
+  },
+  "accountStatements": {
+    "accountNotFound": "Conto non trovato",
+    "notFound": "Estratto conto non trovato",
+    "dateTaken": "Questo conto ha già un estratto conto datato {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Conto con ID {{ id }} non trovato",
@@ -49,6 +58,7 @@
     "updateClosed": "Impossibile aggiornare un conto chiuso",
     "changeCurrencyWithTransactions": "Impossibile cambiare la valuta di un conto che ha transazioni.",
     "changeCurrencyWithBalanceOrSchedules": "Impossibile cambiare la valuta di un conto con saldo iniziale o transazioni pianificate.",
+    "changeCurrencyWithStatementBalances": "Questo conto ha estratti conto con un saldo registrato. Cancella quei saldi o elimina gli estratti conto prima di cambiarne la valuta.",
     "alreadyClosed": "Il conto è già chiuso",
     "closeWithFutureTransactions": "Impossibile chiudere un conto con transazioni con data futura. Ha {{ count }} transazione/i con data successiva a oggi; eliminale o annullale prima.",
     "closeWithHoldings": "Impossibile chiudere un conto di investimento che detiene ancora titoli ({{ symbols }}); vendili o trasferiscili prima.",

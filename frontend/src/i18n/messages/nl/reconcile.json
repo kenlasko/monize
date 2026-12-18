@@ -53,7 +53,13 @@
     "noPayment": "Er is geen geplande betaling gevonden voor deze rekening. Wil je er een aanmaken voor het afgestemde saldo van <b>{amount}</b>?",
     "createPayment": "Geplande betaling aanmaken",
     "backToAccounts": "Terug naar rekeningen",
-    "reconcileAnother": "Andere rekening afstemmen"
+    "reconcileAnother": "Andere rekening afstemmen",
+    "viewStatements": "Afschriften van deze rekening bekijken"
+  },
+  "statementFiles": {
+    "hint": "Bewaar het afschrift van {date} bij deze rekening. Als je een bestand toevoegt, wordt het afschrift vastgelegd.",
+    "add": "Afschriftbestanden toevoegen",
+    "ensureFailed": "Afschrift vastleggen mislukt"
   },
   "toasts": {
     "loadAccountsFailed": "Rekeningen laden mislukt",

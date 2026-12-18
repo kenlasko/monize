@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Belge türü yalnızca bir garantinin belgeleri için geçerlidir",
     "copyNotOwnDocument": "Bir garantiye yalnızca kendi belgelerinizden biri eklenebilir",
     "copyAlreadyOnWarranty": "Bu belge zaten bu garantide var",
-    "copySourceChanged": "Belge eklenirken değişti. Lütfen tekrar deneyin."
+    "copySourceChanged": "Belge eklenirken değişti. Lütfen tekrar deneyin.",
+    "accountNotFound": "Hesap bulunamadı",
+    "statementNotFound": "Ekstre bulunamadı",
+    "tooManyForAccount": "Bu hesapta zaten izin verilen en fazla {{ max }} belge var",
+    "tooManyForStatement": "Bu ekstrede zaten izin verilen en fazla {{ max }} dosya var"
+  },
+  "accountStatements": {
+    "accountNotFound": "Hesap bulunamadı",
+    "notFound": "Ekstre bulunamadı",
+    "dateTaken": "Bu hesapta {{ date }} tarihli bir ekstre zaten var"
   },
   "accounts": {
     "accountWithIdNotFound": "{{ id }} kimliğine sahip hesap bulunamadı",
@@ -49,6 +58,7 @@
     "updateClosed": "Kapalı bir hesap güncellenemiyor",
     "changeCurrencyWithTransactions": "İşlem içeren bir hesabın para birimi değiştirilemez.",
     "changeCurrencyWithBalanceOrSchedules": "Açılış bakiyesi veya planlanmış işlemleri olan bir hesabın para birimi değiştirilemez.",
+    "changeCurrencyWithStatementBalances": "Bu hesabın kayıtlı bakiyesi olan ekstreleri var. Para birimini değiştirmeden önce bu bakiyeleri temizleyin veya ekstreleri silin.",
     "alreadyClosed": "Hesap zaten kapalı",
     "closeWithFutureTransactions": "Gelecek tarihli işlemleri olan bir hesap kapatılamaz. Hesapta bugünden sonraki bir tarihe ait {{ count }} işlem var; önce bunları silin veya geçersiz kılın.",
     "closeWithHoldings": "Hâlâ menkul kıymet bulunan bir yatırım hesabı kapatılamaz ({{ symbols }}); önce bunları satın veya devredin.",

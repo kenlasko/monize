@@ -1,0 +1,53 @@
+{
+  "title": "Kontoauszüge",
+  "add": "Kontoauszug hinzufügen",
+  "loadFailed": "Kontoauszüge konnten nicht geladen werden",
+  "retry": "Erneut versuchen",
+  "empty": {
+    "title": "Noch keine Kontoauszüge",
+    "description": "Kontoauszüge werden erfasst, wenn Sie einen Abgleich abschließen. Sie können hier auch einen hinzufügen, um seine Dateien beim Konto aufzubewahren."
+  },
+  "columns": {
+    "period": "Zeitraum",
+    "statementDate": "Kontoauszugsdatum",
+    "balance": "Saldo",
+    "files": "Dateien",
+    "actions": "Aktionen"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Bis {end}"
+  },
+  "balanceUnknown": "Kein Saldo erfasst",
+  "expand": "Dateien des Kontoauszugs vom {date} anzeigen",
+  "collapse": "Dateien des Kontoauszugs vom {date} ausblenden",
+  "filesCount": "{count, plural, one {# Datei} other {# Dateien}}",
+  "edit": "Kontoauszug vom {date} bearbeiten",
+  "delete": "Kontoauszug vom {date} löschen",
+  "form": {
+    "addTitle": "Kontoauszug hinzufügen",
+    "editTitle": "Kontoauszug bearbeiten",
+    "date": "Kontoauszugsdatum",
+    "balance": "Kontoauszugssaldo",
+    "balanceHint": "Optional. Leer lassen, wenn Sie ihn nicht haben.",
+    "save": "Speichern",
+    "dateRequired": "Wählen Sie das Kontoauszugsdatum",
+    "dateTaken": "Für dieses Datum gibt es bereits einen anderen Kontoauszug"
+  },
+  "alreadyExisted": "Ein Kontoauszug vom {date} existiert bereits und wurde stattdessen geöffnet.",
+  "alreadyExistedBalanceSaved": "Ein Kontoauszug vom {date} existiert bereits. Er wurde geöffnet und der eingegebene Saldo wurde darin gespeichert.",
+  "alreadyExistedFilesAdded": "Ein Kontoauszug vom {date} existiert bereits, daher {count, plural, one {wurde die Datei ihm} other {wurden die Dateien ihm}} hinzugefügt.",
+  "alreadyExistedBalanceSavedFilesAdded": "Ein Kontoauszug vom {date} existiert bereits, daher {count, plural, one {wurde die Datei ihm} other {wurden die Dateien ihm}} hinzugefügt und der eingegebene Saldo gespeichert.",
+  "uploadFailed": "Kontoauszug gespeichert, aber {count, plural, one {diese Datei} other {diese Dateien}} konnte(n) nicht hochgeladen werden: {names}. Fügen Sie sie über die Dateien des Kontoauszugs hinzu.",
+  "added": "Kontoauszug hinzugefügt",
+  "saved": "Kontoauszug gespeichert",
+  "saveFailed": "Kontoauszug konnte nicht gespeichert werden",
+  "deleted": "Kontoauszug gelöscht",
+  "deleteFailed": "Kontoauszug konnte nicht gelöscht werden",
+  "deleteConfirm": {
+    "title": "Kontoauszug löschen?",
+    "message": "Der Kontoauszug vom {date} und {count, plural, one {seine # Datei} other {seine # Dateien}} werden endgültig gelöscht.",
+    "messageNoFiles": "Der Kontoauszug vom {date} wird endgültig gelöscht.",
+    "confirm": "Löschen"
+  }
+}

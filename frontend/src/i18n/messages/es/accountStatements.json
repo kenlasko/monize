@@ -1,0 +1,53 @@
+{
+  "title": "Estados de cuenta",
+  "add": "Añadir estado de cuenta",
+  "loadFailed": "No se pudieron cargar los estados de cuenta",
+  "retry": "Reintentar",
+  "empty": {
+    "title": "Aún no hay estados de cuenta",
+    "description": "Los estados de cuenta se registran al terminar una conciliación, o puedes añadir uno aquí para guardar sus archivos con la cuenta."
+  },
+  "columns": {
+    "period": "Periodo",
+    "statementDate": "Fecha del estado de cuenta",
+    "balance": "Saldo",
+    "files": "Archivos",
+    "actions": "Acciones"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Hasta {end}"
+  },
+  "balanceUnknown": "Sin saldo registrado",
+  "expand": "Mostrar los archivos del estado de cuenta con fecha {date}",
+  "collapse": "Ocultar los archivos del estado de cuenta con fecha {date}",
+  "filesCount": "{count, plural, one {# archivo} other {# archivos}}",
+  "edit": "Editar el estado de cuenta con fecha {date}",
+  "delete": "Eliminar el estado de cuenta con fecha {date}",
+  "form": {
+    "addTitle": "Añadir estado de cuenta",
+    "editTitle": "Editar estado de cuenta",
+    "date": "Fecha del estado de cuenta",
+    "balance": "Saldo del estado de cuenta",
+    "balanceHint": "Opcional. Déjalo vacío si no lo tienes.",
+    "save": "Guardar",
+    "dateRequired": "Elige la fecha del estado de cuenta",
+    "dateTaken": "Ya existe otro estado de cuenta con esta fecha"
+  },
+  "alreadyExisted": "Ya existe un estado de cuenta con fecha {date}, así que se abrió en su lugar.",
+  "alreadyExistedBalanceSaved": "Ya existe un estado de cuenta con fecha {date}, así que se abrió y el saldo que introdujiste se guardó en él.",
+  "alreadyExistedFilesAdded": "Ya existe un estado de cuenta con fecha {date}, así que {count, plural, one {el archivo se añadió a él} other {los archivos se añadieron a él}}.",
+  "alreadyExistedBalanceSavedFilesAdded": "Ya existe un estado de cuenta con fecha {date}, así que {count, plural, one {el archivo se añadió a él} other {los archivos se añadieron a él}} y se guardó el saldo que introdujiste.",
+  "uploadFailed": "Estado de cuenta guardado, pero no se pudo subir {count, plural, one {este archivo} other {estos archivos}}: {names}. Añádelo desde los archivos del estado de cuenta.",
+  "added": "Estado de cuenta añadido",
+  "saved": "Estado de cuenta guardado",
+  "saveFailed": "No se pudo guardar el estado de cuenta",
+  "deleted": "Estado de cuenta eliminado",
+  "deleteFailed": "No se pudo eliminar el estado de cuenta",
+  "deleteConfirm": {
+    "title": "¿Eliminar estado de cuenta?",
+    "message": "El estado de cuenta con fecha {date} y {count, plural, one {su # archivo} other {sus # archivos}} se eliminarán de forma permanente.",
+    "messageNoFiles": "El estado de cuenta con fecha {date} se eliminará de forma permanente.",
+    "confirm": "Eliminar"
+  }
+}

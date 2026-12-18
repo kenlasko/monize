@@ -1117,6 +1117,142 @@ describe("Backup export/restore round-trip (integration)", () => {
     });
   });
 
+  it("restores an account's statement and documents with their files", async () => {
+    const userA = await createTestUserDirect(dataSource, {
+      email: "statement-a@example.com",
+    });
+    const userB = await createTestUserDirect(dataSource, {
+      email: "statement-b@example.com",
+    });
+    const seeded = await seedUserData(userA.id);
+
+    const statementId = randomUUID();
+    await dataSource.query(
+      `INSERT INTO account_statements
+         (id, user_id, account_id, statement_date, statement_balance)
+       VALUES ($1, $2, $3, '2026-05-31', -1234.5678)`,
+      [statementId, userA.id, seeded.accountId],
+    );
+
+    const insertAttachment = async (
+      filename: string,
+      parent: { accountId: string | null; statementId: string | null },
+    ) => {
+      const id = randomUUID();
+      const bytes = Buffer.from(`the bytes of ${filename}`);
+      await dataSource.query(
+        `INSERT INTO transaction_attachments
+           (id, user_id, account_id, account_statement_id, filename,
+            content_type, byte_size, sha256, storage_provider, storage_key)
+         VALUES ($1, $2, $3, $4, $5, 'application/pdf', $6, $7, 'database', $8)`,
+        [
+          id,
+          userA.id,
+          parent.accountId,
+          parent.statementId,
+          filename,
+          bytes.length,
+          createHash("sha256").update(bytes).digest("hex"),
+          id,
+        ],
+      );
+      await dataSource.query(
+        `INSERT INTO attachment_blobs (attachment_id, data) VALUES ($1, $2)`,
+        [id, bytes],
+      );
+    };
+    await insertAttachment("may-statement.pdf", {
+      accountId: null,
+      statementId,
+    });
+    await insertAttachment("terms.pdf", {
+      accountId: seeded.accountId,
+      statementId: null,
+    });
+
+    const { buffer: backup, report } = await withUserContext(userA.id, () =>
+      service.exportToBuffer(userA.id),
+    );
+    expect(report).toMatchObject({
+      complete: true,
+      expectedAttachments: 2,
+      includedAttachments: 2,
+    });
+
+    const result = await withUserContext(userB.id, () =>
+      service.restoreData(userB.id, {
+        compressedData: backup,
+        password: PASSWORD,
+      }),
+    );
+    expect(result.restored.accountStatements).toBe(1);
+    expect(result.restored.transactionAttachments).toBe(2);
+
+    // The statement lands on B's copy of the account, with its date and its
+    // balance as stored.
+    const [sourceAccount] = await dataSource.query(
+      `SELECT name FROM accounts WHERE id = $1`,
+      [seeded.accountId],
+    );
+    const statements = await dataSource.query(
+      `SELECT s.id, s.account_id, a.user_id AS account_user,
+              TO_CHAR(s.statement_date, 'YYYY-MM-DD') AS statement_date,
+              s.statement_balance::TEXT AS statement_balance
+         FROM account_statements s
+         JOIN accounts a ON a.id = s.account_id
+        WHERE s.user_id = $1`,
+      [userB.id],
+    );
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatchObject({
+      account_user: userB.id,
+      statement_date: "2026-05-31",
+      statement_balance: "-1234.56780000",
+    });
+    const [restoredAccount] = await dataSource.query(
+      `SELECT id FROM accounts WHERE user_id = $1 AND name = $2`,
+      [userB.id, sourceAccount.name],
+    );
+    expect(statements[0].account_id).toBe(restoredAccount.id);
+
+    // Each file keeps its parent: the statement file names B's statement, the
+    // account document B's account, and both carry their own bytes.
+    const files: Array<{
+      filename: string;
+      account_id: string | null;
+      account_statement_id: string | null;
+      data: Buffer;
+    }> = await dataSource.query(
+      `SELECT ta.filename, ta.account_id, ta.account_statement_id, ab.data
+         FROM transaction_attachments ta
+         JOIN attachment_blobs ab ON ab.attachment_id = ta.id
+        WHERE ta.user_id = $1
+        ORDER BY ta.filename`,
+      [userB.id],
+    );
+    expect(
+      files.map((f) => ({
+        filename: f.filename,
+        account_id: f.account_id,
+        account_statement_id: f.account_statement_id,
+        data: f.data.toString("utf-8"),
+      })),
+    ).toEqual([
+      {
+        filename: "may-statement.pdf",
+        account_id: null,
+        account_statement_id: statements[0].id,
+        data: "the bytes of may-statement.pdf",
+      },
+      {
+        filename: "terms.pdf",
+        account_id: restoredAccount.id,
+        account_statement_id: null,
+        data: "the bytes of terms.pdf",
+      },
+    ]);
+  });
+
   /**
    * Currencies are shared: user A defines `PTS`, user B activates it and prices
    * an account in it. B's backup used to select currencies by

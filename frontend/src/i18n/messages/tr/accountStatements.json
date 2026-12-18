@@ -1,0 +1,53 @@
+{
+  "title": "Ekstreler",
+  "add": "Ekstre ekle",
+  "loadFailed": "Ekstreler yüklenemedi",
+  "retry": "Tekrar dene",
+  "empty": {
+    "title": "Henüz ekstre yok",
+    "description": "Ekstreler, bir mutabakatı tamamladığınızda kaydedilir. Dosyalarını hesapla birlikte tutmak için buradan da ekstre ekleyebilirsiniz."
+  },
+  "columns": {
+    "period": "Dönem",
+    "statementDate": "Ekstre tarihi",
+    "balance": "Bakiye",
+    "files": "Dosyalar",
+    "actions": "Eylemler"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "{end} tarihine kadar"
+  },
+  "balanceUnknown": "Kayıtlı bakiye yok",
+  "expand": "{date} tarihli ekstrenin dosyalarını göster",
+  "collapse": "{date} tarihli ekstrenin dosyalarını gizle",
+  "filesCount": "{count, plural, one {# dosya} other {# dosya}}",
+  "edit": "{date} tarihli ekstreyi düzenle",
+  "delete": "{date} tarihli ekstreyi sil",
+  "form": {
+    "addTitle": "Ekstre ekle",
+    "editTitle": "Ekstreyi düzenle",
+    "date": "Ekstre tarihi",
+    "balance": "Ekstre bakiyesi",
+    "balanceHint": "İsteğe bağlı. Elinizde yoksa boş bırakın.",
+    "save": "Kaydet",
+    "dateRequired": "Ekstre tarihini seçin",
+    "dateTaken": "Başka bir ekstre zaten bu tarihe sahip"
+  },
+  "alreadyExisted": "{date} tarihli bir ekstre zaten var, bu yüzden o açıldı.",
+  "alreadyExistedBalanceSaved": "{date} tarihli bir ekstre zaten var, bu yüzden o açıldı ve girdiğiniz bakiye ona kaydedildi.",
+  "alreadyExistedFilesAdded": "{date} tarihli bir ekstre zaten var, bu yüzden {count, plural, one {dosya ona} other {dosyalar ona}} eklendi.",
+  "alreadyExistedBalanceSavedFilesAdded": "{date} tarihli bir ekstre zaten var, bu yüzden {count, plural, one {dosya ona} other {dosyalar ona}} eklendi ve girdiğiniz bakiye kaydedildi.",
+  "uploadFailed": "Ekstre kaydedildi, ancak şu dosya(lar) yüklenemedi: {names}. Bunları ekstrenin dosyalarından ekleyin.",
+  "added": "Ekstre eklendi",
+  "saved": "Ekstre kaydedildi",
+  "saveFailed": "Ekstre kaydedilemedi",
+  "deleted": "Ekstre silindi",
+  "deleteFailed": "Ekstre silinemedi",
+  "deleteConfirm": {
+    "title": "Ekstre silinsin mi?",
+    "message": "{date} tarihli ekstre ve {count, plural, one {# dosyası} other {# dosyası}} kalıcı olarak silinecek.",
+    "messageNoFiles": "{date} tarihli ekstre kalıcı olarak silinecek.",
+    "confirm": "Sil"
+  }
+}

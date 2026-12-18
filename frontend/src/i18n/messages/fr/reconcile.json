@@ -53,7 +53,13 @@
     "noPayment": "Aucun paiement récurrent n'a été trouvé pour ce compte. Souhaitez-vous en créer un pour le solde rapproché de <b>{amount}</b> ?",
     "createPayment": "Créer un paiement récurrent",
     "backToAccounts": "Retour aux comptes",
-    "reconcileAnother": "Rapprocher un autre compte"
+    "reconcileAnother": "Rapprocher un autre compte",
+    "viewStatements": "Voir les relevés de ce compte"
+  },
+  "statementFiles": {
+    "hint": "Conservez le relevé du {date} avec ce compte. L'ajout d'un fichier enregistre le relevé.",
+    "add": "Ajouter des fichiers de relevé",
+    "ensureFailed": "Échec de l'enregistrement du relevé"
   },
   "toasts": {
     "loadAccountsFailed": "Échec du chargement des comptes",

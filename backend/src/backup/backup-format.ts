@@ -430,6 +430,11 @@ export interface BackupData {
   transaction_splits: Record<string, unknown>[];
   warranties: Record<string, unknown>[];
   warranty_claims: Record<string, unknown>[];
+  /**
+   * Absent from a backup taken before an account could keep its statements;
+   * such a backup restores with none.
+   */
+  account_statements?: Record<string, unknown>[];
   deleted_transactions: Record<string, unknown>[];
   transaction_attachments: Record<string, unknown>[];
   attachment_blobs: Record<string, unknown>[];

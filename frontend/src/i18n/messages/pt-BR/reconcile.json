@@ -53,7 +53,13 @@
     "noPayment": "Não foi encontrado nenhum pagamento agendado para esta conta. Deseja criar um para o saldo reconciliado de <b>{amount}</b>?",
     "createPayment": "Criar pagamento agendado",
     "backToAccounts": "Voltar às contas",
-    "reconcileAnother": "Reconciliar outra conta"
+    "reconcileAnother": "Reconciliar outra conta",
+    "viewStatements": "Ver os extratos desta conta"
+  },
+  "statementFiles": {
+    "hint": "Mantenha o extrato de {date} com esta conta. Adicionar um arquivo registra o extrato.",
+    "add": "Adicionar arquivos do extrato",
+    "ensureFailed": "Falha ao registrar o extrato"
   },
   "toasts": {
     "loadAccountsFailed": "Falha ao carregar contas",

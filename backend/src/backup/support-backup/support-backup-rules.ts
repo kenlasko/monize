@@ -12,6 +12,7 @@ import { BUDGET_RULES } from "./support-backup-rules.budgets";
 import { CATEGORY_TAX_RULES } from "./support-backup-rules.category-tax";
 import { KMY_SYNC_RULES } from "./support-backup-rules.kmy-sync";
 import { LOAN_RULES } from "./support-backup-rules.loans";
+import { ACCOUNT_RULES } from "./support-backup-rules.accounts";
 import { RETIREMENT_PLAN_RULES } from "./support-backup-rules.retirement-plans";
 import { PLANNING_RULES } from "./support-backup-rules.planning";
 import { WARRANTY_RULES } from "./support-backup-rules.warranties";
@@ -620,6 +621,7 @@ export const RULES: Record<string, TableRules> = {
   // The loan tables, in their own file (support-backup-rules.loans.ts),
   // spread where they stood so the registry's order is unchanged.
   ...LOAN_RULES,
+  ...ACCOUNT_RULES, // account statements (support-backup-rules.accounts.ts)
   security_tags: { security_id: keep, tag_id: keep },
   // The budget tables, in their own file (support-backup-rules.budgets.ts),
   // spread where they stood so the registry's order is unchanged.

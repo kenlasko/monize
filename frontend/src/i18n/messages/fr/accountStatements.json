@@ -1,0 +1,53 @@
+{
+  "title": "Relevés",
+  "add": "Ajouter un relevé",
+  "loadFailed": "Échec du chargement des relevés",
+  "retry": "Réessayer",
+  "empty": {
+    "title": "Aucun relevé pour l'instant",
+    "description": "Les relevés sont enregistrés à la fin d'un rapprochement, ou vous pouvez en ajouter un ici pour conserver ses fichiers avec le compte."
+  },
+  "columns": {
+    "period": "Période",
+    "statementDate": "Date du relevé",
+    "balance": "Solde",
+    "files": "Fichiers",
+    "actions": "Actions"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Jusqu'au {end}"
+  },
+  "balanceUnknown": "Aucun solde enregistré",
+  "expand": "Afficher les fichiers du relevé du {date}",
+  "collapse": "Masquer les fichiers du relevé du {date}",
+  "filesCount": "{count, plural, one {# fichier} other {# fichiers}}",
+  "edit": "Modifier le relevé du {date}",
+  "delete": "Supprimer le relevé du {date}",
+  "form": {
+    "addTitle": "Ajouter un relevé",
+    "editTitle": "Modifier le relevé",
+    "date": "Date du relevé",
+    "balance": "Solde du relevé",
+    "balanceHint": "Facultatif. Laissez vide si vous ne l'avez pas.",
+    "save": "Enregistrer",
+    "dateRequired": "Choisissez la date du relevé",
+    "dateTaken": "Un autre relevé porte déjà cette date"
+  },
+  "alreadyExisted": "Un relevé du {date} existe déjà ; il a été ouvert à la place.",
+  "alreadyExistedBalanceSaved": "Un relevé du {date} existe déjà ; il a été ouvert et le solde saisi y a été enregistré.",
+  "alreadyExistedFilesAdded": "Un relevé du {date} existe déjà ; {count, plural, one {le fichier y a été ajouté} other {les fichiers y ont été ajoutés}}.",
+  "alreadyExistedBalanceSavedFilesAdded": "Un relevé du {date} existe déjà ; {count, plural, one {le fichier y a été ajouté} other {les fichiers y ont été ajoutés}} et le solde saisi a été enregistré.",
+  "uploadFailed": "Relevé enregistré, mais {count, plural, one {ce fichier} other {ces fichiers}} n'a pas pu être téléversé : {names}. Ajoutez-le depuis les fichiers du relevé.",
+  "added": "Relevé ajouté",
+  "saved": "Relevé enregistré",
+  "saveFailed": "Échec de l'enregistrement du relevé",
+  "deleted": "Relevé supprimé",
+  "deleteFailed": "Échec de la suppression du relevé",
+  "deleteConfirm": {
+    "title": "Supprimer le relevé ?",
+    "message": "Le relevé du {date} et {count, plural, one {son # fichier} other {ses # fichiers}} seront définitivement supprimés.",
+    "messageNoFiles": "Le relevé du {date} sera définitivement supprimé.",
+    "confirm": "Supprimer"
+  }
+}

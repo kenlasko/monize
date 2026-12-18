@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Rodzaj dokumentu dotyczy wyłącznie dokumentów gwarancji",
     "copyNotOwnDocument": "Do gwarancji można dodać tylko własny dokument",
     "copyAlreadyOnWarranty": "Ten dokument jest już przypisany do tej gwarancji",
-    "copySourceChanged": "Dokument zmienił się podczas dodawania. Spróbuj ponownie."
+    "copySourceChanged": "Dokument zmienił się podczas dodawania. Spróbuj ponownie.",
+    "accountNotFound": "Nie znaleziono konta",
+    "statementNotFound": "Nie znaleziono wyciągu",
+    "tooManyForAccount": "To konto ma już maksymalną liczbę dokumentów: {{ max }}",
+    "tooManyForStatement": "Ten wyciąg ma już maksymalną liczbę plików: {{ max }}"
+  },
+  "accountStatements": {
+    "accountNotFound": "Nie znaleziono konta",
+    "notFound": "Nie znaleziono wyciągu",
+    "dateTaken": "To konto ma już wyciąg z dnia {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Nie znaleziono konta o ID {{ id }}",
@@ -49,6 +58,7 @@
     "updateClosed": "Nie można zaktualizować zamkniętego konta",
     "changeCurrencyWithTransactions": "Nie można zmienić waluty konta, które ma transakcje.",
     "changeCurrencyWithBalanceOrSchedules": "Nie można zmienić waluty konta, które ma saldo początkowe lub zaplanowane transakcje.",
+    "changeCurrencyWithStatementBalances": "To konto ma wyciągi z zapisanym saldem. Wyczyść te salda lub usuń wyciągi przed zmianą waluty konta.",
     "alreadyClosed": "Konto jest już zamknięte",
     "closeWithFutureTransactions": "Nie można zamknąć konta z transakcjami z datą w przyszłości. Konto ma {{ count }} transakcji z datą po dzisiejszym dniu. Najpierw usuń je lub unieważnij.",
     "closeWithHoldings": "Nie można zamknąć konta inwestycyjnego, na którym nadal są papiery wartościowe ({{ symbols }}); najpierw sprzedaj je lub przenieś.",

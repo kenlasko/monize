@@ -22,6 +22,8 @@ import { InvestmentDetailView } from '@/components/accounts/investment-detail/In
 import { InvestmentDetailActions } from '@/components/accounts/investment-detail/InvestmentDetailActions';
 import { AssetDetailView } from '@/components/accounts/asset-detail/AssetDetailView';
 import { ForeignCurrencyFeesSection } from '@/components/accounts/shared/ForeignCurrencyFeesSection';
+import { AccountDocumentsSection } from '@/components/accounts/shared/AccountDocumentsSection';
+import { AccountStatementsSection } from '@/components/accounts/shared/AccountStatementsSection';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useOnAutoPriceRefresh } from '@/hooks/useOnAutoPriceRefresh';
@@ -436,6 +438,9 @@ function AccountDetailContent() {
                 and the foreign-transaction register for any account that has
                 foreign transactions. It renders nothing otherwise. */}
             <ForeignCurrencyFeesSection account={account} />
+            {/* Every account type; the section itself is owner-only. */}
+            <AccountDocumentsSection account={account} />
+            <AccountStatementsSection account={account} />
           </div>
         </AccountDetailShell>
         <AccountFormModal

@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "O tipo de documento aplica-se apenas aos documentos de uma garantia",
     "copyNotOwnDocument": "Só um dos seus próprios documentos pode ser adicionado a uma garantia",
     "copyAlreadyOnWarranty": "Este documento já está nesta garantia",
-    "copySourceChanged": "O documento foi alterado enquanto era adicionado. Tente novamente."
+    "copySourceChanged": "O documento foi alterado enquanto era adicionado. Tente novamente.",
+    "accountNotFound": "Conta não encontrada",
+    "statementNotFound": "Extrato não encontrado",
+    "tooManyForAccount": "Esta conta já tem o máximo de {{ max }} documentos",
+    "tooManyForStatement": "Este extrato já tem o máximo de {{ max }} ficheiros"
+  },
+  "accountStatements": {
+    "accountNotFound": "Conta não encontrada",
+    "notFound": "Extrato não encontrado",
+    "dateTaken": "Esta conta já tem um extrato com a data {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Conta com ID {{ id }} não encontrada",
@@ -49,6 +58,7 @@
     "updateClosed": "Não é possível atualizar uma conta encerrada",
     "changeCurrencyWithTransactions": "Não é possível alterar a moeda de uma conta que tem transações.",
     "changeCurrencyWithBalanceOrSchedules": "Não é possível alterar a moeda de uma conta com saldo inicial ou transações agendadas.",
+    "changeCurrencyWithStatementBalances": "Esta conta tem extratos com um saldo registado. Limpe esses saldos ou elimine os extratos antes de alterar a sua moeda.",
     "alreadyClosed": "A conta já está encerrada",
     "closeWithFutureTransactions": "Não é possível fechar uma conta com transações com data futura. Tem {{ count }} transação(ões) com data posterior a hoje; elimine-as ou anule-as primeiro.",
     "closeWithHoldings": "Não é possível fechar uma conta de investimento que ainda detém títulos ({{ symbols }}); venda-os ou transfira-os primeiro.",

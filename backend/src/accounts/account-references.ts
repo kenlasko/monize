@@ -137,6 +137,13 @@ export const ACCOUNT_REFERENCES = {
   // The delete records the rows in its history snapshot and its undo puts
   // them back in the plans that still exist (account-plan-memberships.ts).
   "retirement_plan_accounts.account_id": { policy: "part" },
+  // An account's reconciliation statements and its own documents
+  // (docs/future-plans/account-documents.md D11): ON DELETE CASCADE takes them,
+  // and the files' bytes go through the tombstone sweep. Undoing the delete
+  // restores the account without them. A reconciled account holds
+  // transactions, which refuse the delete above.
+  "account_statements.account_id": { policy: "part" },
+  "transaction_attachments.account_id": { policy: "part" },
   // A KMyMoney sync's mapping of its account id (docs/specs/kmymoney-sync.md 4.3).
   "kmy_sync_entities.account_id": { policy: "part" },
 } as const satisfies Record<

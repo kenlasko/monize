@@ -1,0 +1,53 @@
+{
+  "title": "[XX-Statements-XX]",
+  "add": "[XX-Add statement-XX]",
+  "loadFailed": "[XX-Failed to load statements-XX]",
+  "retry": "[XX-Try again-XX]",
+  "empty": {
+    "title": "[XX-No statements yet-XX]",
+    "description": "[XX-Statements are recorded when you finish a reconciliation, or you can add one here to keep its files with the account.-XX]"
+  },
+  "columns": {
+    "period": "[XX-Period-XX]",
+    "statementDate": "[XX-Statement date-XX]",
+    "balance": "[XX-Balance-XX]",
+    "files": "[XX-Files-XX]",
+    "actions": "[XX-Actions-XX]"
+  },
+  "period": {
+    "range": "[XX-{start} – {end}-XX]",
+    "through": "[XX-Through {end}-XX]"
+  },
+  "balanceUnknown": "[XX-No balance recorded-XX]",
+  "expand": "[XX-Show files for the statement dated {date}-XX]",
+  "collapse": "[XX-Hide files for the statement dated {date}-XX]",
+  "filesCount": "[XX-{count, plural, one {# file} other {# files}}-XX]",
+  "edit": "[XX-Edit statement dated {date}-XX]",
+  "delete": "[XX-Delete statement dated {date}-XX]",
+  "form": {
+    "addTitle": "[XX-Add statement-XX]",
+    "editTitle": "[XX-Edit statement-XX]",
+    "date": "[XX-Statement date-XX]",
+    "balance": "[XX-Statement balance-XX]",
+    "balanceHint": "[XX-Optional. Leave empty if you do not have it.-XX]",
+    "save": "[XX-Save-XX]",
+    "dateRequired": "[XX-Choose the statement date-XX]",
+    "dateTaken": "[XX-Another statement already has this date-XX]"
+  },
+  "alreadyExisted": "[XX-A statement dated {date} already exists, so it was opened instead.-XX]",
+  "alreadyExistedBalanceSaved": "[XX-A statement dated {date} already exists, so it was opened and the balance you entered was saved to it.-XX]",
+  "alreadyExistedFilesAdded": "[XX-A statement dated {date} already exists, so {count, plural, one {the file was} other {the files were}} added to it.-XX]",
+  "alreadyExistedBalanceSavedFilesAdded": "[XX-A statement dated {date} already exists, so {count, plural, one {the file was} other {the files were}} added to it and the balance you entered was saved.-XX]",
+  "uploadFailed": "[XX-Statement saved, but {count, plural, one {this file} other {these files}} could not be uploaded: {names}. Add {count, plural, one {it} other {them}} from the statement's files.-XX]",
+  "added": "[XX-Statement added-XX]",
+  "saved": "[XX-Statement saved-XX]",
+  "saveFailed": "[XX-Failed to save the statement-XX]",
+  "deleted": "[XX-Statement deleted-XX]",
+  "deleteFailed": "[XX-Failed to delete the statement-XX]",
+  "deleteConfirm": {
+    "title": "[XX-Delete statement?-XX]",
+    "message": "[XX-The statement dated {date} and {count, plural, one {its # file} other {its # files}} will be permanently deleted.-XX]",
+    "messageNoFiles": "[XX-The statement dated {date} will be permanently deleted.-XX]",
+    "confirm": "[XX-Delete-XX]"
+  }
+}

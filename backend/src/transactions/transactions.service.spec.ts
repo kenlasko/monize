@@ -58,7 +58,11 @@ import {
 } from "./transaction-search-query.util";
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { Warranty } from "../warranties/entities/warranty.entity";
-import { lockTransactionRow, lockTransactionRows } from "../common/db/locks";
+import {
+  lockAccountRowKeyShare,
+  lockTransactionRow,
+  lockTransactionRows,
+} from "../common/db/locks";
 import { lockedTransactionRow } from "../test-helpers/locks-testing";
 import {
   createScopedDbMocks,
@@ -7341,6 +7345,15 @@ describe("TransactionsService", () => {
       ]);
 
       transactionsRepository.createQueryBuilder.mockReturnValue(verifyQb);
+      // The account is locked first (FOR KEY SHARE) and is the caller's.
+      (lockAccountRowKeyShare as jest.Mock).mockResolvedValueOnce({
+        id: "account-1",
+      });
+      mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
+        sql.includes("SELECT currency_code FROM accounts")
+          ? [{ currency_code: "USD" }]
+          : [],
+      );
 
       await expect(
         service.bulkReconcile(
@@ -7350,6 +7363,11 @@ describe("TransactionsService", () => {
           "2026-01-31",
         ),
       ).rejects.toThrow(BadRequestException);
+      expect(
+        mockQueryRunner.manager.query.mock.calls.some((call: unknown[]) =>
+          String(call[0]).includes("INSERT INTO account_statements"),
+        ),
+      ).toBe(false);
     });
 
     it("reconciles all specified transactions", async () => {
@@ -7365,12 +7383,25 @@ describe("TransactionsService", () => {
       transactionsRepository.createQueryBuilder
         .mockReturnValueOnce(verifyQb) // verification query
         .mockReturnValueOnce(updateQb); // update query
+      // The statement the reconcile records (INV-STATEMENT-001), under the
+      // account's lock and at its currency's places.
+      (lockAccountRowKeyShare as jest.Mock).mockResolvedValueOnce({
+        id: "account-1",
+      });
+      mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
+        sql.includes("SELECT currency_code FROM accounts")
+          ? [{ currency_code: "USD" }]
+          : sql.includes("INSERT INTO account_statements")
+            ? [{ id: "st-1", created: true }]
+            : [],
+      );
 
       const result = await service.bulkReconcile(
         "user-1",
         "account-1",
         ["tx-1", "tx-2"],
         "2026-01-31",
+        -1234.567,
       );
 
       expect(result).toEqual({ reconciled: 2 });
@@ -7378,6 +7409,17 @@ describe("TransactionsService", () => {
         "user-1",
         "account-1",
       );
+      const insert = mockQueryRunner.manager.query.mock.calls.find(
+        (call: unknown[]) =>
+          String(call[0]).includes("INSERT INTO account_statements"),
+      );
+      // USD is registered at two places in this spec; money keeps four.
+      expect(insert?.[1]).toEqual([
+        "user-1",
+        "account-1",
+        "2026-01-31",
+        -1234.567,
+      ]);
     });
   });
 

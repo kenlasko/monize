@@ -1,0 +1,53 @@
+{
+  "title": "Wyciągi",
+  "add": "Dodaj wyciąg",
+  "loadFailed": "Nie udało się wczytać wyciągów",
+  "retry": "Spróbuj ponownie",
+  "empty": {
+    "title": "Brak wyciągów",
+    "description": "Wyciągi są zapisywane po zakończeniu uzgadniania. Możesz też dodać wyciąg tutaj, aby przechowywać jego pliki razem z kontem."
+  },
+  "columns": {
+    "period": "Okres",
+    "statementDate": "Data wyciągu",
+    "balance": "Saldo",
+    "files": "Pliki",
+    "actions": "Akcje"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Do {end}"
+  },
+  "balanceUnknown": "Nie zapisano salda",
+  "expand": "Pokaż pliki wyciągu z dnia {date}",
+  "collapse": "Ukryj pliki wyciągu z dnia {date}",
+  "filesCount": "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
+  "edit": "Edytuj wyciąg z dnia {date}",
+  "delete": "Usuń wyciąg z dnia {date}",
+  "form": {
+    "addTitle": "Dodaj wyciąg",
+    "editTitle": "Edytuj wyciąg",
+    "date": "Data wyciągu",
+    "balance": "Saldo wyciągu",
+    "balanceHint": "Opcjonalne. Zostaw puste, jeśli go nie masz.",
+    "save": "Zapisz",
+    "dateRequired": "Wybierz datę wyciągu",
+    "dateTaken": "Inny wyciąg ma już tę datę"
+  },
+  "alreadyExisted": "Wyciąg z dnia {date} już istnieje, więc został otwarty.",
+  "alreadyExistedBalanceSaved": "Wyciąg z dnia {date} już istnieje, więc został otwarty, a wprowadzone saldo zostało w nim zapisane.",
+  "alreadyExistedFilesAdded": "Wyciąg z dnia {date} już istnieje, więc {count, plural, one {plik został do niego dodany} few {pliki zostały do niego dodane} many {pliki zostały do niego dodane} other {pliki zostały do niego dodane}}.",
+  "alreadyExistedBalanceSavedFilesAdded": "Wyciąg z dnia {date} już istnieje, więc {count, plural, one {plik został do niego dodany} few {pliki zostały do niego dodane} many {pliki zostały do niego dodane} other {pliki zostały do niego dodane}}, a wpisane saldo zostało zapisane.",
+  "uploadFailed": "Wyciąg zapisano, ale nie udało się przesłać plików: {names}. Dodaj je z poziomu plików wyciągu.",
+  "added": "Dodano wyciąg",
+  "saved": "Zapisano wyciąg",
+  "saveFailed": "Nie udało się zapisać wyciągu",
+  "deleted": "Usunięto wyciąg",
+  "deleteFailed": "Nie udało się usunąć wyciągu",
+  "deleteConfirm": {
+    "title": "Usunąć wyciąg?",
+    "message": "Wyciąg z dnia {date} oraz {count, plural, one {jego # plik} few {jego # pliki} many {jego # plików} other {jego # pliku}} zostaną trwale usunięte.",
+    "messageNoFiles": "Wyciąg z dnia {date} zostanie trwale usunięty.",
+    "confirm": "Usuń"
+  }
+}

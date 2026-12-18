@@ -83,5 +83,18 @@
     "page": "Seite {page} von {total}",
     "open": "Vorschau von {name}"
   },
-  "fromEmail": "Aus E-Mail: {subject}"
+  "fromEmail": "Aus E-Mail: {subject}",
+  "account": {
+    "title": "Dokumente",
+    "empty": "Noch keine Dokumente",
+    "tooMany": "Höchstens {max} Dokumente pro Konto",
+    "pendingHint": "Dokumente werden hochgeladen, sobald Sie das Konto speichern.",
+    "uploadFailedAfterCreate": "Konto erstellt, aber {count, plural, one {dieses Dokument konnte} other {diese Dokumente konnten}} nicht hochgeladen werden: {names}. Fügen Sie {count, plural, one {es} other {sie}} im Bereich „Dokumente“ des Kontos hinzu."
+  },
+  "statement": {
+    "title": "Kontoauszugsdateien",
+    "empty": "Noch keine Kontoauszugsdateien",
+    "tooMany": "Höchstens {max} Dateien pro Kontoauszug",
+    "pendingHint": "Die Dateien werden hochgeladen, sobald Sie den Kontoauszug speichern."
+  }
 }

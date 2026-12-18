@@ -698,13 +698,37 @@ CREATE INDEX idx_transaction_splits_category ON transaction_splits(category_id);
 CREATE INDEX idx_transaction_splits_transfer_account ON transaction_splits(transfer_account_id);
 CREATE INDEX idx_transaction_splits_linked ON transaction_splits(linked_transaction_id);
 
+-- An account's reconciliation statements (migration 20261218162002): one row
+-- per account and statement date, with the balance the statement printed
+-- (NULL when recorded without one; stored, never derived, in the account's
+-- currency and signed like the account balance). The period a statement
+-- covers runs from the account's previous statement date (exclusive) to its
+-- own (inclusive); the first has no start. uq_account_statements_account_date
+-- holds an account to one statement per date (INV-STATEMENT-001). Statement
+-- files are transaction_attachments rows whose parent is the statement.
+CREATE TABLE account_statements (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    statement_date DATE NOT NULL,
+    statement_balance NUMERIC(24,8),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX uq_account_statements_account_date
+    ON account_statements(account_id, statement_date);
+CREATE INDEX idx_account_statements_user ON account_statements(user_id);
+
 -- Attachments: receipts/invoices/documents stored in Postgres by default.
 -- Metadata lives here; the bytes live in attachment_blobs (database provider)
 -- or an external store keyed by storage_key. See migration 109.
 --
 -- An attachment has exactly one parent (chk_attachment_one_parent, WTY-003):
--- the transaction whose receipt it is, or the warranty whose receipt, manual
--- or photo it is (docs/specs/warranty-tracker.md decision 7). The
+-- the transaction whose receipt it is, the warranty whose receipt, manual
+-- or photo it is (docs/specs/warranty-tracker.md decision 7), the shared group
+-- or shared entry it was published to, the account it documents as a whole,
+-- or the account statement it is a file of. The
 -- table keeps its historical name. Ownership is user_id on this row whichever
 -- parent it has, so the attachment_blobs policy, the tombstone trigger, the
 -- orphan sweeper and the storage migrator never look at the parent.
@@ -717,6 +741,8 @@ CREATE TABLE transaction_attachments (
     warranty_id UUID,
     shared_group_id UUID, -- FK added after shared_groups
     shared_entry_id UUID, -- FK added after shared_entries
+    account_id UUID REFERENCES accounts(id) ON DELETE CASCADE, -- an account's own document
+    account_statement_id UUID REFERENCES account_statements(id) ON DELETE CASCADE, -- a statement's file
     upload_request_id VARCHAR(36),
     upload_fingerprint VARCHAR(64),
     document_revision INTEGER NOT NULL DEFAULT 1,
@@ -740,14 +766,19 @@ CREATE TABLE transaction_attachments (
         CHECK (original_of_attachment_id IS NULL OR original_of_attachment_id <> id),
     CONSTRAINT chk_attachment_document_kind
         CHECK (document_kind IN ('receipt', 'manual', 'photo', 'warranty', 'other')),
-    -- Exactly one of the four parent kinds.
+    -- Exactly one of the six parent kinds.
     CONSTRAINT chk_attachment_one_parent
-        CHECK (num_nonnulls(transaction_id, warranty_id, shared_group_id, shared_entry_id) = 1)
+        CHECK (num_nonnulls(transaction_id, warranty_id, shared_group_id, shared_entry_id,
+                            account_id, account_statement_id) = 1)
 );
 
 CREATE INDEX idx_transaction_attachments_transaction ON transaction_attachments(transaction_id);
 CREATE INDEX idx_transaction_attachments_warranty ON transaction_attachments(warranty_id);
 CREATE INDEX idx_transaction_attachments_user ON transaction_attachments(user_id);
+CREATE INDEX idx_attachments_account
+    ON transaction_attachments(account_id) WHERE account_id IS NOT NULL;
+CREATE INDEX idx_attachments_account_statement
+    ON transaction_attachments(account_statement_id) WHERE account_statement_id IS NOT NULL;
 -- At most one original per attachment: a scan pair is exactly two rows.
 CREATE UNIQUE INDEX uq_transaction_attachments_original_of
     ON transaction_attachments(original_of_attachment_id)
@@ -2524,6 +2555,7 @@ COMMENT ON FUNCTION update_updated_at_column() IS
 
 CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_accounts_updated_at BEFORE UPDATE ON accounts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_account_statements_updated_at BEFORE UPDATE ON account_statements FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_transactions_updated_at BEFORE UPDATE ON transactions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_scheduled_transactions_updated_at BEFORE UPDATE ON scheduled_transactions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_scheduled_transaction_overrides_updated_at BEFORE UPDATE ON scheduled_transaction_overrides FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -5636,6 +5668,7 @@ DO $$
 DECLARE
     t text;
     direct_tables text[] := ARRAY[
+        'account_statements',
         'action_history',
         'attachment_blob_tombstones',
         'ai_insights',
@@ -7174,9 +7207,8 @@ ALTER TABLE transaction_attachments ADD CONSTRAINT transaction_attachments_share
   FOREIGN KEY (shared_group_id) REFERENCES shared_groups(id) ON DELETE CASCADE;
 ALTER TABLE transaction_attachments ADD CONSTRAINT transaction_attachments_shared_entry_id_fkey
   FOREIGN KEY (shared_entry_id) REFERENCES shared_entries(id) ON DELETE CASCADE;
-ALTER TABLE transaction_attachments DROP CONSTRAINT IF EXISTS chk_attachment_one_parent;
-ALTER TABLE transaction_attachments ADD CONSTRAINT chk_attachment_one_parent CHECK (
-  num_nonnulls(transaction_id, warranty_id, shared_group_id, shared_entry_id) = 1);
+-- chk_attachment_one_parent is declared with the table, over all six parent
+-- columns (the account parents came later, migration 20261218162002).
 CREATE INDEX IF NOT EXISTS idx_attachments_shared_group ON transaction_attachments(shared_group_id) WHERE shared_group_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_attachments_shared_entry ON transaction_attachments(shared_entry_id) WHERE shared_entry_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_attachments_upload_request ON transaction_attachments(user_id, upload_request_id) WHERE upload_request_id IS NOT NULL;
@@ -7236,7 +7268,10 @@ BEGIN
     WHERE (a.id = NEW.id OR p.id = NEW.id) AND
       (a.user_id <> p.user_id OR a.transaction_id IS DISTINCT FROM p.transaction_id
        OR a.warranty_id IS DISTINCT FROM p.warranty_id OR a.shared_group_id IS DISTINCT FROM p.shared_group_id
-       OR a.shared_entry_id IS DISTINCT FROM p.shared_entry_id OR a.document_kind <> p.document_kind
+       OR a.shared_entry_id IS DISTINCT FROM p.shared_entry_id
+       OR a.account_id IS DISTINCT FROM p.account_id
+       OR a.account_statement_id IS DISTINCT FROM p.account_statement_id
+       OR a.document_kind <> p.document_kind
        OR p.original_of_attachment_id IS NOT NULL)) THEN
     RAISE EXCEPTION 'A scanned document and its original must have the same parent and uploader' USING ERRCODE = '23514';
   END IF;
@@ -7431,6 +7466,9 @@ AS $$
         (a.low_balance_threshold), (a.high_balance_threshold)
       ) AS v(amount)
       WHERE a.currency_code = p_code
+    UNION ALL SELECT ast.statement_balance
+      FROM account_statements ast JOIN accounts a ON a.id = ast.account_id
+      WHERE a.currency_code = p_code
     UNION ALL SELECT st.amount
       FROM scheduled_transactions st JOIN accounts a ON a.id = st.account_id
       WHERE a.currency_code = p_code
@@ -7458,9 +7496,9 @@ $$;
 COMMENT ON FUNCTION currency_min_decimal_places_in_use(VARCHAR) IS
   'The smallest number of decimal places (0..8) that every stored amount in '
   'currency p_code fits without losing a digit, across every user: '
-  'transactions, their splits, account balances and thresholds, scheduled '
-  'transactions, their splits and overrides, and retirement plan limit '
-  'figures. 0 when nothing is stored. '
+  'transactions, their splits, account balances and thresholds, account '
+  'statement balances, scheduled transactions, their splits and overrides, '
+  'and retirement plan limit figures. 0 when nothing is stored. '
   'SECURITY DEFINER so the answer is global rather than the calling tenant''s '
   'view of it; the decimal-places lowering gate (INV-MONEY-001) runs it in '
   'its transaction after locking the currency row. Held to the referencing '

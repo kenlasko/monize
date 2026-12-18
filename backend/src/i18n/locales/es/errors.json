@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "El tipo de documento solo se aplica a los documentos de una garantía",
     "copyNotOwnDocument": "Solo se puede añadir a una garantía uno de tus propios documentos",
     "copyAlreadyOnWarranty": "Este documento ya está en esta garantía",
-    "copySourceChanged": "El documento cambió mientras se añadía. Inténtalo de nuevo."
+    "copySourceChanged": "El documento cambió mientras se añadía. Inténtalo de nuevo.",
+    "accountNotFound": "Cuenta no encontrada",
+    "statementNotFound": "Estado de cuenta no encontrado",
+    "tooManyForAccount": "Esta cuenta ya tiene el máximo de {{ max }} documentos",
+    "tooManyForStatement": "Este estado de cuenta ya tiene el máximo de {{ max }} archivos"
+  },
+  "accountStatements": {
+    "accountNotFound": "Cuenta no encontrada",
+    "notFound": "Estado de cuenta no encontrado",
+    "dateTaken": "Esta cuenta ya tiene un estado de cuenta con fecha {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Cuenta con ID {{ id }} no encontrada",
@@ -49,6 +58,7 @@
     "updateClosed": "No se puede actualizar una cuenta cerrada",
     "changeCurrencyWithTransactions": "No se puede cambiar la divisa de una cuenta que tiene transacciones.",
     "changeCurrencyWithBalanceOrSchedules": "No se puede cambiar la moneda de una cuenta que tiene saldo inicial o transacciones programadas.",
+    "changeCurrencyWithStatementBalances": "Esta cuenta tiene estados de cuenta con un saldo registrado. Borre esos saldos o elimine los estados de cuenta antes de cambiar su moneda.",
     "alreadyClosed": "La cuenta ya está cerrada",
     "closeWithFutureTransactions": "No se puede cerrar una cuenta con transacciones con fecha futura. Tiene {{ count }} transacción(es) con fecha posterior a hoy; elimínalas o anúlalas primero.",
     "closeWithHoldings": "No se puede cerrar una cuenta de inversión que todavía tiene valores ({{ symbols }}); véndelos o transfiérelos primero.",

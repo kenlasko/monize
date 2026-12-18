@@ -83,5 +83,18 @@
     "page": "[XX-Page {page} of {total}-XX]",
     "open": "[XX-Preview {name}-XX]"
   },
-  "fromEmail": "[XX-From email: {subject}-XX]"
+  "fromEmail": "[XX-From email: {subject}-XX]",
+  "account": {
+    "title": "[XX-Documents-XX]",
+    "empty": "[XX-No documents yet-XX]",
+    "tooMany": "[XX-Maximum {max} documents per account-XX]",
+    "pendingHint": "[XX-Documents will be uploaded when you save the account.-XX]",
+    "uploadFailedAfterCreate": "[XX-Account created, but {count, plural, one {this document} other {these documents}} could not be uploaded: {names}. Add {count, plural, one {it} other {them}} from the account's Documents section.-XX]"
+  },
+  "statement": {
+    "title": "[XX-Statement files-XX]",
+    "empty": "[XX-No statement files yet-XX]",
+    "tooMany": "[XX-Maximum {max} files per statement-XX]",
+    "pendingHint": "[XX-Files will be uploaded when you save the statement.-XX]"
+  }
 }

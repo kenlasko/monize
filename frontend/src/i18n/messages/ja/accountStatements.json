@@ -1,0 +1,53 @@
+{
+  "title": "明細",
+  "add": "明細を追加",
+  "loadFailed": "明細の読み込みに失敗しました",
+  "retry": "再試行",
+  "empty": {
+    "title": "明細はまだありません",
+    "description": "明細は照合を完了したときに記録されます。ここで追加して、そのファイルを勘定科目と一緒に保管することもできます。"
+  },
+  "columns": {
+    "period": "期間",
+    "statementDate": "明細日",
+    "balance": "残高",
+    "files": "ファイル",
+    "actions": "操作"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "{end}まで"
+  },
+  "balanceUnknown": "残高は記録されていません",
+  "expand": "{date}の明細のファイルを表示",
+  "collapse": "{date}の明細のファイルを非表示",
+  "filesCount": "{count, plural, one {# 件のファイル} other {# 件のファイル}}",
+  "edit": "{date}の明細を編集",
+  "delete": "{date}の明細を削除",
+  "form": {
+    "addTitle": "明細を追加",
+    "editTitle": "明細を編集",
+    "date": "明細日",
+    "balance": "明細残高",
+    "balanceHint": "任意です。お持ちでない場合は空欄のままにしてください。",
+    "save": "保存",
+    "dateRequired": "明細日を選択してください",
+    "dateTaken": "この日付の明細がすでにあります"
+  },
+  "alreadyExisted": "{date}の明細はすでに存在するため、その明細を開きました。",
+  "alreadyExistedBalanceSaved": "{date}の明細はすでに存在するため、その明細を開き、入力した残高を保存しました。",
+  "alreadyExistedFilesAdded": "{date}の明細はすでに存在するため、ファイルをその明細に追加しました。",
+  "alreadyExistedBalanceSavedFilesAdded": "{date}の明細はすでに存在するため、ファイルをその明細に追加し、入力した残高を保存しました。",
+  "uploadFailed": "明細は保存されましたが、次のファイルをアップロードできませんでした: {names}。明細のファイルから追加してください。",
+  "added": "明細を追加しました",
+  "saved": "明細を保存しました",
+  "saveFailed": "明細の保存に失敗しました",
+  "deleted": "明細を削除しました",
+  "deleteFailed": "明細の削除に失敗しました",
+  "deleteConfirm": {
+    "title": "明細を削除しますか？",
+    "message": "{date}の明細と{count, plural, one {そのファイル # 件} other {そのファイル # 件}}が完全に削除されます。",
+    "messageNoFiles": "{date}の明細が完全に削除されます。",
+    "confirm": "削除"
+  }
+}

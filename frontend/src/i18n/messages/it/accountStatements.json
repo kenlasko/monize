@@ -1,0 +1,53 @@
+{
+  "title": "Estratti conto",
+  "add": "Aggiungi estratto conto",
+  "loadFailed": "Impossibile caricare gli estratti conto",
+  "retry": "Riprova",
+  "empty": {
+    "title": "Ancora nessun estratto conto",
+    "description": "Gli estratti conto vengono registrati quando termini una riconciliazione, oppure puoi aggiungerne uno qui per conservare i suoi file con il conto."
+  },
+  "columns": {
+    "period": "Periodo",
+    "statementDate": "Data dell'estratto conto",
+    "balance": "Saldo",
+    "files": "File",
+    "actions": "Azioni"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Fino al {end}"
+  },
+  "balanceUnknown": "Nessun saldo registrato",
+  "expand": "Mostra i file dell'estratto conto del {date}",
+  "collapse": "Nascondi i file dell'estratto conto del {date}",
+  "filesCount": "{count, plural, one {# file} other {# file}}",
+  "edit": "Modifica l'estratto conto del {date}",
+  "delete": "Elimina l'estratto conto del {date}",
+  "form": {
+    "addTitle": "Aggiungi estratto conto",
+    "editTitle": "Modifica estratto conto",
+    "date": "Data dell'estratto conto",
+    "balance": "Saldo dell'estratto conto",
+    "balanceHint": "Facoltativo. Lascia vuoto se non lo hai.",
+    "save": "Salva",
+    "dateRequired": "Scegli la data dell'estratto conto",
+    "dateTaken": "Un altro estratto conto ha già questa data"
+  },
+  "alreadyExisted": "Esiste già un estratto conto del {date}, quindi è stato aperto quello.",
+  "alreadyExistedBalanceSaved": "Esiste già un estratto conto del {date}, quindi è stato aperto e il saldo inserito è stato salvato al suo interno.",
+  "alreadyExistedFilesAdded": "Esiste già un estratto conto del {date}, quindi {count, plural, one {il file è stato aggiunto a quello} other {i file sono stati aggiunti a quello}}.",
+  "alreadyExistedBalanceSavedFilesAdded": "Esiste già un estratto conto del {date}, quindi {count, plural, one {il file è stato aggiunto a quello} other {i file sono stati aggiunti a quello}} e il saldo inserito è stato salvato.",
+  "uploadFailed": "Estratto conto salvato, ma {count, plural, one {questo file} other {questi file}} non è stato caricato: {names}. Aggiungilo dai file dell'estratto conto.",
+  "added": "Estratto conto aggiunto",
+  "saved": "Estratto conto salvato",
+  "saveFailed": "Impossibile salvare l'estratto conto",
+  "deleted": "Estratto conto eliminato",
+  "deleteFailed": "Impossibile eliminare l'estratto conto",
+  "deleteConfirm": {
+    "title": "Eliminare l'estratto conto?",
+    "message": "L'estratto conto del {date} e {count, plural, one {il suo # file} other {i suoi # file}} verranno eliminati definitivamente.",
+    "messageNoFiles": "L'estratto conto del {date} verrà eliminato definitivamente.",
+    "confirm": "Elimina"
+  }
+}

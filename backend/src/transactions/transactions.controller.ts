@@ -1865,6 +1865,7 @@ export class TransactionsController {
       accountId,
       bulkReconcileDto.transactionIds,
       bulkReconcileDto.reconciledDate,
+      bulkReconcileDto.statementBalance,
     );
   }
 

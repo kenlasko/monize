@@ -53,7 +53,13 @@
     "noPayment": "Tidak ada pembayaran terjadwal ditemukan untuk akun ini. Apakah Anda ingin membuat satu untuk saldo rekonsiliasi sebesar <b>{amount}</b>?",
     "createPayment": "Buat Pembayaran Terjadwal",
     "backToAccounts": "Kembali ke Akun",
-    "reconcileAnother": "Rekonsiliasi Akun Lain"
+    "reconcileAnother": "Rekonsiliasi Akun Lain",
+    "viewStatements": "Lihat laporan akun ini"
+  },
+  "statementFiles": {
+    "hint": "Simpan laporan tertanggal {date} bersama akun ini. Menambahkan file akan mencatat laporan.",
+    "add": "Tambah file laporan",
+    "ensureFailed": "Gagal mencatat laporan"
   },
   "toasts": {
     "loadAccountsFailed": "Gagal memuat akun",

@@ -15,6 +15,8 @@ import { LoanPaymentDetectorService } from "./loan-payment-detector.service";
 import { LoanPaymentSetupService } from "./loan-payment-setup.service";
 import { LoanPaymentMatchingService } from "./loan-payment-matching.service";
 import { AccountsController } from "./accounts.controller";
+import { AccountStatementsService } from "./account-statements.service";
+import { AccountStatementsController } from "./account-statements.controller";
 import { MortgageReminderService } from "./mortgage-reminder.service";
 import { StatementCycleService } from "./statement-cycle.service";
 import { BalanceForecastService } from "./balance-forecast.service";
@@ -83,8 +85,9 @@ import { TransactionRulesModule } from "../transaction-rules/transaction-rules.m
     BalanceForecastService,
     DailyBalanceTotalsService,
     AccountBalancesReportService,
+    AccountStatementsService,
   ],
-  controllers: [AccountsController],
+  controllers: [AccountsController, AccountStatementsController],
   exports: [
     AccountsService,
     StatementCycleService,

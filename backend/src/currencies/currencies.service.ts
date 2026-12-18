@@ -619,7 +619,8 @@ export class CurrenciesService implements OnApplicationBootstrap {
    * The scan is `currency_min_decimal_places_in_use`, SECURITY DEFINER, so it
    * covers every user's amounts in the currency rather than the editing user's
    * RLS view: transactions, their splits, account balances and thresholds,
-   * scheduled transactions, their splits and overrides. It answers the smallest
+   * account statement balances, scheduled transactions, their splits and
+   * overrides, and retirement plan limit figures. It answers the smallest
    * `decimalPlaces` every stored amount fits; the refusal names it.
    */
   private async assertDecimalPlacesFit(

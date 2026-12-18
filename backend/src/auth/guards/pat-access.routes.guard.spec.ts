@@ -16,6 +16,7 @@ const SRC = join(__dirname, "..", "..");
 
 /** Controllers a PAT may reach. Add one only after reading every handler. */
 const PAT_CONTROLLERS = [
+  "accounts/account-statements.controller.ts",
   "accounts/accounts.controller.ts",
   "action-history/action-history.controller.ts",
   "ai-review/ai-review-requests.controller.ts",

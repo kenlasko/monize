@@ -444,6 +444,8 @@ describe("currency global liveness", () => {
         "low_balance_threshold",
         "high_balance_threshold",
       ],
+      // Stored in its account's currency, reached through the account.
+      account_statements: ["statement_balance"],
       transactions: ["amount", "original_amount"],
       transaction_splits: ["amount"],
       scheduled_transactions: ["amount", "original_amount"],

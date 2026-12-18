@@ -53,7 +53,13 @@
     "noPayment": "Nessun pagamento pianificato trovato per questo conto. Vuoi crearne uno per il saldo riconciliato di <b>{amount}</b>?",
     "createPayment": "Crea pagamento pianificato",
     "backToAccounts": "Torna ai conti",
-    "reconcileAnother": "Riconcilia un altro conto"
+    "reconcileAnother": "Riconcilia un altro conto",
+    "viewStatements": "Vedi gli estratti conto di questo conto"
+  },
+  "statementFiles": {
+    "hint": "Conserva l'estratto conto del {date} con questo conto. Aggiungere un file registra l'estratto conto.",
+    "add": "Aggiungi file dell'estratto conto",
+    "ensureFailed": "Impossibile registrare l'estratto conto"
   },
   "toasts": {
     "loadAccountsFailed": "Caricamento conti non riuscito",

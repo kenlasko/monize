@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Loại tài liệu chỉ áp dụng cho tài liệu của bảo hành",
     "copyNotOwnDocument": "Chỉ có thể thêm tài liệu của chính bạn vào một bảo hành",
     "copyAlreadyOnWarranty": "Tài liệu này đã có trong bảo hành này",
-    "copySourceChanged": "Tài liệu đã thay đổi trong khi đang được thêm. Vui lòng thử lại."
+    "copySourceChanged": "Tài liệu đã thay đổi trong khi đang được thêm. Vui lòng thử lại.",
+    "accountNotFound": "Không tìm thấy tài khoản",
+    "statementNotFound": "Không tìm thấy sao kê",
+    "tooManyForAccount": "Tài khoản này đã đạt tối đa {{ max }} tài liệu",
+    "tooManyForStatement": "Sao kê này đã đạt tối đa {{ max }} tệp"
+  },
+  "accountStatements": {
+    "accountNotFound": "Không tìm thấy tài khoản",
+    "notFound": "Không tìm thấy sao kê",
+    "dateTaken": "Tài khoản này đã có sao kê ngày {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Không tìm thấy tài khoản với ID {{ id }}",
@@ -49,6 +58,7 @@
     "updateClosed": "Không thể cập nhật tài khoản đã đóng",
     "changeCurrencyWithTransactions": "Không thể thay đổi tiền tệ của tài khoản đã có giao tác.",
     "changeCurrencyWithBalanceOrSchedules": "Không thể đổi tiền tệ của tài khoản có số dư đầu kỳ hoặc giao dịch định kỳ.",
+    "changeCurrencyWithStatementBalances": "Tài khoản này có sao kê đã ghi số dư. Hãy xóa các số dư đó hoặc xóa sao kê trước khi đổi tiền tệ của tài khoản.",
     "alreadyClosed": "Tài khoản đã được đóng",
     "closeWithFutureTransactions": "Không thể đóng tài khoản có giao dịch mang ngày trong tương lai. Tài khoản có {{ count }} giao dịch mang ngày sau hôm nay; hãy xóa hoặc hủy bỏ chúng trước.",
     "closeWithHoldings": "Không thể đóng tài khoản đầu tư vẫn còn nắm giữ chứng khoán ({{ symbols }}); hãy bán hoặc chuyển đi trước.",

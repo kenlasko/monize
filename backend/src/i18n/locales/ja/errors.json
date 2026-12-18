@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "書類の種類は保証の書類にのみ指定できます",
     "copyNotOwnDocument": "保証に追加できるのは、自分の書類のみです",
     "copyAlreadyOnWarranty": "この書類はすでにこの保証に追加されています",
-    "copySourceChanged": "追加中にドキュメントが変更されました。もう一度お試しください。"
+    "copySourceChanged": "追加中にドキュメントが変更されました。もう一度お試しください。",
+    "accountNotFound": "勘定科目が見つかりません",
+    "statementNotFound": "明細が見つかりません",
+    "tooManyForAccount": "この勘定科目のドキュメントはすでに上限の {{ max }} 件です",
+    "tooManyForStatement": "この明細のファイルはすでに上限の {{ max }} 件です"
+  },
+  "accountStatements": {
+    "accountNotFound": "勘定科目が見つかりません",
+    "notFound": "明細が見つかりません",
+    "dateTaken": "この勘定科目には{{ date }}の明細がすでにあります"
   },
   "accounts": {
     "accountWithIdNotFound": "ID {{ id }} の口座が見つかりません",
@@ -49,6 +58,7 @@
     "updateClosed": "閉鎖された口座は更新できません",
     "changeCurrencyWithTransactions": "取引のある口座の通貨は変更できません。",
     "changeCurrencyWithBalanceOrSchedules": "開始残高または予定取引がある口座の通貨は変更できません。",
+    "changeCurrencyWithStatementBalances": "この口座には残高が記録された明細があります。通貨を変更する前に、それらの残高を消去するか明細を削除してください。",
     "alreadyClosed": "口座はすでに閉鎖されています",
     "closeWithFutureTransactions": "将来の日付の取引がある口座は閉鎖できません。今日より後の日付の取引が {{ count }} 件あります。先に削除または無効化してください。",
     "closeWithHoldings": "証券を保有している投資口座は閉鎖できません（{{ symbols }}）。先に売却または移管してください。",

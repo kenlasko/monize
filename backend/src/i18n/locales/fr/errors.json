@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "Le type de document ne s'applique qu'aux documents d'une garantie",
     "copyNotOwnDocument": "Seul l'un de vos propres documents peut être ajouté à une garantie",
     "copyAlreadyOnWarranty": "Ce document figure déjà sur cette garantie",
-    "copySourceChanged": "Le document a changé pendant son ajout. Veuillez réessayer."
+    "copySourceChanged": "Le document a changé pendant son ajout. Veuillez réessayer.",
+    "accountNotFound": "Compte introuvable",
+    "statementNotFound": "Relevé introuvable",
+    "tooManyForAccount": "Ce compte contient déjà le maximum de {{ max }} documents",
+    "tooManyForStatement": "Ce relevé contient déjà le maximum de {{ max }} fichiers"
+  },
+  "accountStatements": {
+    "accountNotFound": "Compte introuvable",
+    "notFound": "Relevé introuvable",
+    "dateTaken": "Ce compte possède déjà un relevé daté du {{ date }}"
   },
   "accounts": {
     "accountWithIdNotFound": "Compte avec l'ID {{ id }} introuvable",
@@ -49,6 +58,7 @@
     "updateClosed": "Impossible de modifier un compte fermé",
     "changeCurrencyWithTransactions": "Impossible de changer la devise d'un compte qui a des transactions.",
     "changeCurrencyWithBalanceOrSchedules": "Impossible de changer la devise d'un compte qui a un solde d'ouverture ou des opérations planifiées.",
+    "changeCurrencyWithStatementBalances": "Ce compte a des relevés avec un solde enregistré. Effacez ces soldes ou supprimez les relevés avant de changer sa devise.",
     "alreadyClosed": "Le compte est déjà fermé",
     "closeWithFutureTransactions": "Impossible de clôturer un compte comportant des transactions à date future. Il a {{ count }} transaction(s) datée(s) après aujourd'hui ; supprimez-les ou annulez-les d'abord.",
     "closeWithHoldings": "Impossible de fermer un compte de placement qui détient encore des titres ({{ symbols }}) ; vendez-les ou transférez-les d'abord.",

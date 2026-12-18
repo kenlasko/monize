@@ -37,7 +37,16 @@
     "documentKindNotForTransaction": "दस्तावेज़ का प्रकार केवल वारंटी के दस्तावेज़ों पर लागू होता है",
     "copyNotOwnDocument": "वारंटी में केवल आपका अपना दस्तावेज़ जोड़ा जा सकता है",
     "copyAlreadyOnWarranty": "यह दस्तावेज़ पहले से इस वारंटी में है",
-    "copySourceChanged": "जोड़ते समय दस्तावेज़ बदल गया। कृपया फिर से प्रयास करें।"
+    "copySourceChanged": "जोड़ते समय दस्तावेज़ बदल गया। कृपया फिर से प्रयास करें।",
+    "accountNotFound": "खाता नहीं मिला",
+    "statementNotFound": "खाता विवरण नहीं मिला",
+    "tooManyForAccount": "इस खाते में पहले से अधिकतम {{ max }} दस्तावेज़ हैं",
+    "tooManyForStatement": "इस खाता विवरण में पहले से अधिकतम {{ max }} फ़ाइलें हैं"
+  },
+  "accountStatements": {
+    "accountNotFound": "खाता नहीं मिला",
+    "notFound": "खाता विवरण नहीं मिला",
+    "dateTaken": "इस खाते में {{ date }} का खाता विवरण पहले से है"
   },
   "accounts": {
     "accountWithIdNotFound": "ID {{ id }} वाला खाता नहीं मिला",
@@ -49,6 +58,7 @@
     "updateClosed": "बंद खाते को अपडेट नहीं किया जा सकता",
     "changeCurrencyWithTransactions": "ऐसे खाते की मुद्रा नहीं बदली जा सकती जिसमें लेनदेन हैं।",
     "changeCurrencyWithBalanceOrSchedules": "जिस खाते में प्रारंभिक शेष या निर्धारित लेनदेन हैं, उसकी मुद्रा नहीं बदली जा सकती।",
+    "changeCurrencyWithStatementBalances": "इस खाते में दर्ज शेष वाले खाता विवरण हैं। इसकी मुद्रा बदलने से पहले उन शेषों को हटाएं या खाता विवरणों को हटाएं।",
     "alreadyClosed": "खाता पहले से बंद है",
     "closeWithFutureTransactions": "भविष्य की तारीख वाले लेनदेन वाला खाता बंद नहीं किया जा सकता। इसमें आज के बाद की तारीख वाले {{ count }} लेनदेन हैं; पहले उन्हें हटाएँ या शून्य करें।",
     "closeWithHoldings": "ऐसा निवेश खाता बंद नहीं किया जा सकता जिसमें अब भी प्रतिभूतियाँ हैं ({{ symbols }}); पहले उन्हें बेचें या स्थानांतरित करें।",

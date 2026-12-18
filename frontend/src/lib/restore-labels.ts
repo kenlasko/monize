@@ -36,6 +36,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   transactionSplits: 'Transaction Splits',
   warranties: 'Warranties',
   warrantyClaims: 'Warranty Claims',
+  accountStatements: 'Account Statements',
   transactionTags: 'Transaction Tags',
   transactionSplitTags: 'Transaction Split Tags',
   investmentTransactions: 'Investment Transactions',

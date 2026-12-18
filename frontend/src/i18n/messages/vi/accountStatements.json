@@ -1,0 +1,53 @@
+{
+  "title": "Sao kê",
+  "add": "Thêm sao kê",
+  "loadFailed": "Không thể tải sao kê",
+  "retry": "Thử lại",
+  "empty": {
+    "title": "Chưa có sao kê",
+    "description": "Sao kê được ghi lại khi bạn hoàn tất một đợt đối soát, hoặc bạn có thể thêm một sao kê tại đây để lưu các tệp của nó cùng với tài khoản."
+  },
+  "columns": {
+    "period": "Kỳ",
+    "statementDate": "Ngày sao kê",
+    "balance": "Số dư",
+    "files": "Tệp",
+    "actions": "Hành động"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "Đến {end}"
+  },
+  "balanceUnknown": "Chưa ghi số dư",
+  "expand": "Hiện các tệp của sao kê ngày {date}",
+  "collapse": "Ẩn các tệp của sao kê ngày {date}",
+  "filesCount": "{count, plural, one {# tệp} other {# tệp}}",
+  "edit": "Sửa sao kê ngày {date}",
+  "delete": "Xóa sao kê ngày {date}",
+  "form": {
+    "addTitle": "Thêm sao kê",
+    "editTitle": "Sửa sao kê",
+    "date": "Ngày sao kê",
+    "balance": "Số dư sao kê",
+    "balanceHint": "Không bắt buộc. Để trống nếu bạn không có.",
+    "save": "Lưu",
+    "dateRequired": "Chọn ngày sao kê",
+    "dateTaken": "Một sao kê khác đã có ngày này"
+  },
+  "alreadyExisted": "Đã có sao kê ngày {date}, nên sao kê đó được mở thay thế.",
+  "alreadyExistedBalanceSaved": "Đã có sao kê ngày {date}, nên sao kê đó được mở và số dư bạn nhập đã được lưu vào đó.",
+  "alreadyExistedFilesAdded": "Đã có sao kê ngày {date}, nên tệp được thêm vào sao kê đó.",
+  "alreadyExistedBalanceSavedFilesAdded": "Đã có sao kê ngày {date}, nên tệp được thêm vào sao kê đó và số dư bạn nhập đã được lưu.",
+  "uploadFailed": "Đã lưu sao kê, nhưng không thể tải lên các tệp sau: {names}. Hãy thêm từ phần tệp của sao kê.",
+  "added": "Đã thêm sao kê",
+  "saved": "Đã lưu sao kê",
+  "saveFailed": "Không thể lưu sao kê",
+  "deleted": "Đã xóa sao kê",
+  "deleteFailed": "Không thể xóa sao kê",
+  "deleteConfirm": {
+    "title": "Xóa sao kê?",
+    "message": "Sao kê ngày {date} và {count, plural, one {# tệp của nó} other {# tệp của nó}} sẽ bị xóa vĩnh viễn.",
+    "messageNoFiles": "Sao kê ngày {date} sẽ bị xóa vĩnh viễn.",
+    "confirm": "Xóa"
+  }
+}

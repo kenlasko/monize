@@ -5371,12 +5371,14 @@ export class TransactionsService {
     accountId: string,
     transactionIds: string[],
     reconciledDate: string,
+    statementBalance?: number | null,
   ) {
     return this.reconciliationService.bulkReconcile(
       userId,
       accountId,
       transactionIds,
       reconciledDate,
+      statementBalance,
     );
   }
 

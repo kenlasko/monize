@@ -1,0 +1,53 @@
+{
+  "title": "對帳單",
+  "add": "新增對帳單",
+  "loadFailed": "載入對帳單失敗",
+  "retry": "重試",
+  "empty": {
+    "title": "尚無對帳單",
+    "description": "完成對帳時會記錄對帳單，您也可以在此新增對帳單，將其檔案與科目保存在一起。"
+  },
+  "columns": {
+    "period": "期間",
+    "statementDate": "對帳單日期",
+    "balance": "結餘",
+    "files": "檔案",
+    "actions": "操作"
+  },
+  "period": {
+    "range": "{start} – {end}",
+    "through": "截至 {end}"
+  },
+  "balanceUnknown": "未記錄結餘",
+  "expand": "顯示日期為 {date} 的對帳單的檔案",
+  "collapse": "隱藏日期為 {date} 的對帳單的檔案",
+  "filesCount": "{count, plural, one {# 個檔案} other {# 個檔案}}",
+  "edit": "編輯日期為 {date} 的對帳單",
+  "delete": "刪除日期為 {date} 的對帳單",
+  "form": {
+    "addTitle": "新增對帳單",
+    "editTitle": "編輯對帳單",
+    "date": "對帳單日期",
+    "balance": "對帳單結餘",
+    "balanceHint": "選填。若沒有請留空。",
+    "save": "儲存",
+    "dateRequired": "請選擇對帳單日期",
+    "dateTaken": "另一份對帳單已使用此日期"
+  },
+  "alreadyExisted": "日期為 {date} 的對帳單已存在，因此已開啟該對帳單。",
+  "alreadyExistedBalanceSaved": "日期為 {date} 的對帳單已存在，因此已開啟該對帳單，並將您輸入的結餘儲存到其中。",
+  "alreadyExistedFilesAdded": "日期為 {date} 的對帳單已存在，因此檔案已新增至該對帳單。",
+  "alreadyExistedBalanceSavedFilesAdded": "日期為 {date} 的對帳單已存在，因此檔案已新增至該對帳單，並儲存了您輸入的餘額。",
+  "uploadFailed": "對帳單已儲存，但下列檔案無法上傳：{names}。請從對帳單的檔案中新增。",
+  "added": "對帳單已新增",
+  "saved": "對帳單已儲存",
+  "saveFailed": "儲存對帳單失敗",
+  "deleted": "對帳單已刪除",
+  "deleteFailed": "刪除對帳單失敗",
+  "deleteConfirm": {
+    "title": "刪除對帳單？",
+    "message": "日期為 {date} 的對帳單及其 {count, plural, one {# 個檔案} other {# 個檔案}}將被永久刪除。",
+    "messageNoFiles": "日期為 {date} 的對帳單將被永久刪除。",
+    "confirm": "刪除"
+  }
+}

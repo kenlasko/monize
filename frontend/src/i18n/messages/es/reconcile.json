@@ -53,7 +53,13 @@
     "noPayment": "No se encontró ningún pago planificado para esta cuenta. ¿Deseas crear uno por el saldo conciliado de <b>{amount}</b>?",
     "createPayment": "Crear pago planificado",
     "backToAccounts": "Volver a cuentas",
-    "reconcileAnother": "Conciliar otra cuenta"
+    "reconcileAnother": "Conciliar otra cuenta",
+    "viewStatements": "Ver los estados de cuenta de esta cuenta"
+  },
+  "statementFiles": {
+    "hint": "Guarda el estado de cuenta con fecha {date} junto a esta cuenta. Al añadir un archivo se registra el estado de cuenta.",
+    "add": "Añadir archivos del estado de cuenta",
+    "ensureFailed": "No se pudo registrar el estado de cuenta"
   },
   "toasts": {
     "loadAccountsFailed": "Error al cargar las cuentas",

@@ -107,9 +107,25 @@ export const ATTACHMENT_BYTES_TIMEOUT_MS = 60_000;
  * on the server (`attachments.controller.ts`), never two ids in one request.
  */
 export function attachmentParentPath(parent: AttachmentParent): string {
-  return 'warrantyId' in parent
-    ? `/warranties/${parent.warrantyId}/attachments`
-    : `/transactions/${parent.transactionId}/attachments`;
+  // Each kind is named: a new parent fails to compile here until it has a
+  // route, rather than falling through to a transaction's.
+  if ('transactionId' in parent) {
+    return `/transactions/${parent.transactionId}/attachments`;
+  }
+  if ('warrantyId' in parent) {
+    return `/warranties/${parent.warrantyId}/attachments`;
+  }
+  if ('accountId' in parent) {
+    return `/accounts/${parent.accountId}/attachments`;
+  }
+  if ('accountStatementId' in parent) {
+    return `/account-statements/${parent.accountStatementId}/attachments`;
+  }
+  return unreachableParent(parent);
+}
+
+function unreachableParent(parent: never): never {
+  throw new Error(`Unknown attachment parent: ${JSON.stringify(parent)}`);
 }
 
 export const attachmentsApi = {
@@ -129,8 +145,9 @@ export const attachmentsApi = {
    * the pair is half stored, and a failure would leave an orphan the user can
    * see but not explain.
    *
-   * `documentKind` is a warranty's field only: the transaction route takes no
-   * body beside the files, so it is never sent there.
+   * `documentKind` is a warranty's field only: the transaction, account and
+   * statement routes take no body beside the files (an account's and a
+   * statement's documents stay `other`), so it is never sent there.
    */
   upload: async (
     parent: AttachmentParent,
