@@ -159,8 +159,8 @@ describe('toScheduledRegisterRow', () => {
     });
   });
 
-  it("names a schedule it cannot see by the forecast's own name", () => {
-    const row = toScheduledRegisterRow(occurrence({ categoryId: null }), null, account, categories);
+  it("names a schedule it cannot see by the forecast's own name, with no category, as it may be a transfer", () => {
+    const row = toScheduledRegisterRow(occurrence({ categoryId: 'c-1' }), null, account, categories);
     expect(row.transaction.payeeName).toBe('Rent');
     expect(row.transaction.category).toBeNull();
   });
@@ -317,27 +317,36 @@ describe('projectScheduledBalances', () => {
     );
   });
 
-  it("projects from the server's seed on a page with no posted rows", () => {
-    // A range that starts tomorrow, with nothing posted in it: the seed is the
-    // balance before every occurrence.
+  it("gives a page with no posted rows the forecast's own balances", () => {
+    // A range that starts tomorrow, with nothing posted in it. The forecast:
+    // 1000 today, a posted -30 on 12-19 outside the range, then two bills on
+    // 12-20 and one on 01-20.
+    const points = [
+      { date: '2026-12-18', balance: 1000 },
+      { date: '2026-12-19', balance: 970 },
+      { date: '2026-12-20', balance: 720 },
+      { date: '2027-01-20', balance: 520 },
+    ];
     const balances = projectScheduledBalances(
       [],
       new Map(),
       [
         occurrence({ amount: -200 }),
+        occurrence({ scheduledTransactionId: 'st-2', amount: -50 }),
         occurrence({ originalDate: '2027-01-20', occurrenceDate: '2027-01-20', appliedOn: '2027-01-20', amount: -200 }),
       ],
       'desc',
       TODAY,
       4,
       undefined,
-      1000,
+      points,
     );
-    expect(balances.get('scheduled:st-1:2026-12-20')).toBe(800);
-    expect(balances.get('scheduled:st-1:2027-01-20')).toBe(600);
+    expect(balances.get('scheduled:st-1:2026-12-20')).toBe(770);
+    expect(balances.get('scheduled:st-2:2026-12-20')).toBe(720);
+    expect(balances.get('scheduled:st-1:2027-01-20')).toBe(520);
   });
 
-  it('stays empty on a page with no posted rows and no seed', () => {
+  it('stays empty on a page with no posted rows and no forecast points', () => {
     expect(projectScheduledBalances([], new Map(), [occurrence()], 'desc', TODAY, 4).size).toBe(0);
   });
 

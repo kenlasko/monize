@@ -228,6 +228,7 @@ function TransactionsContent() {
   // The server's balance forecast for the one account in view, when the
   // range runs past today; `null` when the chart projects nothing (issue #3131).
   const [balanceForecast, setBalanceForecast] = useState<BalanceForecastState | null>(null);
+  const [balanceForecastAccountId, setBalanceForecastAccountId] = useState<string | null>(null);
   const [nextPageFirstDate, setNextPageFirstDate] = useState<string | null | undefined>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { showForm, editingItem: editingTransaction, openCreate, openEdit, close, modalProps, setFormDirty, unsavedChangesDialog, formSubmitRef } = useFormModal<Transaction>();
@@ -487,6 +488,7 @@ function TransactionsContent() {
     setDailyBalances(snapshot.dailyBalances);
     setMonthlyTotals(snapshot.monthlyTotals);
     setBalanceForecast(snapshot.balanceForecast);
+    setBalanceForecastAccountId(snapshot.balanceForecastAccountId);
     setNextPageFirstDate(snapshot.nextPageFirstDate);
     setIsLoading(false);
   });
@@ -687,8 +689,38 @@ function TransactionsContent() {
                   return null;
                 });
 
+        // Where the next page begins, which decides the scheduled rows this
+        // page lists (issue #3131): one row read at the next page's first
+        // offset, under the same filters and order; `null` past the last row.
+        // Only where the page can list scheduled rows (a forecast asked, date
+        // order, nothing narrowed), and asked beside the page itself so it
+        // adds no round trip. A deep link resolves its own page, so its probe
+        // waits for the page it landed on.
+        const probesNextPage =
+          forecastDays !== null && !registerNarrowed(calendarFilters) && isSortedByDate(effectiveSort);
+        const readNextPageFirstDate = (page: number, limit: number) =>
+          transactionsApi
+            .getAll({
+              ...calendarFilters,
+              startDate: filters.filterStartDate || undefined,
+              endDate: filters.filterEndDate || undefined,
+              page: page * limit + 1,
+              limit: 1,
+              sortBy: effectiveSort.field,
+              sortDirection: effectiveSort.direction,
+            })
+            .then((next): string | null => next.data[0]?.transactionDate ?? null)
+            .catch((error): undefined => {
+              logger.error('Failed to read where the next register page begins:', error);
+              return undefined;
+            });
+        const earlyProbe =
+          probesNextPage && !targetTransactionId
+            ? readNextPageFirstDate(safePage, PAGE_SIZE)
+            : Promise.resolve<string | null | undefined>(null);
+
         const requestedSearch = filters.filterSearch;
-        const [transactionsResponse, chartResult, forecastResult] = await Promise.all([
+        const [transactionsResponse, chartResult, forecastResult, earlyNextPageFirstDate] = await Promise.all([
           transactionsApi.getAll({
             // The filters the export reads too: one derivation for both.
             ...calendarFilters,
@@ -702,36 +734,19 @@ function TransactionsContent() {
           }),
           chartPromise,
           forecastPromise,
+          earlyProbe,
         ]);
         const forecastState = forecastResult === undefined ? null : readBalanceForecast(forecastResult);
+        // The account the forecast describes, so a later account switch does
+        // not draw this one's occurrences under the next account's name.
+        const forecastAccountId = forecastDays === null ? null : filters.filterAccountIds[0];
 
-        // Where the next page begins, which decides the scheduled rows this
-        // page lists (issue #3131): one row read at the next page's first
-        // offset, under the same filters and order. Asked only where the page
-        // lists scheduled rows (date order, nothing narrowed) and is not the
-        // last one.
         const landed = transactionsResponse.pagination;
         const nextPageFirstDate: string | null | undefined =
-          forecastState &&
-          forecastState.occurrences.length > 0 &&
-          !registerNarrowed(calendarFilters) &&
-          isSortedByDate(effectiveSort) &&
-          landed.page < landed.totalPages
-            ? await transactionsApi
-                .getAll({
-                  ...calendarFilters,
-                  startDate: filters.filterStartDate || undefined,
-                  endDate: filters.filterEndDate || undefined,
-                  page: landed.page * landed.limit + 1,
-                  limit: 1,
-                  sortBy: effectiveSort.field,
-                  sortDirection: effectiveSort.direction,
-                })
-                .then((next) => next.data[0]?.transactionDate ?? null)
-                .catch((error) => {
-                  logger.error('Failed to read where the next register page begins:', error);
-                  return undefined;
-                })
+          probesNextPage && forecastState && forecastState.occurrences.length > 0 && landed.page < landed.totalPages
+            ? !targetTransactionId && landed.page === safePage && landed.limit === PAGE_SIZE
+              ? earlyNextPageFirstDate
+              : await readNextPageFirstDate(landed.page, landed.limit)
             : null;
 
         // A reply that a newer request has already superseded is discarded whole
@@ -769,6 +784,7 @@ function TransactionsContent() {
           setMonthlyTotals([]);
         }
         setBalanceForecast(forecastState);
+        setBalanceForecastAccountId(forecastAccountId);
         setNextPageFirstDate(nextPageFirstDate);
 
         // Kept for a return, under the request that produced it. A read for one
@@ -793,6 +809,7 @@ function TransactionsContent() {
             dailyBalances: hasCategoryOrPayeeFilter ? [] : (chartResult as DailyAccountBalance[]),
             monthlyTotals: hasCategoryOrPayeeFilter ? (chartResult as MonthlyTotal[]) : [],
             balanceForecast: forecastState,
+            balanceForecastAccountId: forecastAccountId,
             nextPageFirstDate,
           });
         }
@@ -1473,11 +1490,12 @@ function TransactionsContent() {
     () =>
       balanceForecast &&
       singleFilteredAccount &&
+      balanceForecastAccountId === singleFilteredAccount.id &&
       !isRegisterNarrowed &&
       isSortedByDate(rowsSort)
         ? balanceForecast.occurrences
         : [],
-    [balanceForecast, singleFilteredAccount, isRegisterNarrowed, rowsSort],
+    [balanceForecast, balanceForecastAccountId, singleFilteredAccount, isRegisterNarrowed, rowsSort],
   );
   const scheduledRows = useMemo<ScheduledRegisterRow[]>(() => {
     if (scheduledOccurrences.length === 0 || !singleFilteredAccount) return [];
@@ -2508,6 +2526,7 @@ function TransactionsContent() {
               transactions={transactions}
               scheduledRows={scheduledRows}
               scheduledOccurrences={scheduledOccurrences}
+              scheduledForecastPoints={scheduledOccurrences.length > 0 ? balanceForecast?.points : undefined}
               onScheduledRowClick={setScheduledRowTarget}
               jointPermissionsByAccount={jointPermissionsByAccount}
               onEdit={handleEdit}

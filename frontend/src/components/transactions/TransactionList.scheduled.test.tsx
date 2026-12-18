@@ -183,6 +183,28 @@ describe('TransactionList scheduled rows (issue #3131)', () => {
     expect(balanceOf('Posted future')).toContain('$670.00');
   });
 
+  it("gives a page with nothing posted on it the forecast's balances, which has no seed", async () => {
+    // A range that starts tomorrow: no posted rows, so the server sends no
+    // starting balance. The forecast reached 950 by 12-19 (the overdue bill)
+    // and 750 after rent.
+    await act(async () => {
+      renderList({
+        transactions: [],
+        scheduledRows: [toScheduledRegisterRow(rent, null, account, new Map())],
+        startingBalance: undefined,
+        scheduledForecastPoints: [
+          { date: '2026-12-18', balance: 1000 },
+          { date: '2026-12-19', balance: 950 },
+          { date: '2026-12-20', balance: 750 },
+        ],
+      });
+    });
+    const rentRow = Array.from(document.querySelectorAll('tbody tr.ui-register-row')).find((tr) =>
+      tr.textContent?.includes('Rent'),
+    );
+    expect(rentRow?.textContent).toContain('$750.00');
+  });
+
   it('opens an occurrence through its own handler, never the editor', async () => {
     const onEdit = vi.fn();
     const onScheduledRowClick = vi.fn();

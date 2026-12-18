@@ -282,6 +282,7 @@ vi.mock('@/lib/auth', () => ({
 
 // Mock API libs
 const mockGetAll = vi.fn();
+const mockGetAllScheduled = vi.fn();
 const mockGetAllForExport = vi.fn();
 const mockGetSummary = vi.fn();
 const mockGetById = vi.fn();
@@ -333,7 +334,7 @@ vi.mock('@/lib/institutions', () => ({
 }));
 
 vi.mock('@/lib/scheduled-transactions', () => ({
-  scheduledTransactionsApi: { getAll: vi.fn().mockResolvedValue([]) },
+  scheduledTransactionsApi: { getAll: (...args: any[]) => mockGetAllScheduled(...args) },
 }));
 
 const mockGetAllCategories = vi.fn();
@@ -768,6 +769,7 @@ describe('TransactionsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAll.mockResolvedValue({ data: [], pagination: { page: 1, totalPages: 1, total: 0 } });
+    mockGetAllScheduled.mockResolvedValue([]);
     mockGetAllForExport.mockResolvedValue([]);
     // The server count of the rows a bulk command acts on (INV-REGISTER-002).
     mockCountBulkSelection.mockImplementation(async (selection: any) =>
@@ -1433,6 +1435,10 @@ describe('TransactionsPage', () => {
 
     it('lists the occurrences the forecast applied in the register (issue #3131)', async () => {
       mockGetAllCategories.mockResolvedValue(mockCategories);
+      // The schedule's own category is Salary; the occurrence's override says Groceries.
+      mockGetAllScheduled.mockResolvedValue([
+        { id: 'st-1', name: 'Rent', categoryId: 'cat-1', isTransfer: false, isSplit: false, nextDueDate: ymd(3) },
+      ]);
       mockGetBalanceForecast.mockResolvedValue({
         accountId: 'acc-1',
         currencyCode: 'USD',
@@ -1468,8 +1474,48 @@ describe('TransactionsPage', () => {
         expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}=-200:Groceries`);
       });
       expect(screen.getByTestId('scheduled-occurrences')).toHaveTextContent('1');
-      // One page only: nothing to read about a next one.
-      expect(mockGetAll.mock.calls.every(([params]) => params.limit !== 1)).toBe(true);
+    });
+
+    it("drops one account's occurrences the moment another account is chosen", async () => {
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }, { date: ymd(3), balance: 800 }],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Rent',
+            originalDate: ymd(3),
+            occurrenceDate: ymd(3),
+            appliedOn: ymd(3),
+            overdue: false,
+            amount: -200,
+            categoryId: null,
+            description: null,
+            isSplit: false,
+          },
+        ],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}`);
+      });
+
+      // The next account's reads are still in flight.
+      mockGetAll.mockReturnValue(new Promise(() => {}));
+      mockGetBalanceForecast.mockReturnValue(new Promise(() => {}));
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to another account' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Savings/ }));
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Savings' })).toBeInTheDocument();
+      });
+      expect(screen.getByTestId('scheduled-rows').textContent).toBe('');
+      expect(screen.getByTestId('scheduled-occurrences').textContent).toBe('0');
     });
 
     it("bounds a page's scheduled rows by where the next page begins", async () => {
@@ -5011,6 +5057,7 @@ describe('TransactionsPage Quick Add', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAll.mockResolvedValue({ data: [], pagination: { page: 1, totalPages: 1, total: 0 } });
+    mockGetAllScheduled.mockResolvedValue([]);
     mockGetAllForExport.mockResolvedValue([]);
     // The server count of the rows a bulk command acts on (INV-REGISTER-002).
     mockCountBulkSelection.mockImplementation(async (selection: any) =>

@@ -100,6 +100,11 @@ interface TransactionListProps {
    * balances match the Balance History chart.
    */
   scheduledOccurrences?: ReadonlyArray<AppliedForecastOccurrence>;
+  /**
+   * The forecast's balance series, whose figures a page with no posted rows
+   * (and so no seed) gives its scheduled rows.
+   */
+  scheduledForecastPoints?: ReadonlyArray<{ date: string; balance: number }>;
   onScheduledRowClick?: (row: ScheduledRegisterRow) => void;
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
@@ -325,6 +330,7 @@ export function TransactionList({
   transactions,
   scheduledRows = NO_SCHEDULED_ROWS,
   scheduledOccurrences = NO_SCHEDULED_OCCURRENCES,
+  scheduledForecastPoints,
   onScheduledRowClick,
   onEdit,
   onDuplicate,
@@ -888,9 +894,9 @@ export function TransactionList({
       today,
       runningBalanceDecimals,
       displayAmounts,
-      startingBalance,
+      scheduledForecastPoints,
     );
-  }, [transactions, startingBalance, dataSort?.direction, displayAmounts, runningBalanceDecimals, scheduledOccurrences, today]);
+  }, [transactions, startingBalance, dataSort?.direction, displayAmounts, runningBalanceDecimals, scheduledOccurrences, scheduledForecastPoints, today]);
 
   // Figures the Folio and Pebble layouts draw around the rows. A page holding
   // more than one currency sums in the reporting currency, each row at the

@@ -112,7 +112,9 @@ export function toScheduledRegisterRow(
 ): ScheduledRegisterRow {
   const id = scheduledRowId(occurrence);
   const payeeName = schedule?.payeeName || schedule?.payee?.name || occurrence.name;
-  const drawsCategory = !schedule?.isTransfer && !occurrence.isSplit;
+  // A schedule the reader cannot see might be a transfer, whose category is
+  // the other leg's: no category is drawn then.
+  const drawsCategory = schedule !== null && !schedule.isTransfer && !occurrence.isSplit;
   const transaction: Transaction = {
     id,
     userId: account.userId,
@@ -202,9 +204,11 @@ export function mergeScheduledRows(
  * balance of nothing.
  *
  * A page with no posted rows (a range with nothing posted in it, such as one
- * that starts tomorrow) projects from `startingBalance`, the server's seed:
- * the balance after the page's newest row, which with no rows on it is the
- * balance before every occurrence. Without a seed it stays empty.
+ * that starts tomorrow) has no ledger, and the server sends no seed for it.
+ * Nothing posted falls on any day it lists, so each occurrence's balance is
+ * the forecast's own (`forecastPoints`): the balance the line reached before
+ * the day it was applied on, plus that day's occurrences up to and including
+ * it. Without forecast points it stays empty.
  */
 export function projectScheduledBalances(
   posted: ReadonlyArray<Transaction>,
@@ -214,29 +218,25 @@ export function projectScheduledBalances(
   today: string,
   decimals: number,
   displayAmounts?: ReadonlyMap<string, number>,
-  startingBalance?: number,
+  forecastPoints?: ReadonlyArray<{ date: string; balance: number }>,
 ): Map<string, number> {
   const balances = new Map<string, number>();
   const chronological = direction === 'asc' ? [...posted] : [...posted].reverse();
+  if (chronological.length === 0) {
+    return projectFromForecast(occurrences, forecastPoints ?? [], today, decimals);
+  }
 
   // The ledger balance before the page's oldest row: the starting point for
   // an occurrence applied before anything on this page.
-  let ledgerUnits: bigint;
-  if (chronological.length > 0) {
-    const oldest = chronological[0];
-    const oldestBalance = ledger.get(oldest.id);
-    if (oldestBalance === undefined) return balances;
-    const moved = rowAffectsBalance(oldest)
-      ? (displayAmounts?.get(oldest.id) ?? Number(oldest.amount))
-      : 0;
-    ledgerUnits =
-      toMoneyUnits(oldestBalance, decimals) -
-      (Number.isFinite(moved) ? toMoneyUnits(moved, decimals) : BigInt(0));
-  } else {
-    const seed = Number(startingBalance);
-    if (startingBalance === undefined || !Number.isFinite(seed)) return balances;
-    ledgerUnits = toMoneyUnits(seed, decimals);
-  }
+  const oldest = chronological[0];
+  const oldestBalance = ledger.get(oldest.id);
+  if (oldestBalance === undefined) return balances;
+  const moved = rowAffectsBalance(oldest)
+    ? (displayAmounts?.get(oldest.id) ?? Number(oldest.amount))
+    : 0;
+  let ledgerUnits =
+    toMoneyUnits(oldestBalance, decimals) -
+    (Number.isFinite(moved) ? toMoneyUnits(moved, decimals) : BigInt(0));
 
   const events = [
     ...chronological.map((row, index) => ({
@@ -248,10 +248,7 @@ export function projectScheduledBalances(
     })),
     ...occurrences.map((occurrence, index) => ({
       date: occurrence.appliedOn,
-      // One already due (applied on a later day than its own) counts from the
-      // start of the day it lands on, before that day's posted rows, as the
-      // chart's point for the day does; one due that day comes after them.
-      order: occurrence.appliedOn === occurrence.occurrenceDate ? 1 : -1,
+      order: appliedOrder(occurrence),
       index,
       row: null as Transaction | null,
       occurrence,
@@ -273,6 +270,55 @@ export function projectScheduledBalances(
           fromMoneyUnits(ledgerUnits + projectedUnits, decimals),
         );
       }
+    }
+  }
+  return balances;
+}
+
+/** An occurrence's place among the events of the day it is applied on. */
+function appliedOrder(occurrence: AppliedForecastOccurrence): number {
+  // One already due (applied on a later day than its own) counts from the
+  // start of the day it lands on, before that day's posted rows, as the
+  // chart's point for the day does; one due that day comes after them.
+  return occurrence.appliedOn === occurrence.occurrenceDate ? 1 : -1;
+}
+
+/** `projectScheduledBalances` for a page with no posted rows: the forecast's figures. */
+function projectFromForecast(
+  occurrences: ReadonlyArray<AppliedForecastOccurrence>,
+  points: ReadonlyArray<{ date: string; balance: number }>,
+  today: string,
+  decimals: number,
+): Map<string, number> {
+  const balances = new Map<string, number>();
+  if (points.length === 0) return balances;
+  const ordered = occurrences
+    .map((occurrence, index) => ({ occurrence, index }))
+    .sort(
+      (a, b) =>
+        a.occurrence.appliedOn.localeCompare(b.occurrence.appliedOn) ||
+        appliedOrder(a.occurrence) - appliedOrder(b.occurrence) ||
+        a.index - b.index,
+    );
+  let next = 0;
+  let before: number | null = null;
+  let day = '';
+  let dayUnits = BigInt(0);
+  for (const { occurrence } of ordered) {
+    if (occurrence.appliedOn !== day) {
+      day = occurrence.appliedOn;
+      // The line's balance at the start of the day: its last point before it.
+      while (next < points.length && points[next].date < day) {
+        before = points[next].balance;
+        next += 1;
+      }
+      if (before === null) continue;
+      dayUnits = toMoneyUnits(before, decimals);
+    }
+    if (before === null) continue;
+    dayUnits += toMoneyUnits(occurrence.amount, decimals);
+    if (occurrence.occurrenceDate > today) {
+      balances.set(scheduledRowId(occurrence), fromMoneyUnits(dayUnits, decimals));
     }
   }
   return balances;

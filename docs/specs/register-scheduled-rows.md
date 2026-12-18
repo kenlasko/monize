@@ -19,7 +19,9 @@ issue.
 3. Scheduled rows carry a projected running balance, and later rows include
    them.
 4. An overdue occurrence is listed on its own due date, inside the range, with
-   an **Overdue** badge.
+   an **Overdue** badge. One due before the range's first day is not listed,
+   but the balance still counts it from tomorrow, as the chart does; the
+   chart's overdue marker on that day names the drop.
 5. A scheduled row opens "this occurrence or the whole schedule", plus Post now
    and Skip on the schedule's next occurrence.
 6. Excluded from bulk selection, the CSV export, the page totals and the
@@ -47,6 +49,9 @@ issue.
   first projected day (`forecastLanding`), before that day's posted rows, so
   tomorrow's rows and the day's close equal the chart's point; its own row
   carries no balance and its day's net leaves it out.
+- **One account's answer.** The forecast is kept with the account it was
+  asked for; while another account's reads are in flight, no occurrence of
+  the previous one is listed.
 - **Integer arithmetic.** The projection sums in money units of the account's
   precision (`toMoneyUnits` / `fromMoneyUnits`).
 
@@ -57,6 +62,7 @@ issue.
 | posted | today or earlier | ledger |
 | posted | after today | ledger + every occurrence applied before its date, and an overdue one landing on it (one due that day comes after the day's posted rows) |
 | scheduled | after today | ledger before it + every occurrence applied up to and including it |
+| scheduled, on a page with no posted rows | after today | the forecast's balance before its day + that day's occurrences up to and including it (the server sends no seed for an empty page) |
 | scheduled | today or earlier (overdue, or due today) | none |
 | any | seed withheld or a sort other than date | none |
 
