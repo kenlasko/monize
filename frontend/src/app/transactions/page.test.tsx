@@ -178,6 +178,7 @@ vi.mock('next/dynamic', () => ({
             <span data-testid="chart-balance-history-account-name">
               {props.accountName ?? ''}
             </span>
+            <span data-testid="chart-balance-history-data">{JSON.stringify(props.data ?? [])}</span>
             {hideButton}
           </div>
         );
@@ -317,10 +318,12 @@ vi.mock('@/lib/transactions', () => ({
 
 const mockGetAllAccounts = vi.fn();
 const mockGetDailyBalances = vi.fn();
+const mockGetBalanceForecast = vi.fn();
 vi.mock('@/lib/accounts', () => ({
   accountsApi: {
     getAll: (...args: any[]) => mockGetAllAccounts(...args),
     getDailyBalances: (...args: any[]) => mockGetDailyBalances(...args),
+    getBalanceForecast: (...args: any[]) => mockGetBalanceForecast(...args),
   },
 }));
 
@@ -1314,6 +1317,134 @@ describe('TransactionsPage', () => {
       await waitFor(() => {
         expect(mockGetMonthlyTotals).toHaveBeenCalled();
       }, { timeout: 3000 });
+    });
+  });
+
+  describe('Balance History projection (issue #3131)', () => {
+    // The reader's today and the days either side of it, as local dates.
+    const ymd = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    beforeEach(() => {
+      window.localStorage.clear();
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      // The recorded series: a posted future-dated row moves the line at +2.
+      mockGetDailyBalances.mockResolvedValue([
+        { date: ymd(-1), balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+        { date: ymd(0), balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+        { date: ymd(2), balance: 950, accountId: 'acc-1', currencyCode: 'USD' },
+        { date: ymd(3), balance: 950, accountId: 'acc-1', currencyCode: 'USD' },
+      ]);
+    });
+
+    afterEach(() => {
+      mockSearchParams.value = '';
+    });
+
+    const drawnSeries = () =>
+      JSON.parse(screen.getByTestId('chart-balance-history-data').textContent ?? '[]');
+
+    it("draws the server's forecast after today, scheduled occurrences included", async () => {
+      // The forecast carries the posted row AND a scheduled bill at +3.
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [
+          { date: ymd(0), balance: 1000 },
+          { date: ymd(1), balance: 1000 },
+          { date: ymd(2), balance: 950 },
+          { date: ymd(3), balance: 750 },
+        ],
+        complete: true,
+        gaps: [],
+        overdue: null,
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(drawnSeries()).toEqual([
+          { date: ymd(-1), balance: 1000 },
+          { date: ymd(0), balance: 1000 },
+          { date: ymd(1), balance: 1000 },
+          { date: ymd(2), balance: 950 },
+          { date: ymd(3), balance: 750 },
+        ]);
+      });
+      expect(mockGetBalanceForecast).toHaveBeenCalledWith('acc-1', 4);
+      expect(screen.queryByTestId('balance-forecast-unavailable')).not.toBeInTheDocument();
+    });
+
+    it('stops the line at today and says why when the server withheld the forecast', async () => {
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }],
+        complete: false,
+        gaps: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Monthly ETF buy',
+            reason: 'unresolvedSettlementRate',
+            fromCurrency: 'CAD',
+            toCurrency: 'USD',
+          },
+        ],
+        overdue: null,
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('balance-forecast-unavailable')).toHaveTextContent('Monthly ETF buy');
+      });
+      // Not the posted-only line under the "Projected" label.
+      expect(drawnSeries()).toEqual([
+        { date: ymd(-1), balance: 1000 },
+        { date: ymd(0), balance: 1000 },
+      ]);
+    });
+
+    it('says the projection could not be loaded when the request failed', async () => {
+      mockGetBalanceForecast.mockRejectedValue(new Error('down'));
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('balance-forecast-unavailable')).toBeInTheDocument();
+      });
+      expect(drawnSeries()).toEqual([
+        { date: ymd(-1), balance: 1000 },
+        { date: ymd(0), balance: 1000 },
+      ]);
+    });
+
+    it('asks for no forecast when the range ends today', async () => {
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(0)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('chart-balance-history')).toBeInTheDocument();
+      });
+      expect(mockGetBalanceForecast).not.toHaveBeenCalled();
+    });
+
+    it('asks for no forecast over several accounts', async () => {
+      mockSearchParams.value = `accountIds=acc-1,acc-2&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(mockGetDailyBalances).toHaveBeenCalled();
+      });
+      expect(mockGetBalanceForecast).not.toHaveBeenCalled();
     });
   });
 

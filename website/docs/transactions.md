@@ -380,6 +380,8 @@ When you filter by payee, category, tag, or search, a bar chart of the income an
 
 With a single account in view, a running-balance chart for it. When no start-date filter is set, it spans the account's **entire history**; the axis switches between month and year labels as the span grows, and an all-zero (e.g. closed) account shows a banner instead. For **liability accounts** (credit cards, loans, mortgages, lines of credit) a negative balance is normal, so the chart uses a neutral **Min Balance** label instead of flagging the low point as a warning.
 
+When the date range runs past today, the line after the **Projected** divider is the account's forecast: it applies the transactions already entered with a future date and the upcoming payments and deposits from [Bills & Deposits](bills-and-deposits.md), the same projection the account's detail page draws. If a scheduled payment cannot be priced (for example, a missing exchange rate), the line stops at today and a note above the chart names the schedule and what is missing. Projections reach at most two years ahead.
+
 When you filter by a [tag key](tags.md#filtering-transactions-by-tag-key), a **Spending by** chart breaks the spending down by the key's values.
 
 ---

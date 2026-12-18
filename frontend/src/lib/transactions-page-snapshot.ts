@@ -11,6 +11,7 @@ import type {
   Transaction,
 } from '@/types/transaction';
 import type { TransactionSort } from '@/lib/transaction-sort';
+import type { BalanceForecastState } from '@/components/accounts/shared/balance-forecast-state';
 import { forgetPageSnapshot, readPageSnapshot, writePageSnapshot } from '@/lib/page-snapshot';
 
 /**
@@ -42,6 +43,8 @@ export interface TransactionsRegisterSnapshot {
   rowsSort: TransactionSort;
   dailyBalances: DailyAccountBalance[];
   monthlyTotals: MonthlyTotal[];
+  /** The balance forecast asked with the chart, or `null` when none was asked. */
+  balanceForecast: BalanceForecastState | null;
 }
 
 /**
