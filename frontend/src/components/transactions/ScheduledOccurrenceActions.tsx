@@ -175,7 +175,7 @@ function OccurrenceActions({
     try {
       // The dialog's balance preview layers the posted future rows onto the
       // current balance, exactly as on Bills & Deposits.
-      const futureTransactions = await loadFutureTransactions(t('scheduledActions.untitled'));
+      const futureTransactions = await loadFutureTransactions(tb('forecast.untitledTransaction'));
       setStep({ kind: 'post', futureTransactions });
     } catch (error) {
       toast.error(getErrorMessage(error, t('scheduledActions.loadFailed')));

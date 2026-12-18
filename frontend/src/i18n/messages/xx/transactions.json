@@ -1024,7 +1024,6 @@
     "post": "[XX-Post now-XX]",
     "skip": "[XX-Skip this occurrence-XX]",
     "notOwn": "[XX-This schedule belongs to the account's owner. Only they can change it, from their Bills & Deposits page.-XX]",
-    "loadFailed": "[XX-The scheduled payment could not be opened. Try again.-XX]",
-    "untitled": "[XX-Untitled transaction-XX]"
+    "loadFailed": "[XX-The scheduled payment could not be opened. Try again.-XX]"
   }
 }

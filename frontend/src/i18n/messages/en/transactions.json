@@ -1024,7 +1024,6 @@
     "post": "Post now",
     "skip": "Skip this occurrence",
     "notOwn": "This schedule belongs to the account's owner. Only they can change it, from their Bills & Deposits page.",
-    "loadFailed": "The scheduled payment could not be opened. Try again.",
-    "untitled": "Untitled transaction"
+    "loadFailed": "The scheduled payment could not be opened. Try again."
   }
 }
