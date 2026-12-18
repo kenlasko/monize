@@ -466,6 +466,17 @@
     "submitOptions": "[XX-Choose what happens after creating-XX]",
     "submitUpdate": "[XX-Update {mode}-XX]",
     "submitConvert": "[XX-Convert to {mode}-XX]",
+    "unbalancedSplit": {
+      "title": "[XX-Unassigned split amount-XX]",
+      "message": "[XX-The transaction amount is {total}, but the split lines add up to {splitsTotal}. That leaves {remaining} unassigned.-XX]",
+      "question": "[XX-What should happen to the unassigned {remaining}?-XX]",
+      "returnToEditor": "[XX-Go back and edit the split lines-XX]",
+      "changeTotal": "[XX-Change the transaction amount to {splitsTotal}-XX]",
+      "distribute": "[XX-Spread {remaining} across the split lines in proportion to their amounts-XX]",
+      "distributeUnavailable": "[XX-Not available while a line is an investment or a transfer in another currency.-XX]",
+      "leaveUncategorized": "[XX-Leave {remaining} uncategorized (not recommended)-XX]",
+      "confirm": "[XX-OK-XX]"
+    },
     "reconciledConfirm": {
       "title": "[XX-Edit reconciled transaction?-XX]",
       "message": "[XX-This transaction is reconciled. Changing its date or amount will affect a completed reconciliation. Do you want to save your changes anyway?-XX]",

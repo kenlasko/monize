@@ -15,7 +15,13 @@ import toast from 'react-hot-toast';
 import { Select } from '@/components/ui/Select';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows, toCreateSplitData } from './SplitEditor';
 import { splitTotalSigningCategoryId } from './split-rows';
-import { receivedAmountToSend } from './split-transfer-currency';
+import { crossCurrencyTransferTarget, receivedAmountToSend } from './split-transfer-currency';
+import {
+  distributeRemainderProportionally,
+  splitRemainder,
+  uncategorizedRemainderLine,
+} from './split-remainder';
+import { UnbalancedSplitDialog, type UnbalancedSplitResolution } from './UnbalancedSplitDialog';
 import { NormalTransactionFields } from './NormalTransactionFields';
 import { SplitTransactionFields } from './SplitTransactionFields';
 import { CurrencyPickerButton } from './CurrencyPickerButton';
@@ -1568,6 +1574,14 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // already cleared or reconciled.
   const [counterpartConfirmData, setCounterpartConfirmData] =
     useState<TransactionFormData | null>(null);
+  // A save whose split lines leave part of the total unassigned, held while
+  // the user chooses what to do with the difference (issue #3119).
+  const [unbalancedSplit, setUnbalancedSplit] = useState<{
+    data: TransactionFormData;
+    then?: AfterCreate;
+    splitsTotal: number;
+    remaining: number;
+  } | null>(null);
 
   // Upload any files staged in the New Transaction window to the freshly
   // created transaction. The transaction already exists at this point, so a
@@ -1639,7 +1653,15 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     onSuccess?.();
   };
 
-  const performSubmit = async (data: TransactionFormData, then?: AfterCreate) => {
+  // The split lines' money precision (four for fiat, a coin's eight).
+  const splitMoneyDecimals = moneyDecimalsForCurrency(watchedCurrencyCode || defaultCurrency);
+  // `splitsOverride` is the lines a choice in the unassigned-amount dialog just
+  // produced, which the `splits` state of this render does not hold yet.
+  const performSubmit = async (
+    data: TransactionFormData,
+    then?: AfterCreate,
+    splitsOverride?: SplitRow[],
+  ) => {
     // Joint accounts: a free-text payee would auto-create on the OWNER's
     // ledger, which needs the delegation's payees-can-create capability. The
     // server enforces this too; refusing here keeps the form's state intact.
@@ -1763,7 +1785,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       const wasSplit = Boolean(transaction?.isSplit);
       const splitCurrencyCode = watchedCurrencyCode || defaultCurrency;
       const splitsData = isSplitMode
-        ? toCreateSplitData(splits, {
+        ? toCreateSplitData(splitsOverride ?? splits, {
             // A cross-currency transfer line carries what arrived, when it
             // was stated against the account's current currency.
             transferTargetAmountOf: (split) =>
@@ -1874,17 +1896,39 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // leave the date and amount untouched (e.g. fixing a payee or category) don't
   // affect the reconciliation and save without a prompt. New/duplicated
   // transactions start UNRECONCILED, so this only gates genuine edits.
-  const submitThen = async (data: TransactionFormData, then?: AfterCreate) => {
+  const submitThen = async (
+    data: TransactionFormData,
+    then?: AfterCreate,
+    splitsOverride?: SplitRow[],
+  ) => {
+    // Split lines that leave part of the total unassigned are a choice for the
+    // user, asked before anything else (issue #3119). The server refuses such
+    // a set, so nothing is saved until the lines add up.
+    if (isSplitMode) {
+      const { splitsTotal, remaining } = splitRemainder(
+        splitsOverride ?? splits,
+        data.amount,
+        splitMoneyDecimals,
+      );
+      if (remaining !== 0) {
+        setUnbalancedSplit({ data, then, splitsTotal, remaining });
+        return;
+      }
+    }
     // Converting a transfer away deletes its other leg; one that was cleared or
     // reconciled is pointed out first. The strict lock's refusal is the server's.
     if (transaction?.isTransfer && mode !== 'transfer' && counterpartChecked(transaction)) {
       setCounterpartConfirmData(data);
       return;
     }
-    await submitAfterCounterpartCheck(data, then);
+    await submitAfterCounterpartCheck(data, then, splitsOverride);
   };
 
-  const submitAfterCounterpartCheck = async (data: TransactionFormData, then?: AfterCreate) => {
+  const submitAfterCounterpartCheck = async (
+    data: TransactionFormData,
+    then?: AfterCreate,
+    splitsOverride?: SplitRow[],
+  ) => {
     if (
       transaction?.status === TransactionStatus.RECONCILED &&
       reconciledEditAffectsReconciliation(transaction, data)
@@ -1892,7 +1936,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       setReconciledConfirmData(data);
       return;
     }
-    await performSubmit(data, then);
+    await performSubmit(data, then, splitsOverride);
   };
 
   // One argument only: react-hook-form passes the submit event second.
@@ -1927,6 +1971,34 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     setReconciledConfirmData(null);
     if (data) await performSubmit(data);
   };
+
+  // The unassigned-amount dialog's choice: change the total or the lines, show
+  // the change in the form, then save through the same checks as any save.
+  const handleUnbalancedSplitResolve = async (resolution: UnbalancedSplitResolution) => {
+    const pending = unbalancedSplit;
+    setUnbalancedSplit(null);
+    if (!pending) return;
+    if (resolution === 'changeTotal') {
+      const amount = roundMoney(pending.splitsTotal, splitMoneyDecimals);
+      setValue('amount', amount, { shouldDirty: true, shouldValidate: true });
+      await submitThen({ ...pending.data, amount }, pending.then);
+      return;
+    }
+    const next =
+      resolution === 'distribute'
+        ? distributeRemainderProportionally(splits, pending.remaining, splitMoneyDecimals)
+        : [...splits, uncategorizedRemainderLine(pending.remaining, splitMoneyDecimals)];
+    setSplits(next);
+    await submitThen(pending.data, pending.then, next);
+  };
+  // A line whose amount is tied to something else cannot take a share of the
+  // difference: an investment line's to its trade, a cross-currency transfer
+  // line's to what it delivers.
+  const canDistributeUnassigned = splits.every(
+    (split) =>
+      split.splitType !== 'investment' &&
+      !crossCurrencyTransferTarget(split, accounts, watchedCurrencyCode || defaultCurrency),
+  );
 
   const handleCounterpartConfirm = async () => {
     const data = counterpartConfirmData;
@@ -2428,6 +2500,19 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         pushHistory
         onConfirm={handleCounterpartConfirm}
         onCancel={() => setCounterpartConfirmData(null)}
+      />
+
+      {/* Ask what to do with an amount the split lines leave unassigned */}
+      <UnbalancedSplitDialog
+        isOpen={unbalancedSplit !== null}
+        transactionAmount={unbalancedSplit?.data.amount ?? 0}
+        splitsTotal={unbalancedSplit?.splitsTotal ?? 0}
+        remaining={unbalancedSplit?.remaining ?? 0}
+        currencyCode={watchedCurrencyCode || defaultCurrency}
+        canChangeTotal={!isForeign && (unbalancedSplit?.splitsTotal ?? 0) !== 0}
+        canDistribute={canDistributeUnassigned}
+        onReturn={() => setUnbalancedSplit(null)}
+        onResolve={(resolution) => void handleUnbalancedSplitResolve(resolution)}
       />
 
       {/* Warn before saving edits to a reconciled transaction */}

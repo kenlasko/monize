@@ -21,7 +21,6 @@ import { categoryFitsHolder, type CategoryHolder } from '@/lib/category-type';
 import { FALLBACK_DEFAULT_CURRENCY } from '@/lib/default-currency';
 import {
   roundMoney,
-  sumMoney,
   roundToDecimals,
   roundToEntryPlaces,
   getCurrencySymbol,
@@ -45,11 +44,15 @@ import {
   SplitFxPatch,
 } from './useSplitTransferFxAutofill';
 import { splitTransferPair } from './split-transfer-currency';
+import {
+  distributeRemainderProportionally,
+  splitRemainder,
+  uncategorizedRemainderLine,
+} from './split-remainder';
 import { SplitAmountFields } from './SplitAmountFields';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { buildTagOptions } from '@/lib/tag-options';
 import { Th } from '@/components/ui/Table';
-import { newClientId } from '@/lib/client-id';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
@@ -310,8 +313,7 @@ export function SplitEditor({
   // one-cent tolerance read a 0.0049 BTC remainder as balanced, disabled "Add
   // remaining", and the save was refused. A fiat amount is entered at two
   // places, so its lines already sum exactly.
-  const splitsTotal = sumMoney(localSplits.map((s) => Number(s.amount) || 0), money);
-  const remaining = roundMoney(roundMoney(Number(transactionAmount), money) - splitsTotal, money);
+  const { splitsTotal, remaining } = splitRemainder(localSplits, Number(transactionAmount), money);
   // Balance is always judged in the account currency so distribution and the
   // balanced/remaining indicators stay exact regardless of the display currency.
   const isBalanced = remaining === 0;
@@ -532,17 +534,9 @@ export function SplitEditor({
     />
   );
 
+  // A new line is pre-filled with the remaining amount, at the currency's money precision.
   const addSplit = () => {
-    const newSplit: SplitRow = {
-      id: `temp-${newClientId()}`,
-      splitType: 'category',
-      categoryId: undefined,
-      transferAccountId: undefined,
-      amount: roundMoney(remaining, money), // Pre-fill with the remaining amount, at the currency's money precision
-      memo: '',
-    };
-    const newSplits = [...localSplits, newSplit];
-    commitSplits(newSplits);
+    commitSplits([...localSplits, uncategorizedRemainderLine(remaining, money)]);
   };
 
   // Whether removing the row at `index` is allowed. Above two splits removal is
@@ -611,43 +605,7 @@ export function SplitEditor({
   // their current amounts.
   const distributeProportionally = () => {
     if (localSplits.length === 0 || isBalanced) return;
-
-    const absTotal = sumMoney(localSplits.map((s) => Math.abs(Number(s.amount) || 0)), money);
-    const lastSplit = localSplits[localSplits.length - 1];
-
-    // If all splits are zero, fall back to equal distribution.
-    if (absTotal === 0) {
-      const perSplit = roundMoney(remaining / localSplits.length, money);
-      const newSplits = localSplits.map((split, index) => {
-        const currentAmount = Number(split.amount) || 0;
-        if (index === localSplits.length - 1) {
-          const distributed = roundMoney(perSplit * (localSplits.length - 1), money);
-          const lastPortion = roundMoney(remaining - distributed, money);
-          return { ...split, amount: roundMoney(currentAmount + lastPortion, money) };
-        }
-        return { ...split, amount: roundMoney(currentAmount + perSplit, money) };
-      });
-      commitSplits(newSplits);
-      return;
-    }
-
-    let distributedSoFar = 0;
-    const newSplits = localSplits.map((split) => {
-      const currentAmount = Number(split.amount) || 0;
-      const proportion = Math.abs(currentAmount) / absTotal;
-
-      if (split === lastSplit) {
-        // Last split absorbs the rounding remainder
-        const lastPortion = roundMoney(remaining - distributedSoFar, money);
-        return { ...split, amount: roundMoney(currentAmount + lastPortion, money) };
-      }
-
-      const portion = roundMoney(remaining * proportion, money);
-      distributedSoFar += portion;
-      return { ...split, amount: roundMoney(currentAmount + portion, money) };
-    });
-
-    commitSplits(newSplits);
+    commitSplits(distributeRemainderProportionally(localSplits, remaining, money));
   };
 
   // Set the transaction total to the sum of splits

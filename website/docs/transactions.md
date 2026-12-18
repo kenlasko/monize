@@ -394,7 +394,7 @@ A split transaction distributes a single payment across multiple categories. For
 2. Enter the **Total Amount**; its **+/-** button flips the sign, as on a regular transaction
 3. In **Split Details**, give each row a type (**Category**, **Transfer** to another account, or **Investment**), its category or account, an amount, an optional memo, and optional [tags](tags.md)
 4. Click **Add Split** for more rows; a split needs at least two
-5. The split amounts must total the transaction amount. The footer shows what remains; **Distribute Evenly** and **Distribute Proportionally** spread the remainder for you, and a row's button adds the remainder to that row
+5. The split amounts must total the transaction amount. The footer shows what remains; **Distribute Evenly** and **Distribute Proportionally** spread the remainder for you, and a row's button adds the remainder to that row. If you save while an amount is still unassigned, Monize asks what to do with it: go back to the split rows (the default), change the transaction amount to what the rows add up to, spread the unassigned amount across the rows in proportion to their amounts, or keep it as a row with no category. **Cancel** leaves everything as you entered it. Spreading is not offered while a row is an investment or a transfer to an account in another currency, since those rows' amounts are tied to the trade or to what arrives
 6. Click **Create Transaction**
 
 ![The split editor](images/split-transaction.png)

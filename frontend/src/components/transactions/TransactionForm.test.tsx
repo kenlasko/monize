@@ -4553,9 +4553,9 @@ describe('TransactionForm', () => {
         fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
       });
 
-      // -12.35 against -12.3457: the server refuses it, so the form says so
-      // first instead of sending a request it knows will fail.
-      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      // -12.35 against -12.3457: the server refuses it, so the form asks what
+      // to do with the difference instead of sending a request it knows will fail.
+      expect(await screen.findByRole('dialog', { name: 'Unassigned split amount' })).toBeInTheDocument();
       expect(mockUpdate).not.toHaveBeenCalled();
     });
 
@@ -4619,7 +4619,7 @@ describe('TransactionForm', () => {
           splits: [splitLine('sp-1', 'cat-1', -0.005), splitLine('sp-2', 'cat-2', -0.00002499)],
         }));
         // At four places both read -0.0050 and this was sent; the server refuses it.
-        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+        expect(await screen.findByRole('dialog', { name: 'Unassigned split amount' })).toBeInTheDocument();
         expect(mockUpdate).not.toHaveBeenCalled();
       });
     });
@@ -5470,7 +5470,8 @@ describe('TransactionForm', () => {
       render(<TransactionForm transaction={tx} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
       await waitFor(() => expect(screen.getByRole('button', { name: /Update Transaction/i })).toBeInTheDocument());
       fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
-      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(await screen.findByRole('dialog', { name: 'Unassigned split amount' })).toBeInTheDocument();
+      expect(mockUpdate).not.toHaveBeenCalled();
     });
   });
 
@@ -5719,10 +5720,10 @@ describe('TransactionForm', () => {
       fireEvent.change(totalInput, { target: { value: '80' } });
 
       fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
-      // Either submits (if totals match) or errors; both paths exercise handleSplitTotalChange.
-      await waitFor(() => {
-        expect(mockUpdate.mock.calls.length + (toast.error as any).mock.calls.length).toBeGreaterThan(0);
-      });
+      // -80 against lines of -50: the total took the first line's expense sign,
+      // and the form asks what to do with the -30 the lines leave unassigned.
+      const dialog = await screen.findByRole('dialog', { name: 'Unassigned split amount' });
+      expect(dialog).toHaveTextContent(/-\S*80\.00/);
     });
 
     it('respects an explicit sign change on the split total', async () => {
@@ -7037,6 +7038,115 @@ describe('TransactionForm', () => {
       expect(screen.getByTestId('combobox-value-Payee')).toHaveTextContent('payee-1');
       expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1');
       expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+    });
+  });
+
+  // Issue #3119: split lines that leave part of the total unassigned ask what
+  // to do with the difference instead of refusing with a toast.
+  describe('unassigned split amount on save', () => {
+    // Total -80 against lines of -30 and -20: -30 is unassigned.
+    const unbalancedSplit = () => ({ ...createSplitTransaction(), amount: -80 });
+
+    const saveUnbalanced = async () => {
+      await act(async () => {
+        render(
+          <TransactionForm
+            transaction={unbalancedSplit()}
+            onSuccess={mockOnSuccess}
+            onCancel={mockOnCancel}
+          />,
+        );
+      });
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Update Transaction/i })).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+      });
+      return screen.findByRole('dialog', { name: 'Unassigned split amount' });
+    };
+
+    const choose = async (dialog: HTMLElement, name: RegExp) => {
+      fireEvent.click(within(dialog).getByRole('radio', { name }));
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+      });
+    };
+
+    it('asks before saving and defaults to going back to the split lines', async () => {
+      const dialog = await saveUnbalanced();
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(within(dialog).getByRole('radio', { name: /Go back and edit the split lines/ })).toBeChecked();
+
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Unassigned split amount' })).not.toBeInTheDocument(),
+      );
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(screen.getByTestId('split-editor')).toBeInTheDocument();
+    });
+
+    it('saves nothing on Cancel', async () => {
+      const dialog = await saveUnbalanced();
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Unassigned split amount' })).not.toBeInTheDocument(),
+      );
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('changes the total to the lines\' sum and saves', async () => {
+      const dialog = await saveUnbalanced();
+      await choose(dialog, /Change the transaction amount/);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      const payload = mockUpdate.mock.calls[0][1];
+      expect(payload.amount).toBe(-50);
+      expect(payload.splits.map((s: any) => s.amount)).toEqual([-30, -20]);
+    });
+
+    it('spreads the difference over the lines in proportion and saves', async () => {
+      const dialog = await saveUnbalanced();
+      await choose(dialog, /Spread .* across the split lines/);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      const payload = mockUpdate.mock.calls[0][1];
+      expect(payload.amount).toBe(-80);
+      expect(payload.splits.map((s: any) => s.amount)).toEqual([-48, -32]);
+      expect(payload.splits.map((s: any) => s.categoryId)).toEqual(['cat-1', 'cat-2']);
+    });
+
+    it('keeps the difference as an uncategorized line and saves', async () => {
+      const dialog = await saveUnbalanced();
+      await choose(dialog, /uncategorized \(not recommended\)/);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      const payload = mockUpdate.mock.calls[0][1];
+      expect(payload.amount).toBe(-80);
+      expect(payload.splits.map((s: any) => s.amount)).toEqual([-30, -20, -30]);
+      expect(payload.splits[2].categoryId).toBeUndefined();
+    });
+
+    it('saves a balanced split without asking', async () => {
+      await act(async () => {
+        render(
+          <TransactionForm
+            transaction={createSplitTransaction()}
+            onSuccess={mockOnSuccess}
+            onCancel={mockOnCancel}
+          />,
+        );
+      });
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Update Transaction/i })).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+      });
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole('dialog', { name: 'Unassigned split amount' })).not.toBeInTheDocument();
     });
   });
 });
