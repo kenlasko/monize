@@ -42,6 +42,25 @@ export interface BalanceForecastOverdue {
   amount: number;
 }
 
+/**
+ * One scheduled occurrence a balance forecast applied to the account (issue
+ * #3131): what the Transactions register lists as a projected row.
+ */
+export interface AppliedForecastOccurrence {
+  scheduledTransactionId: string;
+  name: string;
+  /** The recurrence slot: the key an override for this occurrence is stored under. */
+  originalDate: string;
+  /** The date the occurrence falls on (an override's date when one moved it). */
+  occurrenceDate: string;
+  /** The day the series applied it: `occurrenceDate`, or tomorrow for one already due. */
+  appliedOn: string;
+  /** Fell due before today and was neither posted nor skipped. */
+  overdue: boolean;
+  /** Its signed effect on this account's balance, in the account's currency. */
+  amount: number;
+}
+
 /** A projected balance series from GET /accounts/:id/balance-forecast. */
 export interface BalanceForecast {
   accountId: string;
@@ -62,4 +81,9 @@ export interface BalanceForecast {
    * a backend that predates the field, which carried nothing overdue.
    */
   overdue?: BalanceForecastOverdue | null;
+  /**
+   * The occurrences behind the points, at the amounts they moved the line by.
+   * Empty when the series is withheld; absent from an older backend.
+   */
+  occurrences?: AppliedForecastOccurrence[];
 }

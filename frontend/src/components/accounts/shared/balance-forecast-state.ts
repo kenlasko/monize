@@ -1,4 +1,5 @@
 import type {
+  AppliedForecastOccurrence,
   BalanceForecast,
   BalanceForecastGap,
   BalanceForecastOverdue,
@@ -53,6 +54,12 @@ export interface BalanceForecastState {
    * there is nothing to say, including whenever no points are drawn.
    */
   overdue: BalanceForecastOverdue | null;
+  /**
+   * The scheduled occurrences the drawn points applied, for a surface that
+   * lists them (the Transactions register, issue #3131). Empty whenever no
+   * points are drawn.
+   */
+  occurrences: AppliedForecastOccurrence[];
 }
 
 export const EMPTY_BALANCE_FORECAST_STATE: BalanceForecastState = {
@@ -61,6 +68,7 @@ export const EMPTY_BALANCE_FORECAST_STATE: BalanceForecastState = {
   gaps: [],
   unavailable: true,
   overdue: null,
+  occurrences: [],
 };
 
 /**
@@ -82,6 +90,7 @@ export function readBalanceForecast(
     gaps: withheld ? (forecast.gaps ?? []) : [],
     unavailable: false,
     overdue: withheld ? null : (forecast.overdue ?? null),
+    occurrences: withheld ? [] : (forecast.occurrences ?? []),
   };
 }
 
