@@ -36,7 +36,7 @@ import {
 import { InspectorAttachments, InspectorSplits, InspectorWarranties } from './PebbleInspectorDetails';
 import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
-import { PebbleRowTags } from './PebbleRowTags';
+import { PebbleRowTags, PebbleTagPill } from './PebbleRowTags';
 
 /**
  * The transactions register in the Pebble UI style: rows grouped by day in
@@ -456,7 +456,16 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
         )}
         {tx.tags && tx.tags.length > 0 && (
           <PebbleInspectorRow label={tx.isSplit ? t('list.pebble.transactionTags') : t('list.header.tags')}>
-            {tx.tags.map((tag) => tag.name).join(', ')}
+            <span
+              role="list"
+              aria-label={tx.isSplit ? t('list.pebble.transactionTags') : t('list.header.tags')}
+              data-testid="pebble-inspector-tags"
+              className="flex flex-wrap justify-end gap-1"
+            >
+              {tx.tags.map((tag) => (
+                <PebbleTagPill key={tag.id} tag={tag} role="listitem" />
+              ))}
+            </span>
           </PebbleInspectorRow>
         )}
       </dl>
