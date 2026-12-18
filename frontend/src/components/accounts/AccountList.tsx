@@ -1007,6 +1007,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
               names itself with the label of the field it sorts by. */}
         <DensityToggleBar
           view="accounts"
+          alignWithFilters
           start={<AccountGroupBySelector value={groupBy} onChange={setGroupBy} />}
         />
         <div ref={setTableWrapper} className={`overflow-x-auto ${ACCOUNT_TABLE_CONTAINER}`}>
