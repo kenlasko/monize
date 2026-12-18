@@ -229,6 +229,13 @@
       "closingBalance": "Saldo al final del día",
       "continuedPrevious": "Continúa en la página anterior",
       "continuedNext": "Continúa en la página siguiente"
+    },
+    "scheduled": {
+      "badge": "Programado",
+      "badgeTitle": "Proyectado desde Facturas y depósitos. Aún no registrado.",
+      "overdue": "Vencido",
+      "overdueTitle": "Vencía en esta fecha y no se ha registrado ni omitido. El saldo proyectado lo cuenta mañana.",
+      "optionsTitle": "Cambiar, registrar u omitir este pago programado"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Transacción de efectivo {current} de {total}",
     "reconciledLegNote": "La transacción en {account} que se elimina con una línea de transferencia está conciliada. Eliminarla cambia una conciliación completada allí."
   },
-  "unknownAccount": "Desconocida"
+  "unknownAccount": "Desconocida",
+  "scheduledActions": {
+    "title": "Programado: {name}",
+    "intro": "Esta es la ocurrencia del {date} de una programación en Facturas y depósitos. Aún no se ha registrado.",
+    "overdueIntro": "Esta ocurrencia vencía el {date} y aún no se ha registrado ni omitido.",
+    "occurrence": "Cambiar solo esta ocurrencia",
+    "occurrenceHint": "Cambia solo la ocurrencia del {date}, igual que editar una ocurrencia en Facturas y depósitos.",
+    "schedule": "Cambiar toda la programación",
+    "scheduleHint": "Cambia la programación en sí y, con ella, todas las ocurrencias pendientes.",
+    "post": "Registrar ahora",
+    "skip": "Omitir esta ocurrencia",
+    "notOwn": "Esta programación pertenece al titular de la cuenta. Solo el titular puede cambiarla, desde su página de Facturas y depósitos.",
+    "loadFailed": "No se pudo abrir el pago programado. Inténtelo de nuevo."
+  }
 }

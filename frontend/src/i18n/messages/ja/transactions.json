@@ -229,6 +229,13 @@
       "closingBalance": "日末残高",
       "continuedPrevious": "前のページに続きます",
       "continuedNext": "次のページに続きます"
+    },
+    "scheduled": {
+      "badge": "予定",
+      "badgeTitle": "請求・入金からの予測です。まだ記帳されていません。",
+      "overdue": "期限超過",
+      "overdueTitle": "この日が期日でしたが、記帳もスキップもされていません。予測残高では明日に計上されます。",
+      "optionsTitle": "この予定の支払いを変更、記帳、またはスキップ"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "現金取引 {current} / {total}",
     "reconciledLegNote": "振替明細とともに削除される {account} の取引は照合済みです。削除すると、その口座の完了した照合が変わります。"
   },
-  "unknownAccount": "不明"
+  "unknownAccount": "不明",
+  "scheduledActions": {
+    "title": "予定: {name}",
+    "intro": "請求・入金のスケジュールの{date}の回です。まだ記帳されていません。",
+    "overdueIntro": "この回は{date}が期日でしたが、まだ記帳もスキップもされていません。",
+    "occurrence": "この回のみ変更",
+    "occurrenceHint": "{date}の回のみを変更します。請求・入金で1回分を編集するのと同じです。",
+    "schedule": "スケジュール全体を変更",
+    "scheduleHint": "スケジュール自体を変更し、今後のすべての回に反映されます。",
+    "post": "今すぐ記帳",
+    "skip": "この回をスキップ",
+    "notOwn": "このスケジュールは口座の所有者のものです。所有者だけが自分の請求・入金ページから変更できます。",
+    "loadFailed": "予定の支払いを開けませんでした。もう一度お試しください。"
+  }
 }

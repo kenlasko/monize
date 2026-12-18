@@ -229,6 +229,13 @@
       "closingBalance": "日終餘額",
       "continuedPrevious": "接上一頁",
       "continuedNext": "接下一頁"
+    },
+    "scheduled": {
+      "badge": "排程",
+      "badgeTitle": "根據帳單與存款預測，尚未入帳。",
+      "overdue": "已逾期",
+      "overdueTitle": "本應於此日期到期，但尚未入帳或略過。預測餘額將於明天計入。",
+      "optionsTitle": "變更、入帳或略過此排程付款"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "現金交易 {current}/{total}",
     "reconciledLegNote": "隨轉帳明細一起刪除的 {account} 中的交易已對帳。刪除它會變更該帳戶中已完成的對帳。"
   },
-  "unknownAccount": "未知"
+  "unknownAccount": "未知",
+  "scheduledActions": {
+    "title": "排程：{name}",
+    "intro": "這是帳單與存款中某個排程於{date}的一次發生，尚未入帳。",
+    "overdueIntro": "此次發生已於{date}到期，但尚未入帳或略過。",
+    "occurrence": "僅變更此次發生",
+    "occurrenceHint": "僅變更{date}的這一次，與在帳單與存款中編輯單次發生相同。",
+    "schedule": "變更整個排程",
+    "scheduleHint": "變更排程本身，並隨之變更之後的每一次發生。",
+    "post": "立即入帳",
+    "skip": "略過此次發生",
+    "notOwn": "此排程屬於帳戶擁有者。只有擁有者可以在其帳單與存款頁面中變更。",
+    "loadFailed": "無法開啟排程付款。請重試。"
+  }
 }

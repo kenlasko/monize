@@ -229,6 +229,13 @@
       "closingBalance": "Saldo di akhir hari",
       "continuedPrevious": "Berlanjut di halaman sebelumnya",
       "continuedNext": "Berlanjut di halaman berikutnya"
+    },
+    "scheduled": {
+      "badge": "Terjadwal",
+      "badgeTitle": "Diproyeksikan dari Tagihan & Setoran. Belum dicatat.",
+      "overdue": "Terlambat",
+      "overdueTitle": "Jatuh tempo pada tanggal ini dan belum dicatat atau dilewati. Saldo proyeksi menghitungnya besok.",
+      "optionsTitle": "Ubah, catat, atau lewati pembayaran terjadwal ini"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Transaksi kas {current} dari {total}",
     "reconciledLegNote": "Transaksi di {account} yang ikut terhapus bersama baris transfer sudah direkonsiliasi. Menghapusnya mengubah rekonsiliasi yang sudah selesai di sana."
   },
-  "unknownAccount": "Tidak diketahui"
+  "unknownAccount": "Tidak diketahui",
+  "scheduledActions": {
+    "title": "Terjadwal: {name}",
+    "intro": "Ini adalah kejadian tanggal {date} dari jadwal di Tagihan & Setoran. Belum dicatat.",
+    "overdueIntro": "Kejadian ini jatuh tempo pada {date} dan belum dicatat atau dilewati.",
+    "occurrence": "Ubah kejadian ini saja",
+    "occurrenceHint": "Hanya mengubah kejadian tanggal {date}, sama seperti mengedit satu kejadian di Tagihan & Setoran.",
+    "schedule": "Ubah seluruh jadwal",
+    "scheduleHint": "Mengubah jadwal itu sendiri, beserta setiap kejadian yang akan datang.",
+    "post": "Catat sekarang",
+    "skip": "Lewati kejadian ini",
+    "notOwn": "Jadwal ini milik pemilik akun. Hanya pemilik yang dapat mengubahnya, dari halaman Tagihan & Setoran miliknya.",
+    "loadFailed": "Pembayaran terjadwal tidak dapat dibuka. Coba lagi."
+  }
 }

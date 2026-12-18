@@ -229,6 +229,13 @@
       "closingBalance": "Saldo a fine giornata",
       "continuedPrevious": "Continua nella pagina precedente",
       "continuedNext": "Continua nella pagina successiva"
+    },
+    "scheduled": {
+      "badge": "Pianificato",
+      "badgeTitle": "Previsto da Fatture & Versamenti. Non ancora registrato.",
+      "overdue": "Scaduto",
+      "overdueTitle": "Era dovuto in questa data e non è stato registrato né saltato. Il saldo previsto lo conteggia domani.",
+      "optionsTitle": "Modifica, registra o salta questo pagamento pianificato"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Operazione in contanti {current} di {total}",
     "reconciledLegNote": "L'operazione in {account} che viene eliminata con una riga di trasferimento è riconciliata. Eliminarla modifica una riconciliazione completata in quel conto."
   },
-  "unknownAccount": "Sconosciuto"
+  "unknownAccount": "Sconosciuto",
+  "scheduledActions": {
+    "title": "Pianificato: {name}",
+    "intro": "Questa è l'occorrenza del {date} di una pianificazione in Fatture & Versamenti. Non è ancora stata registrata.",
+    "overdueIntro": "Questa occorrenza era dovuta il {date} e non è ancora stata registrata né saltata.",
+    "occurrence": "Modifica solo questa occorrenza",
+    "occurrenceHint": "Modifica solo l'occorrenza del {date}, come la modifica di una singola occorrenza in Fatture & Versamenti.",
+    "schedule": "Modifica l'intera pianificazione",
+    "scheduleHint": "Modifica la pianificazione stessa e, con essa, ogni occorrenza futura.",
+    "post": "Registra ora",
+    "skip": "Salta questa occorrenza",
+    "notOwn": "Questa pianificazione appartiene al titolare del conto. Solo il titolare può modificarla, dalla propria pagina Fatture & Versamenti.",
+    "loadFailed": "Impossibile aprire il pagamento pianificato. Riprova."
+  }
 }

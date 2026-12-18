@@ -229,6 +229,13 @@
       "closingBalance": "Saldo no fim do dia",
       "continuedPrevious": "Continua na página anterior",
       "continuedNext": "Continua na próxima página"
+    },
+    "scheduled": {
+      "badge": "Agendado",
+      "badgeTitle": "Projetado a partir de Faturas e depósitos. Ainda não lançado.",
+      "overdue": "Atrasado",
+      "overdueTitle": "Vencia nesta data e não foi lançado nem pulado. O saldo projetado o considera amanhã.",
+      "optionsTitle": "Alterar, lançar ou pular este pagamento agendado"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Transação em dinheiro {current} de {total}",
     "reconciledLegNote": "A transação em {account} excluída com uma linha de transferência está conciliada. Excluí-la altera uma conciliação concluída nessa conta."
   },
-  "unknownAccount": "Desconhecido"
+  "unknownAccount": "Desconhecido",
+  "scheduledActions": {
+    "title": "Agendado: {name}",
+    "intro": "Esta é a ocorrência de {date} de um agendamento em Faturas e depósitos. Ainda não foi lançada.",
+    "overdueIntro": "Esta ocorrência vencia em {date} e ainda não foi lançada nem pulada.",
+    "occurrence": "Alterar somente esta ocorrência",
+    "occurrenceHint": "Altera somente a ocorrência de {date}, igual a editar uma ocorrência em Faturas e depósitos.",
+    "schedule": "Alterar o agendamento inteiro",
+    "scheduleHint": "Altera o próprio agendamento e, com ele, todas as ocorrências futuras.",
+    "post": "Lançar agora",
+    "skip": "Pular esta ocorrência",
+    "notOwn": "Este agendamento pertence ao titular da conta. Somente o titular pode alterá-lo, pela própria página Faturas e depósitos.",
+    "loadFailed": "Não foi possível abrir o pagamento agendado. Tente novamente."
+  }
 }

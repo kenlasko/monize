@@ -229,6 +229,13 @@
       "closingBalance": "Saldo na koniec dnia",
       "continuedPrevious": "Ciąg dalszy na poprzedniej stronie",
       "continuedNext": "Ciąg dalszy na następnej stronie"
+    },
+    "scheduled": {
+      "badge": "Zaplanowane",
+      "badgeTitle": "Prognoza z Rachunki i wpłaty. Jeszcze nie zaksięgowano.",
+      "overdue": "Zaległe",
+      "overdueTitle": "Termin przypadał na ten dzień, a pozycja nie została zaksięgowana ani pominięta. Prognozowane saldo uwzględnia ją jutro.",
+      "optionsTitle": "Zmień, zaksięguj lub pomiń tę zaplanowaną płatność"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Transakcja gotówkowa {current} z {total}",
     "reconciledLegNote": "Transakcja na koncie {account} usuwana razem z wierszem przelewu jest uzgodniona. Jej usunięcie zmienia tam zakończone uzgodnienie."
   },
-  "unknownAccount": "Nieznane"
+  "unknownAccount": "Nieznane",
+  "scheduledActions": {
+    "title": "Zaplanowane: {name}",
+    "intro": "To wystąpienie z {date} harmonogramu z Rachunki i wpłaty. Nie zostało jeszcze zaksięgowane.",
+    "overdueIntro": "To wystąpienie miało termin {date} i nie zostało jeszcze zaksięgowane ani pominięte.",
+    "occurrence": "Zmień tylko to wystąpienie",
+    "occurrenceHint": "Zmienia tylko wystąpienie z {date}, tak jak edycja jednego wystąpienia w Rachunki i wpłaty.",
+    "schedule": "Zmień cały harmonogram",
+    "scheduleHint": "Zmienia sam harmonogram, a wraz z nim każde przyszłe wystąpienie.",
+    "post": "Zaksięguj teraz",
+    "skip": "Pomiń to wystąpienie",
+    "notOwn": "Ten harmonogram należy do właściciela konta. Tylko właściciel może go zmienić na swojej stronie Rachunki i wpłaty.",
+    "loadFailed": "Nie udało się otworzyć zaplanowanej płatności. Spróbuj ponownie."
+  }
 }

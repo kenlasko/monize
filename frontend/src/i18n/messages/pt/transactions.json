@@ -229,6 +229,13 @@
       "closingBalance": "Saldo no fim do dia",
       "continuedPrevious": "Continua na página anterior",
       "continuedNext": "Continua na página seguinte"
+    },
+    "scheduled": {
+      "badge": "Agendado",
+      "badgeTitle": "Projetado a partir de Faturas e depósitos. Ainda não registado.",
+      "overdue": "Em atraso",
+      "overdueTitle": "Vencia nesta data e não foi registado nem ignorado. O saldo projetado conta-o amanhã.",
+      "optionsTitle": "Alterar, registar ou ignorar este pagamento agendado"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Transação de dinheiro {current} de {total}",
     "reconciledLegNote": "A transação em {account} eliminada com uma linha de transferência está reconciliada. Eliminá-la altera uma reconciliação concluída nessa conta."
   },
-  "unknownAccount": "Desconhecido"
+  "unknownAccount": "Desconhecido",
+  "scheduledActions": {
+    "title": "Agendado: {name}",
+    "intro": "Esta é a ocorrência de {date} de um agendamento em Faturas e depósitos. Ainda não foi registada.",
+    "overdueIntro": "Esta ocorrência vencia em {date} e ainda não foi registada nem ignorada.",
+    "occurrence": "Alterar apenas esta ocorrência",
+    "occurrenceHint": "Altera apenas a ocorrência de {date}, tal como editar uma ocorrência em Faturas e depósitos.",
+    "schedule": "Alterar todo o agendamento",
+    "scheduleHint": "Altera o próprio agendamento e, com ele, todas as ocorrências futuras.",
+    "post": "Registar agora",
+    "skip": "Ignorar esta ocorrência",
+    "notOwn": "Este agendamento pertence ao titular da conta. Só o titular o pode alterar, a partir da sua página Faturas e depósitos.",
+    "loadFailed": "Não foi possível abrir o pagamento agendado. Tente novamente."
+  }
 }
