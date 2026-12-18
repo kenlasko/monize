@@ -422,6 +422,7 @@ describe('CashFlowForecastChart', () => {
       futureTransactions,
       undefined, // no conversion needed for single-currency
       expect.any(String), // the user's day
+      expect.any(Map), // the loan projections
     );
   });
 
@@ -440,6 +441,7 @@ describe('CashFlowForecastChart', () => {
       [],
       undefined, // no conversion needed for single-currency
       expect.any(String), // the user's day
+      expect.any(Map), // the loan projections
     );
   });
 
@@ -520,6 +522,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         mockConvertToDefault,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -542,6 +545,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
   });
@@ -1002,6 +1006,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String),
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1052,6 +1057,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String),
+        expect.any(Map), // the loan projections
       );
     });
   });
@@ -1080,6 +1086,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1103,6 +1110,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1124,6 +1132,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1146,6 +1155,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
 
@@ -1185,6 +1195,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         undefined,
         expect.any(String), // the user's day
+        expect.any(Map), // the loan projections
       );
     });
   });

@@ -2,6 +2,9 @@ import { LOAN_LIKE_ACCOUNT_TYPES } from '@/lib/minor-unit-booking';
 import { roundMoney } from '@/lib/format';
 import type { LoanOccurrence, ScheduledTransaction } from '@/types/scheduled-transaction';
 
+/** The most occurrences one loan projection prices (spec 8.5; the server's DTO bound). */
+export const LOAN_OCCURRENCES_MAX_COUNT = 60;
+
 /**
  * Whether a schedule may be a loan bill the server prices per occurrence:
  * a non-investment schedule moving money into a loan-like account, on its

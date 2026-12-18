@@ -3,6 +3,7 @@ import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
 import { LOAN_LIKE_ACCOUNT_TYPES } from '@/lib/minor-unit-booking';
+import { loanLineCredit, type LoanProjections } from '@/lib/forecast-loan-credit';
 import { advanceSchedule, isOneTime } from '@/lib/frequency';
 import {
   estimatedOccurrenceAmount,
@@ -41,6 +42,7 @@ const unitsToPlaces = (units: bigint, decimals: number, currencyCode?: string): 
  * never the reporting currency (`docs/specs/money-precision.md` decision 3).
  */
 const REPORTING_MONEY_DECIMALS = FIAT_MONEY_DECIMALS;
+const NO_LOAN_PROJECTIONS: LoanProjections = new Map();
 
 /**
  * The money precision a set of unconverted balances accumulates at: the widest
@@ -157,7 +159,8 @@ export interface ForecastResult {
   unknownEstimates?: string[];
   /**
    * The ids of loan bills whose credit to the loan account is unknown after
-   * the next occurrence (the principal is priced per occurrence by the server).
+   * the next occurrence: the principal is priced per occurrence by the server
+   * (`loanProjections`), and its projection is missing or cannot state it.
    * `points` is empty when it is not. Absent means none.
    */
   unknownLoanCredits?: string[];
@@ -231,6 +234,8 @@ interface Occurrence {
    * all-accounts view counts only `amount` minus these.
    */
   transferLines?: TransferLine[];
+  /** An override states this occurrence's own split lines, so they stand as stated. */
+  ownLines?: boolean;
   /** See `ForecastTransaction.overdueOriginalDate`. */
   overdueOriginalDate?: string;
   /**
@@ -772,6 +777,7 @@ function generateOccurrences(
         ...withDeductions(resolveOccurrence(override, effectiveKey), effectiveKey),
         slotDate: slotKey,
         transferLines: linesFor(override),
+        ownLines: override?.transferLines != null,
       });
     }
     return occurrences;
@@ -811,6 +817,7 @@ function generateOccurrences(
         ...withDeductions(resolveOccurrence(override, effectiveDateKey), effectiveDateKey),
         slotDate: currentDateKey,
         transferLines: linesFor(override),
+        ownLines: override?.transferLines != null,
       });
     }
 
@@ -843,11 +850,11 @@ function isTransfer(transaction: ScheduledTransaction): boolean {
  * `null` when it can (the backend reports the same cases).
  *  - `crossCurrency`: the line is in the SOURCE's currency and arrives in the
  *    target's at a rate fixed when it posts (`crossCurrencyTransfer`).
- *  - `loan`: the server prices a managed loan bill's principal per occurrence
- *    and the client has none, so only the cursor occurrence carries the
- *    template's or the override's line; every later one is unknown. A schedule
- *    the server does not re-price (an investment, or a foreign-currency one it
- *    declines) keeps its chart.
+ *  - `loan`: the server prices a managed loan bill's principal per occurrence,
+ *    so only the cursor occurrence carries the template's or the override's
+ *    line; every later one is read from the server's projection
+ *    (`loanLineCredit`). A schedule the server does not re-price (an
+ *    investment, or a foreign-currency one it declines) keeps its lines.
  */
 function unpricedLineCredit(
   tx: ScheduledTransaction,
@@ -1144,6 +1151,12 @@ export function buildForecast(
    */
   convertAmount?: (amount: number, currencyCode: string) => number | null,
   todayYmd?: string,
+  /**
+   * The server's projection of each loan bill whose later occurrences credit
+   * the forecast account (`loanBillIdsForForecast`). A bill missing from it
+   * leaves those credits unknown, which withholds the series.
+   */
+  loanProjections: LoanProjections = NO_LOAN_PROJECTIONS,
 ): ForecastResult {
   // Remap scheduled investment transactions onto their funding cash account so
   // BUY/SELL/etc. show up in the cash flow forecast for INVESTMENT_CASH accounts.
@@ -1294,9 +1307,17 @@ export function buildForecast(
       const stated =
         unpriced === 'crossCurrency' && targetAccount ? statedLineCredit(tx, targetAccount, lines) : null;
       if (unpriced === 'crossCurrency' && stated === null) crossCurrencyCredits.add(tx.id);
-      if (unpriced === 'loan') unknownLoanCredits.add(tx.id);
+      // A later occurrence's credit to a loan is the principal the server
+      // projects for it (INV-LOAN-009), never the template's line.
+      const loan =
+        unpriced === 'loan' && targetAccount
+          ? loanLineCredit(tx, targetAccount.id, occ.slotDate ?? '', occ.ownLines === true, loanProjections)
+          : null;
+      // Paid off before this slot: the occurrence never posts.
+      if (loan?.kind === 'settled') continue;
+      if (loan?.kind === 'unknown') unknownLoanCredits.add(tx.id);
       const signed = lineInbound
-        ? (stated ?? -lineSum(accountId as string))
+        ? (loan?.kind === 'priced' ? loan.credit : (stated ?? -lineSum(accountId as string)))
         : accountId === 'all' && lines.length > 0
           ? sumMoney([occ.amount, -lineSum()], sourceDecimals)
           : isInbound
@@ -1399,6 +1420,8 @@ export function buildMultiAccountForecast(
   futureTransactions: FutureTransaction[] = [],
   convertAmount?: (amount: number, currencyCode: string) => number | null,
   todayYmd?: string,
+  /** See `buildForecast`. */
+  loanProjections: LoanProjections = NO_LOAN_PROJECTIONS,
 ): MultiAccountForecastResult {
   const accountsById = new Map(accounts.map(a => [a.id, a]));
   const normalized = transactions.map(t => normalizeInvestmentForForecast(t, accountsById));
@@ -1486,7 +1509,12 @@ export function buildMultiAccountForecast(
             ? statedLineCredit(transaction, account, occ.transferLines ?? [])
             : null;
         if (unpriced === 'crossCurrency' && stated === null) crossCurrencyCredits.add(transaction.id);
-        if (unpriced === 'loan') unknownLoanCredits.add(transaction.id);
+        const loan =
+          unpriced === 'loan'
+            ? loanLineCredit(transaction, account.id, occ.slotDate ?? '', occ.ownLines === true, loanProjections)
+            : null;
+        if (loan?.kind === 'settled') continue;
+        if (loan?.kind === 'unknown') unknownLoanCredits.add(transaction.id);
         // Unresolved current FX for an investment occurrence withholds the whole
         // result (issue #1167), the same as a missing display-currency rate. The
         // flag is per-occurrence (F5-2).
@@ -1505,7 +1533,11 @@ export function buildMultiAccountForecast(
           amount: sourceUnknown
             ? 0
             : conv(
-                lineInbound ? (stated ?? -lineTotal) : isInbound ? -occ.amount : occ.amount,
+                lineInbound
+                  ? (loan?.kind === 'priced' ? loan.credit : (stated ?? -lineTotal))
+                  : isInbound
+                    ? -occ.amount
+                    : occ.amount,
                 account.currencyCode,
               ),
           scheduledTransactionId: transaction.id,
