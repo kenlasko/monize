@@ -781,14 +781,17 @@ function ReconcileContent() {
           </div>
         )}
 
-        <p className="mb-6 text-sm">
-          <Link
-            href={`/accounts/${selectedAccountId}`}
-            className="text-blue-600 hover:underline dark:text-blue-400"
-          >
-            {t('complete.viewStatements')}
-          </Link>
-        </p>
+        {/* The loaded account's id, never the ?accountId= text, goes into the href. */}
+        {selectedAccount && (
+          <p className="mb-6 text-sm">
+            <Link
+              href={`/accounts/${selectedAccount.id}`}
+              className="text-blue-600 hover:underline dark:text-blue-400"
+            >
+              {t('complete.viewStatements')}
+            </Link>
+          </p>
+        )}
 
         <div className="flex justify-center space-x-4">
           <Button variant="outline" onClick={() => router.push('/accounts')}>
