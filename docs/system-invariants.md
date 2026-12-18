@@ -688,13 +688,21 @@ Enforcement         Encrypted with EncryptionService (AES-256-GCM). The view typ
                     has privateKeySet: boolean and no field for the key; the
                     table is in INTENTIONALLY_EXCLUDED_TABLES; the column is not
                     named api_key_enc, so the backup key transport ignores it.
+                    Stored SimpleFIN downloads (bank_sync_simplefin_reads,
+                    issue #3134), whose raw responses can echo the access URL,
+                    are encrypted the same way, keyed by the access URL's
+                    SHA-256 rather than the URL, excluded from every backup, and
+                    reach a client only as the redacted rows the mapping makes.
 Concurrency scope   user
 Retry semantics     --
 Crash semantics     --
 Failure response    --
 Required tests      Unit: the credentials view and every controller answer carry
                     no key material (bank-sync-credentials.service.spec.ts and
-                    simplefin-credentials.service.spec.ts).
+                    simplefin-credentials.service.spec.ts). Integration: a
+                    stored download is ciphertext at rest and answers no other
+                    user or access URL
+                    (test/integration/simplefin-read-store.integration.spec.ts).
 Status              enforced
 ```
 

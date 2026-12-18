@@ -1991,6 +1991,11 @@
           "tag": "Thẻ từ loại thao tác của ngân hàng: {tag}"
         }
       },
+      "download": {
+        "fresh": "Đã tải xuống từ SimpleFIN lúc {time}.",
+        "reused": "Đang hiển thị dữ liệu đã tải xuống từ SimpleFIN lúc {time}; không tải xuống lại. Các giao dịch ngân hàng ghi nhận sau thời điểm đó không được liệt kê. Tải xuống lại sẽ dùng một trong các yêu cầu hằng ngày của SimpleFIN.",
+        "again": "Tải xuống lại"
+      },
       "historyBatch": "Lô lịch sử: từ {from} đến {to}.",
       "historyBatchRemaining": "Lô lịch sử: từ {from} đến {to}. Vẫn còn lịch sử. Sau khi nhập lô này, hãy mở bản xem trước của lô tiếp theo.",
       "applyDecisions": "Áp dụng quyết định",

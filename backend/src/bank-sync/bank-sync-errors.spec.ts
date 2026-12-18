@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import {
+  BANK_SYNC_RATE_LIMITED_CODE,
   BankSyncAlreadyRunningException,
   BankSyncCredentialsUnavailableException,
   SYNC_RUNNING_CODE,
@@ -74,6 +75,48 @@ describe("bank-sync error mapping", () => {
       new BankSyncProviderError("unavailable", "socket hang up"),
     );
     expect(unavailable.message).not.toContain("socket hang up");
+  });
+
+  it.each(cases)(
+    "answers %s with a message the provider worded for the person",
+    (kind, status) => {
+      const mapped = mapBankSyncProviderError(
+        new BankSyncProviderError(kind, "SimpleFIN said: quota", 429, null, {
+          shownToUser: true,
+        }),
+      );
+      expect(mapped.getStatus()).toBe(status);
+      expect(mapped.message).toBe("SimpleFIN said: quota");
+    },
+  );
+
+  it("answers a limit with a code and the time of the next request, past the global filter's generic 429", () => {
+    const mapped = mapBankSyncProviderError(
+      new BankSyncProviderError("rate_limited", "Daily limit.", null, null, {
+        retryAt: "2026-12-19T08:00:00.000Z",
+        shownToUser: true,
+      }),
+    );
+    expect(mapped.getResponse()).toEqual({
+      message: "Daily limit.",
+      errorCode: BANK_SYNC_RATE_LIMITED_CODE,
+      retryAt: "2026-12-19T08:00:00.000Z",
+    });
+    expect(
+      describeFailureForClient(
+        new BankSyncProviderError("rate_limited", "Daily limit.", null, null, {
+          shownToUser: true,
+        }),
+      ),
+    ).toEqual({ code: "rate_limited", message: "Daily limit." });
+    const generic = mapBankSyncProviderError(
+      new BankSyncProviderError("rate_limited", "ASPSP_RATE_LIMIT", 429),
+    );
+    expect(generic.getResponse()).toMatchObject({
+      message: expect.stringMatching(/limited how often/),
+      errorCode: BANK_SYNC_RATE_LIMITED_CODE,
+      retryAt: null,
+    });
   });
 
   describe("toBankSyncException", () => {

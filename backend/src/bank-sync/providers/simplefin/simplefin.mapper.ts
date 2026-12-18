@@ -186,7 +186,18 @@ export function simplefinAccountBlocked(
   connectionId: string,
   accountId: string,
 ): boolean {
-  return errors.some((error) => {
+  return (
+    simplefinAccountBlockingErrors(errors, connectionId, accountId).length > 0
+  );
+}
+
+/** The errors that block one account: the ones `simplefinAccountBlocked` counts. */
+export function simplefinAccountBlockingErrors(
+  errors: readonly SimplefinError[],
+  connectionId: string,
+  accountId: string,
+): SimplefinError[] {
+  return errors.filter((error) => {
     const prefix = error.code.split(".")[0];
     if (prefix === "con" && error.connectionId)
       return error.connectionId === connectionId;

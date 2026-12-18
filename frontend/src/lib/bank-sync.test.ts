@@ -267,6 +267,22 @@ describe('bankSyncApi', () => {
       );
     });
 
+    it('asks to download again only when the person does', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+      await bankSyncApi.previewAccount('ba-1', { refresh: true });
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/bank-sync/accounts/ba-1/preview',
+        { refresh: true },
+        { timeout: 120_000 },
+      );
+      await bankSyncApi.previewAccount('ba-1', { refresh: false });
+      expect(apiClient.post).toHaveBeenLastCalledWith(
+        '/bank-sync/accounts/ba-1/preview',
+        undefined,
+        { timeout: 120_000 },
+      );
+    });
+
     it('writes nothing, so it drops no cache when it succeeds', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
       seedCaches();

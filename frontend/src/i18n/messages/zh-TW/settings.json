@@ -1991,6 +1991,11 @@
           "tag": "來自銀行操作類型的標籤：{tag}"
         }
       },
+      "download": {
+        "fresh": "已於 {time} 從 SimpleFIN 下載。",
+        "reused": "顯示的是 {time} 從 SimpleFIN 下載的內容；未重新下載。此後銀行入帳的交易未列出。重新下載會使用 SimpleFIN 的一次每日請求。",
+        "again": "重新下載"
+      },
       "historyBatch": "歷史批次：{from} 至 {to}。",
       "historyBatchRemaining": "歷史批次：{from} 至 {to}。 仍有更多歷史記錄。匯入此批次後，請預覽下一批次。",
       "applyDecisions": "套用決定",

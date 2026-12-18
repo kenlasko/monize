@@ -79,6 +79,11 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       sync.syncAccount(userId, id, null, preview.planFingerprint),
     );
   };
+  // The preview's download is kept for its confirmation (issue #3134); a test
+  // of what happens when the data changes before the confirmation forgets it,
+  // as a "Download again" or 24 hours would.
+  const forgetStoredReads = () =>
+    harness.owner.query("DELETE FROM bank_sync_simplefin_reads");
   const count = async (table: string) =>
     Number(
       (await harness.owner.query("SELECT COUNT(*)::int AS n FROM " + table))[0]
@@ -111,6 +116,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       "bank_sync_accounts",
       "bank_sync_connections",
       "bank_sync_provider_requests",
+      "bank_sync_simplefin_reads",
       "bank_sync_credentials",
       "job_claims",
       "transaction_rule_applications",
@@ -179,6 +185,49 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     );
     expect(Number(row.amount)).toBe(12.3456);
     expect(await count("bank_sync_imported_transactions")).toBe(1);
+  });
+
+  it("confirms a preview from the preview's own download, spending no second request", async () => {
+    jest.mocked(client.accounts).mockClear();
+    const reservations = await count("bank_sync_provider_requests");
+    const preview = await scope(() =>
+      sync.previewAccount(userId, bankId, null),
+    );
+    expect(preview.download).toMatchObject({ reused: false });
+    const spent = jest.mocked(client.accounts).mock.calls.length;
+    expect(spent).toBeGreaterThan(0);
+    expect(
+      await scope(() =>
+        sync.syncAccount(userId, bankId, null, preview.planFingerprint),
+      ),
+    ).toMatchObject({ imported: 1 });
+    expect(client.accounts).toHaveBeenCalledTimes(spent);
+    expect(await count("bank_sync_provider_requests")).toBe(
+      reservations + spent,
+    );
+    const [stored] = await harness.owner.query(
+      "SELECT payload_enc FROM bank_sync_simplefin_reads",
+    );
+    expect(stored.payload_enc).not.toContain("checking posted");
+  });
+
+  it("reviews what a manual sync held from that sync's download, and downloads again only when asked", async () => {
+    await confirm();
+    jest.mocked(client.accounts).mockClear();
+    // A manual sync always downloads.
+    await scope(() => sync.syncAccount(userId, bankId, null));
+    const synced = jest.mocked(client.accounts).mock.calls.length;
+    expect(synced).toBeGreaterThan(0);
+    const reused = await scope(() => sync.previewAccount(userId, bankId, null));
+    expect(client.accounts).toHaveBeenCalledTimes(synced);
+    expect(reused.download).toMatchObject({ reused: true });
+    const fresh = await scope(() =>
+      sync.previewAccount(userId, bankId, null, true),
+    );
+    expect(jest.mocked(client.accounts).mock.calls.length).toBeGreaterThan(
+      synced,
+    );
+    expect(fresh.download).toMatchObject({ reused: false });
   });
 
   it("persists the source balance timestamp through discovery, import and later connection reads", async () => {
@@ -255,6 +304,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     const preview = await localScope(() =>
       sync.previewAccount(userId, bankId, null),
     );
+    await forgetStoredReads();
     jest
       .mocked(client.accounts)
       .mockReset()
@@ -310,6 +360,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
   });
   it("refuses a changed plan after preview without writing anything", async () => {
     const view = await scope(() => sync.previewAccount(userId, bankId, null));
+    await forgetStoredReads();
     jest.mocked(client.accounts).mockImplementation(async () => {
       const data = payload();
       data.accounts[0].transactions[0].amount = "99.0000";
@@ -410,9 +461,10 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     expect((await confirm()).imported).toBe(0);
     data.accounts[0].transactions.pop();
     const changed = await scope(() =>
-      sync.previewAccount(userId, bankId, null),
+      sync.previewAccount(userId, bankId, null, true),
     );
     data.accounts[0].transactions.pop();
+    await forgetStoredReads();
     await expect(
       scope(() =>
         sync.syncAccount(userId, bankId, null, changed.planFingerprint),
@@ -430,6 +482,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       sync.previewAccount(userId, bankId, null),
     );
     const newerCursor = preview.history!.dateTo;
+    await forgetStoredReads();
     jest.mocked(client.accounts).mockImplementationOnce(async () => {
       await harness.owner.query(
         "UPDATE bank_sync_accounts SET backfill_through=$2 WHERE id=$1",
@@ -483,8 +536,16 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
         syncFromDate: start,
       }),
     );
+    // Most of the day's requests are already spent, so the history runs into
+    // the quota and has to wait for it to replenish.
+    await harness.owner.query(
+      "INSERT INTO bank_sync_provider_requests(user_id,credential_id) SELECT user_id,id FROM bank_sync_credentials, generate_series(1,20) WHERE user_id=$1",
+      [userId],
+    );
     let replenishments = 0;
+    const requestsBefore: number[] = [];
     for (const id of [bankId, card]) {
+      requestsBefore.push(jest.mocked(client.accounts).mock.calls.length);
       for (let batch = 0; batch < 9; batch++) {
         const before = (
           await harness.owner.query(
@@ -551,6 +612,11 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       }
     }
     expect(replenishments).toBeGreaterThan(0);
+    // The card's batches cover the dates the checking account's downloads
+    // did, so its whole history came from those downloads (issue #3134).
+    expect(jest.mocked(client.accounts).mock.calls.length).toBe(
+      requestsBefore[1],
+    );
     expect(await count("bank_sync_imported_transactions")).toBe(732);
     expect(await count("transactions")).toBe(732);
   });
@@ -626,7 +692,9 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       [connectionId],
     );
     await harness.module.get(BankSyncCronService).handleDailySync();
-    expect(zones.length).toBeGreaterThan(2);
+    // The preview and the daily sync download; the confirmation reads the
+    // preview's download, mapped again in the same time zone.
+    expect(zones.length).toBeGreaterThanOrEqual(2);
     expect(zones.every((zone) => zone === "America/Toronto")).toBe(true);
   });
 });

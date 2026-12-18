@@ -316,6 +316,12 @@ export interface BankSyncPreview {
   difference: string | null;
   /** Sent back with the sync so it imports exactly these rows. */
   planFingerprint: string;
+  /**
+   * When the bank data shown was downloaded, and whether a stored download of
+   * the last 24 hours answered instead of a new request (SimpleFIN). Null, or
+   * absent from an older server, for a provider that is always read live.
+   */
+  download?: { fetchedAt: string; reused: boolean } | null;
 }
 
 /** The outcome of syncing one bank account (spec section 7). */

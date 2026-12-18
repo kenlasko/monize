@@ -105,6 +105,12 @@ export function BankSyncAccountRow({
   const accountModal = useFormModal<Account>();
   const [dialog, setDialog] = useState<LinkDialogState | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // "Sync now" opens the preview on a fresh download; "Preview" may reuse one.
+  const [previewFresh, setPreviewFresh] = useState(false);
+  const openPreview = (fresh: boolean) => {
+    setPreviewFresh(fresh);
+    setPreviewOpen(true);
+  };
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
@@ -202,7 +208,7 @@ export function BankSyncAccountRow({
 
   const handleSync = async () => {
     if (bankAccount.needsPreview) {
-      setPreviewOpen(true);
+      openPreview(true);
       return;
     }
     setSyncing(true);
@@ -373,7 +379,7 @@ export function BankSyncAccountRow({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setPreviewOpen(true)}
+                onClick={() => openPreview(false)}
                 disabled={controlsDisabled}
               >
                 {t("preview")}
@@ -530,6 +536,7 @@ export function BankSyncAccountRow({
           isOpen
           bankAccountId={bankAccount.id}
           accountName={linkedAccount?.name ?? name}
+          refresh={previewFresh}
           onClose={() => {
             setPreviewOpen(false);
             // A failed preview can have recorded a lapsed consent on the connection.

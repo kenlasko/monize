@@ -29,6 +29,11 @@ interface BankSyncPreviewModalProps {
   bankAccountId: string;
   /** The Monize account the rows would go into, by name. */
   accountName: string;
+  /**
+   * Download from the bank rather than reuse the last day's SimpleFIN
+   * download: a manual "Sync now" is always fresh. Its retries are too.
+   */
+  refresh?: boolean;
   onClose: () => void;
   /** The sync that confirmed the preview finished; the modal has closed its own business. */
   onImported: (result: BankSyncResult) => void;
@@ -71,12 +76,13 @@ export function BankSyncPreviewModal({
   isOpen,
   bankAccountId,
   accountName,
+  refresh = false,
   onClose,
   onImported,
   onOutcomeUnknown,
 }: BankSyncPreviewModalProps) {
   const t = useTranslations('settings.bankSync.preview');
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDateTime } = useDateFormat();
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [filter, setFilter] = useState<PreviewFilter>('all');
   const [importing, setImporting] = useState(false);
@@ -94,10 +100,10 @@ export function BankSyncPreviewModal({
   // one when React runs it twice in development.
   const startedFor = useRef<string | null>(null);
 
-  const fetchPreview = useCallback(async () => {
+  const fetchPreview = useCallback(async (refresh = false) => {
     const request = ++latestRequest.current;
     try {
-      const preview = await bankSyncApi.previewAccount(bankAccountId);
+      const preview = await bankSyncApi.previewAccount(bankAccountId, { refresh });
       if (request !== latestRequest.current) return;
       setFilter(initialPreviewFilter(preview));
       // A choice about a row the bank still lists as new stands; one about a row
@@ -112,17 +118,20 @@ export function BankSyncPreviewModal({
     }
   }, [bankAccountId, prune, pruneDuplicates]);
 
-  const reload = useCallback(() => {
-    setLoaded({ state: 'loading' });
-    return fetchPreview();
-  }, [fetchPreview]);
+  const reload = useCallback(
+    (refresh = false) => {
+      setLoaded({ state: 'loading' });
+      return fetchPreview(refresh);
+    },
+    [fetchPreview],
+  );
 
   // The modal is mounted when it is opened, and this is the one read it starts.
   useEffect(() => {
     if (startedFor.current === bankAccountId) return;
     startedFor.current = bankAccountId;
-    void fetchPreview();
-  }, [bankAccountId, fetchPreview]);
+    void fetchPreview(refresh);
+  }, [bankAccountId, fetchPreview, refresh]);
 
   const ready = loaded.state === 'ready' ? loaded.preview : null;
   const chosen = ready ? selection.selectionFor(selectableKeys(ready.rows)) : null;
@@ -248,13 +257,34 @@ export function BankSyncPreviewModal({
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
             {getErrorMessage(loaded.error, t('loadFailed'))}
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void reload(refresh)}>
             {t('retry')}
           </Button>
         </div>
       )}
       {ready && (
         <ImportPreviewRuleTestProvider scope={ready}>
+          {ready.download && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+              <p role="status">
+                {t(ready.download.reused ? 'download.reused' : 'download.fresh', {
+                  time: formatDateTime(ready.download.fetchedAt),
+                })}
+              </p>
+              {/* A download seconds old is not worth another of the day's requests. */}
+              {ready.download.reused && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void reload(true)}
+                  disabled={busy}
+                >
+                  {t('download.again')}
+                </Button>
+              )}
+            </div>
+          )}
           {ready.history && (
             <p role="status" className="mb-3 text-sm">
               {t(ready.history.remaining ? 'historyBatchRemaining' : 'historyBatch', {

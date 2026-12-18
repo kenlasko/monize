@@ -1991,6 +1991,11 @@
           "tag": "Tag from the bank's operation type: {tag}"
         }
       },
+      "download": {
+        "fresh": "Downloaded from SimpleFIN at {time}.",
+        "reused": "Showing what was downloaded from SimpleFIN at {time}; nothing was downloaded again. Transactions the bank posted since then are not listed. Downloading again uses one of SimpleFIN's daily requests.",
+        "again": "Download again"
+      },
       "historyBatch": "History batch: {from} to {to}.",
       "historyBatchRemaining": "History batch: {from} to {to}. More history remains; preview the next batch after importing this one.",
       "applyDecisions": "Apply decisions",

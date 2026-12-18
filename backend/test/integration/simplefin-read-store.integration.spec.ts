@@ -1,0 +1,263 @@
+import { ConfigService } from "@nestjs/config";
+import { hashToken } from "@/auth/crypto.util";
+import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
+import { BankSyncProviderRegistry } from "@/bank-sync/providers/bank-sync-provider.registry";
+import { withScopedDb } from "@/common/db/scoped-db";
+import { withSystemContext, withUserContext } from "@/common/db/with-context";
+import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
+import { SimplefinRequestBudgetService } from "@/bank-sync/simplefin-request-budget.service";
+import {
+  SIMPLEFIN_STORED_READ_MAX_CHARS,
+  SimplefinReadStoreService,
+  type SimplefinReadKey,
+  type SimplefinReadRange,
+} from "@/bank-sync/simplefin-read-store.service";
+import {
+  simplefinAccessUrl,
+  testEncryption,
+} from "@/bank-sync/bank-sync-testing";
+import {
+  createEnforcedIntegrationModule,
+  createTestUserDirect,
+  type EnforcedIntegrationHarness,
+} from "../helpers/integration-setup";
+
+/**
+ * Stored SimpleFIN downloads (issue #3134): what answers a preview, what a
+ * newer read replaces, what expires, and that nothing crosses users, access
+ * URLs or the plain-text boundary.
+ */
+describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
+  jest.setTimeout(180000);
+  let harness: EnforcedIntegrationHarness;
+  let store: SimplefinReadStoreService;
+  let setup: SimplefinCredentialsService;
+  let credentials: BankSyncCredentialsService;
+  let alice: string;
+  let bob: string;
+  let key: SimplefinReadKey;
+  const access = simplefinAccessUrl(
+    "https://beta-bridge.simplefin.org/simplefin/test",
+    "demo-user",
+    "demo-opaque",
+  );
+  const scoped = <T>(userId: string, fn: () => Promise<T>) =>
+    withUserContext(userId, fn);
+  const PAYLOAD = { accounts: [{ id: "a", memo: "Coffee shop" }] };
+  const OCTOBER = {
+    dateFrom: "2026-10-01",
+    dateTo: "2026-10-31",
+    padded: true,
+  };
+  const rows = () =>
+    harness.owner.query(
+      "SELECT TO_CHAR(date_from, 'YYYY-MM-DD') AS date_from, payload_enc FROM bank_sync_simplefin_reads ORDER BY date_from",
+    ) as Promise<Array<{ date_from: string; payload_enc: string }>>;
+
+  beforeAll(async () => {
+    harness = await createEnforcedIntegrationModule([]);
+    store = new SimplefinReadStoreService(harness.app, testEncryption());
+    credentials = new BankSyncCredentialsService(
+      harness.app,
+      testEncryption(),
+      new ConfigService(),
+      {} as BankSyncProviderRegistry,
+    );
+    setup = new SimplefinCredentialsService(
+      harness.app,
+      testEncryption(),
+      new SimplefinRequestBudgetService(harness.app),
+    );
+    alice = (
+      await createTestUserDirect(harness.owner, {
+        email: "simplefin-reads-alice@example.com",
+      })
+    ).id;
+    bob = (
+      await createTestUserDirect(harness.owner, {
+        email: "simplefin-reads-bob@example.com",
+      })
+    ).id;
+  });
+  afterAll(async () => {
+    if (harness) await harness.close();
+  });
+  beforeEach(async () => {
+    await harness.owner.query("DELETE FROM bank_sync_connections");
+    await harness.owner.query("DELETE FROM bank_sync_simplefin_reads");
+    await harness.owner.query("DELETE FROM bank_sync_credentials");
+    await scoped(alice, () => setup.storeClaimedAccessUrl(alice, access));
+    const { credentialId } = await scoped(alice, () =>
+      credentials.resolveCredentials(alice, "simplefin"),
+    );
+    key = { userId: alice, credentialId, accessUrlHash: hashToken(access) };
+  });
+
+  it("stores a read encrypted and answers a range inside it", async () => {
+    const fetchedAt = await scoped(alice, () =>
+      store.save(key, OCTOBER, false, [PAYLOAD]),
+    );
+    expect(fetchedAt).not.toBeNull();
+    const [row] = await rows();
+    expect(row.payload_enc).not.toContain("Coffee shop");
+    await expect(
+      scoped(alice, () =>
+        store.find(key, {
+          dateFrom: "2026-10-05",
+          dateTo: "2026-10-20",
+          padded: true,
+        }),
+      ),
+    ).resolves.toEqual({ fetchedAt, payloads: [PAYLOAD] });
+  });
+
+  it("answers no range it does not cover", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    for (const range of [
+      { dateFrom: "2026-09-30", dateTo: "2026-10-20", padded: true },
+      { dateFrom: "2026-10-05", dateTo: "2026-11-01", padded: true },
+    ])
+      await expect(scoped(alice, () => store.find(key, range))).resolves.toBe(
+        null,
+      );
+  });
+
+  it("answers a later end date from a read that reached the day it was fetched", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, true, [PAYLOAD]));
+    await expect(
+      scoped(alice, () =>
+        store.find(key, {
+          dateFrom: "2026-10-05",
+          dateTo: "2026-11-01",
+          padded: true,
+        }),
+      ),
+    ).resolves.toMatchObject({ payloads: [PAYLOAD] });
+  });
+
+  it("answers nobody else, and no other access URL", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    await expect(
+      scoped(bob, () => store.find({ ...key, userId: bob }, OCTOBER)),
+    ).resolves.toBeNull();
+    expect(
+      await scoped(bob, () =>
+        withScopedDb(harness.app, (m) =>
+          m.query("SELECT id FROM bank_sync_simplefin_reads"),
+        ),
+      ),
+    ).toEqual([]);
+    await expect(
+      scoped(alice, () =>
+        store.find({ ...key, accessUrlHash: hashToken("rotated") }, OCTOBER),
+      ),
+    ).resolves.toBeNull();
+  });
+
+  it("stops answering after 24 hours, and the purge deletes it", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    await harness.owner.query(
+      "UPDATE bank_sync_simplefin_reads SET fetched_at = clock_timestamp() - INTERVAL '25 hours'",
+    );
+    await expect(scoped(alice, () => store.find(key, OCTOBER))).resolves.toBe(
+      null,
+    );
+    await expect(withSystemContext(() => store.purgeExpired())).resolves.toBe(
+      1,
+    );
+    expect(await rows()).toEqual([]);
+  });
+
+  it("replaces the reads a newer one covers or makes pointless, and keeps the rest", async () => {
+    const save = (hash: string, range: SimplefinReadRange) =>
+      scoped(alice, () =>
+        store.save({ ...key, accessUrlHash: hash }, range, false, [PAYLOAD]),
+      );
+    await save(hashToken("old"), {
+      dateFrom: "2026-08-01",
+      dateTo: "2026-08-02",
+      padded: true,
+    });
+    await save(key.accessUrlHash, {
+      dateFrom: "2026-10-10",
+      dateTo: "2026-10-20",
+      padded: true,
+    });
+    await save(key.accessUrlHash, {
+      dateFrom: "2026-09-01",
+      dateTo: "2026-09-15",
+      padded: true,
+    });
+    await save(key.accessUrlHash, OCTOBER);
+    // The old access URL's read went with the first read stored after it; the
+    // 10-20 October read is inside the new one; September is kept.
+    expect((await rows()).map((row) => row.date_from)).toEqual([
+      "2026-09-01",
+      "2026-10-01",
+    ]);
+  });
+
+  it("answers a reader outside UTC only from a padded read", async () => {
+    const unpadded = { ...OCTOBER, padded: false };
+    await scoped(alice, () => store.save(key, unpadded, false, [PAYLOAD]));
+    await expect(scoped(alice, () => store.find(key, OCTOBER))).resolves.toBe(
+      null,
+    );
+    await expect(
+      scoped(alice, () => store.find(key, unpadded)),
+    ).resolves.toMatchObject({ payloads: [PAYLOAD] });
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    // The padded read replaced the unpadded one and answers both readers.
+    expect(await rows()).toHaveLength(1);
+    await expect(
+      scoped(alice, () => store.find(key, unpadded)),
+    ).resolves.toMatchObject({ payloads: [PAYLOAD] });
+    // An unpadded read cannot stand in for a padded one, so it keeps it.
+    await scoped(alice, () => store.save(key, unpadded, false, [PAYLOAD]));
+    expect(await rows()).toHaveLength(2);
+    await expect(
+      scoped(alice, () => store.find(key, OCTOBER)),
+    ).resolves.toMatchObject({ payloads: [PAYLOAD] });
+  });
+
+  it("drops the reads a newer download supersedes even when it is too large to keep", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    const large = { memo: "x".repeat(SIMPLEFIN_STORED_READ_MAX_CHARS) };
+    await expect(
+      scoped(alice, () => store.save(key, OCTOBER, false, [large])),
+    ).resolves.toBeNull();
+    // A confirmation must not answer from the read older than its preview's.
+    expect(await rows()).toEqual([]);
+    await expect(scoped(alice, () => store.find(key, OCTOBER))).resolves.toBe(
+      null,
+    );
+  });
+
+  it("drops the reads a newer download supersedes when storing it fails", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    // A payload PostgreSQL refuses: a NUL character cannot be stored in TEXT.
+    const encryption = testEncryption();
+    jest.spyOn(encryption, "encrypt").mockReturnValue("\u0000");
+    const failing = new SimplefinReadStoreService(harness.app, encryption);
+    await expect(
+      scoped(alice, () => failing.save(key, OCTOBER, false, [PAYLOAD])),
+    ).resolves.toBeNull();
+    expect(await rows()).toEqual([]);
+  });
+
+  it("dies with the credential", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    await harness.owner.query("DELETE FROM bank_sync_credentials");
+    expect(await rows()).toEqual([]);
+  });
+
+  it("downloads again rather than answering a read it cannot decrypt", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    await harness.owner.query(
+      "UPDATE bank_sync_simplefin_reads SET payload_enc = 'not-ciphertext'",
+    );
+    await expect(scoped(alice, () => store.find(key, OCTOBER))).resolves.toBe(
+      null,
+    );
+  });
+});

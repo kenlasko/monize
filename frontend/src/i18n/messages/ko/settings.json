@@ -1991,6 +1991,11 @@
           "tag": "은행의 작업 유형에서 만든 태그: {tag}"
         }
       },
+      "download": {
+        "fresh": "{time}에 SimpleFIN에서 다운로드했습니다.",
+        "reused": "{time}에 SimpleFIN에서 다운로드한 내용을 표시합니다. 다시 다운로드하지 않았습니다. 그 이후 은행이 기록한 거래는 표시되지 않습니다. 다시 다운로드하면 SimpleFIN의 일일 요청 중 하나를 사용합니다.",
+        "again": "다시 다운로드"
+      },
       "historyBatch": "거래 내역 묶음: {from}~{to}.",
       "historyBatchRemaining": "거래 내역 묶음: {from}~{to}. 남은 내역이 있습니다. 이 묶음을 가져온 후 다음 묶음의 미리보기를 여세요.",
       "applyDecisions": "결정 적용",

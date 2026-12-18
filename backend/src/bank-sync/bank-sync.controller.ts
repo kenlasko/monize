@@ -49,6 +49,7 @@ import { LinkDefaultsQueryDto } from "./dto/link-defaults-query.dto";
 import { ListInstitutionsQueryDto } from "./dto/list-institutions-query.dto";
 import { RemoveBankSyncExceptionsDto } from "./dto/remove-bank-sync-exceptions.dto";
 import { SaveBankSyncCredentialsDto } from "./dto/save-bank-sync-credentials.dto";
+import { PreviewBankSyncAccountDto } from "./dto/preview-bank-sync-account.dto";
 import { SyncBankSyncAccountDto } from "./dto/sync-bank-sync-account.dto";
 import { UpdateBankSyncConnectionDto } from "./dto/update-bank-sync-connection.dto";
 import {
@@ -269,12 +270,14 @@ export class BankSyncController {
   previewAccount(
     @Request() req: AuthedRequest,
     @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto?: PreviewBankSyncAccountDto,
     @Headers("user-agent") userAgent?: string,
   ): Promise<BankSyncPreviewView> {
     return this.bankSync.previewAccount(
       req.user.id,
       id,
       psuContextOf(req, userAgent),
+      dto?.refresh === true,
     );
   }
 

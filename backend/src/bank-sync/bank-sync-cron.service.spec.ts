@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { SimplefinReadStoreService } from "./simplefin-read-store.service";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { getRequestContext } from "../common/request-context";
@@ -88,6 +91,9 @@ const accountRow = (
 });
 
 describe("BankSyncCronService", () => {
+  const storedReads: jest.Mocked<
+    Pick<SimplefinReadStoreService, "purgeExpired">
+  > = { purgeExpired: jest.fn() };
   const { manager, dataSource } = createScopedDbMocks();
   const bankSync: jest.Mocked<Pick<BankSyncService, "syncAccountEntry">> &
     Pick<BankSyncService, "withReadContext"> = {
@@ -150,6 +156,7 @@ describe("BankSyncCronService", () => {
         { provide: JobClaimService, useValue: jobClaims },
         { provide: BankSyncService, useValue: bankSync },
         { provide: BankSyncOutcomeNotifier, useValue: notifier },
+        { provide: SimplefinReadStoreService, useValue: storedReads },
       ],
     }).compile();
     service = module.get(BankSyncCronService);
@@ -305,6 +312,31 @@ describe("BankSyncCronService", () => {
     await service.handleDailySync();
     expect(jobClaims.claimOnce).not.toHaveBeenCalled();
     expect(service["logger"].log).not.toHaveBeenCalled();
+  });
+
+  describe("the hourly purge of stored SimpleFIN downloads (issue #3134)", () => {
+    it("deletes the expired ones of every user, under a system context", async () => {
+      storedReads.purgeExpired.mockImplementation(async () => {
+        expect(getRequestContext()?.system).toBe(true);
+        return 3;
+      });
+      await service.purgeExpiredReads();
+      expect(storedReads.purgeExpired).toHaveBeenCalledTimes(1);
+    });
+
+    it("logs a failure rather than throwing it into the scheduler", async () => {
+      storedReads.purgeExpired.mockRejectedValue(new Error("db down"));
+      await expect(service.purgeExpiredReads()).resolves.toBeUndefined();
+      expect(service["logger"].error).toHaveBeenCalled();
+    });
+
+    it("runs every hour", () => {
+      const source = readFileSync(
+        join(__dirname, "bank-sync-cron.service.ts"),
+        "utf8",
+      );
+      expect(source).toContain('@Cron("41 * * * *", { timeZone: "UTC" })');
+    });
   });
 
   describe("a bank account that still needs its preview (spec section 7a)", () => {

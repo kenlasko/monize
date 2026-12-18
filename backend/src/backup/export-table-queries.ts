@@ -168,6 +168,9 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "bank_sync_credentials",
   // Provider request reservations are instance-local quota state, not portable financial data.
   "bank_sync_provider_requests",
+  // Stored SimpleFIN downloads (issue #3134) are encrypted under this
+  // instance's ENCRYPTION_KEY and expire within 24 hours: a cache, not data.
+  "bank_sync_simplefin_reads",
   "bank_sync_connections",
   "bank_sync_accounts",
   "bank_sync_imported_transactions",

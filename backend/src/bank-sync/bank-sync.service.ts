@@ -168,7 +168,16 @@ export class BankSyncService {
     @Optional() private readonly simplefin?: SimplefinProvider,
   ) {}
 
-  /** Operation-scoped sharing; no cache survives a preview, sync or daily run. */
+  /**
+   * Let `run`'s SimpleFIN reads be answered from a stored download of the last
+   * 24 hours (issue #3134): only a preview and the confirmation of its plan.
+   * A manual sync and the daily sync always download.
+   */
+  private withStoredReads<T>(run: () => Promise<T>): Promise<T> {
+    return this.simplefin ? this.simplefin.withStoredReads(run) : run();
+  }
+
+  /** Operation-scoped sharing of one read across the accounts a sync reads. */
   withReadContext<T>(
     userId: string,
     ids: readonly string[],
@@ -390,6 +399,7 @@ export class BankSyncService {
     userId: string,
     bankAccountId: string,
     psu: PsuContext | null,
+    refresh = false,
   ): Promise<BankSyncPreviewView> {
     try {
       return await this.underLease(
@@ -397,7 +407,13 @@ export class BankSyncService {
         bankAccountId,
         false,
         async ({ ctx, credentials }) => {
-          const fetched = await this.fetchAndPlan(ctx, credentials, psu);
+          // A preview reuses the last day's download unless the person asked
+          // to download again.
+          const fetched = refresh
+            ? await this.fetchAndPlan(ctx, credentials, psu)
+            : await this.withStoredReads(() =>
+                this.fetchAndPlan(ctx, credentials, psu),
+              );
           return this.previewer.build({
             userId,
             bankAccountId,
@@ -406,6 +422,7 @@ export class BankSyncService {
             plannedCurrencyCode: ctx.account.currencyCode,
             explained: fetched.explained,
             balance: fetched.balance,
+            download: fetched.download,
             tagOperationType: ctx.connection.tagOperationType,
             profile: resolveConnectionProfile(ctx.connection),
           });
@@ -490,11 +507,13 @@ export class BankSyncService {
               "Open the preview for this bank account and confirm the first import before it is synced automatically.",
             ),
           );
-        const { explained, balance } = await this.fetchAndPlan(
-          ctx,
-          credentials,
-          psu,
-        );
+        // The confirmation of a preview's plan reads what the preview read
+        // (a stored download, issue #3134); a sync without one downloads.
+        const { explained, balance } = expectedFingerprint
+          ? await this.withStoredReads(() =>
+              this.fetchAndPlan(ctx, credentials, psu),
+            )
+          : await this.fetchAndPlan(ctx, credentials, psu);
         const { plan } = explained;
 
         // Step 5: the one write transaction.
@@ -662,6 +681,7 @@ export class BankSyncService {
   ): Promise<{
     explained: ExplainedBankImport;
     balance: NormalizedBankBalance | null;
+    download: { fetchedAt: string; reused: boolean } | null;
   }> {
     const { link, connection, account } = ctx;
     const today = todayYMD();
@@ -715,7 +735,7 @@ export class BankSyncService {
         remaining: window.dateTo < today,
         refused: explained.plan.refused,
       };
-    return { explained, balance };
+    return { explained, balance, download: read.download ?? null };
   }
 
   /**

@@ -1991,6 +1991,11 @@
           "tag": "Etiqueta do tipo de operação do banco: {tag}"
         }
       },
+      "download": {
+        "fresh": "Transferido do SimpleFIN em {time}.",
+        "reused": "A mostrar o que foi transferido do SimpleFIN em {time}; nada foi transferido de novo. As transações que o banco registou desde então não são apresentadas. Transferir de novo usa um dos pedidos diários do SimpleFIN.",
+        "again": "Transferir de novo"
+      },
       "historyBatch": "Lote do histórico: de {from} a {to}.",
       "historyBatchRemaining": "Lote do histórico: de {from} a {to}. Há mais histórico. Após esta importação, abra a pré-visualização do lote seguinte.",
       "applyDecisions": "Aplicar decisões",

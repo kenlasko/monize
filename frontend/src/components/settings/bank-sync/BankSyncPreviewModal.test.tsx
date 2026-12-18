@@ -45,6 +45,7 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 vi.mock('@/hooks/useDateFormat', () => ({
   useDateFormat: () => ({
     formatDate: (d: string) => `on ${d.slice(0, 10)}`,
+    formatDateTime: (d: string) => `at ${d}`,
     dateFormat: 'YYYY-MM-DD',
     datePattern: 'YYYY-MM-DD',
   }),
@@ -143,20 +144,26 @@ const axiosFailure = (status?: number, message = `Server said ${status}`) =>
         },
   );
 
-function renderModal(over: { strict?: boolean } = {}) {
+function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
   const props = {
     onClose: vi.fn(),
     onImported: vi.fn(),
     onOutcomeUnknown: vi.fn(),
   };
   const modal = (
-    <BankSyncPreviewModal isOpen bankAccountId="ba-1" accountName="Checking" {...props} />
+    <BankSyncPreviewModal
+      isOpen
+      bankAccountId="ba-1"
+      accountName="Checking"
+      refresh={over.refresh}
+      {...props}
+    />
   );
   const view = render(over.strict ? <StrictMode>{modal}</StrictMode> : modal);
   return { ...props, ...view };
 }
 
-const loaded = async (over: { strict?: boolean } = {}) => {
+const loaded = async (over: { strict?: boolean; refresh?: boolean } = {}) => {
   let view!: ReturnType<typeof renderModal>;
   await act(async () => {
     view = renderModal(over);
@@ -202,7 +209,7 @@ describe('BankSyncPreviewModal', () => {
       mockPreviewAccount.mockReturnValue(new Promise(() => {}));
       await loaded();
       expect(mockPreviewAccount).toHaveBeenCalledTimes(1);
-      expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1');
+      expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false });
       expect(screen.getByText('Preview import into Checking')).toBeInTheDocument();
       expect(screen.getByText('Reading the bank...')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Import|Confirm/ })).toBeDisabled();
@@ -237,6 +244,76 @@ describe('BankSyncPreviewModal', () => {
       mockPreviewAccount.mockRejectedValueOnce(axiosFailure(503, ''));
       await loaded();
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not preview this account');
+    });
+  });
+
+  describe('when the bank data was downloaded (issue #3134)', () => {
+    it('says the data shown was downloaded earlier and not again', async () => {
+      mockPreviewAccount.mockResolvedValue(
+        preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true } }),
+      );
+      await loaded();
+      expect(await screen.findByText(/Showing what was downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z/)).toBeInTheDocument();
+    });
+
+    it('says when a new download was made', async () => {
+      mockPreviewAccount.mockResolvedValue(
+        preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: false } }),
+      );
+      await loaded();
+      expect(await screen.findByText('Downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z.')).toBeInTheDocument();
+    });
+
+    it('downloads again only when the person asks', async () => {
+      mockPreviewAccount.mockResolvedValue(
+        preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true } }),
+      );
+      await loaded();
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Download again' }));
+      });
+      expect(mockPreviewAccount).toHaveBeenCalledTimes(2);
+      expect(mockPreviewAccount).toHaveBeenLastCalledWith('ba-1', { refresh: true });
+    });
+
+    it('offers no second download of data it has just downloaded', async () => {
+      mockPreviewAccount.mockResolvedValue(
+        preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: false } }),
+      );
+      await loaded();
+      expect(await screen.findByText('Downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Download again' })).not.toBeInTheDocument();
+    });
+
+    it('downloads fresh when opened for a manual sync, and retries fresh too', async () => {
+      mockPreviewAccount.mockRejectedValueOnce(axiosFailure(503, 'SimpleFIN is down.'));
+      await loaded({ refresh: true });
+      expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: true });
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+      });
+      expect(mockPreviewAccount).toHaveBeenCalledTimes(2);
+      expect(mockPreviewAccount).toHaveBeenLastCalledWith('ba-1', { refresh: true });
+    });
+
+    it('says nothing about a download for a provider read live', async () => {
+      await loaded();
+      expect(await screen.findByText('Monize balance now')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Download again' })).not.toBeInTheDocument();
+    });
+
+    it('shows which limit was hit and when the next request can be made, as the server words it', async () => {
+      mockPreviewAccount.mockRejectedValueOnce(
+        axiosFailure(
+          429,
+          'Nothing was downloaded: this read needs 1 SimpleFIN requests and only 0 of the 24 that Monize allows itself in any 24 hours are left. The next request can be made at Dec 19, 2026, 8:00 AM.',
+        ),
+      );
+      await loaded();
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('only 0 of the 24');
+      expect(alert).toHaveTextContent('The next request can be made at Dec 19, 2026, 8:00 AM.');
+      expect(alert).not.toHaveTextContent('a few minutes');
     });
   });
 
