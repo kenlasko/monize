@@ -65,6 +65,8 @@ import {
 import type { LoanFeeInput } from '@/types/loan-fee';
 import { AssetFields } from './AssetFields';
 import { AccountExportModal } from './AccountExportModal';
+import { AccountFormDocuments } from './AccountFormDocuments';
+import type { StagedAttachment } from '@/types/attachment';
 import { LoanPaymentSetupDialog } from './LoanPaymentSetupDialog';
 
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
@@ -375,6 +377,12 @@ interface AccountFormProps {
    * and nothing is written until it is saved.
    */
   preselectedMortgageType?: MortgageType;
+  /**
+   * A new account's documents, held by the modal that creates it and
+   * uploaded once the account exists. An edit manages saved documents instead.
+   */
+  stagedDocuments?: StagedAttachment[];
+  onStagedDocumentsChange?: (files: StagedAttachment[]) => void;
 }
 
 export function AccountForm({
@@ -385,6 +393,8 @@ export function AccountForm({
   onDirtyChange,
   submitRef,
   preselectedMortgageType,
+  stagedDocuments,
+  onStagedDocumentsChange,
 }: AccountFormProps) {
   const t = useTranslations('accounts');
   const ts = useTranslations('sharedExpenses');
@@ -529,7 +539,11 @@ export function AccountForm({
         },
   });
 
-  useFormDirtyNotify(isDirty, onDirtyChange);
+  // A staged document is an unsaved change: closing the window drops it.
+  useFormDirtyNotify(
+    isDirty || (stagedDocuments !== undefined && stagedDocuments.length > 0),
+    onDirtyChange,
+  );
 
   // Applied as an edit rather than as a default, so the field is dirty: the
   // unsaved-changes prompt guards it and the save sends it like a choice
@@ -1722,6 +1736,12 @@ export function AccountForm({
           </div>
         )}
       </div>
+
+      <AccountFormDocuments
+        account={account}
+        stagedFiles={stagedDocuments}
+        onStagedFilesChange={onStagedDocumentsChange}
+      />
 
       {/* Inline create-institution modal (stacked on top of the account form) */}
       {account && account.jointGranteeCount !== undefined && (

@@ -4,7 +4,12 @@ import {
   ATTACHMENT_STORE_UNREACHABLE_CODE,
   isStoreUnreachable,
 } from './attachments';
-import { attachmentsApi, ATTACHMENT_BYTES_TIMEOUT_MS } from './attachments';
+import {
+  attachmentsApi,
+  attachmentParentPath,
+  ATTACHMENT_BYTES_TIMEOUT_MS,
+} from './attachments';
+import type { AttachmentParent } from '@/types/attachment';
 import { invalidateCache } from './apiCache';
 
 vi.mock('./api', () => ({
@@ -47,6 +52,23 @@ describe('attachmentsApi.list', () => {
   });
 });
 
+describe('attachmentParentPath', () => {
+  it.each<[AttachmentParent, string]>([
+    [{ transactionId: 'tx-1' }, '/transactions/tx-1/attachments'],
+    [{ warrantyId: 'w-1' }, '/warranties/w-1/attachments'],
+    [{ accountId: 'acc-1' }, '/accounts/acc-1/attachments'],
+    [{ accountStatementId: 'st-1' }, '/account-statements/st-1/attachments'],
+  ])('routes %o to %s', (parent, path) => {
+    expect(attachmentParentPath(parent)).toBe(path);
+  });
+
+  it('refuses a parent it does not know rather than calling it a transaction', () => {
+    expect(() =>
+      attachmentParentPath({ somethingElse: 'x' } as unknown as AttachmentParent),
+    ).toThrow(/Unknown attachment parent/);
+  });
+});
+
 describe('attachmentsApi.upload', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -77,6 +99,25 @@ describe('attachmentsApi.upload', () => {
     expect(mockInvalidate).toHaveBeenCalledWith('attachments:');
     expect(mockInvalidate).toHaveBeenCalledWith('warranties:');
     expect(result).toEqual({ id: 'a-1' });
+  });
+
+  it.each<[AttachmentParent, string]>([
+    [{ accountId: 'acc-1' }, '/accounts/acc-1/attachments'],
+    [{ accountStatementId: 'st-1' }, '/account-statements/st-1/attachments'],
+  ])('posts to %o with no document kind, even when one is passed', async (parent, path) => {
+    await attachmentsApi.upload(parent, file, original, 'receipt');
+
+    expect(mockPost.mock.calls[0][0]).toBe(path);
+    expect(postedFields().map(([name]) => name)).toEqual(['file', 'original']);
+    expect(mockInvalidate).toHaveBeenCalledWith('attachments:');
+  });
+
+  it('lists an account and a statement from their own routes', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await attachmentsApi.list({ accountId: 'acc-1' });
+    await attachmentsApi.list({ accountStatementId: 'st-1' });
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/accounts/acc-1/attachments');
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/account-statements/st-1/attachments');
   });
 
   it('leaves the kind to the server default when none is chosen', async () => {

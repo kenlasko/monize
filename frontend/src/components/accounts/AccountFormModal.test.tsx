@@ -8,6 +8,8 @@ import { showErrorToast } from '@/lib/errors';
 let capturedOnSubmit: ((data: any) => Promise<void>) | null = null;
 let capturedInitialValues: unknown;
 let capturedPreselectedMortgageType: string | undefined;
+let capturedStagedDocuments: unknown;
+let capturedOnStagedDocumentsChange: ((files: any[]) => void) | undefined;
 
 // Stand-in for the dynamically loaded AccountForm: captures the onSubmit so the
 // test can drive the modal's submit logic directly.
@@ -16,6 +18,8 @@ vi.mock('next/dynamic', () => ({
     capturedOnSubmit = props.onSubmit ?? null;
     capturedInitialValues = props.initialValues;
     capturedPreselectedMortgageType = props.preselectedMortgageType;
+    capturedStagedDocuments = props.stagedDocuments;
+    capturedOnStagedDocumentsChange = props.onStagedDocumentsChange;
     return <div data-testid="account-form" />;
   },
 }));
@@ -40,6 +44,13 @@ vi.mock('@/lib/accounts', () => ({
 
 vi.mock('@/lib/errors', () => ({ showErrorToast: vi.fn() }));
 
+const mockUpload = vi.fn();
+vi.mock('@/lib/attachments', () => ({
+  attachmentsApi: {
+    upload: (...args: any[]) => mockUpload(...args),
+  },
+}));
+
 const buildFormModal = (overrides: Partial<any> = {}) => ({
   showForm: true,
   editingItem: undefined as Account | undefined,
@@ -56,6 +67,8 @@ describe('AccountFormModal', () => {
   beforeEach(() => {
     capturedOnSubmit = null;
     capturedPreselectedMortgageType = undefined;
+    capturedStagedDocuments = undefined;
+    capturedOnStagedDocumentsChange = undefined;
     vi.clearAllMocks();
   });
 
@@ -545,5 +558,127 @@ describe('AccountFormModal', () => {
     });
 
     expect(mockUpdate).toHaveBeenCalledTimes(1);
+  });
+  describe('documents staged on a new account', () => {
+    const terms = new File(['t'], 'terms.pdf', { type: 'application/pdf' });
+    const letter = new File(['l'], 'letter.jpg', { type: 'image/jpeg' });
+    const photo = new File(['p'], 'photo.jpg', { type: 'image/jpeg' });
+
+    async function stage(files: any[]) {
+      await waitFor(() => expect(capturedOnStagedDocumentsChange).toBeDefined());
+      act(() => {
+        capturedOnStagedDocumentsChange!(files);
+      });
+      expect(capturedStagedDocuments).toEqual(files);
+    }
+
+    it('uploads each staged document to the account once it is created, a scan pair in one request', async () => {
+      const order: string[] = [];
+      mockCreate.mockImplementation(async () => {
+        order.push('create');
+        return { id: 'new' };
+      });
+      mockUpload.mockImplementation(async () => {
+        order.push('upload');
+        return {};
+      });
+      const onSaved = vi.fn();
+      render(<AccountFormModal formModal={buildFormModal()} onSaved={onSaved} />);
+      await stage([{ file: terms }, { file: letter, original: photo }]);
+
+      await act(async () => {
+        await capturedOnSubmit!({ name: 'New', accountType: 'CHEQUING' });
+      });
+
+      expect(order).toEqual(['create', 'upload', 'upload']);
+      expect(mockUpload).toHaveBeenNthCalledWith(1, { accountId: 'new' }, terms, undefined);
+      expect(mockUpload).toHaveBeenNthCalledWith(2, { accountId: 'new' }, letter, photo);
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(onSaved).toHaveBeenCalled();
+    });
+
+    it('keeps the account and names the files that failed, retrying nothing', async () => {
+      mockCreate.mockResolvedValue({ id: 'new' });
+      mockUpload
+        .mockRejectedValueOnce(new Error('store down'))
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(new Error('too large'));
+      const close = vi.fn();
+      const onSaved = vi.fn();
+      const onCreated = vi.fn();
+      render(
+        <AccountFormModal
+          formModal={buildFormModal({ close })}
+          onSaved={onSaved}
+          onCreated={onCreated}
+        />,
+      );
+      await stage([{ file: terms }, { file: photo }, { file: letter }]);
+
+      let thrown: unknown;
+      await act(async () => {
+        await capturedOnSubmit!({ name: 'New', accountType: 'CHEQUING' }).catch(
+          (error: unknown) => {
+            thrown = error;
+          },
+        );
+      });
+
+      // One attempt each, and the create stands.
+      expect(mockUpload).toHaveBeenCalledTimes(3);
+      expect(thrown).toBeUndefined();
+      expect(showErrorToast).not.toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Account created successfully');
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      const message = (toast.error as ReturnType<typeof vi.fn>).mock.calls[0][0] as string;
+      expect(message).toContain('terms.pdf');
+      expect(message).toContain('letter.jpg');
+      expect(message).not.toContain('photo.jpg');
+      expect(close).toHaveBeenCalled();
+      expect(onSaved).toHaveBeenCalled();
+      expect(onCreated).toHaveBeenCalledWith({ id: 'new' });
+    });
+
+    it('uploads nothing when the create is refused', async () => {
+      mockCreate.mockRejectedValue(new Error('refused'));
+      render(<AccountFormModal formModal={buildFormModal()} onSaved={vi.fn()} />);
+      await stage([{ file: terms }]);
+
+      await act(async () => {
+        await capturedOnSubmit!({ name: 'New', accountType: 'CHEQUING' }).catch(() => undefined);
+      });
+
+      expect(mockUpload).not.toHaveBeenCalled();
+    });
+
+    it('drops the staged documents when the window closes', async () => {
+      const { rerender } = render(
+        <AccountFormModal formModal={buildFormModal()} onSaved={vi.fn()} />,
+      );
+      await stage([{ file: terms }]);
+
+      rerender(<AccountFormModal formModal={buildFormModal({ showForm: false })} onSaved={vi.fn()} />);
+      rerender(<AccountFormModal formModal={buildFormModal()} onSaved={vi.fn()} />);
+
+      expect(capturedStagedDocuments).toEqual([]);
+    });
+
+    it('stages nothing on an edit, where the form manages saved documents', async () => {
+      mockUpdate.mockResolvedValue({});
+      render(
+        <AccountFormModal
+          formModal={buildFormModal({ editingItem: { id: 'a-1' } as Account, isEditing: true })}
+          onSaved={vi.fn()}
+        />,
+      );
+      await waitFor(() => expect(capturedOnSubmit).not.toBeNull());
+      expect(capturedStagedDocuments).toBeUndefined();
+      expect(capturedOnStagedDocumentsChange).toBeUndefined();
+
+      await act(async () => {
+        await capturedOnSubmit!({ name: 'Renamed' });
+      });
+      expect(mockUpload).not.toHaveBeenCalled();
+    });
   });
 });

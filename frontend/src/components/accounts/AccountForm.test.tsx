@@ -208,6 +208,31 @@ vi.mock('./AccountExportModal', () => ({
   },
 }));
 
+// The Documents area lists and uploads on its own (AccountFormDocuments.test);
+// here only what the form hands it.
+vi.mock('./AccountFormDocuments', () => ({
+  AccountFormDocuments: (props: any) => (
+    <div
+      data-testid="account-form-documents"
+      data-account-id={props.account?.id ?? ''}
+      data-staged-count={props.stagedFiles ? props.stagedFiles.length : 'none'}
+    >
+      {props.onStagedFilesChange && (
+        <button
+          type="button"
+          onClick={() =>
+            props.onStagedFilesChange([
+              { file: new File(['x'], 'terms.pdf', { type: 'application/pdf' }) },
+            ])
+          }
+        >
+          stage-document
+        </button>
+      )}
+    </div>
+  ),
+}));
+
 function createExistingAccount(overrides: Partial<Account> = {}): Account {
   return {
     id: '123e4567-e89b-12d3-a456-426614174000',
@@ -1349,6 +1374,58 @@ describe('AccountForm', () => {
     });
     expect(screen.getByText('Credit Limit (optional)')).toBeInTheDocument();
     expect(screen.getByText('Interest Rate % (optional)')).toBeInTheDocument();
+  });
+
+  describe('Documents', () => {
+    it("shows the saved account's documents when editing", async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount()}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      const area = await screen.findByTestId('account-form-documents');
+      expect(area).toHaveAttribute('data-account-id', '123e4567-e89b-12d3-a456-426614174000');
+      // Sits above the form's actions.
+      expect(
+        area.compareDocumentPosition(screen.getByRole('button', { name: /Update Account/i })) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('stages documents on a create, through the handler the modal gives it', async () => {
+      const onStagedDocumentsChange = vi.fn();
+      render(
+        <AccountForm
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+          stagedDocuments={[]}
+          onStagedDocumentsChange={onStagedDocumentsChange}
+        />,
+      );
+      const area = await screen.findByTestId('account-form-documents');
+      expect(area).toHaveAttribute('data-account-id', '');
+      expect(area).toHaveAttribute('data-staged-count', '0');
+      fireEvent.click(screen.getByRole('button', { name: 'stage-document' }));
+      expect(onStagedDocumentsChange).toHaveBeenCalledWith([
+        { file: expect.any(File) },
+      ]);
+    });
+
+    it('counts a staged document as an unsaved change', async () => {
+      const onDirtyChange = vi.fn();
+      render(
+        <AccountForm
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+          onDirtyChange={onDirtyChange}
+          stagedDocuments={[{ file: new File(['x'], 'terms.pdf') }]}
+          onStagedDocumentsChange={vi.fn()}
+        />,
+      );
+      await waitFor(() => expect(onDirtyChange).toHaveBeenCalledWith(true));
+    });
   });
 
   it('calls onDirtyChange when form becomes dirty', async () => {
