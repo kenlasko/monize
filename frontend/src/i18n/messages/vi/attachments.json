@@ -94,6 +94,7 @@
   "statement": {
     "title": "Tệp sao kê",
     "empty": "Chưa có tệp sao kê",
-    "tooMany": "Tối đa {max} tệp cho mỗi sao kê"
+    "tooMany": "Tối đa {max} tệp cho mỗi sao kê",
+    "pendingHint": "Tệp sẽ được tải lên khi bạn lưu sao kê."
   }
 }

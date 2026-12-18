@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useId, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { AttachmentsSection } from '@/components/transactions/AttachmentsSection';
@@ -15,12 +15,15 @@ import { TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { accountStatementsApi } from '@/lib/account-statements';
+import { attachmentsApi } from '@/lib/attachments';
 import { shiftDate } from '@/lib/calendar-month';
 import { getErrorMessage } from '@/lib/errors';
+import { formatNameList } from '@/lib/helpers/format-name-list';
 import { createLogger } from '@/lib/logger';
 import { useAuthStore } from '@/store/authStore';
 import type { Account } from '@/types/account';
 import type { AccountStatement } from '@/types/account-statement';
+import type { StagedAttachment } from '@/types/attachment';
 import { StatementFormModal, type StatementFormValues } from './StatementFormModal';
 
 const logger = createLogger('AccountStatements');
@@ -51,6 +54,7 @@ type Loaded =
 
 function StatementsCard({ account }: AccountStatementsSectionProps) {
   const t = useTranslations('accountStatements');
+  const locale = useLocale();
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
   const tableId = useId();
@@ -95,6 +99,34 @@ function StatementsCard({ account }: AccountStatementsSectionProps) {
         })
       : t('period.through', { end: formatDate(s.statementDate) });
 
+  /**
+   * Upload the staged files to the statement just ensured, one request per
+   * file or scan pair. The statement already exists, so a failure is reported
+   * by file name and never undoes it; nothing is retried. Returns how many
+   * went up.
+   */
+  const uploadStagedFiles = async (
+    statementId: string,
+    staged: StagedAttachment[],
+  ): Promise<number> => {
+    const failed: string[] = [];
+    for (const { file, original } of staged) {
+      try {
+        // A scan pair goes in ONE request, which is what makes it a pair.
+        await attachmentsApi.upload({ accountStatementId: statementId }, file, original);
+      } catch (error) {
+        failed.push(file.name);
+        logger.error('Failed to upload a staged statement file', error);
+      }
+    }
+    if (failed.length > 0) {
+      toast.error(
+        t('uploadFailed', { count: failed.length, names: formatNameList(locale, failed) }),
+      );
+    }
+    return staged.length - failed.length;
+  };
+
   const submit = async (values: StatementFormValues): Promise<string | null> => {
     const editing = form?.statement ?? null;
     try {
@@ -116,16 +148,23 @@ function StatementsCard({ account }: AccountStatementsSectionProps) {
           statementDate: values.statementDate,
           statementBalance: values.statementBalance,
         });
+        const uploaded = await uploadStagedFiles(statement.id, values.stagedFiles);
         if (created) {
           toast.success(t('added'));
         } else {
           // The server saved a typed balance onto the existing statement
-          // (get-or-create writes a balance that differs), so say so.
-          toast(
-            t(values.statementBalance === null ? 'alreadyExisted' : 'alreadyExistedBalanceSaved', {
-              date: formatDate(statement.statementDate),
-            }),
-          );
+          // (get-or-create writes a balance that differs), and the files went
+          // to it, so say so.
+          const noBalance = values.statementBalance === null;
+          const key =
+            uploaded > 0
+              ? noBalance
+                ? 'alreadyExistedFilesAdded'
+                : 'alreadyExistedBalanceSavedFilesAdded'
+              : noBalance
+                ? 'alreadyExisted'
+                : 'alreadyExistedBalanceSaved';
+          toast(t(key, { date: formatDate(statement.statementDate), count: uploaded }));
         }
         setExpandedId(statement.id);
         reload();
@@ -291,6 +330,7 @@ function StatementsCard({ account }: AccountStatementsSectionProps) {
           currencyCode={form.statement?.currencyCode ?? account.currencyCode}
           accountType={account.accountType}
           onSubmit={submit}
+          onFilesChanged={reload}
           onClose={() => setForm(null)}
         />
       )}

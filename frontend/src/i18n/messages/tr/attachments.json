@@ -94,6 +94,7 @@
   "statement": {
     "title": "Ekstre dosyaları",
     "empty": "Henüz ekstre dosyası yok",
-    "tooMany": "Ekstre başına en fazla {max} dosya"
+    "tooMany": "Ekstre başına en fazla {max} dosya",
+    "pendingHint": "Dosyalar, ekstreyi kaydettiğinizde yüklenecektir."
   }
 }

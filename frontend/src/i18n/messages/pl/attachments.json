@@ -94,6 +94,7 @@
   "statement": {
     "title": "Pliki wyciągu",
     "empty": "Brak plików wyciągu",
-    "tooMany": "Maksymalnie {max} plików na wyciąg"
+    "tooMany": "Maksymalnie {max} plików na wyciąg",
+    "pendingHint": "Pliki zostaną przesłane po zapisaniu wyciągu."
   }
 }

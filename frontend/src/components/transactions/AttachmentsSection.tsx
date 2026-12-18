@@ -61,8 +61,8 @@ type AttachmentsSectionProps =
       onStagedFilesChange: (files: StagedAttachment[]) => void;
       /**
        * The row the files will be uploaded to once it exists. A warranty's
-       * staged files are its Documents, and say so, as are a new account's;
-       * the default is a transaction's attachments.
+       * staged files are its Documents, and say so, as are a new account's
+       * and a new statement's files; the default is a transaction's attachments.
        */
       stagedFor?: StagedParentKind;
       pendingHint?: string;

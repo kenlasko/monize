@@ -94,6 +94,7 @@
   "statement": {
     "title": "Ficheiros do extrato",
     "empty": "Ainda sem ficheiros do extrato",
-    "tooMany": "Máximo de {max} ficheiros por extrato"
+    "tooMany": "Máximo de {max} ficheiros por extrato",
+    "pendingHint": "Os ficheiros serão carregados quando guardar o extrato."
   }
 }

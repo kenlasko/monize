@@ -94,6 +94,7 @@
   "statement": {
     "title": "Afschriftbestanden",
     "empty": "Nog geen afschriftbestanden",
-    "tooMany": "Maximaal {max} bestanden per afschrift"
+    "tooMany": "Maximaal {max} bestanden per afschrift",
+    "pendingHint": "Bestanden worden geüpload wanneer je het afschrift opslaat."
   }
 }

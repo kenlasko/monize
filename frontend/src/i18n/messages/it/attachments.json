@@ -94,6 +94,7 @@
   "statement": {
     "title": "File dell'estratto conto",
     "empty": "Ancora nessun file dell'estratto conto",
-    "tooMany": "Massimo {max} file per estratto conto"
+    "tooMany": "Massimo {max} file per estratto conto",
+    "pendingHint": "I file verranno caricati quando salvi l'estratto conto."
   }
 }

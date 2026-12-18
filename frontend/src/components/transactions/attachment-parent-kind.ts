@@ -10,10 +10,10 @@ import {
 export type SavedParentKind = 'transaction' | 'warranty' | 'account' | 'accountStatement';
 
 /**
- * The row staged files will be uploaded to once it exists. A statement is
- * never staged: its files are added to a statement row that already exists.
+ * The row staged files will be uploaded to once it exists: a new transaction,
+ * warranty, account, or the statement the Add statement dialog is creating.
  */
-export type StagedParentKind = Exclude<SavedParentKind, 'accountStatement'>;
+export type StagedParentKind = SavedParentKind;
 
 /** The API parent for a saved kind and its id. */
 export function savedAttachmentParent(kind: SavedParentKind, id: string): AttachmentParent {
@@ -56,8 +56,8 @@ export interface AttachmentParentCopy {
   title: string | undefined;
   empty: string;
   tooMany: string;
-  /** Under staged files, until the parent is saved; `undefined` for a statement. */
-  pendingHint: string | undefined;
+  /** Under staged files, until the parent is saved. */
+  pendingHint: string;
 }
 
 /** The title, empty line, cap message and staged hint for one parent kind. */
@@ -92,7 +92,7 @@ export function useAttachmentParentCopy(kind: SavedParentKind): AttachmentParent
         title: t('statement.title'),
         empty: t('statement.empty'),
         tooMany: t('statement.tooMany', { max }),
-        pendingHint: undefined,
+        pendingHint: t('statement.pendingHint'),
       };
     default:
       return unreachableKind(kind);

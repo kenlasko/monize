@@ -94,6 +94,7 @@
   "statement": {
     "title": "[XX-Statement files-XX]",
     "empty": "[XX-No statement files yet-XX]",
-    "tooMany": "[XX-Maximum {max} files per statement-XX]"
+    "tooMany": "[XX-Maximum {max} files per statement-XX]",
+    "pendingHint": "[XX-Files will be uploaded when you save the statement.-XX]"
   }
 }

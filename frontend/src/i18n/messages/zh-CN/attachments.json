@@ -94,6 +94,7 @@
   "statement": {
     "title": "对账单文件",
     "empty": "暂无对账单文件",
-    "tooMany": "每份对账单最多 {max} 个文件"
+    "tooMany": "每份对账单最多 {max} 个文件",
+    "pendingHint": "保存对账单时将上传文件。"
   }
 }

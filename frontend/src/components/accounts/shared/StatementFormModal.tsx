@@ -5,16 +5,20 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
+import { AttachmentsSection } from '@/components/transactions/AttachmentsSection';
 import { Modal } from '@/components/ui/Modal';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import { nextLiabilityEntry } from '@/lib/liability-sign';
 import { isLiabilityAccountType, type AccountType } from '@/types/account';
 import type { AccountStatement } from '@/types/account-statement';
+import type { StagedAttachment } from '@/types/attachment';
 
 export interface StatementFormValues {
   statementDate: string;
   /** Null when the field was emptied: "no balance recorded", never zero. */
   statementBalance: number | null;
+  /** Files staged in an add, uploaded by the owner once the statement exists. Empty on an edit. */
+  stagedFiles: StagedAttachment[];
 }
 
 interface StatementFormModalProps {
@@ -26,6 +30,8 @@ interface StatementFormModalProps {
   accountType: AccountType;
   /** Resolves to a message to show on the date field, or null on success. */
   onSubmit: (values: StatementFormValues) => Promise<string | null>;
+  /** An edit's saved files changed (uploaded or deleted), so the list's file count is stale. */
+  onFilesChanged?: () => void;
   onClose: () => void;
 }
 
@@ -36,6 +42,7 @@ export function StatementFormModal({
   currencyCode,
   accountType,
   onSubmit,
+  onFilesChanged,
   onClose,
 }: StatementFormModalProps) {
   // Mounted only while open (the section renders it conditionally), so the
@@ -46,6 +53,9 @@ export function StatementFormModal({
   const [balance, setBalance] = useState<number | undefined>(
     statement?.statementBalance ?? undefined,
   );
+  // An add's files. The dialog is mounted only while open, so closing it,
+  // saved or cancelled, drops them with the component.
+  const [stagedFiles, setStagedFiles] = useState<StagedAttachment[]>([]);
   const [dateError, setDateError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -57,7 +67,11 @@ export function StatementFormModal({
     setSaving(true);
     setDateError(null);
     try {
-      const message = await onSubmit({ statementDate: date, statementBalance: balance ?? null });
+      const message = await onSubmit({
+        statementDate: date,
+        statementBalance: balance ?? null,
+        stagedFiles: statement ? [] : stagedFiles,
+      });
       if (message) setDateError(message);
     } finally {
       setSaving(false);
@@ -106,6 +120,15 @@ export function StatementFormModal({
           }
         />
         <p className="text-xs text-gray-500 dark:text-gray-400">{t('form.balanceHint')}</p>
+        {statement ? (
+          <AttachmentsSection accountStatementId={statement.id} asField onChanged={onFilesChanged} />
+        ) : (
+          <AttachmentsSection
+            stagedFiles={stagedFiles}
+            onStagedFilesChange={setStagedFiles}
+            stagedFor="accountStatement"
+          />
+        )}
       </div>
     </Modal>
   );

@@ -94,6 +94,7 @@
   "statement": {
     "title": "對帳單檔案",
     "empty": "尚無對帳單檔案",
-    "tooMany": "每份對帳單最多 {max} 個檔案"
+    "tooMany": "每份對帳單最多 {max} 個檔案",
+    "pendingHint": "儲存對帳單時將上傳檔案。"
   }
 }

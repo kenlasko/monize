@@ -29,12 +29,37 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 // The uploader has its own suites; here only the parent it is given.
+const mockUpload = vi.fn();
+vi.mock('@/lib/attachments', () => ({
+  attachmentsApi: { upload: (...a: unknown[]) => mockUpload(...a) },
+}));
+
+// Saved mode renders one button; staged mode renders a stage button and the
+// names staged so far.
 vi.mock('@/components/transactions/AttachmentsSection', () => ({
-  AttachmentsSection: (props: any) => (
-    <button data-testid="attachments" data-statement={props.accountStatementId} onClick={props.onChanged}>
-      files
-    </button>
-  ),
+  AttachmentsSection: (props: any) =>
+    props.accountStatementId ? (
+      <button data-testid="attachments" data-statement={props.accountStatementId} onClick={props.onChanged}>
+        files
+      </button>
+    ) : (
+      <div data-testid="staged">
+        <button
+          onClick={() =>
+            props.onStagedFilesChange([
+              ...props.stagedFiles,
+              { file: new File(['a'], 'jan.pdf', { type: 'application/pdf' }) },
+              { file: new File(['b'], 'feb.pdf', { type: 'application/pdf' }) },
+            ])
+          }
+        >
+          stage two
+        </button>
+        <span>
+          {props.stagedFor}:{props.stagedFiles.map((f: any) => f.file.name).join(',')}
+        </span>
+      </div>
+    ),
 }));
 
 const account = { id: 'acc-1', name: 'Chequing', currencyCode: 'CAD', isJoint: false } as Account;
@@ -184,6 +209,73 @@ describe('AccountStatementsSection', () => {
         expect.stringContaining('the balance you entered was saved to it'),
       ),
     );
+  });
+
+  /** Opens the dialog, picks a date and stages two files. */
+  async function addWithTwoFiles(date: string) {
+    render(<AccountStatementsSection account={account} />);
+    await screen.findByRole('region');
+    fireEvent.click(screen.getByRole('button', { name: 'Add statement' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/Statement date/), { target: { value: date } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'stage two' }));
+    return dialog;
+  }
+
+  it('uploads each staged file to the new statement, then reloads', async () => {
+    mockEnsure.mockResolvedValue({ statement: statement({ id: 's3' }), created: true });
+    mockUpload.mockResolvedValue({});
+    mockList.mockResolvedValueOnce([first]).mockResolvedValue([statement({ id: 's3' }), first]);
+    const dialog = await addWithTwoFiles('2026-11-30');
+    expect(within(dialog).getByTestId('staged')).toHaveTextContent('accountStatement:jan.pdf,feb.pdf');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockUpload).toHaveBeenCalledTimes(2));
+    expect(mockUpload).toHaveBeenNthCalledWith(1, { accountStatementId: 's3' }, expect.any(File), undefined);
+    expect(mockUpload).toHaveBeenNthCalledWith(2, { accountStatementId: 's3' }, expect.any(File), undefined);
+    expect(mockEnsure.mock.invocationCallOrder[0]).toBeLessThan(mockUpload.mock.invocationCallOrder[0]);
+    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
+    expect(mockToast.success).toHaveBeenCalledWith('Statement added');
+    expect(mockToast.error).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('attachments')).toHaveAttribute('data-statement', 's3');
+  });
+
+  it('keeps the statement and names the file that failed to upload', async () => {
+    mockEnsure.mockResolvedValue({ statement: statement({ id: 's3' }), created: true });
+    mockUpload.mockRejectedValueOnce(new Error('too big')).mockResolvedValueOnce({});
+    const dialog = await addWithTwoFiles('2026-11-30');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledTimes(1));
+    const message = mockToast.error.mock.calls[0][0] as string;
+    expect(message).toContain('jan.pdf');
+    expect(message).not.toContain('feb.pdf');
+    expect(mockUpload).toHaveBeenCalledTimes(2);
+    expect(mockToast.success).toHaveBeenCalledWith('Statement added');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
+  });
+
+  it('uploads files to an existing statement and says they were added to it', async () => {
+    mockEnsure.mockResolvedValue({ statement: statement(), created: false });
+    mockUpload.mockResolvedValue({});
+    const dialog = await addWithTwoFiles('2026-10-31');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockUpload).toHaveBeenCalledTimes(2));
+    expect(mockUpload).toHaveBeenCalledWith({ accountStatementId: 's2' }, expect.any(File), undefined);
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('the files were added to it.')),
+    );
+  });
+
+  it('drops the staged files when the dialog is cancelled', async () => {
+    const dialog = await addWithTwoFiles('2026-11-30');
+    expect(within(dialog).getByTestId('staged')).toHaveTextContent('jan.pdf');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Add statement' }));
+    const reopened = await screen.findByRole('dialog');
+    expect(within(reopened).getByTestId('staged')).toHaveTextContent(/^stage twoaccountStatement:$/);
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockEnsure).not.toHaveBeenCalled();
   });
 
   it('edits only what changed and maps a 409 to the date field', async () => {

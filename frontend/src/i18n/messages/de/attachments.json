@@ -94,6 +94,7 @@
   "statement": {
     "title": "Kontoauszugsdateien",
     "empty": "Noch keine Kontoauszugsdateien",
-    "tooMany": "Höchstens {max} Dateien pro Kontoauszug"
+    "tooMany": "Höchstens {max} Dateien pro Kontoauszug",
+    "pendingHint": "Die Dateien werden hochgeladen, sobald Sie den Kontoauszug speichern."
   }
 }

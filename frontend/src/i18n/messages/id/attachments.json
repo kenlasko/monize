@@ -94,6 +94,7 @@
   "statement": {
     "title": "File laporan",
     "empty": "Belum ada file laporan",
-    "tooMany": "Maksimum {max} file per laporan"
+    "tooMany": "Maksimum {max} file per laporan",
+    "pendingHint": "File akan diunggah saat Anda menyimpan laporan."
   }
 }

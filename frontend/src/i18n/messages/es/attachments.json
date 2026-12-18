@@ -94,6 +94,7 @@
   "statement": {
     "title": "Archivos del estado de cuenta",
     "empty": "Aún no hay archivos del estado de cuenta",
-    "tooMany": "Máximo de {max} archivos por estado de cuenta"
+    "tooMany": "Máximo de {max} archivos por estado de cuenta",
+    "pendingHint": "Los archivos se subirán cuando guardes el estado de cuenta."
   }
 }

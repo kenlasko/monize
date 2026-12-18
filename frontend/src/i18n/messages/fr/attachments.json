@@ -94,6 +94,7 @@
   "statement": {
     "title": "Fichiers du relevé",
     "empty": "Aucun fichier de relevé pour l'instant",
-    "tooMany": "Maximum de {max} fichiers par relevé"
+    "tooMany": "Maximum de {max} fichiers par relevé",
+    "pendingHint": "Les fichiers seront téléversés lorsque vous enregistrerez le relevé."
   }
 }
