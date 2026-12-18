@@ -93,8 +93,9 @@ export function movedRowCreateDto(
  * grantee attachments on joint rows) or a warranty linked to it (the link
  * would be cleared by the delete), or a scheduled occurrence it paid (the
  * delete would drop the claim and reopen the occurrence), an open AI review
- * request (deleted with it), an email receipt booked to it (unlinked by it)
- * or a shared-expense link (which refuses the delete outright). Read inside
+ * request (deleted with it), an email receipt booked to it (unlinked by it),
+ * a shared-expense link (which refuses the delete outright) or a tracked
+ * delivery (deleted with it by the cascade). Read inside
  * the
  * move's transaction, under the original's row lock, so a tag added meanwhile
  * is seen.
@@ -112,6 +113,7 @@ export async function assertNothingLeftBehind(
     has_open_review: boolean;
     has_email_receipt: boolean;
     has_shared_expense: boolean;
+    has_delivery: boolean;
   }[] = await m.query(
     `SELECT EXISTS (SELECT 1 FROM transaction_tags
                      WHERE transaction_id = $1) AS has_tags,
@@ -128,7 +130,9 @@ export async function assertNothingLeftBehind(
             EXISTS (SELECT 1 FROM email_receipts
                      WHERE transaction_id = $1) AS has_email_receipt,
             EXISTS (SELECT 1 FROM shared_ledger_links
-                     WHERE transaction_id = $1) AS has_shared_expense`,
+                     WHERE transaction_id = $1) AS has_shared_expense,
+            EXISTS (SELECT 1 FROM deliveries
+                     WHERE transaction_id = $1) AS has_delivery`,
     [transactionId],
   );
   const found = rows[0];
@@ -185,6 +189,14 @@ export async function assertNothingLeftBehind(
       tr(
         "errors.transactions.jointMoveHasSharedExpense",
         "This transaction is part of a shared expense, so it cannot be moved into a shared account. Unlink it in Shared expenses first, then move it.",
+      ),
+    );
+  }
+  if (found?.has_delivery) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.jointMoveHasDeliveries",
+        "This transaction has deliveries being tracked, so moving it into a shared account would lose them. Stop tracking them first, then move it.",
       ),
     );
   }

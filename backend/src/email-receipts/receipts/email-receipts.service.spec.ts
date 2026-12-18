@@ -1261,6 +1261,26 @@ describe("EmailReceiptsService.remove", () => {
     );
   });
 
+  it("deletes the email's unmatched delivery event, before the email, in the same transaction", async () => {
+    const { service, manager, receiptRepo } = setup();
+    receiptRepo.findOne.mockResolvedValue(locked());
+    manager.query.mockResolvedValue([]);
+
+    await service.remove(USER, ID);
+
+    const index = manager.query.mock.calls.findIndex((c) =>
+      /DELETE FROM delivery_events/.test(String(c[0])),
+    );
+    expect(index).toBeGreaterThanOrEqual(0);
+    const [sql, params] = manager.query.mock.calls[index];
+    // Only the unmatched one: a matched event outlives the mailbox copy.
+    expect(sql).toContain("delivery_id IS NULL");
+    expect(params).toEqual([ID, USER]);
+    expect(manager.query.mock.invocationCallOrder[index]).toBeLessThan(
+      receiptRepo.delete.mock.invocationCallOrder[0],
+    );
+  });
+
   it("a missing email deletes nothing and closes nothing", async () => {
     const { service, manager, receiptRepo } = setup();
     receiptRepo.findOne.mockResolvedValue(null);
