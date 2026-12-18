@@ -1,6 +1,10 @@
 import type { DeliveryStatus } from "../delivery-status";
 import { DELIVERY_LANGUAGES } from "./phrases";
-import { BODY_READ_CHARS, readDeliveryStatus } from "./read-delivery-status";
+import {
+  BODY_READ_CHARS,
+  readDeliveryStatus,
+  readDeliveryStatusUnfiltered,
+} from "./read-delivery-status";
 
 const subjectOnly = (subject: string) => readDeliveryStatus(subject, null);
 
@@ -245,5 +249,97 @@ describe("readDeliveryStatus: marketing reads nothing", () => {
     "Envío gratis en todos los pedidos",
   ])("%s", (subject) => {
     expect(readDeliveryStatus(subject, "Shop now and save 20%.")).toBeNull();
+  });
+});
+
+describe("readDeliveryStatus: the anchor prefilter changes no answer", () => {
+  const TABLE_SUBJECTS = [
+    "Thanks for your order",
+    "Order confirmation #123",
+    "We received your order",
+    "Your order is being prepared",
+    "Your order is ready to ship",
+    "Shipping label created",
+    "Label created for your package",
+    "Your order is preparing for shipment",
+    "Picked up by carrier",
+    "Your parcel was handed over to the carrier",
+    "Your order has shipped",
+    "Your package is on its way",
+    "Package in transit",
+    "Your order has been dispatched",
+    "Out for delivery",
+    "Your package is arriving today",
+    "Delivered",
+    "Delivered: your package",
+    "Your package has arrived",
+    "Your order was delivered",
+    "Free shipping on orders over $50",
+    "Delivery fees are changing",
+    "Delivery attempt failed",
+    "Re: Fwd: [Shop] Shipped: your order",
+    "",
+  ];
+  const MARKETING = [
+    "Weekly newsletter: our best deals on shoes and bags, sale ends soon.",
+    "Free delivery on all orders this weekend only",
+    "Your delivery preferences, shipping fees and returns policy",
+    "Order now and save 20%. Shipping is free over $50.",
+    "Update your delivery address in your account settings",
+  ];
+  const FILLER = "Hello there. ".repeat(20);
+
+  const phrases = DELIVERY_LANGUAGES.flatMap((language) => [
+    ...Object.values(language.phrases).flat(),
+    ...Object.values(language.subjectStart).flat(),
+  ]);
+
+  const subjects = [...TABLE_SUBJECTS, ...MARKETING, ...phrases];
+
+  it("agrees on every subject: the table, the phrases of every language, marketing", () => {
+    expect(subjects.length).toBeGreaterThan(600);
+    for (const subject of subjects) {
+      expect({ subject, got: readDeliveryStatus(subject, null) }).toEqual({
+        subject,
+        got: readDeliveryStatusUnfiltered(subject, null),
+      });
+    }
+  });
+
+  it("agrees on every phrase read from a body, and with a heading word before it", () => {
+    for (const phrase of subjects) {
+      const body = `${FILLER}${phrase}. ${FILLER}`;
+      expect({ body, got: readDeliveryStatus("Hi", body) }).toEqual({
+        body,
+        got: readDeliveryStatusUnfiltered("Hi", body),
+      });
+      const heading = `Delivered: ${phrase}`;
+      expect({ heading, got: readDeliveryStatus(heading, null) }).toEqual({
+        heading,
+        got: readDeliveryStatusUnfiltered(heading, null),
+      });
+    }
+  });
+
+  it("agrees on mixed texts holding phrases of several statuses", () => {
+    const mixed = [
+      "Your order has shipped. Out for delivery today. Could not be delivered",
+      "Your parcel has been delivered and your order has shipped",
+    ];
+    for (const text of mixed) {
+      expect(readDeliveryStatus(null, text)).toBe(
+        readDeliveryStatusUnfiltered(null, text),
+      );
+    }
+  });
+
+  it("reads 200 newsletter-sized bodies well inside a generous bound", () => {
+    const body = MARKETING.join(" ").repeat(10).slice(0, BODY_READ_CHARS);
+    readDeliveryStatus("warm up", body);
+    const start = performance.now();
+    for (let i = 0; i < 200; i += 1) {
+      expect(readDeliveryStatus(`Weekly deals ${i}`, body)).toBeNull();
+    }
+    expect(performance.now() - start).toBeLessThan(2_000);
   });
 });

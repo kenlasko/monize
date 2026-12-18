@@ -4,6 +4,7 @@ import {
   furthestStatus,
 } from "../delivery-status";
 import { DELIVERY_LANGUAGES } from "./phrases";
+import type { LanguagePhrases } from "./phrases/language-phrases";
 import { foldText, phrasePatternSource } from "./text-match";
 
 /**
@@ -19,6 +20,27 @@ export const BODY_READ_CHARS = 2_000;
 interface StatusRule {
   status: DeliveryStatus;
   pattern: RegExp;
+  /**
+   * A literal every match of the pattern contains: the first word of a
+   * `word` language's phrase, the first two characters of a `substring`
+   * language's. The unicode lookbehind of the pattern is costly, so a rule
+   * runs only on a text that holds its anchor.
+   */
+  anchor: string;
+}
+
+/** The literal a rule's matches always start with (text and phrase are folded alike). */
+function anchorOf(
+  phrase: string,
+  matching: LanguagePhrases["matching"],
+): string {
+  const firstWord =
+    foldText(phrase)
+      .split(/\s+/)
+      .find((word) => word !== "") ?? "";
+  return matching === "word"
+    ? firstWord
+    : Array.from(firstWord).slice(0, 2).join("");
 }
 
 interface PhraseMatch {
@@ -37,6 +59,7 @@ const ANYWHERE_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
           phrasePatternSource(phrase, language.matching),
           "gu",
         ),
+        anchor: anchorOf(phrase, language.matching),
       })),
     ),
 );
@@ -51,6 +74,7 @@ const SUBJECT_START_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
           phrasePatternSource(phrase, language.matching, true),
           "u",
         ),
+        anchor: "",
       })),
     ),
 );
@@ -63,8 +87,25 @@ const SUBJECT_START_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
 const SUBJECT_LEAD =
   /^(?:\[[^\]]{0,40}\]|[\s\p{P}\p{S}]|(?:re|fwd?|tr|wg|aw|rv|sv)\s*:)*/u;
 
-function anywhereMatches(text: string): PhraseMatch[] {
-  return ANYWHERE_RULES.flatMap((rule) =>
+/** The anywhere rules grouped by anchor, so each anchor is searched for once per text. */
+const ANYWHERE_RULES_BY_ANCHOR: ReadonlyMap<string, readonly StatusRule[]> =
+  ANYWHERE_RULES.reduce((groups, rule) => {
+    groups.set(rule.anchor, [...(groups.get(rule.anchor) ?? []), rule]);
+    return groups;
+  }, new Map<string, readonly StatusRule[]>());
+
+/** The rules that can match `text`: all of them, or only those whose anchor it holds. */
+function candidateRules(text: string, prefilter: boolean): StatusRule[] {
+  if (!prefilter) return [...ANYWHERE_RULES];
+  const candidates: StatusRule[] = [];
+  for (const [anchor, rules] of ANYWHERE_RULES_BY_ANCHOR) {
+    if (text.includes(anchor)) candidates.push(...rules);
+  }
+  return candidates;
+}
+
+function anywhereMatches(text: string, prefilter: boolean): PhraseMatch[] {
+  return candidateRules(text, prefilter).flatMap((rule) =>
     Array.from(text.matchAll(rule.pattern), (match) => ({
       status: rule.status,
       start: match.index,
@@ -116,6 +157,21 @@ function decide(matches: readonly PhraseMatch[]): DeliveryStatus | null {
   return furthestStatus(kept.map((match) => match.status));
 }
 
+function readStatus(
+  subject: string | null,
+  body: string | null,
+  prefilter: boolean,
+): DeliveryStatus | null {
+  const foldedSubject = foldText(subject ?? "");
+  const fromSubject = decide([
+    ...anywhereMatches(foldedSubject, prefilter),
+    ...subjectStartMatches(foldedSubject),
+  ]);
+  if (fromSubject !== null) return fromSubject;
+  const foldedBody = foldText((body ?? "").slice(0, BODY_READ_CHARS));
+  return decide(anywhereMatches(foldedBody, prefilter));
+}
+
 /**
  * The delivery status an email reads, or null when it reads none. The
  * subject is read with its heading words ("Delivered: ..."); the first
@@ -126,12 +182,16 @@ export function readDeliveryStatus(
   subject: string | null,
   body: string | null,
 ): DeliveryStatus | null {
-  const foldedSubject = foldText(subject ?? "");
-  const fromSubject = decide([
-    ...anywhereMatches(foldedSubject),
-    ...subjectStartMatches(foldedSubject),
-  ]);
-  if (fromSubject !== null) return fromSubject;
-  const foldedBody = foldText((body ?? "").slice(0, BODY_READ_CHARS));
-  return decide(anywhereMatches(foldedBody));
+  return readStatus(subject, body, true);
+}
+
+/**
+ * The same read with every rule run on every text: the reference the anchor
+ * prefilter of `readDeliveryStatus` must agree with. For tests only.
+ */
+export function readDeliveryStatusUnfiltered(
+  subject: string | null,
+  body: string | null,
+): DeliveryStatus | null {
+  return readStatus(subject, body, false);
 }

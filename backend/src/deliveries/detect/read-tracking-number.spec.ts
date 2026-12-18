@@ -171,3 +171,57 @@ describe("normalizeTrackingNumber", () => {
     expect(normalizeTrackingNumber("1".repeat(40))).toBe("1".repeat(40));
   });
 });
+
+describe("readTrackingNumber: adversarial input stays fast", () => {
+  const BOUND_MS = 100;
+  const label = "tracking number: ";
+
+  function timed(body: string): number {
+    const start = performance.now();
+    readTrackingNumber(null, body);
+    return performance.now() - start;
+  }
+
+  beforeAll(() => {
+    readTrackingNumber(null, "warm up the patterns");
+  });
+
+  it.each<[string, string]>([
+    ["a long digit run then a letter", `${label}${"1".repeat(19_900)}é`],
+    ["a long digit run then an ASCII letter", `${label}${"1".repeat(19_900)}z`],
+    [
+      "long alphanumeric runs split by spaces",
+      `${label}${"a1 ".repeat(6_600)}é`,
+    ],
+    [
+      "long runs split by hyphens",
+      `${label}${`${"a1".repeat(30)}-`.repeat(320)}é`,
+    ],
+    [
+      "many labels with long values",
+      `${`${label}${"9".repeat(60)}é\n`}`.repeat(250),
+    ],
+    ["a long run of separators", `${label}${" ".repeat(19_900)}é`],
+    ["a long run of brackets in a subject", "[".repeat(20_000)],
+  ])("%s", (_name, body) => {
+    expect(body.length).toBeLessThanOrEqual(TRACKING_BODY_CHARS + 100);
+    expect(timed(body)).toBeLessThan(BOUND_MS);
+  });
+
+  it("still reads a value after a long ordinary text", () => {
+    expect(
+      readTrackingNumber(
+        null,
+        `${"hello world ".repeat(1_000)}${label}1Z 999 AA1 0123 4567 84`,
+      ),
+    ).toBe("1Z999AA10123456784");
+  });
+
+  it("refuses a value longer than the bound and a group without a digit", () => {
+    expect(readTrackingNumber(null, `${label}${"1".repeat(41)}`)).toBeNull();
+    expect(readTrackingNumber(null, `${label}abc 12345678`)).toBeNull();
+    expect(readTrackingNumber(null, `${label}12345678 abc 99`)).toBe(
+      "12345678",
+    );
+  });
+});

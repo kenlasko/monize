@@ -23,12 +23,18 @@ export const TRACKING_BODY_CHARS = 20_000;
 const SEPARATOR = String.raw`[\s:#.=\u2013-]*`;
 
 /**
- * A value: groups of letters and digits joined by one space or hyphen, every
- * group holding a digit, so "1Z 999 AA1" is one value and the word after it
- * ("Estimated") is not part of it. It may not end inside a word.
+ * A value: groups of letters and digits joined by one space or hyphen, so
+ * "1Z 999 AA1" is one value and the word after it ("Estimated") is not part
+ * of it. Every run is bounded and the group class is disjoint from the
+ * joiner, so a failing lookahead (a long run ending in a letter such as `é`)
+ * costs a bounded number of retries rather than a quadratic one. That every
+ * group holds a digit is checked in `leadingDigitGroups`, not here. It may
+ * not end inside a word.
  */
-const GROUP = "[a-z0-9]*[0-9][a-z0-9]*";
-const VALUE = String.raw`(${GROUP}(?:[ -]${GROUP})*)(?![\p{L}\p{N}])`;
+const MAX_GROUP_LENGTH = MAX_TRACKING_NUMBER_LENGTH;
+const MAX_GROUPS = 20;
+const GROUP = `[a-z0-9]{1,${MAX_GROUP_LENGTH}}`;
+const VALUE = String.raw`(${GROUP}(?:[ -]${GROUP}){0,${MAX_GROUPS - 1}})(?![\p{L}\p{N}])`;
 
 /** One pattern per label of every language, with the value captured. */
 const LABELLED_VALUE_PATTERNS: readonly RegExp[] = DELIVERY_LANGUAGES.flatMap(
@@ -76,15 +82,30 @@ export function normalizeTrackingNumber(raw: string): string | null {
     : null;
 }
 
+/**
+ * The leading groups of a captured value that each hold a digit: "1z 999 aa1
+ * estimated" is "1z 999 aa1". Empty when the first group holds none.
+ */
+function leadingDigitGroups(raw: string): string {
+  // Odd entries are the joiners, even entries the groups.
+  const parts = raw.split(/([ -])/);
+  let end = 0;
+  for (let i = 0; i < parts.length; i += 2) {
+    if (!/[0-9]/.test(parts[i])) break;
+    end = i + 1;
+  }
+  return parts.slice(0, end).join("");
+}
+
 /** The first labelled value in `text` (already folded) that is a tracking number, by position. */
 function labelledValue(text: string): string | null {
   const found = LABELLED_VALUE_PATTERNS.flatMap((pattern) =>
     Array.from(text.matchAll(pattern), (match) => ({
       index: match.index,
-      raw: match[1],
+      raw: leadingDigitGroups(match[1]),
     })),
   )
-    .filter(({ raw }) => !PHONE_SHAPE.test(raw))
+    .filter(({ raw }) => raw !== "" && !PHONE_SHAPE.test(raw))
     .map(({ index, raw }) => ({ index, value: normalizeTrackingNumber(raw) }))
     .filter(
       (candidate): candidate is { index: number; value: string } =>
