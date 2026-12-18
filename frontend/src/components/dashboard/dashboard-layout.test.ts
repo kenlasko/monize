@@ -9,6 +9,7 @@ import {
   WIDTH_CLASSES,
   WIDTH_SPANS,
   defaultDashboardLayout,
+  MAX_DASHBOARD_WIDGETS,
   layoutReducer,
   layoutsEqual,
   moveIntoGap,
@@ -23,6 +24,7 @@ import {
 import {
   DASHBOARD_WIDGETS,
   DEFAULT_DASHBOARD_WIDGET_IDS,
+  widgetInstanceKey,
   type DashboardWidgetId,
 } from './widget-registry';
 
@@ -459,6 +461,15 @@ describe('layoutReducer', () => {
     expect(layoutReducer(state, { type: 'add', id: 'net-worth', key: 'expenses-pie--2' })).toBe(state);
     expect(layoutReducer(state, { type: 'add', id: 'insights', key: 'insights--2' })).toBe(state);
     expect(layoutReducer(state, { type: 'add', id: 'net-worth', key: 'net-worth--1' })).toBe(state);
+  });
+
+  it('add and insert refuse a widget once the layout holds as many as the server keeps', () => {
+    const full = deepFreeze(
+      Array.from({ length: MAX_DASHBOARD_WIDGETS }, (_, n) => item('net-worth', 'half', undefined, widgetInstanceKey('net-worth', n + 1))),
+    );
+    expect(layoutReducer(full, { type: 'add', id: 'insights' })).toBe(full);
+    expect(layoutReducer(full, { type: 'insert', id: 'insights', index: 0, width: 'third' })).toBe(full);
+    expect(layoutReducer(full.slice(1), { type: 'add', id: 'insights' })).toHaveLength(MAX_DASHBOARD_WIDGETS);
   });
 
   it('insert puts a copy of a shown repeatable widget at the gap', () => {

@@ -42,6 +42,12 @@ export const HEIGHT_CLASSES: Record<WidgetHeight, string> = {
   tall: 'lg:min-h-[720px]',
 };
 
+/**
+ * The most widgets a layout holds: the server's `ArrayMaxSize` on
+ * `dashboardWidgets`. Only reachable with copies of repeatable widgets.
+ */
+export const MAX_DASHBOARD_WIDGETS = 50;
+
 /** The width of a widget the reader never resized. */
 export const DEFAULT_WIDGET_WIDTH: WidgetWidth = 'half';
 
@@ -161,11 +167,11 @@ export function defaultLayoutItem(id: DashboardWidgetId, key: string = id): Dash
 
 /**
  * The key a new copy of `id` takes in `state`, or null when it cannot join:
- * an unknown widget, a widget already shown that cannot repeat, or a `key`
+ * a full layout, an unknown widget, a widget already shown that cannot repeat, or a `key`
  * that names another widget or is already in the layout.
  */
 function keyForNewCopy(state: DashboardLayout, id: DashboardWidgetId, key?: string): string | null {
-  if (!definitionOf(id)) return null;
+  if (!definitionOf(id) || state.length >= MAX_DASHBOARD_WIDGETS) return null;
   if (key === undefined) return nextWidgetInstanceKey(id, state.map((i) => i.key));
   if (widgetOfInstanceKey(key)?.id !== id || state.some((i) => i.key === key)) return null;
   return key;
