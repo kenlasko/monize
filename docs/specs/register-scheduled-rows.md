@@ -23,7 +23,11 @@ issue.
    but the balance still counts it from tomorrow, as the chart does; the
    chart's overdue marker on that day names the drop.
 5. A scheduled row opens "this occurrence or the whole schedule", plus Post now
-   and Skip on the schedule's next occurrence.
+   and Skip on the schedule's next occurrence. Each opens the dialog Bills &
+   Deposits opens, with what it hands it: a loan bill's occurrence opens on
+   its own projected principal and interest (`getLoanOccurrences`, matched by
+   due date; a failed read opens nothing), and a category typed into a picker
+   is created.
 6. Excluded from bulk selection, the CSV export, the page totals and the
    calendar; drawn in every register style and on phones.
 
@@ -35,6 +39,11 @@ issue.
   category, memo and split flag the occurrence would post with (an override's
   where it states them). The client prices nothing and reads no template field
   for an occurrence.
+- **The source's details stay with the source.** On an account that only
+  receives an occurrence (a scheduled transfer, or a split line paying in),
+  the occurrence carries no memo, category or split flag: they describe the
+  source account's movement, which a delegate or joint reader may not see
+  (`delegateScheduleView` blanks them).
 - **Withheld means none.** A forecast withheld for an unknown amount or a
   missing rate (`complete: false`) lists no scheduled rows and draws no line
   after today; the page says why. A failed request is said to have failed.
@@ -53,7 +62,9 @@ issue.
   asked for; while another account's reads are in flight, no occurrence of
   the previous one is listed.
 - **Integer arithmetic.** The projection sums in money units of the account's
-  precision (`toMoneyUnits` / `fromMoneyUnits`).
+  precision (`toMoneyUnits` / `fromMoneyUnits`), read from the scheduled rows'
+  currency as well as the posted rows', so a page with nothing posted on it
+  keeps a coin's eight places.
 
 ## 3. Truth table: a row's balance
 
