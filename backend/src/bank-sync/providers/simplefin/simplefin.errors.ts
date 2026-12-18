@@ -3,7 +3,10 @@ import { getRequestTimezone } from "../../../common/request-context";
 import { tr } from "../../../i18n/translate";
 import { SIMPLEFIN_DAILY_REQUEST_LIMIT } from "../../simplefin-request-budget.service";
 import type { SimplefinReservation } from "../../simplefin-request-budget.service";
-import { BankSyncProviderError } from "../bank-sync-provider.errors";
+import {
+  BankSyncProviderError,
+  MAX_BANK_SYNC_PROVIDER_MESSAGE_LENGTH,
+} from "../bank-sync-provider.errors";
 import { SimplefinTransportError } from "./simplefin.transport";
 
 /**
@@ -63,20 +66,62 @@ function nextRequestSentence(retryAt: string | null): string {
     : " " + nextRequestAt(simplefinRetryTime(retryAt));
 }
 
-/** SimpleFIN's own words, quoted and bounded, or nothing. */
-function saidSentence(detail: string | null, redact: Redact): string {
+/**
+ * The fewest characters of SimpleFIN's text worth quoting; with less room
+ * than this the quote is left out rather than reduced to a stub.
+ */
+const QUOTED_DETAIL_MIN_LENGTH = 20;
+
+/**
+ * SimpleFIN's own words, quoted and bounded to `room` characters of message
+ * (the leading space included), or nothing.
+ */
+function saidSentence(
+  detail: string | null,
+  redact: Redact,
+  room: number,
+): string {
   const safe = redact(detail);
   if (!safe) return "";
-  const quoted =
-    safe.length > QUOTED_DETAIL_MAX_LENGTH
-      ? `${safe.slice(0, QUOTED_DETAIL_MAX_LENGTH - 1)}…`
-      : safe;
+  const wrapper = tr("errors.bankSync.simplefinSaid", 'SimpleFIN said: ""', {
+    detail: "",
+  });
+  const limit = Math.min(QUOTED_DETAIL_MAX_LENGTH, room - 1 - wrapper.length);
+  if (limit < QUOTED_DETAIL_MIN_LENGTH) return "";
+  const quoted = safe.length > limit ? `${safe.slice(0, limit - 1)}…` : safe;
   return (
     " " +
     tr("errors.bankSync.simplefinSaid", `SimpleFIN said: "${quoted}"`, {
       detail: quoted,
     })
   );
+}
+
+/**
+ * A message whose `required` part is never cut (what happened, and when the
+ * next request can be made, which the person cannot learn anywhere else),
+ * followed by what fits of the rest under the carried length
+ * (`MAX_BANK_SYNC_PROVIDER_MESSAGE_LENGTH`): an optional explanation, then
+ * SimpleFIN's own words, shortened to the room left.
+ */
+function fitted(
+  required: string,
+  rest: { explanation?: string; detail?: string | null; redact?: Redact },
+): string {
+  let message = required;
+  const explanation = rest.explanation ? " " + rest.explanation : "";
+  if (
+    explanation &&
+    message.length + explanation.length <= MAX_BANK_SYNC_PROVIDER_MESSAGE_LENGTH
+  )
+    message += explanation;
+  if (rest.redact)
+    message += saidSentence(
+      rest.detail ?? null,
+      rest.redact,
+      MAX_BANK_SYNC_PROVIDER_MESSAGE_LENGTH - message.length,
+    );
+  return message;
 }
 
 /**
@@ -90,15 +135,23 @@ export function simplefinBudgetRefusal(
   const retryAt = reservation.availableAt ?? reservation.nextEligibleAt ?? null;
   return new BankSyncProviderError(
     "rate_limited",
-    tr(
-      "errors.bankSync.simplefinDailyLimitReached",
-      `Nothing was downloaded: this read needs ${needed} SimpleFIN requests and only ${reservation.remaining} of the ${SIMPLEFIN_DAILY_REQUEST_LIMIT} that Monize allows itself in any 24 hours are left. SimpleFIN disables access for apps that ask more often.`,
+    fitted(
+      tr(
+        "errors.bankSync.simplefinDailyLimitReached",
+        `Nothing was downloaded: this read needs ${needed} SimpleFIN requests and only ${reservation.remaining} of the ${SIMPLEFIN_DAILY_REQUEST_LIMIT} that Monize allows itself in any 24 hours are left.`,
+        {
+          needed: String(needed),
+          remaining: String(reservation.remaining),
+          limit: String(SIMPLEFIN_DAILY_REQUEST_LIMIT),
+        },
+      ) + nextRequestSentence(retryAt),
       {
-        needed: String(needed),
-        remaining: String(reservation.remaining),
-        limit: String(SIMPLEFIN_DAILY_REQUEST_LIMIT),
+        explanation: tr(
+          "errors.bankSync.simplefinLimitReason",
+          "SimpleFIN disables access for apps that ask more often.",
+        ),
       },
-    ) + nextRequestSentence(retryAt),
+    ),
     null,
     "simplefin.daily_limit",
     { retryAt, shownToUser: true },
@@ -130,17 +183,18 @@ export function simplefinRequestFailure(
 ): BankSyncProviderError {
   const transport = error instanceof SimplefinTransportError ? error : null;
   const status = transport?.status;
-  const said = saidSentence(transport?.detail ?? null, redact);
+  const detail = transport?.detail ?? null;
   if (status === 429) {
     const retryAt = transport?.retryAt ?? null;
     return new BankSyncProviderError(
       "rate_limited",
-      tr(
-        "errors.bankSync.simplefinThrottled",
-        "SimpleFIN Bridge refused the request because too many were made. Nothing was imported.",
-      ) +
-        said +
-        nextRequestSentence(retryAt),
+      fitted(
+        tr(
+          "errors.bankSync.simplefinThrottled",
+          "SimpleFIN Bridge refused the request because too many were made. Nothing was imported.",
+        ) + nextRequestSentence(retryAt),
+        { detail, redact },
+      ),
       status,
       "simplefin.http_429",
       { retryAt, shownToUser: true },
@@ -169,13 +223,14 @@ export function simplefinRequestFailure(
             "errors.bankSync.simplefinReadFailed",
             "SimpleFIN could not provide complete account data. Review the connection in SimpleFIN Bridge.",
           );
+  const message = fitted(base, { detail, redact });
   return new BankSyncProviderError(
     kind,
-    base + said,
+    message,
     status ?? null,
     status === undefined ? null : `simplefin.http_${status}`,
     // Without SimpleFIN's words the kind's own sentence says it as well.
-    { shownToUser: said !== "" },
+    { shownToUser: message !== base },
   );
 }
 
@@ -188,15 +243,16 @@ export function simplefinReportedFailure(
   redact: Redact,
 ): BankSyncProviderError {
   const detail = [...new Set(messages)].join(" ");
-  const said = saidSentence(detail || null, redact);
+  const base = tr(
+    "errors.bankSync.simplefinReadFailed",
+    "SimpleFIN could not provide complete account data. Review the connection in SimpleFIN Bridge.",
+  );
+  const message = fitted(base, { detail: detail || null, redact });
   return new BankSyncProviderError(
     "invalid_response",
-    tr(
-      "errors.bankSync.simplefinReadFailed",
-      "SimpleFIN could not provide complete account data. Review the connection in SimpleFIN Bridge.",
-    ) + said,
+    message,
     null,
     "simplefin.errlist",
-    { shownToUser: said !== "" },
+    { shownToUser: message !== base },
   );
 }
