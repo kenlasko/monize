@@ -1197,6 +1197,7 @@
     "dangerZone": "危險區域",
     "about": "關於",
     "payeeLookup": "收款人查詢",
+    "documents": "文件",
     "bankSync": "銀行同步"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "銀行同步",
       "description": "透過 Open Banking 連接您的銀行，並將其已入帳的交易匯入您的科目。"
+    },
+    "documentsCard": {
+      "title": "文件",
+      "description": "您上傳的所有收據、手冊、掃描檔和對帳單，以及它們的儲存位置和所附加的項目。"
     },
     "delegateSecurityError": "無法載入您的安全設定。",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "恢復同步",
       "lastKnownConnected": "上次成功檢查時 SimpleFIN 已連線。"
+    }
+  },
+  "documents": {
+    "backLink": "返回設定",
+    "title": "文件",
+    "subtitle": "您上傳的每個檔案，無論附加在何處。",
+    "loadFailed": "無法載入您的文件。沒有任何內容遺失；請重試。",
+    "summaryFailed": "無法載入合計。沒有任何內容遺失；請重試。",
+    "retry": "重試",
+    "empty": {
+      "title": "尚無文件",
+      "description": "您附加到交易、保固、帳戶、對帳單和共同支出的檔案會顯示在這裡。"
+    },
+    "emptyFiltered": {
+      "title": "沒有相符的文件",
+      "description": "變更篩選條件或搜尋以檢視更多。"
+    },
+    "summary": {
+      "heading": "摘要",
+      "totalItems": "項目總數",
+      "totalSize": "總大小",
+      "totalSizeHint": "包含與掃描檔一起保留的原始照片。",
+      "scanOriginals": "掃描原始檔",
+      "scanOriginalsValue": "{count, plural, other {# 個檔案}}，{size}",
+      "largest": "最大的檔案",
+      "largestNone": "無",
+      "largestValue": "{filename}（{size}）",
+      "activeProvider": "新上傳的檔案儲存在",
+      "byType": "依類型",
+      "byKind": "依附加對象",
+      "byLocation": "依儲存位置",
+      "byLocationHint": "計入每個已儲存的檔案，包括掃描原始檔。",
+      "countAndSize": "{count, plural, other {# 個檔案}}，{size}",
+      "none": "沒有任何儲存內容"
+    },
+    "typeGroups": {
+      "images": "圖片",
+      "pdf": "PDF",
+      "other": "其他"
+    },
+    "providers": {
+      "database": "資料庫",
+      "local": "本機資料夾",
+      "s3": "S3 物件儲存"
+    },
+    "kinds": {
+      "transaction": "交易",
+      "warranty": "保固",
+      "account": "帳戶",
+      "account-statement": "帳戶對帳單",
+      "shared-group": "共享群組",
+      "shared-entry": "共同支出"
+    },
+    "toolbar": {
+      "kindLabel": "附加到",
+      "kindAll": "全部",
+      "searchLabel": "依檔名搜尋",
+      "searchPlaceholder": "依檔名搜尋"
+    },
+    "columns": {
+      "filename": "檔名",
+      "path": "路徑",
+      "attachedTo": "附加到",
+      "size": "大小",
+      "uploaded": "上傳時間",
+      "actions": "操作"
+    },
+    "location": {
+      "database": "儲存在資料庫中",
+      "noPath": "此檔案沒有可用的路徑",
+      "withheld": "只有管理員才能看到檔案在伺服器上的儲存位置。",
+      "host": "主機路徑",
+      "container": "容器路徑",
+      "object": "物件儲存位址"
+    },
+    "attached": {
+      "unknown": "未知",
+      "unavailable": "無法使用：無法讀取此檔案所附加的項目",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "日期為 {date} 的對帳單",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "在 {group} 中"
+    },
+    "size": {
+      "original": "原始照片：{size}"
+    },
+    "actions": {
+      "preview": "預覽",
+      "previewLabel": "預覽 {name}",
+      "editTransaction": "編輯交易",
+      "editTransactionLabel": "編輯 {name} 所附加的交易",
+      "viewInTransactions": "在交易中檢視",
+      "viewInTransactionsLabel": "在交易中檢視 {name} 所附加的交易",
+      "openWarranty": "開啟保固",
+      "openAccount": "開啟帳戶",
+      "openSharedGroup": "開啟共享群組",
+      "openLabel": "開啟 {name} 所附加的項目",
+      "delete": "刪除",
+      "deleteLabel": "刪除 {name}"
+    },
+    "transactionLoadFailed": "無法載入交易。請重試。",
+    "pagination": {
+      "itemName": "文件",
+      "total": "{count, plural, other {# 份文件}}"
     }
   }
 }

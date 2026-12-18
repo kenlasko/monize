@@ -1197,6 +1197,7 @@
     "dangerZone": "Опасная зона",
     "about": "О программе",
     "payeeLookup": "Поиск получателей",
+    "documents": "Документы",
     "bankSync": "Банковская синхронизация"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Банковская синхронизация",
       "description": "Подключите свой банк через Open Banking и импортируйте его проведённые проводки в ваши счета."
+    },
+    "documentsCard": {
+      "title": "Документы",
+      "description": "Все чеки, руководства, сканы и выписки, которые вы загрузили, с указанием места хранения и того, к чему они прикреплены."
     },
     "delegateSecurityError": "Не удалось загрузить настройки безопасности.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Возобновить синхронизацию",
       "lastKnownConnected": "При последней успешной проверке SimpleFIN был подключён."
+    }
+  },
+  "documents": {
+    "backLink": "Назад к настройкам",
+    "title": "Документы",
+    "subtitle": "Все загруженные вами файлы, к чему бы они ни были прикреплены.",
+    "loadFailed": "Не удалось загрузить документы. Ничего не потеряно; повторите попытку.",
+    "summaryFailed": "Не удалось загрузить итоги. Ничего не потеряно; повторите попытку.",
+    "retry": "Повторить",
+    "empty": {
+      "title": "Документов пока нет",
+      "description": "Файлы, прикреплённые к транзакциям, гарантиям, счетам, выпискам и общим расходам, появятся здесь."
+    },
+    "emptyFiltered": {
+      "title": "Подходящих документов нет",
+      "description": "Измените фильтр или поиск, чтобы увидеть больше."
+    },
+    "summary": {
+      "heading": "Сводка",
+      "totalItems": "Всего элементов",
+      "totalSize": "Общий размер",
+      "totalSizeHint": "Включает оригинальные фотографии, сохранённые вместе со сканами.",
+      "scanOriginals": "Оригиналы сканов",
+      "scanOriginalsValue": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}, {size}",
+      "largest": "Самый большой файл",
+      "largestNone": "Нет",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Новые загрузки сохраняются в",
+      "byType": "По типу",
+      "byKind": "По объекту прикрепления",
+      "byLocation": "По месту хранения",
+      "byLocationHint": "Учитывает каждый сохранённый файл, включая оригиналы сканов.",
+      "countAndSize": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}, {size}",
+      "none": "Ничего не хранится"
+    },
+    "typeGroups": {
+      "images": "Изображения",
+      "pdf": "PDF",
+      "other": "Другое"
+    },
+    "providers": {
+      "database": "База данных",
+      "local": "Локальная папка",
+      "s3": "Объектное хранилище S3"
+    },
+    "kinds": {
+      "transaction": "Транзакция",
+      "warranty": "Гарантия",
+      "account": "Счёт",
+      "account-statement": "Выписка по счёту",
+      "shared-group": "Общая группа",
+      "shared-entry": "Общий расход"
+    },
+    "toolbar": {
+      "kindLabel": "Прикреплено к",
+      "kindAll": "Все",
+      "searchLabel": "Поиск по имени файла",
+      "searchPlaceholder": "Поиск по имени файла"
+    },
+    "columns": {
+      "filename": "Имя файла",
+      "path": "Путь",
+      "attachedTo": "Прикреплено к",
+      "size": "Размер",
+      "uploaded": "Загружено",
+      "actions": "Действия"
+    },
+    "location": {
+      "database": "Хранится в базе данных",
+      "noPath": "Для этого файла путь недоступен",
+      "withheld": "Только администратор может увидеть, где файлы хранятся на сервере.",
+      "host": "Путь на хосте",
+      "container": "Путь в контейнере",
+      "object": "Адрес в объектном хранилище"
+    },
+    "attached": {
+      "unknown": "Неизвестно",
+      "unavailable": "Недоступно: не удалось прочитать элемент, к которому прикреплён этот файл",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Выписка от {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "В группе {group}"
+    },
+    "size": {
+      "original": "Оригинальное фото: {size}"
+    },
+    "actions": {
+      "preview": "Просмотр",
+      "previewLabel": "Просмотр {name}",
+      "editTransaction": "Изменить транзакцию",
+      "editTransactionLabel": "Изменить транзакцию, к которой прикреплён {name}",
+      "viewInTransactions": "Показать в Транзакциях",
+      "viewInTransactionsLabel": "Показать в Транзакциях транзакцию, к которой прикреплён {name}",
+      "openWarranty": "Открыть гарантию",
+      "openAccount": "Открыть счёт",
+      "openSharedGroup": "Открыть общую группу",
+      "openLabel": "Открыть элемент, к которому прикреплён {name}",
+      "delete": "Удалить",
+      "deleteLabel": "Удалить {name}"
+    },
+    "transactionLoadFailed": "Не удалось загрузить транзакцию. Повторите попытку.",
+    "pagination": {
+      "itemName": "документов",
+      "total": "{count, plural, one {# документ} few {# документа} many {# документов} other {# документа}}"
     }
   }
 }

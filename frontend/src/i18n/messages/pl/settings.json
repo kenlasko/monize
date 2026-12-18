@@ -1197,6 +1197,7 @@
     "dangerZone": "Strefa zagrożenia",
     "about": "O programie",
     "payeeLookup": "Wyszukiwanie odbiorców",
+    "documents": "Dokumenty",
     "bankSync": "Synchronizacja bankowa"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Synchronizacja bankowa",
       "description": "Połącz swój bank przez Open Banking i importuj jego zaksięgowane transakcje do swoich kont."
+    },
+    "documentsCard": {
+      "title": "Dokumenty",
+      "description": "Wszystkie paragony, instrukcje, skany i wyciągi, które przesłano, z informacją, gdzie są przechowywane i do czego są dołączone."
     },
     "delegateSecurityError": "Nie można wczytać Twoich ustawień bezpieczeństwa.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Wznów synchronizację",
       "lastKnownConnected": "Podczas ostatniej udanej kontroli SimpleFIN był połączony."
+    }
+  },
+  "documents": {
+    "backLink": "Wróć do ustawień",
+    "title": "Dokumenty",
+    "subtitle": "Każdy przesłany plik, niezależnie od tego, do czego jest dołączony.",
+    "loadFailed": "Nie udało się wczytać dokumentów. Nic nie zostało utracone; spróbuj ponownie.",
+    "summaryFailed": "Nie udało się wczytać podsumowań. Nic nie zostało utracone; spróbuj ponownie.",
+    "retry": "Spróbuj ponownie",
+    "empty": {
+      "title": "Brak dokumentów",
+      "description": "Pliki dołączone do transakcji, gwarancji, kont, wyciągów i wspólnych wydatków pojawiają się tutaj."
+    },
+    "emptyFiltered": {
+      "title": "Brak pasujących dokumentów",
+      "description": "Zmień filtr lub wyszukiwanie, aby zobaczyć więcej."
+    },
+    "summary": {
+      "heading": "Podsumowanie",
+      "totalItems": "Łącznie elementów",
+      "totalSize": "Łączny rozmiar",
+      "totalSizeHint": "Obejmuje oryginalne zdjęcia przechowywane razem ze skanami.",
+      "scanOriginals": "Oryginały skanów",
+      "scanOriginalsValue": "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}, {size}",
+      "largest": "Największy plik",
+      "largestNone": "Brak",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Nowe przesłane pliki są przechowywane w",
+      "byType": "Według typu",
+      "byKind": "Według miejsca dołączenia",
+      "byLocation": "Według miejsca przechowywania",
+      "byLocationHint": "Liczy każdy przechowywany plik, w tym oryginały skanów.",
+      "countAndSize": "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}, {size}",
+      "none": "Nic nie jest przechowywane"
+    },
+    "typeGroups": {
+      "images": "Obrazy",
+      "pdf": "PDF",
+      "other": "Inne"
+    },
+    "providers": {
+      "database": "Baza danych",
+      "local": "Folder lokalny",
+      "s3": "Magazyn obiektów S3"
+    },
+    "kinds": {
+      "transaction": "Transakcja",
+      "warranty": "Gwarancja",
+      "account": "Konto",
+      "account-statement": "Wyciąg z konta",
+      "shared-group": "Wspólna grupa",
+      "shared-entry": "Wspólny wydatek"
+    },
+    "toolbar": {
+      "kindLabel": "Dołączone do",
+      "kindAll": "Wszystkie",
+      "searchLabel": "Szukaj według nazwy pliku",
+      "searchPlaceholder": "Szukaj według nazwy pliku"
+    },
+    "columns": {
+      "filename": "Nazwa pliku",
+      "path": "Ścieżka",
+      "attachedTo": "Dołączone do",
+      "size": "Rozmiar",
+      "uploaded": "Przesłano",
+      "actions": "Akcje"
+    },
+    "location": {
+      "database": "Przechowywany w bazie danych",
+      "noPath": "Dla tego pliku nie ma dostępnej ścieżki",
+      "withheld": "Tylko administrator może zobaczyć, gdzie pliki są przechowywane na serwerze.",
+      "host": "Ścieżka hosta",
+      "container": "Ścieżka kontenera",
+      "object": "Adres w magazynie obiektów"
+    },
+    "attached": {
+      "unknown": "Nieznane",
+      "unavailable": "Niedostępne: nie udało się odczytać elementu, do którego dołączono ten plik",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Wyciąg z dnia {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "W grupie {group}"
+    },
+    "size": {
+      "original": "Oryginalne zdjęcie: {size}"
+    },
+    "actions": {
+      "preview": "Podgląd",
+      "previewLabel": "Podgląd pliku {name}",
+      "editTransaction": "Edytuj transakcję",
+      "editTransactionLabel": "Edytuj transakcję, do której dołączono plik {name}",
+      "viewInTransactions": "Zobacz w Transakcjach",
+      "viewInTransactionsLabel": "Zobacz w Transakcjach transakcję, do której dołączono plik {name}",
+      "openWarranty": "Otwórz gwarancję",
+      "openAccount": "Otwórz konto",
+      "openSharedGroup": "Otwórz wspólną grupę",
+      "openLabel": "Otwórz element, do którego dołączono plik {name}",
+      "delete": "Usuń",
+      "deleteLabel": "Usuń {name}"
+    },
+    "transactionLoadFailed": "Nie udało się wczytać transakcji. Spróbuj ponownie.",
+    "pagination": {
+      "itemName": "dokumentów",
+      "total": "{count, plural, one {# dokument} few {# dokumenty} many {# dokumentów} other {# dokumentu}}"
     }
   }
 }

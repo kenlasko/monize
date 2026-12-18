@@ -1197,6 +1197,7 @@
     "dangerZone": "Gevarenzone",
     "about": "Over",
     "payeeLookup": "Begunstigde opzoeken",
+    "documents": "Documenten",
     "bankSync": "Banksynchronisatie"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Banksynchronisatie",
       "description": "Koppel je bank via Open Banking en importeer de geboekte transacties in je rekeningen."
+    },
+    "documentsCard": {
+      "title": "Documenten",
+      "description": "Alle bonnetjes, handleidingen, scans en afschriften die u hebt geüpload, met waar ze zijn opgeslagen en waaraan ze zijn gekoppeld."
     },
     "delegateSecurityError": "Kan jouw beveiligingsinstellingen niet laden.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Synchronisatie hervatten",
       "lastKnownConnected": "SimpleFIN was verbonden bij de laatste geslaagde controle."
+    }
+  },
+  "documents": {
+    "backLink": "Terug naar Instellingen",
+    "title": "Documenten",
+    "subtitle": "Elk bestand dat u hebt geüpload, waar het ook aan is gekoppeld.",
+    "loadFailed": "Uw documenten konden niet worden geladen. Er is niets verloren gegaan; probeer het opnieuw.",
+    "summaryFailed": "De totalen konden niet worden geladen. Er is niets verloren gegaan; probeer het opnieuw.",
+    "retry": "Opnieuw proberen",
+    "empty": {
+      "title": "Nog geen documenten",
+      "description": "Bestanden die u koppelt aan transacties, garanties, rekeningen, afschriften en gedeelde uitgaven verschijnen hier."
+    },
+    "emptyFiltered": {
+      "title": "Geen documenten gevonden",
+      "description": "Wijzig het filter of de zoekopdracht om meer te zien."
+    },
+    "summary": {
+      "heading": "Overzicht",
+      "totalItems": "Totaal aantal items",
+      "totalSize": "Totale grootte",
+      "totalSizeHint": "Inclusief de originele foto's die bij scans worden bewaard.",
+      "scanOriginals": "Scan-originelen",
+      "scanOriginalsValue": "{count, plural, one {# bestand} other {# bestanden}}, {size}",
+      "largest": "Grootste bestand",
+      "largestNone": "Geen",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Nieuwe uploads worden opgeslagen in",
+      "byType": "Per type",
+      "byKind": "Per gekoppeld aan",
+      "byLocation": "Per opslaglocatie",
+      "byLocationHint": "Telt elk opgeslagen bestand, inclusief scan-originelen.",
+      "countAndSize": "{count, plural, one {# bestand} other {# bestanden}}, {size}",
+      "none": "Niets opgeslagen"
+    },
+    "typeGroups": {
+      "images": "Afbeeldingen",
+      "pdf": "PDF",
+      "other": "Overig"
+    },
+    "providers": {
+      "database": "Database",
+      "local": "Lokale map",
+      "s3": "S3-objectopslag"
+    },
+    "kinds": {
+      "transaction": "Transactie",
+      "warranty": "Garantie",
+      "account": "Rekening",
+      "account-statement": "Rekeningafschrift",
+      "shared-group": "Gedeelde groep",
+      "shared-entry": "Gedeelde uitgave"
+    },
+    "toolbar": {
+      "kindLabel": "Gekoppeld aan",
+      "kindAll": "Alle",
+      "searchLabel": "Zoeken op bestandsnaam",
+      "searchPlaceholder": "Zoeken op bestandsnaam"
+    },
+    "columns": {
+      "filename": "Bestandsnaam",
+      "path": "Pad",
+      "attachedTo": "Gekoppeld aan",
+      "size": "Grootte",
+      "uploaded": "Geüpload",
+      "actions": "Acties"
+    },
+    "location": {
+      "database": "Opgeslagen in de database",
+      "noPath": "Voor dit bestand is geen pad beschikbaar",
+      "withheld": "Alleen een beheerder kan zien waar bestanden op de server zijn opgeslagen.",
+      "host": "Hostpad",
+      "container": "Containerpad",
+      "object": "Adres in objectopslag"
+    },
+    "attached": {
+      "unknown": "Onbekend",
+      "unavailable": "Niet beschikbaar: het item waaraan dit bestand is gekoppeld kon niet worden gelezen",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Afschrift van {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "In {group}"
+    },
+    "size": {
+      "original": "Originele foto: {size}"
+    },
+    "actions": {
+      "preview": "Voorbeeld",
+      "previewLabel": "Voorbeeld van {name}",
+      "editTransaction": "Transactie bewerken",
+      "editTransactionLabel": "De transactie bewerken waaraan {name} is gekoppeld",
+      "viewInTransactions": "Bekijken in Transacties",
+      "viewInTransactionsLabel": "De transactie waaraan {name} is gekoppeld bekijken in Transacties",
+      "openWarranty": "Garantie openen",
+      "openAccount": "Rekening openen",
+      "openSharedGroup": "Gedeelde groep openen",
+      "openLabel": "Het item openen waaraan {name} is gekoppeld",
+      "delete": "Verwijderen",
+      "deleteLabel": "{name} verwijderen"
+    },
+    "transactionLoadFailed": "De transactie kon niet worden geladen. Probeer het opnieuw.",
+    "pagination": {
+      "itemName": "documenten",
+      "total": "{count, plural, one {# document} other {# documenten}}"
     }
   }
 }

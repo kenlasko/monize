@@ -1197,6 +1197,7 @@
     "dangerZone": "Zone dangereuse",
     "about": "À propos",
     "payeeLookup": "Recherche de bénéficiaires",
+    "documents": "Documents",
     "bankSync": "Synchronisation bancaire"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Synchronisation bancaire",
       "description": "Connectez votre banque via Open Banking et importez ses transactions comptabilisées dans vos comptes."
+    },
+    "documentsCard": {
+      "title": "Documents",
+      "description": "Tous les reçus, manuels, numérisations et relevés que vous avez téléversés, avec leur lieu de stockage et l'élément auquel ils sont joints."
     },
     "delegateSecurityError": "Impossible de charger vos paramètres de sécurité.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Reprendre la synchronisation",
       "lastKnownConnected": "SimpleFIN était connecté lors de la dernière vérification réussie."
+    }
+  },
+  "documents": {
+    "backLink": "Retour aux paramètres",
+    "title": "Documents",
+    "subtitle": "Tous les fichiers que vous avez téléversés, où qu'ils soient joints.",
+    "loadFailed": "Vos documents n'ont pas pu être chargés. Rien n'a été perdu ; réessayez.",
+    "summaryFailed": "Les totaux n'ont pas pu être chargés. Rien n'a été perdu ; réessayez.",
+    "retry": "Réessayer",
+    "empty": {
+      "title": "Aucun document pour l'instant",
+      "description": "Les fichiers que vous joignez aux transactions, garanties, comptes, relevés et dépenses partagées apparaissent ici."
+    },
+    "emptyFiltered": {
+      "title": "Aucun document ne correspond",
+      "description": "Modifiez le filtre ou la recherche pour en voir davantage."
+    },
+    "summary": {
+      "heading": "Résumé",
+      "totalItems": "Total des éléments",
+      "totalSize": "Taille totale",
+      "totalSizeHint": "Comprend les photos originales conservées avec les numérisations.",
+      "scanOriginals": "Originaux de numérisations",
+      "scanOriginalsValue": "{count, plural, one {# fichier} other {# fichiers}}, {size}",
+      "largest": "Plus gros fichier",
+      "largestNone": "Aucun",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Les nouveaux téléversements sont stockés dans",
+      "byType": "Par type",
+      "byKind": "Par élément joint",
+      "byLocation": "Par lieu de stockage",
+      "byLocationHint": "Compte chaque fichier stocké, originaux de numérisations inclus.",
+      "countAndSize": "{count, plural, one {# fichier} other {# fichiers}}, {size}",
+      "none": "Rien de stocké"
+    },
+    "typeGroups": {
+      "images": "Images",
+      "pdf": "PDF",
+      "other": "Autres"
+    },
+    "providers": {
+      "database": "Base de données",
+      "local": "Dossier local",
+      "s3": "Stockage d'objets S3"
+    },
+    "kinds": {
+      "transaction": "Transaction",
+      "warranty": "Garantie",
+      "account": "Compte",
+      "account-statement": "Relevé de compte",
+      "shared-group": "Groupe partagé",
+      "shared-entry": "Dépense partagée"
+    },
+    "toolbar": {
+      "kindLabel": "Joint à",
+      "kindAll": "Tous",
+      "searchLabel": "Rechercher par nom de fichier",
+      "searchPlaceholder": "Rechercher par nom de fichier"
+    },
+    "columns": {
+      "filename": "Nom du fichier",
+      "path": "Chemin",
+      "attachedTo": "Joint à",
+      "size": "Taille",
+      "uploaded": "Téléversé",
+      "actions": "Actions"
+    },
+    "location": {
+      "database": "Stocké dans la base de données",
+      "noPath": "Aucun chemin n'est disponible pour ce fichier",
+      "withheld": "Seul un administrateur peut voir où les fichiers sont stockés sur le serveur.",
+      "host": "Chemin sur l'hôte",
+      "container": "Chemin dans le conteneur",
+      "object": "Adresse dans le stockage d'objets"
+    },
+    "attached": {
+      "unknown": "Inconnu",
+      "unavailable": "Indisponible : l'élément auquel ce fichier est joint n'a pas pu être lu",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Relevé daté du {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "Dans {group}"
+    },
+    "size": {
+      "original": "Photo originale : {size}"
+    },
+    "actions": {
+      "preview": "Aperçu",
+      "previewLabel": "Aperçu de {name}",
+      "editTransaction": "Modifier la transaction",
+      "editTransactionLabel": "Modifier la transaction à laquelle {name} est joint",
+      "viewInTransactions": "Afficher dans Transactions",
+      "viewInTransactionsLabel": "Afficher dans Transactions la transaction à laquelle {name} est joint",
+      "openWarranty": "Ouvrir la garantie",
+      "openAccount": "Ouvrir le compte",
+      "openSharedGroup": "Ouvrir le groupe partagé",
+      "openLabel": "Ouvrir l'élément auquel {name} est joint",
+      "delete": "Supprimer",
+      "deleteLabel": "Supprimer {name}"
+    },
+    "transactionLoadFailed": "La transaction n'a pas pu être chargée. Réessayez.",
+    "pagination": {
+      "itemName": "documents",
+      "total": "{count, plural, one {# document} other {# documents}}"
     }
   }
 }

@@ -1197,6 +1197,7 @@
     "dangerZone": "Zona pericolosa",
     "about": "Informazioni",
     "payeeLookup": "Ricerca beneficiari",
+    "documents": "Documenti",
     "bankSync": "Sincronizzazione bancaria"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Sincronizzazione bancaria",
       "description": "Collega la tua banca tramite Open Banking e importa le sue transazioni contabilizzate nei tuoi conti."
+    },
+    "documentsCard": {
+      "title": "Documenti",
+      "description": "Tutte le ricevute, i manuali, le scansioni e gli estratti conto che hai caricato, con dove sono archiviati e a cosa sono allegati."
     },
     "delegateSecurityError": "Impossibile caricare le impostazioni di sicurezza.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Riprendi sincronizzazione",
       "lastKnownConnected": "SimpleFIN era connesso all’ultima verifica riuscita."
+    }
+  },
+  "documents": {
+    "backLink": "Torna alle impostazioni",
+    "title": "Documenti",
+    "subtitle": "Ogni file che hai caricato, ovunque sia allegato.",
+    "loadFailed": "Impossibile caricare i tuoi documenti. Non è andato perso nulla; riprova.",
+    "summaryFailed": "Impossibile caricare i totali. Non è andato perso nulla; riprova.",
+    "retry": "Riprova",
+    "empty": {
+      "title": "Ancora nessun documento",
+      "description": "I file che alleghi a transazioni, garanzie, conti, estratti conto e spese condivise compaiono qui."
+    },
+    "emptyFiltered": {
+      "title": "Nessun documento corrisponde",
+      "description": "Modifica il filtro o la ricerca per vederne altri."
+    },
+    "summary": {
+      "heading": "Riepilogo",
+      "totalItems": "Elementi totali",
+      "totalSize": "Dimensione totale",
+      "totalSizeHint": "Include le foto originali conservate con le scansioni.",
+      "scanOriginals": "Originali delle scansioni",
+      "scanOriginalsValue": "{count, plural, one {# file} other {# file}}, {size}",
+      "largest": "File più grande",
+      "largestNone": "Nessuno",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "I nuovi caricamenti vengono archiviati in",
+      "byType": "Per tipo",
+      "byKind": "Per allegato a",
+      "byLocation": "Per posizione di archiviazione",
+      "byLocationHint": "Conta ogni file archiviato, compresi gli originali delle scansioni.",
+      "countAndSize": "{count, plural, one {# file} other {# file}}, {size}",
+      "none": "Nulla archiviato"
+    },
+    "typeGroups": {
+      "images": "Immagini",
+      "pdf": "PDF",
+      "other": "Altro"
+    },
+    "providers": {
+      "database": "Database",
+      "local": "Cartella locale",
+      "s3": "Archiviazione di oggetti S3"
+    },
+    "kinds": {
+      "transaction": "Transazione",
+      "warranty": "Garanzia",
+      "account": "Conto",
+      "account-statement": "Estratto conto",
+      "shared-group": "Gruppo condiviso",
+      "shared-entry": "Spesa condivisa"
+    },
+    "toolbar": {
+      "kindLabel": "Allegato a",
+      "kindAll": "Tutti",
+      "searchLabel": "Cerca per nome file",
+      "searchPlaceholder": "Cerca per nome file"
+    },
+    "columns": {
+      "filename": "Nome file",
+      "path": "Percorso",
+      "attachedTo": "Allegato a",
+      "size": "Dimensione",
+      "uploaded": "Caricato",
+      "actions": "Azioni"
+    },
+    "location": {
+      "database": "Archiviato nel database",
+      "noPath": "Nessun percorso disponibile per questo file",
+      "withheld": "Solo un amministratore può vedere dove sono archiviati i file sul server.",
+      "host": "Percorso host",
+      "container": "Percorso container",
+      "object": "Indirizzo nell'archivio oggetti"
+    },
+    "attached": {
+      "unknown": "Sconosciuto",
+      "unavailable": "Non disponibile: impossibile leggere l'elemento a cui è allegato questo file",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Estratto conto del {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "In {group}"
+    },
+    "size": {
+      "original": "Foto originale: {size}"
+    },
+    "actions": {
+      "preview": "Anteprima",
+      "previewLabel": "Anteprima di {name}",
+      "editTransaction": "Modifica transazione",
+      "editTransactionLabel": "Modifica la transazione a cui è allegato {name}",
+      "viewInTransactions": "Visualizza in Transazioni",
+      "viewInTransactionsLabel": "Visualizza in Transazioni la transazione a cui è allegato {name}",
+      "openWarranty": "Apri garanzia",
+      "openAccount": "Apri conto",
+      "openSharedGroup": "Apri gruppo condiviso",
+      "openLabel": "Apri l'elemento a cui è allegato {name}",
+      "delete": "Elimina",
+      "deleteLabel": "Elimina {name}"
+    },
+    "transactionLoadFailed": "Impossibile caricare la transazione. Riprova.",
+    "pagination": {
+      "itemName": "documenti",
+      "total": "{count, plural, one {# documento} other {# documenti}}"
     }
   }
 }

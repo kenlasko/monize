@@ -1197,6 +1197,7 @@
     "dangerZone": "Zona Berbahaya",
     "about": "Tentang",
     "payeeLookup": "Pencarian penerima",
+    "documents": "Dokumen",
     "bankSync": "Sinkronisasi Bank"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Sinkronisasi Bank",
       "description": "Hubungkan bank Anda melalui Open Banking dan impor transaksi yang sudah dibukukan ke akun Anda."
+    },
+    "documentsCard": {
+      "title": "Dokumen",
+      "description": "Semua struk, manual, hasil pindai, dan rekening koran yang Anda unggah, beserta tempat penyimpanannya dan item tempat dokumen dilampirkan."
     },
     "delegateSecurityError": "Tidak dapat memuat pengaturan keamanan Anda.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Lanjutkan sinkronisasi",
       "lastKnownConnected": "SimpleFIN terhubung saat pemeriksaan terakhir yang berhasil."
+    }
+  },
+  "documents": {
+    "backLink": "Kembali ke Pengaturan",
+    "title": "Dokumen",
+    "subtitle": "Setiap file yang Anda unggah, di mana pun dilampirkan.",
+    "loadFailed": "Dokumen Anda tidak dapat dimuat. Tidak ada yang hilang; coba lagi.",
+    "summaryFailed": "Total tidak dapat dimuat. Tidak ada yang hilang; coba lagi.",
+    "retry": "Coba lagi",
+    "empty": {
+      "title": "Belum ada dokumen",
+      "description": "File yang Anda lampirkan ke transaksi, garansi, akun, rekening koran, dan pengeluaran bersama muncul di sini."
+    },
+    "emptyFiltered": {
+      "title": "Tidak ada dokumen yang cocok",
+      "description": "Ubah filter atau pencarian untuk melihat lebih banyak."
+    },
+    "summary": {
+      "heading": "Ringkasan",
+      "totalItems": "Total item",
+      "totalSize": "Ukuran total",
+      "totalSizeHint": "Termasuk foto asli yang disimpan bersama hasil pindai.",
+      "scanOriginals": "Asli hasil pindai",
+      "scanOriginalsValue": "{count, plural, other {# file}}, {size}",
+      "largest": "File terbesar",
+      "largestNone": "Tidak ada",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Unggahan baru disimpan di",
+      "byType": "Menurut jenis",
+      "byKind": "Menurut lampiran pada",
+      "byLocation": "Menurut lokasi penyimpanan",
+      "byLocationHint": "Menghitung setiap file yang tersimpan, termasuk asli hasil pindai.",
+      "countAndSize": "{count, plural, other {# file}}, {size}",
+      "none": "Tidak ada yang tersimpan"
+    },
+    "typeGroups": {
+      "images": "Gambar",
+      "pdf": "PDF",
+      "other": "Lainnya"
+    },
+    "providers": {
+      "database": "Basis data",
+      "local": "Folder lokal",
+      "s3": "Penyimpanan objek S3"
+    },
+    "kinds": {
+      "transaction": "Transaksi",
+      "warranty": "Garansi",
+      "account": "Akun",
+      "account-statement": "Rekening koran akun",
+      "shared-group": "Grup bersama",
+      "shared-entry": "Pengeluaran bersama"
+    },
+    "toolbar": {
+      "kindLabel": "Dilampirkan pada",
+      "kindAll": "Semua",
+      "searchLabel": "Cari berdasarkan nama file",
+      "searchPlaceholder": "Cari berdasarkan nama file"
+    },
+    "columns": {
+      "filename": "Nama file",
+      "path": "Jalur",
+      "attachedTo": "Dilampirkan pada",
+      "size": "Ukuran",
+      "uploaded": "Diunggah",
+      "actions": "Tindakan"
+    },
+    "location": {
+      "database": "Disimpan di basis data",
+      "noPath": "Tidak ada jalur untuk file ini",
+      "withheld": "Hanya administrator yang dapat melihat tempat file disimpan di server.",
+      "host": "Jalur host",
+      "container": "Jalur kontainer",
+      "object": "Alamat penyimpanan objek"
+    },
+    "attached": {
+      "unknown": "Tidak diketahui",
+      "unavailable": "Tidak tersedia: item tempat file ini dilampirkan tidak dapat dibaca",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Rekening koran bertanggal {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "Di {group}"
+    },
+    "size": {
+      "original": "Foto asli: {size}"
+    },
+    "actions": {
+      "preview": "Pratinjau",
+      "previewLabel": "Pratinjau {name}",
+      "editTransaction": "Edit transaksi",
+      "editTransactionLabel": "Edit transaksi tempat {name} dilampirkan",
+      "viewInTransactions": "Lihat di Transaksi",
+      "viewInTransactionsLabel": "Lihat di Transaksi transaksi tempat {name} dilampirkan",
+      "openWarranty": "Buka garansi",
+      "openAccount": "Buka akun",
+      "openSharedGroup": "Buka grup bersama",
+      "openLabel": "Buka item tempat {name} dilampirkan",
+      "delete": "Hapus",
+      "deleteLabel": "Hapus {name}"
+    },
+    "transactionLoadFailed": "Transaksi tidak dapat dimuat. Coba lagi.",
+    "pagination": {
+      "itemName": "dokumen",
+      "total": "{count, plural, other {# dokumen}}"
     }
   }
 }

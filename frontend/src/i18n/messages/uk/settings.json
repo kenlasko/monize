@@ -1197,6 +1197,7 @@
     "dangerZone": "Небезпечна зона",
     "about": "Про програму",
     "payeeLookup": "Пошук отримувачів",
+    "documents": "Документи",
     "bankSync": "Банківська синхронізація"
   },
   "page": {
@@ -1228,6 +1229,10 @@
     "bankSyncCard": {
       "title": "Банківська синхронізація",
       "description": "Підключіть свій банк через Open Banking та імпортуйте його проведені транзакції до ваших рахунків."
+    },
+    "documentsCard": {
+      "title": "Документи",
+      "description": "Усі чеки, посібники, скани та виписки, які ви завантажили, із зазначенням місця зберігання та того, до чого вони прикріплені."
     },
     "delegateSecurityError": "Не вдалося завантажити ваші налаштування безпеки.",
     "toasts": {
@@ -2041,6 +2046,112 @@
       },
       "resume": "Відновити синхронізацію",
       "lastKnownConnected": "Під час останньої успішної перевірки SimpleFIN було підключено."
+    }
+  },
+  "documents": {
+    "backLink": "Назад до налаштувань",
+    "title": "Документи",
+    "subtitle": "Усі завантажені вами файли, до чого б вони не були прикріплені.",
+    "loadFailed": "Не вдалося завантажити документи. Нічого не втрачено; спробуйте ще раз.",
+    "summaryFailed": "Не вдалося завантажити підсумки. Нічого не втрачено; спробуйте ще раз.",
+    "retry": "Спробувати ще раз",
+    "empty": {
+      "title": "Документів поки немає",
+      "description": "Файли, прикріплені до транзакцій, гарантій, рахунків, виписок і спільних витрат, з'являться тут."
+    },
+    "emptyFiltered": {
+      "title": "Відповідних документів немає",
+      "description": "Змініть фільтр або пошук, щоб побачити більше."
+    },
+    "summary": {
+      "heading": "Підсумок",
+      "totalItems": "Усього елементів",
+      "totalSize": "Загальний розмір",
+      "totalSizeHint": "Включає оригінальні фотографії, збережені разом зі сканами.",
+      "scanOriginals": "Оригінали сканів",
+      "scanOriginalsValue": "{count, plural, one {# файл} few {# файли} many {# файлів} other {# файлу}}, {size}",
+      "largest": "Найбільший файл",
+      "largestNone": "Немає",
+      "largestValue": "{filename} ({size})",
+      "activeProvider": "Нові завантаження зберігаються в",
+      "byType": "За типом",
+      "byKind": "За об'єктом прикріплення",
+      "byLocation": "За місцем зберігання",
+      "byLocationHint": "Враховує кожен збережений файл, включно з оригіналами сканів.",
+      "countAndSize": "{count, plural, one {# файл} few {# файли} many {# файлів} other {# файлу}}, {size}",
+      "none": "Нічого не збережено"
+    },
+    "typeGroups": {
+      "images": "Зображення",
+      "pdf": "PDF",
+      "other": "Інше"
+    },
+    "providers": {
+      "database": "База даних",
+      "local": "Локальна тека",
+      "s3": "Об'єктне сховище S3"
+    },
+    "kinds": {
+      "transaction": "Транзакція",
+      "warranty": "Гарантія",
+      "account": "Рахунок",
+      "account-statement": "Виписка за рахунком",
+      "shared-group": "Спільна група",
+      "shared-entry": "Спільна витрата"
+    },
+    "toolbar": {
+      "kindLabel": "Прикріплено до",
+      "kindAll": "Усі",
+      "searchLabel": "Пошук за назвою файлу",
+      "searchPlaceholder": "Пошук за назвою файлу"
+    },
+    "columns": {
+      "filename": "Назва файлу",
+      "path": "Шлях",
+      "attachedTo": "Прикріплено до",
+      "size": "Розмір",
+      "uploaded": "Завантажено",
+      "actions": "Дії"
+    },
+    "location": {
+      "database": "Зберігається в базі даних",
+      "noPath": "Для цього файлу шлях недоступний",
+      "withheld": "Лише адміністратор може побачити, де файли зберігаються на сервері.",
+      "host": "Шлях на хості",
+      "container": "Шлях у контейнері",
+      "object": "Адреса в об'єктному сховищі"
+    },
+    "attached": {
+      "unknown": "Невідомо",
+      "unavailable": "Недоступно: не вдалося прочитати елемент, до якого прикріплено цей файл",
+      "transaction": "{payee}",
+      "transactionDetail": "{date} · {amount} · {account}",
+      "statement": "{account}",
+      "statementDetail": "Виписка від {date}",
+      "sharedEntry": "{title}",
+      "sharedEntryDetail": "У групі {group}"
+    },
+    "size": {
+      "original": "Оригінальне фото: {size}"
+    },
+    "actions": {
+      "preview": "Перегляд",
+      "previewLabel": "Перегляд {name}",
+      "editTransaction": "Редагувати транзакцію",
+      "editTransactionLabel": "Редагувати транзакцію, до якої прикріплено {name}",
+      "viewInTransactions": "Показати в Транзакціях",
+      "viewInTransactionsLabel": "Показати в Транзакціях транзакцію, до якої прикріплено {name}",
+      "openWarranty": "Відкрити гарантію",
+      "openAccount": "Відкрити рахунок",
+      "openSharedGroup": "Відкрити спільну групу",
+      "openLabel": "Відкрити елемент, до якого прикріплено {name}",
+      "delete": "Видалити",
+      "deleteLabel": "Видалити {name}"
+    },
+    "transactionLoadFailed": "Не вдалося завантажити транзакцію. Спробуйте ще раз.",
+    "pagination": {
+      "itemName": "документів",
+      "total": "{count, plural, one {# документ} few {# документи} many {# документів} other {# документа}}"
     }
   }
 }
