@@ -650,7 +650,10 @@ describe('Pebble register', () => {
     const inspector = screen.getByRole('complementary');
     expect(within(inspector).getByText('Transaction tags')).toBeTruthy();
     expect(within(inspector).queryByText('Tags')).toBeNull();
-    const splits = within(inspector).getByRole('region', { name: 'Splits' });
+    // The transaction's own tags draw as the same Pebble pills as the split lines' tags.
+    const txTags = within(inspector).getByRole('list', { name: 'Transaction tags' });
+    expect(within(txTags).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Cost Centre A']);
+    const splits =within(inspector).getByRole('region', { name: 'Splits' });
     const lineTags = within(splits).getAllByRole('list', { name: 'Split tags' });
     expect(lineTags.map((l) => l.textContent)).toEqual(['Cost Centre B', 'Cost Centre C']);
   });
