@@ -8,7 +8,7 @@ vi.mock('@/hooks/useIsMobile', () => ({
   useIsLgUp: () => mockMatches.wide,
 }));
 
-const ITEM: DashboardLayoutItem = { id: 'net-worth', width: 'half', height: 'standard' };
+const ITEM: DashboardLayoutItem = { id: 'net-worth', key: 'net-worth', width: 'half', height: 'standard' };
 
 const gripHandlers = () => ({
   onPress: vi.fn(),
@@ -176,7 +176,7 @@ describe('WidgetEditOverlay size choices', () => {
   it('offers the widths from the widget minimum up, and all four heights', () => {
     mockMatches.wide = true;
     // Net Worth's minWidth is half, so it offers no third.
-    renderOverlay({ item: { id: 'net-worth', width: 'half', height: 'standard' }, onResize: vi.fn() });
+    renderOverlay({ item: { id: 'net-worth', key: 'net-worth', width: 'half', height: 'standard' }, onResize: vi.fn() });
     const widths = screen.getByRole('group', { name: 'Width of Net Worth' });
     expect(within(widths).getAllByRole('button').map((b) => b.textContent)).toEqual(['1/2', '2/3', 'Full']);
     const heights = screen.getByRole('group', { name: 'Height of Net Worth' });
@@ -185,7 +185,7 @@ describe('WidgetEditOverlay size choices', () => {
 
   it('offers a third to a widget that allows it, each preset named in words', () => {
     mockMatches.wide = true;
-    renderOverlay({ item: { id: 'expenses-pie', width: 'third', height: 'standard' }, onResize: vi.fn() });
+    renderOverlay({ item: { id: 'expenses-pie', key: 'expenses-pie', width: 'third', height: 'standard' }, onResize: vi.fn() });
     const widths = screen.getByRole('group', { name: /^Width of / });
     expect(within(widths).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       '1/3, One third width',
@@ -197,7 +197,7 @@ describe('WidgetEditOverlay size choices', () => {
 
   it('names every preset starting with its visible text (WCAG 2.5.3), under a visible caption', () => {
     mockMatches.wide = true;
-    renderOverlay({ item: { id: 'expenses-pie', width: 'third', height: 'standard' }, onResize: vi.fn() });
+    renderOverlay({ item: { id: 'expenses-pie', key: 'expenses-pie', width: 'third', height: 'standard' }, onResize: vi.fn() });
     for (const group of screen.getAllByRole('group', { name: /^(Width|Height) of / })) {
       for (const b of within(group).getAllByRole('button')) {
         expect((b.getAttribute('aria-label') ?? '').startsWith(b.textContent ?? '')).toBe(true);
@@ -211,7 +211,7 @@ describe('WidgetEditOverlay size choices', () => {
 
   it('marks the current width and height pressed', () => {
     mockMatches.wide = true;
-    renderOverlay({ item: { id: 'net-worth', width: 'full', height: 'tall' }, onResize: vi.fn() });
+    renderOverlay({ item: { id: 'net-worth', key: 'net-worth', width: 'full', height: 'tall' }, onResize: vi.fn() });
     expect(pressed(screen.getByRole('group', { name: 'Width of Net Worth' }))).toEqual(['Full, Full width']);
     expect(pressed(screen.getByRole('group', { name: 'Height of Net Worth' }))).toEqual(['L, Tall height']);
   });
@@ -259,7 +259,7 @@ describe('WidgetDragChip', () => {
 
 describe('WidgetPlaceholder', () => {
   it('stands in for the widget with its tint glyph and name', () => {
-    render(<WidgetPlaceholder item={{ id: 'top-movers', width: 'half', height: 'standard' }} />);
+    render(<WidgetPlaceholder item={{ id: 'top-movers', key: 'top-movers', width: 'half', height: 'standard' }} />);
     const tile = screen.getByTestId('widget-placeholder-top-movers');
     expect(tile).toHaveTextContent('Top Movers');
     expect(within(tile).getByTestId('widget-tint-top-movers')).toBeInTheDocument();

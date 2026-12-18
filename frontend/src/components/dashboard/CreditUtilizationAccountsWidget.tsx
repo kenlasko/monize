@@ -32,11 +32,14 @@ import { CHART_GRID_PROPS_HORIZONTAL_BARS } from '@/lib/chart-style';
 const WIDGET_ID = 'credit-utilization-accounts';
 
 interface CreditUtilizationAccountsWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
 }
 
 export function CreditUtilizationAccountsWidget({
+  widgetId = WIDGET_ID,
   accounts,
   isLoading,
 }: CreditUtilizationAccountsWidgetProps) {
@@ -44,7 +47,7 @@ export function CreditUtilizationAccountsWidget({
   const { formatCurrency, formatPercent, formatPercentTrimmed } = useNumberFormat();
   const { convert, defaultCurrency } = useExchangeRates();
   const { config, updateConfig } = useWidgetConfig<AccountsConfig>(
-    WIDGET_ID,
+    widgetId,
     CREDIT_UTILIZATION_ACCOUNTS_DEFAULT,
   );
 
@@ -88,7 +91,7 @@ export function CreditUtilizationAccountsWidget({
   return (
     <WidgetCard
       title={t('creditUtilizationAccounts.title')}
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       configControls={creditAccounts.length > 0 ? configControls : undefined}
       configTitle={t('creditUtilizationAccounts.title')}
     >

@@ -38,8 +38,8 @@ interface WidgetEditOverlayProps {
   /** Move the item from one place to another; the page announces it. */
   onMove: (from: number, to: number) => void;
   onRemove: (item: DashboardLayoutItem) => void;
-  /** One width or height choice; the page's draft applies it and the card follows. */
-  onResize?: (id: DashboardLayoutItem['id'], size: { width?: WidgetWidth; height?: WidgetHeight }) => void;
+  /** One width or height choice for the item's key; the page's draft applies it and the card follows. */
+  onResize?: (key: DashboardLayoutItem['key'], size: { width?: WidgetWidth; height?: WidgetHeight }) => void;
   /** The grip's drag and arrow-key callbacks, from the page's `useGridReorder`. */
   grip: GridReorderGrip;
   /** Width and height choices (F4), between the name and the move buttons. */
@@ -71,7 +71,7 @@ export function WidgetEditOverlay({
 
   return (
     <div
-      data-testid={`widget-edit-overlay-${item.id}`}
+      data-testid={`widget-edit-overlay-${item.key}`}
       className="pointer-events-none relative z-10 rounded-lg border-2 border-dashed border-blue-400/70 dark:border-blue-400/60"
     >
       <div
@@ -120,7 +120,7 @@ export function WidgetEditOverlay({
                     title: t(`edit.widthName.${value}`),
                   }))}
                   current={item.width}
-                  onPick={(width) => onResize(item.id, { width })}
+                  onPick={(width) => onResize(item.key, { width })}
                 />
                 <SizeGroup
                   caption={t('edit.heightLabel')}
@@ -135,7 +135,7 @@ export function WidgetEditOverlay({
                     title: t(`edit.heightName.${value}`),
                   }))}
                   current={item.height}
-                  onPick={(height) => onResize(item.id, { height })}
+                  onPick={(height) => onResize(item.key, { height })}
                 />
               </>
             )}
@@ -178,7 +178,12 @@ export function WidgetEditOverlay({
         </button>
       </div>
       {isWide && onResize && (
-        <WidgetResizeGrip id={item.id} width={item.width} height={item.height} onResize={onResize} />
+        <WidgetResizeGrip
+          id={item.id}
+          width={item.width}
+          height={item.height}
+          onResize={(_id, size) => onResize(item.key, size)}
+        />
       )}
     </div>
   );
@@ -259,7 +264,7 @@ export function WidgetPlaceholder({ item }: { item: DashboardLayoutItem }) {
   return (
     <Card
       padding="md"
-      data-testid={`widget-placeholder-${item.id}`}
+      data-testid={`widget-placeholder-${item.key}`}
       className="flex flex-col pt-14 text-center"
     >
       {/* The tile's height on a phone, where the grid item has no floor; on

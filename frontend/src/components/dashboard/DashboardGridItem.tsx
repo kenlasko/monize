@@ -37,7 +37,7 @@ export function DashboardGridItem({
   const editing = Boolean(overlay);
   return (
     <div
-      data-widget-id={item.id}
+      data-widget-id={item.key}
       className={cn(
         ONE_CELL,
         WIDTH_CLASSES[item.width],

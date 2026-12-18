@@ -158,6 +158,13 @@ export interface AssetsLiabilitiesConfig {
 export interface NetWorthConfig {
   range: (typeof NET_WORTH_RANGES)[number];
   barStyle: NetWorthBarStyle;
+  /**
+   * The bar or 100% stacked view, for a second or later copy only: it goes
+   * with that copy's slice when the copy is removed, so a copy added later
+   * under the same key starts at `bar`. The first copy keeps its choice in
+   * this browser (`dashboard.net-worth.chartType`), as it always has.
+   */
+  chartType?: 'bar' | 'stacked';
 }
 
 export interface WeekendConfig {

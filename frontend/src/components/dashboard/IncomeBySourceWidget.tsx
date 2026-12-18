@@ -41,6 +41,8 @@ import { CHART_GRID_PROPS_HORIZONTAL_BARS } from '@/lib/chart-style';
 const WIDGET_ID = 'income-by-source';
 
 interface IncomeBySourceWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   isLoading: boolean;
 }
 
@@ -60,11 +62,11 @@ interface IncomeSlice {
   percentage?: number | null;
 }
 
-export function IncomeBySourceWidget({ isLoading }: IncomeBySourceWidgetProps) {
+export function IncomeBySourceWidget({ widgetId = WIDGET_ID, isLoading }: IncomeBySourceWidgetProps) {
   const t = useTranslations('dashboard');
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent, defaultCurrency } = useNumberFormat();
   const { config, updateConfig } = useWidgetConfig<IncomeBySourceConfig>(
-    WIDGET_ID,
+    widgetId,
     INCOME_BY_SOURCE_DEFAULT,
   );
 
@@ -171,7 +173,7 @@ export function IncomeBySourceWidget({ isLoading }: IncomeBySourceWidgetProps) {
     <WidgetCard
       title={t('incomeBySource.title')}
       titleHref="/reports/income-by-source"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <span className="text-sm text-gray-500 dark:text-gray-400">
           {t(`widgets.rangeLabels.${config.range}` as Parameters<typeof t>[0])}

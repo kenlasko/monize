@@ -11,10 +11,10 @@ import { DASHBOARD_WIDGETS, type DashboardWidgetId } from './widget-registry';
 import { WIDTH_CLASSES, DEFAULT_WIDGET_WIDTH, fitsWidth, type RowGap, type WidgetWidth } from './dashboard-layout';
 import { WidgetGlyph, useWidgetName } from './widget-glyphs';
 
-/** Bring the item just added into view once it is drawn. jsdom has no scrollIntoView. */
-function scrollToWidget(id: DashboardWidgetId) {
+/** Bring the item just added (by its instance key) into view once it is drawn. jsdom has no scrollIntoView. */
+function scrollToWidget(key: string) {
   requestAnimationFrame(() => {
-    const el = document.querySelector<HTMLElement>(`[data-widget-id="${id}"]`);
+    const el = document.querySelector<HTMLElement>(`[data-widget-id="${key}"]`);
     if (typeof el?.scrollIntoView !== 'function') return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
@@ -24,16 +24,20 @@ function scrollToWidget(id: DashboardWidgetId) {
 interface AddWidgetDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  /** The widgets already in the draft; the rest are offered. */
+  /** The widgets already in the draft; the rest, and every repeatable widget, are offered. */
   shownIds: readonly DashboardWidgetId[];
-  /** Put the widget in the draft: at the end at its default size, or in the slot's space. */
-  onAdd: (id: DashboardWidgetId) => void;
+  /**
+   * Put the widget in the draft: at the end at its default size, or in the
+   * slot's space. Answers the new copy's instance key, or null when none was added.
+   */
+  onAdd: (id: DashboardWidgetId) => string | null;
   /** Opened from a row's gap slot: only widgets that can be this narrow are offered. */
   fitWidth?: WidgetWidth;
 }
 
 /**
- * The widgets not on the dashboard, in registry order. From the end tile
+ * The widgets not on the dashboard, and those that can be added again as
+ * another copy with its own settings, in registry order. From the end tile
  * choosing one adds it at the end; from a gap slot only the widgets that fit
  * the space are listed, and the one chosen fills it.
  */
@@ -42,13 +46,13 @@ export function AddWidgetDialog({ isOpen, onClose, shownIds, onAdd, fitWidth }: 
   const tc = useTranslations('common');
   const widgetName = useWidgetName();
   const offered = DASHBOARD_WIDGETS.filter(
-    (w) => !shownIds.includes(w.id) && (!fitWidth || fitsWidth(w.id, fitWidth)),
+    (w) => (w.repeatable || !shownIds.includes(w.id)) && (!fitWidth || fitsWidth(w.id, fitWidth)),
   );
 
   const choose = (id: DashboardWidgetId) => {
-    onAdd(id);
+    const key = onAdd(id);
     onClose();
-    scrollToWidget(id);
+    if (key) scrollToWidget(key);
   };
 
   return (

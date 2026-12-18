@@ -38,6 +38,8 @@ const TYPE_COLOURS: Record<string, string> = {
 };
 
 interface SecurityTypeAllocationWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
   /**
@@ -56,6 +58,7 @@ interface TypeAllocation {
 }
 
 export function SecurityTypeAllocationWidget({
+  widgetId = WIDGET_ID,
   accounts,
   isLoading,
   refreshKey = 0,
@@ -65,7 +68,7 @@ export function SecurityTypeAllocationWidget({
   const { formatCurrency, formatPercent } = useNumberFormat();
   const { conversionToDefault, defaultCurrency } = useExchangeRates();
   const { config, updateConfig } = useWidgetConfig<SecurityTypeAllocationConfig>(
-    WIDGET_ID,
+    widgetId,
     SECURITY_TYPE_ALLOCATION_DEFAULT,
   );
 
@@ -226,7 +229,7 @@ export function SecurityTypeAllocationWidget({
     <WidgetCard
       title={t('securityTypeAllocation.title')}
       titleHref="/investments"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       configControls={configControls}
       configTitle={t('securityTypeAllocation.title')}
     >

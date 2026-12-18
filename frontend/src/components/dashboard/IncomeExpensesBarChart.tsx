@@ -92,11 +92,14 @@ function IncomeExpensesTooltip({
 }
 
 interface IncomeExpensesBarChartProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
 }
 
 export function IncomeExpensesBarChart({
+  widgetId = WIDGET_ID,
   accounts,
   isLoading,
 }: IncomeExpensesBarChartProps) {
@@ -107,7 +110,7 @@ export function IncomeExpensesBarChart({
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis } = useNumberFormat();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const { config, updateConfig } = useWidgetConfig<IncomeExpensesConfig>(
-    WIDGET_ID,
+    widgetId,
     INCOME_EXPENSES_DEFAULT,
   );
 
@@ -264,7 +267,7 @@ export function IncomeExpensesBarChart({
     <WidgetCard
       title={t('incomeExpenses.title')}
       titleHref="/reports/income-vs-expenses"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       configTitle={t('incomeExpenses.title')}
       configControls={configControls}
       headerRight={

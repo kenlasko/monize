@@ -39,6 +39,15 @@ import { TINT_CLASS } from '@/lib/tint-class';
 type WidgetIconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 /**
+ * The separator between a widget id and its copy number in an instance key:
+ * the first copy of a widget is keyed by its bare id (`spending-by-payee`),
+ * later copies by `<id>--<n>` (`spending-by-payee--2`). Here rather than in the
+ * registry so a widget's own card can read its widget from its key without
+ * pulling the registry into every widget chunk.
+ */
+export const WIDGET_COPY_SEPARATOR = '--';
+
+/**
  * Per-widget icon for the dashboard card headers. Distinct per widget on
  * purpose -- the registry's `iconType` (bar/line/pie/table/list) is about the
  * visualization kind and repeats five glyphs across 22 widgets, which is no
@@ -127,6 +136,17 @@ const DOMAIN_TOKEN: Record<WidgetDomain, string> = {
 /** The wash and glyph colour of a widget's domain, for anything standing in for it. */
 export function widgetTintClass(id: DashboardWidgetId): string {
   return `${DOMAIN_TOKEN[WIDGET_DOMAINS[id]]} ${TINT_CLASS}`;
+}
+
+/**
+ * The widget an instance key belongs to, by the part before the copy
+ * separator, or null when that names no widget. Says nothing about whether the
+ * copy number is valid: the registry's `widgetOfInstanceKey` decides that.
+ */
+export function widgetIdOfInstanceKey(key: string): DashboardWidgetId | null {
+  const at = key.indexOf(WIDGET_COPY_SEPARATOR);
+  const id = at < 0 ? key : key.slice(0, at);
+  return Object.hasOwn(WIDGET_ICONS, id) ? (id as DashboardWidgetId) : null;
 }
 
 /** The tinted icon puck before a widget title, coloured by the widget's domain. */

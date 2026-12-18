@@ -1,10 +1,16 @@
+import { isValidElement } from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@/test/render';
 import {
   DASHBOARD_WIDGETS,
   DEFAULT_DASHBOARD_WIDGET_IDS,
   delegateDashboardWidgets,
+  nextWidgetInstanceKey,
+  resolveDashboardWidgetInstances,
   resolveDashboardWidgets,
+  widgetInstanceKey,
+  widgetOfInstanceKey,
+  type DashboardWidgetContext,
 } from './widget-registry';
 import { WIDGET_HEIGHTS } from './dashboard-layout';
 
@@ -70,7 +76,7 @@ describe('widget-registry', () => {
       hasSecurities: false,
     } as unknown as Parameters<typeof def.render>[0];
     expect(def.shouldRender?.(ctx) ?? true).toBe(true);
-    render(<>{def.render(ctx)}</>);
+    render(<>{def.render(ctx, def.id)}</>);
     expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't load your accounts/);
   });
 
@@ -80,9 +86,9 @@ describe('widget-registry', () => {
     expect(movers.shouldRender!(ctx)).toBe(false);
     const withSecurities = { ...ctx, hasSecurities: true } as typeof ctx;
     expect(movers.shouldRender!(withSecurities)).toBe(true);
-    render(<>{movers.render(withSecurities)}</>);
+    render(<>{movers.render(withSecurities, movers.id)}</>);
     expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't load your accounts/);
-    render(<>{DASHBOARD_WIDGETS.find((w) => w.id === 'portfolio-value')!.render(ctx)}</>);
+    render(<>{DASHBOARD_WIDGETS.find((w) => w.id === 'portfolio-value')!.render(ctx, 'portfolio-value')}</>);
     expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toContain('/reports/portfolio-value');
   });
 
@@ -125,6 +131,87 @@ describe('widget-registry', () => {
       expect(resolveDashboardWidgets(['unknown-widget']).map((w) => w.id)).toEqual(
         DEFAULT_DASHBOARD_WIDGET_IDS,
       );
+    });
+  });
+
+  describe('widget copies', () => {
+    it('lets only the widgets with their own settings repeat', () => {
+      expect(DASHBOARD_WIDGETS.filter((w) => w.repeatable).map((w) => w.id).sort()).toEqual(
+        [
+          'assets-liabilities',
+          'cash-flow-forecast',
+          'cash-flow-sankey',
+          'credit-utilization-accounts',
+          'credit-utilization-total',
+          'expenses-pie',
+          'geographic-allocation',
+          'income-by-source',
+          'income-expenses',
+          'monthly-spending-trend',
+          'net-worth',
+          'portfolio-value',
+          'recurring-expenses',
+          'retirement-plans',
+          'sector-weightings',
+          'security-type-allocation',
+          'spending-by-payee',
+          'weekend-weekday',
+        ],
+      );
+    });
+
+    it('no widget id holds the copy separator', () => {
+      expect(DASHBOARD_WIDGETS.filter((w) => w.id.includes('--'))).toEqual([]);
+    });
+
+    it('hands each repeatable widget the key of the copy it draws', () => {
+      // Without it every copy would read and write the first copy's settings.
+      const ctx = { accounts: [], accountsWithClosed: [], netWorthData: [], scheduledTransactions: [] } as unknown as DashboardWidgetContext;
+      for (const w of DASHBOARD_WIDGETS.filter((d) => d.repeatable)) {
+        const key = widgetInstanceKey(w.id, 2);
+        const element = w.render(ctx, key);
+        expect(isValidElement(element), w.id).toBe(true);
+        expect((element as { props: { widgetId?: string } }).props.widgetId, w.id).toBe(key);
+      }
+    });
+
+    it('keys the first copy by the bare id and later ones with a copy number', () => {
+      expect(widgetInstanceKey('net-worth')).toBe('net-worth');
+      expect(widgetInstanceKey('net-worth', 1)).toBe('net-worth');
+      expect(widgetInstanceKey('net-worth', 3)).toBe('net-worth--3');
+    });
+
+    it('reads the widget an instance key names, and nothing for a malformed or unrepeatable copy', () => {
+      expect(widgetOfInstanceKey('net-worth')?.id).toBe('net-worth');
+      expect(widgetOfInstanceKey('net-worth--2')?.id).toBe('net-worth');
+      expect(widgetOfInstanceKey('net-worth--12')?.id).toBe('net-worth');
+      expect(widgetOfInstanceKey('insights')?.id).toBe('insights');
+      for (const bad of ['insights--2', 'net-worth--1', 'net-worth--0', 'net-worth--02', 'net-worth--', 'net-worth--x', 'nope', 'nope--2', 'dashboard-hero']) {
+        expect(widgetOfInstanceKey(bad), bad).toBeNull();
+      }
+    });
+
+    it('picks the bare id while it is free, else the lowest copy number nothing holds', () => {
+      expect(nextWidgetInstanceKey('net-worth', ['insights'])).toBe('net-worth');
+      // A removed first copy comes back under its own key, with the settings it kept.
+      expect(nextWidgetInstanceKey('net-worth', ['net-worth--2'], ['net-worth'])).toBe('net-worth');
+      expect(nextWidgetInstanceKey('net-worth', ['net-worth'])).toBe('net-worth--2');
+      expect(nextWidgetInstanceKey('net-worth', ['net-worth', 'net-worth--3'])).toBe('net-worth--2');
+      // A stored slice of a removed copy is never inherited by a new one.
+      expect(nextWidgetInstanceKey('net-worth', ['net-worth'], ['net-worth--2'])).toBe('net-worth--3');
+      expect(nextWidgetInstanceKey('insights', ['insights'])).toBeNull();
+    });
+
+    it('resolves a stored list of copies with their keys', () => {
+      expect(
+        resolveDashboardWidgetInstances(['net-worth', 'net-worth--2', 'net-worth--2', 'insights--2']).map((i) => [
+          i.key,
+          i.widget.id,
+        ]),
+      ).toEqual([
+        ['net-worth', 'net-worth'],
+        ['net-worth--2', 'net-worth'],
+      ]);
     });
   });
 

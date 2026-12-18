@@ -34,6 +34,8 @@ import {
 const WIDGET_ID = 'cash-flow-sankey';
 
 interface CashFlowSankeyWidgetProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
 }
@@ -44,13 +46,13 @@ interface CashFlowSankeyWidgetProps {
  * report endpoint's, drawn by the report's own diagram, so the widget and the
  * report cannot disagree about the same window.
  */
-export function CashFlowSankeyWidget({ accounts, isLoading }: CashFlowSankeyWidgetProps) {
+export function CashFlowSankeyWidget({ widgetId = WIDGET_ID, accounts, isLoading }: CashFlowSankeyWidgetProps) {
   const t = useTranslations('dashboard');
   const tr = useTranslations('reports');
   const router = useRouter();
   const { formatCurrencyCompact } = useNumberFormat();
   const { config, updateConfig } = useWidgetConfig<CashFlowSankeyConfig>(
-    WIDGET_ID,
+    widgetId,
     CASH_FLOW_SANKEY_DEFAULT,
   );
   // Stored settings are whatever the preference row holds; read each through
@@ -168,7 +170,7 @@ export function CashFlowSankeyWidget({ accounts, isLoading }: CashFlowSankeyWidg
     <WidgetCard
       title={t('cashFlowSankey.title')}
       titleHref="/reports/cash-flow-sankey"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       headerRight={
         <span className="text-sm text-gray-500 dark:text-gray-400">
           {t(`widgets.rangeLabels.${config.range}` as Parameters<typeof t>[0])}

@@ -54,6 +54,8 @@ interface CategorySlice {
 }
 
 interface ExpensesPieChartProps {
+  /** This copy's instance key, which its settings are stored under; the widget's own id by default. */
+  widgetId?: string;
   accounts: Account[];
   isLoading: boolean;
 }
@@ -113,12 +115,12 @@ function CategoryRows({ heading, items, formatValue, onOpen }: CategoryRowsProps
   );
 }
 
-export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps) {
+export function ExpensesPieChart({ widgetId = WIDGET_ID, accounts, isLoading }: ExpensesPieChartProps) {
   const t = useTranslations('dashboard');
   const router = useRouter();
   const { formatCurrencyCompact: formatCurrency, formatCurrencyTight, formatPercent } = useNumberFormat();
   const { config, updateConfig } = useWidgetConfig<ExpensesPieConfig>(
-    WIDGET_ID,
+    widgetId,
     EXPENSES_PIE_DEFAULT,
   );
   // Whether the Other slice is opened into the categories inside it. A view
@@ -309,7 +311,7 @@ export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps)
     <WidgetCard
       title={t('expensesPieChart.title')}
       titleHref="/reports/spending-by-category"
-      widgetId={WIDGET_ID}
+      widgetId={widgetId}
       configTitle={t('expensesPieChart.title')}
       configControls={configControls}
       headerRight={
