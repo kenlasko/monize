@@ -10,7 +10,8 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParams,
 }));
 
-vi.mock('@/lib/account-utils', () => ({
+vi.mock('@/lib/account-utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/account-utils')>()),
   isInvestmentBrokerageAccount: () => false,
 }));
 
@@ -712,6 +713,36 @@ describe('useTransactionFilters - derived data and options', () => {
     ]);
     expect(result.current.filteredAccounts.map(a => a.id)).toEqual(['a3', 'a1']);
     expect(unsorted.map(a => a.id)).toEqual(['a3', 'a1']);
+  });
+
+  it('lists favourite accounts first under the switcher\'s section headings', () => {
+    const mixed = [
+      { id: 'a1', name: 'Alpha Bank', isClosed: false, isFavourite: false } as any,
+      { id: 'a2', name: 'Zebra Credit Union', isClosed: false, isFavourite: true, favouriteSortOrder: 1 } as any,
+      { id: 'a3', name: 'Mid Savings', isClosed: false, isFavourite: true, favouriteSortOrder: 0 } as any,
+    ];
+    const { result } = renderHook(() =>
+      useTransactionFilters({ ...defaultOptions, accounts: mixed } as any),
+    );
+
+    expect(
+      result.current.accountFilterOptions.map(o => [o.label, o.group]),
+    ).toEqual([
+      ['Mid Savings', 'Favourites'],
+      ['Zebra Credit Union', 'Favourites'],
+      ['Alpha Bank', 'Other accounts'],
+    ]);
+  });
+
+  it('leaves the account list unsectioned when nothing is a favourite', () => {
+    const { result } = renderHook(() =>
+      useTransactionFilters({
+        ...defaultOptions,
+        accounts: [{ id: 'a1', name: 'Alpha Bank', isClosed: false } as any],
+      } as any),
+    );
+
+    expect(result.current.accountFilterOptions[0].group).toBeUndefined();
   });
 
   it('sorts payees alphabetically and excludes inactive', () => {

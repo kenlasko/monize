@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type ReactNode } from 'react';
+import { Fragment, useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { createPortal } from 'react-dom';
@@ -20,6 +20,14 @@ export interface MultiSelectOption {
    * nothing when this option is the last one left.
    */
   separatorAfter?: boolean;
+  /**
+   * Heading this option sits under, drawn the way the account switcher draws
+   * its "Favourites" / "Other accounts" sections. A heading opens wherever the
+   * group changes between consecutive visible options, so the caller decides
+   * the order by ordering `options`; a group whose every option a search hid
+   * takes its heading with it. Omit on every option for a flat list.
+   */
+  group?: string;
   /** A mark drawn between the checkbox and the label: an account's institution logo. */
   icon?: ReactNode;
 }
@@ -639,6 +647,12 @@ export function MultiSelect({
                   </div>
                 )}
                 {filteredOptions.map((option, index) => {
+                  // A heading opens each run of options sharing a group, and
+                  // stays while searching (unlike the rule) because it names
+                  // what the matches under it are, not a boundary between rows.
+                  const opensSection =
+                    option.group !== undefined &&
+                    filteredOptions[index - 1]?.group !== option.group;
                   const selectionState = getSelectionState(option.value, option.hasChildren);
                   const isChecked = selectionState === 'all';
                   const isIndeterminate = selectionState === 'some';
@@ -653,7 +667,7 @@ export function MultiSelect({
                   const startsGroup =
                     !isSearching && filteredOptions[index - 1]?.separatorAfter === true;
 
-                  return (
+                  const row = (
                     <label
                       key={option.value}
                       className={cn(
@@ -695,6 +709,20 @@ export function MultiSelect({
                         {option.label}
                       </span>
                     </label>
+                  );
+                  if (!opensSection) return row;
+                  return (
+                    <Fragment key={option.value}>
+                      <p
+                        className={cn(
+                          'px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500',
+                          index > 0 && 'mt-1 border-t border-gray-200 dark:border-gray-700'
+                        )}
+                      >
+                        {option.group}
+                      </p>
+                      {row}
+                    </Fragment>
                   );
                 })}
               </>
