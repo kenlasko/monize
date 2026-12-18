@@ -417,6 +417,40 @@ describe("ScheduledOccurrenceService", () => {
         })
       ).map((o) => o.transferLines);
 
+    it("resolves each occurrence's memo and split flag from its override, else the template", async () => {
+      overridesRepo.find.mockResolvedValue([
+        {
+          id: "ovr-unsplit",
+          scheduledTransactionId: "st-split-fx",
+          originalDate: "2026-03-15",
+          overrideDate: "2026-03-15",
+          amount: -100,
+          description: "Rent only",
+          isSplit: false,
+          splits: null,
+        } as unknown as ScheduledTransactionOverride,
+      ]);
+      accounts("CAD", "CAD");
+
+      const occurrences = await service.expand(
+        userId,
+        [
+          {
+            ...splitSchedule(),
+            description: "Monthly",
+          } as ScheduledTransaction,
+        ],
+        { through: "2026-04-30" },
+      );
+
+      expect(
+        occurrences.map((o) => [o.originalDate, o.description, o.isSplit]),
+      ).toEqual([
+        ["2026-03-15", "Rent only", false],
+        ["2026-04-15", "Monthly", true],
+      ]);
+    });
+
     it("carries the override line's figure in the target's currency, and none for the template's lines", async () => {
       overridesRepo.find.mockResolvedValue([
         overrideStating({ from: "CAD", to: "USD" }),

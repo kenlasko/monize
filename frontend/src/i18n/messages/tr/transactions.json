@@ -229,6 +229,13 @@
       "closingBalance": "Gün sonu bakiyesi",
       "continuedPrevious": "Önceki sayfada devam ediyor",
       "continuedNext": "Sonraki sayfada devam ediyor"
+    },
+    "scheduled": {
+      "badge": "Planlandı",
+      "badgeTitle": "Faturalar ve Mevduatlar üzerinden öngörüldü. Henüz kaydedilmedi.",
+      "overdue": "Gecikmiş",
+      "overdueTitle": "Bu tarihte vadesi gelmişti ve kaydedilmedi ya da atlanmadı. Öngörülen bakiye bunu yarın hesaba katar.",
+      "optionsTitle": "Bu planlı ödemeyi değiştir"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Nakit işlemi {current}/{total}",
     "reconciledLegNote": "Transfer satırıyla birlikte silinen {account} içindeki işlem mutabakatı yapılmış durumda. Silmek oradaki tamamlanmış mutabakatı değiştirir."
   },
-  "unknownAccount": "Bilinmiyor"
+  "unknownAccount": "Bilinmiyor",
+  "scheduledActions": {
+    "title": "Planlandı: {name}",
+    "intro": "Bu, Faturalar ve Mevduatlar sayfasındaki bir planın {date} tarihli tekrarıdır. Henüz kaydedilmedi.",
+    "overdueIntro": "Bu tekrarın vadesi {date} tarihindeydi ve henüz kaydedilmedi ya da atlanmadı.",
+    "occurrence": "Yalnızca bu tekrarı değiştir",
+    "occurrenceHint": "Yalnızca {date} tarihli tekrarı değiştirir; Faturalar ve Mevduatlar sayfasında tek bir tekrarı düzenlemekle aynıdır.",
+    "schedule": "Planın tamamını değiştir",
+    "scheduleHint": "Planın kendisini ve onunla birlikte gelecekteki her tekrarı değiştirir.",
+    "post": "Şimdi kaydet",
+    "skip": "Bu tekrarı atla",
+    "notOwn": "Bu plan hesabın sahibine aittir. Yalnızca hesap sahibi kendi Faturalar ve Mevduatlar sayfasından değiştirebilir.",
+    "loadFailed": "Planlı ödeme açılamadı. Yeniden deneyin."
+  }
 }

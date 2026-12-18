@@ -78,6 +78,22 @@ export interface ForecastOccurrenceInput {
    */
   overdue?: boolean;
   /**
+   * The occurrence's identity (its recurrence slot) and the date it actually
+   * falls on, which `dueDate` replaces with the first projected day for one
+   * already due. Carried into `applied` so the register can list the
+   * occurrence on its own date and open it for editing (issue #3131).
+   */
+  originalDate?: string;
+  occurrenceDate?: string;
+  /**
+   * What the occurrence would post as, an override's own values where it
+   * states them: carried into `applied` so a listed occurrence shows its own
+   * category and memo, not the template's (INV-OCCURRENCE-003).
+   */
+  categoryId?: string | null;
+  description?: string | null;
+  isSplit?: boolean;
+  /**
    * What this occurrence would post today, or `null` when that cannot be
    * determined. `null` is never the persisted snapshot: an occurrence nobody can
    * price makes the running balance after it unknown, so it is reported as a gap
@@ -107,6 +123,32 @@ export interface BalanceForecastOverdue {
   count: number;
   /** Their signed net effect on this account. */
   amount: number;
+}
+
+/**
+ * One occurrence the projection applied to this account, so a surface listing
+ * the projection's rows (the Transactions register, issue #3131) lists exactly
+ * what the series added up, at the same signed amount.
+ */
+export interface AppliedForecastOccurrence {
+  scheduledTransactionId: string;
+  name: string;
+  /** The recurrence slot: the key an override for this occurrence is stored under. */
+  originalDate: string;
+  /** The date the occurrence falls on (an override's date when one moved it). */
+  occurrenceDate: string;
+  /** The day the series applied it: `occurrenceDate`, or tomorrow for one already due. */
+  appliedOn: string;
+  /** Fell due before today and was neither posted nor skipped. */
+  overdue: boolean;
+  /** Its signed effect on this account's balance, in the account's currency. */
+  amount: number;
+  /** The category it would post under: its override's own, else the schedule's. */
+  categoryId: string | null;
+  /** The memo it would post with: its override's own, else the schedule's. */
+  description: string | null;
+  /** Whether it would post as a split, by its override where one decides. */
+  isSplit: boolean;
 }
 
 /**
@@ -196,10 +238,13 @@ export function accumulateForecastDeltas(
   byDate: Map<string, number>;
   gaps: BalanceForecastGap[];
   overdue: { count: number; amount: number };
+  /** The priced occurrences that touch this account, in the order given. */
+  applied: AppliedForecastOccurrence[];
 } {
   const byDate = new Map(actualByDate);
   const gaps: BalanceForecastGap[] = [];
   const overdue = { count: 0, amount: 0 };
+  const applied: AppliedForecastOccurrence[] = [];
   const addGap = (o: ForecastOccurrenceInput) => {
     if (gaps.some((g) => g.scheduledTransactionId === o.scheduledTransactionId))
       return;
@@ -223,6 +268,18 @@ export function accumulateForecastDeltas(
     const delta = deltaFor(occurrence, accountId, occurrence.amount, decimals);
     if (occurrence.overdue)
       overdue.amount = roundMoney(overdue.amount + delta, decimals);
+    applied.push({
+      scheduledTransactionId: occurrence.scheduledTransactionId,
+      name: occurrence.name,
+      originalDate: occurrence.originalDate ?? occurrence.dueDate,
+      occurrenceDate: occurrence.occurrenceDate ?? occurrence.dueDate,
+      appliedOn: occurrence.dueDate,
+      overdue: occurrence.overdue === true,
+      amount: delta,
+      categoryId: occurrence.categoryId ?? null,
+      description: occurrence.description ?? null,
+      isSplit: occurrence.isSplit === true,
+    });
     // A zero delta contributes nothing, and emitting it would add a flat point
     // to the series for a day on which nothing happens.
     if (delta !== 0) {
@@ -232,7 +289,7 @@ export function accumulateForecastDeltas(
       );
     }
   }
-  return { byDate, gaps, overdue };
+  return { byDate, gaps, overdue, applied };
 }
 
 /**

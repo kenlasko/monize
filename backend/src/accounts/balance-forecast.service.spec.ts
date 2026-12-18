@@ -330,6 +330,8 @@ describe("BalanceForecastService", () => {
       // it is. The stale figure appears nowhere.
       expect(result.points).toEqual([{ date: "2024-07-08", balance: 1000 }]);
       expect(result.complete).toBe(false);
+      // No rows either: they would be the projection the series withheld.
+      expect(result.occurrences).toEqual([]);
       expect(result.gaps).toEqual([
         {
           scheduledTransactionId: "st-inv",
@@ -562,6 +564,45 @@ describe("BalanceForecastService", () => {
       expect(result.points).toContainEqual({
         date: "2024-07-20",
         balance: 1070,
+      });
+    });
+
+    it("sends a receiving account none of the source's memo, category or split choice", async () => {
+      accountsRepo.findOne.mockResolvedValue({ ...chequing, id: "acc-2" });
+      stubBalances("1000");
+      dataSource.query.mockResolvedValueOnce([{ id: "st-split" }]);
+      scheduledRepo.find.mockResolvedValue([
+        {
+          ...splitSchedule,
+          categoryId: "cat-pay",
+          description: "Owner's private memo",
+        },
+      ]);
+
+      const result = await service.getBalanceForecast("user-1", "acc-2", 60);
+
+      expect(result.occurrences.length).toBeGreaterThan(0);
+      for (const occurrence of result.occurrences) {
+        expect(occurrence).toMatchObject({
+          categoryId: null,
+          description: null,
+          isSplit: false,
+        });
+      }
+    });
+
+    it("keeps the memo and split choice on the account that settles it", async () => {
+      accountsRepo.findOne.mockResolvedValue(chequing);
+      stubBalances("1000");
+      scheduledRepo.find.mockResolvedValue([
+        { ...splitSchedule, categoryId: null, description: "Pay day" },
+      ]);
+
+      const result = await service.getBalanceForecast("user-1", "acc-1", 60);
+
+      expect(result.occurrences[0]).toMatchObject({
+        description: "Pay day",
+        isSplit: true,
       });
     });
 
@@ -972,6 +1013,65 @@ describe("BalanceForecastService", () => {
         count: 1,
         amount: -200,
       });
+      // The rows behind the line, each at the amount it moved the line by;
+      // the overdue one keeps its own date (issue #3131).
+      expect(result.occurrences).toEqual([
+        {
+          scheduledTransactionId: "st-1",
+          name: "Rent",
+          originalDate: "2024-06-20",
+          occurrenceDate: "2024-06-20",
+          appliedOn: "2024-07-09",
+          overdue: true,
+          amount: -200,
+          categoryId: null,
+          description: null,
+          isSplit: false,
+        },
+        expect.objectContaining({
+          occurrenceDate: "2024-07-20",
+          appliedOn: "2024-07-20",
+          overdue: false,
+        }),
+        expect.objectContaining({
+          occurrenceDate: "2024-08-20",
+          appliedOn: "2024-08-20",
+        }),
+      ]);
+    });
+
+    it("lists an occurrence with its override's category and memo, the rest with the schedule's", async () => {
+      scheduledRepo.find.mockResolvedValue([
+        rent({ categoryId: "cat-rent", description: "Unit 4" }),
+      ]);
+      overridesRepo.find.mockResolvedValue([
+        {
+          id: "ovr-jul",
+          scheduledTransactionId: "st-1",
+          originalDate: "2024-07-20",
+          overrideDate: "2024-07-20",
+          amount: null,
+          categoryId: "cat-parking",
+          description: "Parking instead",
+          isSplit: null,
+          splits: null,
+        },
+      ]);
+
+      const result = await service.getBalanceForecast("user-1", "acc-1", 60);
+
+      expect(
+        result.occurrences.map((o) => [
+          o.occurrenceDate,
+          o.categoryId,
+          o.description,
+          o.isSplit,
+        ]),
+      ).toEqual([
+        ["2024-06-20", "cat-rent", "Unit 4", false],
+        ["2024-07-20", "cat-parking", "Parking instead", false],
+        ["2024-08-20", "cat-rent", "Unit 4", false],
+      ]);
     });
 
     it("counts an auto-post schedule the cron has not posted yet", async () => {

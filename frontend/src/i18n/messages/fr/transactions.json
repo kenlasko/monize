@@ -229,6 +229,13 @@
       "closingBalance": "Solde en fin de journée",
       "continuedPrevious": "Suite à la page précédente",
       "continuedNext": "Suite à la page suivante"
+    },
+    "scheduled": {
+      "badge": "Planifié",
+      "badgeTitle": "Projeté à partir de Factures et dépôts. Pas encore enregistré.",
+      "overdue": "En retard",
+      "overdueTitle": "Était dû à cette date et n'a été ni enregistré ni ignoré. Le solde projeté le compte demain.",
+      "optionsTitle": "Modifier ce paiement planifié"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Opération en espèces {current} sur {total}",
     "reconciledLegNote": "L'opération dans {account} supprimée avec une ligne de virement est rapprochée. La supprimer modifie un rapprochement terminé dans ce compte."
   },
-  "unknownAccount": "Inconnu"
+  "unknownAccount": "Inconnu",
+  "scheduledActions": {
+    "title": "Planifié : {name}",
+    "intro": "Il s'agit de l'occurrence du {date} d'une planification dans Factures et dépôts. Elle n'a pas encore été enregistrée.",
+    "overdueIntro": "Cette occurrence était due le {date} et n'a pas encore été enregistrée ni ignorée.",
+    "occurrence": "Modifier uniquement cette occurrence",
+    "occurrenceHint": "Modifie uniquement l'occurrence du {date}, comme la modification d'une occurrence dans Factures et dépôts.",
+    "schedule": "Modifier toute la planification",
+    "scheduleHint": "Modifie la planification elle-même, et avec elle chaque occurrence à venir.",
+    "post": "Enregistrer maintenant",
+    "skip": "Ignorer cette occurrence",
+    "notOwn": "Cette planification appartient au titulaire du compte. Seul le titulaire peut la modifier, depuis sa page Factures et dépôts.",
+    "loadFailed": "Impossible d'ouvrir le paiement planifié. Réessayez."
+  }
 }

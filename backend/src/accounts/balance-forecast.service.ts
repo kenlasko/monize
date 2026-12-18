@@ -12,6 +12,7 @@ import {
   ScheduledOccurrenceService,
 } from "../scheduled-transactions/scheduled-occurrence.service";
 import {
+  AppliedForecastOccurrence,
   BalanceForecastGap,
   BalanceForecastOverdue,
   ForecastOccurrenceInput,
@@ -52,6 +53,13 @@ export interface BalanceForecastResult {
    * after today.
    */
   overdue: BalanceForecastOverdue | null;
+  /**
+   * The scheduled occurrences the series applied to this account, ordered by
+   * the day they were applied on, so the register can list them as projected
+   * rows at the amounts the line moved by (issue #3131). Empty when the series
+   * is withheld: those rows would be the projection the series refused to make.
+   */
+  occurrences: AppliedForecastOccurrence[];
 }
 
 /**
@@ -253,6 +261,7 @@ export class BalanceForecastService {
               : null
             : this.gapFor(occurrence, account, isTransferTarget);
       const landing = forecastLanding(occurrence.dueDate, today);
+      const settles = occurrence.settlementAccountId === accountId;
       inputs.push({
         scheduledTransactionId: occurrence.scheduledTransactionId,
         name: row.name,
@@ -261,6 +270,16 @@ export class BalanceForecastService {
         transferLines: occurrence.transferLines,
         dueDate: landing.date,
         overdue: landing.overdue,
+        originalDate: occurrence.originalDate,
+        occurrenceDate: occurrence.dueDate,
+        // The memo, category and split choice belong to the account that
+        // settles the occurrence. On an account that only receives it (a
+        // transfer or a split line paying in) they describe the source's
+        // movement, and a delegate or joint reader may not see that account
+        // (`delegateScheduleView` blanks them), so none are sent.
+        categoryId: settles ? occurrence.categoryId : null,
+        description: settles ? occurrence.description : null,
+        isSplit: settles ? occurrence.isSplit : false,
         amount: gap ? null : lineOnly ? 0 : occurrence.amount,
         gapReason: gap?.reason,
         gapFromCurrency: gap?.from ?? null,
@@ -271,7 +290,7 @@ export class BalanceForecastService {
       });
     }
 
-    const { byDate, gaps, overdue } = accumulateForecastDeltas(
+    const { byDate, gaps, overdue, applied } = accumulateForecastDeltas(
       inputs,
       accountId,
       actualByDate,
@@ -293,6 +312,16 @@ export class BalanceForecastService {
         complete && overdue.count > 0
           ? { date: addDaysYMD(today, 1), ...overdue }
           : null,
+      occurrences: complete
+        ? applied
+            .filter((o) => o.appliedOn <= horizon)
+            .sort(
+              (a, b) =>
+                a.appliedOn.localeCompare(b.appliedOn) ||
+                a.occurrenceDate.localeCompare(b.occurrenceDate) ||
+                a.name.localeCompare(b.name),
+            )
+        : [],
     };
   }
 

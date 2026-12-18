@@ -229,6 +229,13 @@
       "closingBalance": "Số dư cuối ngày",
       "continuedPrevious": "Tiếp tục ở trang trước",
       "continuedNext": "Tiếp tục ở trang sau"
+    },
+    "scheduled": {
+      "badge": "Đã lên lịch",
+      "badgeTitle": "Dự kiến từ Hóa đơn & Tiền gửi. Chưa ghi sổ.",
+      "overdue": "Quá hạn",
+      "overdueTitle": "Đến hạn vào ngày này nhưng chưa được ghi sổ hoặc bỏ qua. Số dư dự kiến sẽ tính khoản này vào ngày mai.",
+      "optionsTitle": "Thay đổi khoản thanh toán đã lên lịch này"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Giao dịch tiền mặt {current}/{total}",
     "reconciledLegNote": "Giao dịch trong {account} bị xóa cùng dòng chuyển khoản đã được đối chiếu. Xóa nó sẽ thay đổi một lần đối chiếu đã hoàn tất ở đó."
   },
-  "unknownAccount": "Không xác định"
+  "unknownAccount": "Không xác định",
+  "scheduledActions": {
+    "title": "Đã lên lịch: {name}",
+    "intro": "Đây là lần {date} của một lịch trong Hóa đơn & Tiền gửi. Lần này chưa được ghi sổ.",
+    "overdueIntro": "Lần này đến hạn vào {date} và chưa được ghi sổ hoặc bỏ qua.",
+    "occurrence": "Chỉ thay đổi lần này",
+    "occurrenceHint": "Chỉ thay đổi lần {date}, giống như chỉnh sửa một lần trong Hóa đơn & Tiền gửi.",
+    "schedule": "Thay đổi toàn bộ lịch",
+    "scheduleHint": "Thay đổi chính lịch đó, và cùng với nó là mọi lần sắp tới.",
+    "post": "Ghi sổ ngay",
+    "skip": "Bỏ qua lần này",
+    "notOwn": "Lịch này thuộc về chủ tài khoản. Chỉ chủ tài khoản mới có thể thay đổi, từ trang Hóa đơn & Tiền gửi của họ.",
+    "loadFailed": "Không thể mở khoản thanh toán đã lên lịch. Hãy thử lại."
+  }
 }

@@ -124,6 +124,7 @@ describe("DailyBalanceTotalsService", () => {
     complete: true,
     gaps: [],
     overdue: null,
+    occurrences: [],
   });
 
   describe("withReportingCurrency (issue #2106)", () => {

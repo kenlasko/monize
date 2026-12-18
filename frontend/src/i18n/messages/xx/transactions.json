@@ -229,6 +229,13 @@
       "closingBalance": "[XX-Balance at end of day-XX]",
       "continuedPrevious": "[XX-Continues on the previous page-XX]",
       "continuedNext": "[XX-Continues on the next page-XX]"
+    },
+    "scheduled": {
+      "badge": "[XX-Scheduled-XX]",
+      "badgeTitle": "[XX-Projected from Bills & Deposits. Not posted yet.-XX]",
+      "overdue": "[XX-Overdue-XX]",
+      "overdueTitle": "[XX-Was due on this date and has not been posted or skipped. The projected balance counts it tomorrow.-XX]",
+      "optionsTitle": "[XX-Change this scheduled payment-XX]"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "[XX-Cash transaction {current} of {total}-XX]",
     "reconciledLegNote": "[XX-The transaction in {account} that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there.-XX]"
   },
-  "unknownAccount": "[XX-Unknown-XX]"
+  "unknownAccount": "[XX-Unknown-XX]",
+  "scheduledActions": {
+    "title": "[XX-Scheduled: {name}-XX]",
+    "intro": "[XX-This is the {date} occurrence of a schedule on Bills & Deposits. It has not been posted yet.-XX]",
+    "overdueIntro": "[XX-This occurrence was due on {date} and has not been posted or skipped yet.-XX]",
+    "occurrence": "[XX-Change this occurrence only-XX]",
+    "occurrenceHint": "[XX-Changes only the {date} occurrence, the same as editing one occurrence on Bills & Deposits.-XX]",
+    "schedule": "[XX-Change the entire schedule-XX]",
+    "scheduleHint": "[XX-Changes the schedule itself, and with it every occurrence still to come.-XX]",
+    "post": "[XX-Post now-XX]",
+    "skip": "[XX-Skip this occurrence-XX]",
+    "notOwn": "[XX-This schedule belongs to the account's owner. Only they can change it, from their Bills & Deposits page.-XX]",
+    "loadFailed": "[XX-The scheduled payment could not be opened. Try again.-XX]"
+  }
 }

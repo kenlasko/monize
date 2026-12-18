@@ -229,6 +229,13 @@
       "closingBalance": "Kontostand am Tagesende",
       "continuedPrevious": "Wird auf der vorherigen Seite fortgesetzt",
       "continuedNext": "Wird auf der nächsten Seite fortgesetzt"
+    },
+    "scheduled": {
+      "badge": "Geplant",
+      "badgeTitle": "Aus Rechnungen & Einzahlungen hochgerechnet. Noch nicht gebucht.",
+      "overdue": "Überfällig",
+      "overdueTitle": "War an diesem Datum fällig und wurde weder gebucht noch übersprungen. Der prognostizierte Saldo berücksichtigt den Betrag morgen.",
+      "optionsTitle": "Diese geplante Zahlung ändern"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Geldbuchung {current} von {total}",
     "reconciledLegNote": "Die Buchung in {account}, die mit einer Überweisungszeile gelöscht wird, ist abgeglichen. Ihr Löschen ändert dort einen abgeschlossenen Abgleich."
   },
-  "unknownAccount": "Unbekannt"
+  "unknownAccount": "Unbekannt",
+  "scheduledActions": {
+    "title": "Geplant: {name}",
+    "intro": "Dies ist die Ausführung vom {date} eines Zeitplans unter Rechnungen & Einzahlungen. Sie wurde noch nicht gebucht.",
+    "overdueIntro": "Diese Ausführung war am {date} fällig und wurde noch nicht gebucht oder übersprungen.",
+    "occurrence": "Nur diese Ausführung ändern",
+    "occurrenceHint": "Ändert nur die Ausführung vom {date}, genauso wie das Bearbeiten einer einzelnen Ausführung unter Rechnungen & Einzahlungen.",
+    "schedule": "Den gesamten Zeitplan ändern",
+    "scheduleHint": "Ändert den Zeitplan selbst und damit jede noch ausstehende Ausführung.",
+    "post": "Jetzt buchen",
+    "skip": "Diese Ausführung überspringen",
+    "notOwn": "Dieser Zeitplan gehört dem Inhaber des Kontos. Nur er kann ihn ändern, auf seiner Seite Rechnungen & Einzahlungen.",
+    "loadFailed": "Die geplante Zahlung konnte nicht geöffnet werden. Versuchen Sie es erneut."
+  }
 }

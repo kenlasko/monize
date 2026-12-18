@@ -57,6 +57,8 @@ function occurrence(
     schedule: schedule(),
     transferLines: [],
     categoryId: "cat-rrsp",
+    description: null,
+    isSplit: false,
     transferLinesUnknown: false,
     loanAccountId: null,
     moneyDecimals: 4,

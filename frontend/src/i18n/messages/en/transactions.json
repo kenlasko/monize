@@ -229,6 +229,13 @@
       "closingBalance": "Balance at end of day",
       "continuedPrevious": "Continues on the previous page",
       "continuedNext": "Continues on the next page"
+    },
+    "scheduled": {
+      "badge": "Scheduled",
+      "badgeTitle": "Projected from Bills & Deposits. Not posted yet.",
+      "overdue": "Overdue",
+      "overdueTitle": "Was due on this date and has not been posted or skipped. The projected balance counts it tomorrow.",
+      "optionsTitle": "Change this scheduled payment"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Cash transaction {current} of {total}",
     "reconciledLegNote": "The transaction in {account} that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there."
   },
-  "unknownAccount": "Unknown"
+  "unknownAccount": "Unknown",
+  "scheduledActions": {
+    "title": "Scheduled: {name}",
+    "intro": "This is the {date} occurrence of a schedule on Bills & Deposits. It has not been posted yet.",
+    "overdueIntro": "This occurrence was due on {date} and has not been posted or skipped yet.",
+    "occurrence": "Change this occurrence only",
+    "occurrenceHint": "Changes only the {date} occurrence, the same as editing one occurrence on Bills & Deposits.",
+    "schedule": "Change the entire schedule",
+    "scheduleHint": "Changes the schedule itself, and with it every occurrence still to come.",
+    "post": "Post now",
+    "skip": "Skip this occurrence",
+    "notOwn": "This schedule belongs to the account's owner. Only they can change it, from their Bills & Deposits page.",
+    "loadFailed": "The scheduled payment could not be opened. Try again."
+  }
 }

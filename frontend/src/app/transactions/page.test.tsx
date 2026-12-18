@@ -178,6 +178,7 @@ vi.mock('next/dynamic', () => ({
             <span data-testid="chart-balance-history-account-name">
               {props.accountName ?? ''}
             </span>
+            <span data-testid="chart-balance-history-data">{JSON.stringify(props.data ?? [])}</span>
             {hideButton}
           </div>
         );
@@ -281,6 +282,7 @@ vi.mock('@/lib/auth', () => ({
 
 // Mock API libs
 const mockGetAll = vi.fn();
+const mockGetAllScheduled = vi.fn();
 const mockGetAllForExport = vi.fn();
 const mockGetSummary = vi.fn();
 const mockGetById = vi.fn();
@@ -317,10 +319,12 @@ vi.mock('@/lib/transactions', () => ({
 
 const mockGetAllAccounts = vi.fn();
 const mockGetDailyBalances = vi.fn();
+const mockGetBalanceForecast = vi.fn();
 vi.mock('@/lib/accounts', () => ({
   accountsApi: {
     getAll: (...args: any[]) => mockGetAllAccounts(...args),
     getDailyBalances: (...args: any[]) => mockGetDailyBalances(...args),
+    getBalanceForecast: (...args: any[]) => mockGetBalanceForecast(...args),
   },
 }));
 
@@ -330,7 +334,7 @@ vi.mock('@/lib/institutions', () => ({
 }));
 
 vi.mock('@/lib/scheduled-transactions', () => ({
-  scheduledTransactionsApi: { getAll: vi.fn().mockResolvedValue([]) },
+  scheduledTransactionsApi: { getAll: (...args: any[]) => mockGetAllScheduled(...args) },
 }));
 
 const mockGetAllCategories = vi.fn();
@@ -391,6 +395,12 @@ vi.mock('@/components/transactions/TransactionList', () => ({
           uses to change the view. */}
       {props.viewToggle}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
+      <span data-testid="scheduled-rows">
+        {(props.scheduledRows ?? [])
+          .map((r: any) => `${r.id}=${r.transaction.amount}${r.transaction.category ? `:${r.transaction.category.name}` : ''}`)
+          .join(',')}
+      </span>
+      <span data-testid="scheduled-occurrences">{(props.scheduledOccurrences ?? []).length}</span>
       {props.transactions?.map((t: any) => (
         <div key={t.id} data-testid={`tx-${t.id}`} onClick={() => props.onEdit(t)}>
           {t.payee?.name || 'No payee'}
@@ -759,6 +769,7 @@ describe('TransactionsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAll.mockResolvedValue({ data: [], pagination: { page: 1, totalPages: 1, total: 0 } });
+    mockGetAllScheduled.mockResolvedValue([]);
     mockGetAllForExport.mockResolvedValue([]);
     // The server count of the rows a bulk command acts on (INV-REGISTER-002).
     mockCountBulkSelection.mockImplementation(async (selection: any) =>
@@ -1314,6 +1325,303 @@ describe('TransactionsPage', () => {
       await waitFor(() => {
         expect(mockGetMonthlyTotals).toHaveBeenCalled();
       }, { timeout: 3000 });
+    });
+  });
+
+  describe('Balance History projection (issue #3131)', () => {
+    // The reader's today and the days either side of it, as local dates.
+    const ymd = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    beforeEach(() => {
+      window.localStorage.clear();
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      // The recorded series: a posted future-dated row moves the line at +2.
+      mockGetDailyBalances.mockResolvedValue([
+        { date: ymd(-1), balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+        { date: ymd(0), balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+        { date: ymd(2), balance: 950, accountId: 'acc-1', currencyCode: 'USD' },
+        { date: ymd(3), balance: 950, accountId: 'acc-1', currencyCode: 'USD' },
+      ]);
+    });
+
+    afterEach(() => {
+      mockSearchParams.value = '';
+    });
+
+    const drawnSeries = () =>
+      JSON.parse(screen.getByTestId('chart-balance-history-data').textContent ?? '[]');
+
+    it("draws the server's forecast after today, scheduled occurrences included", async () => {
+      // The forecast carries the posted row AND a scheduled bill at +3.
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [
+          { date: ymd(0), balance: 1000 },
+          { date: ymd(1), balance: 1000 },
+          { date: ymd(2), balance: 950 },
+          { date: ymd(3), balance: 750 },
+        ],
+        complete: true,
+        gaps: [],
+        overdue: null,
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(drawnSeries()).toEqual([
+          { date: ymd(-1), balance: 1000 },
+          { date: ymd(0), balance: 1000 },
+          { date: ymd(1), balance: 1000 },
+          { date: ymd(2), balance: 950 },
+          { date: ymd(3), balance: 750 },
+        ]);
+      });
+      expect(mockGetBalanceForecast).toHaveBeenCalledWith('acc-1', 4);
+      expect(screen.queryByTestId('balance-forecast-unavailable')).not.toBeInTheDocument();
+    });
+
+    it('stops the line at today and says why when the server withheld the forecast', async () => {
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }],
+        complete: false,
+        gaps: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Monthly ETF buy',
+            reason: 'unresolvedSettlementRate',
+            fromCurrency: 'CAD',
+            toCurrency: 'USD',
+          },
+        ],
+        overdue: null,
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('balance-forecast-unavailable')).toHaveTextContent('Monthly ETF buy');
+      });
+      // Not the posted-only line under the "Projected" label.
+      expect(drawnSeries()).toEqual([
+        { date: ymd(-1), balance: 1000 },
+        { date: ymd(0), balance: 1000 },
+      ]);
+    });
+
+    it('says the projection could not be loaded when the request failed', async () => {
+      mockGetBalanceForecast.mockRejectedValue(new Error('down'));
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('balance-forecast-unavailable')).toBeInTheDocument();
+      });
+      expect(drawnSeries()).toEqual([
+        { date: ymd(-1), balance: 1000 },
+        { date: ymd(0), balance: 1000 },
+      ]);
+    });
+
+    it('lists the occurrences the forecast applied in the register (issue #3131)', async () => {
+      mockGetAllCategories.mockResolvedValue(mockCategories);
+      // The schedule's own category is Salary; the occurrence's override says Groceries.
+      mockGetAllScheduled.mockResolvedValue([
+        { id: 'st-1', name: 'Rent', categoryId: 'cat-1', isTransfer: false, isSplit: false, nextDueDate: ymd(3) },
+      ]);
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [
+          { date: ymd(0), balance: 1000 },
+          { date: ymd(2), balance: 950 },
+          { date: ymd(3), balance: 750 },
+        ],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Rent',
+            originalDate: ymd(3),
+            occurrenceDate: ymd(3),
+            appliedOn: ymd(3),
+            overdue: false,
+            amount: -200,
+            // The occurrence's own category (an override's), not the schedule's.
+            categoryId: 'cat-2',
+            description: null,
+            isSplit: false,
+          },
+        ],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}=-200:Groceries`);
+      });
+      expect(screen.getByTestId('scheduled-occurrences')).toHaveTextContent('1');
+    });
+
+    it("drops one account's occurrences the moment another account is chosen", async () => {
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }, { date: ymd(3), balance: 800 }],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Rent',
+            originalDate: ymd(3),
+            occurrenceDate: ymd(3),
+            appliedOn: ymd(3),
+            overdue: false,
+            amount: -200,
+            categoryId: null,
+            description: null,
+            isSplit: false,
+          },
+        ],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}`);
+      });
+
+      // The next account's reads are still in flight.
+      mockGetAll.mockReturnValue(new Promise(() => {}));
+      mockGetBalanceForecast.mockReturnValue(new Promise(() => {}));
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to another account' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Savings/ }));
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Savings' })).toBeInTheDocument();
+      });
+      expect(screen.getByTestId('scheduled-rows').textContent).toBe('');
+      expect(screen.getByTestId('scheduled-occurrences').textContent).toBe('0');
+    });
+
+    it("bounds a page's scheduled rows by where the next page begins", async () => {
+      const row = (id: string, date: string) => ({
+        id,
+        accountId: 'acc-1',
+        transactionDate: date,
+        amount: -5,
+        currencyCode: 'USD',
+        status: 'UNRECONCILED',
+        isTransfer: false,
+        isSplit: false,
+      });
+      // Newest first. Page 1 ends on +2; page 2 begins on -1, so a bill on +1
+      // falls between the two pages' rows and belongs at the foot of page 1.
+      mockGetAll.mockImplementation(async (params: any) =>
+        params.limit === 1
+          ? { data: [row('next', ymd(-1))], pagination: { page: params.page, limit: 1, totalPages: 60, total: 60 } }
+          : { data: [row('a', ymd(3)), row('b', ymd(2))], pagination: { page: 1, limit: 50, totalPages: 2, total: 60 } },
+      );
+      const bill = (date: string) => ({
+        scheduledTransactionId: 'st-1',
+        name: 'Rent',
+        originalDate: date,
+        occurrenceDate: date,
+        appliedOn: date,
+        overdue: false,
+        amount: -200,
+        categoryId: null,
+        description: null,
+        isSplit: false,
+      });
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }, { date: ymd(3), balance: 600 }],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [bill(ymd(1)), bill(ymd(3))],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-5)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(1)}=-200`);
+      });
+      expect(screen.getByTestId('scheduled-rows')).toHaveTextContent(`scheduled:st-1:${ymd(3)}=-200`);
+      // The next page's first row: one row at offset 50, in the same order.
+      expect(mockGetAll).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 51, limit: 1, accountIds: ['acc-1'], sortBy: 'date' }),
+      );
+    });
+
+    it('lists no occurrences once a filter narrows the register to a subset', async () => {
+      mockGetBalanceForecast.mockResolvedValue({
+        accountId: 'acc-1',
+        currencyCode: 'USD',
+        points: [{ date: ymd(0), balance: 1000 }, { date: ymd(3), balance: 800 }],
+        complete: true,
+        gaps: [],
+        overdue: null,
+        occurrences: [
+          {
+            scheduledTransactionId: 'st-1',
+            name: 'Rent',
+            originalDate: ymd(3),
+            occurrenceDate: ymd(3),
+            appliedOn: ymd(3),
+            overdue: false,
+            amount: -200,
+          },
+        ],
+      });
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(3)}&amountTo=-0.01`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(mockGetBalanceForecast).toHaveBeenCalled();
+      });
+      expect(screen.getByTestId('scheduled-rows').textContent).toBe('');
+      expect(screen.getByTestId('scheduled-occurrences').textContent).toBe('0');
+    });
+
+    it('asks for no forecast when the range ends today', async () => {
+      mockSearchParams.value = `accountIds=acc-1&startDate=${ymd(-1)}&endDate=${ymd(0)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('chart-balance-history')).toBeInTheDocument();
+      });
+      expect(mockGetBalanceForecast).not.toHaveBeenCalled();
+    });
+
+    it('asks for no forecast over several accounts', async () => {
+      mockSearchParams.value = `accountIds=acc-1,acc-2&startDate=${ymd(-1)}&endDate=${ymd(3)}`;
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(mockGetDailyBalances).toHaveBeenCalled();
+      });
+      expect(mockGetBalanceForecast).not.toHaveBeenCalled();
     });
   });
 
@@ -4749,6 +5057,7 @@ describe('TransactionsPage Quick Add', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAll.mockResolvedValue({ data: [], pagination: { page: 1, totalPages: 1, total: 0 } });
+    mockGetAllScheduled.mockResolvedValue([]);
     mockGetAllForExport.mockResolvedValue([]);
     // The server count of the rows a bulk command acts on (INV-REGISTER-002).
     mockCountBulkSelection.mockImplementation(async (selection: any) =>

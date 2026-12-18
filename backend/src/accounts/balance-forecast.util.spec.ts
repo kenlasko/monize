@@ -217,6 +217,92 @@ describe("balance-forecast.util", () => {
   });
 
   // Discussion #1784: an occurrence due and unposted is owed, not dropped.
+  describe("accumulateForecastDeltas: applied occurrences (issue #3131)", () => {
+    it("lists each priced occurrence with its signed effect on this account", () => {
+      const transfer = occurrence({
+        scheduledTransactionId: "st-2",
+        name: "Savings",
+        accountId: "acc-1",
+        transferAccountId: "acc-2",
+        dueDate: "2024-07-20",
+        originalDate: "2024-07-19",
+        occurrenceDate: "2024-07-20",
+        amount: -300,
+      });
+      const { applied } = accumulateForecastDeltas(
+        [occurrence(), transfer],
+        "acc-2",
+      );
+      // Rent does not touch acc-2; the transfer arrives as an inflow.
+      expect(applied).toEqual([
+        {
+          scheduledTransactionId: "st-2",
+          name: "Savings",
+          originalDate: "2024-07-19",
+          occurrenceDate: "2024-07-20",
+          appliedOn: "2024-07-20",
+          overdue: false,
+          amount: 300,
+          categoryId: null,
+          description: null,
+          isSplit: false,
+        },
+      ]);
+    });
+
+    it("carries the category, memo and split flag the occurrence would post with", () => {
+      const { applied } = accumulateForecastDeltas(
+        [
+          occurrence({
+            categoryId: "cat-gas",
+            description: "catch-up",
+            isSplit: true,
+          }),
+        ],
+        "acc-1",
+      );
+      expect(applied).toEqual([
+        expect.objectContaining({
+          categoryId: "cat-gas",
+          description: "catch-up",
+          isSplit: true,
+        }),
+      ]);
+    });
+
+    it("keeps an overdue occurrence's own date beside the day it was applied on", () => {
+      const { applied } = accumulateForecastDeltas(
+        [
+          occurrence({
+            dueDate: "2024-07-09",
+            originalDate: "2024-06-15",
+            occurrenceDate: "2024-06-15",
+            overdue: true,
+          }),
+        ],
+        "acc-1",
+      );
+      expect(applied).toEqual([
+        expect.objectContaining({
+          originalDate: "2024-06-15",
+          occurrenceDate: "2024-06-15",
+          appliedOn: "2024-07-09",
+          overdue: true,
+          amount: -100,
+        }),
+      ]);
+    });
+
+    it("leaves an unpriced occurrence out of the list, as a gap", () => {
+      const { applied, gaps } = accumulateForecastDeltas(
+        [occurrence({ amount: null })],
+        "acc-1",
+      );
+      expect(applied).toEqual([]);
+      expect(gaps).toHaveLength(1);
+    });
+  });
+
   describe("forecastLanding", () => {
     it("keeps a future occurrence on its own date", () => {
       expect(forecastLanding("2024-07-15", "2024-07-08")).toEqual({

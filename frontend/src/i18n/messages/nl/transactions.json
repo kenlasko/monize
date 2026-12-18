@@ -229,6 +229,13 @@
       "closingBalance": "Saldo aan het einde van de dag",
       "continuedPrevious": "Gaat verder op de vorige pagina",
       "continuedNext": "Gaat verder op de volgende pagina"
+    },
+    "scheduled": {
+      "badge": "Gepland",
+      "badgeTitle": "Geprojecteerd vanuit Facturen & stortingen. Nog niet geboekt.",
+      "overdue": "Achterstallig",
+      "overdueTitle": "Was op deze datum verschuldigd en is niet geboekt of overgeslagen. Het geprojecteerde saldo telt het morgen mee.",
+      "optionsTitle": "Deze geplande betaling wijzigen"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "Geldtransactie {current} van {total}",
     "reconciledLegNote": "De transactie in {account} die met een overboekingsregel wordt verwijderd, is afgestemd. Verwijderen wijzigt daar een voltooide afstemming."
   },
-  "unknownAccount": "Onbekend"
+  "unknownAccount": "Onbekend",
+  "scheduledActions": {
+    "title": "Gepland: {name}",
+    "intro": "Dit is de keer van {date} van een schema op Facturen & stortingen. Deze is nog niet geboekt.",
+    "overdueIntro": "Deze keer was verschuldigd op {date} en is nog niet geboekt of overgeslagen.",
+    "occurrence": "Alleen deze keer wijzigen",
+    "occurrenceHint": "Wijzigt alleen de keer van {date}, net als het bewerken van één keer op Facturen & stortingen.",
+    "schedule": "Het hele schema wijzigen",
+    "scheduleHint": "Wijzigt het schema zelf, en daarmee elke keer die nog komt.",
+    "post": "Nu boeken",
+    "skip": "Deze keer overslaan",
+    "notOwn": "Dit schema is van de eigenaar van de rekening. Alleen de eigenaar kan het wijzigen, vanaf de eigen pagina Facturen & stortingen.",
+    "loadFailed": "De geplande betaling kon niet worden geopend. Probeer het opnieuw."
+  }
 }

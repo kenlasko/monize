@@ -229,6 +229,13 @@
       "closingBalance": "日终余额",
       "continuedPrevious": "接上一页",
       "continuedNext": "接下一页"
+    },
+    "scheduled": {
+      "badge": "计划",
+      "badgeTitle": "根据账单与存款预测，尚未入账。",
+      "overdue": "已逾期",
+      "overdueTitle": "本应在此日期到期，但尚未入账或跳过。预测余额将在明天计入。",
+      "optionsTitle": "更改此计划付款"
     }
   },
   "row": {
@@ -1005,5 +1012,18 @@
     "progress": "现金交易 {current}/{total}",
     "reconciledLegNote": "随转账明细一起删除的 {account} 中的交易已对账。删除它会更改该账户中已完成的对账。"
   },
-  "unknownAccount": "未知"
+  "unknownAccount": "未知",
+  "scheduledActions": {
+    "title": "计划：{name}",
+    "intro": "这是账单与存款中某个计划在{date}的一次发生，尚未入账。",
+    "overdueIntro": "此次发生已于{date}到期，但尚未入账或跳过。",
+    "occurrence": "仅更改此次发生",
+    "occurrenceHint": "仅更改{date}的这一次，与在账单与存款中编辑单次发生相同。",
+    "schedule": "更改整个计划",
+    "scheduleHint": "更改计划本身，并随之更改之后的每一次发生。",
+    "post": "立即入账",
+    "skip": "跳过此次发生",
+    "notOwn": "此计划属于账户所有者。只有所有者可以在其账单与存款页面中更改。",
+    "loadFailed": "无法打开计划付款。请重试。"
+  }
 }
