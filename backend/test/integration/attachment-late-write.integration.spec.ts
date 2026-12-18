@@ -55,18 +55,32 @@ describe("attachment bytes written after their intent was swept", () => {
 
   const KEY = "aaaaaaaa-0000-4000-8000-00000000aaaa";
 
-  /** The tombstone rows the sweep can still see, whatever state they are in. */
+  /**
+   * The tombstone rows the sweep can still see, whatever state they are in.
+   *
+   * How far each deadline lies from now is worked out by PostgreSQL, against the
+   * clock that wrote it. These columns are TIMESTAMP WITHOUT TIME ZONE, and this
+   * harness does not install `main.ts`'s parser, so a JS `Date` read from one is
+   * the stored wall time in the *process's* zone: compared with `Date.now()` it
+   * is off by the host's UTC offset (5 hours on an EST machine, 0 only in CI).
+   */
   const tombstones = (): Promise<
     {
       storage_key: string;
       swept_at: Date | null;
       upload_lease_expires_at: Date | null;
       late_write_quarantine_until: Date | null;
+      lease_ms_left: number | null;
+      quarantine_ms_left: number | null;
     }[]
   > =>
     dataSource.query(
       `SELECT storage_key, swept_at, upload_lease_expires_at,
-              late_write_quarantine_until
+              late_write_quarantine_until,
+              (EXTRACT(EPOCH FROM upload_lease_expires_at - CURRENT_TIMESTAMP)
+                 * 1000)::float8 AS lease_ms_left,
+              (EXTRACT(EPOCH FROM late_write_quarantine_until - CURRENT_TIMESTAMP)
+                 * 1000)::float8 AS quarantine_ms_left
          FROM attachment_blob_tombstones ORDER BY storage_key`,
     );
 
@@ -185,9 +199,7 @@ describe("attachment bytes written after their intent was swept", () => {
     expect(afterSweep).toHaveLength(1);
     expect(afterSweep[0].swept_at).not.toBeNull();
     // The window is what keeps the row: dropping it here is the whole finding.
-    expect(
-      afterSweep[0].late_write_quarantine_until!.getTime(),
-    ).toBeGreaterThan(Date.now());
+    expect(afterSweep[0].quarantine_ms_left).toBeGreaterThan(0);
 
     // The stalled PutObject finally lands, and the process is killed immediately
     // afterwards -- so nothing else in `create` runs, not even its catch.
@@ -330,10 +342,10 @@ describe("attachment bytes written after their intent was swept", () => {
     await withUserContext(userId, () => recordIntent(KEY));
 
     const [row] = await tombstones();
-    expect(row.upload_lease_expires_at!.getTime()).toBeGreaterThan(Date.now());
-    expect(
-      row.upload_lease_expires_at!.getTime() - Date.now(),
-    ).toBeLessThanOrEqual(UPLOAD_INTENT_LEASE_MS + 1000);
+    expect(row.lease_ms_left).toBeGreaterThan(0);
+    expect(row.lease_ms_left).toBeLessThanOrEqual(
+      UPLOAD_INTENT_LEASE_MS + 1000,
+    );
     expect(row.swept_at).toBeNull();
   });
 
@@ -370,9 +382,7 @@ describe("attachment bytes written after their intent was swept", () => {
       // The writer does not set the column; the trigger filled it.
       const [row] = await tombstones();
       expect(row.late_write_quarantine_until).not.toBeNull();
-      expect(row.late_write_quarantine_until!.getTime()).toBeGreaterThan(
-        Date.now(),
-      );
+      expect(row.quarantine_ms_left).toBeGreaterThan(0);
     });
 
     it("rejects an unconditional delete while quarantined", async () => {
@@ -402,6 +412,74 @@ describe("attachment bytes written after their intent was swept", () => {
 
       await expect(oldSweeperDelete()).resolves.toBeDefined();
       expect(await tombstones()).toEqual([]);
+    });
+  });
+
+  describe("a process whose clock is not UTC", () => {
+    /**
+     * Every deadline here is written by PostgreSQL (`CURRENT_TIMESTAMP +
+     * interval`) into a TIMESTAMP column, so a decision that compares it with a JS
+     * `Date` depends on the zone node-postgres serialises that Date in: the
+     * process's local zone, unless `main.ts`'s UTC serialiser is installed. CI runs
+     * in UTC, where the two agree, and Jest's sandboxed `process.env` cannot move
+     * the zone after start-up (assigning `TZ` in a spec changes nothing). So this
+     * installs, for Date parameters only, exactly what node-postgres sends from a
+     * process at UTC-11 -- the direction in which a lease that expired a minute ago
+     * looks eleven hours from expiring. The sweeper's candidate query compared
+     * `LessThan(new Date())` and skipped such a row on every non-UTC host west of
+     * Greenwich; the claim it never reached was already on the database's clock.
+     */
+    const OFFSET_HOURS = -11;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const pgUtils = require("pg/lib/utils") as {
+      prepareValue: (value: unknown) => unknown;
+    };
+    const asNodePostgresAtOffset = (value: Date): string =>
+      new Date(value.getTime() + OFFSET_HOURS * 60 * 60 * 1000)
+        .toISOString()
+        .replace("Z", "-11:00");
+    let original: (value: unknown) => unknown;
+
+    beforeEach(() => {
+      original = pgUtils.prepareValue;
+      pgUtils.prepareValue = (value: unknown) =>
+        value instanceof Date ? asNodePostgresAtOffset(value) : original(value);
+    });
+
+    afterEach(() => {
+      pgUtils.prepareValue = original;
+    });
+
+    it("sends a Date parameter the way a process at UTC-11 does", async () => {
+      // Without this the cases below would pass whatever the sweeper did.
+      const [{ sent }] = await dataSource.query(`SELECT $1::text AS sent`, [
+        new Date(Date.UTC(2026, 0, 1, 12, 0, 0)),
+      ]);
+      expect(sent).toBe("2026-01-01T01:00:00.000-11:00");
+    });
+
+    it("sweeps a lease that expired a minute ago", async () => {
+      await withUserContext(userId, () => recordIntent(KEY));
+      await expireLease(KEY);
+      await storage.save(KEY, Buffer.from("an abandoned upload"));
+
+      // Claimed and deleted, and kept in quarantine rather than retired.
+      expect(await sweep()).toBe(0);
+      expect(objects.has(KEY)).toBe(false);
+      const [row] = await tombstones();
+      expect(row.swept_at).not.toBeNull();
+      expect(row.quarantine_ms_left).toBeGreaterThan(0);
+    });
+
+    it("leaves a live lease alone", async () => {
+      await withUserContext(userId, () => recordIntent(KEY));
+      await storage.save(KEY, Buffer.from("an upload still in flight"));
+
+      expect(await sweep()).toBe(0);
+      expect(objects.has(KEY)).toBe(true);
+      const [row] = await tombstones();
+      expect(row.swept_at).toBeNull();
+      expect(row.lease_ms_left).toBeGreaterThan(0);
     });
   });
 });

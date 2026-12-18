@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { DataSource, IsNull, LessThan } from "typeorm";
+import { DataSource, FindOperator, IsNull } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   AttachmentOrphanSweeper,
@@ -121,12 +121,24 @@ describe("AttachmentOrphanSweeper", () => {
         { storageProvider: "s3", uploadLeaseExpiresAt: IsNull() },
         { storageProvider: "s3", uploadLeaseExpiresAt: expect.anything() },
       ]);
-      const expired = options.where[1].uploadLeaseExpiresAt as ReturnType<
-        typeof LessThan
-      >;
-      expect((expired as unknown as { value: Date }).value).toBeInstanceOf(
-        Date,
+    });
+
+    it("decides an expired lease on the database's clock, never the process's", async () => {
+      // A Date parameter reaches a TIMESTAMP column in whatever zone the driver
+      // serialises it in, so the comparison must carry no value from Node at all
+      // (attachment-late-write.integration.spec.ts, "a process whose clock is not
+      // UTC", is the behavioural proof).
+      await sweeper.sweep();
+
+      const [[options]] = tombstoneRepo.find.mock.calls;
+      const expired = options.where[1]
+        .uploadLeaseExpiresAt as FindOperator<unknown>;
+      expect(expired.type).toBe("raw");
+      expect(expired.objectLiteralParameters).toBeUndefined();
+      const sql = (expired.getSql as (alias: string) => string)(
+        "t.upload_lease_expires_at",
       );
+      expect(sql).toBe("t.upload_lease_expires_at < CURRENT_TIMESTAMP");
     });
 
     it("claims the row before deleting the object", async () => {
