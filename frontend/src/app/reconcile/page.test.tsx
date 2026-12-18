@@ -108,7 +108,7 @@ vi.mock('@/components/reconcile/ReconcileStatementFiles', () => ({
         data-testid="reconcile-statement-files"
         data-account={props.account.id}
         data-date={props.statementDate}
-        data-token={props.refreshToken ?? ''}
+        data-reload-count={props.reloadCount ?? ''}
       />
     ) : null,
 }));

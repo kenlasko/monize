@@ -824,7 +824,7 @@ function ReconcileContent() {
         <ReconcileStatementFiles
           account={selectedAccount}
           statementDate={statementDate}
-          refreshToken={finishCount}
+          reloadCount={finishCount}
         />
 
         <Modal

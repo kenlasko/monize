@@ -24,7 +24,7 @@ interface ReconcileStatementFilesProps {
    * Bumped by the page when the reconciliation finishes (which creates the
    * statement and records its balance), so the panel re-reads what exists.
    */
-  refreshToken?: number;
+  reloadCount?: number;
 }
 
 /**
@@ -42,7 +42,7 @@ interface ReconcileStatementFilesProps {
 export function ReconcileStatementFiles({
   account,
   statementDate,
-  refreshToken = 0,
+  reloadCount = 0,
 }: ReconcileStatementFilesProps) {
   const isDelegateView = useAuthStore((s) => !!s.actingAsUserId);
   if (!account || !statementDate || isDelegateView || account.isJoint) return null;
@@ -50,7 +50,7 @@ export function ReconcileStatementFiles({
     <StatementFilesCard
       accountId={account.id}
       statementDate={statementDate}
-      refreshToken={refreshToken}
+      reloadCount={reloadCount}
     />
   );
 }
@@ -63,11 +63,11 @@ type Loaded =
 function StatementFilesCard({
   accountId,
   statementDate,
-  refreshToken,
+  reloadCount,
 }: {
   accountId: string;
   statementDate: string;
-  refreshToken: number;
+  reloadCount: number;
 }) {
   const t = useTranslations('reconcile.statementFiles');
   const ta = useTranslations('accountStatements');
@@ -78,9 +78,9 @@ function StatementFilesCard({
   const [result, setResult] = useState<Loaded | null>(null);
   const [tick, setTick] = useState(0);
   // Re-read when the page says the data changed (info from the previous render).
-  const [seenToken, setSeenToken] = useState(refreshToken);
-  if (seenToken !== refreshToken) {
-    setSeenToken(refreshToken);
+  const [seenReloadCount, setSeenReloadCount] = useState(reloadCount);
+  if (seenReloadCount !== reloadCount) {
+    setSeenReloadCount(reloadCount);
     setTick((n) => n + 1);
   }
   const [ensuring, setEnsuring] = useState(false);

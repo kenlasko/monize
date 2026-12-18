@@ -161,12 +161,12 @@ describe('ReconcileStatementFiles', () => {
   it('re-reads when the page bumps the refresh token, e.g. after Finish creates the statement', async () => {
     mockList.mockResolvedValueOnce([]);
     const { rerender } = render(
-      <ReconcileStatementFiles account={account} statementDate="2026-10-31" refreshToken={0} />,
+      <ReconcileStatementFiles account={account} statementDate="2026-10-31" reloadCount={0} />,
     );
     expect(await screen.findByRole('button', { name: 'Add statement files' })).toBeInTheDocument();
 
     mockList.mockResolvedValueOnce([statement({ id: 'finished' })]);
-    rerender(<ReconcileStatementFiles account={account} statementDate="2026-10-31" refreshToken={1} />);
+    rerender(<ReconcileStatementFiles account={account} statementDate="2026-10-31" reloadCount={1} />);
     expect(await screen.findByTestId('attachments')).toHaveAttribute('data-statement', 'finished');
     expect(mockList).toHaveBeenCalledTimes(2);
   });
