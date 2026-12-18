@@ -299,6 +299,22 @@ Crypto wallets open this page too, with every figure in the coin (see [Cryptocur
 
 Accounts with transactions in another currency gain a **Foreign Currency Transaction Fees** section: the fees paid per currency, charted over time, and a list of the foreign-currency transactions. Both export to CSV, and the chart to PNG.
 
+### Documents
+
+Every account's detail page has a **Documents** card for files that belong to the account as a whole, such as an account agreement, a fee schedule or a letter from the institution. Add files from the card, or from the **Documents** area of the account's edit form. On a new account, files you choose in the form are uploaded once the account is saved; if one fails, the account is still created and the message names the files to add again from the card. Scanning a paper document works as it does for [transactions](transactions.md). An account holds up to 50 documents.
+
+Documents are visible only to the account's owner. A delegate or a member of a joint account does not see the card.
+
+### Statements
+
+The **Statements** card keeps the statements you have reconciled, one per account and statement date. Its table shows the **Period**, **Statement date**, **Balance** and **Files** of each. A period runs from the day after the previous statement's date to its own date; the first statement shows **Through** its date. A statement recorded without a balance shows **No balance recorded**.
+
+- **Add statement** asks for the **Statement date** and an optional **Statement balance**. If a statement with that date already exists, Monize opens it instead of adding a second, and saves the balance you entered to it.
+- Expand a row to see its files and add more. A statement holds up to 10 files.
+- Use the row's edit and delete actions to change a statement or remove it. Deleting a statement permanently deletes its files too.
+
+Finishing a [reconciliation](#account-reconciliation) records the statement for its date and balance, so the card fills as you reconcile.
+
 ### Investments (Brokerage)
 
 An investment account's detail page is the [Investments](investments.md) view for that one account: its **Portfolio Summary**, **Asset Allocation**, **Portfolio Value Over Time**, holdings, its **Investment Income** this year (dividends and interest, and realized gains), and the brokerage and cash registers of the pair behind a toggle. The header has **Refresh** to fetch the latest prices, **Open in Investments**, and **Edit Account**.
@@ -462,6 +478,8 @@ Reconciliation helps you verify that your Monize records match your bank stateme
 5. When the difference is zero, click **Finish Reconciliation**. The ticked transactions become **Reconciled**
 
 While reconciling you can sort by any column, **Group by money in and out** with a subtotal for each, edit or delete a row, and **Add Transaction** for one that is missing. Rows flagged **Missed** are dated on or before a statement you already reconciled; rows flagged **Overdue** have waited longer than a statement cycle.
+
+Once you have chosen the account and a **Statement Date**, a **Statement files** panel appears on every step. Use **Add statement files** to keep the statement's PDF or scans with the account at any point; adding a file records the statement for that date. Finishing the reconciliation records it too, with the **Statement Ending Balance**. The last step has **View this account's statements**, which opens the account's [Statements](#statements) card.
 
 When you finish reconciling a credit card or line of credit, Monize offers to update the next instance of its scheduled payment to the reconciled balance (**Update Next Payment**), or to create one (**Create Scheduled Payment**).
 

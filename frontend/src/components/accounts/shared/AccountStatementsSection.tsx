@@ -189,6 +189,7 @@ function StatementsCard({ account }: AccountStatementsSectionProps) {
           className="py-6"
           title={t('empty.title')}
           description={t('empty.description')}
+          help="accountStatements"
         />
       )}
 

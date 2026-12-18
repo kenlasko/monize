@@ -27,7 +27,7 @@ You can download a full backup of your data at any time.
 
 If your backups are not encrypted (an SSO account that has set no backup password), there is no dialog and the file is named `monize-backup-YYYY-MM-DD.json.gz` instead.
 
-The backup contains all of your financial data, including the files attached to your transactions, as gzip-compressed JSON, wrapped in an encrypted envelope when encryption is on. It is streamed from the server, so a large dataset does not have to fit in memory.
+The backup contains all of your financial data, including the files attached to your transactions, accounts and statements, as gzip-compressed JSON, wrapped in an encrypted envelope when encryption is on. It is streamed from the server, so a large dataset does not have to fit in memory.
 
 If some attachment files could not be read intact, the download still completes but you are told the backup is **incomplete** and how many attachments are missing or failed their integrity check. Do not treat such a file as a full backup: fix the attachment storage and export again.
 
@@ -394,7 +394,7 @@ A backup includes all of your own data:
 | Category | Data Included |
 |----------|---------------|
 | **Preferences** | User preferences, currency preferences, notification preferences, reminders and notifications |
-| **Accounts** | All account types and their settings, and financial institutions |
+| **Accounts** | All account types and their settings, financial institutions, reconciliation statements, and account documents **including the files themselves** |
 | **Transactions** | Transactions, splits, tags, and attachments **including the files themselves**, and the record of deleted transactions |
 | **Scheduled Transactions** | Recurring bills/deposits, splits, overrides, postings and payroll deduction rules |
 | **Categories & Payees** | Category hierarchy, payees, and payee aliases |
