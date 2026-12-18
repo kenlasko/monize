@@ -221,6 +221,8 @@
       "inspectorLabel": "Seçili işlem",
       "balanceAfter": "Sonraki bakiye",
       "splits": "Bölümler",
+      "splitTags": "Bölüm etiketleri",
+      "transactionTags": "İşlem etiketleri",
       "yesterday": "Dün"
     },
     "dayHeading": {

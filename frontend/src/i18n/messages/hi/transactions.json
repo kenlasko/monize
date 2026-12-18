@@ -221,6 +221,8 @@
       "inspectorLabel": "चयनित लेनदेन",
       "balanceAfter": "इसके बाद शेष",
       "splits": "विभाजन",
+      "splitTags": "विभाजन के टैग",
+      "transactionTags": "लेन-देन के टैग",
       "yesterday": "कल"
     },
     "dayHeading": {

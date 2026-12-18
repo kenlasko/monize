@@ -455,7 +455,9 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
           <PebbleInspectorRow label={t('list.header.refNumber')}>{tx.referenceNumber}</PebbleInspectorRow>
         )}
         {tx.tags && tx.tags.length > 0 && (
-          <PebbleInspectorRow label={t('list.header.tags')}>{tx.tags.map((tag) => tag.name).join(', ')}</PebbleInspectorRow>
+          <PebbleInspectorRow label={tx.isSplit ? t('list.pebble.transactionTags') : t('list.header.tags')}>
+            {tx.tags.map((tag) => tag.name).join(', ')}
+          </PebbleInspectorRow>
         )}
       </dl>
       <InspectorSplits

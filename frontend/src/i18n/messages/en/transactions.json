@@ -221,6 +221,8 @@
       "inspectorLabel": "Selected transaction",
       "balanceAfter": "Balance after",
       "splits": "Splits",
+      "splitTags": "Split tags",
+      "transactionTags": "Transaction tags",
       "yesterday": "Yesterday"
     },
     "dayHeading": {

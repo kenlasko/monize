@@ -221,6 +221,8 @@
       "inspectorLabel": "Вибрана транзакція",
       "balanceAfter": "Баланс після",
       "splits": "Розподіл",
+      "splitTags": "Теги частини",
+      "transactionTags": "Теги транзакції",
       "yesterday": "Учора"
     },
     "dayHeading": {

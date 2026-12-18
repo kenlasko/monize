@@ -16,6 +16,8 @@ import { createLogger } from '@/lib/logger';
 import { transferDirection } from '@/lib/transfer-label';
 import { warrantiesApi } from '@/lib/warranties';
 import type { Attachment } from '@/types/attachment';
+import type { Tag } from '@/types/tag';
+import { PebbleTagPill } from './PebbleRowTags';
 import type { Transaction, TransactionSplit } from '@/types/transaction';
 import type { Warranty } from '@/types/warranty';
 
@@ -116,7 +118,28 @@ function splitColor(
   return split.category ? (categoryColorMap?.get(split.category.id) ?? split.category.color) : null;
 }
 
-/** A split's lines, in their stored order, each with its signed amount and memo. */
+/**
+ * A split line's own tags, as small pills under its label. They are the
+ * line's, not the transaction's: the transaction's own tags stay in the
+ * inspector's field rows, captioned as the transaction's when it is split.
+ */
+function SplitLineTags({ tags }: { tags: Tag[] }) {
+  const t = useTranslations('transactions');
+  return (
+    <span
+      role="list"
+      aria-label={t('list.pebble.splitTags')}
+      data-testid="pebble-inspector-split-tags"
+      className="mt-1 flex flex-wrap gap-1"
+    >
+      {tags.map((tag) => (
+        <PebbleTagPill key={tag.id} tag={tag} role="listitem" />
+      ))}
+    </span>
+  );
+}
+
+/** A split's lines, in their stored order, each with its signed amount, memo and tags. */
 export function InspectorSplits({
   tx,
   categoryLabelMap,
@@ -175,6 +198,7 @@ export function InspectorSplits({
                       <LinkifiedText text={split.memo} />
                     </span>
                   )}
+                  {split.tags && split.tags.length > 0 && <SplitLineTags tags={split.tags} />}
                 </span>
               </span>
               <span

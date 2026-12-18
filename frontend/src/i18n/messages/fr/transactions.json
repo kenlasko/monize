@@ -221,6 +221,8 @@
       "inspectorLabel": "Transaction sélectionnée",
       "balanceAfter": "Solde après",
       "splits": "Répartition",
+      "splitTags": "Étiquettes de la répartition",
+      "transactionTags": "Étiquettes de l'opération",
       "yesterday": "Hier"
     },
     "dayHeading": {

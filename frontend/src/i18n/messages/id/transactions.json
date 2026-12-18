@@ -221,6 +221,8 @@
       "inspectorLabel": "Transaksi yang dipilih",
       "balanceAfter": "Saldo setelahnya",
       "splits": "Pembagian",
+      "splitTags": "Tag pembagian",
+      "transactionTags": "Tag transaksi",
       "yesterday": "Kemarin"
     },
     "dayHeading": {

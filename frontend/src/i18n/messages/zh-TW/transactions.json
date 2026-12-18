@@ -221,6 +221,8 @@
       "inspectorLabel": "所選交易",
       "balanceAfter": "交易後結餘",
       "splits": "分割明細",
+      "splitTags": "分割標籤",
+      "transactionTags": "交易標籤",
       "yesterday": "昨天"
     },
     "dayHeading": {
