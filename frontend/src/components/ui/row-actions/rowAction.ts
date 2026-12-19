@@ -32,7 +32,8 @@ export type ActionIconKey =
   | 'filter'
   | 'moveUp'
   | 'moveDown'
-  | 'hide';
+  | 'hide'
+  | 'open';
 
 /**
  * A single per-row action. Callers build these from already-translated labels and

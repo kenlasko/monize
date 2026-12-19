@@ -95,7 +95,7 @@ export function buildDocumentActions(
     actions.push({
       key: 'open-parent',
       label: labels[OPEN_LABEL[parent.kind]],
-      icon: 'view',
+      icon: 'open',
       tone: 'view',
       disabled: stale,
       hidden: href === null,

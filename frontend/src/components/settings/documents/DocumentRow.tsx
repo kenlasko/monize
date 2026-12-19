@@ -100,10 +100,16 @@ export const DocumentRow = memo(function DocumentRow({
         align="right"
         className={cn(
           cellPadding,
-          'sticky right-0 hidden whitespace-nowrap bg-white font-medium min-[480px]:table-cell dark:bg-gray-900 group-hover:bg-gray-100 dark:group-hover:bg-gray-800',
+          // On the card's surface, and clear on hover so the row's HOVER_ROW_ON_CARD shows through.
+          'sticky right-0 hidden whitespace-nowrap bg-white font-medium min-[480px]:table-cell dark:bg-gray-800 group-hover:bg-transparent',
         )}
       >
-        <RowActions actions={actions} density={density} maxInline={3} />
+        {/* Icons fit every action inline; only Normal's text labels fold the surplus. */}
+        <RowActions
+          actions={actions}
+          density={density}
+          maxInline={density === 'normal' ? 3 : undefined}
+        />
       </Td>
     </tr>
   );
