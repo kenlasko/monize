@@ -642,3 +642,21 @@ describe("DeliveriesService reads", () => {
     await expect(service.unmatched(USER)).resolves.toEqual([]);
   });
 });
+
+describe("DeliveriesService.reopenForRescan", () => {
+  it("reopens the email in ONE transaction under its row lock", async () => {
+    const { db, service, transaction } = setup([
+      [/FROM email_receipts r/, [{ status: "no_parser" }]],
+      [/FROM delivery_events e/, []],
+    ]);
+    await expect(service.reopenForRescan(USER, EMAIL)).resolves.toBe(
+      "reopened",
+    );
+    expect(transaction).toHaveBeenCalledTimes(1);
+    const statements = db.statements();
+    expect(statements[0]).toMatch(/FROM email_receipts r[\s\S]*FOR UPDATE/);
+    expect(statements[statements.length - 1]).toMatch(
+      /UPDATE email_receipts SET delivery_scanned_at = NULL/,
+    );
+  });
+});

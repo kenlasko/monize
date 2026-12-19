@@ -792,7 +792,8 @@
     "expired": "[XX-Expired-XX]",
     "pending_ai": "[XX-Waiting for the AI-XX]",
     "request_missing": "[XX-Request missing-XX]",
-    "component": "[XX-Waiting for its repayment-XX]"
+    "component": "[XX-Waiting for its repayment-XX]",
+    "tracking": "[XX-Tracking-XX]"
   },
   "receipts": {
     "loading": "[XX-Loading emails-XX]",
@@ -880,6 +881,7 @@
       "approved": "[XX-Proposal approved-XX]",
       "approveFailed": "[XX-Could not approve the proposal-XX]",
       "reprocessed": "[XX-Email reprocessed-XX]",
+      "reprocessedTracking": "[XX-Email reprocessed: matched to a transaction, now tracking its delivery-XX]",
       "reprocessFailed": "[XX-Could not reprocess the email-XX]",
       "ignored": "[XX-Email ignored-XX]",
       "ignoreFailed": "[XX-Could not ignore the email-XX]",

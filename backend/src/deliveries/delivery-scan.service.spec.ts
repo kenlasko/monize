@@ -127,6 +127,7 @@ function setup(emails: Record<string, EmailFixture>) {
       async () => matchInput() as DeliveryMatchInput | null,
     ),
     rematchUnmatched: jest.fn(async () => ({ examined: 0, matched: 0 })),
+    reopenForRescan: jest.fn(async () => "reopened" as const),
   } as unknown as jest.Mocked<DeliveriesService>;
   const insideTransactionWhenAsked: boolean[] = [];
   const statusAi = {
@@ -387,4 +388,60 @@ describe("the AI fallback (spec section 5)", () => {
     expect(h.statusAi.readStatus).not.toHaveBeenCalled();
     expect(result).toMatchObject({ scanned: 1, failed: 0 });
   });
+});
+
+describe("rescanEmail: a person reprocessed one email (spec section 13)", () => {
+  it("reopens the email, then reads and records it as the pass does, AI fallback included", async () => {
+    const h = setup({ [E1]: UNREADABLE });
+    h.deliveries.matchInputFor.mockResolvedValue(
+      matchInput({ receiptTransactionId: TX }),
+    );
+    const aiBudget = { remaining: 1 };
+    await h.service.rescanEmail(USER, E1, { aiMode: "on_demand", aiBudget });
+
+    expect(h.deliveries.reopenForRescan).toHaveBeenCalledWith(USER, E1);
+    expect(
+      h.deliveries.reopenForRescan.mock.invocationCallOrder[0],
+    ).toBeLessThan(h.deliveries.recordEmailEvent.mock.invocationCallOrder[0]);
+    expect(h.deliveries.recordEmailEvent).toHaveBeenCalledWith(USER, E1, {
+      status: "delivered",
+      trackingNumber: null,
+      detectedBy: "ai",
+    });
+    expect(aiBudget.remaining).toBe(0);
+    // One email, not the mailbox: no selection and no rematch of the rest.
+    expect(h.deliveries.rematchUnmatched).not.toHaveBeenCalled();
+  });
+
+  it("reads only the email the person named: no selection of the mailbox", async () => {
+    const h = setup({ [E1]: SHIPPED });
+    await h.service.rescanEmail(USER, E1, {
+      aiMode: "off",
+      aiBudget: { remaining: 0 },
+    });
+    expect(h.deliveries.recordEmailEvent).toHaveBeenCalledWith(USER, E1, {
+      status: "in_transit",
+      trackingNumber: "1Z999AA10123456784",
+      detectedBy: "rules",
+    });
+    const selected = h.db.query.mock.calls.some(([sql]) =>
+      String(sql).includes("delivery_scanned_at IS NULL"),
+    );
+    expect(selected).toBe(false);
+  });
+
+  it.each(["tracked", "skipped", "missing"] as const)(
+    "reads nothing more when the email is %s",
+    async (outcome) => {
+      const h = setup({ [E1]: SHIPPED });
+      h.deliveries.reopenForRescan.mockResolvedValue(outcome);
+      await h.service.rescanEmail(USER, E1, {
+        aiMode: "on_demand",
+        aiBudget: { remaining: 1 },
+      });
+      expect(h.deliveries.recordEmailEvent).not.toHaveBeenCalled();
+      expect(h.deliveries.recordScanned).not.toHaveBeenCalled();
+      expect(h.statusAi.readStatus).not.toHaveBeenCalled();
+    },
+  );
 });

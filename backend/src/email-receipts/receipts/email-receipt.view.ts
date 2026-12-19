@@ -5,6 +5,7 @@ import type {
   EmailReceiptMatchKind,
 } from "../entities/email-receipt.entity";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
+import type { DeliveryStatus } from "../../deliveries/delivery-status";
 import type { SchemaOrgOrder } from "../parsing/schema-org-order";
 
 /**
@@ -31,6 +32,18 @@ export interface EmailReceiptTransactionSummary {
   amount: number;
   currencyCode: string;
   payeeName: string | null;
+}
+
+/**
+ * The delivery a shipping email was matched to (docs/specs/delivery-tracking.md
+ * section 10): its status and the transaction it tracks. The receipts page
+ * shows such an email as Tracking, linked to that transaction, while its own
+ * receipt state is one a person has nothing left to do with.
+ */
+export interface EmailReceiptDeliverySummary {
+  id: string;
+  status: DeliveryStatus;
+  transaction: EmailReceiptTransactionSummary;
 }
 
 /** A candidate of an ambiguous receipt: the summary plus the text that helps choose. */
@@ -184,6 +197,12 @@ export interface EmailReceiptListItem {
    * no attach step runs, so a due email is not waiting for the next check.
    */
   mailboxAttachPdfs: boolean;
+  /**
+   * The delivery the email's delivery event is on, or null when it has none
+   * (no status read, unmatched or dismissed). A receipt link (`transaction`)
+   * is separate: an order confirmation can be both.
+   */
+  delivery: EmailReceiptDeliverySummary | null;
   createdAt: string;
 }
 
