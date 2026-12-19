@@ -200,6 +200,13 @@ vi.mock('@/lib/attachments', async (importOriginal) => ({
   },
 }));
 
+// The delivery section has its own suite; here it only matters where it renders.
+vi.mock('@/components/deliveries/DeliveryProgress', () => ({
+  DeliveryProgress: ({ transactionId }: { transactionId: string }) => (
+    <section data-testid="delivery-progress-stub" data-transaction={transactionId} />
+  ),
+}));
+
 // The Warranties line has its own suite; here it only matters where it renders.
 vi.mock('./TransactionWarrantiesLine', () => ({
   TransactionWarrantiesLine: ({
@@ -1797,6 +1804,22 @@ describe('TransactionForm', () => {
       });
 
       expect(mockOnSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws the delivery section below the mode tabs, which Folio pulls flush to the top', async () => {
+      // Folio gives the tabs a negative top margin so they sit on the slip's top
+      // edge; a section drawn before them was laid under the tabs.
+      render(
+        <TransactionForm
+          transaction={createExistingTransaction()}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />
+      );
+      const delivery = await screen.findByTestId('delivery-progress-stub');
+      const tabs = screen.getByRole('group', { name: 'Kind of transaction' });
+      expect(tabs.compareDocumentPosition(delivery) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(tabs.closest('form')?.firstElementChild).toBe(tabs);
     });
 
     it('submits update for existing transaction', async () => {
