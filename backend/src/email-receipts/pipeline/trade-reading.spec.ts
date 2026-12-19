@@ -48,6 +48,7 @@ const read = (definition: ReceiptTradeDefinition, manager: unknown) =>
     USER,
     definition,
     normalizeReceiptLines(WEALTHSIMPLE_BUY_BODY),
+    null,
   );
 
 describe("readTradeEmail", () => {

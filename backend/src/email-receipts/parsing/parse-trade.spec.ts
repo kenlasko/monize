@@ -10,7 +10,10 @@ import {
   tradeMayAutoApply,
 } from "./parse-trade";
 import { normalizeReceiptLines } from "./receipt-lines";
-import { validateReceiptParserDefinition } from "./receipt-parser.validation";
+import {
+  collectParserAccountIds,
+  validateReceiptParserDefinition,
+} from "./receipt-parser.validation";
 import {
   WEALTHSIMPLE_BUY_BODY,
   WEALTHSIMPLE_RRSP_ACCOUNT_ID,
@@ -638,10 +641,12 @@ describe("choosing between accounts the broker prints alike, by currency", () =>
     expect(resolveTradeAccount(byCurrency, "RRSP", "EUR")).toEqual({
       accountId: null,
       needsCurrency: false,
+      ignored: false,
     });
     expect(resolveTradeAccount(byCurrency, "TFSA", null)).toEqual({
       accountId: WEALTHSIMPLE_TFSA_ACCOUNT_ID,
       needsCurrency: false,
+      ignored: false,
     });
   });
 
@@ -659,6 +664,83 @@ describe("choosing between accounts the broker prints alike, by currency", () =>
     expect(resolveTradeAccount(rules, null, null)).toEqual({
       accountId: null,
       needsCurrency: true,
+      ignored: false,
+    });
+  });
+});
+
+describe("choosing between two people's accounts, by who forwarded the email", () => {
+  const DAN = WEALTHSIMPLE_RRSP_ACCOUNT_ID;
+  const SANDI = WEALTHSIMPLE_TFSA_ACCOUNT_ID;
+  const RRSP_USD = "33333333-3333-4333-8333-333333333333";
+  const rules: Pick<ReceiptTradeDefinition, "accountRules"> = {
+    accountRules: [
+      { match: "RRSP", forwardedBy: "dan@example.com", accountId: DAN },
+      { match: "RRSP", forwardedBy: "sandi@example.com", accountId: SANDI },
+      {
+        match: "Spousal RRSP",
+        forwardedBy: "sandi@example.com",
+        accountId: RRSP_USD,
+      },
+      { match: "Spousal RRSP", forwardedBy: "dan@example.com", ignore: true },
+    ],
+  };
+  const none = { accountId: null, needsCurrency: false, ignored: false };
+
+  it.each([
+    ["RRSP", "dan@example.com", { ...none, accountId: DAN }],
+    ["RRSP", "Sandi@Example.com", { ...none, accountId: SANDI }],
+    ["RRSP", "someone@example.com", none],
+    ["RRSP", null, none],
+    ["Spousal RRSP", "sandi@example.com", { ...none, accountId: RRSP_USD }],
+    ["Spousal RRSP", "dan@example.com", { ...none, ignored: true }],
+    ["TFSA", "dan@example.com", none],
+  ])("%s forwarded by %s", (account, forwarder, expected) => {
+    expect(resolveTradeAccount(rules, account, "CAD", forwarder)).toEqual(
+      expected,
+    );
+  });
+
+  it("skips another person's rule before its currency is asked for", () => {
+    const mixed = {
+      accountRules: [
+        {
+          match: "RRSP",
+          forwardedBy: "dan@example.com",
+          currency: "USD",
+          accountId: RRSP_USD,
+        },
+        { match: "RRSP", accountId: SANDI },
+      ],
+    };
+    expect(
+      resolveTradeAccount(mixed, "RRSP", null, "sandi@example.com"),
+    ).toEqual({ ...none, accountId: SANDI });
+  });
+
+  it("never falls back to the default account for another person's email", () => {
+    const withDefault = {
+      accountRules: [
+        { match: "*", forwardedBy: "dan@example.com", accountId: DAN },
+      ],
+      defaultAccountId: SANDI,
+    };
+    expect(resolveTradeAccount(withDefault, null, null, null)).toEqual(none);
+  });
+
+  it("reads an ignored email as ignored even when it states nothing else", () => {
+    const definition: ReceiptTradeDefinition = {
+      ...(WEALTHSIMPLE_TRADE_DEFINITION.trade as ReceiptTradeDefinition),
+      ...rules,
+    };
+    expect(
+      parseTradeLines(definition, lines("Account: Spousal RRSP"), {
+        forwarder: "dan@example.com",
+      }),
+    ).toMatchObject({
+      accountId: null,
+      complete: false,
+      reason: "trade_rule_ignored",
     });
   });
 });
@@ -791,6 +873,57 @@ describe("validating a trade profile", () => {
       currency: "USD",
     }));
     expect(codes(input)).toContain("trade.currencyMarkers:too_many");
+  });
+
+  it("keeps a forwarder in lower case and an ignore rule without an account", () => {
+    const input = valid();
+    const section = input.trade as Record<string, unknown>;
+    section.accountRules = [
+      {
+        match: "RRSP",
+        forwardedBy: " Dan@Example.com ",
+        accountId: WEALTHSIMPLE_RRSP_ACCOUNT_ID,
+      },
+      {
+        match: "Spousal RRSP",
+        forwardedBy: "dan@example.com",
+        ignore: true,
+      },
+    ];
+    const result = validateReceiptParserDefinition(input);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.definition.trade?.accountRules).toEqual([
+      {
+        match: "RRSP",
+        forwardedBy: "dan@example.com",
+        accountId: WEALTHSIMPLE_RRSP_ACCOUNT_ID,
+      },
+      { match: "Spousal RRSP", forwardedBy: "dan@example.com", ignore: true },
+    ]);
+    expect(collectParserAccountIds(result.definition)).toEqual([
+      WEALTHSIMPLE_RRSP_ACCOUNT_ID,
+    ]);
+  });
+
+  it("refuses a malformed forwarder, and a rule with both or neither of account and ignore", () => {
+    const input = valid();
+    const section = input.trade as Record<string, unknown>;
+    const accountId = WEALTHSIMPLE_RRSP_ACCOUNT_ID;
+    section.accountRules = [
+      { match: "A", accountId, forwardedBy: "dan" },
+      { match: "B", accountId, forwardedBy: 7 },
+      { match: "C", accountId, ignore: true },
+      { match: "D", ignore: false },
+      { match: "E" },
+    ];
+    expect(codes(input)).toEqual([
+      "trade.accountRules[0].forwardedBy:invalid_email",
+      "trade.accountRules[1].forwardedBy:invalid_type",
+      "trade.accountRules[2].accountId:account_with_ignore",
+      "trade.accountRules[3].ignore:invalid_value",
+      "trade.accountRules[4].accountId:invalid_type",
+    ]);
   });
 
   it("refuses the wrong capture in a field", () => {

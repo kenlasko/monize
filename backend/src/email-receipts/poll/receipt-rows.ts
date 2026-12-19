@@ -5,6 +5,7 @@ import {
   resolveForwardedIdentity,
   type ReceiptIdentity,
 } from "../imap/forwarded-receipt";
+import { autoForwarderOf } from "../imap/auto-forwarder";
 import type { EmailReceiptPdfPart } from "../entities/email-receipt.entity";
 import {
   extractMailText,
@@ -23,6 +24,8 @@ export interface ReceiptRow {
   bodyText: string;
   bodyHtml: string | null;
   forwardedBy: string | null;
+  /** Who automatically forwarded it to the mailbox (`autoForwarderOf`), else null. */
+  autoForwardedBy: string | null;
   originalSentAt: Date | null;
   uid: string;
   status: "pending" | "skipped";
@@ -39,6 +42,8 @@ export interface ReceiptRow {
 export interface BuildReceiptRowOptions {
   /** Record the PDF parts' manifest (the poll, with `attach_pdfs` on). */
   readonly recordPdfParts: boolean;
+  /** The mailbox's login, which an automatic forward's header must end with. */
+  readonly mailboxAddress: string | null;
 }
 
 /** What one insert pass did. `duplicates` are rows `ON CONFLICT` refused. */
@@ -79,6 +84,7 @@ export function skippedRow(
     bodyText: "",
     bodyHtml: null,
     forwardedBy: null,
+    autoForwardedBy: null,
     originalSentAt: null,
     uid,
     status: "skipped",
@@ -95,8 +101,8 @@ export function skippedRow(
  * owner's own addresses (`loadOwnAddresses`), asked only for a message whose
  * text holds a forwarded header block: only a forward from one of them is
  * stored as the shop's. A message that cannot be decoded becomes a `skipped`
- * row. `options.recordPdfParts` records the PDF parts' manifest; off by
- * default, so the archive import never records one.
+ * row. `options.recordPdfParts` records the PDF parts' manifest; the
+ * archive import never records one.
  */
 export async function buildReceiptRow(
   source: Buffer,
@@ -104,7 +110,7 @@ export async function buildReceiptRow(
   fallbackDate: Date,
   now: Date,
   ownAddresses: () => Promise<ReadonlySet<string>>,
-  options: BuildReceiptRowOptions = { recordPdfParts: false },
+  options: BuildReceiptRowOptions,
 ): Promise<ReceiptRow> {
   let mail: ExtractedMailText;
   let outer: ReceiptIdentity;
@@ -144,6 +150,7 @@ export async function buildReceiptRow(
     bodyText: mail.text,
     bodyHtml: mail.html,
     forwardedBy: identity.forwardedBy,
+    autoForwardedBy: autoForwarderOf(mail.forwardedFor, options.mailboxAddress),
     originalSentAt: identity.originalSentAt,
     uid,
     status: "pending",
@@ -173,9 +180,10 @@ export async function insertReceiptRows(
         `INSERT INTO email_receipts
            (user_id, mailbox_id, uid_validity, uid, message_id, from_address,
             from_domain, subject, received_at, body_text, body_html,
-            forwarded_by, original_sent_at, status, status_reason, pdf_parts)
+            forwarded_by, original_sent_at, status, status_reason, pdf_parts,
+            auto_forwarded_by)
          VALUES ($1, $2, $3::bigint, $4::bigint, $5, $6, $7, $8, $9, $10, $11,
-                 $12, $13, $14, $15, $16::jsonb)
+                 $12, $13, $14, $15, $16::jsonb, $17)
          ON CONFLICT (mailbox_id, uid_validity, uid) DO NOTHING
          RETURNING id`,
         [
@@ -195,6 +203,7 @@ export async function insertReceiptRows(
           row.status,
           row.statusReason,
           row.pdfParts === null ? null : JSON.stringify(row.pdfParts),
+          row.autoForwardedBy,
         ],
       ),
     );

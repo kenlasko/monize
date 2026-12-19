@@ -273,6 +273,7 @@ describe("EmailReceiptsService.list", () => {
       subject: "Your order",
       receivedAt: "2026-09-10T10:00:00.000Z",
       forwardedBy: null,
+      autoForwardedBy: null,
       originalSentAt: null,
       effectiveDate: "2026-09-10T10:00:00.000Z",
       status: "review",

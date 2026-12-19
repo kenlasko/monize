@@ -19,8 +19,9 @@ export async function readTradeEmail(
   userId: string,
   definition: ReceiptTradeDefinition,
   lines: readonly string[],
+  forwarder: string | null,
 ): Promise<TracedTrade> {
-  const first = parseTradeLinesTraced(definition, lines);
+  const first = parseTradeLinesTraced(definition, lines, { forwarder });
   if (first.trade.reason !== "trade_no_currency" || !first.trade.symbol) {
     return first;
   }
@@ -31,5 +32,5 @@ export async function readTradeEmail(
   );
   return securityCurrency === null
     ? first
-    : parseTradeLinesTraced(definition, lines, { securityCurrency });
+    : parseTradeLinesTraced(definition, lines, { securityCurrency, forwarder });
 }

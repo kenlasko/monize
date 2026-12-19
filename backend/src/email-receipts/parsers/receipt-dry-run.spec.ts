@@ -262,6 +262,7 @@ describe("dryRunReceipt of a trade profile", () => {
     bodyHtml: null,
     receivedAt: new Date("2026-10-15T16:10:19Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
 
   it("reads the trade, looks up no bank transaction and matches nothing", async () => {
@@ -320,6 +321,7 @@ describe("dryRunReceipt of linked receipts", () => {
     bodyHtml: null,
     receivedAt: new Date("2025-12-15T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
   const repayment = {
     id: "settlement-1",
@@ -328,6 +330,7 @@ describe("dryRunReceipt of linked receipts", () => {
     bodyHtml: null,
     receivedAt: new Date("2026-01-10T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
 
   it("reads a component without a candidate or a matcher, and lists the settlements that wait for its key", async () => {
@@ -538,6 +541,7 @@ describe("dryRunReceipt of a settlement with componentDrafts", () => {
     bodyHtml: null,
     receivedAt: new Date("2025-12-15T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
   const repayment = {
     id: "settlement-1",
@@ -546,6 +550,7 @@ describe("dryRunReceipt of a settlement with componentDrafts", () => {
     bodyHtml: null,
     receivedAt: new Date("2026-01-10T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
   const draft = (
     definition: ReceiptParserDefinition = ALLEGRO_PAY_COMPONENT_DEFINITION,

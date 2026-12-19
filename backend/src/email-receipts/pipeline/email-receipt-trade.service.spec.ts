@@ -225,6 +225,33 @@ describe("EmailReceiptTradeService.process", () => {
     expect(h.manager.query).not.toHaveBeenCalled();
   });
 
+  it("ignores the copy an ignore rule names, and queues nothing", async () => {
+    const h = setup();
+    const outcome = await h.service.process(
+      h.manager as never,
+      USER,
+      receipt({ autoForwardedBy: "dan@example.com" }),
+      {
+        parser: parser(),
+        definition: {
+          ...definition,
+          accountRules: [
+            { match: "RRSP", forwardedBy: "dan@example.com", ignore: true },
+          ],
+        },
+        lines: normalizeReceiptLines(WEALTHSIMPLE_BUY_BODY),
+        mailboxAutoApply: true,
+      },
+    );
+    expect(outcome).toMatchObject({
+      status: "ignored",
+      reason: "trade_rule_ignored",
+      requestId: null,
+      autoApply: null,
+    });
+    expect(h.requests.enqueueTrade).not.toHaveBeenCalled();
+  });
+
   it("ignores a trade the ledger already holds instead of proposing it twice, and accounts for that row", async () => {
     const h = setup({ booked: "unclaimed" });
     const outcome = await run(h);

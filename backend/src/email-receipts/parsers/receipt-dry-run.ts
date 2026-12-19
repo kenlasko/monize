@@ -47,6 +47,8 @@ export interface DryRunReceipt {
   bodyHtml: string | null;
   receivedAt: Date;
   originalSentAt: Date | null;
+  /** Who automatically forwarded the email, for a trade profile's account rules. */
+  autoForwardedBy: string | null;
 }
 
 /** The payee a parser carries: its default category is the fallback, and the payee is a match signal. */
@@ -327,7 +329,13 @@ async function dryRunTrade(
 ): Promise<ReceiptDryRun> {
   const lines = new ReceiptSourceLines(receipt).forSource(definition.source);
   const effectiveDate = effectiveReceiptDate(receipt);
-  const read = await readTradeEmail(m, userId, trade, lines ?? []);
+  const read = await readTradeEmail(
+    m,
+    userId,
+    trade,
+    lines ?? [],
+    receipt.autoForwardedBy ?? null,
+  );
   return {
     parsed: EMPTY_PARSED,
     trace: EMPTY_TRACE,

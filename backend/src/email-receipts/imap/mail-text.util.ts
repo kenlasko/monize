@@ -31,6 +31,8 @@ export interface ExtractedMailText {
   subject: string;
   /** The Date header, or null when absent or unreadable. */
   date: Date | null;
+  /** The values of the X-Forwarded-For headers, topmost first (`autoForwarderOf`). */
+  forwardedFor: string[];
   text: string;
   /**
    * The HTML part as the sender wrote it, control characters stripped and cut to
@@ -119,6 +121,13 @@ function headerDate(parsed: ParsedMail): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** Every X-Forwarded-For header, one line each, in message order. */
+function forwardedForHeaders(parsed: ParsedMail): string[] {
+  return (parsed.headerLines ?? [])
+    .filter((l) => l.key === "x-forwarded-for")
+    .map(({ line }) => singleLine(line.slice(line.indexOf(":") + 1)));
+}
+
 async function bodyText(parsed: ParsedMail): Promise<string> {
   if (typeof parsed.text === "string" && parsed.text.trim() !== "") {
     return parsed.text;
@@ -173,6 +182,7 @@ export async function extractMailText(
     fromDomain,
     subject: cap(singleLine(parsed.subject ?? ""), MAIL_TEXT_MAX_SUBJECT_CHARS),
     date,
+    forwardedFor: forwardedForHeaders(parsed),
     text: cap(
       stripControlCharacters(await bodyText(parsed)),
       MAIL_TEXT_MAX_BODY_CHARS,

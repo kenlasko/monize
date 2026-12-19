@@ -37,6 +37,8 @@ import { readTradeEmail } from "./trade-reading";
 
 /** The `status_reason` of an email whose trade is already in the ledger. */
 export const RECEIPT_TRADE_EXISTS_REASON = "trade_exists";
+/** The `status_reason` of an email an `ignore` account rule chose. */
+export const RECEIPT_TRADE_RULE_IGNORED_REASON = "trade_rule_ignored";
 const MONEY_UNITS = 10_000;
 const MAX_DESCRIPTION = 200;
 
@@ -88,6 +90,7 @@ export class EmailReceiptTradeService {
       userId,
       context.definition,
       context.lines,
+      receipt.autoForwardedBy ?? null,
     );
     const outcome = (
       status: EmailReceiptStatus,
@@ -104,6 +107,10 @@ export class EmailReceiptTradeService {
       autoApply,
     });
 
+    // Another person's copy of a trade: proposed from theirs, never from this one.
+    if (trade.reason === RECEIPT_TRADE_RULE_IGNORED_REASON) {
+      return outcome("ignored", RECEIPT_TRADE_RULE_IGNORED_REASON);
+    }
     if (!trade.complete) return outcome("parse_failed", trade.reason);
     const input = this.toInput(
       receipt,

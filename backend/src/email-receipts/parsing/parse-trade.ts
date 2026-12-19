@@ -10,6 +10,7 @@ import {
   type ParsedTradeCurrencySource,
   type ParsedTradeReason,
   type ReceiptFieldEntry,
+  type ReceiptTradeAccountRule,
   type ReceiptTradeDefinition,
   type ReceiptTradeTrace,
   type ReceiptTraceHit,
@@ -318,6 +319,8 @@ export interface TradeAccountDecision {
   accountId: string | null;
   /** A rule for this account text applies to one currency, and the trade's is unknown. */
   needsCurrency: boolean;
+  /** An `ignore` rule applied: the email proposes nothing. */
+  ignored: boolean;
 }
 
 /**
@@ -332,32 +335,43 @@ export interface TradeAccountDecision {
  * know (a TFSA beside a profile's RRSP rule), and booking it to the default
  * would book it to the wrong account. The default covers emails that name no
  * account, and profiles that map every account to one.
+ *
+ * A rule with `forwardedBy` is skipped, before its currency is looked at, unless
+ * that address automatically forwarded the email. When such a rule matched the
+ * text but not the forwarder and no other rule applies, there is no account
+ * either: the default would be a guess between two people.
  */
 export function resolveTradeAccount(
   definition: Pick<ReceiptTradeDefinition, "accountRules" | "defaultAccountId">,
   accountText: string | null,
   currency: string | null,
+  forwarder: string | null = null,
 ): TradeAccountDecision {
+  const none = { accountId: null, needsCurrency: false, ignored: false };
+  const decided = (rule: ReceiptTradeAccountRule): TradeAccountDecision =>
+    rule.ignore === true
+      ? { ...none, ignored: true }
+      : { ...none, accountId: rule.accountId ?? null };
   const rules = definition.accountRules ?? [];
   const line = accountText === null ? "" : normalizeLine(accountText);
   const wanted = currency?.toUpperCase() ?? null;
+  const from = forwarder?.trim().toLowerCase() ?? null;
+  let otherForwarder = false;
   for (const rule of rules) {
     if (matchReceiptPattern(rule.match, line, () => true) === null) continue;
-    if (rule.currency === undefined) {
-      return { accountId: rule.accountId, needsCurrency: false };
+    if (
+      rule.forwardedBy !== undefined &&
+      rule.forwardedBy.toLowerCase() !== from
+    ) {
+      otherForwarder = true;
+      continue;
     }
-    if (wanted === null) return { accountId: null, needsCurrency: true };
-    if (rule.currency.toUpperCase() === wanted) {
-      return { accountId: rule.accountId, needsCurrency: false };
-    }
+    if (rule.currency === undefined) return decided(rule);
+    if (wanted === null) return { ...none, needsCurrency: true };
+    if (rule.currency.toUpperCase() === wanted) return decided(rule);
   }
-  if (accountText !== null && rules.length > 0) {
-    return { accountId: null, needsCurrency: false };
-  }
-  return {
-    accountId: definition.defaultAccountId ?? null,
-    needsCurrency: false,
-  };
+  if (otherForwarder || (accountText !== null && rules.length > 0)) return none;
+  return { ...none, accountId: definition.defaultAccountId ?? null };
 }
 
 /** The first currency marker that matches a line (or, multi-line, a run of lines), with what matched it. */
@@ -391,6 +405,8 @@ function readCurrencyMarker(
  */
 export interface TradeReadOptions {
   securityCurrency?: string | null;
+  /** Who automatically forwarded the email (`auto_forwarded_by`), for the account rules. */
+  forwarder?: string | null;
 }
 
 export interface TracedTrade {
@@ -470,11 +486,18 @@ export function parseTradeLinesTraced(
         : securityCurrency !== null
           ? "security"
           : null;
-  const decision = resolveTradeAccount(definition, accountText, currency);
+  const decision = resolveTradeAccount(
+    definition,
+    accountText,
+    currency,
+    options.forwarder ?? null,
+  );
   const accountId = decision.accountId;
   const actionValue = action ? parseTradeAction(action.value) : null;
   let reason: ParsedTradeReason | null = null;
-  if (actionValue === null) reason = "trade_no_action";
+  // Another person's copy is ignored whatever else it states.
+  if (decision.ignored) reason = "trade_rule_ignored";
+  else if (actionValue === null) reason = "trade_no_action";
   else if (symbol === null) reason = "trade_no_symbol";
   else if (quantity === null && tradeActionMovesShares(actionValue)) {
     reason = "trade_no_quantity";

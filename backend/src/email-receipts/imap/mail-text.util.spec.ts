@@ -243,6 +243,7 @@ describe("extractMailText", () => {
       fromDomain: "",
       subject: "bare",
       date: null,
+      forwardedFor: [],
       text: "",
       html: null,
       pdfParts: [],

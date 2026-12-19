@@ -223,10 +223,19 @@ export const MAX_TRADE_QUANTITY_DECIMALS = 8;
  * A rule with a `currency` applies only to a trade in that currency, so two
  * accounts the broker prints alike (an RRSP in CAD and one in USD) are told
  * apart; a trade whose currency cannot be told reads no account.
+ * A rule with `forwardedBy` applies only to an email that address automatically
+ * forwarded, so two people's accounts the broker prints alike are told apart.
+ * A rule names an account or says `ignore: true`, never both: the email is then
+ * another person's copy of a trade and proposes nothing
+ * (docs/specs/email-receipt-trade-forwarder.md).
  */
 export interface ReceiptTradeAccountRule {
   match: string;
-  accountId: string;
+  /** Present unless `ignore` is. */
+  accountId?: string;
+  ignore?: true;
+  /** The whole address of who automatically forwarded the email; absent means anyone. */
+  forwardedBy?: string;
   /** A 3-letter ISO code; absent means any currency. */
   currency?: string;
 }
@@ -611,7 +620,9 @@ export type ParsedTradeReason =
   | "trade_no_quantity"
   | "trade_no_amount"
   | "trade_no_account"
-  | "trade_no_currency";
+  | "trade_no_currency"
+  /** An `ignore` account rule chose the email: nothing is proposed. */
+  | "trade_rule_ignored";
 
 /** Where a trade's currency was read: the amounts, a currency marker, or the user's security. */
 export type ParsedTradeCurrencySource = "amount" | "marker" | "security";

@@ -630,6 +630,7 @@ export class EmailReceiptParserToolsService {
           bodyHtml: true,
           receivedAt: true,
           originalSentAt: true,
+          autoForwardedBy: true,
         },
       });
       const byId = new Map(receipts.map((r) => [r.id, r]));

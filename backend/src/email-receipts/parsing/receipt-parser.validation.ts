@@ -1,3 +1,4 @@
+import { MAX_AUTO_FORWARDER_CHARS } from "../imap/auto-forwarder";
 import { UUID_REGEX } from "../../common/query-param-utils";
 import {
   isReceiptDomain,
@@ -217,10 +218,14 @@ const TRADE_ACCOUNT_RULE_KEYS: readonly string[] = [
   "match",
   "accountId",
   "currency",
+  "forwardedBy",
+  "ignore",
 ];
 const TRADE_CURRENCY_MARKER_KEYS: readonly string[] = ["match", "currency"];
 /** A currency as an account rule or a marker names it: a 3-letter ISO code, upper case. */
 const CURRENCY_CODE = /^[A-Z]{3}$/;
+/** One plain address, as an account rule's `forwardedBy` holds it. */
+const FORWARDER_ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+$/;
 /** The top-level keys a profile with a `trade` section may also hold. */
 const TRADE_COMPATIBLE_KEYS: readonly string[] = [
   "version",
@@ -1083,24 +1088,61 @@ function checkTradeAccountRules(
       errors,
       false,
     );
-    const accountId = checkUuid(
-      entry.accountId,
-      `${entryPath}.accountId`,
-      errors,
-    );
+    // A rule books to an account or ignores the email, never both or neither.
+    const ignore = entry.ignore !== undefined;
+    if (ignore && entry.ignore !== true) {
+      errors.add(`${entryPath}.ignore`, "invalid_value");
+    }
+    if (ignore && entry.accountId !== undefined) {
+      errors.add(`${entryPath}.accountId`, "account_with_ignore");
+    }
+    const accountId = ignore
+      ? null
+      : checkUuid(entry.accountId, `${entryPath}.accountId`, errors);
+    const forwardedBy =
+      entry.forwardedBy === undefined
+        ? undefined
+        : checkForwarder(entry.forwardedBy, `${entryPath}.forwardedBy`, errors);
     const currency =
       entry.currency === undefined
         ? undefined
         : checkCurrencyCode(entry.currency, `${entryPath}.currency`, errors);
-    if (matchOk && accountId !== null && currency !== null) {
+    if (
+      matchOk &&
+      (ignore || accountId !== null) &&
+      forwardedBy !== null &&
+      currency !== null
+    ) {
       out.push({
         match: entry.match as string,
-        accountId,
+        ...(accountId !== null ? { accountId } : { ignore: true as const }),
+        ...(forwardedBy !== undefined ? { forwardedBy } : {}),
         ...(currency !== undefined ? { currency } : {}),
       });
     }
   });
   return errors.list.length === before ? out : null;
+}
+
+/** The address of `forwardedBy`, lower case as `auto_forwarded_by` stores it. */
+function checkForwarder(
+  value: unknown,
+  path: string,
+  errors: Errors,
+): string | null {
+  if (typeof value !== "string") {
+    errors.add(path, "invalid_type");
+    return null;
+  }
+  const address = value.trim().toLowerCase();
+  if (
+    address.length > MAX_AUTO_FORWARDER_CHARS ||
+    !FORWARDER_ADDRESS.test(address)
+  ) {
+    errors.add(path, "invalid_email");
+    return null;
+  }
+  return address;
 }
 
 function checkCurrencyCode(
@@ -1439,7 +1481,9 @@ export function collectParserAccountIds(
 ): string[] {
   const trade = definition.trade;
   if (!trade) return [];
-  const ids = (trade.accountRules ?? []).map((rule) => rule.accountId);
+  const ids = (trade.accountRules ?? []).flatMap((rule) =>
+    rule.accountId === undefined ? [] : [rule.accountId],
+  );
   if (trade.defaultAccountId) ids.push(trade.defaultAccountId);
   return [...new Set(ids)];
 }

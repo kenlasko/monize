@@ -44,7 +44,11 @@ function setup() {
   manager.query.mockImplementation(async () => [{ id: "new" }]);
   const mailbox = {
     getView: jest.fn(
-      async () => ({ id: MAILBOX }) as EmailReceiptMailboxView | null,
+      async () =>
+        ({
+          id: MAILBOX,
+          username: "receipts@example.com",
+        }) as EmailReceiptMailboxView | null,
     ),
   } as unknown as jest.Mocked<EmailReceiptMailboxService>;
   const poll = {
@@ -175,7 +179,7 @@ describe("importFiles", () => {
     ]);
     expect(result.files[0]).toMatchObject({ stored: 0, skipped: 1 });
     const [params] = inserts(h.manager);
-    expect(params.slice(13)).toEqual(["skipped", "too_large", null]);
+    expect(params.slice(13, 16)).toEqual(["skipped", "too_large", null]);
     expect(params[4]).toBeNull();
   });
 
@@ -325,7 +329,7 @@ describe("importFiles", () => {
       expect(result.files[0]).toMatchObject({ skipped: 1, stored: 0 });
       const [params] = inserts(h.manager);
       expect(params[3]).toBe(deriveImportedUid(null, big));
-      expect(params.slice(13)).toEqual(["skipped", "too_large", null]);
+      expect(params.slice(13, 16)).toEqual(["skipped", "too_large", null]);
     });
 
     it("says empty for an archive with nothing in it", async () => {
@@ -379,7 +383,7 @@ describe("importFiles", () => {
       expect(result.files[0]).toMatchObject({ skipped: 1, stored: 0 });
       const [params] = inserts(h.manager);
       expect(params[3]).toBe(deriveImportedUid(null, msgBytes));
-      expect(params.slice(13)).toEqual(["skipped", "undecodable", null]);
+      expect(params.slice(13, 16)).toEqual(["skipped", "undecodable", null]);
     });
   });
 });

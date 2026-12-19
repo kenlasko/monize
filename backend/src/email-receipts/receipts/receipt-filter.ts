@@ -90,7 +90,8 @@ export function receiptSearchClause(firstIndex: number): string {
                    OR (${field} IN ('all', 'sender')
                        AND (r.from_address ILIKE ${pattern} ESCAPE '\\'
                             OR r.from_domain ILIKE ${pattern} ESCAPE '\\'
-                            OR r.forwarded_by ILIKE ${pattern} ESCAPE '\\'))
+                            OR r.forwarded_by ILIKE ${pattern} ESCAPE '\\'
+                            OR r.auto_forwarded_by ILIKE ${pattern} ESCAPE '\\'))
                    OR (${field} IN ('all', 'body')
                        AND r.body_text ILIKE ${pattern} ESCAPE '\\'))
             AND (${from} IS NULL
