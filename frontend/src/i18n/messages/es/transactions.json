@@ -448,6 +448,9 @@
       "payeeOptional": "Beneficiario (opcional)",
       "categoryOptional": "Categoría (opcional)"
     },
+    "fieldHelp": {
+      "referenceNumber": "El número de pedido, de cheque o de confirmación. Guarda aquí el número de pedido de una tienda: Recibos por correo lo usa para asociar los correos de envío a esta compra, de modo que la entrega del paquete se sigue en esta transacción."
+    },
     "placeholders": {
       "selectAccount": "Seleccionar cuenta...",
       "selectDestinationAccount": "Seleccionar cuenta destino...",

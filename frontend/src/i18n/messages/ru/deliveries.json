@@ -5,6 +5,7 @@
   "package": "Посылка {number}",
   "trackingNumber": "Трек-номер {number}",
   "carrier": "Перевозчик: {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Заказ получен",
     "ready_to_ship": "Готов к отправке",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (достигнут)",
     "notReached": " (не достигнут)"
+  },
+  "duration": {
+    "days": "{days} д {hours} ч",
+    "hours": "{hours} ч {minutes} мин",
+    "minutes": "{minutes} мин",
+    "lessThanMinute": "Менее 1 мин"
   },
   "source": {
     "email": "Электронная почта",
@@ -44,7 +51,8 @@
   "events": {
     "title": "События доставки",
     "remove": "Удалить событие «{status}»",
-    "removeTitle": "Удалить это событие"
+    "removeTitle": "Удалить это событие",
+    "timeIn": "{duration} в статусе «{status}»"
   },
   "stopDialog": {
     "title": "Прекратить отслеживание?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Событие удалено",
     "eventRemoveFailed": "Не удалось удалить событие"
   },
-  "report": {
-    "tabsLabel": "Статус доставки",
-    "current": "Текущие",
-    "past": "Прошлые",
+  "tab": {
     "loadFailed": "Не удалось загрузить ваши доставки.",
-    "emptyCurrent": "Нет посылок в пути.",
-    "emptyPast": "Нет прошлых доставок.",
-    "noPayee": "—",
-    "noRecentUpdate": "Нет недавних обновлений",
-    "timeline": "Хронология",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Открыть проводку для {payee}",
-    "duration": {
-      "days": "{days} д {hours} ч",
-      "hours": "{hours} ч {minutes} мин",
-      "minutes": "{minutes} мин",
-      "lessThanMinute": "Менее 1 мин"
+    "packages": {
+      "title": "Посылки",
+      "tabsLabel": "Текущие или прошлые посылки",
+      "current": "Текущие",
+      "past": "Прошлые",
+      "emptyCurrent": "Нет посылок в пути.",
+      "emptyPast": "Нет прошлых доставок."
     },
+    "empty": {
+      "title": "Пока нет отслеживаемых посылок",
+      "description": "Monize сам начинает отслеживать покупку, как только ей соответствует письмо об отправке в вашем почтовом ящике. Указывайте номер заказа в поле «Референс-номер» проводки, чтобы письма могли её найти."
+    },
+    "summary": {
+      "label": "Сводка доставок",
+      "awaitingShipment": "Ожидает отправки",
+      "inTransit": "В пути",
+      "outForDelivery": "Передан курьеру",
+      "deliveredRecently": "Доставлено за {days, plural, one {последний # день} few {последние # дня} many {последние # дней} other {последние # дня}}",
+      "needsAttention": "Требует внимания",
+      "needsAttentionHint": "Без недавних обновлений: {stale}, без сопоставления: {unmatched}",
+      "needsAttentionUnknown": "Не удалось загрузить несопоставленные письма.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Посылки в пути по статусам",
+      "label": "Посылки в пути, по статусам",
+      "total": "В пути",
+      "value": "{count, plural, one {# посылка} few {# посылки} many {# посылок} other {# посылки}} ({share})",
+      "empty": "Сейчас ничего не находится в пути."
+    },
+    "timeChart": {
+      "title": "Среднее время в каждом статусе",
+      "subtitle": "По {count, plural, one {последней доставленной посылке} few {последним # доставленным посылкам} many {последним # доставленным посылкам} other {последним # доставленным посылкам}}.",
+      "toDeliver": "От заказа до двери: в среднем {days} дня",
+      "days": "{days} дня",
+      "samples": "{count, plural, one {Измерено по # посылке} few {Измерено по # посылкам} many {Измерено по # посылкам} other {Измерено по # посылкам}}",
+      "empty": "Когда посылка будет доставлена, здесь появится время, которое она провела в каждом статусе."
+    },
+    "totalTime": {
+      "delivered": "Доставлено за {duration}",
+      "onTheWay": "В пути уже {duration}"
+    },
+    "noRecentUpdate": "Нет недавних обновлений",
+    "openTransaction": "Открыть проводку для {payee}",
+    "progressLabel": "Ход доставки посылки от {payee}",
     "unmatched": {
       "title": "Несопоставленные письма",
       "description": "Письма о доставке, которые не удалось сопоставить с покупкой.",

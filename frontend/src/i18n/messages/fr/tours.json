@@ -759,6 +759,52 @@
             "body": "Créez un plan quand vous le souhaitez et saisissez le plafond de chaque année dès que vous le connaissez. Le guide explique la marge reportée, les cotisations de l'employeur et plus encore."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Livraisons de colis",
+        "steps": {
+          "welcome": {
+            "title": "Suivez vos colis",
+            "body": "Monize peut vous montrer où en sont vos achats. Il lit les e-mails d'expédition qui arrivent dans votre boîte **Reçus par e-mail**, comme « votre commande a été expédiée » ou « livré », associe chacun à l'achat auquel il correspond et suit le colis jusqu'à votre porte. Une livraison ne déplace jamais d'argent et ne modifie pas la transaction. Cette visite vous montre où tout se trouve."
+          },
+          "dashboardWidget": {
+            "title": "Les livraisons sur le tableau de bord",
+            "body": "Choisissez **Personnaliser**, puis **Ajouter un widget**, sélectionnez **Livraisons** et choisissez **Terminé**. Le widget liste les colis en route, puis les derniers livrés, et son titre ouvre l'onglet Livraisons."
+          },
+          "tab": {
+            "title": "L'onglet Livraisons",
+            "body": "Chaque colis suivi se trouve dans l'onglet **Livraisons** de **Outils**, **Reçus par e-mail**. Monize trouve l'achat d'un e-mail grâce à un numéro de suivi qu'il connaît déjà, au reçu lié à la transaction, au numéro de commande dans la **Réf. #** de la transaction, ou au site web de la boutique indiqué sur le bénéficiaire."
+          },
+          "summary": {
+            "title": "Où sont vos colis",
+            "body": "Les tuiles comptent les colis en attente d'expédition, en transit, en cours de livraison et livrés au cours des 30 derniers jours. **À vérifier** additionne les colis sans mise à jour récente et les e-mails qui ne correspondaient à rien. En dessous, un graphique en anneau montre les colis en route par statut, et un graphique montre combien de temps vos colis livrés sont restés dans chaque statut.",
+            "fallbackBody": "Rien n'est encore suivi. Dès que Monize associe un e-mail d'expédition à un achat, des tuiles comptent ici vos colis en attente d'expédition, en transit, en cours de livraison et récemment livrés, et **À vérifier** compte ceux sans mise à jour récente et les e-mails qui ne correspondaient à rien. En dessous, un graphique en anneau montre les colis en route par statut, et un graphique montre combien de temps chaque statut a duré."
+          },
+          "packages": {
+            "title": "Vos colis",
+            "body": "**En cours** liste les colis en route, et **Passées** les colis livrés ainsi que ceux sans nouvel e-mail depuis 30 jours. Chaque carte montre l'achat, un indicateur d'étapes de la commande reçue à la livraison, et les e-mails derrière chaque étape. Cliquez sur le bénéficiaire pour ouvrir la transaction. Tant que rien n'est suivi, cette section l'indique."
+          },
+          "unmatched": {
+            "title": "E-mails non associés",
+            "body": "Un e-mail de livraison dont Monize a lu un statut mais qu'il n'a pu associer à aucun achat attend ici. Choisissez l'achat auquel il correspond et cliquez sur **Associer**, ou cliquez sur **Ignorer** si l'e-mail ne concerne rien de ce qui est à vous."
+          },
+          "newTransaction": {
+            "title": "Le numéro de commande est la clé",
+            "body": "Le moyen le plus sûr pour qu'un e-mail d'expédition trouve son achat est le numéro de commande de la boutique sur la transaction. Choisissez **+ Nouvelle transaction** pour voir où il se place."
+          },
+          "referenceNumber": {
+            "title": "Numéro de référence",
+            "body": "Saisissez le numéro de commande de la boutique dans **Numéro de référence** (**Réf. #**). Quand un e-mail d'expédition mentionne ce numéro, Monize lie le colis à cet achat. Il doit comporter au moins quatre caractères. Le lecteur de reçus le remplit quand il le peut, et le **?** à côté du libellé l'explique à tout moment."
+          },
+          "closeForm": {
+            "title": "Fermer le formulaire",
+            "body": "Choisissez **Annuler** pour le fermer sans enregistrer, ou enregistrez la transaction si vous en avez saisi une vraie. Quand un achat enregistré a un colis, son formulaire s'ouvre avec une section **Livraison** en haut : un indicateur d'étapes pour chaque colis et les événements qui l'expliquent, avec **Mettre à jour le statut** et **Arrêter le suivi**."
+          },
+          "done": {
+            "title": "C'est prêt",
+            "body": "Connectez votre boîte dans **Reçus par e-mail** si ce n'est pas encore fait, et gardez les numéros de commande dans la **Réf. #**. Monize fait le reste à mesure que les e-mails d'expédition arrivent. Le guide explique comment fonctionne l'association, les commandes en plusieurs colis et plus encore."
+          }
+        }
       }
     }
   },

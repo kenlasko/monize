@@ -448,6 +448,9 @@
       "payeeOptional": "收款人（選填）",
       "categoryOptional": "類別（選填）"
     },
+    "fieldHelp": {
+      "referenceNumber": "訂單、支票或確認號碼。請在此填入商店的訂單編號：郵件收據會據此將出貨郵件與這筆購買配對，讓包裹的配送在這筆交易上追蹤。"
+    },
     "placeholders": {
       "selectAccount": "選擇科目...",
       "selectDestinationAccount": "選擇目的科目...",

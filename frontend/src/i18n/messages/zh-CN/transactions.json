@@ -448,6 +448,9 @@
       "payeeOptional": "收款人（可选）",
       "categoryOptional": "类别（可选）"
     },
+    "fieldHelp": {
+      "referenceNumber": "订单号、支票号或确认号。请在此填写商店的订单号：邮件收据会据此将发货邮件与这笔购买匹配，从而在这笔交易上跟踪包裹的配送。"
+    },
     "placeholders": {
       "selectAccount": "选择账户...",
       "selectDestinationAccount": "选择目标账户...",

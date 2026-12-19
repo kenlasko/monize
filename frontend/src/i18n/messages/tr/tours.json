@@ -759,6 +759,52 @@
             "body": "İstediğiniz zaman bir plan oluşturun ve her yılın limitini öğrendiğinizde girin. Kılavuz, devreden hakkı, işveren katkılarını ve daha fazlasını anlatır."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Paket teslimatları",
+        "steps": {
+          "welcome": {
+            "title": "Paketlerinizi takip edin",
+            "body": "Monize, satın aldığınız şeylerin nerede olduğunu gösterebilir. **E-posta Makbuzları** posta kutunuza gelen \"siparişiniz kargoya verildi\" veya \"teslim edildi\" gibi kargo e-postalarını okur, her birini ait olduğu satın alımla eşleştirir ve paketi kapınıza kadar takip eder. Bir teslimat asla para taşımaz ve işlemi değiştirmez. Bu tur her şeyin nerede olduğunu gösterir."
+          },
+          "dashboardWidget": {
+            "title": "Panoda teslimatlar",
+            "body": "**Özelleştir**’i, ardından **Widget ekle**’yi seçin, **Teslimatlar**’ı işaretleyin ve **Tamam**’ı seçin. Widget yoldaki paketleri, ardından en son teslim edilenleri listeler ve başlığı Teslimatlar sekmesini açar."
+          },
+          "tab": {
+            "title": "Teslimatlar sekmesi",
+            "body": "Takip edilen her paket **Araçlar**, **E-posta Makbuzları** altındaki **Teslimatlar** sekmesindedir. Monize bir e-postanın satın alımını zaten bildiği bir takip numarasıyla, işleme bağlı makbuzla, işlemin **Ref #** alanındaki sipariş numarasıyla veya alacaklıda kayıtlı mağaza web sitesiyle bulur."
+          },
+          "summary": {
+            "title": "Paketleriniz nerede",
+            "body": "Kutucuklar kargoya verilmeyi bekleyen, yolda olan, dağıtımda olan ve son 30 günde teslim edilen paketleri sayar. **İlgi gerektiriyor**, yakın zamanda güncellenmeyen paketleri ve hiçbir şeyle eşleşmeyen e-postaları toplar. Altlarında bir halka grafik yoldaki paketleri duruma göre gösterir, bir grafik de teslim edilen paketlerinizin her durumda ne kadar kaldığını gösterir.",
+            "fallbackBody": "Henüz hiçbir şey takip edilmiyor. Monize bir kargo e-postasını bir satın alımla eşleştirdiğinde, buradaki kutucuklar kargoya verilmeyi bekleyen, yolda olan, dağıtımda olan ve yakın zamanda teslim edilen paketlerinizi sayar; **İlgi gerektiriyor** da yakın zamanda güncellenmeyenleri ve hiçbir şeyle eşleşmeyen e-postaları sayar. Altlarında bir halka grafik yoldaki paketleri duruma göre gösterir, bir grafik de her durumun ne kadar sürdüğünü gösterir."
+          },
+          "packages": {
+            "title": "Paketleriniz",
+            "body": "**Güncel** yoldaki paketleri, **Geçmiş** ise teslim edilenleri ve 30 gündür yeni e-posta gelmeyenleri listeler. Her kart satın alımı, sipariş alındıdan teslim edildiye kadar bir adım göstergesini ve her adımın arkasındaki e-postaları gösterir. İşlemi açmak için alacaklıya tıklayın. Hiçbir şey takip edilmediği sürece bu bölüm bunu belirtir."
+          },
+          "unmatched": {
+            "title": "Eşleşmeyen e-postalar",
+            "body": "Monize’nin bir durum okuduğu ama hiçbir satın alımla eşleştiremediği teslimat e-postası burada bekler. Ait olduğu satın alımı seçip **Bağla**’ya tıklayın ya da e-posta sizinle ilgili değilse **Yoksay**’a tıklayın."
+          },
+          "newTransaction": {
+            "title": "Anahtar sipariş numarası",
+            "body": "Bir kargo e-postasının satın alımını bulmasının en kesin yolu, işlemdeki mağaza sipariş numarasıdır. Nereye yazıldığını görmek için **+ Yeni İşlem**’i seçin."
+          },
+          "referenceNumber": {
+            "title": "Referans Numarası",
+            "body": "Mağazanın sipariş numarasını **Referans Numarası** (**Ref #**) alanına yazın. Bir kargo e-postası bu numarayı andığında Monize paketi bu satın alıma bağlar. En az dört karakter olmalıdır. Makbuz okuyucu yapabildiğinde alanı doldurur ve etiketin yanındaki **?** her zaman açıklar."
+          },
+          "closeForm": {
+            "title": "Formu kapatın",
+            "body": "Kaydetmeden kapatmak için **İptal**’i seçin ya da gerçek bir işlem girdiyseniz işlemi kaydedin. Kayıtlı bir satın alımın paketi olduğunda formu en üstte bir **Teslimat** bölümüyle açılır: her paket için bir adım göstergesi ve arkasındaki olaylar, **Durumu güncelle** ve **Takibi durdur** ile birlikte."
+          },
+          "done": {
+            "title": "Hazırsınız",
+            "body": "Henüz yapmadıysanız posta kutunuzu **E-posta Makbuzları** altında bağlayın ve sipariş numaralarını **Ref #** alanında tutun. Kargo e-postaları geldikçe gerisini Monize halleder. Kılavuz, eşleştirmenin nasıl çalıştığını, birden çok paketli siparişleri ve daha fazlasını anlatır."
+          }
+        }
       }
     }
   },

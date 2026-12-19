@@ -1250,7 +1250,8 @@
       "overview": "Aperçu",
       "emails": "E-mails",
       "profiles": "Profils",
-      "mailbox": "Boîte mail"
+      "mailbox": "Boîte mail",
+      "deliveries": "Livraisons"
     },
     "demoRestricted": {
       "heading": "Restreint en mode démo",
@@ -1280,6 +1281,7 @@
       "body": "La requête a échoué, rien ici ne doit donc être pris pour vide. Réessayez.",
       "retry": "Réessayer"
     },
+    "emailCount": "{count, plural, one {{formatted} e-mail} other {{formatted} e-mails}}",
     "mailbox": {
       "title": "Boîte mail",
       "none": "Aucune boîte mail n'est encore connectée.",
@@ -1300,29 +1302,36 @@
       "lastError": "Dernière erreur : {error}"
     },
     "emails": {
-      "title": "E-mails",
-      "stored": "enregistrés",
-      "processable": "{count, plural, one {# e-mail peut être traité à nouveau} other {# e-mails peuvent être traités à nouveau}}.",
+      "title": "E-mails enregistrés",
       "open": "Ouvrir les e-mails"
     },
+    "processable": {
+      "title": "Peuvent être traités à nouveau",
+      "help": "E-mails en attente de lecture, ou encore sans résultat qu'un nouveau profil ou une nouvelle transaction peut encore changer."
+    },
     "proposals": {
-      "title": "Propositions",
-      "waiting": "en attente de votre approbation",
+      "title": "Propositions en attente",
       "review": "Passer les propositions en revue",
       "open": "Ouvrir la boîte de révision par l'IA"
     },
     "profiles": {
-      "title": "Profils",
-      "approved": "approuvés",
-      "drafts": "{count, plural, one {# brouillon attend votre approbation} other {# brouillons attendent votre approbation}}.",
+      "title": "Profils approuvés",
+      "drafts": "{count, plural, one {{formatted} brouillon attend votre approbation} other {{formatted} brouillons attendent votre approbation}}.",
       "manage": "Ouvrir les profils"
+    },
+    "status": {
+      "title": "E-mails par statut",
+      "total": "Enregistrés",
+      "tooltip": "{count} ({share} des e-mails enregistrés)",
+      "none": "Aucun e-mail n'est encore enregistré.",
+      "noneBody": "Les e-mails apparaissent ici une fois la boîte mail lue ou des e-mails archivés importés."
     },
     "uncovered": {
       "title": "Expéditeurs sans profil",
       "help": "Ces expéditeurs ont envoyé des e-mails qu'aucun profil ne lit. Créez un profil pour l'un d'eux : le guide de l'onglet Profils vous accompagne pas à pas.",
       "none": "Chaque expéditeur des e-mails enregistrés est couvert par un profil.",
-      "row": "{domain} ({count, plural, one {# e-mail} other {# e-mails}})",
-      "create": "Créer un profil"
+      "create": "Créer un profil",
+      "createFor": "Créer un profil pour {domain}"
     }
   },
   "wizard": {

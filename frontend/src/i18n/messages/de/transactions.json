@@ -448,6 +448,9 @@
       "payeeOptional": "Zahlungsempfänger (optional)",
       "categoryOptional": "Kategorie (optional)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Die Bestell-, Scheck- oder Bestätigungsnummer. Tragen Sie hier die Bestellnummer eines Shops ein: E-Mail-Belege ordnet Versand-E-Mails anhand dieser Nummer diesem Einkauf zu, sodass die Lieferung des Pakets an dieser Buchung verfolgt wird."
+    },
     "placeholders": {
       "selectAccount": "Konto auswählen...",
       "selectDestinationAccount": "Zielkonto auswählen...",

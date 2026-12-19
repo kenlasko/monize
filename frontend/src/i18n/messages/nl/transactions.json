@@ -448,6 +448,9 @@
       "payeeOptional": "Begunstigde (optioneel)",
       "categoryOptional": "Categorie (optioneel)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Het bestel-, cheque- of bevestigingsnummer. Zet hier het bestelnummer van een winkel: E-mailbonnen koppelt verzendmails aan de hand daarvan aan deze aankoop, zodat de bezorging van het pakket bij deze transactie wordt gevolgd."
+    },
     "placeholders": {
       "selectAccount": "Selecteer rekening...",
       "selectDestinationAccount": "Selecteer doelrekening...",

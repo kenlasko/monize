@@ -5,6 +5,7 @@
   "package": "Colis {number}",
   "trackingNumber": "Numéro de suivi {number}",
   "carrier": "Transporteur {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Commande reçue",
     "ready_to_ship": "Prêt à expédier",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (atteint)",
     "notReached": " (non atteint)"
+  },
+  "duration": {
+    "days": "{days} j {hours} h",
+    "hours": "{hours} h {minutes} min",
+    "minutes": "{minutes} min",
+    "lessThanMinute": "Moins d'1 min"
   },
   "source": {
     "email": "E-mail",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Événements de livraison",
     "remove": "Supprimer l'événement {status}",
-    "removeTitle": "Supprimer cet événement"
+    "removeTitle": "Supprimer cet événement",
+    "timeIn": "{duration} en « {status} »"
   },
   "stopDialog": {
     "title": "Arrêter le suivi ?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Événement supprimé",
     "eventRemoveFailed": "Impossible de supprimer l'événement"
   },
-  "report": {
-    "tabsLabel": "Statut de livraison",
-    "current": "En cours",
-    "past": "Passées",
+  "tab": {
     "loadFailed": "Impossible de charger vos livraisons.",
-    "emptyCurrent": "Aucun colis en route.",
-    "emptyPast": "Aucune livraison passée.",
-    "noPayee": "—",
-    "noRecentUpdate": "Aucune mise à jour récente",
-    "timeline": "Chronologie",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Ouvrir la transaction pour {payee}",
-    "duration": {
-      "days": "{days} j {hours} h",
-      "hours": "{hours} h {minutes} min",
-      "minutes": "{minutes} min",
-      "lessThanMinute": "Moins d'1 min"
+    "packages": {
+      "title": "Colis",
+      "tabsLabel": "Colis en cours ou passés",
+      "current": "En cours",
+      "past": "Passées",
+      "emptyCurrent": "Aucun colis en route.",
+      "emptyPast": "Aucune livraison passée."
     },
+    "empty": {
+      "title": "Aucun colis suivi pour l'instant",
+      "description": "Monize suit un achat de lui-même dès qu'un e-mail d'expédition de votre boîte mail y correspond. Indiquez le numéro de commande dans le numéro de référence de la transaction pour que les e-mails puissent la retrouver."
+    },
+    "summary": {
+      "label": "Résumé des livraisons",
+      "awaitingShipment": "En attente d'expédition",
+      "inTransit": "En transit",
+      "outForDelivery": "En cours de livraison",
+      "deliveredRecently": "Livrés, {days} derniers jours",
+      "needsAttention": "À vérifier",
+      "needsAttentionHint": "Sans mise à jour récente : {stale}, non associés : {unmatched}",
+      "needsAttentionUnknown": "Impossible de charger les e-mails non associés.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Colis en route par statut",
+      "label": "Colis en route, par statut",
+      "total": "En route",
+      "value": "{count, plural, one {# colis} other {# colis}} ({share})",
+      "empty": "Rien n'est en route pour le moment."
+    },
+    "timeChart": {
+      "title": "Temps moyen dans chaque statut",
+      "subtitle": "Sur {count, plural, one {votre dernier colis livré} other {vos # derniers colis livrés}}.",
+      "toDeliver": "De la commande à la porte : {days} jours en moyenne",
+      "days": "{days} jours",
+      "samples": "{count, plural, one {Mesuré sur # colis} other {Mesuré sur # colis}}",
+      "empty": "Une fois un colis livré, le temps passé dans chaque statut s'affiche ici."
+    },
+    "totalTime": {
+      "delivered": "Livré en {duration}",
+      "onTheWay": "En route depuis {duration}"
+    },
+    "noRecentUpdate": "Aucune mise à jour récente",
+    "openTransaction": "Ouvrir la transaction pour {payee}",
+    "progressLabel": "Progression du colis de {payee}",
     "unmatched": {
       "title": "E-mails non associés",
       "description": "E-mails de livraison qui n'ont pas pu être associés à un achat.",

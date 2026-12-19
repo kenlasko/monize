@@ -448,6 +448,9 @@
       "payeeOptional": "Alacaklı (İsteğe Bağlı)",
       "categoryOptional": "Kategori (İsteğe bağlı)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Sipariş, çek veya onay numarası. Bir mağazanın sipariş numarasını burada tutun: E-posta Makbuzları kargo e-postalarını bu numarayla bu satın almaya eşleştirir, böylece paketin teslimatı bu işlem üzerinde takip edilir."
+    },
     "placeholders": {
       "selectAccount": "Hesap seçin...",
       "selectDestinationAccount": "Hedef hesap seçin...",

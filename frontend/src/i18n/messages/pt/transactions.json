@@ -448,6 +448,9 @@
       "payeeOptional": "Beneficiário (Opcional)",
       "categoryOptional": "Categoria (opcional)"
     },
+    "fieldHelp": {
+      "referenceNumber": "O número do pedido, do cheque ou de confirmação. Guarde aqui o número do pedido de uma loja: os Recibos por e-mail usam-no para associar os e-mails de envio a esta compra, para que a entrega da encomenda seja acompanhada nesta transação."
+    },
     "placeholders": {
       "selectAccount": "Selecionar conta...",
       "selectDestinationAccount": "Selecionar conta de destino...",

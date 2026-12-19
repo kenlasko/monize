@@ -448,6 +448,9 @@
       "payeeOptional": "Bénéficiaire (facultatif)",
       "categoryOptional": "Catégorie (facultatif)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Le numéro de commande, de chèque ou de confirmation. Indiquez ici le numéro de commande d'une boutique : Reçus par e-mail s'en sert pour associer les e-mails d'expédition à cet achat, afin que la livraison du colis soit suivie sur cette transaction."
+    },
     "placeholders": {
       "selectAccount": "Sélectionner un compte...",
       "selectDestinationAccount": "Sélectionner le compte destination...",

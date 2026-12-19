@@ -759,6 +759,52 @@
             "body": "Crea un piano quando vuoi e inserisci il limite di ogni anno appena lo conosci. La guida spiega il margine cumulativo, i contributi del datore di lavoro e altro."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Consegne dei pacchi",
+        "steps": {
+          "welcome": {
+            "title": "Segui i tuoi pacchi",
+            "body": "Monize può mostrarti dove si trovano le cose che hai comprato. Legge le email di spedizione che arrivano nella casella di **Ricevute via email**, come «il tuo ordine è stato spedito» o «consegnato», abbina ciascuna all'acquisto a cui appartiene e segue il pacco fino alla tua porta. Una consegna non sposta mai denaro e non modifica la transazione. Questo tour ti mostra dove si trova tutto."
+          },
+          "dashboardWidget": {
+            "title": "Le consegne nel pannello di controllo",
+            "body": "Scegli **Personalizza**, poi **Aggiungi widget**, seleziona **Consegne** e scegli **Fine**. Il widget elenca i pacchi in arrivo e poi quelli consegnati più di recente, e il suo titolo apre la scheda Consegne."
+          },
+          "tab": {
+            "title": "La scheda Consegne",
+            "body": "Ogni pacco seguito si trova nella scheda **Consegne** di **Strumenti**, **Ricevute via email**. Monize trova l'acquisto di un'email tramite un numero di tracciamento che conosce già, la ricevuta collegata alla transazione, il numero d'ordine nel **Rif. #** della transazione o il sito web del negozio indicato sul beneficiario."
+          },
+          "summary": {
+            "title": "Dove sono i tuoi pacchi",
+            "body": "I riquadri contano i pacchi in attesa di spedizione, in transito, in consegna e consegnati negli ultimi 30 giorni. **Da controllare** somma i pacchi senza aggiornamenti recenti e le email che non corrispondevano a nulla. Sotto, un grafico ad anello mostra i pacchi in arrivo per stato, e un grafico mostra quanto tempo i pacchi consegnati sono rimasti in ogni stato.",
+            "fallbackBody": "Non stai ancora seguendo nulla. Quando Monize abbina un'email di spedizione a un acquisto, qui i riquadri contano i pacchi in attesa di spedizione, in transito, in consegna e consegnati di recente, e **Da controllare** conta quelli senza aggiornamenti recenti e le email che non corrispondevano a nulla. Sotto, un grafico ad anello mostra i pacchi in arrivo per stato, e un grafico mostra quanto è durato ogni stato."
+          },
+          "packages": {
+            "title": "I tuoi pacchi",
+            "body": "**In corso** elenca i pacchi in arrivo, e **Passate** quelli consegnati insieme a quelli senza nuove email da 30 giorni. Ogni scheda mostra l'acquisto, un indicatore di avanzamento da ordine ricevuto a consegnato e le email dietro ogni passaggio. Fai clic sul beneficiario per aprire la transazione. Finché non segui nulla, questa sezione lo dice."
+          },
+          "unmatched": {
+            "title": "Email non abbinate",
+            "body": "Qui attende un'email di consegna da cui Monize ha letto uno stato ma che non è riuscito ad abbinare a un acquisto. Scegli l'acquisto a cui appartiene e fai clic su **Collega**, oppure su **Ignora** se l'email non riguarda nulla di tuo."
+          },
+          "newTransaction": {
+            "title": "Il numero d'ordine è la chiave",
+            "body": "Il modo più sicuro perché un'email di spedizione trovi il suo acquisto è il numero d'ordine del negozio sulla transazione. Scegli **+ Nuova transazione** per vedere dove va."
+          },
+          "referenceNumber": {
+            "title": "Numero di riferimento",
+            "body": "Inserisci il numero d'ordine del negozio in **Numero di riferimento** (**Rif. #**). Quando un'email di spedizione cita quel numero, Monize collega il pacco a questo acquisto. Deve avere almeno quattro caratteri. Il lettore di ricevute lo compila quando può, e il **?** accanto all'etichetta lo spiega in qualsiasi momento."
+          },
+          "closeForm": {
+            "title": "Chiudi il modulo",
+            "body": "Scegli **Annulla** per chiuderlo senza salvare, oppure salva la transazione se ne hai inserita una vera. Quando un acquisto salvato ha un pacco, il suo modulo si apre con una sezione **Consegna** in alto: un indicatore di avanzamento per ogni pacco e gli eventi che lo compongono, con **Aggiorna stato** e **Interrompi il monitoraggio**."
+          },
+          "done": {
+            "title": "Tutto pronto",
+            "body": "Collega la tua casella in **Ricevute via email** se non l'hai ancora fatto, e tieni i numeri d'ordine nel **Rif. #**. Al resto pensa Monize, man mano che arrivano le email di spedizione. La guida spiega come funziona l'abbinamento, gli ordini con più pacchi e altro ancora."
+          }
+        }
       }
     }
   },

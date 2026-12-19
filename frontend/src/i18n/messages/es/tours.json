@@ -759,6 +759,52 @@
             "body": "Crea un plan cuando quieras e introduce el límite de cada año cuando lo conozcas. La guía explica el margen acumulado, las aportaciones del empleador y más."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Entregas de paquetes",
+        "steps": {
+          "welcome": {
+            "title": "Sigue tus paquetes",
+            "body": "Monize puede mostrar dónde están las cosas que compraste. Lee los correos de envío que llegan a tu buzón de **Recibos por correo**, como «tu pedido ha sido enviado» o «entregado», asocia cada uno a la compra a la que pertenece y sigue el paquete hasta tu puerta. Una entrega nunca mueve dinero ni cambia la transacción. Este recorrido muestra dónde está todo."
+          },
+          "dashboardWidget": {
+            "title": "Entregas en el panel de control",
+            "body": "Elige **Personalizar**, luego **Añadir widget**, selecciona **Entregas** y elige **Listo**. El widget muestra los paquetes en camino y después los entregados más recientemente, y su título abre la pestaña Entregas."
+          },
+          "tab": {
+            "title": "La pestaña Entregas",
+            "body": "Cada paquete seguido está en la pestaña **Entregas** de **Herramientas**, **Recibos por correo**. Monize encuentra la compra de un correo por un número de seguimiento que ya conoce, por el recibo vinculado a la transacción, por el número de pedido en la **Ref. #** de la transacción o por el sitio web de la tienda en el beneficiario."
+          },
+          "summary": {
+            "title": "Dónde están tus paquetes",
+            "body": "Las tarjetas cuentan los paquetes pendientes de envío, en tránsito, en reparto y entregados en los últimos 30 días. **Requieren atención** suma los paquetes sin novedades recientes y los correos que no coincidieron con nada. Debajo, un gráfico de anillo muestra los paquetes en camino por estado, y otro gráfico muestra cuánto tiempo pasaron tus paquetes entregados en cada estado.",
+            "fallbackBody": "Todavía no se sigue nada. Cuando Monize asocie un correo de envío a una compra, aquí las tarjetas contarán tus paquetes pendientes de envío, en tránsito, en reparto y entregados recientemente, y **Requieren atención** contará los que no tienen novedades recientes y los correos que no coincidieron con nada. Debajo, un gráfico de anillo muestra los paquetes en camino por estado, y otro gráfico muestra cuánto duró cada estado."
+          },
+          "packages": {
+            "title": "Tus paquetes",
+            "body": "**Actuales** muestra los paquetes en camino, y **Pasadas** los entregados junto con los que llevan 30 días sin un correo nuevo. Cada tarjeta muestra la compra, un indicador de pasos desde pedido recibido hasta entregado, y los correos detrás de cada paso. Haz clic en el beneficiario para abrir la transacción. Mientras no se siga nada, esta sección lo indica."
+          },
+          "unmatched": {
+            "title": "Correos sin asociar",
+            "body": "Aquí espera un correo de entrega del que Monize leyó un estado pero que no pudo asociar a una compra. Elige la compra a la que pertenece y haz clic en **Vincular**, o haz clic en **Descartar** si el correo no trata de nada tuyo."
+          },
+          "newTransaction": {
+            "title": "El número de pedido es la clave",
+            "body": "La forma más segura de que un correo de envío encuentre su compra es el número de pedido de la tienda en la transacción. Elige **+ Nueva transacción** para ver dónde va."
+          },
+          "referenceNumber": {
+            "title": "Número de referencia",
+            "body": "Pon el número de pedido de la tienda en **Número de referencia** (**Ref. #**). Cuando un correo de envío menciona ese número, Monize vincula el paquete a esta compra. Necesita al menos cuatro caracteres. El lector de recibos lo rellena cuando puede, y el **?** junto a la etiqueta lo explica en cualquier momento."
+          },
+          "closeForm": {
+            "title": "Cierra el formulario",
+            "body": "Elige **Cancelar** para cerrarlo sin guardar, o guarda la transacción si introdujiste una real. Cuando una compra guardada tiene un paquete, su formulario se abre con una sección **Entrega** arriba: un indicador de pasos para cada paquete y los eventos que lo respaldan, con **Actualizar estado** y **Detener seguimiento**."
+          },
+          "done": {
+            "title": "Todo listo",
+            "body": "Conecta tu buzón en **Recibos por correo** si aún no lo has hecho, y guarda los números de pedido en **Ref. #**. Monize hace el resto a medida que llegan los correos de envío. La guía explica cómo funciona la asociación, los pedidos con varios paquetes y más."
+          }
+        }
       }
     }
   },

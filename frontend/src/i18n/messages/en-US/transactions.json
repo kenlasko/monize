@@ -3,6 +3,9 @@
     "favourites": "Favorites:"
   },
   "form": {
+    "fieldHelp": {
+      "referenceNumber": "The order, check or confirmation number. Keep a shop's order number here: Email Receipts matches shipping emails to this purchase by it, so the package's delivery is tracked on this transaction."
+    },
     "placeholders": {
       "referenceNumber": "Check #, confirmation #..."
     }

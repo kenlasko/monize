@@ -1250,7 +1250,8 @@
       "overview": "概覽",
       "emails": "郵件",
       "profiles": "設定檔",
-      "mailbox": "信箱"
+      "mailbox": "信箱",
+      "deliveries": "配送"
     },
     "demoRestricted": {
       "heading": "示範模式下無法使用",
@@ -1280,6 +1281,7 @@
       "body": "請求失敗，因此這裡沒有顯示的內容不應被視為空。請重試。",
       "retry": "重試"
     },
+    "emailCount": "{count, plural, one {{formatted} 封郵件} other {{formatted} 封郵件}}",
     "mailbox": {
       "title": "信箱",
       "none": "尚未連接信箱。",
@@ -1300,29 +1302,36 @@
       "lastError": "上次錯誤：{error}"
     },
     "emails": {
-      "title": "郵件",
-      "stored": "已儲存",
-      "processable": "{count, plural, one {可重新處理 # 封郵件} other {可重新處理 # 封郵件}}。",
+      "title": "已儲存的郵件",
       "open": "開啟郵件"
     },
+    "processable": {
+      "title": "可重新處理",
+      "help": "等待讀取的郵件，或尚無結果、仍可能因新的設定檔或交易而改變的郵件。"
+    },
     "proposals": {
-      "title": "提議",
-      "waiting": "等待您的核准",
+      "title": "待處理的提議",
       "review": "審核提議",
       "open": "開啟審核收件匣"
     },
     "profiles": {
-      "title": "設定檔",
-      "approved": "已核准",
-      "drafts": "{count, plural, one {# 份草稿等待您的核准} other {# 份草稿等待您的核准}}。",
+      "title": "已核准的設定檔",
+      "drafts": "{count, plural, one {{formatted} 份草稿等待您的核准} other {{formatted} 份草稿等待您的核准}}。",
       "manage": "開啟設定檔"
+    },
+    "status": {
+      "title": "依狀態區分的郵件",
+      "total": "已儲存",
+      "tooltip": "{count}（占已儲存郵件的 {share}）",
+      "none": "尚未儲存任何郵件。",
+      "noneBody": "讀取信箱或匯入已封存的郵件後，郵件會顯示在這裡。"
     },
     "uncovered": {
       "title": "沒有設定檔的寄件者",
       "help": "這些寄件者寄來的郵件沒有任何設定檔讀取。請為其中之一建立設定檔：「設定檔」分頁上的精靈會逐步引導您。",
       "none": "已儲存郵件的每個寄件者都有設定檔涵蓋。",
-      "row": "{domain}（{count, plural, one {# 封郵件} other {# 封郵件}}）",
-      "create": "建立設定檔"
+      "create": "建立設定檔",
+      "createFor": "為 {domain} 建立設定檔"
     }
   },
   "wizard": {

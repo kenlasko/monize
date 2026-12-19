@@ -5,6 +5,7 @@
   "package": "पैकेज {number}",
   "trackingNumber": "ट्रैकिंग नंबर {number}",
   "carrier": "कूरियर {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "ऑर्डर प्राप्त",
     "ready_to_ship": "शिप करने के लिए तैयार",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (पहुँचा)",
     "notReached": " (नहीं पहुँचा)"
+  },
+  "duration": {
+    "days": "{days}दिन {hours}घं",
+    "hours": "{hours}घं {minutes}मि",
+    "minutes": "{minutes}मि",
+    "lessThanMinute": "1 मि से कम"
   },
   "source": {
     "email": "ईमेल",
@@ -44,7 +51,8 @@
   "events": {
     "title": "डिलीवरी इवेंट",
     "remove": "{status} इवेंट हटाएँ",
-    "removeTitle": "यह इवेंट हटाएँ"
+    "removeTitle": "यह इवेंट हटाएँ",
+    "timeIn": "{status} में {duration}"
   },
   "stopDialog": {
     "title": "ट्रैकिंग रोकें?",
@@ -61,24 +69,53 @@
     "eventRemoved": "इवेंट हटाया गया",
     "eventRemoveFailed": "इवेंट हटाया नहीं जा सका"
   },
-  "report": {
-    "tabsLabel": "डिलीवरी की स्थिति",
-    "current": "वर्तमान",
-    "past": "पिछली",
+  "tab": {
     "loadFailed": "आपकी डिलीवरी लोड नहीं हो सकीं।",
-    "emptyCurrent": "कोई पैकेज रास्ते में नहीं है।",
-    "emptyPast": "कोई पिछली डिलीवरी नहीं।",
-    "noPayee": "—",
-    "noRecentUpdate": "हाल में कोई अपडेट नहीं",
-    "timeline": "टाइमलाइन",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "{payee} के लिए लेनदेन खोलें",
-    "duration": {
-      "days": "{days}दिन {hours}घं",
-      "hours": "{hours}घं {minutes}मि",
-      "minutes": "{minutes}मि",
-      "lessThanMinute": "1 मि से कम"
+    "packages": {
+      "title": "पैकेज",
+      "tabsLabel": "वर्तमान या पिछले पैकेज",
+      "current": "वर्तमान",
+      "past": "पिछली",
+      "emptyCurrent": "कोई पैकेज रास्ते में नहीं है।",
+      "emptyPast": "कोई पिछली डिलीवरी नहीं।"
     },
+    "empty": {
+      "title": "अभी तक कोई पैकेज ट्रैक नहीं किया गया",
+      "description": "आपके मेलबॉक्स में कोई शिपिंग ईमेल किसी खरीदारी से मेल खाते ही Monize उसे अपने आप ट्रैक करता है। ऑर्डर नंबर को लेनदेन की संदर्भ संख्या में रखें ताकि ईमेल उसे ढूँढ सकें।"
+    },
+    "summary": {
+      "label": "डिलीवरी सारांश",
+      "awaitingShipment": "शिपमेंट की प्रतीक्षा में",
+      "inTransit": "रास्ते में",
+      "outForDelivery": "डिलीवरी के लिए निकला",
+      "deliveredRecently": "डिलीवर हुए, पिछले {days} दिन",
+      "needsAttention": "ध्यान देने की ज़रूरत",
+      "needsAttentionHint": "{stale} में हाल में कोई अपडेट नहीं, {unmatched} बिना मिलान के",
+      "needsAttentionUnknown": "बिना मिलान वाले ईमेल लोड नहीं हो सके।",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "स्थिति के अनुसार रास्ते में पैकेज",
+      "label": "रास्ते में पैकेज, स्थिति के अनुसार",
+      "total": "रास्ते में",
+      "value": "{count, plural, one {# पैकेज} other {# पैकेज}} ({share})",
+      "empty": "अभी कुछ भी रास्ते में नहीं है।"
+    },
+    "timeChart": {
+      "title": "हर स्थिति में औसत समय",
+      "subtitle": "{count, plural, one {आपके पिछले # डिलीवर हुए पैकेज के आधार पर} other {आपके पिछले # डिलीवर हुए पैकेजों के आधार पर}}।",
+      "toDeliver": "ऑर्डर से दरवाज़े तक: औसतन {days} दिन",
+      "days": "{days} दिन",
+      "samples": "{count, plural, one {# पैकेज पर मापा गया} other {# पैकेजों पर मापा गया}}",
+      "empty": "किसी पैकेज के डिलीवर होने के बाद, उसने हर स्थिति में जितना समय बिताया वह यहाँ दिखेगा।"
+    },
+    "totalTime": {
+      "delivered": "{duration} में डिलीवर हुआ",
+      "onTheWay": "{duration} से रास्ते में"
+    },
+    "noRecentUpdate": "हाल में कोई अपडेट नहीं",
+    "openTransaction": "{payee} के लिए लेनदेन खोलें",
+    "progressLabel": "{payee} से आए पैकेज की प्रगति",
     "unmatched": {
       "title": "बिना मिलान वाले ईमेल",
       "description": "डिलीवरी ईमेल जिनका किसी खरीदारी से मिलान नहीं हो सका।",

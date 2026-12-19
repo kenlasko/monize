@@ -1250,7 +1250,8 @@
       "overview": "개요",
       "emails": "메일",
       "profiles": "프로필",
-      "mailbox": "메일함"
+      "mailbox": "메일함",
+      "deliveries": "배송"
     },
     "demoRestricted": {
       "heading": "데모 모드에서는 사용할 수 없습니다",
@@ -1280,6 +1281,7 @@
       "body": "요청이 실패했으므로 여기에 보이지 않는 항목을 없는 것으로 받아들이면 안 됩니다. 다시 시도하세요.",
       "retry": "다시 시도"
     },
+    "emailCount": "{count, plural, one {메일 {formatted}건} other {메일 {formatted}건}}",
     "mailbox": {
       "title": "메일함",
       "none": "아직 연결된 메일함이 없습니다.",
@@ -1300,29 +1302,36 @@
       "lastError": "마지막 오류: {error}"
     },
     "emails": {
-      "title": "메일",
-      "stored": "저장됨",
-      "processable": "{count, plural, one {메일 #건을 다시 처리할 수 있습니다} other {메일 #건을 다시 처리할 수 있습니다}}.",
+      "title": "저장된 메일",
       "open": "메일 열기"
     },
+    "processable": {
+      "title": "다시 처리 가능",
+      "help": "읽기를 기다리는 메일, 또는 아직 결과가 없어 새 프로필이나 거래로 결과가 바뀔 수 있는 메일입니다."
+    },
     "proposals": {
-      "title": "제안",
-      "waiting": "승인 대기 중",
+      "title": "대기 중인 제안",
       "review": "제안 검토",
       "open": "검토 수신함 열기"
     },
     "profiles": {
-      "title": "프로필",
-      "approved": "승인됨",
-      "drafts": "{count, plural, one {초안 #건이 승인을 기다리고 있습니다} other {초안 #건이 승인을 기다리고 있습니다}}.",
+      "title": "승인된 프로필",
+      "drafts": "{count, plural, one {초안 {formatted}건이 승인을 기다리고 있습니다} other {초안 {formatted}건이 승인을 기다리고 있습니다}}.",
       "manage": "프로필 열기"
+    },
+    "status": {
+      "title": "상태별 메일",
+      "total": "저장됨",
+      "tooltip": "{count} (저장된 메일의 {share})",
+      "none": "아직 저장된 메일이 없습니다.",
+      "noneBody": "메일함을 읽었거나 보관된 메일을 가져오면 여기에 메일이 표시됩니다."
     },
     "uncovered": {
       "title": "프로필이 없는 발신자",
       "help": "이 발신자들이 보낸 메일은 어떤 프로필도 읽지 않습니다. 그중 하나의 프로필을 만드세요. 프로필 탭의 마법사가 단계별로 안내합니다.",
       "none": "저장된 메일의 모든 발신자가 프로필로 처리됩니다.",
-      "row": "{domain} ({count, plural, one {메일 #건} other {메일 #건}})",
-      "create": "프로필 만들기"
+      "create": "프로필 만들기",
+      "createFor": "{domain} 프로필 만들기"
     }
   },
   "wizard": {

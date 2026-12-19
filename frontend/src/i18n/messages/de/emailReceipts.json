@@ -1250,7 +1250,8 @@
       "overview": "Übersicht",
       "emails": "E-Mails",
       "profiles": "Profile",
-      "mailbox": "Postfach"
+      "mailbox": "Postfach",
+      "deliveries": "Lieferungen"
     },
     "demoRestricted": {
       "heading": "Im Demomodus eingeschränkt",
@@ -1280,6 +1281,7 @@
       "body": "Die Anfrage ist fehlgeschlagen, daher darf nichts hier als leer gelten. Versuche es erneut.",
       "retry": "Erneut versuchen"
     },
+    "emailCount": "{count, plural, one {{formatted} E-Mail} other {{formatted} E-Mails}}",
     "mailbox": {
       "title": "Postfach",
       "none": "Es ist noch kein Postfach verbunden.",
@@ -1300,29 +1302,36 @@
       "lastError": "Letzter Fehler: {error}"
     },
     "emails": {
-      "title": "E-Mails",
-      "stored": "gespeichert",
-      "processable": "{count, plural, one {# E-Mail kann erneut verarbeitet werden} other {# E-Mails können erneut verarbeitet werden}}.",
+      "title": "Gespeicherte E-Mails",
       "open": "E-Mails öffnen"
     },
+    "processable": {
+      "title": "Erneut verarbeitbar",
+      "help": "E-Mails, die darauf warten, gelesen zu werden, oder die noch kein Ergebnis haben, das ein neues Profil oder eine neue Buchung noch ändern kann."
+    },
     "proposals": {
-      "title": "Vorschläge",
-      "waiting": "warten auf deine Freigabe",
+      "title": "Wartende Vorschläge",
       "review": "Vorschläge prüfen",
       "open": "KI-Prüfungseingang öffnen"
     },
     "profiles": {
-      "title": "Profile",
-      "approved": "freigegeben",
-      "drafts": "{count, plural, one {# Entwurf wartet auf deine Freigabe} other {# Entwürfe warten auf deine Freigabe}}.",
+      "title": "Freigegebene Profile",
+      "drafts": "{count, plural, one {{formatted} Entwurf wartet auf deine Freigabe} other {{formatted} Entwürfe warten auf deine Freigabe}}.",
       "manage": "Profile öffnen"
+    },
+    "status": {
+      "title": "E-Mails nach Status",
+      "total": "Gespeichert",
+      "tooltip": "{count} ({share} der gespeicherten E-Mails)",
+      "none": "Es sind noch keine E-Mails gespeichert.",
+      "noneBody": "E-Mails erscheinen hier, sobald das Postfach gelesen wurde oder archivierte E-Mails importiert wurden."
     },
     "uncovered": {
       "title": "Absender ohne Profil",
       "help": "Von diesen Absendern gibt es E-Mails, die kein Profil liest. Erstelle ein Profil für einen davon: Die Anleitung im Tab „Profile“ führt dich durch.",
       "none": "Jeder Absender der gespeicherten E-Mails wird von einem Profil abgedeckt.",
-      "row": "{domain} ({count, plural, one {# E-Mail} other {# E-Mails}})",
-      "create": "Profil erstellen"
+      "create": "Profil erstellen",
+      "createFor": "Profil für {domain} erstellen"
     }
   },
   "wizard": {

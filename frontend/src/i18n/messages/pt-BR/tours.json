@@ -759,6 +759,52 @@
             "body": "Crie um plano quando quiser e insira o limite de cada ano assim que souber. O guia explica a margem acumulada, as contribuições do empregador e mais."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Entregas de pacotes",
+        "steps": {
+          "welcome": {
+            "title": "Acompanhe seus pacotes",
+            "body": "O Monize pode mostrar onde estão as coisas que você comprou. Ele lê os e-mails de envio que chegam à sua caixa de **Recibos por e-mail**, como \"seu pedido foi enviado\" ou \"entregue\", associa cada um à compra a que pertence e acompanha o pacote até a sua porta. Uma entrega nunca move dinheiro nem altera a transação. Este tour mostra onde fica tudo."
+          },
+          "dashboardWidget": {
+            "title": "Entregas no painel",
+            "body": "Escolha **Personalizar**, depois **Adicionar widget**, selecione **Entregas** e escolha **Concluído**. O widget lista os pacotes a caminho e depois os entregues mais recentemente, e o título abre a aba Entregas."
+          },
+          "tab": {
+            "title": "A aba Entregas",
+            "body": "Cada pacote acompanhado está na aba **Entregas** de **Ferramentas**, **Recibos por e-mail**. O Monize encontra a compra de um e-mail por um código de rastreio que já conhece, pelo recibo vinculado à transação, pelo número do pedido na **Ref. #** da transação ou pelo site da loja informado no beneficiário."
+          },
+          "summary": {
+            "title": "Onde estão seus pacotes",
+            "body": "Os blocos contam os pacotes aguardando envio, em trânsito, saiu para entrega e entregues nos últimos 30 dias. **Precisa de atenção** soma os pacotes sem atualização recente e os e-mails que não corresponderam a nada. Abaixo, um gráfico de rosca mostra os pacotes a caminho por status, e um gráfico mostra quanto tempo seus pacotes entregues ficaram em cada status.",
+            "fallbackBody": "Nada está sendo acompanhado ainda. Quando o Monize associar um e-mail de envio a uma compra, os blocos aqui contarão seus pacotes aguardando envio, em trânsito, saiu para entrega e entregues recentemente, e **Precisa de atenção** contará os que não têm atualização recente e os e-mails que não corresponderam a nada. Abaixo, um gráfico de rosca mostra os pacotes a caminho por status, e um gráfico mostra quanto tempo durou cada status."
+          },
+          "packages": {
+            "title": "Seus pacotes",
+            "body": "**Atual** lista os pacotes a caminho, e **Anteriores** os entregues, junto com os que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de etapas de pedido recebido a entregue e os e-mails por trás de cada etapa. Clique no beneficiário para abrir a transação. Enquanto nada for acompanhado, esta seção informa isso."
+          },
+          "unmatched": {
+            "title": "E-mails sem correspondência",
+            "body": "Aqui fica um e-mail de entrega do qual o Monize leu um status, mas que não conseguiu associar a nenhuma compra. Escolha a compra a que ele pertence e clique em **Associar**, ou clique em **Dispensar** se o e-mail não for sobre nada seu."
+          },
+          "newTransaction": {
+            "title": "O número do pedido é a chave",
+            "body": "O jeito mais seguro de um e-mail de envio encontrar sua compra é o número do pedido da loja na transação. Escolha **+ Nova Transação** para ver onde ele fica."
+          },
+          "referenceNumber": {
+            "title": "Número de Referência",
+            "body": "Coloque o número do pedido da loja em **Número de Referência** (**Ref. #**). Quando um e-mail de envio menciona esse número, o Monize vincula o pacote a esta compra. Ele precisa ter pelo menos quatro caracteres. O leitor de recibos o preenche quando consegue, e o **?** ao lado do rótulo o explica a qualquer momento."
+          },
+          "closeForm": {
+            "title": "Feche o formulário",
+            "body": "Escolha **Cancelar** para fechá-lo sem salvar, ou salve a transação se você inseriu uma de verdade. Quando uma compra salva tem um pacote, o formulário abre com uma seção **Entrega** no topo: um indicador de etapas para cada pacote e os eventos por trás dele, com **Atualizar status** e **Parar acompanhamento**."
+          },
+          "done": {
+            "title": "Tudo pronto",
+            "body": "Conecte sua caixa em **Recibos por e-mail** se ainda não fez isso, e mantenha os números dos pedidos na **Ref. #**. O Monize faz o resto conforme os e-mails de envio chegam. O guia explica como funciona a associação, os pedidos com vários pacotes e muito mais."
+          }
+        }
       }
     }
   },

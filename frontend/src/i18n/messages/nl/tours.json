@@ -759,6 +759,52 @@
             "body": "Maak een plan wanneer je wilt, en voer de limiet van elk jaar in zodra je die weet. De handleiding behandelt doorgeschoven ruimte, werkgeversbijdragen en meer."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Pakketbezorging",
+        "steps": {
+          "welcome": {
+            "title": "Volg je pakketten",
+            "body": "Monize kan laten zien waar de dingen zijn die je hebt gekocht. Het leest de verzendmails die in je mailbox van **E-mailbonnen** binnenkomen, zoals \"je bestelling is verzonden\" of \"bezorgd\", koppelt elke mail aan de aankoop waar hij bij hoort en volgt het pakket tot aan je deur. Een bezorging verplaatst nooit geld en wijzigt de transactie niet. Deze rondleiding laat zien waar alles staat."
+          },
+          "dashboardWidget": {
+            "title": "Bezorgingen op het dashboard",
+            "body": "Kies **Aanpassen**, dan **Widget toevoegen**, kies **Bezorgingen** en kies **Klaar**. Het widget toont de pakketten die onderweg zijn en daarna de laatst bezorgde, en de titel opent het tabblad Bezorgingen."
+          },
+          "tab": {
+            "title": "Het tabblad Bezorgingen",
+            "body": "Elk gevolgd pakket staat op het tabblad **Bezorgingen** van **Hulpmiddelen**, **E-mailbonnen**. Monize vindt de aankoop bij een mail via een trackingnummer dat het al kent, via de bon die aan de transactie is gekoppeld, via het bestelnummer in het **Ref #** van de transactie, of via de website van de winkel bij de begunstigde."
+          },
+          "summary": {
+            "title": "Waar je pakketten zijn",
+            "body": "De tegels tellen de pakketten die wachten op verzending, onderweg zijn, worden bezorgd en in de laatste 30 dagen zijn bezorgd. **Vraagt aandacht** telt de pakketten zonder recente update en de mails die nergens bij pasten op. Daaronder toont een ringdiagram de pakketten onderweg per status, en een grafiek laat zien hoe lang je bezorgde pakketten in elke status bleven.",
+            "fallbackBody": "Er wordt nog niets gevolgd. Zodra Monize een verzendmail aan een aankoop koppelt, tellen tegels hier je pakketten die wachten op verzending, onderweg zijn, worden bezorgd en onlangs zijn bezorgd, en telt **Vraagt aandacht** de pakketten zonder recente update en de mails die nergens bij pasten. Daaronder toont een ringdiagram de pakketten onderweg per status, en een grafiek laat zien hoe lang elke status duurde."
+          },
+          "packages": {
+            "title": "Je pakketten",
+            "body": "**Huidig** toont de pakketten die onderweg zijn, en **Eerder** de bezorgde pakketten en de pakketten zonder nieuwe mail in 30 dagen. Elke kaart toont de aankoop, een stappenbalk van bestelling ontvangen tot bezorgd, en de mails achter elke stap. Klik op de begunstigde om de transactie te openen. Zolang er niets wordt gevolgd, staat dat hier."
+          },
+          "unmatched": {
+            "title": "Niet-gekoppelde mails",
+            "body": "Een bezorgmail waaruit Monize een status las, maar die het aan geen enkele aankoop kon koppelen, wacht hier. Kies de aankoop waar hij bij hoort en klik op **Koppelen**, of klik op **Negeren** als de mail niet over iets van jou gaat."
+          },
+          "newTransaction": {
+            "title": "Het bestelnummer is de sleutel",
+            "body": "De zekerste manier waarop een verzendmail zijn aankoop vindt, is het bestelnummer van de winkel op de transactie. Kies **+ Nieuwe transactie** om te zien waar het hoort."
+          },
+          "referenceNumber": {
+            "title": "Referentienummer",
+            "body": "Zet het bestelnummer van de winkel in **Referentienummer** (**Ref #**). Noemt een verzendmail dat nummer, dan koppelt Monize het pakket aan deze aankoop. Het moet minstens vier tekens lang zijn. De bonlezer vult het in wanneer dat lukt, en het **?** naast het label legt het altijd uit."
+          },
+          "closeForm": {
+            "title": "Sluit het formulier",
+            "body": "Kies **Annuleren** om het te sluiten zonder op te slaan, of sla de transactie op als je een echte hebt ingevoerd. Heeft een opgeslagen aankoop een pakket, dan opent het formulier met bovenaan een sectie **Bezorging**: een stappenbalk per pakket en de gebeurtenissen erachter, met **Status bijwerken** en **Stoppen met volgen**."
+          },
+          "done": {
+            "title": "Klaar",
+            "body": "Koppel je mailbox bij **E-mailbonnen** als je dat nog niet hebt gedaan, en houd bestelnummers bij in **Ref #**. Monize doet de rest zodra de verzendmails binnenkomen. De handleiding legt uit hoe het koppelen werkt, bestellingen met meerdere pakketten en meer."
+          }
+        }
       }
     }
   },
