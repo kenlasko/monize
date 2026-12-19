@@ -965,7 +965,9 @@
         "kmySyncFiles": "同期済みの KMyMoney ファイル",
         "kmySyncEntities": "KMyMoney 同期の対応付け",
         "kmySyncTransactions": "同期済みの KMyMoney 取引",
-        "kmySyncTransactionRows": "同期済みの KMyMoney 行"
+        "kmySyncTransactionRows": "同期済みの KMyMoney 行",
+        "deliveries": "荷物の配送",
+        "deliveryEvents": "配送状況の更新"
       },
       "delegationRowsLost": "復元できなかった共有アクセスのエントリ: {count} 件。別のユーザーがあなたの口座に設定した権限、お気に入り、純資産からの除外です。口座がバックアップにないか、共有が削除されています。そのユーザーと口座をもう一度共有してください。",
       "delegationRowsKept": "保持された共有アクセスのエントリ: {count} 件。口座を共有している相手は、復元された口座に対するアクセス、お気に入り、純資産からの除外を引き続き保持します。",
