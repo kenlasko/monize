@@ -69,6 +69,28 @@ describe('EmailReceiptDetailDialog', () => {
     });
   });
 
+  describe('who forwarded the email', () => {
+    it('shows who automatically forwarded it under Forwarded by when nobody forwarded it by hand', async () => {
+      api.get.mockResolvedValue(makeDetail({ forwardedBy: null, autoForwardedBy: 'sandi@example.com' }));
+      await renderDialog();
+      expect(screen.getByText('Forwarded by').nextElementSibling).toHaveTextContent('sandi@example.com');
+    });
+
+    it('keeps the person who forwarded it by hand when both are known', async () => {
+      api.get.mockResolvedValue(makeDetail({ forwardedBy: 'dan@example.com', autoForwardedBy: 'sandi@example.com' }));
+      await renderDialog();
+      const value = screen.getByText('Forwarded by').nextElementSibling;
+      expect(value).toHaveTextContent('dan@example.com');
+      expect(screen.queryByText('sandi@example.com')).not.toBeInTheDocument();
+    });
+
+    it('shows no Forwarded by line when neither is known', async () => {
+      api.get.mockResolvedValue(makeDetail({ forwardedBy: null, autoForwardedBy: null }));
+      await renderDialog();
+      expect(screen.queryByText('Forwarded by')).not.toBeInTheDocument();
+    });
+  });
+
   it("shows a shipping email matched to a delivery as Tracking, with the delivery's transaction", async () => {
     api.get.mockResolvedValue(
       makeDetail({

@@ -722,6 +722,95 @@ describe('a trade profile', () => {
   });
 });
 
+describe('a trade profile with forwarders and ignore rules', () => {
+  const DAN = '33333333-3333-4333-8333-333333333333';
+  const SANDI = '44444444-4444-4444-8444-444444444444';
+  const definition = {
+    version: 2,
+    trade: {
+      action: ['Type: {action}'],
+      symbol: ['Symbol: {symbol}'],
+      total: ['Total: {amount}'],
+      account: ['Account: {account}'],
+      accountRules: [
+        { match: 'RRSP', forwardedBy: 'dan@example.com', accountId: DAN },
+        { match: 'RRSP', forwardedBy: 'sandi@example.com', currency: 'CAD', accountId: SANDI },
+        { match: 'Spousal RRSP', forwardedBy: 'dan@example.com', ignore: true },
+        { match: 'TFSA', ignore: true },
+      ],
+    },
+  };
+  const withRules = (accountRules: unknown[]) => ({ version: 2, trade: { ...definition.trade, accountRules } });
+
+  it('loads both fields and writes the same definition back, losing neither', () => {
+    expect(formCanRepresent(definition)).toBe(true);
+    const fields = definitionToFormFields(definition);
+    expect(fields.tradeAccountRules.map(({ match, forwardedBy, ignore, accountId }) => ({ match, forwardedBy, ignore, accountId }))).toEqual([
+      { match: 'RRSP', forwardedBy: 'dan@example.com', ignore: false, accountId: DAN },
+      { match: 'RRSP', forwardedBy: 'sandi@example.com', ignore: false, accountId: SANDI },
+      { match: 'Spousal RRSP', forwardedBy: 'dan@example.com', ignore: true, accountId: '' },
+      { match: 'TFSA', forwardedBy: '', ignore: true, accountId: '' },
+    ]);
+    expect(buildParserDefinition({ ...emptyParserForm(), ...fields })).toEqual(definition);
+  });
+
+  it('starts a new rule for anyone, booking to an account', () => {
+    expect(newTradeAccountRule()).toMatchObject({ forwardedBy: '', ignore: false, accountId: '' });
+  });
+
+  it('sends no account for an ignore rule, even one the row still holds, and trims the address', () => {
+    const form = emptyParserForm({
+      kind: 'trade',
+      tradeAccountRules: [{ ...newTradeAccountRule(), match: 'RRSP', ignore: true, accountId: DAN, forwardedBy: ' dan@example.com ' }],
+    });
+    expect(buildParserDefinition(form).trade).toEqual({
+      accountRules: [{ match: 'RRSP', ignore: true, forwardedBy: 'dan@example.com' }],
+    });
+  });
+
+  it('keeps a row whose only content is a forwarder or an ignore choice, and drops a wholly blank one', () => {
+    const form = emptyParserForm({
+      kind: 'trade',
+      tradeAccountRules: [
+        newTradeAccountRule(),
+        { ...newTradeAccountRule(), forwardedBy: 'dan@example.com' },
+        { ...newTradeAccountRule(), ignore: true },
+        { ...newTradeAccountRule(), forwardedBy: '   ' },
+      ],
+    });
+    expect(buildParserDefinition(form).trade).toEqual({
+      accountRules: [
+        { match: '', accountId: '', forwardedBy: 'dan@example.com' },
+        { match: '', ignore: true },
+      ],
+    });
+  });
+
+  it('shows rules with a forwarder or an ignore choice in the form, and nothing else it cannot hold', () => {
+    expect(formCanRepresent(withRules([{ match: 'x', ignore: true }]))).toBe(true);
+    expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, forwardedBy: 'dan@example.com' }]))).toBe(true);
+    // Account and ignore together, ignore false, an empty or non-text forwarder, or neither account nor ignore.
+    expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, ignore: true }]))).toBe(false);
+    expect(formCanRepresent(withRules([{ match: 'x', ignore: false }]))).toBe(false);
+    expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, forwardedBy: '' }]))).toBe(false);
+    expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, forwardedBy: 5 }]))).toBe(false);
+    expect(formCanRepresent(withRules([{ match: 'x' }]))).toBe(false);
+    expect(formCanRepresent(withRules([{ match: 'x', ignore: true, note: 'y' }]))).toBe(false);
+    // A row the form would drop as blank cannot be held.
+    expect(formCanRepresent(withRules([{ match: '', accountId: '' }]))).toBe(false);
+    expect(formCanRepresent(withRules([{ match: '', ignore: true }]))).toBe(true);
+  });
+
+  it('reads the two new codes out of a 400 message', () => {
+    const message =
+      'The parser definition is not valid: trade.accountRules[0].forwardedBy: invalid_email; trade.accountRules[2].accountId: account_with_ignore';
+    expect(parseValidationProblems(message)).toEqual([
+      { path: 'trade.accountRules[0].forwardedBy', code: 'invalid_email' },
+      { path: 'trade.accountRules[2].accountId', code: 'account_with_ignore' },
+    ]);
+  });
+});
+
 describe('tradeCurrencyChoices', () => {
   it('offers the base currency first, the other active ones A-Z, then a held code neither lists', () => {
     expect(tradeCurrencyChoices('CAD', ['USD', 'CAD', 'EUR', 'USD'], ['', 'GBP', 'USD'])).toEqual(['CAD', 'EUR', 'USD', 'GBP']);

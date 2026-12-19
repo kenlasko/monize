@@ -43,8 +43,12 @@ export interface TradeAccountRuleRow {
   match: string;
   /** A 3-letter code, `''` for any currency. */
   currency: string;
-  /** `''` until an account is picked. */
+  /** `''` until an account is picked; stays `''` for an ignore rule. */
   accountId: string;
+  /** The rule ignores the email (another person's copy of a trade) instead of naming an account. */
+  ignore: boolean;
+  /** The whole address of who automatically forwarded the email, `''` for anyone. */
+  forwardedBy: string;
 }
 
 /** One currency marker of a trade profile as the form edits it; `id` keys the row and is never sent. */
@@ -197,6 +201,8 @@ export const newTradeAccountRule = (): TradeAccountRuleRow => ({
   match: '',
   currency: '',
   accountId: '',
+  ignore: false,
+  forwardedBy: '',
 });
 
 /** A new, empty currency marker row. */
@@ -368,7 +374,11 @@ export function buildParserDefinition(form: ParserFormState): ReceiptParserDefin
 }
 
 const isBlankRule = (rule: TradeAccountRuleRow): boolean =>
-  rule.match.trim() === '' && rule.currency === '' && rule.accountId === '';
+  rule.match.trim() === '' &&
+  rule.currency === '' &&
+  rule.accountId === '' &&
+  !rule.ignore &&
+  rule.forwardedBy.trim() === '';
 const isBlankMarker = (marker: TradeCurrencyMarkerRow): boolean => marker.match.trim() === '' && marker.currency === '';
 
 /**
@@ -395,7 +405,9 @@ function buildTradeDefinition(form: ParserFormState): ReceiptParserDefinition {
     .map(
       (rule): ReceiptTradeAccountRule => ({
         match: rule.match.trim(),
-        accountId: rule.accountId,
+        // A rule books to an account or ignores the email, never both.
+        ...(rule.ignore ? { ignore: true as const } : { accountId: rule.accountId }),
+        ...(rule.forwardedBy.trim() !== '' ? { forwardedBy: rule.forwardedBy.trim() } : {}),
         ...(rule.currency !== '' ? { currency: rule.currency } : {}),
       }),
     );
@@ -538,6 +550,8 @@ export function definitionToFormFields(value: unknown): DefinitionFields {
       match: text(rule.match),
       currency: text(rule.currency),
       accountId: text(rule.accountId),
+      ignore: rule.ignore === true,
+      forwardedBy: text(rule.forwardedBy),
     })),
     tradeDefaultAccountId: text(trade.defaultAccountId),
     tradeCurrencyMarkers: records(trade.currencyMarkers).map((marker) => ({
@@ -591,7 +605,7 @@ const FORM_TRADE_TOP_LEVEL_KEYS = ['version', 'source', 'trade', 'discard', ...G
 const discardFits = (value: unknown): boolean =>
   value === undefined || RECEIPT_DISCARD_MODES.includes(value as ReceiptDiscardMode);
 const FORM_TRADE_KEYS = [...TRADE_PATTERN_FIELDS.map(([key]) => key), 'accountRules', 'defaultAccountId', 'currencyMarkers'];
-const FORM_TRADE_RULE_KEYS = ['match', 'accountId', 'currency'];
+const FORM_TRADE_RULE_KEYS = ['match', 'accountId', 'currency', 'forwardedBy', 'ignore'];
 const FORM_TRADE_MARKER_KEYS = ['match', 'currency'];
 const FORM_MATCH_KEYS = ['by', 'referenceIn', 'daysBefore', 'daysAfter', 'amountTolerance'];
 
@@ -679,6 +693,24 @@ const rowsOf = (value: unknown, keys: readonly string[], required: readonly stri
     ));
 
 /**
+ * Account rules as the form holds them: a text, then an account or `ignore: true`
+ * (never both, never neither), and optionally a currency and a forwarder, each
+ * a non-empty string. Anything else (`ignore: false`, say) is edited as JSON.
+ */
+function accountRulesFit(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  return value.every((rule) => {
+    if (!isRecord(rule) || !onlyKeys(rule, FORM_TRADE_RULE_KEYS) || typeof rule.match !== 'string') return false;
+    const ignored = rule.ignore !== undefined;
+    if (ignored ? rule.ignore !== true || rule.accountId !== undefined : typeof rule.accountId !== 'string') return false;
+    return ['currency', 'forwardedBy'].every(
+      (key) => rule[key] === undefined || (typeof rule[key] === 'string' && rule[key] !== ''),
+    );
+  });
+}
+
+/**
  * Can the form show this trade profile without losing any of it? The same
  * rule as a receipt profile: plain line patterns only (a labelled entry is
  * edited as JSON), no key the form has no field for, and no receipt key beside
@@ -692,10 +724,19 @@ function formCanRepresentTrade(value: Record<string, unknown>): boolean {
   const trade = value.trade;
   if (!isRecord(trade) || !onlyKeys(trade, FORM_TRADE_KEYS)) return false;
   if (!TRADE_PATTERN_FIELDS.every(([key]) => onlyStrings(trade[key]))) return false;
-  if (!rowsOf(trade.accountRules, FORM_TRADE_RULE_KEYS, ['match', 'accountId'])) return false;
+  if (!accountRulesFit(trade.accountRules)) return false;
   if (!rowsOf(trade.currencyMarkers, FORM_TRADE_MARKER_KEYS, ['match', 'currency'])) return false;
   // A row the form would drop as blank is something the form cannot hold.
-  if (records(trade.accountRules).some((rule) => rule.match === '' && rule.accountId === '' && rule.currency === undefined)) {
+  if (
+    records(trade.accountRules).some(
+      (rule) =>
+        rule.match === '' &&
+        (rule.accountId ?? '') === '' &&
+        rule.ignore === undefined &&
+        rule.currency === undefined &&
+        rule.forwardedBy === undefined,
+    )
+  ) {
     return false;
   }
   if (records(trade.currencyMarkers).some((marker) => marker.match === '' && marker.currency === '')) return false;
@@ -756,6 +797,8 @@ export const PARSER_VALIDATION_CODES = [
   'trade_amount_missing',
   'trade_account_missing',
   'invalid_currency',
+  'invalid_email',
+  'account_with_ignore',
   'too_many_lines',
   'line_break_not_allowed',
   'role_invalid',

@@ -59,6 +59,27 @@ describe('WizardPreviewTables of a trade profile', () => {
     expect(within(screen.getByRole('row', { name: /Booked already/ })).getByText('Already in your ledger')).toBeInTheDocument();
   });
 
+  it("says an email an ignore rule chose was ignored on purpose, and why", () => {
+    render(
+      <WizardPreviewTables
+        kind="trade"
+        result={result({
+          selected: [
+            item({
+              receiptId: 'r-7',
+              subject: 'Second copy',
+              outcome: 'trade_rule_ignored',
+              statusReason: 'trade_rule_ignored',
+            }),
+          ],
+        })}
+      />,
+    );
+    const row = screen.getByRole('row', { name: /Second copy/ });
+    expect(within(row).getByText('Ignored by an account rule')).toBeInTheDocument();
+    expect(within(row).getByText('An account rule ignores this email, so nothing was proposed.')).toBeInTheDocument();
+  });
+
   it('says a trade whose price does not fit the total will not auto-apply', () => {
     render(
       <WizardPreviewTables kind="trade"

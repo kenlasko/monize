@@ -23,6 +23,7 @@ const TRADE_REASONS: readonly string[] = [
   'trade_no_amount',
   'trade_no_account',
   'trade_no_currency',
+  'trade_rule_ignored',
 ] as const;
 
 const MUTED = 'text-gray-500 dark:text-gray-400';
@@ -134,7 +135,7 @@ function OutcomeCell({ item, trade }: { item: ParserPreviewItem; trade: boolean 
     <>
       <div>
         {trade ? (
-          <Badge variant={done ? 'green' : 'amber'}>
+          <Badge variant={done ? 'green' : item.outcome === 'trade_rule_ignored' ? 'gray' : 'amber'}>
             <OutcomeLabel outcome={item.outcome} />
           </Badge>
         ) : (
