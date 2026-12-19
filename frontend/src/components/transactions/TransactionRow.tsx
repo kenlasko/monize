@@ -773,7 +773,12 @@ export const TransactionRow = memo(function TransactionRow({
             </div>
           )}
           {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
-          {rowHasDeliveries(transaction) && <DeliveryStatusBadge transaction={transaction} />}
+          {/* Hidden on phones like the brand badge: this tier row is what a phone
+              draws at Compact and Dense, where the pill would take the payee's
+              width (the Normal card above keeps it, on a line with room). */}
+          {rowHasDeliveries(transaction) && (
+            <DeliveryStatusBadge transaction={transaction} className="max-sm:hidden" />
+          )}
           {splitAmount && !hideMemo && transaction.description && (
             <span className="ui-register-memo truncate text-sm" title={transaction.description}>
               {'\u00B7 '}<LinkifiedText text={transaction.description} />

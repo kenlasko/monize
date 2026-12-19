@@ -1631,6 +1631,19 @@ describe('TransactionRow deliveries', () => {
     pills.forEach((pill) => expect(pill).toHaveTextContent('In transit'));
   });
 
+  it('hides the pill on phones in the tier row, which a phone draws at Compact and Dense', () => {
+    renderRow({ density: 'compact' }, { deliveryCount: 1, deliveryDeliveredCount: 0, deliveryStatus: 'in_transit' });
+    const [pill] = screen.getAllByTestId('delivery-status-badge');
+    expect(pill).toHaveClass('max-sm:hidden');
+  });
+
+  it('keeps the pill on the phone card at Normal density, where the payee has its own line', () => {
+    renderRow({ wrapped: true }, { deliveryCount: 1, deliveryDeliveredCount: 0, deliveryStatus: 'in_transit' });
+    const [pill] = screen.getAllByTestId('delivery-status-badge');
+    expect(pill).toHaveTextContent('In transit');
+    expect(pill).not.toHaveClass('max-sm:hidden');
+  });
+
   it('reads how many of several packages are delivered', () => {
     renderRow({}, { deliveryCount: 2, deliveryDeliveredCount: 1, deliveryStatus: 'in_transit' });
     expect(screen.getAllByText('1 of 2 delivered').length).toBeGreaterThan(0);

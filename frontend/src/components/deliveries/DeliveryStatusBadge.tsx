@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Badge, type BadgeVariant } from '@/components/ui/Badge';
+import { cn } from '@/lib/utils';
 import type { DeliveryStatus } from '@/types/delivery';
 import type { Transaction } from '@/types/transaction';
 
@@ -29,9 +30,16 @@ export function rowHasDeliveries(transaction: DeliveryRowFields): boolean {
  * The pill beside a register row's payee name (docs/specs/delivery-tracking.md
  * section 10). One package reads its status ("In transit"); several read
  * "1 of 2 delivered", or "Delivered" once every one is. The caller shows it
- * only when `rowHasDeliveries`.
+ * only when `rowHasDeliveries`. `className` adds to the pill's own classes (the
+ * register hides it below `sm`, where the payee has no width to spare).
  */
-export function DeliveryStatusBadge({ transaction }: { transaction: DeliveryRowFields }) {
+export function DeliveryStatusBadge({
+  transaction,
+  className,
+}: {
+  transaction: DeliveryRowFields;
+  className?: string;
+}) {
   const t = useTranslations('deliveries');
   const count = transaction.deliveryCount ?? 0;
   const delivered = transaction.deliveryDeliveredCount ?? 0;
@@ -45,7 +53,7 @@ export function DeliveryStatusBadge({ transaction }: { transaction: DeliveryRowF
       variant={DELIVERY_STATUS_VARIANT[status]}
       data-testid="delivery-status-badge"
       aria-label={t('badge.ariaLabel', { label })}
-      className="shrink-0"
+      className={cn('shrink-0', className)}
     >
       {label}
     </Badge>
