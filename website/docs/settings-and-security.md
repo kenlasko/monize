@@ -430,7 +430,7 @@ Above the list, a summary covers all of your documents, not only the page you ar
 - **Total items** and **Total size**. The size includes the original photos kept with scanned documents.
 - **Scan originals**: how many original photos are kept beside their scans, and how much space they take.
 - **Largest file**.
-- **By type** (images, PDF, other), **By attached to** (transaction, warranty, account, and so on) and **By storage location**.
+- **By type** (images, PDF, other), **By attached to** (transaction, warranty, account, and so on) and **By storage location**, each a donut sized by storage, with every slice labelled with its number of files and their size. Where a card is too narrow for the labels, they appear as a list under the donut.
 - Where **new uploads are stored** on this server.
 
 ### The list

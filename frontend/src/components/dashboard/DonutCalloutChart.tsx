@@ -58,6 +58,11 @@ interface DonutCalloutChartProps<T extends DonutCalloutSlice> {
   legendAreaClassName?: string;
   /** Forwarded to `ChartLegend`'s `compact` -- a couple of short names rather than a category list. */
   legendCompact?: boolean;
+  /**
+   * Overrides for the callout geometry, applied after the centre figure's.
+   * Pass a module-level constant: a new object each render re-runs the layout.
+   */
+  layoutOptions?: Partial<CalloutLayoutOptions>;
 }
 
 /**
@@ -144,6 +149,7 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
   legendRadii = { inner: '55%', outer: '85%' },
   legendAreaClassName = 'flex-1 min-h-[240px]',
   legendCompact = false,
+  layoutOptions,
 }: DonutCalloutChartProps<T>) {
   const [areaRef, size] = useElementSize<HTMLDivElement>();
   const hasCenter = !!center;
@@ -155,10 +161,10 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
             slices.map((s) => sliceWeight ? sliceWeight(s) : s.value),
             size.width,
             size.height,
-            hasCenter ? WITH_CENTER_OPTIONS : {},
+            { ...(hasCenter ? WITH_CENTER_OPTIONS : {}), ...layoutOptions },
           )
         : null,
-    [view, size, slices, hasCenter, sliceWeight],
+    [view, size, slices, hasCenter, sliceWeight, layoutOptions],
   );
   // Until the area is measured the callout view draws only the donut, so a
   // legend does not flash up and vanish again.
