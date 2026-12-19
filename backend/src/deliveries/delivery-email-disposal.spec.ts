@@ -1,8 +1,5 @@
 import { fakeDeliveryDb } from "../test-helpers/delivery-testing";
-import {
-  deleteUnmatchedEventsOfEmails,
-  forgetDeliveriesForRestore,
-} from "./delivery-email-disposal";
+import { deleteUnmatchedEventsOfEmails } from "./delivery-email-disposal";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 
@@ -25,25 +22,5 @@ describe("deleteUnmatchedEventsOfEmails (delivery tracking spec section 3)", () 
     const db = fakeDeliveryDb();
     await deleteUnmatchedEventsOfEmails(db.manager, USER, []);
     expect(db.query).not.toHaveBeenCalled();
-  });
-});
-
-describe("forgetDeliveriesForRestore", () => {
-  it("deletes the user's events and deliveries and marks every scanned email unread", async () => {
-    const db = fakeDeliveryDb();
-
-    await forgetDeliveriesForRestore(db.manager, USER);
-
-    const statements = db.statements().map((sql) => sql.replace(/\s+/g, " "));
-    expect(statements).toEqual([
-      expect.stringMatching(/^DELETE FROM delivery_events WHERE user_id = \$1/),
-      expect.stringMatching(/^DELETE FROM deliveries WHERE user_id = \$1/),
-      expect.stringMatching(
-        /^UPDATE email_receipts SET delivery_scanned_at = NULL WHERE user_id = \$1 AND delivery_scanned_at IS NOT NULL/,
-      ),
-    ]);
-    expect(db.query.mock.calls.every(([, params]) => params[0] === USER)).toBe(
-      true,
-    );
   });
 });

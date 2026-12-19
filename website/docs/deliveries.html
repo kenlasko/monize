@@ -48,7 +48,8 @@
 </ul>
 <p>A newsletter from a sender that is none of your payees never reaches the AI, so it costs nothing. The AI answers with one of the six statuses or &quot;none&quot;, and its events say they were read by the AI. If the AI is off and the rules read nothing, the email appears nowhere and the purchase is not tracked. Entering the order number in the transaction&#x27;s <strong>Ref #</strong> is the surest way to let Monize match the next email from the shop or the carrier.</p>
 <h2 id="backups">Backups<a class="hlink" href="#backups" aria-label="Link to this section">#</a></h2>
-<p>Deliveries are rebuilt from the mailbox copies and are <strong>not included in backups</strong>. A status you entered by hand is lost on restore.</p>
+<p>Deliveries and every status change, including the ones you entered by hand, are <strong>included in backups</strong>, so a package&#x27;s history does not depend on the shipping emails still being in the mailbox. Restored on the same server, each status links back to its email if you still have it; restored anywhere else, the history comes back without the emails. Shipping emails that arrived after the backup was taken are read again on the next mailbox check.</p>
+<p>A backup made before this version does not hold deliveries; restoring one rebuilds them from the emails still stored, from about the last two months.</p>
 <h2 id="related">Related<a class="hlink" href="#related" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><a href="/docs/email-receipts">Email Receipts</a> -- the mailbox the shipping emails are read from, and the order number on the transaction</li>

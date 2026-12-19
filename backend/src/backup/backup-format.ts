@@ -431,6 +431,13 @@ export interface BackupData {
   warranties: Record<string, unknown>[];
   warranty_claims: Record<string, unknown>[];
   /**
+   * Absent from a backup taken before delivery tracking was backed up; such a
+   * backup restores with none, and the next poll reads the stored emails
+   * again (docs/specs/delivery-tracking.md section 3).
+   */
+  deliveries?: Record<string, unknown>[];
+  delivery_events?: Record<string, unknown>[];
+  /**
    * Absent from a backup taken before an account could keep its statements;
    * such a backup restores with none.
    */

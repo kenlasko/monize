@@ -30,27 +30,3 @@ export async function deleteUnmatchedEventsOfEmails(
     [[...emailReceiptIds], userId],
   );
 }
-
-/**
- * The backup restore's part of delivery tracking, inside the restore's one
- * transaction and before it deletes the user's transactions: every delivery
- * and event of the user goes, and every stored email is marked unread by the
- * delivery pass (`delivery_scanned_at = NULL`), so the next poll reads the
- * emails again and rebuilds what they say against the restored ledger
- * (docs/specs/delivery-tracking.md section 3). The emails are not part of a
- * backup and stay; without this their events would cascade away with the
- * transactions while the emails stayed marked as read, and nothing would
- * read them again. A hand-entered status is lost: the stated cost.
- */
-export async function forgetDeliveriesForRestore(
-  m: EntityManager,
-  userId: string,
-): Promise<void> {
-  await m.query(`DELETE FROM delivery_events WHERE user_id = $1`, [userId]);
-  await m.query(`DELETE FROM deliveries WHERE user_id = $1`, [userId]);
-  await m.query(
-    `UPDATE email_receipts SET delivery_scanned_at = NULL
-      WHERE user_id = $1 AND delivery_scanned_at IS NOT NULL`,
-    [userId],
-  );
-}

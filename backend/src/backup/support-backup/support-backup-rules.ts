@@ -16,6 +16,7 @@ import { ACCOUNT_RULES } from "./support-backup-rules.accounts";
 import { RETIREMENT_PLAN_RULES } from "./support-backup-rules.retirement-plans";
 import { PLANNING_RULES } from "./support-backup-rules.planning";
 import { WARRANTY_RULES } from "./support-backup-rules.warranties";
+import { DELIVERY_RULES } from "./support-backup-rules.deliveries";
 
 /**
  * Per-column de-identification rules for the support backup. This registry is
@@ -767,6 +768,8 @@ export const RULES: Record<string, TableRules> = {
   ...PLANNING_RULES,
   // The warranty tables, likewise in their own file.
   ...WARRANTY_RULES,
+  // The delivery tracking tables, likewise.
+  ...DELIVERY_RULES,
   // Category groups and tax forms, likewise.
   ...CATEGORY_TAX_RULES,
   // The retirement plan tables, likewise.

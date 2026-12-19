@@ -268,6 +268,10 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     scopeToUser: true,
   },
   { table: "warranty_claims", countKey: "warrantyClaims", scopeToUser: true },
+  // After `transactions`, which a delivery references (NOT NULL, ON DELETE
+  // CASCADE); an event after its delivery (nullable, ON DELETE CASCADE).
+  { table: "deliveries", countKey: "deliveries", scopeToUser: true },
+  { table: "delivery_events", countKey: "deliveryEvents", scopeToUser: true },
   {
     // After `accounts`, which it references (NOT NULL, ON DELETE CASCADE),
     // and before `transaction_attachments`, whose rows can name a statement

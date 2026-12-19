@@ -474,18 +474,19 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
-  it("clears delivery tracking and marks the stored emails unread, so the next poll reads them again (delivery tracking spec section 3)", async () => {
-    const user = await createTestUserDirect(dataSource, {
-      email: "deliveries-restore@example.com",
-    });
-    const seeded = await seedUserData(user.id);
-    const { buffer } = await withUserContext(user.id, () =>
-      service.exportToBuffer(user.id),
-    );
+  /**
+   * Delivery tracking for the restore cases below (delivery tracking spec
+   * section 3): a mailbox with three stored emails, all read by the delivery
+   * pass, and one delivery on the seeded expense with an email event, a
+   * hand-entered "delivered" and an unmatched email event. The third email
+   * carries no status. The stored `in_transit` is deliberately stale: the
+   * restore recomputes it from the events (INV-DELIVERY-001).
+   */
+  async function seedDeliveryTracking(userId: string, transactionId: string) {
     const [mailbox] = await dataSource.query(
       `INSERT INTO email_receipt_mailboxes (user_id, host, username, password_enc)
-       VALUES ($1, 'imap.example.com', 'r@example.com', 'ciphertext') RETURNING id`,
-      [user.id],
+       VALUES ($1, 'imap.example.com', $2, 'ciphertext') RETURNING id`,
+      [userId, `${userId}@example.com`],
     );
     const email = async (uid: number) =>
       (
@@ -496,27 +497,55 @@ describe("Backup export/restore round-trip (integration)", () => {
            VALUES ($1, $2, 1, $3, 'a@shop.example.com', 'shop.example.com',
                    'Shipped', now(), 'x', now())
            RETURNING id`,
-          [user.id, mailbox.id, uid],
+          [userId, mailbox.id, uid],
         )
       )[0].id as string;
     const matchedEmail = await email(1);
     const unmatchedEmail = await email(2);
+    const silentEmail = await email(3);
     const [delivery] = await dataSource.query(
-      `INSERT INTO deliveries (user_id, transaction_id, status, status_at)
-       VALUES ($1, $2, 'in_transit', now()) RETURNING id`,
-      [user.id, seeded.expenseTxId],
+      `INSERT INTO deliveries (user_id, transaction_id, tracking_number, status, status_at)
+       VALUES ($1, $2, '1Z999AA10123456784', 'in_transit', '2026-12-02T10:00:00Z')
+       RETURNING id`,
+      [userId, transactionId],
     );
     await dataSource.query(
       `INSERT INTO delivery_events
          (user_id, delivery_id, email_receipt_id, status, occurred_at, source,
           detected_by, match_kind)
-       VALUES ($1, $2, $3, 'in_transit', now(), 'email', 'rules', 'reference'),
-              ($1, NULL, $4, 'in_transit', now(), 'email', 'rules', NULL),
-              ($1, $2, NULL, 'delivered', now(), 'manual', 'manual', 'manual')`,
-      [user.id, delivery.id, matchedEmail, unmatchedEmail],
+       VALUES ($1, $2, $3, 'in_transit', '2026-12-02T10:00:00Z', 'email', 'rules', 'reference'),
+              ($1, NULL, $4, 'in_transit', '2026-12-03T10:00:00Z', 'email', 'rules', NULL),
+              ($1, $2, NULL, 'delivered', '2026-12-04T10:00:00Z', 'manual', 'manual', 'manual')`,
+      [userId, delivery.id, matchedEmail, unmatchedEmail],
+    );
+    return {
+      deliveryId: delivery.id as string,
+      matchedEmail,
+      unmatchedEmail,
+      silentEmail,
+    };
+  }
+
+  const restoredEventsOf = (userId: string) =>
+    dataSource.query(
+      `SELECT e.status, e.source, e.email_receipt_id,
+              e.delivery_id IS NOT NULL AS matched
+         FROM delivery_events e WHERE e.user_id = $1
+        ORDER BY e.occurred_at`,
+      [userId],
     );
 
-    await withUserContext(user.id, () =>
+  it("brings delivery tracking back and links each event to the email it was read from (delivery tracking spec section 3)", async () => {
+    const user = await createTestUserDirect(dataSource, {
+      email: "deliveries-restore@example.com",
+    });
+    const seeded = await seedUserData(user.id);
+    const tracked = await seedDeliveryTracking(user.id, seeded.expenseTxId);
+    const { buffer } = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+
+    const result = await withUserContext(user.id, () =>
       service.restoreData(user.id, {
         compressedData: buffer,
         password: PASSWORD,
@@ -524,27 +553,144 @@ describe("Backup export/restore round-trip (integration)", () => {
       }),
     );
 
+    expect(result.restored).toMatchObject({ deliveries: 1, deliveryEvents: 3 });
     expect(
       await dataSource.query(
-        `SELECT 1 FROM delivery_events WHERE user_id = $1`,
+        `SELECT id, transaction_id, tracking_number, status,
+                status_at = '2026-12-04T10:00:00Z' AS status_at_recomputed
+           FROM deliveries WHERE user_id = $1`,
         [user.id],
       ),
-    ).toEqual([]);
-    expect(
-      await dataSource.query(`SELECT 1 FROM deliveries WHERE user_id = $1`, [
-        user.id,
-      ]),
-    ).toEqual([]);
-    // The emails stay (they are not in a backup), unread by the delivery pass.
+    ).toEqual([
+      {
+        id: tracked.deliveryId,
+        transaction_id: seeded.expenseTxId,
+        tracking_number: "1Z999AA10123456784",
+        status: "delivered",
+        status_at_recomputed: true,
+      },
+    ]);
+    expect(await restoredEventsOf(user.id)).toEqual([
+      {
+        status: "in_transit",
+        source: "email",
+        email_receipt_id: tracked.matchedEmail,
+        matched: true,
+      },
+      {
+        status: "in_transit",
+        source: "email",
+        email_receipt_id: tracked.unmatchedEmail,
+        matched: false,
+      },
+      {
+        status: "delivered",
+        source: "manual",
+        email_receipt_id: null,
+        matched: true,
+      },
+    ]);
+    // Only the email with no event goes back to the delivery pass; the two
+    // whose events came back are not read (and recorded) a second time.
     expect(
       await dataSource.query(
-        `SELECT id, delivery_scanned_at FROM email_receipts
+        `SELECT id, delivery_scanned_at IS NULL AS unread FROM email_receipts
           WHERE user_id = $1 ORDER BY uid`,
         [user.id],
       ),
     ).toEqual([
-      { id: matchedEmail, delivery_scanned_at: null },
-      { id: unmatchedEmail, delivery_scanned_at: null },
+      { id: tracked.matchedEmail, unread: false },
+      { id: tracked.unmatchedEmail, unread: false },
+      { id: tracked.silentEmail, unread: true },
+    ]);
+  });
+
+  it("keeps a delivery's history when the emails it was read from are gone", async () => {
+    const user = await createTestUserDirect(dataSource, {
+      email: "deliveries-no-email@example.com",
+    });
+    const seeded = await seedUserData(user.id);
+    const tracked = await seedDeliveryTracking(user.id, seeded.expenseTxId);
+    const { buffer } = await withUserContext(user.id, () =>
+      service.exportToBuffer(user.id),
+    );
+    await dataSource.query(
+      `DELETE FROM email_receipts WHERE id = ANY($1::uuid[])`,
+      [[tracked.matchedEmail, tracked.unmatchedEmail]],
+    );
+
+    await withUserContext(user.id, () =>
+      service.restoreData(user.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+      }),
+    );
+
+    // A fresh-id restore: the delivery is on the restored copy of the expense.
+    expect(
+      await dataSource.query(
+        `SELECT d.status, d.id <> $2 AS new_id, t.description
+           FROM deliveries d JOIN transactions t ON t.id = d.transaction_id
+          WHERE d.user_id = $1`,
+        [user.id, tracked.deliveryId],
+      ),
+    ).toEqual([
+      { status: "delivered", new_id: true, description: "Weekly shop" },
+    ]);
+    // The matched email event stays without its email; the unmatched one,
+    // which nothing could show or match any more, is gone.
+    expect(await restoredEventsOf(user.id)).toEqual([
+      {
+        status: "in_transit",
+        source: "email",
+        email_receipt_id: null,
+        matched: true,
+      },
+      {
+        status: "delivered",
+        source: "manual",
+        email_receipt_id: null,
+        matched: true,
+      },
+    ]);
+  });
+
+  it("never links a restored event to another user's email", async () => {
+    const source = await createTestUserDirect(dataSource, {
+      email: "deliveries-source@example.com",
+    });
+    const target = await createTestUserDirect(dataSource, {
+      email: "deliveries-target@example.com",
+    });
+    const seeded = await seedUserData(source.id);
+    const tracked = await seedDeliveryTracking(source.id, seeded.expenseTxId);
+    const { buffer } = await withUserContext(source.id, () =>
+      service.exportToBuffer(source.id),
+    );
+
+    await withUserContext(target.id, () =>
+      service.restoreData(target.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+      }),
+    );
+
+    expect(
+      (await restoredEventsOf(target.id)).map(
+        (event: { email_receipt_id: string | null }) => event.email_receipt_id,
+      ),
+    ).toEqual([null, null]);
+    // The source's own tracking is untouched.
+    expect(
+      await dataSource.query(
+        `SELECT email_receipt_id FROM delivery_events
+          WHERE user_id = $1 AND email_receipt_id IS NOT NULL
+          ORDER BY occurred_at`,
+        [source.id],
+      ),
+    ).toEqual([
+      { email_receipt_id: tracked.matchedEmail },
+      { email_receipt_id: tracked.unmatchedEmail },
     ]);
   });
 

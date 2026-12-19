@@ -282,16 +282,6 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // and both of its receipt ids would name rows that a restore never brings
   // back; the rows rebuild when the receipts are read again.
   "email_receipt_links",
-  // Delivery tracking: a package's status read from the stored emails above,
-  // or set by hand. Derived from mailbox copies that are not exported, so an
-  // event would restore naming an email that is not there, and every row names
-  // a transaction id that a restore re-mints. A restore deletes the user's
-  // deliveries and events and marks the stored emails unread by the delivery
-  // pass (`forgetDeliveriesForRestore`), so the next poll reads them again. A
-  // hand-entered status is lost on restore: the stated cost
-  // (docs/specs/delivery-tracking.md section 3).
-  "deliveries",
-  "delivery_events",
 ]);
 
 export function buildExportTableQueries(
@@ -505,6 +495,20 @@ export function buildExportTableQueries(
     {
       key: "warranty_claims",
       sql: "SELECT * FROM warranty_claims WHERE user_id = $1 ORDER BY claim_date, created_at, id",
+    },
+    {
+      // Delivery tracking (docs/specs/delivery-tracking.md section 3): the
+      // packages and every status observed for them, so their history does
+      // not depend on the stored emails, which a backup does not carry. An
+      // event's `email_receipt_id` travels as written; the restore keeps it
+      // only where the restoring user still has that email
+      // (`relinkRestoredDeliveryEvents`).
+      key: "deliveries",
+      sql: "SELECT * FROM deliveries WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
+      key: "delivery_events",
+      sql: "SELECT * FROM delivery_events WHERE user_id = $1 ORDER BY occurred_at, created_at, id",
     },
     {
       // An account's statements (one per statement date). Restored after
