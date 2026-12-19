@@ -155,7 +155,13 @@ When a purchase is paid later or in instalments, the shop's itemized email and t
 
 #### Trade Confirmations
 
-A **trade profile** reads a broker's "order filled" email and proposes the investment transaction it reports: a buy, a sell, a cash dividend or a reinvested dividend, with the symbol, the number of shares, the total or price, the commission, the date and the account. Accounts the broker prints alike (a CAD and a USD account) are told apart by currency. A trade already in your ledger is not proposed again, and one that pays a scheduled investment transaction posts that occurrence. A trade is applied without asking only when **Apply proposals automatically** is on and the price agrees with the shares and the total.
+A **trade profile** reads a broker's "order filled" email and proposes the investment transaction it reports: a buy, a sell, a cash dividend or a reinvested dividend, with the symbol, the number of shares, the total or price, the commission, the date and the account. Accounts the broker prints alike (a CAD and a USD account) are told apart by currency. A trade already in your ledger is not proposed again, and one that pays a scheduled investment transaction posts that occurrence.
+
+When two people's broker emails reach one mailbox and print the same account name (both "RRSP"), each account rule can also be limited to one person with **Forwarded by**: type the whole email address of the Gmail account that forwards the broker's emails to the mailbox. Upper and lower case do not matter. The rule then applies only to emails that address forwarded; a rule with no address applies to any email. If a rule fits the account text but not the person who forwarded the email, no account is chosen and the email waits for you, and the default account is not used. This relies on the header that Gmail's automatic forwarding adds, so it does not work for an email someone forwards by hand, or for other mail services that do not add it, and it applies only to emails received after the feature was added. Emails already in the mailbox have no forwarder recorded. The email's details show who forwarded it.
+
+For an account that emails both people about every transaction (a spousal account), choose **Ignore this email** instead of an account in the rule for the second person. Their copy is then listed on the Emails tab as ignored, with the reason, and proposes nothing, while the first person's copy proposes the trade. An ignored email is not restored by a button: reading it again ignores it again until you change or remove the rule that chose it. Two separate, identical trades are still two trades, because only emails an ignore rule names are dropped.
+
+A trade is applied without asking only when **Apply proposals automatically** is on and the price agrees with the shares and the total.
 
 ### Reviewing and Approving Proposals
 
