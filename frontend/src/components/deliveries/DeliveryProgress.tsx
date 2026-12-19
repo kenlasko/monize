@@ -6,7 +6,6 @@ import toast from 'react-hot-toast';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { deliveriesApi } from '@/lib/deliveries';
 import { getErrorMessage } from '@/lib/errors';
@@ -17,7 +16,7 @@ import { DeliveryStepper } from './DeliveryStepper';
 
 const logger = createLogger('DeliveryProgress');
 
-type Panel = { kind: 'track' } | { kind: 'update'; deliveryId: string } | null;
+type Panel = { kind: 'update'; deliveryId: string } | null;
 
 interface DeliveryProgressProps {
   /** The saved transaction whose packages are shown. */
@@ -40,8 +39,10 @@ function useSourceLabel() {
 /**
  * Delivery tracking in the transaction edit form (docs/specs/delivery-tracking.md
  * section 10): one stepper per package, its tracking number and carrier, an
- * event list with a remove action per event, "Update status" and "Stop
- * tracking" per package, and "Track delivery" when there is none. It loads and
+ * event list with a remove action per event, and "Update status" and "Stop
+ * tracking" per package. It shows only what Monize detected: a transaction with
+ * no delivery renders nothing (no empty state, no loading placeholder), so the
+ * form looks as it always did until a package is matched to it. It loads and
  * changes deliveries through `deliveriesApi` itself, so the form holds no
  * state for it. Mount it with `key={transactionId}`: it keeps what it loaded.
  */
@@ -94,12 +95,6 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
     }
   };
 
-  const startTracking = async (values: DeliveryStatusFormValues) => {
-    if (await run(() => deliveriesApi.startTracking({ transactionId, ...values }), t('toasts.tracking'), t('toasts.trackFailed'))) {
-      setPanel(null);
-    }
-  };
-
   const updateStatus = async (delivery: DeliveryView, values: DeliveryStatusFormValues) => {
     if (await run(() => deliveriesApi.addEvent(delivery.id, values), t('toasts.updated'), t('toasts.updateFailed'))) {
       setPanel(null);
@@ -127,13 +122,8 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
       </p>
     );
   }
-  if (deliveries === null) {
-    return (
-      <div aria-busy="true" data-testid="delivery-progress-loading">
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
-  }
+  // Nothing detected (or not loaded yet): the form shows no delivery section.
+  if (deliveries === null || deliveries.length === 0) return null;
 
   return (
     <section
@@ -142,33 +132,12 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
       data-testid="delivery-progress"
       onKeyDown={swallowEnter}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('title')}</h3>
-        {deliveries.length === 0 && panel?.kind !== 'track' && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setPanel({ kind: 'track' })}>
-            {t('actions.track')}
-          </Button>
-        )}
-      </div>
+      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('title')}</h3>
 
       {loadFailed && (
         <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="delivery-progress-error">
           {t('loadFailed')}
         </p>
-      )}
-
-      {deliveries.length === 0 && panel?.kind !== 'track' && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{t('none')}</p>
-      )}
-      {panel?.kind === 'track' && (
-        <DeliveryStatusForm
-          withPackageFields
-          initialStatus="order_received"
-          submitLabel={t('actions.startTracking')}
-          isSubmitting={isSaving}
-          onSubmit={startTracking}
-          onCancel={() => setPanel(null)}
-        />
       )}
 
       {deliveries.map((delivery, index) => {
@@ -208,7 +177,7 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
 
             <DeliveryStepper status={delivery.status} events={delivery.events} label={label} />
 
-            {panel?.kind === 'update' && panel.deliveryId === delivery.id && (
+            {panel?.deliveryId === delivery.id && (
               <DeliveryStatusForm
                 initialStatus={delivery.status}
                 submitLabel={t('actions.saveStatus')}
