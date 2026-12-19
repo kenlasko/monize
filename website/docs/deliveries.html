@@ -19,12 +19,11 @@
 <p>A transaction with a tracked package shows a <strong>status pill</strong> beside its payee, on the desktop register and on a phone. The pill shows the package that is least far along; with several packages it reads, for example, <strong>1 of 2 delivered</strong>.</p>
 <span class="shot-missing" role="img" aria-label="The Transactions page with a pill beside the payee of a purchase that is out for delivery">Screenshot pending: The Transactions page with a pill beside the payee of a purchase that is out for delivery</span>
 <h2 id="in-the-transaction-form">In the Transaction Form<a class="hlink" href="#in-the-transaction-form" aria-label="Link to this section">#</a></h2>
-<p>Open a transaction that has a delivery and a <strong>Delivery</strong> section sits at the top of the form: one stepper for each package, six dots joined by lines, with the time under each step that was reached. A step the emails skipped (shipped with no &quot;ready to ship&quot;) is drawn as passed, with no time. Under each package are its events and where each came from: an email, an email read by the AI, or added by hand.</p>
+<p>When Monize has matched a package to a transaction, a <strong>Delivery</strong> section sits at the top of its form; a transaction with no detected delivery shows no such section. The section has one stepper for each package, six dots joined by lines, with the time under each step that was reached. A step the emails skipped (shipped with no &quot;ready to ship&quot;) is drawn as passed, with no time. Under each package are its events and where each came from: an email, an email read by the AI, or added by hand.</p>
 <span class="shot-missing" role="img" aria-label="The Delivery section at the top of the transaction form, with a stepper showing the package in transit and the events under it">Screenshot pending: The Delivery section at the top of the transaction form, with a stepper showing the package in transit and the events under it</span>
 <ul>
 <li><strong>Update status</strong> adds a status by hand, with a time (empty means now), and a tracking number and carrier if you know them.</li>
 <li><strong>Stop tracking</strong> ends a package: the emails it was built from are set aside and never matched again, and the events you entered by hand are deleted. Use it for an order that will never ship, such as a subscription or a download.</li>
-<li><strong>Track delivery</strong> appears when the purchase has no delivery: choose the status it is at and <strong>Start tracking</strong>. Use it for a purchase with no email. A package you already track under the same tracking number is refused rather than added twice; update that package instead.</li>
 <li>The remove button beside an event deletes it (an email event is set aside, not matched again) and the status moves back to what the remaining events say.</li>
 </ul>
 <p>Deliveries are not offered on a transaction in a shared account or while acting for someone else, and a transaction that has deliveries cannot be moved into a shared account until you stop tracking them.</p>
@@ -46,7 +45,7 @@
 <li>the mailbox&#x27;s <strong>AI mode</strong> is not <strong>Off</strong> (see <a href="/docs/email-receipts#mailbox-settings">Mailbox Settings</a>);</li>
 <li>an AI provider is configured and can answer, and the poll&#x27;s AI allowance is not used up.</li>
 </ul>
-<p>A newsletter from a sender that is none of your payees never reaches the AI, so it costs nothing. The AI answers with one of the six statuses or &quot;none&quot;, and its events say they were read by the AI. If the AI is off and the rules read nothing, the email appears nowhere: start tracking by hand with <strong>Track delivery</strong>.</p>
+<p>A newsletter from a sender that is none of your payees never reaches the AI, so it costs nothing. The AI answers with one of the six statuses or &quot;none&quot;, and its events say they were read by the AI. If the AI is off and the rules read nothing, the email appears nowhere and the purchase is not tracked. Entering the order number in the transaction&#x27;s <strong>Ref #</strong> is the surest way to let Monize match the next email from the shop or the carrier.</p>
 <h2 id="backups">Backups<a class="hlink" href="#backups" aria-label="Link to this section">#</a></h2>
 <p>Deliveries are rebuilt from the mailbox copies and are <strong>not included in backups</strong>. A status you entered by hand is lost on restore.</p>
 <h2 id="related">Related<a class="hlink" href="#related" aria-label="Link to this section">#</a></h2>
