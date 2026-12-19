@@ -349,6 +349,8 @@ A mark already on screen that needs saying what it is (a dot on a Pebble day chi
 
 Help that is a short list, one item per line, is still one `text`: the lines joined with `\n` and `multiline` set, which keeps the breaks (`whitespace-pre-line`) without a second, structured body that could drift from the label. The register's split pill at Compact and Dense density (`TransactionRow`) is the worked example: a heading with the line count, then each split line from the catalog's `splitTooltipLine` / `splitTooltipLineMemo`.
 
+A tooltip whose text needs a figure the page does not hold asks for it in `onOpen`, which runs on hover, keyboard focus and a tap, keeps the answer with the key it was asked for, and says while it is loading or after it failed rather than showing a stored stand-in. The Bills list's Split badge (`ScheduledSplitTooltip`) is the worked example: the lines of the next occurrence from `nextOccurrenceSplit` (`frontend/src/lib/scheduled-split-lines.ts`), and a loan bill's principal and interest from the loan projection, fetched on the first opening.
+
 `ui-conventions.test.ts` fails a `role="tooltip"` outside `InfoTooltip` (two hover-only exceptions, listed with their reasons); `InfoTooltip.touch.test.tsx` holds the tap, the outside press, the keyboard path and the one-text rule.
 
 ### A tooltip, an empty screen or an inline mention that can say more

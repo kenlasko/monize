@@ -61,6 +61,13 @@ interface InfoTooltipProps {
    * so the popover and the trigger's label cannot drift apart.
    */
   multiline?: boolean;
+  /**
+   * Called whenever the reader opens the popover (hover, keyboard focus, a
+   * click or a tap), so a caller whose `text` needs a figure the page does not
+   * hold yet can ask for it then rather than for every row on load. It may run
+   * more than once per opening; the caller keeps its own answer.
+   */
+  onOpen?: () => void;
 }
 
 const POPOVER_WIDTH = 256; // matches w-64
@@ -143,6 +150,7 @@ export function InfoTooltip({
   learnMore,
   trigger,
   multiline = false,
+  onOpen,
 }: InfoTooltipProps) {
   const t = useTranslations('help');
   const iconRef = useRef<HTMLButtonElement>(null);
@@ -289,6 +297,7 @@ export function InfoTooltip({
     }
     setDismissed(false);
     setPinned(usePortal || byTouch ? 'portal' : 'inline');
+    onOpen?.();
   };
 
   // Hover belongs to a mouse. A phone emulates `mouseenter` on a tap, which
@@ -298,6 +307,7 @@ export function InfoTooltip({
     cancelTransientClose();
     setDismissed(false);
     if (usePortal) setTransient(true);
+    onOpen?.();
   };
 
   const onPointerLeave = (event: PointerEvent<HTMLButtonElement>) => {
@@ -309,7 +319,10 @@ export function InfoTooltip({
   // Only focus that arrived without one (the keyboard) shows the help.
   const onFocus = () => {
     setDismissed(false);
-    if (usePortal && pressedWith.current === null) setTransient(true);
+    if (pressedWith.current === null) {
+      if (usePortal) setTransient(true);
+      onOpen?.();
+    }
   };
 
   // Focus moving to another control closes a pinned popover, so a keyboard

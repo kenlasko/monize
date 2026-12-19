@@ -595,6 +595,10 @@ function BillsContent() {
 
   const categoryColorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
   const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
+  const accountNameMap = useMemo(
+    () => new Map(accounts.map((account) => [account.id, account.name])),
+    [accounts],
+  );
 
   // The list's order, any column, remembered in this browser; next due first
   // by default.
@@ -928,6 +932,7 @@ function BillsContent() {
                   onRefresh={refreshData}
                   categoryColorMap={categoryColorMap}
                   categoryLabelMap={categoryLabelMap}
+                  accountNameMap={accountNameMap}
                   highlightId={highlightId}
                   sort={listSort}
                   onSortChange={changeListSort}

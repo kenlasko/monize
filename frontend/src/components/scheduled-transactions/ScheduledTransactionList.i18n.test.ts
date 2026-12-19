@@ -29,9 +29,14 @@ import { describe, expect, it } from 'vitest';
  * the suite is run from the repository root rather than from `frontend/`.
  */
 const SUBJECT = '/src/components/scheduled-transactions/ScheduledTransactionList.tsx';
+/** The Split badge's tooltip, which composes the split lines the list's chip used to. */
+const SPLIT_TOOLTIP = '/src/components/scheduled-transactions/ScheduledSplitTooltip.tsx';
 
 const sources = import.meta.glob(
-  '/src/components/scheduled-transactions/ScheduledTransactionList.tsx',
+  [
+    '/src/components/scheduled-transactions/ScheduledTransactionList.tsx',
+    '/src/components/scheduled-transactions/ScheduledSplitTooltip.tsx',
+  ],
   { query: '?raw', eager: true, import: 'default' },
 ) as Record<string, string>;
 
@@ -99,16 +104,18 @@ function proseLiteralsIn(expression: string): string | null {
 describe('ScheduledTransactionList shows no untranslated copy', () => {
   it('scans the production component', () => {
     // A glob that matches nothing passes every check below over an empty set.
-    expect(Object.keys(sources)).toEqual([SUBJECT]);
+    expect(Object.keys(sources).sort()).toEqual([SPLIT_TOOLTIP, SUBJECT].sort());
     expect(userFacingAttributes(withoutComments(sources[SUBJECT])).length).toBeGreaterThan(8);
+    expect(userFacingAttributes(withoutComments(sources[SPLIT_TOOLTIP])).length).toBeGreaterThan(0);
   });
 
   it('has no prose literal in a title, aria-label, placeholder, alt or text', () => {
-    const source = withoutComments(sources[SUBJECT]);
-    const offenders = userFacingAttributes(source)
-      .map(({ line, expression }) => ({ line, prose: proseLiteralsIn(expression) }))
-      .filter(({ prose }) => prose !== null)
-      .map(({ line, prose }) => `${SUBJECT}:${line} "${prose}"`);
+    const offenders = [SUBJECT, SPLIT_TOOLTIP].flatMap((path) =>
+      userFacingAttributes(withoutComments(sources[path]))
+        .map(({ line, expression }) => ({ line, prose: proseLiteralsIn(expression) }))
+        .filter(({ prose }) => prose !== null)
+        .map(({ line, prose }) => `${path}:${line} "${prose}"`),
+    );
 
     expect(
       offenders,
@@ -117,12 +124,14 @@ describe('ScheduledTransactionList shows no untranslated copy', () => {
   });
 
   it('keeps using the strings other surfaces already own', () => {
-    const source = withoutComments(sources[SUBJECT]);
     // The scan above is satisfied by ANY translator call, so these two pin
     // WHICH one: a second spelling of either string in this component's own
     // namespace would pass the scan and ship different words for one thing.
-    expect(source).toContain("tCommon('transferPayee'");
-    expect(source).toContain("tTransactions('list.row.uncategorized')");
+    // The split chip's lines, and so its Uncategorized, live in its tooltip.
+    expect(withoutComments(sources[SUBJECT])).toContain("tCommon('transferPayee'");
+    expect(withoutComments(sources[SPLIT_TOOLTIP])).toContain(
+      "tTransactions('list.row.uncategorized')",
+    );
   });
 
   it('catches the literals it was written for, and reads a key as a key', () => {
