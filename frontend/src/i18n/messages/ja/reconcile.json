@@ -12,6 +12,15 @@
     "statementBalanceLabel": "明細終了残高",
     "start": "照合を開始"
   },
+  "previousStatement": {
+    "balance": "前回の明細 ({date}) の終了残高は {amount} でした。今回の明細はこの残高から始まるはずです。",
+    "balanceShort": "前回: {date} に {amount}",
+    "noBalance": "前回の明細 ({date}) は終了残高なしで記録されています。",
+    "noBalanceShort": "前回 ({date}): 残高の記録なし",
+    "none": "この口座には以前の明細が記録されていません。",
+    "loadFailed": "前回の明細を読み込めませんでした。",
+    "retry": "再試行"
+  },
   "summary": {
     "statementBalance": "明細残高",
     "reconciledBalance": "照合済み残高",

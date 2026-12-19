@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Saldo końcowe wyciągu",
     "start": "Rozpocznij uzgadnianie"
   },
+  "previousStatement": {
+    "balance": "Poprzedni wyciąg ({date}) zakończył się saldem {amount}. Ten wyciąg powinien zaczynać się od tego salda.",
+    "balanceShort": "Poprzednio: {amount} dnia {date}",
+    "noBalance": "Poprzedni wyciąg ({date}) zapisano bez salda końcowego.",
+    "noBalanceShort": "Poprzednio ({date}): brak zapisanego salda",
+    "none": "Dla tego konta nie zapisano wcześniejszego wyciągu.",
+    "loadFailed": "Nie udało się wczytać poprzedniego wyciągu.",
+    "retry": "Spróbuj ponownie"
+  },
   "summary": {
     "statementBalance": "Saldo wyciągu",
     "reconciledBalance": "Saldo uzgodnione",
