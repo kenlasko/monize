@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Saldo final del estado de cuenta",
     "start": "Iniciar conciliación"
   },
+  "previousStatement": {
+    "balance": "El estado de cuenta anterior ({date}) terminó en {amount}. Este estado de cuenta debería abrir con ese saldo.",
+    "balanceShort": "Anterior: {amount} el {date}",
+    "noBalance": "El estado de cuenta anterior ({date}) se registró sin saldo final.",
+    "noBalanceShort": "Anterior ({date}): sin saldo registrado",
+    "none": "No hay ningún estado de cuenta anterior registrado para esta cuenta.",
+    "loadFailed": "No se pudo cargar el estado de cuenta anterior.",
+    "retry": "Reintentar"
+  },
   "summary": {
     "statementBalance": "Saldo del estado de cuenta",
     "reconciledBalance": "Saldo conciliado",

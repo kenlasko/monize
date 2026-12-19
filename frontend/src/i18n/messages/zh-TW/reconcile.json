@@ -12,6 +12,15 @@
     "statementBalanceLabel": "對帳單期末餘額",
     "start": "開始對帳"
   },
+  "previousStatement": {
+    "balance": "上一期對帳單（{date}）的期末餘額為 {amount}。本期對帳單應以該餘額作為期初餘額。",
+    "balanceShort": "上期：{date} {amount}",
+    "noBalance": "上一期對帳單（{date}）未記錄期末餘額。",
+    "noBalanceShort": "上期（{date}）：未記錄餘額",
+    "none": "此帳戶沒有更早的對帳單紀錄。",
+    "loadFailed": "無法載入上一期對帳單。",
+    "retry": "重試"
+  },
   "summary": {
     "statementBalance": "對帳單結餘",
     "reconciledBalance": "已對帳結餘",

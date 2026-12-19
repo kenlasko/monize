@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Saldo Akhir Laporan",
     "start": "Mulai Rekonsiliasi"
   },
+  "previousStatement": {
+    "balance": "Laporan sebelumnya ({date}) berakhir di {amount}. Laporan ini seharusnya dibuka dengan saldo tersebut.",
+    "balanceShort": "Sebelumnya: {amount} pada {date}",
+    "noBalance": "Laporan sebelumnya ({date}) dicatat tanpa saldo akhir.",
+    "noBalanceShort": "Sebelumnya ({date}): tidak ada saldo tercatat",
+    "none": "Tidak ada laporan sebelumnya yang tercatat untuk akun ini.",
+    "loadFailed": "Tidak dapat memuat laporan sebelumnya.",
+    "retry": "Coba lagi"
+  },
   "summary": {
     "statementBalance": "Saldo Laporan",
     "reconciledBalance": "Saldo Rekonsiliasi",

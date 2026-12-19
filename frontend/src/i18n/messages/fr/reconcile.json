@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Solde de fin de relevé",
     "start": "Démarrer le rapprochement"
   },
+  "previousStatement": {
+    "balance": "Le relevé précédent ({date}) s'est terminé à {amount}. Ce relevé devrait s'ouvrir à ce solde.",
+    "balanceShort": "Précédent : {amount} au {date}",
+    "noBalance": "Le relevé précédent ({date}) a été enregistré sans solde de fin.",
+    "noBalanceShort": "Précédent ({date}) : aucun solde enregistré",
+    "none": "Aucun relevé antérieur n'est enregistré pour ce compte.",
+    "loadFailed": "Impossible de charger le relevé précédent.",
+    "retry": "Réessayer"
+  },
   "summary": {
     "statementBalance": "Solde du relevé",
     "reconciledBalance": "Solde rapproché",

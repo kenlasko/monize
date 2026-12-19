@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Abschlusssaldo des Kontoauszugs",
     "start": "Abgleich starten"
   },
+  "previousStatement": {
+    "balance": "Vorheriger Kontoauszug ({date}) endete mit {amount}. Dieser Kontoauszug sollte mit diesem Saldo beginnen.",
+    "balanceShort": "Vorher: {amount} am {date}",
+    "noBalance": "Der vorherige Kontoauszug ({date}) wurde ohne Abschlusssaldo erfasst.",
+    "noBalanceShort": "Vorher ({date}): kein Saldo erfasst",
+    "none": "Für dieses Konto ist kein früherer Kontoauszug erfasst.",
+    "loadFailed": "Der vorherige Kontoauszug konnte nicht geladen werden.",
+    "retry": "Erneut versuchen"
+  },
   "summary": {
     "statementBalance": "Kontoauszugssaldo",
     "reconciledBalance": "Abgeglichener Saldo",

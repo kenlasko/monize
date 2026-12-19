@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Số dư cuối kỳ sao kê",
     "start": "Bắt Đầu Đối Soát"
   },
+  "previousStatement": {
+    "balance": "Sao kê trước ({date}) kết thúc ở {amount}. Sao kê này phải mở đầu bằng số dư đó.",
+    "balanceShort": "Trước: {amount} ngày {date}",
+    "noBalance": "Sao kê trước ({date}) được ghi lại mà không có số dư cuối kỳ.",
+    "noBalanceShort": "Trước ({date}): chưa ghi số dư",
+    "none": "Tài khoản này chưa ghi sao kê nào trước đó.",
+    "loadFailed": "Không thể tải sao kê trước.",
+    "retry": "Thử lại"
+  },
   "summary": {
     "statementBalance": "Số dư sao kê",
     "reconciledBalance": "Số dư đã đối soát",
