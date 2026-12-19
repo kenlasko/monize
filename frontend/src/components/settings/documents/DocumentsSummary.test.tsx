@@ -25,8 +25,25 @@ const summary: DocumentLibrarySummary = {
 
 const props = { isLoading: false, failed: false, onRetry: vi.fn() };
 
+// The real donut needs a measured area to place its labels; this stand-in
+// prints the label each slice would get, so the summary's figures are checked.
 vi.mock('./DocumentsDonut', () => ({
-  default: () => <div data-testid="donut" />,
+  default: ({
+    slices,
+    countAndSize,
+  }: {
+    slices: Array<{ key: string; label: string; count: number; bytes: number }>;
+    countAndSize: (slice: { key: string; label: string; count: number; bytes: number }) => string;
+  }) => (
+    <ul data-testid="donut">
+      {slices.map((slice) => (
+        <li key={slice.key}>
+          <span>{slice.label}</span>
+          <span>{countAndSize(slice)}</span>
+        </li>
+      ))}
+    </ul>
+  ),
 }));
 
 describe('document-groups', () => {
@@ -72,7 +89,7 @@ describe('DocumentsSummary', () => {
     expect(within(byLocation).getByText('weird')).toBeInTheDocument();
   });
 
-  it('lists each slice with its count and size, and draws a donut per breakdown', () => {
+  it('labels each slice with its count and size, and draws a donut per breakdown', () => {
     render(<DocumentsSummary summary={summary} {...props} />);
     const byType = screen.getByText('By type').parentElement as HTMLElement;
     // Two image rows fold into one Images slice: 2 files, 2 kB of bytes.
@@ -81,6 +98,22 @@ describe('DocumentsSummary', () => {
     expect(screen.getAllByTestId('donut')).toHaveLength(3);
     expect(screen.getByText('Total size').nextSibling).toHaveTextContent('10.0 kB');
     expect(screen.getByText('Includes the original photos kept with scans.')).toBeInTheDocument();
+  });
+
+  it('lists the figures without a donut when a breakdown has no bytes to size one by', () => {
+    render(
+      <DocumentsSummary
+        summary={{
+          ...summary,
+          byContentType: [{ contentType: 'text/plain', count: 2, bytes: 0 }],
+        }}
+        {...props}
+      />,
+    );
+    const byType = screen.getByText('By type').parentElement as HTMLElement;
+    expect(within(byType).queryByTestId('donut')).not.toBeInTheDocument();
+    expect(within(byType).getByText('Other')).toBeInTheDocument();
+    expect(within(byType).getByText(/^2 files, 0 bytes?$/)).toBeInTheDocument();
   });
 
   it('says None for an empty library, with zero totals that are real zeros', () => {

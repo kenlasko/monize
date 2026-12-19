@@ -9,7 +9,7 @@ import type { BreakdownSlice } from './DocumentsDonut';
 // recharts is large and only this card needs it, so it loads after the page.
 const DocumentsDonut = dynamic(() => import('./DocumentsDonut'), {
   ssr: false,
-  loading: () => <Skeleton className="h-44 w-full" />,
+  loading: () => <Skeleton className="h-[260px] w-full" />,
 });
 
 interface DocumentsBreakdownProps {
@@ -21,7 +21,10 @@ interface DocumentsBreakdownProps {
   countAndSize: (slice: BreakdownSlice) => string;
 }
 
-/** One breakdown: a donut by size and a legend naming each slice with its count and size. */
+/**
+ * One breakdown: a donut by size whose labels name each slice with its count
+ * and size. With no bytes to size a donut by, the same figures are a list.
+ */
 export function DocumentsBreakdown({
   title,
   hint,
@@ -37,12 +40,11 @@ export function DocumentsBreakdown({
       {slices.length === 0 ? (
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{emptyLabel}</p>
       ) : (
-        <>
-          {hasBytes && (
-            <div className="mt-2">
-              <DocumentsDonut slices={slices} countAndSize={countAndSize} />
-            </div>
-          )}
+        hasBytes ? (
+          <div className="mt-2 flex min-h-[260px] flex-col">
+            <DocumentsDonut title={title} slices={slices} countAndSize={countAndSize} />
+          </div>
+        ) : (
           <ul className="mt-3 space-y-1.5">
             {slices.map((slice, index) => (
               <li key={slice.key} className="flex items-start gap-2 text-sm">
@@ -60,7 +62,7 @@ export function DocumentsBreakdown({
               </li>
             ))}
           </ul>
-        </>
+        )
       )}
     </Card>
   );
