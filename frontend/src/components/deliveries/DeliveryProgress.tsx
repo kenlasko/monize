@@ -115,6 +115,23 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
     if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') event.preventDefault();
   };
 
+  // One package: the buttons sit level with the section title; several: level with each package's label.
+  const actionButtons = (delivery: DeliveryView) => (
+    <div className="flex gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setPanel({ kind: 'update', deliveryId: delivery.id })}
+      >
+        {t('actions.update')}
+      </Button>
+      <Button type="button" variant="outline" size="sm" onClick={() => setStopping(delivery)}>
+        {t('actions.stop')}
+      </Button>
+    </div>
+  );
+
   if (loadFailed && deliveries === null) {
     return (
       <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="delivery-progress-error">
@@ -132,7 +149,10 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
       data-testid="delivery-progress"
       onKeyDown={swallowEnter}
     >
-      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('title')}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('title')}</h3>
+        {deliveries.length === 1 && actionButtons(deliveries[0])}
+      </div>
 
       {loadFailed && (
         <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="delivery-progress-error">
@@ -160,19 +180,7 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
                   </span>
                 )}
               </p>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPanel({ kind: 'update', deliveryId: delivery.id })}
-                >
-                  {t('actions.update')}
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => setStopping(delivery)}>
-                  {t('actions.stop')}
-                </Button>
-              </div>
+              {deliveries.length > 1 && actionButtons(delivery)}
             </div>
 
             <DeliveryStepper status={delivery.status} events={delivery.events} label={label} />
