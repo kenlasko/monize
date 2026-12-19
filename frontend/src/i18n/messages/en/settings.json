@@ -2055,6 +2055,7 @@
     "loadFailed": "Your documents could not be loaded. Nothing has been lost; try again.",
     "summaryFailed": "The totals could not be loaded. Nothing has been lost; try again.",
     "retry": "Try again",
+    "sortLabel": "Sort by",
     "empty": {
       "title": "No documents yet",
       "description": "Files you attach to transactions, warranties, accounts, statements and shared expenses appear here."
@@ -2077,7 +2078,7 @@
       "byType": "By type",
       "byKind": "By attached to",
       "byLocation": "By storage location",
-    "byLocationHint": "Counts every stored file, scan originals included.",
+      "byLocationHint": "Counts every stored file, scan originals included.",
       "countAndSize": "{count, plural, one {# file} other {# files}}, {size}",
       "none": "Nothing stored"
     },
@@ -2116,7 +2117,7 @@
     "location": {
       "database": "Stored in the database",
       "noPath": "No path is available for this file",
-    "withheld": "Only an administrator can see where files are stored on the server.",
+      "withheld": "Only an administrator can see where files are stored on the server.",
       "host": "Host path",
       "container": "Container path",
       "object": "Object store address"
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "Preview",
-      "previewLabel": "Preview {name}",
       "editTransaction": "Edit transaction",
-      "editTransactionLabel": "Edit the transaction {name} is attached to",
       "viewInTransactions": "View in Transactions",
-      "viewInTransactionsLabel": "View the transaction {name} is attached to in Transactions",
       "openWarranty": "Open warranty",
       "openAccount": "Open account",
       "openSharedGroup": "Open shared group",
-      "openLabel": "Open the item {name} is attached to",
-      "delete": "Delete",
-      "deleteLabel": "Delete {name}"
+      "delete": "Delete"
     },
     "transactionLoadFailed": "The transaction could not be loaded. Try again.",
     "pagination": {

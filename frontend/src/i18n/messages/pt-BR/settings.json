@@ -2055,6 +2055,7 @@
     "loadFailed": "Não foi possível carregar seus documentos. Nada foi perdido; tente novamente.",
     "summaryFailed": "Não foi possível carregar os totais. Nada foi perdido; tente novamente.",
     "retry": "Tentar novamente",
+    "sortLabel": "Ordenar por",
     "empty": {
       "title": "Ainda não há documentos",
       "description": "Os arquivos que você anexa a transações, garantias, contas, extratos e despesas compartilhadas aparecem aqui."
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "Visualizar",
-      "previewLabel": "Visualizar {name}",
       "editTransaction": "Editar transação",
-      "editTransactionLabel": "Editar a transação à qual {name} está anexado",
       "viewInTransactions": "Ver em Transações",
-      "viewInTransactionsLabel": "Ver em Transações a transação à qual {name} está anexado",
       "openWarranty": "Abrir garantia",
       "openAccount": "Abrir conta",
       "openSharedGroup": "Abrir grupo compartilhado",
-      "openLabel": "Abrir o item ao qual {name} está anexado",
-      "delete": "Excluir",
-      "deleteLabel": "Excluir {name}"
+      "delete": "Excluir"
     },
     "transactionLoadFailed": "Não foi possível carregar a transação. Tente novamente.",
     "pagination": {
