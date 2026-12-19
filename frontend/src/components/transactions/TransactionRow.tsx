@@ -353,6 +353,16 @@ export const TransactionRow = memo(function TransactionRow({
   // A projected row reads as one at a glance: italic on a purple tint, beside
   // the Scheduled badge, never the plain look of a posted future-dated row.
   const scheduledRowClass = scheduled ? 'italic bg-purple-50/60 dark:bg-purple-900/10' : '';
+  // The sticky Actions cell must stay opaque (cells scroll under it), so it
+  // cannot take the row's translucent tint: it takes the same tint already
+  // composited over the tbody's white / gray-900, which reads identically.
+  const stickyCellBg = isSelected
+    ? 'bg-blue-50 dark:bg-blue-900/20'
+    : scheduled
+      ? 'bg-[color-mix(in_srgb,var(--color-purple-50)_60%,var(--color-white))] dark:bg-[color-mix(in_srgb,var(--color-purple-900)_10%,var(--color-gray-900))]'
+      : density !== 'normal' && index % 2 === 1
+        ? 'bg-gray-50 dark:bg-table-stripe-dark'
+        : 'bg-white dark:bg-gray-900';
 
   // When this row is the deep-link target, scroll it into view once it mounts
   // and keep it there while the page above it settles, so the user lands on
@@ -1135,7 +1145,7 @@ export const TransactionRow = memo(function TransactionRow({
           )}
         </td>
       )}
-      <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium space-x-2 ${registerColumnClass('actions')} sticky right-0 ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : density !== 'normal' && index % 2 === 1 ? 'bg-gray-50 dark:bg-table-stripe-dark' : 'bg-white dark:bg-gray-900'} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
+      <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium space-x-2 ${registerColumnClass('actions')} sticky right-0 ${stickyCellBg} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
         {scheduled ? (
           // One action: the occurrence's choices (this one, the schedule,
           // post, skip), opened through the list exactly as a row click is.

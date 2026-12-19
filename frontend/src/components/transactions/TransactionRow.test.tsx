@@ -320,6 +320,27 @@ describe('TransactionRow', () => {
     expect(onCycleStatus).toHaveBeenCalled();
   });
 
+  it('tints a scheduled row\'s sticky Actions cell like the row, opaquely', () => {
+    const scheduled = {
+      id: 'sched-1',
+      occurrence: { overdue: false, originalDate: '2025-06-15', occurrenceDate: '2025-06-15', name: 'Rent' },
+      schedule: null,
+    } as any;
+    renderRow({ scheduled });
+    const cell = screen.getByRole('button', { name: 'Edit' }).closest('td')!;
+    expect(cell.className).toContain('sticky');
+    expect(cell.className).toContain('var(--color-purple-50)_60%');
+    expect(cell.className).toContain('var(--color-purple-900)_10%');
+    expect(cell.className).not.toMatch(/(^|\s)bg-white(\s|$)/);
+  });
+
+  it('keeps a posted row\'s sticky Actions cell on the plain row colour', () => {
+    renderRow({ onEdit: vi.fn() });
+    const cell = screen.getByRole('button', { name: 'Edit' }).closest('td')!;
+    expect(cell.className).toMatch(/(^|\s)bg-white(\s|$)/);
+    expect(cell.className).not.toContain('purple');
+  });
+
   it('renders Edit button when onEdit provided and calls it', () => {
     const onEdit = vi.fn();
     renderRow({ onEdit });
