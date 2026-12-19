@@ -25,6 +25,10 @@ const summary: DocumentLibrarySummary = {
 
 const props = { isLoading: false, failed: false, onRetry: vi.fn() };
 
+vi.mock('./DocumentsDonut', () => ({
+  default: () => <div data-testid="donut" />,
+}));
+
 describe('document-groups', () => {
   it('folds content types into images, pdf and other', () => {
     expect(typeGroupOf('image/webp')).toBe('images');
@@ -68,6 +72,17 @@ describe('DocumentsSummary', () => {
     expect(within(byLocation).getByText('weird')).toBeInTheDocument();
   });
 
+  it('lists each slice with its count and size, and draws a donut per breakdown', () => {
+    render(<DocumentsSummary summary={summary} {...props} />);
+    const byType = screen.getByText('By type').parentElement as HTMLElement;
+    // Two image rows fold into one Images slice: 2 files, 2 kB of bytes.
+    expect(within(byType).getByText(/^2 files, 2\.0 kB$/, { selector: 'span' })).toBeInTheDocument();
+    expect(within(byType).getByText(/^1 file, 10 byte$/)).toBeInTheDocument();
+    expect(screen.getAllByTestId('donut')).toHaveLength(3);
+    expect(screen.getByText('Total size').nextSibling).toHaveTextContent('10.0 kB');
+    expect(screen.getByText('Includes the original photos kept with scans.')).toBeInTheDocument();
+  });
+
   it('says None for an empty library, with zero totals that are real zeros', () => {
     render(
       <DocumentsSummary
@@ -86,6 +101,7 @@ describe('DocumentsSummary', () => {
     );
     expect(screen.getByText('Largest file').nextSibling).toHaveTextContent('None');
     expect(screen.getAllByText('Nothing stored')).toHaveLength(3);
+    expect(screen.queryByTestId('donut')).not.toBeInTheDocument();
   });
 
   it('shows an error with a retry rather than zero totals when it failed', () => {
