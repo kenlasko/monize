@@ -409,6 +409,77 @@ test("email-receipts-import", async () => {
   await docShot(page, "email-receipts-import", card);
 });
 
+/** The Mailbox section's card: the notes, the status, the sign-in and the settings. */
+const mailboxCard = () =>
+  page.getByRole("region", { name: "Mailbox" }).locator(".ui-card").first();
+
+/**
+ * The Mailbox tab offers "Connect with Google" and "Connect with Microsoft"
+ * only where the server holds both halves of each provider's OAuth client
+ * (EMAIL_RECEIPTS_GOOGLE_CLIENT_ID and _SECRET, and the Microsoft pair). The
+ * capture stack is started with placeholder values for the four (website/
+ * README.md, "Screenshots"): enough for the buttons to be drawn. Neither is
+ * clicked, so no sign-in starts.
+ */
+test("email-receipts-connect-buttons", async () => {
+  await page.setViewportSize(TALL);
+  await hub("mailbox");
+  const card = mailboxCard();
+  await expect(
+    card.getByRole("button", { name: "Connect with Google" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(
+    card.getByRole("button", { name: "Connect with Microsoft" }),
+  ).toBeVisible();
+  await expect(card.getByLabel("IMAP server")).toHaveValue("imap.gmail.com");
+  await waitForReady(page);
+  await docShot(page, "email-receipts-connect-buttons", card);
+});
+
+/**
+ * A mailbox connected with Google holds a refresh token only Google's consent
+ * screen can issue. Like Connected Apps in settings-and-security.spec.ts, the
+ * picture is drawn from the server's own answer for the demo mailbox with its
+ * sign-in switched to a connected Google one that is read automatically and
+ * last polled a few minutes ago; nothing is saved, and the panel's buttons are
+ * not clicked.
+ */
+test("email-receipts-oauth-connected", async () => {
+  await page.setViewportSize(TALL);
+  const polledAt = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+  await page.route(/\/api\/v1\/email-receipts\/mailbox$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        authMethod: "oauth2",
+        oauthProvider: "google",
+        oauthConnected: true,
+        passwordSet: false,
+        folder: "Receipts",
+        enabled: true,
+        lastPolledAt: polledAt,
+        lastSuccessAt: polledAt,
+      },
+    });
+  });
+  try {
+    await hub("mailbox");
+    const card = mailboxCard();
+    await expect(
+      card.getByText("Connected to Google as receipts.demo@gmail.com."),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(card.getByRole("button", { name: "Reconnect" })).toBeVisible();
+    await waitForReady(page);
+    await docShot(page, "email-receipts-oauth-connected", card);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+  }
+});
+
 test("email-receipts-emails", async () => {
   await hub("emails");
   await expect(emailRow(BEST_BUY_SUBJECT)).toBeVisible({ timeout: 30_000 });

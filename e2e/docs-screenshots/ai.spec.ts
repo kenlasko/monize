@@ -9,6 +9,7 @@ import { DESKTOP_CONTEXT, DESKTOP_VIEWPORT } from "../readme/settings";
 import { loginUser } from "../helpers/auth";
 import { E2E_DEFAULT_PASSWORD } from "../helpers/credentials";
 import { cardOf, docShot, openAdminSession, theme } from "./capture";
+import { showFixtureInsights } from "./insights-fixture";
 
 // website/docs/ai.md. The instance has no AI provider and no API key, so no
 // answer or insight can be produced. The pictures use a documentation user of
@@ -157,4 +158,23 @@ test("ai-insights-page", async () => {
     page.getByRole("heading", { name: "Spending Insights", level: 1 }),
   ).toBeVisible();
   await docShot(page, "ai-insights-page");
+});
+
+/**
+ * No insight can be generated here (see the top of this file), so the cards
+ * are drawn from insights-fixture.ts. The picture is of the list itself.
+ */
+test("ai-insights", async () => {
+  await showFixtureInsights(page);
+  try {
+    await open(page, "/insights");
+    const cards = page.locator(".ui-ins-card");
+    await expect(cards).toHaveCount(4, { timeout: 30_000 });
+    await waitForReady(page);
+    const list = cards.first().locator("xpath=..");
+    await list.scrollIntoViewIfNeeded();
+    await docShot(page, "ai-insights", list);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+  }
 });

@@ -6,6 +6,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiFor, dismissNotificationPrompt, shoot } from "../readme/session";
+import type { ApiClient } from "../helpers/api";
 import {
   DESKTOP_CONTEXT,
   DOCS_IMAGE_DIR,
@@ -116,6 +117,71 @@ export async function openAdminSession(
   });
   const page = await context.newPage();
   await loginUser(page, DOCS_ADMIN.email, DOCS_ADMIN.password);
+  await page.close();
+  return context;
+}
+
+/** A documentation user of its own, for a picture that replaces or fills a whole profile. */
+export interface DocsUser {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+}
+
+interface AdminUserRow {
+  id: string;
+  email: string | null;
+}
+
+/** Run `fn` with an API client signed in as DOCS_ADMIN. */
+async function asAdmin<T>(
+  browser: Browser,
+  fn: (api: ApiClient) => Promise<T>,
+): Promise<T> {
+  const admin = await openAdminSession(browser);
+  try {
+    const page = await admin.newPage();
+    await page.goto("/dashboard");
+    return await fn(apiFor(page));
+  } finally {
+    await admin.close();
+  }
+}
+
+/** Delete `user` if an earlier run left it, as the administrator. */
+export async function removeDocsUser(
+  browser: Browser,
+  user: DocsUser,
+): Promise<void> {
+  await asAdmin(browser, async (api) => {
+    const users = await api.get<AdminUserRow[]>("/admin/users");
+    const found = users.find((u) => u.email === user.email);
+    if (found) await api.delete(`/admin/users/${found.id}`);
+  });
+}
+
+/**
+ * `user` created anew with no data (any copy an earlier run left is deleted
+ * first), and a desktop context signed in as it in the current project's theme.
+ */
+export async function openFreshDocsUser(
+  browser: Browser,
+  user: DocsUser,
+): Promise<BrowserContext> {
+  await removeDocsUser(browser, user);
+  await asAdmin(browser, (api) =>
+    api.post("/admin/users", { ...user, role: "user" }),
+  );
+  const context = await browser.newContext({
+    ...DESKTOP_CONTEXT,
+    colorScheme: theme(),
+  });
+  const page = await context.newPage();
+  await loginUser(page, user.email, user.password);
+  await dismissNotificationPrompt(page);
+  await apiFor(page).patch("/users/preferences", { theme: "system" });
+  await page.evaluate(() => window.localStorage.removeItem("monize-theme"));
   await page.close();
   return context;
 }
