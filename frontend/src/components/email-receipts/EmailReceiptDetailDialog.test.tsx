@@ -69,6 +69,26 @@ describe('EmailReceiptDetailDialog', () => {
     });
   });
 
+  it("shows a shipping email matched to a delivery as Tracking, with the delivery's transaction", async () => {
+    api.get.mockResolvedValue(
+      makeDetail({
+        status: 'no_parser',
+        displayState: null,
+        transaction: null,
+        delivery: {
+          id: 'd-1',
+          status: 'in_transit',
+          transaction: { id: 'tx-9', date: '2026-12-01', amount: -42.5, currencyCode: 'USD', payeeName: 'Gadget Shop' },
+        },
+      }),
+    );
+    await renderDialog();
+    expect(screen.getByText('Tracking')).toBeInTheDocument();
+    expect(screen.getByText(/Gadget Shop/)).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'View transaction' });
+    expect(links.map((link) => link.getAttribute('href'))).toContain('/transactions?targetTransactionId=tx-9');
+  });
+
   describe("the email's PDFs", () => {
     it('shows what became of them, and reloads the email after Attach again', async () => {
       api.get.mockResolvedValue(

@@ -11,6 +11,8 @@
  * one conversion between the two.
  */
 
+import type { DeliveryStatus } from '@/types/delivery';
+
 export const EMAIL_RECEIPT_MAILBOX_SECURITIES = ['tls', 'starttls'] as const;
 export type EmailReceiptMailboxSecurity = (typeof EMAIL_RECEIPT_MAILBOX_SECURITIES)[number];
 
@@ -385,6 +387,16 @@ export interface EmailReceiptEnrichedBy {
   subject: string;
 }
 
+/**
+ * The delivery a shipping email was matched to (docs/specs/delivery-tracking.md
+ * section 10): its status and the transaction it tracks.
+ */
+export interface EmailReceiptDeliverySummary {
+  id: string;
+  status: DeliveryStatus;
+  transaction: EmailReceiptTransactionSummary;
+}
+
 /** One stored email in the list: never its text. */
 export interface EmailReceiptListItem {
   id: string;
@@ -424,6 +436,12 @@ export interface EmailReceiptListItem {
   /** Why the request was closed without being applied, when it says. */
   requestNote: string | null;
   transaction: EmailReceiptTransactionSummary | null;
+  /**
+   * The delivery the email's delivery event is on, or null when it has none.
+   * Separate from `transaction` (the receipt link): an order confirmation can
+   * be both. Absent from a server that predates it.
+   */
+  delivery?: EmailReceiptDeliverySummary | null;
   /** A trade email's ledger row; null for every other email and for a trade email that accounts for none yet. Absent from a server that predates it. */
   investmentTransaction?: EmailReceiptInvestmentSummary | null;
   /**

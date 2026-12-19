@@ -63,6 +63,7 @@ The **Emails** tab lists every email Monize has read, newest first, with the tra
 | **Waiting for the AI** | The email was handed to the AI and its answer has not arrived |
 | **Applied**, **Dismissed**, **Expired** | What became of its proposal |
 | **Waiting for its repayment** | A purchase email waiting for the repayment that pays for it (see [Linked Profiles](#linked-profiles-buy-now-pay-later)) |
+| **Tracking** | A shipping or order email Monize matched to a purchase, by its order number (**Ref #**), tracking number or sender; the row links to that purchase, and its package shows in the transaction (see [Delivery tracking](deliveries.md)). Monize links it on its own and the link stays until you remove the event or stop tracking the package. An order confirmation that is also an applied receipt shows **Applied** and **Tracking** side by side |
 | **Ignored**, **Skipped** | Ignored by you or by its profile; skipped because it was too large or could not be decoded |
 
 Above the list:
@@ -71,7 +72,7 @@ Above the list:
 - **Filter by state**, each state with its count (**In review** groups the emails with an open proposal).
 - **Sender domain** narrows the list to one sender and its sub-domains.
 
-Each row's actions depend on its state: **Approve** a proposal from here, **Choose transaction** for an email with none, **Prepare a profile with AI** or **Create profile** for a sender without one, **View** the email, and under **More actions**: **Reprocess**, **Recognize with AI**, **Ignore** and delete. A reprocessed email is read again with the profiles as they are now.
+Each row's actions depend on its state: **Approve** a proposal from here, **Choose transaction** for an email with none, **Prepare a profile with AI** or **Create profile** for a sender without one, **View** the email, and under **More actions**: **Reprocess**, **Recognize with AI**, **Ignore** and delete. A reprocessed email is read again with the profiles as they are now, and read again for a delivery: if it now matches a purchase (for example because you entered its order number in the transaction's **Ref #**), it shows as **Tracking**, linked to that purchase. Reprocess also brings back an email whose delivery event you removed or stopped tracking.
 
 **Selecting emails.** Tick emails (or **Select all emails on this list**, then **Select all N matching this filter**) to act on many at once: **Reprocess**, **Restore ignored**, **Approve proposals**, **Ignore** or **Delete**. **Deselect by** takes emails out of a large selection by state, by sender, or by the day they arrived. Deleting a stored email does not touch the mailbox, and a later poll does not fetch it again.
 

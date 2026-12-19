@@ -37,6 +37,14 @@ export interface DeliveryScanOptions {
   now?: Date;
 }
 
+/** What a person's reprocess of one email hands `rescanEmail`. */
+export interface DeliveryRescanOptions {
+  /** The email's mailbox's AI mode: the fallback follows it as the poll's does. */
+  aiMode: EmailReceiptAiMode;
+  /** Shared by the emails of one reprocess run, and with its category questions. */
+  aiBudget: { remaining: number };
+}
+
 /** What one pass did. */
 export interface DeliveryScanResult {
   /** Emails marked scanned by this pass. */
@@ -127,6 +135,33 @@ export class DeliveryScanService {
       );
     }
     return result;
+  }
+
+  /**
+   * Read one stored email again because a person reprocessed it
+   * (docs/specs/delivery-tracking.md section 13): reopen it
+   * (`DeliveriesService.reopenForRescan`, which revives a dismissed event),
+   * then read and record it as the pass does, AI fallback included. No date
+   * window applies: the person named the email. An email whose event is
+   * already on a delivery, or that is `skipped`, is left as it is. Runs under
+   * the caller's identity and opens none.
+   */
+  async rescanEmail(
+    userId: string,
+    emailReceiptId: string,
+    options: DeliveryRescanOptions,
+  ): Promise<void> {
+    const reopened = await this.deliveries.reopenForRescan(
+      userId,
+      emailReceiptId,
+    );
+    if (reopened !== "reopened") return;
+    await this.scanOne(
+      userId,
+      emailReceiptId,
+      { ...options, deadline: Number.POSITIVE_INFINITY },
+      { scanned: 0, events: 0, failed: 0, aiAsked: 0 },
+    );
   }
 
   /**

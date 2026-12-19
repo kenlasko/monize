@@ -792,7 +792,8 @@
     "expired": "Expirado",
     "pending_ai": "Aguardando a IA",
     "request_missing": "Solicitação ausente",
-    "component": "Aguardando o pagamento"
+    "component": "Aguardando o pagamento",
+    "tracking": "Rastreando"
   },
   "receipts": {
     "loading": "Carregando os e-mails",
@@ -880,6 +881,7 @@
       "approved": "Proposta aprovada",
       "approveFailed": "Não foi possível aprovar a proposta",
       "reprocessed": "E-mail reprocessado",
+      "reprocessedTracking": "E-mail reprocessado: vinculado a uma transação, a entrega agora está sendo rastreada",
       "reprocessFailed": "Não foi possível reprocessar o e-mail",
       "ignored": "E-mail ignorado",
       "ignoreFailed": "Não foi possível ignorar o e-mail",

@@ -46,6 +46,18 @@ function renderTable() {
   );
 }
 
+const tracking = makeReceipt({
+  id: 'r-2',
+  subject: 'Your order ABCD1234 has shipped',
+  status: 'no_parser',
+  transaction: null,
+  delivery: {
+    id: 'd-1',
+    status: 'in_transit',
+    transaction: { id: 'tx-9', date: '2026-12-01', amount: -42.5, currencyCode: 'USD', payeeName: 'Gadget Shop' },
+  },
+});
+
 const bodyRows = (container: HTMLElement) => Array.from(container.querySelectorAll('tbody tr'));
 
 describe('ReceiptListTable', () => {
@@ -64,6 +76,26 @@ describe('ReceiptListTable', () => {
     expect(useDensityStore.getState().densities.emailReceipts).toBe('compact');
     // Compact draws the row actions as icons.
     expect(screen.getByRole('button', { name: 'View' })).not.toHaveTextContent('View');
+  });
+
+  it("shows a shipping email matched to a delivery as Tracking, linked to the delivery's transaction", () => {
+    setPhoneViewport(false);
+    const { container } = render(
+      <ReceiptListTable
+        items={[tracking]}
+        isChecked={() => false}
+        allSelected={false}
+        someSelected={false}
+        selectionDisabled={false}
+        onToggle={vi.fn()}
+        onToggleAll={vi.fn()}
+        actionsFor={actionsFor}
+      />,
+    );
+    const row = within(bodyRows(container)[0] as HTMLElement);
+    expect(row.getByText('Tracking')).toBeInTheDocument();
+    const link = row.getByRole('link', { name: /Gadget Shop/ });
+    expect(link).toHaveAttribute('href', '/transactions?targetTransactionId=tx-9');
   });
 
   it('draws the table with its columns on a wide screen', () => {

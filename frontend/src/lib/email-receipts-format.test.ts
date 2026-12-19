@@ -17,6 +17,8 @@ import {
   readParsedReceipt,
   senderDomain,
   shownReceiptState,
+  listedReceiptState,
+  linkedReceiptTransaction,
 } from './email-receipts-format';
 
 describe('fromReceiptUnits', () => {
@@ -428,5 +430,60 @@ describe('senderDomainCounts', () => {
       { domain: 'a.com', count: 2 },
       { domain: 'b.com', count: 1 },
     ]);
+  });
+});
+
+const TRACKED_TX = { id: 'tx-9', date: '2026-12-01', amount: -42.5, currencyCode: 'USD', payeeName: 'Gadget Shop' };
+const DELIVERY = { id: 'd-1', status: 'in_transit' as const, transaction: TRACKED_TX };
+
+describe('listedReceiptState', () => {
+  it.each([
+    ['no_parser', null],
+    ['parse_failed', null],
+    ['unmatched', null],
+    ['ambiguous', null],
+    ['review_conflict', null],
+    ['ignored', null],
+    ['review', 'dismissed'],
+    ['review', 'expired'],
+    ['review', null],
+  ] as const)('shows Tracking over a %s (%s) email matched to a delivery', (status, displayState) => {
+    expect(listedReceiptState({ status, displayState, delivery: DELIVERY })).toBe('tracking');
+  });
+
+  it.each([
+    ['pending', null, 'pending'],
+    ['component', null, 'component'],
+    ['review', 'proposed', 'proposed'],
+    ['review', 'applied', 'applied'],
+    ['review', 'pending_ai', 'pending_ai'],
+  ] as const)('keeps a live receipt state (%s %s) over a delivery', (status, displayState, expected) => {
+    expect(listedReceiptState({ status, displayState, delivery: DELIVERY })).toBe(expected);
+  });
+
+  it('is the receipt state when the email has no delivery, or the server sent none', () => {
+    expect(listedReceiptState({ status: 'no_parser', displayState: null, delivery: null })).toBe('no_parser');
+    expect(listedReceiptState({ status: 'no_parser', displayState: null })).toBe('no_parser');
+  });
+
+  it('leaves the state the row actions follow unchanged', () => {
+    expect(shownReceiptState({ status: 'no_parser', displayState: null })).toBe('no_parser');
+  });
+});
+
+describe('linkedReceiptTransaction', () => {
+  const RECEIPT_TX = { ...TRACKED_TX, id: 'tx-1' };
+
+  it('is the receipt link when there is one, even beside a delivery', () => {
+    expect(linkedReceiptTransaction({ transaction: RECEIPT_TX, delivery: DELIVERY })).toBe(RECEIPT_TX);
+  });
+
+  it("is the delivery's transaction when the email is no receipt", () => {
+    expect(linkedReceiptTransaction({ transaction: null, delivery: DELIVERY })).toBe(TRACKED_TX);
+  });
+
+  it('is null with neither', () => {
+    expect(linkedReceiptTransaction({ transaction: null, delivery: null })).toBeNull();
+    expect(linkedReceiptTransaction({ transaction: null })).toBeNull();
   });
 });

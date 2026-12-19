@@ -25,7 +25,12 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { clearAllCache } from '@/lib/apiCache';
 import { accountsApi } from '@/lib/accounts';
 import { emailReceiptsApi } from '@/lib/email-receipts-api';
-import { canLinkTradeEmail, isReceiptActionable, readParsedReceipt } from '@/lib/email-receipts-format';
+import {
+  canLinkTradeEmail,
+  isReceiptActionable,
+  linkedReceiptTransaction,
+  readParsedReceipt,
+} from '@/lib/email-receipts-format';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import {
@@ -176,6 +181,8 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
     const tradeLinkable = isTradeEmail && canLinkTradeEmail(detail);
     const canLink = detail.candidates.length > 0 && (isTradeEmail ? tradeLinkable : isReceiptActionable(detail) && detail.status !== 'component');
     const booked = detail.investmentTransaction ?? null;
+    // The receipt link, else the transaction a matched delivery tracks.
+    const linkedTransaction = linkedReceiptTransaction(detail);
     // A cash dividend's candidates are dividends, whose share count says nothing (zero when none was given).
     const tradeAction = trade?.action ?? proposal?.action ?? null;
     const candidateSharesShown = tradeAction === null || tradeActionMovesShares(tradeAction);
@@ -255,15 +262,15 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
                     {readByAi ? t('noAiTradeTransaction') : t('noTradeTransaction')}
                   </span>
                 )
-              ) : detail.transaction ? (
+              ) : linkedTransaction ? (
                 <>
                   {t('transactionSummary', {
-                    date: formatDate(detail.transaction.date),
-                    amount: formatCurrency(detail.transaction.amount, detail.transaction.currencyCode),
-                    payee: detail.transaction.payeeName ?? t('noPayee'),
+                    date: formatDate(linkedTransaction.date),
+                    amount: formatCurrency(linkedTransaction.amount, linkedTransaction.currencyCode),
+                    payee: linkedTransaction.payeeName ?? t('noPayee'),
                   })}{' '}
                   <Link
-                    href={`/transactions?targetTransactionId=${detail.transaction.id}`}
+                    href={`/transactions?targetTransactionId=${linkedTransaction.id}`}
                     className="text-blue-600 hover:underline dark:text-blue-400"
                   >
                     {t('viewTransaction')}

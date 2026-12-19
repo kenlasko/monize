@@ -13,6 +13,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useTableDensity } from '@/hooks/useTableDensity';
+import { linkedReceiptTransaction } from '@/lib/email-receipts-format';
 import { useDensityPreference } from '@/store/densityStore';
 import type { EmailReceiptListItem } from '@/types/email-receipts';
 
@@ -94,19 +95,21 @@ export function ReceiptListTable({
             {items.map((receipt) => {
               // A trade email accounts for an investment transaction, never a bank one.
               const booked = receipt.isTrade ? (receipt.investmentTransaction ?? null) : null;
+              // The receipt link, else the transaction a matched delivery tracks.
+              const linked = linkedReceiptTransaction(receipt);
               const summary = booked
                 ? bookedTradeSummary(booked)
-                : receipt.transaction && !receipt.isTrade
+                : linked && !receipt.isTrade
                   ? t('transactionSummary', {
-                      date: formatDate(receipt.transaction.date),
-                      amount: formatCurrency(receipt.transaction.amount, receipt.transaction.currencyCode),
-                      payee: receipt.transaction.payeeName ?? t('noPayee'),
+                      date: formatDate(linked.date),
+                      amount: formatCurrency(linked.amount, linked.currencyCode),
+                      payee: linked.payeeName ?? t('noPayee'),
                     })
                   : null;
               const summaryHref = booked
                 ? `/investments?edit=${booked.id}`
-                : receipt.transaction
-                  ? `/transactions?targetTransactionId=${receipt.transaction.id}`
+                : linked
+                  ? `/transactions?targetTransactionId=${linked.id}`
                   : null;
               const checkbox = (
                 <input

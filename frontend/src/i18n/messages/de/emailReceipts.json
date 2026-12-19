@@ -792,7 +792,8 @@
     "expired": "Abgelaufen",
     "pending_ai": "Wartet auf die KI",
     "request_missing": "Anfrage fehlt",
-    "component": "Wartet auf die Rückzahlung"
+    "component": "Wartet auf die Rückzahlung",
+    "tracking": "Sendungsverfolgung"
   },
   "receipts": {
     "loading": "E-Mails werden geladen",
@@ -880,6 +881,7 @@
       "approved": "Vorschlag freigegeben",
       "approveFailed": "Der Vorschlag konnte nicht freigegeben werden",
       "reprocessed": "E-Mail erneut verarbeitet",
+      "reprocessedTracking": "E-Mail erneut verarbeitet: einer Buchung zugeordnet, die Lieferung wird jetzt verfolgt",
       "reprocessFailed": "Die E-Mail konnte nicht erneut verarbeitet werden",
       "ignored": "E-Mail ignoriert",
       "ignoreFailed": "Die E-Mail konnte nicht ignoriert werden",

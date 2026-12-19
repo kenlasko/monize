@@ -792,7 +792,8 @@
     "expired": "Kedaluwarsa",
     "pending_ai": "Menunggu AI",
     "request_missing": "Permintaan hilang",
-    "component": "Menunggu pembayarannya"
+    "component": "Menunggu pembayarannya",
+    "tracking": "Dilacak"
   },
   "receipts": {
     "loading": "Memuat surel",
@@ -880,6 +881,7 @@
       "approved": "Usulan disetujui",
       "approveFailed": "Usulan tidak dapat disetujui",
       "reprocessed": "Surel diproses ulang",
+      "reprocessedTracking": "Email diproses ulang: dicocokkan dengan transaksi, pengirimannya kini dilacak",
       "reprocessFailed": "Surel tidak dapat diproses ulang",
       "ignored": "Surel dikecualikan",
       "ignoreFailed": "Surel tidak dapat dikecualikan",

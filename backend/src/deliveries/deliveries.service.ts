@@ -45,6 +45,10 @@ import type {
   DeliveryStatus,
 } from "./delivery-status";
 import { readDeliveries, readUnmatched } from "./deliveries-read";
+import {
+  reopenEmailForRescan,
+  type ReopenEmailOutcome,
+} from "./delivery-rescan";
 import { rematchWindows } from "./rematch-window";
 import { normalizeTrackingNumber } from "./detect/read-tracking-number";
 import type {
@@ -236,6 +240,20 @@ export class DeliveriesService {
       trackingNumber: null,
       detectedBy: "rules",
     });
+  }
+
+  /**
+   * Make the delivery pass read one stored email again, because a person
+   * reprocessed it (`reopenEmailForRescan`): one transaction under the
+   * email's row lock. `reopened` means the caller scans it next.
+   */
+  reopenForRescan(
+    userId: string,
+    emailReceiptId: string,
+  ): Promise<ReopenEmailOutcome> {
+    return withScopedDb(this.dataSource, (m) =>
+      reopenEmailForRescan(m, userId, emailReceiptId),
+    );
   }
 
   /**
