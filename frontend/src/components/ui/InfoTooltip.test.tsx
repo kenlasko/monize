@@ -38,6 +38,24 @@ describe('InfoTooltip', () => {
     expect(screen.getByRole('button')).toHaveAttribute('aria-label', 'One\nTwo');
   });
 
+  it('lets a reader scroll long split lists by pointer or keyboard', () => {
+    render(<InfoTooltip text={'One\nTwo'} multiline usePortal />);
+    const trigger = screen.getByRole('button');
+    fireEvent.focus(trigger);
+    const panel = screen.getByRole('tooltip');
+    fireEvent.pointerLeave(trigger, { pointerType: 'mouse' });
+    expect(panel).toBeInTheDocument();
+    fireEvent.pointerEnter(panel, { pointerType: 'mouse' });
+    expect(panel.style.overflowY).toBe('auto');
+    expect(panel.style.overflowWrap).toBe('anywhere');
+    expect(panel.className).not.toContain('pointer-events-none');
+    Object.defineProperties(panel, { clientHeight: { value: 100 }, scrollHeight: { value: 300 } });
+    fireEvent.keyDown(trigger, { key: 'PageDown' });
+    expect(panel.scrollTop).toBe(100);
+    fireEvent.keyDown(trigger, { key: 'PageUp' });
+    expect(panel.scrollTop).toBe(0);
+  });
+
   it('applies bottom placement classes by default', () => {
     render(<InfoTooltip text="Tooltip" />);
     const tooltipEl = screen.getByRole('tooltip');
