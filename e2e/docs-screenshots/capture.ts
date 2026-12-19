@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   test,
   type Browser,
@@ -6,6 +7,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiFor, dismissNotificationPrompt, shoot } from "../readme/session";
+import type { ApiClient } from "../helpers/api";
 import {
   DESKTOP_CONTEXT,
   DOCS_IMAGE_DIR,
@@ -118,4 +120,67 @@ export async function openAdminSession(
   await loginUser(page, DOCS_ADMIN.email, DOCS_ADMIN.password);
   await page.close();
   return context;
+}
+
+/** A documentation user of its own, for a picture that replaces or fills a whole profile. */
+export interface DocsUser {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+}
+
+/** Run `fn` with an API client signed in as DOCS_ADMIN. */
+async function asAdmin<T>(
+  browser: Browser,
+  fn: (api: ApiClient) => Promise<T>,
+): Promise<T> {
+  const admin = await openAdminSession(browser);
+  try {
+    const page = await admin.newPage();
+    await page.goto("/dashboard");
+    return await fn(apiFor(page));
+  } finally {
+    await admin.close();
+  }
+}
+
+/** Each capture owns only the account it created, including during parallel runs. */
+export async function openFreshDocsUser(browser: Browser, user: DocsUser) {
+  const email = user.email.replace("@", `+${randomUUID()}@`);
+  const created = await asAdmin(browser, (api) =>
+    api.post<{ id: string; upgraded: boolean }>("/admin/users", {
+      ...user,
+      email,
+      role: "user",
+    }),
+  );
+  if (!created.id || created.upgraded) {
+    throw new Error("Expected a new documentation account.");
+  }
+
+  let context: BrowserContext | undefined;
+  const close = async () => {
+    try {
+      await context?.close();
+    } finally {
+      await asAdmin(browser, (api) => api.delete(`/admin/users/${created.id}`));
+    }
+  };
+  try {
+    context = await browser.newContext({
+      ...DESKTOP_CONTEXT,
+      colorScheme: theme(),
+    });
+    const page = await context.newPage();
+    await loginUser(page, email, user.password);
+    await dismissNotificationPrompt(page);
+    await apiFor(page).patch("/users/preferences", { theme: "system" });
+    await page.evaluate(() => window.localStorage.removeItem("monize-theme"));
+    await page.close();
+    return { context, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }

@@ -286,6 +286,13 @@ npm run docs:screenshots -- -g warranties-list                    # one picture,
 docker compose -p monize-docs -f ../docker-compose.e2e.yml down -v
 ```
 
+Three pictures need a setting the e2e stack leaves out. Under the override's `backend`
+`environment`, set placeholder values for `EMAIL_RECEIPTS_GOOGLE_CLIENT_ID`,
+`EMAIL_RECEIPTS_GOOGLE_CLIENT_SECRET`, `EMAIL_RECEIPTS_MICROSOFT_CLIENT_ID`,
+`EMAIL_RECEIPTS_MICROSOFT_CLIENT_SECRET` (the Mailbox tab's Connect buttons) and
+`GOOGLE_PLACES_API_KEY` (the payee lookup button). Any non-empty text does: no sign-in or
+lookup is ever sent with them, and the pictures that would need an answer draw it from a fixture.
+
 After capturing, recompress the pictures without changing a pixel, which saves about a quarter
 of their size: `oxipng -o 3 --strip safe website/docs/images/*.png` (any lossless optimizer will
 do). A picture no page references fails `npm run docs:check`: retire it with the reference that

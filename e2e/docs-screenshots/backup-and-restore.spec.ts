@@ -1,12 +1,23 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { apiFor, open, scrollUnderHeader } from "../readme/session";
-import { cardOf, docShot, openAdminSession, openDocsSession } from "./capture";
+import { csrfToken } from "../helpers/api";
+import { E2E_DEFAULT_PASSWORD } from "../helpers/credentials";
+import {
+  cardOf,
+  docShot,
+  openAdminSession,
+  openDocsSession,
+  openFreshDocsUser,
+  type DocsUser,
+} from "./capture";
 
 // website/docs/backup-and-restore.md.
 //
-// Nothing here downloads a backup or restores one: the export prompt, the
-// restore form and the support backup dialog are opened, photographed and
-// cancelled. The restore form is shown holding a file whose first bytes are an
+// Nothing here restores into the demo user: the export prompt, the restore
+// form and the support backup dialog are opened, photographed and cancelled.
+// The one restore (the Restore Complete dialog, last in this file) runs as a
+// documentation user of its own, created empty for the run and deleted after
+// it, from a backup of the demo user's data. The restore form is shown holding a file whose first bytes are an
 // encrypted backup's signature, so it draws the extra password field; the file
 // is never sent.
 //
@@ -223,5 +234,61 @@ test.describe("Admin > Backups", () => {
     await docShot(adminPage, "backup-folder-browser", panel);
     await panel.getByRole("button", { name: "Cancel" }).click();
     await expect(select).toBeHidden();
+  });
+});
+
+/** The user the restore runs as: a restore replaces all of its user's data. */
+const RESTORE_USER: DocsUser = {
+  email: "jamie.chen@monize.example",
+  firstName: "Jamie",
+  lastName: "Chen",
+  password: E2E_DEFAULT_PASSWORD,
+};
+
+test.describe("a completed restore", () => {
+  let restorer: Awaited<ReturnType<typeof openFreshDocsUser>>;
+
+  test.afterAll(async () => {
+    await restorer?.close();
+  });
+
+  test("backup-restore-summary", async ({ browser }) => {
+    test.setTimeout(300_000);
+    // The demo user's data, exported unencrypted the way Download Backup does.
+    await page.goto("/dashboard");
+    const token = await csrfToken(page.request);
+    const exported = await page.request.post("/api/v1/backup/export", {
+      headers: token ? { "X-CSRF-Token": token } : {},
+      timeout: 120_000,
+    });
+    if (!exported.ok())
+      throw new Error(`The backup export failed (${exported.status()})`);
+    const backup = await exported.body();
+
+    restorer = await openFreshDocsUser(browser, RESTORE_USER);
+    const p = await restorer.context.newPage();
+    await open(p, "/settings");
+    const heading = p.getByRole("heading", {
+      name: "Backup & Restore",
+      level: 2,
+    });
+    await expect(heading).toBeVisible({ timeout: 30_000 });
+    const card = cardOf(heading);
+    await card.getByRole("button", { name: "Restore from Backup..." }).click();
+    await card.getByLabel("Select backup file").setInputFiles({
+      name: `monize-backup-${new Date().toISOString().slice(0, 10)}.json.gz`,
+      mimeType: "application/gzip",
+      buffer: backup,
+    });
+    await card
+      .getByPlaceholder("Enter your password")
+      .fill(RESTORE_USER.password);
+    await card.getByRole("button", { name: "Confirm Restore" }).click();
+    const dialog = p.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Restore Complete" }),
+    ).toBeVisible({ timeout: 240_000 });
+    await expect(dialog.getByText("Total records")).toBeVisible();
+    await docShot(p, "backup-restore-summary", dialog);
   });
 });
