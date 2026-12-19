@@ -26,6 +26,18 @@ describe('InfoTooltip', () => {
     expect(span).not.toHaveAttribute('title');
   });
 
+  it('collapses line breaks by default and keeps them when multiline', () => {
+    const { unmount } = render(<InfoTooltip text={'One\nTwo'} />);
+    expect(screen.getByRole('tooltip').className).toContain('whitespace-normal');
+    unmount();
+    render(<InfoTooltip text={'One\nTwo'} multiline />);
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.className).toContain('whitespace-pre-line');
+    expect(tooltip.className).not.toContain('whitespace-normal');
+    // Still the one string: the label a screen reader reads is the same text.
+    expect(screen.getByRole('button')).toHaveAttribute('aria-label', 'One\nTwo');
+  });
+
   it('applies bottom placement classes by default', () => {
     render(<InfoTooltip text="Tooltip" />);
     const tooltipEl = screen.getByRole('tooltip');

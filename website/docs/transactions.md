@@ -239,6 +239,8 @@ The density button above the list (labelled with the current density) adjusts ho
 - **Compact** -- Reduced padding, fits more transactions on screen
 - **Dense** -- Minimal padding for maximum data density, with single-letter statuses
 
+At Normal density a split transaction lists its largest lines under its **Split** label. At Compact and Dense the row keeps to one line, so hover over the **Split** label (or tap it, or move to it with the keyboard) to see every line of the split: its category or transfer account, its amount and its memo.
+
 ### Pagination
 
 Transactions are paginated at 50 per page. Use the controls above and below the list to go to the first, previous, next, or last page, or type a page number. On a phone, swipe left or right to turn the page.

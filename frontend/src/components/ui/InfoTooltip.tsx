@@ -55,6 +55,12 @@ interface InfoTooltipProps {
    * when the mark sits in something that scrolls.
    */
   trigger?: ReactNode;
+  /**
+   * Keep the line breaks in `text` (`whitespace-pre-line`): for help that is a
+   * short list, one item per line, such as a split's lines. Still one string,
+   * so the popover and the trigger's label cannot drift apart.
+   */
+  multiline?: boolean;
 }
 
 const POPOVER_WIDTH = 256; // matches w-64
@@ -136,6 +142,7 @@ export function InfoTooltip({
   usePortal = false,
   learnMore,
   trigger,
+  multiline = false,
 }: InfoTooltipProps) {
   const t = useTranslations('help');
   const iconRef = useRef<HTMLButtonElement>(null);
@@ -312,8 +319,7 @@ export function InfoTooltip({
 
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
-  const popoverBody =
-    'whitespace-normal rounded-md bg-gray-900 dark:bg-gray-700 px-2.5 py-2 text-xs font-normal leading-snug text-white shadow-lg';
+  const popoverBody = `${multiline ? 'whitespace-pre-line' : 'whitespace-normal'} rounded-md bg-gray-900 dark:bg-gray-700 px-2.5 py-2 text-xs font-normal leading-snug text-white shadow-lg`;
 
   const learnMoreLink = learnMore && (
     <HelpLink
