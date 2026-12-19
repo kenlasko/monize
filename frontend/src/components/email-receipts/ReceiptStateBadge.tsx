@@ -29,11 +29,20 @@ interface ReceiptStateBadgeProps {
 }
 
 /**
- * The state of a stored email as a pill; a `review` email shows what its request says,
- * and an email matched to a delivery shows Tracking (`listedReceiptState`).
+ * The state of a stored email as a pill; a `review` email shows what its request says.
+ * An email matched to a delivery always says Tracking: in place of a receipt state a
+ * person has nothing left to do with (`listedReceiptState`), beside one that still
+ * matters (an applied or waiting receipt that also feeds a delivery).
  */
 export function ReceiptStateBadge({ receipt }: ReceiptStateBadgeProps) {
   const t = useTranslations('emailReceipts.state');
   const state = listedReceiptState(receipt);
-  return <Badge variant={STATE_VARIANT[state]}>{t(state)}</Badge>;
+  const alsoTracking = state !== 'tracking' && Boolean(receipt.delivery);
+  if (!alsoTracking) return <Badge variant={STATE_VARIANT[state]}>{t(state)}</Badge>;
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      <Badge variant={STATE_VARIANT[state]}>{t(state)}</Badge>
+      <Badge variant={STATE_VARIANT.tracking}>{t('tracking')}</Badge>
+    </span>
+  );
 }

@@ -63,7 +63,7 @@ The **Emails** tab lists every email Monize has read, newest first, with the tra
 | **Waiting for the AI** | The email was handed to the AI and its answer has not arrived |
 | **Applied**, **Dismissed**, **Expired** | What became of its proposal |
 | **Waiting for its repayment** | A purchase email waiting for the repayment that pays for it (see [Linked Profiles](#linked-profiles-buy-now-pay-later)) |
-| **Tracking** | A shipping or order email Monize matched to a purchase, by its order number (**Ref #**), tracking number or sender; the row links to that purchase, and its package shows in the transaction (see [Delivery tracking](deliveries.md)) |
+| **Tracking** | A shipping or order email Monize matched to a purchase, by its order number (**Ref #**), tracking number or sender; the row links to that purchase, and its package shows in the transaction (see [Delivery tracking](deliveries.md)). Monize links it on its own and the link stays until you remove the event or stop tracking the package. An order confirmation that is also an applied receipt shows **Applied** and **Tracking** side by side |
 | **Ignored**, **Skipped** | Ignored by you or by its profile; skipped because it was too large or could not be decoded |
 
 Above the list:

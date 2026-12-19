@@ -281,12 +281,16 @@ enrichment as `attachmentCount`.
   emails" section with Link and Dismiss.
 - **Widget** `deliveries`: packages on the way, then the most recently
   delivered.
-- **Email Receipts**: an email whose event is on a delivery shows the state
-  **Tracking** and the transaction that delivery tracks, while its receipt
-  state is one a person has nothing left to do with (no profile, could not be
-  read, no or several transactions, another request open, ignored, or a
-  proposal dismissed, expired or missing). A receipt still waiting, applied or
-  a component keeps its own state. Derived on the client
+- **Email Receipts**: an email whose event is on a delivery always says
+  **Tracking** and shows the transaction that delivery tracks. Tracking
+  replaces a receipt state a person has nothing left to do with (no profile,
+  could not be read, no or several transactions, another request open,
+  ignored, or a proposal dismissed, expired or missing); beside a receipt
+  still waiting, applied or a component, both pills show. The link is made
+  automatically by the delivery pass, the rematch after a transaction write
+  and Reprocess, and lasts as long as the event stays on the delivery: only a
+  person's "remove", "Stop tracking", moving the event, or deleting the
+  transaction ends it. Derived on the client
   (`listedReceiptState`, `linkedReceiptTransaction`) from the list item's
   `delivery`; nothing is stored, and the receipt link
   (`email_receipts.transaction_id`) is not written, so a shipping email never
