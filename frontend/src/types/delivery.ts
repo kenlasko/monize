@@ -14,6 +14,12 @@
 export const TRACKING_NUMBER_MAX_LENGTH = 60;
 export const CARRIER_MAX_LENGTH = 40;
 
+/**
+ * Most unmatched delivery emails `GET /deliveries/unmatched` lists; a full list
+ * may have more behind it. Mirrored from `backend/src/deliveries/delivery-limits.ts`.
+ */
+export const UNMATCHED_LIST_LIMIT = 50;
+
 /** The six statuses, in the order a package moves through them. */
 export const DELIVERY_STATUSES = [
   'order_received',

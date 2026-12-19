@@ -18,31 +18,79 @@ export interface DeliveryTimelineEntry {
  * so both read null rather than a figure that grows without meaning.
  */
 export function buildDeliveryTimeline(delivery: DeliveryView, now: number): DeliveryTimelineEntry[] {
+  return timelineWithEvents(delivery, now).map(({ entry }) => entry);
+}
+
+/** The timeline, each change carrying the id of the event that started it. */
+function timelineWithEvents(delivery: DeliveryView, now: number): { eventId: string; entry: DeliveryTimelineEntry }[] {
   const events = [...delivery.events].sort(
     (a, b) => new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime(),
   );
-  const changes: { status: DeliveryStatus; at: string }[] = [];
+  const changes: { status: DeliveryStatus; at: string; eventId: string }[] = [];
   for (const event of events) {
     if (changes[changes.length - 1]?.status !== event.status) {
-      changes.push({ status: event.status, at: event.occurredAt });
+      changes.push({ status: event.status, at: event.occurredAt, eventId: event.id });
     }
   }
-  return changes.map((change, index) => {
-    const next = changes[index + 1];
-    if (next) {
-      return {
-        status: change.status,
-        at: change.at,
-        durationMs: Math.max(0, new Date(next.at).getTime() - new Date(change.at).getTime()),
-      };
-    }
-    const open = change.status !== 'delivered' && !delivery.stale;
+  return changes.map((change, index) => ({ eventId: change.eventId, entry: timelineEntry(changes, index, delivery, now) }));
+}
+
+/**
+ * The time spent in each status, keyed by the id of the event that started
+ * it: the figure a delivery's event list shows beside that event. An event
+ * that repeats the status before it is absent; a span with no end is null
+ * (see `buildDeliveryTimeline`).
+ */
+export function deliveryEventDurations(delivery: DeliveryView, now: number): Map<string, number | null> {
+  return new Map(timelineWithEvents(delivery, now).map(({ eventId, entry }) => [eventId, entry.durationMs]));
+}
+
+/**
+ * A package's whole journey: from its first status to its first "delivered"
+ * (`delivered`), or, still moving, from its first status to `now`
+ * (`onTheWay`). Null where no span is known: a package with one status only,
+ * one delivered with nothing before it, or one gone quiet (stale), whose end is
+ * unknown. A late email after delivery is not part of the journey.
+ */
+export interface DeliveryTotalTime {
+  state: 'delivered' | 'onTheWay';
+  ms: number;
+}
+
+export function deliveryTotalTime(delivery: DeliveryView, now: number): DeliveryTotalTime | null {
+  const timeline = buildDeliveryTimeline(delivery, now);
+  if (timeline.length === 0) return null;
+  const startMs = new Date(timeline[0].at).getTime();
+  const deliveredAt = timeline.findIndex((entry) => entry.status === 'delivered');
+  if (deliveredAt === 0) return null;
+  if (deliveredAt > 0) {
+    return { state: 'delivered', ms: Math.max(0, new Date(timeline[deliveredAt].at).getTime() - startMs) };
+  }
+  if (delivery.stale) return null;
+  return { state: 'onTheWay', ms: Math.max(0, now - startMs) };
+}
+
+function timelineEntry(
+  changes: readonly { status: DeliveryStatus; at: string }[],
+  index: number,
+  delivery: DeliveryView,
+  now: number,
+): DeliveryTimelineEntry {
+  const change = changes[index];
+  const next = changes[index + 1];
+  if (next) {
     return {
       status: change.status,
       at: change.at,
-      durationMs: open ? Math.max(0, now - new Date(change.at).getTime()) : null,
+      durationMs: Math.max(0, new Date(next.at).getTime() - new Date(change.at).getTime()),
     };
-  });
+  }
+  const open = change.status !== 'delivered' && !delivery.stale;
+  return {
+    status: change.status,
+    at: change.at,
+    durationMs: open ? Math.max(0, now - new Date(change.at).getTime()) : null,
+  };
 }
 
 const MINUTE = 60_000;

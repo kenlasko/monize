@@ -26,10 +26,13 @@ const PAGE = '/taxes/retirement-accounts';
 describe('1.24 retirement accounts tour', () => {
   it('is registered on the 1.24 line under a stable id', () => {
     expect(RELEASE_1_24_MINOR).toBe('1.24');
-    expect(RELEASE_1_24_TOURS.map((t) => t.id)).toEqual(['release-1.24.0/retirement-accounts']);
+    expect(RELEASE_1_24_TOURS.map((t) => t.id)).toEqual([
+      'release-1.24.0/retirement-accounts',
+      'release-1.24.0/package-deliveries',
+    ]);
     expect(tour.version).toBe('1.24');
     expect(getTourById(tour.id)).toBe(tour);
-    expect(getReleaseTours('1.24.0').map((t) => t.id)).toEqual([tour.id]);
+    expect(getReleaseTours('1.24.0').map((t) => t.id)).toContain(tour.id);
     expect(getReleaseTours('1.23.0').map((t) => t.id)).not.toContain(tour.id);
   });
 

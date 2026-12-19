@@ -11,8 +11,8 @@ import { docShot, openDocsSession } from "./capture";
 // out for delivery, a Best Buy order in transit and an IKEA order delivered.
 // Each purchase is looked up first and given its events only when it has no
 // delivery yet, so the second theme's run and every later run change nothing.
-// No dialog is saved. The report's "Unmatched emails" section needs stored
-// emails, which the API cannot create, so it shows its empty state.
+// No dialog is saved. The Deliveries tab's "Unmatched emails" section needs
+// stored emails, which the API cannot create, so it shows its empty state.
 
 // A first visit to a route compiles it on the development server: minutes, not seconds.
 test.describe.configure({ timeout: 360_000 });
@@ -185,17 +185,23 @@ test("deliveries-stepper", async () => {
   await page.keyboard.press("Escape");
 });
 
-test("deliveries-report", async () => {
-  await page.goto("/reports/delivery-status");
+test("deliveries-tab", async () => {
+  await page.goto("/email-receipts?tab=deliveries");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
     timeout: 90_000,
   });
-  await expect(page.getByTestId("delivery-report-row").first()).toBeVisible({
+  await expect(page.getByTestId("delivery-stat-tile").first()).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(page.getByTestId("delivery-package-card").first()).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(page.getByTestId("deliveries-time-chart")).toBeVisible({
     timeout: 90_000,
   });
   await expect(page.locator(".animate-spin, .animate-pulse")).toHaveCount(0, {
     timeout: 90_000,
   });
   await waitForReady(page);
-  await docShot(page, "deliveries-report");
+  await docShot(page, "deliveries-tab");
 });

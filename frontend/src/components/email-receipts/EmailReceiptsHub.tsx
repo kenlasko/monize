@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { DeliveriesTab } from '@/components/deliveries/DeliveriesTab';
 import { EmailReceiptsManager } from '@/components/email-receipts/EmailReceiptsManager';
 import { EmailReceiptsOverview } from '@/components/email-receipts/EmailReceiptsOverview';
 import { MailboxSection } from '@/components/email-receipts/MailboxSection';
@@ -11,11 +12,11 @@ import { useDemoMode } from '@/hooks/useDemoMode';
 import { normalizeDomainFilter } from '@/lib/email-receipts-format';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
-export const EMAIL_RECEIPTS_TABS = ['overview', 'mailbox', 'profiles', 'emails'] as const;
+export const EMAIL_RECEIPTS_TABS = ['overview', 'mailbox', 'profiles', 'emails', 'deliveries'] as const;
 export type EmailReceiptsTab = (typeof EMAIL_RECEIPTS_TABS)[number];
 
 /**
- * The tab a URL names: `?tab=` if it is one of the four; otherwise the Emails tab
+ * The tab a URL names: `?tab=` if it is one of `EMAIL_RECEIPTS_TABS`; otherwise the Emails tab
  * when the link carries `?domain=` (the page's older shape, still linked from the
  * review inbox and from notifications), otherwise the Overview.
  */
@@ -33,7 +34,8 @@ const ID_PREFIX = 'email-receipts';
  * the OAuth callback's return all land on the right one; a tab is mounted only once
  * it is opened. The mailbox is a credential and the profiles are written against the
  * owner's own mail, so the demo account gets the explanation on those two tabs and none
- * of their controls.
+ * of their controls. Deliveries are the packages the shipping emails track, the same
+ * owner-only feature (the route's layout turns a delegate away).
  */
 export function EmailReceiptsHub() {
   const t = useTranslations('emailReceipts.hub');
@@ -99,6 +101,9 @@ export function EmailReceiptsHub() {
         </TabPanel>
         <TabPanel idPrefix={ID_PREFIX} tabKey="emails" isActive={tab === 'emails'}>
           <EmailReceiptsManager />
+        </TabPanel>
+        <TabPanel idPrefix={ID_PREFIX} tabKey="deliveries" isActive={tab === 'deliveries'}>
+          <DeliveriesTab />
         </TabPanel>
       </div>
     </div>

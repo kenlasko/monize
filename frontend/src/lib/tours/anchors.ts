@@ -68,6 +68,9 @@ export const TOUR_ANCHORS = {
   transactionFxConversion: 'transaction-fx-conversion',
   transactionFormActions: 'transaction-form-actions',
   transactionWarrantiesLine: 'transaction-warranties-line',
+  // The Reference Number field (its label, help and input), shared by the
+  // normal and split layouts, which never render together.
+  transactionReferenceNumber: 'transaction-reference-number',
 
   // Securities (the detail page)
   securityDetailSummary: 'security-detail-summary',
@@ -130,6 +133,15 @@ export const TOUR_ANCHORS = {
   emailReceiptsTabs: 'email-receipts-tabs',
   emailReceiptsUncovered: 'email-receipts-uncovered',
   emailReceiptsProfiles: 'email-receipts-profiles',
+  emailReceiptsOverviewCharts: 'email-receipts-overview-charts',
+
+  // Deliveries tab of Email Receipts: the stat tiles, the status donut, the
+  // package list (Current / Past, or the empty state when nothing is tracked)
+  // and the unmatched emails section (drawn in every state).
+  deliveriesSummary: 'deliveries-summary',
+  deliveriesStatusChart: 'deliveries-status-chart',
+  deliveriesList: 'deliveries-list',
+  deliveriesUnmatched: 'deliveries-unmatched',
 
   // Deleted transactions: the Transactions header link, the audit page's
   // filter row, its "show replaced" switch and its results card (drawn in

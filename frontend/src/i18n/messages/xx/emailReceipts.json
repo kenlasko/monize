@@ -1250,7 +1250,8 @@
       "overview": "[XX-Overview-XX]",
       "emails": "[XX-Emails-XX]",
       "profiles": "[XX-Profiles-XX]",
-      "mailbox": "[XX-Mailbox-XX]"
+      "mailbox": "[XX-Mailbox-XX]",
+      "deliveries": "[XX-Deliveries-XX]"
     },
     "demoRestricted": {
       "heading": "[XX-Restricted in Demo Mode-XX]",
@@ -1280,6 +1281,7 @@
       "body": "[XX-The request failed, so nothing here may be taken as empty. Try again.-XX]",
       "retry": "[XX-Try again-XX]"
     },
+    "emailCount": "[XX-{count, plural, one {{formatted} email} other {{formatted} emails}}-XX]",
     "mailbox": {
       "title": "[XX-Mailbox-XX]",
       "none": "[XX-No mailbox is connected yet.-XX]",
@@ -1300,29 +1302,36 @@
       "lastError": "[XX-Last error: {error}-XX]"
     },
     "emails": {
-      "title": "[XX-Emails-XX]",
-      "stored": "[XX-stored-XX]",
-      "processable": "[XX-{count, plural, one {# email can be processed again} other {# emails can be processed again}}.-XX]",
+      "title": "[XX-Stored emails-XX]",
       "open": "[XX-Open the emails-XX]"
     },
+    "processable": {
+      "title": "[XX-Can be processed again-XX]",
+      "help": "[XX-Emails waiting to be read, or without a result yet that a new profile or transaction can still change.-XX]"
+    },
     "proposals": {
-      "title": "[XX-Proposals-XX]",
-      "waiting": "[XX-waiting for your approval-XX]",
+      "title": "[XX-Proposals waiting-XX]",
       "review": "[XX-Review the proposals-XX]",
       "open": "[XX-Open the review inbox-XX]"
     },
     "profiles": {
-      "title": "[XX-Profiles-XX]",
-      "approved": "[XX-approved-XX]",
-      "drafts": "[XX-{count, plural, one {# draft waits for your approval} other {# drafts wait for your approval}}.-XX]",
+      "title": "[XX-Approved profiles-XX]",
+      "drafts": "[XX-{count, plural, one {{formatted} draft waits for your approval} other {{formatted} drafts wait for your approval}}.-XX]",
       "manage": "[XX-Open the profiles-XX]"
+    },
+    "status": {
+      "title": "[XX-Emails by status-XX]",
+      "total": "[XX-Stored-XX]",
+      "tooltip": "[XX-{count} ({share} of the stored emails)-XX]",
+      "none": "[XX-No emails are stored yet.-XX]",
+      "noneBody": "[XX-Emails appear here once the mailbox has been read or archived emails are imported.-XX]"
     },
     "uncovered": {
       "title": "[XX-Senders without a profile-XX]",
       "help": "[XX-These senders sent emails no profile reads. Create a profile for one: the wizard on the Profiles tab walks you through it.-XX]",
       "none": "[XX-Every sender of the stored emails is covered by a profile.-XX]",
-      "row": "[XX-{domain} ({count, plural, one {# email} other {# emails}})-XX]",
-      "create": "[XX-Create a profile-XX]"
+      "create": "[XX-Create a profile-XX]",
+      "createFor": "[XX-Create a profile for {domain}-XX]"
     }
   },
   "wizard": {
