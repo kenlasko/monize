@@ -85,6 +85,7 @@ vi.mock('@/lib/auth', () => ({
 
 const mockGetAll = vi.fn();
 const mockGetDailyBalances = vi.fn();
+const mockListStatements = vi.fn();
 const mockGetReconciliationData = vi.fn();
 const mockBulkReconcile = vi.fn();
 const mockScheduledGetAll = vi.fn();
@@ -97,6 +98,12 @@ vi.mock('@/lib/accounts', () => ({
   accountsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
     getDailyBalances: (...args: any[]) => mockGetDailyBalances(...args),
+  },
+}));
+
+vi.mock('@/lib/account-statements', () => ({
+  accountStatementsApi: {
+    list: (...args: any[]) => mockListStatements(...args),
   },
 }));
 
@@ -261,6 +268,19 @@ const mockReconciliationData = {
   difference: 300,
 };
 
+// A statement long before any statement date a test picks.
+const previousStatementRow = {
+  id: 'st-1',
+  accountId: 'acc-1',
+  statementDate: '2001-01-31',
+  periodStart: null,
+  statementBalance: 1234.56,
+  currencyCode: 'USD',
+  attachmentCount: 0,
+  createdAt: '2001-02-01T00:00:00Z',
+  updatedAt: '2001-02-01T00:00:00Z',
+};
+
 describe('ReconcilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -269,6 +289,10 @@ describe('ReconcilePage', () => {
     // No ledger balance by default, so the statement balance stays what each
     // test types.
     mockGetDailyBalances.mockResolvedValue([]);
+    // The previous statement stays loading unless a test answers it: most
+    // tests pick an account without waiting, and an answer landing after the
+    // test would be an update outside act().
+    mockListStatements.mockReturnValue(new Promise(() => {}));
     mockGetReconciliationData.mockResolvedValue(mockReconciliationData);
     mockBulkReconcile.mockResolvedValue({ reconciled: 2 });
     mockScheduledGetAll.mockResolvedValue([]);
@@ -278,6 +302,55 @@ describe('ReconcilePage', () => {
   });
 
   describe('Setup Step', () => {
+    describe('previous statement balance', () => {
+      async function chooseChecking() {
+        render(<ReconcilePage />);
+        await waitFor(() => expect(accountOption(/Checking/)).toBeInTheDocument(), { timeout: 3000 });
+        await act(async () => {
+          fireEvent.change(getSelectByLabel('Account'), { target: { value: 'acc-1' } });
+        });
+      }
+
+      it('shows the ending balance of the newest statement before this one', async () => {
+        mockListStatements.mockResolvedValue([previousStatementRow]);
+        await chooseChecking();
+        expect(mockListStatements).toHaveBeenCalledWith('acc-1');
+        expect(await screen.findByTestId('previous-statement')).toHaveTextContent(
+          /^Previous statement \(.+\) ended at \$1234\.56\. This statement should open at that balance\.$/,
+        );
+      });
+
+      it('says a previous statement has no balance rather than showing zero', async () => {
+        mockListStatements.mockResolvedValue([{ ...previousStatementRow, statementBalance: null }]);
+        await chooseChecking();
+        expect(await screen.findByTestId('previous-statement')).toHaveTextContent(
+          /was recorded without an ending balance/,
+        );
+        expect(screen.getByTestId('previous-statement')).not.toHaveTextContent('$0.00');
+      });
+
+      it('says when the account has no earlier statement', async () => {
+        mockListStatements.mockResolvedValue([]);
+        await chooseChecking();
+        expect(await screen.findByTestId('previous-statement')).toHaveTextContent(
+          'No earlier statement is recorded for this account.',
+        );
+      });
+
+      it('says a failed read failed, never that there is no statement, and retries', async () => {
+        mockListStatements.mockRejectedValueOnce(new Error('down'));
+        await chooseChecking();
+        const line = await screen.findByTestId('previous-statement');
+        expect(line).toHaveTextContent('Could not load the previous statement.');
+        expect(line).not.toHaveTextContent('No earlier statement');
+        mockListStatements.mockResolvedValue([previousStatementRow]);
+        await act(async () => {
+          fireEvent.click(within(line).getByRole('button', { name: 'Try again' }));
+        });
+        expect(await screen.findByText(/ended at \$1234\.56/)).toBeInTheDocument();
+      });
+    });
+
     it('renders the page header with title', async () => {
       render(<ReconcilePage />);
       await waitFor(() => {
@@ -540,6 +613,14 @@ describe('ReconcilePage', () => {
       expect(selectAll.parentElement).toBe(selectNone.parentElement);
       expect(selectAll.parentElement).not.toContainElement(
         screen.getByText('Add Transaction'),
+      );
+    });
+
+    it('captions the statement balance with the previous statement\'s ending balance', async () => {
+      mockListStatements.mockResolvedValue([previousStatementRow]);
+      await advanceToReconcileStep();
+      expect(within(screen.getByTestId('reconcile-summary')).getByTestId('previous-statement')).toHaveTextContent(
+        /^Previous: \$1234\.56 on /,
       );
     });
 

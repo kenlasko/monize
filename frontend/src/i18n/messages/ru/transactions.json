@@ -204,6 +204,10 @@
       "deleteButton": "Удалить",
       "viewInAccountTitle": "Нажмите, чтобы открыть в {name}",
       "splitWithCount": "Разделённая ({count})",
+      "splitTooltipHeading": "{count, plural, one {# часть разбивки} few {# части разбивки} many {# частей разбивки} other {# части разбивки}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "сумма неизвестна",
       "overBudgetTitle": "Превышение бюджета: использовано {percent} ({spent} / {budgeted})",
       "approachingLimitTitle": "Приближение к лимиту: использовано {percent} (осталось {remaining})",
       "overBudgetTitleIn": "{name}: Превышение бюджета, использовано {percent} ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Полученная сумма ({currency})",
       "payeeOptional": "Получатель (необязательно)",
       "categoryOptional": "Категория (необязательно)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "Номер заказа, чека или подтверждения. Указывайте здесь номер заказа из магазина: по нему «Чеки из электронной почты» сопоставляют письма об отправке с этой покупкой, и доставка посылки отслеживается в этой проводке."
     },
     "placeholders": {
       "selectAccount": "Выберите счёт...",

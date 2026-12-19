@@ -5,6 +5,7 @@
   "package": "Paket {number}",
   "trackingNumber": "Sendungsnummer {number}",
   "carrier": "Versanddienstleister {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Bestellung eingegangen",
     "ready_to_ship": "Versandbereit",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (erreicht)",
     "notReached": " (nicht erreicht)"
+  },
+  "duration": {
+    "days": "{days} T {hours} Std.",
+    "hours": "{hours} Std. {minutes} Min.",
+    "minutes": "{minutes} Min.",
+    "lessThanMinute": "Unter 1 Min."
   },
   "source": {
     "email": "E-Mail",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Lieferereignisse",
     "remove": "Ereignis „{status}“ entfernen",
-    "removeTitle": "Dieses Ereignis entfernen"
+    "removeTitle": "Dieses Ereignis entfernen",
+    "timeIn": "{duration} im Status „{status}“"
   },
   "stopDialog": {
     "title": "Verfolgung beenden?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Ereignis entfernt",
     "eventRemoveFailed": "Ereignis konnte nicht entfernt werden"
   },
-  "report": {
-    "tabsLabel": "Lieferstatus",
-    "current": "Aktuell",
-    "past": "Vergangen",
+  "tab": {
     "loadFailed": "Ihre Lieferungen konnten nicht geladen werden.",
-    "emptyCurrent": "Es sind keine Pakete unterwegs.",
-    "emptyPast": "Keine früheren Lieferungen.",
-    "noPayee": "—",
-    "noRecentUpdate": "Keine aktuelle Aktualisierung",
-    "timeline": "Verlauf",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Buchung für {payee} öffnen",
-    "duration": {
-      "days": "{days} T {hours} Std.",
-      "hours": "{hours} Std. {minutes} Min.",
-      "minutes": "{minutes} Min.",
-      "lessThanMinute": "Unter 1 Min."
+    "packages": {
+      "title": "Pakete",
+      "tabsLabel": "Aktuelle oder frühere Pakete",
+      "current": "Aktuell",
+      "past": "Vergangen",
+      "emptyCurrent": "Es sind keine Pakete unterwegs.",
+      "emptyPast": "Keine früheren Lieferungen."
     },
+    "empty": {
+      "title": "Noch keine Pakete verfolgt",
+      "description": "Monize verfolgt einen Einkauf von selbst, sobald eine Versand-E-Mail in Ihrem Postfach dazu passt. Tragen Sie die Bestellnummer in die Referenznummer der Buchung ein, damit die E-Mails sie finden."
+    },
+    "summary": {
+      "label": "Lieferübersicht",
+      "awaitingShipment": "Wartet auf Versand",
+      "inTransit": "Unterwegs",
+      "outForDelivery": "In Zustellung",
+      "deliveredRecently": "Zugestellt, letzte {days} Tage",
+      "needsAttention": "Erfordert Aufmerksamkeit",
+      "needsAttentionHint": "{stale} ohne aktuelle Aktualisierung, {unmatched} nicht zugeordnet",
+      "needsAttentionUnknown": "Die nicht zugeordneten E-Mails konnten nicht geladen werden.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Pakete unterwegs nach Status",
+      "label": "Pakete unterwegs, nach Status",
+      "total": "Unterwegs",
+      "value": "{count, plural, one {# Paket} other {# Pakete}} ({share})",
+      "empty": "Derzeit ist nichts unterwegs."
+    },
+    "timeChart": {
+      "title": "Durchschnittliche Zeit in jedem Status",
+      "subtitle": "Über Ihre letzten {count, plural, one {# zugestellte Paket} other {# zugestellten Pakete}}.",
+      "toDeliver": "Von der Bestellung bis zur Haustür: durchschnittlich {days} Tage",
+      "days": "{days} Tage",
+      "samples": "{count, plural, one {Gemessen an # Paket} other {Gemessen an # Paketen}}",
+      "empty": "Sobald ein Paket zugestellt ist, wird hier die Zeit angezeigt, die es in jedem Status verbracht hat."
+    },
+    "totalTime": {
+      "delivered": "Zugestellt in {duration}",
+      "onTheWay": "Seit {duration} unterwegs"
+    },
+    "noRecentUpdate": "Keine aktuelle Aktualisierung",
+    "openTransaction": "Buchung für {payee} öffnen",
+    "progressLabel": "Fortschritt des Pakets von {payee}",
     "unmatched": {
       "title": "Nicht zugeordnete E-Mails",
       "description": "Liefer-E-Mails, die keinem Einkauf zugeordnet werden konnten.",

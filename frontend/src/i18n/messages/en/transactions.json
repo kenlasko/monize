@@ -204,6 +204,10 @@
       "deleteButton": "Delete",
       "viewInAccountTitle": "Click to view in {name}",
       "splitWithCount": "Split ({count})",
+      "splitTooltipHeading": "{count, plural, one {# split line} other {# split lines}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "amount unknown",
       "overBudgetTitle": "Over budget: {percent} used ({spent} / {budgeted})",
       "approachingLimitTitle": "Approaching limit: {percent} used ({remaining} remaining)",
       "overBudgetTitleIn": "{name} is over budget: {percent} used ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Amount Received ({currency})",
       "payeeOptional": "Payee (optional)",
       "categoryOptional": "Category (optional)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "The order, cheque or confirmation number. Keep a shop's order number here: Email Receipts matches shipping emails to this purchase by it, so the package's delivery is tracked on this transaction."
     },
     "placeholders": {
       "selectAccount": "Select account...",

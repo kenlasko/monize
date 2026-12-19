@@ -5,6 +5,7 @@
   "package": "Pakket {number}",
   "trackingNumber": "Trackingnummer {number}",
   "carrier": "Vervoerder {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Bestelling ontvangen",
     "ready_to_ship": "Klaar voor verzending",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (bereikt)",
     "notReached": " (niet bereikt)"
+  },
+  "duration": {
+    "days": "{days}d {hours}u",
+    "hours": "{hours}u {minutes}m",
+    "minutes": "{minutes}m",
+    "lessThanMinute": "Minder dan 1m"
   },
   "source": {
     "email": "E-mail",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Bezorggebeurtenissen",
     "remove": "De gebeurtenis {status} verwijderen",
-    "removeTitle": "Deze gebeurtenis verwijderen"
+    "removeTitle": "Deze gebeurtenis verwijderen",
+    "timeIn": "{duration} in {status}"
   },
   "stopDialog": {
     "title": "Stoppen met volgen?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Gebeurtenis verwijderd",
     "eventRemoveFailed": "De gebeurtenis kon niet worden verwijderd"
   },
-  "report": {
-    "tabsLabel": "Bezorgstatus",
-    "current": "Huidig",
-    "past": "Eerder",
+  "tab": {
     "loadFailed": "Je bezorgingen konden niet worden geladen.",
-    "emptyCurrent": "Er zijn geen pakketten onderweg.",
-    "emptyPast": "Geen eerdere bezorgingen.",
-    "noPayee": "—",
-    "noRecentUpdate": "Geen recente update",
-    "timeline": "Tijdlijn",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "De transactie voor {payee} openen",
-    "duration": {
-      "days": "{days}d {hours}u",
-      "hours": "{hours}u {minutes}m",
-      "minutes": "{minutes}m",
-      "lessThanMinute": "Minder dan 1m"
+    "packages": {
+      "title": "Pakketten",
+      "tabsLabel": "Huidige of eerdere pakketten",
+      "current": "Huidig",
+      "past": "Eerder",
+      "emptyCurrent": "Er zijn geen pakketten onderweg.",
+      "emptyPast": "Geen eerdere bezorgingen."
     },
+    "empty": {
+      "title": "Nog geen pakketten gevolgd",
+      "description": "Monize volgt een aankoop vanzelf zodra een verzendmail in je mailbox erbij past. Zet het bestelnummer in het referentienummer van de transactie, zodat de e-mails de aankoop kunnen vinden."
+    },
+    "summary": {
+      "label": "Overzicht van bezorgingen",
+      "awaitingShipment": "Wacht op verzending",
+      "inTransit": "Onderweg",
+      "outForDelivery": "Wordt bezorgd",
+      "deliveredRecently": "Bezorgd, laatste {days} dagen",
+      "needsAttention": "Vraagt aandacht",
+      "needsAttentionHint": "{stale} zonder recente update, {unmatched} niet gekoppeld",
+      "needsAttentionUnknown": "De niet-gekoppelde e-mails konden niet worden geladen.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Pakketten onderweg per status",
+      "label": "Pakketten onderweg, per status",
+      "total": "Onderweg",
+      "value": "{count, plural, one {# pakket} other {# pakketten}} ({share})",
+      "empty": "Er is op dit moment niets onderweg."
+    },
+    "timeChart": {
+      "title": "Gemiddelde tijd per status",
+      "subtitle": "Over {count, plural, one {je laatste bezorgde pakket} other {je laatste # bezorgde pakketten}}.",
+      "toDeliver": "Van bestelling tot voordeur: gemiddeld {days} dagen",
+      "days": "{days} dagen",
+      "samples": "{count, plural, one {Gemeten op # pakket} other {Gemeten op # pakketten}}",
+      "empty": "Zodra een pakket is bezorgd, zie je hier hoe lang het in elke status was."
+    },
+    "totalTime": {
+      "delivered": "Bezorgd in {duration}",
+      "onTheWay": "Al {duration} onderweg"
+    },
+    "noRecentUpdate": "Geen recente update",
+    "openTransaction": "De transactie voor {payee} openen",
+    "progressLabel": "Voortgang van het pakket van {payee}",
     "unmatched": {
       "title": "Niet-gekoppelde e-mails",
       "description": "Bezorg-e-mails die niet aan een aankoop konden worden gekoppeld.",

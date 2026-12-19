@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Eindsaldo afschrift",
     "start": "Afstemming starten"
   },
+  "previousStatement": {
+    "balance": "Het vorige afschrift ({date}) eindigde op {amount}. Dit afschrift hoort met dat saldo te beginnen.",
+    "balanceShort": "Vorige: {amount} op {date}",
+    "noBalance": "Het vorige afschrift ({date}) is vastgelegd zonder eindsaldo.",
+    "noBalanceShort": "Vorige ({date}): geen saldo vastgelegd",
+    "none": "Voor deze rekening is geen eerder afschrift vastgelegd.",
+    "loadFailed": "Het vorige afschrift kon niet worden geladen.",
+    "retry": "Opnieuw proberen"
+  },
   "summary": {
     "statementBalance": "Afschriftsaldo",
     "reconciledBalance": "Afgestemd saldo",

@@ -759,6 +759,52 @@
             "body": "Utwórz plan, kiedy zechcesz, i wprowadzaj limit każdego roku, gdy go poznasz. Przewodnik opisuje przenoszony zapas, wpłaty pracodawcy i nie tylko."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Dostawy paczek",
+        "steps": {
+          "welcome": {
+            "title": "Śledź swoje paczki",
+            "body": "Monize może pokazać, gdzie są rzeczy, które kupiłeś. Czyta e-maile o wysyłce, które trafiają do skrzynki **Paragony z e-maili**, takie jak „Twoje zamówienie zostało wysłane” czy „doręczono”, dopasowuje każdy do zakupu, którego dotyczy, i śledzi paczkę aż pod Twoje drzwi. Dostawa nigdy nie przenosi pieniędzy i nie zmienia transakcji. Ta prezentacja pokazuje, gdzie wszystko jest."
+          },
+          "dashboardWidget": {
+            "title": "Dostawy na pulpicie",
+            "body": "Wybierz **Dostosuj**, następnie **Dodaj widżet**, wskaż **Dostawy** i wybierz **Gotowe**. Widżet pokazuje paczki w drodze, a potem ostatnio doręczone, a jego tytuł otwiera kartę Dostawy."
+          },
+          "tab": {
+            "title": "Karta Dostawy",
+            "body": "Każda śledzona paczka jest na karcie **Dostawy** w **Narzędzia**, **Paragony z e-maili**. Monize znajduje zakup dla e-maila po znanym już numerze przesyłki, po paragonie połączonym z transakcją, po numerze zamówienia w polu **Nr ref.** transakcji albo po stronie sklepu zapisanej przy odbiorcy."
+          },
+          "summary": {
+            "title": "Gdzie są Twoje paczki",
+            "body": "Kafelki liczą paczki czekające na wysyłkę, w drodze, w doręczeniu i doręczone w ciągu ostatnich 30 dni. **Wymaga uwagi** sumuje paczki bez niedawnej aktualizacji i e-maile, które do niczego nie pasowały. Pod nimi wykres pierścieniowy pokazuje paczki w drodze według statusu, a wykres obok pokazuje, jak długo doręczone paczki pozostawały w każdym statusie.",
+            "fallbackBody": "Nic nie jest jeszcze śledzone. Gdy Monize dopasuje e-mail o wysyłce do zakupu, kafelki będą tu liczyć Twoje paczki czekające na wysyłkę, w drodze, w doręczeniu i niedawno doręczone, a **Wymaga uwagi** policzy te bez niedawnej aktualizacji i e-maile, które do niczego nie pasowały. Pod nimi wykres pierścieniowy pokazuje paczki w drodze według statusu, a wykres obok pokazuje, jak długo trwał każdy status."
+          },
+          "packages": {
+            "title": "Twoje paczki",
+            "body": "**Bieżące** to paczki w drodze, a **Przeszłe** to paczki doręczone oraz te, do których przez 30 dni nie przyszedł nowy e-mail. Każda karta pokazuje zakup, pasek kroków od przyjęcia zamówienia do doręczenia i e-maile stojące za każdym krokiem. Kliknij odbiorcę, aby otworzyć transakcję. Dopóki nic nie jest śledzone, ta sekcja o tym informuje."
+          },
+          "unmatched": {
+            "title": "Niedopasowane e-maile",
+            "body": "Czeka tu e-mail o dostawie, z którego Monize odczytało status, ale którego nie udało się dopasować do zakupu. Wybierz zakup, którego dotyczy, i kliknij **Powiąż** albo kliknij **Odrzuć**, jeśli e-mail nie dotyczy niczego Twojego."
+          },
+          "newTransaction": {
+            "title": "Numer zamówienia to klucz",
+            "body": "Najpewniejszy sposób, by e-mail o wysyłce znalazł swój zakup, to numer zamówienia sklepu w transakcji. Wybierz **+ Nowa transakcja**, aby zobaczyć, gdzie go wpisać."
+          },
+          "referenceNumber": {
+            "title": "Numer referencyjny",
+            "body": "Wpisz numer zamówienia sklepu w polu **Numer referencyjny** (**Nr ref.**). Gdy e-mail o wysyłce wymieni ten numer, Monize połączy paczkę z tym zakupem. Musi mieć co najmniej cztery znaki. Czytnik paragonów wpisuje go, gdy może, a **?** obok etykiety zawsze go objaśnia."
+          },
+          "closeForm": {
+            "title": "Zamknij formularz",
+            "body": "Wybierz **Anuluj**, aby zamknąć go bez zapisywania, albo zapisz transakcję, jeśli jest prawdziwa. Gdy zapisany zakup ma paczkę, jego formularz otwiera się z sekcją **Dostawa** na górze: paskiem kroków dla każdej paczki i zdarzeniami za nim, z przyciskami **Zaktualizuj status** i **Zakończ śledzenie**."
+          },
+          "done": {
+            "title": "Gotowe",
+            "body": "Podłącz skrzynkę w **Paragony z e-maili**, jeśli jeszcze tego nie zrobiłeś, i zapisuj numery zamówień w polu **Nr ref.**. Resztą zajmie się Monize, gdy będą przychodzić e-maile o wysyłce. Przewodnik wyjaśnia, jak działa dopasowywanie, zamówienia z kilkoma paczkami i nie tylko."
+          }
+        }
       }
     }
   },

@@ -51,6 +51,7 @@ export const DOCS_LINKS = {
   },
   dashboard: { page: 'dashboard' },
   dashboardEditMode: { page: 'dashboard', section: 'customizing-your-dashboard' },
+  deliveries: { page: 'deliveries' },
   emailReceipts: { page: 'email-receipts' },
   helpInApp: { page: 'getting-started', section: 'getting-help-in-the-app' },
   commandPalette: { page: 'getting-started', section: 'searching-the-guide' },

@@ -204,6 +204,10 @@
       "deleteButton": "削除",
       "viewInAccountTitle": "クリックして{name}で表示",
       "splitWithCount": "分割（{count}）",
+      "splitTooltipHeading": "{count, plural, one {分割行 # 件} other {分割行 # 件}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount}（{memo}）",
+      "splitAmountUnknown": "金額不明",
       "overBudgetTitle": "予算超過：{percent} 使用（{spent} / {budgeted}）",
       "approachingLimitTitle": "上限に近づいています：{percent} 使用（残り {remaining}）",
       "overBudgetTitleIn": "{name}：予算超過、{percent} 使用（{spent} / {budgeted}）",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "受取金額 ({currency})",
       "payeeOptional": "支払先（任意）",
       "categoryOptional": "カテゴリ（任意）"
+    },
+    "fieldHelp": {
+      "referenceNumber": "注文番号、小切手番号、または確認番号。ショップの注文番号はここに入力してください。メールレシートはこの番号で発送メールをこの購入に照合し、荷物の配送をこの取引で追跡します。"
     },
     "placeholders": {
       "selectAccount": "口座を選択...",

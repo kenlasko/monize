@@ -5,6 +5,7 @@
   "package": "荷物 {number}",
   "trackingNumber": "追跡番号 {number}",
   "carrier": "配送業者 {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "注文受付",
     "ready_to_ship": "出荷準備中",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (到達済み)",
     "notReached": " (未到達)"
+  },
+  "duration": {
+    "days": "{days}日{hours}時間",
+    "hours": "{hours}時間{minutes}分",
+    "minutes": "{minutes}分",
+    "lessThanMinute": "1分未満"
   },
   "source": {
     "email": "メール",
@@ -44,7 +51,8 @@
   "events": {
     "title": "配送イベント",
     "remove": "{status}のイベントを削除",
-    "removeTitle": "このイベントを削除"
+    "removeTitle": "このイベントを削除",
+    "timeIn": "{status}で{duration}"
   },
   "stopDialog": {
     "title": "追跡を停止しますか?",
@@ -61,24 +69,53 @@
     "eventRemoved": "イベントを削除しました",
     "eventRemoveFailed": "イベントを削除できませんでした"
   },
-  "report": {
-    "tabsLabel": "配送状況",
-    "current": "現在",
-    "past": "過去",
+  "tab": {
     "loadFailed": "配送を読み込めませんでした。",
-    "emptyCurrent": "配送中の荷物はありません。",
-    "emptyPast": "過去の配送はありません。",
-    "noPayee": "—",
-    "noRecentUpdate": "最近の更新なし",
-    "timeline": "タイムライン",
-    "statusSince": "{status}、{time}",
-    "openTransaction": "{payee}の取引を開く",
-    "duration": {
-      "days": "{days}日{hours}時間",
-      "hours": "{hours}時間{minutes}分",
-      "minutes": "{minutes}分",
-      "lessThanMinute": "1分未満"
+    "packages": {
+      "title": "荷物",
+      "tabsLabel": "現在または過去の荷物",
+      "current": "現在",
+      "past": "過去",
+      "emptyCurrent": "配送中の荷物はありません。",
+      "emptyPast": "過去の配送はありません。"
     },
+    "empty": {
+      "title": "まだ追跡中の荷物はありません",
+      "description": "メールボックスの発送メールが購入と一致すると、Monize が自動的にその購入を追跡します。メールが購入を見つけられるよう、取引の参照番号に注文番号を入力しておいてください。"
+    },
+    "summary": {
+      "label": "配送の概要",
+      "awaitingShipment": "発送待ち",
+      "inTransit": "輸送中",
+      "outForDelivery": "配達中",
+      "deliveredRecently": "配達完了 (過去{days}日間)",
+      "needsAttention": "要確認",
+      "needsAttentionHint": "最近の更新なし: {stale}、未照合: {unmatched}",
+      "needsAttentionUnknown": "未照合のメールを読み込めませんでした。",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "ステータス別の配送中の荷物",
+      "label": "配送中の荷物 (ステータス別)",
+      "total": "配送中",
+      "value": "{count, plural, one {# 個} other {# 個}} ({share})",
+      "empty": "現在配送中のものはありません。"
+    },
+    "timeChart": {
+      "title": "各ステータスの平均滞在時間",
+      "subtitle": "{count, plural, one {直近に配達された # 個の荷物に基づく} other {直近に配達された # 個の荷物に基づく}}。",
+      "toDeliver": "注文から到着まで: 平均 {days} 日",
+      "days": "{days} 日",
+      "samples": "{count, plural, one {# 個の荷物で計測} other {# 個の荷物で計測}}",
+      "empty": "荷物が配達されると、各ステータスでかかった時間がここに表示されます。"
+    },
+    "totalTime": {
+      "delivered": "{duration}で配達完了",
+      "onTheWay": "発送から{duration}経過"
+    },
+    "noRecentUpdate": "最近の更新なし",
+    "openTransaction": "{payee}の取引を開く",
+    "progressLabel": "{payee}からの荷物の進捗",
     "unmatched": {
       "title": "未照合のメール",
       "description": "購入と照合できなかった配送メールです。",

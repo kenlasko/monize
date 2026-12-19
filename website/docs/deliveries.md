@@ -19,7 +19,7 @@ An email that carries a status is then matched to a transaction, trying these in
 3. **The order number**: a transaction whose **Ref #** appears in the email's subject or text. This is the reliable key, so keep the order number in the **Reference Number** (**Ref #**) field of the transaction (the receipt reader fills it in when it can). It must be at least four characters and match as a whole word.
 4. **The shop's website**: the email comes from the same website as a payee (put the shop's website on the payee), and one of that payee's recent transactions is the one the email is about. When the payee has several recent purchases, an "order received" email goes to the one nearest its date and a later status to the one that is still on its way; if Monize cannot tell, it leaves the email for you.
 
-A carrier's email (UPS, Canada Post and so on) reaches a purchase only by the tracking number or the order number, never by the sender. An email that matches nothing waits in the report's [unmatched list](#unmatched-emails). If the email arrives before you have entered the purchase, Monize tries again after you create or edit a transaction, after an import or bank sync, and at the end of every mailbox poll. To try one email now, click **Reprocess** on it under **Email Receipts**: a match shows it as **Tracking**, linked to the purchase.
+A carrier's email (UPS, Canada Post and so on) reaches a purchase only by the tracking number or the order number, never by the sender. An email that matches nothing waits in the Deliveries tab's [unmatched list](#unmatched-emails). If the email arrives before you have entered the purchase, Monize tries again after you create or edit a transaction, after an import or bank sync, and at the end of every mailbox poll. To try one email now, click **Reprocess** on it under **Email Receipts**: a match shows it as **Tracking**, linked to the purchase.
 
 A transaction can have **several packages**, told apart by tracking number: an order whose first parcel ships as one number and the second as another shows two deliveries.
 
@@ -51,24 +51,30 @@ Deliveries are not offered on a transaction in a shared account or while acting 
 
 ---
 
-## The Delivery Status Report
+## The Deliveries Tab
 
-**Delivery Status** is under **Reports**, in **Maintenance**.
+Every tracked package is on the **Deliveries** tab of **Tools > Email Receipts**.
 
-![The Delivery Status report: the Current tab listing packages with their timelines, and the unmatched emails below](images/deliveries-report.png)
+![The Deliveries tab: coloured tiles counting the packages, a donut of the packages on the way by status, the average time in each status, and the package cards below](images/deliveries-tab.png)
 
-- **Current** lists the packages on the way, each with its payee, its timeline and the time spent in each status. Click the payee to open the transaction.
-- **Past** lists the delivered ones, and those marked **No recent update**: a package that is not delivered and has had no new email for 30 days. An order confirmation for something that never ships ends up there; **Stop tracking** removes it. The pill on the register keeps showing its last status.
+- **The tiles** at the top count the packages **Awaiting shipment** (order received or ready to ship), **In transit** (picked up or in transit), **Out for delivery** and **Delivered** in the last 30 days. **Needs attention** adds the packages with no recent update to the [unmatched emails](#unmatched-emails); if the unmatched emails could not be loaded it shows a dash rather than a number. Each status keeps the same colour on the tiles, the charts, the cards and the pills.
+- **Packages on the way by status** is a donut of the packages not yet delivered, each slice named beside it with its count and share.
+- **Average time in each status** shows how long your delivered packages stayed in each status, and how many days they took on average from the first email to delivery.
+- **Packages** lists the packages under two tabs. **Current** lists the packages on the way and **Past** the delivered ones, and those marked **No recent update**: a package that is not delivered and has had no new email for 30 days. An order confirmation for something that never ships ends up there; **Stop tracking** in the transaction removes it. The pill on the register keeps showing its last status.
+
+Each package card shows the payee, the date and amount of the purchase and its status, then the same stepper and event list as the [transaction form](#in-the-transaction-form), with the time the package spent in each status beside the email that started it. Click the payee to open the transaction, where you can update the status or stop tracking.
+
+If nothing is tracked yet, the tab says so and links here. If the packages could not be loaded, it says so with **Try Again** rather than showing an empty list.
 
 ### Unmatched Emails
 
-Below the tabs, **Unmatched emails** lists the delivery emails Monize read a status from but could not match, with the sender and what it reads as. Choose the purchase from the list of likely ones and click **Link**, or click **Dismiss** if the email is not about anything of yours. A dismissed email is not matched again on its own; **Reprocess** on it under **Email Receipts** reads it again. A linked email can be moved to another purchase later from the transaction form.
+Below the packages, **Unmatched emails** lists the delivery emails Monize read a status from but could not match, with the sender and what it reads as. Choose the purchase from the list of likely ones and click **Link**, or click **Dismiss** if the email is not about anything of yours. A dismissed email is not matched again on its own; **Reprocess** on it under **Email Receipts** reads it again. A linked email can be moved to another purchase later from the transaction form.
 
 ---
 
 ## The Dashboard Widget
 
-**Deliveries** is an optional widget. Add it from the dashboard: click the **Customize** gear, then **Add Widget**, choose it and click **Done** (see [Dashboard](dashboard.md#customizing-your-dashboard)). It shows the packages on the way, then the most recently delivered, and leaves out those with no recent update.
+**Deliveries** is an optional widget. Add it from the dashboard: click the **Customize** gear, then **Add Widget**, choose it and click **Done** (see [Dashboard](dashboard.md#customizing-your-dashboard)). It shows the packages on the way, then the most recently delivered, and leaves out those with no recent update. Its title opens the [Deliveries tab](#the-deliveries-tab).
 
 ---
 
@@ -94,7 +100,6 @@ A backup made before this version does not hold deliveries; restoring one rebuil
 
 ## Related
 
-- [Email Receipts](email-receipts.md) -- the mailbox the shipping emails are read from, and the order number on the transaction
+- [Email Receipts](email-receipts.md) -- the mailbox the shipping emails are read from, the order number on the transaction, and the Deliveries tab
 - [Transactions](transactions.md) -- the register, the **Reference Number** field and the transaction form
-- [Reports](reports.md#maintenance-reports) -- where the Delivery Status report sits
 - [Dashboard](dashboard.md) -- adding optional widgets

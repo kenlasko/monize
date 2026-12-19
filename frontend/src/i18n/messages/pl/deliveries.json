@@ -5,6 +5,7 @@
   "package": "Paczka {number}",
   "trackingNumber": "Numer przesyłki {number}",
   "carrier": "Przewoźnik {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Zamówienie przyjęte",
     "ready_to_ship": "Gotowe do wysyłki",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (osiągnięty)",
     "notReached": " (nieosiągnięty)"
+  },
+  "duration": {
+    "days": "{days} d {hours} godz.",
+    "hours": "{hours} godz. {minutes} min",
+    "minutes": "{minutes} min",
+    "lessThanMinute": "Poniżej 1 min"
   },
   "source": {
     "email": "E-mail",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Zdarzenia dostawy",
     "remove": "Usuń zdarzenie {status}",
-    "removeTitle": "Usuń to zdarzenie"
+    "removeTitle": "Usuń to zdarzenie",
+    "timeIn": "{duration} w statusie {status}"
   },
   "stopDialog": {
     "title": "Zakończyć śledzenie?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Zdarzenie usunięte",
     "eventRemoveFailed": "Nie udało się usunąć zdarzenia"
   },
-  "report": {
-    "tabsLabel": "Status dostawy",
-    "current": "Bieżące",
-    "past": "Przeszłe",
+  "tab": {
     "loadFailed": "Nie udało się wczytać dostaw.",
-    "emptyCurrent": "Żadne paczki nie są w drodze.",
-    "emptyPast": "Brak minionych dostaw.",
-    "noPayee": "—",
-    "noRecentUpdate": "Brak niedawnej aktualizacji",
-    "timeline": "Oś czasu",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Otwórz transakcję dla {payee}",
-    "duration": {
-      "days": "{days} d {hours} godz.",
-      "hours": "{hours} godz. {minutes} min",
-      "minutes": "{minutes} min",
-      "lessThanMinute": "Poniżej 1 min"
+    "packages": {
+      "title": "Paczki",
+      "tabsLabel": "Bieżące lub przeszłe paczki",
+      "current": "Bieżące",
+      "past": "Przeszłe",
+      "emptyCurrent": "Żadne paczki nie są w drodze.",
+      "emptyPast": "Brak minionych dostaw."
     },
+    "empty": {
+      "title": "Nie śledzisz jeszcze żadnych paczek",
+      "description": "Monize sam zaczyna śledzić zakup, gdy tylko pasuje do niego e-mail o wysyłce w Twojej skrzynce pocztowej. Wpisz numer zamówienia w polu Numer referencyjny transakcji, aby e-maile mogły ją odnaleźć."
+    },
+    "summary": {
+      "label": "Podsumowanie dostaw",
+      "awaitingShipment": "Oczekuje na wysyłkę",
+      "inTransit": "W transporcie",
+      "outForDelivery": "W doręczeniu",
+      "deliveredRecently": "Dostarczone, {days, plural, one {ostatni # dzień} few {ostatnie # dni} many {ostatnie # dni} other {ostatnie # dnia}}",
+      "needsAttention": "Wymaga uwagi",
+      "needsAttentionHint": "Bez niedawnej aktualizacji: {stale}, niedopasowane: {unmatched}",
+      "needsAttentionUnknown": "Nie udało się wczytać niedopasowanych e-maili.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Paczki w drodze według statusu",
+      "label": "Paczki w drodze, według statusu",
+      "total": "W drodze",
+      "value": "{count, plural, one {# paczka} few {# paczki} many {# paczek} other {# paczki}} ({share})",
+      "empty": "Obecnie nic nie jest w drodze."
+    },
+    "timeChart": {
+      "title": "Średni czas w każdym statusie",
+      "subtitle": "Na podstawie {count, plural, one {ostatniej dostarczonej paczki} few {ostatnich # dostarczonych paczek} many {ostatnich # dostarczonych paczek} other {ostatnich # dostarczonej paczki}}.",
+      "toDeliver": "Od zamówienia do drzwi: średnio {days} dnia",
+      "days": "{days} dnia",
+      "samples": "{count, plural, one {Zmierzono na podstawie # paczki} few {Zmierzono na podstawie # paczek} many {Zmierzono na podstawie # paczek} other {Zmierzono na podstawie # paczki}}",
+      "empty": "Gdy paczka zostanie dostarczona, w tym miejscu pojawi się czas spędzony w każdym statusie."
+    },
+    "totalTime": {
+      "delivered": "Dostarczono w {duration}",
+      "onTheWay": "W drodze od {duration}"
+    },
+    "noRecentUpdate": "Brak niedawnej aktualizacji",
+    "openTransaction": "Otwórz transakcję dla {payee}",
+    "progressLabel": "Postęp paczki od {payee}",
     "unmatched": {
       "title": "Niedopasowane e-maile",
       "description": "E-maile o dostawie, których nie udało się dopasować do zakupu.",

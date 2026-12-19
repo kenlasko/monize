@@ -204,6 +204,10 @@
       "deleteButton": "Видалити",
       "viewInAccountTitle": "Натисніть, щоб переглянути в {name}",
       "splitWithCount": "Розподіл ({count})",
+      "splitTooltipHeading": "{count, plural, one {# рядок розподілу} few {# рядки розподілу} many {# рядків розподілу} other {# рядка розподілу}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "сума невідома",
       "overBudgetTitle": "Перевищення бюджету: використано {percent} ({spent} / {budgeted})",
       "approachingLimitTitle": "Наближення до ліміту: використано {percent} (залишилось {remaining})",
       "overBudgetTitleIn": "{name}: Перевищення бюджету, використано {percent} ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Отримана сума ({currency})",
       "payeeOptional": "Одержувач платежу (необов'язково)",
       "categoryOptional": "Категорія (необов'язково)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "Номер замовлення, чека або підтвердження. Вказуйте тут номер замовлення з магазину: за ним «Чеки з електронної пошти» зіставляють листи про відправлення з цією покупкою, і доставка посилки відстежується в цій транзакції."
     },
     "placeholders": {
       "selectAccount": "Оберіть рахунок...",

@@ -26,8 +26,9 @@ record beside one. Sections on money, FX and rounding therefore do not apply.
   tracking on a transaction with no email (API only, section 10), and stop
   tracking.
 - **Shown** as a pill beside the payee on the Transactions page, a stepper at
-  the top of the transaction edit form, a built-in report (current and past,
-  with the time of every status change) and a dashboard widget.
+  the top of the transaction edit form, a Deliveries tab on the Email
+  Receipts page (current and past, with the time of every status change) and
+  a dashboard widget.
 
 Out of scope for this version: calling a carrier's tracking API; a
 notification when a package arrives; the `list_transactions` AI/MCP shape (a
@@ -210,7 +211,7 @@ never matches a payee this way.
 | exactly one | any | it |
 | several | `order_received` | the one dated nearest the email date among those with no delivery yet, when exactly one is nearest |
 | several | any other | the one that has a delivery not yet `delivered`, when exactly one does |
-| otherwise | | unmatched (the report lists the candidates for a manual link) |
+| otherwise | | unmatched (the Deliveries tab lists the candidates for a manual link) |
 
 **Which delivery of the transaction** receives the event:
 
@@ -273,7 +274,7 @@ enrichment as `attachmentCount`.
 | A delivery whose transaction's payee is unknown | the transaction's own payee name, else a dash |
 | An event whose email was deleted | the event and its time, with no "view email" link |
 | Status unreadable, a basis exists, AI off | no event; the email appears nowhere (a person starts tracking by hand) |
-| A delivery not `delivered` whose newest event is older than `DELIVERY_STALE_DAYS` (30) | the report lists it under Past as "no recent update" and the widget leaves it out; the row's pill keeps its status. An order confirmation for something that never ships (a subscription, a download) ends here, and "Stop tracking" removes it |
+| A delivery not `delivered` whose newest event is older than `DELIVERY_STALE_DAYS` (30) | the Deliveries tab lists it under Past as "no recent update" and the widget leaves it out; the row's pill keeps its status. An order confirmation for something that never ships (a subscription, a download) ends here, and "Stop tracking" removes it |
 
 ## 10. Surfaces
 
@@ -287,11 +288,19 @@ enrichment as `attachmentCount`.
   a delivery to the transaction (section 6); a transaction with none shows no
   delivery section at all, neither an empty state nor a "Track delivery"
   action (maintainer, 2026-12-18). `POST /deliveries` stays for the API.
-- **Report** `delivery-status` (Maintenance): Current and Past tabs, each row a
-  delivery with its timeline and the time spent in each status; an "Unmatched
-  emails" section with Link and Dismiss.
+- **Deliveries tab** of Email Receipts (`/email-receipts?tab=deliveries`,
+  `DeliveriesTab`; it replaced the `delivery-status` report, maintainer,
+  2026-12-19): tiles counting the packages awaiting shipment, in transit, out
+  for delivery, delivered in the last 30 days and needing attention (gone
+  quiet plus unmatched emails); a donut of the packages on the way by status
+  and a bar chart of the average days in each status over the delivered ones
+  (`summarizeDeliveries`); Current and Past lists of package cards that draw
+  the transaction form's stepper and event list (`DeliveryPackageDetails`)
+  with the time spent in each status; an "Unmatched emails" section with Link
+  and Dismiss. One status-to-colour map (`DELIVERY_STATUS_COLOR`) colours the
+  pills, tiles, slices, bars and card edges.
 - **Widget** `deliveries`: packages on the way, then the most recently
-  delivered.
+  delivered; its title opens the Deliveries tab.
 - **Email Receipts**: an email whose event is on a delivery always says
   **Tracking** and shows the transaction that delivery tracks. Tracking
   replaces a receipt state a person has nothing left to do with (no profile,

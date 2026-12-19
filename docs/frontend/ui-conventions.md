@@ -347,6 +347,8 @@ The trigger used to be `hidden md:inline-flex`, because its popover opened only 
 
 A mark already on screen that needs saying what it is (a dot on a Pebble day chip) is `InfoTooltip`'s `trigger`, not a second popover: the same hover, focus and tap, through `usePortal` where the mark sits in a scrolling strip.
 
+Help that is a short list, one item per line, is still one `text`: the lines joined with `\n` and `multiline` set, which keeps the breaks (`whitespace-pre-line`) without a second, structured body that could drift from the label. The register's split pill at Compact and Dense density (`TransactionRow`) is the worked example: a heading with the line count, then each split line from the catalog's `splitTooltipLine` / `splitTooltipLineMemo`.
+
 `ui-conventions.test.ts` fails a `role="tooltip"` outside `InfoTooltip` (two hover-only exceptions, listed with their reasons); `InfoTooltip.touch.test.tsx` holds the tap, the outside press, the keyboard path and the one-text rule.
 
 ### A tooltip, an empty screen or an inline mention that can say more

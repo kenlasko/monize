@@ -5,6 +5,7 @@
   "package": "Pacote {number}",
   "trackingNumber": "Código de rastreio {number}",
   "carrier": "Transportadora {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Pedido recebido",
     "ready_to_ship": "Pronto para envio",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (atingido)",
     "notReached": " (não atingido)"
+  },
+  "duration": {
+    "days": "{days} d {hours} h",
+    "hours": "{hours} h {minutes} min",
+    "minutes": "{minutes} min",
+    "lessThanMinute": "Menos de 1 min"
   },
   "source": {
     "email": "E-mail",
@@ -44,11 +51,12 @@
   "events": {
     "title": "Eventos de entrega",
     "remove": "Remover o evento {status}",
-    "removeTitle": "Remover este evento"
+    "removeTitle": "Remover este evento",
+    "timeIn": "{duration} em {status}"
   },
   "stopDialog": {
     "title": "Parar o acompanhamento?",
-    "message": "Parar o acompanhamento?",
+    "message": "Este pacote deixará de ser acompanhado. Os eventos lidos de e-mails são deixados de lado e os eventos que você adicionou manualmente são excluídos.",
     "confirm": "Parar acompanhamento"
   },
   "toasts": {
@@ -61,24 +69,53 @@
     "eventRemoved": "Evento removido",
     "eventRemoveFailed": "Não foi possível remover o evento"
   },
-  "report": {
-    "tabsLabel": "Status da entrega",
-    "current": "Atual",
-    "past": "Anteriores",
+  "tab": {
     "loadFailed": "Não foi possível carregar suas entregas.",
-    "emptyCurrent": "Nenhum pacote a caminho.",
-    "emptyPast": "Sem entregas anteriores.",
-    "noPayee": "—",
-    "noRecentUpdate": "Nenhuma atualização recente",
-    "timeline": "Cronologia",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Abrir a transação de {payee}",
-    "duration": {
-      "days": "{days} d {hours} h",
-      "hours": "{hours} h {minutes} min",
-      "minutes": "{minutes} min",
-      "lessThanMinute": "Menos de 1 min"
+    "packages": {
+      "title": "Pacotes",
+      "tabsLabel": "Pacotes atuais ou anteriores",
+      "current": "Atual",
+      "past": "Anteriores",
+      "emptyCurrent": "Nenhum pacote a caminho.",
+      "emptyPast": "Sem entregas anteriores."
     },
+    "empty": {
+      "title": "Nenhum pacote acompanhado ainda",
+      "description": "O Monize acompanha uma compra automaticamente assim que um e-mail de envio na sua caixa de e-mail corresponder a ela. Mantenha o número do pedido no Número de Referência da transação para que os e-mails possam encontrá-la."
+    },
+    "summary": {
+      "label": "Resumo das entregas",
+      "awaitingShipment": "Aguardando envio",
+      "inTransit": "Em trânsito",
+      "outForDelivery": "Saiu para entrega",
+      "deliveredRecently": "Entregues, últimos {days} dias",
+      "needsAttention": "Precisa de atenção",
+      "needsAttentionHint": "{stale} sem atualização recente, {unmatched} sem associação",
+      "needsAttentionUnknown": "Não foi possível carregar os e-mails sem associação.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Pacotes a caminho por status",
+      "label": "Pacotes a caminho, por status",
+      "total": "A caminho",
+      "value": "{count, plural, one {# pacote} other {# pacotes}} ({share})",
+      "empty": "Nada está a caminho no momento."
+    },
+    "timeChart": {
+      "title": "Tempo médio em cada status",
+      "subtitle": "Com base {count, plural, one {no seu último pacote entregue} other {nos seus últimos # pacotes entregues}}.",
+      "toDeliver": "Do pedido à porta: {days} dias em média",
+      "days": "{days} dias",
+      "samples": "{count, plural, one {Medido em # pacote} other {Medido em # pacotes}}",
+      "empty": "Quando um pacote for entregue, o tempo que ele passou em cada status aparece aqui."
+    },
+    "totalTime": {
+      "delivered": "Entregue em {duration}",
+      "onTheWay": "A caminho há {duration}"
+    },
+    "noRecentUpdate": "Nenhuma atualização recente",
+    "openTransaction": "Abrir a transação de {payee}",
+    "progressLabel": "Progresso do pacote de {payee}",
     "unmatched": {
       "title": "E-mails não associados",
       "description": "E-mails de entrega que não foi possível associar a uma compra.",

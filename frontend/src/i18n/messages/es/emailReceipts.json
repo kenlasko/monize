@@ -1250,7 +1250,8 @@
       "overview": "Resumen",
       "emails": "Correos",
       "profiles": "Perfiles",
-      "mailbox": "Buzón"
+      "mailbox": "Buzón",
+      "deliveries": "Entregas"
     },
     "demoRestricted": {
       "heading": "Restringido en el modo de demostración",
@@ -1280,6 +1281,7 @@
       "body": "La solicitud falló, así que nada de lo que aparece aquí debe tomarse por vacío. Inténtalo de nuevo.",
       "retry": "Reintentar"
     },
+    "emailCount": "{count, plural, one {{formatted} correo} other {{formatted} correos}}",
     "mailbox": {
       "title": "Buzón",
       "none": "Todavía no hay ningún buzón conectado.",
@@ -1300,29 +1302,36 @@
       "lastError": "Último error: {error}"
     },
     "emails": {
-      "title": "Correos",
-      "stored": "guardados",
-      "processable": "{count, plural, one {# correo se puede procesar de nuevo} other {# correos se pueden procesar de nuevo}}.",
+      "title": "Correos guardados",
       "open": "Abrir los correos"
     },
+    "processable": {
+      "title": "Se pueden procesar de nuevo",
+      "help": "Correos que esperan a ser leídos, o que aún no tienen un resultado que un nuevo perfil o transacción pueda cambiar."
+    },
     "proposals": {
-      "title": "Propuestas",
-      "waiting": "esperando tu aprobación",
+      "title": "Propuestas pendientes",
       "review": "Revisar las propuestas",
       "open": "Abrir la bandeja de revisión de IA"
     },
     "profiles": {
-      "title": "Perfiles",
-      "approved": "aprobados",
-      "drafts": "{count, plural, one {# borrador espera tu aprobación} other {# borradores esperan tu aprobación}}.",
+      "title": "Perfiles aprobados",
+      "drafts": "{count, plural, one {{formatted} borrador espera tu aprobación} other {{formatted} borradores esperan tu aprobación}}.",
       "manage": "Abrir los perfiles"
+    },
+    "status": {
+      "title": "Correos por estado",
+      "total": "Guardados",
+      "tooltip": "{count} ({share} de los correos guardados)",
+      "none": "Todavía no hay correos guardados.",
+      "noneBody": "Los correos aparecen aquí cuando se ha leído el buzón o se han importado correos archivados."
     },
     "uncovered": {
       "title": "Remitentes sin perfil",
       "help": "Estos remitentes enviaron correos que ningún perfil lee. Crea un perfil para uno de ellos: la guía de la pestaña Perfiles te acompaña paso a paso.",
       "none": "Todos los remitentes de los correos guardados están cubiertos por un perfil.",
-      "row": "{domain} ({count, plural, one {# correo} other {# correos}})",
-      "create": "Crear un perfil"
+      "create": "Crear un perfil",
+      "createFor": "Crear un perfil para {domain}"
     }
   },
   "wizard": {

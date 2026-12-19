@@ -204,6 +204,10 @@
       "deleteButton": "Supprimer",
       "viewInAccountTitle": "Cliquez pour afficher dans {name}",
       "splitWithCount": "Ventilée ({count})",
+      "splitTooltipHeading": "{count, plural, one {# ligne de répartition} other {# lignes de répartition}}",
+      "splitTooltipLine": "{label} : {amount}",
+      "splitTooltipLineMemo": "{label} : {amount} ({memo})",
+      "splitAmountUnknown": "montant inconnu",
       "overBudgetTitle": "Budget dépassé : {percent} utilisé ({spent} / {budgeted})",
       "approachingLimitTitle": "Limite proche : {percent} utilisé ({remaining} restant)",
       "overBudgetTitleIn": "{name} : Budget dépassé, {percent} utilisé ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Montant reçu ({currency})",
       "payeeOptional": "Bénéficiaire (facultatif)",
       "categoryOptional": "Catégorie (facultatif)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "Le numéro de commande, de chèque ou de confirmation. Indiquez ici le numéro de commande d'une boutique : Reçus par e-mail s'en sert pour associer les e-mails d'expédition à cet achat, afin que la livraison du colis soit suivie sur cette transaction."
     },
     "placeholders": {
       "selectAccount": "Sélectionner un compte...",

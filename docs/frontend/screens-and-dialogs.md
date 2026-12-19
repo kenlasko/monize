@@ -14,6 +14,10 @@ Do not take the pattern from the most recently merged feature. A recent screen i
 
 Rules that describe the majority of today's code bind new and changed code. Where the minority has not been converted yet, that is debt too, not a second accepted pattern.
 
+## A public page has no app frame
+
+A page reachable without a session is listed once, in `PUBLIC_PATHS` (`frontend/src/lib/public-paths.ts`), and draws its own screen with `AuthShell`; `SwipeShell` reads that list, so a public page never gets the header, tab bar or assistant. Do not give `SwipeShell` a list of its own: the frame's widgets ask for the signed-in user's data, the 401 fails its refresh and sends the visitor to `/login`, and a hand-kept copy that missed `/emergency-access/claim` left no emergency contact able to claim access. Its only additions are the signed-in steps of the sign-in flow (`/setup-2fa`, `/change-password`); `SwipeShell.test.tsx` checks every public path.
+
 ## A dialog looks like New Transaction
 
 | Do | Do not |

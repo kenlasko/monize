@@ -1250,7 +1250,8 @@
       "overview": "Panoramica",
       "emails": "Email",
       "profiles": "Profili",
-      "mailbox": "Casella di posta"
+      "mailbox": "Casella di posta",
+      "deliveries": "Consegne"
     },
     "demoRestricted": {
       "heading": "Limitato in modalità demo",
@@ -1280,6 +1281,7 @@
       "body": "La richiesta non è riuscita, quindi nulla qui va considerato vuoto. Riprova.",
       "retry": "Riprova"
     },
+    "emailCount": "{count, plural, one {{formatted} email} other {{formatted} email}}",
     "mailbox": {
       "title": "Casella di posta",
       "none": "Nessuna casella di posta è ancora collegata.",
@@ -1300,29 +1302,36 @@
       "lastError": "Ultimo errore: {error}"
     },
     "emails": {
-      "title": "Email",
-      "stored": "salvate",
-      "processable": "{count, plural, one {# email può essere elaborata di nuovo} other {# email possono essere elaborate di nuovo}}.",
+      "title": "Email salvate",
       "open": "Apri le email"
     },
+    "processable": {
+      "title": "Rielaborabili",
+      "help": "Email in attesa di essere lette, o ancora senza un risultato che un nuovo profilo o una nuova transazione possono ancora cambiare."
+    },
     "proposals": {
-      "title": "Proposte",
-      "waiting": "in attesa della tua approvazione",
+      "title": "Proposte in attesa",
       "review": "Rivedi le proposte",
       "open": "Apri la posta di revisione IA"
     },
     "profiles": {
-      "title": "Profili",
-      "approved": "approvati",
-      "drafts": "{count, plural, one {# bozza attende la tua approvazione} other {# bozze attendono la tua approvazione}}.",
+      "title": "Profili approvati",
+      "drafts": "{count, plural, one {{formatted} bozza attende la tua approvazione} other {{formatted} bozze attendono la tua approvazione}}.",
       "manage": "Apri i profili"
+    },
+    "status": {
+      "title": "Email per stato",
+      "total": "Salvate",
+      "tooltip": "{count} ({share} delle email salvate)",
+      "none": "Non ci sono ancora email salvate.",
+      "noneBody": "Le email compaiono qui dopo la lettura della casella di posta o l'importazione di email archiviate."
     },
     "uncovered": {
       "title": "Mittenti senza profilo",
       "help": "Questi mittenti hanno inviato email che nessun profilo legge. Crea un profilo per uno di loro: la guida nella scheda Profili ti accompagna passo dopo passo.",
       "none": "Ogni mittente delle email salvate è coperto da un profilo.",
-      "row": "{domain} ({count, plural, one {# email} other {# email}})",
-      "create": "Crea un profilo"
+      "create": "Crea un profilo",
+      "createFor": "Crea un profilo per {domain}"
     }
   },
   "wizard": {

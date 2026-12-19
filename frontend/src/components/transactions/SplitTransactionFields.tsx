@@ -4,6 +4,7 @@ import { ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { UseFormRegister, UseFormSetValue, FieldErrors } from 'react-hook-form';
 import { Input } from '@/components/ui/Input';
+import { ReferenceNumberInput } from '@/components/transactions/ReferenceNumberInput';
 import { DateInput } from '@/components/ui/DateInput';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { Combobox } from '@/components/ui/Combobox';
@@ -223,10 +224,7 @@ export function SplitTransactionFields({
 
       {/* Row 3: Reference Number and Description */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input
-          label={t('form.fields.referenceNumber')}
-          type="text"
-          placeholder={t('form.placeholders.referenceNumber')}
+        <ReferenceNumberInput
           error={errors.referenceNumber?.message as string | undefined}
           {...register('referenceNumber')}
         />

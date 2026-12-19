@@ -204,6 +204,10 @@
       "deleteButton": "Usuń",
       "viewInAccountTitle": "Kliknij, aby wyświetlić w {name}",
       "splitWithCount": "Podzielona ({count})",
+      "splitTooltipHeading": "{count, plural, one {# pozycja podziału} few {# pozycje podziału} many {# pozycji podziału} other {# pozycji podziału}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "kwota nieznana",
       "overBudgetTitle": "Przekroczono budżet: wykorzystano {percent} ({spent} / {budgeted})",
       "approachingLimitTitle": "Zbliżasz się do limitu: wykorzystano {percent} (pozostało {remaining})",
       "overBudgetTitleIn": "{name}: Przekroczono budżet, wykorzystano {percent} ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Kwota otrzymana ({currency})",
       "payeeOptional": "Odbiorca (opcjonalnie)",
       "categoryOptional": "Kategoria (opcjonalnie)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "Numer zamówienia, czeku lub potwierdzenia. Wpisz tutaj numer zamówienia ze sklepu: Paragony z e-maili dopasowują po nim e-maile o wysyłce do tego zakupu, dzięki czemu dostawa paczki jest śledzona w tej transakcji."
     },
     "placeholders": {
       "selectAccount": "Wybierz konto...",

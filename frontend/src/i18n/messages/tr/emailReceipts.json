@@ -1250,7 +1250,8 @@
       "overview": "Genel bakış",
       "emails": "E-postalar",
       "profiles": "Profiller",
-      "mailbox": "Posta kutusu"
+      "mailbox": "Posta kutusu",
+      "deliveries": "Teslimatlar"
     },
     "demoRestricted": {
       "heading": "Demo Modunda Kısıtlı",
@@ -1280,6 +1281,7 @@
       "body": "İstek başarısız oldu, bu yüzden buradaki hiçbir şeyin boş olduğu varsayılmamalıdır. Yeniden deneyin.",
       "retry": "Yeniden dene"
     },
+    "emailCount": "{count, plural, one {{formatted} e-posta} other {{formatted} e-posta}}",
     "mailbox": {
       "title": "Posta kutusu",
       "none": "Henüz bağlı bir posta kutusu yok.",
@@ -1300,29 +1302,36 @@
       "lastError": "Son hata: {error}"
     },
     "emails": {
-      "title": "E-postalar",
-      "stored": "saklanan",
-      "processable": "{count, plural, one {# e-posta yeniden işlenebilir} other {# e-posta yeniden işlenebilir}}.",
+      "title": "Saklanan e-postalar",
       "open": "E-postaları aç"
     },
+    "processable": {
+      "title": "Yeniden işlenebilir",
+      "help": "Okunmayı bekleyen e-postalar ya da henüz bir sonucu olmayan ve yeni bir profil veya işlemle hâlâ değişebilecek e-postalar."
+    },
     "proposals": {
-      "title": "Öneriler",
-      "waiting": "onayınızı bekleyen",
+      "title": "Bekleyen öneriler",
       "review": "Önerileri incele",
       "open": "İnceleme kutusunu aç"
     },
     "profiles": {
-      "title": "Profiller",
-      "approved": "onaylı",
-      "drafts": "{count, plural, one {# taslak onayınızı bekliyor} other {# taslak onayınızı bekliyor}}.",
+      "title": "Onaylı profiller",
+      "drafts": "{count, plural, one {{formatted} taslak onayınızı bekliyor} other {{formatted} taslak onayınızı bekliyor}}.",
       "manage": "Profilleri aç"
+    },
+    "status": {
+      "title": "Duruma göre e-postalar",
+      "total": "Saklanan",
+      "tooltip": "{count} (saklanan e-postalar içinde {share})",
+      "none": "Henüz saklanan e-posta yok.",
+      "noneBody": "Posta kutusu okunduğunda veya arşivlenmiş e-postalar içe aktarıldığında e-postalar burada görünür."
     },
     "uncovered": {
       "title": "Profili olmayan göndericiler",
       "help": "Bu göndericilerin e-postalarını hiçbir profil okumuyor. Birine profil oluşturun: Profiller sekmesindeki sihirbaz size yol gösterir.",
       "none": "Saklanan e-postaların her göndericisi bir profille karşılanıyor.",
-      "row": "{domain} ({count, plural, one {# e-posta} other {# e-posta}})",
-      "create": "Profil oluştur"
+      "create": "Profil oluştur",
+      "createFor": "{domain} için profil oluştur"
     }
   },
   "wizard": {

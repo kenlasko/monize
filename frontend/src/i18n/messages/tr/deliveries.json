@@ -5,6 +5,7 @@
   "package": "Paket {number}",
   "trackingNumber": "Takip numarası {number}",
   "carrier": "Kargo firması {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Sipariş alındı",
     "ready_to_ship": "Gönderime hazır",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (ulaşıldı)",
     "notReached": " (ulaşılmadı)"
+  },
+  "duration": {
+    "days": "{days}g {hours}sa",
+    "hours": "{hours}sa {minutes}dk",
+    "minutes": "{minutes}dk",
+    "lessThanMinute": "1 dk'dan az"
   },
   "source": {
     "email": "E-posta",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Teslimat olayları",
     "remove": "{status} olayını kaldır",
-    "removeTitle": "Bu olayı kaldır"
+    "removeTitle": "Bu olayı kaldır",
+    "timeIn": "{status} durumunda {duration}"
   },
   "stopDialog": {
     "title": "Takip durdurulsun mu?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Olay kaldırıldı",
     "eventRemoveFailed": "Olay kaldırılamadı"
   },
-  "report": {
-    "tabsLabel": "Teslimat durumu",
-    "current": "Güncel",
-    "past": "Geçmiş",
+  "tab": {
     "loadFailed": "Teslimatlarınız yüklenemedi.",
-    "emptyCurrent": "Yolda paket yok.",
-    "emptyPast": "Geçmiş teslimat yok.",
-    "noPayee": "—",
-    "noRecentUpdate": "Yakın zamanda güncelleme yok",
-    "timeline": "Zaman çizelgesi",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "{payee} için işlemi aç",
-    "duration": {
-      "days": "{days}g {hours}sa",
-      "hours": "{hours}sa {minutes}dk",
-      "minutes": "{minutes}dk",
-      "lessThanMinute": "1 dk'dan az"
+    "packages": {
+      "title": "Paketler",
+      "tabsLabel": "Güncel veya geçmiş paketler",
+      "current": "Güncel",
+      "past": "Geçmiş",
+      "emptyCurrent": "Yolda paket yok.",
+      "emptyPast": "Geçmiş teslimat yok."
     },
+    "empty": {
+      "title": "Henüz takip edilen paket yok",
+      "description": "Posta kutunuzdaki bir kargo e-postası bir satın almayla eşleştiği anda Monize o satın almayı kendiliğinden takip eder. E-postaların onu bulabilmesi için sipariş numarasını işlemin Referans Numarası alanında tutun."
+    },
+    "summary": {
+      "label": "Teslimat özeti",
+      "awaitingShipment": "Gönderim bekleniyor",
+      "inTransit": "Yolda",
+      "outForDelivery": "Dağıtımda",
+      "deliveredRecently": "Teslim edildi, son {days} gün",
+      "needsAttention": "İlgi gerektiriyor",
+      "needsAttentionHint": "Yakın zamanda güncelleme olmayan: {stale}, eşleşmeyen: {unmatched}",
+      "needsAttentionUnknown": "Eşleşmeyen e-postalar yüklenemedi.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Duruma göre yoldaki paketler",
+      "label": "Yoldaki paketler, duruma göre",
+      "total": "Yolda",
+      "value": "{count, plural, one {# paket} other {# paket}} ({share})",
+      "empty": "Şu anda yolda olan bir şey yok."
+    },
+    "timeChart": {
+      "title": "Her durumda geçen ortalama süre",
+      "subtitle": "{count, plural, one {Teslim edilen son # paketinize göre} other {Teslim edilen son # paketinize göre}}.",
+      "toDeliver": "Siparişten kapıya: ortalama {days} gün",
+      "days": "{days} gün",
+      "samples": "{count, plural, one {# pakette ölçüldü} other {# pakette ölçüldü}}",
+      "empty": "Bir paket teslim edildiğinde, her durumda geçirdiği süre burada görünür."
+    },
+    "totalTime": {
+      "delivered": "{duration} içinde teslim edildi",
+      "onTheWay": "{duration} süredir yolda"
+    },
+    "noRecentUpdate": "Yakın zamanda güncelleme yok",
+    "openTransaction": "{payee} için işlemi aç",
+    "progressLabel": "{payee} tarafından gönderilen paketin ilerleyişi",
     "unmatched": {
       "title": "Eşleşmeyen e-postalar",
       "description": "Bir satın almayla eşleştirilemeyen teslimat e-postaları.",

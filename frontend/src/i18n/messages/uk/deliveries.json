@@ -5,6 +5,7 @@
   "package": "Посилка {number}",
   "trackingNumber": "Трек-номер {number}",
   "carrier": "Перевізник: {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Замовлення отримано",
     "ready_to_ship": "Готове до відправлення",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (досягнуто)",
     "notReached": " (не досягнуто)"
+  },
+  "duration": {
+    "days": "{days} д {hours} год",
+    "hours": "{hours} год {minutes} хв",
+    "minutes": "{minutes} хв",
+    "lessThanMinute": "Менше 1 хв"
   },
   "source": {
     "email": "Електронна пошта",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Події доставки",
     "remove": "Видалити подію «{status}»",
-    "removeTitle": "Видалити цю подію"
+    "removeTitle": "Видалити цю подію",
+    "timeIn": "{duration} у статусі «{status}»"
   },
   "stopDialog": {
     "title": "Припинити відстеження?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Подію видалено",
     "eventRemoveFailed": "Не вдалося видалити подію"
   },
-  "report": {
-    "tabsLabel": "Статус доставки",
-    "current": "Поточні",
-    "past": "Минулі",
+  "tab": {
     "loadFailed": "Не вдалося завантажити ваші доставки.",
-    "emptyCurrent": "Немає посилок у дорозі.",
-    "emptyPast": "Немає минулих доставок.",
-    "noPayee": "—",
-    "noRecentUpdate": "Немає недавніх оновлень",
-    "timeline": "Хронологія",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Відкрити операцію для {payee}",
-    "duration": {
-      "days": "{days} д {hours} год",
-      "hours": "{hours} год {minutes} хв",
-      "minutes": "{minutes} хв",
-      "lessThanMinute": "Менше 1 хв"
+    "packages": {
+      "title": "Посилки",
+      "tabsLabel": "Поточні або минулі посилки",
+      "current": "Поточні",
+      "past": "Минулі",
+      "emptyCurrent": "Немає посилок у дорозі.",
+      "emptyPast": "Немає минулих доставок."
     },
+    "empty": {
+      "title": "Поки немає відстежуваних посилок",
+      "description": "Monize сам починає відстежувати покупку, щойно їй відповідає лист про відправлення у вашій поштовій скриньці. Вказуйте номер замовлення в полі «Референсний номер» операції, щоб листи могли її знайти."
+    },
+    "summary": {
+      "label": "Зведення доставок",
+      "awaitingShipment": "Очікує відправлення",
+      "inTransit": "У дорозі",
+      "outForDelivery": "Передано кур’єру",
+      "deliveredRecently": "Доставлено за {days, plural, one {останній # день} few {останні # дні} many {останні # днів} other {останні # дня}}",
+      "needsAttention": "Потребує уваги",
+      "needsAttentionHint": "Без недавніх оновлень: {stale}, без зіставлення: {unmatched}",
+      "needsAttentionUnknown": "Не вдалося завантажити незіставлені листи.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Посилки в дорозі за статусами",
+      "label": "Посилки в дорозі, за статусами",
+      "total": "У дорозі",
+      "value": "{count, plural, one {# посилка} few {# посилки} many {# посилок} other {# посилки}} ({share})",
+      "empty": "Зараз нічого немає в дорозі."
+    },
+    "timeChart": {
+      "title": "Середній час у кожному статусі",
+      "subtitle": "За {count, plural, one {останньою доставленою посилкою} few {останніми # доставленими посилками} many {останніми # доставленими посилками} other {останніми # доставленими посилками}}.",
+      "toDeliver": "Від замовлення до дверей: у середньому {days} дня",
+      "days": "{days} дня",
+      "samples": "{count, plural, one {Виміряно на # посилці} few {Виміряно на # посилках} many {Виміряно на # посилках} other {Виміряно на # посилках}}",
+      "empty": "Коли посилку буде доставлено, тут з’явиться час, який вона провела в кожному статусі."
+    },
+    "totalTime": {
+      "delivered": "Доставлено за {duration}",
+      "onTheWay": "У дорозі вже {duration}"
+    },
+    "noRecentUpdate": "Немає недавніх оновлень",
+    "openTransaction": "Відкрити операцію для {payee}",
+    "progressLabel": "Перебіг доставки посилки від {payee}",
     "unmatched": {
       "title": "Незіставлені листи",
       "description": "Листи про доставку, які не вдалося зіставити з покупкою.",

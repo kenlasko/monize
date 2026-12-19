@@ -204,6 +204,10 @@
       "deleteButton": "Excluir",
       "viewInAccountTitle": "Clique para ver em {name}",
       "splitWithCount": "Divisão ({count})",
+      "splitTooltipHeading": "{count, plural, one {# linha da divisão} other {# linhas da divisão}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "valor desconhecido",
       "overBudgetTitle": "Orçamento excedido: {percent} usado ({spent} / {budgeted})",
       "approachingLimitTitle": "Próximo do limite: {percent} usado ({remaining} restante)",
       "overBudgetTitleIn": "{name}: Orçamento excedido, {percent} usado ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Valor Recebido ({currency})",
       "payeeOptional": "Beneficiário (opcional)",
       "categoryOptional": "Categoria (opcional)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "O número do pedido, do cheque ou de confirmação. Mantenha aqui o número do pedido de uma loja: os Recibos por e-mail o usam para associar os e-mails de envio a esta compra, de modo que a entrega do pacote é acompanhada nesta transação."
     },
     "placeholders": {
       "selectAccount": "Selecionar conta...",

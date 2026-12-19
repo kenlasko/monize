@@ -12,6 +12,15 @@
     "statementBalanceLabel": "账单期末余额",
     "start": "开始对账"
   },
+  "previousStatement": {
+    "balance": "上一期账单（{date}）的期末余额为 {amount}。本期账单应以该余额作为期初余额。",
+    "balanceShort": "上期：{date} {amount}",
+    "noBalance": "上一期账单（{date}）未记录期末余额。",
+    "noBalanceShort": "上期（{date}）：未记录余额",
+    "none": "此账户没有更早的账单记录。",
+    "loadFailed": "无法加载上一期账单。",
+    "retry": "重试"
+  },
   "summary": {
     "statementBalance": "账单余额",
     "reconciledBalance": "已对账余额",

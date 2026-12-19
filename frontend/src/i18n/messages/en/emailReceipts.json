@@ -1250,7 +1250,8 @@
       "overview": "Overview",
       "emails": "Emails",
       "profiles": "Profiles",
-      "mailbox": "Mailbox"
+      "mailbox": "Mailbox",
+      "deliveries": "Deliveries"
     },
     "demoRestricted": {
       "heading": "Restricted in Demo Mode",
@@ -1280,6 +1281,7 @@
       "body": "The request failed, so nothing here may be taken as empty. Try again.",
       "retry": "Try again"
     },
+    "emailCount": "{count, plural, one {{formatted} email} other {{formatted} emails}}",
     "mailbox": {
       "title": "Mailbox",
       "none": "No mailbox is connected yet.",
@@ -1300,29 +1302,36 @@
       "lastError": "Last error: {error}"
     },
     "emails": {
-      "title": "Emails",
-      "stored": "stored",
-      "processable": "{count, plural, one {# email can be processed again} other {# emails can be processed again}}.",
+      "title": "Stored emails",
       "open": "Open the emails"
     },
+    "processable": {
+      "title": "Can be processed again",
+      "help": "Emails waiting to be read, or without a result yet that a new profile or transaction can still change."
+    },
     "proposals": {
-      "title": "Proposals",
-      "waiting": "waiting for your approval",
+      "title": "Proposals waiting",
       "review": "Review the proposals",
       "open": "Open the review inbox"
     },
     "profiles": {
-      "title": "Profiles",
-      "approved": "approved",
-      "drafts": "{count, plural, one {# draft waits for your approval} other {# drafts wait for your approval}}.",
+      "title": "Approved profiles",
+      "drafts": "{count, plural, one {{formatted} draft waits for your approval} other {{formatted} drafts wait for your approval}}.",
       "manage": "Open the profiles"
+    },
+    "status": {
+      "title": "Emails by status",
+      "total": "Stored",
+      "tooltip": "{count} ({share} of the stored emails)",
+      "none": "No emails are stored yet.",
+      "noneBody": "Emails appear here once the mailbox has been read or archived emails are imported."
     },
     "uncovered": {
       "title": "Senders without a profile",
       "help": "These senders sent emails no profile reads. Create a profile for one: the wizard on the Profiles tab walks you through it.",
       "none": "Every sender of the stored emails is covered by a profile.",
-      "row": "{domain} ({count, plural, one {# email} other {# emails}})",
-      "create": "Create a profile"
+      "create": "Create a profile",
+      "createFor": "Create a profile for {domain}"
     }
   },
   "wizard": {

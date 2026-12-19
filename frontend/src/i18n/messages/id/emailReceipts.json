@@ -1250,7 +1250,8 @@
       "overview": "Ringkasan",
       "emails": "Surel",
       "profiles": "Profil",
-      "mailbox": "Kotak surel"
+      "mailbox": "Kotak surel",
+      "deliveries": "Pengiriman"
     },
     "demoRestricted": {
       "heading": "Dibatasi di Mode Demo",
@@ -1280,6 +1281,7 @@
       "body": "Permintaan gagal, jadi apa pun yang tidak tampil di sini jangan dianggap kosong. Coba lagi.",
       "retry": "Coba lagi"
     },
+    "emailCount": "{count, plural, one {{formatted} surel} other {{formatted} surel}}",
     "mailbox": {
       "title": "Kotak surel",
       "none": "Belum ada kotak surel yang terhubung.",
@@ -1300,29 +1302,36 @@
       "lastError": "Galat terakhir: {error}"
     },
     "emails": {
-      "title": "Surel",
-      "stored": "tersimpan",
-      "processable": "{count, plural, one {# surel dapat diproses ulang} other {# surel dapat diproses ulang}}.",
+      "title": "Surel tersimpan",
       "open": "Buka surel"
     },
+    "processable": {
+      "title": "Dapat diproses ulang",
+      "help": "Surel yang menunggu dibaca, atau yang belum memiliki hasil yang masih dapat diubah oleh profil atau transaksi baru."
+    },
     "proposals": {
-      "title": "Usulan",
-      "waiting": "menunggu persetujuan Anda",
+      "title": "Usulan menunggu",
       "review": "Tinjau usulan",
       "open": "Buka kotak masuk peninjauan"
     },
     "profiles": {
-      "title": "Profil",
-      "approved": "disetujui",
-      "drafts": "{count, plural, one {# draf menunggu persetujuan Anda} other {# draf menunggu persetujuan Anda}}.",
+      "title": "Profil disetujui",
+      "drafts": "{count, plural, one {{formatted} draf menunggu persetujuan Anda} other {{formatted} draf menunggu persetujuan Anda}}.",
       "manage": "Buka profil"
+    },
+    "status": {
+      "title": "Surel menurut status",
+      "total": "Tersimpan",
+      "tooltip": "{count} ({share} dari surel tersimpan)",
+      "none": "Belum ada surel yang tersimpan.",
+      "noneBody": "Surel muncul di sini setelah kotak surel dibaca atau surel arsip diimpor."
     },
     "uncovered": {
       "title": "Pengirim tanpa profil",
       "help": "Surel dari pengirim ini tidak dibaca oleh profil mana pun. Buat profil untuk salah satunya: panduan di tab Profil akan memandu Anda.",
       "none": "Setiap pengirim surel tersimpan sudah tercakup oleh sebuah profil.",
-      "row": "{domain} ({count, plural, one {# surel} other {# surel}})",
-      "create": "Buat profil"
+      "create": "Buat profil",
+      "createFor": "Buat profil untuk {domain}"
     }
   },
   "wizard": {

@@ -5,6 +5,7 @@
   "package": "包裹 {number}",
   "trackingNumber": "运单号 {number}",
   "carrier": "承运商 {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "已收到订单",
     "ready_to_ship": "待发货",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " （已到达）",
     "notReached": " （未到达）"
+  },
+  "duration": {
+    "days": "{days}天{hours}小时",
+    "hours": "{hours}小时{minutes}分钟",
+    "minutes": "{minutes}分钟",
+    "lessThanMinute": "不足 1 分钟"
   },
   "source": {
     "email": "电子邮件",
@@ -44,7 +51,8 @@
   "events": {
     "title": "配送事件",
     "remove": "删除“{status}”事件",
-    "removeTitle": "删除此事件"
+    "removeTitle": "删除此事件",
+    "timeIn": "在“{status}”状态 {duration}"
   },
   "stopDialog": {
     "title": "停止跟踪？",
@@ -61,24 +69,53 @@
     "eventRemoved": "事件已删除",
     "eventRemoveFailed": "无法删除事件"
   },
-  "report": {
-    "tabsLabel": "配送状态",
-    "current": "当前",
-    "past": "过往",
+  "tab": {
     "loadFailed": "无法加载您的配送信息。",
-    "emptyCurrent": "没有在途的包裹。",
-    "emptyPast": "没有过往配送。",
-    "noPayee": "—",
-    "noRecentUpdate": "近期无更新",
-    "timeline": "时间线",
-    "statusSince": "{status}，{time}",
-    "openTransaction": "打开 {payee} 的交易",
-    "duration": {
-      "days": "{days}天{hours}小时",
-      "hours": "{hours}小时{minutes}分钟",
-      "minutes": "{minutes}分钟",
-      "lessThanMinute": "不足 1 分钟"
+    "packages": {
+      "title": "包裹",
+      "tabsLabel": "当前或过往包裹",
+      "current": "当前",
+      "past": "过往",
+      "emptyCurrent": "没有在途的包裹。",
+      "emptyPast": "没有过往配送。"
     },
+    "empty": {
+      "title": "尚未跟踪任何包裹",
+      "description": "一旦邮箱中的发货邮件与某笔购买匹配，Monize 就会自动跟踪该购买。请将订单号填写在交易的参考编号中，以便邮件能够找到它。"
+    },
+    "summary": {
+      "label": "配送摘要",
+      "awaitingShipment": "等待发货",
+      "inTransit": "运输中",
+      "outForDelivery": "派送中",
+      "deliveredRecently": "已送达（最近 {days} 天）",
+      "needsAttention": "需要关注",
+      "needsAttentionHint": "近期无更新：{stale}，未匹配：{unmatched}",
+      "needsAttentionUnknown": "无法加载未匹配的邮件。",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "按状态划分的在途包裹",
+      "label": "在途包裹（按状态）",
+      "total": "在途",
+      "value": "{count, plural, one {# 个包裹} other {# 个包裹}}（{share}）",
+      "empty": "目前没有在途的包裹。"
+    },
+    "timeChart": {
+      "title": "各状态的平均停留时间",
+      "subtitle": "{count, plural, one {基于您最近送达的 # 个包裹} other {基于您最近送达的 # 个包裹}}。",
+      "toDeliver": "从下单到送达：平均 {days} 天",
+      "days": "{days} 天",
+      "samples": "{count, plural, one {基于 # 个包裹计时} other {基于 # 个包裹计时}}",
+      "empty": "包裹送达后，这里会显示它在每个状态停留的时间。"
+    },
+    "totalTime": {
+      "delivered": "{duration}内送达",
+      "onTheWay": "已在途{duration}"
+    },
+    "noRecentUpdate": "近期无更新",
+    "openTransaction": "打开 {payee} 的交易",
+    "progressLabel": "来自 {payee} 的包裹进度",
     "unmatched": {
       "title": "未匹配的邮件",
       "description": "无法与任何购买匹配的配送邮件。",

@@ -204,6 +204,10 @@
       "deleteButton": "刪除",
       "viewInAccountTitle": "點擊以在{name}中檢視",
       "splitWithCount": "分割（{count}）",
+      "splitTooltipHeading": "{count, plural, one {# 個分割項目} other {# 個分割項目}}",
+      "splitTooltipLine": "{label}：{amount}",
+      "splitTooltipLineMemo": "{label}：{amount}（{memo}）",
+      "splitAmountUnknown": "金額不明",
       "overBudgetTitle": "超出預算：已用 {percent}（{spent} / {budgeted}）",
       "approachingLimitTitle": "接近上限：已用 {percent}（剩餘 {remaining}）",
       "overBudgetTitleIn": "{name}：超出預算，已用 {percent}（{spent} / {budgeted}）",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "收到金額 ({currency})",
       "payeeOptional": "收款人（選填）",
       "categoryOptional": "類別（選填）"
+    },
+    "fieldHelp": {
+      "referenceNumber": "訂單、支票或確認號碼。請在此填入商店的訂單編號：郵件收據會據此將出貨郵件與這筆購買配對，讓包裹的配送在這筆交易上追蹤。"
     },
     "placeholders": {
       "selectAccount": "選擇科目...",

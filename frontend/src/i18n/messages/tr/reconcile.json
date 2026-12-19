@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Ekstre Kapanış Bakiyesi",
     "start": "Mutabakatı Başlat"
   },
+  "previousStatement": {
+    "balance": "Önceki ekstre ({date}) {amount} ile kapandı. Bu ekstre o bakiyeyle açılmalıdır.",
+    "balanceShort": "Önceki: {date} tarihinde {amount}",
+    "noBalance": "Önceki ekstre ({date}) kapanış bakiyesi olmadan kaydedildi.",
+    "noBalanceShort": "Önceki ({date}): kayıtlı bakiye yok",
+    "none": "Bu hesap için kayıtlı önceki bir ekstre yok.",
+    "loadFailed": "Önceki ekstre yüklenemedi.",
+    "retry": "Tekrar dene"
+  },
   "summary": {
     "statementBalance": "Ekstre Bakiyesi",
     "reconciledBalance": "Mutabakat Bakiyesi",

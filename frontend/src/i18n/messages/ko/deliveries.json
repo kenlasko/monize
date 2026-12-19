@@ -5,6 +5,7 @@
   "package": "택배 {number}",
   "trackingNumber": "운송장 번호 {number}",
   "carrier": "택배사 {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "주문 접수",
     "ready_to_ship": "출고 준비",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (도달함)",
     "notReached": " (도달하지 않음)"
+  },
+  "duration": {
+    "days": "{days}일 {hours}시간",
+    "hours": "{hours}시간 {minutes}분",
+    "minutes": "{minutes}분",
+    "lessThanMinute": "1분 미만"
   },
   "source": {
     "email": "이메일",
@@ -44,7 +51,8 @@
   "events": {
     "title": "배송 이벤트",
     "remove": "{status} 이벤트 삭제",
-    "removeTitle": "이 이벤트 삭제"
+    "removeTitle": "이 이벤트 삭제",
+    "timeIn": "{status} 상태에서 {duration}"
   },
   "stopDialog": {
     "title": "추적을 중지하시겠습니까?",
@@ -61,24 +69,53 @@
     "eventRemoved": "이벤트를 삭제했습니다",
     "eventRemoveFailed": "이벤트를 삭제하지 못했습니다"
   },
-  "report": {
-    "tabsLabel": "배송 상태",
-    "current": "진행 중",
-    "past": "지난 배송",
+  "tab": {
     "loadFailed": "배송 정보를 불러오지 못했습니다.",
-    "emptyCurrent": "배송 중인 택배가 없습니다.",
-    "emptyPast": "지난 배송이 없습니다.",
-    "noPayee": "—",
-    "noRecentUpdate": "최근 업데이트 없음",
-    "timeline": "타임라인",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "{payee} 거래 열기",
-    "duration": {
-      "days": "{days}일 {hours}시간",
-      "hours": "{hours}시간 {minutes}분",
-      "minutes": "{minutes}분",
-      "lessThanMinute": "1분 미만"
+    "packages": {
+      "title": "택배",
+      "tabsLabel": "진행 중 또는 지난 택배",
+      "current": "진행 중",
+      "past": "지난 배송",
+      "emptyCurrent": "배송 중인 택배가 없습니다.",
+      "emptyPast": "지난 배송이 없습니다."
     },
+    "empty": {
+      "title": "아직 추적 중인 택배가 없습니다",
+      "description": "메일함의 배송 메일이 구매와 일치하면 Monize가 자동으로 그 구매를 추적합니다. 메일이 구매를 찾을 수 있도록 거래의 참조 번호에 주문 번호를 입력해 두세요."
+    },
+    "summary": {
+      "label": "배송 요약",
+      "awaitingShipment": "출고 대기",
+      "inTransit": "이동 중",
+      "outForDelivery": "배송 출발",
+      "deliveredRecently": "배송 완료 (최근 {days}일)",
+      "needsAttention": "확인 필요",
+      "needsAttentionHint": "최근 업데이트 없음 {stale}건, 미연결 {unmatched}건",
+      "needsAttentionUnknown": "연결되지 않은 메일을 불러오지 못했습니다.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "상태별 배송 중인 택배",
+      "label": "배송 중인 택배 (상태별)",
+      "total": "배송 중",
+      "value": "{count, plural, one {택배 #개} other {택배 #개}} ({share})",
+      "empty": "지금 배송 중인 것이 없습니다."
+    },
+    "timeChart": {
+      "title": "상태별 평균 소요 시간",
+      "subtitle": "{count, plural, one {최근 배송 완료된 택배 #개 기준} other {최근 배송 완료된 택배 #개 기준}}.",
+      "toDeliver": "주문부터 도착까지: 평균 {days}일",
+      "days": "{days}일",
+      "samples": "{count, plural, one {택배 #개로 측정} other {택배 #개로 측정}}",
+      "empty": "택배가 배송 완료되면 각 상태에서 걸린 시간이 여기에 표시됩니다."
+    },
+    "totalTime": {
+      "delivered": "{duration} 만에 배송 완료",
+      "onTheWay": "{duration}째 배송 중"
+    },
+    "noRecentUpdate": "최근 업데이트 없음",
+    "openTransaction": "{payee} 거래 열기",
+    "progressLabel": "{payee}에서 보낸 택배의 진행 상황",
     "unmatched": {
       "title": "연결되지 않은 이메일",
       "description": "구매와 연결하지 못한 배송 이메일입니다.",

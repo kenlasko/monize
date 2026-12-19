@@ -33,7 +33,7 @@ The three buttons at the top of the form choose what you are entering: a **Trans
 | **Payee** | No | Who the transaction was with |
 | **Category** | No | The expense or income category |
 | **Amount** | Yes | The transaction amount (negative for expenses, positive for income). The **+/-** button flips the sign, the calculator button works out a figure for you, and the currency button beside it lets you enter the amount [in another currency](#foreign-currency-transactions) |
-| **Reference Number** | No | Cheque number, confirmation number, or another reference |
+| **Reference Number** | No | Cheque number, confirmation number, or another reference. Keep a shop's order number here: [Email Receipts](email-receipts.md) uses it to match shipping emails to the purchase for [delivery tracking](deliveries.md). The **?** beside the field says so |
 | **Description** | No | Additional notes; links in it become clickable. One line to start; it grows to show every line of a longer note |
 | **Tags** | No | One or more [tags](tags.md) for flexible labelling; the tags you used most recently are listed first. **Status** sits beside it |
 | **Status** | No | Unreconciled, Cleared, Reconciled, or Void |
@@ -238,6 +238,8 @@ The density button above the list (labelled with the current density) adjusts ho
 - **Normal** -- Default spacing with generous padding
 - **Compact** -- Reduced padding, fits more transactions on screen
 - **Dense** -- Minimal padding for maximum data density, with single-letter statuses
+
+At Normal density a split transaction lists its largest lines under its **Split** label. At Compact and Dense the row keeps to one line, so hover over the **Split** label (or tap it, or move to it with the keyboard) to see every line of the split: its category or transfer account, its amount and its memo.
 
 ### Pagination
 

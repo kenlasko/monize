@@ -5,6 +5,7 @@
   "package": "Package {number}",
   "trackingNumber": "Tracking number {number}",
   "carrier": "Carrier {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Order received",
     "ready_to_ship": "Ready to ship",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (reached)",
     "notReached": " (not reached)"
+  },
+  "duration": {
+    "days": "{days}d {hours}h",
+    "hours": "{hours}h {minutes}m",
+    "minutes": "{minutes}m",
+    "lessThanMinute": "Under 1m"
   },
   "source": {
     "email": "Email",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Delivery events",
     "remove": "Remove the {status} event",
-    "removeTitle": "Remove this event"
+    "removeTitle": "Remove this event",
+    "timeIn": "{duration} in {status}"
   },
   "stopDialog": {
     "title": "Stop tracking?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Event removed",
     "eventRemoveFailed": "Could not remove the event"
   },
-  "report": {
-    "tabsLabel": "Delivery status",
-    "current": "Current",
-    "past": "Past",
+  "tab": {
     "loadFailed": "Could not load your deliveries.",
-    "emptyCurrent": "No packages are on the way.",
-    "emptyPast": "No past deliveries.",
-    "noPayee": "—",
-    "noRecentUpdate": "No recent update",
-    "timeline": "Timeline",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Open the transaction for {payee}",
-    "duration": {
-      "days": "{days}d {hours}h",
-      "hours": "{hours}h {minutes}m",
-      "minutes": "{minutes}m",
-      "lessThanMinute": "Under 1m"
+    "packages": {
+      "title": "Packages",
+      "tabsLabel": "Current or past packages",
+      "current": "Current",
+      "past": "Past",
+      "emptyCurrent": "No packages are on the way.",
+      "emptyPast": "No past deliveries."
     },
+    "empty": {
+      "title": "No packages tracked yet",
+      "description": "Monize tracks a purchase on its own once a shipping email in your mailbox matches it. Keep the order number in the transaction's Ref # so the emails can find it."
+    },
+    "summary": {
+      "label": "Delivery summary",
+      "awaitingShipment": "Awaiting shipment",
+      "inTransit": "In transit",
+      "outForDelivery": "Out for delivery",
+      "deliveredRecently": "Delivered, last {days} days",
+      "needsAttention": "Needs attention",
+      "needsAttentionHint": "{stale} with no recent update, {unmatched} unmatched",
+      "needsAttentionUnknown": "The unmatched emails could not be loaded.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Packages on the way by status",
+      "label": "Packages on the way, by status",
+      "total": "On the way",
+      "value": "{count, plural, one {# package} other {# packages}} ({share})",
+      "empty": "Nothing is on its way right now."
+    },
+    "timeChart": {
+      "title": "Average time in each status",
+      "subtitle": "Over your last {count, plural, one {# delivered package} other {# delivered packages}}.",
+      "toDeliver": "Order to door: {days} days on average",
+      "days": "{days} days",
+      "samples": "{count, plural, one {Timed on # package} other {Timed on # packages}}",
+      "empty": "Once a package is delivered, the time it spent in each status shows here."
+    },
+    "totalTime": {
+      "delivered": "Delivered in {duration}",
+      "onTheWay": "On the way for {duration}"
+    },
+    "noRecentUpdate": "No recent update",
+    "openTransaction": "Open the transaction for {payee}",
+    "progressLabel": "Progress of the package from {payee}",
     "unmatched": {
       "title": "Unmatched emails",
       "description": "Delivery emails that could not be matched to a purchase.",

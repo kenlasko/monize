@@ -204,6 +204,10 @@
       "deleteButton": "Hapus",
       "viewInAccountTitle": "Klik untuk melihat di {name}",
       "splitWithCount": "Terbagi ({count})",
+      "splitTooltipHeading": "{count, plural, one {# baris pembagian} other {# baris pembagian}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "jumlah tidak diketahui",
       "overBudgetTitle": "Melebihi anggaran: {percent} terpakai ({spent} / {budgeted})",
       "approachingLimitTitle": "Mendekati batas: {percent} terpakai ({remaining} tersisa)",
       "overBudgetTitleIn": "{name}: Melebihi anggaran, {percent} terpakai ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Jumlah Diterima ({currency})",
       "payeeOptional": "Penerima (Opsional)",
       "categoryOptional": "Kategori (Opsional)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "Nomor pesanan, cek, atau konfirmasi. Simpan nomor pesanan toko di sini: Struk Surel mencocokkan surel pengiriman dengan pembelian ini berdasarkan nomor tersebut, sehingga pengiriman paket dilacak pada transaksi ini."
     },
     "placeholders": {
       "selectAccount": "Pilih akun...",

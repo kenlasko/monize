@@ -204,6 +204,10 @@
       "deleteButton": "Verwijderen",
       "viewInAccountTitle": "Klik om te bekijken in {name}",
       "splitWithCount": "Gesplitst ({count})",
+      "splitTooltipHeading": "{count, plural, one {# splitsingsregel} other {# splitsingsregels}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "bedrag onbekend",
       "overBudgetTitle": "Budget overschreden: {percent} gebruikt ({spent} / {budgeted})",
       "approachingLimitTitle": "Limiet bijna bereikt: {percent} gebruikt ({remaining} resterend)",
       "overBudgetTitleIn": "{name}: Budget overschreden, {percent} gebruikt ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Ontvangen bedrag ({currency})",
       "payeeOptional": "Begunstigde (optioneel)",
       "categoryOptional": "Categorie (optioneel)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "Het bestel-, cheque- of bevestigingsnummer. Zet hier het bestelnummer van een winkel: E-mailbonnen koppelt verzendmails aan de hand daarvan aan deze aankoop, zodat de bezorging van het pakket bij deze transactie wordt gevolgd."
     },
     "placeholders": {
       "selectAccount": "Selecteer rekening...",

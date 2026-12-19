@@ -5,6 +5,7 @@
   "package": "Kiện hàng {number}",
   "trackingNumber": "Mã vận đơn {number}",
   "carrier": "Đơn vị vận chuyển {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Đã nhận đơn hàng",
     "ready_to_ship": "Sẵn sàng giao",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (đã đạt)",
     "notReached": " (chưa đạt)"
+  },
+  "duration": {
+    "days": "{days} ngày {hours} giờ",
+    "hours": "{hours} giờ {minutes} phút",
+    "minutes": "{minutes} phút",
+    "lessThanMinute": "Dưới 1 phút"
   },
   "source": {
     "email": "Email",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Sự kiện giao hàng",
     "remove": "Xóa sự kiện {status}",
-    "removeTitle": "Xóa sự kiện này"
+    "removeTitle": "Xóa sự kiện này",
+    "timeIn": "{duration} ở trạng thái {status}"
   },
   "stopDialog": {
     "title": "Dừng theo dõi?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Đã xóa sự kiện",
     "eventRemoveFailed": "Không thể xóa sự kiện"
   },
-  "report": {
-    "tabsLabel": "Trạng thái giao hàng",
-    "current": "Hiện tại",
-    "past": "Đã qua",
+  "tab": {
     "loadFailed": "Không thể tải các lần giao hàng của bạn.",
-    "emptyCurrent": "Không có kiện hàng nào đang trên đường.",
-    "emptyPast": "Không có lần giao hàng nào trước đây.",
-    "noPayee": "—",
-    "noRecentUpdate": "Chưa có cập nhật gần đây",
-    "timeline": "Dòng thời gian",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Mở giao tác của {payee}",
-    "duration": {
-      "days": "{days} ngày {hours} giờ",
-      "hours": "{hours} giờ {minutes} phút",
-      "minutes": "{minutes} phút",
-      "lessThanMinute": "Dưới 1 phút"
+    "packages": {
+      "title": "Kiện hàng",
+      "tabsLabel": "Kiện hàng hiện tại hoặc đã qua",
+      "current": "Hiện tại",
+      "past": "Đã qua",
+      "emptyCurrent": "Không có kiện hàng nào đang trên đường.",
+      "emptyPast": "Không có lần giao hàng nào trước đây."
     },
+    "empty": {
+      "title": "Chưa theo dõi kiện hàng nào",
+      "description": "Monize tự động theo dõi một giao dịch mua ngay khi một email giao hàng trong hộp thư của bạn khớp với nó. Hãy ghi số đơn hàng vào Số tham chiếu của giao tác để các email có thể tìm thấy nó."
+    },
+    "summary": {
+      "label": "Tóm tắt giao hàng",
+      "awaitingShipment": "Đang chờ gửi hàng",
+      "inTransit": "Đang vận chuyển",
+      "outForDelivery": "Đang giao hàng",
+      "deliveredRecently": "Đã giao, {days} ngày qua",
+      "needsAttention": "Cần chú ý",
+      "needsAttentionHint": "{stale} chưa có cập nhật gần đây, {unmatched} chưa khớp",
+      "needsAttentionUnknown": "Không thể tải các email chưa khớp.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Kiện hàng đang trên đường theo trạng thái",
+      "label": "Kiện hàng đang trên đường, theo trạng thái",
+      "total": "Đang trên đường",
+      "value": "{count, plural, one {# kiện hàng} other {# kiện hàng}} ({share})",
+      "empty": "Hiện không có gì đang trên đường."
+    },
+    "timeChart": {
+      "title": "Thời gian trung bình ở mỗi trạng thái",
+      "subtitle": "Dựa trên {count, plural, one {# kiện hàng đã giao gần nhất của bạn} other {# kiện hàng đã giao gần nhất của bạn}}.",
+      "toDeliver": "Từ lúc đặt hàng đến tận cửa: trung bình {days} ngày",
+      "days": "{days} ngày",
+      "samples": "{count, plural, one {Đo trên # kiện hàng} other {Đo trên # kiện hàng}}",
+      "empty": "Khi một kiện hàng được giao, thời gian nó ở mỗi trạng thái sẽ hiển thị tại đây."
+    },
+    "totalTime": {
+      "delivered": "Đã giao trong {duration}",
+      "onTheWay": "Đang trên đường {duration}"
+    },
+    "noRecentUpdate": "Chưa có cập nhật gần đây",
+    "openTransaction": "Mở giao tác của {payee}",
+    "progressLabel": "Tiến trình của kiện hàng từ {payee}",
     "unmatched": {
       "title": "Email chưa khớp",
       "description": "Các email giao hàng không thể khớp với giao dịch mua nào.",

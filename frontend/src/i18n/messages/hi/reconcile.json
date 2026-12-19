@@ -12,6 +12,15 @@
     "statementBalanceLabel": "विवरण अंतिम शेष",
     "start": "समाधान शुरू करें"
   },
+  "previousStatement": {
+    "balance": "पिछला विवरण ({date}) {amount} पर समाप्त हुआ। यह विवरण उसी शेष से शुरू होना चाहिए।",
+    "balanceShort": "पिछला: {date} को {amount}",
+    "noBalance": "पिछला विवरण ({date}) बिना अंतिम शेष के दर्ज किया गया था।",
+    "noBalanceShort": "पिछला ({date}): कोई शेष दर्ज नहीं",
+    "none": "इस खाते के लिए कोई पिछला विवरण दर्ज नहीं है।",
+    "loadFailed": "पिछला विवरण लोड नहीं हो सका।",
+    "retry": "फिर से कोशिश करें"
+  },
   "summary": {
     "statementBalance": "विवरण शेष",
     "reconciledBalance": "समाधानित शेष",

@@ -1649,3 +1649,109 @@ describe('TransactionRow deliveries', () => {
     expect(screen.getAllByText('1 of 2 delivered').length).toBeGreaterThan(0);
   });
 });
+
+describe('TransactionRow split lines tooltip (Compact and Dense)', () => {
+  const splitTx: Partial<Transaction> = {
+    isSplit: true,
+    currencyCode: 'USD',
+    amount: -700,
+    categoryId: null,
+    category: null,
+    splits: [
+      { id: 's1', amount: -650, memo: 'May rent', category: { id: 'c9', name: 'Rent' }, transferAccount: null } as any,
+      { id: 's2', amount: -20, memo: null, category: null, transferAccount: { id: 'acc3', name: 'Wallet' } } as any,
+      { id: 's3', amount: -30, memo: null, category: null, transferAccount: null } as any,
+    ],
+  };
+
+  function hoverSplitPill() {
+    const trigger = screen.getByRole('button', { name: /3 split lines/ });
+    fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+    return { trigger, tooltip: screen.getByRole('tooltip') };
+  }
+
+  it.each(['compact', 'dense'] as const)(
+    'lists every line with its category or account, formatted amount and memo at %s',
+    (density) => {
+      renderRow(
+        { density, categoryLabelMap: new Map([['c9', 'Housing: Rent']]) },
+        splitTx,
+      );
+      // The pill is still what the row shows; the lines are not inline.
+      expect(screen.getByText('Split (3)')).toBeInTheDocument();
+      expect(screen.queryByText(/Housing: Rent/)).not.toBeInTheDocument();
+
+      const { trigger, tooltip } = hoverSplitPill();
+      expect(trigger).toContainElement(screen.getByText('Split (3)'));
+      expect(tooltip.className).toContain('whitespace-pre-line');
+      expect(tooltip.textContent).toBe(
+        [
+          '3 split lines',
+          'Housing: Rent: -$650.00 (May rent)',
+          '→ Wallet: -$20.00',
+          'Uncategorized: -$30.00',
+        ].join('\n'),
+      );
+    },
+  );
+
+  it('names an incoming transfer line from its account', () => {
+    renderRow(
+      { density: 'compact' },
+      {
+        ...splitTx,
+        amount: 50,
+        splits: [
+          { id: 's1', amount: 30, memo: null, category: null, transferAccount: { id: 'acc3', name: 'Savings' } } as any,
+          { id: 's2', amount: 20, memo: null, category: { id: 'c2', name: 'Refunds' }, transferAccount: null } as any,
+        ],
+      },
+    );
+    fireEvent.pointerEnter(screen.getByRole('button', { name: /2 split lines/ }), { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Savings →: $30.00');
+  });
+
+  it('renders a line whose amount is missing as unknown, never as zero', () => {
+    renderRow(
+      { density: 'dense' },
+      {
+        ...splitTx,
+        splits: [
+          { id: 's1', amount: null, memo: null, category: { id: 'c9', name: 'Rent' }, transferAccount: null } as any,
+        ],
+      },
+    );
+    fireEvent.pointerEnter(screen.getByRole('button', { name: /1 split line/ }), { pointerType: 'mouse' });
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Rent: amount unknown');
+    expect(tooltip.textContent).not.toMatch(/0\.00/);
+  });
+
+  it('opens on the pill without opening the row, and the rest of the row still opens it', () => {
+    const onRowClick = vi.fn();
+    renderRow({ density: 'compact', onRowClick }, splitTx);
+    fireEvent.click(screen.getByRole('button', { name: /3 split lines/ }));
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Rent: -$650.00');
+
+    fireEvent.click(screen.getByText('Coffee Co').closest('tr')!);
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Normal density as it was: the lines inline, no tooltip', () => {
+    renderRow({ density: 'normal' }, splitTx);
+    expect(screen.queryByRole('button', { name: /split lines/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Rent: \$650\.00/)).toBeInTheDocument();
+  });
+
+  it('gives a row that is not a split no split tooltip', () => {
+    renderRow({ density: 'compact' });
+    expect(screen.queryByRole('button', { name: /split line/ })).not.toBeInTheDocument();
+  });
+
+  it('gives a split whose lines were not loaded the plain pill', () => {
+    renderRow({ density: 'compact' }, { isSplit: true, splits: undefined as any });
+    expect(screen.getByText('Split')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /split line/ })).not.toBeInTheDocument();
+  });
+});

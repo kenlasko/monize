@@ -57,7 +57,7 @@ export function DeliveriesWidget({ isLoading: parentLoading }: DeliveriesWidgetP
   }, [parentLoading]);
 
   const heading = (
-    <WidgetHeading id="deliveries" href="/reports/delivery-status" className="mb-4">
+    <WidgetHeading id="deliveries" href="/email-receipts?tab=deliveries" className="mb-4">
       {t('deliveries.title')}
     </WidgetHeading>
   );
@@ -107,7 +107,7 @@ export function DeliveriesWidget({ isLoading: parentLoading }: DeliveriesWidgetP
               className={`flex items-start justify-between gap-3 rounded-lg p-2 sm:p-3 ${HOVER_ROW_ON_CARD} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
             >
               <span className="block min-w-0 truncate text-sm font-medium text-gray-900 dark:text-gray-100">
-                {delivery.transaction.payeeName ?? td('report.noPayee')}
+                {delivery.transaction.payeeName ?? td('noPayee')}
               </span>
               <span className="flex flex-shrink-0 flex-col items-end gap-1 text-right">
                 <Badge variant={DELIVERY_STATUS_VARIANT[delivery.status]}>{td(`status.${delivery.status}`)}</Badge>

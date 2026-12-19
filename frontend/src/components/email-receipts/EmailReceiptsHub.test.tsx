@@ -38,6 +38,9 @@ vi.mock('@/components/email-receipts/ParsersSection', () => ({
     </div>
   ),
 }));
+vi.mock('@/components/deliveries/DeliveriesTab', () => ({
+  DeliveriesTab: () => <div data-testid="deliveries" />,
+}));
 vi.mock('@/components/email-receipts/MailboxSection', () => ({
   MailboxSection: () => <div data-testid="mailbox" />,
 }));
@@ -57,6 +60,8 @@ describe('tabFromSearch', () => {
     ['emails', false, 'emails'],
     ['profiles', false, 'profiles'],
     ['mailbox', true, 'mailbox'],
+    ['deliveries', false, 'deliveries'],
+    ['deliveries', true, 'deliveries'],
     [null, false, 'overview'],
     [null, true, 'emails'],
     ['nonsense', false, 'overview'],
@@ -90,6 +95,7 @@ describe('EmailReceiptsHub', () => {
     ['tab=emails', 'emails'],
     ['tab=profiles', 'profiles'],
     ['tab=mailbox', 'mailbox'],
+    ['tab=deliveries', 'deliveries'],
     ['domain=shop.example.com', 'emails'],
   ])('opens the tab a link names (%s)', async (search, testId) => {
     await renderHub(search);
@@ -102,9 +108,24 @@ describe('EmailReceiptsHub', () => {
     expect(anchor).toContainElement(screen.getByRole('tab', { name: 'Profiles' }));
   });
 
-  it('orders the tabs overview, mailbox, profiles, emails', async () => {
+  it('orders the tabs overview, mailbox, profiles, emails, deliveries', async () => {
     await renderHub();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Mailbox', 'Profiles', 'Emails']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'Mailbox',
+      'Profiles',
+      'Emails',
+      'Deliveries',
+    ]);
+  });
+
+  it('mounts the Deliveries tab only once it is opened', async () => {
+    await renderHub();
+    expect(screen.queryByTestId('deliveries')).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Deliveries' }));
+    });
+    expect(nav.replace).toHaveBeenCalledWith('/email-receipts?tab=deliveries', { scroll: false });
   });
 
   it('keeps the wizard domain in the URL and reads it back', async () => {
@@ -159,5 +180,11 @@ describe('EmailReceiptsHub', () => {
     demoMode = true;
     await renderHub('tab=emails');
     expect(screen.getByTestId('emails')).toBeInTheDocument();
+  });
+
+  it('keeps the Deliveries for the demo account', async () => {
+    demoMode = true;
+    await renderHub('tab=deliveries');
+    expect(screen.getByTestId('deliveries')).toBeInTheDocument();
   });
 });

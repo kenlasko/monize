@@ -204,6 +204,10 @@
       "deleteButton": "Löschen",
       "viewInAccountTitle": "Klicken, um in {name} anzuzeigen",
       "splitWithCount": "Aufgeteilt ({count})",
+      "splitTooltipHeading": "{count, plural, one {# Buchungsteil} other {# Buchungsteile}}",
+      "splitTooltipLine": "{label}: {amount}",
+      "splitTooltipLineMemo": "{label}: {amount} ({memo})",
+      "splitAmountUnknown": "Betrag unbekannt",
       "overBudgetTitle": "Budget überschritten: {percent} verbraucht ({spent} / {budgeted})",
       "approachingLimitTitle": "Limit fast erreicht: {percent} verbraucht ({remaining} verbleibend)",
       "overBudgetTitleIn": "{name}: Budget überschritten, {percent} verbraucht ({spent} / {budgeted})",
@@ -447,6 +451,9 @@
       "amountReceivedInCurrency": "Erhaltener Betrag ({currency})",
       "payeeOptional": "Zahlungsempfänger (optional)",
       "categoryOptional": "Kategorie (optional)"
+    },
+    "fieldHelp": {
+      "referenceNumber": "Die Bestell-, Scheck- oder Bestätigungsnummer. Tragen Sie hier die Bestellnummer eines Shops ein: E-Mail-Belege ordnet Versand-E-Mails anhand dieser Nummer diesem Einkauf zu, sodass die Lieferung des Pakets an dieser Buchung verfolgt wird."
     },
     "placeholders": {
       "selectAccount": "Konto auswählen...",

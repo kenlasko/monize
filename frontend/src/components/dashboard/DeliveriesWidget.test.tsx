@@ -63,7 +63,7 @@ describe('DeliveriesWidget', () => {
     expect(screen.getByText('Out for delivery')).toBeInTheDocument();
     expect(screen.queryByText('Stale')).not.toBeInTheDocument();
     expect(screen.queryByText('Quiet')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Deliveries' })).toHaveAttribute('href', '/reports/delivery-status');
+    expect(screen.getByRole('link', { name: 'Deliveries' })).toHaveAttribute('href', '/email-receipts?tab=deliveries');
   });
 
   it('shows a dash for an unknown payee', async () => {
