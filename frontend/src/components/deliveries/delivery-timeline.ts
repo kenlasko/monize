@@ -28,6 +28,8 @@ function timelineWithEvents(delivery: DeliveryView, now: number): { eventId: str
   );
   const changes: { status: DeliveryStatus; at: string; eventId: string }[] = [];
   for (const event of events) {
+    // Late messages remain in the event list but cannot reopen a completed journey.
+    if (changes.at(-1)?.status === 'delivered') break;
     if (changes[changes.length - 1]?.status !== event.status) {
       changes.push({ status: event.status, at: event.occurredAt, eventId: event.id });
     }

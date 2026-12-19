@@ -96,6 +96,9 @@ describe('deliveryTotalTime', () => {
       ],
     });
     expect(deliveryTotalTime(d, now)).toEqual({ state: 'delivered', ms: 3.25 * 86_400_000 });
+    const durations = deliveryEventDurations(d, now);
+    expect(durations.get(d.events[2].id)).toBeNull();
+    expect(durations.has(d.events[3].id)).toBe(false);
   });
 
   it('runs a package still on its way to now', () => {
