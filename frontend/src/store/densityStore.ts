@@ -65,7 +65,6 @@ export type DensityView =
   | 'warranties'
   | 'aiReviews'
   | 'emailReceipts'
-  | 'documents'
   | 'adminUsers';
 
 export const DENSITY_VIEWS: readonly DensityView[] = [
@@ -90,7 +89,6 @@ export const DENSITY_VIEWS: readonly DensityView[] = [
   'warranties',
   'aiReviews',
   'emailReceipts',
-  'documents',
   'adminUsers',
 ];
 

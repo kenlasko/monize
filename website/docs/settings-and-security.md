@@ -447,8 +447,6 @@ Files written by Monize versions that kept every file directly in the attachment
 
 ### Actions
 
-Each row's actions sit at its right-hand end; actions that do not fit are under the row's **More actions** menu. On a phone, press and hold a row (or right-click it) for the same actions.
-
 - **Preview** opens the file in the same viewer the register and the warranty page use.
 - **Edit transaction** opens the transaction in its edit window without leaving the page; **View in Transactions** opens the register with the transaction highlighted.
 - **Open warranty**, **Open account** and **Open shared group** take you to the item the file is attached to. A statement's file opens its account.

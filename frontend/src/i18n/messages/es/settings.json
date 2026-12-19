@@ -2055,7 +2055,6 @@
     "loadFailed": "No se pudieron cargar sus documentos. No se ha perdido nada; inténtelo de nuevo.",
     "summaryFailed": "No se pudieron cargar los totales. No se ha perdido nada; inténtelo de nuevo.",
     "retry": "Intentar de nuevo",
-    "sortLabel": "Ordenar por",
     "empty": {
       "title": "Aún no hay documentos",
       "description": "Los archivos que adjunte a transacciones, garantías, cuentas, extractos y gastos compartidos aparecen aquí."
@@ -2137,12 +2136,17 @@
     },
     "actions": {
       "preview": "Vista previa",
+      "previewLabel": "Vista previa de {name}",
       "editTransaction": "Editar transacción",
+      "editTransactionLabel": "Editar la transacción a la que está adjunto {name}",
       "viewInTransactions": "Ver en Transacciones",
+      "viewInTransactionsLabel": "Ver en Transacciones la transacción a la que está adjunto {name}",
       "openWarranty": "Abrir garantía",
       "openAccount": "Abrir cuenta",
       "openSharedGroup": "Abrir grupo compartido",
-      "delete": "Eliminar"
+      "openLabel": "Abrir el elemento al que está adjunto {name}",
+      "delete": "Eliminar",
+      "deleteLabel": "Eliminar {name}"
     },
     "transactionLoadFailed": "No se pudo cargar la transacción. Inténtelo de nuevo.",
     "pagination": {

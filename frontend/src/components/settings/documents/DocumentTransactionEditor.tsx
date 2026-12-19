@@ -28,6 +28,8 @@ export interface DocumentTransactionEditorHandle {
 
 interface DocumentTransactionEditorProps {
   onSaved: () => void;
+  /** The id being loaded, so the row's button can show it. */
+  onLoadingChange: (transactionId: string | null) => void;
 }
 
 /**
@@ -38,7 +40,7 @@ interface DocumentTransactionEditorProps {
 export const DocumentTransactionEditor = forwardRef<
   DocumentTransactionEditorHandle,
   DocumentTransactionEditorProps
->(function DocumentTransactionEditor({ onSaved }, ref) {
+>(function DocumentTransactionEditor({ onSaved, onLoadingChange }, ref) {
   const t = useTranslations('settings.documents');
   const tt = useTranslations('transactions');
   const {
@@ -54,15 +56,19 @@ export const DocumentTransactionEditor = forwardRef<
 
   const edit = useCallback(
     (transactionId: string) => {
+      onLoadingChange(transactionId);
       transactionsApi
         .getById(transactionId)
         .then(openEdit)
         .catch((error) => {
           logger.error(error);
           toast.error(t('transactionLoadFailed'));
+        })
+        .finally(() => {
+          onLoadingChange(null);
         });
     },
-    [openEdit, t],
+    [onLoadingChange, openEdit, t],
   );
 
   useImperativeHandle(ref, () => ({ edit }), [edit]);

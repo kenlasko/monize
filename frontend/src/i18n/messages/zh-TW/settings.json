@@ -2055,7 +2055,6 @@
     "loadFailed": "無法載入您的文件。沒有任何內容遺失；請重試。",
     "summaryFailed": "無法載入合計。沒有任何內容遺失；請重試。",
     "retry": "重試",
-    "sortLabel": "排序方式",
     "empty": {
       "title": "尚無文件",
       "description": "您附加到交易、保固、帳戶、對帳單和共同支出的檔案會顯示在這裡。"
@@ -2137,12 +2136,17 @@
     },
     "actions": {
       "preview": "預覽",
+      "previewLabel": "預覽 {name}",
       "editTransaction": "編輯交易",
+      "editTransactionLabel": "編輯 {name} 所附加的交易",
       "viewInTransactions": "在交易中檢視",
+      "viewInTransactionsLabel": "在交易中檢視 {name} 所附加的交易",
       "openWarranty": "開啟保固",
       "openAccount": "開啟帳戶",
       "openSharedGroup": "開啟共享群組",
-      "delete": "刪除"
+      "openLabel": "開啟 {name} 所附加的項目",
+      "delete": "刪除",
+      "deleteLabel": "刪除 {name}"
     },
     "transactionLoadFailed": "無法載入交易。請重試。",
     "pagination": {

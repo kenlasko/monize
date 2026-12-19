@@ -2055,7 +2055,6 @@
     "loadFailed": "Belgeleriniz yüklenemedi. Hiçbir şey kaybolmadı; tekrar deneyin.",
     "summaryFailed": "Toplamlar yüklenemedi. Hiçbir şey kaybolmadı; tekrar deneyin.",
     "retry": "Tekrar dene",
-    "sortLabel": "Sırala",
     "empty": {
       "title": "Henüz belge yok",
       "description": "İşlemlere, garantilere, hesaplara, ekstrelere ve paylaşılan giderlere eklediğiniz dosyalar burada görünür."
@@ -2137,12 +2136,17 @@
     },
     "actions": {
       "preview": "Önizleme",
+      "previewLabel": "{name} önizlemesi",
       "editTransaction": "İşlemi düzenle",
+      "editTransactionLabel": "{name} dosyasının eklendiği işlemi düzenle",
       "viewInTransactions": "İşlemler'de görüntüle",
+      "viewInTransactionsLabel": "{name} dosyasının eklendiği işlemi İşlemler'de görüntüle",
       "openWarranty": "Garantiyi aç",
       "openAccount": "Hesabı aç",
       "openSharedGroup": "Paylaşılan grubu aç",
-      "delete": "Sil"
+      "openLabel": "{name} dosyasının eklendiği öğeyi aç",
+      "delete": "Sil",
+      "deleteLabel": "{name} dosyasını sil"
     },
     "transactionLoadFailed": "İşlem yüklenemedi. Tekrar deneyin.",
     "pagination": {

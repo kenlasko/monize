@@ -2055,7 +2055,6 @@
     "loadFailed": "Vos documents n'ont pas pu être chargés. Rien n'a été perdu ; réessayez.",
     "summaryFailed": "Les totaux n'ont pas pu être chargés. Rien n'a été perdu ; réessayez.",
     "retry": "Réessayer",
-    "sortLabel": "Trier par",
     "empty": {
       "title": "Aucun document pour l'instant",
       "description": "Les fichiers que vous joignez aux transactions, garanties, comptes, relevés et dépenses partagées apparaissent ici."
@@ -2137,12 +2136,17 @@
     },
     "actions": {
       "preview": "Aperçu",
+      "previewLabel": "Aperçu de {name}",
       "editTransaction": "Modifier la transaction",
+      "editTransactionLabel": "Modifier la transaction à laquelle {name} est joint",
       "viewInTransactions": "Afficher dans Transactions",
+      "viewInTransactionsLabel": "Afficher dans Transactions la transaction à laquelle {name} est joint",
       "openWarranty": "Ouvrir la garantie",
       "openAccount": "Ouvrir le compte",
       "openSharedGroup": "Ouvrir le groupe partagé",
-      "delete": "Supprimer"
+      "openLabel": "Ouvrir l'élément auquel {name} est joint",
+      "delete": "Supprimer",
+      "deleteLabel": "Supprimer {name}"
     },
     "transactionLoadFailed": "La transaction n'a pas pu être chargée. Réessayez.",
     "pagination": {

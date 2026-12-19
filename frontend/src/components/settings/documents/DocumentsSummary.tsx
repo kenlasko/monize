@@ -1,21 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  ArchiveBoxIcon,
-  CameraIcon,
-  CloudArrowUpIcon,
-  DocumentTextIcon,
-} from '@heroicons/react/24/outline';
-import { summaryGridClass } from '@/components/accounts/shared/SummaryCardGrid';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { SummaryCard, SummaryIcons } from '@/components/ui/SummaryCard';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { DocumentLibrarySummary } from '@/types/document-library';
-import { DocumentsBreakdown } from './DocumentsBreakdown';
-import type { BreakdownSlice } from './DocumentsDonut';
 import { groupContentTypes } from './document-groups';
 import { useProviderLabel } from './useProviderLabel';
 
@@ -24,6 +14,58 @@ interface DocumentsSummaryProps {
   isLoading: boolean;
   failed: boolean;
   onRetry: () => void;
+}
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        {label}
+      </dt>
+      <dd className="mt-1 truncate text-lg font-semibold text-gray-900 dark:text-gray-100">
+        {value}
+      </dd>
+      {hint && (
+        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{hint}</p>
+      )}
+    </div>
+  );
+}
+
+function Breakdown({
+  title,
+  rows,
+  emptyLabel,
+  hint,
+}: {
+  title: string;
+  hint?: string;
+  rows: Array<{ key: string; label: string; value: string }>;
+  emptyLabel: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+        {title}
+      </h3>
+      {hint && <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
+      {rows.length === 0 ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400">{emptyLabel}</p>
+      ) : (
+        <ul className="space-y-1">
+          {rows.map((row) => (
+            <li
+              key={row.key}
+              className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm"
+            >
+              <span className="text-gray-700 dark:text-gray-300">{row.label}</span>
+              <span className="text-gray-500 dark:text-gray-400">{row.value}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -61,52 +103,42 @@ export function DocumentsSummary({
     );
   }
 
-  const countAndSize = (slice: BreakdownSlice) =>
-    t('summary.countAndSize', { count: slice.count, size: formatBytes(slice.bytes) });
+  const countAndSize = (count: number, bytes: number) =>
+    t('summary.countAndSize', { count, size: formatBytes(bytes) });
 
-  const typeSlices = groupContentTypes(summary.byContentType).map((row) => ({
+  const typeRows = groupContentTypes(summary.byContentType).map((row) => ({
     key: row.group,
     label: t(`typeGroups.${row.group}`),
-    count: row.count,
-    bytes: row.bytes,
+    value: countAndSize(row.count, row.bytes),
   }));
-  const kindSlices = summary.byParentKind.map((row) => ({
+  const kindRows = summary.byParentKind.map((row) => ({
     key: row.kind,
     label: t(`kinds.${row.kind}`),
-    count: row.count,
-    bytes: row.bytes,
+    value: countAndSize(row.count, row.bytes),
   }));
-  const locationSlices = summary.byStorageProvider.map((row) => ({
+  const locationRows = summary.byStorageProvider.map((row) => ({
     key: row.provider,
     label: providerLabel(row.provider),
-    count: row.count,
-    bytes: row.bytes,
+    value: countAndSize(row.count, row.bytes),
   }));
 
   return (
-    <section aria-label={t('summary.heading')} className="mb-6 space-y-4">
-      <div className={summaryGridClass(5)}>
-        <SummaryCard
-          label={t('summary.totalItems')}
-          value={formatNumber(summary.totalItems, 0)}
-          icon={SummaryIcons.list}
-        />
-        <SummaryCard
-          lead
+    <Card as="section" padding="md" className="mb-6" aria-label={t('summary.heading')}>
+      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <Stat label={t('summary.totalItems')} value={formatNumber(summary.totalItems, 0)} />
+        <Stat
           label={t('summary.totalSize')}
           value={formatBytes(summary.totalBytes)}
-          icon={<ArchiveBoxIcon className="h-6 w-6 text-blue-400" />}
           hint={t('summary.totalSizeHint')}
         />
-        <SummaryCard
+        <Stat
           label={t('summary.scanOriginals')}
           value={t('summary.scanOriginalsValue', {
             count: summary.scanOriginals.count,
             size: formatBytes(summary.scanOriginals.bytes),
           })}
-          icon={<CameraIcon className="h-6 w-6 text-green-400" />}
         />
-        <SummaryCard
+        <Stat
           label={t('summary.largest')}
           value={
             summary.largest
@@ -116,35 +148,22 @@ export function DocumentsSummary({
                 })
               : t('summary.largestNone')
           }
-          icon={<DocumentTextIcon className="h-6 w-6 text-yellow-400" />}
         />
-        <SummaryCard
+        <Stat
           label={t('summary.activeProvider')}
           value={providerLabel(summary.activeStorageProvider)}
-          icon={<CloudArrowUpIcon className="h-6 w-6 text-blue-400" />}
         />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <DocumentsBreakdown
-          title={t('summary.byType')}
-          slices={typeSlices}
-          emptyLabel={t('summary.none')}
-          countAndSize={countAndSize}
-        />
-        <DocumentsBreakdown
-          title={t('summary.byKind')}
-          slices={kindSlices}
-          emptyLabel={t('summary.none')}
-          countAndSize={countAndSize}
-        />
-        <DocumentsBreakdown
+      </dl>
+      <div className="mt-6 grid gap-6 border-t border-gray-200 pt-4 dark:border-gray-700 sm:grid-cols-3">
+        <Breakdown title={t('summary.byType')} rows={typeRows} emptyLabel={t('summary.none')} />
+        <Breakdown title={t('summary.byKind')} rows={kindRows} emptyLabel={t('summary.none')} />
+        <Breakdown
           title={t('summary.byLocation')}
           hint={t('summary.byLocationHint')}
-          slices={locationSlices}
+          rows={locationRows}
           emptyLabel={t('summary.none')}
-          countAndSize={countAndSize}
         />
       </div>
-    </section>
+    </Card>
   );
 }

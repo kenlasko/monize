@@ -2055,7 +2055,6 @@
     "loadFailed": "无法加载您的文档。没有任何内容丢失；请重试。",
     "summaryFailed": "无法加载合计。没有任何内容丢失；请重试。",
     "retry": "重试",
-    "sortLabel": "排序方式",
     "empty": {
       "title": "暂无文档",
       "description": "您附加到交易、保修、账户、对账单和共同支出的文件会显示在这里。"
@@ -2137,12 +2136,17 @@
     },
     "actions": {
       "preview": "预览",
+      "previewLabel": "预览 {name}",
       "editTransaction": "编辑交易",
+      "editTransactionLabel": "编辑 {name} 所附加的交易",
       "viewInTransactions": "在交易中查看",
+      "viewInTransactionsLabel": "在交易中查看 {name} 所附加的交易",
       "openWarranty": "打开保修",
       "openAccount": "打开账户",
       "openSharedGroup": "打开共享群组",
-      "delete": "删除"
+      "openLabel": "打开 {name} 所附加的项目",
+      "delete": "删除",
+      "deleteLabel": "删除 {name}"
     },
     "transactionLoadFailed": "无法加载交易。请重试。",
     "pagination": {

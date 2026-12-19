@@ -2055,7 +2055,6 @@
     "loadFailed": "Dokumen Anda tidak dapat dimuat. Tidak ada yang hilang; coba lagi.",
     "summaryFailed": "Total tidak dapat dimuat. Tidak ada yang hilang; coba lagi.",
     "retry": "Coba lagi",
-    "sortLabel": "Urutkan menurut",
     "empty": {
       "title": "Belum ada dokumen",
       "description": "File yang Anda lampirkan ke transaksi, garansi, akun, rekening koran, dan pengeluaran bersama muncul di sini."
@@ -2137,12 +2136,17 @@
     },
     "actions": {
       "preview": "Pratinjau",
+      "previewLabel": "Pratinjau {name}",
       "editTransaction": "Edit transaksi",
+      "editTransactionLabel": "Edit transaksi tempat {name} dilampirkan",
       "viewInTransactions": "Lihat di Transaksi",
+      "viewInTransactionsLabel": "Lihat di Transaksi transaksi tempat {name} dilampirkan",
       "openWarranty": "Buka garansi",
       "openAccount": "Buka akun",
       "openSharedGroup": "Buka grup bersama",
-      "delete": "Hapus"
+      "openLabel": "Buka item tempat {name} dilampirkan",
+      "delete": "Hapus",
+      "deleteLabel": "Hapus {name}"
     },
     "transactionLoadFailed": "Transaksi tidak dapat dimuat. Coba lagi.",
     "pagination": {

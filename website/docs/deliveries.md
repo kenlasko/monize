@@ -37,12 +37,13 @@ A transaction with a tracked package shows a **status pill** beside its payee, o
 
 ## In the Transaction Form
 
-When Monize has matched a package to a transaction, a **Delivery** section sits at the top of its form; a transaction with no detected delivery shows no such section. The section has one stepper for each package, six dots joined by lines, with the time under each step that was reached. A step the emails skipped (shipped with no "ready to ship") is drawn as passed, with no time. Under each package are its events and where each came from: an email, an email read by the AI, or added by hand.
+Open a transaction that has a delivery and a **Delivery** section sits at the top of the form: one stepper for each package, six dots joined by lines, with the time under each step that was reached. A step the emails skipped (shipped with no "ready to ship") is drawn as passed, with no time. Under each package are its events and where each came from: an email, an email read by the AI, or added by hand.
 
 ![The Delivery section at the top of the transaction form, with a stepper showing the package in transit and the events under it](images/deliveries-stepper.png)
 
 - **Update status** adds a status by hand, with a time (empty means now), and a tracking number and carrier if you know them.
 - **Stop tracking** ends a package: the emails it was built from are set aside and never matched again, and the events you entered by hand are deleted. Use it for an order that will never ship, such as a subscription or a download.
+- **Track delivery** appears when the purchase has no delivery: choose the status it is at and **Start tracking**. Use it for a purchase with no email. A package you already track under the same tracking number is refused rather than added twice; update that package instead.
 - The remove button beside an event deletes it (an email event is set aside, not matched again) and the status moves back to what the remaining events say.
 
 Deliveries are not offered on a transaction in a shared account or while acting for someone else, and a transaction that has deliveries cannot be moved into a shared account until you stop tracking them.
@@ -78,7 +79,7 @@ Monize reads status with fixed phrase rules first. When they read nothing, an em
 - the mailbox's **AI mode** is not **Off** (see [Mailbox Settings](email-receipts.md#mailbox-settings));
 - an AI provider is configured and can answer, and the poll's AI allowance is not used up.
 
-A newsletter from a sender that is none of your payees never reaches the AI, so it costs nothing. The AI answers with one of the six statuses or "none", and its events say they were read by the AI. If the AI is off and the rules read nothing, the email appears nowhere and the purchase is not tracked. Entering the order number in the transaction's **Ref #** is the surest way to let Monize match the next email from the shop or the carrier.
+A newsletter from a sender that is none of your payees never reaches the AI, so it costs nothing. The AI answers with one of the six statuses or "none", and its events say they were read by the AI. If the AI is off and the rules read nothing, the email appears nowhere: start tracking by hand with **Track delivery**.
 
 ---
 

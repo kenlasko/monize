@@ -2055,7 +2055,6 @@
     "loadFailed": "ドキュメントを読み込めませんでした。失われたものはありません。もう一度お試しください。",
     "summaryFailed": "合計を読み込めませんでした。失われたものはありません。もう一度お試しください。",
     "retry": "再試行",
-    "sortLabel": "並べ替え",
     "empty": {
       "title": "ドキュメントはまだありません",
       "description": "取引、保証、口座、明細書、共同支出に添付したファイルがここに表示されます。"
@@ -2137,12 +2136,17 @@
     },
     "actions": {
       "preview": "プレビュー",
+      "previewLabel": "{name} をプレビュー",
       "editTransaction": "取引を編集",
+      "editTransactionLabel": "{name} の添付先の取引を編集",
       "viewInTransactions": "取引で表示",
+      "viewInTransactionsLabel": "{name} の添付先の取引を取引で表示",
       "openWarranty": "保証を開く",
       "openAccount": "口座を開く",
       "openSharedGroup": "共有グループを開く",
-      "delete": "削除"
+      "openLabel": "{name} の添付先の項目を開く",
+      "delete": "削除",
+      "deleteLabel": "{name} を削除"
     },
     "transactionLoadFailed": "取引を読み込めませんでした。もう一度お試しください。",
     "pagination": {

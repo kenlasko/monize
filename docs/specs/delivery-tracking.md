@@ -23,8 +23,7 @@ record beside one. Sections on money, FX and rounding therefore do not apply.
   person enters the purchase.
 - **Manual override.** A person can link an unmatched email, move an event to
   another transaction, set a status by hand, remove a wrong event, start
-  tracking on a transaction with no email (API only, section 10), and stop
-  tracking.
+  tracking on a transaction with no email, and stop tracking.
 - **Shown** as a pill beside the payee on the Transactions page, a stepper at
   the top of the transaction edit form, a built-in report (current and past,
   with the time of every status change) and a dashboard widget.
@@ -275,10 +274,8 @@ enrichment as `attachmentCount`.
   and mobile; with several packages it reads "1 of 2 delivered".
 - **Transaction edit form**: `DeliveryProgress` at the top, one stepper per
   package (six dots joined by lines, the time under each reached step), with
-  "Update status" and "Stop tracking". It appears only once Monize has matched
-  a delivery to the transaction (section 6); a transaction with none shows no
-  delivery section at all, neither an empty state nor a "Track delivery"
-  action (maintainer, 2026-12-18). `POST /deliveries` stays for the API.
+  "Update status" and "Stop tracking"; a "Track delivery" action when there is
+  none.
 - **Report** `delivery-status` (Maintenance): Current and Past tabs, each row a
   delivery with its timeline and the time spent in each status; an "Unmatched
   emails" section with Link and Dismiss.
