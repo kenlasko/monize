@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@/test/render';
+import { act, render, screen, fireEvent, waitFor } from '@/test/render';
 import { ScheduledTransactionList } from './ScheduledTransactionList';
 import toast from 'react-hot-toast';
 import { AxiosError, AxiosHeaders } from 'axios';
@@ -28,12 +28,14 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 const mockPost = vi.fn().mockResolvedValue({});
 const mockSkip = vi.fn().mockResolvedValue({});
 const mockDelete = vi.fn().mockResolvedValue({});
+const mockGetLoanOccurrences = vi.fn();
 
 vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: {
     post: (...args: any[]) => mockPost(...args),
     skip: (...args: any[]) => mockSkip(...args),
     delete: (...args: any[]) => mockDelete(...args),
+    getLoanOccurrences: (...args: any[]) => mockGetLoanOccurrences(...args),
   },
 }));
 
@@ -483,6 +485,154 @@ describe('ScheduledTransactionList', () => {
     })];
     render(<ScheduledTransactionList transactions={transactions} />);
     expect(screen.getByText('Split (2)')).toBeInTheDocument();
+  });
+
+  describe('split tooltip', () => {
+    const splitButton = () => screen.getByRole('button', { name: /^Next occurrence:/ });
+
+    it("lists the next occurrence's lines, each with its amount, one per row", () => {
+      const transactions = [createTransaction({
+        isSplit: true,
+        splits: [
+          { categoryId: 'c1', category: { id: 'c1', name: 'Groceries' }, transferAccountId: null, amount: -60, memo: null },
+          { categoryId: null, category: null, transferAccountId: 'a1', transferAccount: { id: 'a1', name: 'Savings' }, amount: -40, memo: 'Rainy day' },
+        ],
+      })];
+      render(
+        <ScheduledTransactionList
+          transactions={transactions}
+          categoryLabelMap={new Map([['c1', 'Food: Groceries']])}
+        />,
+      );
+      expect(splitButton()).toHaveAttribute(
+        'aria-label',
+        'Next occurrence: 2 split lines\nFood: Groceries: $-60.00\n\u2192 Savings: $-40.00 (Rainy day)',
+      );
+      // The browser's own comma-joined title is gone: the tooltip says it.
+      expect(screen.getByText('Split (2)').closest('[title]')).toBeNull();
+    });
+
+    it("lists an override's own lines, naming their accounts from the page", () => {
+      const transactions = [createTransaction({
+        isSplit: true,
+        splits: [
+          { categoryId: 'c1', category: { id: 'c1', name: 'Groceries' }, transferAccountId: null, amount: -60, memo: null },
+          { categoryId: 'c2', category: { id: 'c2', name: 'Dining' }, transferAccountId: null, amount: -40, memo: null },
+        ],
+        nextOverride: {
+          isSplit: true,
+          splits: [
+            { categoryId: 'c1', transferAccountId: null, amount: -70, memo: null },
+            { categoryId: null, transferAccountId: 'a2', amount: -30, memo: null },
+          ],
+        },
+      })];
+      render(
+        <ScheduledTransactionList
+          transactions={transactions}
+          categoryLabelMap={new Map([['c1', 'Food: Groceries']])}
+          accountNameMap={new Map([['a2', 'Vacation']])}
+        />,
+      );
+      expect(splitButton()).toHaveAttribute(
+        'aria-label',
+        'Next occurrence: 2 split lines\nFood: Groceries: $-70.00\n\u2192 Vacation: $-30.00',
+      );
+    });
+
+    it('says when the next occurrence was edited to post unsplit', () => {
+      const transactions = [createTransaction({
+        isSplit: true,
+        splits: [{ categoryId: 'c1', category: { id: 'c1', name: 'Groceries' }, amount: -60, memo: null }],
+        nextOverride: { isSplit: false, splits: null },
+      })];
+      render(<ScheduledTransactionList transactions={transactions} />);
+      expect(
+        screen.getByRole('button', { name: /^The next occurrence is not split/ }),
+      ).toBeInTheDocument();
+    });
+
+    const loanBill = () => createTransaction({
+      amount: -584.59,
+      nextDueDate: '2027-01-03',
+      updatedAt: 'rev-1',
+      isSplit: true,
+      splits: [
+        { categoryId: null, category: null, transferAccountId: 'loan-1', transferAccount: { id: 'loan-1', name: 'Mortgage', accountType: 'MORTGAGE' }, amount: -167.92, memo: 'Principal' },
+        { categoryId: 'ci', category: { id: 'ci', name: 'Interest' }, transferAccountId: null, amount: -416.67, memo: 'Interest' },
+      ],
+    });
+    const pricedProjection = {
+      scheduledTransactionId: 's1',
+      loanAccountId: 'loan-1',
+      status: 'priced',
+      currencyCode: 'CAD',
+      occurrences: [{
+        originalDate: '2027-01-03', dueDate: '2027-01-03', overrideId: null,
+        amount: 584.59, principal: 186.9, interest: 397.69, extraPrincipal: 0,
+        annualRate: 4.5, debtBefore: 99494.13, complete: true, missing: null,
+      }],
+    };
+
+    it("asks for a loan bill's payment when opened, and shows the server's principal and interest", async () => {
+      mockGetLoanOccurrences.mockResolvedValue(pricedProjection);
+      render(<ScheduledTransactionList transactions={[loanBill()]} />);
+      expect(mockGetLoanOccurrences).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.pointerEnter(splitButton(), { pointerType: 'mouse' });
+      });
+      expect(mockGetLoanOccurrences).toHaveBeenCalledWith('s1', 1);
+      expect(splitButton()).toHaveAttribute(
+        'aria-label',
+        'Next occurrence: 2 split lines\n\u2192 Mortgage: $-186.90 (Principal)\nInterest: $-397.69 (Interest)\nThis payment: $-584.59',
+      );
+
+      // An answer is kept for its occurrence; opening again asks nothing.
+      await act(async () => {
+        fireEvent.pointerLeave(splitButton(), { pointerType: 'mouse' });
+        fireEvent.pointerEnter(splitButton(), { pointerType: 'mouse' });
+      });
+      expect(mockGetLoanOccurrences).toHaveBeenCalledTimes(1);
+    });
+
+    it("says a failed loan request failed, never shows the template's figures, and asks again", async () => {
+      mockGetLoanOccurrences.mockRejectedValueOnce(new Error('offline'));
+      render(<ScheduledTransactionList transactions={[loanBill()]} />);
+      await act(async () => {
+        fireEvent.pointerEnter(splitButton(), { pointerType: 'mouse' });
+      });
+      const label = splitButton().getAttribute('aria-label') ?? '';
+      expect(label).toContain('could not be loaded');
+      expect(label).not.toContain('-167.92');
+      expect(label).toContain('Mortgage: amount unknown (Principal)');
+
+      mockGetLoanOccurrences.mockResolvedValueOnce(pricedProjection);
+      await act(async () => {
+        fireEvent.pointerLeave(splitButton(), { pointerType: 'mouse' });
+        fireEvent.pointerEnter(splitButton(), { pointerType: 'mouse' });
+      });
+      expect(mockGetLoanOccurrences).toHaveBeenCalledTimes(2);
+      expect(splitButton().getAttribute('aria-label')).toContain('This payment: $-584.59');
+    });
+
+    it('names what is missing when the payment cannot be worked out', async () => {
+      mockGetLoanOccurrences.mockResolvedValue({
+        ...pricedProjection,
+        occurrences: [{
+          ...pricedProjection.occurrences[0],
+          amount: null, principal: null, interest: null,
+          missing: { kind: 'rate', date: '2027-01-03' },
+        }],
+      });
+      render(<ScheduledTransactionList transactions={[loanBill()]} />);
+      await act(async () => {
+        fireEvent.pointerEnter(splitButton(), { pointerType: 'mouse' });
+      });
+      expect(splitButton().getAttribute('aria-label')).toContain(
+        "This payment's principal and interest cannot be worked out. No interest rate is recorded for 2027-01-03.",
+      );
+    });
   });
 
   it('displays dash when transaction has no category', () => {

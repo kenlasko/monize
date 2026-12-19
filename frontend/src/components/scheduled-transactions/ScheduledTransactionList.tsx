@@ -31,6 +31,7 @@ import { CellLabel, TABLE_BODY_CLASS, TABLE_CLASS } from '@/components/ui/Table'
 import { Badge } from '@/components/ui/Badge';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { ScheduledSplitTooltip } from '@/components/scheduled-transactions/ScheduledSplitTooltip';
 import {
   buildScheduledActions,
   runScheduledAction,
@@ -106,6 +107,8 @@ function ScheduledCategoryMarker({
   badgePadding,
   categoryColor,
   categoryLabel,
+  categoryLabelMap,
+  accountNameMap,
   bounded = false,
 }: {
   transaction: ScheduledTransaction;
@@ -113,16 +116,18 @@ function ScheduledCategoryMarker({
   categoryColor: string | null;
   /** The category's whole "Parent: Child" path; its own name when none is known. */
   categoryLabel: string | null;
+  /** For the split tooltip's lines: "Parent: Child" per category id. */
+  categoryLabelMap?: Map<string, string>;
+  /** For the split tooltip's lines: account name per id. */
+  accountNameMap?: Map<string, string>;
   bounded?: boolean;
 }) {
   const t = useTranslations('scheduledTransactions');
-  // Both tooltips below reuse a string another surface already owns rather than
-  // adding a second spelling of it: `common.transferPayee` is the same
-  // "Transfer to <account>" the register resolves for a blank transfer payee,
-  // and `transactions.list.row.uncategorized` is what a register row calls a
-  // line filed nowhere.
+  // The transfer tooltip below reuses a string another surface already owns
+  // rather than adding a second spelling of it: `common.transferPayee` is the
+  // same "Transfer to <account>" the register resolves for a blank transfer
+  // payee. The split badge's lines are `ScheduledSplitTooltip`'s.
   const tCommon = useTranslations('common');
-  const tTransactions = useTranslations('transactions');
   const cap = bounded ? ' max-w-full' : '';
   const bound = (n: ReactNode) => (bounded ? <span className="truncate">{n}</span> : n);
   const transferAccountName = transaction.transferAccount?.name;
@@ -167,15 +172,17 @@ function ScheduledCategoryMarker({
       {bound(text)}
     </Badge>
   ) : transaction.isSplit ? (
-    <Badge
-      variant="purple"
-      className={`${badgePadding}${cap}`}
-      title={transaction.splits
-        ?.map((s) => s.category?.name || tTransactions('list.row.uncategorized'))
-        .join(', ')}
-    >
-      {bound(text)}
-    </Badge>
+    // The lines of the next occurrence, each with its amount, one per row.
+    <ScheduledSplitTooltip
+      transaction={transaction}
+      categoryLabelMap={categoryLabelMap}
+      accountNameMap={accountNameMap}
+      badge={
+        <Badge variant="purple" className={`${badgePadding}${cap}`}>
+          {bound(text)}
+        </Badge>
+      }
+    />
   ) : transaction.category ? (
     <Badge
       className={`${badgePadding}${cap}`}
@@ -481,6 +488,8 @@ interface ScheduledTransactionRowProps {
   categoryColorMap?: Map<string, string | null>;
   /** "Parent: Child" per category id (`buildCategoryLabelMap`), the whole path the chip names. */
   categoryLabelMap?: Map<string, string>;
+  /** Account name per id, for the split tooltip's override lines. */
+  accountNameMap?: Map<string, string>;
   /** The account's mark, drawn once by the list (`useAccountPickerIcon`). */
   accountIcon: AccountIconFn;
   isHighlighted?: boolean;
@@ -538,6 +547,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
   onEditOccurrence,
   categoryColorMap,
   categoryLabelMap,
+  accountNameMap,
   accountIcon,
   isHighlighted,
   wrapped = false,
@@ -705,6 +715,8 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
                     badgePadding={badgePadding}
                     categoryColor={categoryColor}
                     categoryLabel={categoryLabel}
+                    categoryLabelMap={categoryLabelMap}
+                    accountNameMap={accountNameMap}
                     bounded
                   />
                 </div>
@@ -781,6 +793,8 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
           badgePadding={badgePadding}
           categoryColor={categoryColor}
           categoryLabel={categoryLabel}
+          categoryLabelMap={categoryLabelMap}
+          accountNameMap={accountNameMap}
         />
       </td>
 
@@ -828,6 +842,8 @@ interface ScheduledTransactionListProps {
   categoryColorMap?: Map<string, string | null>;
   /** "Parent: Child" per category id (`buildCategoryLabelMap`), the whole path the chip names. */
   categoryLabelMap?: Map<string, string>;
+  /** Account name per id, for the split tooltip's override lines. */
+  accountNameMap?: Map<string, string>;
   /** Scheduled-transaction id to flash/scroll to (deep-link target). */
   highlightId?: string | null;
   /** The order the rows arrive in (the page sorts them); the headers show it. */
@@ -844,6 +860,7 @@ export function ScheduledTransactionList({
   onRefresh,
   categoryColorMap,
   categoryLabelMap,
+  accountNameMap,
   highlightId,
   sort = DEFAULT_BILLS_SORT,
   onSortChange,
@@ -944,6 +961,7 @@ export function ScheduledTransactionList({
               onEditOccurrence={onEditOccurrence}
               categoryColorMap={categoryColorMap}
               categoryLabelMap={categoryLabelMap}
+              accountNameMap={accountNameMap}
               accountIcon={accountIcon}
               isHighlighted={!!highlightId && transaction.id === highlightId}
               wrapped={wrapped}

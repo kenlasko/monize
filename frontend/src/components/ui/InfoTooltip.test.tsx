@@ -124,6 +124,30 @@ describe('InfoTooltip', () => {
     );
   });
 
+  it('calls onOpen on hover, keyboard focus and a click, but not on a press-focus', () => {
+    const onOpen = vi.fn();
+    render(<InfoTooltip text="Lazy help" usePortal onOpen={onOpen} />);
+    const trigger = screen.getByRole('button', { name: 'Lazy help' });
+
+    fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    fireEvent.focus(trigger);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    fireEvent.blur(trigger);
+
+    // A press focuses the button first; the click that follows is what opens.
+    fireEvent.pointerDown(trigger, { pointerType: 'touch' });
+    fireEvent.focus(trigger);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    fireEvent.click(trigger);
+    expect(onOpen).toHaveBeenCalledTimes(3);
+
+    // A touch never hovers.
+    fireEvent.pointerEnter(trigger, { pointerType: 'touch' });
+    expect(onOpen).toHaveBeenCalledTimes(3);
+  });
+
   it('opens and closes the portal popover on focus and blur', () => {
     render(<InfoTooltip text="Portal help" usePortal />);
     const trigger = screen.getByRole('button', { name: 'Portal help' });
