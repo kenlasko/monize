@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Saldo final do extrato",
     "start": "Iniciar reconciliação"
   },
+  "previousStatement": {
+    "balance": "O extrato anterior ({date}) terminou em {amount}. Este extrato deve abrir com esse saldo.",
+    "balanceShort": "Anterior: {amount} em {date}",
+    "noBalance": "O extrato anterior ({date}) foi registrado sem saldo final.",
+    "noBalanceShort": "Anterior ({date}): nenhum saldo registrado",
+    "none": "Não há nenhum extrato anterior registrado para esta conta.",
+    "loadFailed": "Não foi possível carregar o extrato anterior.",
+    "retry": "Tentar novamente"
+  },
   "summary": {
     "statementBalance": "Saldo do extrato",
     "reconciledBalance": "Saldo reconciliado",

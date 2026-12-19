@@ -39,6 +39,7 @@ import { InspectorAttachments, InspectorSplits, InspectorWarranties } from './Pe
 import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { PebbleRowTags, PebbleTagPill } from './PebbleRowTags';
+import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
 
 /**
  * The transactions register in the Pebble UI style: rows grouped by day in
@@ -50,7 +51,9 @@ import { PebbleRowTags, PebbleTagPill } from './PebbleRowTags';
  * and this draws them. The inspector offers the actions a row already has
  * (edit, copy, schedule, delete, cycle status) and shows fields the row
  * already carries; it adds none. Its split lines, attachments and warranties
- * are `PebbleInspectorDetails`.
+ * are `PebbleInspectorDetails`. A row with a tracked package shows the
+ * register's `DeliveryStatusBadge` beside the payee, and the inspector lists
+ * it as Delivery (docs/specs/delivery-tracking.md section 10).
  */
 export interface PebbleRegisterProps {
   transactions: Transaction[];
@@ -351,15 +354,23 @@ const PebbleRow = React.memo(function PebbleRow({
       )}
       <PayeeAvatar tx={tx} label={label} color={color} size="md" onInk={inspected} onPayeeClick={p.onPayeeClick} />
       <span className="min-w-0 flex-1 sm:flex-[3_1_0%]">
-        <span className={`block truncate font-semibold text-[15px] ${isVoid ? 'line-through' : ''}`}>
-          {label || '-'}
+        {/* The name line: the payee truncates, the pills beside it keep their
+            width, and the memo only fills what is left (`basis-0`), so a long
+            memo never pushes the name or a pill out. */}
+        <span className="flex items-center gap-2 min-w-0 font-semibold text-[15px]">
+          <span className={`truncate ${isVoid ? 'line-through' : ''}`}>{label || '-'}</span>
           {scheduled && (
-            <span className="ml-2 align-middle not-italic">
+            <span className="shrink-0 not-italic">
               <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />
             </span>
           )}
+          {/* The badge carries its own fill and ink, so it reads on the inked
+              (inspected) row in both modes without an onInk variant. */}
+          {rowHasDeliveries(tx) && <DeliveryStatusBadge transaction={tx} className="not-italic" />}
           {tx.description && showDescription && (
-            <span className={`font-normal ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'} max-sm:hidden`}>
+            <span
+              className={`min-w-0 flex-1 basis-0 truncate font-normal ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'} max-sm:hidden ${isVoid ? 'line-through' : ''}`}
+            >
               {' · '}<LinkifiedText text={tx.description} />
             </span>
           )}
@@ -414,6 +425,7 @@ const PebbleRow = React.memo(function PebbleRow({
 
 function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
   const t = useTranslations('transactions');
+  const td = useTranslations('deliveries');
   const tc = useTranslations('common');
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
@@ -463,6 +475,11 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
             disabled={tx.account?.isClosed === true}
           />
         </PebbleInspectorRow>
+        {rowHasDeliveries(tx) && (
+          <PebbleInspectorRow label={td('title')}>
+            <DeliveryStatusBadge transaction={tx} />
+          </PebbleInspectorRow>
+        )}
         {p.showRunningBalance && balance !== undefined && (
           <PebbleInspectorRow label={t('list.pebble.balanceAfter')}>
             {formatCurrency(balance, tx.currencyCode)}

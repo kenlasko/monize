@@ -273,7 +273,9 @@ enrichment as `attachmentCount`.
 ## 10. Surfaces
 
 - **Transactions page**: `DeliveryStatusBadge` beside the payee name, desktop
-  and mobile; with several packages it reads "1 of 2 delivered".
+  and mobile; with several packages it reads "1 of 2 delivered". Every UI
+  style draws it: Standard and Folio through `TransactionRow`, Pebble in its
+  own row (`PebbleRegister`), and Pebble's side panel lists it as Delivery.
 - **Transaction edit form**: `DeliveryProgress` at the top, one stepper per
   package (six dots joined by lines, the time under each reached step), with
   "Update status" and "Stop tracking". It appears only once Monize has matched

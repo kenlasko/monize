@@ -12,6 +12,15 @@
     "statementBalanceLabel": "[XX-Statement Ending Balance-XX]",
     "start": "[XX-Start Reconciliation-XX]"
   },
+  "previousStatement": {
+    "balance": "[XX-Previous statement ({date}) ended at {amount}. This statement should open at that balance.-XX]",
+    "balanceShort": "[XX-Previous: {amount} on {date}-XX]",
+    "noBalance": "[XX-The previous statement ({date}) was recorded without an ending balance.-XX]",
+    "noBalanceShort": "[XX-Previous ({date}): no balance recorded-XX]",
+    "none": "[XX-No earlier statement is recorded for this account.-XX]",
+    "loadFailed": "[XX-Could not load the previous statement.-XX]",
+    "retry": "[XX-Try again-XX]"
+  },
   "summary": {
     "statementBalance": "[XX-Statement Balance-XX]",
     "reconciledBalance": "[XX-Reconciled Balance-XX]",

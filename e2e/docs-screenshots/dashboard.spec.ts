@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { apiFor, waitForReady } from "../readme/session";
 import { loadLookups, security } from "../readme/seed-lookup";
 import { cardOf, docShot, openDocsSession } from "./capture";
+import { showFixtureInsights } from "./insights-fixture";
 
 // website/docs/dashboard.md: the whole dashboard, its edit mode, a widget's
 // settings, and one picture per widget, cropped to its card.
@@ -130,7 +131,11 @@ const widgetHeading = (title: string) =>
 async function openDashboard(): Promise<void> {
   if (!new URL(page.url()).pathname.startsWith("/dashboard"))
     await openPage("/dashboard");
-  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)|Welcome/ })).toBeVisible({
+  await expect(
+    page.getByRole("heading", {
+      name: /Good (morning|afternoon|evening)|Welcome/,
+    }),
+  ).toBeVisible({
     timeout: 60_000,
   });
   await expect(page.locator(".animate-spin, .animate-pulse")).toHaveCount(0, {
@@ -141,7 +146,11 @@ async function openDashboard(): Promise<void> {
 
 test("dashboard-overview", async () => {
   await openDashboard();
-  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)|Welcome/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: /Good (morning|afternoon|evening)|Welcome/,
+    }),
+  ).toBeVisible();
   await expect(widgetHeading("Favourite Accounts")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await docShot(page, "dashboard-overview");
@@ -161,12 +170,18 @@ test("dashboard-header", async () => {
   ).toHaveCount(0);
   // The greeting, its Customize gear, the trivia and the net worth hero under them.
   await expect(onScreenHero()).toBeVisible();
-  await docShot(page, "dashboard-header", page.getByTestId("dashboard-hero-root"));
+  await docShot(
+    page,
+    "dashboard-header",
+    page.getByTestId("dashboard-hero-root"),
+  );
 });
 
 /** The set on screen: on Auto the other can be mounted beside it, inert. */
 function onScreenHero() {
-  return page.locator('div:not([inert]) > section[data-testid="dashboard-hero"]');
+  return page.locator(
+    'div:not([inert]) > section[data-testid="dashboard-hero"]',
+  );
 }
 
 /** The bar edit mode puts under the header; the Customize gear opens it. */
@@ -186,9 +201,13 @@ async function leaveEditMode(): Promise<void> {
 }
 
 /** Switch the dashboard hero's set through edit mode's Hero Settings, and wait for it. */
-async function chooseHeroSet(set: "Auto" | "Net worth" | "Portfolio value"): Promise<void> {
+async function chooseHeroSet(
+  set: "Auto" | "Net worth" | "Portfolio value",
+): Promise<void> {
   await enterEditMode();
-  await editBar().getByRole("button", { name: "Hero Settings", exact: true }).click();
+  await editBar()
+    .getByRole("button", { name: "Hero Settings", exact: true })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Dashboard hero" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: set, exact: true }).click();
@@ -206,10 +225,16 @@ test("dashboard-hero-portfolio", async () => {
   await openDashboard();
   await chooseHeroSet("Portfolio value");
   await expect(onScreenHero().getByText(/Portfolio value/)).toBeVisible();
-  await docShot(page, "dashboard-hero-portfolio", page.getByTestId("dashboard-hero-root"));
+  await docShot(
+    page,
+    "dashboard-hero-portfolio",
+    page.getByTestId("dashboard-hero-root"),
+  );
   // The later pictures show the default set.
   await chooseHeroSet("Auto");
-  await expect(onScreenHero().getByText("Net worth", { exact: true })).toBeVisible();
+  await expect(
+    onScreenHero().getByText("Net worth", { exact: true }),
+  ).toBeVisible();
 });
 
 test("dashboard-customize", async () => {
@@ -217,7 +242,10 @@ test("dashboard-customize", async () => {
   await enterEditMode();
   // Every widget carries its controls once edit mode's chunk has loaded.
   await expect(
-    page.getByRole("button", { name: "Remove Favourite Accounts", exact: true }),
+    page.getByRole("button", {
+      name: "Remove Favourite Accounts",
+      exact: true,
+    }),
   ).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   try {
@@ -308,3 +336,38 @@ for (const [name, title, ready] of [
     await docShot(page, name, widget);
   });
 }
+
+/**
+ * Spending Insights lists what the AI provider found, and the demo user has no
+ * provider. The demo layout leaves the widget out, so it is appended to the end
+ * of the layout once (additive, like the opt-in widgets above); the list is
+ * drawn from insights-fixture.ts, and the dashboard is loaded again so the
+ * widget asks for it.
+ */
+test("dashboard-spending-insights", async () => {
+  const api = apiFor(page);
+  const prefs = await api.get<{ dashboardWidgets: string[] }>(
+    "/users/preferences",
+  );
+  if (!prefs.dashboardWidgets.includes("insights")) {
+    await api.patch("/users/preferences", {
+      dashboardWidgets: [...prefs.dashboardWidgets, "insights"],
+    });
+  }
+  await showFixtureInsights(page);
+  try {
+    await openPage("/dashboard");
+    const heading = widgetHeading("Spending Insights");
+    await expect(heading).toBeVisible({ timeout: 30_000 });
+    const widget = cardOf(heading);
+    await widget.scrollIntoViewIfNeeded();
+    await expect(widget.getByText("3 active")).toBeVisible({
+      timeout: 30_000,
+    });
+    await settled();
+    await docShot(page, "dashboard-spending-insights", widget);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+    await page.goto("about:blank");
+  }
+});

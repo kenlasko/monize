@@ -55,6 +55,12 @@ interface InfoTooltipProps {
    * when the mark sits in something that scrolls.
    */
   trigger?: ReactNode;
+  /**
+   * Keep the line breaks in `text` (`whitespace-pre-line`): for help that is a
+   * short list, one item per line, such as a split's lines. Still one string,
+   * so the popover and the trigger's label cannot drift apart.
+   */
+  multiline?: boolean;
 }
 
 const POPOVER_WIDTH = 256; // matches w-64
@@ -136,6 +142,7 @@ export function InfoTooltip({
   usePortal = false,
   learnMore,
   trigger,
+  multiline = false,
 }: InfoTooltipProps) {
   const t = useTranslations('help');
   const iconRef = useRef<HTMLButtonElement>(null);
@@ -184,13 +191,13 @@ export function InfoTooltip({
   // enough for the pointer to land back inside (the trigger, by re-entering
   // it, or the popover itself via its own pointerenter) and cancel it.
   const scheduleTransientClose = useCallback(() => {
-    if (!learnMore) {
+    if (!learnMore && !multiline) {
       setTransient(false);
       return;
     }
     cancelTransientClose();
     transientCloseTimeout.current = setTimeout(() => setTransient(false), 150);
-  }, [learnMore, cancelTransientClose]);
+  }, [learnMore, multiline, cancelTransientClose]);
 
   // Measured before paint, and again whenever the page under it moves: a pinned
   // popover outlives the scroll or the phone keyboard that shifts its anchor.
@@ -246,6 +253,15 @@ export function InfoTooltip({
    * on the key and lets it through.
    */
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (multiline && portalShown && popoverRef.current) {
+      const panel = popoverRef.current;
+      if (panel.scrollHeight > panel.clientHeight && ['PageDown', 'PageUp'].includes(event.key)) {
+        event.preventDefault();
+        event.stopPropagation();
+        panel.scrollTop += (event.key === 'PageDown' ? 1 : -1) * panel.clientHeight;
+        return;
+      }
+    }
     if (event.key !== 'Escape') return;
     if (!showing) return;
     event.stopPropagation();
@@ -312,8 +328,7 @@ export function InfoTooltip({
 
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
-  const popoverBody =
-    'whitespace-normal rounded-md bg-gray-900 dark:bg-gray-700 px-2.5 py-2 text-xs font-normal leading-snug text-white shadow-lg';
+  const popoverBody = `${multiline ? 'whitespace-pre-line' : 'whitespace-normal'} rounded-md bg-gray-900 dark:bg-gray-700 px-2.5 py-2 text-xs font-normal leading-snug text-white shadow-lg`;
 
   const learnMoreLink = learnMore && (
     <HelpLink
@@ -338,6 +353,9 @@ export function InfoTooltip({
         style={{
           position: 'fixed',
           width: POPOVER_WIDTH,
+          maxHeight: multiline ? `calc(100dvh - ${VIEWPORT_MARGIN * 2}px)` : undefined,
+          overflowY: multiline ? 'auto' : undefined,
+          overflowWrap: multiline ? 'anywhere' : undefined,
           maxWidth: `calc(100vw - ${VIEWPORT_MARGIN * 2}px)`,
         }}
         onPointerEnter={onPortalPopoverPointerEnter}
@@ -346,7 +364,7 @@ export function InfoTooltip({
         // with pointer events enabled) takes the tap or click that lands on
         // it instead of letting it fall through to whatever row lies
         // underneath.
-        className={`${pinned === null && !learnMore ? 'pointer-events-none' : 'cursor-pointer'} z-50 ${popoverBody}`}
+        className={`${pinned === null && !learnMore && !multiline ? 'pointer-events-none' : 'cursor-pointer'} z-50 ${popoverBody}`}
       >
         {text}
         {learnMoreLink}

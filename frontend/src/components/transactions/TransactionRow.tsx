@@ -38,6 +38,7 @@ import { CalendarIcon, CheckCircleIcon, ChevronDownIcon, DocumentDuplicateIcon }
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { Badge } from '@/components/ui/Badge';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ScheduledRowBadge } from '@/components/transactions/ScheduledRowBadge';
 import type { ScheduledRegisterRow } from '@/lib/scheduled-register-rows';
 import type { UiStyle } from '@/lib/ui-styles';
@@ -64,6 +65,40 @@ function describeInvestmentSplit(
   const action = actionLabel(inv.action);
   const symbol = inv.security?.symbol;
   return symbol ? `${action}: ${symbol}` : action;
+}
+
+/**
+ * What a split line is, as the register names it: the transfer account with
+ * the arrow its own sign points, the investment action and symbol, or the
+ * category's full "Parent: Child" path, else Uncategorized. One answer for the
+ * Normal row's inline lines and the Compact / Dense tooltip.
+ */
+function splitLineLabel(
+  split: TransactionSplit,
+  uncategorizedLabel: string,
+  actionLabel: (action: string) => string,
+  categoryLabelMap: Map<string, string> | undefined,
+): string {
+  if (split.transferAccount) {
+    return transferDirection(split.amount) === 'to'
+      ? `\u2192 ${split.transferAccount.name}`
+      : `${split.transferAccount.name} \u2192`;
+  }
+  if (split.investmentTransaction) {
+    return describeInvestmentSplit(split, uncategorizedLabel, actionLabel);
+  }
+  return (
+    (split.category ? (categoryLabelMap?.get(split.category.id) ?? split.category.name) : '') ||
+    uncategorizedLabel
+  );
+}
+
+/** A split line's amount as a number, or null when the payload did not carry one. */
+function splitLineAmount(split: TransactionSplit): number | null {
+  const raw: unknown = split.amount;
+  if (raw === null || raw === undefined || raw === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
 }
 
 /** Keep the portalled share action from opening the row's editor or action sheet. */
@@ -846,33 +881,66 @@ export const TransactionRow = memo(function TransactionRow({
           </span>
         ) : transaction.isSplit ? (
           <div>
-            <span className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}>
-              {transaction.splits
-                ? t('list.row.splitWithCount', { count: transaction.splits.length })
-                : t('list.row.split')}
-            </span>
+            {(() => {
+              const pill = (
+                <span className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}>
+                  {transaction.splits
+                    ? t('list.row.splitWithCount', { count: transaction.splits.length })
+                    : t('list.row.split')}
+                </span>
+              );
+              // Normal lists the lines under the pill; Compact and Dense keep
+              // the row to one line, so the pill opens them as a tooltip.
+              if (density === 'normal' || !transaction.splits || transaction.splits.length === 0) {
+                return pill;
+              }
+              const lines = transaction.splits.map((split) => {
+                const amount = splitLineAmount(split);
+                const args = {
+                  label: splitLineLabel(split, t('list.row.uncategorized'), investmentActionLabel, categoryLabelMap),
+                  amount: amount === null
+                    ? t('list.row.splitAmountUnknown')
+                    : formatCurrency(amount, transaction.currencyCode),
+                };
+                return split.memo
+                  ? t('list.row.splitTooltipLineMemo', { ...args, memo: split.memo })
+                  : t('list.row.splitTooltipLine', args);
+              });
+              return (
+                <InfoTooltip
+                  usePortal
+                  multiline
+                  trigger={pill}
+                  text={[
+                    t('list.row.splitTooltipHeading', { count: transaction.splits.length }),
+                    ...lines,
+                  ].join('\n')}
+                />
+              );
+            })()}
             {density === 'normal' && transaction.splits && transaction.splits.length > 0 && (
               <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
                 {[...transaction.splits]
                   .sort((a, b) => Math.abs(Number(b.amount)) - Math.abs(Number(a.amount)))
                   .slice(0, 3)
-                  .map((split, idx) => (
+                  .map((split, idx) => {
+                  const label = splitLineLabel(split, t('list.row.uncategorized'), investmentActionLabel, categoryLabelMap);
+                  return (
                   <div key={split.id || idx} className="truncate max-w-[180px]">
                     {split.transferAccount ? (
                       <span className="text-blue-600 dark:text-blue-400">
-                        {transferDirection(split.amount) === 'to'
-                          ? `\u2192 ${split.transferAccount.name}`
-                          : `${split.transferAccount.name} \u2192`}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
+                        {label}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
                       </span>
                     ) : split.investmentTransaction ? (
                       <span className="text-green-600 dark:text-green-400">
-                        {describeInvestmentSplit(split, t('list.row.uncategorized'), investmentActionLabel)}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
+                        {label}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
                       </span>
                     ) : (
-                      <>{(split.category ? (categoryLabelMap?.get(split.category.id) ?? split.category.name) : '') || t('list.row.uncategorized')}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>
+                      <>{label}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>
                     )}
                   </div>
-                ))}
+                  );
+                })}
                 {transaction.splits.length > 3 && (
                   <div className="text-gray-400 dark:text-gray-500">{t('list.row.splitMore', { count: transaction.splits.length - 3 })}</div>
                 )}

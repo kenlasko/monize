@@ -472,9 +472,9 @@ Reconciliation helps you verify that your Monize records match your bank stateme
 ### How to Reconcile
 
 1. Click **Reconcile** on the account in the list (or on its detail page)
-2. In **Start Reconciliation**, enter the **Statement Date** and **Statement Ending Balance** from your bank, then click **Start Reconciliation**
+2. In **Start Reconciliation**, enter the **Statement Date** and **Statement Ending Balance** from your bank, then click **Start Reconciliation**. Below the balance, Monize shows the previous statement's ending balance (the newest statement recorded before this date), so you can check it against the opening balance printed on the new statement. A previous statement recorded without a balance says so
 3. The **Unreconciled Transactions** up to the statement date are listed. Tick each one that appears on your statement (**Select All** and **Select None** help); transactions already cleared start ticked
-4. Watch the summary: **Statement Balance**, **Reconciled Balance**, the **Selected** total, and the **Difference**
+4. Watch the summary: **Statement Balance** (with the previous statement's ending balance under it), **Reconciled Balance**, the **Selected** total, and the **Difference**
 5. When the difference is zero, click **Finish Reconciliation**. The ticked transactions become **Reconciled**
 
 While reconciling you can sort by any column, **Group by money in and out** with a subtotal for each, edit or delete a row, and **Add Transaction** for one that is missing. Rows flagged **Missed** are dated on or before a statement you already reconciled; rows flagged **Overdue** have waited longer than a statement cycle.

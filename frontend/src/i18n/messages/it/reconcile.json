@@ -12,6 +12,15 @@
     "statementBalanceLabel": "Saldo finale estratto conto",
     "start": "Avvia riconciliazione"
   },
+  "previousStatement": {
+    "balance": "L'estratto conto precedente ({date}) si è chiuso a {amount}. Questo estratto conto dovrebbe aprirsi con quel saldo.",
+    "balanceShort": "Precedente: {amount} il {date}",
+    "noBalance": "L'estratto conto precedente ({date}) è stato registrato senza saldo finale.",
+    "noBalanceShort": "Precedente ({date}): nessun saldo registrato",
+    "none": "Per questo conto non è registrato alcun estratto conto precedente.",
+    "loadFailed": "Impossibile caricare l'estratto conto precedente.",
+    "retry": "Riprova"
+  },
   "summary": {
     "statementBalance": "Saldo estratto conto",
     "reconciledBalance": "Saldo riconciliato",

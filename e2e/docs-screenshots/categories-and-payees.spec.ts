@@ -212,6 +212,61 @@ test("payees-detail", async () => {
   await docShot(page, "payees-detail");
 });
 
+/**
+ * The lookup asks Google Places, which the capture stack cannot reach with a
+ * real key. The stack is started with a placeholder GOOGLE_PLACES_API_KEY, so
+ * the server truthfully reports a source and the detail page offers the
+ * button; the lookup's own answer is drawn from a fixture, the way
+ * settings-and-security.spec.ts draws Connected Apps. The demo's employer has
+ * an address and no website, so the answer shows one value to add and one to
+ * replace. The dialog is cancelled, so nothing is saved.
+ */
+const LOOKUP_PAYEE = "Maple Leaf Technologies";
+
+test("payees-contact-lookup", async () => {
+  const payees =
+    await apiFor(page).get<{ id: string; name: string }[]>("/payees");
+  const payee = payees.find((p) => p.name === LOOKUP_PAYEE);
+  if (!payee) throw new Error(`The demo data has no ${LOOKUP_PAYEE} payee.`);
+  await page.route(/\/api\/v1\/payees\/[^/]+\/lookup-contact$/, (route) =>
+    route.fulfill({
+      json: {
+        reason: "ok",
+        suggestions: [
+          {
+            label: null,
+            website: "https://www.mapleleaftech.ca/",
+            address: "2400 Yonge St Suite 1100, Toronto, ON M4P 2H4, Canada",
+            email: null,
+            phone: null,
+          },
+        ],
+      },
+    }),
+  );
+  try {
+    await go(
+      page,
+      `/payees/${payee.id}`,
+      page.getByText("2400 Yonge Street, Suite 1100").first(),
+    );
+    await page.getByRole("button", { name: "Look up contact details" }).click();
+    const dialog = page.getByRole("dialog", {
+      name: "Confirm contact details",
+    });
+    await expect(dialog.getByText("Replace", { exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(dialog.getByText("Add", { exact: true })).toBeVisible();
+    await waitForReady(page);
+    await docShot(page, "payees-contact-lookup", dialog);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+  }
+});
+
 test("payees-merge-dialog", async () => {
   await go(page, "/payees");
   await rowOf("No Frills")

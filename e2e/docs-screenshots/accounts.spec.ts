@@ -7,7 +7,12 @@ import {
 } from "@playwright/test";
 import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
 import { loadIds, type Ids } from "../readme/ids";
-import { loadLookups, need, type Lookups } from "../readme/seed-lookup";
+import {
+  loadLookups,
+  loadTransactions,
+  need,
+  type Lookups,
+} from "../readme/seed-lookup";
 import { cardOf, docShot, openDocsSession } from "./capture";
 
 // website/docs/accounts.md: the account list, the account form (left with
@@ -368,11 +373,50 @@ test("account-line-of-credit-detail", async () => {
   await docShot(page, "account-line-of-credit-detail");
 });
 
+/**
+ * The demo data records no statement, so the reconcile page would say "No
+ * earlier statement". One is recorded for the end of last month, the way
+ * finishing a reconciliation records it, with the chequing account's balance
+ * on that day: today's balance less what the register holds after it. A
+ * statement for that date is looked up first, so a second run adds nothing.
+ */
+async function recordLastMonthsStatement(): Promise<void> {
+  const api = apiFor(page);
+  const now = new Date();
+  const lastMonthEnd = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0),
+  )
+    .toISOString()
+    .slice(0, 10);
+  const existing = await api.get<{ statementDate: string }[]>(
+    `/accounts/${ids.chequing}/statements`,
+  );
+  if (existing.some((s) => s.statementDate === lastMonthEnd)) return;
+  const account = await api.get<{ currentBalance: string | number }>(
+    `/accounts/${ids.chequing}`,
+  );
+  const since = (await loadTransactions(api)).filter(
+    (r) => r.accountId === ids.chequing && r.transactionDate > lastMonthEnd,
+  );
+  const cents = (v: string | number) => Math.round(Number(v) * 100);
+  const balanceCents =
+    cents(account.currentBalance) -
+    since.reduce((sum, r) => sum + cents(r.amount), 0);
+  await api.post(`/accounts/${ids.chequing}/statements`, {
+    statementDate: lastMonthEnd,
+    statementBalance: balanceCents / 100,
+  });
+}
+
 test("account-reconciliation", async () => {
+  await recordLastMonthsStatement();
   await openPage(`/reconcile?accountId=${ids.chequing}`);
   await expect(
     page.getByRole("heading", { name: "Start Reconciliation" }),
   ).toBeVisible();
+  await expect(
+    page.getByText(/^Previous statement \(.+\) ended at /),
+  ).toBeVisible({ timeout: 30_000 });
   // The statement date and balance start at today and the account's balance.
   await page.getByRole("button", { name: "Start Reconciliation" }).click();
   await expect(page.getByText(/Unreconciled Transactions \(\d+\)/)).toBeVisible(
@@ -380,6 +424,7 @@ test("account-reconciliation", async () => {
       timeout: 30_000,
     },
   );
+  await expect(page.getByText(/^Previous: .+ on /)).toBeVisible();
   await settled();
   await page.evaluate(() => window.scrollTo(0, 0));
   await docShot(page, "account-reconciliation");
