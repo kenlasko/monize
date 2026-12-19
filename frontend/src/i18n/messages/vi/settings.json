@@ -2055,6 +2055,7 @@
     "loadFailed": "Không thể tải tài liệu của bạn. Không có gì bị mất; hãy thử lại.",
     "summaryFailed": "Không thể tải các số tổng. Không có gì bị mất; hãy thử lại.",
     "retry": "Thử lại",
+    "sortLabel": "Sắp xếp theo",
     "empty": {
       "title": "Chưa có tài liệu",
       "description": "Các tệp bạn đính kèm vào giao dịch, bảo hành, tài khoản, sao kê và chi phí chung sẽ xuất hiện ở đây."
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "Xem trước",
-      "previewLabel": "Xem trước {name}",
       "editTransaction": "Chỉnh sửa giao dịch",
-      "editTransactionLabel": "Chỉnh sửa giao dịch mà {name} được đính kèm",
       "viewInTransactions": "Xem trong Giao dịch",
-      "viewInTransactionsLabel": "Xem trong Giao dịch giao dịch mà {name} được đính kèm",
       "openWarranty": "Mở bảo hành",
       "openAccount": "Mở tài khoản",
       "openSharedGroup": "Mở nhóm chung",
-      "openLabel": "Mở mục mà {name} được đính kèm",
-      "delete": "Xóa",
-      "deleteLabel": "Xóa {name}"
+      "delete": "Xóa"
     },
     "transactionLoadFailed": "Không thể tải giao dịch. Hãy thử lại.",
     "pagination": {

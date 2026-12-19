@@ -4,8 +4,10 @@ import { returnedRows } from "../../common/db/query-result";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { EmailReceipt } from "../entities/email-receipt.entity";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
+import type { DeliveryStatus } from "../../deliveries/delivery-status";
 import { orderFromStructuredData } from "../parsing/schema-org-order";
 import { EmailReceiptTradeLinkService } from "./email-receipt-trade-link.service";
+import { EmailReceiptDeliveryRescanService } from "./email-receipt-delivery-rescan.service";
 import {
   EmailReceiptPipelineService,
   RECEIPT_ENRICHED_BY_OTHER_REASON,
@@ -78,6 +80,11 @@ export const EMAIL_RECEIPTS_OVERVIEW_DOMAINS = 10;
  * need one are queued for an agent instead (design 5.6).
  */
 export const EMAIL_RECEIPTS_BATCH_AI_CATEGORY_CALLS = 25;
+/**
+ * AI questions the delivery half of one email's "Reprocess" may ask: the one
+ * status question of that email (docs/specs/delivery-tracking.md section 13).
+ */
+export const EMAIL_RECEIPT_REPROCESS_DELIVERY_AI_CALLS = 1;
 
 /** A sender domain no approved profile covers (the profile wizard's cloud). */
 export interface UncoveredDomain {
@@ -180,6 +187,13 @@ interface ItemRow {
   attachments_status?: EmailReceiptListItem["attachmentsStatus"];
   attachments_reason?: EmailReceiptListItem["attachmentsReason"];
   mailbox_attach_pdfs?: boolean | null;
+  dv_id?: string | null;
+  dv_status?: DeliveryStatus | null;
+  dv_tx_id?: string | null;
+  dv_tx_date?: string | null;
+  dv_tx_amount?: string | number | null;
+  dv_tx_currency?: string | null;
+  dv_tx_payee?: string | null;
 }
 
 interface DetailRow extends ItemRow {
@@ -216,7 +230,11 @@ const ITEM_COLUMNS = `r.id, r.from_address, r.from_domain, r.subject, r.received
             THEN jsonb_array_length(r.pdf_parts) END AS pdf_count,
        r.attachments_status, r.attachments_reason,
        (SELECT rmb.attach_pdfs FROM email_receipt_mailboxes rmb
-         WHERE rmb.id = r.mailbox_id AND rmb.user_id = r.user_id) AS mailbox_attach_pdfs`;
+         WHERE rmb.id = r.mailbox_id AND rmb.user_id = r.user_id) AS mailbox_attach_pdfs,
+       dv.id AS dv_id, dv.status AS dv_status, dv.transaction_id AS dv_tx_id,
+       TO_CHAR(dvt.transaction_date, 'YYYY-MM-DD') AS dv_tx_date,
+       dvt.amount AS dv_tx_amount, dvt.currency_code AS dv_tx_currency,
+       dvt.payee_name AS dv_tx_payee`;
 
 const ITEM_JOINS = `FROM email_receipts r
        LEFT JOIN email_receipt_parsers p
@@ -228,7 +246,16 @@ const ITEM_JOINS = `FROM email_receipts r
        LEFT JOIN investment_transactions it
               ON it.id = r.investment_transaction_id AND it.user_id = r.user_id
        LEFT JOIN securities its
-              ON its.id = it.security_id`;
+              ON its.id = it.security_id
+       -- The delivery the email's event was matched to (at most one event per
+       -- email, INV-DELIVERY-002); a dismissed or unmatched event has none.
+       LEFT JOIN delivery_events dve
+              ON dve.email_receipt_id = r.id AND dve.user_id = r.user_id
+             AND dve.dismissed_at IS NULL AND dve.delivery_id IS NOT NULL
+       LEFT JOIN deliveries dv
+              ON dv.id = dve.delivery_id AND dv.user_id = r.user_id
+       LEFT JOIN transactions dvt
+              ON dvt.id = dv.transaction_id AND dvt.user_id = r.user_id`;
 
 const iso = (value: Date | string): string =>
   (value instanceof Date ? value : new Date(value)).toISOString();
@@ -291,6 +318,20 @@ function toListItem(row: ItemRow): EmailReceiptListItem {
     attachmentsStatus: row.attachments_status ?? null,
     attachmentsReason: row.attachments_reason ?? null,
     mailboxAttachPdfs: row.mailbox_attach_pdfs === true,
+    delivery:
+      row.dv_id && row.dv_status && row.dv_tx_id && row.dv_tx_date
+        ? {
+            id: row.dv_id,
+            status: row.dv_status,
+            transaction: {
+              id: row.dv_tx_id,
+              date: row.dv_tx_date,
+              amount: Number(row.dv_tx_amount),
+              currencyCode: row.dv_tx_currency as string,
+              payeeName: row.dv_tx_payee ?? null,
+            },
+          }
+        : null,
     createdAt: iso(row.created_at),
   };
 }
@@ -311,6 +352,7 @@ export class EmailReceiptsService {
     private readonly dataSource: DataSource,
     private readonly pipeline: EmailReceiptPipelineService,
     private readonly tradeLinks: EmailReceiptTradeLinkService,
+    private readonly deliveryRescan: EmailReceiptDeliveryRescanService,
   ) {}
 
   /**
@@ -794,14 +836,20 @@ export class EmailReceiptsService {
   /**
    * Back to the top of the pipeline (design section 6); a closed request is not
    * reopened. Null when the email is gone: its profile deletes every email it
-   * matches.
+   * matches. The delivery pass then reads the email again
+   * (docs/specs/delivery-tracking.md section 13), so a shipping email can be
+   * matched to its transaction and come back as Tracking.
    */
   async reprocess(
     userId: string,
     id: string,
   ): Promise<EmailReceiptDetail | null> {
     const result = await this.pipeline.process(userId, id);
-    return result.deleted ? null : this.get(userId, id);
+    if (result.deleted) return null;
+    await this.deliveryRescan.rescan(userId, id, {
+      remaining: EMAIL_RECEIPT_REPROCESS_DELIVERY_AI_CALLS,
+    });
+    return this.get(userId, id);
   }
 
   /**
@@ -947,6 +995,7 @@ export class EmailReceiptsService {
         } else {
           processed++;
           byOutcome[result.status] = (byOutcome[result.status] ?? 0) + 1;
+          await this.deliveryRescan.rescan(userId, id, budget);
         }
       } catch (error) {
         failed++;

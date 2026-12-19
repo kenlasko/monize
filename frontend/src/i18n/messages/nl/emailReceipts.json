@@ -792,7 +792,8 @@
     "expired": "Verlopen",
     "pending_ai": "Wacht op de AI",
     "request_missing": "Verzoek ontbreekt",
-    "component": "Wacht op de terugbetaling"
+    "component": "Wacht op de terugbetaling",
+    "tracking": "Wordt gevolgd"
   },
   "receipts": {
     "loading": "E-mails laden",
@@ -880,6 +881,7 @@
       "approved": "Voorstel goedgekeurd",
       "approveFailed": "Het voorstel kon niet worden goedgekeurd",
       "reprocessed": "E-mail opnieuw verwerkt",
+      "reprocessedTracking": "E-mail opnieuw verwerkt: gekoppeld aan een transactie, de levering wordt nu gevolgd",
       "reprocessFailed": "De e-mail kon niet opnieuw worden verwerkt",
       "ignored": "E-mail genegeerd",
       "ignoreFailed": "De e-mail kon niet worden genegeerd",

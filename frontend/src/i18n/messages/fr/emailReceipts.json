@@ -792,7 +792,8 @@
     "expired": "Expiré",
     "pending_ai": "En attente de l'IA",
     "request_missing": "Demande manquante",
-    "component": "En attente de son remboursement"
+    "component": "En attente de son remboursement",
+    "tracking": "Suivi en cours"
   },
   "receipts": {
     "loading": "Chargement des e-mails",
@@ -880,6 +881,7 @@
       "approved": "Proposition approuvée",
       "approveFailed": "La proposition n'a pas pu être approuvée",
       "reprocessed": "E-mail retraité",
+      "reprocessedTracking": "E-mail retraité : associé à une transaction, sa livraison est maintenant suivie",
       "reprocessFailed": "Impossible de retraiter l'e-mail",
       "ignored": "E-mail ignoré",
       "ignoreFailed": "Impossible d'ignorer l'e-mail",

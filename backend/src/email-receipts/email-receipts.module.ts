@@ -28,6 +28,7 @@ import { EmailReceiptParserGenerateService } from "./parsers/email-receipt-parse
 import { EmailReceiptParsersController } from "./parsers/email-receipt-parsers.controller";
 import { EmailReceiptParsersModule } from "./parsers/email-receipt-parsers.module";
 import { EmailReceiptTradeLinkService } from "./receipts/email-receipt-trade-link.service";
+import { EmailReceiptDeliveryRescanService } from "./receipts/email-receipt-delivery-rescan.service";
 import { EmailReceiptTradeService } from "./pipeline/email-receipt-trade.service";
 import { EmailReceiptPipelineService } from "./pipeline/email-receipt-pipeline.service";
 import { EmailReceiptPollService } from "./poll/email-receipt-poll.service";
@@ -98,6 +99,7 @@ import { EmailReceiptProfileBatchService } from "./receipts/email-receipt-profil
     EmailReceiptPipelineService,
     EmailReceiptTradeService,
     EmailReceiptTradeLinkService,
+    EmailReceiptDeliveryRescanService,
     EmailReceiptPollService,
     ReceiptPdfAttachService,
     EmailReceiptImportService,

@@ -277,7 +277,7 @@ implied.
 | INV-DELIVERY-002 | One stored email yields at most one delivery event | enforced |
 | INV-DELIVERY-003 | Delivery tracking writes no ledger row and no transaction column | enforced |
 | INV-DELIVERY-004 | An event is linked only to a transaction its owner owns, checked in the linking transaction before the write | enforced |
-| INV-DELIVERY-005 | A dismissed or removed email event is never matched again | enforced |
+| INV-DELIVERY-005 | A dismissed or removed email event is never matched again automatically; only a person's Reprocess of that email revives it | enforced |
 | INV-SEARCH-001 | A transaction search string has one door: one parser, one clause builder, escaped once | enforced |
 | INV-SEARCH-002 | A single bare search term finds exactly what it found before the search syntax | enforced |
 | INV-SEARCH-003 | Every term of a search holds on the row the query counts; every call site searches at split grain | enforced |
@@ -12705,6 +12705,12 @@ Statement           An unmatched event a person dismissed, and an email event
                     removed from a delivery or set aside by "Stop tracking", is
                     not matched again by the poll, a rematch or a transaction
                     write, and its email is not read into a second event.
+                    The one exception is a person's own "Reprocess" of that
+                    email (single or bulk): reopenEmailForRescan
+                    (delivery-rescan.ts) deletes the event and clears
+                    delivery_scanned_at under the email's row lock, and the
+                    email is read again (docs/specs/delivery-tracking.md
+                    section 13).
 Source of truth     delivery_events.dismissed_at
 Enforcement         dismissEmailEvent (delivery-recorder.ts) and dismissEvent
                     (delivery-overrides.ts) set dismissed_at in the removing

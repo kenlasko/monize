@@ -8,6 +8,7 @@ import {
   RECEIPT_LINK_OUTCOMES,
   type EmailReceiptDomainCount,
   type EmailReceiptListItem,
+  type EmailReceiptTransactionSummary,
   type ParsedReceipt,
   type ParsedReceiptItem,
   type ParsedReceiptReason,
@@ -127,6 +128,50 @@ export type EmailReceiptShownState = (typeof EMAIL_RECEIPT_SHOWN_STATES)[number]
 export function shownReceiptState(receipt: Pick<EmailReceiptListItem, 'status' | 'displayState'>): EmailReceiptShownState {
   if (receipt.status !== 'review') return receipt.status;
   return receipt.displayState ?? 'request_missing';
+}
+
+/** What the receipts table's and the detail dialog's state pill shows: the receipt state, or Tracking. */
+export type EmailReceiptListedState = EmailReceiptShownState | 'tracking';
+
+/**
+ * The receipt states a matched delivery is shown over: the email is no receipt
+ * a person can still act on (no profile read it, it matched nothing, its request
+ * was closed unapplied, or it was ignored), so what it is now is a delivery's.
+ * A receipt still being read, waiting, applied or a component keeps its state.
+ */
+const TRACKING_OVER: ReadonlySet<EmailReceiptShownState> = new Set<EmailReceiptShownState>([
+  'no_parser',
+  'parse_failed',
+  'unmatched',
+  'ambiguous',
+  'review_conflict',
+  'ignored',
+  'dismissed',
+  'expired',
+  'request_missing',
+]);
+
+/**
+ * The state the pill shows (docs/specs/delivery-tracking.md section 13):
+ * `tracking` when the email's delivery event is on a delivery and its receipt
+ * state is one of `TRACKING_OVER`, else the receipt state. Only the pill reads
+ * this; which actions an email offers still follow `shownReceiptState`.
+ */
+export function listedReceiptState(
+  receipt: Pick<EmailReceiptListItem, 'status' | 'displayState' | 'delivery'>,
+): EmailReceiptListedState {
+  const state = shownReceiptState(receipt);
+  return receipt.delivery && TRACKING_OVER.has(state) ? 'tracking' : state;
+}
+
+/**
+ * The transaction an email is shown linked to: its receipt link, else the
+ * transaction its delivery tracks; null when it has neither.
+ */
+export function linkedReceiptTransaction(
+  receipt: Pick<EmailReceiptListItem, 'transaction' | 'delivery'>,
+): EmailReceiptTransactionSummary | null {
+  return receipt.transaction ?? receipt.delivery?.transaction ?? null;
 }
 
 /** Whether a person can still change what the email proposes (it is neither closed nor applied). */

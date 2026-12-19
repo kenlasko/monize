@@ -2055,6 +2055,7 @@
     "loadFailed": "Uw documenten konden niet worden geladen. Er is niets verloren gegaan; probeer het opnieuw.",
     "summaryFailed": "De totalen konden niet worden geladen. Er is niets verloren gegaan; probeer het opnieuw.",
     "retry": "Opnieuw proberen",
+    "sortLabel": "Sorteren op",
     "empty": {
       "title": "Nog geen documenten",
       "description": "Bestanden die u koppelt aan transacties, garanties, rekeningen, afschriften en gedeelde uitgaven verschijnen hier."
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "Voorbeeld",
-      "previewLabel": "Voorbeeld van {name}",
       "editTransaction": "Transactie bewerken",
-      "editTransactionLabel": "De transactie bewerken waaraan {name} is gekoppeld",
       "viewInTransactions": "Bekijken in Transacties",
-      "viewInTransactionsLabel": "De transactie waaraan {name} is gekoppeld bekijken in Transacties",
       "openWarranty": "Garantie openen",
       "openAccount": "Rekening openen",
       "openSharedGroup": "Gedeelde groep openen",
-      "openLabel": "Het item openen waaraan {name} is gekoppeld",
-      "delete": "Verwijderen",
-      "deleteLabel": "{name} verwijderen"
+      "delete": "Verwijderen"
     },
     "transactionLoadFailed": "De transactie kon niet worden geladen. Probeer het opnieuw.",
     "pagination": {

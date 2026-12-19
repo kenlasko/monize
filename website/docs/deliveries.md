@@ -19,7 +19,7 @@ An email that carries a status is then matched to a transaction, trying these in
 3. **The order number**: a transaction whose **Ref #** appears in the email's subject or text. This is the reliable key, so keep the order number in the **Reference Number** (**Ref #**) field of the transaction (the receipt reader fills it in when it can). It must be at least four characters and match as a whole word.
 4. **The shop's website**: the email comes from the same website as a payee (put the shop's website on the payee), and one of that payee's recent transactions is the one the email is about. When the payee has several recent purchases, an "order received" email goes to the one nearest its date and a later status to the one that is still on its way; if Monize cannot tell, it leaves the email for you.
 
-A carrier's email (UPS, Canada Post and so on) reaches a purchase only by the tracking number or the order number, never by the sender. An email that matches nothing waits in the report's [unmatched list](#unmatched-emails). If the email arrives before you have entered the purchase, Monize tries again after you create or edit a transaction, after an import or bank sync, and at the end of every mailbox poll.
+A carrier's email (UPS, Canada Post and so on) reaches a purchase only by the tracking number or the order number, never by the sender. An email that matches nothing waits in the report's [unmatched list](#unmatched-emails). If the email arrives before you have entered the purchase, Monize tries again after you create or edit a transaction, after an import or bank sync, and at the end of every mailbox poll. To try one email now, click **Reprocess** on it under **Email Receipts**: a match shows it as **Tracking**, linked to the purchase.
 
 A transaction can have **several packages**, told apart by tracking number: an order whose first parcel ships as one number and the second as another shows two deliveries.
 
@@ -42,7 +42,7 @@ When Monize has matched a package to a transaction, a **Delivery** section sits 
 ![The Delivery section at the top of the transaction form, with a stepper showing the package in transit and the events under it](images/deliveries-stepper.png)
 
 - **Update status** adds a status by hand, with a time (empty means now), and a tracking number and carrier if you know them.
-- **Stop tracking** ends a package: the emails it was built from are set aside and never matched again, and the events you entered by hand are deleted. Use it for an order that will never ship, such as a subscription or a download.
+- **Stop tracking** ends a package: the emails it was built from are set aside and not matched again on their own, and the events you entered by hand are deleted. Use it for an order that will never ship, such as a subscription or a download. **Reprocess** on one of those emails under **Email Receipts** reads it again.
 - The remove button beside an event deletes it (an email event is set aside, not matched again) and the status moves back to what the remaining events say.
 
 Deliveries are not offered on a transaction in a shared account or while acting for someone else, and a transaction that has deliveries cannot be moved into a shared account until you stop tracking them.
@@ -60,7 +60,7 @@ Deliveries are not offered on a transaction in a shared account or while acting 
 
 ### Unmatched Emails
 
-Below the tabs, **Unmatched emails** lists the delivery emails Monize read a status from but could not match, with the sender and what it reads as. Choose the purchase from the list of likely ones and click **Link**, or click **Dismiss** if the email is not about anything of yours. A dismissed email is never matched again. A linked email can be moved to another purchase later from the transaction form.
+Below the tabs, **Unmatched emails** lists the delivery emails Monize read a status from but could not match, with the sender and what it reads as. Choose the purchase from the list of likely ones and click **Link**, or click **Dismiss** if the email is not about anything of yours. A dismissed email is not matched again on its own; **Reprocess** on it under **Email Receipts** reads it again. A linked email can be moved to another purchase later from the transaction form.
 
 ---
 

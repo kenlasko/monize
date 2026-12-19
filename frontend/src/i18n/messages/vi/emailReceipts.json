@@ -792,7 +792,8 @@
     "expired": "Đã hết hạn",
     "pending_ai": "Đang chờ AI",
     "request_missing": "Thiếu yêu cầu",
-    "component": "Đang chờ khoản thanh toán của nó"
+    "component": "Đang chờ khoản thanh toán của nó",
+    "tracking": "Đang theo dõi"
   },
   "receipts": {
     "loading": "Đang tải các email",
@@ -880,6 +881,7 @@
       "approved": "Đề xuất được phê duyệt",
       "approveFailed": "Không thể phê duyệt đề xuất",
       "reprocessed": "Đã xử lý lại email",
+      "reprocessedTracking": "Đã xử lý lại email: đã khớp với một giao dịch, hiện đang theo dõi việc giao hàng",
       "reprocessFailed": "Không thể xử lý lại email",
       "ignored": "Đã phớt lờ email",
       "ignoreFailed": "Không thể phớt lờ email",

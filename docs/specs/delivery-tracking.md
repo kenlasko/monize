@@ -231,7 +231,7 @@ strategy 1 or 3.
 | INV-DELIVERY-002 | One email yields at most one event | the partial unique index on `delivery_events(email_receipt_id)`; the insert is `ON CONFLICT DO NOTHING` under the email's row lock |
 | INV-DELIVERY-003 | Delivery tracking writes no ledger row and no transaction column | the module's writers name only `deliveries`, `delivery_events` and `email_receipts.delivery_scanned_at`; a source-scanning spec in the module |
 | INV-DELIVERY-004 | An event is linked only to a transaction its owner owns | the ownership read is in the same transaction as the link, before it; RLS on both tables |
-| INV-DELIVERY-005 | A dismissed or removed email event is not matched again | `dismissed_at` is set in the removing transaction and every automatic selection filters on it |
+| INV-DELIVERY-005 | A dismissed or removed email event is not matched again automatically | `dismissed_at` is set in the removing transaction and every automatic selection filters on it; a person's Reprocess of the email is the one way back (section 13) |
 
 A status never moves backwards on its own: a late "shipped" email after
 "delivered" adds an event and leaves the status. A person moves it back by
@@ -284,6 +284,21 @@ enrichment as `attachmentCount`.
   emails" section with Link and Dismiss.
 - **Widget** `deliveries`: packages on the way, then the most recently
   delivered.
+- **Email Receipts**: an email whose event is on a delivery always says
+  **Tracking** and shows the transaction that delivery tracks. Tracking
+  replaces a receipt state a person has nothing left to do with (no profile,
+  could not be read, no or several transactions, another request open,
+  ignored, or a proposal dismissed, expired or missing); beside a receipt
+  still waiting, applied or a component, both pills show. The link is made
+  automatically by the delivery pass, the rematch after a transaction write
+  and Reprocess, and lasts as long as the event stays on the delivery: only a
+  person's "remove", "Stop tracking", moving the event, or deleting the
+  transaction ends it. Derived on the client
+  (`listedReceiptState`, `linkedReceiptTransaction`) from the list item's
+  `delivery`; nothing is stored, and the receipt link
+  (`email_receipts.transaction_id`) is not written, so a shipping email never
+  becomes a receipt that proposes line items. The state filters stay the
+  stored statuses (maintainer, 2026-12-19).
 
 ## 11. Test matrix
 
@@ -361,3 +376,15 @@ Decisions the build made that sections 1 to 12 did not state.
 - **A restore forgets deliveries** (section 3): events and deliveries are
   deleted and `delivery_scanned_at` reset, so the poll reads the emails again.
 - **Every email delete removes the email's unmatched events** (section 3).
+- **Reprocess reads an email again** (maintainer, 2026-12-19). After the receipt
+  pipeline, the single and the bulk "Reprocess" run the delivery pass over each
+  email they processed (`EmailReceiptDeliveryRescanService` ->
+  `DeliveryScanService.rescanEmail`). `reopenEmailForRescan` locks the email,
+  then its event: an event already on a delivery is left alone; otherwise the
+  event (unmatched, or dismissed by "remove" or "Stop tracking") is deleted and
+  `delivery_scanned_at` cleared, and the email is read and matched as the pass
+  does, with no 60-day window (the person named it). This is the only path that
+  undoes a dismissal (INV-DELIVERY-005). The AI fallback follows the mailbox's
+  AI mode: one question for a single reprocess, the run's shared allowance for
+  a bulk one. A `skipped` or deleted email is not read. A failure is logged and
+  never fails the reprocess, whose receipt half is already committed.

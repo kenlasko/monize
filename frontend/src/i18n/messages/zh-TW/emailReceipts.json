@@ -792,7 +792,8 @@
     "expired": "已過期",
     "pending_ai": "等待 AI",
     "request_missing": "請求遺失",
-    "component": "等待其還款"
+    "component": "等待其還款",
+    "tracking": "追蹤中"
   },
   "receipts": {
     "loading": "正在載入郵件",
@@ -880,6 +881,7 @@
       "approved": "提案已核准",
       "approveFailed": "無法核准提案",
       "reprocessed": "郵件已重新處理",
+      "reprocessedTracking": "郵件已重新處理：已比對到一筆交易，正在追蹤其配送",
       "reprocessFailed": "無法重新處理郵件",
       "ignored": "郵件已忽略",
       "ignoreFailed": "無法忽略郵件",

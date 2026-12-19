@@ -656,6 +656,21 @@ describe('EmailReceiptsManager', () => {
       expect(api.list).toHaveBeenCalledTimes(2);
     });
 
+    it('says so when the reprocessed email now tracks a delivery', async () => {
+      api.reprocess.mockResolvedValue(
+        makeDetail({
+          delivery: {
+            id: 'd-1',
+            status: 'in_transit',
+            transaction: { id: 'tx-9', date: '2026-12-01', amount: -42.5, currencyCode: 'USD', payeeName: 'Gadget Shop' },
+          },
+        }),
+      );
+      await renderManager();
+      await runAction('Order unmatched', 'Reprocess');
+      expect(toast.success).toHaveBeenCalledWith('Email reprocessed: matched to a transaction, now tracking its delivery');
+    });
+
     it('names a refusal and still refreshes the list', async () => {
       api.reprocess.mockRejectedValue({ response: { data: { message: 'This email could not be read' } } });
       await renderManager();

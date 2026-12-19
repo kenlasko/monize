@@ -3,6 +3,7 @@ import {
   ArchiveBoxIcon,
   ArrowDownIcon,
   ArrowPathIcon,
+  ArrowRightCircleIcon,
   ArrowUpIcon,
   ArrowUturnLeftIcon,
   ArrowsPointingInIcon,
@@ -48,6 +49,7 @@ const ACTION_ICONS: Record<ActionIconKey, ComponentType<SVGProps<SVGSVGElement>>
   moveUp: ArrowUpIcon,
   moveDown: ArrowDownIcon,
   hide: EyeSlashIcon,
+  open: ArrowRightCircleIcon,
 };
 
 export interface ActionIconProps {

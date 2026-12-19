@@ -2055,6 +2055,7 @@
     "loadFailed": "Impossibile caricare i tuoi documenti. Non è andato perso nulla; riprova.",
     "summaryFailed": "Impossibile caricare i totali. Non è andato perso nulla; riprova.",
     "retry": "Riprova",
+    "sortLabel": "Ordina per",
     "empty": {
       "title": "Ancora nessun documento",
       "description": "I file che alleghi a transazioni, garanzie, conti, estratti conto e spese condivise compaiono qui."
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "Anteprima",
-      "previewLabel": "Anteprima di {name}",
       "editTransaction": "Modifica transazione",
-      "editTransactionLabel": "Modifica la transazione a cui è allegato {name}",
       "viewInTransactions": "Visualizza in Transazioni",
-      "viewInTransactionsLabel": "Visualizza in Transazioni la transazione a cui è allegato {name}",
       "openWarranty": "Apri garanzia",
       "openAccount": "Apri conto",
       "openSharedGroup": "Apri gruppo condiviso",
-      "openLabel": "Apri l'elemento a cui è allegato {name}",
-      "delete": "Elimina",
-      "deleteLabel": "Elimina {name}"
+      "delete": "Elimina"
     },
     "transactionLoadFailed": "Impossibile caricare la transazione. Riprova.",
     "pagination": {

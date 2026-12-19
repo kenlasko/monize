@@ -2055,6 +2055,7 @@
     "loadFailed": "[XX-Your documents could not be loaded. Nothing has been lost; try again.-XX]",
     "summaryFailed": "[XX-The totals could not be loaded. Nothing has been lost; try again.-XX]",
     "retry": "[XX-Try again-XX]",
+    "sortLabel": "[XX-Sort by-XX]",
     "empty": {
       "title": "[XX-No documents yet-XX]",
       "description": "[XX-Files you attach to transactions, warranties, accounts, statements and shared expenses appear here.-XX]"
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "[XX-Preview-XX]",
-      "previewLabel": "[XX-Preview {name}-XX]",
       "editTransaction": "[XX-Edit transaction-XX]",
-      "editTransactionLabel": "[XX-Edit the transaction {name} is attached to-XX]",
       "viewInTransactions": "[XX-View in Transactions-XX]",
-      "viewInTransactionsLabel": "[XX-View the transaction {name} is attached to in Transactions-XX]",
       "openWarranty": "[XX-Open warranty-XX]",
       "openAccount": "[XX-Open account-XX]",
       "openSharedGroup": "[XX-Open shared group-XX]",
-      "openLabel": "[XX-Open the item {name} is attached to-XX]",
-      "delete": "[XX-Delete-XX]",
-      "deleteLabel": "[XX-Delete {name}-XX]"
+      "delete": "[XX-Delete-XX]"
     },
     "transactionLoadFailed": "[XX-The transaction could not be loaded. Try again.-XX]",
     "pagination": {

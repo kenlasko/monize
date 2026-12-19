@@ -471,8 +471,9 @@ export function EmailReceiptsManager() {
     runCommand(
       receipt,
       async () => {
-        await emailReceiptsApi.receipts.reprocess(receipt.id);
-        toast.success(t('toasts.reprocessed'));
+        const detail = await emailReceiptsApi.receipts.reprocess(receipt.id);
+        // Reprocess also reads the email for a delivery: say when it now tracks one.
+        toast.success(detail?.delivery ? t('toasts.reprocessedTracking') : t('toasts.reprocessed'));
         return null;
       },
       t('toasts.reprocessFailed'),

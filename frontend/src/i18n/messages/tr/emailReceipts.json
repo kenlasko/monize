@@ -792,7 +792,8 @@
     "expired": "Süresi doldu",
     "pending_ai": "Yapay zekâyı bekliyor",
     "request_missing": "İstek eksik",
-    "component": "Geri ödemesini bekliyor"
+    "component": "Geri ödemesini bekliyor",
+    "tracking": "İzleniyor"
   },
   "receipts": {
     "loading": "E-postalar yükleniyor",
@@ -880,6 +881,7 @@
       "approved": "Teklif onaylandı",
       "approveFailed": "Teklif onaylanamadı",
       "reprocessed": "E-posta yeniden işlendi",
+      "reprocessedTracking": "E-posta yeniden işlendi: bir işlemle eşleşti, teslimatı artık izleniyor",
       "reprocessFailed": "E-posta yeniden işlenemedi",
       "ignored": "E-posta yoksayıldı",
       "ignoreFailed": "E-posta yoksayılamadı",
