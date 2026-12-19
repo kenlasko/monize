@@ -13,6 +13,7 @@ import {
   CATALOG_REFERENCE_COLUMNS,
   RESTORE_HISTORICAL_ID_COLUMNS,
   NON_UUID_ID_TABLES,
+  OWN_UNEXPORTED_REFERENCE_COLUMNS,
   remapRestoreRow,
   resolveRestoreReferences,
   RESTORE_REFERENCE_COLUMNS,
@@ -195,7 +196,9 @@ describe("RESTORE_REFERENCE_COLUMNS against database/schema.sql", () => {
     // A foreign key from a restored table to a table the restore does not
     // write would need its own rule for which rows the user may reference. The
     // catalog columns have one (CATALOG_REFERENCE_COLUMNS: kept only where the
-    // deployment's own catalog holds the row, else NULL).
+    // deployment's own catalog holds the row, else NULL), and so do the user's
+    // own unexported rows (OWN_UNEXPORTED_REFERENCE_COLUMNS: kept only where
+    // the restoring user owns the row here, else NULL).
     const outside = foreignKeys
       .filter(
         (fk) =>
@@ -204,6 +207,8 @@ describe("RESTORE_REFERENCE_COLUMNS against database/schema.sql", () => {
           fk.referencedTable !== "users" &&
           fk.referencedTable !== "currencies" &&
           CATALOG_REFERENCE_COLUMNS[fk.table]?.[fk.column] !==
+            fk.referencedTable &&
+          OWN_UNEXPORTED_REFERENCE_COLUMNS[fk.table]?.[fk.column] !==
             fk.referencedTable,
       )
       .map((fk) => `${fk.table}.${fk.column} -> ${fk.referencedTable}`);
@@ -241,6 +246,73 @@ describe("RESTORE_REFERENCE_COLUMNS against database/schema.sql", () => {
     }
   });
 
+  it("declares only own unexported references the schema has, to user-owned tables the restore does not write, on nullable columns", () => {
+    const entries = Object.entries(OWN_UNEXPORTED_REFERENCE_COLUMNS).flatMap(
+      ([table, columns]) =>
+        Object.entries(columns).map(([column, target]) => ({
+          table,
+          column,
+          target,
+        })),
+    );
+    expect(entries.length).toBeGreaterThan(0);
+    for (const { table, column, target } of entries) {
+      expect(restored.has(table)).toBe(true);
+      expect(restored.has(target)).toBe(false);
+      expect(CATALOG_REFERENCE_COLUMNS[table]?.[column]).toBeUndefined();
+      expect(
+        foreignKeys.some(
+          (fk) =>
+            fk.table === table &&
+            fk.column === column &&
+            fk.referencedTable === target,
+        ),
+      ).toBe(true);
+      // "The user's own row" needs an owner column to check it against.
+      expect(
+        parseTableColumns(schema, target)?.some(
+          (field) => field.name === "user_id",
+        ),
+      ).toBe(true);
+      const definition = new RegExp(
+        `CREATE TABLE(?: IF NOT EXISTS)?\\s+${table}\\s*\\(([\\s\\S]*?)\\n\\);`,
+      ).exec(schema)![1];
+      const line = new RegExp(`^\\s*${column}\\s+[^\\n]*$`, "m").exec(
+        definition,
+      )![0];
+      expect(line).not.toMatch(/NOT NULL/);
+    }
+  });
+
+  it("canonicalises an own unexported reference and leaves its ownership to the restore", () => {
+    const email = randomUUID();
+    const delivery = randomUUID();
+    const resolved = backupTables(
+      resolveRestoreReferences(
+        backup({
+          deliveries: [{ id: delivery, user_id: "u", transaction_id: null }],
+          delivery_events: [
+            {
+              id: randomUUID(),
+              delivery_id: delivery,
+              email_receipt_id: email.toUpperCase(),
+            },
+          ],
+        }),
+      ).data,
+    ).delivery_events![0];
+    expect(resolved.email_receipt_id).toBe(email);
+    expect(() =>
+      resolveRestoreReferences(
+        backup({
+          delivery_events: [
+            { id: randomUUID(), delivery_id: null, email_receipt_id: "x" },
+          ],
+        }),
+      ),
+    ).toThrow(BadRequestException);
+  });
+
   it("classifies every scalar UUID column of every restored table", () => {
     // `id` is canonicalised and remapped, `user_id` is forced, a declared
     // reference is resolved inside the file. A UUID column that is none of
@@ -256,6 +328,7 @@ describe("RESTORE_REFERENCE_COLUMNS against database/schema.sql", () => {
         if (
           RESTORE_REFERENCE_COLUMNS[table]?.[name] === undefined &&
           CATALOG_REFERENCE_COLUMNS[table]?.[name] === undefined &&
+          OWN_UNEXPORTED_REFERENCE_COLUMNS[table]?.[name] === undefined &&
           !RESTORE_HISTORICAL_ID_COLUMNS[table]?.includes(name) &&
           RESTORE_PRINCIPAL_COLUMNS[table]?.[name] === undefined &&
           !RESTORE_CLEARED_COLUMNS[table]?.includes(name)

@@ -12619,8 +12619,10 @@ Enforcement         the partial unique index uq_delivery_events_email_receipt
                     delivery_scanned_at and the receipt link
                     (DeliveriesService.recordEmailEvent). A gone or unlinkable
                     target leaves the event unmatched, never a failure.
-                    A backup restore resets delivery_scanned_at together with
-                    deleting the events (forgetDeliveriesForRestore), and the
+                    A backup restore keeps an event's email only for the
+                    first event naming an email the restoring user still has
+                    (relinkRestoredDeliveryEvents), and marks unread only the
+                    emails left with no event (settleRestoredDeliveries); the
                     three email-delete paths delete the emails' unmatched
                     events (deleteUnmatchedEventsOfEmails).
 Concurrency scope   email
@@ -12636,8 +12638,10 @@ Required tests      Present: delivery-recorder.spec.ts (insertEmailEvent),
                     transaction delete and a scan of its receipt-linked email,
                     on two connections, both complete; a VOID target leaves the
                     event unmatched; single, bulk and mailbox delete remove
-                    the unmatched events), backup-restore.integration.spec.ts
-                    (a restore clears deliveries and marks emails unread).
+                    the unmatched events), delivery-restore.spec.ts,
+                    backup-restore.integration.spec.ts (a restore brings
+                    deliveries back, relinks the user's own emails and reads
+                    only the unlinked ones again).
 Status              enforced
 ```
 

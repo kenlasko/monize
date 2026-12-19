@@ -101,6 +101,10 @@ import { BackupRestoreDatabaseService } from "./backup-restore-database.service"
 import { BackupBondSeriesRecoveryService } from "./backup-bond-series-recovery.service";
 import { BondPriceService } from "../bonds/bond-price.service";
 import { clearForeignSeriesOfUser } from "../bonds/bond-series-resolver";
+import {
+  relinkRestoredDeliveryEvents,
+  settleRestoredDeliveries,
+} from "../deliveries/delivery-restore";
 import { invalidatePortfolioSummary } from "../securities/portfolio-summary-memo";
 import { CryptoFxProvider } from "../currencies/providers/crypto-fx.provider";
 import { RateHistoryCatchUpService } from "../currencies/rate-history-catch-up.service";
@@ -474,6 +478,19 @@ export class BackupRestoreService {
                   .filter((symbol): symbol is string => symbol !== null)
                   .slice(0, MAX_UNLINKED_BOND_SYMBOLS);
 
+                // Phase 2a'': a delivery event keeps its email only where the
+                // restoring user still has that email here; an unmatched event
+                // left with none is dropped (delivery tracking spec section 3).
+                const restoredEvents = await relinkRestoredDeliveryEvents(
+                  manager,
+                  userId,
+                  backupTables(data).delivery_events,
+                );
+                if (restoredEvents) {
+                  (data as unknown as Record<string, unknown>).delivery_events =
+                    restoredEvents;
+                }
+
                 // Phase 2b: insert every backed-up table in FK-safe order. The order,
                 // the row-count key and whether user_id is forced live in
                 // RESTORE_PLAN, which restore-plan.spec.ts checks against the schema's
@@ -514,6 +531,10 @@ export class BackupRestoreService {
                 // Phase 3: Restore deferred FK columns that were stripped during insert
                 // to avoid circular/forward reference violations.
                 await this.db.restoreDeferredFkColumns(manager, data, userId);
+
+                // INV-DELIVERY-001 over the restored events, and the stored
+                // emails with no event go back to the delivery pass.
+                await settleRestoredDeliveries(manager, userId);
 
                 // INV-BOND-007: whatever the file said, a row keeps a series
                 // only of its own security's program.

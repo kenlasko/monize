@@ -87,14 +87,20 @@ deleted can no longer be shown or matched and is deleted with it by
 all three email-delete paths (one email, the bulk delete, a mailbox removal;
 `deleteUnmatchedEventsOfEmails`).
 
-Backup: both tables are in `INTENTIONALLY_EXCLUDED_TABLES`, for the reason
-`email_receipts` is: they are derived from mailbox copies that are not
-exported, and an event would restore pointing at an email that is not there.
-A restore deletes the user's deliveries and events and resets
-`email_receipts.delivery_scanned_at` (`forgetDeliveriesForRestore`, called from
-the restore's wipe), so the next poll reads the stored emails again and
-rebuilds the deliveries against the restored ledger; only hand-entered statuses
-are lost, which is the stated cost.
+Backup (maintainer, 2026-12-19): both tables are exported, so a package's
+history does not depend on the stored emails, which a backup does not carry.
+A restore deletes the user's deliveries and events in its wipe and inserts
+the file's. An event keeps its `email_receipt_id` only where the restoring
+user still has that very email on this machine, and only for the first event
+naming it (`relinkRestoredDeliveryEvents`, `OWN_UNEXPORTED_REFERENCE_COLUMNS`);
+elsewhere it is restored with none, as deleting the stored email would leave
+it, and an unmatched event left with no email is dropped. After the insert
+every restored delivery is recomputed from its events (INV-DELIVERY-001) and
+every stored email with no event is marked unread by the delivery pass
+(`settleRestoredDeliveries`), so the next poll reads the mail that arrived
+after the backup was taken. A backup from before this export carries neither
+table: it restores with no deliveries and every stored email is read again,
+the earlier behaviour.
 
 ## 4. The delivery pass
 
@@ -384,8 +390,10 @@ Decisions the build made that sections 1 to 12 did not state.
   deliveries and events to the new row (`delivery-carry-over.ts`), merging by
   tracking number. To a new row that cannot hold deliveries, email events
   return to the unmatched list and manual events are dropped.
-- **A restore forgets deliveries** (section 3): events and deliveries are
-  deleted and `delivery_scanned_at` reset, so the poll reads the emails again.
+- **A restore brings deliveries back** (section 3, maintainer 2026-12-19):
+  both tables are in the backup, an event keeps its email only where the
+  restoring user still has it here, and only the stored emails with no event
+  are read again.
 - **Every email delete removes the email's unmatched events** (section 3).
 - **Reprocess reads an email again** (maintainer, 2026-12-19). After the receipt
   pipeline, the single and the bulk "Reprocess" run the delivery pass over each

@@ -974,7 +974,9 @@
         "kmySyncFiles": "[XX-KMyMoney files synced-XX]",
         "kmySyncEntities": "[XX-KMyMoney sync links-XX]",
         "kmySyncTransactions": "[XX-KMyMoney synced transactions-XX]",
-        "kmySyncTransactionRows": "[XX-KMyMoney synced rows-XX]"
+        "kmySyncTransactionRows": "[XX-KMyMoney synced rows-XX]",
+        "deliveries": "[XX-Package deliveries-XX]",
+        "deliveryEvents": "[XX-Delivery status updates-XX]"
       }
     },
     "storedBackups": {

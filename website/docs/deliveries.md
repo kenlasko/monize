@@ -92,7 +92,9 @@ A newsletter from a sender that is none of your payees never reaches the AI, so 
 
 ## Backups
 
-Deliveries are rebuilt from the mailbox copies and are **not included in backups**. A status you entered by hand is lost on restore.
+Deliveries and every status change, including the ones you entered by hand, are **included in backups**, so a package's history does not depend on the shipping emails still being in the mailbox. Restored on the same server, each status links back to its email if you still have it; restored anywhere else, the history comes back without the emails. Shipping emails that arrived after the backup was taken are read again on the next mailbox check.
+
+A backup made before this version does not hold deliveries; restoring one rebuilds them from the emails still stored, from about the last two months.
 
 ---
 

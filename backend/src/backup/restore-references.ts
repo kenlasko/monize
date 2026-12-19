@@ -192,6 +192,8 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   },
   warranties: { payee_id: "payees", transaction_id: "transactions" },
   warranty_claims: { warranty_id: "warranties" },
+  deliveries: { transaction_id: "transactions" },
+  delivery_events: { delivery_id: "deliveries" },
   account_statements: { account_id: "accounts" },
   transaction_attachments: {
     shared_group_id: "shared_groups",
@@ -358,6 +360,27 @@ export const CATALOG_ON_SEVERED: ReadonlyMap<
 > = new Map([["securities.bond_program_id", dropSeveredBondData]]);
 
 /**
+ * Foreign-key columns of restored tables that point at the restoring user's
+ * own rows of a table a backup does not carry, as `table -> column ->
+ * referenced table`. Neither a row of the file nor deployment-wide reference
+ * data: the row is the user's, on this machine, if it is anywhere.
+ *
+ * The rule: the value is canonicalised here, and the restore keeps it only
+ * when the restoring user owns that row here; otherwise it is written as NULL.
+ * A restore onto the machine a backup came from links the rows back; anywhere
+ * else they restore unlinked, and a file naming another user's row links to
+ * nothing. The one entry is applied by `relinkRestoredDeliveryEvents`
+ * (`backend/src/deliveries/delivery-restore.ts`), which also enforces the
+ * email's one-event index. `restore-references.spec.ts` checks this list
+ * against `database/schema.sql`.
+ */
+export const OWN_UNEXPORTED_REFERENCE_COLUMNS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  delivery_events: { email_receipt_id: "email_receipts" },
+};
+
+/**
  * The references a genuine export can carry without the row they name, keyed
  * `table.column`, each with the reason. One of these that does not resolve
  * inside the file is set NULL and logged -- never followed, because the row it
@@ -496,10 +519,11 @@ export function resolveRestoreReferences(
   for (const [table, rows] of withCanonicalIds) {
     const references = RESTORE_REFERENCE_COLUMNS[table] ?? {};
     const columns = Object.entries(references);
-    // Both are only canonicalised: the first names a row of the deployment, the
-    // second a row that is gone.
+    // All three are only canonicalised: the first two name a row of the
+    // deployment, the third a row that is gone.
     const catalogColumns = [
       ...Object.keys(CATALOG_REFERENCE_COLUMNS[table] ?? {}),
+      ...Object.keys(OWN_UNEXPORTED_REFERENCE_COLUMNS[table] ?? {}),
       ...(RESTORE_HISTORICAL_ID_COLUMNS[table] ?? []),
     ];
     result[table] =

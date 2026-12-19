@@ -965,7 +965,9 @@
         "kmySyncFiles": "Fichiers KMyMoney synchronisés",
         "kmySyncEntities": "Liens de synchronisation KMyMoney",
         "kmySyncTransactions": "Opérations KMyMoney synchronisées",
-        "kmySyncTransactionRows": "Lignes KMyMoney synchronisées"
+        "kmySyncTransactionRows": "Lignes KMyMoney synchronisées",
+        "deliveries": "Livraisons de colis",
+        "deliveryEvents": "Mises à jour du statut de livraison"
       },
       "delegationRowsLost": "Entrées d'accès partagé qui n'ont pas pu être restaurées : {count}. Ce sont des autorisations, ou des favoris ou exclusions du patrimoine net définis par un autre utilisateur sur l'un de vos comptes. Le compte n'est pas dans la sauvegarde, ou le partage a été supprimé. Partagez de nouveau le compte avec cet utilisateur.",
       "delegationRowsKept": "Entrées d'accès partagé conservées : {count}. Les personnes avec qui vous partagez des comptes gardent leur accès, leurs favoris et leurs exclusions du patrimoine net sur les comptes restaurés.",

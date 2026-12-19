@@ -1,6 +1,7 @@
 import { TableMap } from "./support-backup-scope";
 import { withSharedSupportRefs } from "./support-backup-shared-refs";
 import { BUDGET_REFS } from "./support-backup-refs.budgets";
+import { DELIVERY_REFS } from "./support-backup-refs.deliveries";
 import * as categoryTax from "./support-backup-refs.category-tax";
 
 /**
@@ -373,6 +374,7 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "category_id", refTable: "categories", onMissing: "dropRow" },
   ],
   ...BUDGET_REFS,
+  ...DELIVERY_REFS,
   notifications: [
     { column: "budget_id", refTable: "budgets", onMissing: "null" },
     {

@@ -1,6 +1,5 @@
 import { EntityManager } from "typeorm";
 import { skipDeleteAudit } from "../common/db/delete-audit";
-import { forgetDeliveriesForRestore } from "../deliveries/delivery-email-disposal";
 
 /**
  * The FK-safe teardown of everything a user owns, before a restore inserts
@@ -277,11 +276,15 @@ export async function deleteAllUserData(
     userId,
   ]);
 
-  // Delivery tracking is not in a backup either: its deliveries would cascade
-  // from the transactions below while the stored emails they were read from
-  // stayed marked as read. They are cleared and the emails marked unread, so
-  // the next poll reads them again against the restored ledger.
-  await forgetDeliveriesForRestore(manager, userId);
+  // Delivery tracking comes back from the archive. Cleared before the
+  // transactions delete (deliveries cascade from it, but an unmatched event
+  // has no delivery and would survive), events first. The stored emails stay:
+  // which of them the delivery pass reads again is decided after the insert
+  // (`settleRestoredDeliveries`, docs/specs/delivery-tracking.md section 3).
+  await manager.query("DELETE FROM delivery_events WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM deliveries WHERE user_id = $1", [userId]);
 
   // Transactions
   await manager.query("DELETE FROM transactions WHERE user_id = $1", [userId]);
