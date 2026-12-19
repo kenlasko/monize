@@ -2136,9 +2136,6 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       onSubmit={(event) => guardedSubmit(undefined, event)}
       className="ui-entry space-y-4"
     >
-      {/* Delivery tracking: a saved purchase on the reader's own account. */}
-      {transaction && !selectedIsJoint && !actingAsDelegate && <DeliveryProgress key={transaction.id} transactionId={transaction.id} onChanged={onDeliveriesChanged} />}
-
       {/* Mode selector: every mode, for a new entry and for an edit alike. An
           edit saved in the other family converts the row in place through its
           own route (issue #1937). Only a leg whose pairing is not this form's
@@ -2209,6 +2206,12 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           <p className="text-xs text-gray-500 dark:text-gray-400">{t('form.conversionLockedNote')}</p>
         </div>
       )}
+
+      {/* Delivery tracking: a saved purchase on the reader's own account. Below
+          the mode tabs, never above them: Folio pulls the tabs flush to the top
+          of the slip with a negative margin, which would lay them over anything
+          drawn first. */}
+      {transaction && !selectedIsJoint && !actingAsDelegate && <DeliveryProgress key={transaction.id} transactionId={transaction.id} onChanged={onDeliveriesChanged} />}
 
       {mode === 'normal' && (
         <NormalTransactionFields
