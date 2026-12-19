@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
-import { apiFor, waitForReady } from "../readme/session";
+import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
 import type { ApiClient } from "../helpers/api";
 import { STATE_FILE } from "../readme/settings";
 import { loadTransactions, type TransactionRow } from "../readme/seed-lookup";
@@ -9,8 +9,9 @@ import { docShot, openDocsSession } from "./capture";
 // stack has no mailbox, so this file starts tracking by hand through the API
 // on three purchases already in the demo register: an Amazon.ca order that is
 // out for delivery, a Best Buy order in transit and an IKEA order delivered.
-// Each purchase is looked up first and given its events only when it has no
-// delivery yet, so the second theme's run and every later run change nothing.
+// A purchase tracked on an earlier run is found again by its tracking number
+// and given its events only when it has no delivery yet, so the second theme's
+// run and every later run change nothing.
 // No dialog is saved. The Deliveries tab's "Unmatched emails" section needs
 // stored emails, which the API cannot create, so it shows its empty state.
 
@@ -45,10 +46,12 @@ test.afterEach(async () => {
 interface DeliveryRow {
   id: string;
   transactionId: string;
+  trackingNumber: string | null;
 }
 
 interface Seeded {
   outForDelivery: TransactionRow;
+  inTransit: TransactionRow;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -109,22 +112,23 @@ async function ensureDelivery(
 async function seedDeliveries(p: Page): Promise<Seeded> {
   const api = apiFor(p);
   const rows = await loadTransactions(api);
-  const tracked = new Set(
-    (await api.get<DeliveryRow[]>("/deliveries?state=all")).map(
-      (d) => d.transactionId,
-    ),
-  );
-  const outForDelivery = purchase(rows, "Amazon.ca", tracked);
-  const inTransit = purchase(
-    rows,
-    "Best Buy",
-    new Set([...tracked, outForDelivery.id]),
-  );
-  const delivered = purchase(
-    rows,
-    "IKEA",
-    new Set([...tracked, outForDelivery.id, inTransit.id]),
-  );
+  const existing = await api.get<DeliveryRow[]>("/deliveries?state=all");
+  const taken = new Set(existing.map((d) => d.transactionId));
+  // A purchase this file tracked on an earlier run is found again by its
+  // tracking number, so a second run adds nothing; otherwise the newest
+  // purchase from `payee` that tracks nothing yet.
+  const pick = (payee: string, trackingNumber: string): TransactionRow => {
+    const earlier = existing.find((d) => d.trackingNumber === trackingNumber);
+    const row = earlier
+      ? rows.find((r) => r.id === earlier.transactionId)
+      : purchase(rows, payee, taken);
+    if (!row) throw new Error(`The ${payee} purchase tracked earlier is gone.`);
+    taken.add(row.id);
+    return row;
+  };
+  const outForDelivery = pick("Amazon.ca", "TBA339104778201");
+  const inTransit = pick("Best Buy", "1Z999AA10123456784");
+  const delivered = pick("IKEA", "7001234567890123");
 
   await ensureDelivery(api, outForDelivery, "TBA339104778201", "Amazon", [
     ["order_received", ago(4, 14)],
@@ -143,7 +147,7 @@ async function seedDeliveries(p: Page): Promise<Seeded> {
     ["out_for_delivery", ago(4, 8)],
     ["delivered", ago(4, 13)],
   ]);
-  return { outForDelivery };
+  return { outForDelivery, inTransit };
 }
 
 test("deliveries-register", async () => {
@@ -153,22 +157,29 @@ test("deliveries-register", async () => {
   await expect(page.getByRole("main").first()).toBeVisible({
     timeout: 90_000,
   });
-  await expect(page.getByTestId("delivery-status-badge").first()).toBeVisible({
+  const badge = page.getByTestId("delivery-status-badge").first();
+  await expect(badge).toBeVisible({
     timeout: 90_000,
   });
   await waitForReady(page);
+  // The register opens scrolled to the purchase. Put the table's toolbar and
+  // column headings under the header instead, as long as the pill still shows.
+  await scrollUnderHeader(page, page.getByText(/Showing \d+ - \d+ of/).first());
+  const box = await badge.boundingBox();
+  const height = page.viewportSize()?.height ?? 1000;
+  if (!box || box.y + box.height > height) await badge.scrollIntoViewIfNeeded();
   await docShot(page, "deliveries-register");
 });
 
 test("deliveries-stepper", async () => {
   await page.setViewportSize({ width: 1600, height: 1500 });
-  const amount = Math.abs(Number(seeded.outForDelivery.amount)).toFixed(2);
-  await page.goto(
-    `/transactions?targetTransactionId=${seeded.outForDelivery.id}`,
-  );
+  // The package in transit, as the guide's caption says: its emails skipped
+  // "Picked up", which the stepper draws as passed with no time.
+  const amount = Math.abs(Number(seeded.inTransit.amount)).toFixed(2);
+  await page.goto(`/transactions?targetTransactionId=${seeded.inTransit.id}`);
   const dialog = page.getByRole("dialog");
   const row = page
-    .locator("tr", { hasText: "Amazon.ca" })
+    .locator("tr", { hasText: "Best Buy" })
     .filter({ hasText: amount })
     .first();
   await expect(async () => {
