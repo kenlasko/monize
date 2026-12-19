@@ -792,7 +792,8 @@
     "expired": "期限切れ",
     "pending_ai": "AIの回答待ち",
     "request_missing": "依頼が見つかりません",
-    "component": "返済待ち"
+    "component": "返済待ち",
+    "tracking": "追跡中"
   },
   "receipts": {
     "loading": "メールを読み込み中",
@@ -880,6 +881,7 @@
       "approved": "提案を承認しました",
       "approveFailed": "提案を承認できませんでした",
       "reprocessed": "メールを再処理しました",
+      "reprocessedTracking": "メールを再処理しました: 取引と照合され、配送を追跡しています",
       "reprocessFailed": "メールを再処理できませんでした",
       "ignored": "メールを無視しました",
       "ignoreFailed": "メールを無視できませんでした",

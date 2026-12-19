@@ -792,7 +792,8 @@
     "expired": "만료됨",
     "pending_ai": "AI 응답 대기 중",
     "request_missing": "요청 없음",
-    "component": "상환 대기 중"
+    "component": "상환 대기 중",
+    "tracking": "추적 중"
   },
   "receipts": {
     "loading": "이메일을 불러오는 중",
@@ -880,6 +881,7 @@
       "approved": "제안을 승인했습니다",
       "approveFailed": "제안을 승인하지 못했습니다",
       "reprocessed": "이메일을 다시 처리했습니다",
+      "reprocessedTracking": "이메일을 다시 처리했습니다: 거래와 연결되어 이제 배송을 추적합니다",
       "reprocessFailed": "이메일을 다시 처리하지 못했습니다",
       "ignored": "이메일을 제외했습니다",
       "ignoreFailed": "이메일을 제외하지 못했습니다",

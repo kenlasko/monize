@@ -792,7 +792,8 @@
     "expired": "Wygasła",
     "pending_ai": "Czeka na AI",
     "request_missing": "Brak prośby",
-    "component": "Czeka na swoją spłatę"
+    "component": "Czeka na swoją spłatę",
+    "tracking": "Śledzenie"
   },
   "receipts": {
     "loading": "Wczytywanie wiadomości",
@@ -880,6 +881,7 @@
       "approved": "Propozycja zatwierdzona",
       "approveFailed": "Nie udało się zatwierdzić propozycji",
       "reprocessed": "Wiadomość przetworzona ponownie",
+      "reprocessedTracking": "E-mail przetworzony ponownie: dopasowany do transakcji, przesyłka jest teraz śledzona",
       "reprocessFailed": "Nie udało się ponownie przetworzyć wiadomości",
       "ignored": "Wiadomość zignorowana",
       "ignoreFailed": "Nie udało się zignorować wiadomości",
