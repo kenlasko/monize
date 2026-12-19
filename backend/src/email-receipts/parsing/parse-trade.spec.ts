@@ -766,6 +766,35 @@ describe("choosing between two people's accounts, by who forwarded the email", (
     ).toEqual({ ...none, accountId: DAN });
   });
 
+  it("tells two people's copies apart when both print the same nickname", () => {
+    // Both people's emails print "Account nickname: Spousal", so the text
+    // alone cannot tell them apart. Every nickname rule has an address, and
+    // the second person's copy has an ignore rule.
+    const nicknameRules: Pick<ReceiptTradeDefinition, "accountRules"> = {
+      accountRules: [
+        {
+          match: "Spousal",
+          forwardedBy: "sandi@example.com",
+          accountId: SANDI,
+        },
+        { match: "Spousal", forwardedBy: "dan@example.com", ignore: true },
+      ],
+    };
+    expect(
+      resolveTradeAccount(nicknameRules, "Spousal", "CAD", "sandi@example.com"),
+    ).toEqual({ ...none, accountId: SANDI });
+    expect(
+      resolveTradeAccount(nicknameRules, "Spousal", "CAD", "dan@example.com"),
+    ).toEqual({ ...none, ignored: true });
+    // A third forwarder, or none, gets no account and is not ignored.
+    expect(
+      resolveTradeAccount(nicknameRules, "Spousal", "CAD", "other@example.com"),
+    ).toEqual(none);
+    expect(resolveTradeAccount(nicknameRules, "Spousal", "CAD", null)).toEqual(
+      none,
+    );
+  });
+
   it("reads an ignored email as ignored even when it states nothing else", () => {
     const definition: ReceiptTradeDefinition = {
       ...(WEALTHSIMPLE_TRADE_DEFINITION.trade as ReceiptTradeDefinition),

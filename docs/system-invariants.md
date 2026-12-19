@@ -12855,8 +12855,8 @@ Enforcement         EmailReceiptTradeService queues the request claimed by the
                     An account rule chooses between accounts the profile already
                     names, never the sender: `forwardedBy` matches the address
                     in email_receipts.auto_forwarded_by (the X-Forwarded-For
-                    header whose last address is the mailbox's login,
-                    autoForwarderOf), and resolveTradeAccount never uses the
+                    header whose last address is the mailbox's login and
+                    that lists no more than two addresses, autoForwarderOf), and resolveTradeAccount never uses the
                     default account once any rule names a forwarder. An `ignore`
                     rule (which must name its forwarder) makes the email
                     `ignored` with the reason trade_rule_ignored, queues no

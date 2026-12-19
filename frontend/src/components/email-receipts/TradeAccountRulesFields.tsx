@@ -208,8 +208,8 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
                   type="email"
                   inputMode="email"
                   autoComplete="off"
-                  aria-label={t('ruleForwardedByLabel', { rule: number })}
-                  placeholder={t('ruleForwardedByPlaceholder')}
+                  aria-label={t(rule.ignore ? 'ruleForwardedByRequiredLabel' : 'ruleForwardedByLabel', { rule: number })}
+                  placeholder={t(rule.ignore ? 'ruleForwardedByRequiredPlaceholder' : 'ruleForwardedByPlaceholder')}
                   value={rule.forwardedBy}
                   maxLength={RECEIPT_PARSER_LIMITS.maxForwarderLength}
                   spellCheck={false}
@@ -257,6 +257,11 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
         />
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('defaultAccountHint')}</p>
         {standingNote(form.tradeDefaultAccountId, 'default-note')}
+        {form.tradeDefaultAccountId !== '' && rules.some((rule) => rule.forwardedBy.trim() !== '') && (
+          <p role="note" className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+            {t('defaultAccountUnused')}
+          </p>
+        )}
       </div>
     </fieldset>
   );

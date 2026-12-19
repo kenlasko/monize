@@ -71,13 +71,13 @@ describe('TradeAccountRulesFields', () => {
 
   it('shows an ignore rule as Ignore this email, and a stored forwarder in its box', () => {
     render(<Harness initial={withRule({ ignore: true, forwardedBy: 'dan@example.com' })} onState={() => {}} />);
-    expect((screen.getByLabelText('Forwarded by, rule 1 (optional)') as HTMLInputElement).value).toBe('dan@example.com');
+    expect((screen.getByLabelText('Forwarded by, rule 1') as HTMLInputElement).value).toBe('dan@example.com');
     expect(screen.getAllByText('Ignore this email').length).toBeGreaterThan(0);
   });
 
   it('says an ignore rule with no address needs one, and stops saying so once it has one', () => {
     render(<Harness initial={withRule({ ignore: true })} onState={() => {}} />);
-    const box = screen.getByLabelText('Forwarded by, rule 1 (optional)');
+    const box = screen.getByLabelText('Forwarded by, rule 1');
     expect(screen.getByRole('alert')).toHaveTextContent(/Rule 1 ignores emails, so it needs a Forwarded by address/);
     expect(box).toHaveAttribute('aria-invalid', 'true');
     fireEvent.change(box, { target: { value: 'dan@example.com' } });
@@ -95,5 +95,40 @@ describe('TradeAccountRulesFields', () => {
     expect(screen.getByText(/the default account is never used/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add an account rule' }));
     expect(screen.getByLabelText('Forwarded by, rule 2 (optional)')).toBeInTheDocument();
+  });
+
+  it('does not call the box optional on an ignore rule, where it is required', () => {
+    render(<Harness initial={withRule({ ignore: true })} onState={() => {}} />);
+    expect(screen.queryByLabelText(/optional/)).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Forwarded by (email address)')).toBeInTheDocument();
+  });
+
+  it('keeps calling the box optional on an account rule', () => {
+    render(<Harness initial={withRule()} onState={() => {}} />);
+    expect(screen.getByPlaceholderText('Forwarded by (optional email address)')).toBeInTheDocument();
+  });
+
+  it('says the default account is never used when one is set and a rule has an address', () => {
+    render(
+      <Harness
+        initial={{ ...withRule({ forwardedBy: 'dan@example.com' }), tradeDefaultAccountId: 'acc-1' }}
+        onState={() => {}}
+      />,
+    );
+    expect(screen.getByText(/This default account is never used/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a default account but no rule has an address', { ...withRule(), tradeDefaultAccountId: 'acc-1' }],
+    ['an address but no default account', withRule({ forwardedBy: 'dan@example.com' })],
+  ])('shows no unused-default note with %s', (_name, initial) => {
+    render(<Harness initial={initial} onState={() => {}} />);
+    expect(screen.queryByText(/This default account is never used/)).not.toBeInTheDocument();
+  });
+
+  it('describes when the default account is used, not "when no rule applies"', () => {
+    render(<Harness initial={withRule()} onState={() => {}} />);
+    expect(screen.getByText(/Used only for an email that prints no account text/)).toBeInTheDocument();
+    expect(screen.queryByText(/The account when no rule applies/)).not.toBeInTheDocument();
   });
 });

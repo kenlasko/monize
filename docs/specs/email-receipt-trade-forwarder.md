@@ -1,6 +1,7 @@
 # Spec: choosing a trade's account by who forwarded the email
 
-Status: **approved** in the maintainer's discussion. Extends the trade-confirmation
+Status: **approved** in the maintainer's discussion, apart from the points listed
+under "Changes since the discussion" in section 7. Extends the trade-confirmation
 design, [`email-receipt-trades.md`](./email-receipt-trades.md), and the account
 rules it defines (section 3 there).
 
@@ -66,7 +67,12 @@ A profile whose rules hold no `forwardedBy` and no `ignore` behaves as it did.
 6. **The header must be for this mailbox.** A header counts only when its last
    address is the mailbox's own login (`autoForwarderOf`). Of several such
    headers the topmost names the forwarder. A header for another mailbox, no
-   header, or a first part that is no address gives no forwarder.
+   header, or a first part that is no address gives no forwarder. **A header
+   that lists more than two addresses** (the email went from one person's Gmail
+   through another's to the mailbox) also gives no forwarder, so no account is
+   chosen: with three addresses it is not certain whose broker email it is.
+   Choose the mailbox as the forwarding address in every person's Gmail
+   directly.
 7. **The header is text a sender can write**, as From is. It only selects
    between accounts the profile already names; it never decides who sent the
    email, and it cannot name an account the profile does not hold.
@@ -116,6 +122,7 @@ Examples 1 to 7 use these four rules, in this order:
 | 9 | Both people buy 10 shares of the same ETF at the same price on the same day | one each | Two trades, one in each person's account |
 | 15 | The profile also has a default account; the account line is unreadable (the broker reworded it), or the forwarder is unknown or missing | anyone | No account chosen; the default is not used (rule 5) |
 | 16 | A profile with an ignore rule and no forwarder | n/a | Refused with `ignore_needs_forwarder` (rule 9) |
+| 17 | Sandi's Gmail forwards to Dan's, and Dan's forwards to the mailbox (the header lists three addresses) | none recorded | No account chosen (rule 6) |
 
 ### 4.1 Accounts that email both people
 
@@ -135,24 +142,6 @@ Dan's copy to Dan RRSP and Sandi's to Sandi RRSP, and nothing is ignored. Check
 one real spousal trade email from each person before relying on the ignore rule,
 and keep **Apply proposals automatically** off until then.
 
-### 4.2 Telling accounts apart with the account nickname
-
-Wealthsimple's buy and sell emails also print an **Account nickname** line (the
-name the owner gave the account), which can tell accounts apart without a
-forwarder. Dividend emails do not print it, so they still need **Forwarded by**.
-Use the nickname first and the account text second: the `account` field takes a
-list of patterns and the first that reads something wins, so
-
-```json
-"account": ["Account nickname: {account}", "Account: {account}"]
-```
-
-reads the nickname from a buy or a sell and falls back to the account text of a
-dividend. Rules for the nicknames carry no `forwardedBy`; the rules for the
-account texts carry one each. Check the exact line against a real email before
-saving. The default account is still never used once any rule names a forwarder
-(rule 5).
-
 | # | What arrives | Expected result |
 |---|---|---|
 | 10 | Both copies of one trade | One proposal, in Sandi Spousal RRSP |
@@ -164,6 +153,43 @@ saving. The default account is still never used once any rule names a forwarder
 Duplicates are dropped by an explicit rule, not detected. Detecting them
 automatically could hide a real second purchase of the same size on the same
 day (example 14).
+
+### 4.2 Telling accounts apart with the account nickname
+
+Wealthsimple's buy and sell emails also print an **Account nickname** line (the
+name the owner gave the account). Dividend emails do not print it, so they still
+need **Forwarded by**. Read the nickname first and the account text second: the
+`account` field takes a list of patterns and the first that reads something
+wins, so
+
+```json
+"account": ["Account nickname: {account}", "Account: {account}"]
+```
+
+reads the nickname from a buy or a sell and falls back to the account text of a
+dividend.
+
+**Every nickname rule needs a Forwarded by address**, like every other rule, and
+the second person's copy needs an ignore rule. A rule with no address accepts
+both people's copies, so the ignore rule is never reached:
+
+- Both copies of a spousal trade would be proposed, and approving both books the
+  trade twice.
+- If the nickname is only "RRSP", one rule with no address takes both people's
+  trades into one person's account.
+
+So, when both people's emails print the nickname "Spousal":
+
+| Account text | Forwarded by | Result |
+|---|---|---|
+| Spousal | sandi@example.com | Sandi Spousal RRSP |
+| Spousal | dan@example.com | Ignore |
+
+**Check both people's emails first.** The nickname may be missing from one
+person's copy (the repo's sample trade email has no nickname line), or it may be
+the same in both. A copy with no nickname line is read by its account text, so it
+needs rules for that text too. The default account is never used once any rule
+has an address (rule 5).
 
 ## 5. An ignored email
 
@@ -196,12 +222,21 @@ extra one first.
   for an email someone forwarded by hand (`forwarded_by`), and, when there is
   none, for the automatic forwarder (`auto_forwarded_by`). The rules only look at
   the automatic one.
+- **Forwarding through several people.** If one person's Gmail forwards to
+  another's, and that one forwards to the mailbox, the header lists more than two
+  addresses and Monize records no forwarder (rule 6). The email gets no account
+  and waits for you. Have every person forward straight to the mailbox.
+- **The AI chat does not show the forwarder.** The review inbox shows who
+  forwarded an email, but the chat used by **Recognize as a trade with AI** does
+  not, so a trade can be approved there without seeing whose email it was. Check
+  the account before you approve.
 - **The AI cannot see who forwarded an email.** The assistant that reads one email
   (**Recognize as a trade with AI**) and the assistant that drafts a profile are
   not given `auto_forwarded_by`, and it is not added to what they read. Enter
   the addresses in the rules yourself, and check the account on every trade the
-  AI read. The review inbox shows the automatic forwarder next to the email, so
-  the person approving can see whose copy it is.
+  AI read. When the AI revises a profile it is told to keep every existing
+  `forwardedBy` address and ignore rule unchanged; check the rules after any
+  revision all the same.
 
 ## 6. What changes in Monize
 
@@ -212,10 +247,10 @@ extra one first.
 | Choosing the account | `resolveTradeAccount` takes the forwarder and returns `ignored`. The live pipeline, the profile test and the preview all go through `readTradeEmail` / `parseTradeLinesTraced`, so they share the one check. |
 | Validation | `ReceiptTradeAccountRule` gains `forwardedBy` and `ignore`; `accountId` is optional. `collectParserAccountIds` skips ignore rules. |
 | Pipeline | `trade_rule_ignored` makes the email `ignored` and queues nothing; the preview reports the outcome `trade_rule_ignored`. |
-| Profile editor | Each rule has an optional **Forwarded by** box and an **Ignore this email** choice in its account picker. A rule the form cannot hold stays in the JSON editor. |
+| Profile editor | Each rule has a **Forwarded by** box (optional on an account rule, required on an ignore rule, and labelled so) and an **Ignore this email** choice in its account picker. The default account's hint says when it is used, and a note appears when a default is set but a rule has an address, so it is never used. A rule the form cannot hold stays in the JSON editor. |
 | Email details | The email dialog shows `autoForwardedBy` under **Forwarded by** when nobody forwarded it by hand; the Emails search also looks in it. |
 | Review inbox | A request raised for an email shows `autoForwardedBy` ("automatically forwarded by ..."). Only the inbox's REST view carries it: the shared view of the assistant's and MCP's `ai_review_requests` tool is not changed. |
-| Help and AI | The website help and the AI profile guide (`EMAIL_RECEIPT_PARSER_LANGUAGE_GUIDE`) describe the options and say the AI cannot see the forwarder. |
+| Help and AI | The website help and the AI profile guide (`EMAIL_RECEIPT_PARSER_LANGUAGE_GUIDE`) describe the options, say the AI cannot see the forwarder, and tell it to keep existing addresses and ignore rules unchanged when it revises a profile. |
 
 Out of scope: store purchase confirmations (order receipts), emails someone
 forwards themselves with Gmail's Forward button (`forwarded_by`), more than one
@@ -230,24 +265,36 @@ mailbox per user, and forwarding from services other than Gmail.
    to be fetched from the mailbox again.
 3. **Shared-account copies:** an explicit ignore rule, not automatic duplicate
    detection (section 4.1).
-4. **The AI is not told who forwarded an email:** people enter the addresses
-   themselves and check the account on trades the AI read (section 5.1).
-5. **Beyond Gmail:** Gmail first, stored so that more can follow. Only Gmail has
+4. **Beyond Gmail:** Gmail first, stored so that more can follow. Only Gmail has
    been tested; a service that adds no `X-Forwarded-For` gets no account chosen.
    A later version could match the address the email was sent to, so each
    person forwards to their own "+" address (`mailbox+dan@gmail.com`).
+
+### Changes since the discussion
+
+These go beyond the four choices above and are for the maintainer to confirm:
+
+1. **The default account is never used once a rule has an address.** The
+   discussion did not say what happens to the default; with two people on one
+   profile it would be a guess between them (rule 5).
+2. **An ignore rule needs an address.** Without one it would ignore everybody's
+   copy of the trade (rule 9).
+3. **Forwarding through several people chooses no account.** A header with more
+   than two addresses records no forwarder (rule 6).
+4. **The AI is not told who forwarded an email.** People enter the addresses
+   themselves and check the account on trades the AI read (section 5.1).
 
 ## 8. Test matrix
 
 | Layer | What |
 |---|---|
-| Header (`auto-forwarder.spec.ts`, `mail-text.util.spec.ts`) | The first address of a header ending with the mailbox; several hops; a header for another mailbox is passed over; no header, the mailbox alone, a first part that is no address, an address over the bound, a login that is no address, and no mailbox give null; a folded header out of a raw message |
-| Account choice (`parse-trade.spec.ts`, `trade-reading.spec.ts`) | Examples 1 to 5 by forwarder; another person's rule skipped before its currency; no default account once any rule names a forwarder, and the default kept when none does; the forwarder kept through the second read that looks the currency up; an ignore rule reads as ignored without any other field |
+| Header (`auto-forwarder.spec.ts`, `mail-text.util.spec.ts`) | The first address of a header ending with the mailbox; a header with more than two addresses gives null and a later header is not read; a header for another mailbox is passed over; no header, the mailbox alone, a first part that is no address, an address over the bound, a login that is no address, and no mailbox give null; a folded header out of a raw message |
+| Account choice (`parse-trade.spec.ts`, `trade-reading.spec.ts`) | Examples 1 to 5 by forwarder; another person's rule skipped before its currency; no default account once any rule names a forwarder, and the default kept when none does; the forwarder kept through the second read that looks the currency up; an ignore rule reads as ignored without any other field; the same nickname in both copies, one account and one ignore |
 | Validator (`parse-trade.spec.ts`) | `forwardedBy` kept in lower case; an ignore rule without an account; a malformed forwarder, an account with ignore, `ignore: false`, neither account nor ignore, and an ignore rule without a forwarder are refused with their codes |
 | Test, preview and dry run (`receipt-dry-run.spec.ts`, `email-receipt-parser-preview.service.spec.ts`, `email-receipt-parser-tools.service.spec.ts`) | The stored forwarder reaches the account rules; the preview outcome `trade_rule_ignored`; the assistant's test tool reads the forwarder |
 | Storage and search (`email-receipt-import.service.spec.ts`, `receipt-filter.spec.ts`, `email-receipts.service.spec.ts`) | The archive import records the forwarder for the mailbox's login; the sender search looks in `auto_forwarded_by`; the list and the details carry it |
 | Review inbox (`ai-review-work.service.spec.ts`, `AiReviewRow.test.tsx`) | The inbox request names the automatic forwarder |
 | Pipeline (`email-receipt-trade.service.spec.ts`) | An ignore rule gives `ignored` / `trade_rule_ignored`, queues nothing and sets no auto-apply |
-| Integration (`email-receipts-trade-forwarder.integration.spec.ts`) | Examples 1 to 16 through a real poll, pipeline and review card on a PostgreSQL that enforces row-level security, an automatic post only with the mailbox switch on, and **Restore ignored** before and after a rule changes |
-| Editor (`receipt-parser-form.test.ts`, `TradeAccountRulesFields.test.tsx`) | Both fields load and save without loss; a rule the form cannot hold stays in JSON; the picker offers **Ignore this email**; the box keeps what is typed; an ignore rule with no address shows its error |
+| Integration (`email-receipts-trade-forwarder.integration.spec.ts`) | Examples 1 to 17 through a real poll, pipeline and review card on a PostgreSQL that enforces row-level security, the same nickname in both copies (one proposal and one ignored email, in either order), an automatic post only with the mailbox switch on, and **Restore ignored** before and after a rule changes |
+| Editor (`receipt-parser-form.test.ts`, `TradeAccountRulesFields.test.tsx`) | Both fields load and save without loss; a rule the form cannot hold stays in JSON; the picker offers **Ignore this email**; the box keeps what is typed and is not called optional on an ignore rule; an ignore rule with no address shows its error; the default account's hint, and its note when a rule has an address |
 | Screens (`EmailReceiptDetailDialog.test.tsx`, `WizardPreviewTables.test.tsx`, `ParserProblems.test.tsx`) | **Forwarded by** shows the forwarder; the preview explains an ignored email; the new problem codes read in the form's words |

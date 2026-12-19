@@ -13,10 +13,25 @@ describe("autoForwarderOf", () => {
     ).toBe("sandi@example.com");
   });
 
-  it("names the original forwarder when a header lists several hops", () => {
+  it("names no one when a header lists more than two addresses", () => {
     expect(
-      autoForwarderOf([`dan@example.com hop@example.com ${MAILBOX}`], MAILBOX),
-    ).toBe("dan@example.com");
+      autoForwarderOf(
+        [`sandi@example.com dan@example.com ${MAILBOX}`],
+        MAILBOX,
+      ),
+    ).toBeNull();
+  });
+
+  it("stops at a several-person header and does not read a later one", () => {
+    expect(
+      autoForwarderOf(
+        [
+          `sandi@example.com dan@example.com ${MAILBOX}`,
+          `dan@example.com ${MAILBOX}`,
+        ],
+        MAILBOX,
+      ),
+    ).toBeNull();
   });
 
   it("passes over a header for another mailbox and uses the one for this", () => {

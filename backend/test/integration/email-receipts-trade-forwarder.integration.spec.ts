@@ -80,8 +80,9 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
 
   const asUser = <T>(fn: () => Promise<T>) => withUserContext(userId, fn);
 
-  const buy = (account: string, time?: string) => [
+  const buy = (account: string, time?: string, nickname?: string) => [
     "Your order has been filled",
+    ...(nickname ? [`Account nickname: ${nickname}`] : []),
     `Account: ${account}`,
     "Type: Buy",
     "Symbol: AAPL",
@@ -164,7 +165,11 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
     return { emails, proposals };
   }
 
-  const profile = (accountRules: unknown[], defaultAccountId?: string) =>
+  const profile = (
+    accountRules: unknown[],
+    defaultAccountId?: string,
+    accountPatterns: string[] = ["Account: {account}"],
+  ) =>
     asUser(() =>
       parsers.create(userId, {
         name: "Wealthsimple",
@@ -172,7 +177,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
         definition: {
           version: 2,
           trade: {
-            account: ["Account: {account}"],
+            account: accountPatterns,
             action: ["Type: {action}"],
             symbol: ["Symbol: {symbol}"],
             quantity: ["Shares: {quantity}"],
@@ -358,6 +363,17 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
       }
     });
 
+    it("an email forwarded through several people chooses no account and records no forwarder", async () => {
+      // Sandi's Gmail forwarded to Dan's, which forwarded to the mailbox.
+      await poll(email(buy("RRSP"), `${SANDI} ${DAN}`));
+      const { emails, proposals } = await state();
+      expect(proposals).toEqual([]);
+      expect(emails[0]).toMatchObject({
+        ...NO_ACCOUNT,
+        auto_forwarded_by: null,
+      });
+    });
+
     it("example 6: a trade keeps the day the email prints", async () => {
       await poll(email(buy("RRSP", "December 8, 2026 12:04 EST"), DAN));
       expect((await state()).proposals).toEqual([
@@ -446,6 +462,56 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
     const { emails, proposals } = await state();
     expect(proposals).toEqual([]);
     for (const row of emails) expect(row).toMatchObject(NO_ACCOUNT);
+  });
+
+  describe("with an account nickname both people's emails print", () => {
+    beforeEach(() =>
+      // The nickname is read first, as the help says; the account text is the
+      // fallback for an email with no nickname line. Every rule has an address.
+      profile(
+        [
+          {
+            match: "Spousal",
+            forwardedBy: SANDI,
+            accountId: accounts["Sandi Spousal RRSP"],
+          },
+          { match: "Spousal", forwardedBy: DAN, ignore: true },
+        ],
+        undefined,
+        ["Account nickname: {account}", "Account: {account}"],
+      ),
+    );
+
+    it.each([
+      ["Sandi's copy first", [SANDI, DAN]],
+      ["Dan's copy first", [DAN, SANDI]],
+    ])(
+      "the same nickname in both copies proposes one trade: %s",
+      async (_name, order) => {
+        for (const from of order) {
+          await poll(email(buy("RRSP", undefined, "Spousal"), from));
+        }
+        const { emails, proposals } = await state();
+        expect(proposals.map((p) => p.account)).toEqual(["Sandi Spousal RRSP"]);
+        expect(
+          emails.find(
+            (e: { auto_forwarded_by: string }) => e.auto_forwarded_by === DAN,
+          ),
+        ).toMatchObject({
+          status: "ignored",
+          status_reason: "trade_rule_ignored",
+        });
+      },
+    );
+
+    it("a third person's copy with the same nickname chooses no account", async () => {
+      await poll(
+        email(buy("RRSP", undefined, "Spousal"), "someone@example.com"),
+      );
+      const { emails, proposals } = await state();
+      expect(proposals).toEqual([]);
+      expect(emails[0]).toMatchObject(NO_ACCOUNT);
+    });
   });
 
   it("an ignore rule with no address is refused, so no profile ignores everyone's copy", async () => {
