@@ -6,7 +6,6 @@ import type { DeliveryView } from '@/types/delivery';
 vi.mock('@/lib/deliveries', () => ({
   deliveriesApi: {
     forTransaction: vi.fn(),
-    startTracking: vi.fn(),
     addEvent: vi.fn(),
     stopTracking: vi.fn(),
     removeEvent: vi.fn(),
@@ -86,26 +85,22 @@ describe('DeliveryProgress', () => {
     expect(screen.getByText(/Email/)).toBeInTheDocument();
   });
 
-  it('starts tracking from "Track delivery" when there is none', async () => {
-    api.forTransaction.mockResolvedValueOnce([]).mockResolvedValue([delivery()]);
-    api.startTracking.mockResolvedValue(delivery());
-    const onChanged = vi.fn();
-    render(<DeliveryProgress transactionId="t1" onChanged={onChanged} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Track delivery' }));
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'picked_up' } });
-    fireEvent.change(screen.getByLabelText('Tracking number (optional)'), { target: { value: ' 1Z999AA10123456784 ' } });
-    fireEvent.change(screen.getByLabelText('Carrier (optional)'), { target: { value: 'UPS' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Start tracking' }));
-    await waitFor(() =>
-      expect(api.startTracking).toHaveBeenCalledWith({
-        transactionId: 't1',
-        status: 'picked_up',
-        trackingNumber: '1Z999AA10123456784',
-        carrier: 'UPS',
-      }),
-    );
-    await waitFor(() => expect(onChanged).toHaveBeenCalled());
-    expect(await screen.findByTestId('delivery-stepper')).toBeInTheDocument();
+  it('renders nothing when Monize detected no delivery for the transaction', async () => {
+    api.forTransaction.mockResolvedValue([]);
+    const { container } = render(<DeliveryProgress transactionId="t1" />);
+    await waitFor(() => expect(api.forTransaction).toHaveBeenCalledWith('t1'));
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(screen.queryByTestId('delivery-progress')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Track delivery' })).not.toBeInTheDocument();
+  });
+
+  it('disappears once the last package stops being tracked', async () => {
+    api.forTransaction.mockResolvedValueOnce([delivery()]).mockResolvedValue([]);
+    api.stopTracking.mockResolvedValue();
+    render(<DeliveryProgress transactionId="t1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Stop tracking' })).pop()!);
+    await waitFor(() => expect(screen.queryByTestId('delivery-progress')).not.toBeInTheDocument());
   });
 
   it('updates the status of a package', async () => {
@@ -138,11 +133,11 @@ describe('DeliveryProgress', () => {
   });
 
   it('toasts a failed change and keeps the form open', async () => {
-    api.forTransaction.mockResolvedValue([]);
-    api.startTracking.mockRejectedValue(new Error('boom'));
+    api.forTransaction.mockResolvedValue([delivery()]);
+    api.addEvent.mockRejectedValue(new Error('boom'));
     render(<DeliveryProgress transactionId="t1" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Track delivery' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start tracking' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Update status' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save status' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(screen.getByTestId('delivery-status-form')).toBeInTheDocument();
   });
@@ -153,14 +148,13 @@ describe('DeliveryProgress', () => {
     expect(await screen.findByTestId('delivery-progress-error')).toBeInTheDocument();
   });
 
-  it('shows a skeleton while the first load is pending', async () => {
+  it('shows nothing while the first load is pending, then the detected package', async () => {
     let resolve!: (value: DeliveryView[]) => void;
     api.forTransaction.mockReturnValue(new Promise((r) => (resolve = r)));
-    render(<DeliveryProgress transactionId="t1" />);
-    expect(screen.getByTestId('delivery-progress-loading')).toBeInTheDocument();
+    const { container } = render(<DeliveryProgress transactionId="t1" />);
+    expect(container).toBeEmptyDOMElement();
     resolve([delivery()]);
     expect(await screen.findByTestId('delivery-stepper')).toBeInTheDocument();
-    expect(screen.queryByTestId('delivery-progress-loading')).not.toBeInTheDocument();
   });
 
   it('says the load failed after a reload fails, keeping the earlier packages', async () => {
