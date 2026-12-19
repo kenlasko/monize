@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, render, screen } from '@/test/render';
 import { SwipeShell } from './SwipeShell';
+import { PUBLIC_PATHS } from '@/lib/public-paths';
 import { sharedExpensesApi } from '@/lib/shared-expenses';
 import { useHelpStore } from '@/store/helpStore';
 
@@ -104,6 +105,21 @@ describe('SwipeShell', () => {
   it('treats /register as an auth route', () => {
     mockPathname = '/register';
     render(<SwipeShell><p>Register form</p></SwipeShell>);
+    expect(screen.queryByTestId('app-header')).not.toBeInTheDocument();
+  });
+
+  it.each([...PUBLIC_PATHS])('draws no app frame on the public route %s', (path) => {
+    // A public route has no session: the header's requests would 401 and send
+    // the visitor to /login before the page could show its form.
+    mockPathname = path;
+    render(<SwipeShell><div>Public page</div></SwipeShell>);
+    expect(screen.getByText('Public page')).toBeInTheDocument();
+    expect(screen.queryByTestId('app-header')).not.toBeInTheDocument();
+  });
+
+  it.each(['/setup-2fa', '/change-password'])('draws no app frame on the signed-in step %s', (path) => {
+    mockPathname = path;
+    render(<SwipeShell><div>Step</div></SwipeShell>);
     expect(screen.queryByTestId('app-header')).not.toBeInTheDocument();
   });
 

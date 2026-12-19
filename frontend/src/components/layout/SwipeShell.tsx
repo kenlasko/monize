@@ -26,8 +26,21 @@ import { useScrollToTopOnNavigation } from '@/hooks/useScrollToTopOnNavigation';
 import { usePushResumeOnSignIn } from '@/hooks/usePushResumeOnSignIn';
 import { useShellNotificationBridge } from '@/hooks/useShellNotificationBridge';
 import { cn } from '@/lib/utils';
+import { isPublicPath } from '@/lib/public-paths';
 
-const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/setup-2fa', '/change-password'];
+// Every public route draws its own sign-in-style screen and has no session, so
+// none of them gets the app frame: the header and its widgets would ask for the
+// signed-in user's data, and that 401 sends the visitor to /login (an emergency
+// contact opening their claim link never reached the form). Two signed-in steps
+// of the sign-in flow stand alone too.
+const FRAMELESS_SIGNED_IN_ROUTES = ['/setup-2fa', '/change-password'];
+
+function drawsNoAppFrame(pathname: string): boolean {
+  return (
+    isPublicPath(pathname) ||
+    FRAMELESS_SIGNED_IN_ROUTES.some((r) => pathname === r || pathname.startsWith(r + '/'))
+  );
+}
 
 interface SwipeShellProps {
   children: ReactNode;
@@ -48,7 +61,7 @@ export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellP
   // shows them, and tells it on sign-out (the sign-in pages mount this too).
   useShellNotificationBridge();
 
-  const isAuthRoute = AUTH_ROUTES.some(r => pathname === r || pathname.startsWith(r + '/'));
+  const isAuthRoute = drawsNoAppFrame(pathname);
 
   // The help panel is not mounted on the sign-in screens, so an open (pinned)
   // panel must not wait there to reappear after the next sign-in.
