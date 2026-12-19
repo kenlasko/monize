@@ -14,7 +14,7 @@ import {
 } from "../readme/session";
 import { DESKTOP_CONTEXT, DESKTOP_VIEWPORT } from "../readme/settings";
 import { loginUser } from "../helpers/auth";
-import { rawApiRequest } from "../helpers/api";
+import { csrfToken, rawApiRequest } from "../helpers/api";
 import { E2E_DEFAULT_PASSWORD } from "../helpers/credentials";
 import { generateTotp } from "../helpers/totp";
 import {
@@ -186,6 +186,68 @@ test("settings-payee-lookup", async () => {
     "settings-payee-lookup",
     await settingsCard("Payee Lookup"),
   );
+});
+
+interface AccountRow {
+  id: string;
+  name: string;
+}
+
+/** A statement PDF on the chequing account, beside the showcase seed's hotel receipt, unless one is there. */
+async function seedAccountDocument(browser: Browser): Promise<void> {
+  const accounts = await apiFor(page).get<AccountRow[]>("/accounts");
+  const chequing =
+    accounts.find((a) => /chequing/i.test(a.name)) ?? accounts[0];
+  if (!chequing) throw new Error("The demo data has no account");
+  const list = await page.request.get(
+    `/api/v1/accounts/${chequing.id}/attachments`,
+  );
+  if (!list.ok())
+    throw new Error(`Listing attachments failed (${list.status()})`);
+  if (((await list.json()) as unknown[]).length > 0) return;
+
+  const ctx = await browser.newContext();
+  let pdf: Buffer;
+  try {
+    const p = await ctx.newPage();
+    await p.setContent(
+      '<!doctype html><html><body style="font-family: sans-serif; padding: 48px;"><h1>Account agreement</h1><p>Personal chequing account terms and fee schedule.</p></body></html>',
+    );
+    pdf = await p.pdf({ format: "A4" });
+  } finally {
+    await ctx.close();
+  }
+  const token = await csrfToken(page.request);
+  const res = await page.request.post(
+    `/api/v1/accounts/${chequing.id}/attachments`,
+    {
+      headers: token ? { "X-CSRF-Token": token } : {},
+      multipart: {
+        file: {
+          name: "chequing-account-agreement.pdf",
+          mimeType: "application/pdf",
+          buffer: pdf,
+        },
+      },
+    },
+  );
+  if (!res.ok())
+    throw new Error(
+      `Uploading the account document failed (${res.status()}): ${await res.text()}`,
+    );
+}
+
+test("settings-documents", async ({ browser }) => {
+  await seedAccountDocument(browser);
+  await open(page, "/settings/documents");
+  await expect(
+    page.getByRole("heading", { name: "Documents", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "chequing-account-agreement.pdf" }),
+  ).toBeVisible();
+  await waitForReady(page);
+  await docShot(page, "settings-documents");
 });
 
 test("payee-lookup-google-places", async () => {

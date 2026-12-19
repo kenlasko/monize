@@ -2055,6 +2055,7 @@
     "loadFailed": "Ihre Dokumente konnten nicht geladen werden. Es ist nichts verloren gegangen; versuchen Sie es erneut.",
     "summaryFailed": "Die Summen konnten nicht geladen werden. Es ist nichts verloren gegangen; versuchen Sie es erneut.",
     "retry": "Erneut versuchen",
+    "sortLabel": "Sortieren nach",
     "empty": {
       "title": "Noch keine Dokumente",
       "description": "Dateien, die Sie an Transaktionen, Garantien, Konten, Kontoauszüge und gemeinsame Ausgaben anhängen, erscheinen hier."
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "Vorschau",
-      "previewLabel": "Vorschau von {name}",
       "editTransaction": "Transaktion bearbeiten",
-      "editTransactionLabel": "Die Transaktion bearbeiten, an die {name} angehängt ist",
       "viewInTransactions": "In Transaktionen anzeigen",
-      "viewInTransactionsLabel": "Die Transaktion, an die {name} angehängt ist, in Transaktionen anzeigen",
       "openWarranty": "Garantie öffnen",
       "openAccount": "Konto öffnen",
       "openSharedGroup": "Gemeinsame Gruppe öffnen",
-      "openLabel": "Das Element öffnen, an das {name} angehängt ist",
-      "delete": "Löschen",
-      "deleteLabel": "{name} löschen"
+      "delete": "Löschen"
     },
     "transactionLoadFailed": "Die Transaktion konnte nicht geladen werden. Versuchen Sie es erneut.",
     "pagination": {

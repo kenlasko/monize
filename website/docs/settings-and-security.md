@@ -421,6 +421,8 @@ Leave `GOOGLE_PLACES_API_KEY` unset and each user configures their own key and t
 
 **Settings > Documents** lists every file you have uploaded to Monize, wherever it is attached: receipts on transactions, a warranty's receipt, manual and photos, an account's documents, the files of an account statement, and documents on a shared expense or shared group.
 
+![The Documents page: the summary cards and breakdowns above the list of files](images/settings-documents.png)
+
 ### Summary
 
 Above the list, a summary covers all of your documents, not only the page you are looking at:
@@ -446,6 +448,8 @@ The **Path** column says where each file is stored. Only an administrator sees t
 Files written by Monize versions that kept every file directly in the attachments folder are still found there, not in the two-level subfolders the path shows.
 
 ### Actions
+
+Each row's actions sit at its right-hand end. At the Compact and Dense row sizes they are icons, every one shown; at Normal they are labelled buttons, and those that do not fit are under the row's **More actions** menu. On a phone, press and hold a row (or right-click it) for the same actions.
 
 - **Preview** opens the file in the same viewer the register and the warranty page use.
 - **Edit transaction** opens the transaction in its edit window without leaving the page; **View in Transactions** opens the register with the transaction highlighted.

@@ -2055,6 +2055,7 @@
     "loadFailed": "Nie udało się wczytać dokumentów. Nic nie zostało utracone; spróbuj ponownie.",
     "summaryFailed": "Nie udało się wczytać podsumowań. Nic nie zostało utracone; spróbuj ponownie.",
     "retry": "Spróbuj ponownie",
+    "sortLabel": "Sortuj według",
     "empty": {
       "title": "Brak dokumentów",
       "description": "Pliki dołączone do transakcji, gwarancji, kont, wyciągów i wspólnych wydatków pojawiają się tutaj."
@@ -2136,17 +2137,12 @@
     },
     "actions": {
       "preview": "Podgląd",
-      "previewLabel": "Podgląd pliku {name}",
       "editTransaction": "Edytuj transakcję",
-      "editTransactionLabel": "Edytuj transakcję, do której dołączono plik {name}",
       "viewInTransactions": "Zobacz w Transakcjach",
-      "viewInTransactionsLabel": "Zobacz w Transakcjach transakcję, do której dołączono plik {name}",
       "openWarranty": "Otwórz gwarancję",
       "openAccount": "Otwórz konto",
       "openSharedGroup": "Otwórz wspólną grupę",
-      "openLabel": "Otwórz element, do którego dołączono plik {name}",
-      "delete": "Usuń",
-      "deleteLabel": "Usuń {name}"
+      "delete": "Usuń"
     },
     "transactionLoadFailed": "Nie udało się wczytać transakcji. Spróbuj ponownie.",
     "pagination": {

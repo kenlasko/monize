@@ -16,7 +16,6 @@ import { attachmentsApi } from '@/lib/attachments';
 import { getErrorMessage } from '@/lib/errors';
 import type {
   DocumentLibraryItem,
-  DocumentParent,
   DocumentParentKind,
   DocumentSortField,
 } from '@/types/document-library';
@@ -27,6 +26,7 @@ import {
 import { DocumentsSummary } from './DocumentsSummary';
 import { DocumentsTable } from './DocumentsTable';
 import { DocumentsToolbar } from './DocumentsToolbar';
+import type { TransactionParent } from './documentActions';
 import { useDocumentPage, useDocumentSummary } from './useDocumentLibrary';
 
 export const DOCUMENTS_PAGE_SIZE = 25;
@@ -88,13 +88,12 @@ export function DocumentsLibrary() {
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentLibraryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [loadingTransactionId, setLoadingTransactionId] = useState<string | null>(null);
   const editor = useRef<DocumentTransactionEditorHandle>(null);
   // A second confirm while a delete is in flight would send a second DELETE.
   const deleteInFlight = useRef(false);
 
   // The register's own rule: a leg of an investment is edited in Investments.
-  const handleEditTransaction = (parent: Extract<DocumentParent, { kind: 'transaction' }>) => {
+  const handleEditTransaction = (parent: TransactionParent) => {
     if (parent.linkedInvestmentTransactionId) {
       toast(tTransactions('page.toasts.investmentLinked'));
       router.push(`/investments?edit=${parent.linkedInvestmentTransactionId}`);
@@ -160,7 +159,6 @@ export function DocumentsLibrary() {
         sortDirection={sort.direction}
         onSort={handleSort}
         isStale={list.isLoading}
-        loadingTransactionId={loadingTransactionId}
         onPreview={(item) =>
           setPreview({
             kind: 'saved',
@@ -223,7 +221,6 @@ export function DocumentsLibrary() {
       <DocumentTransactionEditor
         ref={editor}
         onSaved={reload}
-        onLoadingChange={setLoadingTransactionId}
       />
     </>
   );

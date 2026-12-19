@@ -68,6 +68,10 @@ vi.mock('@/components/transactions/TransactionForm', () => ({
   ),
 }));
 
+vi.mock('@/components/settings/documents/DocumentsDonut', () => ({
+  default: () => <div data-testid="donut" />,
+}));
+
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
@@ -141,6 +145,14 @@ const summary: DocumentLibrarySummary = {
   activeStorageProvider: 's3',
   largest: { id: 'big', filename: 'big.pdf', byteSize: 5000 },
 };
+
+/** The row's overflow menu holds the actions past the third. */
+async function chooseFromMore(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  await act(async () => {
+    fireEvent.click(await screen.findByRole('menuitem', { name }));
+  });
+}
 
 async function renderPage() {
   await act(async () => {
@@ -297,7 +309,7 @@ describe('Documents settings page', () => {
 
   it('opens the preview with the saved attachment', async () => {
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Preview doc-1.pdf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     expect(screen.getByTestId('preview')).toHaveTextContent('doc-1:doc-1.pdf');
   });
 
@@ -306,7 +318,7 @@ describe('Documents settings page', () => {
     await renderPage();
     await act(async () => {
       fireEvent.click(
-        screen.getByRole('button', { name: 'Edit the transaction doc-1.pdf is attached to' }),
+        screen.getByRole('button', { name: 'Edit transaction' }),
       );
     });
     expect(mockGetTransaction).toHaveBeenCalledWith('tx-1');
@@ -326,7 +338,7 @@ describe('Documents settings page', () => {
     await renderPage();
     await act(async () => {
       fireEvent.click(
-        screen.getByRole('button', { name: 'Edit the transaction inv.pdf is attached to' }),
+        screen.getByRole('button', { name: 'Edit transaction' }),
       );
     });
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('linked to an investment'));
@@ -340,7 +352,7 @@ describe('Documents settings page', () => {
     await renderPage();
     await act(async () => {
       fireEvent.click(
-        screen.getByRole('button', { name: 'Edit the transaction doc-1.pdf is attached to' }),
+        screen.getByRole('button', { name: 'Edit transaction' }),
       );
     });
     expect(toast.error).toHaveBeenCalledWith('The transaction could not be loaded. Try again.');
@@ -400,10 +412,12 @@ describe('Documents settings page', () => {
   ])('links a %s document to its source', async (_kind, parent, label, href) => {
     mockList.mockResolvedValue(pageOf([item('x', parent)]));
     await renderPage();
-    expect(screen.getByRole('link', { name: new RegExp(label.split(' ')[0]) })).toHaveAttribute(
-      'href',
-      href,
-    );
+    if (label === 'View in Transactions') {
+      await chooseFromMore(label);
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: label }));
+    }
+    expect(useRouter().push).toHaveBeenCalledWith(href);
   });
 
   it('offers no link for a statement whose account is unknown', async () => {
@@ -419,7 +433,7 @@ describe('Documents settings page', () => {
       ]),
     );
     await renderPage();
-    expect(screen.queryByRole('link', { name: /Open/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open/ })).not.toBeInTheDocument();
   });
 
   it('sorts server-side: first click on a column, then the reverse', async () => {
@@ -487,7 +501,7 @@ describe('Documents settings page', () => {
   it('deletes after confirmation, toasts and refetches the list and the summary', async () => {
     mockDelete.mockResolvedValue(undefined);
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete doc-1.pdf' }));
+    await chooseFromMore('Delete');
     mockList.mockClear();
     mockSummary.mockClear();
     const dialog = await screen.findByRole('dialog');
@@ -504,7 +518,7 @@ describe('Documents settings page', () => {
     let resolveDelete: () => void = () => {};
     mockDelete.mockReturnValue(new Promise<void>((res) => (resolveDelete = res)));
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete doc-1.pdf' }));
+    await chooseFromMore('Delete');
     const dialog = await screen.findByRole('dialog');
     const confirm = within(dialog).getByRole('button', { name: 'Delete' });
     await act(async () => {
@@ -513,6 +527,26 @@ describe('Documents settings page', () => {
     });
     expect(mockDelete).toHaveBeenCalledTimes(1);
     await act(async () => resolveDelete());
+  });
+
+  it('opens the long-press sheet with the same actions, titled by the filename', async () => {
+    await renderPage();
+    const row = screen.getByText('doc-1.pdf').closest('tr') as HTMLElement;
+    await act(async () => {
+      fireEvent.contextMenu(row);
+    });
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByText('doc-1.pdf')).toBeInTheDocument();
+    for (const name of ['Preview', 'Edit transaction', 'View in Transactions', 'Delete']) {
+      expect(within(sheet).getByRole('button', { name })).toBeInTheDocument();
+    }
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Preview' }));
+    expect(screen.getByTestId('preview')).toBeInTheDocument();
+  });
+
+  it('offers the row density toggle', async () => {
+    await renderPage();
+    expect(screen.getByTitle('Toggle row density')).toBeInTheDocument();
   });
 
   it('disables the previous rows and hides the pager while the next page loads', async () => {
@@ -526,13 +560,11 @@ describe('Documents settings page', () => {
       fireEvent.click(screen.getByTitle('Next page'));
     });
     expect(screen.getByText('doc-1.pdf')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Preview doc-1.pdf' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Delete doc-1.pdf' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Edit the transaction/ })).toBeDisabled();
-    expect(screen.getByRole('link', { name: /View the transaction/ })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit transaction' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'View in Transactions' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeDisabled();
     expect(screen.queryByTitle('Next page')).not.toBeInTheDocument();
   });
 
@@ -554,7 +586,7 @@ describe('Documents settings page', () => {
   it('keeps the row and toasts when the delete fails', async () => {
     mockDelete.mockRejectedValue(new Error('no'));
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete doc-1.pdf' }));
+    await chooseFromMore('Delete');
     const dialog = await screen.findByRole('dialog');
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
@@ -565,7 +597,7 @@ describe('Documents settings page', () => {
 
   it('does not delete when the confirmation is cancelled', async () => {
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete doc-1.pdf' }));
+    await chooseFromMore('Delete');
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(mockDelete).not.toHaveBeenCalled();
