@@ -452,6 +452,9 @@
       "payeeOptional": "Beneficiario (facoltativo)",
       "categoryOptional": "Categoria (facoltativa)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Il numero d'ordine, di assegno o di conferma. Inserisci qui il numero d'ordine di un negozio: Ricevute via email lo usa per associare le email di spedizione a questo acquisto, così la consegna del pacco viene monitorata su questa transazione."
+    },
     "placeholders": {
       "selectAccount": "Seleziona conto...",
       "selectDestinationAccount": "Seleziona conto di destinazione...",

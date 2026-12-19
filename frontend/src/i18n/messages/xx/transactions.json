@@ -452,6 +452,9 @@
       "payeeOptional": "[XX-Payee (optional)-XX]",
       "categoryOptional": "[XX-Category (optional)-XX]"
     },
+    "fieldHelp": {
+      "referenceNumber": "[XX-The order, cheque or confirmation number. Keep a shop's order number here: Email Receipts matches shipping emails to this purchase by it, so the package's delivery is tracked on this transaction.-XX]"
+    },
     "placeholders": {
       "selectAccount": "[XX-Select account...-XX]",
       "selectDestinationAccount": "[XX-Select destination account...-XX]",

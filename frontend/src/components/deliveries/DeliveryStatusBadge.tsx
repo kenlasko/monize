@@ -3,17 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { Badge, type BadgeVariant } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
-import type { DeliveryStatus } from '@/types/delivery';
+import { DELIVERY_STATUSES, type DeliveryStatus } from '@/types/delivery';
+import { DELIVERY_STATUS_COLOR } from './delivery-status-colors';
 import type { Transaction } from '@/types/transaction';
 
-export const DELIVERY_STATUS_VARIANT: Record<DeliveryStatus, BadgeVariant> = {
-  order_received: 'gray',
-  ready_to_ship: 'purple',
-  picked_up: 'blue',
-  in_transit: 'blue',
-  out_for_delivery: 'amber',
-  delivered: 'green',
-};
+/** Each status's pill colour, read from the one status colour map. */
+export const DELIVERY_STATUS_VARIANT = Object.fromEntries(
+  DELIVERY_STATUSES.map((status) => [status, DELIVERY_STATUS_COLOR[status].badge]),
+) as Record<DeliveryStatus, BadgeVariant>;
 
 type DeliveryRowFields = Pick<Transaction, 'deliveryStatus' | 'deliveryCount' | 'deliveryDeliveredCount'>;
 

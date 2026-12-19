@@ -759,6 +759,52 @@
             "body": "Buat rencana kapan pun Anda siap, dan masukkan batas setiap tahun begitu Anda mengetahuinya. Panduan menjelaskan ruang kumulatif, kontribusi pemberi kerja, dan lainnya."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Pengiriman paket",
+        "steps": {
+          "welcome": {
+            "title": "Lacak paket Anda",
+            "body": "Monize dapat menunjukkan di mana barang yang Anda beli berada. Monize membaca surel pengiriman yang masuk ke kotak surel **Struk Surel** Anda, seperti \"pesanan Anda telah dikirim\" atau \"telah diterima\", mencocokkan masing-masing dengan pembeliannya, dan melacak paket sampai ke depan pintu Anda. Pengiriman tidak pernah memindahkan uang atau mengubah transaksi. Tur ini menunjukkan letak semuanya."
+          },
+          "dashboardWidget": {
+            "title": "Pengiriman di dasbor",
+            "body": "Pilih **Sesuaikan**, lalu **Tambah widget**, pilih **Pengiriman** dan pilih **Selesai**. Widget ini menampilkan paket yang sedang dalam perjalanan, lalu yang terakhir diterima, dan judulnya membuka tab Pengiriman."
+          },
+          "tab": {
+            "title": "Tab Pengiriman",
+            "body": "Setiap paket yang dilacak ada di tab **Pengiriman** pada **Alat**, **Struk Surel**. Monize menemukan pembelian untuk sebuah surel melalui nomor resi yang sudah dikenalnya, struk yang tertaut ke transaksi, nomor pesanan di **Ref #** transaksi, atau situs web toko pada penerima."
+          },
+          "summary": {
+            "title": "Di mana paket Anda",
+            "body": "Ubin menghitung paket yang menunggu dikirim, dalam perjalanan, sedang diantar, dan diterima dalam 30 hari terakhir. **Perlu perhatian** menjumlahkan paket tanpa kabar terbaru dan surel yang tidak cocok dengan apa pun. Di bawahnya, diagram donat menampilkan paket dalam perjalanan menurut status, dan sebuah diagram menunjukkan berapa lama paket yang sudah diterima berada di setiap status.",
+            "fallbackBody": "Belum ada yang dilacak. Begitu Monize mencocokkan surel pengiriman dengan pembelian, ubin di sini menghitung paket Anda yang menunggu dikirim, dalam perjalanan, sedang diantar, dan baru diterima, dan **Perlu perhatian** menghitung yang tanpa kabar terbaru serta surel yang tidak cocok dengan apa pun. Di bawahnya, diagram donat menampilkan paket dalam perjalanan menurut status, dan sebuah diagram menunjukkan berapa lama setiap status berlangsung."
+          },
+          "packages": {
+            "title": "Paket Anda",
+            "body": "**Saat ini** menampilkan paket dalam perjalanan, dan **Lalu** paket yang sudah diterima beserta yang tidak mendapat surel baru selama 30 hari. Setiap kartu menampilkan pembeliannya, penanda langkah dari pesanan diterima hingga paket diterima, dan surel di balik setiap langkah. Klik penerima untuk membuka transaksi. Selama belum ada yang dilacak, bagian ini mengatakannya."
+          },
+          "unmatched": {
+            "title": "Surel yang tidak cocok",
+            "body": "Surel pengiriman yang statusnya terbaca oleh Monize tetapi tidak dapat dicocokkan dengan pembelian menunggu di sini. Pilih pembelian yang sesuai lalu klik **Tautkan**, atau klik **Abaikan** jika surel itu tidak terkait dengan apa pun milik Anda."
+          },
+          "newTransaction": {
+            "title": "Nomor pesanan adalah kuncinya",
+            "body": "Cara paling pasti bagi surel pengiriman untuk menemukan pembeliannya adalah nomor pesanan toko pada transaksi. Pilih **+ Transaksi Baru** untuk melihat di mana nomor itu diisi."
+          },
+          "referenceNumber": {
+            "title": "Nomor Referensi",
+            "body": "Isi nomor pesanan toko di **Nomor Referensi** (**Ref #**). Saat surel pengiriman menyebut nomor itu, Monize menautkan paket ke pembelian ini. Panjangnya minimal empat karakter. Pembaca struk mengisinya bila bisa, dan **?** di samping label menjelaskannya kapan saja."
+          },
+          "closeForm": {
+            "title": "Tutup formulir",
+            "body": "Pilih **Batal** untuk menutupnya tanpa menyimpan, atau simpan transaksinya jika Anda memasukkan transaksi sungguhan. Saat pembelian yang tersimpan memiliki paket, formulirnya terbuka dengan bagian **Pengiriman** di atas: penanda langkah untuk setiap paket dan peristiwa di baliknya, dengan **Perbarui status** dan **Hentikan pelacakan**."
+          },
+          "done": {
+            "title": "Semua siap",
+            "body": "Hubungkan kotak surel Anda di **Struk Surel** jika belum, dan simpan nomor pesanan di **Ref #**. Monize mengerjakan sisanya saat surel pengiriman tiba. Panduan menjelaskan cara pencocokan bekerja, pesanan dengan beberapa paket, dan lainnya."
+          }
+        }
       }
     }
   },

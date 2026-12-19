@@ -5,6 +5,7 @@
   "package": "Pacco {number}",
   "trackingNumber": "Numero di tracciamento {number}",
   "carrier": "Corriere {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Ordine ricevuto",
     "ready_to_ship": "Pronto per la spedizione",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (raggiunto)",
     "notReached": " (non raggiunto)"
+  },
+  "duration": {
+    "days": "{days} g {hours} h",
+    "hours": "{hours} h {minutes} min",
+    "minutes": "{minutes} min",
+    "lessThanMinute": "Meno di 1 min"
   },
   "source": {
     "email": "Email",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Eventi di consegna",
     "remove": "Rimuovi l'evento {status}",
-    "removeTitle": "Rimuovi questo evento"
+    "removeTitle": "Rimuovi questo evento",
+    "timeIn": "{duration} in {status}"
   },
   "stopDialog": {
     "title": "Interrompere il monitoraggio?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Evento rimosso",
     "eventRemoveFailed": "Impossibile rimuovere l'evento"
   },
-  "report": {
-    "tabsLabel": "Stato delle consegne",
-    "current": "In corso",
-    "past": "Passate",
+  "tab": {
     "loadFailed": "Impossibile caricare le consegne.",
-    "emptyCurrent": "Nessun pacco in arrivo.",
-    "emptyPast": "Nessuna consegna passata.",
-    "noPayee": "—",
-    "noRecentUpdate": "Nessun aggiornamento recente",
-    "timeline": "Cronologia",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Apri la transazione per {payee}",
-    "duration": {
-      "days": "{days} g {hours} h",
-      "hours": "{hours} h {minutes} min",
-      "minutes": "{minutes} min",
-      "lessThanMinute": "Meno di 1 min"
+    "packages": {
+      "title": "Pacchi",
+      "tabsLabel": "Pacchi in corso o passati",
+      "current": "In corso",
+      "past": "Passate",
+      "emptyCurrent": "Nessun pacco in arrivo.",
+      "emptyPast": "Nessuna consegna passata."
     },
+    "empty": {
+      "title": "Nessun pacco ancora monitorato",
+      "description": "Monize monitora un acquisto da solo non appena un'email di spedizione nella tua casella di posta corrisponde. Inserisci il numero d'ordine nel numero di riferimento della transazione, così le email possono trovarla."
+    },
+    "summary": {
+      "label": "Riepilogo delle consegne",
+      "awaitingShipment": "In attesa di spedizione",
+      "inTransit": "In transito",
+      "outForDelivery": "In consegna",
+      "deliveredRecently": "Consegnati, ultimi {days} giorni",
+      "needsAttention": "Da controllare",
+      "needsAttentionHint": "{stale} senza aggiornamenti recenti, {unmatched} non associate",
+      "needsAttentionUnknown": "Impossibile caricare le email non associate.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Pacchi in arrivo per stato",
+      "label": "Pacchi in arrivo, per stato",
+      "total": "In arrivo",
+      "value": "{count, plural, one {# pacco} other {# pacchi}} ({share})",
+      "empty": "Al momento non c'è nulla in arrivo."
+    },
+    "timeChart": {
+      "title": "Tempo medio in ogni stato",
+      "subtitle": "Calcolato {count, plural, one {sul tuo ultimo pacco consegnato} other {sui tuoi ultimi # pacchi consegnati}}.",
+      "toDeliver": "Dall'ordine alla porta: {days} giorni in media",
+      "days": "{days} giorni",
+      "samples": "{count, plural, one {Misurato su # pacco} other {Misurato su # pacchi}}",
+      "empty": "Quando un pacco viene consegnato, qui compare il tempo trascorso in ogni stato."
+    },
+    "totalTime": {
+      "delivered": "Consegnato in {duration}",
+      "onTheWay": "In viaggio da {duration}"
+    },
+    "noRecentUpdate": "Nessun aggiornamento recente",
+    "openTransaction": "Apri la transazione per {payee}",
+    "progressLabel": "Avanzamento del pacco da {payee}",
     "unmatched": {
       "title": "Email non associate",
       "description": "Email di consegna che non è stato possibile associare a un acquisto.",

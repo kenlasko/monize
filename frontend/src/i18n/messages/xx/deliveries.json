@@ -5,6 +5,7 @@
   "package": "[XX-Package {number}-XX]",
   "trackingNumber": "[XX-Tracking number {number}-XX]",
   "carrier": "[XX-Carrier {carrier}-XX]",
+  "noPayee": "[XX-—-XX]",
   "status": {
     "order_received": "[XX-Order received-XX]",
     "ready_to_ship": "[XX-Ready to ship-XX]",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": "[XX- (reached)-XX]",
     "notReached": "[XX- (not reached)-XX]"
+  },
+  "duration": {
+    "days": "[XX-{days}d {hours}h-XX]",
+    "hours": "[XX-{hours}h {minutes}m-XX]",
+    "minutes": "[XX-{minutes}m-XX]",
+    "lessThanMinute": "[XX-Under 1m-XX]"
   },
   "source": {
     "email": "[XX-Email-XX]",
@@ -44,7 +51,8 @@
   "events": {
     "title": "[XX-Delivery events-XX]",
     "remove": "[XX-Remove the {status} event-XX]",
-    "removeTitle": "[XX-Remove this event-XX]"
+    "removeTitle": "[XX-Remove this event-XX]",
+    "timeIn": "[XX-{duration} in {status}-XX]"
   },
   "stopDialog": {
     "title": "[XX-Stop tracking?-XX]",
@@ -61,24 +69,53 @@
     "eventRemoved": "[XX-Event removed-XX]",
     "eventRemoveFailed": "[XX-Could not remove the event-XX]"
   },
-  "report": {
-    "tabsLabel": "[XX-Delivery status-XX]",
-    "current": "[XX-Current-XX]",
-    "past": "[XX-Past-XX]",
+  "tab": {
     "loadFailed": "[XX-Could not load your deliveries.-XX]",
-    "emptyCurrent": "[XX-No packages are on the way.-XX]",
-    "emptyPast": "[XX-No past deliveries.-XX]",
-    "noPayee": "[XX-—-XX]",
-    "noRecentUpdate": "[XX-No recent update-XX]",
-    "timeline": "[XX-Timeline-XX]",
-    "statusSince": "[XX-{status}, {time}-XX]",
-    "openTransaction": "[XX-Open the transaction for {payee}-XX]",
-    "duration": {
-      "days": "[XX-{days}d {hours}h-XX]",
-      "hours": "[XX-{hours}h {minutes}m-XX]",
-      "minutes": "[XX-{minutes}m-XX]",
-      "lessThanMinute": "[XX-Under 1m-XX]"
+    "packages": {
+      "title": "[XX-Packages-XX]",
+      "tabsLabel": "[XX-Current or past packages-XX]",
+      "current": "[XX-Current-XX]",
+      "past": "[XX-Past-XX]",
+      "emptyCurrent": "[XX-No packages are on the way.-XX]",
+      "emptyPast": "[XX-No past deliveries.-XX]"
     },
+    "empty": {
+      "title": "[XX-No packages tracked yet-XX]",
+      "description": "[XX-Monize tracks a purchase on its own once a shipping email in your mailbox matches it. Keep the order number in the transaction's Ref # so the emails can find it.-XX]"
+    },
+    "summary": {
+      "label": "[XX-Delivery summary-XX]",
+      "awaitingShipment": "[XX-Awaiting shipment-XX]",
+      "inTransit": "[XX-In transit-XX]",
+      "outForDelivery": "[XX-Out for delivery-XX]",
+      "deliveredRecently": "[XX-Delivered, last {days} days-XX]",
+      "needsAttention": "[XX-Needs attention-XX]",
+      "needsAttentionHint": "[XX-{stale} with no recent update, {unmatched} unmatched-XX]",
+      "needsAttentionUnknown": "[XX-The unmatched emails could not be loaded.-XX]",
+      "atLeast": "[XX-{count}+-XX]"
+    },
+    "statusChart": {
+      "title": "[XX-Packages on the way by status-XX]",
+      "label": "[XX-Packages on the way, by status-XX]",
+      "total": "[XX-On the way-XX]",
+      "value": "[XX-{count, plural, one {# package} other {# packages}} ({share})-XX]",
+      "empty": "[XX-Nothing is on its way right now.-XX]"
+    },
+    "timeChart": {
+      "title": "[XX-Average time in each status-XX]",
+      "subtitle": "[XX-Over your last {count, plural, one {# delivered package} other {# delivered packages}}.-XX]",
+      "toDeliver": "[XX-Order to door: {days} days on average-XX]",
+      "days": "[XX-{days} days-XX]",
+      "samples": "[XX-{count, plural, one {Timed on # package} other {Timed on # packages}}-XX]",
+      "empty": "[XX-Once a package is delivered, the time it spent in each status shows here.-XX]"
+    },
+    "totalTime": {
+      "delivered": "[XX-Delivered in {duration}-XX]",
+      "onTheWay": "[XX-On the way for {duration}-XX]"
+    },
+    "noRecentUpdate": "[XX-No recent update-XX]",
+    "openTransaction": "[XX-Open the transaction for {payee}-XX]",
+    "progressLabel": "[XX-Progress of the package from {payee}-XX]",
     "unmatched": {
       "title": "[XX-Unmatched emails-XX]",
       "description": "[XX-Delivery emails that could not be matched to a purchase.-XX]",

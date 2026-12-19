@@ -1250,7 +1250,8 @@
       "overview": "Przegląd",
       "emails": "Wiadomości",
       "profiles": "Profile",
-      "mailbox": "Skrzynka pocztowa"
+      "mailbox": "Skrzynka pocztowa",
+      "deliveries": "Dostawy"
     },
     "demoRestricted": {
       "heading": "Ograniczone w trybie demo",
@@ -1280,6 +1281,7 @@
       "body": "Żądanie się nie powiodło, więc niczego tutaj nie należy uznawać za puste. Spróbuj ponownie.",
       "retry": "Spróbuj ponownie"
     },
+    "emailCount": "{count, plural, one {{formatted} wiadomość} few {{formatted} wiadomości} many {{formatted} wiadomości} other {{formatted} wiadomości}}",
     "mailbox": {
       "title": "Skrzynka pocztowa",
       "none": "Nie połączono jeszcze żadnej skrzynki pocztowej.",
@@ -1300,29 +1302,36 @@
       "lastError": "Ostatni błąd: {error}"
     },
     "emails": {
-      "title": "Wiadomości",
-      "stored": "zapisanych",
-      "processable": "{count, plural, one {# wiadomość można przetworzyć ponownie} few {# wiadomości można przetworzyć ponownie} many {# wiadomości można przetworzyć ponownie} other {# wiadomości można przetworzyć ponownie}}.",
+      "title": "Zapisane wiadomości",
       "open": "Otwórz wiadomości"
     },
+    "processable": {
+      "title": "Do ponownego przetworzenia",
+      "help": "Wiadomości czekające na odczytanie lub jeszcze bez wyniku, który nowy profil lub nowa transakcja mogą jeszcze zmienić."
+    },
     "proposals": {
-      "title": "Propozycje",
-      "waiting": "czeka na Twoją akceptację",
+      "title": "Oczekujące propozycje",
       "review": "Przejrzyj propozycje",
       "open": "Otwórz skrzynkę przeglądów AI"
     },
     "profiles": {
-      "title": "Profile",
-      "approved": "zatwierdzonych",
-      "drafts": "{count, plural, one {# szkic czeka na Twoją akceptację} few {# szkice czekają na Twoją akceptację} many {# szkiców czeka na Twoją akceptację} other {# szkicu czeka na Twoją akceptację}}.",
+      "title": "Zatwierdzone profile",
+      "drafts": "{count, plural, one {{formatted} szkic czeka na Twoją akceptację} few {{formatted} szkice czekają na Twoją akceptację} many {{formatted} szkiców czeka na Twoją akceptację} other {{formatted} szkicu czeka na Twoją akceptację}}.",
       "manage": "Otwórz profile"
+    },
+    "status": {
+      "title": "Wiadomości według statusu",
+      "total": "Zapisane",
+      "tooltip": "{count} ({share} zapisanych wiadomości)",
+      "none": "Nie zapisano jeszcze żadnych wiadomości.",
+      "noneBody": "Wiadomości pojawią się tutaj po odczytaniu skrzynki pocztowej lub zaimportowaniu zarchiwizowanych wiadomości."
     },
     "uncovered": {
       "title": "Nadawcy bez profilu",
       "help": "Ci nadawcy przysłali wiadomości, których nie odczytuje żaden profil. Utwórz profil dla jednego z nich: kreator na karcie Profile przeprowadzi Cię przez ten proces.",
       "none": "Każdy nadawca zapisanych wiadomości ma profil.",
-      "row": "{domain} ({count, plural, one {# wiadomość} few {# wiadomości} many {# wiadomości} other {# wiadomości}})",
-      "create": "Utwórz profil"
+      "create": "Utwórz profil",
+      "createFor": "Utwórz profil dla {domain}"
     }
   },
   "wizard": {

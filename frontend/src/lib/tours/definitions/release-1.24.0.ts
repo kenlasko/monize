@@ -111,4 +111,130 @@ export const RELEASE_1_24_RETIREMENT_ACCOUNTS_TOUR: TourDefinition = {
   ],
 };
 
-export const RELEASE_1_24_TOURS: readonly TourDefinition[] = [RELEASE_1_24_RETIREMENT_ACCOUNTS_TOUR];
+/**
+ * Package deliveries (docs/specs/delivery-tracking.md): Monize reads the
+ * shipping emails in the Email Receipts mailbox, matches each one to a purchase
+ * and tracks the package. The tour covers the dashboard widget, the Deliveries
+ * tab of Email Receipts, and the Reference Number field that lets the emails
+ * find a purchase.
+ *
+ * **The dashboard comes before the hub.** The hub steps share
+ * `/email-receipts?tab=deliveries` under `routeMatch: '/email-receipts'`, and
+ * the engine compares `pathname` only, so a reader who launched the tour on
+ * another tab of the hub would never be moved to Deliveries. The dashboard step
+ * always navigates, so the first hub step always pushes the Deliveries tab.
+ *
+ * **No empty views.** The tiles and the donut are drawn only once a package is
+ * tracked, so the summary step stands in with a centered card for a new reader
+ * (`fallbackWhenMissing`, short timeout: the tab's data has loaded while the
+ * reader reads the tabs step). The package list holds its empty state and the
+ * unmatched section is drawn in every state, so both are anchored plainly. The
+ * transaction form's Delivery section appears only on a purchase with a
+ * detected package, so it is described, never anchored.
+ *
+ * **The reader opens the form.** As in the warranties tour: New Transaction
+ * advances once the form appears, the steps inside it are `skipOnBack` and
+ * `requires: 'transactionEntry'` (no account, no form), and the last one
+ * advances once the reader closes the form with its own buttons.
+ *
+ * **Gated on `ownerView`.** The Email Receipts page is owner-only
+ * (`app/email-receipts/layout.tsx` redirects a delegate), and so is delivery
+ * tracking.
+ */
+export const RELEASE_1_24_PACKAGE_DELIVERIES_TOUR: TourDefinition = {
+  id: 'release-1.24.0/package-deliveries',
+  area: 'transactions',
+  version: RELEASE_1_24_MINOR,
+  i18nPrefix: 'release.v1_24_0.packageDeliveries',
+  requiresData: 'ownerView',
+  docs: 'deliveries',
+  steps: [
+    {
+      // Route-agnostic welcome: shows wherever the tour was launched, so it
+      // never fights a closing What's New modal's history.back().
+      id: 'welcome',
+      anchorId: null,
+    },
+    {
+      // The widget is optional, so the step points at Customize, where it is
+      // added, rather than at a card most readers do not have.
+      id: 'dashboardWidget',
+      route: '/dashboard',
+      anchorId: TOUR_ANCHORS.dashboardCustomize,
+      placement: 'bottom',
+      unobtrusive: true,
+    },
+    {
+      id: 'tab',
+      route: '/email-receipts?tab=deliveries',
+      routeMatch: '/email-receipts',
+      anchorId: TOUR_ANCHORS.emailReceiptsTabs,
+      placement: 'bottom',
+    },
+    {
+      // Drawn only once something is tracked; a new reader gets the stand-in.
+      id: 'summary',
+      route: '/email-receipts?tab=deliveries',
+      routeMatch: '/email-receipts',
+      anchorId: TOUR_ANCHORS.deliveriesSummary,
+      placement: 'bottom',
+      fallbackWhenMissing: true,
+      anchorTimeoutMs: 2500,
+    },
+    {
+      // Holds the empty state when nothing is tracked, so it is always there.
+      id: 'packages',
+      route: '/email-receipts?tab=deliveries',
+      routeMatch: '/email-receipts',
+      anchorId: TOUR_ANCHORS.deliveriesList,
+      placement: 'auto',
+    },
+    {
+      id: 'unmatched',
+      route: '/email-receipts?tab=deliveries',
+      routeMatch: '/email-receipts',
+      anchorId: TOUR_ANCHORS.deliveriesUnmatched,
+      placement: 'auto',
+    },
+    {
+      // Interactive: clicking New Transaction opens the form; the step advances
+      // once the form panel appears.
+      id: 'newTransaction',
+      requires: 'transactionEntry',
+      route: '/transactions',
+      anchorId: TOUR_ANCHORS.transactionsNewButton,
+      placement: 'bottom',
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.transactionForm },
+    },
+    {
+      // Usable, so the reader can open its help or type an order number.
+      id: 'referenceNumber',
+      requires: 'transactionEntry',
+      route: '/transactions',
+      anchorId: TOUR_ANCHORS.transactionReferenceNumber,
+      placement: 'auto',
+      allowInteraction: true,
+      skipOnBack: true,
+    },
+    {
+      // Spotlights the form's own Cancel/Create pair; advance when it closes.
+      // The copy also describes the Delivery section a tracked purchase shows.
+      id: 'closeForm',
+      requires: 'transactionEntry',
+      route: '/transactions',
+      anchorId: TOUR_ANCHORS.transactionFormActions,
+      placement: 'top',
+      advance: { type: 'disappear', anchorId: TOUR_ANCHORS.transactionForm },
+      skipOnBack: true,
+    },
+    {
+      id: 'done',
+      anchorId: null,
+    },
+  ],
+};
+
+export const RELEASE_1_24_TOURS: readonly TourDefinition[] = [
+  RELEASE_1_24_RETIREMENT_ACCOUNTS_TOUR,
+  RELEASE_1_24_PACKAGE_DELIVERIES_TOUR,
+];

@@ -6,13 +6,12 @@ import toast from 'react-hot-toast';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { useDateFormat } from '@/hooks/useDateFormat';
 import { deliveriesApi } from '@/lib/deliveries';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import type { DeliveryEventView, DeliveryView } from '@/types/delivery';
+import { DeliveryPackageDetails } from './DeliveryPackageDetails';
 import { DeliveryStatusForm, type DeliveryStatusFormValues } from './DeliveryStatusForm';
-import { DeliveryStepper } from './DeliveryStepper';
 
 const logger = createLogger('DeliveryProgress');
 
@@ -23,17 +22,6 @@ interface DeliveryProgressProps {
   transactionId: string;
   /** Called after a change so the host can refresh what shows the register's badge. */
   onChanged?: () => void;
-}
-
-/** A short line for who observed an event: an email, an AI reading of one, or a person. */
-function useSourceLabel() {
-  const t = useTranslations('deliveries');
-  return (event: DeliveryEventView) =>
-    event.source === 'manual'
-      ? t('source.manual')
-      : event.detectedBy === 'ai'
-        ? t('source.ai')
-        : t('source.email');
 }
 
 /**
@@ -48,9 +36,9 @@ function useSourceLabel() {
  */
 export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressProps) {
   const t = useTranslations('deliveries');
-  const { formatDateTime } = useDateFormat();
-  const sourceLabel = useSourceLabel();
-  const [deliveries, setDeliveries] = useState<DeliveryView[] | null>(null);
+  // `loadedAt` is when the list was read: a status still open runs to it.
+  const [loaded, setLoaded] = useState<{ deliveries: DeliveryView[]; loadedAt: number } | null>(null);
+  const deliveries = loaded?.deliveries ?? null;
   const [loadFailed, setLoadFailed] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -66,7 +54,7 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
       .forTransaction(transactionId)
       .then((result) => {
         if (cancelled) return;
-        setDeliveries(result);
+        setLoaded({ deliveries: result, loadedAt: Date.now() });
         setLoadFailed(false);
       })
       .catch((error) => {
@@ -163,28 +151,26 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
       {deliveries.map((delivery, index) => {
         const label = deliveries.length > 1 ? t('package', { number: index + 1 }) : t('title');
         return (
-          <div key={delivery.id} className="space-y-3" data-testid="delivery-package">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                {deliveries.length > 1 && <span className="font-medium">{label}</span>}
-                {delivery.trackingNumber && (
-                  <span>
-                    {deliveries.length > 1 ? ' · ' : ''}
-                    {t('trackingNumber', { number: delivery.trackingNumber })}
-                  </span>
-                )}
-                {delivery.carrier && (
-                  <span>
-                    {deliveries.length > 1 || delivery.trackingNumber ? ' · ' : ''}
-                    {t('carrier', { carrier: delivery.carrier })}
-                  </span>
-                )}
-              </p>
-              {deliveries.length > 1 && actionButtons(delivery)}
-            </div>
-
-            <DeliveryStepper status={delivery.status} events={delivery.events} label={label} />
-
+          <DeliveryPackageDetails
+            key={delivery.id}
+            delivery={delivery}
+            label={label}
+            now={loaded?.loadedAt}
+            lead={deliveries.length > 1 ? label : undefined}
+            actions={deliveries.length > 1 ? actionButtons(delivery) : undefined}
+            eventAction={(event) => (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => removeEvent(event)}
+                aria-label={t('events.remove', { status: t(`status.${event.status}`) })}
+                title={t('events.removeTitle')}
+                className="shrink-0 rounded p-1 text-gray-500 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:text-red-400"
+              >
+                <TrashIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          >
             {panel?.deliveryId === delivery.id && (
               <DeliveryStatusForm
                 initialStatus={delivery.status}
@@ -194,33 +180,7 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
                 onCancel={() => setPanel(null)}
               />
             )}
-
-            <ul className="divide-y divide-gray-100 text-sm dark:divide-gray-700" aria-label={t('events.title')}>
-              {delivery.events.map((event) => (
-                <li key={event.id} className="flex items-center justify-between gap-2 py-1">
-                  <span className="min-w-0 text-gray-700 dark:text-gray-300">
-                    <span className="font-medium">{t(`status.${event.status}`)}</span>
-                    <span className="text-gray-500 dark:text-gray-400">
-                      {' · '}
-                      {formatDateTime(event.occurredAt)}
-                      {' · '}
-                      {sourceLabel(event)}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isSaving}
-                    onClick={() => removeEvent(event)}
-                    aria-label={t('events.remove', { status: t(`status.${event.status}`) })}
-                    title={t('events.removeTitle')}
-                    className="shrink-0 rounded p-1 text-gray-500 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:text-red-400"
-                  >
-                    <TrashIcon className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          </DeliveryPackageDetails>
         );
       })}
 

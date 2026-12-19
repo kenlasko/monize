@@ -1250,7 +1250,8 @@
       "overview": "概览",
       "emails": "邮件",
       "profiles": "配置文件",
-      "mailbox": "邮箱"
+      "mailbox": "邮箱",
+      "deliveries": "配送"
     },
     "demoRestricted": {
       "heading": "演示模式下不可用",
@@ -1280,6 +1281,7 @@
       "body": "请求失败，因此这里没有显示的内容不应被视为空。请重试。",
       "retry": "重试"
     },
+    "emailCount": "{count, plural, one {{formatted} 封邮件} other {{formatted} 封邮件}}",
     "mailbox": {
       "title": "邮箱",
       "none": "尚未连接邮箱。",
@@ -1300,29 +1302,36 @@
       "lastError": "上次错误：{error}"
     },
     "emails": {
-      "title": "邮件",
-      "stored": "已保存",
-      "processable": "{count, plural, one {可重新处理 # 封邮件} other {可重新处理 # 封邮件}}。",
+      "title": "已保存的邮件",
       "open": "打开邮件"
     },
+    "processable": {
+      "title": "可重新处理",
+      "help": "等待读取的邮件，或尚无结果、仍可能因新的配置文件或交易而改变的邮件。"
+    },
     "proposals": {
-      "title": "提议",
-      "waiting": "等待您的批准",
+      "title": "待处理的提议",
       "review": "审核提议",
       "open": "打开审核收件箱"
     },
     "profiles": {
-      "title": "配置文件",
-      "approved": "已批准",
-      "drafts": "{count, plural, one {# 份草稿等待您的批准} other {# 份草稿等待您的批准}}。",
+      "title": "已批准的配置文件",
+      "drafts": "{count, plural, one {{formatted} 份草稿等待您的批准} other {{formatted} 份草稿等待您的批准}}。",
       "manage": "打开配置文件"
+    },
+    "status": {
+      "title": "按状态划分的邮件",
+      "total": "已保存",
+      "tooltip": "{count}（占已保存邮件的 {share}）",
+      "none": "尚未保存任何邮件。",
+      "noneBody": "读取邮箱或导入已归档的邮件后，邮件会显示在这里。"
     },
     "uncovered": {
       "title": "没有配置文件的发件人",
       "help": "这些发件人发来的邮件没有任何配置文件读取。请为其中之一创建配置文件：“配置文件”标签页上的向导会逐步引导您。",
       "none": "已保存邮件的每个发件人都有配置文件覆盖。",
-      "row": "{domain}（{count, plural, one {# 封邮件} other {# 封邮件}}）",
-      "create": "创建配置文件"
+      "create": "创建配置文件",
+      "createFor": "为 {domain} 创建配置文件"
     }
   },
   "wizard": {

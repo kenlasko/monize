@@ -1250,7 +1250,8 @@
       "overview": "Overzicht",
       "emails": "E-mails",
       "profiles": "Profielen",
-      "mailbox": "Mailbox"
+      "mailbox": "Mailbox",
+      "deliveries": "Bezorgingen"
     },
     "demoRestricted": {
       "heading": "Beperkt in demomodus",
@@ -1280,6 +1281,7 @@
       "body": "Het verzoek is mislukt, dus niets hier mag als leeg worden beschouwd. Probeer het opnieuw.",
       "retry": "Opnieuw proberen"
     },
+    "emailCount": "{count, plural, one {{formatted} e-mail} other {{formatted} e-mails}}",
     "mailbox": {
       "title": "Mailbox",
       "none": "Er is nog geen mailbox gekoppeld.",
@@ -1300,29 +1302,36 @@
       "lastError": "Laatste fout: {error}"
     },
     "emails": {
-      "title": "E-mails",
-      "stored": "opgeslagen",
-      "processable": "{count, plural, one {# e-mail kan opnieuw worden verwerkt} other {# e-mails kunnen opnieuw worden verwerkt}}.",
+      "title": "Opgeslagen e-mails",
       "open": "De e-mails openen"
     },
+    "processable": {
+      "title": "Opnieuw te verwerken",
+      "help": "E-mails die wachten om gelezen te worden, of nog zonder resultaat dat een nieuw profiel of een nieuwe transactie nog kan veranderen."
+    },
     "proposals": {
-      "title": "Voorstellen",
-      "waiting": "wachten op jouw goedkeuring",
+      "title": "Wachtende voorstellen",
       "review": "De voorstellen bekijken",
       "open": "Het AI-controlepostvak openen"
     },
     "profiles": {
-      "title": "Profielen",
-      "approved": "goedgekeurd",
-      "drafts": "{count, plural, one {# concept wacht op jouw goedkeuring} other {# concepten wachten op jouw goedkeuring}}.",
+      "title": "Goedgekeurde profielen",
+      "drafts": "{count, plural, one {{formatted} concept wacht op jouw goedkeuring} other {{formatted} concepten wachten op jouw goedkeuring}}.",
       "manage": "De profielen openen"
+    },
+    "status": {
+      "title": "E-mails per status",
+      "total": "Opgeslagen",
+      "tooltip": "{count} ({share} van de opgeslagen e-mails)",
+      "none": "Er zijn nog geen e-mails opgeslagen.",
+      "noneBody": "E-mails verschijnen hier zodra de mailbox is gelezen of gearchiveerde e-mails zijn geïmporteerd."
     },
     "uncovered": {
       "title": "Afzenders zonder profiel",
       "help": "Deze afzenders stuurden e-mails die geen enkel profiel leest. Maak een profiel voor een van hen: het stappenplan op het tabblad Profielen loopt het met je door.",
       "none": "Elke afzender van de opgeslagen e-mails wordt door een profiel gedekt.",
-      "row": "{domain} ({count, plural, one {# e-mail} other {# e-mails}})",
-      "create": "Profiel maken"
+      "create": "Profiel maken",
+      "createFor": "Profiel maken voor {domain}"
     }
   },
   "wizard": {

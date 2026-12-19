@@ -759,6 +759,52 @@
             "body": "Legen Sie einen Plan an, wann immer Sie möchten, und geben Sie das Limit jedes Jahres ein, sobald Sie es kennen. Die Anleitung erklärt übertragenen Spielraum, Arbeitgeberbeiträge und mehr."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Paketlieferungen",
+        "steps": {
+          "welcome": {
+            "title": "Pakete verfolgen",
+            "body": "Monize kann zeigen, wo Ihre Einkäufe gerade sind. Es liest die Versand-E-Mails in Ihrem Postfach unter **E-Mail-Belege**, etwa „Ihre Bestellung wurde versandt“ oder „zugestellt“, ordnet jede dem Kauf zu, zu dem sie gehört, und verfolgt das Paket bis zu Ihrer Tür. Eine Lieferung bewegt nie Geld und ändert die Buchung nicht. Diese Tour zeigt, wo alles zu finden ist."
+          },
+          "dashboardWidget": {
+            "title": "Lieferungen auf dem Dashboard",
+            "body": "Wählen Sie **Anpassen**, dann **Widget hinzufügen**, wählen Sie **Lieferungen** und anschließend **Fertig**. Das Widget listet die Pakete auf dem Weg und danach die zuletzt zugestellten auf, und sein Titel öffnet den Tab Lieferungen."
+          },
+          "tab": {
+            "title": "Der Tab Lieferungen",
+            "body": "Jedes verfolgte Paket steht im Tab **Lieferungen** unter **Tools**, **E-Mail-Belege**. Monize findet den Kauf zu einer E-Mail über eine bereits bekannte Sendungsnummer, über den mit der Buchung verknüpften Beleg, über die Bestellnummer in der **Ref.-Nr.** der Buchung oder über die Website des Shops beim Zahlungsempfänger."
+          },
+          "summary": {
+            "title": "Wo Ihre Pakete sind",
+            "body": "Die Kacheln zählen die Pakete, die auf den Versand warten, unterwegs sind, in der Zustellung sind oder in den letzten 30 Tagen zugestellt wurden. **Erfordert Aufmerksamkeit** zählt die Pakete ohne neue Nachricht und die E-Mails, die zu nichts passten. Darunter zeigt ein Ringdiagramm die Pakete auf dem Weg nach Status, und ein Diagramm zeigt, wie lange Ihre zugestellten Pakete in jedem Status blieben.",
+            "fallbackBody": "Noch wird nichts verfolgt. Sobald Monize eine Versand-E-Mail einem Kauf zuordnet, zählen Kacheln hier Ihre Pakete, die auf den Versand warten, unterwegs sind, in der Zustellung sind oder kürzlich zugestellt wurden, und **Erfordert Aufmerksamkeit** zählt die ohne neue Nachricht und die E-Mails, die zu nichts passten. Darunter zeigt ein Ringdiagramm die Pakete auf dem Weg nach Status, und ein Diagramm zeigt, wie lange jeder Status dauerte."
+          },
+          "packages": {
+            "title": "Ihre Pakete",
+            "body": "**Aktuell** listet die Pakete auf dem Weg, **Vergangen** die zugestellten und alle, zu denen 30 Tage lang keine neue E-Mail kam. Jede Karte zeigt den Kauf, eine Schrittanzeige von „Bestellung eingegangen“ bis „Zugestellt“ und die E-Mails hinter jedem Schritt. Klicken Sie auf den Zahlungsempfänger, um die Buchung zu öffnen. Solange nichts verfolgt wird, steht das hier."
+          },
+          "unmatched": {
+            "title": "Nicht zugeordnete E-Mails",
+            "body": "Eine Liefer-E-Mail, aus der Monize einen Status gelesen hat, die es aber keinem Kauf zuordnen konnte, wartet hier. Wählen Sie den Kauf, zu dem sie gehört, und klicken Sie auf **Verknüpfen**, oder klicken Sie auf **Verwerfen**, wenn die E-Mail nichts mit Ihnen zu tun hat."
+          },
+          "newTransaction": {
+            "title": "Die Bestellnummer ist der Schlüssel",
+            "body": "Am sichersten findet eine Versand-E-Mail ihren Kauf über die Bestellnummer des Shops in der Buchung. Wählen Sie **+ Neue Buchung**, um zu sehen, wohin sie gehört."
+          },
+          "referenceNumber": {
+            "title": "Referenznummer",
+            "body": "Tragen Sie die Bestellnummer des Shops in **Referenznummer** (**Ref.-Nr.**) ein. Nennt eine Versand-E-Mail diese Nummer, verknüpft Monize das Paket mit diesem Kauf. Sie muss mindestens vier Zeichen lang sein. Der Belegleser trägt sie ein, wenn er kann, und das **?** neben der Bezeichnung erklärt sie jederzeit."
+          },
+          "closeForm": {
+            "title": "Formular schließen",
+            "body": "Wählen Sie **Abbrechen**, um es ohne Speichern zu schließen, oder speichern Sie die Buchung, wenn Sie eine echte eingegeben haben. Hat ein gespeicherter Kauf ein Paket, öffnet sich sein Formular mit einem Abschnitt **Lieferung** oben: eine Schrittanzeige für jedes Paket und die Ereignisse dahinter, mit **Status aktualisieren** und **Verfolgung beenden**."
+          },
+          "done": {
+            "title": "Alles bereit",
+            "body": "Verbinden Sie Ihr Postfach unter **E-Mail-Belege**, falls noch nicht geschehen, und tragen Sie Bestellnummern in die **Ref.-Nr.** ein. Den Rest erledigt Monize, sobald die Versand-E-Mails eintreffen. Die Anleitung erklärt, wie die Zuordnung funktioniert, Bestellungen mit mehreren Paketen und mehr."
+          }
+        }
       }
     }
   },

@@ -1250,7 +1250,8 @@
       "overview": "Tổng quan",
       "emails": "Email",
       "profiles": "Hồ sơ",
-      "mailbox": "Hộp thư"
+      "mailbox": "Hộp thư",
+      "deliveries": "Giao hàng"
     },
     "demoRestricted": {
       "heading": "Bị hạn chế trong chế độ demo",
@@ -1280,6 +1281,7 @@
       "body": "Yêu cầu thất bại, nên không được coi bất cứ thứ gì ở đây là trống. Hãy thử lại.",
       "retry": "Thử lại"
     },
+    "emailCount": "{count, plural, one {{formatted} email} other {{formatted} email}}",
     "mailbox": {
       "title": "Hộp thư",
       "none": "Chưa kết nối hộp thư nào.",
@@ -1300,29 +1302,36 @@
       "lastError": "Lỗi gần nhất: {error}"
     },
     "emails": {
-      "title": "Email",
-      "stored": "đã lưu",
-      "processable": "{count, plural, one {# email có thể được xử lý lại} other {# email có thể được xử lý lại}}.",
+      "title": "Email đã lưu",
       "open": "Mở danh sách email"
     },
+    "processable": {
+      "title": "Có thể xử lý lại",
+      "help": "Các email đang chờ được đọc, hoặc chưa có kết quả và vẫn có thể thay đổi nhờ một hồ sơ hay giao dịch mới."
+    },
     "proposals": {
-      "title": "Đề xuất",
-      "waiting": "đang chờ bạn phê duyệt",
+      "title": "Đề xuất đang chờ",
       "review": "Xem xét các đề xuất",
       "open": "Mở hộp thư xem xét"
     },
     "profiles": {
-      "title": "Hồ sơ",
-      "approved": "đã duyệt",
-      "drafts": "{count, plural, one {# bản nháp đang chờ bạn phê duyệt} other {# bản nháp đang chờ bạn phê duyệt}}.",
+      "title": "Hồ sơ đã duyệt",
+      "drafts": "{count, plural, one {{formatted} bản nháp đang chờ bạn phê duyệt} other {{formatted} bản nháp đang chờ bạn phê duyệt}}.",
       "manage": "Mở các hồ sơ"
+    },
+    "status": {
+      "title": "Email theo trạng thái",
+      "total": "Đã lưu",
+      "tooltip": "{count} ({share} số email đã lưu)",
+      "none": "Chưa có email nào được lưu.",
+      "noneBody": "Email sẽ xuất hiện ở đây sau khi hộp thư được đọc hoặc email lưu trữ được nhập vào."
     },
     "uncovered": {
       "title": "Người gửi chưa có hồ sơ",
       "help": "Không hồ sơ nào đọc email của những người gửi này. Hãy tạo hồ sơ cho một người gửi: trình hướng dẫn trên tab Hồ sơ sẽ dẫn bạn đi từng bước.",
       "none": "Mọi người gửi của các email đã lưu đều đã có hồ sơ.",
-      "row": "{domain} ({count, plural, one {# email} other {# email}})",
-      "create": "Tạo hồ sơ"
+      "create": "Tạo hồ sơ",
+      "createFor": "Tạo hồ sơ cho {domain}"
     }
   },
   "wizard": {

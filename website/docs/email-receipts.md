@@ -10,7 +10,7 @@ This page covers the **Email Receipts** hub (its tabs, the emails it has read, t
 
 ## How It Works
 
-- **Where it lives.** **Email Receipts** is under **Tools** in the main menu, with four tabs: **Overview**, **Mailbox**, **Profiles** and **Emails**. The Settings page has an **Email Receipts** card that leads to it, and **Settings > Email Receipts** opens the **Mailbox** tab.
+- **Where it lives.** **Email Receipts** is under **Tools** in the main menu, with five tabs: **Overview**, **Mailbox**, **Profiles**, **Emails** and **Deliveries**, where the packages the shipping emails track are listed (see [Delivery tracking](deliveries.md#the-deliveries-tab)). The Settings page has an **Email Receipts** card that leads to it, and **Settings > Email Receipts** opens the **Mailbox** tab.
 - **What it reads.** Order confirmations are read from a dedicated mailbox over IMAP. Monize **only reads** it: it never changes, moves or deletes a message, and it opens the folder read-only. Old emails can also be uploaded as files (see [Importing Archived Emails](#importing-archived-emails)).
 - **How often.** With *Read the mailbox automatically* on, the folder is read every 15 minutes. **Poll now** reads it on demand at any time.
 - **Use a dedicated mailbox.** Every message in the folder is read, so it should hold nothing but order confirmations. With Gmail the natural "dedicated mailbox" is a **label**: create a filter that applies a label such as `Receipts` to the shops' confirmations, and point Monize at that label. Gmail labels appear to IMAP as folders (a nested label is written `Parent/Child`).
@@ -33,15 +33,14 @@ Each email goes through the same steps:
 
 ### Overview
 
-![The Overview tab: the mailbox's state, the number of stored emails, the proposals waiting for approval, the approved profiles, and the senders without a profile](images/email-receipts-overview.png)
+![The Overview tab: the mailbox's state, four coloured counts, a donut of the stored emails by status and a bar per sender without a profile](images/email-receipts-overview.png)
 
 The **Overview** tab sums up the state of things:
 
-- **Mailbox**: whether it is **Polling**, **Polling is off**, its **Last poll failed** or it is **Not connected**, how it signs in, and its last successful poll or last error.
-- **Emails**: how many are stored, and how many can be processed again.
-- **Proposals**: how many wait for your approval, with **Review the proposals**.
-- **Profiles**: how many are approved, and how many drafts wait for your approval.
-- **Senders without a profile**: each sender domain whose emails no profile reads, with **Create a profile**, which opens the [profile wizard](#creating-a-profile-with-the-wizard) for it.
+- **Mailbox**: a strip coloured by its state, green while it is **Polling**, red when its **Last poll failed** or it is **Not connected**, grey when **Polling is off**; with how it signs in and its last successful poll or last error.
+- **Stored emails**, **Can be processed again**, **Proposals waiting** and **Approved profiles**: four counts, each with the way to act on it (**Open the emails**, **Review the proposals**, **Open the profiles**). The profiles count also says how many drafts wait for your approval.
+- **Emails by status**: a donut of the stored emails, each status named beside its slice with its count and the total in the middle. The names are those of the Emails tab's filter. On a narrow screen the names move to a list under the donut.
+- **Senders without a profile**: a bar per sender domain whose emails no profile reads, longest for the sender with the most emails, with **Create a profile**, which opens the [profile wizard](#creating-a-profile-with-the-wizard) for it.
 
 Until a mailbox is connected, emails are stored and a profile is approved, the tab opens with **Get started with email receipts**: four steps (connect a mailbox, fetch the emails, create a profile for a sender, review the proposals), each with a link to where it is done.
 

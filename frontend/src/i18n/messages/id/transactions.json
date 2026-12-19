@@ -452,6 +452,9 @@
       "payeeOptional": "Penerima (Opsional)",
       "categoryOptional": "Kategori (Opsional)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Nomor pesanan, cek, atau konfirmasi. Simpan nomor pesanan toko di sini: Struk Surel mencocokkan surel pengiriman dengan pembelian ini berdasarkan nomor tersebut, sehingga pengiriman paket dilacak pada transaksi ini."
+    },
     "placeholders": {
       "selectAccount": "Pilih akun...",
       "selectDestinationAccount": "Pilih akun tujuan...",

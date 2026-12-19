@@ -1250,7 +1250,8 @@
       "overview": "概要",
       "emails": "メール",
       "profiles": "プロフィール",
-      "mailbox": "メールボックス"
+      "mailbox": "メールボックス",
+      "deliveries": "配送"
     },
     "demoRestricted": {
       "heading": "デモモードでは利用できません",
@@ -1280,6 +1281,7 @@
       "body": "リクエストが失敗したため、ここに表示されていないものを「ない」とは受け取らないでください。もう一度お試しください。",
       "retry": "再試行"
     },
+    "emailCount": "{count, plural, one {{formatted} 件のメール} other {{formatted} 件のメール}}",
     "mailbox": {
       "title": "メールボックス",
       "none": "メールボックスはまだ接続されていません。",
@@ -1300,29 +1302,36 @@
       "lastError": "前回のエラー: {error}"
     },
     "emails": {
-      "title": "メール",
-      "stored": "保存済み",
-      "processable": "{count, plural, one {# 件のメールを再処理できます} other {# 件のメールを再処理できます}}。",
+      "title": "保存済みメール",
       "open": "メールを開く"
     },
+    "processable": {
+      "title": "再処理可能",
+      "help": "読み取りを待っているメール、またはまだ結果が確定しておらず、新しいプロフィールや取引によって変わりうるメールです。"
+    },
     "proposals": {
-      "title": "提案",
-      "waiting": "承認待ち",
+      "title": "承認待ちの提案",
       "review": "提案を確認",
       "open": "レビュー受信箱を開く"
     },
     "profiles": {
-      "title": "プロフィール",
-      "approved": "承認済み",
-      "drafts": "{count, plural, one {# 件の下書きが承認待ちです} other {# 件の下書きが承認待ちです}}。",
+      "title": "承認済みプロフィール",
+      "drafts": "{count, plural, one {{formatted} 件の下書きが承認待ちです} other {{formatted} 件の下書きが承認待ちです}}。",
       "manage": "プロフィールを開く"
+    },
+    "status": {
+      "title": "ステータス別のメール",
+      "total": "保存済み",
+      "tooltip": "{count} (保存済みメールの {share})",
+      "none": "保存されているメールはまだありません。",
+      "noneBody": "メールボックスが読み取られるか、アーカイブ済みのメールがインポートされると、ここにメールが表示されます。"
     },
     "uncovered": {
       "title": "プロフィールのない送信者",
       "help": "これらの送信者から届いたメールを読み取るプロフィールはありません。いずれかの送信者のプロフィールを作成してください。「プロフィール」タブのウィザードが手順を案内します。",
       "none": "保存済みメールのすべての送信者がプロフィールの対象になっています。",
-      "row": "{domain} ({count, plural, one {# 件のメール} other {# 件のメール}})",
-      "create": "プロフィールを作成"
+      "create": "プロフィールを作成",
+      "createFor": "{domain} のプロフィールを作成"
     }
   },
   "wizard": {

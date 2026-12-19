@@ -5,6 +5,7 @@
   "package": "Encomenda {number}",
   "trackingNumber": "Número de rastreio {number}",
   "carrier": "Transportadora {carrier}",
+  "noPayee": "—",
   "status": {
     "order_received": "Pedido recebido",
     "ready_to_ship": "Pronto para envio",
@@ -20,6 +21,12 @@
   "stepper": {
     "reached": " (atingido)",
     "notReached": " (não atingido)"
+  },
+  "duration": {
+    "days": "{days} d {hours} h",
+    "hours": "{hours} h {minutes} min",
+    "minutes": "{minutes} min",
+    "lessThanMinute": "Menos de 1 min"
   },
   "source": {
     "email": "E-mail",
@@ -44,7 +51,8 @@
   "events": {
     "title": "Eventos de entrega",
     "remove": "Remover o evento {status}",
-    "removeTitle": "Remover este evento"
+    "removeTitle": "Remover este evento",
+    "timeIn": "{duration} em {status}"
   },
   "stopDialog": {
     "title": "Parar o acompanhamento?",
@@ -61,24 +69,53 @@
     "eventRemoved": "Evento removido",
     "eventRemoveFailed": "Não foi possível remover o evento"
   },
-  "report": {
-    "tabsLabel": "Estado da entrega",
-    "current": "Atuais",
-    "past": "Anteriores",
+  "tab": {
     "loadFailed": "Não foi possível carregar as suas entregas.",
-    "emptyCurrent": "Nenhuma encomenda a caminho.",
-    "emptyPast": "Sem entregas anteriores.",
-    "noPayee": "—",
-    "noRecentUpdate": "Sem atualização recente",
-    "timeline": "Cronologia",
-    "statusSince": "{status}, {time}",
-    "openTransaction": "Abrir a transação de {payee}",
-    "duration": {
-      "days": "{days} d {hours} h",
-      "hours": "{hours} h {minutes} min",
-      "minutes": "{minutes} min",
-      "lessThanMinute": "Menos de 1 min"
+    "packages": {
+      "title": "Encomendas",
+      "tabsLabel": "Encomendas atuais ou anteriores",
+      "current": "Atuais",
+      "past": "Anteriores",
+      "emptyCurrent": "Nenhuma encomenda a caminho.",
+      "emptyPast": "Sem entregas anteriores."
     },
+    "empty": {
+      "title": "Ainda não há encomendas acompanhadas",
+      "description": "O Monize acompanha uma compra automaticamente assim que um e-mail de envio na sua caixa de correio lhe corresponder. Guarde o número do pedido no Número de Referência da transação para que os e-mails a possam encontrar."
+    },
+    "summary": {
+      "label": "Resumo das entregas",
+      "awaitingShipment": "A aguardar envio",
+      "inTransit": "Em trânsito",
+      "outForDelivery": "Em distribuição",
+      "deliveredRecently": "Entregues, últimos {days} dias",
+      "needsAttention": "Requer atenção",
+      "needsAttentionHint": "{stale} sem atualização recente, {unmatched} sem associação",
+      "needsAttentionUnknown": "Não foi possível carregar os e-mails sem associação.",
+      "atLeast": "{count}+"
+    },
+    "statusChart": {
+      "title": "Encomendas a caminho por estado",
+      "label": "Encomendas a caminho, por estado",
+      "total": "A caminho",
+      "value": "{count, plural, one {# encomenda} other {# encomendas}} ({share})",
+      "empty": "Neste momento não há nada a caminho."
+    },
+    "timeChart": {
+      "title": "Tempo médio em cada estado",
+      "subtitle": "Com base {count, plural, one {na sua última encomenda entregue} other {nas suas últimas # encomendas entregues}}.",
+      "toDeliver": "Do pedido à porta: {days} dias em média",
+      "days": "{days} dias",
+      "samples": "{count, plural, one {Medido em # encomenda} other {Medido em # encomendas}}",
+      "empty": "Depois de uma encomenda ser entregue, o tempo que passou em cada estado aparece aqui."
+    },
+    "totalTime": {
+      "delivered": "Entregue em {duration}",
+      "onTheWay": "A caminho há {duration}"
+    },
+    "noRecentUpdate": "Sem atualização recente",
+    "openTransaction": "Abrir a transação de {payee}",
+    "progressLabel": "Progresso da encomenda de {payee}",
     "unmatched": {
       "title": "E-mails por associar",
       "description": "E-mails de entrega que não foi possível associar a uma compra.",

@@ -759,6 +759,52 @@
             "body": "Crie um plano quando quiser e introduza o limite de cada ano assim que o souber. O guia explica a margem acumulada, as contribuições do empregador e mais."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Entregas de encomendas",
+        "steps": {
+          "welcome": {
+            "title": "Acompanhe as suas encomendas",
+            "body": "O Monize pode mostrar onde estão as coisas que comprou. Lê os e-mails de envio que chegam à sua caixa de **Recibos por e-mail**, como «a sua encomenda foi enviada» ou «entregue», associa cada um à compra a que pertence e acompanha a encomenda até à sua porta. Uma entrega nunca move dinheiro nem altera a transação. Este tour mostra onde fica tudo."
+          },
+          "dashboardWidget": {
+            "title": "Entregas no painel",
+            "body": "Escolha **Personalizar**, depois **Adicionar widget**, selecione **Entregas** e escolha **Concluído**. O widget lista as encomendas a caminho e depois as entregues mais recentemente, e o título abre o separador Entregas."
+          },
+          "tab": {
+            "title": "O separador Entregas",
+            "body": "Cada encomenda acompanhada está no separador **Entregas** de **Ferramentas**, **Recibos por e-mail**. O Monize encontra a compra de um e-mail por um número de seguimento que já conhece, pelo recibo ligado à transação, pelo número da encomenda na **Ref. #** da transação ou pelo site da loja indicado no beneficiário."
+          },
+          "summary": {
+            "title": "Onde estão as suas encomendas",
+            "body": "Os blocos contam as encomendas a aguardar envio, em trânsito, em distribuição e entregues nos últimos 30 dias. **Requer atenção** soma as encomendas sem atualização recente e os e-mails que não corresponderam a nada. Por baixo, um gráfico em anel mostra as encomendas a caminho por estado, e um gráfico mostra quanto tempo as encomendas entregues ficaram em cada estado.",
+            "fallbackBody": "Ainda não está a acompanhar nada. Quando o Monize associar um e-mail de envio a uma compra, os blocos aqui contam as suas encomendas a aguardar envio, em trânsito, em distribuição e entregues recentemente, e **Requer atenção** conta as que não têm atualização recente e os e-mails que não corresponderam a nada. Por baixo, um gráfico em anel mostra as encomendas a caminho por estado, e um gráfico mostra quanto tempo durou cada estado."
+          },
+          "packages": {
+            "title": "As suas encomendas",
+            "body": "**Atuais** lista as encomendas a caminho, e **Anteriores** as entregues, bem como as que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de passos de encomenda recebida a entregue e os e-mails por trás de cada passo. Clique no beneficiário para abrir a transação. Enquanto nada for acompanhado, esta secção indica-o."
+          },
+          "unmatched": {
+            "title": "E-mails sem correspondência",
+            "body": "Aqui fica um e-mail de entrega do qual o Monize leu um estado mas que não conseguiu associar a nenhuma compra. Escolha a compra a que pertence e clique em **Associar**, ou clique em **Ignorar** se o e-mail não for sobre nada seu."
+          },
+          "newTransaction": {
+            "title": "O número da encomenda é a chave",
+            "body": "A forma mais segura de um e-mail de envio encontrar a sua compra é o número da encomenda da loja na transação. Escolha **+ Nova Transação** para ver onde fica."
+          },
+          "referenceNumber": {
+            "title": "Número de Referência",
+            "body": "Introduza o número da encomenda da loja em **Número de Referência** (**Ref. #**). Quando um e-mail de envio menciona esse número, o Monize liga a encomenda a esta compra. Precisa de pelo menos quatro caracteres. O leitor de recibos preenche-o quando consegue, e o **?** junto à etiqueta explica-o a qualquer momento."
+          },
+          "closeForm": {
+            "title": "Fechar o formulário",
+            "body": "Escolha **Cancelar** para o fechar sem guardar, ou guarde a transação se introduziu uma verdadeira. Quando uma compra guardada tem uma encomenda, o formulário abre com uma secção **Entrega** no topo: um indicador de passos para cada encomenda e os eventos por trás dele, com **Atualizar estado** e **Parar acompanhamento**."
+          },
+          "done": {
+            "title": "Tudo pronto",
+            "body": "Ligue a sua caixa em **Recibos por e-mail** se ainda não o fez, e guarde os números das encomendas na **Ref. #**. O Monize trata do resto à medida que chegam os e-mails de envio. O guia explica como funciona a associação, as encomendas com vários volumes e muito mais."
+          }
+        }
       }
     }
   },

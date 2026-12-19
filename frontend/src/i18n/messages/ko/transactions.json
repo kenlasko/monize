@@ -452,6 +452,9 @@
       "payeeOptional": "수취인 (선택 사항)",
       "categoryOptional": "카테고리(선택사항)"
     },
+    "fieldHelp": {
+      "referenceNumber": "주문, 수표 또는 확인 번호입니다. 쇼핑몰의 주문 번호를 여기에 입력하세요. 이메일 영수증이 이 번호로 배송 메일을 이 구매와 연결하므로 택배 배송이 이 거래에서 추적됩니다."
+    },
     "placeholders": {
       "selectAccount": "계정 선택...",
       "selectDestinationAccount": "목적 계정 선택...",

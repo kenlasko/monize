@@ -452,6 +452,9 @@
       "payeeOptional": "支払先（任意）",
       "categoryOptional": "カテゴリ（任意）"
     },
+    "fieldHelp": {
+      "referenceNumber": "注文番号、小切手番号、または確認番号。ショップの注文番号はここに入力してください。メールレシートはこの番号で発送メールをこの購入に照合し、荷物の配送をこの取引で追跡します。"
+    },
     "placeholders": {
       "selectAccount": "口座を選択...",
       "selectDestinationAccount": "振替先口座を選択...",

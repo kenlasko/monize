@@ -759,6 +759,52 @@
             "body": "Create a plan whenever you're ready, and enter each year's limit when you know it. The guide covers cumulative room, employer contributions and more."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Package deliveries",
+        "steps": {
+          "welcome": {
+            "title": "Follow your packages",
+            "body": "Monize can show where the things you bought are. It reads the shipping emails that reach your **Email Receipts** mailbox, such as \"your order has shipped\" or \"delivered\", matches each one to the purchase it belongs to, and follows the package to your door. A delivery never moves money or changes the transaction. This tour shows where it all lives."
+          },
+          "dashboardWidget": {
+            "title": "Deliveries on the dashboard",
+            "body": "Choose **Customize**, then **Add Widget**, pick **Deliveries** and choose **Done**. The widget lists the packages on the way, then the ones delivered most recently, and its title opens the Deliveries tab."
+          },
+          "tab": {
+            "title": "The Deliveries tab",
+            "body": "Every tracked package is on the **Deliveries** tab of **Tools**, **Email Receipts**. Monize finds the purchase for an email by a tracking number it already knows, by the receipt linked to the transaction, by the order number in the transaction's **Ref #**, or by the shop's website on the payee."
+          },
+          "summary": {
+            "title": "Where your packages are",
+            "body": "The tiles count the packages awaiting shipment, in transit, out for delivery, and delivered in the last 30 days. **Needs attention** adds up the packages with no recent update and the emails that matched nothing. Below them, a donut shows the packages on the way by status, and a chart shows how long your delivered packages spent in each status.",
+            "fallbackBody": "Nothing is tracked yet. Once Monize matches a shipping email to a purchase, tiles here count your packages awaiting shipment, in transit, out for delivery and recently delivered, and **Needs attention** counts the ones with no recent update and the emails that matched nothing. Below them, a donut shows the packages on the way by status, and a chart shows how long each status lasted."
+          },
+          "packages": {
+            "title": "Your packages",
+            "body": "**Current** lists the packages on the way, and **Past** the delivered ones along with any that had no new email for 30 days. Each card shows the purchase, a stepper from order received to delivered, and the emails behind each step. Click the payee to open the transaction. Until something is tracked, this section says so."
+          },
+          "unmatched": {
+            "title": "Unmatched emails",
+            "body": "A delivery email that Monize read a status from but could not match to a purchase waits here. Choose the purchase it belongs to and click **Link**, or click **Dismiss** if the email is not about anything of yours."
+          },
+          "newTransaction": {
+            "title": "The order number is the key",
+            "body": "The surest way for a shipping email to find its purchase is the shop's order number on the transaction. Choose **+ New Transaction** to see where it goes."
+          },
+          "referenceNumber": {
+            "title": "Reference Number",
+            "body": "Put the shop's order number in **Reference Number** (**Ref #**). When a shipping email mentions that number, Monize links the package to this purchase. It needs at least four characters. The receipt reader fills it in when it can, and the **?** beside the label explains it any time."
+          },
+          "closeForm": {
+            "title": "Close the form",
+            "body": "Choose **Cancel** to close it without saving, or save the transaction if you entered a real one. Once a saved purchase has a package, its form opens with a **Delivery** section at the top: a stepper for each package and the events behind it, with **Update status** and **Stop tracking**."
+          },
+          "done": {
+            "title": "You're set",
+            "body": "Connect your mailbox under **Email Receipts** if you have not yet, and keep order numbers in **Ref #**. Monize does the rest as the shipping emails arrive. The guide covers how matching works, orders with several packages and more."
+          }
+        }
       }
     }
   },

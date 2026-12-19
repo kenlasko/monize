@@ -452,6 +452,9 @@
       "payeeOptional": "Người nhận (tùy chọn)",
       "categoryOptional": "Danh mục (Tùy chọn)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Số đơn hàng, số séc hoặc số xác nhận. Hãy ghi số đơn hàng của cửa hàng vào đây: Hóa đơn qua email dựa vào số này để khớp email giao hàng với giao dịch mua này, nhờ đó việc giao kiện hàng được theo dõi trên giao tác này."
+    },
     "placeholders": {
       "selectAccount": "Chọn tài khoản...",
       "selectDestinationAccount": "Chọn tài khoản đích...",

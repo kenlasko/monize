@@ -452,6 +452,9 @@
       "payeeOptional": "Odbiorca (opcjonalnie)",
       "categoryOptional": "Kategoria (opcjonalnie)"
     },
+    "fieldHelp": {
+      "referenceNumber": "Numer zamówienia, czeku lub potwierdzenia. Wpisz tutaj numer zamówienia ze sklepu: Paragony z e-maili dopasowują po nim e-maile o wysyłce do tego zakupu, dzięki czemu dostawa paczki jest śledzona w tej transakcji."
+    },
     "placeholders": {
       "selectAccount": "Wybierz konto...",
       "selectDestinationAccount": "Wybierz konto docelowe...",

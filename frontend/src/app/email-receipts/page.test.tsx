@@ -26,6 +26,12 @@ vi.mock('@/lib/email-receipts-api', () => ({
     mailbox: { get: vi.fn().mockResolvedValue(null) },
   },
 }));
+vi.mock('@/lib/deliveries', () => ({
+  deliveriesApi: {
+    list: vi.fn().mockResolvedValue([]),
+    listUnmatched: vi.fn().mockResolvedValue([]),
+  },
+}));
 vi.mock('@/lib/payees', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/payees')>()),
   payeesApi: { getAll: vi.fn().mockResolvedValue([]) },
@@ -56,7 +62,7 @@ describe('EmailReceiptsPage', () => {
     search = '';
   });
 
-  it('opens on the Overview of the hub, with its four tabs', async () => {
+  it('opens on the Overview of the hub, with its five tabs', async () => {
     await act(async () => {
       render(<EmailReceiptsPage />);
     });
@@ -66,7 +72,13 @@ describe('EmailReceiptsPage', () => {
       'href',
       'https://www.monize.net/docs/email-receipts',
     );
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Mailbox', 'Profiles', 'Emails']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'Mailbox',
+      'Profiles',
+      'Emails',
+      'Deliveries',
+    ]);
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: 'Get started with email receipts' })).toBeInTheDocument();
   });
@@ -79,6 +91,22 @@ describe('EmailReceiptsPage', () => {
     await act(async () => {});
     expect(screen.getByRole('link', { name: 'Open the AI review inbox' })).toHaveAttribute('href', '/ai-reviews');
     expect(screen.getByText('No emails')).toBeInTheDocument();
+  });
+});
+
+describe('EmailReceiptsPage deliveries', () => {
+  beforeEach(() => {
+    search = 'tab=deliveries';
+  });
+
+  it('opens the Deliveries tab a link names, with nothing tracked yet', async () => {
+    await act(async () => {
+      render(<EmailReceiptsPage />);
+    });
+    await act(async () => {});
+    expect(screen.getByRole('tab', { name: 'Deliveries' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('No packages tracked yet')).toBeInTheDocument();
+    expect(screen.getByText('No unmatched delivery emails.')).toBeInTheDocument();
   });
 });
 

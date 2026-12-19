@@ -759,6 +759,52 @@
             "body": "Tạo kế hoạch bất cứ khi nào bạn muốn và nhập hạn mức mỗi năm khi bạn biết. Hướng dẫn giải thích hạn mức cộng dồn, đóng góp của chủ lao động và nhiều hơn nữa."
           }
         }
+      },
+      "packageDeliveries": {
+        "title": "Giao hàng kiện hàng",
+        "steps": {
+          "welcome": {
+            "title": "Theo dõi kiện hàng của bạn",
+            "body": "Monize có thể cho bạn biết những món bạn mua đang ở đâu. Monize đọc các email vận chuyển gửi đến hộp thư **Hóa đơn qua email** của bạn, như \"đơn hàng của bạn đã được gửi đi\" hay \"đã giao\", ghép mỗi email với giao dịch mua tương ứng và theo dõi kiện hàng đến tận cửa nhà bạn. Việc giao hàng không bao giờ di chuyển tiền hay thay đổi giao dịch. Chuyến tham quan này cho bạn thấy mọi thứ nằm ở đâu."
+          },
+          "dashboardWidget": {
+            "title": "Giao hàng trên trang tổng quan",
+            "body": "Chọn **Tùy chỉnh**, rồi **Thêm tiện ích**, chọn **Giao hàng** và chọn **Xong**. Tiện ích liệt kê các kiện hàng đang trên đường, sau đó là những kiện vừa giao gần nhất, và tiêu đề của nó mở thẻ Giao hàng."
+          },
+          "tab": {
+            "title": "Thẻ Giao hàng",
+            "body": "Mọi kiện hàng được theo dõi đều nằm trong thẻ **Giao hàng** của **Công cụ**, **Hóa đơn qua email**. Monize tìm giao dịch mua cho một email qua mã vận đơn đã biết, qua hóa đơn đã liên kết với giao dịch, qua mã đơn hàng trong **Số tham chiếu** của giao dịch, hoặc qua trang web của cửa hàng ghi trên người nhận."
+          },
+          "summary": {
+            "title": "Kiện hàng của bạn đang ở đâu",
+            "body": "Các ô đếm số kiện hàng đang chờ gửi, đang vận chuyển, đang giao và đã giao trong 30 ngày qua. **Cần chú ý** cộng các kiện hàng không có cập nhật gần đây và các email không khớp với gì. Bên dưới, biểu đồ vòng hiển thị các kiện hàng đang trên đường theo trạng thái, và một biểu đồ cho thấy các kiện đã giao đã ở mỗi trạng thái bao lâu.",
+            "fallbackBody": "Chưa có gì được theo dõi. Khi Monize ghép một email vận chuyển với một giao dịch mua, các ô ở đây sẽ đếm kiện hàng của bạn đang chờ gửi, đang vận chuyển, đang giao và vừa giao, còn **Cần chú ý** sẽ đếm những kiện không có cập nhật gần đây và các email không khớp với gì. Bên dưới, biểu đồ vòng hiển thị các kiện hàng đang trên đường theo trạng thái, và một biểu đồ cho thấy mỗi trạng thái kéo dài bao lâu."
+          },
+          "packages": {
+            "title": "Kiện hàng của bạn",
+            "body": "**Hiện tại** liệt kê các kiện hàng đang trên đường, còn **Đã qua** liệt kê các kiện đã giao cùng những kiện không có email mới trong 30 ngày. Mỗi thẻ hiển thị giao dịch mua, thanh các bước từ khi nhận đơn đến khi giao xong, và các email đứng sau mỗi bước. Nhấp vào người nhận để mở giao dịch. Khi chưa có gì được theo dõi, phần này sẽ cho biết."
+          },
+          "unmatched": {
+            "title": "Email chưa khớp",
+            "body": "Email giao hàng mà Monize đọc được trạng thái nhưng không ghép được với giao dịch mua nào sẽ chờ ở đây. Chọn giao dịch mua mà email thuộc về và nhấp **Liên kết**, hoặc nhấp **Bỏ qua** nếu email không liên quan đến thứ gì của bạn."
+          },
+          "newTransaction": {
+            "title": "Mã đơn hàng là chìa khóa",
+            "body": "Cách chắc chắn nhất để email vận chuyển tìm thấy giao dịch mua là mã đơn hàng của cửa hàng trên giao dịch. Chọn **+ Giao tác mới** để xem nhập nó ở đâu."
+          },
+          "referenceNumber": {
+            "title": "Số tham chiếu",
+            "body": "Nhập mã đơn hàng của cửa hàng vào **Số tham chiếu**. Khi một email vận chuyển nhắc đến mã đó, Monize liên kết kiện hàng với giao dịch mua này. Mã cần ít nhất bốn ký tự. Trình đọc hóa đơn tự điền khi có thể, và dấu **?** bên cạnh nhãn luôn giải thích trường này."
+          },
+          "closeForm": {
+            "title": "Đóng biểu mẫu",
+            "body": "Chọn **Hủy** để đóng mà không lưu, hoặc lưu giao dịch nếu bạn đã nhập một giao dịch thật. Khi một giao dịch mua đã lưu có kiện hàng, biểu mẫu của nó mở ra với phần **Giao hàng** ở trên cùng: thanh các bước cho từng kiện hàng và các sự kiện đứng sau, cùng **Cập nhật trạng thái** và **Dừng theo dõi**."
+          },
+          "done": {
+            "title": "Đã sẵn sàng",
+            "body": "Kết nối hộp thư trong **Hóa đơn qua email** nếu bạn chưa làm, và ghi mã đơn hàng vào **Số tham chiếu**. Monize lo phần còn lại khi email vận chuyển đến. Hướng dẫn giải thích cách ghép hoạt động, đơn hàng có nhiều kiện và nhiều điều khác."
+          }
+        }
       }
     }
   },
