@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@/test/render';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
+import type { LongPressRowHandlers } from '@/hooks/useLongPress';
 import type { DensityLevel } from '@/hooks/useTableDensity';
 import type { DocumentLibraryItem, DocumentParent } from '@/types/document-library';
 import { buildDocumentActions, type DocumentActionLabels } from './documentActions';
@@ -50,6 +51,18 @@ const txParent: DocumentParent = {
   linkedInvestmentTransactionId: null,
 };
 
+const noopRowHandlers: LongPressRowHandlers = {
+  onClick: () => {},
+  onContextMenu: () => {},
+  onMouseDown: () => {},
+  onMouseUp: () => {},
+  onMouseLeave: () => {},
+  onTouchStart: () => {},
+  onTouchMove: () => {},
+  onTouchEnd: () => {},
+  onTouchCancel: () => {},
+};
+
 const accountParent: DocumentParent = { kind: 'account', id: 'acc-1', name: 'Chequing' };
 
 function renderRow(doc: DocumentLibraryItem, actions: RowAction[], density: DensityLevel) {
@@ -62,7 +75,7 @@ function renderRow(doc: DocumentLibraryItem, actions: RowAction[], density: Dens
           cellPadding="px-4 py-3"
           actions={actions}
           wrapped={false}
-          getRowHandlers={() => ({})}
+          getRowHandlers={() => noopRowHandlers}
         />
       </tbody>
     </table>,
