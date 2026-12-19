@@ -19,6 +19,8 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { ReconcileTable } from '@/components/reconcile/ReconcileTable';
 import { ReconcileStatementFiles } from '@/components/reconcile/ReconcileStatementFiles';
+import { PreviousStatementBalance } from '@/components/reconcile/PreviousStatementBalance';
+import { usePreviousStatement } from '@/components/reconcile/usePreviousStatement';
 import {
   carryReconcileSelection,
   initialReconcileSelection,
@@ -511,6 +513,8 @@ function ReconcileContent() {
   const accountCurrency = selectedAccount?.currencyCode || defaultCurrency;
   const formatAccountAmount = (amount: number) =>
     withCurrencyCode(formatCurrency(amount, accountCurrency), accountCurrency, defaultCurrency);
+  // The statement before this one, re-read when a finished reconciliation records a statement.
+  const previousStatement = usePreviousStatement(selectedAccount, statementDate, finishCount);
 
   const renderSetupStep = () => (
     <div className="max-w-xl mx-auto">
@@ -562,6 +566,11 @@ function ReconcileContent() {
             value={statementBalance}
             onChange={handleStatementBalanceChange}
           />
+          <PreviousStatementBalance
+            state={previousStatement}
+            formatAmount={formatAccountAmount}
+            variant="setup"
+          />
         </div>
 
         <div className="flex justify-between mt-6">
@@ -604,6 +613,11 @@ function ReconcileContent() {
               <p className="ui-recon-figure text-lg font-semibold text-gray-900 dark:text-gray-100">
                 {formatAccountAmount(statementBalance ?? 0)}
               </p>
+              <PreviousStatementBalance
+                state={previousStatement}
+                formatAmount={formatAccountAmount}
+                variant="summary"
+              />
             </div>
             <div className="ui-recon-cell">
               <p className="ui-recon-label text-xs text-gray-500 dark:text-gray-400 uppercase">{t('summary.reconciledBalance')}</p>
