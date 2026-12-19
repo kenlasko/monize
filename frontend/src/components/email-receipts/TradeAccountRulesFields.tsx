@@ -16,6 +16,7 @@ import {
 } from '@/lib/receipt-parser-form';
 import { RECEIPT_PARSER_LIMITS } from '@/types/email-receipts';
 import type { AccountSelectOption } from '@/lib/account-utils';
+import { ignoreNeedsForwarder } from '@/lib/receipt-parser-trade-rules';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
 type Translator = ReturnType<typeof useTranslations>;
@@ -213,8 +214,14 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
                   maxLength={RECEIPT_PARSER_LIMITS.maxForwarderLength}
                   spellCheck={false}
                   className="font-mono"
+                  aria-invalid={ignoreNeedsForwarder(rule) || undefined}
                   onChange={(e) => update(rule.id, { forwardedBy: e.target.value })}
                 />
+                {ignoreNeedsForwarder(rule) && (
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                    {t('ruleIgnoreNeedsForwarder', { rule: number })}
+                  </p>
+                )}
                 {standingNote(rule.accountId, `${rule.id}-note`)}
               </li>
             );

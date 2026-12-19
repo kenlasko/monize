@@ -728,6 +728,44 @@ describe("choosing between two people's accounts, by who forwarded the email", (
     expect(resolveTradeAccount(withDefault, null, null, null)).toEqual(none);
   });
 
+  it.each([
+    ["an email that prints no account", null, "dan@example.com"],
+    ["an account no rule names", "TFSA", "dan@example.com"],
+    [
+      "an account whose rules name another forwarder",
+      "RRSP",
+      "other@example.com",
+    ],
+    ["a forwarder that could not be read", "RRSP", null],
+  ])(
+    "uses no default account when any rule names a forwarder: %s",
+    (_name, accountText, forwarder) => {
+      const withDefault = {
+        accountRules: [
+          { match: "RRSP", forwardedBy: "sandi@example.com", accountId: SANDI },
+        ],
+        defaultAccountId: DAN,
+      };
+      expect(
+        resolveTradeAccount(withDefault, accountText, "CAD", forwarder),
+      ).toEqual(none);
+    },
+  );
+
+  it("still uses the default account when no rule names a forwarder", () => {
+    const withDefault = {
+      accountRules: [{ match: "RRSP", accountId: SANDI }],
+      defaultAccountId: DAN,
+    };
+    expect(resolveTradeAccount(withDefault, null, null, null)).toEqual({
+      ...none,
+      accountId: DAN,
+    });
+    expect(
+      resolveTradeAccount(withDefault, null, null, "sandi@example.com"),
+    ).toEqual({ ...none, accountId: DAN });
+  });
+
   it("reads an ignored email as ignored even when it states nothing else", () => {
     const definition: ReceiptTradeDefinition = {
       ...(WEALTHSIMPLE_TRADE_DEFINITION.trade as ReceiptTradeDefinition),
@@ -923,6 +961,18 @@ describe("validating a trade profile", () => {
       "trade.accountRules[2].accountId:account_with_ignore",
       "trade.accountRules[3].ignore:invalid_value",
       "trade.accountRules[4].accountId:invalid_type",
+    ]);
+  });
+
+  it("refuses an ignore rule with no forwarder, which would ignore everyone's copy", () => {
+    const input = valid();
+    const section = input.trade as Record<string, unknown>;
+    section.accountRules = [
+      { match: "Spousal RRSP", ignore: true },
+      { match: "RRSP", ignore: true, forwardedBy: "dan@example.com" },
+    ];
+    expect(codes(input)).toEqual([
+      "trade.accountRules[0].forwardedBy:ignore_needs_forwarder",
     ]);
   });
 

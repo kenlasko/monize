@@ -75,9 +75,24 @@ describe('TradeAccountRulesFields', () => {
     expect(screen.getAllByText('Ignore this email').length).toBeGreaterThan(0);
   });
 
+  it('says an ignore rule with no address needs one, and stops saying so once it has one', () => {
+    render(<Harness initial={withRule({ ignore: true })} onState={() => {}} />);
+    const box = screen.getByLabelText('Forwarded by, rule 1 (optional)');
+    expect(screen.getByRole('alert')).toHaveTextContent(/Rule 1 ignores emails, so it needs a Forwarded by address/);
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(box, { target: { value: 'dan@example.com' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('does not complain about an account rule with no address', () => {
+    render(<Harness initial={withRule()} onState={() => {}} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('explains the forwarder in a note, and gives each new rule the box too', () => {
     render(<Harness initial={withRule()} onState={() => {}} />);
     expect(screen.getByText(/Forwarded by is for a mailbox/)).toBeInTheDocument();
+    expect(screen.getByText(/the default account is never used/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add an account rule' }));
     expect(screen.getByLabelText('Forwarded by, rule 2 (optional)')).toBeInTheDocument();
   });

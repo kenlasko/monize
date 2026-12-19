@@ -24,6 +24,7 @@ import {
   tradeCurrencyChoices,
 } from './receipt-parser-form';
 import type { EmailReceiptParser } from '@/types/email-receipts';
+import { ignoreNeedsForwarder } from './receipt-parser-trade-rules';
 
 const CATEGORY = '11111111-1111-4111-8111-111111111111';
 
@@ -801,12 +802,20 @@ describe('a trade profile with forwarders and ignore rules', () => {
     expect(formCanRepresent(withRules([{ match: '', ignore: true }]))).toBe(true);
   });
 
-  it('reads the two new codes out of a 400 message', () => {
+  it('knows an ignore rule without an address from one with an address, and from an account rule', () => {
+    expect(ignoreNeedsForwarder({ ignore: true, forwardedBy: '' })).toBe(true);
+    expect(ignoreNeedsForwarder({ ignore: true, forwardedBy: '  ' })).toBe(true);
+    expect(ignoreNeedsForwarder({ ignore: true, forwardedBy: 'dan@example.com' })).toBe(false);
+    expect(ignoreNeedsForwarder({ ignore: false, forwardedBy: '' })).toBe(false);
+  });
+
+  it('reads the new codes out of a 400 message', () => {
     const message =
-      'The parser definition is not valid: trade.accountRules[0].forwardedBy: invalid_email; trade.accountRules[2].accountId: account_with_ignore';
+      'The parser definition is not valid: trade.accountRules[0].forwardedBy: invalid_email; trade.accountRules[2].accountId: account_with_ignore; trade.accountRules[3].forwardedBy: ignore_needs_forwarder';
     expect(parseValidationProblems(message)).toEqual([
       { path: 'trade.accountRules[0].forwardedBy', code: 'invalid_email' },
       { path: 'trade.accountRules[2].accountId', code: 'account_with_ignore' },
+      { path: 'trade.accountRules[3].forwardedBy', code: 'ignore_needs_forwarder' },
     ]);
   });
 });

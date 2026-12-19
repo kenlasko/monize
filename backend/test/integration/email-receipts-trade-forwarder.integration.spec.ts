@@ -26,6 +26,7 @@ import {
   type FetchSinceResult,
 } from "@/email-receipts/imap/imap-mailbox-client";
 import { EmailReceiptParsersService } from "@/email-receipts/parsers/email-receipt-parsers.service";
+import { EmailReceiptsService } from "@/email-receipts/receipts/email-receipts.service";
 import { EmailReceiptPollService } from "@/email-receipts/poll/email-receipt-poll.service";
 import { ScheduledTransactionsService } from "@/scheduled-transactions/scheduled-transactions.service";
 import { TransactionRulesModule } from "@/transaction-rules/transaction-rules.module";
@@ -68,6 +69,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
   let db: DataSource;
   let poller: EmailReceiptPollService;
   let parsers: EmailReceiptParsersService;
+  let receipts: EmailReceiptsService;
   let imap: ImapMailboxClient;
   let encryption: EncryptionService;
 
@@ -162,7 +164,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
     return { emails, proposals };
   }
 
-  const profile = (accountRules: unknown[]) =>
+  const profile = (accountRules: unknown[], defaultAccountId?: string) =>
     asUser(() =>
       parsers.create(userId, {
         name: "Wealthsimple",
@@ -178,6 +180,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
             total: ["Total cost: {amount}"],
             date: ["Time: {date}"],
             accountRules,
+            ...(defaultAccountId ? { defaultAccountId } : {}),
           },
         },
       } as never),
@@ -214,6 +217,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
     db = harness.owner;
     poller = module.get(EmailReceiptPollService);
     parsers = module.get(EmailReceiptParsersService);
+    receipts = module.get(EmailReceiptsService);
     imap = module.get(ImapMailboxClient);
     encryption = module.get(EncryptionService);
     // The harness stubs ScheduledTransactionsService with `{}`; the trade card
@@ -427,6 +431,89 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
         `SELECT account_id FROM investment_transactions`,
       );
       expect(trades).toEqual([{ account_id: accounts["Sandi RRSP"] }]);
+    });
+  });
+
+  it("a default account is never used once any rule names a forwarder", async () => {
+    await profile(approvedRules(), accounts["Dan RRSP"]);
+    // The account line cannot be read, as after the broker rewords it, and the
+    // forwarder is either unknown or unreadable: still nobody's account.
+    await poll(
+      email(buy("Something else"), SANDI),
+      email(buy("RRSP"), "someone@example.com"),
+      email(buy("RRSP"), null),
+    );
+    const { emails, proposals } = await state();
+    expect(proposals).toEqual([]);
+    for (const row of emails) expect(row).toMatchObject(NO_ACCOUNT);
+  });
+
+  it("an ignore rule with no address is refused, so no profile ignores everyone's copy", async () => {
+    await expect(
+      profile([{ match: "Spousal RRSP", ignore: true }]),
+    ).rejects.toThrow(/ignore_needs_forwarder/);
+  });
+
+  describe("restoring an ignored email after its rule changed", () => {
+    const restoreIgnored = () =>
+      asUser(() =>
+        receipts.reprocessSelection(
+          userId,
+          {
+            filter: { status: "ignored" } as never,
+          },
+          { onlyStatuses: ["ignored"] },
+        ),
+      );
+
+    it("keeps an email ignored while the rule still chooses it, and reads it under the changed rule", async () => {
+      const parser = await profile(approvedRules());
+      await poll(email(buy("Spousal RRSP"), DAN));
+      expect((await state()).emails[0]).toMatchObject({
+        status: "ignored",
+        status_reason: "trade_rule_ignored",
+      });
+
+      // Restoring with the rule as it was ignores the email again.
+      await restoreIgnored();
+      expect((await state()).emails[0]).toMatchObject({
+        status: "ignored",
+        status_reason: "trade_rule_ignored",
+      });
+      expect((await state()).proposals).toEqual([]);
+
+      // The rule changes: Dan's copy books to its own account instead.
+      const changed = approvedRules();
+      changed[5] = {
+        match: "Spousal RRSP",
+        forwardedBy: DAN,
+        accountId: accounts["Dan RRSP"],
+      } as never;
+      await asUser(() =>
+        parsers.update(userId, parser.id, {
+          expectedRevision: parser.revision,
+          definition: {
+            version: 2,
+            trade: {
+              account: ["Account: {account}"],
+              action: ["Type: {action}"],
+              symbol: ["Symbol: {symbol}"],
+              quantity: ["Shares: {quantity}"],
+              price: ["Average price: {amount}"],
+              total: ["Total cost: {amount}"],
+              date: ["Time: {date}"],
+              accountRules: changed,
+            },
+          },
+        } as never),
+      );
+      const result = await restoreIgnored();
+      expect(result.processed).toBe(1);
+
+      const { emails, proposals } = await state();
+      expect(emails[0]).toMatchObject({ status: "review" });
+      expect(emails[0].status_reason).toBeNull();
+      expect(proposals.map((p) => p.account)).toEqual(["Dan RRSP"]);
     });
   });
 

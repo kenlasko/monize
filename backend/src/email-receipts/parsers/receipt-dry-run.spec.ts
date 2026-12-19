@@ -290,6 +290,58 @@ describe("dryRunReceipt of a trade profile", () => {
     expect(m.query).not.toHaveBeenCalled();
   });
 
+  describe("with accounts told apart by who forwarded the email", () => {
+    const SANDI = "44444444-4444-4444-8444-444444444444";
+    const byPerson = {
+      ...WEALTHSIMPLE_TRADE_DEFINITION,
+      trade: {
+        ...WEALTHSIMPLE_TRADE_DEFINITION.trade,
+        accountRules: [
+          { match: "RRSP", forwardedBy: "sandi@example.com", accountId: SANDI },
+          {
+            match: "RRSP",
+            forwardedBy: "dan@example.com",
+            ignore: true as const,
+          },
+        ],
+      },
+    } as ReceiptParserDefinition;
+    const test = (autoForwardedBy: string | null) =>
+      dryRunReceipt(
+        { query: jest.fn() } as never,
+        USER,
+        byPerson,
+        { ...receipt, autoForwardedBy },
+        null,
+      );
+
+    it("hands the email's forwarder to the account rules", async () => {
+      const run = await test("Sandi@example.com");
+      expect(run.trade?.parsed).toMatchObject({
+        accountId: SANDI,
+        complete: true,
+      });
+    });
+
+    it("reads an email an ignore rule chooses as ignored on purpose", async () => {
+      const run = await test("dan@example.com");
+      expect(run.trade?.parsed).toMatchObject({
+        accountId: null,
+        complete: false,
+        reason: "trade_rule_ignored",
+      });
+    });
+
+    it("chooses no account for an email with no forwarder", async () => {
+      const run = await test(null);
+      expect(run.trade?.parsed).toMatchObject({
+        accountId: null,
+        complete: false,
+        reason: "trade_no_account",
+      });
+    });
+  });
+
   it("reports the guard that stops the pipeline reading the email", async () => {
     const run = await dryRunReceipt(
       { query: jest.fn() } as never,

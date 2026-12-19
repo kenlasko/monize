@@ -337,9 +337,10 @@ export interface TradeAccountDecision {
  * account, and profiles that map every account to one.
  *
  * A rule with `forwardedBy` is skipped, before its currency is looked at, unless
- * that address automatically forwarded the email. When such a rule matched the
- * text but not the forwarder and no other rule applies, there is no account
- * either: the default would be a guess between two people.
+ * that address automatically forwarded the email. When any rule of the profile
+ * names a forwarder, the profile serves more than one person, and the default
+ * account is never used: it would be a guess between two people, whether the
+ * forwarder is unknown, unreadable or simply not named by a rule that fits.
  */
 export function resolveTradeAccount(
   definition: Pick<ReceiptTradeDefinition, "accountRules" | "defaultAccountId">,
@@ -356,21 +357,20 @@ export function resolveTradeAccount(
   const line = accountText === null ? "" : normalizeLine(accountText);
   const wanted = currency?.toUpperCase() ?? null;
   const from = forwarder?.trim().toLowerCase() ?? null;
-  let otherForwarder = false;
+  const namesForwarder = rules.some((rule) => rule.forwardedBy !== undefined);
   for (const rule of rules) {
     if (matchReceiptPattern(rule.match, line, () => true) === null) continue;
     if (
       rule.forwardedBy !== undefined &&
       rule.forwardedBy.toLowerCase() !== from
     ) {
-      otherForwarder = true;
       continue;
     }
     if (rule.currency === undefined) return decided(rule);
     if (wanted === null) return { ...none, needsCurrency: true };
     if (rule.currency.toUpperCase() === wanted) return decided(rule);
   }
-  if (otherForwarder || (accountText !== null && rules.length > 0)) return none;
+  if (namesForwarder || (accountText !== null && rules.length > 0)) return none;
   return { ...none, accountId: definition.defaultAccountId ?? null };
 }
 

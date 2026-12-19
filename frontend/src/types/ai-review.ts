@@ -52,6 +52,8 @@ export interface AiReviewEmailReceipt {
   fromAddress: string;
   /** Who actually sent it when it was the owner's forward, else null; the card names them. */
   forwardedBy: string | null;
+  /** Who automatically forwarded the email to the mailbox (the sender is unchanged), else null. */
+  autoForwardedBy: string | null;
   subject: string;
   /** ISO timestamp. */
   receivedAt: string;

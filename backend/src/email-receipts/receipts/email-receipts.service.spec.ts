@@ -435,6 +435,38 @@ describe("EmailReceiptsService.list", () => {
     });
   });
 
+  it("says who automatically forwarded an email, in the list and in its details, and searches by it", async () => {
+    const { service, manager } = setup();
+    manager.query.mockResolvedValue([
+      row({ forwarded_by: null, auto_forwarded_by: "sandi@example.com" }),
+    ]);
+    const [item] = await service.list(USER, { search: "sandi" });
+    expect(item).toMatchObject({
+      forwardedBy: null,
+      autoForwardedBy: "sandi@example.com",
+    });
+    expect(manager.query.mock.calls[0][0]).toContain("r.auto_forwarded_by,");
+    expect(manager.query.mock.calls[0][0]).toContain(
+      "r.auto_forwarded_by ILIKE",
+    );
+
+    manager.query.mockReset();
+    manager.query
+      .mockResolvedValueOnce([
+        {
+          ...row({ auto_forwarded_by: "sandi@example.com" }),
+          body_text: "x",
+          body_html: null,
+          parsed: null,
+          candidate_transaction_ids: [],
+        },
+      ])
+      .mockResolvedValue([]);
+    const detail = await service.get(USER, ID);
+    expect(detail.autoForwardedBy).toBe("sandi@example.com");
+    expect(manager.query.mock.calls[0][0]).toContain("r.auto_forwarded_by");
+  });
+
   it("scopes by the JWT user only and clamps the limit", async () => {
     const { service, manager } = setup();
     manager.query.mockResolvedValue([]);

@@ -12852,6 +12852,16 @@ Enforcement         EmailReceiptTradeService queues the request claimed by the
                     a forwarded block only for an outer From in loadOwnAddresses
                     (poll/own-addresses.ts), at ingestion and in the pipeline's
                     heal; both auto-apply gates read isForwardedReceipt.
+                    An account rule chooses between accounts the profile already
+                    names, never the sender: `forwardedBy` matches the address
+                    in email_receipts.auto_forwarded_by (the X-Forwarded-For
+                    header whose last address is the mailbox's login,
+                    autoForwarderOf), and resolveTradeAccount never uses the
+                    default account once any rule names a forwarder. An `ignore`
+                    rule (which must name its forwarder) makes the email
+                    `ignored` with the reason trade_rule_ignored, queues no
+                    request and sets no auto-apply
+                    (docs/specs/email-receipt-trade-forwarder.md).
 Concurrency scope   email_receipts row (pipeline, link), holdings scope (confirm)
 Retry semantics     a second confirm of the same card is refused by the
                     single-use claim and by markTradeApplied; a person's reprocess
@@ -12869,7 +12879,15 @@ Required tests      Present: email-receipt-trade.service.spec.ts,
                     email-receipts-forwarded-sender.integration.spec.ts (real
                     PostgreSQL under RLS: the poll, the card and confirm; an
                     outside sender's forward books nothing, the cash stays
-                    10 000.00; the owner's forward waits for a person).
+                    10 000.00; the owner's forward waits for a person),
+                    email-receipts-trade-forwarder.integration.spec.ts (real
+                    PostgreSQL under RLS: the poll, the pipeline and the card
+                    with two people's accounts told apart by forwarder; the
+                    ignore outcome and Restore ignored before and after a rule
+                    changes; no default account once a rule names a forwarder;
+                    an automatic post only with the mailbox switch on),
+                    parse-trade.spec.ts and trade-reading.spec.ts (the account
+                    choice).
                     Absent: the two-connection race of two confirms, or of a
                     link and a confirm, against real PostgreSQL.
 Status              enforced

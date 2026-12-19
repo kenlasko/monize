@@ -24,6 +24,7 @@ const emailReceiptItem = (overrides: Partial<AiReviewItem> = {}) =>
       id: 'r-1',
       fromAddress: 'orders@allegro.pl',
       forwardedBy: null,
+      autoForwardedBy: null,
       subject: 'Your order 123',
       receivedAt: '2026-09-01T10:00:00.000Z',
     },
@@ -57,6 +58,7 @@ describe('AiReviewRow', () => {
           id: 'r-1',
           fromAddress: 'notifications@broker.example.com',
           forwardedBy: 'receipts@example.com',
+          autoForwardedBy: null,
           subject: 'Your order has been filled',
           receivedAt: '2026-09-01T10:00:00.000Z',
         },
@@ -82,6 +84,26 @@ describe('AiReviewRow', () => {
     );
   });
 
+  it('names who automatically forwarded the email, so the person approving sees whose copy it is', () => {
+    renderRow(
+      emailReceiptItem({
+        emailReceipt: {
+          id: 'r-1',
+          fromAddress: 'notifications@broker.example.com',
+          forwardedBy: null,
+          autoForwardedBy: 'sandi@example.com',
+          subject: 'Your order has been filled',
+          receivedAt: '2026-09-01T10:00:00.000Z',
+        },
+      }),
+    );
+    expect(
+      screen.getByText(
+        /Email receipt: Your order has been filled from notifications@broker\.example\.com, automatically forwarded by sandi@example\.com/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows the email as it is, as plain text', () => {
     const { container } = renderRow(
       emailReceiptItem({
@@ -89,6 +111,7 @@ describe('AiReviewRow', () => {
           id: 'r-1',
           fromAddress: 'x@y.example',
           forwardedBy: null,
+          autoForwardedBy: null,
           subject: '<b>Hi</b>',
           receivedAt: '2026-09-01T10:00:00.000Z',
         },

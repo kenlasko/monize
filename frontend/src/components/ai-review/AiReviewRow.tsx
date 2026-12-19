@@ -141,7 +141,13 @@ export function AiReviewRow({
                     sender: item.emailReceipt.fromAddress,
                     forwarder: item.emailReceipt.forwardedBy,
                   })
-                : t('row.emailReceipt', { subject: item.emailReceipt.subject, sender: item.emailReceipt.fromAddress })
+                : item.emailReceipt.autoForwardedBy
+                  ? t('row.emailReceiptAutoForwarded', {
+                      subject: item.emailReceipt.subject,
+                      sender: item.emailReceipt.fromAddress,
+                      forwarder: item.emailReceipt.autoForwardedBy,
+                    })
+                  : t('row.emailReceipt', { subject: item.emailReceipt.subject, sender: item.emailReceipt.fromAddress })
               : t('row.emailReceiptMissing')}{' '}
             {/* The email's own detail when it still exists; the list when it was deleted. */}
             <Link

@@ -1103,6 +1103,14 @@ function checkTradeAccountRules(
       entry.forwardedBy === undefined
         ? undefined
         : checkForwarder(entry.forwardedBy, `${entryPath}.forwardedBy`, errors);
+    // An ignore rule without an address would drop everyone's copy of a trade.
+    if (
+      entry.ignore === true &&
+      entry.accountId === undefined &&
+      entry.forwardedBy === undefined
+    ) {
+      errors.add(`${entryPath}.forwardedBy`, "ignore_needs_forwarder");
+    }
     const currency =
       entry.currency === undefined
         ? undefined

@@ -333,6 +333,12 @@ export interface AiReviewInboxEmailReceipt {
    * forwarded text (A26-H02).
    */
   forwardedBy: string | null;
+  /**
+   * Who automatically forwarded the email to the mailbox (the sender is
+   * unchanged), else null. Only this inbox shows it: the assistant's and MCP's
+   * views of a request carry no email.
+   */
+  autoForwardedBy: string | null;
   subject: string;
   receivedAt: string;
 }
