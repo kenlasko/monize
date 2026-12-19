@@ -12,7 +12,6 @@ import {
   docShot,
   openDocsSession,
   openFreshDocsUser,
-  removeDocsUser,
   type DocsUser,
 } from "./capture";
 import { MNY_FIXTURES, leaveWizard, openImport } from "./import-files";
@@ -137,17 +136,16 @@ const IMPORT_USER: DocsUser = {
 test.describe("the Money import", () => {
   test.describe.configure({ mode: "serial" });
 
-  let importer: BrowserContext;
+  let importer: Awaited<ReturnType<typeof openFreshDocsUser>>;
   let importPage: Page;
 
   test.beforeAll(async ({ browser }) => {
     importer = await openFreshDocsUser(browser, IMPORT_USER);
-    importPage = await importer.newPage();
+    importPage = await importer.context.newPage();
   });
 
-  test.afterAll(async ({ browser }) => {
-    await importer.close();
-    await removeDocsUser(browser, IMPORT_USER);
+  test.afterAll(async () => {
+    await importer?.close();
   });
 
   test("import-mny-progress", async () => {

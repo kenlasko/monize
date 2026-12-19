@@ -8,7 +8,6 @@ import {
   openAdminSession,
   openDocsSession,
   openFreshDocsUser,
-  removeDocsUser,
   type DocsUser,
 } from "./capture";
 
@@ -247,11 +246,10 @@ const RESTORE_USER: DocsUser = {
 };
 
 test.describe("a completed restore", () => {
-  let restorer: BrowserContext;
+  let restorer: Awaited<ReturnType<typeof openFreshDocsUser>>;
 
-  test.afterAll(async ({ browser }) => {
+  test.afterAll(async () => {
     await restorer?.close();
-    await removeDocsUser(browser, RESTORE_USER);
   });
 
   test("backup-restore-summary", async ({ browser }) => {
@@ -268,7 +266,7 @@ test.describe("a completed restore", () => {
     const backup = await exported.body();
 
     restorer = await openFreshDocsUser(browser, RESTORE_USER);
-    const p = await restorer.newPage();
+    const p = await restorer.context.newPage();
     await open(p, "/settings");
     const heading = p.getByRole("heading", {
       name: "Backup & Restore",

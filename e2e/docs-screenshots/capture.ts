@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   test,
   type Browser,
@@ -129,11 +130,6 @@ export interface DocsUser {
   password: string;
 }
 
-interface AdminUserRow {
-  id: string;
-  email: string | null;
-}
-
 /** Run `fn` with an API client signed in as DOCS_ADMIN. */
 async function asAdmin<T>(
   browser: Browser,
@@ -149,39 +145,42 @@ async function asAdmin<T>(
   }
 }
 
-/** Delete `user` if an earlier run left it, as the administrator. */
-export async function removeDocsUser(
-  browser: Browser,
-  user: DocsUser,
-): Promise<void> {
-  await asAdmin(browser, async (api) => {
-    const users = await api.get<AdminUserRow[]>("/admin/users");
-    const found = users.find((u) => u.email === user.email);
-    if (found) await api.delete(`/admin/users/${found.id}`);
-  });
-}
-
-/**
- * `user` created anew with no data (any copy an earlier run left is deleted
- * first), and a desktop context signed in as it in the current project's theme.
- */
-export async function openFreshDocsUser(
-  browser: Browser,
-  user: DocsUser,
-): Promise<BrowserContext> {
-  await removeDocsUser(browser, user);
-  await asAdmin(browser, (api) =>
-    api.post("/admin/users", { ...user, role: "user" }),
+/** Each capture owns only the account it created, including during parallel runs. */
+export async function openFreshDocsUser(browser: Browser, user: DocsUser) {
+  const email = user.email.replace("@", `+${randomUUID()}@`);
+  const created = await asAdmin(browser, (api) =>
+    api.post<{ id: string; upgraded: boolean }>("/admin/users", {
+      ...user,
+      email,
+      role: "user",
+    }),
   );
-  const context = await browser.newContext({
-    ...DESKTOP_CONTEXT,
-    colorScheme: theme(),
-  });
-  const page = await context.newPage();
-  await loginUser(page, user.email, user.password);
-  await dismissNotificationPrompt(page);
-  await apiFor(page).patch("/users/preferences", { theme: "system" });
-  await page.evaluate(() => window.localStorage.removeItem("monize-theme"));
-  await page.close();
-  return context;
+  if (!created.id || created.upgraded) {
+    throw new Error("Expected a new documentation account.");
+  }
+
+  let context: BrowserContext | undefined;
+  const close = async () => {
+    try {
+      await context?.close();
+    } finally {
+      await asAdmin(browser, (api) => api.delete(`/admin/users/${created.id}`));
+    }
+  };
+  try {
+    context = await browser.newContext({
+      ...DESKTOP_CONTEXT,
+      colorScheme: theme(),
+    });
+    const page = await context.newPage();
+    await loginUser(page, email, user.password);
+    await dismissNotificationPrompt(page);
+    await apiFor(page).patch("/users/preferences", { theme: "system" });
+    await page.evaluate(() => window.localStorage.removeItem("monize-theme"));
+    await page.close();
+    return { context, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }
