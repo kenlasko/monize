@@ -31,6 +31,8 @@ A status never moves backwards by itself: a late "shipped" email after "delivere
 
 A transaction with a tracked package shows a **status pill** beside its payee on the desktop register. On a phone it shows at Normal density, where the payee has a line of its own; at Compact and Dense it is left out so the payee name keeps its room. The pill shows the package that is least far along; with several packages it reads, for example, **1 of 2 delivered**.
 
+In the Pebble [UI style](settings-and-security.md#theme-and-colour-theme) the pill sits beside the payee on a phone as well, since Pebble gives the payee a line of its own at every width, and on a wide screen the side panel lists it as **Delivery** for the selected transaction.
+
 ![The Transactions page with a pill beside the payee of a purchase that is out for delivery](images/deliveries-register.png)
 
 ---
