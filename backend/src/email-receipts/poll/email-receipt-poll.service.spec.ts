@@ -532,6 +532,8 @@ describe("ingestion (INV-RECEIPT-002)", () => {
       "pending",
       null,
       null,
+      // auto_forwarded_by: the mail carries no X-Forwarded-For header.
+      null,
     ]);
   });
 
