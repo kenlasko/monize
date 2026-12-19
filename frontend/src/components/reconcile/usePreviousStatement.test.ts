@@ -69,6 +69,7 @@ describe('usePreviousStatement', () => {
 
     listMock.mockResolvedValue([statement('acc-1', '2026-12-31'), statement('acc-1', '2026-11-30')]);
     rerender({ date: '2027-01-31', reload: 1 });
+    expect(result.current).toEqual({ kind: 'loading' });
     await waitFor(() => expect(result.current).toMatchObject({ statement: { statementDate: '2026-12-31' } }));
     expect(listMock).toHaveBeenCalledTimes(2);
   });
@@ -81,6 +82,9 @@ describe('usePreviousStatement', () => {
     await waitFor(() => expect(result.current.kind).toBe('found'));
     listMock.mockReturnValueOnce(new Promise(() => {}));
     rerender({ acc: account({ id: 'acc-2' }) });
+    expect(result.current).toEqual({ kind: 'loading' });
+    listMock.mockReturnValueOnce(new Promise(() => {}));
+    rerender({ acc: account() });
     expect(result.current).toEqual({ kind: 'loading' });
   });
 

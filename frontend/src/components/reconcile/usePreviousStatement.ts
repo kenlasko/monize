@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { accountStatementsApi } from '@/lib/account-statements';
 import { createLogger } from '@/lib/logger';
 import { useAuthStore } from '@/store/authStore';
@@ -27,10 +27,10 @@ export type PreviousStatementState =
   | { kind: 'none' }
   | { kind: 'found'; statement: AccountStatement };
 
-/** One answer, kept with the account it was read for. */
+/** Only the current request may supply a balance, even on a same-account refresh. */
 type Loaded =
-  | { accountId: string; rows: AccountStatement[] }
-  | { accountId: string; failed: true };
+  | { request: object; rows: AccountStatement[] }
+  | { request: object; failed: true };
 
 /**
  * The statement before `statementDate` on `account`, read from the account's
@@ -48,22 +48,23 @@ export function usePreviousStatement(
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [tick, setTick] = useState(0);
 
+  const request = useMemo(() => ({ accountId, reloadCount, tick }), [accountId, reloadCount, tick]);
   useEffect(() => {
-    if (!accountId) return;
+    if (!request.accountId) return;
     let cancelled = false;
     accountStatementsApi
-      .list(accountId)
+      .list(request.accountId)
       .then((rows) => {
-        if (!cancelled) setLoaded({ accountId, rows });
+        if (!cancelled) setLoaded({ request, rows });
       })
       .catch((error) => {
         logger.error('Failed to load the account statements', error);
-        if (!cancelled) setLoaded({ accountId, failed: true });
+        if (!cancelled) setLoaded({ request, failed: true });
       });
     return () => {
       cancelled = true;
     };
-  }, [accountId, reloadCount, tick]);
+  }, [request]);
 
   const retry = useCallback(() => {
     setLoaded(null);
@@ -72,7 +73,7 @@ export function usePreviousStatement(
 
   if (!accountId || !statementDate) return { kind: 'hidden' };
   // A response is current only for the account that asked for it.
-  if (!loaded || loaded.accountId !== accountId) return { kind: 'loading' };
+  if (!loaded || loaded.request !== request) return { kind: 'loading' };
   if ('failed' in loaded) return { kind: 'failed', retry };
   const statement = previousStatementBefore(loaded.rows, statementDate);
   return statement ? { kind: 'found', statement } : { kind: 'none' };
