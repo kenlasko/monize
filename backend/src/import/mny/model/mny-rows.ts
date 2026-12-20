@@ -189,6 +189,12 @@ export interface MnySecurity {
   readonly currency: number | null;
   /** `fHidden` */
   readonly hidden: boolean;
+  /**
+   * `hsecLink`: the security this one is linked to. An employee stock option
+   * grant names the company stock it is on (the maintainer's Money Plus file,
+   * 2026-12-20); null for every other security measured.
+   */
+  readonly link: number | null;
 }
 
 /**

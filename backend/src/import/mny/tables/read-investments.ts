@@ -32,6 +32,7 @@ const SECURITY_SPEC: RowSpec<MnySecurity> = {
   securityType: { from: "sct", as: (value) => toInteger(value, -1) },
   currency: { from: "hcrnc", as: toHandle },
   hidden: { from: "fHidden", as: toBoolean },
+  link: { from: "hsecLink", as: toHandle },
 };
 
 const SECURITY_SPLIT_SPEC: RowSpec<MnySecuritySplit> = {

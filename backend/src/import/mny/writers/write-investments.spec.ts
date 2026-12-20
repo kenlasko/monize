@@ -202,6 +202,45 @@ describe("writeSecurities", () => {
     expect(securities.insert.mock.calls[0][0]).toHaveLength(2);
   });
 
+  it("writes an option after its underlying, with the underlying's id, whatever order they came in", async () => {
+    const { manager, securities } = doubles();
+
+    const result = await writeSecurities(manager, "user-1", [
+      security({
+        handle: 139,
+        symbol: "GRANT19",
+        name: "Nectar Corporation 2019 Grant",
+        securityType: "EMPLOYEE_OPTION",
+        optionTerms: {
+          underlyingHandle: 138,
+          optionRight: "CALL",
+          strikePrice: 350,
+          expirationDate: "2029-04-16",
+          contractSize: 1,
+          grantDate: "2019-04-16",
+          optionTaxKind: "NSO",
+        },
+      }),
+      security({ handle: 138, symbol: "NECTAR", name: "Nectar Corporation" }),
+    ]);
+
+    const inserted = securities.insert.mock.calls[0][0];
+    expect(inserted.map((row: { symbol: string }) => row.symbol)).toEqual([
+      "NECTAR",
+      "GRANT19",
+    ]);
+    expect(inserted[1]).toMatchObject({
+      securityType: "EMPLOYEE_OPTION",
+      underlyingSecurityId: result.idByHandle.get(138),
+      strikePrice: 350,
+      expirationDate: "2029-04-16",
+      grantDate: "2019-04-16",
+      contractSize: 1,
+      optionTaxKind: "NSO",
+    });
+    expect(inserted[0]).not.toHaveProperty("underlyingSecurityId");
+  });
+
   it("reuses a security the user already has, matched case-insensitively", async () => {
     const { manager, securities } = doubles([
       { id: "existing", symbol: "voo" },

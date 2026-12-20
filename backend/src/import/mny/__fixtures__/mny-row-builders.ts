@@ -144,6 +144,7 @@ export function mnySecurity(overrides: Partial<MnySecurity> = {}): MnySecurity {
     symbol: "VOO",
     name: "Vanguard S&P 500",
     securityType: 0,
+    link: null,
     currency: null,
     hidden: false,
     ...overrides,

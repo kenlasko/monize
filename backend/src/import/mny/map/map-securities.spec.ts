@@ -1,8 +1,13 @@
 import { MappedSecurities } from "../model/mny-import-model";
-import { mnySecurity } from "../__fixtures__/mny-row-builders";
+import {
+  mnyInvestmentDetail,
+  mnySecurity,
+  mnyTransaction,
+} from "../__fixtures__/mny-row-builders";
 import {
   MAX_SECURITY_SYMBOL_LENGTH,
   MapSecuritiesInput,
+  employeeOptionFacts,
   mapSecurities,
   placeholderSymbol,
   stripMarketPrefix,
@@ -423,5 +428,203 @@ describe("mapSecurities market prefixes", () => {
     expect(result.warnings).toContainEqual(
       expect.objectContaining({ code: "duplicateSecuritySymbol" }),
     );
+  });
+});
+
+describe("employee stock options (issue #3166)", () => {
+  // The maintainer's Money Plus file: a grant security (sct 8) linked to a
+  // company stock that was never traded, with grant, vest and expiry rows.
+  const stock = mnySecurity({
+    handle: 138,
+    symbol: "",
+    name: "Nectar Corporation",
+    securityType: 1,
+  });
+  const grant = mnySecurity({
+    handle: 139,
+    symbol: "",
+    name: "Nectar Corporation 2019 Grant",
+    securityType: 8,
+    link: 138,
+  });
+  const events = [
+    mnyTransaction({
+      handle: 1,
+      security: 139,
+      action: 17,
+      date: "2019-04-16",
+    }),
+    mnyTransaction({
+      handle: 2,
+      security: 139,
+      action: 18,
+      date: "2020-04-16",
+    }),
+    mnyTransaction({
+      handle: 3,
+      security: 139,
+      action: 20,
+      date: "2029-04-16",
+    }),
+  ];
+  const details = [
+    mnyInvestmentDetail({ transaction: 1, price: 350, quantity: 50 }),
+    mnyInvestmentDetail({ transaction: 2, price: Number.NaN, quantity: 16 }),
+    mnyInvestmentDetail({ transaction: 3, price: Number.NaN, quantity: 48 }),
+  ];
+  const base = {
+    currencyByHandle: new Map<number, string>(),
+    baseCurrency: "USD",
+  };
+
+  it("reads the grant date, strike and expiry off the events", () => {
+    const facts = employeeOptionFacts(events, details, "moneyPlus");
+
+    expect([...facts]).toEqual([
+      [
+        139,
+        {
+          grantDate: "2019-04-16",
+          strike: 350,
+          expirationDate: "2029-04-16",
+        },
+      ],
+    ]);
+  });
+
+  it("takes the earliest grant and the latest expiry, and ignores other actions", () => {
+    const facts = employeeOptionFacts(
+      [
+        mnyTransaction({
+          handle: 4,
+          security: 139,
+          action: 17,
+          date: "2020-01-01",
+        }),
+        ...events,
+        mnyTransaction({
+          handle: 5,
+          security: 139,
+          action: 20,
+          date: "2030-01-01",
+        }),
+        mnyTransaction({
+          handle: 6,
+          security: 7,
+          action: 1,
+          date: "2020-01-01",
+        }),
+      ],
+      [...details, mnyInvestmentDetail({ transaction: 4, price: 999 })],
+      "moneyPlus",
+    );
+
+    expect(facts.get(139)).toEqual({
+      grantDate: "2019-04-16",
+      strike: 350,
+      expirationDate: "2030-01-01",
+    });
+    expect(facts.has(7)).toBe(false);
+  });
+
+  it("leaves the strike unknown when the grant row carries no price", () => {
+    const facts = employeeOptionFacts(
+      [events[0]],
+      [mnyInvestmentDetail({ transaction: 1, price: 0 })],
+      "moneyPlus",
+    );
+
+    expect(facts.get(139)?.strike).toBeNull();
+  });
+
+  it("imports the grant as an employee option and its never-traded stock as the underlying", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [grant, stock],
+      activeHandles: new Set([139]),
+      employeeOptions: employeeOptionFacts(events, details, "moneyPlus"),
+    });
+
+    expect(result.byHandle.get(138)?.securityType).toBeNull();
+    expect(result.byHandle.get(139)).toMatchObject({
+      securityType: "EMPLOYEE_OPTION",
+      optionTerms: {
+        underlyingHandle: 138,
+        optionRight: "CALL",
+        strikePrice: 350,
+        expirationDate: "2029-04-16",
+        contractSize: 1,
+        grantDate: "2019-04-16",
+        optionTaxKind: "NSO",
+      },
+    });
+  });
+
+  it("types it from the events whatever sct says", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [{ ...grant, securityType: 3 }, stock],
+      activeHandles: new Set([139]),
+      securityTypes: new Map([[3, "BOND"]]),
+      employeeOptions: employeeOptionFacts(events, details, "moneyPlus"),
+    });
+
+    expect(result.byHandle.get(139)?.securityType).toBe("EMPLOYEE_OPTION");
+  });
+
+  it("drops a link to a security the import does not write", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [{ ...grant, link: 404 }],
+      activeHandles: new Set([139]),
+      employeeOptions: employeeOptionFacts(events, details, "moneyPlus"),
+    });
+
+    expect(result.byHandle.get(139)?.optionTerms?.underlyingHandle).toBeNull();
+    expect(
+      result.securities.find((s) => s.handle === 139)?.optionTerms
+        ?.underlyingHandle,
+    ).toBeNull();
+  });
+
+  it("drops a link to another option", () => {
+    const other = mnySecurity({
+      handle: 140,
+      name: "Nectar Corp 2020 Grant",
+      symbol: "",
+      link: 138,
+    });
+    const result = mapSecurities({
+      ...base,
+      securities: [{ ...grant, link: 140 }, other, stock],
+      activeHandles: new Set([139, 140]),
+      employeeOptions: employeeOptionFacts(
+        [
+          ...events,
+          mnyTransaction({
+            handle: 9,
+            security: 140,
+            action: 17,
+            date: "2020-01-01",
+          }),
+        ],
+        details,
+        "moneyPlus",
+      ),
+    });
+
+    expect(result.byHandle.get(139)?.optionTerms?.underlyingHandle).toBeNull();
+    expect(result.byHandle.get(140)?.optionTerms?.underlyingHandle).toBe(138);
+  });
+
+  it("does not pull in the stock of a grant nobody acted on", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [grant, stock],
+      activeHandles: new Set(),
+      employeeOptions: new Map(),
+    });
+
+    expect(result.securities).toEqual([]);
   });
 });

@@ -440,6 +440,20 @@ export interface MappedSecurity {
    * resolve. Matches the QIF importer's convention for auto-created securities.
    */
   readonly skipPriceUpdates: boolean;
+  /** Option terms, for an option security (`docs/specs/stock-options.md` 6.1). */
+  readonly optionTerms?: MappedOptionTerms;
+}
+
+/** An option security's terms, its underlying named by its source handle. */
+export interface MappedOptionTerms {
+  /** The underlying's `SEC.hsec`; null when the file names none this import writes. */
+  readonly underlyingHandle: number | null;
+  readonly optionRight: "CALL" | "PUT" | null;
+  readonly strikePrice: number | null;
+  readonly expirationDate: string | null;
+  readonly contractSize: number | null;
+  readonly grantDate: string | null;
+  readonly optionTaxKind: "NSO" | "ISO" | null;
 }
 
 export interface MappedSecurities {

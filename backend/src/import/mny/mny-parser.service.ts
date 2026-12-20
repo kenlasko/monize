@@ -26,7 +26,11 @@ import {
 } from "./map/map-reference";
 import { mapTransactions } from "./map/map-transactions";
 import { mapClassificationTags } from "./map/map-classifications";
-import { mapSecurities, tradedSecurityHandles } from "./map/map-securities";
+import {
+  employeeOptionFacts,
+  mapSecurities,
+  tradedSecurityHandles,
+} from "./map/map-securities";
 import { securityTypesFor } from "./model/mny-actions";
 import { mapInvestments } from "./map/map-investments";
 import { resolveExchangeRates } from "./writers/write-prices";
@@ -493,6 +497,11 @@ export class MnyParserService {
         tables.investments.lots,
       ),
       securityTypes: securityTypesFor(tables.transactions.actionCodes),
+      employeeOptions: employeeOptionFacts(
+        tables.transactions.transactions,
+        tables.investments.investmentDetails,
+        tables.transactions.actionCodes,
+      ),
     });
     // Investments first, then banking, then the cash sources banking found fed
     // back into the trades. A banking row Money paired with a trade is that

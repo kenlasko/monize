@@ -32,6 +32,7 @@ import {
   MNY_ACTION,
   MNY_UNCONFIRMED_ACTIONS,
   hasInvestmentDetail,
+  isUnconfirmedInvestmentAction,
   mapInvestmentAction,
 } from "./mny-actions";
 
@@ -217,6 +218,10 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
     [MNY_ACTION.TRANSFER_IN, InvestmentAction.TRANSFER_IN],
     [MNY_ACTION.TRANSFER_OUT, InvestmentAction.TRANSFER_OUT],
+    [MNY_ACTION.OPTION_GRANT, InvestmentAction.OPTION_GRANT],
+    [MNY_ACTION.OPTION_VEST, InvestmentAction.OPTION_VEST],
+    [MNY_ACTION.OPTION_EXERCISE, InvestmentAction.OPTION_EXERCISE],
+    [MNY_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
   ])("maps act %p to %s", (act, expected) => {
     expect(mapInvestmentAction(act, "moneyPlus")).toBe(expected);
   });
@@ -269,16 +274,26 @@ describe("mapInvestmentAction", () => {
     ).not.toBe(InvestmentAction.SELL);
   });
 
-  it.each([[6], [17], [18], [20], [99]])(
-    "returns null for the unknown act %p",
-    (act) => {
-      // 17, 18 and 20 occur in real Money Plus files but open and close no
-      // lot, and nothing names them, so nothing says what they do to a
-      // position. They are skipped and warned about rather than guessed at.
-      // (10 sat in this list until issue #1149 named it "Reinvest Interest".)
-      expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
-    },
-  );
+  it.each([[6], [99]])("returns null for the unknown act %p", (act) => {
+    // Skipped and warned about rather than guessed at. (10 sat in this list
+    // until issue #1149 named it "Reinvest Interest"; 17, 18 and 20 until
+    // the maintainer's file named them employee stock option events, #3166.)
+    expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
+  });
+
+  it("reports the employee option exercise (19) as inferred, the measured three as not", () => {
+    // 17, 18 and 20 are measured on a real file; 19 is the gap between them.
+    expect(
+      isUnconfirmedInvestmentAction(MNY_ACTION.OPTION_EXERCISE, "moneyPlus"),
+    ).toBe(true);
+    for (const act of [
+      MNY_ACTION.OPTION_GRANT,
+      MNY_ACTION.OPTION_VEST,
+      MNY_ACTION.OPTION_EXPIRE,
+    ]) {
+      expect(isUnconfirmedInvestmentAction(act, "moneyPlus")).toBe(false);
+    }
+  });
 
   it("maps act 1 to BUY, never SELL", () => {
     // The defect this guards: PR #192's format reference had act 1 as SELL.
@@ -336,6 +351,7 @@ describe("mapInvestmentAction", () => {
       MNY_ACTION.REINVEST_ALT,
       MNY_ACTION.REINVEST_INTEREST,
       MNY_ACTION.CAPITAL_GAIN,
+      MNY_ACTION.OPTION_EXERCISE,
       MNY_ACTION.ST_CAPITAL_GAINS_DIST,
       MNY_ACTION.LT_CAPITAL_GAINS_DIST,
       MNY_ACTION.REDEEM_CD_BOND,

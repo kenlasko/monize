@@ -87,7 +87,7 @@ export async function writeSecurities(
     existing.map((security) => [security.symbol.toUpperCase(), security.id]),
   );
 
-  const rows: Partial<Security>[] = [];
+  const pending: { row: Partial<Security>; security: MappedSecurity }[] = [];
   for (const security of securities) {
     const already = existingIdBySymbol.get(security.symbol.toUpperCase());
     if (already) {
@@ -103,30 +103,75 @@ export async function writeSecurities(
     const id = randomUUID();
     idByHandle.set(security.handle, id);
     existingIdBySymbol.set(security.symbol.toUpperCase(), id);
-    rows.push({
-      id,
-      userId,
-      symbol: security.symbol,
-      name: security.name,
-      // Money's `sct` codes are not stable across releases, so the type is
-      // left for the user rather than guessed (design 6.3), except where a
-      // version's codes are measured (`securityTypesFor`: Money 2000 / 2001
-      // numbering). A source whose format names the type (KMyMoney) supplies
-      // it.
-      securityType: security.securityType ?? null,
-      exchange: null,
-      currencyCode: security.currencyCode,
-      isActive: true,
-      skipPriceUpdates: security.skipPriceUpdates,
+    pending.push({
+      security,
+      row: {
+        id,
+        userId,
+        symbol: security.symbol,
+        name: security.name,
+        // Money's `sct` codes are not stable across releases, so the type is
+        // left for the user rather than guessed (design 6.3), except where a
+        // version's codes are measured (`securityTypesFor`: Money 2000 / 2001
+        // numbering) or the file's events show it (an employee stock option,
+        // `employeeOptionFacts`). A source whose format names the type
+        // (KMyMoney) supplies it.
+        securityType: security.securityType ?? null,
+        exchange: null,
+        currencyCode: security.currencyCode,
+        isActive: true,
+        skipPriceUpdates: security.skipPriceUpdates,
+      },
     });
     created += 1;
   }
 
+  // Every id is assigned by now, so an option's underlying resolves whatever
+  // order the mapper listed them in. An option names its underlying, which is
+  // never an option itself: writing every option after every other row keeps
+  // each underlying ahead of the options on it, whatever the chunking
+  // (fk_securities_underlying_owner).
+  const rows = pending
+    .map(({ row, security }) => ({
+      ...row,
+      ...optionColumns(security, idByHandle),
+    }))
+    .sort(
+      (a, b) =>
+        Number(a.underlyingSecurityId != null) -
+        Number(b.underlyingSecurityId != null),
+    );
   for (const batch of chunk(rows, INSERT_CHUNK_SIZE)) {
     await repo.insert(batch);
   }
 
   return { idByHandle, created, reused };
+}
+
+/**
+ * The option columns of a mapped option security
+ * (`docs/specs/stock-options.md` 6.1), its underlying resolved from the
+ * source handle to the id this import gave it or found it under. Called once
+ * every id is assigned.
+ */
+function optionColumns(
+  security: MappedSecurity,
+  idByHandle: ReadonlyMap<number, string>,
+): Partial<Security> {
+  const terms = security.optionTerms;
+  if (!terms) return {};
+  return {
+    underlyingSecurityId:
+      terms.underlyingHandle === null
+        ? null
+        : (idByHandle.get(terms.underlyingHandle) ?? null),
+    optionRight: terms.optionRight,
+    strikePrice: terms.strikePrice,
+    expirationDate: terms.expirationDate,
+    contractSize: terms.contractSize,
+    grantDate: terms.grantDate,
+    optionTaxKind: terms.optionTaxKind,
+  };
 }
 
 /**

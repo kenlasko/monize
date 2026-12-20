@@ -1270,7 +1270,9 @@ describe("mapInvestments", () => {
         expect(result.warnings).toEqual([]);
       });
 
-      it("reads a Money Plus stock option code as an unknown action", () => {
+      it("reads Money 99's grant code by the Money Plus numbering in a Money Plus file", () => {
+        // 19 is Money 99's grant but Money Plus's (inferred) exercise: the
+        // numbering is the file's, never the code's.
         const result = mapInvestments(
           input({
             transactions: transactionData({
@@ -1281,7 +1283,10 @@ describe("mapInvestments", () => {
           }),
         );
 
-        expect(result.warnings[0].code).toBe("unknownInvestmentAction");
+        expect(result.transactions[0].action).toBe(
+          InvestmentAction.OPTION_EXERCISE,
+        );
+        expect(result.warnings[0].code).toBe("unconfirmedInvestmentAction");
       });
     });
 

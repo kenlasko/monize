@@ -91,11 +91,17 @@ task, check `git log --oneline --all` for work that shipped without its box.
 
 ## Phase 5 -- Money import
 
-- [ ] 5a: Money Plus `act` 17, 18, 20 (and 19, unconfirmed) mapped;
-      `SEC.sct` 8 to `EMPLOYEE_OPTION` with `hsecLink` as underlying and the
-      Grant row's `dPrice` as strike; Money 2000's employee option type to
-      `EMPLOYEE_OPTION`. The maintainer's file previews with no skipped
-      employee row.
+- [x] 5a: Money Plus `act` 17, 18, 20 (and 19, unconfirmed) mapped. A
+      security an employee option event acts on imports as `EMPLOYEE_OPTION`
+      in every Money version (read from the events, not `SEC.sct`, whose
+      codes move between releases), with `hsecLink` as underlying (imported
+      even when never traded), the earliest Grant row's date and `dPrice` as
+      grant date and strike, the latest Expire row's date as expiry, contract
+      size 1 and tax kind NSO. Gate: `test:unit -- src/import/mny` 61 suites,
+      1577 tests; eslint and tsc clean on the import files.
+- [ ] 5a check: the maintainer's file previews with no skipped employee
+      option row (`mny:inspect`), and the German Money 2000 fixture's
+      integration import passes with the option columns.
 - [ ] 5b: the sample file recorded and measured (plan section "The Money
       sample file"), committed as a fixture with its README entry; 36 to 42
       and the option SEC fields mapped; holdings and cash equal to Money's

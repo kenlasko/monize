@@ -1,5 +1,17 @@
-import { MnyLot, MnySecurity, MnyTransaction } from "../model/mny-rows";
-import { MappedSecurities, MappedSecurity } from "../model/mny-import-model";
+import {
+  MnyInvestmentDetail,
+  MnyLot,
+  MnySecurity,
+  MnyTransaction,
+} from "../model/mny-rows";
+import {
+  MappedOptionTerms,
+  MappedSecurities,
+  MappedSecurity,
+} from "../model/mny-import-model";
+import { MnyActionCodes, mapInvestmentAction } from "../model/mny-actions";
+import { OPTION_EVENT_ACTIONS } from "../../../securities/investment-replay.util";
+import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import { isCurrencyPseudoSecurity } from "../model/mny-model";
 import { MnyWarning } from "../model/mny-warnings";
 import type { SecurityType } from "../../../securities/security-enums";
@@ -135,6 +147,86 @@ export interface MapSecuritiesInput {
   readonly activeHandles: ReadonlySet<number>;
   /** `SEC.sct` -> type for this file's version (`securityTypesFor`); absent, none. */
   readonly securityTypes?: ReadonlyMap<number, SecurityType>;
+  /**
+   * The securities employee stock option events act on, with what the events
+   * say about the grant (`employeeOptionFacts`). Each is imported as an
+   * EMPLOYEE_OPTION whatever its `sct`, and the security it links to
+   * (`SEC.hsecLink`) is imported with it as its underlying.
+   */
+  readonly employeeOptions?: ReadonlyMap<number, MnyEmployeeOptionFacts>;
+}
+
+/** What a file's employee stock option events say about one grant. */
+export interface MnyEmployeeOptionFacts {
+  /** The earliest grant row's date; null when the file has no grant row. */
+  readonly grantDate: string | null;
+  /** That grant row's `TRN_INV.dPrice`, where Money keeps the strike. */
+  readonly strike: number | null;
+  /** The latest expiry row's date: Money writes it at grant + term. */
+  readonly expirationDate: string | null;
+}
+
+const EMPLOYEE_OPTION_EVENTS: ReadonlySet<InvestmentAction> = new Set(
+  OPTION_EVENT_ACTIONS,
+);
+
+/**
+ * The securities this file's employee stock option events act on, by `hsec`.
+ * Read from the events rather than `SEC.sct`, whose codes move between
+ * releases (the employee option is `sct` 8 in Money Plus and 7 in Money
+ * 2000): a security only a grant, vest, exercise or expiry acts on is an
+ * employee option in every version.
+ */
+export function employeeOptionFacts(
+  transactions: readonly MnyTransaction[],
+  details: readonly MnyInvestmentDetail[],
+  codes: MnyActionCodes,
+): ReadonlyMap<number, MnyEmployeeOptionFacts> {
+  const priceByTransaction = new Map<number, number>();
+  for (const detail of details) {
+    if (detail.transaction !== null) {
+      priceByTransaction.set(detail.transaction, detail.price);
+    }
+  }
+
+  const facts = new Map<number, MnyEmployeeOptionFacts>();
+  for (const row of transactions) {
+    if (row.security === null) continue;
+    const action = mapInvestmentAction(row.action, codes);
+    if (action === null || !EMPLOYEE_OPTION_EVENTS.has(action)) continue;
+
+    const known = facts.get(row.security) ?? {
+      grantDate: null,
+      strike: null,
+      expirationDate: null,
+    };
+    let next = known;
+    if (
+      action === InvestmentAction.OPTION_GRANT &&
+      row.date !== null &&
+      (known.grantDate === null || row.date < known.grantDate)
+    ) {
+      const price =
+        row.handle === null ? undefined : priceByTransaction.get(row.handle);
+      next = {
+        ...next,
+        grantDate: row.date,
+        strike:
+          price !== undefined && Number.isFinite(price) && price > 0
+            ? price
+            : null,
+      };
+    }
+    if (
+      action === InvestmentAction.OPTION_EXPIRE &&
+      row.date !== null &&
+      (known.expirationDate === null || row.date > known.expirationDate)
+    ) {
+      next = { ...next, expirationDate: row.date };
+    }
+    facts.set(row.security, next);
+  }
+  return facts;
 }
 
 /**
@@ -167,6 +259,21 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
   const securities: MappedSecurity[] = [];
   const byHandle = new Map<number, MappedSecurity>();
   let skipped = 0;
+  const employeeOptions = input.employeeOptions ?? new Map();
+  // A grant's company stock is imported with it even when the file holds no
+  // trade of the stock itself (the maintainer's file: three grants on a
+  // stock never bought in Money).
+  const activeHandles = new Set(input.activeHandles);
+  for (const row of input.securities) {
+    if (
+      row.handle !== null &&
+      row.link !== null &&
+      employeeOptions.has(row.handle) &&
+      input.activeHandles.has(row.handle)
+    ) {
+      activeHandles.add(row.link);
+    }
+  }
 
   for (const row of input.securities) {
     if (row.handle === null) {
@@ -182,7 +289,7 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
       continue;
     }
 
-    if (!input.activeHandles.has(row.handle)) {
+    if (!activeHandles.has(row.handle)) {
       // Never traded and never held: a watch-list entry or a market index Money
       // was tracking quotes for. See the note above `mapSecurities`.
       skipped += 1;
@@ -216,21 +323,67 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
       });
     }
 
+    const option = employeeOptions.get(row.handle);
     const mapped: MappedSecurity = {
       handle: row.handle,
       symbol,
       moneySymbol,
       name: name === "" ? symbol : name,
       currencyCode: securityCurrency(row, input, warnings, name || symbol),
-      securityType: input.securityTypes?.get(row.securityType) ?? null,
+      securityType: option
+        ? "EMPLOYEE_OPTION"
+        : (input.securityTypes?.get(row.securityType) ?? null),
       skipPriceUpdates: generated,
+      ...(option ? { optionTerms: employeeOptionTerms(option, row.link) } : {}),
     };
 
     securities.push(mapped);
     byHandle.set(row.handle, mapped);
   }
 
-  return { securities, byHandle, skipped, warnings };
+  return withResolvedUnderlyings(securities, byHandle, skipped, warnings);
+}
+
+function employeeOptionTerms(
+  facts: MnyEmployeeOptionFacts,
+  link: number | null,
+): MappedOptionTerms {
+  return {
+    underlyingHandle: link,
+    optionRight: "CALL",
+    strikePrice: facts.strike,
+    expirationDate: facts.expirationDate,
+    // An employee option is on one share (spec 6.1); Money keeps no size.
+    contractSize: 1,
+    grantDate: facts.grantDate,
+    // Money records no tax kind; NSO is the spec's default (decision 5).
+    optionTaxKind: "NSO",
+  };
+}
+
+/**
+ * Keeps an option's underlying only when it names a security this import
+ * writes and that is not itself an option, as the security rules require.
+ */
+function withResolvedUnderlyings(
+  securities: readonly MappedSecurity[],
+  byHandle: Map<number, MappedSecurity>,
+  skipped: number,
+  warnings: MnyWarning[],
+): MappedSecurities {
+  const resolved = securities.map((security) => {
+    const terms = security.optionTerms;
+    if (!terms || terms.underlyingHandle === null) return security;
+    const underlying = byHandle.get(terms.underlyingHandle);
+    if (underlying && !underlying.optionTerms) return security;
+    const kept: MappedSecurity = {
+      ...security,
+      optionTerms: { ...terms, underlyingHandle: null },
+    };
+    byHandle.set(security.handle, kept);
+    return kept;
+  });
+  return { securities: resolved, byHandle, skipped, warnings };
 }
 
 function securityCurrency(
