@@ -413,6 +413,7 @@ vi.mock('@/components/transactions/TransactionList', () => ({
       {props.viewToggle}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
       {props.moneyEntryToggle && <span data-testid="money-entry-toggle-requested" />}
+      {props.activeTransactionId && <span data-testid="active-row" data-row={props.activeTransactionId} />}
       {props.inlineEntry && (
         <div data-testid="inline-entry" data-row={props.inlineEntry.rowId ?? 'new'}>
           {props.inlineEntry.render({ selectionMode: false, showAccount: true, showNum: true, showStatus: true, showRunningBalance: false, widths: [] })}
@@ -5464,6 +5465,8 @@ describe('TransactionsPage, Money transaction entry', () => {
       ),
     );
     expect(screen.queryByTestId('modal')).not.toBeInTheDocument();
+    // The register draws the row the dock shows as its current row.
+    expect(screen.getByTestId('active-row')).toHaveAttribute('data-row', mockTransactions[0].id);
   });
 
   it('asks before a row replaces unsaved changes in the docked form', async () => {
@@ -5502,6 +5505,8 @@ describe('TransactionsPage, Money transaction entry', () => {
     await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
     const modal = await screen.findByTestId('modal');
     expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', 'money');
+    // A dialog covers the register, so no row is drawn as the dock's.
+    expect(screen.queryByTestId('active-row')).toBeNull();
   });
 
   describe('Inline mode', () => {

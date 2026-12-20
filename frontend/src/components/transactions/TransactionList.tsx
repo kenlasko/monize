@@ -207,6 +207,12 @@ interface TransactionListProps {
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
   /**
+   * The row open in the form docked beside the register (the Money style's
+   * Transaction Form mode), drawn as the current row for as long as the form
+   * shows it.
+   */
+  activeTransactionId?: string | null;
+  /**
    * Adds foreign-currency columns (paid currency, paid amount, fee paid) for
    * the account-detail Foreign Currency Transaction Fees section.
    */
@@ -296,6 +302,7 @@ export function TransactionList({
   viewToggle,
   showToolbar = true,
   highlightTransactionId,
+  activeTransactionId,
   showFxColumns = false,
   moneyEntryToggle = false,
   inlineEntry,
@@ -1456,6 +1463,7 @@ export function TransactionList({
                       runningBalance={runningBalances.get(transaction.id)}
                       displayAmount={displayAmounts.get(transaction.id)}
                       isDeleting={deletingId === transaction.id}
+                      isActive={!!activeTransactionId && transaction.id === activeTransactionId}
                       formatDate={formatDate}
                       compactDates={compactMobileDates}
                       formatCompactDate={formatCompactDate}

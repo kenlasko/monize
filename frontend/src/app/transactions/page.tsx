@@ -2666,6 +2666,7 @@ function TransactionsContent() {
               categoryLabelMap={filters.categoryLabelMap}
               budgetStatusMap={budgetStatusMap}
               highlightTransactionId={filters.highlightTransactionId}
+              activeTransactionId={dockForm && showForm ? (editingTransaction?.id ?? null) : null}
               moneyEntryToggle
               inlineEntry={
                 inlineForm

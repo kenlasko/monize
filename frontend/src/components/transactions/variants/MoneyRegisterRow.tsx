@@ -63,6 +63,8 @@ export interface MoneyRegisterRowProps {
   budgetStatusMap?: Record<string, CategoryBudgetStatus>;
   isFuture?: boolean;
   isHighlighted?: boolean;
+  /** The row open in the docked form beside the register: Money's current row. */
+  isActive?: boolean;
   scheduled?: ScheduledRegisterRow;
 }
 
@@ -117,6 +119,7 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
   budgetStatusMap,
   isFuture,
   isHighlighted,
+  isActive,
   scheduled,
 }: MoneyRegisterRowProps) {
   const t = useTranslations('transactions');
@@ -147,6 +150,8 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
       data-band={index % 2}
       data-scheduled={scheduled ? 'true' : undefined}
       data-selected={isSelected ? 'true' : undefined}
+      data-active={isActive ? 'true' : undefined}
+      aria-current={isActive ? 'true' : undefined}
       data-money-details={allDetails ? 'all' : 'top'}
       className={`ui-register-row ui-money-register-row group ${HOVER_ROW_ON_PAGE} select-none touch-manipulation align-top ${scheduled ? 'italic' : ''} ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid && !scheduled ? 'opacity-60' : ''} ${onEdit || scheduled ? 'cursor-pointer' : ''} ${isHighlighted ? HIGHLIGHT_FLASH : ''}`}
     >

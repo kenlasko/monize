@@ -92,6 +92,9 @@ sends, stop and report it; do not route the Money layouts around it.
   row. The panel replaces the dialog's state, not `useFormModal`: dirty
   tracking and `UnsavedChangesDialog` still guard switching rows or leaving.
   With nothing loaded the panel shows a new entry, as Money's form did.
+  The register marks the row the panel shows as Money's current row
+  (`activeTransactionId` on `TransactionList`, `aria-current` and
+  `data-active` on `MoneyRegisterRow`), framed like the inline line.
 - Money's split dialog opens on the split editor, whose heading bar carries a
   help icon and the Distribute buttons; the bar is marked
   `data-modal-autofocus-skip` so the dialog's first focus lands on the first

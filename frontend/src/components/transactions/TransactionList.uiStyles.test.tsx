@@ -530,6 +530,14 @@ describe('Money register, Microsoft Money layout', () => {
     expect(screen.queryByRole('button', { name: /hide column/i })).toBeNull();
   });
 
+  it("draws the docked form's row as the current row", () => {
+    const { container } = renderList({ activeTransactionId: rows[1].id });
+    const current = container.querySelectorAll('tbody tr[aria-current="true"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveAttribute('data-active', 'true');
+    expect(payeeCell(container, 1).closest('tr')).toBe(current[0]);
+  });
+
   it('offers Top Line Only and All Details in place of the density button', () => {
     useDensityStore.setState({ densities: { transactions: 'dense' } });
     renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });

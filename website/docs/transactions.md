@@ -39,7 +39,7 @@ A transaction the line cannot hold opens in the full form instead: a transfer be
 
 ![A transaction opened as Money's entry line in the register](images/ui-style-money-entry-inline.png)
 
-**Transaction Form** (on). Transactions are entered in Microsoft Money's form: **Withdrawal**, **Deposit** and **Transfer** tabs, then **Amount**, **Date**, **Pay to** (**From** for a deposit), **Category** with **Split** beside it, **Memo**, **Account**, **Reference Number**, **Tags**, **Status**, attachments and warranties, and **Enter**. On a wide window the form sits beside the register and stays in view as you scroll, and clicking a transaction opens it there; **New** starts another. On a narrower window the form opens in a dialog.
+**Transaction Form** (on). Transactions are entered in Microsoft Money's form: **Withdrawal**, **Deposit** and **Transfer** tabs, then **Amount**, **Date**, **Pay to** (**From** for a deposit), **Category** with **Split** beside it, **Memo**, **Account**, **Reference Number**, **Tags**, **Status**, attachments and warranties, and **Enter**. On a wide window the form sits beside the register and stays in view as you scroll, and clicking a transaction opens it there, with that transaction marked in the register for as long as the form shows it; **New** starts another. On a narrower window the form opens in a dialog.
 
 ![Microsoft Money's transaction form beside the register](images/ui-style-money-entry-form.png)
 
