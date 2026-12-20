@@ -2038,7 +2038,6 @@ function TransactionsContent() {
       layout={inlineColumns ? 'money-inline' : moneyFormLayout ? 'money' : undefined}
       inlineColumns={inlineColumns}
       onMore={inlineColumns ? handleInlineMore : undefined}
-      onNew={handleCreateNew}
       key={`${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${filters.filterAccountIds.join(',')}-${createOnDate || ''}-${createForPayee?.id || ''}-${formDraft?.seq ?? ''}-${formKey}`}
       transaction={editingTransaction}
       duplicateFrom={duplicatingFrom}

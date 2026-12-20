@@ -186,8 +186,6 @@ export interface TransactionFormProps {
    * three draw over the same model and save through it.
    */
   layout?: 'standard' | 'money' | 'money-inline';
-  /** The Money layout's New button: start a new entry in place of this one. */
-  onNew?: () => void;
   /** The `money-inline` layout: which register columns its fields line up under. */
   inlineColumns?: MoneyInlineColumns;
   /**

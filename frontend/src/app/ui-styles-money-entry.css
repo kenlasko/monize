@@ -59,8 +59,7 @@ html[data-ui-style='money'] .ui-money-entry-body {
   border: 1px solid var(--ui-card-border);
 }
 
-/* New on the left, the caption saying what the form holds on the right, */
-/* over a rule.                                                          */
+/* "Edit Transaction" on the right over a rule, while a row is open.      */
 html[data-ui-style='money'] .ui-money-entry-head {
   display: flex;
   align-items: center;

@@ -31,7 +31,7 @@ import {
 } from './useTransactionFormModel';
 
 function TransactionFormFields(props: TransactionFormFieldsProps) {
-  const { layout, onNew, inlineColumns, onMore, transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged } = props;
+  const { layout, inlineColumns, onMore, transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged } = props;
   const model = useTransactionFormModel(props);
   const {
     t,
@@ -273,7 +273,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
         transaction={transaction}
         duplicateFrom={duplicateFrom}
         onCancel={onCancel}
-        onNew={onNew}
         onOpenWarranty={onOpenWarranty}
         onWarrantyLinked={onWarrantyLinked}
         onDeliveriesChanged={onDeliveriesChanged}

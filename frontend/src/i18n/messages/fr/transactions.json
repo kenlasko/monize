@@ -619,7 +619,6 @@
       "withdrawal": "Retrait",
       "deposit": "Dépôt",
       "transfer": "Virement",
-      "new": "Nouvelle",
       "newCaption": "Nouvelle transaction",
       "editCaption": "Modifier la transaction",
       "payTo": "Payer à",

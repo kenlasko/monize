@@ -616,7 +616,9 @@ describe('TransactionForm, Money layout', () => {
     expect(tab('Withdrawal')).toHaveAttribute('aria-pressed', 'true');
     expect(tab('Deposit')).toHaveAttribute('aria-pressed', 'false');
     expect(tab('Transfer')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText('New Transaction')).toBeInTheDocument();
+    // A new entry has no heading and no New button over it.
+    expect(screen.queryByText('New Transaction')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New' })).toBeNull();
     expect(screen.getByText('Pay to')).toBeInTheDocument();
     expect(screen.getByLabelText('Memo')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Split' })).toBeInTheDocument();
@@ -758,11 +760,10 @@ describe('TransactionForm, Money layout', () => {
     );
   });
 
-  it('starts a new entry from New', async () => {
-    const onNew = vi.fn();
-    await renderMoney({ transaction: createExistingTransaction() as any, onNew });
-    fireEvent.click(screen.getByRole('button', { name: 'New' }));
-    expect(onNew).toHaveBeenCalledOnce();
+  it('names an open row Edit Transaction, with no New button', async () => {
+    await renderMoney({ transaction: createExistingTransaction() as any });
+    expect(screen.getByText('Edit Transaction')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New' })).toBeNull();
   });
 
   describe('the split dialog', () => {

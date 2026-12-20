@@ -619,7 +619,6 @@
       "withdrawal": "[XX-Withdrawal-XX]",
       "deposit": "[XX-Deposit-XX]",
       "transfer": "[XX-Transfer-XX]",
-      "new": "[XX-New-XX]",
       "newCaption": "[XX-New Transaction-XX]",
       "editCaption": "[XX-Edit Transaction-XX]",
       "payTo": "[XX-Pay to-XX]",

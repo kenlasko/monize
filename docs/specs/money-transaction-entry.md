@@ -106,8 +106,10 @@ sends, stop and report it; do not route the Money layouts around it.
   split line, not on the icon (focus there opens its tooltip).
 - Layout (second picture): tabs **Withdrawal / Deposit / Transfer** (the
   model's mode plus the amount's sign: Withdrawal and Deposit are the normal
-  mode with a negative or positive amount, Transfer is transfer mode); **New**
-  and the "New Transaction" / "Edit Transaction" caption; Amount (with the
+  mode with a negative or positive amount, Transfer is transfer mode); the
+  "Edit Transaction" caption while a row is open (a new entry has no heading
+  and the form no New button, at the maintainer's request on 2026-12-20: the
+  pane's New transaction and the header's + start one); Amount (with the
   currency control) and Date; **Pay to** (payee); Category with **Split**
   beside it; Memo; Account and Number; Tags; Attachments; Warranties; **Enter**
   and **Cancel**. Enter is the submit; Create & New keeps its keyboard

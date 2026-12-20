@@ -74,7 +74,6 @@ interface TransactionFormMoneyProps {
   transaction?: Transaction;
   duplicateFrom?: Transaction;
   onCancel?: () => void;
-  onNew?: () => void;
   onOpenWarranty?: (warrantyId: string) => void;
   onWarrantyLinked?: () => void;
   onDeliveriesChanged?: () => void;
@@ -99,7 +98,6 @@ export function TransactionFormMoney({
   transaction,
   duplicateFrom,
   onCancel,
-  onNew,
   onOpenWarranty,
   onWarrantyLinked,
   onDeliveriesChanged,
@@ -310,16 +308,14 @@ export function TransactionFormMoney({
       )}
 
       <div className="ui-money-entry-body space-y-3">
-        <div className="ui-money-entry-head">
-          {onNew && (
-            <button type="button" onClick={onNew} className={buttonClassName('outline', 'sm', 'ui-money-entry-new')}>
-              {t('form.money.new')}
-            </button>
-          )}
-          <span className="ui-money-entry-caption">
-            {t(transaction ? 'form.money.editCaption' : 'form.money.newCaption')}
-          </span>
-        </div>
+        {/* A new entry needs no heading: the empty form says it. An open row
+            is named, as the register marks it; the pane's New transaction
+            and the header's + start a new one. */}
+        {transaction && (
+          <div className="ui-money-entry-head">
+            <span className="ui-money-entry-caption">{t('form.money.editCaption')}</span>
+          </div>
+        )}
 
         {isConversionLocked && (
           <p className="text-xs text-gray-500 dark:text-gray-400">{t('form.conversionLockedNote')}</p>

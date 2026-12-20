@@ -619,7 +619,6 @@
       "withdrawal": "Opname",
       "deposit": "Storting",
       "transfer": "Overboeking",
-      "new": "Nieuw",
       "newCaption": "Nieuwe transactie",
       "editCaption": "Transactie bewerken",
       "payTo": "Betalen aan",
