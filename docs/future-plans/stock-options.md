@@ -56,9 +56,13 @@ Money's wording or dialogs differ, what it offered instead is the finding.
 
 - A new file, no password, fictional names only (it is committed as a
   fixture).
-- Four investment accounts, each with an associated cash account: Test
-  Brokerage A (cash 20,000.00 on 1/1/2025), Test Brokerage B (5,000.00), Test
-  Brokerage C (5,000.00), Test Employee Options (0.00).
+- Three investment accounts (Add Account, type "Investment"), each with an
+  associated cash account: Test Brokerage A (cash 20,000.00 on 1/1/2025),
+  Test Brokerage B (5,000.00), Test Brokerage C (5,000.00). The employee
+  grant is its own account type in Money's Add Account wizard ("Employee
+  Stock Option"), which creates the account "Test Employee Options" and the
+  grant together: grant date, quantity, strike, then "Initial Vest x% after n
+  months, Then Another y% every m months, Expire In z years".
 - Stock Test Stock Corp, symbol TSTK, priced 50.00 on 1/2/2024 and 1/2/2025.
 - Options created on first use, underlying TSTK, strike and expiry as named.
 
@@ -79,7 +83,7 @@ Money's wording or dialogs differ, what it offered instead is the finding.
 | 13 | 9/2/2025 | B | Buy to Cover | TSTK | 5 | 45.00 | 1.00 |
 | 14 | 9/15/2025 | B | Transfer Out Short, to C | TSTK | 5 | | |
 | 15 | 10/1/2025 | C | Buy to Cover | TSTK | 5 | 40.00 | 1.00 |
-| 16 | 1/2/2024 | Employee | grant: Test Stock Corp 2024 Grant, employee stock option on TSTK, 100 options, strike 20.00, 25% after 12 months then 25% every 12 months, expiry 1/2/2034 | | 100 | 20.00 | |
+| 16 | 1/2/2024 | Employee | Add Account > Employee Stock Option on TSTK: quantity 100, strike 20.00, Initial Vest 25% after 12 months, Then Another 25% every 12 months, Expire In 10 years | | 100 | 20.00 | |
 | 17 | 3/3/2025 | Employee | Exercise and hold into A, market 50.00 | the grant | 25 | | |
 
 Recorded alongside: whether Money asked for contracts or shares; every
