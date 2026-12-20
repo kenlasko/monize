@@ -13,7 +13,6 @@ touches:
   - frontend/src/components/transactions/TransactionFilterPanel.tsx
   - frontend/src/components/ui/FilterPanelHeader.tsx
   - website/docs/transactions.md
-  - website/docs/images/transaction-filters.png
 ---
 
 ## Decided
