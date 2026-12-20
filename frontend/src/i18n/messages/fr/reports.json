@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Nouveau rapport",
     "standardReport": "Rapport standard",
-    "investmentReport": "Rapport d'investissement"
+    "investmentReport": "Rapport d'investissement",
+    "newStandardReport": "Nouveau rapport standard",
+    "newInvestmentReport": "Nouveau rapport d'investissement"
   },
   "refreshPricesButton": {
     "titleRefresh": "Actualiser les cours des titres",

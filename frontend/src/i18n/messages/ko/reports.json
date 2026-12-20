@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "새 보고서",
     "standardReport": "표준 보고서",
-    "investmentReport": "투자 보고서"
+    "investmentReport": "투자 보고서",
+    "newStandardReport": "새 표준 보고서",
+    "newInvestmentReport": "새 투자 보고서"
   },
   "refreshPricesButton": {
     "titleRefresh": "유가증권 가격 새로 고침",

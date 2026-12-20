@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Nieuw rapport",
     "standardReport": "Standaardrapport",
-    "investmentReport": "Beleggingsrapport"
+    "investmentReport": "Beleggingsrapport",
+    "newStandardReport": "Nieuw standaardrapport",
+    "newInvestmentReport": "Nieuw beleggingsrapport"
   },
   "refreshPricesButton": {
     "titleRefresh": "Waardepapierkoersen vernieuwen",

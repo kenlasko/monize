@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Laporan Baru",
     "standardReport": "Laporan Standar",
-    "investmentReport": "Laporan Investasi"
+    "investmentReport": "Laporan Investasi",
+    "newStandardReport": "Laporan Standar Baru",
+    "newInvestmentReport": "Laporan Investasi Baru"
   },
   "refreshPricesButton": {
     "titleRefresh": "Segarkan harga keamanan dokumen",

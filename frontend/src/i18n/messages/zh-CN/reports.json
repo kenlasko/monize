@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "新建报告",
     "standardReport": "标准报告",
-    "investmentReport": "投资报告"
+    "investmentReport": "投资报告",
+    "newStandardReport": "新建标准报告",
+    "newInvestmentReport": "新建投资报告"
   },
   "refreshPricesButton": {
     "titleRefresh": "刷新证券价格",

@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "新規レポート",
     "standardReport": "標準レポート",
-    "investmentReport": "投資レポート"
+    "investmentReport": "投資レポート",
+    "newStandardReport": "新規標準レポート",
+    "newInvestmentReport": "新規投資レポート"
   },
   "refreshPricesButton": {
     "titleRefresh": "有価証券価格を更新",

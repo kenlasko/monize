@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "新增報表",
     "standardReport": "標準報表",
-    "investmentReport": "投資報表"
+    "investmentReport": "投資報表",
+    "newStandardReport": "新增標準報表",
+    "newInvestmentReport": "新增投資報表"
   },
   "refreshPricesButton": {
     "titleRefresh": "重新整理證券價格",
