@@ -328,13 +328,20 @@ export function Modal({
       if (!modalRef.current) return;
       // Skip the heading's help icon: focus arriving there programmatically
       // reads as keyboard focus and would open the description's tooltip on
-      // every open, which is the paragraph it replaced in another shape.
+      // every open, which is the paragraph it replaced in another shape. A
+      // heading in the body marks itself `data-modal-autofocus-skip` for the
+      // same reason (the split editor's, first in Money's split dialog).
       const focusable = Array.from(
         modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((el) => !el.closest('[data-modal-heading]'));
-      if (focusable.length > 0) {
-        focusable[0].focus();
-      } else {
+      ).filter((el) => !el.closest('[data-modal-heading], [data-modal-autofocus-skip]'));
+      // The first candidate that takes focus: one inside a layout drawn only
+      // at another width (`md:hidden`, the split editor's phone cards) is
+      // `display: none`, and focusing it does nothing.
+      const focused = focusable.some((el) => {
+        el.focus();
+        return document.activeElement === el;
+      });
+      if (!focused) {
         modalRef.current.focus();
       }
     });

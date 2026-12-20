@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@/test/render';
+import { render, screen, fireEvent, act, within } from '@/test/render';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows, toCreateSplitData } from './SplitEditor';
 
 vi.mock('@/lib/format', async (importOriginal) => ({
@@ -70,6 +70,25 @@ describe('SplitEditor', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("keeps the heading bar out of a dialog's first focus", () => {
+    // Money's split dialog opens on this editor; focus landing on the help
+    // icon would open its tooltip every time, and on Distribute would start
+    // nowhere useful (Modal.tsx skips the marked bar).
+    render(
+      <SplitEditor
+        splits={[createSplitRow({ id: 'split-1', amount: -30 }), createSplitRow({ id: 'split-2', amount: -20 })]}
+        onChange={mockOnChange}
+        categories={mockCategories}
+        transactionAmount={-50}
+      />
+    );
+
+    const bar = screen.getByText('Split Details').closest('[data-modal-autofocus-skip]')!;
+    expect(bar).not.toBeNull();
+    expect(bar.querySelector('h4 button')).not.toBeNull();
+    expect(within(bar as HTMLElement).getByRole('button', { name: 'Distribute Evenly' })).toBeInTheDocument();
   });
 
   it('renders split rows', () => {

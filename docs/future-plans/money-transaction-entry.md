@@ -92,6 +92,10 @@ sends, stop and report it; do not route the Money layouts around it.
   row. The panel replaces the dialog's state, not `useFormModal`: dirty
   tracking and `UnsavedChangesDialog` still guard switching rows or leaving.
   With nothing loaded the panel shows a new entry, as Money's form did.
+- Money's split dialog opens on the split editor, whose heading bar carries a
+  help icon and the Distribute buttons; the bar is marked
+  `data-modal-autofocus-skip` so the dialog's first focus lands on the first
+  split line, not on the icon (focus there opens its tooltip).
 - Layout (second picture): tabs **Withdrawal / Deposit / Transfer** (the
   model's mode plus the amount's sign: Withdrawal and Deposit are the normal
   mode with a negative or positive amount, Transfer is transfer mode); **New**
