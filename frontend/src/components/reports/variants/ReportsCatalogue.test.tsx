@@ -3,6 +3,7 @@ import { render, screen } from '@/test/render';
 import userEvent from '@testing-library/user-event';
 import { ReportsCatalogueFolio } from './ReportsCatalogueFolio';
 import { ReportsCataloguePebble } from './ReportsCataloguePebble';
+import { ReportsCatalogueMoney } from './ReportsCatalogueMoney';
 import type { ReportsCatalogueViewProps } from './reports-catalogue-view';
 
 const entry = (id: string, name: string, category: 'spending' | 'income', favourite = false) => ({
@@ -71,5 +72,34 @@ describe('ReportsCataloguePebble', () => {
     render(<ReportsCataloguePebble {...p} />);
     await userEvent.click(screen.getByRole('button', { name: /Income vs Expenses/ }));
     expect(p.onOpen).toHaveBeenCalledWith('c');
+  });
+});
+
+describe('ReportsCatalogueMoney', () => {
+  it('draws a panel per section, each report a line with its description', () => {
+    render(<ReportsCatalogueMoney {...props()} />);
+    expect(screen.getByRole('heading', { name: 'Spending' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Income' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByText('Income vs Expenses description')).toBeInTheDocument();
+  });
+
+  it('opens a report and toggles its favourite separately', async () => {
+    const p = props();
+    render(<ReportsCatalogueMoney {...p} />);
+    await userEvent.click(screen.getByRole('button', { name: /Spending by Payee/ }));
+    expect(p.onOpen).toHaveBeenCalledWith('b');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove from favourites' }));
+    expect(p.onToggleFavourite).toHaveBeenCalled();
+  });
+
+  it('draws one panel when a single section is filtered, and none when nothing matches', () => {
+    const { unmount } = render(
+      <ReportsCatalogueMoney {...props({ groupBySection: false, entries: [entry('a', 'A', 'spending')] })} />,
+    );
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+    unmount();
+    render(<ReportsCatalogueMoney {...props({ entries: [] })} />);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 });

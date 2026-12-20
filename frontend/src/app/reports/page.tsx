@@ -28,9 +28,10 @@ import {
 } from '@/components/reports/report-definitions';
 
 import { useDensityPreference } from '@/store/densityStore';
-import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
+import { renderForStyle, useUiStyle, type EveryStyleVariants } from '@/hooks/useUiStyle';
 import { ReportsCatalogueFolio } from '@/components/reports/variants/ReportsCatalogueFolio';
 import { ReportsCataloguePebble } from '@/components/reports/variants/ReportsCataloguePebble';
+import { ReportsCatalogueMoney } from '@/components/reports/variants/ReportsCatalogueMoney';
 import type { ReportsCatalogueViewProps } from '@/components/reports/variants/reports-catalogue-view';
 import { DensityToggle } from '@/components/ui/DensityToggle';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
@@ -42,14 +43,15 @@ import { CARD_CLASS } from '@/components/ui/Card';
 const logger = createLogger('Reports');
 
 /**
- * Folio and Pebble lay the whole catalogue out themselves (a table of
- * contents, colour blocks); Standard keeps the three density layouts below, so
- * its entry draws nothing here.
+ * Folio, Pebble and Money lay the whole catalogue out themselves (a table of
+ * contents, colour blocks, Money's report panels); Standard keeps the three
+ * density layouts below, so its entry draws nothing here.
  */
-const CATALOGUE_VARIANTS: StyleVariants<ReportsCatalogueViewProps> = {
+const CATALOGUE_VARIANTS: EveryStyleVariants<ReportsCatalogueViewProps> = {
   standard: () => null,
   folio: ReportsCatalogueFolio,
   pebble: ReportsCataloguePebble,
+  money: ReportsCatalogueMoney,
 };
 
 /** The saved reports the page last drew, so a return draws them at once (`page-snapshot.ts`). */
