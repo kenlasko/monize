@@ -29,7 +29,8 @@ Phone, 390x844 at 2x with touch:
 UI styles, desktop 1600x1000, into `website/docs/images/` (the user guide's
 Theme and Colour Theme section, the website's home page and this README all show
 them): `ui-style-folio`, `ui-style-folio-register`, `ui-style-pebble`,
-`ui-style-pebble-register`, each in the style's own palette (Ledger, Studio).
+`ui-style-pebble-register`, `ui-style-money`, `ui-style-money-register`, each in the
+style's own palette (Ledger, Studio, MS Money).
 
 GIFs, from 1440x900 (phone: 390x844) screen recordings:
 `tour.gif` (dashboard, transactions, calendar, investments), `rules.gif` (build a

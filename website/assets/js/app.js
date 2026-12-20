@@ -296,6 +296,7 @@ var GALCATS = [['all','All'],['look','UI styles'],['dashboard','Dashboard'],['mo
 var GALLERY = [
  ['look','ui-style-folio','Folio: the dashboard as a statement'],['look','ui-style-folio-register','Folio: a ledger register'],
  ['look','ui-style-pebble','Pebble: colour blocks'],['look','ui-style-pebble-register','Pebble: day blocks and a side panel'],
+ ['look','ui-style-money','Money: tabs, a section strip and a Common tasks pane'],['look','ui-style-money-register','Money: a gridded register with Payment and Deposit'],
  ['dashboard','dashboard-overview','Dashboard overview'],['dashboard','dashboard-net-worth','Net worth, 12 months'],
  ['dashboard','dashboard-expenses-pie','Expenses by category'],['dashboard','dashboard-income-expenses-bar','Income vs expenses'],
  ['dashboard','dashboard-upcoming-bills','Upcoming bills & deposits'],

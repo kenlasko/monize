@@ -195,18 +195,19 @@ test('the MS Money palette', async () => {
  * Put the demo user in `uiStyle` with that style's own palette, the pair the
  * Preferences picker sets together, and reload so the page boots in it.
  */
-async function useStyle(uiStyle: 'standard' | 'folio' | 'pebble', colorTheme: string): Promise<void> {
+async function useStyle(uiStyle: 'standard' | 'folio' | 'pebble' | 'money', colorTheme: string): Promise<void> {
   await apiFor(page).patch('/users/preferences', { uiStyle, colorTheme });
   await page.reload();
   await waitForReady(page);
 }
 
-// The Folio and Pebble pictures land in the user guide's images, where the
+// The Folio, Pebble and Money pictures land in the user guide's images, where the
 // guide's Theme and Colour Theme section and the website's home page show
 // them; the README links to the same files.
 for (const [style, palette] of [
   ['folio', 'ledger'],
   ['pebble', 'studio'],
+  ['money', 'moneyblue'],
 ] as const) {
   test(`the ${style} UI style`, async () => {
     try {
