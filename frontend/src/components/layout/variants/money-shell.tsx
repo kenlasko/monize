@@ -12,6 +12,7 @@ import type { StyleVariants } from '@/hooks/useUiStyle';
 import { ADMIN_LINKS } from '@/lib/nav-links';
 import { isNavSectionActive } from '@/lib/nav-section';
 import { moneyCanReconcile, moneySectionLinks } from '@/lib/money-sections';
+import { moneyRelatedReports } from '@/lib/money-related-reports';
 
 /**
  * The Money UI style's frame around every page: the section strip under the
@@ -23,7 +24,9 @@ import { moneyCanReconcile, moneySectionLinks } from '@/lib/money-sections';
  * Neither holds data of its own. The strip lists routes the header already
  * offers (`useVisibleNavLinks`), and the rail's tasks are the page's own
  * "new" action (`useMobileAddActionStore`, the same one the tab bar's add
- * button runs), the command palette, and the Help menu's entries.
+ * button runs), the command palette, the built-in reports that read what the
+ * page shows (`moneyRelatedReports`, where Reports is one of the reader's
+ * pages), and the Help menu's entries.
  */
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
@@ -105,9 +108,15 @@ function RailGroup({ id, heading, tasks }: { id: string; heading: string; tasks:
   );
 }
 
-/** The left pane: this page's common tasks, then what to learn about it. */
+/**
+ * The left pane: this page's common tasks, the reports related to it, then
+ * what to learn about it.
+ */
 function MoneyTaskRail() {
   const t = useTranslations('navigation');
+  // Report titles from `reportNames`, the shell's slice of the `reports`
+  // catalog (client-messages.ts).
+  const tReportNames = useTranslations('reportNames');
   const router = useRouter();
   const pathname = usePathname();
   const action = useMobileAddActionStore((s) => s.action);
@@ -154,6 +163,16 @@ function MoneyTaskRail() {
       : []),
   ];
 
+  // Microsoft Money listed a screen's reports under its tasks. A delegate
+  // without the Reports page is offered none.
+  const relatedReports: RailTask[] = visibleNavLinks.some((l) => l.href === '/reports')
+    ? moneyRelatedReports(pathname).map((id) => ({
+        key: `report-${id}`,
+        label: tReportNames(id),
+        href: `/reports/${id}`,
+      }))
+    : [];
+
   const learnTasks: RailTask[] = [
     ...(help.helpForPage ? [help.helpForPage] : []),
     ...help.actions,
@@ -165,6 +184,7 @@ function MoneyTaskRail() {
       className="ui-money-rail hidden w-52 shrink-0 flex-col gap-2 pt-1 pb-6 xl:flex"
     >
       <RailGroup id="money-rail-tasks" heading={t('money.commonTasks')} tasks={commonTasks} />
+      <RailGroup id="money-rail-reports" heading={t('money.relatedReports')} tasks={relatedReports} />
       <RailGroup id="money-rail-learn" heading={t('money.learnAbout')} tasks={learnTasks} />
     </aside>
   );

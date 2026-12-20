@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createElement } from 'react';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { AI_LINKS, NAV_LINKS, TOOLS_LINKS } from '@/lib/nav-links';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
+import { MONEY_RELATED_REPORTS } from '@/lib/money-related-reports';
 import { SHELL_RAIL_VARIANTS, SHELL_STRIP_VARIANTS } from './money-shell';
 
 const nav = vi.hoisted(() => ({ pathname: '/transactions', push: vi.fn() }));
@@ -171,6 +172,48 @@ describe('Money task rail', () => {
     expect(screen.queryByRole('link', { name: 'Balance an account' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Import a statement' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Find anything' })).toBeInTheDocument();
+  });
+
+  describe('Related reports', () => {
+    const section = () => screen.queryByRole('region', { name: 'Related reports' });
+
+    it("lists the reports that read the page's figures, each opening the report", () => {
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      const links = within(section()!).getAllByRole('link');
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(
+        MONEY_RELATED_REPORTS['/transactions'].map((id) => `/reports/${id}`),
+      );
+      expect(within(section()!).getByRole('link', { name: 'Spending by Category' })).toHaveAttribute(
+        'href',
+        '/reports/spending-by-category',
+      );
+    });
+
+    it("follows the page: an account's page lists the account reports", () => {
+      nav.pathname = '/accounts/abc';
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(within(section()!).getByRole('link', { name: 'Net Worth Over Time' })).toHaveAttribute('href', '/reports/net-worth');
+    });
+
+    it('is left out where no report relates to the page, and on the Reports page', () => {
+      nav.pathname = '/settings';
+      const { unmount } = render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(section()).toBeNull();
+      unmount();
+      nav.pathname = '/reports';
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(section()).toBeNull();
+    });
+
+    it('is left out for a reader without the Reports page', () => {
+      visible.value = {
+        ...visible.value,
+        isDelegateView: true,
+        visibleNavLinks: NAV_LINKS.filter((l) => l.href !== '/reports'),
+      };
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(section()).toBeNull();
+    });
   });
 
   it("offers the Help menu's entries under Learn about", () => {
