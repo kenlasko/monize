@@ -14,7 +14,8 @@
  * sets no attribute, so nothing here reaches it.
  *
  * Markers this sheet adds: `ui-money-history(-btn)` (header Back/Forward),
- * `ui-money-rail(-head|-link)` (the task pane), `ui-shell-body` / `ui-shell-main` (the shell's two
+ * `ui-money-strip(-link)` (the Tools strip), `ui-money-rail(-head|-link)`
+ * (the task pane), `ui-shell-body` / `ui-shell-main` (the shell's two
  * wrappers, side by side here from xl). Tables, the register and fields are
  * in ui-styles-money-tables.css.
  */
@@ -54,6 +55,9 @@ html[data-ui-style='money'] {
   --ui-money-tab-foot: color-mix(in oklab, var(--color-blue-500) 70%, var(--color-gray-500));
   --ui-money-tab-on-top: var(--color-blue-400);
   --ui-money-tab-on-foot: var(--color-blue-500);
+  --ui-money-strip: var(--color-blue-500);
+  --ui-money-strip-text: var(--color-white);
+  --ui-money-strip-on: var(--color-amber-200);
   --ui-money-rail-left: var(--color-blue-100);
   --ui-money-rail-right: var(--color-blue-50);
   --ui-money-rail-rule: var(--color-blue-200);
@@ -116,6 +120,8 @@ html.dark[data-ui-style='money'] {
   --ui-money-tab-foot: color-mix(in oklab, var(--color-blue-500) 35%, var(--color-gray-700));
   --ui-money-tab-on-top: color-mix(in oklab, var(--color-blue-500) 80%, var(--color-blue-300));
   --ui-money-tab-on-foot: var(--color-blue-500);
+  --ui-money-strip: var(--color-blue-500);
+  --ui-money-strip-text: var(--color-gray-100);
   --ui-money-rail-left: var(--color-gray-800);
   --ui-money-rail-right: color-mix(in oklab, var(--color-gray-800) 85%, var(--color-blue-500));
   --ui-money-rail-rule: var(--color-gray-700);
@@ -252,6 +258,25 @@ html[data-ui-style='money'] .ui-app-header .ui-nav-link:not(.ui-nav .ui-nav-link
   box-shadow: none;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* ===================================================================== */
+/* The Tools strip under the tabs, on a Tools page.                       */
+/* ===================================================================== */
+
+html[data-ui-style='money'] .ui-money-strip {
+  background-color: var(--ui-money-strip);
+  color: var(--ui-money-strip-text);
+}
+html[data-ui-style='money'] .ui-money-strip-link {
+  color: var(--ui-money-strip-text);
+}
+html[data-ui-style='money'] .ui-money-strip-link:hover {
+  text-decoration: underline;
+}
+html[data-ui-style='money'] .ui-money-strip-link[aria-current='page'] {
+  font-weight: 700;
+  color: var(--ui-money-strip-on);
 }
 
 /* ===================================================================== */

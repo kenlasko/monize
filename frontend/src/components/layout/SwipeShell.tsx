@@ -27,7 +27,7 @@ import { usePushResumeOnSignIn } from '@/hooks/usePushResumeOnSignIn';
 import { useShellNotificationBridge } from '@/hooks/useShellNotificationBridge';
 import { cn } from '@/lib/utils';
 import { renderForStyle, useUiStyle } from '@/hooks/useUiStyle';
-import { SHELL_RAIL_VARIANTS } from './variants/money-shell';
+import { SHELL_RAIL_VARIANTS, SHELL_STRIP_VARIANTS } from './variants/money-shell';
 import { isPublicPath } from '@/lib/public-paths';
 
 // Every public route draws its own sign-in-style screen and has no session, so
@@ -99,6 +99,7 @@ export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellP
       )}
     >
       <AppHeader />
+      {renderForStyle(uiStyle, SHELL_STRIP_VARIANTS, {})}
       <DelegationBanner />
       <HttpWarningBanner httpsHeadersActive={httpsHeadersActive} />
       <BackendDownBanner httpsHeadersActive={httpsHeadersActive} />

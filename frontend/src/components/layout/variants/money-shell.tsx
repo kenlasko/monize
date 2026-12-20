@@ -7,6 +7,7 @@ import { startNewTransaction, useCommandPaletteStore } from '@/store/commandPale
 import { useDemoStore } from '@/store/demoStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
 import { useHelpMenuEntries } from '@/hooks/useHelpMenuEntries';
+import { isNavSectionActive } from '@/lib/nav-section';
 import { useVisibleNavLinks } from '@/hooks/useVisibleNavLinks';
 import type { StyleVariants } from '@/hooks/useUiStyle';
 import { moneyCanReconcile } from '@/lib/money-sections';
@@ -15,12 +16,15 @@ import { moneyRelatedSettings } from '@/lib/money-related-settings';
 
 /**
  * The Money UI style's frame around every page: the task rail down the left
- * edge, after Microsoft Money's "Common tasks" pane. It is drawn from `xl`,
- * where the header shows its tabs; below that the tab bar and drawer
- * navigate, as they do in every style. (A strip of the section's pages under
- * the tabs was dropped: every page it listed is in the header's menus, and the
- * pane's tasks and related settings reach the ones that belong to the page.)
+ * edge, after Microsoft Money's "Common tasks" pane, and on a Tools page a
+ * strip under the tabs listing every Tools page, as Money's navigation bar
+ * listed a section's pages. Both are drawn from `xl`, where the header shows
+ * its tabs; below that the tab bar and drawer navigate, as they do in every
+ * style. (Other sections have no strip: the pane's tasks and related settings
+ * reach the pages that belong to them.)
  *
+ * The strip lists the Tools menu as the header offers it to this reader
+ * (`useVisibleNavLinks().visibleToolsLinks`).
  * The rail holds no data of its own: the page's own "new" action
  * (`useMobileAddActionStore`, the same one the tab bar's add button runs), the
  * command palette, the built-in reports that read what the page shows
@@ -30,6 +34,32 @@ import { moneyRelatedSettings } from '@/lib/money-related-settings';
  */
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+/** On a Tools page, the strip under the tabs: every Tools page, the current one marked. */
+function MoneyToolsStrip() {
+  const t = useTranslations('navigation');
+  const pathname = usePathname();
+  const { visibleToolsLinks } = useVisibleNavLinks();
+  if (!visibleToolsLinks.some((link) => isNavSectionActive(pathname, link.href))) return null;
+
+  return (
+    <nav
+      aria-label={t('tools')}
+      className="ui-money-strip hidden min-h-7 flex-wrap items-center gap-x-1 px-4 sm:px-6 lg:px-12 xl:flex"
+    >
+      {visibleToolsLinks.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          aria-current={isNavSectionActive(pathname, link.href) ? 'page' : undefined}
+          className={`ui-money-strip-link px-2.5 py-1 text-[0.8125rem] ${FOCUS_RING}`}
+        >
+          {t(link.labelKey)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 interface RailTask {
   key: string;
@@ -165,6 +195,14 @@ function MoneyTaskRail() {
     </aside>
   );
 }
+
+export type ShellStripSlotProps = Record<never, never>;
+
+/** The strip under the header; nothing in the styles without one. */
+export const SHELL_STRIP_VARIANTS: StyleVariants<ShellStripSlotProps> = {
+  standard: () => null,
+  money: MoneyToolsStrip,
+};
 
 export type ShellRailSlotProps = Record<never, never>;
 

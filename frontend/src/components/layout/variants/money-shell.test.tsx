@@ -6,7 +6,7 @@ import { AI_LINKS, NAV_LINKS, TOOLS_LINKS } from '@/lib/nav-links';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
 import { MONEY_RELATED_REPORTS } from '@/lib/money-related-reports';
-import { SHELL_RAIL_VARIANTS } from './money-shell';
+import { SHELL_RAIL_VARIANTS, SHELL_STRIP_VARIANTS } from './money-shell';
 import { useDemoStore } from '@/store/demoStore';
 
 const nav = vi.hoisted(() => ({ pathname: '/transactions', push: vi.fn() }));
@@ -51,6 +51,39 @@ beforeEach(() => {
   useMobileAddActionStore.setState({ action: null });
   useDemoStore.setState({ isDemoMode: false });
   useCommandPaletteStore.setState({ open: false, newTransactionRequest: null });
+});
+
+describe('Money Tools strip', () => {
+  it('lists every Tools page on a Tools page, the current one marked', () => {
+    nav.pathname = '/payees/abc';
+    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
+    const strip = screen.getByRole('navigation', { name: 'Tools' });
+    expect(within(strip).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(TOOLS_LINKS.map((l) => l.href));
+    expect(within(strip).getByRole('link', { name: 'Payees' })).toHaveAttribute('aria-current', 'page');
+    expect(within(strip).getByRole('link', { name: 'Categories' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('lists only the Tools pages this reader can reach', () => {
+    nav.pathname = '/payees';
+    visible.value = { ...visible.value, visibleToolsLinks: TOOLS_LINKS.filter((l) => l.href === '/payees' || l.href === '/tags') };
+    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/payees', '/tags']);
+  });
+
+  it('draws nothing outside Tools, where the pane reaches the pages that belong to the page', () => {
+    for (const pathname of ['/transactions', '/investments', '/settings']) {
+      nav.pathname = pathname;
+      const { container, unmount } = render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
+      expect(container, pathname).toBeEmptyDOMElement();
+      unmount();
+    }
+  });
+
+  it('draws nothing in the other styles', () => {
+    nav.pathname = '/payees';
+    const { container } = render(createElement(SHELL_STRIP_VARIANTS.standard, {}));
+    expect(container).toBeEmptyDOMElement();
+  });
 });
 
 describe('Money task rail', () => {
