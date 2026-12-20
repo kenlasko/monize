@@ -878,7 +878,7 @@ export function TransactionList({
           <ListTopToolbar
             densityView={moneyRegister ? undefined : densityView}
             viewToggle={viewToggle}
-            actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} /> : undefined}
+            actions={moneyList ? <MoneyRegisterViewToggle view={densityView} /> : undefined}
           />
         )}
         <EmptyState
@@ -973,8 +973,9 @@ export function TransactionList({
                     <span className="hidden sm:inline">{isExporting ? t('list.export.exporting') : t('list.export.button')}</span>
                   </button>
               )}
-              {/* Money's "Top Line Only" / "All Details" in the density button's place. */}
-              {moneyRegister && <MoneyRegisterViewToggle view={densityView} />}
+              {/* Money's "Top Line Only" / "All Details" in the density button's
+                  place; a phone draws the card at both, so it is not offered there. */}
+              {moneyList && <MoneyRegisterViewToggle view={densityView} />}
             </>
           }
         />

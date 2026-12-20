@@ -521,6 +521,22 @@ describe('Money register, Microsoft Money layout', () => {
     expect(useDensityStore.getState().densities.transactions).toBe('compact');
     expect(screen.queryByTitle('Toggle row density')).toBeNull();
   });
+
+  it.each([
+    ['Top Line Only', 'compact'],
+    ['All Details', 'normal'],
+  ] as const)('draws the phone card on a phone in %s, and offers no view it cannot draw', (_label, density) => {
+    phone.value = true;
+    try {
+      useDensityStore.setState({ densities: { transactions: density } });
+      const { container } = renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+      expect(container.querySelector('.ui-money-register-row')).toBeNull();
+      expect(container.querySelectorAll('.ui-register-card-lead').length).toBeGreaterThan(0);
+      expect(screen.queryByRole('group', { name: 'Register view' })).toBeNull();
+    } finally {
+      phone.value = false;
+    }
+  });
 });
 
 describe('Folio register, category', () => {

@@ -42,7 +42,9 @@
  *   labels its own values. Compact and Dense keep the tier table on a phone,
  *   and so do the foreign-currency fee surfaces (`showFxColumns`) at every
  *   level, since the card does not carry their paid-currency / amount / fee
- *   columns. Every non-phone width keeps it at all three levels. Column
+ *   columns. The Money UI style draws the card at all three levels, since
+ *   its own register cannot fit a phone. Every non-phone width keeps it at
+ *   all three levels. Column
  *   presence in the TIER TABLE is
  *   still never density-dependent: the exception swaps one layout for another,
  *   it does not add or remove a column from the table this file describes.
