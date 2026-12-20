@@ -530,6 +530,19 @@ describe('Money register, Microsoft Money layout', () => {
     expect(screen.queryByRole('button', { name: /hide column/i })).toBeNull();
   });
 
+  // A phone draws the standard register, so it keeps the standard table's
+  // Columns menu and the reader's hidden columns.
+  it('keeps the Columns menu and the hidden columns on a phone', () => {
+    phone.value = true;
+    try {
+      useHiddenColumnsStore.getState().setHidden('transactions', ['refNumber']);
+      renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+      expect(screen.getByRole('button', { name: /columns/i })).toBeInTheDocument();
+    } finally {
+      phone.value = false;
+    }
+  });
+
   it("draws the docked form's row as the current row", () => {
     const { container } = renderList({ activeTransactionId: rows[1].id });
     const current = container.querySelectorAll('tbody tr[aria-current="true"]');

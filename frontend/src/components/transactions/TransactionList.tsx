@@ -685,12 +685,13 @@ export function TransactionList({
     showAll: showAllColumns,
     hideable,
   } = useHiddenColumns('transactions');
-  // Microsoft Money's register has fixed columns, so the Money style offers
-  // no Columns menu and no header "Hide column". The menu is the only way to
-  // bring a column back, so the reader's hidden set is not applied there
-  // either: a column hidden in another style is drawn, and comes back hidden
-  // on returning to it.
-  const fixedColumns = uiStyle === 'money';
+  // Microsoft Money's register has fixed columns, so the Money register
+  // offers no Columns menu and no header "Hide column". The menu is the only
+  // way to bring a column back, so the reader's hidden set is not applied
+  // there either: a column hidden in another style is drawn, and comes back
+  // hidden on returning to it. Only the Money register: on a phone and with
+  // the FX columns the standard table is drawn, and keeps its menu.
+  const fixedColumns = moneyRegister;
   const hiddenColumns = fixedColumns ? NO_HIDDEN_COLUMNS : chosenHiddenColumns;
   const isChosenVisible = fixedColumns ? () => true : isChosenVisibleColumn;
   const hideableColumns = useMemo<ColumnChooserItem<HideableColumn<'transactions'>>[]>(
