@@ -508,16 +508,26 @@ describe('Money register, Microsoft Money layout', () => {
     expect(headers(container)).not.toContain('Account');
   });
 
-  it('drops Num, C and the memo line the reader has hidden', () => {
+  // Microsoft Money's register had fixed columns: the Money style offers no
+  // Columns menu, the only way back for a hidden column, so it does not apply
+  // the columns the reader hid in another style either.
+  it('draws its fixed columns whatever the reader hid in another style', () => {
     useDensityStore.setState({ densities: { transactions: 'normal' } });
     useHiddenColumnsStore.getState().setHidden('transactions', ['refNumber', 'status', 'description']);
     const { container } = renderList();
-    expect(headers(container)).toEqual(['Date', 'Payee / Category / Memo', 'Payment', 'Deposit', 'Balance', 'Actions']);
+    expect(headers(container)).toEqual(['Num', 'Date', 'Payee / Category / Memo', 'C', 'Payment', 'Deposit', 'Balance', 'Actions']);
     const lines = Array.from(payeeCell(container, 1).children).map((line) => line.textContent);
-    expect(lines).toEqual(['Grocery Store', 'Groceries']);
-    container.querySelectorAll('tbody tr.ui-register-row').forEach((row) =>
-      expect(row.children).toHaveLength(6),
-    );
+    expect(lines).toEqual(['Grocery Store', 'Groceries', 'Weekly shop']);
+    // The reader's choice is kept for the other styles.
+    expect([...(useHiddenColumnsStore.getState().columns.transactions ?? [])].sort()).toEqual(['description', 'refNumber', 'status']);
+  });
+
+  it('offers no Columns menu, and no Hide column on a long-pressed header', () => {
+    renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+    expect(screen.queryByRole('button', { name: /columns/i })).toBeNull();
+    const numHeader = screen.getAllByRole('columnheader').find((th) => th.textContent?.startsWith('Num'))!;
+    fireEvent.contextMenu(numHeader);
+    expect(screen.queryByRole('button', { name: /hide column/i })).toBeNull();
   });
 
   it('offers Top Line Only and All Details in place of the density button', () => {

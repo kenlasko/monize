@@ -244,6 +244,9 @@ const NO_DAY_NET: ReadonlyMap<string, RegisterFigure> = new Map();
 
 const NO_SCHEDULED_ROWS: ReadonlyArray<ScheduledRegisterRow> = [];
 const NO_SCHEDULED_OCCURRENCES: ReadonlyArray<AppliedForecastOccurrence> = [];
+// The Money style's fixed columns: nothing hidden, nothing hideable.
+const NO_HIDDEN_COLUMNS: ReadonlySet<HideableColumn<'transactions'>> = new Set();
+const NO_HIDEABLE_COLUMNS: ReadonlyArray<ColumnChooserItem<HideableColumn<'transactions'>>> = [];
 
 export function TransactionList({
   transactions,
@@ -668,13 +671,21 @@ export function TransactionList({
   // the set as a prop). A hidden column's header and cells are absent from the
   // DOM at every width, never hidden by a class; the tiers decide the rest.
   const {
-    hidden: hiddenColumns,
-    isVisible: isChosenVisible,
+    hidden: chosenHiddenColumns,
+    isVisible: isChosenVisibleColumn,
     hide: hideColumn,
     show: showColumn,
     showAll: showAllColumns,
     hideable,
   } = useHiddenColumns('transactions');
+  // Microsoft Money's register has fixed columns, so the Money style offers
+  // no Columns menu and no header "Hide column". The menu is the only way to
+  // bring a column back, so the reader's hidden set is not applied there
+  // either: a column hidden in another style is drawn, and comes back hidden
+  // on returning to it.
+  const fixedColumns = uiStyle === 'money';
+  const hiddenColumns = fixedColumns ? NO_HIDDEN_COLUMNS : chosenHiddenColumns;
+  const isChosenVisible = fixedColumns ? () => true : isChosenVisibleColumn;
   const hideableColumns = useMemo<ColumnChooserItem<HideableColumn<'transactions'>>[]>(
     () => {
       const labels: Record<HideableColumn<'transactions'>, string> = {
@@ -700,7 +711,7 @@ export function TransactionList({
     [onSortChange],
   );
   const { headerHandlers, sheet: columnHeaderSheet } = useColumnHeaderActions({
-    columns: hideableColumns,
+    columns: fixedColumns ? NO_HIDEABLE_COLUMNS : hideableColumns,
     onHide: hideColumn,
     onHeaderClick: handleHideableHeaderClick,
   });
@@ -980,8 +991,9 @@ export function TransactionList({
             <>
               {/* The one way to bring a hidden column back, so it is first and
                   always drawn; its trigger carries the count of hidden ones. */}
-              {/* Pebble's block list has no columns or row density to set. */}
-              {!pebbleList && (
+              {/* Pebble's block list has no columns or row density to set,
+                  and Money's register has fixed columns. */}
+              {!pebbleList && !fixedColumns && (
                 <ColumnChooserMenu
                   columns={hideableColumns}
                   hidden={hiddenColumns}
