@@ -13,12 +13,15 @@ const HEAD = `${MONEY_REGISTER_HEAD_CELL} text-xs font-medium`;
 /**
  * The Money register's header row, in Microsoft Money's order: Num, Date,
  * Payee (with Category and Memo under it in "All Details"), C, Payment,
- * Deposit, Balance, then Monize's row actions. Each sortable column sorts as
+ * Deposit, Balance, then Monize's row actions. A register of more than one
+ * account leads with Account, as Money's all-accounts view did; like the
+ * standard register's, that column is structural, never hidden. Each sortable column sorts as
  * it does in the standard register; Num and C keep the long-press "Hide
  * column" sheet of the columns they are.
  */
 export function MoneyRegisterHead({
   allDetails,
+  showAccount,
   hidden,
   showRunningBalance,
   sort,
@@ -31,6 +34,8 @@ export function MoneyRegisterHead({
   onToggleCompactDates,
 }: {
   allDetails: boolean;
+  /** The register spans more than one account (`!isSingleAccountView`). */
+  showAccount: boolean;
   hidden: ReadonlySet<string>;
   showRunningBalance: boolean;
   sort?: TransactionSort;
@@ -55,6 +60,11 @@ export function MoneyRegisterHead({
             className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus-visible:ring-blue-500 h-4 w-4 cursor-pointer align-middle"
           />
         </th>
+      )}
+      {showAccount && (
+        <RegisterHeader field="account" sort={sort} onSortChange={onSortChange} className={`${HEAD} text-left`}>
+          {t('list.header.account')}
+        </RegisterHeader>
       )}
       {shows('refNumber') && (
         <RegisterHeader
@@ -126,10 +136,12 @@ export function MoneyRegisterHead({
 
 /** How many columns the Money register draws, for a full-width row's colSpan. */
 export function moneyRegisterColumnCount({
+  showAccount,
   hidden,
   showRunningBalance,
   selectionMode,
 }: {
+  showAccount: boolean;
   hidden: ReadonlySet<string>;
   showRunningBalance: boolean;
   selectionMode?: boolean;
@@ -137,6 +149,7 @@ export function moneyRegisterColumnCount({
   // Date, Payee, Payment, Deposit and Actions always; the rest when drawn.
   return 5
     + (selectionMode ? 1 : 0)
+    + (showAccount ? 1 : 0)
     + (hidden.has('refNumber') ? 0 : 1)
     + (hidden.has('status') ? 0 : 1)
     + (showRunningBalance ? 1 : 0);

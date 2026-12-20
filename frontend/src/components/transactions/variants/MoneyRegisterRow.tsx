@@ -68,13 +68,13 @@ export interface MoneyRegisterRowProps {
 
 /**
  * One row of the Money register, laid out as Microsoft Money's was: Num,
- * Date, Payee, C, Payment, Deposit, Balance, then Monize's row actions.
- * "Top Line Only" keeps every row to that one line; "All Details" writes the
- * category under the payee and the memo under that, inside the payee cell,
- * so the columns stay where they are. The reader's hidden columns drop Num,
- * C, the category line or the memo line; the account (on a register of more
- * than one), tags and attachments ride on the detail lines, so nothing a
- * standard row says is lost.
+ * Date, Payee, C, Payment, Deposit, Balance, then Monize's row actions, led
+ * by Account on a register of more than one account. "Top Line Only" keeps
+ * every row to that one line; "All Details" writes the category under the
+ * payee and the memo under that, inside the payee cell, so the columns stay
+ * where they are. The reader's hidden columns drop Num, C, the category line
+ * or the memo line; tags and attachments ride on the detail lines, so nothing
+ * a standard row says is lost.
  */
 export const MoneyRegisterRow = memo(function MoneyRegisterRow({
   transaction,
@@ -126,7 +126,7 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
   const shows = (id: string) => !hidden.has(id);
   const cell = MONEY_REGISTER_CELL;
 
-  const showAccount = !isSingleAccountView && !!transaction.account?.name;
+  const showAccount = !isSingleAccountView;
   const showCategory = shows('category');
   const memo = shows('description') ? transaction.description : null;
   const tags = shows('tags') && transaction.tags && transaction.tags.length > 0 ? transaction.tags : null;
@@ -163,6 +163,13 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
           )}
         </td>
       )}
+      {showAccount && (
+        <td className={`${cell} ui-money-register-account-cell whitespace-nowrap text-sm ${isVoid ? 'line-through' : ''}`}>
+          <div className="truncate max-w-[10rem]" title={transaction.account?.name || undefined}>
+            {transaction.account?.name || '-'}
+          </div>
+        </td>
+      )}
       {shows('refNumber') && (
         <td className={`${cell} ui-money-register-num whitespace-nowrap text-sm ${isVoid ? 'line-through' : ''}`}>
           <div className="truncate max-w-[6rem]" title={transaction.referenceNumber || undefined}>
@@ -197,13 +204,8 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
           {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
           {rowHasDeliveries(transaction) && <DeliveryStatusBadge transaction={transaction} />}
         </div>
-        {allDetails && (showAccount || showCategory) && (
+        {allDetails && showCategory && (
           <div className="ui-money-register-detail flex items-center gap-2 min-w-0 overflow-hidden">
-            {showAccount && (
-              <span className="ui-money-register-account truncate flex-none max-w-[40%]">
-                {transaction.account!.name}
-              </span>
-            )}
             {showCategory && (
               <span className="min-w-0 overflow-hidden">
                 <RegisterCategoryContent

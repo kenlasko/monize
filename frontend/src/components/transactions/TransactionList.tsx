@@ -1108,6 +1108,7 @@ export function TransactionList({
             ) : moneyList ? (
               <MoneyRegisterHead
                 allDetails={moneyAllDetails}
+                showAccount={!isSingleAccountView}
                 hidden={hiddenColumns}
                 showRunningBalance={showRunningBalance}
                 sort={sort}
@@ -1378,7 +1379,7 @@ export function TransactionList({
                       {/* In the wrapped phone layout every header and body row
                           spans one column, so the divider does too; the tier
                           table keeps its full-width span. */}
-                      <td colSpan={wrapped ? 1 : moneyList ? moneyRegisterColumnCount({ hidden: hiddenColumns, showRunningBalance, selectionMode }) : colCount} className="px-0 py-0">
+                      <td colSpan={wrapped ? 1 : moneyList ? moneyRegisterColumnCount({ showAccount: !isSingleAccountView, hidden: hiddenColumns, showRunningBalance, selectionMode }) : colCount} className="px-0 py-0">
                         <div className="flex items-center gap-3 px-4 py-1.5">
                           <div className="flex-1 border-t border-blue-300 dark:border-blue-700" />
                           <span className="text-xs font-medium text-blue-500 dark:text-blue-400 uppercase tracking-wider whitespace-nowrap">{t('list.today')}</span>

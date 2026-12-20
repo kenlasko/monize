@@ -489,10 +489,22 @@ describe('Money register, Microsoft Money layout', () => {
     expect(lines).toEqual(['Grocery Store', 'Groceries', 'Weekly shop']);
   });
 
-  it('names the account on the category line of a register of more than one account', () => {
-    useDensityStore.setState({ densities: { transactions: 'normal' } });
+  it.each([
+    ['Top Line Only', 'compact'],
+    ['All Details', 'normal'],
+  ] as const)('leads a register of more than one account with an Account column (%s)', (_label, density) => {
+    useDensityStore.setState({ densities: { transactions: density } });
     const { container } = renderList({ isSingleAccountView: false, startingBalance: undefined });
-    expect(payeeCell(container, 1).children[1].textContent).toBe('ChequingGroceries');
+    expect(headers(container)[0]).toBe('Account');
+    const row = container.querySelectorAll('tbody tr.ui-register-row')[1];
+    expect(row.children[0].textContent).toBe('Chequing');
+    // The column says it, so the detail line no longer repeats it.
+    if (density === 'normal') expect(payeeCell(container, 1).children[1].textContent).toBe('Groceries');
+  });
+
+  it('draws no Account column on one account, where every row would repeat the page title', () => {
+    const { container } = renderList({ isSingleAccountView: true });
+    expect(headers(container)).not.toContain('Account');
   });
 
   it('drops Num, C and the memo line the reader has hidden', () => {
