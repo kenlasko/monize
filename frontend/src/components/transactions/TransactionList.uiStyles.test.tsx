@@ -7,13 +7,14 @@ import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 import { useAuthStore } from '@/store/authStore';
 
 /**
- * The register under the Folio and Pebble UI styles. Standard is covered by
- * the rest of the register's suite; these pin what each style adds: Folio's
- * date group rows, Payment / Deposit split and totals footer; Pebble's day
- * blocks and the selected-row inspector with the actions a row already has.
+ * The register under the Folio, Pebble and Money UI styles. Standard is
+ * covered by the rest of the register's suite; these pin what each style
+ * adds: Folio's date group rows, Payment / Deposit split and totals footer;
+ * Pebble's day blocks and the selected-row inspector with the actions a row
+ * already has; Money's Payment / Deposit split beside a Date column.
  */
 
-const style = vi.hoisted(() => ({ value: 'standard' as 'standard' | 'folio' | 'pebble' }));
+const style = vi.hoisted(() => ({ value: 'standard' as 'standard' | 'folio' | 'pebble' | 'money' }));
 // Counts the row figures (not the inspector's `display` one) drawn, so a test
 // can tell which rows re-rendered.
 const rowFigureRenders = vi.hoisted(() => ({ count: 0 }));
@@ -412,6 +413,40 @@ describe('Folio register', () => {
     const { container } = renderList({ sort: payeeSort, rowsSort: payeeSort });
     expect(container.querySelector('th[scope="colgroup"]')).toBeNull();
     expect(container.querySelector('tfoot')).toBeNull();
+  });
+});
+
+describe('Money register', () => {
+  beforeEach(() => {
+    style.value = 'money';
+  });
+
+  it('splits the signed amount into Payment and Deposit', () => {
+    const { container } = renderList();
+    const body = container.querySelectorAll('tbody tr.ui-register-row');
+    expect(body[0].querySelector('.ui-register-deposit')?.textContent).toBe('$200.00');
+    expect(body[0].querySelector('.ui-register-payment')?.textContent).toBe('');
+    expect(body[1].querySelector('.ui-register-payment')?.textContent).toBe('$50.00');
+  });
+
+  it('keeps the Date column, as Microsoft Money did, with no date group rows, totals or legend', () => {
+    const { container } = renderList();
+    expect(container.querySelector('th[scope="colgroup"]')).toBeNull();
+    expect(container.querySelector('tfoot')).toBeNull();
+    expect(container.querySelector('.ui-register-legend')).toBeNull();
+    expect(screen.getAllByText('2024-01-15').length).toBeGreaterThan(0);
+    expect(within(container.querySelector('thead')!).getByText('Date')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['one account', true],
+    ['every account', false],
+  ])('draws a header cell for every row cell, so no column shifts (%s)', (_label, single) => {
+    const { container } = renderList({ isSingleAccountView: single });
+    const headerCells = container.querySelectorAll('thead tr:last-child > th').length;
+    const rowsDrawn = container.querySelectorAll('tbody tr.ui-register-row');
+    expect(rowsDrawn.length).toBeGreaterThan(0);
+    rowsDrawn.forEach((row) => expect(row.children).toHaveLength(headerCells));
   });
 });
 

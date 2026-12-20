@@ -10,6 +10,7 @@ export const COLOR_THEMES = [
   'default',
   'latte',
   'msmoney',
+  'moneyblue',
   'newspaper',
   'burgundy',
   'nord',

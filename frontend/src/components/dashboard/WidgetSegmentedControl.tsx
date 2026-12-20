@@ -43,7 +43,7 @@ export function WidgetSegmentedControl<T extends string>({
 }: WidgetSegmentedControlProps<T>) {
   return (
     <div
-      className={cn('flex flex-wrap gap-2', className)}
+      className={cn('ui-widget-seg flex flex-wrap gap-2', className)}
       role="group"
       aria-label={ariaLabel}
     >
@@ -56,7 +56,7 @@ export function WidgetSegmentedControl<T extends string>({
           aria-label={option.icon ? option.label : undefined}
           title={option.icon ? option.label : undefined}
           className={cn(
-            'text-sm font-medium rounded-md transition-colors motion-reduce:transition-none',
+            'ui-widget-seg-btn text-sm font-medium rounded-md transition-colors motion-reduce:transition-none',
             option.icon ? 'px-2 py-1.5' : 'px-3 py-1.5',
             value === option.value
               ? 'bg-blue-600 text-white'

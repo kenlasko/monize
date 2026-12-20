@@ -41,7 +41,7 @@ import { Badge } from '@/components/ui/Badge';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ScheduledRowBadge } from '@/components/transactions/ScheduledRowBadge';
 import type { ScheduledRegisterRow } from '@/lib/scheduled-register-rows';
-import type { UiStyle } from '@/lib/ui-styles';
+import { registerSplitsAmount, type UiStyle } from '@/lib/ui-styles';
 
 /**
  * The default for `hidden`: nothing hidden. A module constant so a caller
@@ -296,9 +296,10 @@ export interface TransactionRowProps {
    */
   hideMemo?: boolean;
   /**
-   * The active UI style. Only 'folio' changes this row: Payment and Deposit
-   * columns in place of Amount, the memo inline after the payee, a status
-   * mark, and ruled money columns. Anything else draws the standard row.
+   * The active UI style. Only 'folio' and 'money' change this row
+   * (`registerSplitsAmount`): Payment and Deposit columns in place of Amount,
+   * the memo inline after the payee, a status mark, and ruled money columns.
+   * Anything else draws the standard row.
    */
   uiStyle?: UiStyle;
   /** The list draws this row's date as a group row above it, so the Date cell is omitted. */
@@ -362,9 +363,9 @@ export const TransactionRow = memo(function TransactionRow({
   groupedByDate = false,
   scheduled,
 }: TransactionRowProps) {
-  // Folio splits Amount into Payment / Deposit; the foreign-currency fee
-  // surface keeps its own columns, so it keeps one Amount.
-  const splitAmount = uiStyle === 'folio' && !showFxColumns;
+  // Folio and Money split Amount into Payment / Deposit; the foreign-currency
+  // fee surface keeps its own columns, so it keeps one Amount.
+  const splitAmount = registerSplitsAmount(uiStyle) && !showFxColumns;
   const compactPadding = registerDateColumnPadding(compactDates);
   // True for every column not hidden, structural ones included; the register
   // column guard reads the `isVisible('<id>') &&` gates out of this file.

@@ -1,8 +1,8 @@
-# UI styles: Standard, Folio and Pebble as selectable looks over every colour theme
+# UI styles: Standard, Folio, Pebble and Money as selectable looks over every colour theme
 
 > Companion task list: [`ui-styles-tasks.md`](./ui-styles-tasks.md).
 
-Status: **built; one ongoing task.** Phases 1 and 2 merged in PR #2303 (a55bf8505, 2026-11-21). What remains is UIS-10, moving the hand-rolled tables onto `TABLE_CLASS` (section 4.3), and open question 1. The source designs are the "Monize UI directions" canvas: its *Ledger* page became **Folio**, its *Contemporary* page became **Pebble**. The two styles were first built as `classic` and `modern` and renamed to `folio` and `pebble` on 2026-11-21 (the mockup file names keep the old word).
+Status: **built; one ongoing task.** Phases 1 and 2 merged in PR #2303 (a55bf8505, 2026-11-21). Phase 3, the Money style (section 4.4), was added on `feat/ui-style-money`. What remains is UIS-10, moving the hand-rolled tables onto `TABLE_CLASS` (section 4.3), and open question 1. The source designs are the "Monize UI directions" canvas: its *Ledger* page became **Folio**, its *Contemporary* page became **Pebble**. The two styles were first built as `classic` and `modern` and renamed to `folio` and `pebble` on 2026-11-21 (the mockup file names keep the old word).
 
 ## 1. Goal
 
@@ -60,6 +60,16 @@ The mockups live in the "Monize UI directions" canvas (`project/*.dc.html`).
 ### 4.3 Coverage still to widen
 
 About 140 `<table>` elements do not use `TABLE_CLASS` / `TH_CLASS` and miss the Folio ruling; `SortableHeader` deliberately does not take `TH_CLASS`. Move them as their screens are touched.
+
+## 4.4 Phase 3: the Money style
+
+Discussion #2946 asked for a Microsoft Money look as an optional fourth style; the source design is the "Monize MS Money style" canvas. What it adds, and where:
+
+- **Palette.** `moneyblue`, labelled **MS Money**, is Money's companion (`UI_STYLE_COMPANION_PALETTE`); the older parchment-and-green palette keeps its stored id `msmoney` but is labelled **Greenback**, since the stored id is in users' preferences and a rename would need a data migration.
+- **Shell.** `HEADER_HISTORY_VARIANTS` (Back and Forward) and `HEADER_HOME_TAB_VARIANTS` (a Home tab) in `components/layout/variants/header-controls.tsx`; `SHELL_STRIP_VARIANTS` (the section's pages, from `lib/money-sections.ts`) and `SHELL_RAIL_VARIANTS` (Common tasks: the page's own new actions from `useMobileAddActionStore`, the command palette, Reconcile, Import, then the page's help) in `components/layout/variants/money-shell.tsx`, rendered by `SwipeShell` inside the page wrapper so a style switch never remounts the page. Strip and rail appear from `xl`; below it Money keeps every style's menus.
+- **Look.** `app/ui-styles-money.css` (Tahoma, header gradient, tabs, strip, rail, panel title bars, bevelled buttons, settings section title bars) and `app/ui-styles-money-tables.css` (gridded tables and register, sunken fields), ramp tokens only.
+- **Register.** Money splits the amount into Payment and Deposit (`registerSplitsAmount`) but keeps the Date column and does not group by day (`registerGroupsByDate` is Folio's alone).
+- **Not built:** the design's entry form docked under the register (Money keeps the transaction dialog), and account balances in the task pane (they would be a second derivation of `FavouriteAccounts`' figures).
 
 ## 5. Open questions
 

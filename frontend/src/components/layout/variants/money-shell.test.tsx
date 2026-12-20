@@ -1,0 +1,143 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createElement } from 'react';
+import { fireEvent, screen } from '@testing-library/react';
+import { render } from '@/test/render';
+import { AI_LINKS, NAV_LINKS, TOOLS_LINKS } from '@/lib/nav-links';
+import { useCommandPaletteStore } from '@/store/commandPaletteStore';
+import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
+import { SHELL_RAIL_VARIANTS, SHELL_STRIP_VARIANTS } from './money-shell';
+
+const nav = vi.hoisted(() => ({ pathname: '/transactions', push: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useRouter: () => ({ push: nav.push, back: vi.fn(), forward: vi.fn() }),
+}));
+
+const visible = vi.hoisted(() => ({
+  value: {
+    isDelegateView: false,
+    visibleNavLinks: [] as typeof NAV_LINKS,
+    visibleToolsLinks: [] as typeof TOOLS_LINKS,
+    visibleAiLinks: [] as typeof AI_LINKS,
+    showAiMenu: true,
+  },
+}));
+vi.mock('@/hooks/useVisibleNavLinks', () => ({ useVisibleNavLinks: () => visible.value }));
+
+const helpForPage = vi.fn();
+const searchHelp = vi.fn();
+vi.mock('@/hooks/useHelpMenuEntries', () => ({
+  useHelpMenuEntries: () => ({
+    helpForPage: { key: 'helpForPage', label: 'Help on this page', onClick: helpForPage, Icon: () => null },
+    actions: [{ key: 'search', label: 'Search help', onClick: searchHelp, Icon: () => null }],
+    links: [],
+  }),
+}));
+
+const owner = Symbol('page');
+
+beforeEach(() => {
+  nav.pathname = '/transactions';
+  nav.push.mockClear();
+  visible.value = {
+    isDelegateView: false,
+    visibleNavLinks: NAV_LINKS,
+    visibleToolsLinks: TOOLS_LINKS,
+    visibleAiLinks: AI_LINKS,
+    showAiMenu: true,
+  };
+  useMobileAddActionStore.setState({ action: null });
+  useCommandPaletteStore.setState({ open: false, newTransactionRequest: null });
+});
+
+describe('Money section strip', () => {
+  it("lists the section's pages and marks the current one", () => {
+    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
+    const strip = screen.getByRole('navigation', { name: 'Pages in this section' });
+    expect(strip).toHaveClass('ui-money-strip');
+    expect(screen.getByRole('link', { name: 'Transactions' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Reconcile' })).toHaveAttribute('href', '/reconcile');
+    expect(screen.getByRole('link', { name: 'Rules' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('lists the Tools entries on a Tools page', () => {
+    nav.pathname = '/payees';
+    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
+    expect(screen.getAllByRole('link')).toHaveLength(TOOLS_LINKS.length);
+  });
+
+  it('draws nothing in the other styles', () => {
+    const { container } = render(createElement(SHELL_STRIP_VARIANTS.standard, {}));
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('Money task rail', () => {
+  it("offers the page's own new action first, then Find, Reconcile and Import", () => {
+    const run = vi.fn();
+    useMobileAddActionStore.setState({ action: { owner, label: 'New bill', run } });
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    const tasks = screen.getByRole('region', { name: 'Common tasks' });
+    const names = Array.from(tasks.querySelectorAll('li')).map((li) => li.textContent);
+    expect(names).toEqual(['New bill', 'Find anything', 'Balance an account', 'Import a statement']);
+    fireEvent.click(screen.getByRole('button', { name: 'New bill' }));
+    expect(run).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Find anything' }));
+    expect(useCommandPaletteStore.getState().open).toBe(true);
+  });
+
+  it("lists each choice of a page whose new button is a menu", () => {
+    const first = vi.fn();
+    useMobileAddActionStore.setState({
+      action: {
+        owner,
+        label: 'New',
+        run: first,
+        choices: () => [
+          { key: 'cash', label: 'Cash transaction', run: first },
+          { key: 'trade', label: 'Trade', run: vi.fn() },
+        ],
+      },
+    });
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    expect(screen.getByRole('button', { name: 'Cash transaction' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trade' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New' })).toBeNull();
+  });
+
+  it('falls back to a new transaction on a page that registered no action', () => {
+    nav.pathname = '/reports';
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    fireEvent.click(screen.getByRole('button', { name: 'New transaction' }));
+    expect(useCommandPaletteStore.getState().newTransactionRequest).toEqual({ payee: null });
+    expect(nav.push).toHaveBeenCalledWith('/transactions');
+  });
+
+  it('offers a delegate without Transactions, Tools or reconciling none of those tasks', () => {
+    visible.value = {
+      ...visible.value,
+      isDelegateView: true,
+      visibleNavLinks: NAV_LINKS.filter((l) => l.href === '/bills'),
+      visibleToolsLinks: [],
+    };
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    expect(screen.queryByRole('button', { name: 'New transaction' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Balance an account' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Import a statement' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Find anything' })).toBeInTheDocument();
+  });
+
+  it("offers the Help menu's entries under Learn about", () => {
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    expect(screen.getByRole('region', { name: 'Learn about' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Help on this page' }));
+    expect(helpForPage).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Search help' }));
+    expect(searchHelp).toHaveBeenCalled();
+  });
+
+  it('draws nothing in the other styles', () => {
+    const { container } = render(createElement(SHELL_RAIL_VARIANTS.standard, {}));
+    expect(container).toBeEmptyDOMElement();
+  });
+});

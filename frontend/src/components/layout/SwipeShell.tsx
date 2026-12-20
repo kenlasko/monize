@@ -26,6 +26,8 @@ import { useScrollToTopOnNavigation } from '@/hooks/useScrollToTopOnNavigation';
 import { usePushResumeOnSignIn } from '@/hooks/usePushResumeOnSignIn';
 import { useShellNotificationBridge } from '@/hooks/useShellNotificationBridge';
 import { cn } from '@/lib/utils';
+import { renderForStyle, useUiStyle } from '@/hooks/useUiStyle';
+import { SHELL_RAIL_VARIANTS, SHELL_STRIP_VARIANTS } from './variants/money-shell';
 import { isPublicPath } from '@/lib/public-paths';
 
 // Every public route draws its own sign-in-style screen and has no session, so
@@ -49,6 +51,7 @@ interface SwipeShellProps {
 
 export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellProps) {
   const pathname = usePathname();
+  const uiStyle = useUiStyle();
   const { contentRef, currentIndex, totalPages, isSwipePage } = useSwipeNavigation();
   // Land at the top of the page on forward tab/swipe navigation so the
   // title and action buttons are always in view. Back/Forward keep their
@@ -96,6 +99,7 @@ export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellP
       )}
     >
       <AppHeader />
+      {renderForStyle(uiStyle, SHELL_STRIP_VARIANTS, {})}
       <DelegationBanner />
       <HttpWarningBanner httpsHeadersActive={httpsHeadersActive} />
       <BackendDownBanner httpsHeadersActive={httpsHeadersActive} />
@@ -109,7 +113,13 @@ export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellP
       <SwipeIndicator currentIndex={currentIndex} totalPages={totalPages} isSwipePage={isSwipePage} />
       {/* Keeps a page's last row clear of the fixed tab bar. */}
       <div ref={contentRef} className="pb-(--tab-bar-space)">
-        {children}
+        {/* Always these two wrappers, so a change of UI style swaps only the
+            rail slot (a pane in Money, nothing elsewhere) and never remounts
+            the page. Money's sheet lays them side by side from xl. */}
+        <div className="ui-shell-body">
+          {renderForStyle(uiStyle, SHELL_RAIL_VARIANTS, {})}
+          <div className="ui-shell-main">{children}</div>
+        </div>
       </div>
       <MobileTabBar />
       <AiChatBubble />

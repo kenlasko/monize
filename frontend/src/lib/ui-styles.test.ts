@@ -5,6 +5,8 @@ import {
   UI_STYLE_COMPANION_PALETTE,
   UI_STYLE_PALETTES,
   paletteAfterStyleChange,
+  registerGroupsByDate,
+  registerSplitsAmount,
 } from './ui-styles';
 
 describe('UI style palettes', () => {
@@ -20,7 +22,7 @@ describe('UI style palettes', () => {
     );
   });
 
-  it.each(['folio', 'pebble'] as const)('%s lists its companion first', (style) => {
+  it.each(['folio', 'pebble', 'money'] as const)('%s lists its companion first', (style) => {
     expect(UI_STYLE_PALETTES[style][0]).toBe(UI_STYLE_COMPANION_PALETTE[style]);
   });
 
@@ -36,12 +38,25 @@ describe('paletteAfterStyleChange', () => {
     expect(paletteAfterStyleChange('folio', 'studio')).toBe('ledger');
     expect(paletteAfterStyleChange('standard', 'studio')).toBe('default');
     expect(paletteAfterStyleChange('standard', 'ledger')).toBe('default');
+    expect(paletteAfterStyleChange('money', 'default')).toBe('moneyblue');
+    expect(paletteAfterStyleChange('money', 'studio')).toBe('moneyblue');
+    expect(paletteAfterStyleChange('standard', 'moneyblue')).toBe('default');
   });
 
   it('keeps an accessibility palette under every style', () => {
-    for (const style of ['standard', 'folio', 'pebble'] as const) {
+    for (const style of UI_STYLES) {
       expect(paletteAfterStyleChange(style, 'highcontrast')).toBe('highcontrast');
       expect(paletteAfterStyleChange(style, 'colorblind')).toBe('colorblind');
     }
+  });
+});
+
+describe('register layout per style', () => {
+  it('splits the amount into Payment and Deposit in Folio and Money only', () => {
+    expect(UI_STYLES.filter(registerSplitsAmount)).toEqual(['folio', 'money']);
+  });
+
+  it('prints the date as a group row in Folio only: Money keeps its Date column', () => {
+    expect(UI_STYLES.filter(registerGroupsByDate)).toEqual(['folio']);
   });
 });

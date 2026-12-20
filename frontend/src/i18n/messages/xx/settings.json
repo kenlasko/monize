@@ -225,6 +225,10 @@
       "pebble": {
         "name": "[XX-Pebble-XX]",
         "description": "[XX-Bold type, rounded colour blocks and pill-shaped controls.-XX]"
+      },
+      "money": {
+        "name": "[XX-Money-XX]",
+        "description": "[XX-After Microsoft Money: tabs, a common tasks pane, gridded registers and Tahoma.-XX]"
       }
     },
     "colorThemeLabel": "[XX-Colour theme-XX]",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "[XX-Default-XX]",
       "latte": "[XX-Latte-XX]",
-      "msmoney": "[XX-MS Money-XX]",
+      "msmoney": "[XX-Greenback-XX]",
+      "moneyblue": "[XX-MS Money-XX]",
       "newspaper": "[XX-Newspaper-XX]",
       "burgundy": "[XX-Burgundy-XX]",
       "nord": "[XX-Nord-XX]",

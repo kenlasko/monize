@@ -12,6 +12,7 @@
   "institutions": "[XX-Institutions-XX]",
   "tags": "[XX-Tags-XX]",
   "rules": "[XX-Rules-XX]",
+  "reconcile": "[XX-Reconcile-XX]",
   "warranties": "[XX-Warranties-XX]",
   "emailReceipts": "[XX-Email Receipts-XX]",
   "taxes": "[XX-Taxes-XX]",
@@ -84,5 +85,16 @@
     "trigger": "[XX-Search or jump to-XX]"
   },
   "quickAdd": "[XX-Quick Add-XX]",
-  "accountButton": "[XX-{name}, settings-XX]"
+  "accountButton": "[XX-{name}, settings-XX]",
+  "money": {
+    "back": "[XX-Back-XX]",
+    "forward": "[XX-Forward-XX]",
+    "sectionPages": "[XX-Pages in this section-XX]",
+    "railLabel": "[XX-Tasks-XX]",
+    "commonTasks": "[XX-Common tasks-XX]",
+    "learnAbout": "[XX-Learn about-XX]",
+    "find": "[XX-Find anything-XX]",
+    "balanceAccount": "[XX-Balance an account-XX]",
+    "importStatement": "[XX-Import a statement-XX]"
+  }
 }

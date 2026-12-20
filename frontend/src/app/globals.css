@@ -12,6 +12,8 @@
 @import "./ui-styles-reports.css";
 @import "./ui-styles-lists.css";
 @import "./ui-styles-settings.css";
+@import "./ui-styles-money.css";
+@import "./ui-styles-money-tables.css";
 
 /* Custom theme extensions */
 @theme {

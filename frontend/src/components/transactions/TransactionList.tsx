@@ -61,6 +61,7 @@ import {
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
+import { registerGroupsByDate, registerSplitsAmount } from '@/lib/ui-styles';
 import {
   balanceByDate,
   hasNewerPage,
@@ -504,11 +505,12 @@ export function TransactionList({
     onEdit?.(transaction);
   }, [onEdit, openScheduled]);
 
-  // The Folio register: Payment / Deposit columns and the date as a group
-  // row. The foreign-currency fee surface keeps its own columns and its Date
-  // column. Its two money columns are one more than a phone's register has
-  // room for at the default inset, so it takes the `wide` scale's.
-  const splitAmount = uiStyle === 'folio' && !showFxColumns;
+  // The Folio and Money registers: Payment / Deposit columns (and, in Folio,
+  // the date as a group row). The foreign-currency fee surface keeps its own
+  // columns and its Date column. Its two money columns are one more than a
+  // phone's register has room for at the default inset, so it takes the
+  // `wide` scale's.
+  const splitAmount = registerSplitsAmount(uiStyle) && !showFxColumns;
   const { cellPadding, headerPadding } = useTableDensity(density, splitAmount ? 'wide' : 'default');
 
   // Pebble draws the register as a list of rows with a selected-row inspector
@@ -790,8 +792,9 @@ export function TransactionList({
   const sortedByDate = isSortedByDate(dataSort);
   const showRunningBalance =
     (isSingleAccountView || startingBalance !== undefined) && sortedByDate;
-  // Group rows only mean something while the rows run in date order.
-  const groupedByDate = splitAmount && sortedByDate;
+  // Group rows only mean something while the rows run in date order. Money
+  // splits the amount but keeps its Date column.
+  const groupedByDate = splitAmount && registerGroupsByDate(uiStyle) && sortedByDate;
   // Description is drawn whenever the rows on THIS page leave it room, not
   // from a fixed register width (issue #2992): the fit measures it after each
   // commit and on every resize. The key is everything that moves the other

@@ -1,0 +1,512 @@
+/*
+ * The Money UI style: the look of Microsoft Money's later releases. A sky-blue
+ * header with the sections as tabs along its foot, a navy strip of the
+ * section's pages under them, a "Common tasks" pane down the left, Tahoma
+ * at a dense size, panels under a blue title bar, gridded registers and
+ * square, bevelled controls.
+ *
+ * Same rules as ui-styles.css (read its header): every colour is a gray/blue
+ * ramp token or a color-mix of one (plus the stock amber ramp for Money's
+ * yellow selection, which no palette redefines), so Money works over any
+ * palette and looks most like itself over its companion, `moneyblue`.
+ * Marker classes in @layer components; unlayered rules only where a
+ * primitive's own utility must yield, always scoped to a marker. Standard
+ * sets no attribute, so nothing here reaches it.
+ *
+ * Markers this sheet adds: `ui-money-history(-btn)` (header Back/Forward),
+ * `ui-money-strip(-link)` (the section strip), `ui-money-rail(-head|-link)`
+ * (the task pane), `ui-shell-body` / `ui-shell-main` (the shell's two
+ * wrappers, side by side here from xl). Tables, the register and fields are
+ * in ui-styles-money-tables.css.
+ */
+
+/* ===================================================================== */
+/* Tokens                                                                 */
+/* ===================================================================== */
+
+html[data-ui-style='money'] {
+  /* Tahoma is Money's face. It ships with Windows, so it is named rather
+     than downloaded; elsewhere Verdana (its wider sibling) or the system
+     sans takes its place. */
+  --font-sans: Tahoma, Verdana, 'Segoe UI', 'DejaVu Sans', system-ui, sans-serif;
+  --ui-font-display: var(--font-sans);
+
+  --radius-sm: 0.125rem;
+  --radius-md: 0.1875rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.25rem;
+
+  --ui-radius-card: 0.25rem;
+  --ui-radius-control: 0.1875rem;
+  --ui-radius-field: 0;
+  --ui-radius-dialog: 0.25rem;
+  --ui-radius-pill: 0.125rem;
+
+  --ui-card-border: var(--color-blue-200);
+  --shadow-card: none;
+
+  /* The chrome. */
+  --ui-money-header-top: var(--color-blue-300);
+  --ui-money-header-foot: color-mix(in oklab, var(--color-blue-300) 85%, var(--color-blue-400));
+  --ui-money-header-rule: var(--color-blue-500);
+  --ui-money-brand: var(--color-blue-800);
+  --ui-money-tab-top: color-mix(in oklab, var(--color-blue-500) 65%, var(--color-gray-400));
+  --ui-money-tab-foot: color-mix(in oklab, var(--color-blue-500) 70%, var(--color-gray-500));
+  --ui-money-tab-on-top: var(--color-blue-400);
+  --ui-money-tab-on-foot: var(--color-blue-500);
+  --ui-money-strip: var(--color-blue-500);
+  --ui-money-strip-text: var(--color-white);
+  --ui-money-strip-on: var(--color-amber-200);
+  --ui-money-rail-left: var(--color-blue-100);
+  --ui-money-rail-right: var(--color-blue-50);
+  --ui-money-rail-rule: var(--color-blue-200);
+  --ui-money-rail-head: var(--color-blue-700);
+  --ui-money-link: var(--color-blue-600);
+
+  /* Panels and their title bars. */
+  --ui-money-panel: color-mix(in oklab, var(--color-blue-50) 45%, var(--color-white));
+  --ui-money-title-top: var(--color-blue-200);
+  --ui-money-title-foot: color-mix(in oklab, var(--color-blue-200) 70%, var(--color-blue-100));
+  --ui-money-title-text: var(--color-blue-700);
+  --ui-money-heading: var(--color-blue-700);
+
+  /* Controls: the grey face of a Windows button, a sunken white field. */
+  --ui-money-face-top: var(--color-white);
+  --ui-money-face-foot: var(--color-gray-100);
+  --ui-money-face-edge: var(--color-gray-400);
+  /* The classic Windows push button: a face, and a two-pixel bevel of
+     highlight and light (top, left) against shadow and dark shadow
+     (bottom, right). Neutralised below where the browser can. */
+  --ui-money-btn-face: var(--color-gray-200);
+  --ui-money-btn-light: var(--color-gray-100);
+  --ui-money-btn-hilite: var(--color-white);
+  --ui-money-btn-shadow: var(--color-gray-400);
+  --ui-money-btn-dark: var(--color-gray-800);
+  --ui-money-btn-text: var(--color-gray-900);
+  --ui-money-face-text: var(--color-gray-900);
+  --ui-money-default-ring: var(--color-blue-500);
+}
+
+/* A Windows button face is grey, not the palette's tinted grey: keep each
+   ramp step's lightness and drop most of its chroma, so the bevel still
+   follows the palette (and High contrast's ramp) step for step. Browsers
+   without relative colour keep the ramp as it is. */
+@supports (color: oklch(from white l c h)) {
+  html[data-ui-style='money'] {
+    --ui-money-btn-face: oklch(from var(--color-gray-200) l calc(c * 0.2) h);
+    --ui-money-btn-light: oklch(from var(--color-gray-100) l calc(c * 0.2) h);
+    --ui-money-btn-shadow: oklch(from var(--color-gray-400) l calc(c * 0.2) h);
+    --ui-money-btn-dark: oklch(from var(--color-gray-800) l calc(c * 0.2) h);
+  }
+  html.dark[data-ui-style='money'] {
+    --ui-money-btn-face: oklch(from var(--color-gray-700) l calc(c * 0.3) h);
+    --ui-money-btn-light: oklch(from var(--color-gray-600) l calc(c * 0.3) h);
+    --ui-money-btn-hilite: oklch(from var(--color-gray-500) l calc(c * 0.3) h);
+    --ui-money-btn-shadow: oklch(from var(--color-gray-900) l calc(c * 0.3) h);
+    --ui-money-btn-dark: oklch(from var(--color-gray-950) l calc(c * 0.3) h);
+  }
+}
+
+html.dark[data-ui-style='money'] {
+  --ui-card-border: color-mix(in oklab, var(--color-blue-500) 55%, var(--color-gray-700));
+  --shadow-card-dark: none;
+
+  --ui-money-header-top: color-mix(in oklab, var(--color-blue-500) 70%, var(--color-gray-800));
+  --ui-money-header-foot: color-mix(in oklab, var(--color-blue-500) 55%, var(--color-gray-800));
+  --ui-money-header-rule: var(--color-gray-950);
+  --ui-money-brand: var(--color-gray-100);
+  --ui-money-tab-top: color-mix(in oklab, var(--color-blue-500) 45%, var(--color-gray-700));
+  --ui-money-tab-foot: color-mix(in oklab, var(--color-blue-500) 35%, var(--color-gray-700));
+  --ui-money-tab-on-top: color-mix(in oklab, var(--color-blue-500) 80%, var(--color-blue-300));
+  --ui-money-tab-on-foot: var(--color-blue-500);
+  --ui-money-strip: var(--color-blue-500);
+  --ui-money-strip-text: var(--color-gray-100);
+  --ui-money-rail-left: var(--color-gray-800);
+  --ui-money-rail-right: color-mix(in oklab, var(--color-gray-800) 85%, var(--color-blue-500));
+  --ui-money-rail-rule: var(--color-gray-700);
+  --ui-money-rail-head: var(--color-blue-300);
+  --ui-money-link: var(--color-blue-400);
+
+  --ui-money-panel: var(--color-gray-800);
+  --ui-money-title-top: color-mix(in oklab, var(--color-blue-500) 55%, var(--color-gray-800));
+  --ui-money-title-foot: color-mix(in oklab, var(--color-blue-500) 45%, var(--color-gray-800));
+  --ui-money-title-text: var(--color-gray-100);
+  --ui-money-heading: var(--color-blue-300);
+
+  --ui-money-face-top: var(--color-gray-700);
+  --ui-money-face-foot: color-mix(in oklab, var(--color-gray-700) 70%, var(--color-gray-800));
+  --ui-money-face-edge: var(--color-gray-500);
+  /* Windows had no night mode: the same bevel, a step down the ramp. */
+  --ui-money-btn-face: var(--color-gray-700);
+  --ui-money-btn-light: var(--color-gray-600);
+  --ui-money-btn-hilite: var(--color-gray-500);
+  --ui-money-btn-shadow: var(--color-gray-900);
+  --ui-money-btn-dark: var(--color-gray-950);
+  --ui-money-btn-text: var(--color-gray-100);
+  --ui-money-face-text: var(--color-gray-100);
+  --ui-money-default-ring: var(--color-blue-400);
+}
+
+/* Money is a dense desktop program: the whole interface steps down an
+   eighth, the way a browser's zoom would, so every rem-based space shrinks
+   with the type. A percentage, so a reader's own larger default still
+   scales it. Breakpoints are unaffected (media queries read the initial
+   size, not this one). */
+html[data-ui-style='money'] {
+  font-size: 87.5%;
+}
+
+/* next/font sets Inter on <body> by class; out-rank it. */
+html[data-ui-style='money'] body {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===================================================================== */
+/* Headings: Money's page titles are large, light and navy.               */
+/* ===================================================================== */
+
+@layer components {
+  html[data-ui-style='money'] :is(h1, h2, h3) {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+  }
+}
+html[data-ui-style='money'] .ui-page-title {
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ui-money-heading);
+}
+
+/* ===================================================================== */
+/* The header: sky gradient, the wordmark in navy, tabs along its foot.   */
+/* ===================================================================== */
+
+html[data-ui-style='money'] .ui-app-header {
+  background-color: var(--ui-money-header-top);
+  background-image: linear-gradient(180deg, var(--ui-money-header-top), var(--ui-money-header-foot));
+  backdrop-filter: none;
+  border-bottom: 0;
+}
+html[data-ui-style='money'] .ui-wordmark {
+  font-size: 1.25rem;
+  color: var(--ui-money-brand);
+}
+html[data-ui-style='money'] .ui-wordmark:hover {
+  color: var(--ui-money-brand);
+}
+
+html[data-ui-style='money'] .ui-money-history-btn:hover {
+  background-color: color-mix(in oklab, var(--color-white) 30%, transparent);
+}
+
+/* The search box is a sunken field. */
+html[data-ui-style='money'] .ui-app-header .ui-search-trigger {
+  height: 1.75rem;
+  border-radius: 0;
+  border-color: var(--color-gray-400);
+  border-top-color: var(--color-gray-500);
+  background-color: var(--color-white);
+  color: var(--color-gray-600);
+}
+html.dark[data-ui-style='money'] .ui-app-header .ui-search-trigger {
+  border-color: var(--color-gray-600);
+  background-color: var(--color-gray-900);
+  color: var(--color-gray-300);
+}
+
+/* The tabs stand on the header's foot, so the lit one runs into the strip. */
+html[data-ui-style='money'] .ui-nav {
+  align-self: stretch;
+  align-items: flex-end;
+  column-gap: 2px;
+}
+html[data-ui-style='money'] .ui-nav > * {
+  margin-inline: 0;
+}
+html[data-ui-style='money'] .ui-nav .ui-nav-link {
+  padding: 0.3125rem 0.875rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+  font-weight: 400;
+  color: var(--color-white);
+  background-color: var(--ui-money-tab-foot);
+  background-image: linear-gradient(180deg, var(--ui-money-tab-top), var(--ui-money-tab-foot));
+}
+html[data-ui-style='money'] .ui-nav .ui-nav-link:hover {
+  color: var(--color-white);
+  background-image: linear-gradient(180deg, var(--ui-money-tab-on-top), var(--ui-money-tab-foot));
+}
+html[data-ui-style='money'] .ui-nav .ui-nav-link:is([aria-current='page'], [data-active]) {
+  font-weight: 700;
+  color: var(--color-white);
+  background-color: var(--ui-money-tab-on-foot);
+  background-image: linear-gradient(180deg, var(--ui-money-tab-on-top), var(--ui-money-tab-on-foot));
+  box-shadow: none;
+}
+
+/* The reader's name, at the right, is a plain link in navy. */
+html[data-ui-style='money'] .ui-app-header .ui-nav-link:not(.ui-nav .ui-nav-link) {
+  color: var(--ui-money-brand);
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ===================================================================== */
+/* The section strip under the tabs.                                      */
+/* ===================================================================== */
+
+html[data-ui-style='money'] .ui-money-strip {
+  background-color: var(--ui-money-strip);
+  color: var(--ui-money-strip-text);
+}
+html[data-ui-style='money'] .ui-money-strip-link {
+  color: var(--ui-money-strip-text);
+}
+html[data-ui-style='money'] .ui-money-strip-link:hover {
+  text-decoration: underline;
+}
+html[data-ui-style='money'] .ui-money-strip-link[aria-current='page'] {
+  font-weight: 700;
+  color: var(--ui-money-strip-on);
+}
+
+/* ===================================================================== */
+/* The task rail beside the page.                                         */
+/* ===================================================================== */
+
+@media (width >= 80rem) {
+  html[data-ui-style='money'] .ui-shell-body {
+    display: flex;
+    align-items: stretch;
+    min-height: calc(100dvh - 5.75rem);
+  }
+  html[data-ui-style='money'] .ui-shell-main {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+html[data-ui-style='money'] .ui-money-rail {
+  background-image: linear-gradient(90deg, var(--ui-money-rail-left), var(--ui-money-rail-right));
+  border-right: 1px solid var(--ui-money-rail-rule);
+}
+html[data-ui-style='money'] .ui-money-rail-head {
+  color: var(--ui-money-rail-head);
+}
+html[data-ui-style='money'] .ui-money-rail-link {
+  color: var(--ui-money-link);
+}
+html[data-ui-style='money'] .ui-money-rail-link:hover {
+  text-decoration: underline;
+}
+
+/* ===================================================================== */
+/* Panels: a pale blue body under a gradient title bar.                   */
+/* ===================================================================== */
+
+@layer components {
+  html[data-ui-style='money'] .ui-card {
+    background-color: var(--ui-money-panel);
+  }
+}
+
+/* A widget's header becomes the panel's title bar, edge to edge. The card
+   loses its padding to the bar and gives it back to the body below. */
+html[data-ui-style='money'] .ui-card:has(> .ui-widget-head) {
+  padding: 0 0 0.75rem;
+  overflow: hidden;
+}
+html[data-ui-style='money'] .ui-card:has(> .ui-widget-head) > :not(.ui-widget-head) {
+  margin-inline: 0.75rem;
+}
+html[data-ui-style='money'] .ui-widget-head {
+  margin-bottom: 0.625rem;
+  padding: 0.25rem 0.625rem;
+  align-items: center;
+  background-color: var(--ui-money-title-foot);
+  background-image: linear-gradient(180deg, var(--ui-money-title-top), var(--ui-money-title-foot));
+  border-bottom: 1px solid var(--ui-card-border);
+}
+html[data-ui-style='money'] .ui-widget-head :is(h2, h3, .ui-widget-title) {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ui-money-title-text);
+}
+html[data-ui-style='money'] .ui-widget-puck {
+  display: none;
+}
+
+/* A settings section names itself in its first heading; in Money that
+   heading is the panel's title bar, across the card's p-6 padding. */
+html[data-ui-style='money'] .ui-settings-main .ui-card.p-6 > h2:first-child {
+  margin: -1.5rem -1.5rem 1rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ui-money-title-text);
+  background-color: var(--ui-money-title-foot);
+  background-image: linear-gradient(180deg, var(--ui-money-title-top), var(--ui-money-title-foot));
+  border-bottom: 1px solid var(--ui-card-border);
+  border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+}
+
+/* Dialogs: a window, square-cornered, its title in navy. */
+html[data-ui-style='money'] .ui-dialog {
+  border: 1px solid var(--color-blue-400);
+  border-top: 0.375rem solid var(--color-blue-500);
+}
+html[data-ui-style='money'] .ui-dialog [data-modal-heading] h2 {
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--ui-money-heading);
+}
+
+/* ===================================================================== */
+/* Buttons: the Windows push button of Money's day. Square, grey, raised */
+/* on a two-pixel bevel; pressed, it sinks into a dark frame; the        */
+/* default (primary) button wears the extra dark frame Windows drew round */
+/* a dialog's default; focus is the dotted box inside the face; disabled */
+/* text is embossed. Hover changes nothing, as it did not then.          */
+/* ===================================================================== */
+
+html[data-ui-style='money'] .ui-btn {
+  --ui-radius-control: 0;
+  scale: none;
+  transition: none;
+}
+html[data-ui-style='money'] .ui-btn:is(.ui-btn-primary, .ui-btn-secondary, .ui-btn-outline) {
+  font-weight: 400;
+  color: var(--ui-money-btn-text);
+  background-color: var(--ui-money-btn-face);
+  background-image: none;
+  border: 1px solid;
+  border-color: var(--ui-money-btn-hilite) var(--ui-money-btn-dark) var(--ui-money-btn-dark) var(--ui-money-btn-hilite);
+  box-shadow:
+    inset -1px -1px 0 var(--ui-money-btn-shadow),
+    inset 1px 1px 0 var(--ui-money-btn-light);
+}
+html[data-ui-style='money'] .ui-btn.ui-btn-primary {
+  box-shadow:
+    0 0 0 1px var(--ui-money-btn-dark),
+    inset -1px -1px 0 var(--ui-money-btn-shadow),
+    inset 1px 1px 0 var(--ui-money-btn-light);
+}
+html[data-ui-style='money'] .ui-btn:is(.ui-btn-primary, .ui-btn-secondary, .ui-btn-outline):not(:disabled):hover {
+  background-color: var(--ui-money-btn-face);
+}
+html[data-ui-style='money'] .ui-btn:is(.ui-btn-primary, .ui-btn-secondary, .ui-btn-outline):not(:disabled):active {
+  background-color: var(--ui-money-btn-face);
+  border-color: var(--ui-money-btn-dark);
+  box-shadow: inset 0 0 0 1px var(--ui-money-btn-shadow);
+}
+html[data-ui-style='money'] .ui-btn.ui-btn-primary:not(:disabled):active {
+  box-shadow:
+    0 0 0 1px var(--ui-money-btn-dark),
+    inset 0 0 0 1px var(--ui-money-btn-shadow);
+}
+html[data-ui-style='money'] .ui-btn:focus-visible {
+  outline: 1px dotted var(--ui-money-btn-text);
+  outline-offset: -5px;
+}
+html[data-ui-style='money'] .ui-btn:is(.ui-btn-primary, .ui-btn-secondary, .ui-btn-outline):disabled {
+  opacity: 1;
+  color: var(--ui-money-btn-shadow);
+  text-shadow: 1px 1px 0 var(--ui-money-btn-hilite);
+}
+
+/* Danger keeps its red, the one colour the meaning needs, on the same
+   square bevel. */
+html[data-ui-style='money'] .ui-btn.ui-btn-danger {
+  font-weight: 700;
+  border: 1px solid;
+  border-color:
+    color-mix(in oklab, var(--color-white) 55%, transparent)
+    var(--ui-money-btn-dark)
+    var(--ui-money-btn-dark)
+    color-mix(in oklab, var(--color-white) 55%, transparent);
+  box-shadow: inset -1px -1px 0 color-mix(in oklab, var(--ui-money-btn-dark) 45%, transparent);
+}
+html[data-ui-style='money'] .ui-btn.ui-btn-danger:not(:disabled):active {
+  border-color: var(--ui-money-btn-dark);
+  box-shadow: inset 1px 1px 0 color-mix(in oklab, var(--ui-money-btn-dark) 45%, transparent);
+}
+
+/* Ghost is a toolbar button: flat until the pointer is over it, then
+   raised one pixel, and sunk while pressed. */
+html[data-ui-style='money'] .ui-btn.ui-btn-ghost:not(:disabled):hover {
+  background-color: transparent;
+  box-shadow:
+    inset 1px 1px 0 var(--ui-money-btn-hilite),
+    inset -1px -1px 0 var(--ui-money-btn-shadow);
+}
+html[data-ui-style='money'] .ui-btn.ui-btn-ghost:not(:disabled):active {
+  background-color: transparent;
+  box-shadow:
+    inset 1px 1px 0 var(--ui-money-btn-shadow),
+    inset -1px -1px 0 var(--ui-money-btn-hilite);
+}
+
+/* Page tabs (`Tabs`): small tabs on a rule, the open one in the MS Money blue. */
+html[data-ui-style='money'] .ui-tabs {
+  gap: 2px;
+  border-bottom-color: var(--color-blue-500);
+}
+html[data-ui-style='money'] .ui-tab {
+  padding: 0.25rem 0.75rem;
+  margin-bottom: 0;
+  border: 1px solid var(--color-blue-200);
+  border-bottom: 0;
+  border-radius: 0.25rem 0.25rem 0 0;
+  color: var(--color-gray-700);
+  background-image: linear-gradient(180deg, var(--ui-money-face-top), var(--ui-money-face-foot));
+}
+html.dark[data-ui-style='money'] .ui-tab {
+  border-color: var(--color-gray-600);
+  color: var(--color-gray-200);
+}
+html[data-ui-style='money'] .ui-tab[aria-selected='true'] {
+  font-weight: 700;
+  color: var(--color-white);
+  border-color: var(--color-blue-500);
+  background-image: linear-gradient(180deg, var(--ui-money-tab-on-top), var(--ui-money-tab-on-foot));
+}
+
+/* Segmented controls: a row of Windows toggle buttons, each raised on its
+   own bevel; the one that is on is sunk in, its face the dithered
+   highlight Windows gave a latched toolbar button. */
+html[data-ui-style='money'] .ui-seg {
+  padding: 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-ui-style='money'] .ui-widget-seg {
+  gap: 0;
+}
+html[data-ui-style='money'] :is(.ui-seg-btn, .ui-widget-seg-btn) {
+  border-radius: 0;
+  color: var(--ui-money-btn-text);
+  background-color: var(--ui-money-btn-face);
+  background-image: none;
+  box-shadow:
+    inset 1px 1px 0 var(--ui-money-btn-hilite),
+    inset -1px -1px 0 var(--ui-money-btn-dark),
+    inset 2px 2px 0 var(--ui-money-btn-light),
+    inset -2px -2px 0 var(--ui-money-btn-shadow);
+}
+html[data-ui-style='money'] :is(.ui-seg-btn.ui-seg-on, .ui-widget-seg-btn[aria-pressed='true']) {
+  font-weight: 700;
+  color: var(--ui-money-btn-text);
+  background-color: var(--ui-money-btn-light);
+  background-image: repeating-conic-gradient(var(--ui-money-btn-hilite) 0 25%, var(--ui-money-btn-light) 0 50%);
+  background-size: 2px 2px;
+  box-shadow:
+    inset 1px 1px 0 var(--ui-money-btn-dark),
+    inset -1px -1px 0 var(--ui-money-btn-hilite),
+    inset 2px 2px 0 var(--ui-money-btn-shadow),
+    inset -2px -2px 0 var(--ui-money-btn-light);
+}

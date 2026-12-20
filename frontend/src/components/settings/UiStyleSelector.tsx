@@ -21,7 +21,7 @@ interface UiStyleSelectorProps {
 }
 
 /**
- * UI style picker (standard / folio / pebble) that applies and persists the
+ * UI style picker (standard / folio / pebble / money) that applies and persists the
  * choice immediately, the way `ColorThemeSelector` does: the live style is set
  * through the theme context and saved to the server by this component, so
  * `PreferencesSection` holds display state only.
@@ -120,7 +120,7 @@ export function UiStyleSelector({
       <div
         role="radiogroup"
         aria-labelledby="ui-style-label"
-        className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3"
+        className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         {UI_STYLES.map((name, index) => {
           const isSelected = name === value;
@@ -201,6 +201,33 @@ function UiStylePreview({ name }: { name: UiStyle }) {
             Aa
           </span>
           <span className="mt-1.5 block h-2 w-10 rounded-[9999px] bg-blue-600 dark:bg-blue-400" />
+        </span>
+      </span>
+    );
+  }
+  if (name === 'money') {
+    return (
+      <span
+        aria-hidden="true"
+        className="flex h-16 w-full flex-col overflow-hidden rounded-[0.375rem] bg-gray-100 dark:bg-gray-900"
+      >
+        <span className="flex h-5 items-end gap-0.5 bg-blue-300 px-1.5 dark:bg-blue-900">
+          <span className="block h-2.5 w-6 rounded-t-[2px] bg-blue-500" />
+          <span className="block h-2.5 w-6 rounded-t-[2px] bg-gray-500" />
+        </span>
+        <span className="block h-1.5 bg-blue-500" />
+        <span className="flex flex-1 gap-1 p-1">
+          <span className="block w-4 bg-blue-100 dark:bg-blue-950" />
+          <span className="flex flex-1 flex-col border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800">
+            <span
+              className="block bg-blue-100 px-1 text-[0.5625rem] leading-3 text-gray-900 dark:bg-blue-900 dark:text-gray-100"
+              style={{ fontFamily: 'Tahoma, Verdana, sans-serif' }}
+            >
+              Aa
+            </span>
+            <span className="block h-1 border-t border-gray-300 dark:border-gray-600" />
+            <span className="block h-1 border-t border-gray-300 bg-blue-50 dark:border-gray-600 dark:bg-gray-700" />
+          </span>
         </span>
       </span>
     );
