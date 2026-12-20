@@ -67,6 +67,8 @@ const PLAIN: Record<string, string> = {
     "a built-in report's own description in the reports index, not a transaction's",
   '/src/components/reports/variants/ReportsCataloguePebble.tsx':
     "a built-in report's own description in the reports index, not a transaction's",
+  '/src/components/reports/variants/ReportsCatalogueMoney.tsx':
+    "a built-in report's own description in the reports index, not a transaction's",
   '/src/components/accounts/AccountRow.tsx':
     "an account's own description, not a transaction's",
   '/src/components/transactions/AccountInfoWidget.tsx':
