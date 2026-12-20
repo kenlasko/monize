@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AI_LINKS, NAV_LINKS, TOOLS_LINKS } from './nav-links';
-import { MONEY_SECTION_PAGES, moneySectionLinks } from './money-sections';
+import { MONEY_SECTION_PAGES, moneyCanReconcile, moneySectionLinks } from './money-sections';
 
-const everything = { navLinks: NAV_LINKS, groups: [TOOLS_LINKS, AI_LINKS] };
+const everything = { navLinks: NAV_LINKS, groups: [TOOLS_LINKS, AI_LINKS], canReconcile: true };
 const hrefs = (pathname: string, input = everything) =>
   moneySectionLinks({ pathname, ...input }).map((l) => l.href);
 
@@ -27,10 +27,23 @@ describe('moneySectionLinks', () => {
   });
 
   it('never lists a page this session cannot reach', () => {
-    // A delegate without Tools or AI: no Rules, Import, Insights or Taxes.
-    const delegate = { navLinks: NAV_LINKS.filter((l) => l.href !== '/accounts'), groups: [] };
-    expect(hrefs('/transactions', delegate)).toEqual(['/transactions', '/reconcile']);
+    // A delegate without Tools or AI: no Rules, Import, Insights or Taxes,
+    // and no Reconcile, which the server refuses a delegate.
+    const navLinks = NAV_LINKS.filter((l) => l.href !== '/accounts');
+    const delegate = { navLinks, groups: [], canReconcile: moneyCanReconcile(true, navLinks) };
+    expect(hrefs('/transactions', delegate)).toEqual(['/transactions']);
     expect(hrefs('/reports', delegate)).toEqual(['/reports']);
+  });
+
+  it('offers Reconcile only to an owner who can reach Transactions', () => {
+    expect(moneyCanReconcile(false, NAV_LINKS)).toBe(true);
+    expect(moneyCanReconcile(true, NAV_LINKS)).toBe(false);
+    const withoutTransactions = NAV_LINKS.filter((l) => l.href !== '/transactions');
+    expect(moneyCanReconcile(false, withoutTransactions)).toBe(false);
+    expect(hrefs('/accounts/abc', { ...everything, canReconcile: false })).toEqual([
+      '/accounts',
+      '/institutions',
+    ]);
   });
 
   it('labels each page with its navigation key', () => {

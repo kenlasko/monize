@@ -36,13 +36,26 @@ export interface MoneySectionInput {
   navLinks: readonly MoneySectionLink[];
   /** Each dropdown's reachable entries, in menu order. */
   groups: readonly (readonly MoneySectionLink[])[];
+  /** Whether this session may reconcile: `moneyCanReconcile`. */
+  canReconcile: boolean;
+}
+
+/**
+ * Whether Reconcile is one of this session's pages. No tab or menu carries
+ * it, so nothing above says; the server refuses a delegate there, so the
+ * strip and the Common Tasks rail both ask this one rule.
+ */
+export function moneyCanReconcile(
+  isDelegateView: boolean,
+  navLinks: readonly MoneySectionLink[],
+): boolean {
+  return !isDelegateView && navLinks.some((l) => l.href === '/transactions');
 }
 
 /** Routes outside the arrays whose label is a `navigation` key of their own. */
 const FIXED_LABELS: Readonly<Record<string, string>> = {
   '/dashboard': 'home',
   '/settings': 'settings',
-  '/reconcile': 'reconcile',
 };
 
 /**
@@ -54,8 +67,10 @@ export function moneySectionLinks({
   pathname,
   navLinks,
   groups,
+  canReconcile,
 }: MoneySectionInput): MoneySectionLink[] {
   const reachable = new Map<string, string>(Object.entries(FIXED_LABELS));
+  if (canReconcile) reachable.set('/reconcile', 'reconcile');
   for (const link of navLinks) reachable.set(link.href, link.labelKey);
   for (const group of groups) {
     for (const link of group) reachable.set(link.href, link.labelKey);

@@ -60,6 +60,13 @@ describe('Money section strip', () => {
     expect(screen.getByRole('link', { name: 'Rules' })).not.toHaveAttribute('aria-current');
   });
 
+  it('offers a delegate no Reconcile, the page the server refuses a delegate', () => {
+    visible.value = { ...visible.value, isDelegateView: true };
+    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
+    expect(screen.getByRole('link', { name: 'Transactions' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reconcile' })).toBeNull();
+  });
+
   it('lists the Tools entries on a Tools page', () => {
     nav.pathname = '/payees';
     render(createElement(SHELL_STRIP_VARIANTS.money!, {}));

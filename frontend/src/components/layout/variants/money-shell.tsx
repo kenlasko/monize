@@ -11,7 +11,7 @@ import { useVisibleNavLinks } from '@/hooks/useVisibleNavLinks';
 import type { StyleVariants } from '@/hooks/useUiStyle';
 import { ADMIN_LINKS } from '@/lib/nav-links';
 import { isNavSectionActive } from '@/lib/nav-section';
-import { moneySectionLinks } from '@/lib/money-sections';
+import { moneyCanReconcile, moneySectionLinks } from '@/lib/money-sections';
 
 /**
  * The Money UI style's frame around every page: the section strip under the
@@ -43,6 +43,7 @@ function MoneySectionStrip() {
       showAiMenu ? visibleAiLinks : [],
       !isDelegateView && user?.role === 'admin' ? ADMIN_LINKS : [],
     ],
+    canReconcile: moneyCanReconcile(isDelegateView, visibleNavLinks),
   });
 
   return (
@@ -145,7 +146,7 @@ function MoneyTaskRail() {
       label: t('money.find'),
       run: () => useCommandPaletteStore.getState().openPalette(),
     },
-    ...(!isDelegateView && canEnterTransactions
+    ...(moneyCanReconcile(isDelegateView, visibleNavLinks)
       ? [{ key: 'reconcile', label: t('money.balanceAccount'), href: '/reconcile' }]
       : []),
     ...(visibleToolsLinks.some((l) => l.href === '/import')
