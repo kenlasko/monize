@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Nieuwe transactie",
     "investmentTransaction": "Beleggingstransactie",
-    "cashTransaction": "Kastransactie"
+    "cashTransaction": "Kastransactie",
+    "newInvestmentTransaction": "Nieuwe beleggingstransactie",
+    "newCashTransaction": "Nieuwe kastransactie"
   },
   "validation": {
     "accountRequired": "Rekening is vereist",

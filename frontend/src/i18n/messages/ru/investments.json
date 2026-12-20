@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Новая проводка",
     "investmentTransaction": "Инвестиционная проводка",
-    "cashTransaction": "Кассовая проводка"
+    "cashTransaction": "Кассовая проводка",
+    "newInvestmentTransaction": "Новая инвестиционная проводка",
+    "newCashTransaction": "Новая кассовая проводка"
   },
   "validation": {
     "accountRequired": "Счёт обязателен",

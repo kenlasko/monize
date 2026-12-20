@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ 新增交易",
     "investmentTransaction": "投資交易",
-    "cashTransaction": "現金交易"
+    "cashTransaction": "現金交易",
+    "newInvestmentTransaction": "新增投資交易",
+    "newCashTransaction": "新增現金交易"
   },
   "validation": {
     "accountRequired": "科目為必填",

@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ 新建交易",
     "investmentTransaction": "投资交易",
-    "cashTransaction": "现金交易"
+    "cashTransaction": "现金交易",
+    "newInvestmentTransaction": "新建投资交易",
+    "newCashTransaction": "新建现金交易"
   },
   "validation": {
     "accountRequired": "账户为必填项",
