@@ -228,14 +228,23 @@ html[data-ui-style='money'] .ui-register-row[data-active='true']:not(.animate-hi
 /* Fields: square and sunken, the top edge darker than the rest.          */
 /* ===================================================================== */
 
-html[data-ui-style='money'] .ui-field {
+/* The Tags picker's trigger (`.ui-ms-field`, a button) and a textarea (the
+   form's Memo) carry no `.ui-field`, so they are named beside it; the
+   trigger also takes the fields' fill, which a button does not get. */
+html[data-ui-style='money'] :is(.ui-field, .ui-ms-field, textarea) {
   border-color: var(--color-gray-400);
   border-top-color: var(--color-gray-500);
   box-shadow: none;
 }
-html.dark[data-ui-style='money'] .ui-field {
+html.dark[data-ui-style='money'] :is(.ui-field, .ui-ms-field, textarea) {
   border-color: var(--color-gray-600);
   border-top-color: var(--color-gray-500);
+}
+html[data-ui-style='money'] .ui-ms-field {
+  background-color: var(--color-white);
+}
+html.dark[data-ui-style='money'] .ui-ms-field {
+  background-color: var(--color-gray-800);
 }
 
 /* ===================================================================== */
