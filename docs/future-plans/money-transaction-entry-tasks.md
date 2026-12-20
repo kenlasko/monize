@@ -7,13 +7,15 @@ tests per stage, and `npm run test:changed` once per stage.
 
 ## Stage 1: one model under the transaction form (no behaviour change)
 
-- [ ] Move `TransactionForm.tsx`'s state, validation, derived values and
+- [x] Move `TransactionForm.tsx`'s state, validation, derived values and
       `performSubmit` into `useTransactionFormModel`
       (`frontend/src/components/transactions/useTransactionFormModel.ts`);
       `TransactionForm` renders the standard layout over it.
-- [ ] `TransactionForm.test.tsx` passes without a test being edited.
-- [ ] `TransactionForm.tsx` and the hook each under the 800-line cap where the
-      move allows; report what does not.
+- [x] `TransactionForm.test.tsx` passes without a test being edited.
+- [x] `TransactionForm.tsx` and the hook each under the 800-line cap where the
+      move allows; report what does not. The form is 748 lines; the hook is
+      about 2,100, the old form's logic moved byte for byte. Splitting the
+      save out of it is a later, separate change.
 
 ## Stage 2: the toggle, the docked Money form and the split dialog
 
