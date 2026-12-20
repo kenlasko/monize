@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { CalendarIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
+import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { ActionIcon, TONE_TEXT_CLASS } from '@/components/ui/row-actions';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import type { DensityLevel } from '@/hooks/useTableDensity';
@@ -95,7 +96,7 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
           {onDuplicate && (
             <button
               onClick={(e) => { e.stopPropagation(); setIsOpen(false); onDuplicate(); }}
-              className="w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+              className={`w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 ${HOVER_ROW_ON_CARD} flex items-center gap-2`}
             >
               <DocumentDuplicateIcon className="w-4 h-4 text-gray-400" aria-hidden="true" />
               {t('row.copyOptions.duplicate')}
@@ -104,7 +105,7 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
           {onScheduleRecurring && (
             <button
               onClick={(e) => { e.stopPropagation(); setIsOpen(false); onScheduleRecurring(); }}
-              className="w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 whitespace-nowrap"
+              className={`w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 ${HOVER_ROW_ON_CARD} flex items-center gap-2 whitespace-nowrap`}
             >
               <CalendarIcon className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
               {t('row.copyOptions.scheduleRecurring')}
@@ -114,7 +115,7 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
             <button
               onClick={(event) => { event.stopPropagation(); setIsOpen(false); onShareExpense(); }}
               {...STOP_ROW_PRESS}
-              className="w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 whitespace-nowrap"
+              className={`w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 ${HOVER_ROW_ON_CARD} whitespace-nowrap`}
             >
               {ts('splitWithPeople')}
             </button>

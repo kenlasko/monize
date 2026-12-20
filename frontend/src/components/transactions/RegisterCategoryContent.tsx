@@ -153,7 +153,7 @@ export function RegisterCategoryContent({
               e.stopPropagation();
               onTransferClick(transaction.linkedTransaction!.account!.id, transaction.linkedTransactionId!);
             }}
-            className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
+            className={`ui-register-chip inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
             title={t('list.row.viewInAccountTitle', { name: transaction.linkedTransaction.account.name })}
           >
             {transferDirection(transaction.amount) === 'to'
@@ -162,7 +162,7 @@ export function RegisterCategoryContent({
           </button>
         ) : (
           <span
-            className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
+            className={`ui-register-chip inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
             title={transaction.linkedTransaction?.account?.name
               ? t('list.row.transferTitle', { direction: transferDirection(transaction.amount), name: transaction.linkedTransaction.account.name })
               : t('list.row.transfer')}
@@ -179,7 +179,7 @@ export function RegisterCategoryContent({
       <div>
         {(() => {
           const pill = (
-            <span className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}>
+            <span className={`ui-register-chip inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}>
               {transaction.splits
                 ? t('list.row.splitWithCount', { count: transaction.splits.length })
                 : t('list.row.split')}

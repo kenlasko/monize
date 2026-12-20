@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within, fireEvent, act } from '@/test/render';
+import { cleanup, render, screen, within, fireEvent, act } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { useDensityStore } from '@/store/densityStore';
 import { Transaction, TransactionStatus } from '@/types/transaction';
@@ -455,13 +455,11 @@ describe('Money register, Microsoft Money layout', () => {
     style.value = 'money';
     useHiddenColumnsStore.getState().setHidden('transactions', []);
   });
-  // The register is still mounted here (cleanup runs after this hook), so
-  // the reset re-renders it: inside act, like any other update.
   afterEach(() => {
-    act(() => {
-      useDensityStore.setState({ densities: {} });
-      useHiddenColumnsStore.getState().setHidden('transactions', []);
-    });
+    // Unmount first: a store written under a mounted register re-renders it.
+    cleanup();
+    useDensityStore.setState({ densities: {} });
+    useHiddenColumnsStore.getState().setHidden('transactions', []);
   });
 
   const headers = (container: HTMLElement) =>

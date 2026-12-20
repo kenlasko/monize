@@ -158,7 +158,7 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
               type="checkbox"
               checked={isSelected || false}
               onChange={() => onToggleSelection?.()}
-              className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer align-middle"
+              className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus-visible:ring-blue-500 h-4 w-4 cursor-pointer align-middle"
             />
           )}
         </td>
