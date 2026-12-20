@@ -138,9 +138,17 @@ sends, stop and report it; do not route the Money layouts around it.
   `money-inline` layout): a first line of Number, Date, Payee, Payment,
   Deposit under their own columns (Account first in a register of more than
   one account), then Category, Tags and Memo lines, then Enter, Split, Cancel
-  and More. Only one line is open at a time; opening another row, or New,
-  while it holds changes asks through `UnsavedChangesDialog`
-  (`whenEntryFormFree` on the page, shared with the docked form).
+  and More. Only one line is open at a time; opening another row, New, the
+  Transaction Form toggle, Escape, or paging away from the row being edited,
+  while the entry holds changes, asks through `UnsavedChangesDialog`
+  (`whenEntryFormFree` on the page, shared with the docked form and the
+  dialog). An action held for the answer is dropped when the entry closes.
+  An edit whose row a filter, sort or reload takes off the page is drawn
+  where a new line goes, never out of sight; a new line stays across paging.
+- The docked form stays mounted across an account filter change while it
+  holds changes (the filter is its new-entry default and part of its key),
+  and follows the filter once clean. A duplicate keeps its own row's account
+  over that default: a duplicated incoming transfer's is the other account.
 - The line is one full-width cell of its own row, laid out as a grid of the
   header cells' measured widths (`useHeadColumnWidths`, each track
   `minmax(0, width)` so the line can never widen the table it measures).
@@ -164,8 +172,13 @@ sends, stop and report it; do not route the Money layouts around it.
   transfer keeps its stored category. Moving the line's account to another
   currency than the transfer's makes it a transaction again.
 - Keyboard: Enter in a field saves (as the Enter button; a picker's own Enter
-  chooses its option first), Escape cancels, Tab walks the fields in the
-  order above, then the buttons.
+  chooses its option first), Escape leaves the line (asking when it holds
+  changes; Cancel discards), Tab walks the fields in the order above, then
+  the buttons. An Escape that closes something the line opened (the date's
+  calendar, a list, the split or calculator dialog) closes only that: the
+  line acts on Escape only from its own DOM and while none of its controls
+  is `aria-expanded`.
+- Split is off on a joint account, as in the other two forms.
 - **Opens the full form instead** (one function,
   `inlineEntryRefusal(transaction, accounts)` in `variants/inline-entry.ts`,
   with a test per case): a transfer between accounts in different
@@ -178,10 +191,10 @@ sends, stop and report it; do not route the Money layouts around it.
   current page, Quick Add's Full Form, the calendar view, an empty register
   and a running tour, which walks the dialog's anchors. In Inline mode the
   full form is today's dialog.
-- More moves the entry to that dialog. A new entry carries what was typed as
-  a `TransactionFormDraft` (account, amount, date, payee, category, memo; a
-  draft holds no split lines or tags); an edit is saved or discarded first
-  and opens afresh.
+- More moves the entry to that dialog. A new entry, a duplicate's included,
+  carries what the line holds as a `TransactionFormDraft` (account, amount or
+  a figure typed in another currency, date, payee, category or split lines,
+  number, tags, memo); an edit is saved or discarded first and opens afresh.
 
 ## 6. Split, in either mode
 
@@ -202,9 +215,9 @@ shows "Split" and opens the dialog when clicked.
 | 2 | `MoneySplitDialog.test.tsx` | OK keeps lines, Cancel restores them, an unassigned amount gets the form's dialog. |
 | 2 | Transactions page test | Form on at 1536px docks the form and opens no dialog; below 1536px the dialog opens with the Money layout; other styles are unchanged. |
 | 3 | `variants/inline-entry.test.ts` | Each `inlineEntryRefusal` case; the grid columns; where a new line sorts. |
-| 3 | `TransactionFormMoney.test.tsx`, "Money inline line" | Payment and Deposit sign the amount; Enter saves through the model and Escape cancels; an account in Category makes a transfer out of a Payment and into a Deposit, and converts an existing expense through `convertToTransfer`; More hands a new entry's draft over; Split opens the split dialog. |
+| 3 | `TransactionFormMoney.test.tsx`, "Money inline line" | Payment and Deposit sign the amount; Enter saves through the model and Escape leaves through `onDismiss`, but not while a calendar or dialog the line opened is showing; an account in Category makes a transfer out of a Payment and into a Deposit, and converts an existing expense through `convertToTransfer`; a duplicated incoming transfer stays incoming, and a stored transfer re-transferred from a Payment leaves the line's own account; More hands a new entry's draft over with its number, tags, split lines and a foreign figure, and a draft seeds them back; Split opens the split dialog, and is off on a joint account. |
 | 3 | `TransactionList.uiStyles.test.tsx` | The line replaces its row across every column; a new line sits where today's date sorts; only the Money register draws it. |
-| 3 | Transactions page test | A row and New open as the line with no dialog; a row the line cannot hold opens in the dialog; More moves a new entry to the dialog with its draft; another row asks before replacing unsaved changes. |
+| 3 | Transactions page test | A row and New open as the line with no dialog; a row the line cannot hold opens in the dialog; More moves a new entry to the dialog with its draft, and a duplicate's as what the line holds; another row, New (in the dialog too), the Transaction Form toggle, Escape and paging away from an edited row ask before replacing unsaved changes; a held row is dropped when the entry closes; a half-typed docked entry survives an account filter change. |
 | 4 | Docs | `website/docs/transactions.md` and `settings-and-security.md` describe both modes; screenshots of each (`ui-style-money-entry-inline.png`, `ui-style-money-entry-form.png`) through the README capture; translations of every new string as the last commit. |
 
 `docs/system-invariants.md`: no invariant changes; the save routes are today's.

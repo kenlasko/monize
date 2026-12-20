@@ -193,6 +193,12 @@ export interface TransactionFormProps {
    * new entry hands over what was typed.
    */
   onMore?: (draft?: TransactionFormDraft) => void;
+  /**
+   * The `money-inline` layout's Escape: leave the line as the dialog's Escape
+   * leaves the dialog, asking first when it holds unsaved changes. Cancel
+   * still discards (`onCancel`). Absent, Escape cancels.
+   */
+  onDismiss?: () => void;
   transaction?: Transaction;
   duplicateFrom?: Transaction;
   defaultAccountId?: string;
@@ -342,6 +348,8 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   const initSource = transaction || duplicateFrom;
   // A draft seeds a new entry only, and over the page's own defaults.
   const newEntryDraft = initSource ? undefined : draft;
+  // A draft's split lines: a split entry handed over from the inline line.
+  const draftSplits = newEntryDraft?.mode === 'normal' ? newEntryDraft.splits ?? [] : [];
   const draftCategoryId = newEntryDraft?.categoryId || undefined;
   // A transfer's payee is the transfer form's own field, so the draft's payee
   // goes there in Transfer mode and here otherwise.
@@ -350,7 +358,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   const newEntryPayee = initSource || newEntryDraft ? undefined : defaultPayee;
   const payeeCategoryId = newEntryPayee?.defaultCategoryId || undefined;
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
-    initSource?.tags?.map(t => t.id) || []
+    initSource?.tags?.map(t => t.id) || newEntryDraft?.tagIds || []
   );
   const [selectedPayeeId, setSelectedPayeeId] = useState<string>(
     initSource?.payeeId || newEntryPayee?.id || draftPayeeId,
@@ -395,7 +403,10 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
 
   // Determine initial mode based on transaction or duplicateFrom
   const getInitialMode = (): TransactionMode => {
-    if (newEntryDraft) return newEntryDraft.mode === 'transfer' ? 'transfer' : 'normal';
+    if (newEntryDraft) {
+      if (newEntryDraft.mode === 'transfer') return 'transfer';
+      return draftSplits.length > 0 ? 'split' : 'normal';
+    }
     if (initSource?.isTransfer) return 'transfer';
     if (initSource?.isSplit) return 'split';
     return 'normal';
@@ -412,7 +423,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   const splitDisabled = useDisableTransactionSplit();
 
   // Split transaction state
-  const [isSplitMode, setIsSplitMode] = useState<boolean>(initSource?.isSplit || false);
+  const [isSplitMode, setIsSplitMode] = useState<boolean>(initSource?.isSplit || draftSplits.length > 0);
   const [splits, setSplits] = useState<SplitRow[]>(
     initSource?.splits && initSource.splits.length > 0
       ? toSplitRows(
@@ -423,7 +434,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
           // unedited save resends their lines unchanged; a duplicate copies them.
           transaction ? { receivedAmountsIn: transaction.currencyCode, editing: true } : {},
         )
-      : []
+      : draftSplits.map((split) => ({ ...split }))
   );
 
   // For transfers, determine from/to accounts based on amount sign
@@ -566,6 +577,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
             ...(newEntryDraft.amount !== undefined && !draftForeign ? { amount: newEntryDraft.amount } : {}),
             currencyCode: defaultCurrency,
             description: newEntryDraft.description || '',
+            referenceNumber: newEntryDraft.referenceNumber || '',
             status: TransactionStatus.UNRECONCILED,
           }
         : {
@@ -846,14 +858,17 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     setValue('categoryId', categoryId || '', { shouldDirty: true, shouldValidate: true });
   };
 
-  // Set defaultAccountId when it changes (and we're not editing an existing transaction)
-  // A draft that names its account keeps it.
+  // Set defaultAccountId when it changes, on a new entry only. A draft that
+  // names its account keeps it, and so does a duplicate: its row names one,
+  // and a duplicated incoming transfer's is the OTHER account (the transfer's
+  // FROM side), which the register's own account would turn into a transfer
+  // from that account to itself.
   const draftAccountId = newEntryDraft?.accountId;
   useEffect(() => {
-    if (!transaction && defaultAccountId && !draftAccountId) {
+    if (!initSource && defaultAccountId && !draftAccountId) {
       setValue('accountId', defaultAccountId);
     }
-  }, [defaultAccountId, draftAccountId, transaction, setValue]);
+  }, [defaultAccountId, draftAccountId, initSource, setValue]);
 
   // Set defaultCategoryId when it changes (and we're not editing/duplicating).
   // The picker's own state follows during render (the "info from previous
@@ -2047,6 +2062,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     fxRateLookupFailed,
     register,
     setValue,
+    getValues,
     errors,
     watchedAccountId,
     watchedAmount,

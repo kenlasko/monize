@@ -3,7 +3,7 @@ title: "The Money UI style: its palette took the MS Money name, Windows buttons 
 author: Ken
 date: 2026-12-20
 branch: feat/ui-style-money
-cost: { minutes: 282, tokens: 2365514 }
+cost: { minutes: 413, tokens: 3117858 }
 id: l-837de454
 scope: repo
 status: active
@@ -37,6 +37,7 @@ Why: the sticky Actions column with words was 163-186px, the widest column on th
 - Each grid track is minmax(0, <width>px). A plain <width>px track let the fields' minimum sizes widen the table, which widened the header the widths are measured from, and the line chased it until Payment, Deposit and Balance scrolled out of the card.
 - While a line is open the table gets ui-money-inline-open, and Num, Date and the amount columns take min-widths so a date and an amount show whole; the payee column gives up the room.
 - Tours walk the standard form's anchors, and each anchor may be attached once (anchors.uniqueness.test.ts). So the Money docked form and inline line carry no data-tour-id anchors, and a running tour opens the standard form in the dialog in either Money mode.
+The transaction form's "default account from the register filter" applies to a new entry only, never to a duplicate. A duplicate's row names its account, and for an incoming transfer that account is the OTHER side (the transfer's FROM account), so overwriting it with the filtered account made the duplicate a transfer from that account to itself, in every layout including the standard dialog. Found while fixing the Money inline line's duplicate direction (code review of the Money transaction entry, 2026-12-20).
 
 ## Tried and ruled out
 - Account balances in the task pane: they would derive FavouriteAccounts' figures a second time.
@@ -49,6 +50,7 @@ In the code:
 - frontend/src/components/transactions/TransactionList.tsx: `moneyRegister = uiStyle === 'money' && !showFxColumns && !isMobile`.
 - frontend/src/hooks/useRegisterPhoneCard.ts is back to the standard rule (`isMobile && density === 'normal' && !showFxColumns`).
 - Copying the standard form's tour anchors onto the Money docked form: the uniqueness guard fails every duplicated anchor. Stage 2 shipped that way because only the focused guards were run, not test:changed.
+Fixing only the Money inline line's idea of its home account (`transferHome` seeded from the duplicate): the line then read the direction right but the model had already replaced the FROM account with the filter's, so the saved transfer was still wrong.
 
 ## Watch out
 - At 1600px with the demo data's Account and Tags columns, the register overflows in every style (Standard by 55px, Folio by 19px), and the sticky Actions column covers Deposit. Money overflows by 132px because the pane takes about 180px. Hidden columns stay reachable by scrolling and through the Columns menu.
@@ -70,3 +72,6 @@ In the code:
 - A layout that switches to a transfer from a picked category should clear that category, or the transfer keeps an optional category the line no longer shows.
 
 In the code: frontend/src/components/transactions/variants/MoneyInlineEntryRow.tsx, variants/useHeadColumnWidths.ts, variants/inline-entry.ts (inlineEntryRefusal), app/ui-styles-money-entry.css, app/transactions/page.tsx (inlineMode, entryInDialog, whenEntryFormFree).
+Tests that render the form with `defaultAccountId` and a `duplicateFrom` now keep the duplicate's account; a test expecting the filter to win on a duplicate is expecting the bug.
+
+In the code: frontend/src/components/transactions/useTransactionFormModel.ts, the `defaultAccountId` effect now checks `!initSource` (was `!transaction`). Test: TransactionFormMoney.test.tsx "keeps a duplicated incoming transfer's direction".

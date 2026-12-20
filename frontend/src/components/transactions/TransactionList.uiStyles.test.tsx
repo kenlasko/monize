@@ -587,6 +587,21 @@ describe('Money register, Microsoft Money layout', () => {
     }
   });
 
+  it("switches the Transaction Form toggle through the host's guard, which may hold it", () => {
+    const toolbar = { showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() };
+    useTransactionEntryStore.setState({ mode: 'inline' });
+    let held: (() => void) | null = null;
+    try {
+      renderList({ ...toolbar, moneyEntryToggle: true, guardEntryModeChange: (change: () => void) => { held = change; } });
+      fireEvent.click(screen.getByRole('button', { name: 'Transaction Form' }));
+      expect(useTransactionEntryStore.getState().mode).toBe('inline');
+      act(() => held!());
+      expect(useTransactionEntryStore.getState().mode).toBe('form');
+    } finally {
+      act(() => useTransactionEntryStore.setState({ mode: 'inline' }));
+    }
+  });
+
   describe('the inline entry line', () => {
     const inlineEntry = (rowId: string | null) => ({
       rowId,
@@ -620,6 +635,12 @@ describe('Money register, Microsoft Money layout', () => {
       const ascending = { field: 'date', direction: 'asc' } as const;
       renderList({ inlineEntry: inlineEntry(null), sort: ascending, rowsSort: ascending });
       expect(bodyOrder().at(-1)).toBe('line');
+    });
+
+    it("draws an edit whose row has left the page where a new line goes, never out of sight", () => {
+      renderList({ inlineEntry: inlineEntry('row-on-another-page') });
+      expect(screen.getByTestId('inline-line')).toHaveAttribute('data-label', 'row-on-another-page');
+      expect(bodyOrder()[0]).toBe('line');
     });
 
     it('is drawn by the Money register only', () => {

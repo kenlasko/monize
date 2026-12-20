@@ -85,6 +85,8 @@ vi.mock('next/dynamic', () => ({
             data-draft={props.draft ? JSON.stringify(props.draft) : ''}
             data-layout={props.layout ?? ''}
             data-transaction={props.transaction?.id ?? ''}
+            data-duplicate={props.duplicateFrom?.id ?? ''}
+            data-default-account={props.defaultAccountId ?? ''}
           >
             TransactionForm
             {props.onAddWarranty && (
@@ -120,6 +122,12 @@ vi.mock('next/dynamic', () => ({
             )}
             {props.inlineColumns && props.onCancel && (
               <button data-testid="form-inline-cancel" onClick={props.onCancel}>Cancel line</button>
+            )}
+            {props.onDismiss && (
+              <button data-testid="form-inline-escape" onClick={props.onDismiss}>Escape line</button>
+            )}
+            {props.onSuccess && (
+              <button data-testid="form-saved" onClick={props.onSuccess}>Saved</button>
             )}
           </div>
         );
@@ -392,6 +400,7 @@ vi.mock('@/lib/errors', () => ({
 }));
 
 const mockExportToCsv = vi.fn();
+const mockEntryModeSwitch = vi.fn();
 vi.mock('@/lib/csv-export', () => ({
   exportToCsv: (...args: any[]) => mockExportToCsv(...args),
 }));
@@ -413,6 +422,17 @@ vi.mock('@/components/transactions/TransactionList', () => ({
       {props.viewToggle}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
       {props.moneyEntryToggle && <span data-testid="money-entry-toggle-requested" />}
+      {props.guardEntryModeChange && (
+        <button data-testid="entry-mode-switch" onClick={() => props.guardEntryModeChange(() => mockEntryModeSwitch())}>
+          Transaction Form
+        </button>
+      )}
+      {props.onPageChange && (
+        <button data-testid="go-to-page-2" onClick={() => props.onPageChange(2)}>Page 2</button>
+      )}
+      {props.onDuplicate && props.transactions?.[0] && (
+        <button data-testid="duplicate-first" onClick={() => props.onDuplicate(props.transactions[0])}>Duplicate</button>
+      )}
       {props.activeTransactionId && <span data-testid="active-row" data-row={props.activeTransactionId} />}
       {props.inlineEntry && (
         <div data-testid="inline-entry" data-row={props.inlineEntry.rowId ?? 'new'}>
@@ -5575,6 +5595,136 @@ describe('TransactionsPage, Money transaction entry', () => {
 
       await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
       await waitFor(() => expect(line()).toHaveAttribute('data-row', mockTransactions[1].id));
+    });
+  });
+
+  describe('an open entry is never replaced or lost without asking', () => {
+    const line = () => screen.queryByTestId('inline-entry');
+    const form = () => screen.getByTestId('dynamic-transaction-form');
+
+    it('asks before New replaces unsaved changes in the Money dialog', async () => {
+      withWindow('narrow');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByText('+ New Transaction')); });
+      fireEvent.click(within(screen.getByTestId('modal')).getByTestId('form-make-dirty'));
+
+      await act(async () => { fireEvent.click(screen.getByText('+ New Transaction')); });
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+    });
+
+    it('starts a plain entry from New over a duplicate in the docked form', async () => {
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId('duplicate-first')); });
+      await waitFor(() => expect(form()).toHaveAttribute('data-duplicate', mockTransactions[0].id));
+
+      await act(async () => { fireEvent.click(screen.getByText('+ New Transaction')); });
+      expect(form()).toHaveAttribute('data-duplicate', '');
+    });
+
+    it('keeps a half-typed docked entry across an account filter change, and follows it while clean', async () => {
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId('set-account-filter')); });
+      expect(form()).toHaveAttribute('data-default-account', 'acc-1');
+
+      fireEvent.click(within(docked()!).getByTestId('form-make-dirty'));
+      await act(async () => { fireEvent.click(screen.getByTestId('set-two-account-filter')); });
+      expect(form()).toHaveAttribute('data-default-account', 'acc-1');
+    });
+
+    it('asks before the Transaction Form toggle moves unsaved changes, and switches after Discard', async () => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+      await waitFor(() => expect(line()).not.toBeNull());
+      fireEvent.click(within(line()!).getByTestId('form-make-dirty'));
+
+      await act(async () => { fireEvent.click(screen.getByTestId('entry-mode-switch')); });
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+      expect(mockEntryModeSwitch).not.toHaveBeenCalled();
+
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+      expect(mockEntryModeSwitch).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes an inline edit before paging away from its row, asking when it holds changes', async () => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+      await waitFor(() => expect(line()).not.toBeNull());
+      fireEvent.click(within(line()!).getByTestId('form-make-dirty'));
+
+      await act(async () => { fireEvent.click(screen.getByTestId('go-to-page-2')); });
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+      expect(line()).toHaveAttribute('data-row', mockTransactions[0].id);
+
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+      expect(line()).toBeNull();
+    });
+
+    it('keeps a new entry line open across paging', async () => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByText('+ New Transaction')); });
+      fireEvent.click(within(line()!).getByTestId('form-make-dirty'));
+
+      await act(async () => { fireEvent.click(screen.getByTestId('go-to-page-2')); });
+      expect(screen.queryByTestId('unsaved-dialog')).not.toBeInTheDocument();
+      expect(line()).toHaveAttribute('data-row', 'new');
+    });
+
+    it('asks before Escape leaves an inline line holding changes', async () => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+      await waitFor(() => expect(line()).not.toBeNull());
+      fireEvent.click(within(line()!).getByTestId('form-make-dirty'));
+
+      await act(async () => { fireEvent.click(screen.getByTestId('form-inline-escape')); });
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+      expect(line()).not.toBeNull();
+
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+      expect(line()).toBeNull();
+    });
+
+    it('drops a held row once the entry closes, so a later save does not open it', async () => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+      await waitFor(() => expect(line()).not.toBeNull());
+      fireEvent.click(within(line()!).getByTestId('form-make-dirty'));
+      // The second row waits on the answer; Save does not save (a refused
+      // entry), and the reader cancels the line instead.
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[1].id}`)); });
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-save')); });
+      await act(async () => { fireEvent.click(screen.getByTestId('form-inline-cancel')); });
+      expect(line()).toBeNull();
+
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+      await waitFor(() => expect(line()).not.toBeNull());
+      await act(async () => { fireEvent.click(screen.getByTestId('form-saved')); });
+      expect(line()).toBeNull();
+    });
+
+    it("hands a duplicate's line to the full form as what it holds, not the row it copied", async () => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      withWindow('wide');
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId('duplicate-first')); });
+      await waitFor(() => expect(line()).toHaveAttribute('data-row', 'new'));
+      expect(within(line()!).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-duplicate', mockTransactions[0].id);
+
+      await act(async () => { fireEvent.click(screen.getByTestId('form-more')); });
+      const modalForm = within(await screen.findByTestId('modal')).getByTestId('dynamic-transaction-form');
+      expect(modalForm).toHaveAttribute('data-duplicate', '');
+      expect(JSON.parse(modalForm.dataset.draft!)).toEqual(expect.objectContaining({ amount: -9 }));
     });
   });
 

@@ -234,6 +234,12 @@ interface TransactionListProps {
    */
   moneyEntryToggle?: boolean;
   /**
+   * Runs a switch of the entry toggle once an open entry's unsaved changes
+   * are saved or discarded; the switch moves the entry between the docked
+   * form and the register.
+   */
+  guardEntryModeChange?: (change: () => void) => void;
+  /**
    * The Money style's Inline entry: the row being entered or edited, drawn by
    * the host (a `money-inline` transaction form) under the register's own
    * columns. `rowId` is the row it replaces, or `null` for a new entry, which
@@ -305,6 +311,7 @@ export function TransactionList({
   activeTransactionId,
   showFxColumns = false,
   moneyEntryToggle = false,
+  guardEntryModeChange,
   inlineEntry,
   jointPermissionsByAccount,
 }: TransactionListProps) {
@@ -762,7 +769,13 @@ export function TransactionList({
       </td>
     </tr>
   );
-  const newInlineEntry = moneyList && inlineEntry && inlineEntry.rowId === null ? renderInlineEntry() : null;
+  // An edit whose row is no longer on this page (a filter, a sort or a reload
+  // took it off) is drawn where a new entry is, so an open line never goes
+  // out of sight. Paging away from it asks first (the page's guard).
+  const inlineRowOnPage =
+    inlineEntry?.rowId != null && rows.some((row) => row.id === inlineEntry.rowId);
+  const newInlineEntry =
+    moneyList && inlineEntry && !inlineRowOnPage ? renderInlineEntry() : null;
   const newInlineEntryAtBottom = newEntryAtBottom(dataSort);
   // Description is drawn whenever the rows on THIS page leave it room, not
   // from a fixed register width (issue #2992): the fit measures it after each
@@ -942,7 +955,7 @@ export function TransactionList({
           <ListTopToolbar
             densityView={moneyRegister ? undefined : densityView}
             viewToggle={viewToggle}
-            actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} /> : undefined}
+            actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} guardEntryChange={guardEntryModeChange} /> : undefined}
           />
         )}
         <EmptyState
@@ -1039,7 +1052,7 @@ export function TransactionList({
                   </button>
               )}
               {/* Money's "Top Line Only" / "All Details" in the density button's place. */}
-              {moneyRegister && <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} />}
+              {moneyRegister && <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} guardEntryChange={guardEntryModeChange} />}
             </>
           }
         />

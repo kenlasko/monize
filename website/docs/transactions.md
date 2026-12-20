@@ -32,8 +32,9 @@ In the [Money UI style](settings-and-security.md#theme-and-colour-theme), on a c
 
 - Type the amount under **Payment** for money going out, or under **Deposit** for money coming in.
 - The **Category** list ends with your accounts, as **Transfer : *account***. Choosing one makes the line a transfer: out of the line's account for a payment, into it for a deposit. Only accounts in the same currency are listed; a transfer between currencies needs the full form.
-- **Enter** in any field saves, as the **Enter** button does; **Escape** cancels. Opening another transaction while the line has unsaved changes asks whether to save or discard them.
-- **More** opens the full form for the entry. A new entry carries what you typed, except split lines and tags.
+- **Enter** in any field saves, as the **Enter** button does; **Escape** closes the line, and **Cancel** discards it. **Escape** with the date's calendar or a list open closes only that. Closing the line, opening another transaction, turning **Transaction Form** on or moving to another page of the register while the line has unsaved changes asks whether to save or discard them.
+- **More** opens the full form for the entry. A new entry carries everything you typed, split lines and tags included.
+- **Split** is not offered on a joint account, as in the full form.
 
 A transaction the line cannot hold opens in the full form instead: a transfer between accounts in different currencies, one leg of a split transfer or of a transfer with someone else's account, a transaction made by an investment transaction, a shared expense, a transaction on a joint account, and one entered in another currency.
 

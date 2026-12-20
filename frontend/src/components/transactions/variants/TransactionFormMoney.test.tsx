@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
 import { TransactionForm } from '../TransactionForm';
 import { TransactionStatus } from '@/types/transaction';
+import { LAST_TRANSACTION_CURRENCY_KEY } from '@/lib/lastTransactionCurrency';
 
 // ---- Mock data ----
 
@@ -1017,6 +1018,128 @@ describe('TransactionForm, Money inline line', () => {
     await renderLine({ onMore, transaction: createExistingTransaction() as any });
     fireEvent.click(within(line()).getByRole('button', { name: 'More' }));
     expect(onMore).toHaveBeenLastCalledWith(undefined);
+  });
+
+  // An incoming transfer: the row in Chequing, the money from Savings.
+  const incomingTransfer = (overrides = {}) =>
+    createExistingTransaction({
+      id: 'tx-in',
+      amount: 80,
+      payeeId: null,
+      payeeName: 'Transfer',
+      categoryId: null,
+      category: null,
+      isTransfer: true,
+      linkedTransactionId: 'tx-out',
+      linkedTransaction: { id: 'tx-out', accountId: 'acc-2', amount: -80, currencyCode: 'CAD', isSplit: false },
+      ...overrides,
+    });
+
+  it("keeps a duplicated incoming transfer's direction: the amount under Deposit, from the other account", async () => {
+    await renderLine({ duplicateFrom: incomingTransfer() as any });
+    expect(within(line()).getByLabelText('Deposit')).toHaveValue('80.00');
+    expect(within(line()).getByLabelText('Payment')).toHaveValue('');
+    await enter();
+
+    await waitFor(() => expect(mockCreateTransfer).toHaveBeenCalledTimes(1));
+    expect(mockCreateTransfer.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ fromAccountId: 'acc-2', toAccountId: 'acc-1', amount: 80 }),
+    );
+  });
+
+  it("re-transfers a stored transfer from the line's own account once it is a Payment", async () => {
+    await renderLine({ transaction: incomingTransfer() as any });
+    // Out of the transfer, into a payment, then back to a transfer to Savings:
+    // the stored pair (Savings to Chequing) must not come back with it.
+    await pickCategory('Groceries');
+    await type('Payment', '80');
+    await pickCategory('Transfer : Savings');
+    expect(within(line()).getByLabelText('Payment')).toHaveValue('80.00');
+    await enter();
+
+    await waitFor(() => expect(mockUpdateTransfer).toHaveBeenCalledTimes(1));
+    expect(mockUpdateTransfer.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ fromAccountId: 'acc-1', toAccountId: 'acc-2' }),
+    );
+  });
+
+  it('hands More its number, tags and split lines, and a line seeded from them holds them again', async () => {
+    const onMore = vi.fn();
+    await renderLine({ onMore });
+    await act(async () => {
+      fireEvent.change(within(line()).getByLabelText('Number'), { target: { value: 'CHK-9' } });
+    });
+    await type('Payment', '50');
+    fireEvent.click(within(line()).getByRole('button', { name: 'Split' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Split Transaction' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(within(line()).getByRole('button', { name: 'Split (2 lines)' })).toBeInTheDocument());
+    fireEvent.click(within(line()).getByRole('button', { name: 'More' }));
+
+    const draft = onMore.mock.calls[0][0];
+    expect(draft).toEqual(expect.objectContaining({ mode: 'normal', referenceNumber: 'CHK-9', amount: -50, categoryId: undefined }));
+    expect(draft.splits).toHaveLength(2);
+
+    cleanup();
+    await renderLine({ onMore, draft: { ...draft, tagIds: ['tag-1'] } });
+    expect(within(line()).getByLabelText('Number')).toHaveValue('CHK-9');
+    expect(within(line()).getByRole('button', { name: 'Split (2 lines)' })).toBeInTheDocument();
+    fireEvent.click(within(line()).getByRole('button', { name: 'More' }));
+    expect(onMore.mock.calls[1][0]).toEqual(expect.objectContaining({ referenceNumber: 'CHK-9', tagIds: ['tag-1'] }));
+    expect(onMore.mock.calls[1][0].splits).toHaveLength(2);
+  });
+
+  it('hands More a figure typed in another currency as that currency and figure', async () => {
+    sessionStorage.setItem(LAST_TRANSACTION_CURRENCY_KEY, JSON.stringify({ value: 'USD', savedAt: Date.now() }));
+    try {
+      const onMore = vi.fn();
+      await renderLine({ onMore });
+      await type('Payment', '20');
+      fireEvent.click(within(line()).getByRole('button', { name: 'More' }));
+      expect(onMore).toHaveBeenCalledWith(
+        expect.objectContaining({ originalCurrencyCode: 'USD', originalAmount: -20, amount: undefined }),
+      );
+    } finally {
+      sessionStorage.removeItem(LAST_TRANSACTION_CURRENCY_KEY);
+    }
+  });
+
+  it('offers no Split in a joint account, as the other forms do not', async () => {
+    mockAccountsGetAll.mockResolvedValue([...mockAccounts, { ...mockAccounts[0], id: 'acc-j', name: 'Joint', isJoint: true }]);
+    await renderLine({ defaultAccountId: 'acc-j' });
+    await waitFor(() => expect(within(line()).getByRole('button', { name: 'Split' })).toBeDisabled());
+  });
+
+  it('leaves the line on Escape through onDismiss, which asks first, and Cancel still cancels', async () => {
+    const onDismiss = vi.fn();
+    await renderLine({ onDismiss });
+    fireEvent.keyDown(within(line()).getByLabelText('Number'), { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledOnce();
+    expect(mockOnCancel).not.toHaveBeenCalled();
+  });
+
+  it("leaves an Escape that closes something the line opened to that, not the line", async () => {
+    await renderLine();
+    // The date's calendar.
+    await act(async () => {
+      fireEvent.click(within(line()).getByRole('button', { name: 'Open date picker' }));
+    });
+    expect(within(line()).getByRole('button', { name: 'Open date picker' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(within(line()).getByLabelText('Number'), { key: 'Escape' });
+    expect(mockOnCancel).not.toHaveBeenCalled();
+
+    // A dialog, portaled out of the line: its keys still bubble through React.
+    await type('Payment', '50');
+    fireEvent.click(within(line()).getByRole('button', { name: 'Split' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Split Transaction' });
+    await act(async () => {
+      fireEvent.keyDown(within(dialog).getByRole('button', { name: 'OK' }), { key: 'Escape' });
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Split Transaction' })).not.toBeInTheDocument(),
+    );
+    expect(mockOnCancel).not.toHaveBeenCalled();
+    expect(line()).toBeInTheDocument();
   });
 
   it('opens the split lines in the split dialog', async () => {

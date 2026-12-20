@@ -260,13 +260,13 @@ function TransactionsContent() {
   const inlineMode =
     uiStyle === 'money' && !isMobile && entryMode === 'inline' && view !== 'calendar' && !runningTour && transactions.length > 0;
   const inlineForm = inlineMode && showForm && !entryInDialog;
-  // What the docked form or the inline line was asked to make way for while
-  // it held unsaved changes: run once the unsaved-changes dialog is answered
-  // with Save or Discard, dropped on Cancel. The dialog form needs none: it
-  // covers everything that could ask.
+  // What the open entry (the docked form, the inline line or the dialog) was
+  // asked to make way for while it held unsaved changes: run once the
+  // unsaved-changes dialog is answered with Save or Discard, dropped on
+  // Cancel or when the entry closes.
   const pendingDockedAction = useRef<(() => void) | null>(null);
   const whenEntryFormFree = (action: () => void) => {
-    if ((dockForm || inlineForm) && modalProps.onBeforeClose() === false) {
+    if ((dockForm || showForm) && modalProps.onBeforeClose() === false) {
       pendingDockedAction.current = action;
       return;
     }
@@ -349,6 +349,20 @@ function TransactionsContent() {
   });
 
   const filters = useTransactionFilters({ accounts, categories, payees, tags, weekStartsOn });
+  const [formKey, setFormKey] = useState(0);
+  // The account filter a new entry defaults to. It also keys the form, so an
+  // entry follows a filter change only while it holds nothing unsaved: the
+  // docked form stays mounted across one, and a half-typed entry is kept.
+  const [entryDirty, setEntryDirty] = useState(false);
+  const noteEntryDirty = useCallback((dirty: boolean) => {
+    setEntryDirty(dirty);
+    setFormDirty(dirty);
+  }, [setFormDirty]);
+  const [formAccountIds, setFormAccountIds] = useState(filters.filterAccountIds);
+  const entryHoldsChanges = entryDirty && (dockForm || showForm);
+  if (!entryHoldsChanges && formAccountIds.join(',') !== filters.filterAccountIds.join(',')) {
+    setFormAccountIds(filters.filterAccountIds);
+  }
   // The float filter's banner: which row of Where the Float Went the register
   // was opened on, or the whole float.
   const budgetFloatLabel = useMemo(() => {
@@ -1033,11 +1047,15 @@ function TransactionsContent() {
     return () => window.removeEventListener('popstate', origHandler);
   }, []);
 
+  // A fresh entry every time: an open new entry or duplicate is replaced
+  // (formKey), not left showing as if New had done nothing.
   const handleCreateNew = () => whenEntryFormFree(() => {
     setEntryInDialog(false);
+    setDuplicatingFrom(undefined);
     setCreateOnDate(undefined);
     setCreateForPayee(null);
     setFormDraft(null);
+    setFormKey(prev => prev + 1);
     openCreate();
   });
 
@@ -1262,10 +1280,10 @@ function TransactionsContent() {
     setShowScheduleForm(false);
   };
 
-  const [formKey, setFormKey] = useState(0);
 
   const handleClose = () => {
     pendingFormNavigation.current = null;
+    pendingDockedAction.current = null;
     setDuplicatingFrom(undefined);
     setFormDraft(null);
     setEntryInDialog(false);
@@ -1295,7 +1313,12 @@ function TransactionsContent() {
   const handleInlineMore = (draft?: TransactionFormDraft) => {
     const editing = editingTransaction;
     if (!editing) {
-      if (draft) setFormDraft((prev) => ({ seq: (prev?.seq ?? 0) + 1, draft }));
+      // A duplicate's line hands over what it now holds; the row it copied
+      // would seed the dialog afresh and lose the line's edits.
+      if (draft) {
+        setDuplicatingFrom(undefined);
+        setFormDraft((prev) => ({ seq: (prev?.seq ?? 0) + 1, draft }));
+      }
       setEntryInDialog(true);
       return;
     }
@@ -1306,6 +1329,19 @@ function TransactionsContent() {
         setEntryInDialog(true);
         openEdit({ ...full, warrantyCount: editing.warrantyCount });
       })();
+    });
+  };
+
+  // Paging takes an inline edit's row off the register, so the line closes
+  // first, asking when it holds unsaved changes. A new entry's line stays.
+  const handlePageChange = (page: number) => {
+    if (!(inlineForm && editingTransaction)) {
+      filters.goToPage(page);
+      return;
+    }
+    whenEntryFormFree(() => {
+      handleClose();
+      filters.goToPage(page);
     });
   };
 
@@ -2038,22 +2074,23 @@ function TransactionsContent() {
       layout={inlineColumns ? 'money-inline' : moneyFormLayout ? 'money' : undefined}
       inlineColumns={inlineColumns}
       onMore={inlineColumns ? handleInlineMore : undefined}
-      key={`${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${filters.filterAccountIds.join(',')}-${createOnDate || ''}-${createForPayee?.id || ''}-${formDraft?.seq ?? ''}-${formKey}`}
+      onDismiss={inlineColumns ? () => whenEntryFormFree(handleClose) : undefined}
+      key={`${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${formAccountIds.join(',')}-${createOnDate || ''}-${createForPayee?.id || ''}-${formDraft?.seq ?? ''}-${formKey}`}
       transaction={editingTransaction}
       duplicateFrom={duplicatingFrom}
       defaultDate={createOnDate}
       defaultPayee={createForPayee ?? undefined}
       draft={editingTransaction || duplicatingFrom ? undefined : formDraft?.draft}
-      defaultAccountId={filters.filterAccountIds.length === 1 ? filters.filterAccountIds[0] : undefined}
+      defaultAccountId={formAccountIds.length === 1 ? formAccountIds[0] : undefined}
       defaultCategoryId={(() => {
-        if (filters.filterAccountIds.length !== 1) return undefined;
-        const account = accounts.find(a => a.id === filters.filterAccountIds[0]);
+        if (formAccountIds.length !== 1) return undefined;
+        const account = accounts.find(a => a.id === formAccountIds[0]);
         return account?.accountType === 'ASSET' ? (account.assetCategoryId || undefined) : undefined;
       })()}
       onSuccess={handleFormSuccess}
       onCreateAndNew={handleCreateAndNew}
       onCancel={handleClose}
-      onDirtyChange={setFormDirty}
+      onDirtyChange={noteEntryDirty}
       submitRef={formSubmitRef}
       onAddWarranty={actingAsDelegate ? undefined : handleAddWarrantyFromForm}
       onAddWarrantyAfterCreate={actingAsDelegate ? undefined : handleAddWarrantyAfterCreate}
@@ -2659,7 +2696,7 @@ function TransactionsContent() {
               totalPages={pagination?.totalPages ?? 1}
               totalItems={pagination?.total ?? 0}
               pageSize={PAGE_SIZE}
-              onPageChange={filters.goToPage}
+              onPageChange={handlePageChange}
               categoryColorMap={filters.categoryColorMap}
               categoryIconMap={filters.categoryIconMap}
               categoryLabelMap={filters.categoryLabelMap}
@@ -2667,6 +2704,7 @@ function TransactionsContent() {
               highlightTransactionId={filters.highlightTransactionId}
               activeTransactionId={dockForm && showForm ? (editingTransaction?.id ?? null) : null}
               moneyEntryToggle
+              guardEntryModeChange={whenEntryFormFree}
               inlineEntry={
                 inlineForm
                   ? { rowId: editingTransaction?.id ?? null, render: renderTransactionForm }
@@ -2690,7 +2728,7 @@ function TransactionsContent() {
           totalPages={pagination?.totalPages}
           totalItems={pagination?.total}
           pageSize={PAGE_SIZE}
-          onPageChange={filters.goToPage}
+          onPageChange={handlePageChange}
           itemName={t('list.itemNamePlural')}
           totalLabel={t('page.totalCount', { count: pagination?.total ?? 0 })}
         />

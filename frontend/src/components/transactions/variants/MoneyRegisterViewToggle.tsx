@@ -16,13 +16,18 @@ import { MONEY_VIEW_DENSITY, moneyShowsAllDetails } from './money-register';
  * pressed, a transaction is entered in the form docked beside the register;
  * released, straight into the register. Only the Transactions page asks for
  * it, as only that page draws either (docs/specs/money-transaction-entry.md).
+ * Switching moves an open entry between the two, so the page's
+ * `guardEntryChange` runs the switch only once unsaved changes are saved or
+ * discarded.
  */
 export function MoneyRegisterViewToggle({
   view,
   entryToggle = false,
+  guardEntryChange,
 }: {
   view: DensityView;
   entryToggle?: boolean;
+  guardEntryChange?: (change: () => void) => void;
 }) {
   const t = useTranslations('transactions');
   const { density, setDensity } = useDensityPreference(view);
@@ -51,12 +56,16 @@ export function MoneyRegisterViewToggle({
   return (
     <div className="flex flex-shrink-0 items-center gap-2">
       {group}
-      <TransactionFormToggle />
+      <TransactionFormToggle guardEntryChange={guardEntryChange} />
     </div>
   );
 }
 
-function TransactionFormToggle() {
+function TransactionFormToggle({
+  guardEntryChange = (change) => change(),
+}: {
+  guardEntryChange?: (change: () => void) => void;
+}) {
   const t = useTranslations('transactions');
   const { mode, setMode } = useTransactionEntryMode();
   const pressed = mode === 'form';
@@ -65,7 +74,7 @@ function TransactionFormToggle() {
       <button
         type="button"
         aria-pressed={pressed}
-        onClick={() => setMode(pressed ? 'inline' : 'form')}
+        onClick={() => guardEntryChange(() => setMode(pressed ? 'inline' : 'form'))}
         title={t('list.moneyView.transactionFormHelp')}
         className={`${segmentClass(pressed)} whitespace-nowrap`}
       >

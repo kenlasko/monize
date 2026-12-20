@@ -637,6 +637,7 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
             onClick={handleCalendarClick}
             disabled={props.disabled}
             aria-label={t('dateInput.openPicker')}
+            aria-expanded={showCalendar}
             className="absolute top-px bottom-px right-px z-10 flex items-center pr-2.5 pl-1 bg-white dark:bg-gray-800 rounded-r-md text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 disabled:cursor-not-allowed disabled:hover:text-gray-400 dark:disabled:hover:text-gray-500"
           >
             {calendarIconSvg}

@@ -26,7 +26,14 @@ interface MoneyInlineEntryRowProps {
   fxCaptionSlot?: ReactNode;
   columns: MoneyInlineColumns;
   transaction?: Transaction;
+  /** The row a new entry was duplicated from. */
+  duplicateFrom?: Transaction;
   onCancel?: () => void;
+  /**
+   * Escape: leave the line, asking first when it holds unsaved changes.
+   * Absent, Escape cancels as the Cancel button does.
+   */
+  onDismiss?: () => void;
   /**
    * Open the full transaction form for what the line cannot hold. A new
    * entry hands over what was typed in it.
@@ -57,7 +64,9 @@ export function MoneyInlineEntryRow({
   fxCaptionSlot,
   columns,
   transaction,
+  duplicateFrom,
   onCancel,
+  onDismiss,
   onMore,
 }: MoneyInlineEntryRowProps) {
   const tc = useTranslations('common');
@@ -78,8 +87,10 @@ export function MoneyInlineEntryRow({
     watchedPayeeName,
     register,
     setValue,
+    getValues,
     errors,
     accounts,
+    selectedIsJoint,
     transferToAccountId,
     setTransferToAccountId,
     transferPayeeId,
@@ -91,10 +102,10 @@ export function MoneyInlineEntryRow({
     payeeAliasMap,
     selectedPayeeId,
     selectedCategoryId,
+    selectedTagIds,
     draftPayeeName,
     categoryOptions,
     tagOptions,
-    selectedTagIds,
     setSelectedTagIds,
     setShowTagForm,
     handleModeChange,
@@ -116,11 +127,15 @@ export function MoneyInlineEntryRow({
   const accountOptionLabel = useAccountOptionLabel();
   const splitDialog = useMoneySplitDialog(model);
   const blockRef = useRef<HTMLDivElement>(null);
+  // The row the line was loaded from: the one being edited, or the one a new
+  // entry duplicates.
+  const source = transaction ?? duplicateFrom;
   // The account this line is in. While the line is a transfer the form's
   // account is the transfer's FROM account, which is the other account when
-  // money comes in, so the line remembers its own.
+  // money comes in, so the line remembers its own (a duplicate's too, or its
+  // incoming transfer would read as outgoing).
   const [transferHome, setTransferHome] = useState<string | null>(
-    transaction?.isTransfer ? transaction.accountId : null,
+    source?.isTransfer ? source.accountId : null,
   );
   const rowAccountId = mode === 'transfer' ? (transferHome ?? watchedAccountId) : watchedAccountId;
   const rowAccount = accounts.find((a) => a.id === rowAccountId);
@@ -158,8 +173,10 @@ export function MoneyInlineEntryRow({
     return [...categoryOptions, ...transferOptions];
   }, [accounts, categoryOptions, otherAccountId, rowAccount, rowAccountId, t]);
 
+  // Read from the form, not the render: a mode change in the same handler
+  // (a stored transfer's pair coming back) has just set the account.
   const setFormAccount = (accountId: string) => {
-    if (watchedAccountId === accountId) return;
+    if (getValues('accountId') === accountId) return;
     setValue('accountId', accountId, { shouldDirty: true, shouldValidate: true });
     handleAccountChange(accountId);
   };
@@ -241,11 +258,14 @@ export function MoneyInlineEntryRow({
       : shownAmount !== undefined && shownAmount > 0 ? shownAmount : undefined;
   const amountCurrency = isForeign ? entryCurrency : watchedCurrencyCode;
 
-  // What a new entry carries into the full form. Its split lines and tags do
-  // not travel: a draft holds one category (transaction-form-draft.ts).
+  // What a new entry carries into the full form: everything the line holds,
+  // its split lines, tags, number and a figure typed in another currency
+  // included.
   const moreDraft = (): TransactionFormDraft => {
     const description = watchedDescription || undefined;
     const date = watchedDate || undefined;
+    const referenceNumber = getValues('referenceNumber') || undefined;
+    const tagIds = selectedTagIds.length > 0 ? [...selectedTagIds] : undefined;
     if (mode === 'transfer') {
       return {
         mode: 'transfer',
@@ -256,26 +276,44 @@ export function MoneyInlineEntryRow({
         payeeId: transferPayeeId || undefined,
         payeeName: transferPayeeName || undefined,
         description,
+        referenceNumber,
+        tagIds,
       };
     }
+    const foreign = isForeign && entryCurrency && foreignAmount !== undefined;
     return {
       mode: 'normal',
       accountId: watchedAccountId || undefined,
-      amount: watchedAmount || undefined,
+      amount: foreign ? undefined : watchedAmount || undefined,
+      ...(foreign ? { originalCurrencyCode: entryCurrency, originalAmount: foreignAmount } : {}),
       date,
       payeeId: selectedPayeeId || undefined,
       payeeName: watchedPayeeName || undefined,
       categoryId: isSplitMode ? undefined : selectedCategoryId || undefined,
+      splits: isSplitMode && splits.length > 0 ? splits.map((split) => ({ ...split })) : undefined,
       description,
+      referenceNumber,
+      tagIds,
     };
+  };
+
+  // Escape is the line's only while the key is pressed in the line itself and
+  // nothing it opened is showing: a calendar, a list or a dialog (the split
+  // lines, the calculator) closes on its own Escape, and a dialog is portaled
+  // out of the line although React still bubbles its keys here.
+  const escapeLeavesLine = (target: HTMLElement) => {
+    const block = blockRef.current;
+    if (!block || !block.contains(target)) return false;
+    return block.querySelector('[aria-expanded="true"]') === null;
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented) return;
     const target = event.target as HTMLElement;
     if (event.key === 'Escape') {
+      if (!escapeLeavesLine(target)) return;
       event.preventDefault();
-      onCancel?.();
+      (onDismiss ?? onCancel)?.();
     } else if (event.key === 'Enter' && !event.shiftKey && target.tagName !== 'BUTTON') {
       event.preventDefault();
       guardedSubmit(undefined);
@@ -312,7 +350,7 @@ export function MoneyInlineEntryRow({
       initialDisplayValue={
         mode === 'transfer'
           ? (accounts.find((a) => a.id === otherAccountId)?.name ?? '')
-          : (transaction?.category?.name ?? '')
+          : (source?.category?.name ?? '')
       }
       onChange={chooseCategory}
       onCreateNew={handleCategoryCreate}
@@ -487,7 +525,14 @@ export function MoneyInlineEntryRow({
         <button
           type="button"
           onClick={splitDialog.open}
-          disabled={splitDisabled || mode === 'transfer'}
+          disabled={splitDisabled || selectedIsJoint || mode === 'transfer'}
+          title={
+            selectedIsJoint
+              ? t('form.jointSplitDisabled')
+              : splitDisabled
+                ? t('form.splitDisabledDuringTour')
+                : undefined
+          }
           className={buttonClassName('outline', 'sm', 'min-w-[6rem]')}
         >
           {t('form.money.split')}
