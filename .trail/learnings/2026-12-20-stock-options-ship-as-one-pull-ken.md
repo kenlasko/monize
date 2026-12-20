@@ -3,7 +3,7 @@ title: "Stock options ship as one pull request for every phase, not one per phas
 author: Ken
 date: 2026-12-20
 branch: feat/stock-options
-cost: { minutes: 5, tokens: 61082 }
+cost: { minutes: 15, tokens: 118324 }
 id: l-82eb3f7e
 scope: repo
 status: active
@@ -12,17 +12,30 @@ touches:
   - docs/future-plans/stock-options-tasks.md
   - docs/future-plans/stock-options.md
   - docs/specs/stock-options.md
+  - frontend/src/app/import/import-utils.test.ts
+  - frontend/src/app/import/import-utils.ts
+  - "frontend/src/app/securities/[id]/page.tsx"
+  - frontend/src/components/investments/InvestmentTransactionForm.tsx
+  - frontend/src/components/investments/InvestmentTransactionList.tsx
+  - frontend/src/components/investments/InvestmentTransactionListParts.tsx
+  - frontend/src/components/reports/InvestmentTransactionHistoryReport.tsx
 ---
 
 ## Decided
 - On 2026-12-20 Ken approved the stock options spec (issue #3166) with every section 14 choice as written, and asked for the whole feature in a single PR: the plan docs are the branch's first commit, not a [skip ci] commit to main, and each phase is a run of commits on the same branch.
 - Because nothing merges between phases, the feature's migration stays editable: phase 1 adds only the four trade actions (refinements that classify through their base), and phases 2 and 3 add EXERCISE, ASSIGNMENT and EXPIRATION to the same unmerged migration along with their fold behaviour.
 - The traded-option Money import (phase 5b) waits for a sample file the maintainer records; if it is late, the PR ships without 5b and the codes follow in their own PR.
+- On 2026-12-20 Ken approved raising the MCP tools/list caps by the measured 754 bytes for stock options phase 1: manage_securities +634 (seven option-term fields and EMPLOYEE_OPTION in the type enum, no prose), list_investment_transactions and manage_investment_transactions +60 each (the four option trade names), TOTAL +754.
+- The option terms stay on manage_securities so an AI client can set an option's underlying, strike, expiry and contract size, rather than leaving that to the security form.
 
 ## Tried and ruled out
 - One PR per phase off main (the retirement accounts precedent): Ken asked for a single PR this time.
+- Dropping the seven option fields from manage_securities to keep the raise to the action names alone: offered, not chosen.
 
 ## Watch out
 - Do not open the PR until the phases are built; ask before splitting it.
 
 In the code: docs/future-plans/stock-options.md (assumptions), docs/future-plans/stock-options-tasks.md, branch feat/stock-options.
+- The approval covers these measured numbers only. Later enum names (EXPIRATION, EXERCISE, ASSIGNMENT) grow the action tools again; bring their measured bytes to the maintainer.
+
+In the code: backend/src/mcp/tools-list-budget.spec.ts, backend/src/mcp/tools/investments.tool.ts, backend/src/securities/security-option-terms.tool-schema.ts, commit df1d1aed9.
