@@ -1,0 +1,169 @@
+# Microsoft Money transaction entry in the Money style
+
+How the Money UI style enters and edits a transaction the way Microsoft Money
+did: straight into the register (Inline), or in a transaction form docked
+beside it (Form), with a split's lines in a popup either way. The task list is
+[`money-transaction-entry-tasks.md`](./money-transaction-entry-tasks.md).
+
+Status: **agreed with the maintainer in the session that built the Money
+style** (2026-12-20), on branch `feat/ui-style-money`, under discussion
+kenlasko/monize#2946. Frontend only: no endpoint, column or migration
+changes, and every save goes through the routes the transaction form calls
+today.
+
+## 1. What was asked, and what was decided
+
+The maintainer's request, with two reference pictures (Microsoft Money's own
+inline entry row, and a docked form with Withdrawal / Deposit / Transfer
+tabs). The decisions, in the maintainer's words where they gave them:
+
+| Question | Decision |
+|---|---|
+| Where the reader chooses | A **Transaction Form** toggle button to the right of Top Line Only / All Details (`MoneyRegisterViewToggle`). Pressed is Form, released is Inline. |
+| Remembered? | Yes, per browser: one new persisted store, `monize-transaction-entry`, holding `'inline'` or `'form'`, added to `PERSISTED_STORE_KEYS` in `frontend/src/store/persisted-storage.guard.test.ts` with its reason (agreed 2026-12-20). |
+| Scope | Money style, the Transactions page, desktop. Phones, other screens and the other three styles keep today's dialog. |
+| Inline row | Microsoft Money's fields (Num, Date, Payee, Payment, Deposit; Category; Tags in Money's "Properties" place; Memo) with Enter, Split, Cancel, and **More**, which opens the full form for whatever the row cannot hold. Rows that need the full form open it directly. |
+| Form layout | The Money layout of the second picture, not today's form moved: Withdrawal / Deposit / Transfer tabs, New, Amount and Date, Pay to, Category with Split beside it, Memo, Account and Number, Tags, Attachments, Warranties, Enter and Cancel. |
+| Split | In either mode, Split opens a dialog holding the split lines. |
+| Delivery | This plan first, then in stages on the branch, each tested and committed. |
+
+## 2. The one rule this rests on: three layouts, one model
+
+`frontend/src/components/transactions/TransactionForm.tsx` is about 2,600
+lines and holds every rule a transaction save obeys: the joint-account
+refusals in `performSubmit`, transfer routing (`createTransfer`,
+`updateTransfer`), converting a row between families in place
+(`convertToTransfer`, `convertToTransaction`, `docs/specs/transaction-transfer-conversion.md`),
+the transfer amount loaded from the FROM leg whichever leg was opened
+(`transferSourceAmount`), a field emptied on an edit sent as `null`, the
+unassigned-split dialog, and the reconciliation guards. Those are recorded in
+`docs/frontend/forms-and-formatting.md`, "Form Patterns", and
+`TransactionForm.test.tsx` pins each one.
+
+A second save path written for the inline row or the Money form would have to
+re-derive every one of them and would drift. So the work follows the UI-style
+pattern `renderForStyle` already states (`frontend/src/hooks/useUiStyle.ts`):
+the component that owns a screen computes its state once and hands it to
+whichever renderer is drawing.
+
+- **Stage 1 moves the form's state, validation and save into a model hook**,
+  `useTransactionFormModel` (`frontend/src/components/transactions/useTransactionFormModel.ts`),
+  with **no behaviour change**. `TransactionForm` becomes the standard layout
+  over that model. The proof is `TransactionForm.test.tsx` passing unchanged
+  (about 300 tests); a test edited to pass in this stage is a finding to
+  report, not a fix.
+- The Money docked form (`variants/TransactionFormMoney.tsx`) and the Money
+  inline row (`variants/MoneyInlineEntryRow.tsx`) are two more layouts over the
+  same model. They draw fields and call the model's handlers; they never build
+  a payload or call `transactionsApi`.
+- The split dialog (`variants/MoneySplitDialog.tsx`) is a `Modal` holding the
+  existing `SplitTransactionFields` bound to the same model, so the split
+  arithmetic, the unassigned-amount handling and the shared split editor rules
+  (`docs/frontend/forms-and-formatting.md`, "Shared split editor") are the
+  ones the form uses today.
+
+If stage 1 shows that a piece of the form cannot move without changing what it
+sends, stop and report it; do not route the Money layouts around it.
+
+## 3. The Transaction Form toggle
+
+- `frontend/src/store/transactionEntryStore.ts`: `useTransactionEntryMode()`
+  returning `{ mode: 'inline' | 'form', setMode }`, persisted under
+  `monize-transaction-entry`. Default `'inline'`, as Microsoft Money's
+  register opened without forms.
+- `MoneyRegisterViewToggle` gains a third, separate toggle button,
+  **Transaction Form** (`aria-pressed`), after the Top Line Only / All Details
+  pair, in the same toolbar slot.
+- The toggle is drawn only where the register draws Money's own layout
+  (`moneyList` in `TransactionList.tsx`): not on a phone, where Money keeps the
+  standard register and dialog, and not on the foreign-currency fee surfaces.
+
+## 4. Form mode: the docked Money form
+
+- On the Transactions page, in Money, with Form on and a window at least
+  1536px wide (`useMediaQuery('(min-width: 1536px)')`; the Common Tasks pane
+  already takes about 180px, and the register below about 950px squeezes the
+  payee to nothing, see the learning on the Money register width), the page
+  draws the form in a sticky panel to the right of the register instead of
+  opening the dialog. Narrower windows open the same Money form in today's
+  `Modal`.
+- New (the Common Tasks "New transaction", the header button, the tab's New)
+  fills the panel with a new entry; a row click or the row's Edit loads that
+  row. The panel replaces the dialog's state, not `useFormModal`: dirty
+  tracking and `UnsavedChangesDialog` still guard switching rows or leaving.
+  With nothing loaded the panel shows a new entry, as Money's form did.
+- Layout (second picture): tabs **Withdrawal / Deposit / Transfer** (the
+  model's mode plus the amount's sign: Withdrawal and Deposit are the normal
+  mode with a negative or positive amount, Transfer is transfer mode); **New**
+  and the "New Transaction" / "Edit Transaction" caption; Amount (with the
+  currency control) and Date; **Pay to** (payee); Category with **Split**
+  beside it; Memo; Account and Number; Tags; Attachments; Warranties; **Enter**
+  and **Cancel**. Enter is the submit; Create & New keeps its keyboard
+  shortcut.
+- What the Money layout leaves out of view but the model carries (status,
+  shared-expense continuation, delivery, the FX fields of a cross-currency
+  transfer, the Recent quick-fill) stays reachable: the cross-currency
+  "Amount Received" appears under Amount on the Transfer tab exactly when the
+  standard form shows it, and **More** opens the full standard form on the same
+  draft for the rest.
+- The guided tours point at the form (`requires: 'transactionEntry'` in
+  `frontend/src/lib/tours/definitions/`). The Money layout carries the same
+  `data-tour-id` anchors on its equivalent fields, or a step skips silently.
+
+## 5. Inline mode: the register row
+
+- Clicking a row (or its Edit) in Inline mode turns that row into Money's
+  entry block in place: a first line of Number, Date, Payee, Payment, Deposit
+  under their own columns, then Category, Tags and Memo lines, then Enter,
+  Split, Cancel and More. Only one row is open at a time; opening another with
+  changes asks through `UnsavedChangesDialog`.
+- A new transaction in Inline mode opens an empty entry block where a row of
+  today's date sorts: at the top of a newest-first register, at the bottom of
+  an oldest-first one.
+- Category is one picker of categories and, after them, the reader's accounts
+  as "Transfer to / from {account}". Picking an account switches the model to
+  transfer mode, through the same handler the form's Transfer tab calls
+  (`handleModeChange`), so an existing row converts through
+  `convertToTransfer` as the form's would.
+- Keyboard: Enter in a field saves (as the Enter button), Escape cancels, Tab
+  walks Number, Date, Payee, Payment, Deposit, Category, Tags, Memo, then the
+  buttons.
+- **Opens the full form instead** (the decision is one function,
+  `inlineEntryUnsupported(transaction, accounts)`, with a test per case):
+  a transfer between accounts in different currencies; a split-transfer leg or
+  a leg whose counterpart belongs to another owner (`conversionLocked`); a
+  row linked to an investment transaction; a row on a joint account read
+  through a delegation; a row carrying a shared-expense link. In Inline mode
+  the full form is today's dialog; More opens it on the block's current draft.
+
+## 6. Split, in either mode
+
+Split (the form's button beside Category, the inline block's button) opens
+`MoneySplitDialog`: a `Modal` titled "Split transaction" with the existing
+split lines, their totals and the unassigned-amount handling. OK keeps the
+lines in the model (the row or form shows "Split" in Category); Cancel
+restores what the model held when the dialog opened. A split row's Category
+shows "Split" and opens the dialog when clicked.
+
+## 7. Tests and what should be observed
+
+| Stage | Test | Observed |
+|---|---|---|
+| 1 | `TransactionForm.test.tsx`, unchanged | Every test passes with the model hook in place; the form's payloads are byte-for-byte the same. |
+| 2 | `transactionEntryStore` test; persisted-storage guard | One value persisted under its own key; the guard lists it. |
+| 2 | `TransactionFormMoney.test.tsx` | Each tab saves through the model: a Withdrawal posts a negative amount, a Deposit a positive one, Transfer calls `createTransfer`; an unedited save of a cross-currency transfer opened from its receiving leg sends what was loaded (the form's own round-trip case, run through the Money layout). |
+| 2 | `MoneySplitDialog.test.tsx` | OK keeps lines, Cancel restores them, an unassigned amount gets the form's dialog. |
+| 2 | Transactions page test | Form on at 1536px docks the form and opens no dialog; below 1536px the dialog opens with the Money layout; other styles are unchanged. |
+| 3 | `MoneyInlineEntryRow.test.tsx` | Enter saves through the model; Escape restores the row; choosing an account in Category converts an existing expense through `convertToTransfer`; each `inlineEntryUnsupported` case opens the full form. |
+| 3 | `TransactionList.uiStyles.test.tsx` | Inline mode opens one block at a time; the new-entry block sits where today's date sorts. |
+| 4 | Docs | `website/docs/transactions.md` and `settings-and-security.md` describe both modes; screenshots of each (`ui-style-money-entry-inline.png`, `ui-style-money-entry-form.png`) through the README capture; translations of every new string as the last commit. |
+
+`docs/system-invariants.md`: no invariant changes; the save routes are today's.
+The rules this must keep, and where they are pinned, are in
+`docs/frontend/forms-and-formatting.md` "Form Patterns".
+
+## 8. Not in scope
+
+Microsoft Money's "Common Transactions" quick-fill drop-down (Monize's Recent
+button covers it through More), the inline block on phones, and inline or
+docked entry on any page but Transactions.
