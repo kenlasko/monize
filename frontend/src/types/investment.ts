@@ -54,7 +54,10 @@ export type InvestmentAction =
   | 'BUY_TO_OPEN'
   | 'SELL_TO_CLOSE'
   | 'SELL_TO_OPEN'
-  | 'BUY_TO_CLOSE';
+  | 'BUY_TO_CLOSE'
+  // Closes a whole traded-option position that ran out (spec section 7): no
+  // quantity, price or cash; the server reads the position as of the date.
+  | 'EXPIRATION';
 
 export type QuoteProviderName = 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'html_table';
 
@@ -263,6 +266,21 @@ export interface HoldingWithMarketValue {
   symbol: string;
   name: string;
   securityType: string;
+  /**
+   * Option holdings (docs/specs/stock-options.md, section 7). `quantity` is in
+   * units of the underlying; `contractSize` turns it into the contracts a
+   * person reads. All optional: absent from a backend that predates them, and
+   * absent is no information.
+   */
+  contractSize?: number | null;
+  /** `YYYY-MM-DD`: when a traded option expires. */
+  expirationDate?: string | null;
+  /**
+   * A traded option still open past its expiry date. The position is reported
+   * as missing a current price (the Price cell says why) until an Expire,
+   * Exercise or Assignment closes it.
+   */
+  expiredOpenOption?: boolean;
   currencyCode: string;
   quantity: number;
   averageCost: number;

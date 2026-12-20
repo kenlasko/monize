@@ -27,6 +27,7 @@ import {
 import { BondRedemptionInfo } from './BondRedemptionInfo';
 import { BondAuctionFinder } from './BondAuctionFinder';
 import { BondUnitHint } from './BondUnitHint';
+import { OptionContractsField, OptionExpireNote, OptionPremiumHint } from './OptionTradeFields';
 import {
   redemptionRequestKey,
   useBondRedemptionSplit,
@@ -65,6 +66,12 @@ import {
   redemptionTotalWithInterest,
   supportsAccruedInterest,
 } from '@/lib/investment-actions';
+import {
+  isTradedOption,
+  isTradedOptionOnlyAction,
+  isTradedOptionTrade,
+  optionContractSize,
+} from '@/lib/option-position';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
@@ -95,9 +102,6 @@ import {
   type ChargeLineDraft,
 } from '@/lib/investment-charges';
 
-// Offered on no new entry in this phase.
-const TRADED_OPTION_ACTIONS: readonly InvestmentAction[] = ['BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE'];
-
 const logger = createLogger('InvestmentTxForm');
 
 /**
@@ -117,7 +121,7 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
     'SHORT_SELL', 'BUY_TO_COVER', 'CAPITAL_GAIN_MEDIUM', 'REINVEST_CAPITAL_GAIN_MEDIUM',
     'MISC_INCOME', 'MISC_EXPENSE', 'OPTION_GRANT', 'OPTION_VEST', 'OPTION_EXERCISE',
     'OPTION_EXPIRE', 'BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE',
-    'TRANSFER',
+    'EXPIRATION', 'TRANSFER',
   ]),
   transactionDate: z.string().min(1, t('validation.dateRequired')),
   securityId: z.string().optional(),
@@ -247,6 +251,8 @@ const securityRequiredActions: InvestmentAction[] = [
   'REMOVE_SHARES',
   // An option event records what happened to one option security.
   ...OPTION_EVENT_ACTIONS,
+  // An expiry closes the position in one traded option.
+  'EXPIRATION',
 ];
 
 // Interest may name the security it was paid on, as Microsoft Money does for a
@@ -408,6 +414,7 @@ function InvestmentTransactionFormFields({
     SELL_TO_CLOSE: t('transactionForm.actionSellToClose'),
     SELL_TO_OPEN: t('transactionForm.actionSellToOpen'),
     BUY_TO_CLOSE: t('transactionForm.actionBuyToClose'),
+    EXPIRATION: t('transactionForm.actionExpiration'),
   };
   const { defaultCurrency, formatCurrency, formatShareQuantity, formatPrice, formatNumber } =
     useNumberFormat();
@@ -673,6 +680,18 @@ function InvestmentTransactionFormFields({
     return accountCurrency;
   }, [watchedSecurityId, securities, accountCurrency]);
   const originalSecurityId = transaction?.securityId || transaction?.security?.id;
+  // The chosen security, from the loaded list or else the opened row's own.
+  const optionSecurity: Pick<Security, 'securityType' | 'contractSize'> | undefined =
+    securities.find((s) => s.id === watchedSecurityId) ??
+    (initSource?.security && initSource.security.id === watchedSecurityId
+      ? initSource.security
+      : undefined);
+  // A traded option (not an employee option): offers the option trades and the
+  // expiry, and enters its quantity as contracts.
+  const onTradedOption = isTradedOption(optionSecurity);
+  const contractSize = optionContractSize(optionSecurity);
+  const enterInContracts = onTradedOption && isTradedOptionTrade(watchedAction);
+  const isExpirationAction = watchedAction === 'EXPIRATION';
   const bondKindNow = bondSeriesKind(watchedAction);
   const storedBondKind = transaction ? bondSeriesKind(transaction.action) : null;
   // The edited row's own series counts only while the form is still on the row's
@@ -805,7 +824,7 @@ function InvestmentTransactionFormFields({
     // An other expense is its fees and taxes and nothing else.
     if (watchedAction === 'MISC_EXPENSE') return chargesTotal;
     // An option event moves no cash.
-    if (isOptionEvent(watchedAction)) return 0;
+    if (isOptionEvent(watchedAction) || watchedAction === 'EXPIRATION') return 0;
     if (actionIn(watchedAction, quantityPriceActions)) {
       const subtotal = roundToDecimals(watchedQuantity * watchedPrice, 4);
       if (baseInvestmentAction(watchedAction) === 'BUY' || baseInvestmentAction(watchedAction) === 'REINVEST') {
@@ -1084,6 +1103,18 @@ function InvestmentTransactionFormFields({
     if (!Number.isFinite(splitRatio) || splitRatio <= 0) return;
     setValue('quantity', splitRatio, { shouldDirty: true, shouldValidate: false });
   }, [watchedAction, splitRatio, setValue]);
+
+  // A new entry that named an option action and then moved to a security that
+  // is not a traded option falls back to the plain action it refines, so the
+  // picker never holds a choice it does not offer. An edit keeps its row's own.
+  useEffect(() => {
+    if (transaction || !securitiesLoaded || !watchedSecurityId) return;
+    if (!isTradedOptionOnlyAction(watchedAction)) return;
+    if (isTradedOption(optionSecurity)) return;
+    setValue('action', isTradedOptionTrade(watchedAction) ? baseInvestmentAction(watchedAction) : 'BUY', {
+      shouldDirty: true,
+    });
+  }, [transaction, securitiesLoaded, watchedSecurityId, watchedAction, optionSecurity, setValue]);
 
   // Clear a stale fundingAccountId when switching to an action that doesn't
   // accept one, so the value doesn't silently carry over to a hidden field.
@@ -1573,6 +1604,7 @@ function InvestmentTransactionFormFields({
         return;
       }
       const isOption = isOptionEvent(action);
+      const isExpiration = action === 'EXPIRATION';
       const payload = {
         accountId: data.accountId,
         action,
@@ -1592,7 +1624,10 @@ function InvestmentTransactionFormFields({
         // An option event's count and strike are optional: blank is left out
         // of a new row and sent as null on an edit, so emptying either clears
         // it.
-        quantity: isSplit
+        quantity: isExpiration
+          // The server reads the whole position as of the date.
+          ? (transaction ? null : undefined)
+          : isSplit
           ? ratio
           : (actionIn(action, quantityPriceActions) || actionIn(action, quantityOnlyActions))
             ? data.quantity
@@ -1603,7 +1638,7 @@ function InvestmentTransactionFormFields({
               : action === 'MISC_EXPENSE' && transaction
                 ? null
                 : undefined,
-        price: action === 'MISC_EXPENSE'
+        price: action === 'MISC_EXPENSE' || isExpiration
           ? (transaction ? null : undefined)
           : action === 'REMOVE_SHARES'
           ? undefined
@@ -1713,13 +1748,21 @@ function InvestmentTransactionFormFields({
   // TRANSFER_IN/TRANSFER_OUT legs (they are produced as a pair by the backend).
   // When editing an existing leg, show the real action labels so the stored
   // action displays correctly.
+  // The option trades and the expiry are offered on a traded option, and on
+  // any other security only when the row already carries one, so a stored row
+  // still opens and saves as it was.
+  const offersTradedOptionAction = (value: string) =>
+    !isTradedOptionOnlyAction(value) ||
+    onTradedOption ||
+    value === watchedAction ||
+    value === transaction?.action;
   const actionOptions = transaction
-    ? Object.entries(actionLabels).map(([value, label]) => ({ value, label }))
+    ? Object.entries(actionLabels)
+        .filter(([value]) => offersTradedOptionAction(value))
+        .map(([value, label]) => ({ value, label }))
     : [
         ...Object.entries(actionLabels)
-          // The four traded-option actions are shown on a stored row but not
-          // yet offered on a new one (phase 2 adds them with a Contracts field).
-          .filter(([value]) => value !== 'TRANSFER_IN' && value !== 'TRANSFER_OUT' && !TRADED_OPTION_ACTIONS.includes(value as InvestmentAction))
+          .filter(([value]) => value !== 'TRANSFER_IN' && value !== 'TRANSFER_OUT' && offersTradedOptionAction(value))
           .map(([value, label]) => ({ value, label })),
         { value: 'TRANSFER', label: t('transactionForm.actionTransfer') },
       ];
@@ -2085,14 +2128,23 @@ function InvestmentTransactionFormFields({
           their own editor below */}
       {needsQuantityPrice && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <NumericInput
-            label={t('transactionForm.quantityShares')}
-            value={watchedQuantity || undefined}
-            onChange={(value) => setValue('quantity', value, { shouldValidate: true })}
-            decimalPlaces={8}
-            min={0}
-            error={errors.quantity?.message}
-          />
+          {enterInContracts ? (
+            <OptionContractsField
+              units={watchedQuantity}
+              contractSize={contractSize}
+              onUnitsChange={(value) => setValue('quantity', value, { shouldValidate: true })}
+              error={errors.quantity?.message}
+            />
+          ) : (
+            <NumericInput
+              label={t('transactionForm.quantityShares')}
+              value={watchedQuantity || undefined}
+              onChange={(value) => setValue('quantity', value, { shouldValidate: true })}
+              decimalPlaces={8}
+              min={0}
+              error={errors.quantity?.message}
+            />
+          )}
           <NumericInput
             label={t('transactionForm.pricePerShare')}
             prefix={currencySymbol}
@@ -2108,6 +2160,11 @@ function InvestmentTransactionFormFields({
           />
         </div>
       )}
+
+      {enterInContracts && needsQuantityPrice && <OptionPremiumHint contractSize={contractSize} />}
+
+      {/* An expiry closes the whole position: nothing to type but the date */}
+      {isExpirationAction && <OptionExpireNote />}
 
       {/* A reinvestment's income category, under its shares */}
       {needsQuantityPrice && takesIncomeCategory && incomeCategoryPicker}

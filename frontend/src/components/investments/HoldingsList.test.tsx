@@ -151,3 +151,22 @@ describe('HoldingsList', () => {
     expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('HoldingsList: traded options', () => {
+  const option = {
+    id: 'h-opt', accountId: 'a1', securityId: 's1', symbol: 'TSTKC', name: 'Call',
+    securityType: 'OPTION', contractSize: 100, currencyCode: 'USD', quantity: -300,
+    averageCost: 2, costBasis: -600, costBasisAccountCurrency: -600,
+    currentPrice: null, marketValue: null, gainLoss: null, gainLossPercent: null,
+    expiredOpenOption: true,
+    expirationDate: '2027-12-17',
+  } as any;
+
+  it('shows a written position as short contracts and says why the price is missing', () => {
+    render(<HoldingsList holdings={[option]} isLoading={false} />);
+    expect(screen.getByText('-3 contracts (short)')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Expired option still open: record its Expire, Exercise or Assignment.'),
+    ).toBeInTheDocument();
+  });
+});

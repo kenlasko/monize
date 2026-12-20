@@ -153,6 +153,8 @@ export function actionMovesShares(action: InvestmentAction): boolean {
     case 'ADD_SHARES':
     case 'REMOVE_SHARES':
     case 'SPLIT':
+    // The server derives the quantity it closes (the whole position).
+    case 'EXPIRATION':
       return true;
     default:
       return false;

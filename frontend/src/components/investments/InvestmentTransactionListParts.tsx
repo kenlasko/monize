@@ -140,6 +140,8 @@ export const ACTION_COLORS: Record<string, string> = {
   SELL_TO_CLOSE: 'text-red-600 dark:text-red-400',
   SELL_TO_OPEN: 'text-red-600 dark:text-red-400',
   BUY_TO_CLOSE: 'text-green-600 dark:text-green-400',
+  // An expiry moves no cash; it shares the employee option events' colour.
+  EXPIRATION: 'text-amber-600 dark:text-amber-400',
   RETURN_OF_CAPITAL: 'text-cyan-600 dark:text-cyan-400',
   MISC_EXPENSE: 'text-orange-600 dark:text-orange-400',
   // The option events move nothing; one colour for the four.
@@ -191,6 +193,7 @@ export function useInvestmentActionInfo(): (action: string) => InvestmentActionI
     SELL_TO_CLOSE: { label: t('transactionList.actionSellToClose'), shortLabel: 'STC', color: ACTION_COLORS.SELL_TO_CLOSE },
     SELL_TO_OPEN: { label: t('transactionList.actionSellToOpen'), shortLabel: 'STO', color: ACTION_COLORS.SELL_TO_OPEN },
     BUY_TO_CLOSE: { label: t('transactionList.actionBuyToClose'), shortLabel: 'BTC', color: ACTION_COLORS.BUY_TO_CLOSE },
+    EXPIRATION: { label: t('transactionList.actionExpiration'), shortLabel: 'Expire', color: ACTION_COLORS.EXPIRATION },
     MISC_EXPENSE: { label: t('transactionList.actionMiscExpense'), shortLabel: 'Exp', color: ACTION_COLORS.MISC_EXPENSE },
     OPTION_GRANT: { label: t('transactionList.actionOptionGrant'), shortLabel: 'Grant', color: ACTION_COLORS.OPTION_GRANT },
     OPTION_VEST: { label: t('transactionList.actionOptionVest'), shortLabel: 'Vest', color: ACTION_COLORS.OPTION_VEST },

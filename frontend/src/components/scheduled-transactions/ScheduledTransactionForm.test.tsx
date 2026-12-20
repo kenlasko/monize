@@ -3110,6 +3110,22 @@ describe('ScheduledTransactionForm', () => {
       });
     }
 
+    it('offers the four option trades, and never an expiry, an exercise or an assignment', async () => {
+      await openInvestmentTab();
+      const values = Array.from(
+        (screen.getByLabelText('Action') as HTMLSelectElement).options,
+      ).map((option) => option.value);
+      expect(values).toEqual(
+        expect.arrayContaining(['BUY', 'SELL', 'SHORT_SELL', 'BUY_TO_COVER']),
+      );
+      expect(values).toEqual(
+        expect.arrayContaining(['BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE']),
+      );
+      for (const refused of ['EXPIRATION', 'EXERCISE', 'ASSIGNMENT']) {
+        expect(values).not.toContain(refused);
+      }
+    });
+
     it('does not offer a crypto wallet as the funding account', async () => {
       mockAccountsGetAll.mockResolvedValue([
         ...mockAccounts,

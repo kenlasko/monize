@@ -214,6 +214,7 @@
       "SELL_TO_CLOSE": "[XX-Sell to close-XX]",
       "SELL_TO_OPEN": "[XX-Sell to open-XX]",
       "BUY_TO_CLOSE": "[XX-Buy to close-XX]",
+      "EXPIRATION": "[XX-Expire-XX]",
       "CAPITAL_GAIN_MEDIUM": "[XX-Medium-term capital gain-XX]",
       "REINVEST_CAPITAL_GAIN_MEDIUM": "[XX-Reinvest medium-term cap gain-XX]",
       "MISC_INCOME": "[XX-Other income-XX]",

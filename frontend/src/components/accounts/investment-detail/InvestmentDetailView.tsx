@@ -281,6 +281,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
           totalPortfolioValue={portfolioValueForShare(summary)}
           onSecurityClick={(securityId) => router.push(`/securities/${securityId}`)}
           onCashClick={(cashAccountId) => router.push(`/transactions?accountId=${cashAccountId}`)}
+          onOptionWritten={handleRegisterWrite}
         />
       )}
 

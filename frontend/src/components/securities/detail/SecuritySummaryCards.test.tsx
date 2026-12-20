@@ -377,3 +377,23 @@ describe('SecuritySummaryCards held-in-accounts changes', () => {
     expect(screen.getByText('Brokerage')).toBeInTheDocument();
   });
 });
+
+describe('SecuritySummaryCards: a traded option', () => {
+  it('reads the position as contracts, and each account as contracts too', () => {
+    render(
+      <SecuritySummaryCards
+        detail={detail({
+          security: security({ securityType: 'OPTION', contractSize: 100 }),
+          position: { ...detail().position, quantity: 300 },
+          accounts: [
+            account({ quantity: 200 }),
+            account({ accountId: 'acct-2', accountName: 'IKE', quantity: 100 }),
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText('3 contracts')).toBeInTheDocument();
+    expect(screen.getByText(/2 contracts \(/)).toBeInTheDocument();
+    expect(screen.getByText(/1 contract \(/)).toBeInTheDocument();
+  });
+});

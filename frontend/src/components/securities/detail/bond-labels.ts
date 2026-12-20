@@ -49,6 +49,7 @@ export const ACTION_LABEL_KEYS: Record<string, string> = {
   SELL_TO_CLOSE: 'actionSellToClose',
   SELL_TO_OPEN: 'actionSellToOpen',
   BUY_TO_CLOSE: 'actionBuyToClose',
+  EXPIRATION: 'actionExpiration',
 };
 
 /** A benchmark by its translated name where the catalog has one, else by its id. */

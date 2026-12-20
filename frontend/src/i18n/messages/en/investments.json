@@ -168,6 +168,20 @@
     "gainLossColumn": "Gain/Loss",
     "portfolioPercentColumn": "% Port"
   },
+  "optionPosition": {
+    "contracts": "{count, plural, one {{amount} contract} other {{amount} contracts}}",
+    "short": "{position} (short)"
+  },
+  "expiredOption": {
+    "badge": "Expired, still open",
+    "expire": "Expire",
+    "recordInstead": "Record an exercise or assignment instead",
+    "confirmTitle": "Expire {symbol}?",
+    "confirmMessage": "This closes the whole position as of {date}. A long option realizes its cost as a loss; a written option realizes its premium as a gain.",
+    "toastExpired": "{symbol} expired",
+    "toastFailed": "Could not record the expiry.",
+    "priceReason": "Expired option still open: record its Expire, Exercise or Assignment."
+  },
   "investmentValueChart": {
     "title": "Portfolio Value Over Time",
     "viewReport": "View report",
@@ -253,6 +267,7 @@
     "actionSellToClose": "Sell to Close",
     "actionSellToOpen": "Sell to Open",
     "actionBuyToClose": "Buy to Close",
+    "actionExpiration": "Expire",
     "actionCapitalGainMedium": "Medium-Term Capital Gain",
     "actionReinvestCapitalGainMedium": "Reinvest Medium-Term Cap Gain",
     "actionMiscIncome": "Other Income",
@@ -308,6 +323,7 @@
     "actionSellToClose": "Sell to Close",
     "actionSellToOpen": "Sell to Open",
     "actionBuyToClose": "Buy to Close",
+    "actionExpiration": "Expire",
     "actionCapitalGainMedium": "Medium-Term Capital Gain",
     "actionReinvestCapitalGainMedium": "Reinvest Medium-Term Cap Gain",
     "actionMiscIncome": "Other Income",
@@ -364,6 +380,9 @@
     "returnOfCapitalNote": "A return of capital is not income. It pays back part of what the shares cost, so it lowers the cost basis of your holding by this amount. Anything beyond the remaining cost basis is reported as a realized capital gain.",
     "miscExpenseNote": "Enter what this expense cost as fee or tax lines below. Its total is their sum, paid out of the cash account.",
     "optionEventNote": "An option event records a grant, vesting, exercise or expiry of employee stock options. It moves no cash and no shares.",
+    "contracts": "Contracts",
+    "premiumHint": "Premium per share; 1 contract = {size} shares",
+    "expireNote": "Expire closes the whole position as of the date. A long option realizes its cost as a loss; a written option realizes its premium as a gain. It moves no cash.",
     "optionQuantity": "Number of Options (optional)",
     "strikePrice": "Strike Price (optional)",
     "toastMiscExpenseChargeRequired": "Enter what the expense cost as a fee or tax line.",

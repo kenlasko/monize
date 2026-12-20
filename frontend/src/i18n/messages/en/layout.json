@@ -94,6 +94,7 @@
       "SELL_TO_CLOSE": "Sell to Close",
       "SELL_TO_OPEN": "Sell to Open",
       "BUY_TO_CLOSE": "Buy to Close",
+      "EXPIRATION": "Expire",
       "CAPITAL_GAIN_MEDIUM": "Medium-Term Capital Gain",
       "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinvest Medium-Term Cap Gain",
       "MISC_INCOME": "Other Income",

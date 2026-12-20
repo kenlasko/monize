@@ -13,6 +13,7 @@ import {
   type SummaryCardItem,
 } from '@/components/accounts/shared/SummaryCardGrid';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useOptionPositionFormat } from '@/hooks/useOptionPositionFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { gainLossColor, withCurrencyCode } from '@/lib/format';
 import type { SecurityDetail } from '@/types/investment';
@@ -55,6 +56,10 @@ export function SecuritySummaryCards({
 
   const { position, security } = detail;
   const currency = security.currencyCode;
+  // A traded option's position reads in contracts, a written one as short.
+  const formatOptionPosition = useOptionPositionFormat();
+  const formatUnits = (quantity: number) =>
+    formatOptionPosition(quantity, security) ?? formatQuantity(quantity);
   const isForeign = !!currency && currency !== defaultCurrency;
 
   /** The figure itself, in the security's own currency, named when foreign. */
@@ -160,7 +165,7 @@ export function SecuritySummaryCards({
     {
       label: t('cards.units'),
       icon: <CircleStackIcon className={ICON_CLASS} />,
-      value: formatQuantity(totalUnits),
+      value: formatUnits(totalUnits),
       note: (
         <>
           <div>{t('cards.avgCostPerUnit')}</div>
@@ -202,7 +207,7 @@ export function SecuritySummaryCards({
                     ? t('accounts.closedSuffix', { name: account.accountName })
                     : account.accountName;
                   const units = t('cards.unitsShare', {
-                    units: formatQuantity(account.quantity),
+                    units: formatUnits(account.quantity),
                     // A share of the total, not a gain: no leading sign.
                     share: formatPercent(
                       totalUnits === 0

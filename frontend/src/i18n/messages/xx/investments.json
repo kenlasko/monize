@@ -168,6 +168,20 @@
     "gainLossColumn": "[XX-Gain/Loss-XX]",
     "portfolioPercentColumn": "[XX-% Port-XX]"
   },
+  "optionPosition": {
+    "contracts": "[XX-{count, plural, one {{amount} contract} other {{amount} contracts}}-XX]",
+    "short": "[XX-{position} (short)-XX]"
+  },
+  "expiredOption": {
+    "badge": "[XX-Expired, still open-XX]",
+    "expire": "[XX-Expire-XX]",
+    "recordInstead": "[XX-Record an exercise or assignment instead-XX]",
+    "confirmTitle": "[XX-Expire {symbol}?-XX]",
+    "confirmMessage": "[XX-This closes the whole position as of {date}. A long option realizes its cost as a loss; a written option realizes its premium as a gain.-XX]",
+    "toastExpired": "[XX-{symbol} expired-XX]",
+    "toastFailed": "[XX-Could not record the expiry.-XX]",
+    "priceReason": "[XX-Expired option still open: record its Expire, Exercise or Assignment.-XX]"
+  },
   "investmentValueChart": {
     "title": "[XX-Portfolio Value Over Time-XX]",
     "viewReport": "[XX-View report-XX]",
@@ -253,6 +267,7 @@
     "actionSellToClose": "[XX-Sell to Close-XX]",
     "actionSellToOpen": "[XX-Sell to Open-XX]",
     "actionBuyToClose": "[XX-Buy to Close-XX]",
+    "actionExpiration": "[XX-Expire-XX]",
     "actionCapitalGainMedium": "[XX-Medium-Term Capital Gain-XX]",
     "actionReinvestCapitalGainMedium": "[XX-Reinvest Medium-Term Cap Gain-XX]",
     "actionMiscIncome": "[XX-Other Income-XX]",
@@ -308,6 +323,7 @@
     "actionSellToClose": "[XX-Sell to Close-XX]",
     "actionSellToOpen": "[XX-Sell to Open-XX]",
     "actionBuyToClose": "[XX-Buy to Close-XX]",
+    "actionExpiration": "[XX-Expire-XX]",
     "actionCapitalGainMedium": "[XX-Medium-Term Capital Gain-XX]",
     "actionReinvestCapitalGainMedium": "[XX-Reinvest Medium-Term Cap Gain-XX]",
     "actionMiscIncome": "[XX-Other Income-XX]",
@@ -364,6 +380,9 @@
     "returnOfCapitalNote": "[XX-A return of capital is not income. It pays back part of what the shares cost, so it lowers the cost basis of your holding by this amount. Anything beyond the remaining cost basis is reported as a realized capital gain.-XX]",
     "miscExpenseNote": "[XX-Enter what this expense cost as fee or tax lines below. Its total is their sum, paid out of the cash account.-XX]",
     "optionEventNote": "[XX-An option event records a grant, vesting, exercise or expiry of employee stock options. It moves no cash and no shares.-XX]",
+    "contracts": "[XX-Contracts-XX]",
+    "premiumHint": "[XX-Premium per share; 1 contract = {size} shares-XX]",
+    "expireNote": "[XX-Expire closes the whole position as of the date. A long option realizes its cost as a loss; a written option realizes its premium as a gain. It moves no cash.-XX]",
     "optionQuantity": "[XX-Number of Options (optional)-XX]",
     "strikePrice": "[XX-Strike Price (optional)-XX]",
     "toastMiscExpenseChargeRequired": "[XX-Enter what the expense cost as a fee or tax line.-XX]",

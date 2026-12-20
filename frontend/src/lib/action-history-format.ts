@@ -49,7 +49,7 @@ const KNOWN_INVESTMENT_ACTIONS = new Set<string>([
   'CAPITAL_GAIN_MEDIUM', 'REINVEST_CAPITAL_GAIN_MEDIUM', 'MISC_INCOME',
   'MISC_EXPENSE', 'OPTION_GRANT', 'OPTION_VEST', 'OPTION_EXERCISE',
   'OPTION_EXPIRE', 'BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN',
-  'BUY_TO_CLOSE',
+  'BUY_TO_CLOSE', 'EXPIRATION',
 ]);
 
 type LayoutTranslator = ReturnType<typeof useTranslations<'layout'>>;

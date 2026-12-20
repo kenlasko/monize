@@ -537,6 +537,8 @@ function InvestmentsContent() {
               totalPortfolioValue={portfolioValueForShare(data.portfolioSummary)}
               onSecurityClick={data.handleSecurityClick}
               onCashClick={data.handleCashClick}
+              onOptionWritten={data.refreshAfterWrite}
+              onRecordOptionInstead={handleCreateOnDay}
             />
           </div>
 

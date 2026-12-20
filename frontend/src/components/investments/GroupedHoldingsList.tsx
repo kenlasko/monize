@@ -7,6 +7,9 @@ import { useTranslations } from 'next-intl';
 import { AccountHoldings, HoldingWithMarketValue } from '@/types/investment';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useOptionPositionFormat } from '@/hooks/useOptionPositionFormat';
+import { ExpiredOptionAction } from '@/components/investments/ExpiredOptionAction';
+import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { gainLossColor, sumMoney, moneyDecimalsForCurrency } from '@/lib/format';
 import { PartialTotal } from '@/components/ui/PartialTotal';
@@ -77,6 +80,16 @@ interface GroupedHoldingsListProps {
    */
   onSecurityClick: (securityId: string) => void;
   onCashClick: (cashAccountId: string) => void;
+  /**
+   * Called after an expired option is closed from its row, so the host reloads
+   * the holdings. Without it the list shows the stale row until the next load.
+   */
+  onOptionWritten?: () => void;
+  /**
+   * Opens the transaction form on a date, to record an exercise or assignment
+   * of an expired option instead of its expiry. Absent: the row offers no link.
+   */
+  onRecordOptionInstead?: (expirationDate: string) => void;
 }
 
 export function GroupedHoldingsList({
@@ -85,6 +98,8 @@ export function GroupedHoldingsList({
   totalPortfolioValue,
   onSecurityClick,
   onCashClick,
+  onOptionWritten,
+  onRecordOptionInstead,
 }: GroupedHoldingsListProps) {
   const t = useTranslations('investments');
   const { formatCurrency: formatCurrencyBase, formatCurrencyPrecise, formatSignedPercent, formatPercent: formatPlainPercent, formatQuantity } = useNumberFormat();
@@ -446,6 +461,8 @@ export function GroupedHoldingsList({
                           getGainLossColor={getGainLossColor}
                           getPortfolioPercent={getPortfolioPercent}
                           onSecurityClick={onSecurityClick}
+                          onOptionWritten={onOptionWritten}
+                          onRecordOptionInstead={onRecordOptionInstead}
                         />
                       ))}
 
@@ -597,6 +614,8 @@ interface HoldingRowProps {
   getGainLossColor: (value: number | null) => string;
   getPortfolioPercent: (value: number | null, currencyCode?: string) => string;
   onSecurityClick: (securityId: string) => void;
+  onOptionWritten?: () => void;
+  onRecordOptionInstead?: (expirationDate: string) => void;
 }
 
 const HoldingRow = memo(function HoldingRow({
@@ -613,8 +632,11 @@ const HoldingRow = memo(function HoldingRow({
   getGainLossColor,
   getPortfolioPercent,
   onSecurityClick,
+  onOptionWritten,
+  onRecordOptionInstead,
 }: HoldingRowProps) {
   const t = useTranslations('investments');
+  const formatOptionPosition = useOptionPositionFormat();
   const isVisible = (id: HoldingsColumn) => !hidden.has(id);
   const isForeign = holding.currencyCode && holding.currencyCode !== defaultCurrency;
   const isForeignToAccount =
@@ -684,11 +706,18 @@ const HoldingRow = memo(function HoldingRow({
             {holding.name}
           </div>
         </button>
+        {holding.expiredOpenOption && (
+          <ExpiredOptionAction
+            holding={holding}
+            onExpired={onOptionWritten}
+            onRecordInstead={onRecordOptionInstead}
+          />
+        )}
       </td>
       {isVisible('shares') && (
         <td role="cell" className={`${placement.shares} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
           <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.sharesColumn')}</CellLabel>
-          {formatQuantity(holding.quantity)}
+          {formatOptionPosition(holding.quantity, holding) ?? formatQuantity(holding.quantity)}
         </td>
       )}
       {isVisible('avgCost') && (
@@ -700,7 +729,11 @@ const HoldingRow = memo(function HoldingRow({
       {isVisible('price') && (
         <td role="cell" className={`${placement.price} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
           <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.priceColumn')}</CellLabel>
-          {fmtPrice(holding.currentPrice)}
+          {holding.currentPrice === null && holding.expiredOpenOption ? (
+            <UnknownAmount reasonText={t('expiredOption.priceReason')} />
+          ) : (
+            fmtPrice(holding.currentPrice)
+          )}
         </td>
       )}
       {isVisible('costBasis') && (
