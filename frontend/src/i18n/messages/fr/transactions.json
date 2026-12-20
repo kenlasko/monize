@@ -132,7 +132,10 @@
       "statusHelp": "Non rapproché, Encaissé ou Rapproché sont des étapes vers la correspondance avec un relevé bancaire. Annulé annule une transaction mais conserve son enregistrement ; elle ne modifie plus le solde du compte.",
       "actions": "Actions",
       "payment": "Paiement",
-      "deposit": "Dépôt"
+      "deposit": "Dépôt",
+      "num": "N°",
+      "payeeDetails": "Bénéficiaire / Catégorie / Mémo",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Triez par date pour voir le solde courant",
@@ -240,6 +243,11 @@
       "overdue": "En retard",
       "overdueTitle": "Était dû à cette date et n'a été ni enregistré ni ignoré. Le solde projeté le compte demain.",
       "optionsTitle": "Modifier ce paiement planifié"
+    },
+    "moneyView": {
+      "label": "Affichage du registre",
+      "topLineOnly": "Ligne principale seule",
+      "allDetails": "Tous les détails"
     }
   },
   "row": {

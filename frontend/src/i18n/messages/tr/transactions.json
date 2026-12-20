@@ -132,7 +132,10 @@
       "statusHelp": "Mutabakatsız, Temizlendi veya Mutabakat Sağlandı, banka hesap özetiyle eşleştirme yolundaki adımlardır. Geçersiz bir işlemi iptal eder ama kaydını saklar; artık hesap bakiyesini hareket ettirmez.",
       "actions": "İşlemler",
       "payment": "Ödeme",
-      "deposit": "Para Girişi"
+      "deposit": "Para Girişi",
+      "num": "No",
+      "payeeDetails": "Alacaklı / Kategori / Not",
+      "statusShort": "D"
     },
     "sort": {
       "balanceHiddenHint": "Yürüyen bakiyeyi görmek için tarihe göre sıralayın",
@@ -240,6 +243,11 @@
       "overdue": "Gecikmiş",
       "overdueTitle": "Bu tarihte vadesi gelmişti ve kaydedilmedi ya da atlanmadı. Öngörülen bakiye bunu yarın hesaba katar.",
       "optionsTitle": "Bu planlı ödemeyi değiştir"
+    },
+    "moneyView": {
+      "label": "Kayıt görünümü",
+      "topLineOnly": "Yalnızca üst satır",
+      "allDetails": "Tüm ayrıntılar"
     }
   },
   "row": {

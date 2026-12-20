@@ -132,7 +132,10 @@
       "statusHelp": "미조정, 정리됨, 조정됨은 은행 명세서와 일치시키는 단계입니다. 무효는 거래를 취소하지만 기록은 유지되며, 더 이상 계정 잔액에 영향을 주지 않습니다.",
       "actions": "작업",
       "payment": "지출",
-      "deposit": "입금"
+      "deposit": "입금",
+      "num": "번호",
+      "payeeDetails": "수취인 / 카테고리 / 메모",
+      "statusShort": "상"
     },
     "sort": {
       "balanceHiddenHint": "잔액을 보려면 날짜순으로 정렬하세요",
@@ -240,6 +243,11 @@
       "overdue": "연체",
       "overdueTitle": "이 날짜가 기한이었지만 기록되거나 건너뛰지 않았습니다. 예상 잔액은 내일 이를 반영합니다.",
       "optionsTitle": "이 예정된 결제 변경"
+    },
+    "moneyView": {
+      "label": "등록부 보기",
+      "topLineOnly": "첫 줄만",
+      "allDetails": "모든 세부 정보"
     }
   },
   "row": {

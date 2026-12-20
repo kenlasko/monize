@@ -132,7 +132,10 @@
       "statusHelp": "未照合、決済済み、照合済みは銀行の取引明細書と一致させるための段階です。無効は取引を取り消しますが記録は残り、口座残高には影響しなくなります。",
       "actions": "操作",
       "payment": "支払い",
-      "deposit": "入金"
+      "deposit": "入金",
+      "num": "番号",
+      "payeeDetails": "支払先 / カテゴリ / メモ",
+      "statusShort": "状"
     },
     "sort": {
       "balanceHiddenHint": "残高を表示するには日付で並べ替えてください",
@@ -240,6 +243,11 @@
       "overdue": "期限超過",
       "overdueTitle": "この日が期日でしたが、記帳もスキップもされていません。予測残高では明日に計上されます。",
       "optionsTitle": "この予定の支払いを変更"
+    },
+    "moneyView": {
+      "label": "登録簿の表示",
+      "topLineOnly": "先頭行のみ",
+      "allDetails": "すべての詳細"
     }
   },
   "row": {

@@ -132,7 +132,10 @@
       "statusHelp": "Nicht abgeglichen, Bestätigt oder Abgeglichen sind Schritte zum Abgleich mit einem Kontoauszug. Ungültig storniert eine Buchung, behält aber ihren Datensatz; sie bewegt den Kontostand nicht mehr.",
       "actions": "Aktionen",
       "payment": "Zahlung",
-      "deposit": "Einzahlung"
+      "deposit": "Einzahlung",
+      "num": "Nr.",
+      "payeeDetails": "Zahlungsempfänger / Kategorie / Notiz",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Nach Datum sortieren, um den laufenden Saldo zu sehen",
@@ -240,6 +243,11 @@
       "overdue": "Überfällig",
       "overdueTitle": "War an diesem Datum fällig und wurde weder gebucht noch übersprungen. Der prognostizierte Saldo berücksichtigt den Betrag morgen.",
       "optionsTitle": "Diese geplante Zahlung ändern"
+    },
+    "moneyView": {
+      "label": "Registeransicht",
+      "topLineOnly": "Nur oberste Zeile",
+      "allDetails": "Alle Details"
     }
   },
   "row": {

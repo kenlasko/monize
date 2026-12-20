@@ -132,7 +132,10 @@
       "statusHelp": "Sin conciliar, Compensada o Conciliada son pasos hacia la coincidencia con un extracto bancario. Anulada cancela una transacción pero conserva su registro; ya no mueve el saldo de la cuenta.",
       "actions": "Acciones",
       "payment": "Pago",
-      "deposit": "Ingreso"
+      "deposit": "Ingreso",
+      "num": "Núm.",
+      "payeeDetails": "Beneficiario / Categoría / Nota",
+      "statusShort": "E"
     },
     "sort": {
       "balanceHiddenHint": "Ordena por fecha para ver el saldo acumulado",
@@ -240,6 +243,11 @@
       "overdue": "Vencido",
       "overdueTitle": "Vencía en esta fecha y no se ha registrado ni omitido. El saldo proyectado lo cuenta mañana.",
       "optionsTitle": "Cambiar este pago programado"
+    },
+    "moneyView": {
+      "label": "Vista del registro",
+      "topLineOnly": "Solo la línea superior",
+      "allDetails": "Todos los detalles"
     }
   },
   "row": {

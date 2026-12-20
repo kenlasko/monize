@@ -132,7 +132,10 @@
       "statusHelp": "Chưa điều hoà, Đã xong hoặc Đã điều hoà là các bước để khớp với sao kê ngân hàng. Hủy bỏ huỷ một giao dịch nhưng vẫn giữ lại bản ghi của nó; giao dịch không còn làm thay đổi số dư tài khoản.",
       "actions": "Hành động",
       "payment": "Thanh toán",
-      "deposit": "Tiền vào"
+      "deposit": "Tiền vào",
+      "num": "Số",
+      "payeeDetails": "Người nhận / Danh mục / Ghi chú",
+      "statusShort": "T"
     },
     "sort": {
       "balanceHiddenHint": "Sắp xếp theo ngày để xem số dư luỹ kế",
@@ -240,6 +243,11 @@
       "overdue": "Quá hạn",
       "overdueTitle": "Đến hạn vào ngày này nhưng chưa được ghi sổ hoặc bỏ qua. Số dư dự kiến sẽ tính khoản này vào ngày mai.",
       "optionsTitle": "Thay đổi khoản thanh toán đã lên lịch này"
+    },
+    "moneyView": {
+      "label": "Chế độ xem sổ",
+      "topLineOnly": "Chỉ dòng đầu",
+      "allDetails": "Tất cả chi tiết"
     }
   },
   "row": {

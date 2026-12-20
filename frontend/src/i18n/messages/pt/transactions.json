@@ -132,7 +132,10 @@
       "statusHelp": "Não reconciliada, Confirmada ou Reconciliada são etapas até corresponder a um extrato bancário. Anulada cancela uma transação mas mantém o seu registo; deixa de alterar o saldo da conta.",
       "actions": "Ações",
       "payment": "Pagamento",
-      "deposit": "Depósito"
+      "deposit": "Depósito",
+      "num": "N.º",
+      "payeeDetails": "Beneficiário / Categoria / Memorando",
+      "statusShort": "E"
     },
     "sort": {
       "balanceHiddenHint": "Ordene por data para ver o saldo corrente",
@@ -240,6 +243,11 @@
       "overdue": "Em atraso",
       "overdueTitle": "Vencia nesta data e não foi registado nem ignorado. O saldo projetado conta-o amanhã.",
       "optionsTitle": "Alterar este pagamento agendado"
+    },
+    "moneyView": {
+      "label": "Vista do registo",
+      "topLineOnly": "Só a linha superior",
+      "allDetails": "Todos os detalhes"
     }
   },
   "row": {

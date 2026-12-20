@@ -132,7 +132,10 @@
       "statusHelp": "Belum Direkonsiliasi, Kliring, atau Rekonsiliasi adalah langkah menuju pencocokan dengan laporan bank. Batal membatalkan transaksi tetapi menyimpan catatannya; transaksi tidak lagi memengaruhi saldo akun.",
       "actions": "Aksi",
       "payment": "Pembayaran",
-      "deposit": "Setoran"
+      "deposit": "Setoran",
+      "num": "No.",
+      "payeeDetails": "Penerima / Kategori / Memo",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Urutkan berdasarkan tanggal untuk melihat saldo berjalan",
@@ -240,6 +243,11 @@
       "overdue": "Terlambat",
       "overdueTitle": "Jatuh tempo pada tanggal ini dan belum dicatat atau dilewati. Saldo proyeksi menghitungnya besok.",
       "optionsTitle": "Ubah pembayaran terjadwal ini"
+    },
+    "moneyView": {
+      "label": "Tampilan register",
+      "topLineOnly": "Hanya baris atas",
+      "allDetails": "Semua detail"
     }
   },
   "row": {

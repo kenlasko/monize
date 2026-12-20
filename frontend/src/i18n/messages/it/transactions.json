@@ -132,7 +132,10 @@
       "statusHelp": "Non riconciliata, Compensata o Riconciliata sono passaggi verso la corrispondenza con un estratto conto. Annullata annulla una transazione ma ne conserva il record; non sposta più il saldo del conto.",
       "actions": "Azioni",
       "payment": "Pagamento",
-      "deposit": "Deposito"
+      "deposit": "Deposito",
+      "num": "N.",
+      "payeeDetails": "Beneficiario / Categoria / Promemoria",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Ordina per data per vedere il saldo progressivo",
@@ -240,6 +243,11 @@
       "overdue": "Scaduto",
       "overdueTitle": "Era dovuto in questa data e non è stato registrato né saltato. Il saldo previsto lo conteggia domani.",
       "optionsTitle": "Modifica questo pagamento pianificato"
+    },
+    "moneyView": {
+      "label": "Vista del registro",
+      "topLineOnly": "Solo la prima riga",
+      "allDetails": "Tutti i dettagli"
     }
   },
   "row": {

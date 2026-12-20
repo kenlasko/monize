@@ -132,7 +132,10 @@
       "statusHelp": "Niet afgestemd, Bevestigd of Afgestemd zijn stappen op weg naar overeenstemming met een bankafschrift. Ongeldig annuleert een transactie maar behoudt de registratie; deze beïnvloedt het rekeningsaldo niet meer.",
       "actions": "Acties",
       "payment": "Betaling",
-      "deposit": "Storting"
+      "deposit": "Storting",
+      "num": "Nr.",
+      "payeeDetails": "Begunstigde / Categorie / Memo",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Sorteer op datum om het lopende saldo te zien",
@@ -240,6 +243,11 @@
       "overdue": "Achterstallig",
       "overdueTitle": "Was op deze datum verschuldigd en is niet geboekt of overgeslagen. Het geprojecteerde saldo telt het morgen mee.",
       "optionsTitle": "Deze geplande betaling wijzigen"
+    },
+    "moneyView": {
+      "label": "Registerweergave",
+      "topLineOnly": "Alleen bovenste regel",
+      "allDetails": "Alle details"
     }
   },
   "row": {

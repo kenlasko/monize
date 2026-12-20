@@ -132,7 +132,10 @@
       "statusHelp": "未對帳、已結清或已對帳是與銀行對帳單核對的幾個階段。作廢會取消一筆交易，但保留其記錄；它不再影響帳戶餘額。",
       "actions": "動作",
       "payment": "付款",
-      "deposit": "存款"
+      "deposit": "存款",
+      "num": "編號",
+      "payeeDetails": "收款人 / 類別 / 備註",
+      "statusShort": "狀"
     },
     "sort": {
       "balanceHiddenHint": "依日期排序即可查看餘額",
@@ -240,6 +243,11 @@
       "overdue": "已逾期",
       "overdueTitle": "本應於此日期到期，但尚未入帳或略過。預測餘額將於明天計入。",
       "optionsTitle": "變更此排程付款"
+    },
+    "moneyView": {
+      "label": "登記簿檢視",
+      "topLineOnly": "僅首行",
+      "allDetails": "全部詳細資訊"
     }
   },
   "row": {

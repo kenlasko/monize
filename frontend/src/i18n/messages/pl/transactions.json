@@ -132,7 +132,10 @@
       "statusHelp": "Nieuzgodniona, Rozliczona lub Uzgodniona to etapy dopasowywania do wyciągu bankowego. Anulowana odwołuje transakcję, ale zachowuje jej zapis; nie zmienia już salda konta.",
       "actions": "Akcje",
       "payment": "Płatność",
-      "deposit": "Wpłata"
+      "deposit": "Wpłata",
+      "num": "Nr",
+      "payeeDetails": "Odbiorca / Kategoria / Notatka",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Posortuj według daty, aby zobaczyć saldo bieżące",
@@ -240,6 +243,11 @@
       "overdue": "Zaległe",
       "overdueTitle": "Termin przypadał na ten dzień, a pozycja nie została zaksięgowana ani pominięta. Prognozowane saldo uwzględnia ją jutro.",
       "optionsTitle": "Zmień tę zaplanowaną płatność"
+    },
+    "moneyView": {
+      "label": "Widok rejestru",
+      "topLineOnly": "Tylko górny wiersz",
+      "allDetails": "Wszystkie szczegóły"
     }
   },
   "row": {
