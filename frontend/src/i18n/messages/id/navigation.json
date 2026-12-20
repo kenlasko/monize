@@ -12,6 +12,7 @@
   "institutions": "Institusi",
   "tags": "Tag",
   "rules": "Aturan",
+  "reconcile": "Rekonsiliasi Akun",
   "warranties": "Garansi",
   "emailReceipts": "Struk Surel",
   "taxes": "Pajak",
@@ -84,5 +85,16 @@
     "trigger": "Cari atau lompat ke"
   },
   "quickAdd": "Tambah Cepat",
-  "accountButton": "{name}, pengaturan"
+  "accountButton": "{name}, pengaturan",
+  "money": {
+    "back": "Kembali",
+    "forward": "Maju",
+    "sectionPages": "Halaman di bagian ini",
+    "railLabel": "Tugas",
+    "commonTasks": "Tugas umum",
+    "learnAbout": "Pelajari",
+    "find": "Cari apa saja",
+    "balanceAccount": "Rekonsiliasi akun",
+    "importStatement": "Impor rekening koran"
+  }
 }

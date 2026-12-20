@@ -12,6 +12,7 @@
   "institutions": "금융기관",
   "tags": "태그",
   "rules": "규칙",
+  "reconcile": "계정 조정",
   "warranties": "보증",
   "emailReceipts": "이메일 영수증",
   "taxes": "세금",
@@ -84,5 +85,16 @@
     "trigger": "검색 또는 이동"
   },
   "quickAdd": "빠른 추가",
-  "accountButton": "{name}, 설정"
+  "accountButton": "{name}, 설정",
+  "money": {
+    "back": "뒤로",
+    "forward": "앞으로",
+    "sectionPages": "이 섹션의 페이지",
+    "railLabel": "작업",
+    "commonTasks": "일반 작업",
+    "learnAbout": "자세히 알아보기",
+    "find": "무엇이든 찾기",
+    "balanceAccount": "계정 조정하기",
+    "importStatement": "명세서 가져오기"
+  }
 }

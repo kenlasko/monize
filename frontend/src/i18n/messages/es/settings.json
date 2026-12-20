@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Guijarro",
         "description": "Tipografía en negrita, bloques de color redondeados y controles en forma de píldora."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Inspirado en Microsoft Money: pestañas, un panel de tareas comunes, registros en cuadrícula y Tahoma."
       }
     },
     "colorThemeLabel": "Tema de color",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Predeterminado",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

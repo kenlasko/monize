@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Галька",
         "description": "Жирний шрифт, заокруглені кольорові блоки та елементи керування у формі пігулки."
+      },
+      "money": {
+        "name": "Money",
+        "description": "У стилі Microsoft Money: вкладки, панель частих завдань, реєстри із сіткою та шрифт Tahoma."
       }
     },
     "colorThemeLabel": "Кольорова тема",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "За замовчуванням",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

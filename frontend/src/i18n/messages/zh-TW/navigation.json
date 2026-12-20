@@ -12,6 +12,7 @@
   "institutions": "金融機構",
   "tags": "標籤",
   "rules": "規則",
+  "reconcile": "對帳科目",
   "warranties": "保固",
   "emailReceipts": "郵件收據",
   "taxes": "稅務",
@@ -84,5 +85,16 @@
     "trigger": "搜尋或跳至"
   },
   "quickAdd": "快速新增",
-  "accountButton": "{name}，設定"
+  "accountButton": "{name}，設定",
+  "money": {
+    "back": "上一頁",
+    "forward": "下一頁",
+    "sectionPages": "本區段的頁面",
+    "railLabel": "工作",
+    "commonTasks": "常用工作",
+    "learnAbout": "深入了解",
+    "find": "尋找任何內容",
+    "balanceAccount": "核對帳戶",
+    "importStatement": "匯入對帳單"
+  }
 }

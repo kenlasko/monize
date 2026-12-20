@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Ciottolo",
         "description": "Caratteri in grassetto, blocchi di colore arrotondati e controlli a pillola."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Ispirato a Microsoft Money: schede, un riquadro di attività comuni, registri a griglia e Tahoma."
       }
     },
     "colorThemeLabel": "Tema colori",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Predefinito",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

@@ -12,6 +12,7 @@
   "institutions": "Учреждения",
   "tags": "Теги",
   "rules": "Правила",
+  "reconcile": "Согласование счёта",
   "warranties": "Гарантии",
   "emailReceipts": "Чеки из электронной почты",
   "taxes": "Налоги",
@@ -84,5 +85,16 @@
     "trigger": "Поиск или переход"
   },
   "quickAdd": "Быстрое добавление",
-  "accountButton": "{name}, настройки"
+  "accountButton": "{name}, настройки",
+  "money": {
+    "back": "Назад",
+    "forward": "Вперёд",
+    "sectionPages": "Страницы этого раздела",
+    "railLabel": "Задачи",
+    "commonTasks": "Частые задачи",
+    "learnAbout": "Подробнее",
+    "find": "Найти что угодно",
+    "balanceAccount": "Согласовать счёт",
+    "importStatement": "Импортировать выписку"
+  }
 }

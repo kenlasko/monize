@@ -12,6 +12,7 @@
   "institutions": "Instytucje",
   "tags": "Tagi",
   "rules": "Reguły",
+  "reconcile": "Uzgodnij konto",
   "warranties": "Gwarancje",
   "emailReceipts": "Paragony z e-maili",
   "taxes": "Podatki",
@@ -84,5 +85,16 @@
     "trigger": "Szukaj lub przejdź do"
   },
   "quickAdd": "Szybkie dodawanie",
-  "accountButton": "{name}, ustawienia"
+  "accountButton": "{name}, ustawienia",
+  "money": {
+    "back": "Wstecz",
+    "forward": "Dalej",
+    "sectionPages": "Strony w tej sekcji",
+    "railLabel": "Zadania",
+    "commonTasks": "Typowe zadania",
+    "learnAbout": "Dowiedz się więcej",
+    "find": "Znajdź cokolwiek",
+    "balanceAccount": "Uzgodnij konto",
+    "importStatement": "Importuj wyciąg"
+  }
 }

@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Kerikil",
         "description": "Huruf tebal, blok warna membulat, dan kontrol berbentuk pil."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Mengikuti Microsoft Money: tab, panel tugas umum, register berkisi, dan Tahoma."
       }
     },
     "colorThemeLabel": "Tema warna",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Bawaan",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Uang hijau",
+      "moneyblue": "MS Money",
       "newspaper": "Koran",
       "burgundy": "Burgundy",
       "nord": "Nord",

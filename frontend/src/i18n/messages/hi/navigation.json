@@ -12,6 +12,7 @@
   "institutions": "संस्थाएं",
   "tags": "टैग",
   "rules": "नियम",
+  "reconcile": "खाता समाधान करें",
   "warranties": "वारंटी",
   "emailReceipts": "ईमेल रसीदें",
   "taxes": "कर",
@@ -84,5 +85,16 @@
     "trigger": "खोजें या कहीं जाएँ"
   },
   "quickAdd": "त्वरित जोड़ें",
-  "accountButton": "{name}, सेटिंग्स"
+  "accountButton": "{name}, सेटिंग्स",
+  "money": {
+    "back": "पीछे",
+    "forward": "आगे",
+    "sectionPages": "इस अनुभाग के पेज",
+    "railLabel": "कार्य",
+    "commonTasks": "सामान्य कार्य",
+    "learnAbout": "जानें",
+    "find": "कुछ भी खोजें",
+    "balanceAccount": "किसी खाते का समाधान करें",
+    "importStatement": "स्टेटमेंट आयात करें"
+  }
 }

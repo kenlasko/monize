@@ -12,6 +12,7 @@
   "institutions": "金融機関",
   "tags": "タグ",
   "rules": "ルール",
+  "reconcile": "勘定科目の照合",
   "warranties": "保証",
   "emailReceipts": "メールレシート",
   "taxes": "税金",
@@ -84,5 +85,16 @@
     "trigger": "検索または移動"
   },
   "quickAdd": "クイック追加",
-  "accountButton": "{name}、設定"
+  "accountButton": "{name}、設定",
+  "money": {
+    "back": "戻る",
+    "forward": "進む",
+    "sectionPages": "このセクションのページ",
+    "railLabel": "タスク",
+    "commonTasks": "よく使うタスク",
+    "learnAbout": "詳細を見る",
+    "find": "すべてを検索",
+    "balanceAccount": "口座を照合する",
+    "importStatement": "明細書をインポート"
+  }
 }

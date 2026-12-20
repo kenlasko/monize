@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Galet",
         "description": "Typographie en gras, blocs de couleur arrondis et contrôles en forme de pilule."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Inspiré de Microsoft Money : onglets, volet des tâches courantes, registres quadrillés et police Tahoma."
       }
     },
     "colorThemeLabel": "Thème de couleur",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Défaut",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

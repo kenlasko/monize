@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Çakıl",
         "description": "Kalın yazı tipi, yuvarlatılmış renk blokları ve hap biçimli denetimler."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Microsoft Money tarzı: sekmeler, sık kullanılan görevler bölmesi, ızgaralı kayıt defterleri ve Tahoma."
       }
     },
     "colorThemeLabel": "Renk teması",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Varsayılan",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

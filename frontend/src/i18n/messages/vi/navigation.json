@@ -12,6 +12,7 @@
   "institutions": "Tổ chức",
   "tags": "Thẻ nhãn",
   "rules": "Quy tắc",
+  "reconcile": "Đối Soát Tài Khoản",
   "warranties": "Bảo hành",
   "emailReceipts": "Hóa đơn qua email",
   "taxes": "Thuế",
@@ -84,5 +85,16 @@
     "trigger": "Tìm kiếm hoặc chuyển đến"
   },
   "quickAdd": "Thêm nhanh",
-  "accountButton": "{name}, cài đặt"
+  "accountButton": "{name}, cài đặt",
+  "money": {
+    "back": "Quay lại",
+    "forward": "Tiếp",
+    "sectionPages": "Các trang trong mục này",
+    "railLabel": "Tác vụ",
+    "commonTasks": "Tác vụ thường dùng",
+    "learnAbout": "Tìm hiểu",
+    "find": "Tìm mọi thứ",
+    "balanceAccount": "Đối soát tài khoản",
+    "importStatement": "Nhập sao kê"
+  }
 }
