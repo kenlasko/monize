@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Нова транзакція",
     "investmentTransaction": "Інвестиційна транзакція",
-    "cashTransaction": "Готівкова транзакція"
+    "cashTransaction": "Готівкова транзакція",
+    "newInvestmentTransaction": "Нова інвестиційна транзакція",
+    "newCashTransaction": "Нова готівкова транзакція"
   },
   "validation": {
     "accountRequired": "Рахунок обов'язковий",

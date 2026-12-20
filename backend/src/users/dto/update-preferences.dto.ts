@@ -89,6 +89,7 @@ export class UpdatePreferencesDto {
       "default",
       "latte",
       "msmoney",
+      "moneyblue",
       "newspaper",
       "burgundy",
       "nord",
@@ -111,6 +112,7 @@ export class UpdatePreferencesDto {
     "default",
     "latte",
     "msmoney",
+    "moneyblue",
     "newspaper",
     "burgundy",
     "nord",
@@ -132,11 +134,11 @@ export class UpdatePreferencesDto {
     description:
       "UI style: typography, shapes and table styling, independent of the colour theme",
     example: "standard",
-    enum: ["standard", "folio", "pebble"],
+    enum: ["standard", "folio", "pebble", "money"],
   })
   @IsOptional()
   @IsString()
-  @IsIn(["standard", "folio", "pebble"])
+  @IsIn(["standard", "folio", "pebble", "money"])
   uiStyle?: string;
 
   @ApiPropertyOptional({

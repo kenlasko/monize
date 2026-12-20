@@ -39,6 +39,10 @@ export const THEME_SWATCHES: Record<ColorTheme, { light: ThemeSwatch; dark: Them
     light: { page: '#e8e1d4', card: '#f3eee4', accent: '#2a653e', chart2: '#2c4a6e', chart4: '#a23b3b' },
     dark: { page: '#161c22', card: '#262d35', accent: '#71af82', chart2: '#80a1ca', chart4: '#e77975' },
   },
+  moneyblue: {
+    light: { page: '#eef4fb', card: '#f7fbff', accent: '#0a2ea0', chart2: '#4a78c2', chart4: '#a66a00' },
+    dark: { page: '#0b1424', card: '#152540', accent: '#8fb8ff', chart2: '#6aa0e8', chart4: '#e0b44f' },
+  },
   newspaper: {
     light: { page: '#fadace', card: '#fceae3', accent: '#990f3d', chart2: '#00824c', chart4: '#990f3d' },
     dark: { page: '#121a30', card: '#212b46', accent: '#f37c9e', chart2: '#4fb67c', chart4: '#eb7289' },

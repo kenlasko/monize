@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Neue Buchung",
     "investmentTransaction": "Investitionsbuchung",
-    "cashTransaction": "Barmittelbuchung"
+    "cashTransaction": "Barmittelbuchung",
+    "newInvestmentTransaction": "Neue Investitionsbuchung",
+    "newCashTransaction": "Neue Barmittelbuchung"
   },
   "validation": {
     "accountRequired": "Konto ist erforderlich",

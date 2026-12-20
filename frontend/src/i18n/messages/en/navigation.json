@@ -12,6 +12,7 @@
   "institutions": "Institutions",
   "tags": "Tags",
   "rules": "Rules",
+  "reconcile": "Reconcile",
   "warranties": "Warranties",
   "emailReceipts": "Email Receipts",
   "taxes": "Taxes",
@@ -84,5 +85,18 @@
     "trigger": "Search or jump to"
   },
   "quickAdd": "Quick Add",
-  "accountButton": "{name}, settings"
+  "accountButton": "{name}, settings",
+  "money": {
+    "back": "Back",
+    "forward": "Forward",
+    "railLabel": "Tasks",
+    "commonTasks": "Common tasks",
+    "relatedReports": "Related reports",
+    "relatedSettings": "Related settings",
+    "learnAbout": "Learn about",
+    "recordOrPayBills": "Record or pay bills",
+    "find": "Find anything",
+    "balanceAccount": "Balance an account",
+    "importStatement": "Import a statement"
+  }
 }

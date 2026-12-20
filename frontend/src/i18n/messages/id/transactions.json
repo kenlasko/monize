@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transaksi terjadwal dibuat",
       "investmentLinked": "Transaksi ini terkait dengan investasi. Membuka di halaman Investasi."
-    }
+    },
+    "dockedFormLabel": "Formulir transaksi"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Belum Direkonsiliasi, Kliring, atau Rekonsiliasi adalah langkah menuju pencocokan dengan laporan bank. Batal membatalkan transaksi tetapi menyimpan catatannya; transaksi tidak lagi memengaruhi saldo akun.",
       "actions": "Aksi",
       "payment": "Pembayaran",
-      "deposit": "Setoran"
+      "deposit": "Setoran",
+      "num": "No.",
+      "payeeDetails": "Penerima / Kategori / Memo",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Urutkan berdasarkan tanggal untuk melihat saldo berjalan",
@@ -240,6 +244,13 @@
       "overdue": "Terlambat",
       "overdueTitle": "Jatuh tempo pada tanggal ini dan belum dicatat atau dilewati. Saldo proyeksi menghitungnya besok.",
       "optionsTitle": "Ubah pembayaran terjadwal ini"
+    },
+    "moneyView": {
+      "label": "Tampilan register",
+      "topLineOnly": "Hanya baris atas",
+      "allDetails": "Semua detail",
+      "transactionForm": "Formulir Transaksi",
+      "transactionFormHelp": "Masukkan transaksi di formulir di samping register, bukan di register itu sendiri"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "Transfer ini milik transaksi terpisah atau akun pemilik lain, sehingga di sini hanya dapat tetap menjadi transfer. Ubah dari pemisahan atau hapus dan buat entri yang Anda inginkan.",
     "modeGroupLabel": "Jenis transaksi",
-    "entryHint": "Tab berpindah antar kolom. Esc menutup."
+    "entryHint": "Tab berpindah antar kolom. Esc menutup.",
+    "money": {
+      "typeLabel": "Jenis transaksi",
+      "withdrawal": "Penarikan",
+      "deposit": "Setoran",
+      "transfer": "Transfer",
+      "newCaption": "Transaksi Baru",
+      "editCaption": "Edit Transaksi",
+      "payTo": "Bayar ke",
+      "receivedFrom": "Dari",
+      "memo": "Memo",
+      "enter": "Masukkan",
+      "enterAndNew": "Masukkan & Baru",
+      "split": "Bagi",
+      "splitCategory": "{count, plural, other {Terbagi (# baris)}}",
+      "splitDialogTitle": "Bagi Transaksi",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Nomor",
+      "transferAccount": "Transfer : {account}",
+      "more": "Lainnya",
+      "moreTitle": "Buka formulir transaksi lengkap untuk entri ini"
+    }
   },
   "splitEditor": {
     "header": "Detail Pembagian",

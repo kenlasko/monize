@@ -225,6 +225,10 @@
       "pebble": {
         "name": "페블",
         "description": "굵은 글꼴, 둥근 색상 블록, 알약 모양 컨트롤."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Microsoft Money 스타일: 탭, 일반 작업 창, 격자형 거래 기록, Tahoma 글꼴."
       }
     },
     "colorThemeLabel": "색상 테마",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "기본",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

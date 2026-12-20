@@ -20,7 +20,6 @@ import { ColumnChooserMenu, type ColumnChooserItem } from '@/components/ui/Colum
 import { useHiddenColumns } from '@/hooks/useHiddenColumns';
 import { useColumnHeaderActions } from '@/hooks/useColumnHeaderActions';
 import type { HideableColumn } from '@/lib/hidden-columns';
-import type { LongPressRowHandlers } from '@/hooks/useLongPress';
 import { TransactionRow } from './TransactionRow';
 import { registerDateColumnPadding } from './register-date-columns';
 import {
@@ -61,6 +60,7 @@ import {
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
+import { registerGroupsByDate, registerSplitsAmount } from '@/lib/ui-styles';
 import {
   balanceByDate,
   hasNewerPage,
@@ -71,12 +71,19 @@ import {
   type RegisterFigure,
 } from './register-style-data';
 import { PebbleRegister } from './variants/PebbleRegister';
+import { MoneyRegisterHead, moneyRegisterColumnCount } from './variants/MoneyRegisterHead';
+import { MoneyRegisterRow } from './variants/MoneyRegisterRow';
+import { MoneyRegisterViewToggle } from './variants/MoneyRegisterViewToggle';
+import { moneyShowsAllDetails } from './variants/money-register';
+import { newEntryAtBottom, type MoneyInlineColumns } from './variants/inline-entry';
+import { useHeadColumnWidths } from './variants/useHeadColumnWidths';
+import { CompactDatesToggle, RegisterHeader } from './register-header';
 import { DayClosingBalance } from './variants/DayClosingBalance';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { FolioDayRow } from './variants/FolioDayRow';
-import { useIsLgUp } from '@/hooks/useIsMobile';
+import { useIsLgUp, useIsMobile } from '@/hooks/useIsMobile';
 import { toastTransactionsDeleted } from './deleted-toast';
 import { useRegisterDescriptionFit } from './useRegisterDescriptionFit';
 import {
@@ -200,6 +207,12 @@ interface TransactionListProps {
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
   /**
+   * The row open in the form docked beside the register (the Money style's
+   * Transaction Form mode), drawn as the current row for as long as the form
+   * shows it.
+   */
+  activeTransactionId?: string | null;
+  /**
    * Adds foreign-currency columns (paid currency, paid amount, fee paid) for
    * the account-detail Foreign Currency Transaction Fees section.
    */
@@ -213,118 +226,39 @@ interface TransactionListProps {
     string,
     { canCreate: boolean; canEdit: boolean; canDelete: boolean }
   >;
-}
-
-/**
- * A register column header: a sort control where the surface offers sorting,
- * and exactly today's cell where it does not.
- *
- * Seven surfaces draw this register and only the Transactions page passes a
- * sort, so the plain branch has to stay byte-identical -- the `inline-flex`
- * wrapper the Date column's year toggle sits in included.
- *
- * `className` is passed through whole rather than composed here: it carries
- * each column's `registerColumnClass(...)` call, and the register's column
- * guard reads those literals out of this file in source order to check them
- * against the column contract. Moving them into a lookup table would leave
- * that guard with nothing to read.
- *
- * `pressHandlers` (a hideable column's long-press / right-click "Hide column"
- * sheet, from `useColumnHeaderActions`) is forwarded on both branches: the
- * plain header spreads them so the sheet opens on every surface, and the sort
- * header hands them to `SortableHeader`, which sorts from their click instead
- * of its own so one press never both opens the sheet and sorts.
- */
-function RegisterHeader({
-  field,
-  sort,
-  onSortChange,
-  align = 'left',
-  className,
-  controls,
-  pressHandlers,
-  children,
-}: {
-  field: TransactionSortField;
-  sort?: TransactionSort;
-  onSortChange?: (field: TransactionSortField) => void;
-  align?: 'left' | 'right' | 'center';
-  className: string;
-  controls?: React.ReactNode;
-  pressHandlers?: LongPressRowHandlers;
-  children: React.ReactNode;
-}) {
-  if (!sort || !onSortChange) {
-    return (
-      <th className={className} {...pressHandlers}>
-        {controls ? (
-          <span className="inline-flex items-center gap-1">
-            {children}
-            {controls}
-          </span>
-        ) : (
-          children
-        )}
-      </th>
-    );
-  }
-
-  return (
-    <SortableHeader<TransactionSortField>
-      field={field}
-      sortField={sort.field}
-      sortDirection={sort.direction}
-      onSort={onSortChange}
-      align={align}
-      className={className}
-      controls={controls}
-      pressHandlers={pressHandlers}
-    >
-      {children}
-    </SortableHeader>
-  );
-}
-
-/**
- * The day/month date-view toggle that drops the year from the Date column. It
- * lives in the register's column header and, on a phone at Normal density, in
- * the wrapped card's slim control header -- one button, so the two cannot
- * drift.
- */
-function CompactDatesToggle({
-  active,
-  onToggle,
-  label,
-  title,
-}: {
-  active: boolean;
-  onToggle: () => void;
-  label: string;
-  title: string;
-}) {
-  return (
-    <button
-      onClick={onToggle}
-      aria-pressed={active}
-      aria-label={label}
-      title={title}
-      className={`rounded p-0.5 focus-visible:outline-2 focus-visible:outline-blue-500 ${
-        active
-          ? 'text-blue-600 dark:text-blue-400'
-          : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
-      }`}
-    >
-      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M9 12h6" />
-      </svg>
-    </button>
-  );
+  /**
+   * The Money style draws its "Transaction Form" toggle beside Top Line Only /
+   * All Details. Only the Transactions page sets it: it is the one page that
+   * enters a transaction in the register or a docked form
+   * (docs/specs/money-transaction-entry.md).
+   */
+  moneyEntryToggle?: boolean;
+  /**
+   * Runs a switch of the entry toggle once an open entry's unsaved changes
+   * are saved or discarded; the switch moves the entry between the docked
+   * form and the register.
+   */
+  guardEntryModeChange?: (change: () => void) => void;
+  /**
+   * The Money style's Inline entry: the row being entered or edited, drawn by
+   * the host (a `money-inline` transaction form) under the register's own
+   * columns. `rowId` is the row it replaces, or `null` for a new entry, which
+   * sits where a row dated today sorts. Drawn only by the Money register.
+   */
+  inlineEntry?: {
+    rowId: string | null;
+    /** The block, drawn inside one full-width cell of its own row. */
+    render: (columns: MoneyInlineColumns) => React.ReactNode;
+  };
 }
 
 const NO_DAY_NET: ReadonlyMap<string, RegisterFigure> = new Map();
 
 const NO_SCHEDULED_ROWS: ReadonlyArray<ScheduledRegisterRow> = [];
 const NO_SCHEDULED_OCCURRENCES: ReadonlyArray<AppliedForecastOccurrence> = [];
+// The Money style's fixed columns: nothing hidden, nothing hideable.
+const NO_HIDDEN_COLUMNS: ReadonlySet<HideableColumn<'transactions'>> = new Set();
+const NO_HIDEABLE_COLUMNS: ReadonlyArray<ColumnChooserItem<HideableColumn<'transactions'>>> = [];
 
 export function TransactionList({
   transactions,
@@ -374,7 +308,11 @@ export function TransactionList({
   viewToggle,
   showToolbar = true,
   highlightTransactionId,
+  activeTransactionId,
   showFxColumns = false,
+  moneyEntryToggle = false,
+  guardEntryModeChange,
+  inlineEntry,
   jointPermissionsByAccount,
 }: TransactionListProps) {
   const t = useTranslations('transactions');
@@ -504,17 +442,30 @@ export function TransactionList({
     onEdit?.(transaction);
   }, [onEdit, openScheduled]);
 
-  // The Folio register: Payment / Deposit columns and the date as a group
-  // row. The foreign-currency fee surface keeps its own columns and its Date
-  // column. Its two money columns are one more than a phone's register has
-  // room for at the default inset, so it takes the `wide` scale's.
-  const splitAmount = uiStyle === 'folio' && !showFxColumns;
+  // The Folio and Money registers: Payment / Deposit columns (and, in Folio,
+  // the date as a group row). The foreign-currency fee surface keeps its own
+  // columns and its Date column. Its two money columns are one more than a
+  // phone's register has room for at the default inset, so it takes the
+  // `wide` scale's.
+  const splitAmount = registerSplitsAmount(uiStyle) && !showFxColumns;
   const { cellPadding, headerPadding } = useTableDensity(density, splitAmount ? 'wide' : 'default');
 
   // Pebble draws the register as a list of rows with a selected-row inspector
   // beside it (from `lg`). Below that a tap opens the editor, exactly as the
   // standard row does. The foreign-currency fee surface keeps its columns.
   const pebbleList = uiStyle === 'pebble' && !showFxColumns;
+  // Money draws Microsoft Money's own register: Num, Date, Payee, C, Payment,
+  // Deposit, Balance, with the density preference choosing "Top Line Only"
+  // or "All Details" (variants/MoneyRegisterRow). Its view toggle replaces
+  // the density button. A phone cannot hold those seven columns, so there
+  // Money keeps the standard register: the density button, the card at
+  // Normal and the tier table at Compact and Dense.
+  const isMobile = useIsMobile();
+  const moneyRegister = uiStyle === 'money' && !showFxColumns && !isMobile;
+  const moneyList = moneyRegister && !wrapped;
+  const moneyAllDetails = moneyShowsAllDetails(density);
+  const registerTableRef = useRef<HTMLTableElement>(null);
+  const inlineHeadWidths = useHeadColumnWidths(registerTableRef, moneyList && !!inlineEntry);
   const inspectorVisible = useIsLgUp();
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const handlePebbleRowClick = useCallback(
@@ -734,13 +685,22 @@ export function TransactionList({
   // the set as a prop). A hidden column's header and cells are absent from the
   // DOM at every width, never hidden by a class; the tiers decide the rest.
   const {
-    hidden: hiddenColumns,
-    isVisible: isChosenVisible,
+    hidden: chosenHiddenColumns,
+    isVisible: isChosenVisibleColumn,
     hide: hideColumn,
     show: showColumn,
     showAll: showAllColumns,
     hideable,
   } = useHiddenColumns('transactions');
+  // Microsoft Money's register has fixed columns, so the Money register
+  // offers no Columns menu and no header "Hide column". The menu is the only
+  // way to bring a column back, so the reader's hidden set is not applied
+  // there either: a column hidden in another style is drawn, and comes back
+  // hidden on returning to it. Only the Money register: on a phone and with
+  // the FX columns the standard table is drawn, and keeps its menu.
+  const fixedColumns = moneyRegister;
+  const hiddenColumns = fixedColumns ? NO_HIDDEN_COLUMNS : chosenHiddenColumns;
+  const isChosenVisible = fixedColumns ? () => true : isChosenVisibleColumn;
   const hideableColumns = useMemo<ColumnChooserItem<HideableColumn<'transactions'>>[]>(
     () => {
       const labels: Record<HideableColumn<'transactions'>, string> = {
@@ -766,7 +726,7 @@ export function TransactionList({
     [onSortChange],
   );
   const { headerHandlers, sheet: columnHeaderSheet } = useColumnHeaderActions({
-    columns: hideableColumns,
+    columns: fixedColumns ? NO_HIDEABLE_COLUMNS : hideableColumns,
     onHide: hideColumn,
     onHeaderClick: handleHideableHeaderClick,
   });
@@ -790,8 +750,33 @@ export function TransactionList({
   const sortedByDate = isSortedByDate(dataSort);
   const showRunningBalance =
     (isSingleAccountView || startingBalance !== undefined) && sortedByDate;
-  // Group rows only mean something while the rows run in date order.
-  const groupedByDate = splitAmount && sortedByDate;
+  // Group rows only mean something while the rows run in date order. Money
+  // splits the amount but keeps its Date column.
+  const groupedByDate = splitAmount && registerGroupsByDate(uiStyle) && sortedByDate;
+  // The Money style's inline entry block lines its fields up under these.
+  const moneyInlineColumns: MoneyInlineColumns = {
+    selectionMode: !!selectionMode,
+    showAccount: !isSingleAccountView,
+    showNum: !hiddenColumns.has('refNumber'),
+    showStatus: !hiddenColumns.has('status'),
+    showRunningBalance,
+    widths: inlineHeadWidths,
+  };
+  const renderInlineEntry = () => (
+    <tr className="ui-money-inline-host">
+      <td colSpan={moneyRegisterColumnCount({ showAccount: !isSingleAccountView, hidden: hiddenColumns, showRunningBalance, selectionMode })} className="p-0">
+        {inlineEntry?.render(moneyInlineColumns)}
+      </td>
+    </tr>
+  );
+  // An edit whose row is no longer on this page (a filter, a sort or a reload
+  // took it off) is drawn where a new entry is, so an open line never goes
+  // out of sight. Paging away from it asks first (the page's guard).
+  const inlineRowOnPage =
+    inlineEntry?.rowId != null && rows.some((row) => row.id === inlineEntry.rowId);
+  const newInlineEntry =
+    moneyList && inlineEntry && !inlineRowOnPage ? renderInlineEntry() : null;
+  const newInlineEntryAtBottom = newEntryAtBottom(dataSort);
   // Description is drawn whenever the rows on THIS page leave it room, not
   // from a fixed register width (issue #2992): the fit measures it after each
   // commit and on every resize. The key is everything that moves the other
@@ -967,7 +952,11 @@ export function TransactionList({
             without a transaction. The pager does not come with it -- there are
             no pages of nothing to step through. */}
         {showToolbar && viewToggle && (
-          <ListTopToolbar densityView={densityView} viewToggle={viewToggle} />
+          <ListTopToolbar
+            densityView={moneyRegister ? undefined : densityView}
+            viewToggle={viewToggle}
+            actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} guardEntryChange={guardEntryModeChange} /> : undefined}
+          />
         )}
         <EmptyState
           className="bg-gray-50 dark:bg-gray-800 rounded-lg"
@@ -1011,7 +1000,7 @@ export function TransactionList({
       {/* Density toggle and top pagination */}
       {showToolbar && (
         <ListTopToolbar
-          densityView={pebbleList ? undefined : densityView}
+          densityView={pebbleList || moneyRegister ? undefined : densityView}
           viewToggle={viewToggle}
           currentPage={currentPage}
           totalPages={totalPages}
@@ -1023,8 +1012,9 @@ export function TransactionList({
             <>
               {/* The one way to bring a hidden column back, so it is first and
                   always drawn; its trigger carries the count of hidden ones. */}
-              {/* Pebble's block list has no columns or row density to set. */}
-              {!pebbleList && (
+              {/* Pebble's block list has no columns or row density to set,
+                  and Money's register has fixed columns. */}
+              {!pebbleList && !fixedColumns && (
                 <ColumnChooserMenu
                   columns={hideableColumns}
                   hidden={hiddenColumns}
@@ -1061,6 +1051,8 @@ export function TransactionList({
                     <span className="hidden sm:inline">{isExporting ? t('list.export.exporting') : t('list.export.button')}</span>
                   </button>
               )}
+              {/* Money's "Top Line Only" / "All Details" in the density button's place. */}
+              {moneyRegister && <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} guardEntryChange={guardEntryModeChange} />}
             </>
           }
         />
@@ -1143,7 +1135,7 @@ export function TransactionList({
         />
       ) : (
       <div ref={registerWrapperRef} className={`overflow-x-auto ${REGISTER_TABLE_CONTAINER}`}>
-        <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${splitAmount ? 'ui-register' : ''}`}>
+        <table ref={registerTableRef} className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${splitAmount ? 'ui-register' : ''}${moneyList && inlineEntry ? ' ui-money-inline-open' : ''}`}>
           {/* On a phone the wrapped card labels its own values, so the full
               column header is dropped -- but the two controls that live in the
               header row must not go with it: the day/month date toggle (the
@@ -1188,6 +1180,21 @@ export function TransactionList({
                   </th>
                 </tr>
               )
+            ) : moneyList ? (
+              <MoneyRegisterHead
+                allDetails={moneyAllDetails}
+                showAccount={!isSingleAccountView}
+                hidden={hiddenColumns}
+                showRunningBalance={showRunningBalance}
+                sort={sort}
+                onSortChange={onSortChange}
+                headerHandlers={headerHandlers}
+                selectionMode={selectionMode}
+                isAllOnPageSelected={isAllOnPageSelected}
+                onToggleAllOnPage={onToggleAllOnPage}
+                compactDates={compactMobileDates}
+                onToggleCompactDates={toggleCompactMobileDates}
+              />
             ) : (
             <tr>
               {selectionMode && (
@@ -1379,9 +1386,17 @@ export function TransactionList({
             )}
           </thead>
           <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+            {newInlineEntry && !newInlineEntryAtBottom && newInlineEntry}
             {rows.map((transaction, index) => {
               const isFuture = transaction.transactionDate > today;
               const scheduled = scheduledById.get(transaction.id);
+              // A joint account's grant decides which of the row's actions it offers.
+              const grant = jointPermissionsByAccount?.get(transaction.accountId);
+              const rowOnEdit = grant && !grant.canEdit ? undefined : onEdit;
+              const rowHideDelete = !!grant && !grant.canDelete;
+              const rowSelected = selectionMode && !scheduled
+                ? (selectAllMatching ? !excludedIds?.has(transaction.id) : (selectedIds?.has(transaction.id) || false))
+                : undefined;
               const startsGroup =
                 groupedByDate &&
                 (index === 0 || rows[index - 1].transactionDate !== transaction.transactionDate);
@@ -1440,7 +1455,7 @@ export function TransactionList({
                       {/* In the wrapped phone layout every header and body row
                           spans one column, so the divider does too; the tier
                           table keeps its full-width span. */}
-                      <td colSpan={wrapped ? 1 : colCount} className="px-0 py-0">
+                      <td colSpan={wrapped ? 1 : moneyList ? moneyRegisterColumnCount({ showAccount: !isSingleAccountView, hidden: hiddenColumns, showRunningBalance, selectionMode }) : colCount} className="px-0 py-0">
                         <div className="flex items-center gap-3 px-4 py-1.5">
                           <div className="flex-1 border-t border-blue-300 dark:border-blue-700" />
                           <span className="text-xs font-medium text-blue-500 dark:text-blue-400 uppercase tracking-wider whitespace-nowrap">{t('list.today')}</span>
@@ -1449,66 +1464,107 @@ export function TransactionList({
                       </td>
                     </tr>
                   )}
-                  <TransactionRow
-                    transaction={transaction}
-                    index={index}
-                    density={density}
-                    cellPadding={cellPadding}
-                    isSingleAccountView={isSingleAccountView}
-                    wrapped={wrapped}
-                    showRunningBalance={showRunningBalance}
-                    runningBalance={runningBalances.get(transaction.id)}
-                    displayAmount={displayAmounts.get(transaction.id)}
-                    isDeleting={deletingId === transaction.id}
-                    formatDate={formatDate}
-                    compactDates={compactMobileDates}
-                    formatCompactDate={formatCompactDate}
-                    formatAmount={formatAmount}
-                    formatBalance={formatBalance}
-                    onRowClick={handleRowClick}
-                    onLongPressStart={handleLongPressStart}
-                    onLongPressStartTouch={handleLongPressStartTouch}
-                    onLongPressEnd={handleLongPressEnd}
-                    onTouchMove={handleTouchMove}
-                    onContextMenu={handleContextMenu}
-                    onPayeeClick={onPayeeClick}
-                    onTransferClick={onTransferClick}
-                    onCategoryClick={onCategoryClick}
-                    onTagClick={onTagClick}
-                    onCycleStatus={handleCycleStatus}
-                    onEdit={
-                      jointPermissionsByAccount?.get(transaction.accountId) &&
-                      !jointPermissionsByAccount.get(transaction.accountId)!.canEdit
-                        ? undefined
-                        : onEdit
-                    }
-                    onDuplicate={onDuplicate}
-                    onScheduleRecurring={onScheduleRecurring}
-                    onConfirmAmount={canConfirmAmountRow(transaction) ? onConfirmAmount : undefined}
-                    onDeleteClick={handleDeleteClick}
-                    hideDelete={
-                      !!jointPermissionsByAccount?.get(transaction.accountId) &&
-                      !jointPermissionsByAccount.get(transaction.accountId)!.canDelete
-                    }
-                    selectionMode={selectionMode}
-                    isSelected={selectionMode && !scheduled ? (selectAllMatching ? !excludedIds?.has(transaction.id) : (selectedIds?.has(transaction.id) || false)) : undefined}
-                    onToggleSelection={selectionMode ? () => onToggleSelection?.(transaction.id) : undefined}
-                    categoryColorMap={categoryColorMap}
-                    categoryIconMap={categoryIconMap}
-                    categoryLabelMap={categoryLabelMap}
-                    budgetStatusMap={budgetStatusMap}
-                    isFuture={isFuture}
-                    isHighlighted={!!highlightTransactionId && transaction.id === highlightTransactionId}
-                    showFxColumns={showFxColumns}
-                    hidden={tableHidden}
-                    hideMemo={hiddenColumns.has('description')}
-                    uiStyle={uiStyle}
-                    groupedByDate={groupedByDate}
-                    scheduled={scheduled}
-                  />
+                  {moneyList && inlineEntry?.rowId === transaction.id ? (
+                    renderInlineEntry()
+                  ) : moneyList ? (
+                    <MoneyRegisterRow
+                      transaction={transaction}
+                      index={index}
+                      allDetails={moneyAllDetails}
+                      isSingleAccountView={isSingleAccountView}
+                      hidden={hiddenColumns}
+                      showRunningBalance={showRunningBalance}
+                      runningBalance={runningBalances.get(transaction.id)}
+                      displayAmount={displayAmounts.get(transaction.id)}
+                      isDeleting={deletingId === transaction.id}
+                      isActive={!!activeTransactionId && transaction.id === activeTransactionId}
+                      formatDate={formatDate}
+                      compactDates={compactMobileDates}
+                      formatCompactDate={formatCompactDate}
+                      formatBalance={formatBalance}
+                      onRowClick={handleRowClick}
+                      onLongPressStart={handleLongPressStart}
+                      onLongPressStartTouch={handleLongPressStartTouch}
+                      onLongPressEnd={handleLongPressEnd}
+                      onTouchMove={handleTouchMove}
+                      onContextMenu={handleContextMenu}
+                      onPayeeClick={onPayeeClick}
+                      onTransferClick={onTransferClick}
+                      onCategoryClick={onCategoryClick}
+                      onTagClick={onTagClick}
+                      onCycleStatus={handleCycleStatus}
+                      onEdit={rowOnEdit}
+                      onDuplicate={onDuplicate}
+                      onScheduleRecurring={onScheduleRecurring}
+                      onConfirmAmount={canConfirmAmountRow(transaction) ? onConfirmAmount : undefined}
+                      onDeleteClick={handleDeleteClick}
+                      hideDelete={rowHideDelete}
+                      selectionMode={selectionMode}
+                      isSelected={rowSelected}
+                      onToggleSelection={selectionMode ? () => onToggleSelection?.(transaction.id) : undefined}
+                      categoryColorMap={categoryColorMap}
+                      categoryIconMap={categoryIconMap}
+                      categoryLabelMap={categoryLabelMap}
+                      budgetStatusMap={budgetStatusMap}
+                      isFuture={isFuture}
+                      isHighlighted={!!highlightTransactionId && transaction.id === highlightTransactionId}
+                      scheduled={scheduled}
+                    />
+                  ) : (
+                    <TransactionRow
+                      transaction={transaction}
+                      index={index}
+                      density={density}
+                      cellPadding={cellPadding}
+                      isSingleAccountView={isSingleAccountView}
+                      wrapped={wrapped}
+                      showRunningBalance={showRunningBalance}
+                      runningBalance={runningBalances.get(transaction.id)}
+                      displayAmount={displayAmounts.get(transaction.id)}
+                      isDeleting={deletingId === transaction.id}
+                      formatDate={formatDate}
+                      compactDates={compactMobileDates}
+                      formatCompactDate={formatCompactDate}
+                      formatAmount={formatAmount}
+                      formatBalance={formatBalance}
+                      onRowClick={handleRowClick}
+                      onLongPressStart={handleLongPressStart}
+                      onLongPressStartTouch={handleLongPressStartTouch}
+                      onLongPressEnd={handleLongPressEnd}
+                      onTouchMove={handleTouchMove}
+                      onContextMenu={handleContextMenu}
+                      onPayeeClick={onPayeeClick}
+                      onTransferClick={onTransferClick}
+                      onCategoryClick={onCategoryClick}
+                      onTagClick={onTagClick}
+                      onCycleStatus={handleCycleStatus}
+                      onEdit={rowOnEdit}
+                      onDuplicate={onDuplicate}
+                      onScheduleRecurring={onScheduleRecurring}
+                      onConfirmAmount={canConfirmAmountRow(transaction) ? onConfirmAmount : undefined}
+                      onDeleteClick={handleDeleteClick}
+                      hideDelete={rowHideDelete}
+                      selectionMode={selectionMode}
+                      isSelected={rowSelected}
+                      onToggleSelection={selectionMode ? () => onToggleSelection?.(transaction.id) : undefined}
+                      categoryColorMap={categoryColorMap}
+                      categoryIconMap={categoryIconMap}
+                      categoryLabelMap={categoryLabelMap}
+                      budgetStatusMap={budgetStatusMap}
+                      isFuture={isFuture}
+                      isHighlighted={!!highlightTransactionId && transaction.id === highlightTransactionId}
+                      showFxColumns={showFxColumns}
+                      hidden={tableHidden}
+                      hideMemo={hiddenColumns.has('description')}
+                      uiStyle={uiStyle}
+                      groupedByDate={groupedByDate}
+                      scheduled={scheduled}
+                    />
+                  )}
                 </React.Fragment>
               );
             })}
+            {newInlineEntry && newInlineEntryAtBottom && newInlineEntry}
           </tbody>
           {groupedByDate && !wrapped && styleData && (
             <FolioRegisterFoot

@@ -18,6 +18,21 @@ const sources = import.meta.glob('/src/**/*.tsx', {
   import: 'default',
 }) as Record<string, string>;
 
+/**
+ * A form drawn in the page rather than in a dialog, one reviewed host at a
+ * time. A docked form is not a dialog, so it has no dialog size to share; the
+ * page must still open the same form in a dialog that spreads the shared size
+ * wherever it does not dock, and this guard checks that it does.
+ */
+const DOCKED_HOSTS: Record<string, { form: string; spread: string; reason: string }> = {
+  '/src/app/transactions/page.tsx': {
+    form: 'TransactionForm',
+    spread: '{...transactionModalProps}',
+    reason:
+      "the Money style's Form entry mode docks Microsoft Money's transaction form beside the register on a wide window, and its Inline mode draws the same form as an entry line in the register (docs/specs/money-transaction-entry.md, sections 4 and 5); narrower windows, every other mode and every entry the line cannot hold open it in the dialog",
+  },
+};
+
 const FORMS = [
   { form: 'TransactionForm', spread: '{...transactionModalProps}' },
   { form: 'InvestmentTransactionForm', spread: '{...investmentTransactionModalProps(' },
@@ -50,7 +65,15 @@ describe('a form dialog has one size wherever it opens', () => {
           const modalStart = content.lastIndexOf('<Modal', match.index);
           const line = content.slice(0, match.index).split('\n').length;
           if (modalStart < 0) {
-            offenders.push(`${path}:${line} renders <${form}> outside a Modal`);
+            const docked = DOCKED_HOSTS[path];
+            const dialogToo =
+              docked?.form === form &&
+              [...content.matchAll(/<Modal\b/g)].some((m) =>
+                openingTag(content, m.index).includes(docked.spread),
+              );
+            if (!dialogToo) {
+              offenders.push(`${path}:${line} renders <${form}> outside a Modal`);
+            }
             continue;
           }
           const tag = openingTag(content, modalStart);
@@ -65,4 +88,13 @@ describe('a form dialog has one size wherever it opens', () => {
       expect(offenders).toEqual([]);
     });
   }
+
+  it('names a reason for every docked host, and each still renders its form', () => {
+    for (const [path, { form, reason }] of Object.entries(DOCKED_HOSTS)) {
+      expect(reason.length, path).toBeGreaterThan(20);
+      expect(sources[path], `${path} no longer exists -- remove it from DOCKED_HOSTS`).toMatch(
+        new RegExp(`<${form}\\b`),
+      );
+    }
+  });
 });

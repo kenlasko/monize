@@ -25,6 +25,18 @@ describe('WidgetSegmentedControl', () => {
     expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('carries the markers a UI style restyles it by', () => {
+    // The Money style draws these as Windows toggle buttons through
+    // ui-widget-seg / ui-widget-seg-btn and aria-pressed (ui-styles-money.css).
+    render(
+      <WidgetSegmentedControl value="a" onChange={() => {}} ariaLabel="View" options={[...OPTIONS]} />,
+    );
+    expect(screen.getByRole('group', { name: 'View' })).toHaveClass('ui-widget-seg');
+    for (const name of ['Alpha', 'Beta']) {
+      expect(screen.getByRole('button', { name })).toHaveClass('ui-widget-seg-btn');
+    }
+  });
+
   it('draws an icon option as its icon, named and titled by its label', () => {
     render(
       <WidgetSegmentedControl

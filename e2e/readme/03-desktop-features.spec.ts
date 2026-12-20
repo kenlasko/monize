@@ -195,18 +195,19 @@ test('the MS Money palette', async () => {
  * Put the demo user in `uiStyle` with that style's own palette, the pair the
  * Preferences picker sets together, and reload so the page boots in it.
  */
-async function useStyle(uiStyle: 'standard' | 'folio' | 'pebble', colorTheme: string): Promise<void> {
+async function useStyle(uiStyle: 'standard' | 'folio' | 'pebble' | 'money', colorTheme: string): Promise<void> {
   await apiFor(page).patch('/users/preferences', { uiStyle, colorTheme });
   await page.reload();
   await waitForReady(page);
 }
 
-// The Folio and Pebble pictures land in the user guide's images, where the
+// The Folio, Pebble and Money pictures land in the user guide's images, where the
 // guide's Theme and Colour Theme section and the website's home page show
 // them; the README links to the same files.
 for (const [style, palette] of [
   ['folio', 'ledger'],
   ['pebble', 'studio'],
+  ['money', 'moneyblue'],
 ] as const) {
   test(`the ${style} UI style`, async () => {
     try {
@@ -230,6 +231,41 @@ for (const [style, palette] of [
       await waitForReady(page);
       await scrollTo(showing);
       await shoot(page, `ui-style-${style}-register`, { dir: DOCS_IMAGE_DIR });
+
+      // Money's two ways to enter a transaction: its register line (Inline,
+      // the default) and its form docked beside the register (Transaction Form).
+      if (style === 'money') {
+        // A plain bill near the top of the register, so the rows before and
+        // after it show around the line.
+        const bill = () =>
+          page.locator('tbody tr.ui-register-row', { hasText: 'Bills & Utilities' }).first();
+        // The Account cell: the payee's name opens the payee's page.
+        await bill().locator('td').first().click();
+        const line = page.locator('[data-inline-entry]');
+        await expect(line).toBeVisible();
+        await waitForReady(page);
+        await scrollTo(showing);
+        await shoot(page, 'ui-style-money-entry-inline', { dir: DOCS_IMAGE_DIR });
+        await line.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(line).toHaveCount(0);
+
+        const formToggle = page.getByRole('button', { name: 'Transaction Form', exact: true });
+        await formToggle.click();
+        try {
+          const docked = page.getByRole('complementary', { name: 'Transaction form' });
+          await expect(docked).toBeVisible();
+          await bill().locator('td').first().click();
+          await expect(docked.getByText('Edit Transaction')).toBeVisible();
+          await waitForReady(page);
+          await scrollTo(showing);
+          await shoot(page, 'ui-style-money-entry-form', { dir: DOCS_IMAGE_DIR });
+          await docked.getByRole('button', { name: 'Cancel', exact: true }).click();
+        } finally {
+          // The choice is remembered in this browser: put Inline back.
+          await formToggle.click();
+          await expect(formToggle).toHaveAttribute('aria-pressed', 'false');
+        }
+      }
     } finally {
       await useStyle('standard', 'default');
       await expect(page.locator('html')).not.toHaveAttribute('data-ui-style', /.+/);

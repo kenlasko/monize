@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Yeni Rapor",
     "standardReport": "Standart Rapor",
-    "investmentReport": "Yatırım Raporu"
+    "investmentReport": "Yatırım Raporu",
+    "newStandardReport": "Yeni Standart Rapor",
+    "newInvestmentReport": "Yeni Yatırım Raporu"
   },
   "refreshPricesButton": {
     "titleRefresh": "Menkul kıymet fiyatlarını yenile",

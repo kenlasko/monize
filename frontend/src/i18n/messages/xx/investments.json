@@ -509,7 +509,9 @@
   "newTransactionButton": {
     "label": "[XX-+ New Transaction-XX]",
     "investmentTransaction": "[XX-Investment Transaction-XX]",
-    "cashTransaction": "[XX-Cash Transaction-XX]"
+    "cashTransaction": "[XX-Cash Transaction-XX]",
+    "newInvestmentTransaction": "[XX-New Investment Transaction-XX]",
+    "newCashTransaction": "[XX-New Cash Transaction-XX]"
   },
   "validation": {
     "accountRequired": "[XX-Account is required-XX]",

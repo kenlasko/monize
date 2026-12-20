@@ -4,6 +4,13 @@ import { useDensityStore } from '@/store/densityStore';
 import type { DensityLevel } from '@/hooks/useTableDensity';
 import ReportsPage from './page';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
+import { UI_STYLES, type UiStyle } from '@/lib/ui-styles';
+
+const uiStyle = vi.hoisted(() => ({ value: 'standard' as UiStyle }));
+vi.mock('@/hooks/useUiStyle', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/useUiStyle')>()),
+  useUiStyle: () => uiStyle.value,
+}));
 
 // Mock next/image
 vi.mock('next/image', () => ({
@@ -164,6 +171,22 @@ describe('ReportsPage', () => {
     mockGetSettingsPreferences.mockResolvedValue({ favouriteReportIds: [] });
     mockUpdateSettingsPreferences.mockResolvedValue({ favouriteReportIds: [] });
     mockGetIconComponent.mockReturnValue(null);
+  });
+
+  // Folio, Pebble and Money lay the catalogue out themselves and skip the
+  // standard grids, so a style without its own catalogue showed a count and
+  // no reports (Money did).
+  it.each(UI_STYLES)('lists the reports in the %s UI style', async (style) => {
+    uiStyle.value = style;
+    try {
+      render(<ReportsPage />);
+      await waitFor(() => {
+        expect(screen.getByText('Spending by Category')).toBeInTheDocument();
+        expect(screen.getByText('Net Worth Over Time')).toBeInTheDocument();
+      });
+    } finally {
+      uiStyle.value = 'standard';
+    }
   });
 
   it('renders the Reports heading', async () => {
@@ -357,6 +380,8 @@ describe('ReportsPage', () => {
     });
     const choices = useMobileAddActionStore.getState().action?.choices?.() ?? [];
     expect(choices.map((c) => c.label)).toEqual(['Standard Report', 'Investment Report']);
+    // Alone in the Money style's Common Tasks, each says what it makes.
+    expect(choices.map((c) => c.taskLabel)).toEqual(['New Standard Report', 'New Investment Report']);
     choices[1].run();
     expect(mockPush).toHaveBeenCalledWith('/reports/investment/new');
   });

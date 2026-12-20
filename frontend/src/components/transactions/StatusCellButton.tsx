@@ -58,7 +58,7 @@ export function StatusCellButton({
         if (!disabled) onCycle();
       }}
       aria-disabled={disabled || undefined}
-      className={`text-sm px-3 py-1.5 -my-1 rounded-md transition-colors ${
+      className={`ui-register-status text-sm px-3 py-1.5 -my-1 rounded-md transition-colors ${
         disabled
           ? 'cursor-not-allowed'
           : onInk

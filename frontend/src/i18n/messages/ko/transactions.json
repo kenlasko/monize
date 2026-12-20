@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "반복 거래가 생성되었습니다",
       "investmentLinked": "이 거래는 투자에 연결되어 있습니다. 투자 페이지에서 열립니다."
-    }
+    },
+    "dockedFormLabel": "거래 양식"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "미조정, 정리됨, 조정됨은 은행 명세서와 일치시키는 단계입니다. 무효는 거래를 취소하지만 기록은 유지되며, 더 이상 계정 잔액에 영향을 주지 않습니다.",
       "actions": "작업",
       "payment": "지출",
-      "deposit": "입금"
+      "deposit": "입금",
+      "num": "번호",
+      "payeeDetails": "수취인 / 카테고리 / 메모",
+      "statusShort": "상"
     },
     "sort": {
       "balanceHiddenHint": "잔액을 보려면 날짜순으로 정렬하세요",
@@ -240,6 +244,13 @@
       "overdue": "연체",
       "overdueTitle": "이 날짜가 기한이었지만 기록되거나 건너뛰지 않았습니다. 예상 잔액은 내일 이를 반영합니다.",
       "optionsTitle": "이 예정된 결제 변경"
+    },
+    "moneyView": {
+      "label": "등록부 보기",
+      "topLineOnly": "첫 줄만",
+      "allDetails": "모든 세부 정보",
+      "transactionForm": "거래 양식",
+      "transactionFormHelp": "거래를 등록부 안이 아니라 등록부 옆의 양식에서 입력합니다"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "이 이체는 분할 거래 또는 다른 소유자의 계좌에 속하므로 여기서는 이체로만 유지할 수 있습니다. 분할에서 변경하거나 삭제한 뒤 원하는 항목을 새로 만드세요.",
     "modeGroupLabel": "거래 유형",
-    "entryHint": "Tab으로 필드 사이를 이동합니다. Esc로 닫습니다."
+    "entryHint": "Tab으로 필드 사이를 이동합니다. Esc로 닫습니다.",
+    "money": {
+      "typeLabel": "거래 유형",
+      "withdrawal": "출금",
+      "deposit": "입금",
+      "transfer": "이체",
+      "newCaption": "새 거래",
+      "editCaption": "거래 편집",
+      "payTo": "받는 사람",
+      "receivedFrom": "보낸 사람",
+      "memo": "메모",
+      "enter": "입력",
+      "enterAndNew": "입력 후 새로 만들기",
+      "split": "분할",
+      "splitCategory": "{count, plural, other {분할 (#줄)}}",
+      "splitDialogTitle": "거래 분할",
+      "splitDone": "확인"
+    },
+    "inline": {
+      "number": "번호",
+      "transferAccount": "이체 : {account}",
+      "more": "더 보기",
+      "moreTitle": "이 항목의 전체 거래 양식 열기"
+    }
   },
   "splitEditor": {
     "header": "분할 세부 정보",

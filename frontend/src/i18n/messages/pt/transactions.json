@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transação agendada criada",
       "investmentLinked": "Esta transação está associada a um investimento. A abrir na página de Investimentos."
-    }
+    },
+    "dockedFormLabel": "Formulário de transação"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Não reconciliada, Confirmada ou Reconciliada são etapas até corresponder a um extrato bancário. Anulada cancela uma transação mas mantém o seu registo; deixa de alterar o saldo da conta.",
       "actions": "Ações",
       "payment": "Pagamento",
-      "deposit": "Depósito"
+      "deposit": "Depósito",
+      "num": "N.º",
+      "payeeDetails": "Beneficiário / Categoria / Memorando",
+      "statusShort": "E"
     },
     "sort": {
       "balanceHiddenHint": "Ordene por data para ver o saldo corrente",
@@ -240,6 +244,13 @@
       "overdue": "Em atraso",
       "overdueTitle": "Vencia nesta data e não foi registado nem ignorado. O saldo projetado conta-o amanhã.",
       "optionsTitle": "Alterar este pagamento agendado"
+    },
+    "moneyView": {
+      "label": "Vista do registo",
+      "topLineOnly": "Só a linha superior",
+      "allDetails": "Todos os detalhes",
+      "transactionForm": "Formulário de transação",
+      "transactionFormHelp": "Introduzir transações num formulário ao lado do registo, em vez de no próprio registo"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "Esta transferência pertence a uma transação dividida ou à conta de outro proprietário, por isso aqui só pode continuar a ser uma transferência. Altere-a a partir da divisão ou elimine-a e crie a entrada pretendida.",
     "modeGroupLabel": "Tipo de transação",
-    "entryHint": "Tab passa de um campo para o seguinte. Esc fecha."
+    "entryHint": "Tab passa de um campo para o seguinte. Esc fecha.",
+    "money": {
+      "typeLabel": "Tipo de transação",
+      "withdrawal": "Levantamento",
+      "deposit": "Depósito",
+      "transfer": "Transferência",
+      "newCaption": "Nova Transação",
+      "editCaption": "Editar Transação",
+      "payTo": "Pagar a",
+      "receivedFrom": "De",
+      "memo": "Nota",
+      "enter": "Introduzir",
+      "enterAndNew": "Introduzir e nova",
+      "split": "Dividir",
+      "splitCategory": "{count, plural, one {Dividida (# linha)} other {Dividida (# linhas)}}",
+      "splitDialogTitle": "Dividir transação",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Número",
+      "transferAccount": "Transferência : {account}",
+      "more": "Mais",
+      "moreTitle": "Abrir o formulário completo da transação para este registo"
+    }
   },
   "splitEditor": {
     "header": "Detalhes das Parcelas",

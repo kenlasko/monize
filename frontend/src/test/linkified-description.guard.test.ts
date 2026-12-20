@@ -67,6 +67,8 @@ const PLAIN: Record<string, string> = {
     "a built-in report's own description in the reports index, not a transaction's",
   '/src/components/reports/variants/ReportsCataloguePebble.tsx':
     "a built-in report's own description in the reports index, not a transaction's",
+  '/src/components/reports/variants/ReportsCatalogueMoney.tsx':
+    "a built-in report's own description in the reports index, not a transaction's",
   '/src/components/accounts/AccountRow.tsx':
     "an account's own description, not a transaction's",
   '/src/components/transactions/AccountInfoWidget.tsx':
@@ -184,6 +186,7 @@ describe('a transaction description renders through LinkifiedText', () => {
  */
 const LINKS_UNDER_FIELD = [
   '/src/components/transactions/TransactionForm.tsx',
+  '/src/components/transactions/variants/TransactionFormMoney.tsx',
   '/src/components/transactions/SplitTransactionFields.tsx',
 ];
 

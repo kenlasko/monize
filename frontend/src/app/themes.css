@@ -33,9 +33,9 @@
  * as the first. Varying only the hue made every palette the same theme at a
  * different angle, which cost two things: themes whose hues sit close became
  * indistinguishable (four cream palettes once shared twelve degrees), and a
- * theme whose character WAS its intensity lost it -- MS Money is pale
+ * theme whose character WAS its intensity lost it -- Greenback (msmoney) is pale
  * parchment with navy text and a green accent, so rendering it as saturated
- * butter made it a yellow theme wearing MS Money's accent. Cream is a
+ * butter made it a yellow theme wearing Greenback's accent. Cream is a
  * crowded family that hue alone cannot separate, so its members differ by
  * how strongly the paper is tinted and by where the ramp's dark end goes.
  *
@@ -127,7 +127,7 @@ html.dark[data-theme='latte'] {
   --chart-projected: #a693c9;
 }
 
-/* ===== MS Money -- parchment paper, deep Money green, navy text ===== */
+/* ===== Greenback (msmoney; labelled "MS Money" until the Money style took the name) -- parchment paper, deep Money green, navy text ===== */
 html[data-theme='msmoney'] {
   --color-white: #f3eee4;
   --color-gray-50: #e8e1d4;
@@ -174,7 +174,7 @@ html[data-theme='msmoney'] {
   --chart-projected: #6e4a7d;
 }
 
-/* MS Money dark: brighten the Money green and its supporting palette for
+/* Greenback dark: brighten the Money green and its supporting palette for
    the navy card. */
 html.dark[data-theme='msmoney'] {
 
@@ -194,6 +194,82 @@ html.dark[data-theme='msmoney'] {
   --chart-9: #7ea3c5;
   --chart-10: #88ab75;
   --chart-projected: #b48dc5;
+}
+
+/* ===== MS Money (moneyblue) -- the sky-blue chrome of Microsoft Money's later releases =====
+   Companion of the Money UI style. Hand-seated from the design mockup, like
+   Studio and Ledger, rather than generated: the look IS these blues. The
+   page is a pale sky (50), the card a near-white sky, borders and grid lines a cool
+   blue-grey, and the accent ramp runs from the header's sky (300) through the
+   tab blue (400/500) to the navy links and headings (600/700). */
+html[data-theme='moneyblue'] {
+  --color-white: #f7fbff;
+  --color-gray-50: #eef4fb;
+  --color-gray-100: #e1ebf6;
+  --color-gray-200: #cbd9ea;
+  --color-gray-300: #a8bbd3;
+  --color-gray-400: #7d90ab;
+  --color-gray-500: #4d5d72;
+  --color-gray-600: #3c4a5d;
+  --color-gray-700: #33415a;
+  --color-gray-800: #152540;
+  --color-gray-900: #0b1424;
+  --color-gray-950: #060c17;
+  --color-table-stripe-dark: #14233a;
+
+  --color-blue-50: #e2f2fe;
+  --color-blue-100: #cbe4fc;
+  --color-blue-200: #a6caee;
+  --color-blue-300: #80b4e6;
+  --color-blue-400: #4a78ba;
+  --color-blue-500: #315599;
+  --color-blue-600: #0a2ea0;
+  --color-blue-700: #10257f;
+  --color-blue-800: #0a2463;
+  --color-blue-900: #081c4d;
+  --color-blue-950: #04102e;
+
+  --color-sky-500: #315599;
+  --color-sky-600: #0a2ea0;
+
+  --chart-income: #1a6e2e;
+  --chart-expense: #c22020;
+  --chart-warning: #a66a00;
+  --chart-1: #10257f;
+  --chart-2: #4a78c2;
+  --chart-3: #c25a3c;
+  --chart-4: #a66a00;
+  --chart-5: #2f7d77;
+  --chart-6: #a2497a;
+  --chart-7: #1a6e2e;
+  --chart-8: #6b5fb5;
+  --chart-9: #8a6a2a;
+  --chart-10: #5a6b80;
+  --chart-projected: #c25a3c;
+}
+
+/* MS Money (moneyblue) dark: the same chrome at night. Links and headings lift to a
+   periwinkle (300/400); 500 stays a deep tab blue because Button primary
+   draws white text on dark blue-500. */
+html.dark[data-theme='moneyblue'] {
+  --color-blue-300: #a9c6ff;
+  --color-blue-400: #8fb8ff;
+  --color-blue-500: #284a8c;
+
+  --chart-income: #5fcf7c;
+  --chart-expense: #ff8a80;
+  --chart-warning: #e0b44f;
+  --chart-1: #8fb8ff;
+  --chart-2: #6aa0e8;
+  --chart-3: #f0937a;
+  --chart-4: #e0b44f;
+  --chart-5: #5fc4bc;
+  --chart-6: #e08ab8;
+  --chart-7: #5fcf7c;
+  --chart-8: #b0a4ff;
+  --chart-9: #d1b072;
+  --chart-10: #a3b3ca;
+  --chart-projected: #f0937a;
 }
 
 /* ===== Nord -- arctic blue-grey (nordtheme.com), frost accent, aurora charts ===== */

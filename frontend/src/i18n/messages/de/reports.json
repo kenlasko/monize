@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Neuer Bericht",
     "standardReport": "Standardbericht",
-    "investmentReport": "Investitionsbericht"
+    "investmentReport": "Investitionsbericht",
+    "newStandardReport": "Neuer Standardbericht",
+    "newInvestmentReport": "Neuer Investitionsbericht"
   },
   "refreshPricesButton": {
     "titleRefresh": "Wertpapierkurse aktualisieren",

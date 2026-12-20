@@ -1,0 +1,158 @@
+/*
+ * The Money UI style's reports: the Reports home and a report's statement,
+ * after Microsoft Money's own. Colours come from the Money tokens in
+ * ui-styles-money.css (links, headings) and ui-styles-money-tables.css (the
+ * grid), so the palette decides them as it does the rest of the style.
+ *
+ * `ui-money-rep-*` markers: ReportsCatalogueMoney (panel, list, row, open,
+ * name, desc, fav) and ReportStatementMoney (statement, line, link, swatch,
+ * num, share, total, memo).
+ */
+
+/* ===================================================================== */
+/* Reports home: a panel per section, each report a link and a line.      */
+/* ===================================================================== */
+
+/* The panels stack one under the next with a small margin between, in one
+   column or two: CSS columns, so a short panel leaves no hole beside a tall
+   one the way a grid row would. */
+html[data-ui-style='money'] .ui-money-rep-catalogue {
+  column-gap: 0.75rem;
+}
+@media (min-width: 64rem) {
+  html[data-ui-style='money'] .ui-money-rep-catalogue {
+    column-count: 2;
+  }
+}
+html[data-ui-style='money'] .ui-money-rep-catalogue > .ui-money-rep-panel {
+  break-inside: avoid;
+  margin-bottom: 0.5rem;
+  box-shadow: none;
+}
+html[data-ui-style='money'] .ui-money-rep-list {
+  display: flex;
+  flex-direction: column;
+}
+html[data-ui-style='money'] .ui-money-rep-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+}
+html[data-ui-style='money'] .ui-money-rep-open {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+html[data-ui-style='money'] .ui-money-rep-open:focus-visible {
+  outline: 1px dotted var(--ui-money-heading);
+  outline-offset: 1px;
+}
+html[data-ui-style='money'] .ui-money-rep-name {
+  font-size: 0.875rem;
+  color: var(--ui-money-link);
+}
+html[data-ui-style='money'] .ui-money-rep-open:hover .ui-money-rep-name {
+  text-decoration: underline;
+}
+html[data-ui-style='money'] .ui-money-rep-desc {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--color-gray-600);
+}
+html.dark[data-ui-style='money'] .ui-money-rep-desc {
+  color: var(--color-gray-400);
+}
+html[data-ui-style='money'] .ui-money-rep-fav {
+  flex: none;
+  padding: 0.125rem;
+}
+
+/* ===================================================================== */
+/* A report's statement: a white sheet in a blue frame, items indented    */
+/* under no heading, the total in bold under a navy rule.                 */
+/* ===================================================================== */
+
+html[data-ui-style='money'] .ui-money-rep-statement {
+  background-color: var(--ui-money-row);
+  border: 1px solid var(--ui-card-border);
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+}
+html[data-ui-style='money'] .ui-money-rep-statement table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 35rem;
+  font-size: 0.875rem;
+}
+html[data-ui-style='money'] .ui-money-rep-statement :is(td, th) {
+  padding: 0.125rem 0.375rem;
+  text-align: left;
+  font-weight: 400;
+  vertical-align: baseline;
+}
+html[data-ui-style='money'] .ui-money-rep-line > td:first-child {
+  padding-left: 1.375rem;
+}
+html[data-ui-style='money'] .ui-money-rep-statement .ui-money-rep-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui-style='money'] .ui-money-rep-share {
+  color: var(--color-gray-600);
+}
+html.dark[data-ui-style='money'] .ui-money-rep-share {
+  color: var(--color-gray-400);
+}
+html[data-ui-style='money'] .ui-money-rep-swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.375rem;
+  border: 1px solid var(--color-gray-500);
+  vertical-align: baseline;
+}
+html[data-ui-style='money'] .ui-money-rep-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ui-money-link);
+  text-align: left;
+  cursor: pointer;
+}
+html[data-ui-style='money'] .ui-money-rep-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+html[data-ui-style='money'] .ui-money-rep-link:disabled {
+  color: inherit;
+  cursor: default;
+}
+html[data-ui-style='money'] .ui-money-rep-link:focus-visible {
+  outline: 1px dotted var(--ui-money-heading);
+  outline-offset: 1px;
+}
+html[data-ui-style='money'] .ui-money-rep-total > :is(th, td) {
+  font-weight: 700;
+  border-top: 2px solid var(--ui-money-heading);
+  padding-top: 0.375rem;
+}
+/* With no lines above it (Net Worth's statement is figures alone) the total
+   is the first line, and a rule over nothing would only frame the top. */
+html[data-ui-style='money'] .ui-money-rep-statement tbody:empty + tfoot .ui-money-rep-total > :is(th, td) {
+  border-top: 0;
+  padding-top: 0.125rem;
+}
+html[data-ui-style='money'] .ui-money-rep-memo > th {
+  color: var(--color-gray-600);
+}
+html.dark[data-ui-style='money'] .ui-money-rep-memo > th {
+  color: var(--color-gray-400);
+}

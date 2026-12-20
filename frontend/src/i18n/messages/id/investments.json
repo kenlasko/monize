@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Transaksi Baru",
     "investmentTransaction": "Transaksi Investasi",
-    "cashTransaction": "Transaksi Tunai"
+    "cashTransaction": "Transaksi Tunai",
+    "newInvestmentTransaction": "Transaksi Investasi Baru",
+    "newCashTransaction": "Transaksi Tunai Baru"
   },
   "validation": {
     "accountRequired": "Akun wajib diisi",

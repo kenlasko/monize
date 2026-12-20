@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Новый отчёт",
     "standardReport": "Стандартный отчёт",
-    "investmentReport": "Инвестиционный отчёт"
+    "investmentReport": "Инвестиционный отчёт",
+    "newStandardReport": "Новый стандартный отчёт",
+    "newInvestmentReport": "Новый инвестиционный отчёт"
   },
   "refreshPricesButton": {
     "titleRefresh": "Обновить цены ценных бумаг",

@@ -12,6 +12,7 @@
   "institutions": "Institute",
   "tags": "Etiketten",
   "rules": "Regeln",
+  "reconcile": "Konto abgleichen",
   "warranties": "Garantien",
   "emailReceipts": "E-Mail-Belege",
   "taxes": "Steuern",
@@ -84,5 +85,18 @@
     "trigger": "Suchen oder springen zu"
   },
   "quickAdd": "Schnellerfassung",
-  "accountButton": "{name}, Einstellungen"
+  "accountButton": "{name}, Einstellungen",
+  "money": {
+    "back": "Zurück",
+    "forward": "Vorwärts",
+    "railLabel": "Aufgaben",
+    "commonTasks": "Häufige Aufgaben",
+    "relatedReports": "Verwandte Berichte",
+    "relatedSettings": "Verwandte Einstellungen",
+    "learnAbout": "Mehr erfahren",
+    "recordOrPayBills": "Rechnungen erfassen oder bezahlen",
+    "find": "Alles finden",
+    "balanceAccount": "Konto abgleichen",
+    "importStatement": "Kontoauszug importieren"
+  }
 }

@@ -24,4 +24,6 @@
 | UIS-7 | Register variants (desktop and phone), checked against `Register` / `Mobile` / `ModernTransactions` / `ModernMobile` | built |
 | UIS-8 | Entry variants, checked against `EntrySlip` / `ModernQuickAdd` | built |
 | UIS-9 | Vocabulary: badges, marks and meters in each style | built: `frontend/src/app/ui-styles-kit.css` styles `ui-badge` and `ui-meter` for Folio and Pebble |
+| UIS-11 | Money style (design 4.4): `moneyblue` companion labelled MS Money, the old `msmoney` relabelled Greenback, header history and Home tab, section strip, Common tasks rail, gridded tables, Payment and Deposit register | built; its four guide pictures wait for the next `npm run readme:screenshots` run |
+| UIS-12 | Money: the entry form docked under the register, as in the design | open |
 | UIS-10 | Move remaining hand-rolled tables onto `TABLE_CLASS` / `TH_CLASS` as their screens are touched | ongoing |

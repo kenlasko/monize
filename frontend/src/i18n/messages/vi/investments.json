@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Giao dịch mới",
     "investmentTransaction": "Giao dịch đầu tư",
-    "cashTransaction": "Giao dịch tiền mặt"
+    "cashTransaction": "Giao dịch tiền mặt",
+    "newInvestmentTransaction": "Giao dịch đầu tư mới",
+    "newCashTransaction": "Giao dịch tiền mặt mới"
   },
   "validation": {
     "accountRequired": "Tài khoản là bắt buộc",

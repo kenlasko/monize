@@ -4,12 +4,12 @@ import { COLOR_THEMES, type ColorTheme } from './color-themes';
  * UI style identifiers: a second appearance axis beside the colour theme
  * (palette) and the light/dark mode. A style changes typography, shapes and
  * table styling, never colours. 'standard' applies no attribute and uses the
- * stock look; 'folio' and 'pebble' are applied as `data-ui-style` on
- * `<html>`, with their CSS in `src/app/ui-styles.css`. Styles are independent
- * of, and composable with, every colour theme. The backend validates the same
- * list in `backend/src/users/dto/update-preferences.dto.ts`.
+ * stock look; 'folio', 'pebble' and 'money' are applied as `data-ui-style`
+ * on `<html>`, with their CSS in `src/app/ui-styles*.css`. Styles are
+ * independent of, and composable with, every colour theme. The backend
+ * validates the same list in `backend/src/users/dto/update-preferences.dto.ts`.
  */
-export const UI_STYLES = ['standard', 'folio', 'pebble'] as const;
+export const UI_STYLES = ['standard', 'folio', 'pebble', 'money'] as const;
 
 export type UiStyle = (typeof UI_STYLES)[number];
 
@@ -19,13 +19,15 @@ export function isUiStyle(value: unknown): value is UiStyle {
 
 /**
  * The palette each style was designed in: Standard on `default`, Folio on the
- * green-bar `ledger`, Pebble on `studio`. Picking a style switches to it, so
- * the palette a style opens with never depends on the route taken to it.
+ * green-bar `ledger`, Pebble on `studio`, Money on `moneyblue`. Picking a
+ * style switches to it, so the palette a style opens with never depends on
+ * the route taken to it.
  */
 export const UI_STYLE_COMPANION_PALETTE: Readonly<Record<UiStyle, ColorTheme>> = {
   standard: 'default',
   folio: 'ledger',
   pebble: 'studio',
+  money: 'moneyblue',
 };
 
 /**
@@ -65,6 +67,10 @@ export const UI_STYLE_PALETTES: Readonly<Record<UiStyle, readonly ColorTheme[]>>
     'midnight',
     ...ACCESSIBILITY_PALETTES,
   ],
+  // Money keeps the two Microsoft Money looks (the blue of the later
+  // releases, the parchment and green of the earlier ones) and the cool
+  // palettes its blue chrome was drawn against.
+  money: ['moneyblue', 'msmoney', 'default', 'nord', 'midnight', ...ACCESSIBILITY_PALETTES],
 };
 
 export function isPaletteForStyle(style: UiStyle, palette: ColorTheme): boolean {
@@ -79,4 +85,22 @@ export function isPaletteForStyle(style: UiStyle, palette: ColorTheme): boolean 
 export function paletteAfterStyleChange(style: UiStyle, current: ColorTheme): ColorTheme {
   if (ACCESSIBILITY_PALETTES.includes(current)) return current;
   return UI_STYLE_COMPANION_PALETTE[style];
+}
+
+/**
+ * Whether the register draws one signed amount as Payment and Deposit
+ * columns. Folio (a ledger page) and Money (the Microsoft Money register) do;
+ * the others keep one Amount column.
+ */
+export function registerSplitsAmount(style: UiStyle): boolean {
+  return style === 'folio' || style === 'money';
+}
+
+/**
+ * Whether the register prints the date as a group row over the day's entries
+ * instead of a Date column. Folio only: the Money register keeps its Date
+ * column, as Microsoft Money's did.
+ */
+export function registerGroupsByDate(style: UiStyle): boolean {
+  return style === 'folio';
 }

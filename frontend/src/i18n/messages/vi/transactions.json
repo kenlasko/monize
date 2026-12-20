@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Giao tác đã định đã được tạo",
       "investmentLinked": "Giao tác này được liên kết với một khoản đầu tư. Đang mở trong trang Đầu tư."
-    }
+    },
+    "dockedFormLabel": "Biểu mẫu giao tác"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Chưa điều hoà, Đã xong hoặc Đã điều hoà là các bước để khớp với sao kê ngân hàng. Hủy bỏ huỷ một giao dịch nhưng vẫn giữ lại bản ghi của nó; giao dịch không còn làm thay đổi số dư tài khoản.",
       "actions": "Hành động",
       "payment": "Thanh toán",
-      "deposit": "Tiền vào"
+      "deposit": "Tiền vào",
+      "num": "Số",
+      "payeeDetails": "Người nhận / Danh mục / Ghi chú",
+      "statusShort": "T"
     },
     "sort": {
       "balanceHiddenHint": "Sắp xếp theo ngày để xem số dư luỹ kế",
@@ -240,6 +244,13 @@
       "overdue": "Quá hạn",
       "overdueTitle": "Đến hạn vào ngày này nhưng chưa được ghi sổ hoặc bỏ qua. Số dư dự kiến sẽ tính khoản này vào ngày mai.",
       "optionsTitle": "Thay đổi khoản thanh toán đã lên lịch này"
+    },
+    "moneyView": {
+      "label": "Chế độ xem sổ",
+      "topLineOnly": "Chỉ dòng đầu",
+      "allDetails": "Tất cả chi tiết",
+      "transactionForm": "Biểu mẫu giao tác",
+      "transactionFormHelp": "Nhập giao tác trong biểu mẫu bên cạnh sổ, thay vì ngay trong sổ"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "Giao dịch chuyển khoản này thuộc một giao dịch tách hoặc tài khoản của chủ sở hữu khác, nên ở đây chỉ có thể giữ là chuyển khoản. Hãy thay đổi từ phần tách hoặc xóa và tạo mục bạn muốn.",
     "modeGroupLabel": "Loại giao dịch",
-    "entryHint": "Tab chuyển qua các trường. Esc để đóng."
+    "entryHint": "Tab chuyển qua các trường. Esc để đóng.",
+    "money": {
+      "typeLabel": "Loại giao tác",
+      "withdrawal": "Rút tiền",
+      "deposit": "Tiền vào",
+      "transfer": "Chuyển khoản",
+      "newCaption": "Giao tác mới",
+      "editCaption": "Chỉnh sửa giao tác",
+      "payTo": "Trả cho",
+      "receivedFrom": "Từ",
+      "memo": "Ghi nhớ",
+      "enter": "Nhập",
+      "enterAndNew": "Nhập và tạo mới",
+      "split": "Chia",
+      "splitCategory": "{count, plural, other {Phần chia (# dòng)}}",
+      "splitDialogTitle": "Chia giao tác",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Số",
+      "transferAccount": "Chuyển khoản : {account}",
+      "more": "Thêm",
+      "moreTitle": "Mở biểu mẫu giao tác đầy đủ cho mục này"
+    }
   },
   "splitEditor": {
     "header": "Chi tiết phần chia",

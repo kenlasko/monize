@@ -12,6 +12,7 @@
   "institutions": "Instellingen",
   "tags": "Labels",
   "rules": "Regels",
+  "reconcile": "Rekening afstemmen",
   "warranties": "Garanties",
   "emailReceipts": "E-mailbonnen",
   "taxes": "Belastingen",
@@ -84,5 +85,18 @@
     "trigger": "Zoeken of ga naar"
   },
   "quickAdd": "Snel toevoegen",
-  "accountButton": "{name}, instellingen"
+  "accountButton": "{name}, instellingen",
+  "money": {
+    "back": "Terug",
+    "forward": "Vooruit",
+    "railLabel": "Taken",
+    "commonTasks": "Veelvoorkomende taken",
+    "relatedReports": "Gerelateerde rapporten",
+    "relatedSettings": "Gerelateerde instellingen",
+    "learnAbout": "Meer informatie",
+    "recordOrPayBills": "Rekeningen vastleggen of betalen",
+    "find": "Alles zoeken",
+    "balanceAccount": "Een rekening afstemmen",
+    "importStatement": "Een afschrift importeren"
+  }
 }

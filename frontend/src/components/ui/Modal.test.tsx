@@ -481,6 +481,41 @@ describe('Modal', () => {
       expect(screen.getByTestId('first-input')).toHaveFocus();
     });
 
+    it("passes over a body heading's help icon marked to be skipped", () => {
+      render(
+        <Modal isOpen={true}>
+          <h4 data-modal-autofocus-skip="">
+            Splits <button aria-label="About splits">?</button>
+          </h4>
+          <input data-testid="first-input" />
+        </Modal>,
+      );
+
+      expect(screen.getByTestId('first-input')).toHaveFocus();
+    });
+
+    it('passes over a control that will not take focus, as a display:none one does', () => {
+      // jsdom draws no layout, so stand in for the browser refusing focus to
+      // a control in a layout hidden at this width.
+      const realFocus = HTMLElement.prototype.focus;
+      const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
+        if (!this.closest('.md\\:hidden')) realFocus.call(this);
+      });
+      try {
+        render(
+          <Modal isOpen={true}>
+            <div className="md:hidden">
+              <input data-testid="phone-input" />
+            </div>
+            <input data-testid="desktop-input" />
+          </Modal>,
+        );
+        expect(screen.getByTestId('desktop-input')).toHaveFocus();
+      } finally {
+        focusSpy.mockRestore();
+      }
+    });
+
     it('focuses the modal panel when no focusable children exist', () => {
       render(<Modal isOpen={true}><p>Just text</p></Modal>);
 

@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Terminierte Buchung erstellt",
       "investmentLinked": "Diese Buchung ist mit einer Investition verknüpft. Öffnet die Investitionsseite."
-    }
+    },
+    "dockedFormLabel": "Buchungsformular"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Nicht abgeglichen, Bestätigt oder Abgeglichen sind Schritte zum Abgleich mit einem Kontoauszug. Ungültig storniert eine Buchung, behält aber ihren Datensatz; sie bewegt den Kontostand nicht mehr.",
       "actions": "Aktionen",
       "payment": "Zahlung",
-      "deposit": "Einzahlung"
+      "deposit": "Einzahlung",
+      "num": "Nr.",
+      "payeeDetails": "Zahlungsempfänger / Kategorie / Notiz",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Nach Datum sortieren, um den laufenden Saldo zu sehen",
@@ -240,6 +244,13 @@
       "overdue": "Überfällig",
       "overdueTitle": "War an diesem Datum fällig und wurde weder gebucht noch übersprungen. Der prognostizierte Saldo berücksichtigt den Betrag morgen.",
       "optionsTitle": "Diese geplante Zahlung ändern"
+    },
+    "moneyView": {
+      "label": "Registeransicht",
+      "topLineOnly": "Nur oberste Zeile",
+      "allDetails": "Alle Details",
+      "transactionForm": "Buchungsformular",
+      "transactionFormHelp": "Buchungen in einem Formular neben dem Register erfassen statt im Register selbst"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "Diese Überweisung gehört zu einer aufgeteilten Transaktion oder zum Konto eines anderen Eigentümers und kann hier nur eine Überweisung bleiben. Ändern Sie sie über die Aufteilung oder löschen Sie sie und erstellen Sie den gewünschten Eintrag.",
     "modeGroupLabel": "Art der Transaktion",
-    "entryHint": "Mit Tab wechseln Sie zwischen den Feldern. Esc schließt."
+    "entryHint": "Mit Tab wechseln Sie zwischen den Feldern. Esc schließt.",
+    "money": {
+      "typeLabel": "Buchungsart",
+      "withdrawal": "Auszahlung",
+      "deposit": "Einzahlung",
+      "transfer": "Überweisung",
+      "newCaption": "Neue Buchung",
+      "editCaption": "Buchung bearbeiten",
+      "payTo": "Zahlen an",
+      "receivedFrom": "Von",
+      "memo": "Memo",
+      "enter": "Eingeben",
+      "enterAndNew": "Eingeben & Neu",
+      "split": "Aufteilen",
+      "splitCategory": "{count, plural, one {Aufgeteilt (# Zeile)} other {Aufgeteilt (# Zeilen)}}",
+      "splitDialogTitle": "Buchung aufteilen",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Nummer",
+      "transferAccount": "Überweisung : {account}",
+      "more": "Mehr",
+      "moreTitle": "Das vollständige Buchungsformular für diesen Eintrag öffnen"
+    }
   },
   "splitEditor": {
     "header": "Details der Buchungsteile",

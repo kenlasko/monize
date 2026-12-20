@@ -29,6 +29,8 @@ const sources = import.meta.glob('/src/**/*.{ts,tsx}', {
  */
 const NOTE_FORMS: Record<string, string> = {
   '/src/components/transactions/TransactionForm.tsx': "a transaction's description",
+  '/src/components/transactions/variants/TransactionFormMoney.tsx':
+    "a transaction's description, as the Money layout's Memo",
   '/src/components/transactions/SplitTransactionFields.tsx':
     "a split parent's description",
   '/src/components/transactions/SplitEditor.tsx': 'the memo on each split line',

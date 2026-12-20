@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Nueva Transacción",
     "investmentTransaction": "Transacción de Inversión",
-    "cashTransaction": "Transacción de Efectivo"
+    "cashTransaction": "Transacción de Efectivo",
+    "newInvestmentTransaction": "Nueva Transacción de Inversión",
+    "newCashTransaction": "Nueva Transacción de Efectivo"
   },
   "validation": {
     "accountRequired": "La cuenta es obligatoria",

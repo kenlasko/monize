@@ -63,7 +63,7 @@ Preferences are grouped into seven blocks. **They save as you change them** -- t
 | Setting | Description |
 |---------|-------------|
 | **Theme** | System (follow device setting), Light, or Dark |
-| **UI style** | The shape of the interface: Standard, Folio or Pebble (see [Theme and Colour Theme](#theme-and-colour-theme)) |
+| **UI style** | The shape of the interface: Standard, Folio, Pebble or Money (see [Theme and Colour Theme](#theme-and-colour-theme)) |
 | **Colour theme** | The palette used within your light/dark mode (see [Theme and Colour Theme](#theme-and-colour-theme)) |
 
 #### Dates & Numbers
@@ -152,6 +152,7 @@ Appearance is three independent settings.
 | **Standard** | The familiar Monize look |
 | **Folio** | A ledger book: serif headings and figures, the dashboard set out as a statement under ruled headings, the register with Payment and Deposit columns grouped by day and banded on every other row, and the transaction form drawn as a ruled slip |
 | **Pebble** | Colour blocks: bold headings, a dark net-worth block beside a "next up" card for the coming bill, rounded panels and pill buttons, and a register that shows the selected transaction in a side panel |
+| **Money** | After Microsoft Money: Tahoma type, a sky-blue header with Back and Forward buttons and tabs, a strip under the tabs listing the Tools pages when you are on one, a **Common tasks** pane down the left (the page's own "new" actions, Record or pay bills on Transactions, Find anything, Balance an account, Import a statement, then **Related reports**, the built-in reports that read what the page shows, **Related settings**, the pages and settings that set it up (Payees, Categories, Tags, Institutions and Bank Sync beside Transactions; Securities, Currencies and Institutions beside Investments), and help for the page), panels with title bars, bevelled buttons, and gridded tables. The register is laid out as Money's was: **Num**, **Date**, **Payee**, **C** (status), **Payment**, **Deposit** and **Balance**, with the row actions last. In place of the density button it offers **Top Line Only**, one line per transaction with just the payee, and **All Details**, which writes the category under the payee and the memo, tags and attachments under that. A register of several accounts starts with an **Account** column. Its columns are fixed, as Money's were: there is no Columns menu, and columns you hid in another style are shown, and hidden again when you go back to it. A **Transaction Form** button beside them chooses how a transaction is entered: on Money's entry line in the register, or in Money's form beside it (see [Entering Transactions in the Money Style](transactions.md#entering-transactions-in-the-money-style)). On a phone the register is the standard one, with its usual **Normal**, **Compact** and **Dense** choice. **Reports** lists its reports in a panel per section, and a report's summary is printed as a Money statement. The strip and the task pane appear on wide screens; on narrower ones Money keeps the menus every style has |
 
 ![The dashboard in the Folio style, set out as a statement](images/ui-style-folio.png)
 
@@ -161,7 +162,11 @@ Appearance is three independent settings.
 
 ![The transactions register in the Pebble style, with the selected transaction in a side panel](images/ui-style-pebble-register.png)
 
-Each style offers the colour themes made for it. Standard offers all of them; Folio starts with **Ledger** and keeps the paper and print palettes; Pebble starts with **Studio** and keeps the clean and dark ones. **High contrast** and **Colour-blind safe** are offered with every style. Choosing a style switches you to its own colour theme (Default for Standard, Ledger for Folio, Studio for Pebble), unless you use High contrast or Colour-blind safe, which stay.
+![The dashboard in the Money style, with tabs and a Common tasks pane](images/ui-style-money.png)
+
+![The transactions register in the Money style, gridded in Num, Date, Payee, C, Payment, Deposit and Balance columns](images/ui-style-money-register.png)
+
+Each style offers the colour themes made for it. Standard offers all of them; Folio starts with **Ledger** and keeps the paper and print palettes; Pebble starts with **Studio** and keeps the clean and dark ones; Money starts with **MS Money** and keeps Greenback, Default, Nord and Midnight. **High contrast** and **Colour-blind safe** are offered with every style. Choosing a style switches you to its own colour theme (Default for Standard, Ledger for Folio, Studio for Pebble, MS Money for Money), unless you use High contrast or Colour-blind safe, which stay.
 
 **Colour theme** decides the palette used *within* that light or dark mode. The picker shows a swatch preview of each palette rendered in your current mode rather than only naming it.
 
@@ -169,10 +174,11 @@ Each style offers the colour themes made for it. Standard offers all of them; Fo
 |---------|---|
 | **Default** | Monize's standard palette |
 | **Latte**, **Burgundy**, **Forest**, **Nord**, **Midnight** | Warm and cool alternatives |
-| **MS Money**, **Newspaper** | Familiar looks for people arriving from Microsoft Money, and a high-legibility print-like palette |
+| **Greenback**, **Newspaper** | Parchment paper with a deep green accent (called MS Money in earlier releases), and a high-legibility print-like palette |
 | **Solarized**, **Gruvbox**, **Dracula**, **Tokyo Night**, **Rosé Pine** | Well-known developer palettes |
 | **Ledger** | Green-bar ledger paper with deep green ink, turning to gold on a dark green-black page at night; the companion of the Folio style |
 | **Studio** | Off-white and ink colour blocks with a lime accent; the companion of the Pebble style |
+| **MS Money** | Sky-blue chrome, pale blue paper and navy links, turning to deep navy with periwinkle links at night; the companion of the Money style |
 | **High contrast** | Maximum separation between foreground and background for low-vision use |
 | **Colour-blind safe** | Tinted so that the red/green pairs Monize uses for gains and losses remain distinguishable |
 

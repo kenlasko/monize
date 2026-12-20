@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transaction récurrente créée",
       "investmentLinked": "Cette transaction est liée à un investissement. Ouverture dans la page Investissements."
-    }
+    },
+    "dockedFormLabel": "Formulaire de transaction"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Non rapproché, Encaissé ou Rapproché sont des étapes vers la correspondance avec un relevé bancaire. Annulé annule une transaction mais conserve son enregistrement ; elle ne modifie plus le solde du compte.",
       "actions": "Actions",
       "payment": "Paiement",
-      "deposit": "Dépôt"
+      "deposit": "Dépôt",
+      "num": "N°",
+      "payeeDetails": "Bénéficiaire / Catégorie / Mémo",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Triez par date pour voir le solde courant",
@@ -240,6 +244,13 @@
       "overdue": "En retard",
       "overdueTitle": "Était dû à cette date et n'a été ni enregistré ni ignoré. Le solde projeté le compte demain.",
       "optionsTitle": "Modifier ce paiement planifié"
+    },
+    "moneyView": {
+      "label": "Affichage du registre",
+      "topLineOnly": "Ligne principale seule",
+      "allDetails": "Tous les détails",
+      "transactionForm": "Formulaire de transaction",
+      "transactionFormHelp": "Saisir les transactions dans un formulaire à côté du registre plutôt que dans le registre lui-même"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "Ce virement appartient à une transaction fractionnée ou au compte d'un autre propriétaire ; il ne peut donc rester ici qu'un virement. Modifiez-le depuis la répartition ou supprimez-le et créez l'écriture souhaitée.",
     "modeGroupLabel": "Type de transaction",
-    "entryHint": "Tab passe d’un champ à l’autre. Échap ferme."
+    "entryHint": "Tab passe d’un champ à l’autre. Échap ferme.",
+    "money": {
+      "typeLabel": "Type de transaction",
+      "withdrawal": "Retrait",
+      "deposit": "Dépôt",
+      "transfer": "Virement",
+      "newCaption": "Nouvelle transaction",
+      "editCaption": "Modifier la transaction",
+      "payTo": "Payer à",
+      "receivedFrom": "De",
+      "memo": "Note",
+      "enter": "Valider",
+      "enterAndNew": "Valider et nouvelle",
+      "split": "Répartir",
+      "splitCategory": "{count, plural, one {Répartition (# ligne)} other {Répartition (# lignes)}}",
+      "splitDialogTitle": "Répartir la transaction",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Numéro",
+      "transferAccount": "Virement : {account}",
+      "more": "Plus",
+      "moreTitle": "Ouvrir le formulaire complet de la transaction pour cette saisie"
+    }
   },
   "splitEditor": {
     "header": "Détails de la répartition",

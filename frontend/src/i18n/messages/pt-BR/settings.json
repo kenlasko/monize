@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Seixo",
         "description": "Fonte em negrito, blocos de cor arredondados e controles em formato de pílula."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Inspirado no Microsoft Money: abas, um painel de tarefas comuns, registros em grade e Tahoma."
       }
     },
     "colorThemeLabel": "Tema de cor",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Padrão",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

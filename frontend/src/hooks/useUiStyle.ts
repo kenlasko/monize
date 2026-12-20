@@ -28,6 +28,15 @@ export type StyleVariants<P> = { standard: ComponentType<P> } & Partial<
 >;
 
 /**
+ * One renderer for EVERY style, none left to the fallback. Use it where
+ * `standard` draws nothing because the caller keeps its own standard markup
+ * and skips it in every other style: there a style missing from a
+ * `StyleVariants` falls back to that nothing, and the screen goes blank (the
+ * Money style's Reports page did). This makes the missing entry a type error.
+ */
+export type EveryStyleVariants<P> = Record<UiStyle, ComponentType<P>>;
+
+/**
  * Render the variant for `style`.
  *
  * The pattern this exists for: the component that owns a screen computes its

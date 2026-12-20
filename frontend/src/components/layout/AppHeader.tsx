@@ -37,7 +37,12 @@ import toast from 'react-hot-toast';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { MENU_ENTER_CLASS, MENU_ORIGIN_LEFT } from '@/components/ui/menu-motion';
 import { renderForStyle, useUiStyle } from '@/hooks/useUiStyle';
-import { HEADER_SEARCH_VARIANTS, HEADER_USER_VARIANTS } from '@/components/layout/variants/header-controls';
+import {
+  HEADER_HISTORY_VARIANTS,
+  HEADER_HOME_TAB_VARIANTS,
+  HEADER_SEARCH_VARIANTS,
+  HEADER_USER_VARIANTS,
+} from '@/components/layout/variants/header-controls';
 
 // Labels are translation keys in the `navigation` namespace, resolved at
 // render time. The href doubles as the route, the active-state match, and
@@ -327,11 +332,16 @@ export function AppHeader() {
               />
               <span className="hidden xl:inline">Monize</span>
             </button>
+            {renderForStyle(uiStyle, HEADER_HISTORY_VARIANTS, {})}
             {(!isDelegateView ||
               visibleNavLinks.length > 0 ||
               visibleToolsLinks.length > 0 ||
               showAiMenu) && (
               <nav className="ui-nav hidden xl:ml-8 xl:flex xl:items-center xl:space-x-4">
+                {renderForStyle(uiStyle, HEADER_HOME_TAB_VARIANTS, {
+                  active: pathname === '/dashboard',
+                  onOpen: () => router.push('/dashboard'),
+                })}
                 {visibleNavLinks.map((link) => (
                   <button
                     key={link.href}

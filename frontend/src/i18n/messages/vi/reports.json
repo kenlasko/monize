@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Báo cáo mới",
     "standardReport": "Báo cáo tiêu chuẩn",
-    "investmentReport": "Báo cáo đầu tư"
+    "investmentReport": "Báo cáo đầu tư",
+    "newStandardReport": "Báo cáo tiêu chuẩn mới",
+    "newInvestmentReport": "Báo cáo đầu tư mới"
   },
   "refreshPricesButton": {
     "titleRefresh": "Làm mới giá chứng khoán",

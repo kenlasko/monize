@@ -78,7 +78,7 @@ The home page shows the user guide's own screenshots: every `data-shot` name loa
 updates the home page too, with no copy to keep in step. A name the guide does not have falls back to
 `https://raw.githubusercontent.com/wiki/kenlasko/monize/images/<name>.png`, the old wiki copy.
 
-The UI style pictures (`ui-style-folio`, `ui-style-pebble` and their `-register` pairs) are taken
+The UI style pictures (`ui-style-folio`, `ui-style-pebble`, `ui-style-money` and their `-register` pairs) are taken
 by the README capture (`npm run readme:screenshots`, `e2e/readme/03-desktop-features.spec.ts`) and
 shown in the guide's Theme and Colour Theme section, which keeps them past the docs build's
 unused-image check.

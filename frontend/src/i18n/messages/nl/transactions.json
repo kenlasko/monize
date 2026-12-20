@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Geplande transactie aangemaakt",
       "investmentLinked": "Deze transactie is gekoppeld aan een belegging. Openen op de pagina Beleggingen."
-    }
+    },
+    "dockedFormLabel": "Transactieformulier"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Niet afgestemd, Bevestigd of Afgestemd zijn stappen op weg naar overeenstemming met een bankafschrift. Ongeldig annuleert een transactie maar behoudt de registratie; deze beïnvloedt het rekeningsaldo niet meer.",
       "actions": "Acties",
       "payment": "Betaling",
-      "deposit": "Storting"
+      "deposit": "Storting",
+      "num": "Nr.",
+      "payeeDetails": "Begunstigde / Categorie / Memo",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Sorteer op datum om het lopende saldo te zien",
@@ -240,6 +244,13 @@
       "overdue": "Achterstallig",
       "overdueTitle": "Was op deze datum verschuldigd en is niet geboekt of overgeslagen. Het geprojecteerde saldo telt het morgen mee.",
       "optionsTitle": "Deze geplande betaling wijzigen"
+    },
+    "moneyView": {
+      "label": "Registerweergave",
+      "topLineOnly": "Alleen bovenste regel",
+      "allDetails": "Alle details",
+      "transactionForm": "Transactieformulier",
+      "transactionFormHelp": "Voer transacties in een formulier naast het register in, in plaats van in het register zelf"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "Deze overboeking hoort bij een gesplitste transactie of bij de rekening van een andere eigenaar en kan hier alleen een overboeking blijven. Wijzig hem via de splitsing of verwijder hem en maak de gewenste boeking aan.",
     "modeGroupLabel": "Soort transactie",
-    "entryHint": "Tab gaat door de velden. Esc sluit."
+    "entryHint": "Tab gaat door de velden. Esc sluit.",
+    "money": {
+      "typeLabel": "Soort transactie",
+      "withdrawal": "Opname",
+      "deposit": "Storting",
+      "transfer": "Overboeking",
+      "newCaption": "Nieuwe transactie",
+      "editCaption": "Transactie bewerken",
+      "payTo": "Betalen aan",
+      "receivedFrom": "Van",
+      "memo": "Memo",
+      "enter": "Invoeren",
+      "enterAndNew": "Invoeren en nieuw",
+      "split": "Splitsen",
+      "splitCategory": "{count, plural, one {Gesplitst (# regel)} other {Gesplitst (# regels)}}",
+      "splitDialogTitle": "Transactie splitsen",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Nummer",
+      "transferAccount": "Overboeking : {account}",
+      "more": "Meer",
+      "moreTitle": "Het volledige transactieformulier voor deze invoer openen"
+    }
   },
   "splitEditor": {
     "header": "Splitsingsdetails",

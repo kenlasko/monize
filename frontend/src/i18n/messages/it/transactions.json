@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transazione pianificata creata",
       "investmentLinked": "Questa transazione è collegata a un investimento. Apertura nella pagina Investimenti."
-    }
+    },
+    "dockedFormLabel": "Modulo transazione"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Non riconciliata, Compensata o Riconciliata sono passaggi verso la corrispondenza con un estratto conto. Annullata annulla una transazione ma ne conserva il record; non sposta più il saldo del conto.",
       "actions": "Azioni",
       "payment": "Pagamento",
-      "deposit": "Deposito"
+      "deposit": "Deposito",
+      "num": "N.",
+      "payeeDetails": "Beneficiario / Categoria / Promemoria",
+      "statusShort": "S"
     },
     "sort": {
       "balanceHiddenHint": "Ordina per data per vedere il saldo progressivo",
@@ -240,6 +244,13 @@
       "overdue": "Scaduto",
       "overdueTitle": "Era dovuto in questa data e non è stato registrato né saltato. Il saldo previsto lo conteggia domani.",
       "optionsTitle": "Modifica questo pagamento pianificato"
+    },
+    "moneyView": {
+      "label": "Vista del registro",
+      "topLineOnly": "Solo la prima riga",
+      "allDetails": "Tutti i dettagli",
+      "transactionForm": "Modulo transazione",
+      "transactionFormHelp": "Inserisci le transazioni in un modulo accanto al registro, anziché nel registro stesso"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "Questo trasferimento appartiene a una transazione suddivisa o al conto di un altro proprietario, quindi qui può restare solo un trasferimento. Modificalo dalla suddivisione oppure eliminalo e crea la voce desiderata.",
     "modeGroupLabel": "Tipo di transazione",
-    "entryHint": "Tab passa da un campo all’altro. Esc chiude."
+    "entryHint": "Tab passa da un campo all’altro. Esc chiude.",
+    "money": {
+      "typeLabel": "Tipo di transazione",
+      "withdrawal": "Prelievo",
+      "deposit": "Deposito",
+      "transfer": "Trasferimento",
+      "newCaption": "Nuova transazione",
+      "editCaption": "Modifica transazione",
+      "payTo": "Paga a",
+      "receivedFrom": "Da",
+      "memo": "Memo",
+      "enter": "Inserisci",
+      "enterAndNew": "Inserisci e nuova",
+      "split": "Suddividi",
+      "splitCategory": "{count, plural, one {Suddivisa (# riga)} other {Suddivisa (# righe)}}",
+      "splitDialogTitle": "Suddividi transazione",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Numero",
+      "transferAccount": "Trasferimento : {account}",
+      "more": "Altro",
+      "moreTitle": "Apri il modulo completo della transazione per questa voce"
+    }
   },
   "splitEditor": {
     "header": "Dettagli suddivisione",

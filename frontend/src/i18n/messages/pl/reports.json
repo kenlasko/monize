@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Nowy raport",
     "standardReport": "Raport standardowy",
-    "investmentReport": "Raport inwestycyjny"
+    "investmentReport": "Raport inwestycyjny",
+    "newStandardReport": "Nowy raport standardowy",
+    "newInvestmentReport": "Nowy raport inwestycyjny"
   },
   "refreshPricesButton": {
     "titleRefresh": "Odśwież ceny papierów wartościowych",

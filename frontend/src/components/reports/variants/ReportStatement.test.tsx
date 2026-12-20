@@ -3,6 +3,7 @@ import { render, screen } from '@/test/render';
 import userEvent from '@testing-library/user-event';
 import { ReportStatementFolio } from './ReportStatementFolio';
 import { ReportStatementPebble } from './ReportStatementPebble';
+import { ReportStatementMoney } from './ReportStatementMoney';
 import type { ReportStatementViewProps } from './report-statement-view';
 
 function props(over: Partial<ReportStatementViewProps> = {}): ReportStatementViewProps {
@@ -22,6 +23,7 @@ function props(over: Partial<ReportStatementViewProps> = {}): ReportStatementVie
 describe.each([
   ['Folio', ReportStatementFolio],
   ['Pebble', ReportStatementPebble],
+  ['Money', ReportStatementMoney],
 ])('ReportStatement%s', (_n, Variant) => {
   it('shows every line, the total and the memo with their signs intact', () => {
     render(<Variant {...props()} />);
@@ -42,5 +44,13 @@ describe.each([
     render(<Variant {...props({ lines: [], memo: undefined, showShare: false })} />);
     expect(screen.getByText('Savings')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe('ReportStatementMoney', () => {
+  it('leaves the body empty when there are no lines, so the total drops its rule', () => {
+    const { container } = render(<ReportStatementMoney {...props({ lines: [], showShare: false })} />);
+    expect(container.querySelector('tbody')?.childNodes).toHaveLength(0);
+    expect(container.querySelector('tfoot .ui-money-rep-total')).not.toBeNull();
   });
 });

@@ -341,29 +341,45 @@ describe('TransactionRow', () => {
     expect(cell.className).not.toContain('purple');
   });
 
+  // Words in the sticky Actions column made it the row's widest column, and an
+  // over-wide register scrolls Amount out from behind it.
+  it.each(['normal', 'compact', 'dense'] as const)(
+    'draws every row action as a named icon, with no words, at %s density',
+    (density) => {
+      renderRow({ density, onEdit: vi.fn(), onDuplicate: vi.fn(), onScheduleRecurring: vi.fn() });
+      const cell = screen.getByRole('button', { name: 'Edit' }).closest('td')!;
+      expect(cell.textContent).toBe('');
+      const buttons = Array.from(cell.querySelectorAll('button'));
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Edit', 'Copy', 'Delete']);
+      for (const button of buttons) expect(button.querySelector('svg')).not.toBeNull();
+    },
+  );
+
   it('renders Edit button when onEdit provided and calls it', () => {
     const onEdit = vi.fn();
     renderRow({ onEdit });
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalled();
   });
 
   it('renders View instead of Edit for investment-linked transaction', () => {
     const onEdit = vi.fn();
     renderRow({ onEdit }, { linkedInvestmentTransactionId: 'inv1' });
-    expect(screen.getByText('View')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View' })).toBeInTheDocument();
   });
 
   it('renders Delete button and calls onDeleteClick', () => {
     const onDeleteClick = vi.fn();
     renderRow({ onDeleteClick });
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onDeleteClick).toHaveBeenCalled();
   });
 
-  it('shows ... when isDeleting', () => {
+  it('disables the Delete icon and marks it busy while deleting', () => {
     renderRow({ isDeleting: true });
-    expect(screen.getByText('...')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Delete' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
   });
 
   it('renders selection checkbox when selectionMode and toggles', () => {
@@ -399,7 +415,7 @@ describe('TransactionRow', () => {
   it('renders single Copy button when only onDuplicate provided', () => {
     const onDuplicate = vi.fn();
     renderRow({ onDuplicate });
-    fireEvent.click(screen.getByText('Copy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(onDuplicate).toHaveBeenCalled();
   });
 
@@ -408,7 +424,7 @@ describe('TransactionRow', () => {
     const onScheduleRecurring = vi.fn();
     renderRow({ onDuplicate, onScheduleRecurring });
     // Click the Copy span to open dropdown
-    fireEvent.click(screen.getByText('Copy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     fireEvent.click(screen.getByText('Duplicate'));
     expect(onDuplicate).toHaveBeenCalled();
   });
@@ -417,7 +433,7 @@ describe('TransactionRow', () => {
     const onDuplicate = vi.fn();
     const onScheduleRecurring = vi.fn();
     renderRow({ onDuplicate, onScheduleRecurring });
-    fireEvent.click(screen.getByText('Copy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     fireEvent.click(screen.getByText('Schedule as Recurring'));
     expect(onScheduleRecurring).toHaveBeenCalled();
   });
@@ -633,14 +649,13 @@ describe('TransactionRow', () => {
   it('does not show CopyDropdown for investment-linked transaction', () => {
     const onDuplicate = vi.fn();
     renderRow({ onDuplicate }, { linkedInvestmentTransactionId: 'inv1' });
-    expect(screen.queryByText('Copy')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
   });
 
   it('does not show Delete button for investment-linked transaction', () => {
     const onDeleteClick = vi.fn();
     renderRow({ onDeleteClick }, { linkedInvestmentTransactionId: 'inv1' });
-    expect(screen.queryByText('Delete')).not.toBeInTheDocument();
-    expect(screen.queryByText('...')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 
   it('renders no-category dash in category cell', () => {
@@ -833,8 +848,9 @@ describe('TransactionRow', () => {
   });
 
   it('draws no glyph when neither the row nor the map has an icon', () => {
-    const { container } = renderRow({ categoryIconMap: new Map() });
-    expect(container.querySelector('svg')).toBeNull();
+    renderRow({ categoryIconMap: new Map() });
+    // The row's action icons are SVGs too: look only in the category cell.
+    expect(screen.getByText('Food').closest('td')!.querySelector('svg')).toBeNull();
   });
 
   it('renders category badge using categoryColorMap color override', () => {
@@ -889,7 +905,7 @@ describe('TransactionRow', () => {
     const onScheduleRecurring = vi.fn();
     renderRow({ onScheduleRecurring });
     // With only onScheduleRecurring and no onDuplicate, dropdown button still renders
-    fireEvent.click(screen.getByText('Copy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(screen.getByText('Schedule as Recurring')).toBeInTheDocument();
   });
 
@@ -899,7 +915,7 @@ describe('TransactionRow', () => {
     renderRow({ onDuplicate, onScheduleRecurring });
 
     // Open dropdown
-    fireEvent.click(screen.getByText('Copy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(screen.getByText('Duplicate')).toBeInTheDocument();
 
     // Click outside
@@ -912,7 +928,7 @@ describe('TransactionRow', () => {
     const onScheduleRecurring = vi.fn();
     renderRow({ onDuplicate, onScheduleRecurring });
 
-    fireEvent.click(screen.getByText('Copy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(screen.getByText('Duplicate')).toBeInTheDocument();
 
     fireEvent.scroll(window);
@@ -1548,7 +1564,7 @@ describe('TransactionRow warranties', () => {
     // Warranties page, and the row's shield says one exists.
     for (const warrantyCount of [0, 1]) {
       const view = renderRow({ onDuplicate: vi.fn(), onScheduleRecurring: vi.fn() }, { warrantyCount });
-      fireEvent.click(screen.getByText('Copy'));
+      fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
       expect(screen.getByText('Duplicate')).toBeInTheDocument();
       expect(screen.queryByText('Add warranty')).not.toBeInTheDocument();
       expect(screen.queryByText('View warranties')).not.toBeInTheDocument();

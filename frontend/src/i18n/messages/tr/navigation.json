@@ -12,6 +12,7 @@
   "institutions": "Kurumlar",
   "tags": "Etiketler",
   "rules": "Kurallar",
+  "reconcile": "Hesap Mutabakatı",
   "warranties": "Garantiler",
   "emailReceipts": "E-posta Makbuzları",
   "taxes": "Vergiler",
@@ -84,5 +85,18 @@
     "trigger": "Ara veya git"
   },
   "quickAdd": "Hızlı Ekle",
-  "accountButton": "{name}, ayarlar"
+  "accountButton": "{name}, ayarlar",
+  "money": {
+    "back": "Geri",
+    "forward": "İleri",
+    "railLabel": "Görevler",
+    "commonTasks": "Sık kullanılan görevler",
+    "relatedReports": "İlgili raporlar",
+    "relatedSettings": "İlgili ayarlar",
+    "learnAbout": "Daha fazla bilgi",
+    "recordOrPayBills": "Faturaları kaydet veya öde",
+    "find": "Her şeyi bul",
+    "balanceAccount": "Hesap mutabakatı yap",
+    "importStatement": "Ekstre içe aktar"
+  }
 }

@@ -1,0 +1,256 @@
+/*
+ * Tables, the register, fields and badges in the Money UI style (the shell
+ * and the primitives are in ui-styles-money.css; read ui-styles.css's header
+ * for the rules both follow: ramp tokens only, markers, unlayered rules only
+ * where a primitive's own utility must yield).
+ *
+ * Microsoft Money drew every list as a grid: a grey-blue header row, thin
+ * grey rules round every cell, every other row shaded a breath of blue, and
+ * the row under the pointer picked out in pale yellow.
+ */
+
+html[data-ui-style='money'] {
+  --ui-money-grid: var(--color-gray-300);
+  --ui-money-grid-head: color-mix(in oklab, var(--color-blue-100) 70%, var(--color-gray-100));
+  --ui-money-grid-head-rule: var(--color-blue-200);
+  --ui-money-row: var(--color-white);
+  --ui-money-row-alt: color-mix(in oklab, var(--color-blue-50) 55%, var(--color-white));
+  --ui-money-row-hover: var(--color-amber-100);
+}
+html.dark[data-ui-style='money'] {
+  --ui-money-grid: var(--color-gray-700);
+  --ui-money-grid-head: color-mix(in oklab, var(--color-blue-500) 35%, var(--color-gray-800));
+  --ui-money-grid-head-rule: color-mix(in oklab, var(--color-blue-500) 55%, var(--color-gray-700));
+  --ui-money-row: var(--color-gray-900);
+  --ui-money-row-alt: var(--color-table-stripe-dark);
+  --ui-money-row-hover: color-mix(in oklab, var(--color-amber-400) 22%, var(--color-gray-900));
+}
+
+/* ===================================================================== */
+/* Every data table: TABLE_CLASS, the register, SortableHeader reports.   */
+/* ===================================================================== */
+
+html[data-ui-style='money'] :is(.ui-table, .ui-register, table:has(> thead .ui-sort-th)) {
+  border-collapse: collapse;
+}
+html[data-ui-style='money'] :is(.ui-table, .ui-register, table:has(> thead .ui-sort-th)) > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  border: 1px solid var(--ui-money-grid);
+}
+html[data-ui-style='money'] :is(.ui-table, .ui-register, table:has(> thead .ui-sort-th)) > thead {
+  background-color: var(--ui-money-grid-head);
+}
+html[data-ui-style='money'] :is(.ui-table, .ui-register, table:has(> thead .ui-sort-th)) > thead > tr > th {
+  border-color: var(--ui-money-grid-head-rule);
+  background-color: var(--ui-money-grid-head);
+}
+
+/* Header cells speak plainly: sentence case, no tracking, in ink. */
+html[data-ui-style='money'] :is(.ui-th, .ui-sort-th, .ui-th > button, .ui-register > thead > tr > th) {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--color-gray-900);
+}
+html.dark[data-ui-style='money'] :is(.ui-th, .ui-sort-th, .ui-th > button, .ui-register > thead > tr > th) {
+  color: var(--color-gray-100);
+}
+
+/* Alternate rows. A plain table shades its even rows; the register its odd
+   band, which it numbers itself (data-band). */
+html[data-ui-style='money'] .ui-table > tbody > tr:nth-child(even) > td {
+  background-color: var(--ui-money-row-alt);
+}
+html[data-ui-style='money'] :is(.ui-table, table:has(> thead .ui-sort-th)) > tbody > tr:hover > td {
+  background-color: var(--ui-money-row-hover);
+}
+
+/* ===================================================================== */
+/* The register: Num, Date, Payee, C, Payment, Deposit, Balance.          */
+/* ===================================================================== */
+
+/* Unlayered: a row's own bg utilities (and the sticky Actions cell's) yield.
+   A cell is painted only while its row is not flashing: the deep-link flash
+   animates the row's own background and ring, which an opaque cell would
+   cover (HIGHLIGHT_FLASH_CELL clears the standard row's cells the same way). */
+html[data-ui-style='money'] .ui-register-row {
+  background-color: var(--ui-money-row);
+}
+html[data-ui-style='money'] .ui-register-row[data-band='1'],
+html[data-ui-style='money'] .ui-register-row[data-band='1']:not(.animate-highlight-flash) > td {
+  background-color: var(--ui-money-row-alt);
+}
+html[data-ui-style='money'] .ui-register-row:hover,
+html[data-ui-style='money'] .ui-register-row:hover:not(.animate-highlight-flash) > td {
+  background-color: var(--ui-money-row-hover);
+}
+html[data-ui-style='money'] .ui-register-row > td.sticky {
+  background-color: inherit;
+}
+
+html[data-ui-style='money'] .ui-register-money {
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui-style='money'] td.ui-register-balance {
+  font-weight: 700;
+}
+
+/* Payee takes the slack, as Description does in the standard register: the
+   memo is printed after the payee, so that column is not drawn. */
+html[data-ui-style='money'] .ui-register .ui-register-payee {
+  width: 100%;
+  max-width: 0;
+}
+html[data-ui-style='money'] .ui-register-payee-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+html[data-ui-style='money'] .ui-register-memo {
+  color: var(--color-gray-500);
+  font-weight: 400;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+html.dark[data-ui-style='money'] .ui-register-memo {
+  color: var(--color-gray-400);
+}
+
+/* The category as plain text, "Food : Groceries", the way Money wrote it,
+   with a small square of the category's colour in front. */
+html[data-ui-style='money'] .ui-register-cat {
+  color: var(--color-gray-900);
+  font-weight: 400;
+  background: none;
+  border-radius: 0;
+  padding: 0;
+}
+html.dark[data-ui-style='money'] .ui-register-cat {
+  color: var(--color-gray-100);
+}
+html[data-ui-style='money'] .ui-register-cat-mark {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  background-color: var(--color-gray-400);
+}
+html[data-ui-style='money'] .ui-register-cat-link:hover {
+  color: var(--ui-money-link);
+  text-decoration: underline;
+}
+
+/* Microsoft Money's own register (MoneyRegisterRow): Num, Date, Payee, C,
+   Payment, Deposit, Balance. Rows sit flush on the grid, one line of text
+   between two rules, so nothing inside a cell may add space above or below
+   it: the cell inset is MONEY_REGISTER_CELL's single pixel, and the lines of
+   "All Details" stack with no gap. */
+html[data-ui-style='money'] .ui-money-register-row > td {
+  line-height: 1.25rem;
+  vertical-align: top;
+}
+html[data-ui-style='money'] .ui-money-register-row .ui-register-payee-name {
+  color: inherit;
+  font-weight: 400;
+}
+html[data-ui-style='money'] .ui-money-register-detail {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--color-gray-600);
+}
+html.dark[data-ui-style='money'] .ui-money-register-detail {
+  color: var(--color-gray-400);
+}
+html[data-ui-style='money'] .ui-money-register-detail .ui-register-cat {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* The memo is as long as its text, so the tags and badges follow it the way
+   Money wrote them, rather than sitting at the far edge of the cell. */
+html[data-ui-style='money'] .ui-money-register-detail .ui-register-memo {
+  flex: 0 1 auto;
+}
+/* The transfer and split chips keep their tint but lose the padding that
+   made a transfer's row taller than its neighbours. */
+html[data-ui-style='money'] .ui-money-register-detail .ui-register-chip {
+  padding-block: 0;
+  line-height: 1.125rem;
+}
+/* A badge, the status letter or an action icon is drawn inside the line's
+   height, never taller, so no row grows a band of space round it. */
+html[data-ui-style='money'] .ui-money-register-row .ui-badge {
+  line-height: 1rem;
+  padding-block: 0;
+}
+html[data-ui-style='money'] .ui-money-register-row .ui-register-status {
+  margin-block: 0;
+  padding: 0 0.375rem;
+  line-height: 1.25rem;
+}
+html[data-ui-style='money'] .ui-money-register-row .ui-register-action {
+  padding: 0.1875rem;
+  vertical-align: top;
+}
+html[data-ui-style='money'] .ui-money-register-num {
+  width: 1%;
+}
+
+/* A selected row and a projected one keep their meaning in Money's bands. */
+html[data-ui-style='money'] .ui-register-row[data-selected='true'],
+html[data-ui-style='money'] .ui-register-row[data-selected='true']:not(.animate-highlight-flash) > td {
+  background-color: var(--color-blue-100);
+}
+html.dark[data-ui-style='money'] .ui-register-row[data-selected='true'],
+html.dark[data-ui-style='money'] .ui-register-row[data-selected='true']:not(.animate-highlight-flash) > td {
+  background-color: color-mix(in oklab, var(--color-blue-500) 25%, var(--color-gray-900));
+}
+html[data-ui-style='money'] .ui-register-row[data-scheduled='true'],
+html[data-ui-style='money'] .ui-register-row[data-scheduled='true']:not(.animate-highlight-flash) > td {
+  background-color: color-mix(in oklab, var(--color-purple-100) 60%, var(--color-white));
+}
+html.dark[data-ui-style='money'] .ui-register-row[data-scheduled='true'],
+html.dark[data-ui-style='money'] .ui-register-row[data-scheduled='true']:not(.animate-highlight-flash) > td {
+  background-color: color-mix(in oklab, var(--color-purple-500) 15%, var(--color-gray-900));
+}
+
+/* The row open in the docked form is Money's current row, framed the way the
+   inline entry line is, and drawn over a band, a selection or a projection
+   for as long as the form shows it. */
+html[data-ui-style='money'] .ui-register-row[data-active='true']:not(.animate-highlight-flash) > td {
+  background-color: color-mix(in oklab, var(--ui-money-link) 16%, var(--ui-money-panel));
+  box-shadow:
+    inset 0 2px 0 var(--ui-money-link),
+    inset 0 -2px 0 var(--ui-money-link);
+}
+
+/* ===================================================================== */
+/* Fields: square and sunken, the top edge darker than the rest.          */
+/* ===================================================================== */
+
+/* The Tags picker's trigger (`.ui-ms-field`, a button) and a textarea (the
+   form's Memo) carry no `.ui-field`, so they are named beside it; the
+   trigger also takes the fields' fill, which a button does not get. */
+html[data-ui-style='money'] :is(.ui-field, .ui-ms-field, textarea) {
+  border-color: var(--color-gray-400);
+  border-top-color: var(--color-gray-500);
+  box-shadow: none;
+}
+html.dark[data-ui-style='money'] :is(.ui-field, .ui-ms-field, textarea) {
+  border-color: var(--color-gray-600);
+  border-top-color: var(--color-gray-500);
+}
+html[data-ui-style='money'] .ui-ms-field {
+  background-color: var(--color-white);
+}
+html.dark[data-ui-style='money'] .ui-ms-field {
+  background-color: var(--color-gray-800);
+}
+
+/* ===================================================================== */
+/* Badges: small square tags.                                             */
+/* ===================================================================== */
+
+html[data-ui-style='money'] .ui-badge {
+  font-weight: 400;
+}

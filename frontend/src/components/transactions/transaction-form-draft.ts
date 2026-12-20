@@ -1,6 +1,9 @@
+import type { SplitRow } from './split-rows';
+
 /**
  * What another surface hands the New Transaction form to start from: Quick
- * Add's "Full Form" (`docs/specs/quick-add.md`, "The dialog"). It seeds a
+ * Add's "Full Form" (`docs/specs/quick-add.md`, "The dialog") and the Money
+ * inline line's More (`docs/specs/money-transaction-entry.md`). It seeds a
  * NEW entry only; an edit or a duplicate ignores it, and so do the payee and
  * date defaults the other hosts pass.
  *
@@ -36,4 +39,12 @@ export interface TransactionFormDraft {
   payeeName?: string;
   categoryId?: string;
   description?: string;
+  referenceNumber?: string;
+  tagIds?: string[];
+  /**
+   * A split entry's lines, in the account's currency, as the inline line
+   * holds them (Money's More); `categoryId` is then absent. Ignored in
+   * Transfer mode.
+   */
+  splits?: SplitRow[];
 }

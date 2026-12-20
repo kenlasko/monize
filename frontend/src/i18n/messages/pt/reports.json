@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Novo Relatório",
     "standardReport": "Relatório Padrão",
-    "investmentReport": "Relatório de Investimentos"
+    "investmentReport": "Relatório de Investimentos",
+    "newStandardReport": "Novo Relatório Padrão",
+    "newInvestmentReport": "Novo Relatório de Investimentos"
   },
   "refreshPricesButton": {
     "titleRefresh": "Atualizar preços dos títulos",

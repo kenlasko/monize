@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Scheduled transaction created",
       "investmentLinked": "This transaction is linked to an investment. Opening in Investments page."
-    }
+    },
+    "dockedFormLabel": "Transaction form"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "Unreconciled, Cleared or Reconciled are steps toward matching a bank statement. Void cancels a transaction but keeps its record; it no longer moves the account balance.",
       "actions": "Actions",
       "payment": "Payment",
-      "deposit": "Deposit"
+      "deposit": "Deposit",
+      "num": "Num",
+      "payeeDetails": "Payee / Category / Memo",
+      "statusShort": "C"
     },
     "sort": {
       "balanceHiddenHint": "Sort by date to see the running balance",
@@ -240,6 +244,13 @@
       "overdue": "Overdue",
       "overdueTitle": "Was due on this date and has not been posted or skipped. The projected balance counts it tomorrow.",
       "optionsTitle": "Change this scheduled payment"
+    },
+    "moneyView": {
+      "label": "Register view",
+      "topLineOnly": "Top Line Only",
+      "allDetails": "All Details",
+      "transactionForm": "Transaction Form",
+      "transactionFormHelp": "Enter transactions in a form beside the register, rather than in the register itself"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "This transfer belongs to a split transaction or to another owner's account, so it can only stay a transfer here. Change it from the split or delete it and create the entry you want.",
     "modeGroupLabel": "Kind of transaction",
-    "entryHint": "Tab steps through the fields. Esc closes."
+    "entryHint": "Tab steps through the fields. Esc closes.",
+    "money": {
+      "typeLabel": "Transaction type",
+      "withdrawal": "Withdrawal",
+      "deposit": "Deposit",
+      "transfer": "Transfer",
+      "newCaption": "New Transaction",
+      "editCaption": "Edit Transaction",
+      "payTo": "Pay to",
+      "receivedFrom": "From",
+      "memo": "Memo",
+      "enter": "Enter",
+      "enterAndNew": "Enter & New",
+      "split": "Split",
+      "splitCategory": "{count, plural, one {Split (# line)} other {Split (# lines)}}",
+      "splitDialogTitle": "Split Transaction",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Number",
+      "transferAccount": "Transfer : {account}",
+      "more": "More",
+      "moreTitle": "Open the full transaction form for this entry"
+    }
   },
   "splitEditor": {
     "header": "Split Details",

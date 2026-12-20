@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { useRouter } from 'next/navigation';
+import { ArrowLeftIcon, ArrowRightIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import type { StyleVariants } from '@/hooks/useUiStyle';
@@ -11,11 +12,15 @@ import type { StyleVariants } from '@/hooks/useUiStyle';
  * The app header's search slot and user button, per UI style. Every style's
  * search is the "search or jump to" field, which opens the command palette
  * (the same Ctrl/Cmd+K box, whose results include a transaction search);
- * Folio draws a bordered box, Pebble a pill, and Standard a bare magnifying
- * glass that opens the same palette. The user
- * button differs: Standard keeps its settings gear, which `AppHeader` builds
- * and hands over unchanged, while Folio and Pebble show the reader's name or
+ * Folio and Money draw a bordered box, Pebble a pill, and Standard a bare
+ * magnifying glass that opens the same palette. The user button differs:
+ * Standard keeps its settings gear, which `AppHeader` builds and hands over
+ * unchanged, while Folio and Money show the reader's name and Pebble their
  * initial.
+ *
+ * Money adds two slots no other style fills: the Back and Forward buttons
+ * beside the wordmark, and a Home tab at the head of the tabs, as Microsoft
+ * Money's navigation bar had.
  */
 
 /** The search slot takes no props: every style opens the same palette. */
@@ -88,6 +93,7 @@ export const HEADER_SEARCH_VARIANTS: StyleVariants<HeaderSearchSlotProps> = {
   standard: SearchIconTrigger,
   folio: () => <PaletteTrigger variant="folio" />,
   pebble: () => <PaletteTrigger variant="pebble" />,
+  money: () => <PaletteTrigger variant="folio" />,
 };
 
 export interface HeaderUserSlotProps {
@@ -140,4 +146,70 @@ export const HEADER_USER_VARIANTS: StyleVariants<HeaderUserSlotProps> = {
   standard: ({ standard }) => <>{standard}</>,
   folio: NameButton,
   pebble: AvatarButton,
+  money: NameButton,
+};
+
+/** The history slot takes no props: it steps the browser's own history. */
+export type HeaderHistorySlotProps = Record<never, never>;
+
+const HISTORY_BUTTON_CLASS =
+  'ui-money-history-btn inline-flex h-8 w-8 items-center justify-center rounded-(--ui-radius-control) focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+/** Money's Back and Forward: the browser's history, one step each way. */
+function HistoryButtons() {
+  const t = useTranslations('navigation');
+  const router = useRouter();
+  return (
+    <div className="ui-money-history hidden items-center gap-0.5 xl:ml-3 xl:flex">
+      <button
+        type="button"
+        onClick={() => router.back()}
+        aria-label={t('money.back')}
+        title={t('money.back')}
+        className={HISTORY_BUTTON_CLASS}
+      >
+        <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => router.forward()}
+        aria-label={t('money.forward')}
+        title={t('money.forward')}
+        className={HISTORY_BUTTON_CLASS}
+      >
+        <ArrowRightIcon aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+export const HEADER_HISTORY_VARIANTS: StyleVariants<HeaderHistorySlotProps> = {
+  standard: () => null,
+  money: HistoryButtons,
+};
+
+export interface HeaderHomeTabProps {
+  /** On the dashboard. */
+  active: boolean;
+  onOpen: () => void;
+}
+
+/** Money's first tab: Home, the dashboard, which the other styles reach through the wordmark. */
+function HomeTab({ active, onOpen }: HeaderHomeTabProps) {
+  const t = useTranslations('navigation');
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={active ? 'page' : undefined}
+      className="ui-nav-link px-3 py-2 text-sm font-medium"
+    >
+      {t('home')}
+    </button>
+  );
+}
+
+export const HEADER_HOME_TAB_VARIANTS: StyleVariants<HeaderHomeTabProps> = {
+  standard: () => null,
+  money: HomeTab,
 };

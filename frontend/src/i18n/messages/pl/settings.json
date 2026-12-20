@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Kamyk",
         "description": "Pogrubiony krój pisma, zaokrąglone bloki kolorów i kontrolki w kształcie pigułki."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Na wzór Microsoft Money: karty, panel typowych zadań, rejestry z siatką i czcionka Tahoma."
       }
     },
     "colorThemeLabel": "Motyw kolorystyczny",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Domyślny",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Zielony banknot",
+      "moneyblue": "MS Money",
       "newspaper": "Gazeta",
       "burgundy": "Burgund",
       "nord": "Nord",

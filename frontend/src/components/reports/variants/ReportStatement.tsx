@@ -1,18 +1,20 @@
 'use client';
 
-import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
+import { renderForStyle, useUiStyle, type EveryStyleVariants } from '@/hooks/useUiStyle';
 import { ReportStatementFolio } from './ReportStatementFolio';
 import { ReportStatementPebble } from './ReportStatementPebble';
+import { ReportStatementMoney } from './ReportStatementMoney';
 import type { ReportStatementViewProps } from './report-statement-view';
 
-const VARIANTS: StyleVariants<ReportStatementViewProps> = {
+const VARIANTS: EveryStyleVariants<ReportStatementViewProps> = {
   standard: () => null,
   folio: ReportStatementFolio,
   pebble: ReportStatementPebble,
+  money: ReportStatementMoney,
 };
 
 /**
- * The statement a report offers in Folio and Pebble. Standard draws nothing
+ * The statement a report offers in Folio, Pebble and Money. Standard draws nothing
  * here: the report keeps its own summary cards and legend, and asks
  * `useReportStatement()` whether to hand them over.
  */

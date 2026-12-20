@@ -101,7 +101,10 @@ import { AccountInfoWidget } from '@/components/transactions/AccountInfoWidget';
 import { AccountInfoBar } from '@/components/transactions/AccountInfoBar';
 import { FloatingPageBar } from '@/components/layout/FloatingPageBar';
 import { FloatingAddButton } from '@/components/layout/FloatingAddButton';
-import { useHasMobileTabBar, useIsLgUp } from '@/hooks/useIsMobile';
+import { useHasMobileTabBar, useIsLgUp, useIsMobile, useMediaQuery } from '@/hooks/useIsMobile';
+import { useUiStyle } from '@/hooks/useUiStyle';
+import { useTransactionEntryMode } from '@/store/transactionEntryStore';
+import { inlineEntryRefusal, type MoneyInlineColumns } from '@/components/transactions/variants/inline-entry';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 import { useAccountSwitcherItems } from '@/hooks/useAccountSwitcherItems';
 import type { CollapsedHeaderSwitcher } from '@/store/mobileChromeStore';
@@ -233,6 +236,47 @@ function TransactionsContent() {
   const [isLoading, setIsLoading] = useState(true);
   const { showForm, editingItem: editingTransaction, openCreate, openEdit, close, modalProps, setFormDirty, unsavedChangesDialog, formSubmitRef } = useFormModal<Transaction>();
   const { view, setView } = useViewMode('transactions');
+  // The Money style's transaction entry (docs/specs/money-transaction-entry.md).
+  // In its Form mode a transaction is entered in Microsoft Money's form: docked
+  // beside the register where the window leaves the register room for it (the
+  // Common Tasks pane already takes a column), in the dialog otherwise. Phones
+  // keep the standard dialog, as they keep the standard register.
+  const uiStyle = useUiStyle();
+  const isMobile = useIsMobile();
+  const { mode: entryMode } = useTransactionEntryMode();
+  const wideEnoughToDock = useMediaQuery('(min-width: 1536px)');
+  // A running tour walks the standard form's anchors, so it keeps the
+  // standard dialog in either Money mode.
+  const runningTour = useTourStore((s) => s.active?.tour ?? null);
+  const moneyFormLayout = uiStyle === 'money' && !isMobile && entryMode === 'form' && !runningTour;
+  const dockForm = moneyFormLayout && wideEnoughToDock && view !== 'calendar';
+  // In its Inline mode the entry is drawn in the register itself, Microsoft
+  // Money's entry line, in place of the row being edited or, for a new one,
+  // where a row dated today sorts. A row the line cannot hold, More, Quick
+  // Add's Full Form, the calendar, an empty register and a running tour (it
+  // walks the dialog's anchors) use the dialog: `entryInDialog` says so for
+  // the entry now open, and is cleared when it closes.
+  const [entryInDialog, setEntryInDialog] = useState(false);
+  const inlineMode =
+    uiStyle === 'money' && !isMobile && entryMode === 'inline' && view !== 'calendar' && !runningTour && transactions.length > 0;
+  const inlineForm = inlineMode && showForm && !entryInDialog;
+  // What the open entry (the docked form, the inline line or the dialog) was
+  // asked to make way for while it held unsaved changes: run once the
+  // unsaved-changes dialog is answered with Save or Discard, dropped on
+  // Cancel or when the entry closes.
+  const pendingDockedAction = useRef<(() => void) | null>(null);
+  const whenEntryFormFree = (action: () => void) => {
+    if ((dockForm || showForm) && modalProps.onBeforeClose() === false) {
+      pendingDockedAction.current = action;
+      return;
+    }
+    action();
+  };
+  const releaseDockedAction = () => {
+    const action = pendingDockedAction.current;
+    pendingDockedAction.current = null;
+    action?.();
+  };
   const financialToday = useFinancialToday();
   // The day a create was started from, when the calendar's "New transaction on
   // this day" started it. Undefined everywhere else, so the register's New
@@ -305,6 +349,20 @@ function TransactionsContent() {
   });
 
   const filters = useTransactionFilters({ accounts, categories, payees, tags, weekStartsOn });
+  const [formKey, setFormKey] = useState(0);
+  // The account filter a new entry defaults to. It also keys the form, so an
+  // entry follows a filter change only while it holds nothing unsaved: the
+  // docked form stays mounted across one, and a half-typed entry is kept.
+  const [entryDirty, setEntryDirty] = useState(false);
+  const noteEntryDirty = useCallback((dirty: boolean) => {
+    setEntryDirty(dirty);
+    setFormDirty(dirty);
+  }, [setFormDirty]);
+  const [formAccountIds, setFormAccountIds] = useState(filters.filterAccountIds);
+  const entryHoldsChanges = entryDirty && (dockForm || showForm);
+  if (!entryHoldsChanges && formAccountIds.join(',') !== filters.filterAccountIds.join(',')) {
+    setFormAccountIds(filters.filterAccountIds);
+  }
   // The float filter's banner: which row of Where the Float Went the register
   // was opened on, or the whole float.
   const budgetFloatLabel = useMemo(() => {
@@ -989,12 +1047,17 @@ function TransactionsContent() {
     return () => window.removeEventListener('popstate', origHandler);
   }, []);
 
-  const handleCreateNew = () => {
+  // A fresh entry every time: an open new entry or duplicate is replaced
+  // (formKey), not left showing as if New had done nothing.
+  const handleCreateNew = () => whenEntryFormFree(() => {
+    setEntryInDialog(false);
+    setDuplicatingFrom(undefined);
     setCreateOnDate(undefined);
     setCreateForPayee(null);
     setFormDraft(null);
+    setFormKey(prev => prev + 1);
     openCreate();
-  };
+  });
 
   const openQuickAdd = (text = '') => {
     setQuickAddOpening((prev) => ({ seq: prev.seq + 1, text }));
@@ -1010,6 +1073,7 @@ function TransactionsContent() {
     setCreateOnDate(undefined);
     setCreateForPayee(null);
     setFormDraft((prev) => ({ seq: (prev?.seq ?? 0) + 1, draft }));
+    setEntryInDialog(true);
     afterModalHistoryPop(() => openCreate());
   };
 
@@ -1021,7 +1085,6 @@ function TransactionsContent() {
   // Add tour is the exception: it walks Quick Add from the +, whatever the
   // reader chose. The + carries the anchor of the header button it stands in for.
   const hasMobileTabBar = useHasMobileTabBar();
-  const runningTour = useTourStore((s) => s.active?.tour ?? null);
   const addOpens = useViewDefault('mobileAddOpens') ?? BUILT_IN_VIEW_DEFAULTS.mobileAddOpens;
   const plusOpensQuickAdd =
     hasMobileTabBar &&
@@ -1046,6 +1109,7 @@ function TransactionsContent() {
     setCreateOnDate(undefined);
     setCreateForPayee(newTransactionRequest.payee);
     setFormDraft(null);
+    setEntryInDialog(false);
     /* eslint-enable react-hooks/set-state-in-effect */
     openCreate();
   }, [newTransactionRequest, openCreate]);
@@ -1088,22 +1152,33 @@ function TransactionsContent() {
     }
   };
 
-  const handleEdit = async (transaction: Transaction) => {
+  const handleEdit = (transaction: Transaction) => whenEntryFormFree(() => void openEditFor(transaction));
+
+  const openEditFor = async (transaction: Transaction) => {
     if (transaction.linkedInvestmentTransactionId) {
       toast(t('page.toasts.investmentLinked'));
       router.push(`/investments?edit=${transaction.linkedInvestmentTransactionId}`);
       return;
     }
     const full = await transactionForForm(transaction);
-    if (full) openEdit({ ...full, warrantyCount: transaction.warrantyCount });
+    if (!full) return;
+    // Inline, the line replaces the row, so a row not on this page, or one
+    // needing more than the line holds, opens in the dialog.
+    setEntryInDialog(
+      !transactions.some((row) => row.id === full.id) || inlineEntryRefusal(full, accounts) !== null,
+    );
+    openEdit({ ...full, warrantyCount: transaction.warrantyCount });
   };
 
-  const handleDuplicate = async (transaction: Transaction) => {
+  const handleDuplicate = (transaction: Transaction) => whenEntryFormFree(() => void duplicate(transaction));
+
+  const duplicate = async (transaction: Transaction) => {
     if (transaction.linkedInvestmentTransactionId) return;
     const full = await transactionForForm(transaction);
     if (!full) return;
     setDuplicatingFrom(full);
     setFormDraft(null);
+    setEntryInDialog(inlineEntryRefusal(full, accounts) !== null);
     openCreate();
   };
 
@@ -1205,24 +1280,69 @@ function TransactionsContent() {
     setShowScheduleForm(false);
   };
 
+
   const handleClose = () => {
     pendingFormNavigation.current = null;
+    pendingDockedAction.current = null;
     setDuplicatingFrom(undefined);
     setFormDraft(null);
+    setEntryInDialog(false);
     close();
+    // A docked form stays on screen, so Cancel has to start a fresh entry
+    // rather than leave the one it cancelled showing.
+    setFormKey(prev => prev + 1);
   };
-
-  const [formKey, setFormKey] = useState(0);
 
   const handleFormSuccess = () => {
     setDuplicatingFrom(undefined);
     setFormDraft(null);
+    setEntryInDialog(false);
     close();
     setFormKey(prev => prev + 1);
     loadData();
     // Save from the unsaved-changes dialog: the edits are kept, and the
     // navigation that asked for the close goes ahead.
     releaseFormNavigation();
+    releaseDockedAction();
+  };
+
+  // The inline line's More: the entry moves to the dialog, which holds
+  // everything. A new entry carries what was typed; an edit is saved or
+  // discarded first (it is on screen in the register as its stored row once
+  // the line closes) and opens afresh.
+  const handleInlineMore = (draft?: TransactionFormDraft) => {
+    const editing = editingTransaction;
+    if (!editing) {
+      // A duplicate's line hands over what it now holds; the row it copied
+      // would seed the dialog afresh and lose the line's edits.
+      if (draft) {
+        setDuplicatingFrom(undefined);
+        setFormDraft((prev) => ({ seq: (prev?.seq ?? 0) + 1, draft }));
+      }
+      setEntryInDialog(true);
+      return;
+    }
+    whenEntryFormFree(() => {
+      void (async () => {
+        const full = await transactionForForm(editing);
+        if (!full) return;
+        setEntryInDialog(true);
+        openEdit({ ...full, warrantyCount: editing.warrantyCount });
+      })();
+    });
+  };
+
+  // Paging takes an inline edit's row off the register, so the line closes
+  // first, asking when it holds unsaved changes. A new entry's line stays.
+  const handlePageChange = (page: number) => {
+    if (!(inlineForm && editingTransaction)) {
+      filters.goToPage(page);
+      return;
+    }
+    whenEntryFormFree(() => {
+      handleClose();
+      filters.goToPage(page);
+    });
   };
 
   // "Create & New" keeps the window open and the form resets itself, so the
@@ -1947,6 +2067,40 @@ function TransactionsContent() {
     }
   }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.categoryLabelMap, t]);
 
+  // One transaction form, drawn in the dialog, docked beside the register or,
+  // as Money's entry line, in the register.
+  const renderTransactionForm = (inlineColumns?: MoneyInlineColumns) => (
+    <TransactionForm
+      layout={inlineColumns ? 'money-inline' : moneyFormLayout ? 'money' : undefined}
+      inlineColumns={inlineColumns}
+      onMore={inlineColumns ? handleInlineMore : undefined}
+      onDismiss={inlineColumns ? () => whenEntryFormFree(handleClose) : undefined}
+      key={`${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${formAccountIds.join(',')}-${createOnDate || ''}-${createForPayee?.id || ''}-${formDraft?.seq ?? ''}-${formKey}`}
+      transaction={editingTransaction}
+      duplicateFrom={duplicatingFrom}
+      defaultDate={createOnDate}
+      defaultPayee={createForPayee ?? undefined}
+      draft={editingTransaction || duplicatingFrom ? undefined : formDraft?.draft}
+      defaultAccountId={formAccountIds.length === 1 ? formAccountIds[0] : undefined}
+      defaultCategoryId={(() => {
+        if (formAccountIds.length !== 1) return undefined;
+        const account = accounts.find(a => a.id === formAccountIds[0]);
+        return account?.accountType === 'ASSET' ? (account.assetCategoryId || undefined) : undefined;
+      })()}
+      onSuccess={handleFormSuccess}
+      onCreateAndNew={handleCreateAndNew}
+      onCancel={handleClose}
+      onDirtyChange={noteEntryDirty}
+      submitRef={formSubmitRef}
+      onAddWarranty={actingAsDelegate ? undefined : handleAddWarrantyFromForm}
+      onAddWarrantyAfterCreate={actingAsDelegate ? undefined : handleAddWarrantyAfterCreate}
+      onOpenWarranty={handleOpenWarrantyFromForm}
+      onWarrantyLinked={() => void loadData()}
+      onDeliveriesChanged={() => void loadData()}
+    />
+  );
+  const transactionForm = renderTransactionForm();
+
   return (
     <PageLayout>
       <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
@@ -2246,36 +2400,13 @@ function TransactionsContent() {
         <UnsavedChangesDialog {...categoryModal.unsavedChangesDialog} />
 
         {/* Form Modal */}
-        <Modal isOpen={showForm} onClose={handleClose} {...modalProps} {...transactionModalProps} title={editingTransaction ? t('page.editModal.editTitle') : duplicatingFrom ? t('page.editModal.duplicateTitle') : t('page.editModal.newTitle')}>
-          <TransactionForm
-            key={`${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${filters.filterAccountIds.join(',')}-${createOnDate || ''}-${createForPayee?.id || ''}-${formDraft?.seq ?? ''}-${formKey}`}
-            transaction={editingTransaction}
-            duplicateFrom={duplicatingFrom}
-            defaultDate={createOnDate}
-            defaultPayee={createForPayee ?? undefined}
-            draft={editingTransaction || duplicatingFrom ? undefined : formDraft?.draft}
-            defaultAccountId={filters.filterAccountIds.length === 1 ? filters.filterAccountIds[0] : undefined}
-            defaultCategoryId={(() => {
-              if (filters.filterAccountIds.length !== 1) return undefined;
-              const account = accounts.find(a => a.id === filters.filterAccountIds[0]);
-              return account?.accountType === 'ASSET' ? (account.assetCategoryId || undefined) : undefined;
-            })()}
-            onSuccess={handleFormSuccess}
-            onCreateAndNew={handleCreateAndNew}
-            onCancel={handleClose}
-            onDirtyChange={setFormDirty}
-            submitRef={formSubmitRef}
-            onAddWarranty={actingAsDelegate ? undefined : handleAddWarrantyFromForm}
-            onAddWarrantyAfterCreate={actingAsDelegate ? undefined : handleAddWarrantyAfterCreate}
-            onOpenWarranty={handleOpenWarrantyFromForm}
-            onWarrantyLinked={() => void loadData()}
-            onDeliveriesChanged={() => void loadData()}
-          />
+        <Modal isOpen={showForm && !dockForm && !inlineForm} onClose={handleClose} {...modalProps} {...transactionModalProps} title={editingTransaction ? t('page.editModal.editTitle') : duplicatingFrom ? t('page.editModal.duplicateTitle') : t('page.editModal.newTitle')}>
+          {dockForm || inlineForm ? null : transactionForm}
         </Modal>
         <UnsavedChangesDialog
           {...unsavedChangesDialog}
-          onDiscard={() => { setDuplicatingFrom(undefined); setFormDraft(null); unsavedChangesDialog.onDiscard(); releaseFormNavigation(); }}
-          onCancel={() => { pendingFormNavigation.current = null; unsavedChangesDialog.onCancel(); }}
+          onDiscard={() => { setDuplicatingFrom(undefined); setFormDraft(null); setFormKey(prev => prev + 1); unsavedChangesDialog.onDiscard(); releaseFormNavigation(); releaseDockedAction(); }}
+          onCancel={() => { pendingFormNavigation.current = null; pendingDockedAction.current = null; unsavedChangesDialog.onCancel(); }}
         />
 
         {/* Quick Add: mounted while open, so each opening starts from its own line */}
@@ -2519,7 +2650,8 @@ function TransactionsContent() {
             overflow (ui-styles-register.css), because `hidden` makes it a
             scroll container and the Pebble inspector is `sticky` against the
             window. Standard and Folio keep `hidden`. */}
-        <div className={`${CARD_CLASS} overflow-hidden ui-register-card`}>
+        <div className={dockForm ? 'ui-money-entry-dock' : 'contents'}>
+        <div className={`${CARD_CLASS} overflow-hidden ui-register-card${dockForm ? ' min-w-0 flex-1' : ''}`}>
           <div ref={swipeRef} {...(paginates ? { [SWIPE_PAGINATE_ATTR]: 'true' } : {})}>
           {isLoading && transactions.length === 0 ? (
             <LoadingSpinner text={t('page.loading')} />
@@ -2564,15 +2696,30 @@ function TransactionsContent() {
               totalPages={pagination?.totalPages ?? 1}
               totalItems={pagination?.total ?? 0}
               pageSize={PAGE_SIZE}
-              onPageChange={filters.goToPage}
+              onPageChange={handlePageChange}
               categoryColorMap={filters.categoryColorMap}
               categoryIconMap={filters.categoryIconMap}
               categoryLabelMap={filters.categoryLabelMap}
               budgetStatusMap={budgetStatusMap}
               highlightTransactionId={filters.highlightTransactionId}
+              activeTransactionId={dockForm && showForm ? (editingTransaction?.id ?? null) : null}
+              moneyEntryToggle
+              guardEntryModeChange={whenEntryFormFree}
+              inlineEntry={
+                inlineForm
+                  ? { rowId: editingTransaction?.id ?? null, render: renderTransactionForm }
+                  : undefined
+              }
             />
           )}
           </div>
+        </div>
+        {/* Microsoft Money's transaction form, docked beside the register. */}
+        {dockForm && (
+          <aside aria-label={t('page.dockedFormLabel')} className="ui-money-entry-panel">
+            {transactionForm}
+          </aside>
+        )}
         </div>
 
         {/* Pagination, repeated below the rows */}
@@ -2581,7 +2728,7 @@ function TransactionsContent() {
           totalPages={pagination?.totalPages}
           totalItems={pagination?.total}
           pageSize={PAGE_SIZE}
-          onPageChange={filters.goToPage}
+          onPageChange={handlePageChange}
           itemName={t('list.itemNamePlural')}
           totalLabel={t('page.totalCount', { count: pagination?.total ?? 0 })}
         />

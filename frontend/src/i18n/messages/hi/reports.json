@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "नई रिपोर्ट",
     "standardReport": "मानक रिपोर्ट",
-    "investmentReport": "निवेश रिपोर्ट"
+    "investmentReport": "निवेश रिपोर्ट",
+    "newStandardReport": "नई मानक रिपोर्ट",
+    "newInvestmentReport": "नई निवेश रिपोर्ट"
   },
   "refreshPricesButton": {
     "titleRefresh": "प्रतिभूति मूल्य ताज़ा करें",

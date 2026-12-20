@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Kiezel",
         "description": "Vet lettertype, afgeronde kleurvlakken en pilvormige knoppen."
+      },
+      "money": {
+        "name": "Money",
+        "description": "Naar Microsoft Money: tabbladen, een paneel met veelvoorkomende taken, registers met rasterlijnen en Tahoma."
       }
     },
     "colorThemeLabel": "Kleurthema",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Standaard",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

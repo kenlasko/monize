@@ -225,6 +225,10 @@
       "pebble": {
         "name": "ペブル",
         "description": "太い書体、角丸のカラーブロック、ピル型のコントロール。"
+      },
+      "money": {
+        "name": "Money",
+        "description": "Microsoft Money 風: タブ、よく使うタスクのパネル、罫線付きの記録簿、Tahoma。"
       }
     },
     "colorThemeLabel": "カラーテーマ",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "デフォルト",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

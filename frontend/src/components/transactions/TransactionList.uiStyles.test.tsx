@@ -1,19 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent, act } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, render, screen, within, fireEvent, act } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { useDensityStore } from '@/store/densityStore';
+import { useTransactionEntryStore } from '@/store/transactionEntryStore';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 import { useAuthStore } from '@/store/authStore';
 
 /**
- * The register under the Folio and Pebble UI styles. Standard is covered by
- * the rest of the register's suite; these pin what each style adds: Folio's
- * date group rows, Payment / Deposit split and totals footer; Pebble's day
- * blocks and the selected-row inspector with the actions a row already has.
+ * The register under the Folio, Pebble and Money UI styles. Standard is
+ * covered by the rest of the register's suite; these pin what each style
+ * adds: Folio's date group rows, Payment / Deposit split and totals footer;
+ * Pebble's day blocks and the selected-row inspector with the actions a row
+ * already has; Money's Payment / Deposit split beside a Date column.
  */
 
-const style = vi.hoisted(() => ({ value: 'standard' as 'standard' | 'folio' | 'pebble' }));
+const style = vi.hoisted(() => ({ value: 'standard' as 'standard' | 'folio' | 'pebble' | 'money' }));
 // Counts the row figures (not the inspector's `display` one) drawn, so a test
 // can tell which rows re-rendered.
 const rowFigureRenders = vi.hoisted(() => ({ count: 0 }));
@@ -413,6 +415,262 @@ describe('Folio register', () => {
     expect(container.querySelector('th[scope="colgroup"]')).toBeNull();
     expect(container.querySelector('tfoot')).toBeNull();
   });
+});
+
+describe('Money register', () => {
+  beforeEach(() => {
+    style.value = 'money';
+  });
+
+  it('splits the signed amount into Payment and Deposit', () => {
+    const { container } = renderList();
+    const body = container.querySelectorAll('tbody tr.ui-register-row');
+    expect(body[0].querySelector('.ui-register-deposit')?.textContent).toBe('$200.00');
+    expect(body[0].querySelector('.ui-register-payment')?.textContent).toBe('');
+    expect(body[1].querySelector('.ui-register-payment')?.textContent).toBe('$50.00');
+  });
+
+  it('keeps the Date column, as Microsoft Money did, with no date group rows, totals or legend', () => {
+    const { container } = renderList();
+    expect(container.querySelector('th[scope="colgroup"]')).toBeNull();
+    expect(container.querySelector('tfoot')).toBeNull();
+    expect(container.querySelector('.ui-register-legend')).toBeNull();
+    expect(screen.getAllByText('2024-01-15').length).toBeGreaterThan(0);
+    expect(within(container.querySelector('thead')!).getByText('Date')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['one account', true],
+    ['every account', false],
+  ])('draws a header cell for every row cell, so no column shifts (%s)', (_label, single) => {
+    const { container } = renderList({ isSingleAccountView: single });
+    const headerCells = container.querySelectorAll('thead tr:last-child > th').length;
+    const rowsDrawn = container.querySelectorAll('tbody tr.ui-register-row');
+    expect(rowsDrawn.length).toBeGreaterThan(0);
+    rowsDrawn.forEach((row) => expect(row.children).toHaveLength(headerCells));
+  });
+});
+
+describe('Money register, Microsoft Money layout', () => {
+  beforeEach(() => {
+    style.value = 'money';
+    useHiddenColumnsStore.getState().setHidden('transactions', []);
+  });
+  afterEach(() => {
+    // Unmount first: a store written under a mounted register re-renders it.
+    cleanup();
+    useDensityStore.setState({ densities: {} });
+    useHiddenColumnsStore.getState().setHidden('transactions', []);
+  });
+
+  const headers = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('thead tr:last-child > th')).map((th) => th.textContent?.replace(/[\u2195\u2191\u2193]/g, '').trim());
+  const payeeCell = (container: HTMLElement, row: number) =>
+    container.querySelectorAll('tbody tr.ui-register-row')[row].querySelector('td.ui-register-payee') as HTMLElement;
+
+  it('orders the columns Num, Date, Payee, C, Payment, Deposit, Balance, Actions', () => {
+    useDensityStore.setState({ densities: { transactions: 'compact' } });
+    const { container } = renderList();
+    expect(headers(container)).toEqual(['Num', 'Date', 'Payee', 'C', 'Payment', 'Deposit', 'Balance', 'Actions']);
+  });
+
+  it('keeps every row to the payee alone in Top Line Only', () => {
+    useDensityStore.setState({ densities: { transactions: 'compact' } });
+    const { container } = renderList();
+    const cell = payeeCell(container, 1);
+    expect(cell.textContent).toBe('Grocery Store');
+    expect(cell.querySelector('.ui-money-register-detail')).toBeNull();
+  });
+
+  it('writes the category under the payee and the memo under that in All Details', () => {
+    useDensityStore.setState({ densities: { transactions: 'normal' } });
+    const { container } = renderList();
+    expect(headers(container)).toContain('Payee / Category / Memo');
+    const lines = Array.from(payeeCell(container, 1).children).map((line) => line.textContent);
+    expect(lines).toEqual(['Grocery Store', 'Groceries', 'Weekly shop']);
+  });
+
+  it.each([
+    ['Top Line Only', 'compact'],
+    ['All Details', 'normal'],
+  ] as const)('leads a register of more than one account with an Account column (%s)', (_label, density) => {
+    useDensityStore.setState({ densities: { transactions: density } });
+    const { container } = renderList({ isSingleAccountView: false, startingBalance: undefined });
+    expect(headers(container)[0]).toBe('Account');
+    const row = container.querySelectorAll('tbody tr.ui-register-row')[1];
+    expect(row.children[0].textContent).toBe('Chequing');
+    // The column says it, so the detail line no longer repeats it.
+    if (density === 'normal') expect(payeeCell(container, 1).children[1].textContent).toBe('Groceries');
+  });
+
+  it('draws no Account column on one account, where every row would repeat the page title', () => {
+    const { container } = renderList({ isSingleAccountView: true });
+    expect(headers(container)).not.toContain('Account');
+  });
+
+  // Microsoft Money's register had fixed columns: the Money style offers no
+  // Columns menu, the only way back for a hidden column, so it does not apply
+  // the columns the reader hid in another style either.
+  it('draws its fixed columns whatever the reader hid in another style', () => {
+    useDensityStore.setState({ densities: { transactions: 'normal' } });
+    useHiddenColumnsStore.getState().setHidden('transactions', ['refNumber', 'status', 'description']);
+    const { container } = renderList();
+    expect(headers(container)).toEqual(['Num', 'Date', 'Payee / Category / Memo', 'C', 'Payment', 'Deposit', 'Balance', 'Actions']);
+    const lines = Array.from(payeeCell(container, 1).children).map((line) => line.textContent);
+    expect(lines).toEqual(['Grocery Store', 'Groceries', 'Weekly shop']);
+    // The reader's choice is kept for the other styles.
+    expect([...(useHiddenColumnsStore.getState().columns.transactions ?? [])].sort()).toEqual(['description', 'refNumber', 'status']);
+  });
+
+  it('offers no Columns menu, and no Hide column on a long-pressed header', () => {
+    renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+    expect(screen.queryByRole('button', { name: /columns/i })).toBeNull();
+    const numHeader = screen.getAllByRole('columnheader').find((th) => th.textContent?.startsWith('Num'))!;
+    fireEvent.contextMenu(numHeader);
+    expect(screen.queryByRole('button', { name: /hide column/i })).toBeNull();
+  });
+
+  // A phone draws the standard register, so it keeps the standard table's
+  // Columns menu and the reader's hidden columns.
+  it('keeps the Columns menu and the hidden columns on a phone', () => {
+    phone.value = true;
+    try {
+      useHiddenColumnsStore.getState().setHidden('transactions', ['refNumber']);
+      renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+      expect(screen.getByRole('button', { name: /columns/i })).toBeInTheDocument();
+    } finally {
+      phone.value = false;
+    }
+  });
+
+  it("draws the docked form's row as the current row", () => {
+    const { container } = renderList({ activeTransactionId: rows[1].id });
+    const current = container.querySelectorAll('tbody tr[aria-current="true"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveAttribute('data-active', 'true');
+    expect(payeeCell(container, 1).closest('tr')).toBe(current[0]);
+  });
+
+  it('offers Top Line Only and All Details in place of the density button', () => {
+    useDensityStore.setState({ densities: { transactions: 'dense' } });
+    renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+    const view = screen.getByRole('group', { name: 'Register view' });
+    const topLine = within(view).getByRole('button', { name: 'Top Line Only' });
+    const allDetails = within(view).getByRole('button', { name: 'All Details' });
+    // Dense, chosen in another style, is a one-line view too.
+    expect(topLine).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(allDetails);
+    expect(useDensityStore.getState().densities.transactions).toBe('normal');
+    fireEvent.click(topLine);
+    expect(useDensityStore.getState().densities.transactions).toBe('compact');
+    expect(screen.queryByTitle('Toggle row density')).toBeNull();
+  });
+
+  it('offers the Transaction Form toggle only where the host asks for it', () => {
+    const toolbar = { showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() };
+    useTransactionEntryStore.setState({ mode: 'inline' });
+    try {
+      const { unmount } = renderList(toolbar);
+      expect(screen.queryByRole('button', { name: 'Transaction Form' })).toBeNull();
+      unmount();
+
+      renderList({ ...toolbar, moneyEntryToggle: true });
+      const toggle = screen.getByRole('button', { name: 'Transaction Form' });
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(toggle);
+      expect(useTransactionEntryStore.getState().mode).toBe('form');
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(toggle);
+      expect(useTransactionEntryStore.getState().mode).toBe('inline');
+    } finally {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+    }
+  });
+
+  it("switches the Transaction Form toggle through the host's guard, which may hold it", () => {
+    const toolbar = { showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() };
+    useTransactionEntryStore.setState({ mode: 'inline' });
+    let held: (() => void) | null = null;
+    try {
+      renderList({ ...toolbar, moneyEntryToggle: true, guardEntryModeChange: (change: () => void) => { held = change; } });
+      fireEvent.click(screen.getByRole('button', { name: 'Transaction Form' }));
+      expect(useTransactionEntryStore.getState().mode).toBe('inline');
+      act(() => held!());
+      expect(useTransactionEntryStore.getState().mode).toBe('form');
+    } finally {
+      act(() => useTransactionEntryStore.setState({ mode: 'inline' }));
+    }
+  });
+
+  describe('the inline entry line', () => {
+    const inlineEntry = (rowId: string | null) => ({
+      rowId,
+      render: (columns: unknown) => (
+        <div data-testid="inline-line" data-label={rowId ?? 'new'} data-columns={JSON.stringify(columns)} />
+      ),
+    });
+    const bodyOrder = () =>
+      Array.from(document.querySelectorAll('tbody > tr')).map((tr) =>
+        tr.querySelector('[data-testid="inline-line"]') ? 'line' : (tr.textContent ?? '').includes('Employer') ? 'a' : 'row',
+      );
+
+    it('draws the line in place of the row being edited, across every column', () => {
+      renderList({ inlineEntry: inlineEntry('a') });
+      const line = screen.getByTestId('inline-line');
+      expect(screen.queryByText('Employer')).toBeNull();
+      const cell = line.closest('td')!;
+      const headCells = Array.from(document.querySelectorAll('thead tr:last-child > th')).reduce((n, th) => n + (th as HTMLTableCellElement).colSpan, 0);
+      expect(cell.colSpan).toBe(headCells);
+      expect(JSON.parse(line.dataset.columns!)).toEqual(
+        expect.objectContaining({ showAccount: false, showNum: true, showRunningBalance: true }),
+      );
+    });
+
+    it('puts a new line where a row dated today sorts', () => {
+      const { unmount } = renderList({ inlineEntry: inlineEntry(null) });
+      expect(bodyOrder()[0]).toBe('line');
+      expect(screen.getByText('Employer')).toBeInTheDocument();
+      unmount();
+
+      const ascending = { field: 'date', direction: 'asc' } as const;
+      renderList({ inlineEntry: inlineEntry(null), sort: ascending, rowsSort: ascending });
+      expect(bodyOrder().at(-1)).toBe('line');
+    });
+
+    it("draws an edit whose row has left the page where a new line goes, never out of sight", () => {
+      renderList({ inlineEntry: inlineEntry('row-on-another-page') });
+      expect(screen.getByTestId('inline-line')).toHaveAttribute('data-label', 'row-on-another-page');
+      expect(bodyOrder()[0]).toBe('line');
+    });
+
+    it('is drawn by the Money register only', () => {
+      style.value = 'folio';
+      renderList({ inlineEntry: inlineEntry(null) });
+      expect(screen.queryByTestId('inline-line')).toBeNull();
+    });
+  });
+
+  it.each([
+    ['Normal', 'normal', true],
+    ['Compact', 'compact', false],
+    ['Dense', 'dense', false],
+  ] as const)(
+    'keeps the standard register and its density button on a phone (%s)',
+    (_label, density, card) => {
+      phone.value = true;
+      try {
+        useDensityStore.setState({ densities: { transactions: density } });
+        const { container } = renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+        expect(container.querySelector('.ui-money-register-row')).toBeNull();
+        expect(container.querySelectorAll('.ui-register-card-lead').length > 0).toBe(card);
+        expect(container.querySelectorAll('tbody tr.ui-register-row').length).toBeGreaterThan(0);
+        expect(screen.queryByRole('group', { name: 'Register view' })).toBeNull();
+        expect(screen.getByTitle('Toggle row density')).toBeInTheDocument();
+      } finally {
+        phone.value = false;
+      }
+    },
+  );
 });
 
 describe('Folio register, category', () => {

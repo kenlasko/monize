@@ -12,6 +12,7 @@
   "institutions": "Istituti",
   "tags": "Etichette",
   "rules": "Regole",
+  "reconcile": "Riconcilia conto",
   "warranties": "Garanzie",
   "emailReceipts": "Ricevute via email",
   "taxes": "Tasse",
@@ -84,5 +85,18 @@
     "trigger": "Cerca o vai a"
   },
   "quickAdd": "Aggiunta rapida",
-  "accountButton": "{name}, impostazioni"
+  "accountButton": "{name}, impostazioni",
+  "money": {
+    "back": "Indietro",
+    "forward": "Avanti",
+    "railLabel": "Attività",
+    "commonTasks": "Attività comuni",
+    "relatedReports": "Report correlati",
+    "relatedSettings": "Impostazioni correlate",
+    "learnAbout": "Per saperne di più",
+    "recordOrPayBills": "Registra o paga bollette",
+    "find": "Trova qualsiasi cosa",
+    "balanceAccount": "Riconcilia un conto",
+    "importStatement": "Importa un estratto conto"
+  }
 }

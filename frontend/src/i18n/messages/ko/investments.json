@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ 새 거래",
     "investmentTransaction": "투자 거래",
-    "cashTransaction": "현금 거래"
+    "cashTransaction": "현금 거래",
+    "newInvestmentTransaction": "새 투자 거래",
+    "newCashTransaction": "새 현금 거래"
   },
   "validation": {
     "accountRequired": "계정은 필수입니다",

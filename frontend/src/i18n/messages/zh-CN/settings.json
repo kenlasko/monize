@@ -225,6 +225,10 @@
       "pebble": {
         "name": "卵石",
         "description": "粗体字、圆角色块和胶囊形控件。"
+      },
+      "money": {
+        "name": "Money",
+        "description": "仿 Microsoft Money：选项卡、常用任务窗格、带网格的账簿和 Tahoma 字体。"
       }
     },
     "colorThemeLabel": "颜色主题",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "默认",
       "latte": "拿铁",
-      "msmoney": "MS Money",
+      "msmoney": "绿钞",
+      "moneyblue": "MS Money",
       "newspaper": "报纸",
       "burgundy": "勃艮第红",
       "nord": "Nord",

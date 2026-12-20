@@ -38,6 +38,8 @@ const PERSISTED_STORE_KEYS: Record<string, string> = {
     'authenticated only: the store is imported by the Transactions, Investments and Bills & Deposits pages, none of which an unauthenticated route renders. Which of the two views a screen is on and which calendar layers are switched on -- a fact about the screen, not the account, so it survives logout deliberately. It names layers, never an account, a figure or a filter.',
   'monize-scan-settings':
     'authenticated only: imported by the document scan dialog, which only the transaction attachment flow renders. The last-used scan finish and the two slider offsets (brightness, contrast) -- a capture habit, not account data -- so it survives logout deliberately. It holds no document and no pixels.',
+  'monize-transaction-entry':
+    'authenticated only: imported by the transaction register and the Transactions page, which no unauthenticated route renders. Whether the Money style enters a transaction in the register or in a docked form, one of two words -- a fact about the screen, not the account, so it survives logout deliberately. It holds no transaction, account or figure.',
   'monize-help-width':
     'authenticated only: written only when the reader resizes the docked help panel, which exists only in the signed-in shell, and importing the store writes nothing (checked below). A panel width in pixels -- a fact about the screen, not the account, so it survives logout deliberately. It holds no personal data.',
 };

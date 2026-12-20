@@ -195,6 +195,30 @@ describe('UiStyleSelector', () => {
       );
     });
 
+    it('opens Money on its MS Money palette (moneyblue)', async () => {
+      const onColorThemeChange = vi.fn();
+      render(
+        <UiStyleSelector
+          value="standard"
+          onChange={() => {}}
+          colorTheme="default"
+          onColorThemeChange={onColorThemeChange}
+        />,
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('radio', { name: /^Money/ }));
+      });
+
+      expect(onColorThemeChange).toHaveBeenCalledWith('moneyblue');
+      await waitFor(() =>
+        expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith({
+          uiStyle: 'money',
+          colorTheme: 'moneyblue',
+        }),
+      );
+    });
+
     it('keeps an accessibility palette under any style', async () => {
       const onColorThemeChange = vi.fn();
       render(

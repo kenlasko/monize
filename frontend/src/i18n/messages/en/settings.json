@@ -225,6 +225,10 @@
       "pebble": {
         "name": "Pebble",
         "description": "Bold type, rounded colour blocks and pill-shaped controls."
+      },
+      "money": {
+        "name": "Money",
+        "description": "After Microsoft Money: tabs, a common tasks pane, gridded registers and Tahoma."
       }
     },
     "colorThemeLabel": "Colour theme",
@@ -233,7 +237,8 @@
     "colorThemeOptions": {
       "default": "Default",
       "latte": "Latte",
-      "msmoney": "MS Money",
+      "msmoney": "Greenback",
+      "moneyblue": "MS Money",
       "newspaper": "Newspaper",
       "burgundy": "Burgundy",
       "nord": "Nord",

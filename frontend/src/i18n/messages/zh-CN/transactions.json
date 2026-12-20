@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "计划交易已创建",
       "investmentLinked": "此交易已关联到投资。正在跳转到投资页面。"
-    }
+    },
+    "dockedFormLabel": "交易表单"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "未对账、已结算或已对账是与银行对账单匹配的几个阶段。作废会取消一笔交易，但保留其记录；它不再影响账户余额。",
       "actions": "操作",
       "payment": "付款",
-      "deposit": "存款"
+      "deposit": "存款",
+      "num": "编号",
+      "payeeDetails": "收款人 / 分类 / 备注",
+      "statusShort": "状"
     },
     "sort": {
       "balanceHiddenHint": "按日期排序即可查看余额",
@@ -240,6 +244,13 @@
       "overdue": "已逾期",
       "overdueTitle": "本应在此日期到期，但尚未入账或跳过。预测余额将在明天计入。",
       "optionsTitle": "更改此计划付款"
+    },
+    "moneyView": {
+      "label": "登记簿视图",
+      "topLineOnly": "仅首行",
+      "allDetails": "全部详细信息",
+      "transactionForm": "交易表单",
+      "transactionFormHelp": "在登记簿旁边的表单中输入交易，而不是直接在登记簿中输入"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "此转账属于拆分交易或其他所有者的账户，因此在此只能保留为转账。请从拆分中更改，或删除后新建所需的条目。",
     "modeGroupLabel": "交易类型",
-    "entryHint": "按 Tab 在字段间切换，按 Esc 关闭。"
+    "entryHint": "按 Tab 在字段间切换，按 Esc 关闭。",
+    "money": {
+      "typeLabel": "交易类型",
+      "withdrawal": "取款",
+      "deposit": "存款",
+      "transfer": "转账",
+      "newCaption": "新建交易",
+      "editCaption": "编辑交易",
+      "payTo": "收款方",
+      "receivedFrom": "付款方",
+      "memo": "备注",
+      "enter": "录入",
+      "enterAndNew": "录入并新建",
+      "split": "拆分",
+      "splitCategory": "{count, plural, other {拆分（# 行）}}",
+      "splitDialogTitle": "拆分交易",
+      "splitDone": "确定"
+    },
+    "inline": {
+      "number": "编号",
+      "transferAccount": "转账：{account}",
+      "more": "更多",
+      "moreTitle": "为此条目打开完整的交易表单"
+    }
   },
   "splitEditor": {
     "header": "拆分详情",

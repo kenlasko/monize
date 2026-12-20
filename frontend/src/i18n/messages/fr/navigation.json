@@ -12,6 +12,7 @@
   "institutions": "Établissements",
   "tags": "Étiquettes",
   "rules": "Règles",
+  "reconcile": "Rapprocher le compte",
   "warranties": "Garanties",
   "emailReceipts": "Reçus par e-mail",
   "taxes": "Impôts",
@@ -84,5 +85,18 @@
     "trigger": "Rechercher ou aller à"
   },
   "quickAdd": "Ajout rapide",
-  "accountButton": "{name}, paramètres"
+  "accountButton": "{name}, paramètres",
+  "money": {
+    "back": "Précédent",
+    "forward": "Suivant",
+    "railLabel": "Tâches",
+    "commonTasks": "Tâches courantes",
+    "relatedReports": "Rapports associés",
+    "relatedSettings": "Paramètres associés",
+    "learnAbout": "En savoir plus",
+    "recordOrPayBills": "Saisir ou payer des factures",
+    "find": "Tout rechercher",
+    "balanceAccount": "Rapprocher un compte",
+    "importStatement": "Importer un relevé"
+  }
 }

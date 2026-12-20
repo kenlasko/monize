@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Новий звіт",
     "standardReport": "Стандартний звіт",
-    "investmentReport": "Інвестиційний звіт"
+    "investmentReport": "Інвестиційний звіт",
+    "newStandardReport": "Новий стандартний звіт",
+    "newInvestmentReport": "Новий інвестиційний звіт"
   },
   "refreshPricesButton": {
     "titleRefresh": "Оновити ціни цінних паперів",

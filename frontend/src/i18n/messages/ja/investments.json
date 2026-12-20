@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ 新規取引",
     "investmentTransaction": "投資取引",
-    "cashTransaction": "現金取引"
+    "cashTransaction": "現金取引",
+    "newInvestmentTransaction": "新規投資取引",
+    "newCashTransaction": "新規現金取引"
   },
   "validation": {
     "accountRequired": "口座は必須です",

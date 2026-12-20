@@ -24,6 +24,28 @@ The three buttons at the top of the form choose what you are entering: a **Trans
 
 4. Click **Create Transaction**. The arrow beside it offers **Create Transaction & New**, which saves and starts another, keeping the account and date.
 
+### Entering Transactions in the Money Style
+
+In the [Money UI style](settings-and-security.md#theme-and-colour-theme), on a computer, transactions are entered the way Microsoft Money entered them. The **Transaction Form** button beside **Top Line Only** and **All Details** chooses how, and your browser remembers the choice.
+
+**Inline** (Transaction Form off, the default). Clicking a transaction, or its Edit button, turns its row into an entry line in the register: **Number**, **Date**, **Payee**, **Payment** and **Deposit** under their own columns (and **Account**, in a register of several accounts), then **Category**, **Tags** and **Memo**, then **Enter**, **Split**, **Cancel** and **More**. **+ New Transaction** opens an empty line where a transaction dated today sorts: at the top of a register sorted newest first, at the bottom of one sorted oldest first.
+
+- Type the amount under **Payment** for money going out, or under **Deposit** for money coming in.
+- The **Category** list ends with your accounts, as **Transfer : *account***. Choosing one makes the line a transfer: out of the line's account for a payment, into it for a deposit. Only accounts in the same currency are listed; a transfer between currencies needs the full form.
+- **Enter** in any field saves, as the **Enter** button does; **Escape** closes the line, and **Cancel** discards it. **Escape** with the date's calendar or a list open closes only that. Closing the line, opening another transaction, turning **Transaction Form** on or moving to another page of the register while the line has unsaved changes asks whether to save or discard them.
+- **More** opens the full form for the entry. A new entry carries everything you typed, split lines and tags included.
+- **Split** is not offered on a joint account, as in the full form.
+
+A transaction the line cannot hold opens in the full form instead: a transfer between accounts in different currencies, one leg of a split transfer or of a transfer with someone else's account, a transaction made by an investment transaction, a shared expense, a transaction on a joint account, and one entered in another currency.
+
+![A transaction opened as Money's entry line in the register](images/ui-style-money-entry-inline.png)
+
+**Transaction Form** (on). Transactions are entered in Microsoft Money's form: **Withdrawal**, **Deposit** and **Transfer** tabs, then **Amount**, **Date**, **Pay to** (**From** for a deposit), **Category** with **Split** beside it, **Memo**, **Account**, **Reference Number**, **Tags**, **Status**, attachments and warranties, and **Enter**. On a wide window the form sits beside the register and stays in view as you scroll, and clicking a transaction opens it there, with that transaction marked in the register and the form headed **Edit Transaction** for as long as it shows it; **New transaction** in the Common tasks pane, or the **+** button, starts another. On a narrower window the form opens in a dialog.
+
+![Microsoft Money's transaction form beside the register](images/ui-style-money-entry-form.png)
+
+In either mode, **Split** opens the split lines in a window of their own: **OK** keeps them, **Cancel** puts back what was there before. A split transaction shows **Split (*n* lines)** where its category would be; click it to open the lines again. While a guided tour runs, both modes use the standard form, which the tour walks.
+
 ### Transaction Fields
 
 | Field | Required | Description |
@@ -211,7 +233,7 @@ The transaction list displays your transactions in a table with the following co
 | **Amount** | Transaction amount (red for expenses, green for income) |
 | **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter |
 | **Status** | Reconciliation status; click to change it |
-| **Actions** | **Edit**, **Copy**, and **Delete** |
+| **Actions** | Icons for **Edit** (a pencil), **Copy** (two pages) and **Delete** (a bin); point at one for its name |
 
 Click a row to open it in the edit form. Click a payee, category, account, date, or tag in a row to filter the list by it. On a phone, each transaction is a card, and a long press opens its actions.
 
@@ -225,7 +247,7 @@ Click a column header to sort by it, and again to reverse the order. The running
 
 ### Choosing Columns
 
-The **Columns** button above the list shows or hides columns; you can also right-click a column header (or long-press it on a phone) to hide it. Your choice is remembered in this browser. Default columns for every browser are set under **Settings -> Preferences -> Default Views**.
+The **Columns** button above the list shows or hides columns; you can also right-click a column header (or long-press it on a phone) to hide it. Your choice is remembered in this browser. Default columns for every browser are set under **Settings -> Preferences -> Default Views**. The Money UI style draws Microsoft Money's fixed columns, so it has no **Columns** button and shows every column; the columns you hid come back hidden when you switch to another style.
 
 On a narrower window some columns are left out so that the amount, balance and status stay in view. **Description** is shown whenever the transactions on the page leave it room for a useful amount of text, and takes whatever width the other columns do not need; hiding a column you do not use, or a more compact density, gives it more room.
 
@@ -257,7 +279,7 @@ When the list shows a single account and the date range runs past today, the upc
 - Scheduled rows cannot be selected for bulk changes and are not included in the export.
 - They appear only in date order and with no other filter than the account and the dates: a category, payee, tag, search, amount or status filter shows only real transactions.
 
-Click a scheduled row (or its **Edit** button) to change it without going to Bills & Deposits. You are asked what to change:
+Click a scheduled row (or its **Edit** pencil) to change it without going to Bills & Deposits. You are asked what to change:
 
 - **Change this occurrence only** changes just that date's payment, the same as editing one occurrence on Bills & Deposits.
 - **Change the entire schedule** opens the schedule itself. If some occurrences were already changed individually, you are asked whether to keep those changes, as on Bills & Deposits.
@@ -471,7 +493,7 @@ Set a transaction's status to **Void** to cancel it while keeping the record. A 
 
 ### Deleting
 
-Click **Delete** on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see [Undo and Redo](#undo-and-redo)), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account's side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.
+Click the **Delete** bin on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see [Undo and Redo](#undo-and-redo)), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account's side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.
 
 The message that confirms the delete links to [Deleted Transactions](#deleted-transactions), the record Monize keeps of every transaction you delete.
 
@@ -577,7 +599,7 @@ Click the status in the list to cycle it, or set it in the transaction form or d
 
 ## Copying Transactions
 
-The **Copy** dropdown on each transaction row provides two actions:
+The **Copy** icon (two pages) on each transaction row opens a menu with two actions:
 
 ### Duplicate
 

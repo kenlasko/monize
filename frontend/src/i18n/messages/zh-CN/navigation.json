@@ -12,6 +12,7 @@
   "institutions": "金融机构",
   "tags": "标签",
   "rules": "规则",
+  "reconcile": "账户对账",
   "warranties": "保修",
   "emailReceipts": "邮件收据",
   "taxes": "税务",
@@ -84,5 +85,18 @@
     "trigger": "搜索或跳转到"
   },
   "quickAdd": "快速添加",
-  "accountButton": "{name}，设置"
+  "accountButton": "{name}，设置",
+  "money": {
+    "back": "后退",
+    "forward": "前进",
+    "railLabel": "任务",
+    "commonTasks": "常用任务",
+    "relatedReports": "相关报表",
+    "relatedSettings": "相关设置",
+    "learnAbout": "了解更多",
+    "recordOrPayBills": "记录或支付账单",
+    "find": "查找任何内容",
+    "balanceAccount": "核对账户",
+    "importStatement": "导入对账单"
+  }
 }

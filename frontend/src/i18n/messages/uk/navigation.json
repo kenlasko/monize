@@ -12,6 +12,7 @@
   "institutions": "Фінансові установи",
   "tags": "Теги",
   "rules": "Правила",
+  "reconcile": "Звірка рахунку",
   "warranties": "Гарантії",
   "emailReceipts": "Чеки з електронної пошти",
   "taxes": "Податки",
@@ -84,5 +85,18 @@
     "trigger": "Пошук або перехід"
   },
   "quickAdd": "Швидке додавання",
-  "accountButton": "{name}, налаштування"
+  "accountButton": "{name}, налаштування",
+  "money": {
+    "back": "Назад",
+    "forward": "Вперед",
+    "railLabel": "Завдання",
+    "commonTasks": "Часті завдання",
+    "relatedReports": "Пов’язані звіти",
+    "relatedSettings": "Пов’язані налаштування",
+    "learnAbout": "Докладніше",
+    "recordOrPayBills": "Записати або сплатити рахунки",
+    "find": "Знайти будь-що",
+    "balanceAccount": "Звірити рахунок",
+    "importStatement": "Імпортувати виписку"
+  }
 }

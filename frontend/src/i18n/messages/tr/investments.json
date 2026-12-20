@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ Yeni İşlem",
     "investmentTransaction": "Yatırım İşlemi",
-    "cashTransaction": "Nakit İşlemi"
+    "cashTransaction": "Nakit İşlemi",
+    "newInvestmentTransaction": "Yeni Yatırım İşlemi",
+    "newCashTransaction": "Yeni Nakit İşlemi"
   },
   "validation": {
     "accountRequired": "Hesap gereklidir",

@@ -624,7 +624,9 @@ export function SplitEditor({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center gap-2 flex-wrap">
+      {/* A dialog opening on the editor puts focus on the first line, not on
+          this bar: focus on its help icon opens the tooltip (Modal.tsx). */}
+      <div data-modal-autofocus-skip="" className="flex justify-between items-center gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center">
             {t('splitEditor.header')}

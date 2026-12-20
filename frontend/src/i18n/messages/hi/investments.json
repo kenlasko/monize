@@ -476,7 +476,9 @@
   "newTransactionButton": {
     "label": "+ नया लेनदेन",
     "investmentTransaction": "निवेश लेनदेन",
-    "cashTransaction": "नकद लेनदेन"
+    "cashTransaction": "नकद लेनदेन",
+    "newInvestmentTransaction": "नया निवेश लेनदेन",
+    "newCashTransaction": "नया नकद लेनदेन"
   },
   "validation": {
     "accountRequired": "खाता आवश्यक है",

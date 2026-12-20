@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "定期取引を作成しました",
       "investmentLinked": "この取引は投資にリンクされています。投資ページで開きます。"
-    }
+    },
+    "dockedFormLabel": "取引フォーム"
   },
   "list": {
     "empty": {
@@ -132,7 +133,10 @@
       "statusHelp": "未照合、決済済み、照合済みは銀行の取引明細書と一致させるための段階です。無効は取引を取り消しますが記録は残り、口座残高には影響しなくなります。",
       "actions": "操作",
       "payment": "支払い",
-      "deposit": "入金"
+      "deposit": "入金",
+      "num": "番号",
+      "payeeDetails": "支払先 / カテゴリ / メモ",
+      "statusShort": "状"
     },
     "sort": {
       "balanceHiddenHint": "残高を表示するには日付で並べ替えてください",
@@ -240,6 +244,13 @@
       "overdue": "期限超過",
       "overdueTitle": "この日が期日でしたが、記帳もスキップもされていません。予測残高では明日に計上されます。",
       "optionsTitle": "この予定の支払いを変更"
+    },
+    "moneyView": {
+      "label": "登録簿の表示",
+      "topLineOnly": "先頭行のみ",
+      "allDetails": "すべての詳細",
+      "transactionForm": "取引フォーム",
+      "transactionFormHelp": "取引を登録簿の中ではなく、その横のフォームで入力します"
     }
   },
   "row": {
@@ -602,7 +613,30 @@
     },
     "conversionLockedNote": "この振替は分割取引または他の所有者の口座に属しているため、ここでは振替のままにしかできません。分割から変更するか、削除して必要な項目を作成してください。",
     "modeGroupLabel": "取引の種類",
-    "entryHint": "Tabでフィールドを移動します。Escで閉じます。"
+    "entryHint": "Tabでフィールドを移動します。Escで閉じます。",
+    "money": {
+      "typeLabel": "取引の種類",
+      "withdrawal": "出金",
+      "deposit": "入金",
+      "transfer": "振替",
+      "newCaption": "新規取引",
+      "editCaption": "取引を編集",
+      "payTo": "支払先",
+      "receivedFrom": "入金元",
+      "memo": "摘要",
+      "enter": "入力",
+      "enterAndNew": "入力して新規",
+      "split": "分割",
+      "splitCategory": "{count, plural, other {分割 (# 行)}}",
+      "splitDialogTitle": "取引の分割",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "番号",
+      "transferAccount": "振替 : {account}",
+      "more": "詳細",
+      "moreTitle": "この入力の取引フォーム全体を開く"
+    }
   },
   "splitEditor": {
     "header": "分割の詳細",

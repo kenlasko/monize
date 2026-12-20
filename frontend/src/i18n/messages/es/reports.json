@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "Nuevo informe",
     "standardReport": "Informe estándar",
-    "investmentReport": "Informe de inversiones"
+    "investmentReport": "Informe de inversiones",
+    "newStandardReport": "Nuevo informe estándar",
+    "newInvestmentReport": "Nuevo informe de inversiones"
   },
   "refreshPricesButton": {
     "titleRefresh": "Actualizar precios de valores",
