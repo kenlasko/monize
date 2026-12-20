@@ -273,4 +273,84 @@ describe("replayPositionBasis", () => {
       expect(steps.get(buy)?.disposal).toBeUndefined();
     });
   });
+
+  // docs/specs/stock-options.md truth tables A and D: an option contract is a
+  // unit, its premium the price; the four trades fold as BUY, SELL,
+  // SHORT_SELL and BUY_TO_COVER.
+  describe("option trades", () => {
+    let seq = 1000;
+    const row = (
+      action: InvestmentAction,
+      quantity: number,
+      price: number,
+      commission: number,
+      totalAmount: number,
+    ) =>
+      ({
+        id: `o${++seq}`,
+        accountId: "acc1",
+        securityId: "opt1",
+        action,
+        transactionDate: "2026-12-11",
+        createdAt: new Date(seq),
+        quantity,
+        price,
+        totalAmount,
+        commission,
+        exchangeRate: 1,
+      }) as unknown as InvestmentTransaction;
+    const replay = (rows: InvestmentTransaction[]) =>
+      replayPositionBasis(rows, {
+        settlement: {
+          own: new Map(),
+          brokerage: new Map([["acc1", "USD"]]),
+        },
+        orphanTransferIn: "unknown",
+      });
+
+    it("opens a long at the premium plus fee and closes half at the proceeds net of fee (A)", () => {
+      const open = row(InvestmentAction.BUY_TO_OPEN, 200, 3.5, 1.3, 701.3);
+      const close = row(InvestmentAction.SELL_TO_CLOSE, 100, 5, 0.65, 499.35);
+
+      const opened = replay([open]);
+      expect(opened.positions.get("acc1:opt1")).toMatchObject({
+        quantity: 200,
+        costBasis: 701.3,
+      });
+      expect(opened.steps.get(open)?.acquired).toBe(701.3);
+
+      const { positions, steps } = replay([open, close]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 100,
+        costBasis: 350.65,
+      });
+      const disposal = steps.get(close)?.disposal;
+      expect(disposal?.basisRelieved).toBeCloseTo(350.65, 10);
+      expect(disposal?.proceeds).toBe(499.35);
+      expect(disposal?.realizedGain).toBeCloseTo(148.7, 10);
+    });
+
+    it("writes a short whose credit is the premium net of fee and realizes it on the close (D)", () => {
+      const write = row(InvestmentAction.SELL_TO_OPEN, 100, 1.2, 0.65, 119.35);
+      const cover = row(InvestmentAction.BUY_TO_CLOSE, 100, 0.4, 0.65, 40.65);
+
+      const opened = replay([write]);
+      expect(opened.positions.get("acc1:opt1")).toMatchObject({
+        quantity: -100,
+        costBasis: -119.35,
+        basisGap: null,
+      });
+      expect(opened.steps.get(write)?.disposal).toBeUndefined();
+
+      const { positions, steps } = replay([write, cover]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+      });
+      const disposal = steps.get(cover)?.disposal;
+      expect(disposal?.basisRelieved).toBe(40.65);
+      expect(disposal?.proceeds).toBe(119.35);
+      expect(disposal?.realizedGain).toBeCloseTo(78.7, 10);
+    });
+  });
 });

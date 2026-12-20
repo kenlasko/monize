@@ -98,6 +98,26 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
         income: false,
         distribution: false,
       },
+      [InvestmentAction.BUY_TO_OPEN]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.SELL_TO_CLOSE]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.SELL_TO_OPEN]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.BUY_TO_CLOSE]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
       [InvestmentAction.CAPITAL_GAIN_MEDIUM]: {
         lines: true,
         income: true,

@@ -1539,6 +1539,98 @@ describe("InvestmentReportDataService", () => {
     expect(v.realizedGains).toBe(100);
   });
 
+  // docs/specs/stock-options.md truth table A.
+  it("realizes a long option's close at the proceeds net of fee over the basis with fee", async () => {
+    securitiesRepository.find.mockResolvedValue([
+      {
+        id: "sec1",
+        symbol: "AAA 250117C00060000",
+        name: "Alpha Jan 60 call",
+        securityType: "OPTION",
+        currencyCode: "USD",
+      },
+    ]);
+    holdingsRepository.find.mockResolvedValue([
+      holding({ quantity: 100, averageCost: 3.5065 }),
+    ]);
+    txRepository.find.mockResolvedValue([
+      makeTx({
+        action: InvestmentAction.BUY_TO_OPEN,
+        transactionDate: "2024-01-10",
+        quantity: 200,
+        price: 3.5,
+        commission: 1.3,
+        totalAmount: 701.3,
+      }),
+      makeTx({
+        action: InvestmentAction.SELL_TO_CLOSE,
+        transactionDate: "2024-03-01",
+        quantity: 100,
+        price: 5,
+        commission: 0.65,
+        totalAmount: 499.35,
+      }),
+    ]);
+    manager.query.mockResolvedValue([
+      priceRow({ price_date: "2024-06-10", close_price: "5" }),
+    ]);
+
+    const { rows } = await service.computeHoldings(
+      "u1",
+      ["acc1"],
+      "2024-06-10",
+      "USD",
+    );
+    expect(rows[0].values.realizedGains).toBeCloseTo(148.7, 8);
+  });
+
+  // docs/specs/stock-options.md truth table D, closed by a BUY_TO_CLOSE.
+  it("realizes a written option's credit less the cost of closing it", async () => {
+    securitiesRepository.find.mockResolvedValue([
+      {
+        id: "sec1",
+        symbol: "AAA 250117C00060000",
+        name: "Alpha Jan 60 call",
+        securityType: "OPTION",
+        currencyCode: "USD",
+      },
+    ]);
+    // The report lists open positions, so the close also buys 100 more.
+    holdingsRepository.find.mockResolvedValue([
+      holding({ quantity: 100, averageCost: 0.40325 }),
+    ]);
+    txRepository.find.mockResolvedValue([
+      makeTx({
+        action: InvestmentAction.SELL_TO_OPEN,
+        transactionDate: "2024-01-10",
+        quantity: 100,
+        price: 1.2,
+        commission: 0.65,
+        totalAmount: 119.35,
+      }),
+      makeTx({
+        action: InvestmentAction.BUY_TO_CLOSE,
+        transactionDate: "2024-03-01",
+        quantity: 200,
+        price: 0.4,
+        commission: 0.65,
+        totalAmount: 80.65,
+      }),
+    ]);
+    manager.query.mockResolvedValue([
+      priceRow({ price_date: "2024-06-10", close_price: "0.4" }),
+    ]);
+
+    const { rows } = await service.computeHoldings(
+      "u1",
+      ["acc1"],
+      "2024-06-10",
+      "USD",
+    );
+    // 119.35 of credit less the half of 80.65 that closed the short.
+    expect(rows[0].values.realizedGains).toBeCloseTo(79.025, 8);
+  });
+
   it("reads an other expense charged to a position as a cost in its return", async () => {
     securitiesRepository.find.mockResolvedValue([
       {

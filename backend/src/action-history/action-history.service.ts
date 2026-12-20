@@ -827,6 +827,15 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "industry",
     "sector_weightings",
     "sector_data_updated_at",
+    // Option terms: written back with the type, so an undone type change
+    // restores the terms its CHECKs require beside it (stock-options 6.1).
+    "underlying_security_id",
+    "option_right",
+    "strike_price",
+    "expiration_date",
+    "contract_size",
+    "grant_date",
+    "option_tax_kind",
     "created_at",
     "updated_at",
   ]),

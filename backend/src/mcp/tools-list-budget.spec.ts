@@ -157,11 +157,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   manage_payees: 3582,
   generate_report: 3172,
   get_portfolio_summary: 2880,
-  list_investment_transactions: 2890,
+  list_investment_transactions: 2950,
   list_capital_gains: 2050,
   lookup_securities: 1340,
-  manage_securities: 3912,
-  manage_investment_transactions: 5090,
+  manage_securities: 4546,
+  manage_investment_transactions: 5150,
   list_upcoming_bills: 2510,
   calculate: 2000,
   get_budget_status: 2550,
@@ -292,7 +292,17 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // `manage_category_tax_lines` takes both on add and update, 2,384 -> 2,662
 // bytes, cap 2,384 -> 2,670. Total 80,858 -> 81,354 (81,338 measured).
 // Pending the owner's review on the PR.
-const TOTAL_BYTE_BUDGET = 81_354;
+//
+// Raised by the measured bytes, as for #2975 (stock options,
+// docs/specs/stock-options.md): the action enum both investment tools carry
+// gained BUY_TO_OPEN, SELL_TO_CLOSE, SELL_TO_OPEN and BUY_TO_CLOSE (+60 bytes
+// each: list_investment_transactions 2,884 -> 2,944, cap 2,890 -> 2,950;
+// manage_investment_transactions 5,082 -> 5,142, cap 5,090 -> 5,150), and
+// manage_securities' items take the seven option terms with no description
+// and its type enum EMPLOYEE_OPTION (3,912 -> 4,546, cap 3,912 -> 4,546). No
+// sentence of prose was added to any tool. Total 81,354 -> 82,108 (+754).
+// Pending the owner's review on the PR.
+const TOTAL_BYTE_BUDGET = 82_108;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

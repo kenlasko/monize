@@ -280,10 +280,15 @@ describe("Support backup (integration)", () => {
     // entities do NOT model as relations, so `synchronize` never creates the
     // constraint in this entity-derived test DB -- yet they exist in prod, and
     // a real export carries these columns, so REFS must keep covering them.
-    // (Both are self-referential columns stored as plain UUIDs on the entity.)
+    // (All three are self-referential columns stored as plain UUIDs on the
+    // entity; an option's underlying is the composite same-owner key
+    // fk_securities_underlying_owner, whose `ON DELETE SET NULL (column)`
+    // TypeORM cannot declare. A support backup is one user's, so its REFS rule
+    // needs no user_id scope.)
     const SCHEMA_ONLY_FKS = new Set([
       "transactions.parent_transaction_id->transactions",
       "investment_transactions.linked_transaction_id->investment_transactions",
+      "securities.underlying_security_id->securities",
     ]);
 
     // Reverse guard: a REFS entry that matches neither a real FK nor a known

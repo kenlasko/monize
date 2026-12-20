@@ -27,7 +27,26 @@ const BASE_ACTION_BY_REFINEMENT: ReadonlyMap<
   [InvestmentAction.MISC_INCOME, InvestmentAction.DIVIDEND],
   [InvestmentAction.SHORT_SELL, InvestmentAction.SELL],
   [InvestmentAction.BUY_TO_COVER, InvestmentAction.BUY],
+  // Traded option trades (issue #3166, `docs/specs/stock-options.md`). Sell
+  // to Open and Buy to Close fold as SHORT_SELL and BUY_TO_COVER do (a written
+  // option is a short), which `SHORT_OPENING_ACTIONS` carries.
+  [InvestmentAction.BUY_TO_OPEN, InvestmentAction.BUY],
+  [InvestmentAction.SELL_TO_CLOSE, InvestmentAction.SELL],
+  [InvestmentAction.SELL_TO_OPEN, InvestmentAction.SELL],
+  [InvestmentAction.BUY_TO_CLOSE, InvestmentAction.BUY],
 ]);
+
+/**
+ * The actions that may open a short position: a sale whose units beyond the
+ * long position held become a short, its proceeds held as a credit until a
+ * purchase covers them (`docs/specs/money-investment-activities.md` section
+ * 2.1). A written option is a short, so Sell to Open is one
+ * (`docs/specs/stock-options.md`, SO-1). Every basis fold and the oversell
+ * check read this set, never `=== SHORT_SELL`, so the four folds cannot
+ * disagree about which rows open a short.
+ */
+export const SHORT_OPENING_ACTIONS: ReadonlySet<InvestmentAction | string> =
+  new Set([InvestmentAction.SHORT_SELL, InvestmentAction.SELL_TO_OPEN]);
 
 /**
  * The action whose financial behaviour governs `action` -- itself, unless it is
@@ -214,6 +233,10 @@ export const SHARE_MOVING_ACTIONS: readonly InvestmentAction[] = [
   InvestmentAction.REDEEM,
   InvestmentAction.SHORT_SELL,
   InvestmentAction.BUY_TO_COVER,
+  InvestmentAction.BUY_TO_OPEN,
+  InvestmentAction.SELL_TO_CLOSE,
+  InvestmentAction.SELL_TO_OPEN,
+  InvestmentAction.BUY_TO_CLOSE,
 ];
 
 /**
@@ -237,6 +260,10 @@ export const MARKET_PRICED_TRADE_ACTIONS: readonly InvestmentAction[] = [
   InvestmentAction.REDEEM,
   InvestmentAction.SHORT_SELL,
   InvestmentAction.BUY_TO_COVER,
+  InvestmentAction.BUY_TO_OPEN,
+  InvestmentAction.SELL_TO_CLOSE,
+  InvestmentAction.SELL_TO_OPEN,
+  InvestmentAction.BUY_TO_CLOSE,
 ];
 
 /**
@@ -493,6 +520,10 @@ export const FUNDING_ACCOUNT_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.REDEEM,
   InvestmentAction.SHORT_SELL,
   InvestmentAction.BUY_TO_COVER,
+  InvestmentAction.BUY_TO_OPEN,
+  InvestmentAction.SELL_TO_CLOSE,
+  InvestmentAction.SELL_TO_OPEN,
+  InvestmentAction.BUY_TO_CLOSE,
 ]);
 
 /**

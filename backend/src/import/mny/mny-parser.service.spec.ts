@@ -657,7 +657,7 @@ describe("MnyParserService", () => {
           .sort(),
       ).toEqual([
         ["Fictional Coupon Bond", "BOND"],
-        ["Fictional Employee Option", "OPTION"],
+        ["Fictional Employee Option", "EMPLOYEE_OPTION"],
         ["Fictional Fractional Fund", "MUTUAL_FUND"],
         ["Fictional Round Trip Equity", "STOCK"],
         ["Fictional Savings Certificate #2", "GIC"],

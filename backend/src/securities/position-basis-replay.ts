@@ -11,6 +11,7 @@ import {
   isUnknownCostShareMovement,
   orderTransferOutBeforeIn,
   returnOfCapitalAmount,
+  SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
 import { usableRowRate } from "./investment-row-fx.util";
 
@@ -149,7 +150,8 @@ interface Entry extends PositionState {
   /** The holding account's currency when converting; null in the lots replay. */
   target: string | null;
   /**
-   * A short position a SHORT_SELL (or a short moved in) opened: the quantity
+   * A short position a short sale (`SHORT_OPENING_ACTIONS`, or a short
+   * moved in) opened: the quantity
    * is below zero and `costBasis` is minus the credit its sales are holding
    * (`docs/specs/money-investment-activities.md` section 2.1). False for a
    * position below zero only because history oversold it, which keeps the
@@ -449,7 +451,7 @@ export function replayPositionBasis(
       case InvestmentAction.SELL:
       case InvestmentAction.TRANSFER_OUT: {
         const opensShort =
-          tx.action === InvestmentAction.SHORT_SELL ||
+          SHORT_OPENING_ACTIONS.has(tx.action) ||
           (baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_OUT &&
             movesShortIn(tx));
         const held = Math.max(position.quantity, 0);

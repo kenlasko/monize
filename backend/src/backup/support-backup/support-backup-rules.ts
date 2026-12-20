@@ -17,6 +17,7 @@ import { RETIREMENT_PLAN_RULES } from "./support-backup-rules.retirement-plans";
 import { PLANNING_RULES } from "./support-backup-rules.planning";
 import { WARRANTY_RULES } from "./support-backup-rules.warranties";
 import { DELIVERY_RULES } from "./support-backup-rules.deliveries";
+import { SECURITY_RULES } from "./support-backup-rules.securities";
 
 /**
  * Per-column de-identification rules for the support backup. This registry is
@@ -481,47 +482,7 @@ export const RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
-  securities: {
-    id: keep,
-    user_id: keep,
-    symbol: mask,
-    name: mask,
-    security_type: keep,
-    exchange: keep,
-    currency_code: keep,
-    description: drop,
-    is_active: keep,
-    is_favourite: keep,
-    skip_price_updates: keep,
-    price_alert_percent: keep,
-    price_chart_enabled: keep,
-    sector: keep,
-    industry: keep,
-    sector_weightings: keep, // public weightings
-    country_weightings: keep,
-    asset_weightings: jsonb("assetWeightings"), // free-text class names
-    sector_data_updated_at: keep,
-    quote_provider: keep,
-    // The exchange's regular session, from the provider. Public reference data
-    // about the venue, not the holder, and far too coarse to undo the symbol
-    // mask -- 09:30-16:00 America/New_York names an exchange, not an instrument.
-    market_timezone: keep,
-    market_open_time: keep,
-    market_close_time: keep,
-    website: drop, // a public URL names the instrument the masked symbol hides
-    ir_website: drop,
-    msn_instrument_id: drop, // would identify a masked ticker
-    quote_url: drop, // the quote page names the instrument the masked symbol hides
-    historical_backfill_attempted_at: keep,
-    // The id is derived from the program, so keeping it would name the bond the
-    // masked symbol hides, and the copy's quantities are scaled by a fractional
-    // multiplier, which the bond engine refuses. The copy is not valued by the
-    // engine; any bond_engine price rows it carries stay as static prices.
-    bond_program_id: drop,
-    bond_auto_fetch: keep, // a flag, like is_favourite: it re-identifies nobody
-    created_at: keep,
-    updated_at: keep,
-  },
+  ...SECURITY_RULES, // support-backup-rules.securities.ts
   security_prices: {
     id: keep,
     security_id: keep,

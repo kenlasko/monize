@@ -3563,7 +3563,8 @@ export class InvestmentTransactionsService {
     // Exact actions, not bases: the older refinements (REDEEM, the term'd
     // gains, the REINVEST_* kinds) were saved in splits without a security,
     // and a split rebuild recreates its lines through here. A short sale and
-    // its cover move shares, so they name the security as a sale does.
+    // its cover move shares, so they name the security as a sale does, and
+    // so do the four traded option trades.
     const securityRequiredActions = [
       InvestmentAction.BUY,
       InvestmentAction.SELL,
@@ -3573,6 +3574,10 @@ export class InvestmentTransactionsService {
       InvestmentAction.RETURN_OF_CAPITAL,
       InvestmentAction.SHORT_SELL,
       InvestmentAction.BUY_TO_COVER,
+      InvestmentAction.BUY_TO_OPEN,
+      InvestmentAction.SELL_TO_CLOSE,
+      InvestmentAction.SELL_TO_OPEN,
+      InvestmentAction.BUY_TO_CLOSE,
     ];
     if (securityRequiredActions.includes(dto.action) && !dto.securityId) {
       throw new BadRequestException(

@@ -692,6 +692,7 @@ export class AiActionBuilderService {
       isFavourite: preview.isFavourite,
       quoteProvider: preview.quoteProvider,
       msnInstrumentId: preview.msnInstrumentId,
+      ...(preview.optionTerms ? { optionTerms: preview.optionTerms } : {}),
     };
     return {
       actionId,
@@ -728,6 +729,7 @@ export class AiActionBuilderService {
       ...(preview.isActive !== undefined ? { isActive: preview.isActive } : {}),
       countryWeightings: preview.countryWeightings,
       assetWeightings: preview.assetWeightings,
+      ...(preview.optionTerms ? { optionTerms: preview.optionTerms } : {}),
     };
     return {
       actionId,

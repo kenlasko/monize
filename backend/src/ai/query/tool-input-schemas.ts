@@ -25,6 +25,7 @@ import {
   MAX_INVESTMENT_CHARGE_LINES,
 } from "../../securities/investment-charges.util";
 import { INVESTMENT_TOOL_CATEGORY_MAX_LENGTH } from "../../securities/investment-tool-charges";
+import { optionToolTermsShape } from "../../securities/security-option-terms.tool-schema";
 import { TRANSACTION_PAYEE_NAME_MAX_LENGTH } from "../../transactions/dto/create-transaction.dto";
 import {
   AI_REVIEW_OPERATIONS,
@@ -170,6 +171,10 @@ export const INVESTMENT_ACTIONS = [
   "OPTION_VEST",
   "OPTION_EXERCISE",
   "OPTION_EXPIRE",
+  "BUY_TO_OPEN",
+  "SELL_TO_CLOSE",
+  "SELL_TO_OPEN",
+  "BUY_TO_CLOSE",
 ] as const;
 
 const investmentActionSchema = z.preprocess(
@@ -563,6 +568,8 @@ export const manageSecuritiesSchema = z.object({
           )
           .max(60)
           .optional(),
+        // create/update: option terms (docs/specs/stock-options.md 6.1).
+        ...optionToolTermsShape,
       }),
     )
     .max(MAX_BULK_ACTION_ROWS)

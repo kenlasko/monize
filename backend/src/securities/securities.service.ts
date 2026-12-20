@@ -24,7 +24,21 @@ import { CurrenciesService } from "../currencies/currencies.service";
 import { returnedRows } from "../common/db/query-result";
 import { findTradeListings } from "./trade-listings";
 import { escapeLikePattern } from "../transactions/transaction-search.util";
-import { Security } from "./entities/security.entity";
+import {
+  OptionRight,
+  OptionTaxKind,
+  Security,
+} from "./entities/security.entity";
+import {
+  assertNotAnUnderlying,
+  assertUnderlyingSecurity,
+  isOptionSecurityType,
+  optionTermsOf,
+  OptionToolTerms,
+  resolveOptionTerms,
+  StatedOptionTerms,
+  statedOptionTerms,
+} from "./security-option-terms";
 import { SecurityActiveFilter } from "./security-enums";
 import { SecurityTag } from "./entities/security-tag.entity";
 import { Holding } from "./entities/holding.entity";
@@ -135,6 +149,8 @@ export interface CreateSecurityPreview {
   isFavourite: boolean;
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The option terms the create states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /**
@@ -160,6 +176,8 @@ export interface UpdateSecurityPreview {
   countryWeightings: { name: string; weight: number }[] | null;
   /** Manual asset-class allocation (decimal 0-1 weights), when the edit sets it. */
   assetWeightings: { name: string; weight: number }[] | null;
+  /** The option terms the edit states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /** Resolved preview of a proposed security deletion. */
@@ -827,8 +845,30 @@ export class SecuritiesService {
   ): Promise<Security> {
     // tagIds is a relation, not a column on securities -- pull it out so the
     // spread that builds the entity never tries to persist it as a field.
-    const { tagIds, countryWeightings, assetWeightings, ...securityData } =
-      createSecurityDto;
+    const {
+      tagIds,
+      countryWeightings,
+      assetWeightings,
+      underlyingSecurityId,
+      optionRight,
+      strikePrice,
+      expirationDate,
+      contractSize,
+      grantDate,
+      optionTaxKind,
+      ...securityData
+    } = createSecurityDto;
+    // Refused before the transaction opens: a term on a type that cannot
+    // carry it is a property of the request alone.
+    const optionTerms = resolveOptionTerms(securityData.securityType, {
+      underlyingSecurityId,
+      optionRight,
+      strikePrice,
+      expirationDate,
+      contractSize,
+      grantDate,
+      optionTaxKind,
+    });
 
     // Both address fields are rendered as links, so they are stored absolute.
     if ("website" in securityData) {
@@ -885,8 +925,18 @@ export class SecuritiesService {
         );
       }
 
+      if (optionTerms.newUnderlyingId) {
+        await assertUnderlyingSecurity(
+          m,
+          userId,
+          null,
+          optionTerms.newUnderlyingId,
+        );
+      }
+
       const security = m.create(Security, {
         ...securityData,
+        ...optionTerms.terms,
         countryWeightings:
           this.normalizeAllocationWeightings(countryWeightings),
         assetWeightings: this.normalizeAssetWeightings(assetWeightings),
@@ -1171,9 +1221,20 @@ export class SecuritiesService {
         security_type: string | null;
         currency_code: string;
         is_active: boolean;
+        underlying_security_id: string | null;
+        option_right: OptionRight | null;
+        strike_price: string | null;
+        expiration_date: string | null;
+        contract_size: number | null;
+        grant_date: string | null;
+        option_tax_kind: OptionTaxKind | null;
       }> = await m.query(
         `SELECT bond_program_id, bond_auto_fetch, security_type, currency_code,
-                is_active
+                is_active, underlying_security_id, option_right, strike_price,
+                TO_CHAR(expiration_date, 'YYYY-MM-DD') AS expiration_date,
+                contract_size,
+                TO_CHAR(grant_date, 'YYYY-MM-DD') AS grant_date,
+                option_tax_kind
            FROM securities
           WHERE id = $1 AND user_id = $2
           FOR UPDATE`,
@@ -1220,6 +1281,50 @@ export class SecuritiesService {
       linkChanged = security.bondProgramId !== current.bond_program_id;
       const currencyChanged = security.currencyCode !== current.currency_code;
       const typeChanged = security.securityType !== current.security_type;
+
+      // The option terms, resolved against the locked row and refused before
+      // anything below writes (`security-option-terms.ts`): a term on a type
+      // that cannot carry it, an underlying that is not the caller's or is an
+      // option, or this security becoming an option while another names it.
+      const storedTerms = optionTermsOf({
+        underlyingSecurityId: current.underlying_security_id,
+        optionRight: current.option_right,
+        strikePrice: current.strike_price,
+        expirationDate: current.expiration_date,
+        contractSize: current.contract_size,
+        grantDate: current.grant_date,
+        optionTaxKind: current.option_tax_kind,
+      });
+      const optionTerms = resolveOptionTerms(
+        security.securityType,
+        {
+          underlyingSecurityId: updateSecurityDto.underlyingSecurityId,
+          optionRight: updateSecurityDto.optionRight,
+          strikePrice: updateSecurityDto.strikePrice,
+          expirationDate: updateSecurityDto.expirationDate,
+          contractSize: updateSecurityDto.contractSize,
+          grantDate: updateSecurityDto.grantDate,
+          optionTaxKind: updateSecurityDto.optionTaxKind,
+        },
+        storedTerms,
+        current.security_type,
+      );
+      if (optionTerms.newUnderlyingId) {
+        await assertUnderlyingSecurity(
+          m,
+          userId,
+          id,
+          optionTerms.newUnderlyingId,
+        );
+      }
+      if (
+        isOptionSecurityType(security.securityType) &&
+        !isOptionSecurityType(current.security_type)
+      ) {
+        await assertNotAnUnderlying(m, userId, id);
+      }
+      Object.assign(security, optionTerms.terms);
+      Object.assign(beforeData, storedTerms);
 
       // A security is priced in fiat (INV-CRYPTO-001); only a currency that
       // moved is checked, so a resent stored code is not a new decision.
@@ -1762,6 +1867,61 @@ export class SecuritiesService {
   }
 
   /**
+   * The option terms an AI or MCP row states, the underlying resolved to an
+   * id and held to every rule the commit applies (`security-option-terms.ts`),
+   * so the person is never asked to confirm what the write refuses. `current`
+   * is the security an edit changes; absent on a create. `undefined` when the
+   * row states no term.
+   */
+  private async previewOptionTerms(
+    userId: string,
+    securityType: string | null,
+    input: OptionToolTerms,
+    current?: Security,
+  ): Promise<StatedOptionTerms | undefined> {
+    const storedType = current ? (current.securityType ?? null) : null;
+    const becomesOption =
+      !!current &&
+      isOptionSecurityType(securityType) &&
+      !isOptionSecurityType(storedType);
+    const stated = statedOptionTerms(input);
+    if (!stated) {
+      if (becomesOption) {
+        await withScopedDb(this.dataSource, (m) =>
+          assertNotAnUnderlying(m, userId, current.id),
+        );
+      }
+      return undefined;
+    }
+    const terms: StatedOptionTerms = { ...stated };
+    if (input.underlying !== undefined) {
+      terms.underlyingSecurityId = input.underlying
+        ? (await this.resolveSecurityForManage(userId, input.underlying)).id
+        : null;
+    }
+    const resolved = resolveOptionTerms(
+      securityType,
+      terms,
+      current ? optionTermsOf(current) : undefined,
+      storedType,
+    );
+    await withScopedDb(this.dataSource, async (m) => {
+      if (resolved.newUnderlyingId) {
+        await assertUnderlyingSecurity(
+          m,
+          userId,
+          current?.id ?? null,
+          resolved.newUnderlyingId,
+        );
+      }
+      if (becomesOption) {
+        await assertNotAnUnderlying(m, userId, current.id);
+      }
+    });
+    return terms;
+  }
+
+  /**
    * Resolve an existing security by symbol or name for an edit/delete, throwing
    * a clear error when nothing matches or the reference is ambiguous. Used by
    * the manage_securities confirmation flow.
@@ -1813,6 +1973,7 @@ export class SecuritiesService {
       isActive?: boolean;
       countryWeightings?: AllocationWeight[];
       assetWeightings?: AllocationWeight[];
+      optionTerms?: OptionToolTerms;
     },
   ): Promise<UpdateSecurityPreview> {
     const security = await this.resolveSecurityForManage(userId, input.query);
@@ -1860,6 +2021,13 @@ export class SecuritiesService {
       );
     }
 
+    const optionTerms = await this.previewOptionTerms(
+      userId,
+      securityType,
+      input.optionTerms ?? {},
+      security,
+    );
+
     return {
       securityId: security.id,
       symbol: security.symbol,
@@ -1880,6 +2048,7 @@ export class SecuritiesService {
         input.assetWeightings !== undefined
           ? this.normalizeAssetWeightings(input.assetWeightings)
           : (security.assetWeightings ?? null),
+      ...(optionTerms ? { optionTerms } : {}),
     };
   }
 
@@ -1932,6 +2101,7 @@ export class SecuritiesService {
        * value, and lets creation proceed when the lookup can't determine one.
        */
       currencyCode?: string;
+      optionTerms?: OptionToolTerms;
     },
   ): Promise<CreateSecurityPreview> {
     const query = (input.query ?? "").trim();
@@ -2034,15 +2204,23 @@ export class SecuritiesService {
       );
     }
 
+    const securityType = input.securityType ?? lookup.securityType ?? null;
+    const optionTerms = await this.previewOptionTerms(
+      userId,
+      securityType,
+      input.optionTerms ?? {},
+    );
+
     return {
       symbol: lookup.symbol,
       name: lookup.name,
-      securityType: input.securityType ?? lookup.securityType ?? null,
+      securityType,
       exchange: input.exchange ?? lookup.exchange ?? null,
       currencyCode: currencyCode.toUpperCase(),
       isFavourite: input.isFavourite ?? false,
       quoteProvider: lookup.provider ?? null,
       msnInstrumentId: lookup.msnInstrumentId ?? null,
+      ...(optionTerms ? { optionTerms } : {}),
     };
   }
 

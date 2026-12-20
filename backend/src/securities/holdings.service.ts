@@ -30,6 +30,7 @@ import {
   orderTransferOutBeforeIn,
   projectedHoldingRow,
   basisAfterReturnOfCapital,
+  SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
 import { Holding } from "./entities/holding.entity";
 import {
@@ -98,7 +99,8 @@ function acquiredBasis(
 /**
  * Whether a row takes a position short as the cost-basis replay reads one
  * (`replayPositionBasis`, `docs/specs/money-investment-activities.md` section
- * 2): a short sale, or a linked TRANSFER_OUT (a short moved out, which the
+ * 2): a short sale (`SHORT_OPENING_ACTIONS`: SHORT_SELL, or SELL_TO_OPEN
+ * writing an option), or a linked TRANSFER_OUT (a short moved out, which the
  * oversell check let below zero only as one), leaving the position below zero.
  * A position below zero only because history oversold it is not a short.
  */
@@ -108,7 +110,7 @@ function opensShortPosition(
 ): boolean {
   return (
     quantityAfter < -HOLDING_QUANTITY_EPSILON &&
-    (tx.action === InvestmentAction.SHORT_SELL ||
+    (SHORT_OPENING_ACTIONS.has(tx.action) ||
       (baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_OUT &&
         !!tx.linkedTransactionId))
   );
@@ -490,7 +492,8 @@ export class HoldingsService {
    * existed before this edit.
    *
    * A short position is the one way below zero
-   * (`docs/specs/money-investment-activities.md` section 2): a SHORT_SELL may
+   * (`docs/specs/money-investment-activities.md` section 2): a short sale
+   * (`SHORT_OPENING_ACTIONS`, SELL_TO_OPEN writing an option among them) may
    * take a position there, and so may a TRANSFER_OUT whose paired TRANSFER_IN
    * reduces a short in the other account (a short moved between accounts).
    * A row that leaves a short where it was or raises it (a partial cover, a
@@ -598,7 +601,7 @@ export class HoldingsService {
     tx: InvestmentTransaction,
     loaded: readonly InvestmentTransaction[],
   ): Promise<boolean> {
-    if (tx.action === InvestmentAction.SHORT_SELL) return true;
+    if (SHORT_OPENING_ACTIONS.has(tx.action)) return true;
     if (
       baseInvestmentAction(tx.action) !== InvestmentAction.TRANSFER_OUT ||
       !tx.linkedTransactionId

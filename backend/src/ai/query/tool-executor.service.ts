@@ -1,4 +1,5 @@
 import { withRequestSource } from "../../common/db/with-context";
+import type { OptionToolTerms } from "../../securities/security-option-terms";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { userTodayYMD } from "../../common/users-by-timezone.util";
@@ -2171,6 +2172,7 @@ export class ToolExecutorService {
       securityType: item.securityType as string | undefined,
       isFavourite: item.isFavourite as boolean | undefined,
       currencyCode: item.currencyCode as string | undefined,
+      optionTerms: item as OptionToolTerms,
     };
   }
 
@@ -2188,6 +2190,7 @@ export class ToolExecutorService {
         { name: string; weight: number }[] | undefined,
       assetWeightings: item.assetWeightings as
         { name: string; weight: number }[] | undefined,
+      optionTerms: item as OptionToolTerms,
     };
   }
 

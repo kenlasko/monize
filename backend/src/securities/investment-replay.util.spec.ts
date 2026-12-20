@@ -18,6 +18,7 @@ import {
   REINVESTED_INCOME_ACTIONS,
   returnOfCapitalAmount,
   SHARE_MOVING_ACTIONS,
+  SHORT_OPENING_ACTIONS,
   storedShareAdditionPrice,
 } from "./investment-replay.util";
 
@@ -29,6 +30,13 @@ describe("baseInvestmentAction", () => {
     [InvestmentAction.CAPITAL_GAIN_SHORT, InvestmentAction.CAPITAL_GAIN],
     [InvestmentAction.CAPITAL_GAIN_LONG, InvestmentAction.CAPITAL_GAIN],
     [InvestmentAction.REDEEM, InvestmentAction.SELL],
+    [InvestmentAction.SHORT_SELL, InvestmentAction.SELL],
+    [InvestmentAction.BUY_TO_COVER, InvestmentAction.BUY],
+    // Traded option trades (stock-options spec 6.2).
+    [InvestmentAction.BUY_TO_OPEN, InvestmentAction.BUY],
+    [InvestmentAction.SELL_TO_CLOSE, InvestmentAction.SELL],
+    [InvestmentAction.SELL_TO_OPEN, InvestmentAction.SELL],
+    [InvestmentAction.BUY_TO_CLOSE, InvestmentAction.BUY],
   ])("normalizes the refinement %s to %s", (refinement, base) => {
     expect(baseInvestmentAction(refinement)).toBe(base);
   });
@@ -92,6 +100,37 @@ describe("baseInvestmentAction", () => {
     expect(MARKET_PRICED_TRADE_ACTIONS).not.toContain(
       InvestmentAction.TRANSFER_IN,
     );
+  });
+
+  it("lists the four option trades wherever their bases are", () => {
+    for (const action of [
+      InvestmentAction.BUY_TO_OPEN,
+      InvestmentAction.SELL_TO_CLOSE,
+      InvestmentAction.SELL_TO_OPEN,
+      InvestmentAction.BUY_TO_CLOSE,
+    ]) {
+      expect(SHARE_MOVING_ACTIONS).toContain(action);
+      expect(MARKET_PRICED_TRADE_ACTIONS).toContain(action);
+      expect(FUNDING_ACCOUNT_ACTIONS.has(action)).toBe(true);
+    }
+  });
+});
+
+describe("SHORT_OPENING_ACTIONS", () => {
+  // SO-1 (docs/specs/stock-options.md): a written option is a short, so Sell
+  // to Open opens one as a short sale does, and nothing else does.
+  it("is exactly SHORT_SELL and SELL_TO_OPEN", () => {
+    expect(
+      Object.values(InvestmentAction).filter((action) =>
+        SHORT_OPENING_ACTIONS.has(action),
+      ),
+    ).toEqual([InvestmentAction.SHORT_SELL, InvestmentAction.SELL_TO_OPEN]);
+  });
+
+  it("holds only sales", () => {
+    for (const action of SHORT_OPENING_ACTIONS) {
+      expect(baseInvestmentAction(action)).toBe(InvestmentAction.SELL);
+    }
   });
 });
 
@@ -213,6 +252,10 @@ describe("FUNDING_ACCOUNT_ACTIONS", () => {
         InvestmentAction.REDEEM,
         InvestmentAction.SHORT_SELL,
         InvestmentAction.BUY_TO_COVER,
+        InvestmentAction.BUY_TO_OPEN,
+        InvestmentAction.SELL_TO_CLOSE,
+        InvestmentAction.SELL_TO_OPEN,
+        InvestmentAction.BUY_TO_CLOSE,
       ].sort(),
     );
   });
@@ -467,6 +510,11 @@ describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
       OPTION_VEST: "none",
       OPTION_EXERCISE: "none",
       OPTION_EXPIRE: "none",
+      // Traded option trades are purchases and sales (stock-options 6.2).
+      BUY_TO_OPEN: "capitalIn",
+      SELL_TO_CLOSE: "capitalOut",
+      SELL_TO_OPEN: "capitalOut",
+      BUY_TO_CLOSE: "capitalIn",
     });
   });
 });
@@ -513,6 +561,10 @@ describe("incomeKind", () => {
       OPTION_VEST: null,
       OPTION_EXERCISE: null,
       OPTION_EXPIRE: null,
+      BUY_TO_OPEN: null,
+      SELL_TO_CLOSE: null,
+      SELL_TO_OPEN: null,
+      BUY_TO_CLOSE: null,
     });
   });
 

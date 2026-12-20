@@ -23,6 +23,7 @@ import {
   investmentIncomeReceived,
   reinvestedIncomeAmount,
   isUnknownCostShareMovement,
+  SHORT_OPENING_ACTIONS,
 } from "../securities/investment-replay.util";
 import { Account } from "../accounts/entities/account.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -115,8 +116,8 @@ interface ReplayState {
   /** False once a sale drew on an unknown basis: `realizedGains` is then a subtotal. */
   realizedKnown: boolean;
   /**
-   * A short a SHORT_SELL opened (`docs/specs/money-investment-activities.md`
-   * section 2.1): the quantity is below zero and `costBasis` is minus the
+   * A short a short sale (`SHORT_OPENING_ACTIONS`) opened
+   * (`docs/specs/money-investment-activities.md` section 2.1): the quantity is below zero and `costBasis` is minus the
    * credit its proceeds hold, as `replayPositionBasis` folds it.
    */
   short: boolean;
@@ -153,6 +154,7 @@ const SECURITY_TYPE_LABELS: Record<string, string> = {
   MUTUAL_FUND: "Mutual Fund",
   BOND: "Bond",
   OPTION: "Option",
+  EMPLOYEE_OPTION: "Employee Stock Option",
   GIC: "GIC",
   CRYPTO: "Cryptocurrency",
   CASH: "Cash/Money Market",
@@ -796,8 +798,9 @@ export class InvestmentReportDataService {
         // A short sale's units beyond those held open a short: their share of
         // the proceeds is a credit the position holds until a cover, not a
         // gain (spec 2.1).
-        const shortUnits =
-          tx.action === InvestmentAction.SHORT_SELL ? quantity - sellQty : 0;
+        const shortUnits = SHORT_OPENING_ACTIONS.has(tx.action)
+          ? quantity - sellQty
+          : 0;
         const credit =
           shortUnits > HOLDING_QUANTITY_EPSILON && quantity > 0
             ? (totalAmount * shortUnits) / quantity

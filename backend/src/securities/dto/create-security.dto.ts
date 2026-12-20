@@ -4,7 +4,9 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsNumber,
+  IsPositive,
   IsOptional,
   IsString,
   IsUUID,
@@ -18,10 +20,18 @@ import {
 import { Transform, Type } from "class-transformer";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { IsCurrencyCode } from "../../common/validators/is-currency-code.validator";
+import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
+import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
 import {
   QUOTE_PROVIDER_NAMES,
   QuoteProviderName,
 } from "../providers/quote-provider.interface";
+import {
+  MAX_CONTRACT_SIZE,
+  OPTION_RIGHTS,
+  OPTION_TAX_KINDS,
+} from "../security-option-terms";
+import type { OptionRight, OptionTaxKind } from "../entities/security.entity";
 
 /**
  * One slice of a manual allocation breakdown (e.g. a country and its share of
@@ -304,4 +314,86 @@ export class CreateSecurityDto {
   @ValidateNested({ each: true })
   @Type(() => AllocationWeightDto)
   assetWeightings?: AllocationWeightDto[];
+
+  // Option terms (`docs/specs/stock-options.md` section 6.1): only on an
+  // OPTION or EMPLOYEE_OPTION security, the grant date and tax kind only on an
+  // EMPLOYEE_OPTION. null clears a term; the service refuses one on any other
+  // type and fills the defaults.
+
+  @ApiProperty({
+    description:
+      "The stock the option is on: one of your securities, not itself an option. null unlinks.",
+    required: false,
+    nullable: true,
+    format: "uuid",
+  })
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.toLowerCase() : value,
+  )
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsUUID()
+  underlyingSecurityId?: string | null;
+
+  @ApiProperty({ required: false, nullable: true, enum: OPTION_RIGHTS })
+  @IsOptional()
+  @IsIn([...OPTION_RIGHTS])
+  optionRight?: OptionRight | null;
+
+  @ApiProperty({
+    description: "Strike price per unit, in the security's currency.",
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsMoneyAmount(10)
+  @IsPositive()
+  @Max(999999999999)
+  strikePrice?: number | null;
+
+  @ApiProperty({
+    example: "2027-12-17",
+    description: "The last day the option can be exercised.",
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsCalendarDate()
+  expirationDate?: string | null;
+
+  @ApiProperty({
+    description:
+      "Units of the underlying per contract (1-10000). Defaults to 100 for OPTION and 1 for EMPLOYEE_OPTION.",
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsInt()
+  @Min(1)
+  @Max(MAX_CONTRACT_SIZE)
+  contractSize?: number | null;
+
+  @ApiProperty({
+    example: "2019-04-16",
+    description: "An employee option's grant date.",
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsCalendarDate()
+  grantDate?: string | null;
+
+  @ApiProperty({
+    description: "An employee option's tax kind. Defaults to NSO.",
+    required: false,
+    nullable: true,
+    enum: OPTION_TAX_KINDS,
+  })
+  @IsOptional()
+  @IsIn([...OPTION_TAX_KINDS])
+  optionTaxKind?: OptionTaxKind | null;
 }

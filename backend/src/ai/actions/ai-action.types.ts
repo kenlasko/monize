@@ -16,6 +16,7 @@
  */
 
 import { ContactLookupSource } from "../../payees/lookup/payee-contact-lookup.types";
+import type { StatedOptionTerms } from "../../securities/security-option-terms";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import type {
   InvestmentChargeLineWrite,
@@ -521,6 +522,8 @@ export interface CreateSecurityDescriptor extends BaseDescriptor {
   /** Per-security quote-source override carried from the lookup; null = user default. */
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The option terms the create states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /**
@@ -541,6 +544,8 @@ export interface UpdateSecurityDescriptor extends BaseDescriptor {
   countryWeightings: { name: string; weight: number }[] | null;
   /** Manual asset-class allocation (decimal 0-1 weights) resolved at preview time. */
   assetWeightings: { name: string; weight: number }[] | null;
+  /** The option terms the edit states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /** Delete an existing security (identified only; confirm re-checks ownership). */
@@ -1157,6 +1162,8 @@ export interface BatchCreateSecurityRow {
   isFavourite: boolean;
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The option terms the create states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /** One resolved security edit inside a `batch_actions` envelope (operation `update_security`). */
@@ -1178,6 +1185,8 @@ export interface BatchUpdateSecurityRow {
    * Omitted/undefined leaves the security's existing allocation untouched.
    */
   assetWeightings?: { name: string; weight: number }[] | null;
+  /** The option terms the edit states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /** One security deletion inside a `batch_actions` envelope (operation `delete_security`). */

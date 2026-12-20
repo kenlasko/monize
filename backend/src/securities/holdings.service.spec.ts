@@ -1609,6 +1609,107 @@ describe("HoldingsService", () => {
       expect(result.holdingsCreated).toBe(1);
     });
 
+    // docs/specs/stock-options.md truth tables A and D.
+    describe("option trades", () => {
+      const option = (
+        action: InvestmentAction,
+        quantity: number,
+        price: number,
+        commission: number,
+        totalAmount: number,
+        transactionDate: string,
+      ) => ({
+        accountId: "acc-1",
+        securityId: "sec-1",
+        action,
+        quantity,
+        price,
+        commission,
+        totalAmount,
+        transactionDate,
+        createdAt: new Date(transactionDate),
+      });
+
+      it("stores a long call's remaining contracts at the premium plus fee (A)", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          option(
+            InvestmentAction.BUY_TO_OPEN,
+            200,
+            3.5,
+            1.3,
+            701.3,
+            "2025-01-01",
+          ),
+          option(
+            InvestmentAction.SELL_TO_CLOSE,
+            100,
+            5,
+            0.65,
+            499.35,
+            "2025-02-01",
+          ),
+        ]);
+
+        await service.rebuildFromTransactions(
+          "11111111-1111-1111-1111-111111111111",
+        );
+
+        const created = mockQrRepo.create.mock.calls[0][0];
+        expect(created.quantity).toBe(100);
+        // 350.65 of basis over 100 units.
+        expect(created.averageCost).toBeCloseTo(3.5065, 10);
+      });
+
+      it("holds a written call below zero and keeps its close's cost out of a later long (D)", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          option(
+            InvestmentAction.SELL_TO_OPEN,
+            100,
+            1.2,
+            0.65,
+            119.35,
+            "2025-01-01",
+          ),
+        ]);
+
+        await service.rebuildFromTransactions(
+          "11111111-1111-1111-1111-111111111111",
+        );
+        expect(mockQrRepo.create.mock.calls[0][0].quantity).toBe(-100);
+
+        mockQrRepo.create.mockClear();
+        investmentTransactionsRepository.find.mockResolvedValue([
+          option(
+            InvestmentAction.SELL_TO_OPEN,
+            100,
+            1.2,
+            0.65,
+            119.35,
+            "2025-01-01",
+          ),
+          // Closes the short at 0.40 and buys 100 more at the same premium.
+          option(
+            InvestmentAction.BUY_TO_CLOSE,
+            200,
+            0.4,
+            0.65,
+            80.65,
+            "2025-02-01",
+          ),
+        ]);
+
+        await service.rebuildFromTransactions(
+          "11111111-1111-1111-1111-111111111111",
+        );
+        const created = mockQrRepo.create.mock.calls[0][0];
+        expect(created.quantity).toBe(100);
+        // Only the half of the cost beyond the short is the long's basis.
+        expect(created.averageCost).toBeCloseTo(0.40325, 10);
+      });
+    });
+
     it("reduces the basis by a return of capital, never below zero (#1800)", async () => {
       accountsRepository.find.mockResolvedValue([mockAccount]);
 
@@ -2783,6 +2884,29 @@ describe("HoldingsService", () => {
         investmentTransactionsRepository.find.mockResolvedValue([
           row("a", InvestmentAction.SHORT_SELL, 4, "2024-02-01"),
           row("b", InvestmentAction.SELL, 1, "2024-03-01"),
+        ]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).rejects.toThrow(/negative/i);
+      });
+
+      it("lets writing an option take the position below zero, as a short sale does", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          row("a", InvestmentAction.SELL_TO_OPEN, 1, "2024-02-01"),
+          row("b", InvestmentAction.BUY_TO_CLOSE, 1, "2024-03-01"),
+        ]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).resolves.toBeUndefined();
+      });
+
+      it("refuses a SELL_TO_CLOSE of contracts never held", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          row("a", InvestmentAction.SELL_TO_CLOSE, 1, "2024-02-01"),
         ]);
 
         await expect(
