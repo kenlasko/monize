@@ -3,73 +3,33 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useAuthStore } from '@/store/authStore';
 import { startNewTransaction, useCommandPaletteStore } from '@/store/commandPaletteStore';
+import { useDemoStore } from '@/store/demoStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
 import { useHelpMenuEntries } from '@/hooks/useHelpMenuEntries';
 import { useVisibleNavLinks } from '@/hooks/useVisibleNavLinks';
 import type { StyleVariants } from '@/hooks/useUiStyle';
-import { ADMIN_LINKS } from '@/lib/nav-links';
-import { isNavSectionActive } from '@/lib/nav-section';
-import { moneyCanReconcile, moneySectionLinks } from '@/lib/money-sections';
+import { moneyCanReconcile } from '@/lib/money-sections';
 import { moneyRelatedReports } from '@/lib/money-related-reports';
+import { moneyRelatedSettings } from '@/lib/money-related-settings';
 
 /**
- * The Money UI style's frame around every page: the section strip under the
- * header's tabs and the task rail down the left edge, after Microsoft Money's
- * navigation bar and its "Common tasks" pane. Both are drawn from `xl`, where
- * the header shows its tabs; below that the tab bar and drawer navigate, as
- * they do in every style.
+ * The Money UI style's frame around every page: the task rail down the left
+ * edge, after Microsoft Money's "Common tasks" pane. It is drawn from `xl`,
+ * where the header shows its tabs; below that the tab bar and drawer
+ * navigate, as they do in every style. (A strip of the section's pages under
+ * the tabs was dropped: every page it listed is in the header's menus, and the
+ * pane's tasks and related settings reach the ones that belong to the page.)
  *
- * Neither holds data of its own. The strip lists routes the header already
- * offers (`useVisibleNavLinks`), and the rail's tasks are the page's own
- * "new" action (`useMobileAddActionStore`, the same one the tab bar's add
- * button runs), the command palette, the built-in reports that read what the
- * page shows (`moneyRelatedReports`, where Reports is one of the reader's
- * pages), and the Help menu's entries.
+ * The rail holds no data of its own: the page's own "new" action
+ * (`useMobileAddActionStore`, the same one the tab bar's add button runs), the
+ * command palette, the built-in reports that read what the page shows
+ * (`moneyRelatedReports`, where Reports is one of the reader's pages), the
+ * pages and Settings sections that set it up (`moneyRelatedSettings`, each
+ * where the reader can reach it), and the Help menu's entries.
  */
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
-
-/** The strip under the tabs: the lit section's pages, the current one marked. */
-function MoneySectionStrip() {
-  const t = useTranslations('navigation');
-  const pathname = usePathname();
-  const user = useAuthStore((s) => s.user);
-  const { isDelegateView, visibleNavLinks, visibleToolsLinks, visibleAiLinks, showAiMenu } =
-    useVisibleNavLinks();
-  const links = moneySectionLinks({
-    pathname,
-    navLinks: visibleNavLinks,
-    groups: [
-      visibleToolsLinks,
-      showAiMenu ? visibleAiLinks : [],
-      !isDelegateView && user?.role === 'admin' ? ADMIN_LINKS : [],
-    ],
-    canReconcile: moneyCanReconcile(isDelegateView, visibleNavLinks),
-  });
-
-  return (
-    <nav
-      aria-label={t('money.sectionPages')}
-      className="ui-money-strip hidden min-h-7 flex-wrap items-center gap-x-1 px-4 sm:px-6 lg:px-12 xl:flex"
-    >
-      {links.map((link) => {
-        const current = isNavSectionActive(pathname, link.href);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={current ? 'page' : undefined}
-            className={`ui-money-strip-link px-2.5 py-1 text-[0.8125rem] ${FOCUS_RING}`}
-          >
-            {t(link.labelKey)}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
 
 interface RailTask {
   key: string;
@@ -109,11 +69,13 @@ function RailGroup({ id, heading, tasks }: { id: string; heading: string; tasks:
 }
 
 /**
- * The left pane: this page's common tasks, the reports related to it, then
- * what to learn about it.
+ * The left pane: this page's common tasks, the reports and settings related
+ * to it, then what to learn about it.
  */
 function MoneyTaskRail() {
   const t = useTranslations('navigation');
+  const tSettings = useTranslations('settings.nav');
+  const isDemoMode = useDemoStore((s) => s.isDemoMode);
   // Report titles from `reportNames`, the shell's slice of the `reports`
   // catalog (client-messages.ts).
   const tReportNames = useTranslations('reportNames');
@@ -173,6 +135,19 @@ function MoneyTaskRail() {
       }))
     : [];
 
+  // The pages that set up what this one shows, as the header's Tools menu
+  // offers them to this reader, and the Settings sections that shape it,
+  // which are the owner's (a delegate's Settings is Security alone) and,
+  // in the demo, only those the demo shows.
+  const relatedSettings: RailTask[] = moneyRelatedSettings(pathname).flatMap((entry): RailTask[] => {
+    if (entry.kind === 'page') {
+      const link = visibleToolsLinks.find((l) => l.href === entry.href);
+      return link ? [{ key: `setting-${entry.href}`, label: t(link.labelKey), href: entry.href }] : [];
+    }
+    if (isDelegateView || (isDemoMode && !entry.section.demoVisible)) return [];
+    return [{ key: `setting-${entry.href}`, label: tSettings(entry.section.navKey), href: entry.href }];
+  });
+
   const learnTasks: RailTask[] = [
     ...(help.helpForPage ? [help.helpForPage] : []),
     ...help.actions,
@@ -185,18 +160,11 @@ function MoneyTaskRail() {
     >
       <RailGroup id="money-rail-tasks" heading={t('money.commonTasks')} tasks={commonTasks} />
       <RailGroup id="money-rail-reports" heading={t('money.relatedReports')} tasks={relatedReports} />
+      <RailGroup id="money-rail-settings" heading={t('money.relatedSettings')} tasks={relatedSettings} />
       <RailGroup id="money-rail-learn" heading={t('money.learnAbout')} tasks={learnTasks} />
     </aside>
   );
 }
-
-export type ShellStripSlotProps = Record<never, never>;
-
-/** The strip under the header; nothing in the styles without one. */
-export const SHELL_STRIP_VARIANTS: StyleVariants<ShellStripSlotProps> = {
-  standard: () => null,
-  money: MoneySectionStrip,
-};
 
 export type ShellRailSlotProps = Record<never, never>;
 

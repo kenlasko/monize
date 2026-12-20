@@ -6,7 +6,8 @@ import { AI_LINKS, NAV_LINKS, TOOLS_LINKS } from '@/lib/nav-links';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
 import { MONEY_RELATED_REPORTS } from '@/lib/money-related-reports';
-import { SHELL_RAIL_VARIANTS, SHELL_STRIP_VARIANTS } from './money-shell';
+import { SHELL_RAIL_VARIANTS } from './money-shell';
+import { useDemoStore } from '@/store/demoStore';
 
 const nav = vi.hoisted(() => ({ pathname: '/transactions', push: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -48,36 +49,8 @@ beforeEach(() => {
     showAiMenu: true,
   };
   useMobileAddActionStore.setState({ action: null });
+  useDemoStore.setState({ isDemoMode: false });
   useCommandPaletteStore.setState({ open: false, newTransactionRequest: null });
-});
-
-describe('Money section strip', () => {
-  it("lists the section's pages and marks the current one", () => {
-    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
-    const strip = screen.getByRole('navigation', { name: 'Pages in this section' });
-    expect(strip).toHaveClass('ui-money-strip');
-    expect(screen.getByRole('link', { name: 'Transactions' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Reconcile' })).toHaveAttribute('href', '/reconcile');
-    expect(screen.getByRole('link', { name: 'Rules' })).not.toHaveAttribute('aria-current');
-  });
-
-  it('offers a delegate no Reconcile, the page the server refuses a delegate', () => {
-    visible.value = { ...visible.value, isDelegateView: true };
-    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
-    expect(screen.getByRole('link', { name: 'Transactions' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Reconcile' })).toBeNull();
-  });
-
-  it('lists the Tools entries on a Tools page', () => {
-    nav.pathname = '/payees';
-    render(createElement(SHELL_STRIP_VARIANTS.money!, {}));
-    expect(screen.getAllByRole('link')).toHaveLength(TOOLS_LINKS.length);
-  });
-
-  it('draws nothing in the other styles', () => {
-    const { container } = render(createElement(SHELL_STRIP_VARIANTS.standard, {}));
-    expect(container).toBeEmptyDOMElement();
-  });
 });
 
 describe('Money task rail', () => {
@@ -211,6 +184,52 @@ describe('Money task rail', () => {
         isDelegateView: true,
         visibleNavLinks: NAV_LINKS.filter((l) => l.href !== '/reports'),
       };
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(section()).toBeNull();
+    });
+  });
+
+  describe('Related settings', () => {
+    const section = () => screen.queryByRole('region', { name: 'Related settings' });
+    const links = () => within(section()!).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')]);
+
+    it("lists what sets up the register: payees, categories, tags, institutions, rules and bank sync", () => {
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(links()).toEqual([
+        ['Payees', '/payees'],
+        ['Categories', '/categories'],
+        ['Tags', '/tags'],
+        ['Institutions', '/institutions'],
+        ['Rules', '/rules'],
+        ['Bank Sync', '/settings/bank-sync'],
+      ]);
+    });
+
+    it('lists securities, currencies and institutions on the Investments page', () => {
+      nav.pathname = '/investments';
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(links().map(([, href]) => href)).toEqual(['/securities', '/currencies', '/institutions']);
+    });
+
+    it("offers a delegate only the Tools pages they can reach, and none of the owner's Settings", () => {
+      visible.value = {
+        ...visible.value,
+        isDelegateView: true,
+        visibleToolsLinks: TOOLS_LINKS.filter((l) => l.href === '/payees'),
+      };
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(links()).toEqual([['Payees', '/payees']]);
+    });
+
+    it('offers the demo only the Settings sections the demo shows', () => {
+      useDemoStore.setState({ isDemoMode: true });
+      nav.pathname = '/accounts';
+      render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+      expect(links().map(([, href]) => href)).toEqual(['/institutions', '/currencies']);
+    });
+
+    it('is left out on a page with nothing to set up', () => {
+      nav.pathname = '/settings';
       render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
       expect(section()).toBeNull();
     });

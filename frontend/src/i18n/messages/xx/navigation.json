@@ -89,10 +89,10 @@
   "money": {
     "back": "[XX-Back-XX]",
     "forward": "[XX-Forward-XX]",
-    "sectionPages": "[XX-Pages in this section-XX]",
     "railLabel": "[XX-Tasks-XX]",
     "commonTasks": "[XX-Common tasks-XX]",
     "relatedReports": "[XX-Related reports-XX]",
+    "relatedSettings": "[XX-Related settings-XX]",
     "learnAbout": "[XX-Learn about-XX]",
     "recordOrPayBills": "[XX-Record or pay bills-XX]",
     "find": "[XX-Find anything-XX]",

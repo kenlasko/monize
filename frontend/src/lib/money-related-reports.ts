@@ -1,4 +1,4 @@
-import { isNavSectionActive } from '@/lib/nav-section';
+import { entriesForRoute } from '@/lib/money-route-map';
 
 /**
  * The Money UI style's "Related reports": the reports Microsoft Money listed
@@ -48,8 +48,5 @@ export const MONEY_RELATED_REPORTS: Readonly<Record<string, readonly string[]>> 
 
 /** The built-in report ids related to `pathname`, in the order they are listed. */
 export function moneyRelatedReports(pathname: string): readonly string[] {
-  const route = Object.keys(MONEY_RELATED_REPORTS)
-    .filter((href) => isNavSectionActive(pathname, href))
-    .sort((a, b) => b.length - a.length)[0];
-  return route ? MONEY_RELATED_REPORTS[route] : [];
+  return entriesForRoute(MONEY_RELATED_REPORTS, pathname);
 }
