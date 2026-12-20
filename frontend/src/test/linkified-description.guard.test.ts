@@ -186,6 +186,7 @@ describe('a transaction description renders through LinkifiedText', () => {
  */
 const LINKS_UNDER_FIELD = [
   '/src/components/transactions/TransactionForm.tsx',
+  '/src/components/transactions/variants/TransactionFormMoney.tsx',
   '/src/components/transactions/SplitTransactionFields.tsx',
 ];
 

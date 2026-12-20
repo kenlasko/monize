@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Scheduled transaction created",
       "investmentLinked": "This transaction is linked to an investment. Opening in Investments page."
-    }
+    },
+    "dockedFormLabel": "Transaction form"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Register view",
       "topLineOnly": "Top Line Only",
-      "allDetails": "All Details"
+      "allDetails": "All Details",
+      "transactionForm": "Transaction Form",
+      "transactionFormHelp": "Enter transactions in a form beside the register, rather than in the register itself"
     }
   },
   "row": {
@@ -610,7 +613,25 @@
     },
     "conversionLockedNote": "This transfer belongs to a split transaction or to another owner's account, so it can only stay a transfer here. Change it from the split or delete it and create the entry you want.",
     "modeGroupLabel": "Kind of transaction",
-    "entryHint": "Tab steps through the fields. Esc closes."
+    "entryHint": "Tab steps through the fields. Esc closes.",
+    "money": {
+      "typeLabel": "Transaction type",
+      "withdrawal": "Withdrawal",
+      "deposit": "Deposit",
+      "transfer": "Transfer",
+      "new": "New",
+      "newCaption": "New Transaction",
+      "editCaption": "Edit Transaction",
+      "payTo": "Pay to",
+      "receivedFrom": "From",
+      "memo": "Memo",
+      "enter": "Enter",
+      "enterAndNew": "Enter & New",
+      "split": "Split",
+      "splitCategory": "{count, plural, one {Split (# line)} other {Split (# lines)}}",
+      "splitDialogTitle": "Split Transaction",
+      "splitDone": "OK"
+    }
   },
   "splitEditor": {
     "header": "Split Details",

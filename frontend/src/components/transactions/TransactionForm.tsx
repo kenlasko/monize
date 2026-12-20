@@ -5,7 +5,6 @@ import { useState, useCallback } from 'react';
 import '@/lib/zodConfig';
 import { Select } from '@/components/ui/Select';
 import { SplitEditor } from './SplitEditor';
-import { UnbalancedSplitDialog } from './UnbalancedSplitDialog';
 import { NormalTransactionFields } from './NormalTransactionFields';
 import { SplitTransactionFields } from './SplitTransactionFields';
 import { CurrencyPickerButton } from './CurrencyPickerButton';
@@ -15,20 +14,15 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { FX_RATE_DISPLAY_DECIMALS, getCurrencySymbol, entryDecimalPlaces } from '@/lib/format';
 import { TransferTransactionFields } from './TransferTransactionFields';
 import { MultiSelect } from '@/components/ui/MultiSelect';
-import { Modal } from '@/components/ui/Modal';
-import { TagForm } from '@/components/tags/TagForm';
 import { formatDatetimeLocal, parseDatetimeFromFormat } from '@/lib/utils';
-import { isLinkablePurchase } from '@/lib/warranties';
 import { TransactionStatus } from '@/types/transaction';
-import { ReactivatePayeeDialog } from '@/components/payees/ReactivatePayeeDialog';
-import { ContactLookupDialog } from '@/components/payees/ContactLookupDialog';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { AttachmentsSection } from './AttachmentsSection';
-import { TransactionWarrantiesLine } from './TransactionWarrantiesLine';
 import { DeliveryProgress } from '@/components/deliveries/DeliveryProgress';
 import { FormActions } from '@/components/ui/FormActions';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { NoteLinks } from '@/components/ui/LinkifiedText';
+import { TransactionFormDialogs } from './TransactionFormDialogs';
+import { TransactionFormMoney } from './variants/TransactionFormMoney';
+import { TransactionFormAttachments } from './TransactionFormAttachments';
 import {
   useTransactionFormModel,
   TransactionFormFieldsProps,
@@ -36,11 +30,11 @@ import {
 } from './useTransactionFormModel';
 
 function TransactionFormFields(props: TransactionFormFieldsProps) {
-  const { transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged } = props;
+  const { layout, onNew, transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged } = props;
+  const model = useTransactionFormModel(props);
   const {
     t,
     th,
-    userId,
     shareAfterCreate,
     setShareAfterCreate,
     actingAsDelegate,
@@ -50,12 +44,9 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
     showCreatedAt,
     timeFormat,
     isLoading,
-    isSavingForWarranty,
     submitMode,
     setSubmitMode,
     canCreateAnother,
-    stagedAttachments,
-    setStagedAttachments,
     accounts,
     transferCandidates,
     payeeAliasMap,
@@ -65,10 +56,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
     setSelectedTagIds,
     selectedPayeeId,
     selectedCategoryId,
-    contactLookup,
-    inactivePayeeMatch,
-    showReactivateDialog,
-    isReactivating,
     mode,
     isConversionLocked,
     splitDisabled,
@@ -118,8 +105,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
     handleQuickFill,
     handlePayeeChange,
     handlePayeeCreate,
-    handleReactivatePayee,
-    handleCancelReactivation,
     handleCategoryChange,
     handleAmountChange,
     handleSplitTotalChange,
@@ -141,27 +126,13 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
     setCreatedAtValue,
     createdAtDisplay,
     setCreatedAtDisplay,
-    showTagForm,
     setShowTagForm,
-    handleTagCreate,
-    reconciledConfirmData,
-    setReconciledConfirmData,
-    counterpartConfirmData,
-    setCounterpartConfirmData,
-    unbalancedSplit,
-    setUnbalancedSplit,
     modeLabel,
     canCreateShared,
     isConversion,
     submitOptions,
     guardedSubmit,
-    addWarranty,
-    showWarrantiesLine,
-    handleReconciledConfirm,
-    handleUnbalancedSplitResolve,
-    canDistributeUnassigned,
-    handleCounterpartConfirm,
-  } = useTransactionFormModel(props);
+  } = model;
 
   const createdAtSlot = showCreatedAt && transaction ? (
     <div>
@@ -275,6 +246,24 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
   ) : undefined;
 
   if (transaction?.sharedExpensePostingId) return <SharedLinkedTransactionNotice postingId={transaction.sharedExpensePostingId} transactionId={transaction.id} onClose={onCancel} />;
+
+  // Microsoft Money's transaction form, over the same model: the Money style's
+  // Transactions page asks for it in its Form entry mode.
+  if (layout === 'money') {
+    return (
+      <TransactionFormMoney
+        model={model}
+        slots={{ createdAtSlot, currencyPickerSlot, convertedAmountSlot, fxCaptionSlot }}
+        transaction={transaction}
+        duplicateFrom={duplicateFrom}
+        onCancel={onCancel}
+        onNew={onNew}
+        onOpenWarranty={onOpenWarranty}
+        onWarrantyLinked={onWarrantyLinked}
+        onDeliveriesChanged={onDeliveriesChanged}
+      />
+    );
+  }
 
   return (
     <form
@@ -556,57 +545,12 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
         </div>
       </div>
 
-      {/* Tag Creation Modal */}
-      <Modal isOpen={showTagForm} onClose={() => setShowTagForm(false)} maxWidth="lg" allowOverflow pushHistory className="p-6">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-          {t('form.newTagTitle')}
-        </h2>
-        <TagForm
-          onSubmit={handleTagCreate}
-          onCancel={() => setShowTagForm(false)}
-        />
-      </Modal>
-
-      {/* Attachments and Warranties side by side. Attachments: when editing,
-          they are managed directly against the saved transaction; when
-          creating, files are staged client-side and uploaded once the
-          transaction has been created. Warranties linked to this purchase,
-          and Add warranty: shown where there is one to list or the host can
-          Add, never as a dead end. Neither is offered on a joint account's
-          row (both are the reader's own), and an acting delegate sees no
-          Warranties line. */}
-      {!selectedIsJoint && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {transaction ? (
-            <AttachmentsSection transactionId={transaction.id} />
-          ) : (
-            <AttachmentsSection
-              stagedFiles={stagedAttachments}
-              onStagedFilesChange={setStagedAttachments}
-            />
-          )}
-          {/* A dividing line sets Warranties apart from Attachments: a rule
-              above it when the two stack, and beside it when they share the
-              line. */}
-          {showWarrantiesLine && (
-            <div
-              data-testid="warranties-divider"
-              className="border-t border-gray-200 pt-4 dark:border-gray-700 md:border-t-0 md:border-l md:pt-0 md:pl-4"
-            >
-              <TransactionWarrantiesLine
-                transaction={transaction}
-                onAddWarranty={addWarranty}
-                isAdding={isSavingForWarranty}
-                onOpenWarranty={onOpenWarranty}
-                canLink={
-                  transaction !== undefined && onWarrantyLinked !== undefined && isLinkablePurchase(transaction, userId)
-                }
-                onLinked={onWarrantyLinked}
-              />
-            </div>
-          )}
-        </div>
-      )}
+      <TransactionFormAttachments
+        model={model}
+        transaction={transaction}
+        onOpenWarranty={onOpenWarranty}
+        onWarrantyLinked={onWarrantyLinked}
+      />
 
       {/* What the lookup found for the payee just created -- an offer, saved
           only for the fields the user ticks. */}
@@ -630,69 +574,7 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
         submitOptionsLabel={t('form.submitOptions')}
       />
 
-      {/* Warn before saving edits to a reconciled transaction */}
-      {contactLookup.target && (
-        <ContactLookupDialog
-          isOpen
-          payee={contactLookup.target}
-          suggestions={contactLookup.candidates}
-          saving={contactLookup.saving}
-          onCancel={contactLookup.dismiss}
-          onConfirm={contactLookup.apply}
-        />
-      )}
-
-      {/* Warn before saving edits to a reconciled transaction */}
-      <ReactivatePayeeDialog
-        isOpen={showReactivateDialog}
-        payee={inactivePayeeMatch}
-        onReactivate={handleReactivatePayee}
-        onCancel={handleCancelReactivation}
-        isReactivating={isReactivating}
-      />
-
-      {/* Warn before converting a transfer whose other leg was cleared or reconciled */}
-      <ConfirmDialog
-        isOpen={counterpartConfirmData !== null}
-        title={t('form.counterpartConfirm.title')}
-        message={t('form.counterpartConfirm.message')}
-        confirmLabel={t('form.counterpartConfirm.confirm')}
-        variant="warning"
-        pushHistory
-        onConfirm={handleCounterpartConfirm}
-        onCancel={() => setCounterpartConfirmData(null)}
-      />
-
-      {/* Ask what to do with an amount the split lines leave unassigned */}
-      <UnbalancedSplitDialog
-        isOpen={unbalancedSplit !== null}
-        transactionAmount={unbalancedSplit?.data.amount ?? 0}
-        splitsTotal={unbalancedSplit?.splitsTotal ?? 0}
-        remaining={unbalancedSplit?.remaining ?? 0}
-        currencyCode={watchedCurrencyCode || defaultCurrency}
-        changeTotalBlocked={
-          isForeign
-            ? 'foreignEntry'
-            : (unbalancedSplit?.splitsTotal ?? 0) === 0
-              ? 'zeroLines'
-              : null
-        }
-        canDistribute={canDistributeUnassigned}
-        onReturn={() => setUnbalancedSplit(null)}
-        onResolve={(resolution) => void handleUnbalancedSplitResolve(resolution)}
-      />
-
-      {/* Warn before saving edits to a reconciled transaction */}
-      <ConfirmDialog
-        isOpen={reconciledConfirmData !== null}
-        title={t('form.reconciledConfirm.title')}
-        message={t('form.reconciledConfirm.message')}
-        confirmLabel={t('form.reconciledConfirm.confirm')}
-        variant="warning"
-        pushHistory
-        onConfirm={handleReconciledConfirm}
-        onCancel={() => setReconciledConfirmData(null)}
-      />
+      <TransactionFormDialogs model={model} />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
+import { render, screen, waitFor, fireEvent, act, within, cleanup } from '@/test/render';
 import TransactionsPage from './page';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import { resetReportReturn, useReportReturnStore } from '@/store/reportReturnStore';
@@ -11,6 +11,7 @@ import { QUICK_ADD_TOUR } from '@/lib/tours/definitions/quick-add';
 import { TOUR_ANCHORS } from '@/lib/tours/anchors';
 import { TRANSACTION_SORT_STORAGE_KEY } from '@/lib/transaction-sort';
 import { useDensityStore } from '@/store/densityStore';
+import { useTransactionEntryStore } from '@/store/transactionEntryStore';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { clearRetainedScroll, rememberScroll } from '@/lib/scroll-retention';
 
@@ -79,7 +80,12 @@ vi.mock('next/dynamic', () => ({
       // Check loader path to determine which component
       if (props.transaction !== undefined || props.onSuccess !== undefined) {
         return (
-          <div data-testid="dynamic-transaction-form" data-draft={props.draft ? JSON.stringify(props.draft) : ''}>
+          <div
+            data-testid="dynamic-transaction-form"
+            data-draft={props.draft ? JSON.stringify(props.draft) : ''}
+            data-layout={props.layout ?? ''}
+            data-transaction={props.transaction?.id ?? ''}
+          >
             TransactionForm
             {props.onAddWarranty && (
               <button data-testid="form-add-warranty" onClick={() => props.onAddWarranty(props.transaction)}>
@@ -395,6 +401,7 @@ vi.mock('@/components/transactions/TransactionList', () => ({
           uses to change the view. */}
       {props.viewToggle}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
+      {props.moneyEntryToggle && <span data-testid="money-entry-toggle-requested" />}
       <span data-testid="scheduled-rows">
         {(props.scheduledRows ?? [])
           .map((r: any) => `${r.id}=${r.transaction.amount}${r.transaction.category ? `:${r.transaction.category.name}` : ''}`)
@@ -551,6 +558,13 @@ vi.mock('@/components/transactions/BulkSelectionBanner', () => ({
       <button data-testid="select-all-matching" onClick={props.onSelectAllMatching}>Select All</button>
     </div>
   ),
+}));
+
+// The UI style, `standard` unless a test sets it.
+const { mockUiStyle } = vi.hoisted(() => ({ mockUiStyle: { value: 'standard' } }));
+vi.mock('@/hooks/useUiStyle', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useUiStyle')>()),
+  useUiStyle: () => mockUiStyle.value,
 }));
 
 vi.mock('@/components/ui/Modal', () => ({
@@ -5362,5 +5376,130 @@ describe('TransactionsPage Quick Add', () => {
       fireEvent.click(screen.getByTestId('quick-add-saved'));
     });
     await waitFor(() => expect(mockGetAll.mock.calls.length).toBeGreaterThan(loads));
+  });
+});
+
+describe('TransactionsPage, Money transaction entry', () => {
+  let restoreMatchMedia: () => void = () => {};
+  const withWindow = (width: 'wide' | 'narrow') => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches:
+        query === '(min-width: 64rem)' || (width === 'wide' && query === '(min-width: 1536px)'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    restoreMatchMedia = () => {
+      window.matchMedia = original;
+    };
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: mockTransactions.length } });
+    mockGetAllScheduled.mockResolvedValue([]);
+    mockGetSummary.mockResolvedValue({ totalIncome: 0, totalExpenses: 0, netCashFlow: 0, transactionCount: 0 });
+    mockGetAllAccounts.mockResolvedValue([]);
+    mockGetAllCategories.mockResolvedValue([]);
+    mockGetAllPayees.mockResolvedValue([]);
+    mockGetDailyBalances.mockResolvedValue([]);
+    mockGetMonthlyTotals.mockResolvedValue([]);
+    mockRealFormModal.value = true;
+    mockUiStyle.value = 'money';
+    useTransactionEntryStore.setState({ mode: 'form' });
+  });
+
+  afterEach(() => {
+    cleanup();
+    restoreMatchMedia();
+    mockRealFormModal.value = false;
+    mockUiStyle.value = 'standard';
+    useTransactionEntryStore.setState({ mode: 'inline' });
+  });
+
+  const docked = () => screen.queryByRole('complementary', { name: 'Transaction form' });
+
+  it('asks the register for the Transaction Form toggle', async () => {
+    withWindow('wide');
+    await act(async () => { render(<TransactionsPage />); });
+    expect(screen.getByTestId('money-entry-toggle-requested')).toBeInTheDocument();
+  });
+
+  it('docks the Money form beside the register on a wide window, with no dialog', async () => {
+    withWindow('wide');
+    await act(async () => { render(<TransactionsPage />); });
+
+    const panel = docked();
+    expect(panel).not.toBeNull();
+    expect(within(panel!).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', 'money');
+    expect(screen.queryByTestId('modal')).not.toBeInTheDocument();
+
+    // A row opens in the dock, not in a dialog.
+    await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+    await waitFor(() =>
+      expect(within(docked()!).getByTestId('dynamic-transaction-form')).toHaveAttribute(
+        'data-transaction',
+        mockTransactions[0].id,
+      ),
+    );
+    expect(screen.queryByTestId('modal')).not.toBeInTheDocument();
+  });
+
+  it('asks before a row replaces unsaved changes in the docked form', async () => {
+    withWindow('wide');
+    await act(async () => { render(<TransactionsPage />); });
+    fireEvent.click(within(docked()!).getByTestId('form-make-dirty'));
+
+    await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+    expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+    expect(within(docked()!).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-transaction', '');
+
+    await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+    await waitFor(() =>
+      expect(within(docked()!).getByTestId('dynamic-transaction-form')).toHaveAttribute(
+        'data-transaction',
+        mockTransactions[0].id,
+      ),
+    );
+  });
+
+  it('keeps the docked changes when the reader keeps editing', async () => {
+    withWindow('wide');
+    await act(async () => { render(<TransactionsPage />); });
+    fireEvent.click(within(docked()!).getByTestId('form-make-dirty'));
+    await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+    await act(async () => { fireEvent.click(screen.getByTestId('unsaved-cancel')); });
+
+    expect(within(docked()!).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-transaction', '');
+  });
+
+  it('opens the Money form in the dialog on a narrower window', async () => {
+    withWindow('narrow');
+    await act(async () => { render(<TransactionsPage />); });
+    expect(docked()).toBeNull();
+
+    await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+    const modal = await screen.findByTestId('modal');
+    expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', 'money');
+  });
+
+  it.each([
+    ['Money in Inline mode', 'money', 'inline'],
+    ['Standard', 'standard', 'form'],
+  ] as const)('keeps the standard dialog in %s', async (_name, style, mode) => {
+    mockUiStyle.value = style;
+    useTransactionEntryStore.setState({ mode });
+    withWindow('wide');
+    await act(async () => { render(<TransactionsPage />); });
+    expect(docked()).toBeNull();
+
+    await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+    const modal = await screen.findByTestId('modal');
+    expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', '');
   });
 });

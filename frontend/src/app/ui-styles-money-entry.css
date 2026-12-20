@@ -1,0 +1,92 @@
+/* ===================================================================== */
+/* Money: transaction entry                                              */
+/*                                                                       */
+/* Microsoft Money's transaction form: three tabs (Withdrawal, Deposit,  */
+/* Transfer) standing on a pale panel, the chosen one joined to it, and   */
+/* the panel docked beside the register on a wide window.                 */
+/* docs/future-plans/money-transaction-entry.md, section 4.               */
+/* ===================================================================== */
+
+/* The register and the docked form, side by side. The form keeps its    */
+/* width and stays in view while the register scrolls past it.           */
+html[data-ui-style='money'] .ui-money-entry-dock {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+html[data-ui-style='money'] .ui-money-entry-panel {
+  /* Below the sticky app header (3.5rem, plus a notch's inset), so the tabs */
+  /* stay in view. */
+  position: sticky;
+  top: calc(3.5rem + env(safe-area-inset-top) + 0.75rem);
+  flex: 0 0 28rem;
+  max-height: calc(100dvh - 3.5rem - env(safe-area-inset-top) - 1.5rem);
+  overflow-y: auto;
+}
+
+html[data-ui-style='money'] .ui-money-entry-tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.125rem;
+  padding-inline-start: 0.25rem;
+}
+html[data-ui-style='money'] .ui-money-entry-tab {
+  margin-bottom: -1px;
+  padding: 0.25rem 1rem;
+  font-size: 0.875rem;
+  color: var(--ui-money-heading);
+  background-image: linear-gradient(180deg, var(--ui-money-face-top), var(--ui-money-face-foot));
+  border: 1px solid var(--ui-card-border);
+}
+html[data-ui-style='money'] .ui-money-entry-tab:is([aria-pressed='true'], [aria-current='true']) {
+  font-weight: 600;
+  background-image: none;
+  background-color: var(--ui-money-panel);
+  border-bottom-color: var(--ui-money-panel);
+}
+html[data-ui-style='money'] .ui-money-entry-tab:focus-visible {
+  outline: 1px dotted var(--ui-money-heading);
+  outline-offset: -4px;
+}
+
+html[data-ui-style='money'] .ui-money-entry-body {
+  padding: 0.625rem 0.75rem 0.75rem;
+  background-color: var(--ui-money-panel);
+  border: 1px solid var(--ui-card-border);
+}
+
+/* New on the left, the caption saying what the form holds on the right, */
+/* over a rule.                                                          */
+html[data-ui-style='money'] .ui-money-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--ui-card-border);
+}
+html[data-ui-style='money'] .ui-money-entry-caption {
+  margin-inline-start: auto;
+  font-size: 0.8125rem;
+  color: var(--ui-money-heading);
+}
+
+/* A split's Category: the line count, opening the split window. */
+html[data-ui-style='money'] .ui-money-entry-split-summary {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  text-align: start;
+  color: var(--ui-money-link);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-gray-300);
+}
+html.dark[data-ui-style='money'] .ui-money-entry-split-summary {
+  background-color: var(--color-gray-800);
+  border-color: var(--color-gray-600);
+}
+html[data-ui-style='money'] .ui-money-entry-split-summary:focus-visible {
+  outline: 1px dotted var(--ui-money-link);
+  outline-offset: -4px;
+}

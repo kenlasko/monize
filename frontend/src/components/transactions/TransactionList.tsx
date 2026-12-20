@@ -218,6 +218,13 @@ interface TransactionListProps {
     string,
     { canCreate: boolean; canEdit: boolean; canDelete: boolean }
   >;
+  /**
+   * The Money style draws its "Transaction Form" toggle beside Top Line Only /
+   * All Details. Only the Transactions page sets it: it is the one page that
+   * enters a transaction in the register or a docked form
+   * (docs/future-plans/money-transaction-entry.md).
+   */
+  moneyEntryToggle?: boolean;
 }
 
 const NO_DAY_NET: ReadonlyMap<string, RegisterFigure> = new Map();
@@ -274,6 +281,7 @@ export function TransactionList({
   showToolbar = true,
   highlightTransactionId,
   showFxColumns = false,
+  moneyEntryToggle = false,
   jointPermissionsByAccount,
 }: TransactionListProps) {
   const t = useTranslations('transactions');
@@ -881,7 +889,7 @@ export function TransactionList({
           <ListTopToolbar
             densityView={moneyRegister ? undefined : densityView}
             viewToggle={viewToggle}
-            actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} /> : undefined}
+            actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} /> : undefined}
           />
         )}
         <EmptyState
@@ -977,7 +985,7 @@ export function TransactionList({
                   </button>
               )}
               {/* Money's "Top Line Only" / "All Details" in the density button's place. */}
-              {moneyRegister && <MoneyRegisterViewToggle view={densityView} />}
+              {moneyRegister && <MoneyRegisterViewToggle view={densityView} entryToggle={moneyEntryToggle} />}
             </>
           }
         />

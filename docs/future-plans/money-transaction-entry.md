@@ -100,12 +100,16 @@ sends, stop and report it; do not route the Money layouts around it.
   beside it; Memo; Account and Number; Tags; Attachments; Warranties; **Enter**
   and **Cancel**. Enter is the submit; Create & New keeps its keyboard
   shortcut.
-- What the Money layout leaves out of view but the model carries (status,
-  shared-expense continuation, delivery, the FX fields of a cross-currency
-  transfer, the Recent quick-fill) stays reachable: the cross-currency
-  "Amount Received" appears under Amount on the Transfer tab exactly when the
-  standard form shows it, and **More** opens the full standard form on the same
-  draft for the rest.
+- The Money layout leaves nothing of the standard form out, so it needs no
+  More button: Status sits beside Tags, the Recent quick-fill beside Pay to,
+  the delivery panel under the caption, the converted amount and rate under
+  Amount, and the Transfer tab draws the standard transfer fields (its
+  cross-currency "Amount Received" included). The save choices keep the
+  model's meaning in Money's words: Enter, Enter & New, Save & Share.
+- The docked form is the one `TransactionForm` drawn outside a dialog; it is a
+  named exception in `frontend/src/components/form-modal-size.guard.test.ts`
+  (`DOCKED_HOSTS`), which still requires the page's dialog to use the shared
+  size (agreed 2026-12-20).
 - The guided tours point at the form (`requires: 'transactionEntry'` in
   `frontend/src/lib/tours/definitions/`). The Money layout carries the same
   `data-tour-id` anchors on its equivalent fields, or a step skips silently.

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, render, screen, within, fireEvent, act } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { useDensityStore } from '@/store/densityStore';
+import { useTransactionEntryStore } from '@/store/transactionEntryStore';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 import { useAuthStore } from '@/store/authStore';
@@ -532,6 +533,27 @@ describe('Money register, Microsoft Money layout', () => {
     fireEvent.click(topLine);
     expect(useDensityStore.getState().densities.transactions).toBe('compact');
     expect(screen.queryByTitle('Toggle row density')).toBeNull();
+  });
+
+  it('offers the Transaction Form toggle only where the host asks for it', () => {
+    const toolbar = { showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() };
+    useTransactionEntryStore.setState({ mode: 'inline' });
+    try {
+      const { unmount } = renderList(toolbar);
+      expect(screen.queryByRole('button', { name: 'Transaction Form' })).toBeNull();
+      unmount();
+
+      renderList({ ...toolbar, moneyEntryToggle: true });
+      const toggle = screen.getByRole('button', { name: 'Transaction Form' });
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(toggle);
+      expect(useTransactionEntryStore.getState().mode).toBe('form');
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(toggle);
+      expect(useTransactionEntryStore.getState().mode).toBe('inline');
+    } finally {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+    }
   });
 
   it.each([

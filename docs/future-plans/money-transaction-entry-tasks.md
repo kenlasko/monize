@@ -19,18 +19,18 @@ tests per stage, and `npm run test:changed` once per stage.
 
 ## Stage 2: the toggle, the docked Money form and the split dialog
 
-- [ ] `frontend/src/store/transactionEntryStore.ts` (`monize-transaction-entry`,
+- [x] `frontend/src/store/transactionEntryStore.ts` (`monize-transaction-entry`,
       `'inline' | 'form'`, default `'inline'`) and its line in
       `PERSISTED_STORE_KEYS`.
-- [ ] The Transaction Form toggle button in `MoneyRegisterViewToggle`.
-- [ ] `variants/TransactionFormMoney.tsx`: tabs Withdrawal / Deposit /
+- [x] The Transaction Form toggle button in `MoneyRegisterViewToggle`.
+- [x] `variants/TransactionFormMoney.tsx`: tabs Withdrawal / Deposit /
       Transfer, New, Amount, Date, Pay to, Category + Split, Memo, Account,
-      Number, Tags, Attachments, Warranties, Enter, Cancel, More; tour anchors
-      carried over.
-- [ ] `variants/MoneySplitDialog.tsx` over `SplitTransactionFields`.
-- [ ] The Transactions page docks the Money form at 1536px and up in Form
+      Number, Tags, Status, Attachments, Warranties, Enter, Cancel; tour
+      anchors carried over. No More: the layout leaves nothing out.
+- [x] `variants/MoneySplitDialog.tsx` over `SplitTransactionFields`.
+- [x] The Transactions page docks the Money form at 1536px and up in Form
       mode, and opens it in the dialog below that.
-- [ ] Tests from plan section 7, stage 2.
+- [x] Tests from plan section 7, stage 2.
 
 ## Stage 3: the inline entry row
 

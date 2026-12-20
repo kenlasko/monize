@@ -2349,7 +2349,6 @@ describe("a dialog is titled through Modal, not by a hand-rolled heading", () =>
     "/src/components/settings/ai/ProviderConfigForm.tsx",
     "/src/components/transactions/CurrencyPickerButton.tsx",
     "/src/components/transactions/TransactionActionSheet.tsx",
-    "/src/components/transactions/TransactionForm.tsx",
     "/src/components/ui/ConfirmDialog.tsx",
     "/src/components/ui/UnsavedChangesDialog.tsx",
     "/src/components/ui/row-actions/RowActionSheet.tsx",

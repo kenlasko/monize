@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "[XX-Scheduled transaction created-XX]",
       "investmentLinked": "[XX-This transaction is linked to an investment. Opening in Investments page.-XX]"
-    }
+    },
+    "dockedFormLabel": "[XX-Transaction form-XX]"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "[XX-Register view-XX]",
       "topLineOnly": "[XX-Top Line Only-XX]",
-      "allDetails": "[XX-All Details-XX]"
+      "allDetails": "[XX-All Details-XX]",
+      "transactionForm": "[XX-Transaction Form-XX]",
+      "transactionFormHelp": "[XX-Enter transactions in a form beside the register, rather than in the register itself-XX]"
     }
   },
   "row": {
@@ -610,7 +613,25 @@
     },
     "conversionLockedNote": "[XX-This transfer belongs to a split transaction or to another owner's account, so it can only stay a transfer here. Change it from the split or delete it and create the entry you want.-XX]",
     "modeGroupLabel": "[XX-Kind of transaction-XX]",
-    "entryHint": "[XX-Tab steps through the fields. Esc closes.-XX]"
+    "entryHint": "[XX-Tab steps through the fields. Esc closes.-XX]",
+    "money": {
+      "typeLabel": "[XX-Transaction type-XX]",
+      "withdrawal": "[XX-Withdrawal-XX]",
+      "deposit": "[XX-Deposit-XX]",
+      "transfer": "[XX-Transfer-XX]",
+      "new": "[XX-New-XX]",
+      "newCaption": "[XX-New Transaction-XX]",
+      "editCaption": "[XX-Edit Transaction-XX]",
+      "payTo": "[XX-Pay to-XX]",
+      "receivedFrom": "[XX-From-XX]",
+      "memo": "[XX-Memo-XX]",
+      "enter": "[XX-Enter-XX]",
+      "enterAndNew": "[XX-Enter & New-XX]",
+      "split": "[XX-Split-XX]",
+      "splitCategory": "[XX-{count, plural, one {Split (# line)} other {Split (# lines)}}-XX]",
+      "splitDialogTitle": "[XX-Split Transaction-XX]",
+      "splitDone": "[XX-OK-XX]"
+    }
   },
   "splitEditor": {
     "header": "[XX-Split Details-XX]",

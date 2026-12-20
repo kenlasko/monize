@@ -176,6 +176,15 @@ function counterpartChecked(transaction: Transaction): boolean {
 }
 
 export interface TransactionFormProps {
+  /**
+   * How the form is drawn. `money` is Microsoft Money's transaction form
+   * (Withdrawal / Deposit / Transfer tabs, Split in a dialog), which the Money
+   * style's Transactions page asks for in its Form entry mode; everything else
+   * is the standard layout. Both draw over the same model and save through it.
+   */
+  layout?: 'standard' | 'money';
+  /** The Money layout's New button: start a new entry in place of this one. */
+  onNew?: () => void;
   transaction?: Transaction;
   duplicateFrom?: Transaction;
   defaultAccountId?: string;
