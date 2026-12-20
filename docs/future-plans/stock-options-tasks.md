@@ -33,27 +33,28 @@ task, check `git log --oneline --all` for work that shipped without its box.
 
 ## Phase 2 -- traded trades and expiry
 
-- [ ] `EXPIRATION` in `applyActionToQuantity` and the four folds: a long
+- [x] `EXPIRATION` in `applyActionToQuantity` and the four folds: a long
       realizes minus its basis, a written position its credit (spec table A
       and D), through a helper outside the guard's SPLIT window.
-- [ ] The four trades through their bases in every fold; `SELL_TO_OPEN`
+- [x] The four trades through their bases in every fold; `SELL_TO_OPEN`
       read as a short opener everywhere `SHORT_SELL` is.
-- [ ] Oversell rules of spec section 7.
-- [ ] Migration adding `EXPIRATION` (and, in phase 3, `EXERCISE` and
+- [x] Oversell rules of spec section 7.
+- [x] Migration adding `EXPIRATION` (and, in phase 3, `EXERCISE` and
       `ASSIGNMENT`) to `investment_action`.
-- [ ] Refusals of spec section 6.2 for `EXPIRATION`, `EXERCISE` and
-      `ASSIGNMENT` (only on an `OPTION` security), in the write transaction,
-      on every entry point (form, bulk, AI, MCP).
-- [ ] Cash impact, income and category surfaces unchanged for the new
+- [x] Refusals of spec section 6.2 for `EXPIRATION` (only on an `OPTION`
+      security), in the write transaction, on every entry point (form, bulk,
+      AI, MCP); `EXERCISE` and `ASSIGNMENT` get theirs with their writer in
+      phase 3.
+- [x] Cash impact, income and category surfaces unchanged for the new
       actions (a spec per surface proves it).
-- [ ] Transaction form: the seven actions offered on an `OPTION` security
+- [x] Transaction form: the seven actions offered on an `OPTION` security
       only, a Contracts field writing units; AI and MCP tool schemas;
       split and scheduled refusals.
-- [ ] Holdings and portfolio: contracts display, "Expired, still open"
+- [x] Holdings and portfolio: contracts display, "Expired, still open"
       with the closing actions, a missing price named per spec section 11.
-- [ ] `docs/system-invariants.md`: INV-OPTION-001 (SO-1) and -002 (SO-2)
+- [x] `docs/system-invariants.md`: INV-OPTION-001 (SO-1) and -002 (SO-2)
       with `docs/verification-contract.md` rows.
-- [ ] Gates: as phase 1 without the migration ones; plus
+- [x] Gates: as phase 1 without the migration ones; plus
       `test:unit -- position-basis-replay holdings investment-replay
       investment-report-data`.
 

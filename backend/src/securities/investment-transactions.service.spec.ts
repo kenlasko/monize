@@ -34,6 +34,7 @@ import {
   InvestmentTransactionCharge,
 } from "./entities/investment-transaction-charge.entity";
 import { Category } from "../categories/entities/category.entity";
+import { Security } from "./entities/security.entity";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import { isTransactionInFuture, todayYMD } from "../common/date-utils";
@@ -67,6 +68,7 @@ describe("InvestmentTransactionsService", () => {
   let transactionRepository: Record<string, jest.Mock>;
   let transactionSplitRepository: Record<string, jest.Mock>;
   let userPreferenceRepository: Record<string, jest.Mock>;
+  let securityRepository: Record<string, jest.Mock>;
   let accountsService: Record<string, jest.Mock>;
   let portfolioCalculationService: Record<string, jest.Mock>;
   let transactionsService: Record<string, jest.Mock>;
@@ -421,6 +423,8 @@ describe("InvestmentTransactionsService", () => {
     categoryRepository = {
       find: jest.fn().mockResolvedValue([]),
     };
+    // Read by an EXPIRATION write for the security's type (stock-options 7).
+    securityRepository = { findOne: jest.fn().mockResolvedValue(null) };
 
     const mocks = createScopedDbMocks([
       [InvestmentTransaction, investmentTransactionsRepository],
@@ -434,6 +438,7 @@ describe("InvestmentTransactionsService", () => {
       // category name (docs/specs/investment-charges.md).
       [InvestmentTransactionCharge, chargeRepository],
       [Category, categoryRepository],
+      [Security, securityRepository],
     ]);
     dataSource = mocks.dataSource;
     // Reuse the direct-manager behaviours the spec already defines.
@@ -2387,6 +2392,255 @@ describe("InvestmentTransactionsService", () => {
         "it.fundingAccount",
         "fundingAccount",
       );
+    });
+  });
+
+  /**
+   * Invariant: an option's expiry closes exactly the position open before it,
+   * on an OPTION security, moving no cash (stock-options spec 7, SO-2).
+   * Canonical adversarial input: a rejected command that already wrote.
+   * Minimal mutation: drop the `resolveExpirationWrite` call in `create` or
+   * `update`; the refusals below then reach `save`.
+   */
+  describe("EXPIRATION (stock-options spec 7)", () => {
+    const optionSecurity = {
+      id: securityId,
+      symbol: "AAPL C150",
+      securityType: "OPTION",
+    };
+    const ledger = (
+      id: string,
+      action: InvestmentAction,
+      quantity: number,
+      transactionDate: string,
+    ) => ({
+      id,
+      action,
+      quantity,
+      transactionDate,
+      createdAt: new Date(`${transactionDate}T12:00:00Z`),
+    });
+    const expiryDto = {
+      accountId,
+      securityId,
+      action: InvestmentAction.EXPIRATION,
+      transactionDate: "2025-03-21",
+    };
+
+    beforeEach(() => {
+      accountsService.findOne.mockImplementation((uid: string, aid: string) => {
+        if (aid === accountId) return Promise.resolve(mockInvestmentAccount);
+        if (aid === cashAccountId) return Promise.resolve(mockCashAccount);
+        return Promise.reject(new NotFoundException("Account not found"));
+      });
+      securityRepository.findOne.mockResolvedValue(optionSecurity);
+      investmentTransactionsRepository.find.mockResolvedValue([
+        ledger("a", InvestmentAction.BUY_TO_OPEN, 200, "2025-01-01"),
+        ledger("b", InvestmentAction.SELL_TO_CLOSE, 100, "2025-02-01"),
+      ]);
+    });
+
+    describe("create", () => {
+      beforeEach(() => {
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            ...mockBuyTransaction,
+            action: InvestmentAction.EXPIRATION,
+          }),
+        );
+      });
+
+      it("stores the position open before it as the quantity, with no price, total or cash", async () => {
+        await service.create(userId, expiryDto);
+
+        expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            action: InvestmentAction.EXPIRATION,
+            quantity: 100,
+            price: null,
+            commission: 0,
+            totalAmount: 0,
+          }),
+        );
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        [
+          "a security that is not an option",
+          () =>
+            securityRepository.findOne.mockResolvedValue({
+              ...optionSecurity,
+              securityType: "STOCK",
+            }),
+          {},
+          /type Option/,
+        ],
+        [
+          "a flat position",
+          () =>
+            investmentTransactionsRepository.find.mockResolvedValue([
+              ledger("a", InvestmentAction.BUY_TO_OPEN, 100, "2025-01-01"),
+              ledger("b", InvestmentAction.SELL_TO_CLOSE, 100, "2025-02-01"),
+            ]),
+          {},
+          /No position in AAPL C150/,
+        ],
+        ["a mismatched quantity", () => undefined, { quantity: 200 }, /100/],
+        ["a price", () => undefined, { price: 0.05 }, /moves no cash/],
+        // The charge plan refuses it first, as for every action that takes none.
+        [
+          "a commission",
+          () => undefined,
+          { commission: 0.65 },
+          /take no fees or taxes/,
+        ],
+      ])(
+        "refuses %s before writing anything",
+        async (_label, stage, extra, message) => {
+          stage();
+
+          await expect(
+            service.create(userId, { ...expiryDto, ...extra }),
+          ).rejects.toThrow(message);
+          expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+          expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+          expect(accountsService.updateBalance).not.toHaveBeenCalled();
+        },
+      );
+
+      it("is refused inside a split", async () => {
+        await expect(
+          service.createEmbeddedForSplit(
+            mockQueryRunner.manager as never,
+            userId,
+            "2025-03-21",
+            "split-1",
+            accountId,
+            cashAccountId,
+            { action: InvestmentAction.EXPIRATION, securityId },
+          ),
+        ).rejects.toThrow(/not allowed inside a split/);
+      });
+    });
+
+    describe("update", () => {
+      // A fresh row per test: the service assigns onto the row it read.
+      const existingExpiry = () =>
+        ({
+          ...mockBuyTransaction,
+          action: InvestmentAction.EXPIRATION,
+          transactionId: null,
+          quantity: 100,
+          price: null,
+          commission: 0,
+          totalAmount: 0,
+          transactionDate: "2025-03-21",
+          createdAt: new Date("2025-03-21T12:00:00Z"),
+        }) as unknown as InvestmentTransaction;
+
+      beforeEach(() => {
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder(existingExpiry()),
+        );
+      });
+
+      it("re-derives the quantity when the date moves before a closing sale", async () => {
+        investmentTransactionsRepository.find.mockResolvedValue([
+          ledger("a", InvestmentAction.BUY_TO_OPEN, 200, "2025-01-01"),
+          ledger("b", InvestmentAction.SELL_TO_CLOSE, 100, "2025-02-01"),
+          {
+            ...ledger(
+              transactionId,
+              InvestmentAction.EXPIRATION,
+              100,
+              "2025-03-21",
+            ),
+          },
+        ]);
+
+        await service.update(userId, transactionId, {
+          transactionDate: "2025-01-15",
+        });
+
+        expect(mockQueryRunner.manager.save).toHaveBeenCalledWith(
+          expect.objectContaining({
+            action: InvestmentAction.EXPIRATION,
+            transactionDate: "2025-01-15",
+            quantity: 200,
+            price: null,
+            totalAmount: 0,
+          }),
+        );
+      });
+
+      it("takes the form's resent quantity as no request", async () => {
+        await service.update(userId, transactionId, {
+          quantity: 100,
+          description: "expired worthless",
+        });
+
+        expect(mockQueryRunner.manager.save).toHaveBeenCalledWith(
+          expect.objectContaining({ quantity: 100 }),
+        );
+      });
+
+      it("refuses a quantity that differs from the position, before writing", async () => {
+        await expect(
+          service.update(userId, transactionId, { quantity: 50 }),
+        ).rejects.toThrow(/closes the whole position/);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses an edit onto a security that is not an option", async () => {
+        securityRepository.findOne.mockResolvedValue({
+          ...optionSecurity,
+          securityType: "STOCK",
+        });
+
+        await expect(
+          service.update(userId, transactionId, { description: "x" }),
+        ).rejects.toThrow(/type Option/);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+    });
+
+    const previewInput = {
+      accountId,
+      action: InvestmentAction.EXPIRATION,
+      transactionDate: "2025-03-21",
+      securityQuery: "AAPL C150",
+    };
+    const stagePreview = () => {
+      securitiesService.resolveBySymbolOrName.mockResolvedValue({
+        match: { ...mockSecurity, ...optionSecurity },
+        candidates: [],
+      });
+      securitiesService.findOne.mockResolvedValue({
+        ...mockSecurity,
+        ...optionSecurity,
+      });
+    };
+
+    it("previews the derived quantity the commit would store", async () => {
+      stagePreview();
+      const preview = await service.previewCreateInvestmentTransaction(
+        userId,
+        previewInput,
+      );
+
+      expect(preview).toEqual(
+        expect.objectContaining({ quantity: 100, totalAmount: 0 }),
+      );
+    });
+
+    it("refuses a preview of an expiry on a flat position", async () => {
+      stagePreview();
+      investmentTransactionsRepository.find.mockResolvedValue([]);
+
+      await expect(
+        service.previewCreateInvestmentTransaction(userId, previewInput),
+      ).rejects.toThrow(/No position/);
     });
   });
 

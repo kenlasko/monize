@@ -169,6 +169,10 @@ import {
   DEFAULT_INVESTMENT_TRANSACTION_SORT,
   InvestmentTransactionSort,
 } from "./investment-register-order";
+import {
+  isExpirationAction,
+  resolveExpirationWrite,
+} from "./option-expiration-write";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
 
@@ -1690,6 +1694,21 @@ export class InvestmentTransactionsService {
       // A deactivated security takes no new rows until it is activated (#2323).
       await assertSecuritiesActiveIn(manager, userId, [createDto.securityId]);
 
+      // An expiry closes the whole position on an OPTION security, and its
+      // quantity is the server's (docs/specs/stock-options.md section 7):
+      // refused here, before anything is written.
+      const expiry = isExpirationAction(createDto.action)
+        ? await resolveExpirationWrite(manager, userId, {
+            securityId: createDto.securityId,
+            accountId: createDto.accountId,
+            transactionDate: createDto.transactionDate,
+            quantity: createDto.quantity,
+            price: createDto.price,
+            commission,
+            fundingAccountId: createDto.fundingAccountId,
+          })
+        : null;
+
       await options.beforeWrite?.(manager);
 
       // A removal the account cannot cover (OVER_REMOVAL,
@@ -1762,11 +1781,11 @@ export class InvestmentTransactionsService {
         fundingAccountId: createDto.fundingAccountId || null,
         action: createDto.action,
         transactionDate: createDto.transactionDate,
-        quantity: createDto.quantity ?? 0,
+        quantity: expiry ? expiry.quantity : (createDto.quantity ?? 0),
         // Null, not zero. The column is nullable so "no price was given" and
         // "it cost nothing" stay two different rows; `?? 0` made every
         // unpriced action indistinguishable from a free one downstream.
-        price,
+        price: expiry ? null : price,
         commission,
         incomeCategoryId,
         totalAmount,
@@ -2227,7 +2246,7 @@ export class InvestmentTransactionsService {
     // descriptor, and the persisted row all carry identical values (and the
     // confirm-time DTO validation, which caps decimal places, never trips on a
     // value the user already approved).
-    const quantity =
+    let quantity =
       input.quantity !== undefined && input.quantity !== null
         ? roundToDecimals(Number(input.quantity), 8)
         : null;
@@ -2287,6 +2306,36 @@ export class InvestmentTransactionsService {
     );
     this.assertAccruedInterestAllowed(input.action, suppliedInterest, false);
 
+    // An expiry's rules and derived quantity, by the commit's own resolution
+    // (docs/specs/stock-options.md section 7). On an edit, a quantity or price
+    // equal to the stored one is the row resent, not a request, as
+    // `update()` reads it.
+    const editingStored =
+      input.editing && input.editing.action === input.action
+        ? input.editing.stored
+        : undefined;
+    const expiry = isExpirationAction(input.action)
+      ? await withScopedDb(this.dataSource, (m) =>
+          resolveExpirationWrite(m, userId, {
+            securityId: security?.id ?? null,
+            accountId: input.accountId,
+            transactionDate: input.transactionDate,
+            quantity:
+              editingStored && quantity === editingStored.quantity
+                ? undefined
+                : quantity,
+            price:
+              input.editing && input.price === input.editing.stored?.price
+                ? undefined
+                : input.price,
+            commission,
+            fundingAccountId: input.fundingAccountId ?? null,
+            rowId: input.editing?.transactionId ?? null,
+          }),
+        )
+      : null;
+    if (expiry) quantity = expiry.quantity;
+
     // The series the commit will store, resolved by the same function and
     // refused the same way (INV-BOND-007), so the person is not asked to confirm
     // what cannot be written. An edit that changes none of the security, the
@@ -2317,7 +2366,7 @@ export class InvestmentTransactionsService {
     // what it pays into returned principal and interest, so the interest is not
     // booked as a capital gain (INV-BOND-009). A preview is the commit's code.
     let suppliedPrice: number | null =
-      input.price !== undefined && input.price !== null
+      !expiry && input.price !== undefined && input.price !== null
         ? roundToDecimals(Number(input.price), INVESTMENT_PRICE_DECIMALS)
         : null;
     let suppliedTotal = input.totalAmount;
@@ -5752,6 +5801,36 @@ export class InvestmentTransactionsService {
         updateDto.securityId,
       ]);
 
+      // An expiry is held to its rules against the row as it will be, before
+      // the reversal writes anything (docs/specs/stock-options.md section 7).
+      // Its quantity is re-derived on every edit, so a moved date closes the
+      // position of its new date. A quantity the form resends unchanged is
+      // not a request; one that differs from the stored value is checked.
+      const expiry = isExpirationAction(nextAction)
+        ? await resolveExpirationWrite(manager, userId, {
+            securityId:
+              updateDto.securityId !== undefined
+                ? updateDto.securityId
+                : transaction.securityId,
+            accountId: updateDto.accountId ?? transaction.accountId,
+            transactionDate:
+              updateDto.transactionDate ?? transaction.transactionDate,
+            quantity:
+              updateDto.quantity !== undefined &&
+              (priorAction !== nextAction ||
+                Number(updateDto.quantity) !== Number(priorQuantity))
+                ? updateDto.quantity
+                : undefined,
+            price: updateDto.price,
+            commission: chargePlan.commission,
+            fundingAccountId:
+              updateDto.fundingAccountId !== undefined
+                ? updateDto.fundingAccountId || null
+                : transaction.fundingAccountId,
+            rowId: transaction.id,
+          })
+        : null;
+
       const bondGuard = await beginBondWriteGuard(manager, userId, [
         oldSecurityId,
         updateDto.securityId,
@@ -5980,6 +6059,13 @@ export class InvestmentTransactionsService {
             "Split ratio (quantity) must be greater than zero",
           ),
         );
+      }
+
+      // An expiry stores the units it closes, no price and no total.
+      if (expiry) {
+        transaction.quantity = expiry.quantity;
+        transaction.price = null;
+        transaction.totalAmount = 0;
       }
 
       // Checked against the row as it will be, after the assignments above, so

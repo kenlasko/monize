@@ -72,6 +72,8 @@ implied.
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
 | INV-HOLDING-002 | Every view replays the ledger the same way | enforced |
 | INV-HOLDING-003 | A deactivated security's investment ledger does not change | enforced |
+| INV-OPTION-001 | A traded option trade moves cash, units and basis exactly as its base action | enforced |
+| INV-OPTION-002 | An option's expiry closes exactly the position open before it, at zero, moving no cash | enforced |
 | INV-TRANSFER-001 | A transfer's two legs share the VOID boundary and one balance decision | enforced |
 | INV-ACCOUNTDELETE-001 | An account delete refuses rather than takes a ledger row or a schedule naming the account with it | partial |
 | INV-SPLITFX-001 | A cross-currency split transfer line credits its stated received amount at the implied rate, or the market conversion | enforced |
@@ -1427,6 +1429,90 @@ transactions deleted afterwards, which left shares on an inactive security,
 and the Securities list hid Activate whenever shares were held. Both halves
 are fixed: Activate is always offered on an inactive security (the recovery
 path for data already in that state), and the write that caused it is refused.
+
+### INV-OPTION-001 -- an option trade acts as its base action
+
+```text
+Statement           BUY_TO_OPEN, SELL_TO_CLOSE, SELL_TO_OPEN and BUY_TO_CLOSE move
+                    cash, units and cost basis exactly as BUY, SELL, SHORT_SELL
+                    and BUY_TO_COVER do. Writing an option (SELL_TO_OPEN) opens
+                    a short position as a short sale does; closing it
+                    (BUY_TO_CLOSE) covers it. The quantity is units of the
+                    underlying (contracts x contract size), the price the
+                    per-unit premium. They are allowed on any security.
+                    docs/specs/stock-options.md SO-1.
+Source of truth     investment_transactions rows; the action's base.
+Enforcement         baseInvestmentAction (securities/investment-replay.util.ts)
+                    maps each to its base, so applyActionToQuantity,
+                    acquisitionCost, computeInvestmentCashImpact and the
+                    invested-flow table read the base. SHORT_OPENING_ACTIONS
+                    names the actions that open a short (SHORT_SELL,
+                    SELL_TO_OPEN), read by the four basis folds and the oversell
+                    check in place of a comparison with SHORT_SELL.
+Concurrency scope   holding (the holdings advisory lock of the write)
+Retry semantics     as any investment write
+Crash semantics     as any investment write: one transaction
+Failure response    --
+Required tests      unit: truth tables A and D row for row in
+                    position-basis-replay.spec.ts, holdings.service.spec.ts and
+                    investment-report-data.service.spec.ts; the refinement and
+                    flow-kind tables in investment-replay.util.spec.ts.
+Status              enforced
+```
+
+### INV-OPTION-002 -- an expiry closes exactly the position before it
+
+```text
+Statement           An EXPIRATION row is allowed only on a security typed
+                    OPTION. Its quantity is the absolute position in its account
+                    and security just before it in replay order, derived by the
+                    server: a request may omit it, and one stating another
+                    figure, or a flat position, is refused before anything is
+                    written. It takes no price, commission, charge line or
+                    funding account, stores a total of 0 and moves no cash. It
+                    closes the position at zero: a long realizes minus its
+                    remaining basis, a written one realizes its remaining
+                    credit, and an unknown basis gives an unknown gain, never
+                    zero. No edit may leave a stored EXPIRATION closing anything
+                    but exactly the position before it. It is refused in a split
+                    and on a schedule. Nothing records an expiry without a
+                    person, and an open position past its expiration date is
+                    valued as missing a price on every valuation surface.
+                    docs/specs/stock-options.md SO-2, SO-5, sections 7.1 and 11.
+Source of truth     investment_transactions rows in INVESTMENT_REPLAY_ORDER;
+                    securities.security_type and expiration_date.
+Enforcement         resolveExpirationWrite (securities/option-expiration-write.ts),
+                    called in the write's transaction by
+                    InvestmentTransactionsService create, update and the
+                    preview, which the AI assistant, MCP and createBulk also
+                    reach. EMBEDDED_INVESTMENT_SPLIT_ACTIONS leaves it out,
+                    UNSCHEDULABLE_ACTIONS holds it. The folds share
+                    expirePosition / expiryRealizedGain
+                    (securities/option-expiry.util.ts).
+                    validateNoNegativeHoldingsHistory refuses a history in which
+                    an EXPIRATION's quantity differs from the position before
+                    it. isOptionPastExpiry decides "no current price" for every
+                    valuation reader. No cron or read path writes an option row.
+Concurrency scope   holding (the holdings advisory lock of the write)
+Retry semantics     as any investment write. A repeated create of the same
+                    expiry is refused: resolveExpirationWrite finds the
+                    position before it flat, because the first expiry is on or
+                    before its date. One dated earlier than a stored expiry
+                    leaves that one closing nothing, which the oversell check
+                    refuses.
+Crash semantics     one transaction: refused before any write
+Failure response    400, naming the security and the date (and the derived
+                    quantity, in the person's number format, on a mismatch)
+Required tests      unit: option-expiration-write.spec.ts (each refusal, the
+                    derived quantity, a moved date); investment-transactions
+                    .service.spec.ts (create and update refuse before save,
+                    split and preview); holdings.service.spec.ts (rebuild,
+                    as-of, oversell); option-expiry.util.spec.ts (the expired
+                    flag across time zones); one test per valuation surface.
+                    PG integration: investment-transactions.integration.spec.ts
+                    writes an expiry and reads the holding back closed.
+Status              enforced
+```
 
 ### INV-TRANSFER-001 -- both legs, one decision
 

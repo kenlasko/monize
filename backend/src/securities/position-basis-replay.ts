@@ -14,6 +14,7 @@ import {
   SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
 import { usableRowRate } from "./investment-row-fx.util";
+import { expirePosition, expiryRealizedGain } from "./option-expiry.util";
 
 /**
  * The one fold of a position's cost basis (`docs/specs/realized-gain-basis-and-currency.md`).
@@ -608,6 +609,11 @@ export function replayPositionBasis(
         };
         break;
       }
+      case InvestmentAction.EXPIRATION:
+        // An expired option closes at zero (`docs/specs/stock-options.md`
+        // SO-2): a long realizes minus its basis, a written one its credit.
+        expireOption(tx, position, step, quantity);
+        break;
       default:
         // SPLIT scales the quantity and keeps the total cost; the cash actions
         // move no shares.
@@ -691,4 +697,48 @@ function coverShort(
       gap === null && coverCost !== null ? creditRelieved - coverCost : null,
   };
   if (gap === "transferred_basis_unknown") position.basisGap ??= gap;
+}
+
+/**
+ * An `EXPIRATION` (`docs/specs/stock-options.md` SO-2, tables A and D): the
+ * position closes at zero, dated the row's date with its quantity. A long
+ * realizes `0 - basis relieved`, exactly as a sale at a price of 0 would; a
+ * written position realizes the credit it relieves, as a cover costing 0
+ * would. Nothing is paid or received. A basis or credit the replay does not
+ * know (a gap, a moved short's credit still pending, a position below zero
+ * only because history oversold it) leaves the gain unknown, never 0.
+ */
+function expireOption(
+  tx: InvestmentTransaction,
+  position: Entry,
+  step: ReplayStep,
+  quantity: number,
+): void {
+  const effect = expirePosition(
+    position.quantity,
+    position.costBasis,
+    quantity,
+  );
+  position.quantity = applyActionToQuantity(
+    position.quantity,
+    tx.action,
+    quantity,
+  );
+  if (effect.side === "none") return;
+  position.costBasis = effect.costBasis;
+  const gap: ReplayedBasisGap | null =
+    position.basisGap ??
+    (effect.side === "short" && position.creditPending
+      ? "transferred_basis_unknown"
+      : null) ??
+    (effect.side === "short" && !position.short
+      ? "quantity_only_action"
+      : null);
+  step.disposal = {
+    basisRelieved: effect.side === "long" ? effect.relieved : 0,
+    proceeds: effect.side === "long" ? 0 : effect.relieved,
+    settledProceeds: effect.side === "long" ? 0 : effect.relieved,
+    gap,
+    realizedGain: gap === null ? expiryRealizedGain(effect) : null,
+  };
 }

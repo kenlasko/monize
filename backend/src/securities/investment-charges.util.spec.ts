@@ -158,6 +158,11 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
         income: false,
         distribution: false,
       },
+      [InvestmentAction.EXPIRATION]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
       [InvestmentAction.INTEREST]: {
         lines: true,
         income: true,

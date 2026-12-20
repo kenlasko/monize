@@ -56,6 +56,11 @@ import {
   orderTransferOutBeforeIn,
   isUnknownCostShareMovement,
 } from "./investment-replay.util";
+import {
+  ExpiringSecurity,
+  isExpiredOpenOption,
+  isOptionPastExpiry,
+} from "./option-expiry.util";
 import { stripBrokerageSuffix } from "../accounts/account-name.util";
 import { disposalInReporting } from "./disposal-in-reporting";
 import {
@@ -1781,6 +1786,8 @@ export class PortfolioCalculationService {
         symbol: string | null;
         securityName: string | null;
         securityCurrencyCode: string | null;
+        /** What `isOptionPastExpiry` reads: an expired option has no boundary price. */
+        security: ExpiringSecurity | null;
         txs: InvestmentTransaction[];
       }
     >();
@@ -1797,6 +1804,7 @@ export class PortfolioCalculationService {
           symbol: tx.security?.symbol ?? null,
           securityName: tx.security?.name ?? null,
           securityCurrencyCode: tx.security?.currencyCode ?? null,
+          security: tx.security ?? null,
           txs: [],
         };
         groups.set(groupKey, group);
@@ -1964,6 +1972,7 @@ export class PortfolioCalculationService {
           group.securityId,
           priceLookupStart,
           allPrices,
+          group.security,
         );
         const startValue = await boundaryValue(
           startQuantity,
@@ -2022,6 +2031,7 @@ export class PortfolioCalculationService {
             group.securityId,
             tx.transactionDate,
             allPrices,
+            group.security,
           );
           const units = Math.abs(Number(tx.quantity) || 0);
           for (const [into, target] of [
@@ -2181,6 +2191,32 @@ export class PortfolioCalculationService {
               }
               break;
             }
+            case InvestmentAction.EXPIRATION: {
+              // An expired option closes at zero with no cash: no flow, and
+              // the gain the replay realized (minus a long's basis, a written
+              // position's credit; stock-options SO-2).
+              const expired = step.disposal;
+              if (!expired) break;
+              if (expired.realizedGain === null) {
+                flows.realizedKnown = false;
+              } else {
+                flows.realized.addConverted(expired.realizedGain);
+                flows.knownRealized.addConverted(expired.realizedGain);
+              }
+              const gain =
+                expired.realizedGain === null
+                  ? null
+                  : disposalInReporting(expired, stepRep?.disposal)
+                      .realizedGain;
+              if (gain === null) {
+                flowsRep.realizedKnown = false;
+                if (expired.realizedGain !== null) lacksReplayRate();
+              } else {
+                flowsRep.realized.addConverted(gain);
+                flowsRep.knownRealized.addConverted(gain);
+              }
+              break;
+            }
             case InvestmentAction.ADD_SHARES:
             case InvestmentAction.REMOVE_SHARES:
               // A priced Add Shares is capital put in at the market value on
@@ -2207,6 +2243,7 @@ export class PortfolioCalculationService {
           group.securityId,
           periodEnd,
           allPrices,
+          group.security,
         );
         const endValue = await boundaryValue(
           endQuantity,
@@ -2571,6 +2608,11 @@ export class PortfolioCalculationService {
     const unpricedCostTotal = new FxAggregate();
     const unpricedSecurityIds = new Set<string>();
     const holdingsWithValues: HoldingWithMarketValue[] = [];
+    // The person's own day decides which option is past its expiry, the day
+    // the price read withheld its close on.
+    const today = await withScopedDb(this.dataSource, (m) =>
+      userTodayYMD(m, userId),
+    );
 
     for (const h of holdings) {
       if (Math.abs(Number(h.quantity)) < 0.0001) continue;
@@ -2751,6 +2793,9 @@ export class PortfolioCalculationService {
         marketValueDefaultCurrency,
         gainLoss,
         gainLossPercent,
+        contractSize: h.security.contractSize ?? null,
+        expirationDate: h.security.expirationDate ?? null,
+        expiredOpenOption: isExpiredOpenOption(h.security, quantity, today),
       });
     }
 
@@ -3663,13 +3708,17 @@ export class PortfolioCalculationService {
   }
 
   /**
-   * Look up the price for a security on or before a given date using binary search.
+   * Look up the price for a security on or before a given date using binary
+   * search. A traded option past its expiry on `date` has none
+   * (`isOptionPastExpiry`, stock-options section 11).
    */
   lookupPrice(
     securityId: string,
     date: string,
     allPrices: Map<string, { date: string; price: number }[]>,
+    security?: ExpiringSecurity | null,
   ): number | null {
+    if (isOptionPastExpiry(security, date)) return null;
     const prices = allPrices.get(securityId);
     if (!prices || prices.length === 0) return null;
 

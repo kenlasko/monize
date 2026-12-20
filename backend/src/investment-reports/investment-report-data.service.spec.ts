@@ -1631,6 +1631,210 @@ describe("InvestmentReportDataService", () => {
     expect(rows[0].values.realizedGains).toBeCloseTo(79.025, 8);
   });
 
+  describe("an option's expiry (stock-options spec 7)", () => {
+    const optionSecurity = {
+      id: "sec1",
+      symbol: "AAA 250117C00060000",
+      name: "Alpha Jan 60 call",
+      securityType: "OPTION",
+      currencyCode: "USD",
+      expirationDate: "2024-04-19",
+    };
+    // The report lists open positions, so each case opens 100 more after the
+    // expiry for the row to be listed; the realized figure is the expiry's.
+    const reopen = () =>
+      makeTx({
+        action: InvestmentAction.BUY_TO_OPEN,
+        transactionDate: "2024-05-01",
+        quantity: 100,
+        price: 1,
+        totalAmount: 100,
+      });
+
+    it("realizes minus the remaining basis when a long's last contracts expire (A, row 3)", async () => {
+      securitiesRepository.find.mockResolvedValue([
+        { ...optionSecurity, expirationDate: "2999-12-31" },
+      ]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 100, averageCost: 1 }),
+      ]);
+      txRepository.find.mockResolvedValue([
+        makeTx({
+          action: InvestmentAction.BUY_TO_OPEN,
+          transactionDate: "2024-01-10",
+          quantity: 200,
+          price: 3.5,
+          commission: 1.3,
+          totalAmount: 701.3,
+        }),
+        makeTx({
+          action: InvestmentAction.SELL_TO_CLOSE,
+          transactionDate: "2024-03-01",
+          quantity: 100,
+          price: 5,
+          commission: 0.65,
+          totalAmount: 499.35,
+        }),
+        makeTx({
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2024-04-19",
+          quantity: 100,
+          price: null,
+          totalAmount: 0,
+        }),
+        reopen(),
+      ]);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-06-10", close_price: "1" }),
+      ]);
+
+      const { rows } = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      // 148.70 on the close, then -350.65 on the expiry.
+      expect(rows[0].values.realizedGains).toBeCloseTo(148.7 - 350.65, 8);
+    });
+
+    it("realizes the whole credit when a written call expires (D)", async () => {
+      securitiesRepository.find.mockResolvedValue([
+        { ...optionSecurity, expirationDate: "2999-12-31" },
+      ]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 100, averageCost: 1 }),
+      ]);
+      txRepository.find.mockResolvedValue([
+        makeTx({
+          action: InvestmentAction.SELL_TO_OPEN,
+          transactionDate: "2024-01-10",
+          quantity: 100,
+          price: 1.2,
+          commission: 0.65,
+          totalAmount: 119.35,
+        }),
+        makeTx({
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2024-04-19",
+          quantity: 100,
+          price: null,
+          totalAmount: 0,
+        }),
+        reopen(),
+      ]);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-06-10", close_price: "1" }),
+      ]);
+
+      const { rows } = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      expect(rows[0].values.realizedGains).toBeCloseTo(119.35, 8);
+    });
+
+    it("leaves the gain unknown when the expired contracts' basis is unknown", async () => {
+      securitiesRepository.find.mockResolvedValue([
+        { ...optionSecurity, expirationDate: "2999-12-31" },
+      ]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 100, averageCost: 1 }),
+      ]);
+      txRepository.find.mockResolvedValue([
+        // Bought with no price and no total: its cost is unknown.
+        makeTx({
+          action: InvestmentAction.BUY_TO_OPEN,
+          transactionDate: "2024-01-10",
+          quantity: 100,
+          price: null,
+          totalAmount: null,
+        }),
+        makeTx({
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2024-04-19",
+          quantity: 100,
+          price: null,
+          totalAmount: 0,
+        }),
+        reopen(),
+      ]);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-06-10", close_price: "1" }),
+      ]);
+
+      const { rows } = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      expect(rows[0].values.realizedGains).toBeNull();
+    });
+
+    it("values a position still open past its expiry as missing a price", async () => {
+      securitiesRepository.find.mockResolvedValue([optionSecurity]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 100, averageCost: 3.5 }),
+      ]);
+      txRepository.find.mockResolvedValue([
+        makeTx({
+          action: InvestmentAction.BUY_TO_OPEN,
+          transactionDate: "2024-01-10",
+          quantity: 100,
+          price: 3.5,
+          totalAmount: 350,
+        }),
+      ]);
+      // A close stored before the expiry is no price after it.
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-04-18", close_price: "0.05" }),
+        priceRow({ price_date: "2024-04-19", close_price: "0.01" }),
+      ]);
+
+      const result = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      expect(result.rows[0].values.marketValue).toBeNull();
+      expect(result.rows[0].values.change).toBeNull();
+      expect(result.pricesComplete).toBe(false);
+      expect(result.unpricedSymbols).toEqual(["AAA 250117C00060000"]);
+    });
+
+    it("still values it on its expiration date", async () => {
+      securitiesRepository.find.mockResolvedValue([optionSecurity]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 100, averageCost: 3.5 }),
+      ]);
+      txRepository.find.mockResolvedValue([
+        makeTx({
+          action: InvestmentAction.BUY_TO_OPEN,
+          transactionDate: "2024-01-10",
+          quantity: 100,
+          price: 3.5,
+          totalAmount: 350,
+        }),
+      ]);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-04-19", close_price: "0.01" }),
+      ]);
+
+      const result = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-04-19",
+        "USD",
+      );
+      expect(result.rows[0].values.marketValue).toBe(1);
+      expect(result.pricesComplete).toBe(true);
+    });
+  });
+
   it("reads an other expense charged to a position as a cost in its return", async () => {
     securitiesRepository.find.mockResolvedValue([
       {

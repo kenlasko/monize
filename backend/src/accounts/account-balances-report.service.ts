@@ -34,6 +34,7 @@ import { bondHoldingValue } from "../bonds/bond-holding-value";
 import { preferredCurrency } from "../common/default-currency.util";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import { loadProvisionalCounts } from "../common/provisional-count.util";
+import { isOptionPastExpiry } from "../securities/option-expiry.util";
 
 /**
  * One account's worth at the end of a single day.
@@ -377,10 +378,17 @@ export class AccountBalancesReportService {
       asOfDate,
     );
     const heldSecurityIds = heldSecuritiesIn(positions);
-    const [storedPrices, securityCurrencies] = await Promise.all([
-      this.closingPricesAsOf(heldSecurityIds, marketDate),
-      this.securityCurrencies(heldSecurityIds),
-    ]);
+    const facts = await this.securityFacts(heldSecurityIds, marketDate);
+    const securityCurrencies = facts.currencies;
+    // An option past its expiry on the market date has no close: it is not
+    // read, fetched or approximated, so its position is unpriced.
+    const pricedSecurityIds = heldSecurityIds.filter(
+      (id) => !facts.pastExpiry.has(id),
+    );
+    const storedPrices = await this.closingPricesAsOf(
+      pricedSecurityIds,
+      marketDate,
+    );
 
     // Two independent gaps, filled concurrently because neither answer feeds
     // the other: a rate the database never fetched, and a close it never
@@ -402,7 +410,7 @@ export class AccountBalancesReportService {
         }),
         marketDate,
       ),
-      this.pricesForReport(heldSecurityIds, storedPrices, marketDate),
+      this.pricesForReport(pricedSecurityIds, storedPrices, marketDate),
     ]);
 
     const bondValues = await this.bondValuesAsOf(
@@ -1125,16 +1133,46 @@ export class AccountBalancesReportService {
     return prices;
   }
 
-  private async securityCurrencies(
+  /**
+   * Each held security's currency, and which of them are traded options past
+   * their expiry on `day` (`isOptionPastExpiry`): those have no close for the
+   * report, so they are neither read, fetched nor approximated, and their
+   * positions are unpriced (`docs/specs/stock-options.md` section 11).
+   */
+  private async securityFacts(
     securityIds: string[],
-  ): Promise<Map<string, string>> {
-    if (securityIds.length === 0) return new Map();
-    const rows: Array<{ id: string; currency_code: string }> =
-      await this.scopedQuery(
-        `SELECT id, currency_code FROM securities WHERE id = ANY($1::UUID[])`,
-        [securityIds],
-      );
-    return new Map(rows.map((r) => [r.id, r.currency_code]));
+    day: string,
+  ): Promise<{ currencies: Map<string, string>; pastExpiry: Set<string> }> {
+    if (securityIds.length === 0) {
+      return { currencies: new Map(), pastExpiry: new Set() };
+    }
+    const rows: Array<{
+      id: string;
+      currency_code: string;
+      security_type?: string | null;
+      expiration_date?: string | null;
+    }> = await this.scopedQuery(
+      `SELECT id, currency_code, security_type,
+              TO_CHAR(expiration_date, 'YYYY-MM-DD') AS expiration_date
+         FROM securities WHERE id = ANY($1::UUID[])`,
+      [securityIds],
+    );
+    return {
+      currencies: new Map(rows.map((r) => [r.id, r.currency_code])),
+      pastExpiry: new Set(
+        rows
+          .filter((r) =>
+            isOptionPastExpiry(
+              {
+                securityType: r.security_type,
+                expirationDate: r.expiration_date,
+              },
+              day,
+            ),
+          )
+          .map((r) => r.id),
+      ),
+    };
   }
 
   /**

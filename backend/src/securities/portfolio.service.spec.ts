@@ -448,6 +448,47 @@ describe("PortfolioService", () => {
 
       expect(result.size).toBe(0);
     });
+
+    // docs/specs/stock-options.md section 11: an option past its expiration
+    // date has no current price, whatever close was stored before it.
+    it("gives an option past its expiry on the day no price, and one on its expiry day its close", async () => {
+      securityPriceRepository.query.mockResolvedValue([
+        {
+          security_id: "opt-expired",
+          close_price: "0.05",
+          price_date: "2026-03-20",
+          security_type: "OPTION",
+          expiration_date: "2026-03-20",
+        },
+        {
+          security_id: "opt-today",
+          close_price: "0.10",
+          price_date: "2026-03-21",
+          security_type: "OPTION",
+          expiration_date: "2026-03-21",
+        },
+        {
+          // Not an option: an expiration date never withholds its price.
+          security_id: "bond",
+          close_price: "99",
+          price_date: "2026-03-20",
+          security_type: "BOND",
+          expiration_date: "2026-03-01",
+        },
+      ]);
+
+      const result = await service.getLatestPriceObservations(
+        ["opt-expired", "opt-today", "bond"],
+        "2026-03-21",
+      );
+
+      expect(result.has("opt-expired")).toBe(false);
+      expect(result.get("opt-today")).toEqual({
+        close: 0.1,
+        date: "2026-03-21",
+      });
+      expect(result.get("bond")?.close).toBe(99);
+    });
   });
 
   describe("getInvestmentAccounts", () => {
@@ -2200,6 +2241,9 @@ describe("PortfolioService", () => {
               marketValueDefaultCurrency: 1800.12345,
               gainLoss: 300.12345,
               gainLossPercent: 20.567,
+              contractSize: null,
+              expirationDate: null,
+              expiredOpenOption: false,
             },
           ],
           holdingsByAccount: [],
@@ -2472,6 +2516,9 @@ describe("PortfolioService", () => {
             marketValueDefaultCurrency: 100,
             gainLoss: null,
             gainLossPercent: null,
+            contractSize: null,
+            expirationDate: null,
+            expiredOpenOption: false,
           },
         ],
         holdingsByAccount: [],
@@ -2550,6 +2597,9 @@ describe("PortfolioService", () => {
                 marketValueDefaultCurrency: 1800.12345,
                 gainLoss: 300.12345,
                 gainLossPercent: 20.567,
+                contractSize: null,
+                expirationDate: null,
+                expiredOpenOption: false,
               },
             ],
             totalCostBasis: 1500.1234,

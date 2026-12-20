@@ -25,6 +25,11 @@ import {
   isUnknownCostShareMovement,
   SHORT_OPENING_ACTIONS,
 } from "../securities/investment-replay.util";
+import {
+  expirePosition,
+  expiryRealizedGain,
+  isOptionPastExpiry,
+} from "../securities/option-expiry.util";
 import { Account } from "../accounts/entities/account.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { InvestmentCellValue } from "./dto/execute-investment-report.dto";
@@ -364,10 +369,13 @@ export class InvestmentReportDataService {
       const asOfRow = asOfIdx >= 0 ? prices[asOfIdx] : null;
       const prevRow = asOfIdx >= 1 ? prices[asOfIdx - 1] : null;
 
-      const lastPrice = asOfRow ? asOfRow.close : null;
+      // An option past its expiry on the as-of date has no current price
+      // (`isOptionPastExpiry`): unpriced, never valued at its last close.
+      const expired = isOptionPastExpiry(security, asOfDate);
+      const lastPrice = asOfRow && !expired ? asOfRow.close : null;
       // A daily move only between adjacent, current sessions; otherwise null.
       const daily =
-        asOfRow && prevRow
+        asOfRow && prevRow && !expired
           ? resolveDailyPriceChange(
               [
                 { price: asOfRow.close, date: asOfRow.date },
@@ -858,6 +866,9 @@ export class InvestmentReportDataService {
         }
         break;
       }
+      case InvestmentAction.EXPIRATION:
+        this.expireOption(state, tx, quantity);
+        break;
       case InvestmentAction.ADD_SHARES:
       case InvestmentAction.REMOVE_SHARES:
         if (isUnknownCostShareMovement(tx)) {
@@ -922,6 +933,29 @@ export class InvestmentReportDataService {
     }
     state.purchases += totalAmount;
     state.quantity = applyActionToQuantity(state.quantity, tx.action, quantity);
+  }
+
+  /**
+   * An expired option (`docs/specs/stock-options.md` SO-2), as
+   * `replayPositionBasis` folds it: the position closes at zero, a long
+   * realizing minus its basis and a written one (a short a short sale opened)
+   * its credit. No cash moves, so purchases and sales are untouched. A basis
+   * the report does not know, or a position below zero only because history
+   * oversold it, leaves the gain unknown.
+   */
+  private expireOption(
+    state: ReplayState,
+    tx: InvestmentTransaction,
+    quantity: number,
+  ): void {
+    const effect = expirePosition(state.quantity, state.costBasis, quantity);
+    state.quantity = applyActionToQuantity(state.quantity, tx.action, quantity);
+    if (effect.side === "none") return;
+    state.costBasis = effect.costBasis;
+    state.realizedGains += expiryRealizedGain(effect);
+    if (!state.basisKnown || (effect.side === "short" && !state.short)) {
+      state.realizedKnown = false;
+    }
   }
 
   /**

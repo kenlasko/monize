@@ -74,6 +74,7 @@ import {
 import { enumerateDaysYMD, monthEndSampleDates } from "./series-dates.util";
 import { loadFirstInvestmentDate } from "./investment-inception.util";
 import { positionCloseAsOf, PricePoint } from "./position-price.util";
+import { isOptionPastExpiry } from "../securities/option-expiry.util";
 import {
   buildDailyInvestmentsKey,
   dailyInvestmentsInFlight,
@@ -2588,11 +2589,15 @@ export class NetWorthService {
           // final point reflects the most recent available close rather than
           // lagging a trading day behind it. The accepted store wins over the
           // legacy transaction fallback regardless of skipPriceUpdates (#1242).
-          const price = positionCloseAsOf(
-            pricesBySec.get(secId),
-            txPricesBySec.get(secId),
-            dateStr,
-          );
+          // An option past its expiry that day has no price (stock-options
+          // section 11): unpriced, not its last close carried as live.
+          const price = isOptionPastExpiry(security, dateStr)
+            ? null
+            : positionCloseAsOf(
+                pricesBySec.get(secId),
+                txPricesBySec.get(secId),
+                dateStr,
+              );
           if (dayPositions) {
             dayPositions.quantities.set(
               secId,
@@ -2973,11 +2978,14 @@ export class NetWorthService {
       for (const [secId, qty] of holdings) {
         if (Math.abs(qty) < 0.00000001) continue;
         const security = securityMap.get(secId);
-        const price = positionCloseAsOf(
-          storedSeries.get(secId),
-          txSeries.get(secId),
-          valuationDate,
-        );
+        // An option past its expiry has no price (`isOptionPastExpiry`).
+        const price = isOptionPastExpiry(security, valuationDate)
+          ? null
+          : positionCloseAsOf(
+              storedSeries.get(secId),
+              txSeries.get(secId),
+              valuationDate,
+            );
         // Held, but nothing priced it: its band is unknown, not zero, and the
         // point's total is a subtotal of the rest.
         if (price == null) {
@@ -3673,11 +3681,15 @@ export class NetWorthService {
         const security = securityMap.get(secId);
         // Latest accepted close on or before month end, from security_prices
         // merged chronologically with the legacy transaction series. #1242.
-        const price = positionCloseAsOf(
-          storedPrices.get(secId),
-          txPrices.get(secId),
-          monthEndStr,
-        );
+        // An option past its expiry at month end has no price
+        // (`isOptionPastExpiry`).
+        const price = isOptionPastExpiry(security, monthEndStr)
+          ? null
+          : positionCloseAsOf(
+              storedPrices.get(secId),
+              txPrices.get(secId),
+              monthEndStr,
+            );
 
         if (price != null) {
           const valueInSecCurrency = qty * price;

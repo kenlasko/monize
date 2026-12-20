@@ -515,6 +515,8 @@ describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
       SELL_TO_CLOSE: "capitalOut",
       SELL_TO_OPEN: "capitalOut",
       BUY_TO_CLOSE: "capitalIn",
+      // An expiry closes a position at zero: no value crosses anything.
+      EXPIRATION: "none",
     });
   });
 });
@@ -565,6 +567,7 @@ describe("incomeKind", () => {
       SELL_TO_CLOSE: null,
       SELL_TO_OPEN: null,
       BUY_TO_CLOSE: null,
+      EXPIRATION: null,
     });
   });
 

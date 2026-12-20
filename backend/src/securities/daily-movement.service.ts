@@ -415,6 +415,8 @@ export class DailyMovementService {
         bondProgramId: programId,
         marketPriceRequired:
           programId !== null && cashPriced.get(programId) === true,
+        securityType: s.securityType,
+        expirationDate: s.expirationDate,
       });
     }
     const currencies = new Set<string>();
@@ -533,6 +535,9 @@ interface MovementSecurity {
   bondProgramId?: string | null;
   /** True for a bond-linked security whose price is the person's own (no engine rows). */
   marketPriceRequired?: boolean;
+  /** With `expirationDate`: a traded option past its expiry has no close (`isOptionPastExpiry`). */
+  securityType?: string | null;
+  expirationDate?: string | null;
 }
 
 /** The two price sources `valuationClosePointOn` reads, as loaded for a window. */

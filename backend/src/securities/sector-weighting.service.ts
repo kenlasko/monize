@@ -6,6 +6,7 @@ import {
   readerToday,
   USER_DATED_PRICE_SOURCES,
 } from "./latest-price.util";
+import { isOptionPastExpiry } from "./option-expiry.util";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { Security } from "./entities/security.entity";
 import { Holding } from "./entities/holding.entity";
@@ -380,17 +381,32 @@ export class SectorWeightingService {
 
     // The bound is `notAfterTodaySql`, the same as PortfolioService's latest
     // read (this service cannot inject that one: module cycle).
-    const rows: { security_id: string; close_price: string }[] =
-      await withScopedDb(this.dataSource, async (m) =>
-        m.query(
-          `SELECT DISTINCT ON (security_id) security_id, close_price
-         FROM security_prices
-         WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
-         ORDER BY security_id, price_date DESC`,
-          [securityIds, await readerToday(m), USER_DATED_PRICE_SOURCES],
-        ),
+    // An option past its expiry has no current price, as PortfolioService's
+    // read drops it (`isOptionPastExpiry`).
+    const { rows, day } = await withScopedDb(this.dataSource, async (m) => {
+      const readerDay = await readerToday(m);
+      const found: {
+        security_id: string;
+        close_price: string;
+        security_type?: string | null;
+        expiration_date?: string | null;
+      }[] = await m.query(
+        `SELECT DISTINCT ON (sp.security_id) sp.security_id, sp.close_price,
+                s.security_type, TO_CHAR(s.expiration_date, 'YYYY-MM-DD') AS expiration_date
+         FROM security_prices sp
+         JOIN securities s ON s.id = sp.security_id
+         WHERE sp.security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3", "sp")}
+         ORDER BY sp.security_id, sp.price_date DESC`,
+        [securityIds, readerDay, USER_DATED_PRICE_SOURCES],
       );
+      return { rows: found, day: readerDay };
+    });
     for (const row of rows) {
+      const security = {
+        securityType: row.security_type,
+        expirationDate: row.expiration_date,
+      };
+      if (isOptionPastExpiry(security, day)) continue;
       priceMap.set(row.security_id, Number(row.close_price));
     }
     return priceMap;

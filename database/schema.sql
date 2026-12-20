@@ -2051,7 +2051,10 @@ CREATE TYPE investment_action AS ENUM (
     'BUY_TO_OPEN',
     'SELL_TO_CLOSE',
     'SELL_TO_OPEN',
-    'BUY_TO_CLOSE'
+    'BUY_TO_CLOSE',
+    -- Expiry of a traded option (docs/specs/stock-options.md 6.2, SO-2): closes
+    -- the whole position at zero; no cash, no charges.
+    'EXPIRATION'
 );
 
 CREATE TABLE investment_transactions (

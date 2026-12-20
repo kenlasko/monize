@@ -352,5 +352,61 @@ describe("replayPositionBasis", () => {
       expect(disposal?.proceeds).toBe(119.35);
       expect(disposal?.realizedGain).toBeCloseTo(78.7, 10);
     });
+
+    // SO-2: an expiry closes the whole position at zero, dated the row's
+    // date with its quantity, as a sale at 0 / a cover costing 0 would.
+    it("expires the rest of a long, realizing minus its basis (table A, row 3)", () => {
+      const open = row(InvestmentAction.BUY_TO_OPEN, 200, 3.5, 1.3, 701.3);
+      const close = row(InvestmentAction.SELL_TO_CLOSE, 100, 5, 0.65, 499.35);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { positions, steps } = replay([open, close, expire]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+        basisGap: null,
+      });
+      const step = steps.get(expire);
+      expect(step?.quantity).toBe(0);
+      expect(step?.disposal?.basisRelieved).toBeCloseTo(350.65, 10);
+      expect(step?.disposal?.proceeds).toBe(0);
+      expect(step?.disposal?.gap).toBeNull();
+      expect(step?.disposal?.realizedGain).toBeCloseTo(-350.65, 10);
+    });
+
+    it("expires a written call, realizing its credit (table D)", () => {
+      const write = row(InvestmentAction.SELL_TO_OPEN, 100, 1.2, 0.65, 119.35);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { positions, steps } = replay([write, expire]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+      });
+      const disposal = steps.get(expire)?.disposal;
+      expect(disposal?.basisRelieved).toBe(0);
+      expect(disposal?.proceeds).toBeCloseTo(119.35, 10);
+      expect(disposal?.realizedGain).toBeCloseTo(119.35, 10);
+    });
+
+    it("leaves the gain unknown, never 0, when the basis is unknown", () => {
+      // An unpriced purchase: its units joined, no cost did.
+      const open = row(InvestmentAction.BUY_TO_OPEN, 100, 0, 0, 0);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { positions, steps } = replay([open, expire]);
+      expect(positions.get("acc1:opt1")?.quantity).toBe(0);
+      const disposal = steps.get(expire)?.disposal;
+      expect(disposal?.gap).toBe("unpriced_acquisition");
+      expect(disposal?.realizedGain).toBeNull();
+    });
+
+    it("leaves the gain unknown on a position below zero only because history oversold it", () => {
+      const oversell = row(InvestmentAction.SELL, 100, 1, 0, 100);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { steps } = replay([oversell, expire]);
+      expect(steps.get(expire)?.disposal?.realizedGain).toBeNull();
+    });
   });
 });

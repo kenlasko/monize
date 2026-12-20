@@ -78,8 +78,11 @@ const numericTransformer = {
  * BUY_TO_OPEN, SELL_TO_CLOSE, SELL_TO_OPEN and BUY_TO_CLOSE (issue #3166) are
  * Money's traded option trades. A written option is a short position, so
  * SELL_TO_OPEN opens one as SHORT_SELL does (`SHORT_OPENING_ACTIONS`) and
- * BUY_TO_CLOSE covers it as BUY_TO_COVER does. `docs/specs/stock-options.md`
- * is the definition.
+ * BUY_TO_CLOSE covers it as BUY_TO_COVER does. EXPIRATION is a base action:
+ * on an `OPTION` security only, it closes the whole position at zero (its
+ * quantity is the units it closes, derived by the server), moves no cash and
+ * realizes minus the basis of a long or the credit of a written position.
+ * `docs/specs/stock-options.md` is the definition.
  */
 export enum InvestmentAction {
   BUY = "BUY",
@@ -114,6 +117,7 @@ export enum InvestmentAction {
   SELL_TO_CLOSE = "SELL_TO_CLOSE",
   SELL_TO_OPEN = "SELL_TO_OPEN",
   BUY_TO_CLOSE = "BUY_TO_CLOSE",
+  EXPIRATION = "EXPIRATION",
 }
 
 @Entity("investment_transactions")

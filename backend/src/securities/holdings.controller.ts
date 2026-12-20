@@ -44,8 +44,8 @@ export class HoldingsController {
   findAll(
     @Request() req,
     @Query("accountId") accountId?: string,
-  ): Promise<Holding[]> {
-    return this.holdingsService.findAll(req.user.id, accountId);
+  ): Promise<(Holding & { expiredOpenOption: boolean })[]> {
+    return this.holdingsService.findAllForResponse(req.user.id, accountId);
   }
 
   @Get("summary")

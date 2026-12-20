@@ -179,6 +179,11 @@ export function orderTransferOutBeforeIn<
  * - SPLIT -- a **ratio**, not a share count. The position is multiplied by it,
  *   which is what preserves total cost basis across a split. A 2-for-1 split
  *   carries `quantity = 2`; a 1-for-2 reverse split carries `0.5`.
+ * - EXPIRATION -- the units an expired option closes, unsigned: the position
+ *   moves toward zero by them (a long subtracts, a written one adds), and a
+ *   flat position stays flat. The server stores the whole position as the
+ *   quantity and the oversell check refuses an edit that leaves it closing
+ *   anything else (`docs/specs/stock-options.md` section 7).
  * - DIVIDEND / INTEREST / CAPITAL_GAIN / RETURN_OF_CAPITAL -- cash only, no
  *   share movement (a return of capital moves basis instead; see
  *   `applyReturnOfCapital`).
@@ -204,6 +209,10 @@ export function applyActionToQuantity(
       return currentQuantity - quantity;
     case InvestmentAction.SPLIT:
       return quantity > 0 ? currentQuantity * quantity : currentQuantity;
+    case InvestmentAction.EXPIRATION:
+      if (currentQuantity > 0) return currentQuantity - quantity;
+      if (currentQuantity < 0) return currentQuantity + quantity;
+      return currentQuantity;
     default:
       // DIVIDEND / INTEREST / CAPITAL_GAIN / RETURN_OF_CAPITAL / MISC_EXPENSE
       // move cash, not shares; the OPTION_* events move neither.
@@ -237,6 +246,8 @@ export const SHARE_MOVING_ACTIONS: readonly InvestmentAction[] = [
   InvestmentAction.SELL_TO_CLOSE,
   InvestmentAction.SELL_TO_OPEN,
   InvestmentAction.BUY_TO_CLOSE,
+  // Closes a traded option's whole position at zero (no price, no cash).
+  InvestmentAction.EXPIRATION,
 ];
 
 /**
@@ -446,7 +457,10 @@ export function investmentIncomeReceived(tx: {
  *   no value crossed the boundary.
  * - `none` -- SPLIT moves no value (it is a ratio); an OPTION_* event records
  *   what happened to an option and moves nothing; MISC_EXPENSE is paid from
- *   the cash beside the securities, so it leaves the cash part, not this one.
+ *   the cash beside the securities, so it leaves the cash part, not this one;
+ *   an EXPIRATION closes a position at zero with nothing crossing the
+ *   boundary, so the value it held is the result (a loss on a long, a gain on
+ *   a written option), as a security that falls to nothing is.
  *
  * RETURN_OF_CAPITAL is `capitalOut`: the security pays back part of what was
  * invested in it, so value leaves the invested part as cash without being
@@ -483,6 +497,7 @@ export const INVESTED_FLOW_KIND_BY_BASE_ACTION: ReadonlyMap<
   [InvestmentAction.OPTION_VEST, "none" as const],
   [InvestmentAction.OPTION_EXERCISE, "none" as const],
   [InvestmentAction.OPTION_EXPIRE, "none" as const],
+  [InvestmentAction.EXPIRATION, "none" as const],
 ]);
 
 /** What `action` does to the invested part; `none` for anything that moves no value. */
@@ -546,6 +561,8 @@ const SECURITY_REQUIRED_BASE_ACTIONS: ReadonlySet<InvestmentAction | string> =
     InvestmentAction.OPTION_VEST,
     InvestmentAction.OPTION_EXERCISE,
     InvestmentAction.OPTION_EXPIRE,
+    // Closes the position in one option security.
+    InvestmentAction.EXPIRATION,
   ]);
 
 /** Whether a row of `action` must name a security. */

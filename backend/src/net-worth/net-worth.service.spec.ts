@@ -4754,6 +4754,68 @@ describe("NetWorthService", () => {
       expect(result[0].missingRatePairs).toEqual([]);
     });
 
+    // docs/specs/stock-options.md section 11.
+    it("names an option still held past its expiry as unpriced from the day after it", async () => {
+      prefRepository.findOne.mockResolvedValue({
+        defaultCurrency: "USD",
+      });
+
+      reportQuery.mockResolvedValueOnce([
+        {
+          id: "brok-1",
+          account_type: "INVESTMENT",
+          account_sub_type: "INVESTMENT_BROKERAGE",
+          currency_code: "USD",
+          opening_balance: 0,
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([
+        {
+          account_id: "brok-1",
+          security_id: "sec-opt",
+          action: "BUY_TO_OPEN",
+          quantity: "100",
+          transaction_date: "2025-02-01",
+        },
+      ]);
+      securityRepository.findByIds.mockResolvedValue([
+        {
+          id: "sec-opt",
+          skipPriceUpdates: false,
+          currencyCode: "USD",
+          securityType: "OPTION",
+          expirationDate: "2025-03-01",
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([
+        {
+          security_id: "sec-opt",
+          price_date: "2025-03-01",
+          close_price: "0.05",
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([]);
+
+      const result = await service.getDailyInvestments(
+        "user-1",
+        "2025-03-01",
+        "2025-03-02",
+      );
+
+      expect(result[0]).toMatchObject({
+        date: "2025-03-01",
+        value: 5,
+        pricesComplete: true,
+      });
+      // The close of the expiry day is not carried into the next as live.
+      expect(result[1]).toMatchObject({
+        date: "2025-03-02",
+        value: 0,
+        pricesComplete: false,
+        unpricedSecurityIds: ["sec-opt"],
+      });
+    });
+
     it("reports prices complete for a scope holding only cash", async () => {
       prefRepository.findOne.mockResolvedValue({
         defaultCurrency: "USD",

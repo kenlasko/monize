@@ -934,6 +934,30 @@ describe("SectorWeightingService", () => {
       expect(result.items[0].percentage).toBe(100);
     });
 
+    // docs/specs/stock-options.md section 11.
+    it("treats an option still held past its expiry as unpriced, whatever close it stored", async () => {
+      manager.query.mockResolvedValue([
+        { security_id: "sec-ok", close_price: "100" },
+        {
+          security_id: "sec-opt",
+          close_price: "0.05",
+          security_type: "OPTION",
+          expiration_date: "2020-01-17",
+        },
+      ]);
+      holdingsRepo.find.mockResolvedValue([
+        held("sec-ok", "OK", "USD"),
+        held("sec-opt", "OPT", "USD"),
+      ]);
+
+      const result = await service.getSectorWeightings("user-1");
+
+      expect(result.totalPortfolioValue).toBeNull();
+      expect(result.knownSubtotal).toBe(1000);
+      expect(result.pricesComplete).toBe(false);
+      expect(result.unpricedSecurityIds).toEqual(["sec-opt"]);
+    });
+
     it("withholds the total on the country and asset-class views too", async () => {
       holdingsRepo.find.mockResolvedValue([
         held("sec-ok", "OK", "USD"),

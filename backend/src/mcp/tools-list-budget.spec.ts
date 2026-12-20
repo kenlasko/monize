@@ -157,11 +157,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   manage_payees: 3582,
   generate_report: 3172,
   get_portfolio_summary: 2880,
-  list_investment_transactions: 2950,
+  list_investment_transactions: 2963,
   list_capital_gains: 2050,
   lookup_securities: 1340,
   manage_securities: 4546,
-  manage_investment_transactions: 5150,
+  manage_investment_transactions: 5163,
   list_upcoming_bills: 2510,
   calculate: 2000,
   get_budget_status: 2550,
@@ -301,8 +301,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // manage_securities' items take the seven option terms with no description
 // and its type enum EMPLOYEE_OPTION (3,912 -> 4,546, cap 3,912 -> 4,546). No
 // sentence of prose was added to any tool. Total 81,354 -> 82,108 (+754).
+// Then EXPIRATION joined the same enum (phase 2): +13 bytes each, measured
+// (list 2,944 -> 2,957, cap 2,950 -> 2,963; manage 5,142 -> 5,155, cap
+// 5,150 -> 5,163), no prose. Total 82,108 -> 82,134 (+26).
 // Pending the owner's review on the PR.
-const TOTAL_BYTE_BUDGET = 82_108;
+const TOTAL_BYTE_BUDGET = 82_134;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

@@ -198,6 +198,47 @@ before.
 | Split transactions | the four trades as their base; `EXERCISE`, `ASSIGNMENT`, `EXPIRATION` are not offered |
 | Scheduled transactions | the four trades as their base; the other three are refused (`UNSCHEDULABLE_ACTIONS`) |
 
+### 7.1 `EXPIRATION`, as built
+
+The write rules live in `resolveExpirationWrite`
+(`backend/src/securities/option-expiration-write.ts`), which `create`,
+`update` and the preview call inside the write's own transaction before
+anything is stored. The AI assistant, MCP and bulk entry reach it through the
+same service methods.
+
+- **Security.** Only a security typed `OPTION`. Any other type, a missing
+  security or one the person does not own is refused.
+- **Quantity.** The server sets it: the absolute position in the account and
+  security just before the row in replay order (`INVESTMENT_REPLAY_ORDER`),
+  ignoring VOID rows. A new row counts every row dated on or before its date.
+  An edited row keeps its `created_at` place among the rows of the date it now
+  carries, so an edit that moves the date re-derives the quantity.
+- **Refusals.** A flat position is refused, naming the security and the date.
+  A stated quantity that differs from the derived one is refused, naming the
+  derived quantity in the person's number format. A form that resends the
+  stored quantity is not stating one.
+- **Amounts.** No price, commission, charge lines or funding account. A
+  non-zero value is refused, not ignored. The row stores `price` null,
+  `commission` 0 and `total_amount` 0, and writes no cash transaction.
+- **Folds.** `applyActionToQuantity` moves the position to zero from either
+  side. The basis effect is one helper pair, `expirePosition` /
+  `expiryRealizedGain` (`backend/src/securities/option-expiry.util.ts`), which
+  the replay, the holdings rebuild, the as-of position, the investment report
+  and the capital-gains periods all call. A long realizes minus its remaining
+  basis. A written position realizes its remaining credit. An unknown basis,
+  or a position below zero only because history oversold it, leaves the gain
+  unknown (`null`), never zero.
+- **Oversell check.** `validateNoNegativeHoldingsHistory` refuses any edit
+  after which a stored `EXPIRATION` no longer equals the absolute position
+  before it. Back-dating, editing or deleting an earlier trade of an expired
+  option therefore needs the expiry deleted or re-entered first. The message
+  names the security and the expiry's date.
+- **Splits and schedules.** Refused in a split (`EMBEDDED_INVESTMENT_SPLIT_ACTIONS`
+  leaves it out) and on a schedule (`UNSCHEDULABLE_ACTIONS`).
+- **Flows.** It is no invested-capital flow (`investedFlowKind` is `none`) and
+  no income: the value that disappears is a loss inside the period's result,
+  not a withdrawal.
+
 ## 8. Employee options: the three exercises
 
 Each writes one `OPTION_EXERCISE` row on the grant (quantity, strike as
@@ -280,7 +321,29 @@ cash -5,600 + 5,990 - 240 = +150.00; one share kept at basis 400.00.
   stock to see its value".
 - An open traded option past its expiry has no current price; it is not
   valued at its last close as if live. Holdings name it and offer the three
-  closing actions.
+  closing actions. As built (phase 2):
+  - "Past its expiry" is `isOptionPastExpiry`: type `OPTION` and
+    `expiration_date` before the day being valued. On a current surface that
+    day is the person's today (`userTodayYMD`), so the expiry day itself is
+    still priced in every time zone.
+  - "Still open" is `isExpiredOpenOption`: past its expiry with a non-zero
+    position.
+  - Rows carry `expiredOpenOption`, with `securityType` and `contractSize`:
+    the portfolio summary's holdings, `GET /holdings`, `GET /holdings/summary`,
+    and the assistant's holdings, where the flag appears only when true.
+  - The close is withheld, so the position joins the existing missing-price
+    disclosure (`pricesComplete`, `unpricedSecurityIds`), on these surfaces:
+    the latest-price read behind the portfolio, account market values, net
+    worth totals, the dashboard and Monte Carlo
+    (`PortfolioService.getLatestPriceObservations`); sector, country and
+    asset-class weightings; the account balances report, which also neither
+    fetches nor approximates the close; the net worth daily, sampled and
+    monthly series; `valuationClosePointOn` (daily movement); the
+    capital-gains period boundaries; and the investment report.
+  - Quote lists (movers, favourites, the securities list) still show the last
+    close, as a quote and not a valuation.
+  - Nothing writes on a read or in a cron (SO-5). The position stays open
+    until the person records `EXPIRATION`.
 - A `basis_adjustment` whose option basis is unknown (a mixed-currency
   credit, an unpriced purchase) is `null`, and the stock leg's basis is
   unknown with it, never the strike alone.

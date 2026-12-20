@@ -38,6 +38,7 @@ import {
   InvestmentAction,
 } from "./entities/investment-transaction.entity";
 import { NON_VOID_INVESTMENT_STATUS } from "./investment-row-effects.util";
+import { expirePosition, isExpiredOpenOption } from "./option-expiry.util";
 import {
   Account,
   AccountType,
@@ -135,6 +136,22 @@ function costBeyondShort(
 }
 
 /**
+ * Whether an `EXPIRATION` of `quantity` units no longer closes the position
+ * of `quantityBefore` exactly: the oversell check's rule for an expiry
+ * (`docs/specs/stock-options.md` section 7). False for every other action.
+ */
+function expiryNoLongerCloses(
+  quantityBefore: number,
+  action: InvestmentAction | string,
+  quantity: number,
+): boolean {
+  return (
+    action === InvestmentAction.EXPIRATION &&
+    Math.abs(Math.abs(quantityBefore) - quantity) > HOLDING_QUANTITY_EPSILON
+  );
+}
+
+/**
  * How many days back the hourly matured-holdings cron looks for a row dated in
  * the past, so a run missed on the row's day (outage, restart) still applies it.
  */
@@ -181,6 +198,26 @@ export class HoldingsService {
 
       return query.getMany();
     });
+  }
+
+  /**
+   * `findAll` for the API: each row also says whether it is an option past its
+   * expiry that nothing has closed (`isExpiredOpenOption`, "Expired, still
+   * open", `docs/specs/stock-options.md` section 7), on the person's own day.
+   * Read only (SO-5).
+   */
+  async findAllForResponse(
+    userId: string,
+    accountId?: string,
+  ): Promise<(Holding & { expiredOpenOption: boolean })[]> {
+    const holdings = await this.findAll(userId, accountId);
+    const today = await withScopedDb(this.dataSource, (m) =>
+      userTodayYMD(m, userId),
+    );
+    return holdings.map((h) => ({
+      ...h,
+      expiredOpenOption: isExpiredOpenOption(h.security, h.quantity, today),
+    }));
   }
 
   async findOne(userId: string, id: string): Promise<Holding> {
@@ -320,6 +357,11 @@ export class HoldingsService {
           // Same basis rule as the full rebuild; no shares move.
           totalCost = basisAfterReturnOfCapital(totalCost, tx);
           break;
+        case InvestmentAction.EXPIRATION:
+          // Same basis rule as the full rebuild (`expirePosition`).
+          totalCost = expirePosition(qty, totalCost, txQty).costBasis;
+          qty = applyActionToQuantity(qty, tx.action, txQty);
+          break;
         case InvestmentAction.ADD_SHARES:
           // A priced Add Shares states its basis, as the full rebuild reads
           // it; an unpriced one adds units of unknown cost and leaves the
@@ -352,6 +394,9 @@ export class HoldingsService {
 
   async getHoldingsSummary(userId: string, accountId: string) {
     const holdings = await this.findAll(userId, accountId);
+    const today = await withScopedDb(this.dataSource, (m) =>
+      userTodayYMD(m, userId),
+    );
 
     // A held position with no stored average cost has an unknown basis, not a
     // free one; an empty position holds zero cost.
@@ -420,6 +465,11 @@ export class HoldingsService {
         averageCost,
         costBasis,
         currencyCode: h.security.currencyCode,
+        securityType: h.security.securityType ?? null,
+        contractSize: h.security.contractSize ?? null,
+        expirationDate: h.security.expirationDate ?? null,
+        // "Expired, still open": read only, nothing closes it (SO-5).
+        expiredOpenOption: isExpiredOpenOption(h.security, quantity, today),
       })),
     };
 
@@ -561,6 +611,20 @@ export class HoldingsService {
       const quantity = Number(tx.quantity) || 0;
 
       if (!SHARE_MOVING_ACTIONS.includes(tx.action)) continue;
+      // An expiry stores the whole position it closed. An edit of an earlier
+      // row that leaves it closing anything else (part of the position, more
+      // than it, or nothing) is refused: the expiry would leave a residue or
+      // cross zero (`docs/specs/stock-options.md` section 7).
+      if (expiryNoLongerCloses(current, tx.action, quantity)) {
+        const symbol = tx.security?.symbol || "this security";
+        throw new BadRequestException(
+          tr(
+            "errors.securities.expirationNoLongerCloses",
+            `This change would leave the expiry of ${symbol} on ${tx.transactionDate} closing a position it does not match. Delete or re-enter that expiry first.`,
+            { symbol, transactionDate: tx.transactionDate },
+          ),
+        );
+      }
       const next = applyActionToQuantity(current, tx.action, quantity);
 
       // Only a row that takes the position lower can oversell it: a cover of
@@ -882,6 +946,14 @@ export class HoldingsService {
       if (returnsCapital) {
         // Pays back cost, never below zero, in the security's currency.
         holding.totalCost = basisAfterReturnOfCapital(holding.totalCost, tx);
+      } else if (tx.action === InvestmentAction.EXPIRATION) {
+        // An expired option leaves at zero: a long gives up its basis, as a
+        // sale at 0 does (`expirePosition`, the replay's own rule).
+        holding.totalCost = expirePosition(
+          holding.quantity,
+          holding.totalCost,
+          quantity,
+        ).costBasis;
       } else if (tx.action === InvestmentAction.SPLIT) {
         // Total cost basis is preserved across a split; the per-share cost
         // falls out of totalCost / quantity once the ratio is applied.

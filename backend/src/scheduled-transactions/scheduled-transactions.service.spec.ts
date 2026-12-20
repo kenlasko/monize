@@ -6283,6 +6283,7 @@ describe("ScheduledTransactionsService", () => {
       "OPTION_VEST",
       "OPTION_EXERCISE",
       "OPTION_EXPIRE",
+      "EXPIRATION",
     ])("validateInvestmentFields refuses to schedule %s", async (action) => {
       accountsService.findOne.mockResolvedValue({
         id: "acc-inv",

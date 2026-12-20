@@ -188,4 +188,159 @@ describe("InvestmentTransactionsService funding account changes (integration)", 
     );
     expect(reloaded.fundingAccountId).toBe(fundingAccountB);
   });
+
+  // INV-OPTION-002, docs/specs/stock-options.md section 7.1 and table A.
+  describe("an option's expiry", () => {
+    let optionId: string;
+
+    beforeEach(async () => {
+      const securitiesService = module.get(SecuritiesService);
+      const option = await withUserContext(userId, () =>
+        securitiesService.create(userId, {
+          symbol: "AAPL260116C00200000",
+          name: "AAPL Jan 2026 200 call",
+          securityType: "OPTION" as any,
+          currencyCode: "USD",
+          expirationDate: "2026-01-16",
+        } as any),
+      );
+      optionId = option.id;
+
+      for (const dto of [
+        {
+          action: InvestmentAction.BUY_TO_OPEN,
+          transactionDate: "2025-11-03",
+          quantity: 200,
+          price: 3.5,
+          commission: 1.3,
+        },
+        {
+          action: InvestmentAction.SELL_TO_CLOSE,
+          transactionDate: "2025-12-01",
+          quantity: 100,
+          price: 5,
+          commission: 0.65,
+        },
+      ]) {
+        await withUserContext(userId, () =>
+          service.create(userId, {
+            accountId: brokerageAccountId,
+            securityId: optionId,
+            ...dto,
+          }),
+        );
+      }
+    });
+
+    const cashBalance = async () =>
+      Number(
+        (
+          await dataSource.manager.findOneOrFail(Account, {
+            where: { id: linkedCashAccountId },
+          })
+        ).currentBalance,
+      );
+    const optionRows = () =>
+      dataSource.manager.find(InvestmentTransaction, {
+        where: { userId, securityId: optionId },
+      });
+
+    it("stores the derived quantity, moves no cash and leaves no holding", async () => {
+      const before = await cashBalance();
+      // -701.30 + 499.35: the premium and the close, nothing more.
+      expect(before).toBeCloseTo(-201.95, 2);
+
+      const expiry = await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: optionId,
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2026-01-16",
+        }),
+      );
+
+      const stored = await dataSource.manager.findOneOrFail(
+        InvestmentTransaction,
+        { where: { id: expiry.id } },
+      );
+      expect(Number(stored.quantity)).toBe(100);
+      expect(stored.price).toBeNull();
+      expect(Number(stored.totalAmount)).toBe(0);
+      expect(stored.transactionId).toBeNull();
+      expect(await cashBalance()).toBeCloseTo(before, 2);
+
+      const holdings: Array<{ quantity: string }> = await dataSource.query(
+        `SELECT quantity FROM holdings WHERE account_id = $1 AND security_id = $2`,
+        [brokerageAccountId, optionId],
+      );
+      expect(holdings.every((h) => Number(h.quantity) === 0)).toBe(true);
+    });
+
+    it("refuses a second expiry, a stated quantity that differs and an expiry on a stock, writing nothing", async () => {
+      await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: optionId,
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2026-01-16",
+        }),
+      );
+      const rowsBefore = (await optionRows()).length;
+      const cashBefore = await cashBalance();
+
+      await expect(
+        withUserContext(userId, () =>
+          service.create(userId, {
+            accountId: brokerageAccountId,
+            securityId: optionId,
+            action: InvestmentAction.EXPIRATION,
+            transactionDate: "2026-01-17",
+          }),
+        ),
+      ).rejects.toThrow(/No position/);
+      await expect(
+        withUserContext(userId, () =>
+          service.create(userId, {
+            accountId: brokerageAccountId,
+            securityId: optionId,
+            action: InvestmentAction.EXPIRATION,
+            transactionDate: "2025-12-15",
+            quantity: 200,
+          }),
+        ),
+      ).rejects.toThrow(/closes the whole position/);
+      await expect(
+        withUserContext(userId, () =>
+          service.create(userId, {
+            accountId: brokerageAccountId,
+            securityId,
+            action: InvestmentAction.EXPIRATION,
+            transactionDate: "2026-01-16",
+          }),
+        ),
+      ).rejects.toThrow(/type Option/);
+
+      expect((await optionRows()).length).toBe(rowsBefore);
+      expect(await cashBalance()).toBeCloseTo(cashBefore, 2);
+    });
+
+    it("refuses deleting the closing sale while the expiry still closes the old position", async () => {
+      await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: optionId,
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2026-01-16",
+        }),
+      );
+      const sale = (await optionRows()).find(
+        (r) => r.action === InvestmentAction.SELL_TO_CLOSE,
+      )!;
+
+      await expect(
+        withUserContext(userId, () => service.remove(userId, sale.id)),
+      ).rejects.toThrow(/expiry of AAPL260116C00200000 on 2026-01-16/);
+      expect((await optionRows()).some((r) => r.id === sale.id)).toBe(true);
+    });
+  });
 });
