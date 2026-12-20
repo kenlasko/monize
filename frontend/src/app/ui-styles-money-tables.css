@@ -68,16 +68,19 @@ html[data-ui-style='money'] :is(.ui-table, table:has(> thead .ui-sort-th)) > tbo
 /* The register: Num, Date, Payee, C, Payment, Deposit, Balance.          */
 /* ===================================================================== */
 
-/* Unlayered: a row's own bg utilities (and the sticky Actions cell's) yield. */
+/* Unlayered: a row's own bg utilities (and the sticky Actions cell's) yield.
+   A cell is painted only while its row is not flashing: the deep-link flash
+   animates the row's own background and ring, which an opaque cell would
+   cover (HIGHLIGHT_FLASH_CELL clears the standard row's cells the same way). */
 html[data-ui-style='money'] .ui-register-row {
   background-color: var(--ui-money-row);
 }
 html[data-ui-style='money'] .ui-register-row[data-band='1'],
-html[data-ui-style='money'] .ui-register-row[data-band='1'] > td {
+html[data-ui-style='money'] .ui-register-row[data-band='1']:not(.animate-highlight-flash) > td {
   background-color: var(--ui-money-row-alt);
 }
 html[data-ui-style='money'] .ui-register-row:hover,
-html[data-ui-style='money'] .ui-register-row:hover > td {
+html[data-ui-style='money'] .ui-register-row:hover:not(.animate-highlight-flash) > td {
   background-color: var(--ui-money-row-hover);
 }
 html[data-ui-style='money'] .ui-register-row > td.sticky {
@@ -195,19 +198,19 @@ html[data-ui-style='money'] .ui-money-register-num {
 
 /* A selected row and a projected one keep their meaning in Money's bands. */
 html[data-ui-style='money'] .ui-register-row[data-selected='true'],
-html[data-ui-style='money'] .ui-register-row[data-selected='true'] > td {
+html[data-ui-style='money'] .ui-register-row[data-selected='true']:not(.animate-highlight-flash) > td {
   background-color: var(--color-blue-100);
 }
 html.dark[data-ui-style='money'] .ui-register-row[data-selected='true'],
-html.dark[data-ui-style='money'] .ui-register-row[data-selected='true'] > td {
+html.dark[data-ui-style='money'] .ui-register-row[data-selected='true']:not(.animate-highlight-flash) > td {
   background-color: color-mix(in oklab, var(--color-blue-500) 25%, var(--color-gray-900));
 }
 html[data-ui-style='money'] .ui-register-row[data-scheduled='true'],
-html[data-ui-style='money'] .ui-register-row[data-scheduled='true'] > td {
+html[data-ui-style='money'] .ui-register-row[data-scheduled='true']:not(.animate-highlight-flash) > td {
   background-color: color-mix(in oklab, var(--color-purple-100) 60%, var(--color-white));
 }
 html.dark[data-ui-style='money'] .ui-register-row[data-scheduled='true'],
-html.dark[data-ui-style='money'] .ui-register-row[data-scheduled='true'] > td {
+html.dark[data-ui-style='money'] .ui-register-row[data-scheduled='true']:not(.animate-highlight-flash) > td {
   background-color: color-mix(in oklab, var(--color-purple-500) 15%, var(--color-gray-900));
 }
 
