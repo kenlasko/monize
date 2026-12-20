@@ -162,6 +162,12 @@ html[data-ui-style='money'] body {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+/* globals.css names Inter on every button and option outright rather than
+   inheriting, so a button beside a link (the Common Tasks pane's "New
+   transaction" under "Balance an account") was set in another face. */
+html[data-ui-style='money'] :is(button, option) {
+  font-family: var(--font-sans);
+}
 
 /* ===================================================================== */
 /* Headings: Money's page titles are large, light and navy.               */
