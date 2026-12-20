@@ -336,7 +336,7 @@ Choosing **Transfers** in the category filter, or searching `is:transfer`, lists
 While a category, transfer or tag filter, or a search, shows only some lines of a split, **Amount From** and **Amount To** compare the amounts of the lines shown, and the totals, the export and a bulk change read those lines: a split of −60 and −40 searched for a word in the −60 line's memo is listed under a range of −70 to −50, and not under one of −105 to −95.
 
 > [!NOTE]
-> When the filter panel is collapsed, each active filter appears as a removable chip -- click the **x** on a chip to clear just that filter. If any of your accounts are marked as favourites, a **Favourites** row of quick-select buttons appears above the panel so you can limit the list to a favourite account in one tap.
+> Each active filter appears as a removable chip -- click the **x** on a chip to clear just that filter. On a wider screen the chips sit on the panel's top line, beside the **Filters** title, and stay there while the panel is open; on a phone they appear below the header while the panel is collapsed. If any of your accounts are marked as favourites, a **Favourites** row of quick-select buttons appears above the panel so you can limit the list to a favourite account in one tap.
 
 ### Search Syntax
 

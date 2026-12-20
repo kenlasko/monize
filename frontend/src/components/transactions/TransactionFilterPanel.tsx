@@ -267,198 +267,200 @@ export function TransactionFilterPanel({
       {/* Filters - Collapsible Panel */}
       <div className="bg-white dark:bg-gray-800 shadow dark:shadow-gray-700/50 rounded-lg mb-6">
         <div className="px-4 py-3 sm:px-6">
+          {/* Active filter chips: on the header row from lg up (collapsed or
+              expanded), on their own line below lg while collapsed. */}
           <FilterPanelHeader
             expanded={filtersExpanded}
             count={activeFilterCount}
             onToggle={() => setFiltersExpanded(!filtersExpanded)}
             onClear={onClearFilters}
+            chips={
+              activeFilterCount > 0 ? (
+                <>
+                  {/* Account chips - Emerald */}
+                  {selectedAccounts.map(account => (
+                    <span
+                      key={`account-${account.id}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 whitespace-nowrap"
+                    >
+                      {account.name}
+                      <button
+                        onClick={() => handleArrayFilterChange(setFilterAccountIds, filterAccountIds.filter(id => id !== account.id))}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-emerald-200 dark:hover:bg-emerald-800"
+                        aria-label={t('filter.chips.removeAccount', { name: account.name })}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  {/* Payee chips - Purple */}
+                  {selectedPayees.map(payee => (
+                    <span
+                      key={`payee-${payee.id}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 whitespace-nowrap"
+                    >
+                      {filterPayeeExclude ? t('filter.chips.notPayee', { name: payee.name }) : payee.name}
+                      <button
+                        onClick={() => handlePayeeSelection(filterPayeeIds.filter(id => id !== payee.id), filterPayeeExclude)}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-purple-200 dark:hover:bg-purple-800"
+                        aria-label={
+                          filterPayeeExclude
+                            ? t('filter.chips.restorePayee', { name: payee.name })
+                            : t('filter.chips.removePayee', { name: payee.name })
+                        }
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  {/* Category chips - Blue with color dot */}
+                  {selectedCategories.map(cat => (
+                    <span
+                      key={`category-${cat.id}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 whitespace-nowrap"
+                    >
+                      {(cat.effectiveColor ?? cat.color) && (
+                        <span
+                          className="w-2 h-2 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: (cat.effectiveColor ?? cat.color)! }}
+                        />
+                      )}
+                      {cat.name}
+                      <button
+                        onClick={() => handleArrayFilterChange(setFilterCategoryIds, filterCategoryIds.filter(id => id !== cat.id))}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-blue-200 dark:hover:bg-blue-800"
+                        aria-label={t('filter.chips.removeCategory', { name: cat.name })}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  {/* Tag chips - Rose */}
+                  {selectedTags.map(tag => (
+                    <span
+                      key={`tag-${tag.id}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-100 dark:bg-rose-900 text-rose-800 dark:text-rose-200 whitespace-nowrap"
+                    >
+                      {tag.color && (
+                        <span
+                          className="w-2 h-2 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: tag.color }}
+                        />
+                      )}
+                      {tag.name}
+                      <button
+                        onClick={() => handleArrayFilterChange(setFilterTagIds, filterTagIds.filter(id => id !== tag.id))}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-rose-200 dark:hover:bg-rose-800"
+                        aria-label={t('filter.chips.removeTag', { name: tag.name })}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  {/* Date range chip - Amber */}
+                  {!hideDateRange && (filterStartDate || filterEndDate) && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 whitespace-nowrap">
+                      {filterStartDate && filterEndDate
+                        ? `${formatDate(filterStartDate)} - ${formatDate(filterEndDate)}`
+                        : filterStartDate
+                          ? t('filter.chips.dateFrom', { date: formatDate(filterStartDate) })
+                          : t('filter.chips.dateUntil', { date: formatDate(filterEndDate) })}
+                      <button
+                        onClick={() => {
+                          handleFilterChange(setFilterStartDate, '');
+                          handleFilterChange(setFilterEndDate, '');
+                        }}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-amber-200 dark:hover:bg-amber-800"
+                        aria-label={t('filter.chips.removeDate')}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  )}
+                  {/* Amount range chip - Teal */}
+                  {(filterAmountFrom || filterAmountTo) && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 whitespace-nowrap">
+                      {filterAmountFrom && filterAmountTo
+                        ? `${filterAmountFrom} - ${filterAmountTo}`
+                        : filterAmountFrom
+                          ? t('filter.chips.amountFrom', { amount: filterAmountFrom })
+                          : t('filter.chips.amountUpTo', { amount: filterAmountTo })}
+                      <button
+                        onClick={() => {
+                          handleFilterChange(setFilterAmountFrom, '');
+                          handleFilterChange(setFilterAmountTo, '');
+                        }}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-teal-200 dark:hover:bg-teal-800"
+                        aria-label={t('filter.chips.removeAmount')}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  )}
+                  {/* Reconciliation status chips - Indigo */}
+                  {filterStatuses.map(status => (
+                    <span
+                      key={`status-${status}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 whitespace-nowrap"
+                    >
+                      {STATUS_LABELS[status]}
+                      <button
+                        onClick={() => handleArrayFilterChange(setFilterStatuses, filterStatuses.filter(s => s !== status))}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-indigo-200 dark:hover:bg-indigo-800"
+                        aria-label={t('filter.chips.removeAccount', { name: STATUS_LABELS[status] })}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  {/* Currency chips - Cyan */}
+                  {filterOriginalCurrencyCodes.map(code => (
+                    <span
+                      key={`currency-${code}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-100 dark:bg-cyan-900 text-cyan-800 dark:text-cyan-200 whitespace-nowrap"
+                    >
+                      {code}
+                      <button
+                        onClick={() => handleArrayFilterChange(setFilterOriginalCurrencyCodes, filterOriginalCurrencyCodes.filter(c => c !== code))}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-cyan-200 dark:hover:bg-cyan-800"
+                        aria-label={t('filter.chips.removeCurrency', { name: code })}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                  {/* Attachments chip - Lime */}
+                  {filterHasAttachments && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-lime-100 dark:bg-lime-900 text-lime-800 dark:text-lime-200 whitespace-nowrap">
+                      {filterHasAttachments === 'yes'
+                        ? t('filter.chips.hasAttachments')
+                        : t('filter.chips.noAttachments')}
+                      <button
+                        onClick={() => handleFilterChange(setFilterHasAttachments as (value: string) => void, '')}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-lime-200 dark:hover:bg-lime-800"
+                        aria-label={t('filter.chips.removeAttachments')}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  )}
+                  {/* Search chip - Gray */}
+                  {filterSearch && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                      &quot;{filterSearch}&quot;
+                      <button
+                        onClick={() => handleFilterChange(setFilterSearch, '')}
+                        className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-600"
+                        aria-label={t('filter.chips.removeSearch')}
+                      >
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  )}
+                </>
+              ) : undefined
+            }
           />
-
-          {/* Active Filter Chips - Show when collapsed and filters are active */}
-          {!filtersExpanded && activeFilterCount > 0 && (
-            <div role="presentation" className="flex gap-2 mt-3 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible" onClick={(e) => e.stopPropagation()}>
-              {/* Account chips - Emerald */}
-              {selectedAccounts.map(account => (
-                <span
-                  key={`account-${account.id}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 whitespace-nowrap"
-                >
-                  {account.name}
-                  <button
-                    onClick={() => handleArrayFilterChange(setFilterAccountIds, filterAccountIds.filter(id => id !== account.id))}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-emerald-200 dark:hover:bg-emerald-800"
-                    aria-label={t('filter.chips.removeAccount', { name: account.name })}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
-              {/* Payee chips - Purple */}
-              {selectedPayees.map(payee => (
-                <span
-                  key={`payee-${payee.id}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 whitespace-nowrap"
-                >
-                  {filterPayeeExclude ? t('filter.chips.notPayee', { name: payee.name }) : payee.name}
-                  <button
-                    onClick={() => handlePayeeSelection(filterPayeeIds.filter(id => id !== payee.id), filterPayeeExclude)}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-purple-200 dark:hover:bg-purple-800"
-                    aria-label={
-                      filterPayeeExclude
-                        ? t('filter.chips.restorePayee', { name: payee.name })
-                        : t('filter.chips.removePayee', { name: payee.name })
-                    }
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
-              {/* Category chips - Blue with color dot */}
-              {selectedCategories.map(cat => (
-                <span
-                  key={`category-${cat.id}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 whitespace-nowrap"
-                >
-                  {(cat.effectiveColor ?? cat.color) && (
-                    <span
-                      className="w-2 h-2 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: (cat.effectiveColor ?? cat.color)! }}
-                    />
-                  )}
-                  {cat.name}
-                  <button
-                    onClick={() => handleArrayFilterChange(setFilterCategoryIds, filterCategoryIds.filter(id => id !== cat.id))}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-blue-200 dark:hover:bg-blue-800"
-                    aria-label={t('filter.chips.removeCategory', { name: cat.name })}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
-              {/* Tag chips - Rose */}
-              {selectedTags.map(tag => (
-                <span
-                  key={`tag-${tag.id}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-100 dark:bg-rose-900 text-rose-800 dark:text-rose-200 whitespace-nowrap"
-                >
-                  {tag.color && (
-                    <span
-                      className="w-2 h-2 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: tag.color }}
-                    />
-                  )}
-                  {tag.name}
-                  <button
-                    onClick={() => handleArrayFilterChange(setFilterTagIds, filterTagIds.filter(id => id !== tag.id))}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-rose-200 dark:hover:bg-rose-800"
-                    aria-label={t('filter.chips.removeTag', { name: tag.name })}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
-              {/* Date range chip - Amber */}
-              {!hideDateRange && (filterStartDate || filterEndDate) && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 whitespace-nowrap">
-                  {filterStartDate && filterEndDate
-                    ? `${formatDate(filterStartDate)} - ${formatDate(filterEndDate)}`
-                    : filterStartDate
-                      ? t('filter.chips.dateFrom', { date: formatDate(filterStartDate) })
-                      : t('filter.chips.dateUntil', { date: formatDate(filterEndDate) })}
-                  <button
-                    onClick={() => {
-                      handleFilterChange(setFilterStartDate, '');
-                      handleFilterChange(setFilterEndDate, '');
-                    }}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-amber-200 dark:hover:bg-amber-800"
-                    aria-label={t('filter.chips.removeDate')}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-              {/* Amount range chip - Teal */}
-              {(filterAmountFrom || filterAmountTo) && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 whitespace-nowrap">
-                  {filterAmountFrom && filterAmountTo
-                    ? `${filterAmountFrom} - ${filterAmountTo}`
-                    : filterAmountFrom
-                      ? t('filter.chips.amountFrom', { amount: filterAmountFrom })
-                      : t('filter.chips.amountUpTo', { amount: filterAmountTo })}
-                  <button
-                    onClick={() => {
-                      handleFilterChange(setFilterAmountFrom, '');
-                      handleFilterChange(setFilterAmountTo, '');
-                    }}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-teal-200 dark:hover:bg-teal-800"
-                    aria-label={t('filter.chips.removeAmount')}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-              {/* Reconciliation status chips - Indigo */}
-              {filterStatuses.map(status => (
-                <span
-                  key={`status-${status}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 whitespace-nowrap"
-                >
-                  {STATUS_LABELS[status]}
-                  <button
-                    onClick={() => handleArrayFilterChange(setFilterStatuses, filterStatuses.filter(s => s !== status))}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-indigo-200 dark:hover:bg-indigo-800"
-                    aria-label={t('filter.chips.removeAccount', { name: STATUS_LABELS[status] })}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
-              {/* Currency chips - Cyan */}
-              {filterOriginalCurrencyCodes.map(code => (
-                <span
-                  key={`currency-${code}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-100 dark:bg-cyan-900 text-cyan-800 dark:text-cyan-200 whitespace-nowrap"
-                >
-                  {code}
-                  <button
-                    onClick={() => handleArrayFilterChange(setFilterOriginalCurrencyCodes, filterOriginalCurrencyCodes.filter(c => c !== code))}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-cyan-200 dark:hover:bg-cyan-800"
-                    aria-label={t('filter.chips.removeCurrency', { name: code })}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
-              {/* Attachments chip - Lime */}
-              {filterHasAttachments && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-lime-100 dark:bg-lime-900 text-lime-800 dark:text-lime-200 whitespace-nowrap">
-                  {filterHasAttachments === 'yes'
-                    ? t('filter.chips.hasAttachments')
-                    : t('filter.chips.noAttachments')}
-                  <button
-                    onClick={() => handleFilterChange(setFilterHasAttachments as (value: string) => void, '')}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-lime-200 dark:hover:bg-lime-800"
-                    aria-label={t('filter.chips.removeAttachments')}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-              {/* Search chip - Gray */}
-              {filterSearch && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                  &quot;{filterSearch}&quot;
-                  <button
-                    onClick={() => handleFilterChange(setFilterSearch, '')}
-                    className="ml-0.5 -mr-1 p-0.5 rounded-full inline-flex items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-600"
-                    aria-label={t('filter.chips.removeSearch')}
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Collapsible Filter Body */}

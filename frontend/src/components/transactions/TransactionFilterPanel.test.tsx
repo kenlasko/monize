@@ -1094,7 +1094,7 @@ describe('TransactionFilterPanel', () => {
       expect(chip).toBeInTheDocument();
     });
 
-    it('does not show chips when filters are expanded', () => {
+    it('keeps chips on the header row on desktop only when filters are expanded', () => {
       const selectedAccounts = [createAccount({ id: 'acc-1', name: 'Savings' })];
 
       render(
@@ -1107,8 +1107,76 @@ describe('TransactionFilterPanel', () => {
         />
       );
 
-      // The chip area (role="presentation") should not exist when expanded
-      expect(screen.queryByRole('presentation')).not.toBeInTheDocument();
+      // Issue #3170: expanded, the chips stay beside the title from lg up and
+      // are hidden below lg, where mobile placement is unchanged.
+      const chips = screen.getByTestId('filter-panel-chips');
+      expect(chips).toHaveClass('hidden', 'lg:flex');
+      expect(chips).not.toHaveClass('flex');
+      expect(within(chips).getByText('Savings')).toBeInTheDocument();
+    });
+
+    it('renders chips inside the header row, beside the title, when collapsed', () => {
+      const selectedAccounts = [createAccount({ id: 'acc-1', name: 'Savings' })];
+
+      render(
+        <TransactionFilterPanel
+          {...defaultProps}
+          filtersExpanded={false}
+          activeFilterCount={1}
+          selectedAccounts={selectedAccounts}
+          filterAccountIds={['acc-1']}
+        />
+      );
+
+      const chips = screen.getByTestId('filter-panel-chips');
+      const toggle = screen.getByRole('button', { name: /Filters/ });
+      // Same row as the title: both are children of the header's flex row.
+      expect(chips.parentElement).toBe(toggle.parentElement);
+      // Below lg the chips wrap onto their own line after the header; from lg
+      // up they sit in order between the title and Clear.
+      expect(chips).toHaveClass('flex', 'order-last', 'basis-full', 'lg:order-none', 'lg:basis-0');
+      expect(chips).not.toHaveClass('hidden');
+      // Rendered once: a single remove button per chip.
+      expect(screen.getAllByLabelText(/Savings/)).toHaveLength(1);
+    });
+
+    it('keeps Show/Hide at the right of the chips on desktop, as a mouse-only copy of the title toggle', () => {
+      const setFiltersExpanded = vi.fn();
+      const selectedAccounts = [createAccount({ id: 'acc-1', name: 'Savings' })];
+
+      render(
+        <TransactionFilterPanel
+          {...defaultProps}
+          setFiltersExpanded={setFiltersExpanded}
+          filtersExpanded={false}
+          activeFilterCount={1}
+          selectedAccounts={selectedAccounts}
+          filterAccountIds={['acc-1']}
+        />
+      );
+
+      const chips = screen.getByTestId('filter-panel-chips');
+      const desktopToggle = screen.getByTestId('filter-panel-toggle-desktop');
+      // Desktop only, after the chips, and out of the accessibility tree.
+      expect(desktopToggle).toHaveClass('hidden', 'lg:flex', 'ui-filter-toggle');
+      expect(desktopToggle).toHaveAttribute('aria-hidden', 'true');
+      expect(desktopToggle).toHaveAttribute('tabindex', '-1');
+      expect(chips.compareDocumentPosition(desktopToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // The title button stays the single accessible toggle; its own label
+      // gives way to the copy from lg up.
+      const titleToggle = screen.getByRole('button', { name: /Filters/ });
+      expect(within(titleToggle.parentElement!).getAllByRole('button', { expanded: false })).toEqual([titleToggle]);
+      expect(titleToggle.querySelector('.ui-filter-toggle')).toHaveClass('lg:hidden');
+
+      fireEvent.click(desktopToggle);
+      expect(setFiltersExpanded).toHaveBeenCalledWith(true);
+    });
+
+    it('draws no desktop toggle copy when no filters are active', () => {
+      render(<TransactionFilterPanel {...defaultProps} activeFilterCount={0} />);
+      expect(screen.queryByTestId('filter-panel-toggle-desktop')).not.toBeInTheDocument();
+      const titleToggle = screen.getByRole('button', { name: /Filters/ });
+      expect(titleToggle.querySelector('.ui-filter-toggle')).not.toHaveClass('lg:hidden');
     });
 
     it('does not show chips when no filters are active (collapsed)', () => {
