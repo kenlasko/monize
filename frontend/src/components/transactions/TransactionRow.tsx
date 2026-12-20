@@ -1,13 +1,7 @@
 'use client';
 
-import { memo, useState, useRef, useEffect, useCallback, type JSX } from 'react';
+import { memo, type JSX } from 'react';
 import { useTranslations } from 'next-intl';
-import { ACTION_LABEL_KEYS } from '@/components/securities/detail/bond-labels';
-import { figuresUnknown, unknownPairs } from '@/components/budgets/utils/line-completeness';
-import { useBudgetPartialReason } from '@/hooks/useBudgetPartialReason';
-import { useClickOutside } from '@/hooks/useClickOutside';
-import { createPortal } from 'react-dom';
-import { getIconComponent } from '@/components/ui/IconPicker';
 import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { CategoryPill } from '@/components/transactions/CategoryPill';
 import { registerDateColumnPadding } from '@/components/transactions/register-date-columns';
@@ -20,7 +14,7 @@ import {
 } from '@/components/transactions/register-columns';
 import { PayeeLogo } from '@/components/payees/PayeeLogo';
 import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
-import { Transaction, TransactionSplit, TransactionStatus } from '@/types/transaction';
+import { Transaction, TransactionStatus } from '@/types/transaction';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { CategoryBudgetStatus } from '@/types/budget';
 import { DensityLevel } from '@/hooks/useTableDensity';
@@ -34,189 +28,26 @@ import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
-import { CalendarIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
-import { ActionIcon, TONE_TEXT_CLASS } from '@/components/ui/row-actions';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
-import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { Badge } from '@/components/ui/Badge';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ScheduledRowBadge } from '@/components/transactions/ScheduledRowBadge';
 import type { ScheduledRegisterRow } from '@/lib/scheduled-register-rows';
 import { registerSplitsAmount, type UiStyle } from '@/lib/ui-styles';
+import { RegisterAttachmentBadges } from '@/components/transactions/RegisterAttachmentBadges';
+import {
+  CAPSULE_CATEGORY_MAX_WIDTH,
+  LEDGER_CATEGORY_MAX_WIDTH,
+  RegisterCategoryContent,
+} from '@/components/transactions/RegisterCategoryContent';
+import { RegisterRowActions } from '@/components/transactions/RegisterRowActions';
+import { RegisterSplitAmountCells } from '@/components/transactions/RegisterSplitAmountCells';
+import { RegisterTagChips } from '@/components/transactions/RegisterTagChips';
 
 /**
  * The default for `hidden`: nothing hidden. A module constant so a caller
  * that omits the prop hands the memoised row the same reference every render.
  */
-/** Folio's category is plain text with the room to name the whole "Parent: Child". */
-const LEDGER_CATEGORY_MAX_WIDTH = 'max-w-[24rem]';
-
-/** The capsule's room for "Parent: Child". */
-const CAPSULE_CATEGORY_MAX_WIDTH = 'max-w-[240px]';
-
 const NO_HIDDEN_COLUMNS: ReadonlySet<string> = new Set();
-
-function describeInvestmentSplit(
-  split: TransactionSplit,
-  uncategorizedLabel: string,
-  actionLabel: (action: string) => string,
-): string {
-  const inv = split.investmentTransaction;
-  if (!inv) return uncategorizedLabel;
-  const action = actionLabel(inv.action);
-  const symbol = inv.security?.symbol;
-  return symbol ? `${action}: ${symbol}` : action;
-}
-
-/**
- * What a split line is, as the register names it: the transfer account with
- * the arrow its own sign points, the investment action and symbol, or the
- * category's full "Parent: Child" path, else Uncategorized. One answer for the
- * Normal row's inline lines and the Compact / Dense tooltip.
- */
-function splitLineLabel(
-  split: TransactionSplit,
-  uncategorizedLabel: string,
-  actionLabel: (action: string) => string,
-  categoryLabelMap: Map<string, string> | undefined,
-): string {
-  if (split.transferAccount) {
-    return transferDirection(split.amount) === 'to'
-      ? `\u2192 ${split.transferAccount.name}`
-      : `${split.transferAccount.name} \u2192`;
-  }
-  if (split.investmentTransaction) {
-    return describeInvestmentSplit(split, uncategorizedLabel, actionLabel);
-  }
-  return (
-    (split.category ? (categoryLabelMap?.get(split.category.id) ?? split.category.name) : '') ||
-    uncategorizedLabel
-  );
-}
-
-/** A split line's amount as a number, or null when the payload did not carry one. */
-function splitLineAmount(split: TransactionSplit): number | null {
-  const raw: unknown = split.amount;
-  if (raw === null || raw === undefined || raw === '') return null;
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : null;
-}
-
-/**
- * The register's row actions are icons at every density, named by their
- * `aria-label` and explained by their `title`: words in the sticky Actions
- * column made it the widest column on the row, and an over-wide row scrolls
- * Amount out from behind it. The icons are the shared row-action set, so a
- * verb looks the same here as in every other list.
- */
-const REGISTER_ACTION_BUTTON =
-  'inline-flex items-center justify-center p-1 rounded align-middle hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed';
-
-function registerActionIconClass(density: DensityLevel): string {
-  return density === 'dense' ? 'w-3.5 h-3.5' : 'w-4 h-4';
-}
-
-/** Keep the portalled share action from opening the row's editor or action sheet. */
-const STOP_ROW_PRESS = {
-  onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
-  onTouchStart: (e: React.TouchEvent) => e.stopPropagation(),
-  onContextMenu: (e: React.MouseEvent) => e.stopPropagation(),
-};
-
-function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpense }: {
-  density: DensityLevel;
-  onDuplicate?: () => void;
-  onScheduleRecurring?: () => void;
-  onShareExpense?: () => void;
-}) {
-  const t = useTranslations('transactions');
-  const ts = useTranslations('sharedExpenses');
-  const [isOpen, setIsOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
-
-  const updatePosition = useCallback(() => {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownPos({ top: rect.bottom + 4, left: rect.right });
-    }
-  }, []);
-
-  useClickOutside([dropdownRef, buttonRef], () => setIsOpen(false), { enabled: isOpen });
-
-  useEffect(() => {
-    if (!isOpen) return;
-    updatePosition();
-    const handleScroll = () => setIsOpen(false);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
-  }, [isOpen, updatePosition]);
-
-  // If only one action is available, render a simple button
-  if (onDuplicate && !onScheduleRecurring && !onShareExpense) {
-    return (
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onDuplicate(); }}
-        className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.neutral}`}
-        title={t('row.copyOptions.duplicateTitle')}
-        aria-label={t('row.copyOptions.copy')}
-      >
-        <ActionIcon name="duplicate" className={registerActionIconClass(density)} />
-      </button>
-    );
-  }
-
-  return (
-    <div className="relative inline-block">
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={(e) => { e.stopPropagation(); setIsOpen(prev => !prev); }}
-        className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.neutral}`}
-        title={t('row.copyOptions.title')}
-        aria-label={t('row.copyOptions.copy')}
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-      >
-        <ActionIcon name="duplicate" className={registerActionIconClass(density)} />
-      </button>
-      {isOpen && createPortal(
-        <div ref={dropdownRef} className="fixed z-50 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black/5 dark:ring-white/10 py-1" style={{ top: dropdownPos.top, left: dropdownPos.left, transform: 'translateX(-100%)' }}>
-          {onDuplicate && (
-            <button
-              onClick={(e) => { e.stopPropagation(); setIsOpen(false); onDuplicate(); }}
-              className="w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
-            >
-              <DocumentDuplicateIcon className="w-4 h-4 text-gray-400" aria-hidden="true" />
-              {t('row.copyOptions.duplicate')}
-            </button>
-          )}
-          {onScheduleRecurring && (
-            <button
-              onClick={(e) => { e.stopPropagation(); setIsOpen(false); onScheduleRecurring(); }}
-              className="w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 whitespace-nowrap"
-            >
-              <CalendarIcon className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
-              {t('row.copyOptions.scheduleRecurring')}
-            </button>
-          )}
-          {onShareExpense && (
-            <button
-              onClick={(event) => { event.stopPropagation(); setIsOpen(false); onShareExpense(); }}
-              {...STOP_ROW_PRESS}
-              className="w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 whitespace-nowrap"
-            >
-              {ts('splitWithPeople')}
-            </button>
-          )}
-        </div>,
-        document.body
-      )}
-    </div>
-  );
-}
 
 export interface TransactionRowProps {
   transaction: Transaction;
@@ -384,16 +215,7 @@ export const TransactionRow = memo(function TransactionRow({
   const isVisible = (id: string) => !hidden.has(id);
   const payeeLayout = registerPayeeLayout(density, isVisible('description'));
   const t = useTranslations('transactions');
-  const tc = useTranslations('common');
-  const tb = useTranslations('budgets');
-  const tInv = useTranslations('investments');
-  // An investment split names its action by the investment screens' own label.
-  const investmentActionLabel = (action: string): string => {
-    const key = ACTION_LABEL_KEYS[action];
-    return key === undefined ? action : tInv(`transactionList.${key}`);
-  };
-  const partialReasonOf = useBudgetPartialReason();
-  const { formatCurrency, formatPercent } = useNumberFormat();
+  const { formatCurrency } = useNumberFormat();
   // Read-only amounts, grouped in the user's number locale (en-US unchanged).
   const formatAmountLocal = useLocalizedAmount();
   const isVoid = transaction.status === TransactionStatus.VOID;
@@ -682,44 +504,11 @@ export const TransactionRow = memo(function TransactionRow({
                 figures interleaved. On their own line the tags wrap among
                 themselves and line 2 keeps its shape. */}
             {isVisible('tags') && transaction.tags && transaction.tags.length > 0 && (
-              <div className="col-span-3 flex flex-wrap items-center gap-1.5">
-                {transaction.tags.map((tag) => onTagClick ? (
-                  <button
-                    key={tag.id}
-                    onClick={(e) => { e.stopPropagation(); onTagClick(tag.id); }}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium hover:opacity-80 transition-opacity"
-                    style={{
-                      backgroundColor: tag.color ? `${tag.color}20` : '#9ca3af20',
-                      color: tag.color || '#6b7280',
-                    }}
-                    title={t('list.row.filterByTag', { name: tag.name })}
-                  >
-                    {tag.icon && (
-                      <span className="w-3 h-3 flex-shrink-0 [&>svg]:w-3 [&>svg]:h-3">
-                        {getIconComponent(tag.icon)}
-                      </span>
-                    )}
-                    {tag.name}
-                  </button>
-                ) : (
-                  <span
-                    key={tag.id}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium"
-                    style={{
-                      backgroundColor: tag.color ? `${tag.color}20` : '#9ca3af20',
-                      color: tag.color || '#6b7280',
-                    }}
-                    title={tag.name}
-                  >
-                    {tag.icon && (
-                      <span className="w-3 h-3 flex-shrink-0 [&>svg]:w-3 [&>svg]:h-3">
-                        {getIconComponent(tag.icon)}
-                      </span>
-                    )}
-                    {tag.name}
-                  </span>
-                ))}
-              </div>
+              <RegisterTagChips
+                tags={transaction.tags}
+                onTagClick={onTagClick}
+                className="col-span-3 flex flex-wrap items-center gap-1.5"
+              />
             )}
           </div>
         </td>
@@ -835,206 +624,17 @@ export const TransactionRow = memo(function TransactionRow({
         </div>
       </td>
       <td className={`${cellPadding} ${density !== 'normal' ? 'whitespace-nowrap' : ''} ${registerColumnClass('category')}`}>
-        {transaction.linkedInvestmentTransactionId ? (
-          <Badge variant="green">{t('list.row.investmentLabel')}</Badge>
-        ) : transaction.isTransfer ? (
-          // A transfer shows where the money moved (the linked-account arrow
-          // chip). When it also carries a spending category (e.g. a monthly
-          // investment contribution surfaced in the category breakdown), show
-          // the category chip alongside the arrow so the assigned category is
-          // visible, not hidden behind the transfer chip.
-          <span className="inline-flex items-center gap-1 flex-wrap">
-            {transaction.category && (
-              <CategoryPill
-                ledger={splitAmount}
-                name={categoryPillName}
-                color={categoryColor}
-                icon={categoryIcon}
-                density={density}
-                maxWidthClass={ledgerMaxWidth}
-                title={
-                  onCategoryClick
-                    ? t('list.row.filterByCategory', { name: categoryPillName })
-                    : undefined
-                }
-                onClick={
-                  onCategoryClick
-                    ? (e) => { e.stopPropagation(); onCategoryClick(transaction.category!.id); }
-                    : undefined
-                }
-              />
-            )}
-            {onTransferClick && transaction.linkedTransaction?.account?.id && transaction.linkedTransactionId ? (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTransferClick(transaction.linkedTransaction!.account!.id, transaction.linkedTransactionId!);
-                }}
-                className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
-                title={t('list.row.viewInAccountTitle', { name: transaction.linkedTransaction.account.name })}
-              >
-                {transferDirection(transaction.amount) === 'to'
-                  ? `\u2192 ${transaction.linkedTransaction.account.name}`
-                  : `${transaction.linkedTransaction.account.name} \u2192`}
-              </button>
-            ) : (
-              <span
-                className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
-                title={transaction.linkedTransaction?.account?.name
-                  ? t('list.row.transferTitle', { direction: transferDirection(transaction.amount), name: transaction.linkedTransaction.account.name })
-                  : t('list.row.transfer')}
-              >
-                {transaction.linkedTransaction?.account?.name
-                  ? (transferDirection(transaction.amount) === 'to'
-                      ? `\u2192 ${transaction.linkedTransaction.account.name}`
-                      : `${transaction.linkedTransaction.account.name} \u2192`)
-                  : t('list.row.transfer')}
-              </span>
-            )}
-          </span>
-        ) : transaction.isSplit ? (
-          <div>
-            {(() => {
-              const pill = (
-                <span className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}>
-                  {transaction.splits
-                    ? t('list.row.splitWithCount', { count: transaction.splits.length })
-                    : t('list.row.split')}
-                </span>
-              );
-              // Normal lists the lines under the pill; Compact and Dense keep
-              // the row to one line, so the pill opens them as a tooltip.
-              if (density === 'normal' || !transaction.splits || transaction.splits.length === 0) {
-                return pill;
-              }
-              const lines = transaction.splits.map((split) => {
-                const amount = splitLineAmount(split);
-                const args = {
-                  label: splitLineLabel(split, t('list.row.uncategorized'), investmentActionLabel, categoryLabelMap),
-                  amount: amount === null
-                    ? t('list.row.splitAmountUnknown')
-                    : formatCurrency(amount, transaction.currencyCode),
-                };
-                return split.memo
-                  ? t('list.row.splitTooltipLineMemo', { ...args, memo: split.memo })
-                  : t('list.row.splitTooltipLine', args);
-              });
-              return (
-                <InfoTooltip
-                  usePortal
-                  multiline
-                  trigger={pill}
-                  text={[
-                    t('list.row.splitTooltipHeading', { count: transaction.splits.length }),
-                    ...lines,
-                  ].join('\n')}
-                />
-              );
-            })()}
-            {density === 'normal' && transaction.splits && transaction.splits.length > 0 && (
-              <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
-                {[...transaction.splits]
-                  .sort((a, b) => Math.abs(Number(b.amount)) - Math.abs(Number(a.amount)))
-                  .slice(0, 3)
-                  .map((split, idx) => {
-                  const label = splitLineLabel(split, t('list.row.uncategorized'), investmentActionLabel, categoryLabelMap);
-                  return (
-                  <div key={split.id || idx} className="truncate max-w-[180px]">
-                    {split.transferAccount ? (
-                      <span className="text-blue-600 dark:text-blue-400">
-                        {label}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
-                      </span>
-                    ) : split.investmentTransaction ? (
-                      <span className="text-green-600 dark:text-green-400">
-                        {label}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
-                      </span>
-                    ) : (
-                      <>{label}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>
-                    )}
-                  </div>
-                  );
-                })}
-                {transaction.splits.length > 3 && (
-                  <div className="text-gray-400 dark:text-gray-500">{t('list.row.splitMore', { count: transaction.splits.length - 3 })}</div>
-                )}
-              </div>
-            )}
-          </div>
-        ) : transaction.category ? (
-          (() => {
-            const budgetStatus = budgetStatusMap?.[transaction.category!.id];
-            // A subcategory a parent's line includes reads that line's
-            // figures, and a category no line claims reads the float's; the
-            // tooltip names the line they belong to.
-            const budgetLineName =
-              budgetStatus?.isFloat === true
-                ? tb('lineNames.float')
-                : budgetStatus?.lineCategoryId !== undefined &&
-                    budgetStatus.lineCategoryId !== transaction.category!.id
-                  ? (budgetStatus.lineCategoryName ?? null)
-                  : null;
-            // A partial figure (a row with no exchange rate) must not light an
-            // over-budget or approaching-limit dot: a neutral dot says why.
-            const budgetIndicator = budgetStatus && figuresUnknown(budgetStatus) && budgetStatus.budgeted > 0 ? (
-              <span
-                className="inline-block w-1.5 h-1.5 rounded-full ml-1 flex-shrink-0 bg-gray-400"
-                title={partialReasonOf(unknownPairs(budgetStatus))}
-              />
-            ) : budgetStatus && budgetStatus.budgeted > 0 ? (
-              <span
-                className={`inline-block w-1.5 h-1.5 rounded-full ml-1 flex-shrink-0 ${
-                  budgetStatus.percentUsed > 100
-                    ? 'bg-red-500'
-                    : budgetStatus.percentUsed >= 80
-                      ? 'bg-amber-500'
-                      : ''
-                }`}
-                title={
-                  budgetStatus.percentUsed > 100
-                    ? t(budgetLineName ? 'list.row.overBudgetTitleIn' : 'list.row.overBudgetTitle', {
-                        percent: formatPercent(budgetStatus.percentUsed, 0),
-                        spent: formatCurrency(budgetStatus.spent, transaction.currencyCode),
-                        budgeted: formatCurrency(budgetStatus.budgeted, transaction.currencyCode),
-                        ...(budgetLineName ? { name: budgetLineName } : {}),
-                      })
-                    : budgetStatus.percentUsed >= 80
-                      ? t(budgetLineName ? 'list.row.approachingLimitTitleIn' : 'list.row.approachingLimitTitle', {
-                          percent: formatPercent(budgetStatus.percentUsed, 0),
-                          remaining: formatCurrency(budgetStatus.remaining, transaction.currencyCode),
-                          ...(budgetLineName ? { name: budgetLineName } : {}),
-                        })
-                      : undefined
-                }
-              />
-            ) : null;
-
-            return (
-              <span className="inline-flex items-center">
-                <CategoryPill
-                  ledger={splitAmount}
-                  name={categoryPillName}
-                  color={categoryColor}
-                  icon={categoryIcon}
-                  density={density}
-                  maxWidthClass={ledgerMaxWidth}
-                  title={
-                    onCategoryClick
-                      ? t('list.row.filterByCategory', { name: categoryPillName })
-                      : undefined
-                  }
-                  onClick={
-                    onCategoryClick
-                      ? (e) => { e.stopPropagation(); onCategoryClick(transaction.category!.id); }
-                      : undefined
-                  }
-                />
-                {budgetIndicator}
-              </span>
-            );
-          })()
-        ) : (
-          <span className="text-sm text-gray-400 dark:text-gray-500">-</span>
-        )}
+        <RegisterCategoryContent
+          transaction={transaction}
+          density={density}
+          ledger={splitAmount}
+          categoryColorMap={categoryColorMap}
+          categoryIconMap={categoryIconMap}
+          categoryLabelMap={categoryLabelMap}
+          budgetStatusMap={budgetStatusMap}
+          onCategoryClick={onCategoryClick}
+          onTransferClick={onTransferClick}
+        />
       </td>
       {/* The column that yields: it takes whatever width the content-sized
           columns leave and shrinks first when there is none, so its arrival
@@ -1068,44 +668,7 @@ export const TransactionRow = memo(function TransactionRow({
       {isVisible('tags') && (
       <td className={`${cellPadding} text-sm ${registerColumnClass('tags')}`}>
         {transaction.tags && transaction.tags.length > 0 ? (
-          <div className="flex flex-wrap gap-1">
-            {transaction.tags.map((tag) => onTagClick ? (
-              <button
-                key={tag.id}
-                onClick={(e) => { e.stopPropagation(); onTagClick(tag.id); }}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium hover:opacity-80 transition-opacity"
-                style={{
-                  backgroundColor: tag.color ? `${tag.color}20` : '#9ca3af20',
-                  color: tag.color || '#6b7280',
-                }}
-                title={t('list.row.filterByTag', { name: tag.name })}
-              >
-                {tag.icon && (
-                  <span className="w-3 h-3 flex-shrink-0 [&>svg]:w-3 [&>svg]:h-3">
-                    {getIconComponent(tag.icon)}
-                  </span>
-                )}
-                {tag.name}
-              </button>
-            ) : (
-              <span
-                key={tag.id}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium"
-                style={{
-                  backgroundColor: tag.color ? `${tag.color}20` : '#9ca3af20',
-                  color: tag.color || '#6b7280',
-                }}
-                title={tag.name}
-              >
-                {tag.icon && (
-                  <span className="w-3 h-3 flex-shrink-0 [&>svg]:w-3 [&>svg]:h-3">
-                    {getIconComponent(tag.icon)}
-                  </span>
-                )}
-                {tag.name}
-              </span>
-            ))}
-          </div>
+          <RegisterTagChips tags={transaction.tags} onTagClick={onTagClick} className="flex flex-wrap gap-1" />
         ) : (
           <span className="text-gray-400 dark:text-gray-500">-</span>
         )}
@@ -1113,48 +676,19 @@ export const TransactionRow = memo(function TransactionRow({
       )}
       {isVisible('attachments') && (
         <td className={`${cellPadding} whitespace-nowrap text-center text-sm ${registerColumnClass('attachments')}`}>
-          {hasWarranties ? (
-            <span className="inline-flex items-center gap-2">
-              {transaction.attachmentCount && transaction.attachmentCount > 0 ? (
-                <AttachmentBadge count={transaction.attachmentCount} />
-              ) : null}
-              <WarrantyBadge count={transaction.warrantyCount!} />
-            </span>
-          ) : transaction.attachmentCount && transaction.attachmentCount > 0 ? (
-            <AttachmentBadge count={transaction.attachmentCount} />
-          ) : (
-            <span className="text-gray-400 dark:text-gray-500">-</span>
-          )}
+          <RegisterAttachmentBadges
+            transaction={transaction}
+            empty={<span className="text-gray-400 dark:text-gray-500">-</span>}
+          />
         </td>
       )}
       {splitAmount ? (
-        <>
-          {[false, true].map((isDeposit) => {
-            const signed = displayAmount ?? Number(transaction.amount);
-            const here = isDeposit ? signed >= 0 : signed < 0;
-            return (
-              <td
-                key={isDeposit ? 'deposit' : 'payment'}
-                className={`${cellPadding} ui-register-money ${isDeposit ? 'ui-register-deposit' : 'ui-register-payment'} whitespace-nowrap text-sm text-right ${isVoid ? 'line-through' : ''}`}
-              >
-                {here && (
-                  <>
-                    {formatCurrency(Math.abs(signed), transaction.currencyCode)}
-                    {displayAmount !== undefined && (
-                      <span
-                        className="ml-0.5 text-xs font-normal"
-                        title={t('list.row.filteredAmountTitle', { amount: formatAmountLocal(Math.abs(transaction.amount), getDecimalPlacesForCurrency(transaction.currencyCode)) })}
-                      >
-                        *
-                      </span>
-                    )}
-                    <ProvisionalAmountBadge transaction={transaction} />
-                  </>
-                )}
-              </td>
-            );
-          })}
-        </>
+        <RegisterSplitAmountCells
+          transaction={transaction}
+          displayAmount={displayAmount}
+          cellPadding={cellPadding}
+          isVoid={isVoid}
+        />
       ) : (
       <td className={`${cellPadding} whitespace-nowrap text-sm font-medium text-right ${isVoid ? 'line-through' : ''}`}>
         {displayAmount !== undefined ? (
@@ -1232,68 +766,20 @@ export const TransactionRow = memo(function TransactionRow({
         </td>
       )}
       <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium ${density === 'dense' ? 'space-x-0.5' : 'space-x-1'} ${registerColumnClass('actions')} sticky right-0 ${stickyCellBg} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
-        {scheduled ? (
-          // One action: the occurrence's choices (this one, the schedule,
-          // post, skip), opened through the list exactly as a row click is.
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onRowClick(transaction); }}
-            className={`${REGISTER_ACTION_BUTTON} not-italic ${TONE_TEXT_CLASS.primary}`}
-            title={t('list.scheduled.optionsTitle')}
-            aria-label={tc('edit')}
-          >
-            <ActionIcon name="edit" className={registerActionIconClass(density)} />
-          </button>
-        ) : (
-        <>
-        {onEdit && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onEdit(transaction); }}
-            className={`${REGISTER_ACTION_BUTTON} ${transaction.linkedInvestmentTransactionId ? TONE_TEXT_CLASS.success : TONE_TEXT_CLASS.primary}`}
-            title={transaction.linkedInvestmentTransactionId ? t('list.row.linkedInvestmentTitle') : tc('edit')}
-            aria-label={transaction.linkedInvestmentTransactionId ? t('list.row.viewButton') : tc('edit')}
-          >
-            <ActionIcon
-              name={transaction.linkedInvestmentTransactionId ? 'view' : 'edit'}
-              className={registerActionIconClass(density)}
-            />
-          </button>
-        )}
-        {onConfirmAmount && isProvisionalAmount(transaction) && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onConfirmAmount(transaction); }}
-            className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.primary}`}
-            title={t('provisional.confirmActionTitle')}
-            aria-label={t('provisional.confirmAction')}
-          >
-            <ActionIcon name="reconcile" className={registerActionIconClass(density)} />
-          </button>
-        )}
-        {!transaction.linkedInvestmentTransactionId && (onDuplicate || onScheduleRecurring || onShareExpense) && (
-          <CopyDropdown
-            density={density}
-            onShareExpense={onShareExpense ? () => onShareExpense(transaction) : undefined}
-            onDuplicate={onDuplicate ? () => onDuplicate(transaction) : undefined}
-            onScheduleRecurring={onScheduleRecurring ? () => onScheduleRecurring(transaction) : undefined}
-          />
-        )}
-        {!transaction.linkedInvestmentTransactionId && !hideDelete && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onDeleteClick(transaction); }}
-            disabled={isDeleting}
-            aria-busy={isDeleting || undefined}
-            className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.delete}`}
-            title={tc('delete')}
-            aria-label={tc('delete')}
-          >
-            <ActionIcon name="delete" className={registerActionIconClass(density)} />
-          </button>
-        )}
-        </>
-        )}
+        <RegisterRowActions
+          transaction={transaction}
+          density={density}
+          scheduled={!!scheduled}
+          isDeleting={isDeleting}
+          hideDelete={hideDelete}
+          onRowClick={onRowClick}
+          onEdit={onEdit}
+          onDuplicate={onDuplicate}
+          onScheduleRecurring={onScheduleRecurring}
+          onShareExpense={onShareExpense}
+          onConfirmAmount={onConfirmAmount}
+          onDeleteClick={onDeleteClick}
+        />
       </td>
     </tr>
   );

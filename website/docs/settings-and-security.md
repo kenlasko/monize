@@ -152,7 +152,7 @@ Appearance is three independent settings.
 | **Standard** | The familiar Monize look |
 | **Folio** | A ledger book: serif headings and figures, the dashboard set out as a statement under ruled headings, the register with Payment and Deposit columns grouped by day and banded on every other row, and the transaction form drawn as a ruled slip |
 | **Pebble** | Colour blocks: bold headings, a dark net-worth block beside a "next up" card for the coming bill, rounded panels and pill buttons, and a register that shows the selected transaction in a side panel |
-| **Money** | After Microsoft Money: Tahoma type, a sky-blue header with Back and Forward buttons and tabs, a strip under the tabs listing the pages of the section you are in, a **Common tasks** pane down the left (the page's own "new" actions, Find anything, Balance an account, Import a statement, and help for the page), panels with title bars, bevelled buttons, and gridded tables with a register in Payment and Deposit columns. The strip and the task pane appear on wide screens; on narrower ones Money keeps the menus every style has |
+| **Money** | After Microsoft Money: Tahoma type, a sky-blue header with Back and Forward buttons and tabs, a strip under the tabs listing the pages of the section you are in, a **Common tasks** pane down the left (the page's own "new" actions, Record or pay bills on Transactions, Find anything, Balance an account, Import a statement, and help for the page), panels with title bars, bevelled buttons, and gridded tables. The register is laid out as Money's was: **Num**, **Date**, **Payee**, **C** (status), **Payment**, **Deposit** and **Balance**, with the row actions last. In place of the density button it offers **Top Line Only**, one line per transaction with just the payee, and **All Details**, which writes the category (and, on a register of several accounts, the account) under the payee and the memo, tags and attachments under that. The Columns menu still hides Num, C, the category line or the memo line. The strip and the task pane appear on wide screens; on narrower ones Money keeps the menus every style has |
 
 ![The dashboard in the Folio style, set out as a statement](images/ui-style-folio.png)
 
@@ -164,7 +164,7 @@ Appearance is three independent settings.
 
 ![The dashboard in the Money style, with tabs, a section strip and a Common tasks pane](images/ui-style-money.png)
 
-![The transactions register in the Money style, gridded with Payment and Deposit columns](images/ui-style-money-register.png)
+![The transactions register in the Money style, gridded in Num, Date, Payee, C, Payment, Deposit and Balance columns](images/ui-style-money-register.png)
 
 Each style offers the colour themes made for it. Standard offers all of them; Folio starts with **Ledger** and keeps the paper and print palettes; Pebble starts with **Studio** and keeps the clean and dark ones; Money starts with **MS Money** and keeps Greenback, Default, Nord and Midnight. **High contrast** and **Colour-blind safe** are offered with every style. Choosing a style switches you to its own colour theme (Default for Standard, Ledger for Folio, Studio for Pebble, MS Money for Money), unless you use High contrast or Colour-blind safe, which stay.
 

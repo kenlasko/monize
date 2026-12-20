@@ -65,7 +65,7 @@ html[data-ui-style='money'] :is(.ui-table, table:has(> thead .ui-sort-th)) > tbo
 }
 
 /* ===================================================================== */
-/* The register: Num, Date, Payee, Category, Payment, Deposit, Balance.   */
+/* The register: Num, Date, Payee, C, Payment, Deposit, Balance.          */
 /* ===================================================================== */
 
 /* Unlayered: a row's own bg utilities (and the sticky Actions cell's) yield. */
@@ -135,6 +135,69 @@ html[data-ui-style='money'] .ui-register-cat-mark {
 html[data-ui-style='money'] .ui-register-cat-link:hover {
   color: var(--ui-money-link);
   text-decoration: underline;
+}
+
+/* Microsoft Money's own register (MoneyRegisterRow): Num, Date, Payee, C,
+   Payment, Deposit, Balance. Rows sit flush on the grid, one line of text
+   between two rules, so nothing inside a cell may add space above or below
+   it: the cell inset is MONEY_REGISTER_CELL's single pixel, and the lines of
+   "All Details" stack with no gap. */
+html[data-ui-style='money'] .ui-money-register-row > td {
+  line-height: 1.25rem;
+  vertical-align: top;
+}
+html[data-ui-style='money'] .ui-money-register-row .ui-register-payee-name {
+  color: inherit;
+  font-weight: 400;
+}
+html[data-ui-style='money'] .ui-money-register-detail {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--color-gray-600);
+}
+html.dark[data-ui-style='money'] .ui-money-register-detail {
+  color: var(--color-gray-400);
+}
+html[data-ui-style='money'] .ui-money-register-detail .ui-register-cat {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* A badge, the status letter or an action icon is drawn inside the line's
+   height, never taller, so no row grows a band of space round it. */
+html[data-ui-style='money'] .ui-money-register-row .ui-badge {
+  line-height: 1rem;
+  padding-block: 0;
+}
+html[data-ui-style='money'] .ui-money-register-row .ui-register-status {
+  margin-block: 0;
+  padding: 0 0.375rem;
+  line-height: 1.25rem;
+}
+html[data-ui-style='money'] .ui-money-register-row .ui-register-action {
+  padding: 0.1875rem;
+  vertical-align: top;
+}
+html[data-ui-style='money'] .ui-money-register-num {
+  width: 1%;
+}
+
+/* A selected row and a projected one keep their meaning in Money's bands. */
+html[data-ui-style='money'] .ui-register-row[data-selected='true'],
+html[data-ui-style='money'] .ui-register-row[data-selected='true'] > td {
+  background-color: var(--color-blue-100);
+}
+html.dark[data-ui-style='money'] .ui-register-row[data-selected='true'],
+html.dark[data-ui-style='money'] .ui-register-row[data-selected='true'] > td {
+  background-color: color-mix(in oklab, var(--color-blue-500) 25%, var(--color-gray-900));
+}
+html[data-ui-style='money'] .ui-register-row[data-scheduled='true'],
+html[data-ui-style='money'] .ui-register-row[data-scheduled='true'] > td {
+  background-color: color-mix(in oklab, var(--color-purple-100) 60%, var(--color-white));
+}
+html.dark[data-ui-style='money'] .ui-register-row[data-scheduled='true'],
+html.dark[data-ui-style='money'] .ui-register-row[data-scheduled='true'] > td {
+  background-color: color-mix(in oklab, var(--color-purple-500) 15%, var(--color-gray-900));
 }
 
 /* ===================================================================== */

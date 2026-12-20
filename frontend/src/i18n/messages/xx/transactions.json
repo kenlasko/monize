@@ -132,7 +132,10 @@
       "statusHelp": "[XX-Unreconciled, Cleared or Reconciled are steps toward matching a bank statement. Void cancels a transaction but keeps its record; it no longer moves the account balance.-XX]",
       "actions": "[XX-Actions-XX]",
       "payment": "[XX-Payment-XX]",
-      "deposit": "[XX-Deposit-XX]"
+      "deposit": "[XX-Deposit-XX]",
+      "num": "[XX-Num-XX]",
+      "payeeDetails": "[XX-Payee / Category / Memo-XX]",
+      "statusShort": "[XX-C-XX]"
     },
     "sort": {
       "balanceHiddenHint": "[XX-Sort by date to see the running balance-XX]",
@@ -240,6 +243,11 @@
       "overdue": "[XX-Overdue-XX]",
       "overdueTitle": "[XX-Was due on this date and has not been posted or skipped. The projected balance counts it tomorrow.-XX]",
       "optionsTitle": "[XX-Change this scheduled payment-XX]"
+    },
+    "moneyView": {
+      "label": "[XX-Register view-XX]",
+      "topLineOnly": "[XX-Top Line Only-XX]",
+      "allDetails": "[XX-All Details-XX]"
     }
   },
   "row": {

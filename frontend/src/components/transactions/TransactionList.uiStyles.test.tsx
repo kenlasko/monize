@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within, fireEvent, act } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { useDensityStore } from '@/store/densityStore';
@@ -447,6 +447,81 @@ describe('Money register', () => {
     const rowsDrawn = container.querySelectorAll('tbody tr.ui-register-row');
     expect(rowsDrawn.length).toBeGreaterThan(0);
     rowsDrawn.forEach((row) => expect(row.children).toHaveLength(headerCells));
+  });
+});
+
+describe('Money register, Microsoft Money layout', () => {
+  beforeEach(() => {
+    style.value = 'money';
+    useHiddenColumnsStore.getState().setHidden('transactions', []);
+  });
+  // The register is still mounted here (cleanup runs after this hook), so
+  // the reset re-renders it: inside act, like any other update.
+  afterEach(() => {
+    act(() => {
+      useDensityStore.setState({ densities: {} });
+      useHiddenColumnsStore.getState().setHidden('transactions', []);
+    });
+  });
+
+  const headers = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('thead tr:last-child > th')).map((th) => th.textContent?.replace(/[\u2195\u2191\u2193]/g, '').trim());
+  const payeeCell = (container: HTMLElement, row: number) =>
+    container.querySelectorAll('tbody tr.ui-register-row')[row].querySelector('td.ui-register-payee') as HTMLElement;
+
+  it('orders the columns Num, Date, Payee, C, Payment, Deposit, Balance, Actions', () => {
+    useDensityStore.setState({ densities: { transactions: 'compact' } });
+    const { container } = renderList();
+    expect(headers(container)).toEqual(['Num', 'Date', 'Payee', 'C', 'Payment', 'Deposit', 'Balance', 'Actions']);
+  });
+
+  it('keeps every row to the payee alone in Top Line Only', () => {
+    useDensityStore.setState({ densities: { transactions: 'compact' } });
+    const { container } = renderList();
+    const cell = payeeCell(container, 1);
+    expect(cell.textContent).toBe('Grocery Store');
+    expect(cell.querySelector('.ui-money-register-detail')).toBeNull();
+  });
+
+  it('writes the category under the payee and the memo under that in All Details', () => {
+    useDensityStore.setState({ densities: { transactions: 'normal' } });
+    const { container } = renderList();
+    expect(headers(container)).toContain('Payee / Category / Memo');
+    const lines = Array.from(payeeCell(container, 1).children).map((line) => line.textContent);
+    expect(lines).toEqual(['Grocery Store', 'Groceries', 'Weekly shop']);
+  });
+
+  it('names the account on the category line of a register of more than one account', () => {
+    useDensityStore.setState({ densities: { transactions: 'normal' } });
+    const { container } = renderList({ isSingleAccountView: false, startingBalance: undefined });
+    expect(payeeCell(container, 1).children[1].textContent).toBe('ChequingGroceries');
+  });
+
+  it('drops Num, C and the memo line the reader has hidden', () => {
+    useDensityStore.setState({ densities: { transactions: 'normal' } });
+    useHiddenColumnsStore.getState().setHidden('transactions', ['refNumber', 'status', 'description']);
+    const { container } = renderList();
+    expect(headers(container)).toEqual(['Date', 'Payee / Category / Memo', 'Payment', 'Deposit', 'Balance', 'Actions']);
+    const lines = Array.from(payeeCell(container, 1).children).map((line) => line.textContent);
+    expect(lines).toEqual(['Grocery Store', 'Groceries']);
+    container.querySelectorAll('tbody tr.ui-register-row').forEach((row) =>
+      expect(row.children).toHaveLength(6),
+    );
+  });
+
+  it('offers Top Line Only and All Details in place of the density button', () => {
+    useDensityStore.setState({ densities: { transactions: 'dense' } });
+    renderList({ showToolbar: true, currentPage: 1, totalPages: 1, totalItems: rows.length, pageSize: 25, onPageChange: vi.fn() });
+    const view = screen.getByRole('group', { name: 'Register view' });
+    const topLine = within(view).getByRole('button', { name: 'Top Line Only' });
+    const allDetails = within(view).getByRole('button', { name: 'All Details' });
+    // Dense, chosen in another style, is a one-line view too.
+    expect(topLine).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(allDetails);
+    expect(useDensityStore.getState().densities.transactions).toBe('normal');
+    fireEvent.click(topLine);
+    expect(useDensityStore.getState().densities.transactions).toBe('compact');
+    expect(screen.queryByTitle('Toggle row density')).toBeNull();
   });
 });
 
