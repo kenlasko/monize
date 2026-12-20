@@ -12,26 +12,24 @@ task, check `git log --oneline --all` for work that shipped without its box.
 
 ## Phase 1 -- schema and the security model
 
-- [ ] Migration: the seven `investment_action` values; the `securities`
-      option columns and their CHECK; `investment_transactions.basis_adjustment`;
-      the data migration of spec section 6.5. `database/schema.sql` in the
-      same commit.
-- [ ] `EMPLOYEE_OPTION` in `SECURITY_TYPES` and the frontend list; the
-      `InvestmentAction` enum; `baseInvestmentAction` refinements for the four
-      trades; `SHORT_OPENING_ACTIONS` replacing every `=== SHORT_SELL` test
-      (no behaviour change yet: nothing writes the new actions).
-- [ ] Security entity, DTOs (bounded, validated: strike > 0, contract size
-      1 to 10,000, underlying owned by the caller and not itself an option),
-      create/update service, portable backup and support-backup plumbing.
-- [ ] Refusals of spec section 6.2 (action on the wrong security type), in
-      the write transaction, on every entry point (form, bulk, AI, MCP).
-- [ ] OCC symbol parser with a unit spec; security form option section
-      (underlying picker, right, strike, expiry, contract size; grant date and
-      tax kind for employee options), prefilled from the symbol.
-- [ ] i18n: en, pseudo, then every locale as the last commit.
-- [ ] Gates: backend and frontend lint and typechecks, `test:changed`,
-      `migration:lint:test`, `migration:lint`, `scripts/verify-schema.sh`,
-      `check-migration-prefixes.mjs`, `build`, `test:integration`.
+- [x] Migrations: the four trade values of `investment_action` (the three
+      base actions follow with their behaviour, phases 2 and 3, in a later
+      migration on this branch); their charges; the `securities` option
+      columns with value CHECKs and the same-owner foreign key; the data
+      migration of spec section 6.5. `database/schema.sql` alongside.
+- [x] `EMPLOYEE_OPTION` in `SECURITY_TYPES` and the frontend list; the four
+      trades in `InvestmentAction` and `baseInvestmentAction`;
+      `SHORT_OPENING_ACTIONS` replacing every short-sale test.
+- [x] Security entity, DTOs, the option-terms rules in the write
+      transaction, portable and support backup, action history, AI and MCP.
+- [x] OCC symbol parser; security form option section; About card.
+- [x] i18n: en and pseudo (other locales in the PR's last commit).
+- [x] Gates (2026-12-20): backend `tsc`, `typecheck`, `lint`,
+      `test:changed` 857/857 files; tree guards 69/69; 25 integration
+      suites (support-backup and backup-restore re-run 61/61 after the
+      exception fix); `verify-schema.sh`, `migration:lint`,
+      `migration:lint:test`, `check-migration-prefixes.mjs` OK. Frontend
+      `lint`, `type-check`, `i18n:check` clean; focused vitest 1855/1855.
 
 ## Phase 2 -- traded trades and expiry
 
@@ -41,6 +39,11 @@ task, check `git log --oneline --all` for work that shipped without its box.
 - [ ] The four trades through their bases in every fold; `SELL_TO_OPEN`
       read as a short opener everywhere `SHORT_SELL` is.
 - [ ] Oversell rules of spec section 7.
+- [ ] Migration adding `EXPIRATION` (and, in phase 3, `EXERCISE` and
+      `ASSIGNMENT`) to `investment_action`.
+- [ ] Refusals of spec section 6.2 for `EXPIRATION`, `EXERCISE` and
+      `ASSIGNMENT` (only on an `OPTION` security), in the write transaction,
+      on every entry point (form, bulk, AI, MCP).
 - [ ] Cash impact, income and category surfaces unchanged for the new
       actions (a spec per surface proves it).
 - [ ] Transaction form: the seven actions offered on an `OPTION` security
@@ -72,6 +75,9 @@ task, check `git log --oneline --all` for work that shipped without its box.
 
 - [ ] Employee option fold and `GET /securities/employee-options`
       (spec section 6.4), with spec table E and the section 11 cases.
+- [ ] Refusal of the four `OPTION_*` actions on a security that is not
+      `EMPLOYEE_OPTION`, with the QIF and Money importers typing the security
+      they write option events on.
 - [ ] `EMPLOYEE_OPTION` excluded from every valuation and total (SO-4); a
       spec per surface: net worth, portfolio, allocation, dashboard widgets,
       AI and MCP summaries.
@@ -98,6 +104,11 @@ task, check `git log --oneline --all` for work that shipped without its box.
 - [ ] Gates: as phase 3, plus `test:unit -- mny`.
 
 ## Phase 6 -- documentation and retirement of the plan
+
+- [ ] Follow-up in the release after this one ships (its own PR): the
+      contract migration adding `chk_securities_option_fields_type` and
+      `chk_securities_grant_fields_type`, marked `-- contract-after:` this
+      feature's release, with `database/schema.sql`.
 
 - [ ] Website investments page: options section, screenshots.
 - [ ] Demo seed: one traded call and one employee grant.

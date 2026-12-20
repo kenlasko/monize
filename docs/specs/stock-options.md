@@ -112,9 +112,14 @@ SO-1 to SO-3 and SO-6 become catalog entries in `docs/system-invariants.md`
 | `grant_date` | date | employee options only |
 | `option_tax_kind` | varchar(3), `NSO` or `ISO` | employee options only; default `NSO` |
 
-A CHECK constraint holds every column null unless `security_type` is
-`OPTION` or `EMPLOYEE_OPTION`, and `grant_date` / `option_tax_kind` null
-unless it is `EMPLOYEE_OPTION`. `EMPLOYEE_OPTION` joins `SECURITY_TYPES` and
+Every column is null unless `security_type` is `OPTION` or
+`EMPLOYEE_OPTION`, and `grant_date` / `option_tax_kind` null unless it is
+`EMPLOYEE_OPTION`. The service holds that rule (and clears the columns when
+the type changes away) in the release that adds them; the CHECKs that hold it
+in the database follow in a later release, because the previous release can
+still change the type of a row that holds terms during the rollout. Value
+CHECKs (right, tax kind, strike, contract size, not its own underlying) and
+a same-owner foreign key ship now. `EMPLOYEE_OPTION` joins `SECURITY_TYPES` and
 the frontend's list. An option security with an OCC symbol
 (`AVGO271217C00300000`) has its underlying symbol, expiry, right and strike
 prefilled from the symbol on the security form; a stored value is never

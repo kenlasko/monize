@@ -51,27 +51,44 @@ ships without 5b and the traded codes follow in their own PR.
 
 ## The Money sample file (phase 5b)
 
-The maintainer records it in Money Plus with fictional data, in a new file:
-one brokerage account with a cash account, a stock `TSTK` priced 50.00, a
-call `TSTK 12/17/2027 Call $60.00` and a put `TSTK 12/17/2027 Put $50.00`,
-then one row each:
+The maintainer records it in Money Plus (instructions given 2026-12-20). If
+Money's wording or dialogs differ, what it offered instead is the finding.
 
-1. Buy to Open 2 calls at 3.50, commission 1.30.
-2. Sell to Close 1 call at 5.00, commission 0.65.
-3. Exercise the remaining call.
-4. Sell to Open 1 put at 2.00, commission 0.65.
-5. Buy to Close it at 1.00 (opens and closes one written put).
-6. Sell to Open 1 put at 2.00 again, then Exercise (assignment) it.
-7. Buy to Open 1 put at 1.00, then Expire it.
-8. Short Sell 10 `TSTK` at 50.00, Buy to Cover 10 at 45.00, and one short
-   transfer in and out between two accounts.
-9. An employee option grant of 100 at strike 20 with a one-year cliff, and
-   an Exercise of the vested part.
+- A new file, no password, fictional names only (it is committed as a
+  fixture).
+- Four investment accounts, each with an associated cash account: Test
+  Brokerage A (cash 20,000.00 on 1/1/2025), Test Brokerage B (5,000.00), Test
+  Brokerage C (5,000.00), Test Employee Options (0.00).
+- Stock Test Stock Corp, symbol TSTK, priced 50.00 on 1/2/2024 and 1/2/2025.
+- Options created on first use, underlying TSTK, strike and expiry as named.
 
-Then Money's account list (cash and holdings per account) is noted as the
-ground truth. The phase measures, per row: `act`, `TRN.amt`, `TRN_INV.qty`
-and `dPrice`, `LOT` open/close, `TRN_XFER` pairs, and the option `SEC`
-fields (`fCall`, `dPriceStrike`, `dtExpire`, `hsecLink`, `iBaseUnit`).
+| # | Date | Account | Activity | Investment | Qty | Price | Commission |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1/10/2025 | A | Buy to Open | TSTK 12/17/2027 Call $60.00 | 2 contracts | 3.50 | 1.30 |
+| 2 | 2/10/2025 | A | Sell to Close | the same call | 1 | 5.00 | 0.65 |
+| 3 | 3/10/2025 | A | Exercise | the same call | 1 | as asked | 0 |
+| 4 | 4/10/2025 | A | Sell to Open | TSTK 12/17/2027 Put $50.00 | 1 | 2.00 | 0.65 |
+| 5 | 5/12/2025 | A | Buy to Close | the same put | 1 | 1.00 | 0.65 |
+| 6 | 6/10/2025 | A | Sell to Open | the same put | 1 | 2.00 | 0.65 |
+| 7 | 7/10/2025 | A | Exercise (assignment of row 6) | the same put | 1 | as asked | 0 |
+| 8 | 1/15/2025 | A | Buy to Open | TSTK 6/20/2025 Put $45.00 | 1 | 1.00 | 0.65 |
+| 9 | 6/23/2025 | A | Expire | the same put | 1 | | |
+| 10 | 1/15/2025 | A | Sell to Open | TSTK 6/20/2025 Call $70.00 | 1 | 1.20 | 0.65 |
+| 11 | 6/23/2025 | A | Expire | the same call | 1 | | |
+| 12 | 8/1/2025 | B | Short Sell | TSTK | 10 | 50.00 | 1.00 |
+| 13 | 9/2/2025 | B | Buy to Cover | TSTK | 5 | 45.00 | 1.00 |
+| 14 | 9/15/2025 | B | Transfer Out Short, to C | TSTK | 5 | | |
+| 15 | 10/1/2025 | C | Buy to Cover | TSTK | 5 | 40.00 | 1.00 |
+| 16 | 1/2/2024 | Employee | grant: Test Stock Corp 2024 Grant, employee stock option on TSTK, 100 options, strike 20.00, 25% after 12 months then 25% every 12 months, expiry 1/2/2034 | | 100 | 20.00 | |
+| 17 | 3/3/2025 | Employee | Exercise and hold into A, market 50.00 | the grant | 25 | | |
+
+Recorded alongside: whether Money asked for contracts or shares; every
+question rows 3, 7, 14 and 17 asked and every row they generated; a
+screenshot of each register and of the portfolio (quantities and cash per
+account) as the ground truth. The phase measures, per row: `act`,
+`TRN.amt`, `TRN_INV.qty` and `dPrice`, `LOT` open/close, `TRN_XFER` pairs,
+and the option `SEC` fields (`fCall`, `dPriceStrike`, `dtExpire`,
+`hsecLink`, `iBaseUnit`).
 
 ## How to verify a phase
 
