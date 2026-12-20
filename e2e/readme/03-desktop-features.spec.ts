@@ -231,6 +231,41 @@ for (const [style, palette] of [
       await waitForReady(page);
       await scrollTo(showing);
       await shoot(page, `ui-style-${style}-register`, { dir: DOCS_IMAGE_DIR });
+
+      // Money's two ways to enter a transaction: its register line (Inline,
+      // the default) and its form docked beside the register (Transaction Form).
+      if (style === 'money') {
+        // A plain bill near the top of the register, so the rows before and
+        // after it show around the line.
+        const bill = () =>
+          page.locator('tbody tr.ui-register-row', { hasText: 'Bills & Utilities' }).first();
+        // The Account cell: the payee's name opens the payee's page.
+        await bill().locator('td').first().click();
+        const line = page.locator('[data-inline-entry]');
+        await expect(line).toBeVisible();
+        await waitForReady(page);
+        await scrollTo(showing);
+        await shoot(page, 'ui-style-money-entry-inline', { dir: DOCS_IMAGE_DIR });
+        await line.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(line).toHaveCount(0);
+
+        const formToggle = page.getByRole('button', { name: 'Transaction Form', exact: true });
+        await formToggle.click();
+        try {
+          const docked = page.getByRole('complementary', { name: 'Transaction form' });
+          await expect(docked).toBeVisible();
+          await bill().locator('td').first().click();
+          await expect(docked.getByText('Edit Transaction')).toBeVisible();
+          await waitForReady(page);
+          await scrollTo(showing);
+          await shoot(page, 'ui-style-money-entry-form', { dir: DOCS_IMAGE_DIR });
+          await docked.getByRole('button', { name: 'Cancel', exact: true }).click();
+        } finally {
+          // The choice is remembered in this browser: put Inline back.
+          await formToggle.click();
+          await expect(formToggle).toHaveAttribute('aria-pressed', 'false');
+        }
+      }
     } finally {
       await useStyle('standard', 'default');
       await expect(page.locator('html')).not.toHaveAttribute('data-ui-style', /.+/);

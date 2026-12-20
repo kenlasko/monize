@@ -24,6 +24,27 @@ The three buttons at the top of the form choose what you are entering: a **Trans
 
 4. Click **Create Transaction**. The arrow beside it offers **Create Transaction & New**, which saves and starts another, keeping the account and date.
 
+### Entering Transactions in the Money Style
+
+In the [Money UI style](settings-and-security.md#theme-and-colour-theme), on a computer, transactions are entered the way Microsoft Money entered them. The **Transaction Form** button beside **Top Line Only** and **All Details** chooses how, and your browser remembers the choice.
+
+**Inline** (Transaction Form off, the default). Clicking a transaction, or its Edit button, turns its row into an entry line in the register: **Number**, **Date**, **Payee**, **Payment** and **Deposit** under their own columns (and **Account**, in a register of several accounts), then **Category**, **Tags** and **Memo**, then **Enter**, **Split**, **Cancel** and **More**. **+ New Transaction** opens an empty line where a transaction dated today sorts: at the top of a register sorted newest first, at the bottom of one sorted oldest first.
+
+- Type the amount under **Payment** for money going out, or under **Deposit** for money coming in.
+- The **Category** list ends with your accounts, as **Transfer : *account***. Choosing one makes the line a transfer: out of the line's account for a payment, into it for a deposit. Only accounts in the same currency are listed; a transfer between currencies needs the full form.
+- **Enter** in any field saves, as the **Enter** button does; **Escape** cancels. Opening another transaction while the line has unsaved changes asks whether to save or discard them.
+- **More** opens the full form for the entry. A new entry carries what you typed, except split lines and tags.
+
+A transaction the line cannot hold opens in the full form instead: a transfer between accounts in different currencies, one leg of a split transfer or of a transfer with someone else's account, a transaction made by an investment transaction, a shared expense, a transaction on a joint account, and one entered in another currency.
+
+![A transaction opened as Money's entry line in the register](images/ui-style-money-entry-inline.png)
+
+**Transaction Form** (on). Transactions are entered in Microsoft Money's form: **Withdrawal**, **Deposit** and **Transfer** tabs, then **Amount**, **Date**, **Pay to** (**From** for a deposit), **Category** with **Split** beside it, **Memo**, **Account**, **Reference Number**, **Tags**, **Status**, attachments and warranties, and **Enter**. On a wide window the form sits beside the register and stays in view as you scroll, and clicking a transaction opens it there; **New** starts another. On a narrower window the form opens in a dialog.
+
+![Microsoft Money's transaction form beside the register](images/ui-style-money-entry-form.png)
+
+In either mode, **Split** opens the split lines in a window of their own: **OK** keeps them, **Cancel** puts back what was there before. A split transaction shows **Split (*n* lines)** where its category would be; click it to open the lines again. While a guided tour runs, both modes use the standard form, which the tour walks.
+
 ### Transaction Fields
 
 | Field | Required | Description |

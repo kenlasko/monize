@@ -42,8 +42,8 @@ tests per stage, and `npm run test:changed` once per stage.
 
 ## Stage 4: docs, pictures, translations
 
-- [ ] `website/docs/transactions.md`, `website/docs/settings-and-security.md`;
+- [x] `website/docs/transactions.md`, `website/docs/settings-and-security.md`;
       `npm run docs:build`.
-- [ ] Screenshots of both modes through the README capture.
+- [x] Screenshots of both modes through the README capture.
 - [ ] Translations of every new string in every locale, last commit.
 - [ ] Retire this plan into `docs/specs/` when every box is ticked.
