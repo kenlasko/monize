@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
 const APP_DIR = resolve(process.cwd(), 'src/app');
 const FLASH_GUARD = ':not(.animate-highlight-flash)';
 
-/** Sheets that still cover the flash; shrink-only. Folio's band predates the rule. */
-const BASELINE: ReadonlyArray<string> = ['ui-styles-register.css'];
+/** Sheets that still cover the flash; shrink-only, and now empty. */
+const BASELINE: ReadonlyArray<string> = [];
 
 function offendingSelectors(css: string): string[] {
   const offenders: string[] = [];
