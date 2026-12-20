@@ -3,7 +3,7 @@ title: "Stock options ship as one pull request for every phase, not one per phas
 author: Ken
 date: 2026-12-20
 branch: feat/stock-options
-cost: { minutes: 16, tokens: 119592 }
+cost: { minutes: 55, tokens: 262117 }
 id: l-82eb3f7e
 scope: repo
 status: active
@@ -29,6 +29,8 @@ touches:
 - The option terms stay on manage_securities so an AI client can set an option's underlying, strike, expiry and contract size, rather than leaving that to the security form.
 - Money Plus's Add Account offers Employee Stock Option, Investment, Retirement and Watch. Employee Stock Option is a wizard that makes the grant's account and the grant together: grant date, quantity, strike, then "Initial Vest x% after n months", "Then Another y% every m months", "Expire In z years from the grant date". Money writes the future-dated vest and expire rows from those fields (act 18 and 20; the expiry at grant + 10 years in the maintainer's file).
 - Monize's grant form (stock options phase 4) takes the same three vesting fields instead of a "cliff then monthly or quarterly" choice, so a Money user sees the shape they know.
+- On 2026-12-20 Ken approved raising the MCP tools/list caps by the measured 26 bytes for stock options phase 2 (issue #3166): list_investment_transactions 2,950 -> 2,963 and manage_investment_transactions 5,150 -> 5,163, +13 each for the EXPIRATION action name in the enum, no prose. TOTAL +26.
+- This sits on top of the phase 1 raise of 754 bytes, which was its own decision.
 
 ## Tried and ruled out
 - One PR per phase off main (the retirement accounts precedent): Ken asked for a single PR this time.
@@ -44,3 +46,6 @@ In the code: backend/src/mcp/tools-list-budget.spec.ts, backend/src/mcp/tools/in
 - An employee option grant is not created from an Investment account's activity list, so a sample-file recipe has to send the person through Add Account for it.
 
 In the code: docs/future-plans/stock-options.md ("The Money sample file"), docs/specs/stock-options.md section 8 and section 14 choice 3.
+- The approval covers these measured numbers only. EXERCISE and ASSIGNMENT (phase 3), and the settlement account field, grow the action tools again; bring their measured bytes to the maintainer per cap.
+
+In the code: backend/src/mcp/tools-list-budget.spec.ts
