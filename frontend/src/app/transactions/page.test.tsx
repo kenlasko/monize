@@ -110,6 +110,17 @@ vi.mock('next/dynamic', () => ({
                 Make dirty
               </button>
             )}
+            {props.onMore && (
+              <button
+                data-testid="form-more"
+                onClick={() => props.onMore(props.transaction ? undefined : { mode: 'normal', accountId: 'acc-1', amount: -9 })}
+              >
+                More
+              </button>
+            )}
+            {props.inlineColumns && props.onCancel && (
+              <button data-testid="form-inline-cancel" onClick={props.onCancel}>Cancel line</button>
+            )}
           </div>
         );
       }
@@ -402,6 +413,11 @@ vi.mock('@/components/transactions/TransactionList', () => ({
       {props.viewToggle}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
       {props.moneyEntryToggle && <span data-testid="money-entry-toggle-requested" />}
+      {props.inlineEntry && (
+        <div data-testid="inline-entry" data-row={props.inlineEntry.rowId ?? 'new'}>
+          {props.inlineEntry.render({ selectionMode: false, showAccount: true, showNum: true, showStatus: true, showRunningBalance: false, widths: [] })}
+        </div>
+      )}
       <span data-testid="scheduled-rows">
         {(props.scheduledRows ?? [])
           .map((r: any) => `${r.id}=${r.transaction.amount}${r.transaction.category ? `:${r.transaction.category.name}` : ''}`)
@@ -5488,8 +5504,95 @@ describe('TransactionsPage, Money transaction entry', () => {
     expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', 'money');
   });
 
+  describe('Inline mode', () => {
+    beforeEach(() => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      withWindow('wide');
+    });
+    const line = () => screen.queryByTestId('inline-entry');
+    const lineForm = () => within(line()!).getByTestId('dynamic-transaction-form');
+
+    it('opens a row as the entry line in the register, with no dialog', async () => {
+      await act(async () => { render(<TransactionsPage />); });
+      expect(line()).toBeNull();
+
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+      await waitFor(() => expect(line()).toHaveAttribute('data-row', mockTransactions[0].id));
+      expect(lineForm()).toHaveAttribute('data-layout', 'money-inline');
+      expect(lineForm()).toHaveAttribute('data-transaction', mockTransactions[0].id);
+      expect(screen.queryByTestId('modal')).not.toBeInTheDocument();
+
+      await act(async () => { fireEvent.click(screen.getByTestId('form-inline-cancel')); });
+      expect(line()).toBeNull();
+    });
+
+    it('starts a new entry as a new line', async () => {
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByText('+ New Transaction')); });
+      expect(line()).toHaveAttribute('data-row', 'new');
+      expect(lineForm()).toHaveAttribute('data-transaction', '');
+      expect(screen.queryByTestId('modal')).not.toBeInTheDocument();
+    });
+
+    it('opens a row the line cannot hold in the full form', async () => {
+      const foreign = { ...mockTransactions[0], id: 'tx-eur', currencyCode: 'USD', originalCurrencyCode: 'EUR', originalAmount: -40 };
+      mockGetAll.mockResolvedValue({ data: [...mockTransactions, foreign], pagination: { page: 1, totalPages: 1, total: 4 } });
+      await act(async () => { render(<TransactionsPage />); });
+
+      await act(async () => { fireEvent.click(screen.getByTestId('tx-tx-eur')); });
+      const modal = await screen.findByTestId('modal');
+      expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-transaction', 'tx-eur');
+      expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', '');
+      expect(line()).toBeNull();
+    });
+
+    it('moves a new entry to the full form from More, with what was typed', async () => {
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByText('+ New Transaction')); });
+      await act(async () => { fireEvent.click(screen.getByTestId('form-more')); });
+
+      const modal = await screen.findByTestId('modal');
+      expect(JSON.parse(within(modal).getByTestId('dynamic-transaction-form').dataset.draft!)).toEqual(
+        expect.objectContaining({ amount: -9 }),
+      );
+      expect(line()).toBeNull();
+    });
+
+    it('asks before another row replaces unsaved changes in the line', async () => {
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+      await waitFor(() => expect(line()).not.toBeNull());
+      fireEvent.click(within(line()!).getByTestId('form-make-dirty'));
+
+      await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[1].id}`)); });
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+      expect(line()).toHaveAttribute('data-row', mockTransactions[0].id);
+
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+      await waitFor(() => expect(line()).toHaveAttribute('data-row', mockTransactions[1].id));
+    });
+  });
+
+  it.each(['form', 'inline'] as const)(
+    'keeps the standard dialog while a tour runs, in Money %s mode (it walks the standard form)',
+    async (mode) => {
+      useTransactionEntryStore.setState({ mode });
+      withWindow('wide');
+      useTourStore.getState().startTour(INTRO_TOUR);
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        expect(docked()).toBeNull();
+        await act(async () => { fireEvent.click(screen.getByTestId(`tx-${mockTransactions[0].id}`)); });
+        const modal = await screen.findByTestId('modal');
+        expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', '');
+        expect(screen.queryByTestId('inline-entry')).toBeNull();
+      } finally {
+        act(() => useTourStore.setState({ active: null }));
+      }
+    },
+  );
+
   it.each([
-    ['Money in Inline mode', 'money', 'inline'],
     ['Standard', 'standard', 'form'],
   ] as const)('keeps the standard dialog in %s', async (_name, style, mode) => {
     mockUiStyle.value = style;

@@ -5,6 +5,7 @@ import { useState, useEffect, useId, useMemo, useRef, MutableRefObject, type Bas
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch, Resolver } from 'react-hook-form';
 import '@/lib/zodConfig';
+import type { MoneyInlineColumns } from './variants/inline-entry';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
@@ -180,11 +181,20 @@ export interface TransactionFormProps {
    * How the form is drawn. `money` is Microsoft Money's transaction form
    * (Withdrawal / Deposit / Transfer tabs, Split in a dialog), which the Money
    * style's Transactions page asks for in its Form entry mode; everything else
-   * is the standard layout. Both draw over the same model and save through it.
+   * is the standard layout. `money-inline` is Microsoft Money's entry line,
+   * drawn as table rows in the Money register in its Inline entry mode. All
+   * three draw over the same model and save through it.
    */
-  layout?: 'standard' | 'money';
+  layout?: 'standard' | 'money' | 'money-inline';
   /** The Money layout's New button: start a new entry in place of this one. */
   onNew?: () => void;
+  /** The `money-inline` layout: which register columns its fields line up under. */
+  inlineColumns?: MoneyInlineColumns;
+  /**
+   * The `money-inline` layout's More: open the full form for this entry. A
+   * new entry hands over what was typed.
+   */
+  onMore?: (draft?: TransactionFormDraft) => void;
   transaction?: Transaction;
   duplicateFrom?: Transaction;
   defaultAccountId?: string;

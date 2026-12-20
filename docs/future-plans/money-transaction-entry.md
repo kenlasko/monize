@@ -111,34 +111,63 @@ sends, stop and report it; do not route the Money layouts around it.
   (`DOCKED_HOSTS`), which still requires the page's dialog to use the shared
   size (agreed 2026-12-20).
 - The guided tours point at the form (`requires: 'transactionEntry'` in
-  `frontend/src/lib/tours/definitions/`). The Money layout carries the same
-  `data-tour-id` anchors on its equivalent fields, or a step skips silently.
+  `frontend/src/lib/tours/definitions/`). Each anchor is attached in exactly
+  one place (`frontend/src/lib/tours/anchors.uniqueness.test.ts`), so the
+  Money layouts carry none: while a tour runs, the page opens the standard
+  form in the dialog in either Money mode, and the tour walks it as it does
+  in every other style.
 
 ## 5. Inline mode: the register row
 
 - Clicking a row (or its Edit) in Inline mode turns that row into Money's
-  entry block in place: a first line of Number, Date, Payee, Payment, Deposit
-  under their own columns, then Category, Tags and Memo lines, then Enter,
-  Split, Cancel and More. Only one row is open at a time; opening another with
-  changes asks through `UnsavedChangesDialog`.
-- A new transaction in Inline mode opens an empty entry block where a row of
+  entry line in place (`variants/MoneyInlineEntryRow.tsx`, the form's
+  `money-inline` layout): a first line of Number, Date, Payee, Payment,
+  Deposit under their own columns (Account first in a register of more than
+  one account), then Category, Tags and Memo lines, then Enter, Split, Cancel
+  and More. Only one line is open at a time; opening another row, or New,
+  while it holds changes asks through `UnsavedChangesDialog`
+  (`whenEntryFormFree` on the page, shared with the docked form).
+- The line is one full-width cell of its own row, laid out as a grid of the
+  header cells' measured widths (`useHeadColumnWidths`, each track
+  `minmax(0, width)` so the line can never widen the table it measures).
+  Table rows would not do: the form is lazily loaded and its placeholder is a
+  `div`. While a line is open, Num, Date, Payment and Deposit take a minimum
+  width from the payee column so a date and an amount show whole.
+- A new transaction in Inline mode opens an empty line where a row of
   today's date sorts: at the top of a newest-first register, at the bottom of
-  an oldest-first one.
+  a date-ascending one (`newEntryAtBottom`).
+- Payment and Deposit are the amount's two signs; typing in one moves the
+  amount there, emptying the other leaves it alone.
 - Category is one picker of categories and, after them, the reader's accounts
-  as "Transfer to / from {account}". Picking an account switches the model to
-  transfer mode, through the same handler the form's Transfer tab calls
-  (`handleModeChange`), so an existing row converts through
-  `convertToTransfer` as the form's would.
-- Keyboard: Enter in a field saves (as the Enter button), Escape cancels, Tab
-  walks Number, Date, Payee, Payment, Deposit, Category, Tags, Memo, then the
-  buttons.
-- **Opens the full form instead** (the decision is one function,
-  `inlineEntryUnsupported(transaction, accounts)`, with a test per case):
-  a transfer between accounts in different currencies; a split-transfer leg or
-  a leg whose counterpart belongs to another owner (`conversionLocked`); a
-  row linked to an investment transaction; a row on a joint account read
-  through a delegation; a row carrying a shared-expense link. In Inline mode
-  the full form is today's dialog; More opens it on the block's current draft.
+  in the line's own currency as "Transfer : {account}". Picking an account
+  switches the model to transfer mode through `handleModeChange`, out of the
+  account from a Payment and into it from a Deposit, so an existing row
+  converts through `convertToTransfer` as the form's would. A transfer
+  between currencies needs the full form's received amount, so those accounts
+  are not offered. The payee typed stays the line's payee (the model's
+  transfer payee while it is a transfer), and a category picked before the
+  account is dropped, since the line no longer shows it; an existing
+  transfer keeps its stored category. Moving the line's account to another
+  currency than the transfer's makes it a transaction again.
+- Keyboard: Enter in a field saves (as the Enter button; a picker's own Enter
+  chooses its option first), Escape cancels, Tab walks the fields in the
+  order above, then the buttons.
+- **Opens the full form instead** (one function,
+  `inlineEntryRefusal(transaction, accounts)` in `variants/inline-entry.ts`,
+  with a test per case): a transfer between accounts in different
+  currencies; a split-transfer leg or a leg whose counterpart belongs to
+  another owner (`conversionLocked`); a row linked to an investment
+  transaction (the page already sends it to the Investments page); a row
+  carrying a shared-expense link; a row on a joint account, whose payees and
+  categories are the owner's; a row entered in another currency, whose rate
+  and converted total the line has no room for. So do a row not on the
+  current page, Quick Add's Full Form, the calendar view, an empty register
+  and a running tour, which walks the dialog's anchors. In Inline mode the
+  full form is today's dialog.
+- More moves the entry to that dialog. A new entry carries what was typed as
+  a `TransactionFormDraft` (account, amount, date, payee, category, memo; a
+  draft holds no split lines or tags); an edit is saved or discarded first
+  and opens afresh.
 
 ## 6. Split, in either mode
 
@@ -158,8 +187,10 @@ shows "Split" and opens the dialog when clicked.
 | 2 | `TransactionFormMoney.test.tsx` | Each tab saves through the model: a Withdrawal posts a negative amount, a Deposit a positive one, Transfer calls `createTransfer`; an unedited save of a cross-currency transfer opened from its receiving leg sends what was loaded (the form's own round-trip case, run through the Money layout). |
 | 2 | `MoneySplitDialog.test.tsx` | OK keeps lines, Cancel restores them, an unassigned amount gets the form's dialog. |
 | 2 | Transactions page test | Form on at 1536px docks the form and opens no dialog; below 1536px the dialog opens with the Money layout; other styles are unchanged. |
-| 3 | `MoneyInlineEntryRow.test.tsx` | Enter saves through the model; Escape restores the row; choosing an account in Category converts an existing expense through `convertToTransfer`; each `inlineEntryUnsupported` case opens the full form. |
-| 3 | `TransactionList.uiStyles.test.tsx` | Inline mode opens one block at a time; the new-entry block sits where today's date sorts. |
+| 3 | `variants/inline-entry.test.ts` | Each `inlineEntryRefusal` case; the grid columns; where a new line sorts. |
+| 3 | `TransactionFormMoney.test.tsx`, "Money inline line" | Payment and Deposit sign the amount; Enter saves through the model and Escape cancels; an account in Category makes a transfer out of a Payment and into a Deposit, and converts an existing expense through `convertToTransfer`; More hands a new entry's draft over; Split opens the split dialog. |
+| 3 | `TransactionList.uiStyles.test.tsx` | The line replaces its row across every column; a new line sits where today's date sorts; only the Money register draws it. |
+| 3 | Transactions page test | A row and New open as the line with no dialog; a row the line cannot hold opens in the dialog; More moves a new entry to the dialog with its draft; another row asks before replacing unsaved changes. |
 | 4 | Docs | `website/docs/transactions.md` and `settings-and-security.md` describe both modes; screenshots of each (`ui-style-money-entry-inline.png`, `ui-style-money-entry-form.png`) through the README capture; translations of every new string as the last commit. |
 
 `docs/system-invariants.md`: no invariant changes; the save routes are today's.

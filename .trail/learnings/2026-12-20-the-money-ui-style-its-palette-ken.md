@@ -3,7 +3,7 @@ title: "The Money UI style: its palette took the MS Money name, Windows buttons 
 author: Ken
 date: 2026-12-20
 branch: feat/ui-style-money
-cost: { minutes: 177, tokens: 1506995 }
+cost: { minutes: 282, tokens: 2365514 }
 id: l-837de454
 scope: repo
 status: active
@@ -33,6 +33,10 @@ Why: the sticky Actions column with words was 163-186px, the widest column on th
 - A UI style that paints register cells must leave a deep-linked row's flash visible. Folio's band predates that rule and still covers the flash; it is reported, not fixed.
 - Ken (2026-12-20): on a phone the Money UI style shows the standard Normal / Compact / Dense options. The register there is the standard one: the card at Normal, the tier table at Compact and Dense. Microsoft Money's own register and its Top Line Only / All Details toggle are for wider screens only.
 - This supersedes the earlier choice in this learning to draw the card at every density on a phone. That choice left a phone reader no density choice.
+- The Money style's inline entry line (Transactions, Inline mode) is drawn as one full-width td whose child is a CSS grid of the register header cells' measured widths, not as table rows: the page loads TransactionForm with next/dynamic and its loading placeholder is a div, which cannot sit in a tbody.
+- Each grid track is minmax(0, <width>px). A plain <width>px track let the fields' minimum sizes widen the table, which widened the header the widths are measured from, and the line chased it until Payment, Deposit and Balance scrolled out of the card.
+- While a line is open the table gets ui-money-inline-open, and Num, Date and the amount columns take min-widths so a date and an amount show whole; the payee column gives up the room.
+- Tours walk the standard form's anchors, and each anchor may be attached once (anchors.uniqueness.test.ts). So the Money docked form and inline line carry no data-tour-id anchors, and a running tour opens the standard form in the dialog in either Money mode.
 
 ## Tried and ruled out
 - Account balances in the task pane: they would derive FavouriteAccounts' figures a second time.
@@ -44,6 +48,7 @@ Moving the register onto the shared RowActions component: it shows text labels a
 In the code:
 - frontend/src/components/transactions/TransactionList.tsx: `moneyRegister = uiStyle === 'money' && !showFxColumns && !isMobile`.
 - frontend/src/hooks/useRegisterPhoneCard.ts is back to the standard rule (`isMobile && density === 'normal' && !showFxColumns`).
+- Copying the standard form's tour anchors onto the Money docked form: the uniqueness guard fails every duplicated anchor. Stage 2 shipped that way because only the focused guards were run, not test:changed.
 
 ## Watch out
 - At 1600px with the demo data's Account and Tags columns, the register overflows in every style (Standard by 55px, Folio by 19px), and the sticky Actions column covers Deposit. Money overflows by 132px because the pane takes about 180px. Hidden columns stay reachable by scrolling and through the Columns menu.
@@ -61,3 +66,7 @@ In the code: frontend/src/components/transactions/TransactionRow.tsx (REGISTER_A
 In the code:
 - frontend/src/hooks/useRegisterPhoneCard.ts: `isMobile && !showFxColumns && (density === 'normal' || uiStyle === 'money')`. The Transactions page resolves its sort through the same predicate.
 - frontend/src/app/register-highlight-flash.guard.test.ts: BASELINE holds only ui-styles-register.css (Folio) and can only shrink.
+- In transfer mode the model saves transferPayeeId/transferPayeeName, not the main payee: a layout that turns a line into a transfer must copy the payee across, or the saved legs read "Transfer to X".
+- A layout that switches to a transfer from a picked category should clear that category, or the transfer keeps an optional category the line no longer shows.
+
+In the code: frontend/src/components/transactions/variants/MoneyInlineEntryRow.tsx, variants/useHeadColumnWidths.ts, variants/inline-entry.ts (inlineEntryRefusal), app/ui-styles-money-entry.css, app/transactions/page.tsx (inlineMode, entryInDialog, whenEntryFormFree).

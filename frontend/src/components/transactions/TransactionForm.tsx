@@ -22,6 +22,7 @@ import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { NoteLinks } from '@/components/ui/LinkifiedText';
 import { TransactionFormDialogs } from './TransactionFormDialogs';
 import { TransactionFormMoney } from './variants/TransactionFormMoney';
+import { MoneyInlineEntryRow } from './variants/MoneyInlineEntryRow';
 import { TransactionFormAttachments } from './TransactionFormAttachments';
 import {
   useTransactionFormModel,
@@ -30,7 +31,7 @@ import {
 } from './useTransactionFormModel';
 
 function TransactionFormFields(props: TransactionFormFieldsProps) {
-  const { layout, onNew, transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged } = props;
+  const { layout, onNew, inlineColumns, onMore, transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged } = props;
   const model = useTransactionFormModel(props);
   const {
     t,
@@ -246,6 +247,21 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
   ) : undefined;
 
   if (transaction?.sharedExpensePostingId) return <SharedLinkedTransactionNotice postingId={transaction.sharedExpensePostingId} transactionId={transaction.id} onClose={onCancel} />;
+
+  // Microsoft Money's entry line, as register rows over the same model: the
+  // Money style's Transactions page asks for it in its Inline entry mode.
+  if (layout === 'money-inline' && inlineColumns) {
+    return (
+      <MoneyInlineEntryRow
+        model={model}
+        fxCaptionSlot={fxCaptionSlot}
+        columns={inlineColumns}
+        transaction={transaction}
+        onCancel={onCancel}
+        onMore={onMore}
+      />
+    );
+  }
 
   // Microsoft Money's transaction form, over the same model: the Money style's
   // Transactions page asks for it in its Form entry mode.

@@ -71,7 +71,7 @@ export function MoneyRegisterHead({
           field="refNumber"
           sort={sort}
           onSortChange={onSortChange}
-          className={`${HEAD} text-left`}
+          className={`${HEAD} ui-money-col-num text-left`}
           pressHandlers={headerHandlers('refNumber')}
         >
           {t('list.header.num')}
@@ -81,7 +81,7 @@ export function MoneyRegisterHead({
         field="date"
         sort={sort}
         onSortChange={onSortChange}
-        className={`${HEAD} text-left`}
+        className={`${HEAD} ui-money-col-date text-left`}
         controls={
           <CompactDatesToggle
             active={compactDates}
@@ -121,7 +121,7 @@ export function MoneyRegisterHead({
           sort={sort}
           onSortChange={onSortChange}
           align="right"
-          className={`${HEAD} ui-register-money text-right`}
+          className={`${HEAD} ui-register-money ui-money-col-amount text-right`}
         >
           {t(`list.header.${kind}`)}
         </RegisterHeader>

@@ -29,7 +29,7 @@ const DOCKED_HOSTS: Record<string, { form: string; spread: string; reason: strin
     form: 'TransactionForm',
     spread: '{...transactionModalProps}',
     reason:
-      "the Money style's Form entry mode docks Microsoft Money's transaction form beside the register on a wide window (docs/future-plans/money-transaction-entry.md, section 4); narrower windows and every other mode open it in the dialog",
+      "the Money style's Form entry mode docks Microsoft Money's transaction form beside the register on a wide window, and its Inline mode draws the same form as an entry line in the register (docs/future-plans/money-transaction-entry.md, sections 4 and 5); narrower windows, every other mode and every entry the line cannot hold open it in the dialog",
   },
 };
 

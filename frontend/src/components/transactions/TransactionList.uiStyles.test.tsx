@@ -556,6 +556,48 @@ describe('Money register, Microsoft Money layout', () => {
     }
   });
 
+  describe('the inline entry line', () => {
+    const inlineEntry = (rowId: string | null) => ({
+      rowId,
+      render: (columns: unknown) => (
+        <div data-testid="inline-line" data-label={rowId ?? 'new'} data-columns={JSON.stringify(columns)} />
+      ),
+    });
+    const bodyOrder = () =>
+      Array.from(document.querySelectorAll('tbody > tr')).map((tr) =>
+        tr.querySelector('[data-testid="inline-line"]') ? 'line' : (tr.textContent ?? '').includes('Employer') ? 'a' : 'row',
+      );
+
+    it('draws the line in place of the row being edited, across every column', () => {
+      renderList({ inlineEntry: inlineEntry('a') });
+      const line = screen.getByTestId('inline-line');
+      expect(screen.queryByText('Employer')).toBeNull();
+      const cell = line.closest('td')!;
+      const headCells = Array.from(document.querySelectorAll('thead tr:last-child > th')).reduce((n, th) => n + (th as HTMLTableCellElement).colSpan, 0);
+      expect(cell.colSpan).toBe(headCells);
+      expect(JSON.parse(line.dataset.columns!)).toEqual(
+        expect.objectContaining({ showAccount: false, showNum: true, showRunningBalance: true }),
+      );
+    });
+
+    it('puts a new line where a row dated today sorts', () => {
+      const { unmount } = renderList({ inlineEntry: inlineEntry(null) });
+      expect(bodyOrder()[0]).toBe('line');
+      expect(screen.getByText('Employer')).toBeInTheDocument();
+      unmount();
+
+      const ascending = { field: 'date', direction: 'asc' } as const;
+      renderList({ inlineEntry: inlineEntry(null), sort: ascending, rowsSort: ascending });
+      expect(bodyOrder().at(-1)).toBe('line');
+    });
+
+    it('is drawn by the Money register only', () => {
+      style.value = 'folio';
+      renderList({ inlineEntry: inlineEntry(null) });
+      expect(screen.queryByTestId('inline-line')).toBeNull();
+    });
+  });
+
   it.each([
     ['Normal', 'normal', true],
     ['Compact', 'compact', false],

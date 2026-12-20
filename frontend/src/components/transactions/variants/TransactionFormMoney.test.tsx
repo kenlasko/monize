@@ -463,7 +463,10 @@ vi.mock('../SplitEditor', () => ({
 }));
 
 vi.mock('@/components/ui/Combobox', () => ({
-  Combobox: ({ label, placeholder, options, value, onChange, onCreateNew, allowCustomValue }: any) => (
+  Combobox: ({ label: fieldLabel, 'aria-label': ariaLabel, placeholder, options, value, onChange, onCreateNew, allowCustomValue }: any) => {
+    // The inline line names its pickers by aria-label, the forms by label.
+    const label = fieldLabel ?? ariaLabel;
+    return (
     <div
       data-testid={`combobox-${label}`}
       data-options={options?.map((o: any) => o.label).join('\n')}
@@ -491,7 +494,8 @@ vi.mock('@/components/ui/Combobox', () => ({
         </button>
       )}
     </div>
-  ),
+    );
+  },
 }));
 
 // ---- Helpers ----
@@ -802,5 +806,227 @@ describe('TransactionForm, Money layout', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Split (2 lines)' }));
       expect(await screen.findByRole('dialog', { name: 'Split Transaction' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('TransactionForm, Money inline line', () => {
+  const mockOnSuccess = vi.fn();
+  const mockOnCancel = vi.fn();
+  const columns = {
+    selectionMode: false,
+    showAccount: false,
+    showNum: true,
+    showStatus: true,
+    showRunningBalance: true,
+    widths: [] as number[],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAccountsGetAll.mockResolvedValue(mockAccounts);
+    mockPayeesGetAll.mockResolvedValue(mockPayees);
+    mockGetLastUsedCategory.mockResolvedValue({ categoryId: null });
+    mockCategoriesGetAll.mockResolvedValue(mockCategories);
+    mockGetRecent.mockResolvedValue([]);
+    mockGetRateForDate.mockResolvedValue(1.5);
+    mockGetCurrencies.mockResolvedValue([
+      { code: 'CAD', name: 'Canadian Dollar', symbol: 'CA$', decimalPlaces: 2, isActive: true },
+    ]);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  async function renderLine(props: Partial<Parameters<typeof TransactionForm>[0]> = {}) {
+    await act(async () => {
+      render(
+        <TransactionForm
+          layout="money-inline"
+          inlineColumns={columns}
+          defaultAccountId="acc-1"
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+          {...props}
+        />,
+      );
+    });
+  }
+
+  const line = () => screen.getByRole('group', { name: /Transaction$/ });
+  const type = async (field: 'Payment' | 'Deposit', value: string) => {
+    await act(async () => {
+      fireEvent.change(within(line()).getByLabelText(field), { target: { value } });
+    });
+  };
+  const enter = async () => {
+    await act(async () => {
+      fireEvent.click(within(line()).getByRole('button', { name: 'Enter' }));
+    });
+  };
+  const pickCategory = async (label: string) => {
+    await categoryOffered(label);
+    await act(async () => {
+      fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: label } });
+    });
+  };
+
+  it("draws Money's entry line: the register's fields, then Category, Tags and Memo, then its buttons", async () => {
+    await renderLine({ onMore: vi.fn() });
+
+    const block = line();
+    expect(block).toHaveAttribute('data-inline-entry', 'new');
+    expect(within(block).getByLabelText('Number')).toBeInTheDocument();
+    expect(within(block).getByLabelText('Payment')).toBeInTheDocument();
+    expect(within(block).getByLabelText('Deposit')).toBeInTheDocument();
+    expect(within(block).getByTestId('combobox-Payee')).toBeInTheDocument();
+    expect(within(block).getByTestId('combobox-Category')).toBeInTheDocument();
+    expect(within(block).getByLabelText('Memo')).toBeInTheDocument();
+    for (const name of ['Enter', 'Split', 'Cancel', 'More']) {
+      expect(within(block).getByRole('button', { name })).toBeInTheDocument();
+    }
+    // Neither form's chrome: no tabs, no mode group.
+    expect(screen.queryByRole('group', { name: 'Transaction type' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Transaction mode' })).not.toBeInTheDocument();
+  });
+
+  it('posts a Payment as a negative amount and a Deposit as a positive one', async () => {
+    await renderLine();
+    await type('Payment', '25');
+    await enter();
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate.mock.calls[0][0]).toEqual(expect.objectContaining({ accountId: 'acc-1', amount: -25 }));
+
+    cleanup();
+    vi.clearAllMocks();
+    await renderLine();
+    await type('Deposit', '40');
+    await enter();
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate.mock.calls[0][0]).toEqual(expect.objectContaining({ amount: 40 }));
+  });
+
+  it('moves the amount to Deposit when one is typed there, and leaves it when Payment is emptied', async () => {
+    await renderLine();
+    await type('Payment', '25');
+    await type('Deposit', '30');
+    expect(within(line()).getByLabelText('Payment')).toHaveValue('');
+    await enter();
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate.mock.calls[0][0]).toEqual(expect.objectContaining({ amount: 30 }));
+  });
+
+  it('saves on Enter in a field and cancels on Escape', async () => {
+    await renderLine();
+    await type('Payment', '12');
+    await act(async () => {
+      fireEvent.keyDown(within(line()).getByLabelText('Memo'), { key: 'Enter' });
+    });
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+
+    fireEvent.keyDown(within(line()).getByLabelText('Number'), { key: 'Escape' });
+    expect(mockOnCancel).toHaveBeenCalledOnce();
+  });
+
+  it('makes the line a transfer to the account chosen in Category, from a Payment', async () => {
+    await renderLine();
+    await type('Payment', '125');
+    await pickCategory('Transfer : Savings');
+    await enter();
+
+    await waitFor(() => expect(mockCreateTransfer).toHaveBeenCalledTimes(1));
+    expect(mockCreateTransfer.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ fromAccountId: 'acc-1', toAccountId: 'acc-2', amount: 125 }),
+    );
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the payee typed, and drops a category picked before, when the line becomes a transfer', async () => {
+    await renderLine();
+    await act(async () => {
+      fireEvent.change(screen.getByTestId('combobox-input-Payee'), { target: { value: 'Corner Store' } });
+    });
+    await type('Payment', '30');
+    await pickCategory('Groceries');
+    await pickCategory('Transfer : Savings');
+    await enter();
+
+    await waitFor(() => expect(mockCreateTransfer).toHaveBeenCalledTimes(1));
+    expect(mockCreateTransfer.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ payeeName: 'Corner Store', categoryId: null, amount: 30 }),
+    );
+  });
+
+  it('makes the line a transfer from the account chosen in Category, into a Deposit', async () => {
+    await renderLine();
+    await type('Deposit', '80');
+    await pickCategory('Transfer : Savings');
+    expect(within(line()).getByLabelText('Deposit')).toHaveValue('80.00');
+    await enter();
+
+    await waitFor(() => expect(mockCreateTransfer).toHaveBeenCalledTimes(1));
+    expect(mockCreateTransfer.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ fromAccountId: 'acc-2', toAccountId: 'acc-1', amount: 80 }),
+    );
+  });
+
+  it('offers only accounts in the line\'s own currency as transfers', async () => {
+    await renderLine();
+    await categoryOffered('Transfer : Savings');
+    const offered = screen.getByTestId('combobox-Category').dataset.options?.split('\n') ?? [];
+    expect(offered).not.toContain('Transfer : Chequing');
+    expect(offered.some((option) => option.includes('USD Account'))).toBe(false);
+  });
+
+  it('becomes a transaction again when its account moves to another currency than the transfer\'s', async () => {
+    await renderLine({ inlineColumns: { ...columns, showAccount: true } });
+    await type('Payment', '50');
+    await pickCategory('Transfer : Savings');
+    const accountSelect = Array.from(line().querySelectorAll('select')).find((select) =>
+      Array.from(select.options).some((option) => option.value === 'acc-3'),
+    );
+    await act(async () => {
+      fireEvent.change(accountSelect!, { target: { value: 'acc-3' } });
+    });
+    await enter();
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate.mock.calls[0][0]).toEqual(expect.objectContaining({ accountId: 'acc-3', amount: -50 }));
+    expect(mockCreateTransfer).not.toHaveBeenCalled();
+  });
+
+  it('converts an existing expense in place when an account is chosen in Category', async () => {
+    await renderLine({ transaction: createExistingTransaction() as any });
+    expect(line()).toHaveAttribute('data-inline-entry', '123e4567-e89b-12d3-a456-426614174000');
+    await pickCategory('Transfer : Savings');
+    await enter();
+
+    await waitFor(() => expect(mockConvertToTransfer).toHaveBeenCalledTimes(1));
+    expect(mockCreateTransfer).not.toHaveBeenCalled();
+  });
+
+  it('hands a new entry to the full form from More, with what was typed', async () => {
+    const onMore = vi.fn();
+    await renderLine({ onMore });
+    await type('Payment', '25');
+    fireEvent.click(within(line()).getByRole('button', { name: 'More' }));
+    expect(onMore).toHaveBeenCalledWith(expect.objectContaining({ mode: 'normal', accountId: 'acc-1', amount: -25 }));
+
+    cleanup();
+    await renderLine({ onMore, transaction: createExistingTransaction() as any });
+    fireEvent.click(within(line()).getByRole('button', { name: 'More' }));
+    expect(onMore).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('opens the split lines in the split dialog', async () => {
+    await renderLine();
+    await type('Payment', '50');
+    fireEvent.click(within(line()).getByRole('button', { name: 'Split' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Split Transaction' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Split Transaction' })).not.toBeInTheDocument(),
+    );
+    expect(within(line()).getByRole('button', { name: 'Split (2 lines)' })).toBeInTheDocument();
   });
 });

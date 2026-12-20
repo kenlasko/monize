@@ -631,6 +631,12 @@
       "splitCategory": "[XX-{count, plural, one {Split (# line)} other {Split (# lines)}}-XX]",
       "splitDialogTitle": "[XX-Split Transaction-XX]",
       "splitDone": "[XX-OK-XX]"
+    },
+    "inline": {
+      "number": "[XX-Number-XX]",
+      "transferAccount": "[XX-Transfer : {account}-XX]",
+      "more": "[XX-More-XX]",
+      "moreTitle": "[XX-Open the full transaction form for this entry-XX]"
     }
   },
   "splitEditor": {

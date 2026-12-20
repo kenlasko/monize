@@ -34,11 +34,11 @@ tests per stage, and `npm run test:changed` once per stage.
 
 ## Stage 3: the inline entry row
 
-- [ ] `variants/MoneyInlineEntryRow.tsx` and `inlineEntryUnsupported`.
-- [ ] Category picker with accounts as transfers, through `handleModeChange`.
-- [ ] One open block, `UnsavedChangesDialog` on switching, new-entry block
+- [x] `variants/MoneyInlineEntryRow.tsx` and `inlineEntryRefusal`.
+- [x] Category picker with accounts as transfers, through `handleModeChange`.
+- [x] One open block, `UnsavedChangesDialog` on switching, new-entry block
       placed where today's date sorts, keyboard (Enter, Escape, Tab order).
-- [ ] Tests from plan section 7, stage 3.
+- [x] Tests from plan section 7, stage 3.
 
 ## Stage 4: docs, pictures, translations
 

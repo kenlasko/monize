@@ -75,6 +75,8 @@ import { MoneyRegisterHead, moneyRegisterColumnCount } from './variants/MoneyReg
 import { MoneyRegisterRow } from './variants/MoneyRegisterRow';
 import { MoneyRegisterViewToggle } from './variants/MoneyRegisterViewToggle';
 import { moneyShowsAllDetails } from './variants/money-register';
+import { newEntryAtBottom, type MoneyInlineColumns } from './variants/inline-entry';
+import { useHeadColumnWidths } from './variants/useHeadColumnWidths';
 import { CompactDatesToggle, RegisterHeader } from './register-header';
 import { DayClosingBalance } from './variants/DayClosingBalance';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
@@ -225,6 +227,17 @@ interface TransactionListProps {
    * (docs/future-plans/money-transaction-entry.md).
    */
   moneyEntryToggle?: boolean;
+  /**
+   * The Money style's Inline entry: the row being entered or edited, drawn by
+   * the host (a `money-inline` transaction form) under the register's own
+   * columns. `rowId` is the row it replaces, or `null` for a new entry, which
+   * sits where a row dated today sorts. Drawn only by the Money register.
+   */
+  inlineEntry?: {
+    rowId: string | null;
+    /** The block, drawn inside one full-width cell of its own row. */
+    render: (columns: MoneyInlineColumns) => React.ReactNode;
+  };
 }
 
 const NO_DAY_NET: ReadonlyMap<string, RegisterFigure> = new Map();
@@ -282,6 +295,7 @@ export function TransactionList({
   highlightTransactionId,
   showFxColumns = false,
   moneyEntryToggle = false,
+  inlineEntry,
   jointPermissionsByAccount,
 }: TransactionListProps) {
   const t = useTranslations('transactions');
@@ -433,6 +447,8 @@ export function TransactionList({
   const moneyRegister = uiStyle === 'money' && !showFxColumns && !isMobile;
   const moneyList = moneyRegister && !wrapped;
   const moneyAllDetails = moneyShowsAllDetails(density);
+  const registerTableRef = useRef<HTMLTableElement>(null);
+  const inlineHeadWidths = useHeadColumnWidths(registerTableRef, moneyList && !!inlineEntry);
   const inspectorVisible = useIsLgUp();
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const handlePebbleRowClick = useCallback(
@@ -711,6 +727,24 @@ export function TransactionList({
   // Group rows only mean something while the rows run in date order. Money
   // splits the amount but keeps its Date column.
   const groupedByDate = splitAmount && registerGroupsByDate(uiStyle) && sortedByDate;
+  // The Money style's inline entry block lines its fields up under these.
+  const moneyInlineColumns: MoneyInlineColumns = {
+    selectionMode: !!selectionMode,
+    showAccount: !isSingleAccountView,
+    showNum: !hiddenColumns.has('refNumber'),
+    showStatus: !hiddenColumns.has('status'),
+    showRunningBalance,
+    widths: inlineHeadWidths,
+  };
+  const renderInlineEntry = () => (
+    <tr className="ui-money-inline-host">
+      <td colSpan={moneyRegisterColumnCount({ showAccount: !isSingleAccountView, hidden: hiddenColumns, showRunningBalance, selectionMode })} className="p-0">
+        {inlineEntry?.render(moneyInlineColumns)}
+      </td>
+    </tr>
+  );
+  const newInlineEntry = moneyList && inlineEntry && inlineEntry.rowId === null ? renderInlineEntry() : null;
+  const newInlineEntryAtBottom = newEntryAtBottom(dataSort);
   // Description is drawn whenever the rows on THIS page leave it room, not
   // from a fixed register width (issue #2992): the fit measures it after each
   // commit and on every resize. The key is everything that moves the other
@@ -1068,7 +1102,7 @@ export function TransactionList({
         />
       ) : (
       <div ref={registerWrapperRef} className={`overflow-x-auto ${REGISTER_TABLE_CONTAINER}`}>
-        <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${splitAmount ? 'ui-register' : ''}`}>
+        <table ref={registerTableRef} className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${splitAmount ? 'ui-register' : ''}${moneyList && inlineEntry ? ' ui-money-inline-open' : ''}`}>
           {/* On a phone the wrapped card labels its own values, so the full
               column header is dropped -- but the two controls that live in the
               header row must not go with it: the day/month date toggle (the
@@ -1319,6 +1353,7 @@ export function TransactionList({
             )}
           </thead>
           <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+            {newInlineEntry && !newInlineEntryAtBottom && newInlineEntry}
             {rows.map((transaction, index) => {
               const isFuture = transaction.transactionDate > today;
               const scheduled = scheduledById.get(transaction.id);
@@ -1396,7 +1431,9 @@ export function TransactionList({
                       </td>
                     </tr>
                   )}
-                  {moneyList ? (
+                  {moneyList && inlineEntry?.rowId === transaction.id ? (
+                    renderInlineEntry()
+                  ) : moneyList ? (
                     <MoneyRegisterRow
                       transaction={transaction}
                       index={index}
@@ -1493,6 +1530,7 @@ export function TransactionList({
                 </React.Fragment>
               );
             })}
+            {newInlineEntry && newInlineEntryAtBottom && newInlineEntry}
           </tbody>
           {groupedByDate && !wrapped && styleData && (
             <FolioRegisterFoot

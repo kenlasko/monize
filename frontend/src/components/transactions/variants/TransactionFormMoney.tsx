@@ -18,7 +18,6 @@ import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
-import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { ReferenceNumberInput } from '../ReferenceNumberInput';
 import { RecentTransactionsPopover } from '../RecentTransactionsPopover';
 import { TransferTransactionFields } from '../TransferTransactionFields';
@@ -285,7 +284,6 @@ export function TransactionFormMoney({
 
   return (
     <form
-      {...tourAnchor(TOUR_ANCHORS.transactionForm)}
       onSubmit={(event) => guardedSubmit(undefined, event)}
       className="ui-entry ui-money-entry"
     >
@@ -371,7 +369,6 @@ export function TransactionFormMoney({
           <>
             <div className="grid grid-cols-2 gap-3">
               <div
-                {...tourAnchor(TOUR_ANCHORS.transactionAmountCurrency)}
                 className="ui-entry-amount flex items-stretch gap-2"
               >
                 {slots.currencyPickerSlot}
@@ -400,13 +397,13 @@ export function TransactionFormMoney({
               />
             </div>
             {slots.convertedAmountSlot && (
-              <div {...tourAnchor(TOUR_ANCHORS.transactionFxConversion)}>
+              <div>
                 {slots.convertedAmountSlot}
                 {slots.fxCaptionSlot}
               </div>
             )}
 
-            <div {...tourAnchor(TOUR_ANCHORS.transactionFields)} className="space-y-3">
+            <div className="space-y-3">
               <div className="flex items-stretch gap-2">
                 <div className="flex-1 min-w-0">
                   <Combobox
@@ -499,7 +496,6 @@ export function TransactionFormMoney({
                   )}
                 </div>
                 <button
-                  {...tourAnchor(TOUR_ANCHORS.transactionSplit)}
                   type="button"
                   onClick={splitDialog.open}
                   disabled={splitDisabled || selectedIsJoint}
@@ -522,7 +518,7 @@ export function TransactionFormMoney({
         {memo}
 
         {mode !== 'transfer' && (
-          <div {...tourAnchor(TOUR_ANCHORS.transactionAccountDate)} className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <AccountSelect
               label={t('form.fields.account')}
               error={errors.accountId?.message as string | undefined}
@@ -560,7 +556,6 @@ export function TransactionFormMoney({
         />
 
         <FormActions
-          anchorProps={tourAnchor(TOUR_ANCHORS.transactionFormActions)}
           onCancel={onCancel}
           submitLabel={
             isConversion

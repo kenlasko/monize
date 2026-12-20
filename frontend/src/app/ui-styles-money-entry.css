@@ -90,3 +90,53 @@ html[data-ui-style='money'] .ui-money-entry-split-summary:focus-visible {
   outline: 1px dotted var(--ui-money-link);
   outline-offset: -4px;
 }
+
+/* ===================================================================== */
+/* Money: the inline entry line                                          */
+/*                                                                       */
+/* Microsoft Money's register line being entered: a pale block in place  */
+/* of the row, its fields under the register's own columns (a grid of    */
+/* the header cells' widths), Category, Tags and Memo under the payee,   */
+/* the buttons at its foot. Section 5 of the same plan.                  */
+/* ===================================================================== */
+html[data-ui-style='money'] .ui-money-inline-host > td {
+  padding: 0;
+}
+html[data-ui-style='money'] .ui-money-inline {
+  display: grid;
+  align-items: start;
+  row-gap: 0.25rem;
+  padding: 0.375rem 0 0.5rem;
+  background-color: var(--ui-money-panel);
+  border-block: 2px solid var(--ui-money-link);
+}
+html[data-ui-style='money'] .ui-money-inline-cell {
+  min-width: 0;
+  padding-inline: 0.25rem;
+}
+html[data-ui-style='money'] .ui-money-inline-label {
+  align-self: center;
+  padding-inline-end: 0.5rem;
+  font-size: 0.8125rem;
+  text-align: end;
+  color: var(--ui-money-heading);
+}
+html[data-ui-style='money'] .ui-money-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+  padding-inline-end: 0.75rem;
+}
+
+/* While a line is open its narrow columns take the room their fields need */
+/* from the payee column, so a date and an amount show whole.              */
+html[data-ui-style='money'] .ui-money-inline-open thead .ui-money-col-num {
+  min-width: 5rem;
+}
+html[data-ui-style='money'] .ui-money-inline-open thead .ui-money-col-date {
+  min-width: 10.5rem;
+}
+html[data-ui-style='money'] .ui-money-inline-open thead .ui-money-col-amount {
+  min-width: 9rem;
+}
