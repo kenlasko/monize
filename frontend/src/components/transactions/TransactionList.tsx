@@ -81,7 +81,7 @@ import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { FolioDayRow } from './variants/FolioDayRow';
-import { useIsLgUp } from '@/hooks/useIsMobile';
+import { useIsLgUp, useIsMobile } from '@/hooks/useIsMobile';
 import { toastTransactionsDeleted } from './deleted-toast';
 import { useRegisterDescriptionFit } from './useRegisterDescriptionFit';
 import {
@@ -418,8 +418,11 @@ export function TransactionList({
   // Money draws Microsoft Money's own register: Num, Date, Payee, C, Payment,
   // Deposit, Balance, with the density preference choosing "Top Line Only"
   // or "All Details" (variants/MoneyRegisterRow). Its view toggle replaces
-  // the density button; the phone card (Normal on a phone) is unchanged.
-  const moneyRegister = uiStyle === 'money' && !showFxColumns;
+  // the density button. A phone cannot hold those seven columns, so there
+  // Money keeps the standard register: the density button, the card at
+  // Normal and the tier table at Compact and Dense.
+  const isMobile = useIsMobile();
+  const moneyRegister = uiStyle === 'money' && !showFxColumns && !isMobile;
   const moneyList = moneyRegister && !wrapped;
   const moneyAllDetails = moneyShowsAllDetails(density);
   const inspectorVisible = useIsLgUp();
@@ -878,7 +881,7 @@ export function TransactionList({
           <ListTopToolbar
             densityView={moneyRegister ? undefined : densityView}
             viewToggle={viewToggle}
-            actions={moneyList ? <MoneyRegisterViewToggle view={densityView} /> : undefined}
+            actions={moneyRegister ? <MoneyRegisterViewToggle view={densityView} /> : undefined}
           />
         )}
         <EmptyState
@@ -973,9 +976,8 @@ export function TransactionList({
                     <span className="hidden sm:inline">{isExporting ? t('list.export.exporting') : t('list.export.button')}</span>
                   </button>
               )}
-              {/* Money's "Top Line Only" / "All Details" in the density button's
-                  place; a phone draws the card at both, so it is not offered there. */}
-              {moneyList && <MoneyRegisterViewToggle view={densityView} />}
+              {/* Money's "Top Line Only" / "All Details" in the density button's place. */}
+              {moneyRegister && <MoneyRegisterViewToggle view={densityView} />}
             </>
           }
         />
