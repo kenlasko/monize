@@ -117,7 +117,7 @@ function MoneyTaskRail() {
   const canEnterTransactions = visibleNavLinks.some((l) => l.href === '/transactions');
   const choices = action?.choices?.() ?? null;
   const pageTasks: RailTask[] = choices
-    ? choices.map((choice) => ({ key: `add-${choice.key}`, label: choice.label, run: choice.run }))
+    ? choices.map((choice) => ({ key: `add-${choice.key}`, label: choice.taskLabel ?? choice.label, run: choice.run }))
     : action
       ? [{ key: 'add', label: action.label, run: action.run }]
       : canEnterTransactions

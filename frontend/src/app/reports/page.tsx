@@ -383,11 +383,13 @@ function ReportsContent() {
     {
       key: 'standard',
       label: t('newReportButton.standardReport'),
+      taskLabel: t('newReportButton.newStandardReport'),
       run: () => router.push('/reports/custom/new'),
     },
     {
       key: 'investment',
       label: t('newReportButton.investmentReport'),
+      taskLabel: t('newReportButton.newInvestmentReport'),
       run: () => router.push('/reports/investment/new'),
     },
   ]);

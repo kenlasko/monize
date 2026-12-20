@@ -2060,7 +2060,9 @@
   "newReportButton": {
     "newReport": "New Report",
     "standardReport": "Standard Report",
-    "investmentReport": "Investment Report"
+    "investmentReport": "Investment Report",
+    "newStandardReport": "New Standard Report",
+    "newInvestmentReport": "New Investment Report"
   },
   "refreshPricesButton": {
     "titleRefresh": "Refresh security prices",

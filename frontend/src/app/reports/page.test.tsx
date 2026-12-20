@@ -380,6 +380,8 @@ describe('ReportsPage', () => {
     });
     const choices = useMobileAddActionStore.getState().action?.choices?.() ?? [];
     expect(choices.map((c) => c.label)).toEqual(['Standard Report', 'Investment Report']);
+    // Alone in the Money style's Common Tasks, each says what it makes.
+    expect(choices.map((c) => c.taskLabel)).toEqual(['New Standard Report', 'New Investment Report']);
     choices[1].run();
     expect(mockPush).toHaveBeenCalledWith('/reports/investment/new');
   });

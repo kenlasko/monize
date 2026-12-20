@@ -131,6 +131,26 @@ describe('Money task rail', () => {
     expect(screen.queryByRole('button', { name: 'New' })).toBeNull();
   });
 
+  it("names a choice by its task label where it stands alone, as the Reports page's do", () => {
+    const standard = vi.fn();
+    useMobileAddActionStore.setState({
+      action: {
+        owner,
+        label: 'New Report',
+        run: standard,
+        choices: () => [
+          { key: 'standard', label: 'Standard Report', taskLabel: 'New Standard Report', run: standard },
+          { key: 'investment', label: 'Investment Report', taskLabel: 'New Investment Report', run: vi.fn() },
+        ],
+      },
+    });
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    fireEvent.click(screen.getByRole('button', { name: 'New Standard Report' }));
+    expect(standard).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'New Investment Report' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Standard Report' })).toBeNull();
+  });
+
   it('falls back to a new transaction on a page that registered no action', () => {
     nav.pathname = '/reports';
     render(createElement(SHELL_RAIL_VARIANTS.money!, {}));

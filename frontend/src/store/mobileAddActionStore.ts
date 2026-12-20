@@ -8,6 +8,12 @@ export interface MobileAddChoice {
   key: string;
   /** Already-translated label, e.g. "Cash transaction". */
   label: string;
+  /**
+   * The label where the choice stands alone as a task (the Money style's
+   * Common Tasks pane), e.g. "New Standard Report", since no "New Report"
+   * heading sits above it there. Defaults to `label`.
+   */
+  taskLabel?: string;
   run: () => void;
 }
 
