@@ -3,7 +3,7 @@ title: "The Money UI style: its palette took the MS Money name, Windows buttons 
 author: Ken
 date: 2026-12-20
 branch: feat/ui-style-money
-cost: { minutes: 173, tokens: 1331101 }
+cost: { minutes: 177, tokens: 1506995 }
 id: l-837de454
 scope: repo
 status: active
@@ -31,12 +31,19 @@ Ken (2026-12-19), while looking at the register overflowing at 1600px: the trans
 Why: the sticky Actions column with words was 163-186px, the widest column on the row; when the register overflows, the sticky column covers the right-aligned digits of Amount/Deposit. Icons cut it to roughly 100px (estimated, not measured).
 - On a phone, the Money UI style draws the shared phone card at both of its views (Top Line Only and All Details), and hides its view toggle there. Microsoft Money's seven-column register cannot fit a phone.
 - A UI style that paints register cells must leave a deep-linked row's flash visible. Folio's band predates that rule and still covers the flash; it is reported, not fixed.
+- Ken (2026-12-20): on a phone the Money UI style shows the standard Normal / Compact / Dense options. The register there is the standard one: the card at Normal, the tier table at Compact and Dense. Microsoft Money's own register and its Top Line Only / All Details toggle are for wider screens only.
+- This supersedes the earlier choice in this learning to draw the card at every density on a phone. That choice left a phone reader no density choice.
 
 ## Tried and ruled out
 - Account balances in the task pane: they would derive FavouriteAccounts' figures a second time.
 - The design's entry form docked under the register: not built. Money keeps the transaction dialog.
 Moving the register onto the shared RowActions component: it shows text labels at Normal and has no slot for the Copy dropdown, so the register keeps its own buttons but reuses ActionIcon and TONE_TEXT_CLASS from components/ui/row-actions, so a verb has the same icon and colour as in every other list.
 - Giving Money's cells the standard register tiers. Num's tier is `low` (1536px of register), so Num would vanish on ordinary desktops with the Common Tasks pane open, not only on phones.
+- The card at every density on a phone, with the Money toggle hidden: Ken wanted the standard choice back.
+
+In the code:
+- frontend/src/components/transactions/TransactionList.tsx: `moneyRegister = uiStyle === 'money' && !showFxColumns && !isMobile`.
+- frontend/src/hooks/useRegisterPhoneCard.ts is back to the standard rule (`isMobile && density === 'normal' && !showFxColumns`).
 
 ## Watch out
 - At 1600px with the demo data's Account and Tags columns, the register overflows in every style (Standard by 55px, Folio by 19px), and the sticky Actions column covers Deposit. Money overflows by 132px because the pane takes about 180px. Hidden columns stay reachable by scrolling and through the Columns menu.
