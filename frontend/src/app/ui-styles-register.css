@@ -41,12 +41,15 @@ html[data-ui-style='folio'] .ui-register > tbody > tr > * {
   border-bottom-width: 0;
 }
 
-/* Unlayered: a row's own bg utilities (and the sticky Actions cell's) yield. */
+/* Unlayered: a row's own bg utilities (and the sticky Actions cell's) yield.
+   A deep-linked row's flash animates the row's background, so its cells must
+   not paint one of their own over it while it runs: the band's cell rule
+   leaves out a flashing row (the row itself still wears the band). */
 html[data-ui-style='folio'] .ui-register-row {
   background-color: var(--ui-register-paper);
 }
 html[data-ui-style='folio'] .ui-register-row[data-band='1'],
-html[data-ui-style='folio'] .ui-register-row[data-band='1'] > td {
+html[data-ui-style='folio'] .ui-register-row[data-band='1']:not(.animate-highlight-flash) > td {
   background-color: var(--ui-register-band);
 }
 html[data-ui-style='folio'] .ui-register-row > td.sticky {
