@@ -129,8 +129,17 @@ function MoneyTaskRail() {
           ]
         : [];
 
+  // Microsoft Money's register offered its bills beside the new-transaction
+  // task; here that is the Transactions page, and only where Bills &
+  // Deposits is one of the reader's pages.
+  const billsTasks: RailTask[] =
+    pathname.startsWith('/transactions') && visibleNavLinks.some((l) => l.href === '/bills')
+      ? [{ key: 'bills', label: t('money.recordOrPayBills'), href: '/bills' }]
+      : [];
+
   const commonTasks: RailTask[] = [
     ...pageTasks,
+    ...billsTasks,
     {
       key: 'find',
       label: t('money.find'),

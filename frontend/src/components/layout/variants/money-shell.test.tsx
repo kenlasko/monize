@@ -74,6 +74,7 @@ describe('Money section strip', () => {
 
 describe('Money task rail', () => {
   it("offers the page's own new action first, then Find, Reconcile and Import", () => {
+    nav.pathname = '/bills';
     const run = vi.fn();
     useMobileAddActionStore.setState({ action: { owner, label: 'New bill', run } });
     render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
@@ -84,6 +85,24 @@ describe('Money task rail', () => {
     expect(run).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Find anything' }));
     expect(useCommandPaletteStore.getState().open).toBe(true);
+  });
+
+  it('offers Record or pay bills under New transaction on the Transactions page only', () => {
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    const tasks = screen.getByRole('region', { name: 'Common tasks' });
+    const names = Array.from(tasks.querySelectorAll('li')).map((li) => li.textContent);
+    expect(names.slice(0, 2)).toEqual(['New transaction', 'Record or pay bills']);
+    expect(screen.getByRole('link', { name: 'Record or pay bills' })).toHaveAttribute('href', '/bills');
+  });
+
+  it.each([
+    ['another page', '/reports', NAV_LINKS],
+    ['a reader without Bills & Deposits', '/transactions', NAV_LINKS.filter((l) => l.href !== '/bills')],
+  ])('leaves Record or pay bills out on %s', (_label, pathname, links) => {
+    nav.pathname = pathname;
+    visible.value = { ...visible.value, visibleNavLinks: links };
+    render(createElement(SHELL_RAIL_VARIANTS.money!, {}));
+    expect(screen.queryByRole('link', { name: 'Record or pay bills' })).toBeNull();
   });
 
   it("lists each choice of a page whose new button is a menu", () => {
