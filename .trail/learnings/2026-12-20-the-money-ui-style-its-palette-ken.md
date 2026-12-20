@@ -3,7 +3,7 @@ title: "The Money UI style: its palette took the MS Money name, Windows buttons 
 author: Ken
 date: 2026-12-20
 branch: feat/ui-style-money
-cost: { minutes: 78, tokens: 827826 }
+cost: { minutes: 173, tokens: 1331101 }
 id: l-837de454
 scope: repo
 status: active
@@ -29,11 +29,14 @@ touches:
 Ken (2026-12-19), while looking at the register overflowing at 1600px: the transaction register's Actions column shows icons only at Normal, Compact and Dense. Edit is a pencil, View (investment-linked) an eye, Confirm amount a check-circle, Copy two pages (opens the Duplicate / Schedule / Split menu when more than one applies), Delete a bin. Each button carries its name as aria-label and a title tooltip, so screen readers, unit tests (getByRole name) and E2E specs find "Edit", "Copy", "Delete", "View" and "Confirm amount" as before.
 
 Why: the sticky Actions column with words was 163-186px, the widest column on the row; when the register overflows, the sticky column covers the right-aligned digits of Amount/Deposit. Icons cut it to roughly 100px (estimated, not measured).
+- On a phone, the Money UI style draws the shared phone card at both of its views (Top Line Only and All Details), and hides its view toggle there. Microsoft Money's seven-column register cannot fit a phone.
+- A UI style that paints register cells must leave a deep-linked row's flash visible. Folio's band predates that rule and still covers the flash; it is reported, not fixed.
 
 ## Tried and ruled out
 - Account balances in the task pane: they would derive FavouriteAccounts' figures a second time.
 - The design's entry form docked under the register: not built. Money keeps the transaction dialog.
 Moving the register onto the shared RowActions component: it shows text labels at Normal and has no slot for the Copy dropdown, so the register keeps its own buttons but reuses ActionIcon and TONE_TEXT_CLASS from components/ui/row-actions, so a verb has the same icon and colour as in every other list.
+- Giving Money's cells the standard register tiers. Num's tier is `low` (1536px of register), so Num would vanish on ordinary desktops with the Common Tasks pane open, not only on phones.
 
 ## Watch out
 - At 1600px with the demo data's Account and Tags columns, the register overflows in every style (Standard by 55px, Folio by 19px), and the sticky Actions column covers Deposit. Money overflows by 132px because the pane takes about 180px. Hidden columns stay reachable by scrolling and through the Columns menu.
@@ -43,3 +46,11 @@ In the code: frontend/src/app/ui-styles-money.css (button and toggle sections, -
 Other lists that use RowActions still show text at Normal density; only the transaction register changed. The dense row used to draw a pencil character, a chart emoji and a cross for Edit/View/Delete; those are gone.
 
 In the code: frontend/src/components/transactions/TransactionRow.tsx (REGISTER_ACTION_BUTTON, registerActionIconClass, CopyDropdown); the test "draws every row action as a named icon, with no words" in TransactionRow.test.tsx; website/docs/transactions.md Actions row, Deleting and Copying Transactions.
+- `npm run test:changed` takes no arguments: passing `--fsModuleCachePath` makes it exit 1 without running anything. Run it bare, with `TZ=UTC`.
+- The test:changed failures on this branch are not regressions:
+  - `InvestmentTransactionForm.duplicate.test.tsx` ("lists the account's recent rows...") fails on a clean origin/main too: a mock is called 2 times where 1 is expected.
+  - `TransactionForm.test.tsx` fails a different test on each full run, with ~1s timeouts under load; each passes alone.
+
+In the code:
+- frontend/src/hooks/useRegisterPhoneCard.ts: `isMobile && !showFxColumns && (density === 'normal' || uiStyle === 'money')`. The Transactions page resolves its sort through the same predicate.
+- frontend/src/app/register-highlight-flash.guard.test.ts: BASELINE holds only ui-styles-register.css (Folio) and can only shrink.
