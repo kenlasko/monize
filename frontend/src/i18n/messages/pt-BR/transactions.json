@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transação agendada criada",
       "investmentLinked": "Esta transação está associada a um investimento. Abrindo na página de Investimentos."
-    }
+    },
+    "dockedFormLabel": "Formulário de transação"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Visualização do registro",
       "topLineOnly": "Somente a linha superior",
-      "allDetails": "Todos os detalhes"
+      "allDetails": "Todos os detalhes",
+      "transactionForm": "Formulário de transação",
+      "transactionFormHelp": "Insira transações em um formulário ao lado do registro, em vez de no próprio registro"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "Esta transferência pertence a uma transação dividida ou à conta de outro proprietário, por isso aqui só pode continuar sendo uma transferência. Altere-a a partir da divisão ou exclua-a e crie o lançamento desejado.",
     "modeGroupLabel": "Tipo de transação",
-    "entryHint": "Tab passa de um campo para o seguinte. Esc fecha."
+    "entryHint": "Tab passa de um campo para o seguinte. Esc fecha.",
+    "money": {
+      "typeLabel": "Tipo de transação",
+      "withdrawal": "Saque",
+      "deposit": "Depósito",
+      "transfer": "Transferência",
+      "new": "Nova",
+      "newCaption": "Nova Transação",
+      "editCaption": "Editar Transação",
+      "payTo": "Pagar a",
+      "receivedFrom": "De",
+      "memo": "Nota",
+      "enter": "Inserir",
+      "enterAndNew": "Inserir e nova",
+      "split": "Dividir",
+      "splitCategory": "{count, plural, one {Dividida (# linha)} other {Dividida (# linhas)}}",
+      "splitDialogTitle": "Dividir transação",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Número",
+      "transferAccount": "Transferência : {account}",
+      "more": "Mais",
+      "moreTitle": "Abrir o formulário completo da transação para este lançamento"
+    }
   },
   "splitEditor": {
     "header": "Detalhes das Divisões",

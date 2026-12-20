@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "शेड्यूल किया गया लेन-देन बनाया गया",
       "investmentLinked": "यह लेन-देन एक निवेश से जुड़ा है। निवेश पृष्ठ पर खुल रहा है।"
-    }
+    },
+    "dockedFormLabel": "लेन-देन फ़ॉर्म"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "रजिस्टर दृश्य",
       "topLineOnly": "केवल ऊपरी पंक्ति",
-      "allDetails": "सभी विवरण"
+      "allDetails": "सभी विवरण",
+      "transactionForm": "लेन-देन फ़ॉर्म",
+      "transactionFormHelp": "लेन-देन को रजिस्टर में नहीं, बल्कि उसके बगल में एक फ़ॉर्म में दर्ज करें"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "यह स्थानांतरण एक विभाजित लेन-देन या किसी अन्य स्वामी के खाते से संबंधित है, इसलिए यहाँ यह केवल स्थानांतरण ही रह सकता है। इसे विभाजन से बदलें या हटाकर इच्छित प्रविष्टि बनाएँ।",
     "modeGroupLabel": "लेनदेन का प्रकार",
-    "entryHint": "Tab फ़ील्ड के बीच ले जाता है। Esc बंद करता है।"
+    "entryHint": "Tab फ़ील्ड के बीच ले जाता है। Esc बंद करता है।",
+    "money": {
+      "typeLabel": "लेन-देन का प्रकार",
+      "withdrawal": "निकासी",
+      "deposit": "जमा",
+      "transfer": "ट्रांसफर",
+      "new": "नया",
+      "newCaption": "नया लेन-देन",
+      "editCaption": "लेन-देन संपादित करें",
+      "payTo": "भुगतान पाने वाला",
+      "receivedFrom": "से",
+      "memo": "मेमो",
+      "enter": "दर्ज करें",
+      "enterAndNew": "दर्ज करें और नया",
+      "split": "विभाजित करें",
+      "splitCategory": "{count, plural, one {विभाजन (# पंक्ति)} other {विभाजन (# पंक्तियाँ)}}",
+      "splitDialogTitle": "लेन-देन विभाजित करें",
+      "splitDone": "ठीक है"
+    },
+    "inline": {
+      "number": "संख्या",
+      "transferAccount": "ट्रांसफर : {account}",
+      "more": "और",
+      "moreTitle": "इस प्रविष्टि के लिए पूरा लेन-देन फ़ॉर्म खोलें"
+    }
   },
   "splitEditor": {
     "header": "विभाजन विवरण",

@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transacción planificada creada",
       "investmentLinked": "Esta transacción está vinculada a una inversión. Abriendo en la página de Inversiones."
-    }
+    },
+    "dockedFormLabel": "Formulario de transacción"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Vista del registro",
       "topLineOnly": "Solo la línea superior",
-      "allDetails": "Todos los detalles"
+      "allDetails": "Todos los detalles",
+      "transactionForm": "Formulario de transacción",
+      "transactionFormHelp": "Introducir transacciones en un formulario junto al registro, en lugar de en el propio registro"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "Esta transferencia pertenece a una transacción dividida o a la cuenta de otro propietario, por lo que aquí solo puede seguir siendo una transferencia. Modifíquela desde la división o elimínela y cree la entrada que desee.",
     "modeGroupLabel": "Tipo de transacción",
-    "entryHint": "Tab pasa de un campo a otro. Esc cierra."
+    "entryHint": "Tab pasa de un campo a otro. Esc cierra.",
+    "money": {
+      "typeLabel": "Tipo de transacción",
+      "withdrawal": "Retiro",
+      "deposit": "Ingreso",
+      "transfer": "Transferencia",
+      "new": "Nueva",
+      "newCaption": "Nueva transacción",
+      "editCaption": "Editar transacción",
+      "payTo": "Pagar a",
+      "receivedFrom": "De",
+      "memo": "Nota",
+      "enter": "Introducir",
+      "enterAndNew": "Introducir y nueva",
+      "split": "Desglosar",
+      "splitCategory": "{count, plural, one {Desglose (# línea)} other {Desglose (# líneas)}}",
+      "splitDialogTitle": "Desglosar transacción",
+      "splitDone": "Aceptar"
+    },
+    "inline": {
+      "number": "Número",
+      "transferAccount": "Transferencia : {account}",
+      "more": "Más",
+      "moreTitle": "Abrir el formulario completo de la transacción para esta entrada"
+    }
   },
   "splitEditor": {
     "header": "Detalles del desglose",

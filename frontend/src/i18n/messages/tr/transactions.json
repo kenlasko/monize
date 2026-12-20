@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Zamanlanmış işlem oluşturuldu",
       "investmentLinked": "Bu işlem bir yatırıma bağlı. Yatırımlar sayfasında açılıyor."
-    }
+    },
+    "dockedFormLabel": "İşlem formu"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Kayıt görünümü",
       "topLineOnly": "Yalnızca üst satır",
-      "allDetails": "Tüm ayrıntılar"
+      "allDetails": "Tüm ayrıntılar",
+      "transactionForm": "İşlem Formu",
+      "transactionFormHelp": "İşlemleri kaydın içinde değil, yanındaki bir formda girin"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "Bu transfer bölünmüş bir işleme veya başka bir sahibin hesabına ait olduğundan burada yalnızca transfer olarak kalabilir. Bölmeden değiştirin veya silip istediğiniz kaydı oluşturun.",
     "modeGroupLabel": "İşlem türü",
-    "entryHint": "Tab alanlar arasında geçiş yapar. Esc kapatır."
+    "entryHint": "Tab alanlar arasında geçiş yapar. Esc kapatır.",
+    "money": {
+      "typeLabel": "İşlem türü",
+      "withdrawal": "Para Çekme",
+      "deposit": "Para Girişi",
+      "transfer": "Transfer",
+      "new": "Yeni",
+      "newCaption": "Yeni İşlem",
+      "editCaption": "İşlemi Düzenle",
+      "payTo": "Ödenecek",
+      "receivedFrom": "Gönderen",
+      "memo": "Not",
+      "enter": "Gir",
+      "enterAndNew": "Gir ve Yeni",
+      "split": "Böl",
+      "splitCategory": "{count, plural, other {Bölünmüş (# satır)}}",
+      "splitDialogTitle": "İşlemi Böl",
+      "splitDone": "Tamam"
+    },
+    "inline": {
+      "number": "Numara",
+      "transferAccount": "Transfer : {account}",
+      "more": "Diğer",
+      "moreTitle": "Bu giriş için tam işlem formunu aç"
+    }
   },
   "splitEditor": {
     "header": "Bölüm Ayrıntıları",

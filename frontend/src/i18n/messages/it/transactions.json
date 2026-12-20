@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transazione pianificata creata",
       "investmentLinked": "Questa transazione è collegata a un investimento. Apertura nella pagina Investimenti."
-    }
+    },
+    "dockedFormLabel": "Modulo transazione"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Vista del registro",
       "topLineOnly": "Solo la prima riga",
-      "allDetails": "Tutti i dettagli"
+      "allDetails": "Tutti i dettagli",
+      "transactionForm": "Modulo transazione",
+      "transactionFormHelp": "Inserisci le transazioni in un modulo accanto al registro, anziché nel registro stesso"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "Questo trasferimento appartiene a una transazione suddivisa o al conto di un altro proprietario, quindi qui può restare solo un trasferimento. Modificalo dalla suddivisione oppure eliminalo e crea la voce desiderata.",
     "modeGroupLabel": "Tipo di transazione",
-    "entryHint": "Tab passa da un campo all’altro. Esc chiude."
+    "entryHint": "Tab passa da un campo all’altro. Esc chiude.",
+    "money": {
+      "typeLabel": "Tipo di transazione",
+      "withdrawal": "Prelievo",
+      "deposit": "Deposito",
+      "transfer": "Trasferimento",
+      "new": "Nuova",
+      "newCaption": "Nuova transazione",
+      "editCaption": "Modifica transazione",
+      "payTo": "Paga a",
+      "receivedFrom": "Da",
+      "memo": "Memo",
+      "enter": "Inserisci",
+      "enterAndNew": "Inserisci e nuova",
+      "split": "Suddividi",
+      "splitCategory": "{count, plural, one {Suddivisa (# riga)} other {Suddivisa (# righe)}}",
+      "splitDialogTitle": "Suddividi transazione",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Numero",
+      "transferAccount": "Trasferimento : {account}",
+      "more": "Altro",
+      "moreTitle": "Apri il modulo completo della transazione per questa voce"
+    }
   },
   "splitEditor": {
     "header": "Dettagli suddivisione",

@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Zaplanowana transakcja utworzona",
       "investmentLinked": "Ta transakcja jest powiązana z inwestycją. Otwieram na stronie Inwestycji."
-    }
+    },
+    "dockedFormLabel": "Formularz transakcji"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Widok rejestru",
       "topLineOnly": "Tylko górny wiersz",
-      "allDetails": "Wszystkie szczegóły"
+      "allDetails": "Wszystkie szczegóły",
+      "transactionForm": "Formularz transakcji",
+      "transactionFormHelp": "Wprowadzaj transakcje w formularzu obok rejestru zamiast w samym rejestrze"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "Ten przelew należy do transakcji podzielonej lub do konta innego właściciela, więc tutaj może pozostać tylko przelewem. Zmień go w podziale albo usuń i utwórz żądany wpis.",
     "modeGroupLabel": "Rodzaj transakcji",
-    "entryHint": "Tab przechodzi między polami. Esc zamyka."
+    "entryHint": "Tab przechodzi między polami. Esc zamyka.",
+    "money": {
+      "typeLabel": "Typ transakcji",
+      "withdrawal": "Wypłata",
+      "deposit": "Wpłata",
+      "transfer": "Przelew",
+      "new": "Nowa",
+      "newCaption": "Nowa transakcja",
+      "editCaption": "Edytuj transakcję",
+      "payTo": "Zapłać do",
+      "receivedFrom": "Od",
+      "memo": "Notatka",
+      "enter": "Wprowadź",
+      "enterAndNew": "Wprowadź i nowa",
+      "split": "Podziel",
+      "splitCategory": "{count, plural, one {Podział (# wiersz)} few {Podział (# wiersze)} many {Podział (# wierszy)} other {Podział (# wiersza)}}",
+      "splitDialogTitle": "Podziel transakcję",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Numer",
+      "transferAccount": "Przelew : {account}",
+      "more": "Więcej",
+      "moreTitle": "Otwórz pełny formularz transakcji dla tego wpisu"
+    }
   },
   "splitEditor": {
     "header": "Szczegóły podziału",

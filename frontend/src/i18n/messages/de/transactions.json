@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Terminierte Buchung erstellt",
       "investmentLinked": "Diese Buchung ist mit einer Investition verknüpft. Öffnet die Investitionsseite."
-    }
+    },
+    "dockedFormLabel": "Buchungsformular"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Registeransicht",
       "topLineOnly": "Nur oberste Zeile",
-      "allDetails": "Alle Details"
+      "allDetails": "Alle Details",
+      "transactionForm": "Buchungsformular",
+      "transactionFormHelp": "Buchungen in einem Formular neben dem Register erfassen statt im Register selbst"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "Diese Überweisung gehört zu einer aufgeteilten Transaktion oder zum Konto eines anderen Eigentümers und kann hier nur eine Überweisung bleiben. Ändern Sie sie über die Aufteilung oder löschen Sie sie und erstellen Sie den gewünschten Eintrag.",
     "modeGroupLabel": "Art der Transaktion",
-    "entryHint": "Mit Tab wechseln Sie zwischen den Feldern. Esc schließt."
+    "entryHint": "Mit Tab wechseln Sie zwischen den Feldern. Esc schließt.",
+    "money": {
+      "typeLabel": "Buchungsart",
+      "withdrawal": "Auszahlung",
+      "deposit": "Einzahlung",
+      "transfer": "Überweisung",
+      "new": "Neu",
+      "newCaption": "Neue Buchung",
+      "editCaption": "Buchung bearbeiten",
+      "payTo": "Zahlen an",
+      "receivedFrom": "Von",
+      "memo": "Memo",
+      "enter": "Eingeben",
+      "enterAndNew": "Eingeben & Neu",
+      "split": "Aufteilen",
+      "splitCategory": "{count, plural, one {Aufgeteilt (# Zeile)} other {Aufgeteilt (# Zeilen)}}",
+      "splitDialogTitle": "Buchung aufteilen",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Nummer",
+      "transferAccount": "Überweisung : {account}",
+      "more": "Mehr",
+      "moreTitle": "Das vollständige Buchungsformular für diesen Eintrag öffnen"
+    }
   },
   "splitEditor": {
     "header": "Details der Buchungsteile",

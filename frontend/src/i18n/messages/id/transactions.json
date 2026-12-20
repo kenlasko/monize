@@ -107,7 +107,8 @@
     "toasts": {
       "scheduledCreated": "Transaksi terjadwal dibuat",
       "investmentLinked": "Transaksi ini terkait dengan investasi. Membuka di halaman Investasi."
-    }
+    },
+    "dockedFormLabel": "Formulir transaksi"
   },
   "list": {
     "empty": {
@@ -247,7 +248,9 @@
     "moneyView": {
       "label": "Tampilan register",
       "topLineOnly": "Hanya baris atas",
-      "allDetails": "Semua detail"
+      "allDetails": "Semua detail",
+      "transactionForm": "Formulir Transaksi",
+      "transactionFormHelp": "Masukkan transaksi di formulir di samping register, bukan di register itu sendiri"
     }
   },
   "row": {
@@ -610,7 +613,31 @@
     },
     "conversionLockedNote": "Transfer ini milik transaksi terpisah atau akun pemilik lain, sehingga di sini hanya dapat tetap menjadi transfer. Ubah dari pemisahan atau hapus dan buat entri yang Anda inginkan.",
     "modeGroupLabel": "Jenis transaksi",
-    "entryHint": "Tab berpindah antar kolom. Esc menutup."
+    "entryHint": "Tab berpindah antar kolom. Esc menutup.",
+    "money": {
+      "typeLabel": "Jenis transaksi",
+      "withdrawal": "Penarikan",
+      "deposit": "Setoran",
+      "transfer": "Transfer",
+      "new": "Baru",
+      "newCaption": "Transaksi Baru",
+      "editCaption": "Edit Transaksi",
+      "payTo": "Bayar ke",
+      "receivedFrom": "Dari",
+      "memo": "Memo",
+      "enter": "Masukkan",
+      "enterAndNew": "Masukkan & Baru",
+      "split": "Bagi",
+      "splitCategory": "{count, plural, other {Terbagi (# baris)}}",
+      "splitDialogTitle": "Bagi Transaksi",
+      "splitDone": "OK"
+    },
+    "inline": {
+      "number": "Nomor",
+      "transferAccount": "Transfer : {account}",
+      "more": "Lainnya",
+      "moreTitle": "Buka formulir transaksi lengkap untuk entri ini"
+    }
   },
   "splitEditor": {
     "header": "Detail Pembagian",
