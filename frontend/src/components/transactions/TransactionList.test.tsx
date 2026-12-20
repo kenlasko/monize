@@ -186,7 +186,7 @@ describe('TransactionList', () => {
       />
     );
 
-    const editButton = screen.getByText('Edit');
+    const editButton = screen.getByRole('button', { name: 'Edit' });
     fireEvent.click(editButton);
 
     await waitFor(() => {
@@ -206,7 +206,7 @@ describe('TransactionList', () => {
       />
     );
 
-    const deleteButton = screen.getByText('Delete');
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
     fireEvent.click(deleteButton);
 
     // Confirm dialog should appear
@@ -401,9 +401,9 @@ describe('TransactionList', () => {
     });
 
     // Should also have Edit and Delete options in the action sheet
-    const editButtons = screen.getAllByText('Edit');
+    const editButtons = screen.getAllByRole('button', { name: 'Edit' });
     expect(editButtons.length).toBeGreaterThanOrEqual(2); // row Edit + action sheet Edit
-    const deleteButtons = screen.getAllByText('Delete');
+    const deleteButtons = screen.getAllByRole('button', { name: 'Delete' });
     expect(deleteButtons.length).toBeGreaterThanOrEqual(2); // row Delete + action sheet Delete
   });
 
@@ -607,7 +607,7 @@ describe('TransactionList', () => {
 
     // Wait for action sheet to appear
     await waitFor(() => {
-      expect(screen.getAllByText('Edit').length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThanOrEqual(2);
     });
 
     // Account filter should not appear since account is null
@@ -1473,7 +1473,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       await waitFor(() => {
         expect(screen.getByText('Delete Transaction')).toBeInTheDocument();
@@ -1493,7 +1493,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       await waitFor(() => {
         expect(
@@ -1524,7 +1524,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       await waitFor(() => {
         expect(screen.getByText('Delete Transfer')).toBeInTheDocument();
@@ -1552,7 +1552,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       await waitFor(() => {
         expect(screen.getByText('Remove Transfer from Split')).toBeInTheDocument();
@@ -1578,7 +1578,7 @@ describe('TransactionList', () => {
       );
 
       // Open confirm dialog
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       // Click the confirmation button (the red "Delete" button in the dialog)
       const confirmButtons = screen.getAllByText('Delete');
@@ -1611,7 +1611,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       const confirmButtons = screen.getAllByText('Delete');
       const confirmButton = confirmButtons[confirmButtons.length - 1];
@@ -1634,7 +1634,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       await waitFor(() => {
         expect(screen.getByText('Delete Transaction')).toBeInTheDocument();
       });
@@ -1659,7 +1659,7 @@ describe('TransactionList', () => {
           onRefresh={mockOnRefresh}
         />
       );
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       const confirmButtons = screen.getAllByText('Delete');
       await act(async () => {
         fireEvent.click(confirmButtons[confirmButtons.length - 1]);
@@ -1703,7 +1703,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       const confirmButtons = screen.getAllByText('Delete');
       const confirmButton = confirmButtons[confirmButtons.length - 1];
@@ -2551,8 +2551,8 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('View')).toBeInTheDocument();
-        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'View' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
       });
     });
 
@@ -2572,7 +2572,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Delete button should not be present for investment transactions
-        expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
       });
     });
   });
@@ -2770,7 +2770,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
       });
     });
 
@@ -2784,7 +2784,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
       });
     });
   });
@@ -2921,7 +2921,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Copy')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
       });
     });
 
@@ -2935,10 +2935,10 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
       });
 
-      expect(screen.queryByText('Copy')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
     });
 
     it('calls onDuplicate with the transaction when Copy is clicked', async () => {
@@ -2955,10 +2955,10 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Copy')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByText('Copy'));
+      fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
       expect(mockOnDuplicate).toHaveBeenCalledWith(transaction);
     });
@@ -2979,10 +2979,10 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('View')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'View' })).toBeInTheDocument();
       });
 
-      expect(screen.queryByText('Copy')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
     });
 
     it('shows Duplicate option in action sheet when onDuplicate is provided', async () => {
@@ -3063,7 +3063,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Action sheet opens (Edit button appears in the sheet)
-        const editButtons = screen.getAllByText('Edit');
+        const editButtons = screen.getAllByRole('button', { name: 'Edit' });
         expect(editButtons.length).toBeGreaterThanOrEqual(1);
       });
 

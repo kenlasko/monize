@@ -211,7 +211,7 @@ The transaction list displays your transactions in a table with the following co
 | **Amount** | Transaction amount (red for expenses, green for income) |
 | **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter |
 | **Status** | Reconciliation status; click to change it |
-| **Actions** | **Edit**, **Copy**, and **Delete** |
+| **Actions** | Icons for **Edit** (a pencil), **Copy** (two pages) and **Delete** (a bin); point at one for its name |
 
 Click a row to open it in the edit form. Click a payee, category, account, date, or tag in a row to filter the list by it. On a phone, each transaction is a card, and a long press opens its actions.
 
@@ -257,7 +257,7 @@ When the list shows a single account and the date range runs past today, the upc
 - Scheduled rows cannot be selected for bulk changes and are not included in the export.
 - They appear only in date order and with no other filter than the account and the dates: a category, payee, tag, search, amount or status filter shows only real transactions.
 
-Click a scheduled row (or its **Edit** button) to change it without going to Bills & Deposits. You are asked what to change:
+Click a scheduled row (or its **Edit** pencil) to change it without going to Bills & Deposits. You are asked what to change:
 
 - **Change this occurrence only** changes just that date's payment, the same as editing one occurrence on Bills & Deposits.
 - **Change the entire schedule** opens the schedule itself. If some occurrences were already changed individually, you are asked whether to keep those changes, as on Bills & Deposits.
@@ -471,7 +471,7 @@ Set a transaction's status to **Void** to cancel it while keeping the record. A 
 
 ### Deleting
 
-Click **Delete** on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see [Undo and Redo](#undo-and-redo)), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account's side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.
+Click the **Delete** bin on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see [Undo and Redo](#undo-and-redo)), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account's side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.
 
 The message that confirms the delete links to [Deleted Transactions](#deleted-transactions), the record Monize keeps of every transaction you delete.
 
@@ -577,7 +577,7 @@ Click the status in the list to cycle it, or set it in the transaction form or d
 
 ## Copying Transactions
 
-The **Copy** dropdown on each transaction row provides two actions:
+The **Copy** icon (two pages) on each transaction row opens a menu with two actions:
 
 ### Duplicate
 

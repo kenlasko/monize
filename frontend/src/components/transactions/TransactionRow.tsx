@@ -34,7 +34,8 @@ import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
-import { CalendarIcon, CheckCircleIcon, ChevronDownIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
+import { ActionIcon, TONE_TEXT_CLASS } from '@/components/ui/row-actions';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { Badge } from '@/components/ui/Badge';
@@ -101,6 +102,20 @@ function splitLineAmount(split: TransactionSplit): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/**
+ * The register's row actions are icons at every density, named by their
+ * `aria-label` and explained by their `title`: words in the sticky Actions
+ * column made it the widest column on the row, and an over-wide row scrolls
+ * Amount out from behind it. The icons are the shared row-action set, so a
+ * verb looks the same here as in every other list.
+ */
+const REGISTER_ACTION_BUTTON =
+  'inline-flex items-center justify-center p-1 rounded align-middle hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed';
+
+function registerActionIconClass(density: DensityLevel): string {
+  return density === 'dense' ? 'w-3.5 h-3.5' : 'w-4 h-4';
+}
+
 /** Keep the portalled share action from opening the row's editor or action sheet. */
 const STOP_ROW_PRESS = {
   onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
@@ -142,13 +157,13 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
   if (onDuplicate && !onScheduleRecurring && !onShareExpense) {
     return (
       <button
+        type="button"
         onClick={(e) => { e.stopPropagation(); onDuplicate(); }}
-        className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+        className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.neutral}`}
         title={t('row.copyOptions.duplicateTitle')}
+        aria-label={t('row.copyOptions.copy')}
       >
-        {density === 'dense' ? (
-          <DocumentDuplicateIcon className="w-3.5 h-3.5 inline" aria-hidden="true" />
-        ) : t('row.copyOptions.copy')}
+        <ActionIcon name="duplicate" className={registerActionIconClass(density)} />
       </button>
     );
   }
@@ -157,18 +172,15 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
     <div className="relative inline-block">
       <button
         ref={buttonRef}
+        type="button"
         onClick={(e) => { e.stopPropagation(); setIsOpen(prev => !prev); }}
-        className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+        className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.neutral}`}
         title={t('row.copyOptions.title')}
+        aria-label={t('row.copyOptions.copy')}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
       >
-        {density === 'dense' ? (
-          <DocumentDuplicateIcon className="w-3.5 h-3.5 inline" aria-hidden="true" />
-        ) : (
-          <span className="inline-flex items-center gap-0.5">
-            {t('row.copyOptions.copy')}
-            <ChevronDownIcon className="w-3 h-3" aria-hidden="true" />
-          </span>
-        )}
+        <ActionIcon name="duplicate" className={registerActionIconClass(density)} />
       </button>
       {isOpen && createPortal(
         <div ref={dropdownRef} className="fixed z-50 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black/5 dark:ring-white/10 py-1" style={{ top: dropdownPos.top, left: dropdownPos.left, transform: 'translateX(-100%)' }}>
@@ -1219,43 +1231,44 @@ export const TransactionRow = memo(function TransactionRow({
           )}
         </td>
       )}
-      <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium space-x-2 ${registerColumnClass('actions')} sticky right-0 ${stickyCellBg} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
+      <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium ${density === 'dense' ? 'space-x-0.5' : 'space-x-1'} ${registerColumnClass('actions')} sticky right-0 ${stickyCellBg} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
         {scheduled ? (
           // One action: the occurrence's choices (this one, the schedule,
           // post, skip), opened through the list exactly as a row click is.
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onRowClick(transaction); }}
-            className="not-italic text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+            className={`${REGISTER_ACTION_BUTTON} not-italic ${TONE_TEXT_CLASS.primary}`}
             title={t('list.scheduled.optionsTitle')}
+            aria-label={tc('edit')}
           >
-            {density === 'dense' ? '\u270E' : tc('edit')}
+            <ActionIcon name="edit" className={registerActionIconClass(density)} />
           </button>
         ) : (
         <>
         {onEdit && (
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onEdit(transaction); }}
-            className={transaction.linkedInvestmentTransactionId
-              ? "text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
-              : "text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-            }
-            title={transaction.linkedInvestmentTransactionId ? t('list.row.linkedInvestmentTitle') : undefined}
+            className={`${REGISTER_ACTION_BUTTON} ${transaction.linkedInvestmentTransactionId ? TONE_TEXT_CLASS.success : TONE_TEXT_CLASS.primary}`}
+            title={transaction.linkedInvestmentTransactionId ? t('list.row.linkedInvestmentTitle') : tc('edit')}
+            aria-label={transaction.linkedInvestmentTransactionId ? t('list.row.viewButton') : tc('edit')}
           >
-            {transaction.linkedInvestmentTransactionId
-              ? (density === 'dense' ? '\uD83D\uDCC8' : t('list.row.viewButton'))
-              : (density === 'dense' ? '\u270E' : tc('edit'))}
+            <ActionIcon
+              name={transaction.linkedInvestmentTransactionId ? 'view' : 'edit'}
+              className={registerActionIconClass(density)}
+            />
           </button>
         )}
         {onConfirmAmount && isProvisionalAmount(transaction) && (
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onConfirmAmount(transaction); }}
-            className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+            className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.primary}`}
             title={t('provisional.confirmActionTitle')}
-            aria-label={density === 'dense' ? t('provisional.confirmAction') : undefined}
+            aria-label={t('provisional.confirmAction')}
           >
-            {density === 'dense' ? (
-              <CheckCircleIcon className="w-3.5 h-3.5 inline" aria-hidden="true" />
-            ) : t('provisional.confirmAction')}
+            <ActionIcon name="reconcile" className={registerActionIconClass(density)} />
           </button>
         )}
         {!transaction.linkedInvestmentTransactionId && (onDuplicate || onScheduleRecurring || onShareExpense) && (
@@ -1268,11 +1281,15 @@ export const TransactionRow = memo(function TransactionRow({
         )}
         {!transaction.linkedInvestmentTransactionId && !hideDelete && (
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onDeleteClick(transaction); }}
             disabled={isDeleting}
-            className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50"
+            aria-busy={isDeleting || undefined}
+            className={`${REGISTER_ACTION_BUTTON} ${TONE_TEXT_CLASS.delete}`}
+            title={tc('delete')}
+            aria-label={tc('delete')}
           >
-            {isDeleting ? '...' : density === 'dense' ? '\u2715' : tc('delete')}
+            <ActionIcon name="delete" className={registerActionIconClass(density)} />
           </button>
         )}
         </>

@@ -177,9 +177,9 @@ async function switchToCash() {
 
 /** Delete the cash register's only row, confirmation included. */
 async function deleteFirstCashRow() {
-  const rowDelete = screen
-    .getAllByRole('button')
-    .filter((b) => b.textContent === 'Delete')[0];
+  // The register's row action is an icon named Delete; the dialog's
+  // confirmation below is the button that says it.
+  const rowDelete = screen.getAllByRole('button', { name: 'Delete' })[0];
   await act(async () => {
     fireEvent.click(rowDelete);
   });
@@ -463,7 +463,7 @@ describe('InvestmentRegisterPanel', () => {
       await renderPanel(brokerage, cash);
 
       // Row action, then the confirmation it opens.
-      const deleteActions = screen.getAllByText('Delete');
+      const deleteActions = screen.getAllByRole('button', { name: 'Delete' });
       await act(async () => {
         fireEvent.click(deleteActions[0]);
       });
