@@ -4,7 +4,7 @@
 /* Microsoft Money's transaction form: three tabs (Withdrawal, Deposit,  */
 /* Transfer) standing on a pale panel, the chosen one joined to it, and   */
 /* the panel docked beside the register on a wide window.                 */
-/* docs/future-plans/money-transaction-entry.md, section 4.               */
+/* docs/specs/money-transaction-entry.md, section 4.                      */
 /* ===================================================================== */
 
 /* The register and the docked form, side by side. The form keeps its    */

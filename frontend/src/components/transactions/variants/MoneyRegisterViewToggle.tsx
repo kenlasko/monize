@@ -15,7 +15,7 @@ import { MONEY_VIEW_DENSITY, moneyShowsAllDetails } from './money-register';
  * With `entryToggle`, Microsoft Money's "Transaction Form" button follows:
  * pressed, a transaction is entered in the form docked beside the register;
  * released, straight into the register. Only the Transactions page asks for
- * it, as only that page draws either (docs/future-plans/money-transaction-entry.md).
+ * it, as only that page draws either (docs/specs/money-transaction-entry.md).
  */
 export function MoneyRegisterViewToggle({
   view,

@@ -236,7 +236,7 @@ function TransactionsContent() {
   const [isLoading, setIsLoading] = useState(true);
   const { showForm, editingItem: editingTransaction, openCreate, openEdit, close, modalProps, setFormDirty, unsavedChangesDialog, formSubmitRef } = useFormModal<Transaction>();
   const { view, setView } = useViewMode('transactions');
-  // The Money style's transaction entry (docs/future-plans/money-transaction-entry.md).
+  // The Money style's transaction entry (docs/specs/money-transaction-entry.md).
   // In its Form mode a transaction is entered in Microsoft Money's form: docked
   // beside the register where the window leaves the register room for it (the
   // Common Tasks pane already takes a column), in the dialog otherwise. Phones

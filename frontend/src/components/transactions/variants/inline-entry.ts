@@ -64,7 +64,7 @@ export type InlineEntryRefusal =
 /**
  * Whether a row needs more than Microsoft Money's register line can hold,
  * so that clicking it in Inline mode opens the full transaction form instead
- * (docs/future-plans/money-transaction-entry.md, section 5):
+ * (docs/specs/money-transaction-entry.md, section 5):
  *
  * - a transfer between accounts in different currencies, whose received
  *   amount and rate the line has no room for;

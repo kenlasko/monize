@@ -301,7 +301,7 @@ type TransactionMode = 'normal' | 'split' | 'transfer';
  * its fields, the values derived from them, and the save. Every layout of the
  * form (the standard one in `TransactionForm`, and the Money style's) draws
  * from this one model, so a save obeys the same rules whichever layout made it
- * (docs/future-plans/money-transaction-entry.md, section 2).
+ * (docs/specs/money-transaction-entry.md, section 2).
  */
 export function useTransactionFormModel({ transaction, duplicateFrom, defaultAccountId, defaultCategoryId, defaultDate, defaultPayee, draft, onSuccess, onDirtyChange, submitRef, onCreateAnother, initialStagedFiles, onAddWarranty, onAddWarrantyAfterCreate, onShareAfterCreate }: TransactionFormFieldsProps) {
   const t = useTranslations('transactions');

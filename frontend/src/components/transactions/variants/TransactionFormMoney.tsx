@@ -82,7 +82,7 @@ interface TransactionFormMoneyProps {
 
 /**
  * Microsoft Money's transaction form, drawn over the transaction form's model
- * (docs/future-plans/money-transaction-entry.md, section 4): Withdrawal /
+ * (docs/specs/money-transaction-entry.md, section 4): Withdrawal /
  * Deposit / Transfer tabs, then Amount and Date, Pay to, Category with Split,
  * Memo, Account and Number, Tags, Attachments, Warranties, Enter and Cancel.
  *

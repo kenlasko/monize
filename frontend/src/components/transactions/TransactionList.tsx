@@ -230,7 +230,7 @@ interface TransactionListProps {
    * The Money style draws its "Transaction Form" toggle beside Top Line Only /
    * All Details. Only the Transactions page sets it: it is the one page that
    * enters a transaction in the register or a docked form
-   * (docs/future-plans/money-transaction-entry.md).
+   * (docs/specs/money-transaction-entry.md).
    */
   moneyEntryToggle?: boolean;
   /**

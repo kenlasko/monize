@@ -1,15 +1,20 @@
 # Microsoft Money transaction entry in the Money style
 
-How the Money UI style enters and edits a transaction the way Microsoft Money
-did: straight into the register (Inline), or in a transaction form docked
-beside it (Form), with a split's lines in a popup either way. The task list is
-[`money-transaction-entry-tasks.md`](./money-transaction-entry-tasks.md).
-
-Status: **agreed with the maintainer in the session that built the Money
-style** (2026-12-20), on branch `feat/ui-style-money`, under discussion
-kenlasko/monize#2946. Frontend only: no endpoint, column or migration
-changes, and every save goes through the routes the transaction form calls
-today.
+Specification of how the Money UI style enters and edits a transaction the
+way Microsoft Money did: straight into the register (Inline), or in a
+transaction form docked beside it (Form), with a split's lines in a popup
+either way. Agreed with the maintainer in the session that built the Money
+style (2026-12-20), under discussion kenlasko/monize#2946, it shipped from
+branch `feat/ui-style-money` in stages, one commit each with its tests: the
+plan (0b5431ca9), one model under the transaction form (5246ccc92), the
+toggle, docked form and split dialog (9ad1a4b0e, the sticky offset in
+caab02c81), the inline entry line (7c62614e2), the user guide and its
+pictures (2f38fbbe4), the docked form's current row and the split dialog's
+first focus (a577be531, 136d5ab8e), and the translations (84a0b1c31).
+Frontend only: no endpoint, column or migration changes, and every save goes
+through the routes the transaction form calls. The plan is retired and this
+document is kept as the specification the code is held to; what it left
+open is recorded under Follow-ups at the end.
 
 ## 1. What was asked, and what was decided
 
@@ -209,3 +214,11 @@ The rules this must keep, and where they are pinned, are in
 Microsoft Money's "Common Transactions" quick-fill drop-down (Monize's Recent
 button covers it through More), the inline block on phones, and inline or
 docked entry on any page but Transactions.
+
+## 9. Follow-ups
+
+- `useTransactionFormModel.ts` is about 2,100 lines: stage 1 moved the old
+  form's logic byte for byte. Splitting the save out of it is a separate
+  change, under the 800-line cap.
+- The items in section 8 (Common Transactions quick-fill, the inline line on
+  phones, entry on other pages) stay out until asked for.

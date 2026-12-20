@@ -10,7 +10,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
  * whether there is room for a docked form is a fact about the screen in front
  * of the reader, so a phone and a desktop signed into one account need not
  * agree. Inline is the default, as Microsoft Money's register opened without
- * its forms. docs/future-plans/money-transaction-entry.md, section 3.
+ * its forms. docs/specs/money-transaction-entry.md, section 3.
  */
 export const TRANSACTION_ENTRY_STORAGE_KEY = 'monize-transaction-entry';
 

@@ -40,7 +40,7 @@ const FIELD = 'block w-full rounded-none border-gray-300 dark:border-gray-600 te
  * Microsoft Money's inline entry: the register row being entered or edited
  * becomes a block of fields under the register's own columns, one full-width
  * cell laid out as a grid of the columns' measured widths
- * (docs/future-plans/money-transaction-entry.md, section 5). Number, Date,
+ * (docs/specs/money-transaction-entry.md, section 5). Number, Date,
  * Payee, Payment and Deposit sit on the first line, under their columns;
  * Category, Tags and Memo follow under the payee; then Enter, Split, Cancel
  * and More.

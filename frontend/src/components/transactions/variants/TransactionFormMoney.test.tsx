@@ -3,7 +3,7 @@
  * model as the standard form. The setup is TransactionForm.test.tsx's own
  * mocks, so each case here exercises the model's real save, and the
  * assertions are on what reaches transactionsApi.
- * docs/future-plans/money-transaction-entry.md, section 7, stage 2.
+ * docs/specs/money-transaction-entry.md, section 7, stage 2.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
