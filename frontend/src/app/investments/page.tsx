@@ -319,11 +319,14 @@ function InvestmentsContent() {
       {
         key: 'investment',
         label: t('newTransactionButton.investmentTransaction'),
+        // Standing alone in the Money style's Common tasks, it says "New".
+        taskLabel: t('newTransactionButton.newInvestmentTransaction'),
         run: handleNewInvestmentTransaction,
       },
       {
         key: 'cash',
         label: t('newTransactionButton.cashTransaction'),
+        taskLabel: t('newTransactionButton.newCashTransaction'),
         run: handleNewCashTransaction,
       },
     ],

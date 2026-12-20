@@ -818,6 +818,8 @@ describe('InvestmentsPage', () => {
       expect(action?.label).toBe('New Transaction');
       const choices = action?.choices?.() ?? [];
       expect(choices.map((c) => c.label)).toEqual(['Investment Transaction', 'Cash Transaction']);
+      // The Money style's Common tasks list each one alone, so each says "New".
+      expect(choices.map((c) => c.taskLabel)).toEqual(['New Investment Transaction', 'New Cash Transaction']);
       act(() => choices[1].run());
       expect(mockOpenCreate).toHaveBeenCalled();
     });
