@@ -549,7 +549,14 @@ function SecurityDetailContent() {
                     different heights (review of discussion #964). */}
                 <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-5">
                   <div className="lg:col-span-2 h-full">
-                    <SecurityAboutCard security={security} />
+                    <SecurityAboutCard
+                      security={security}
+                      underlying={
+                        security.underlyingSecurityId
+                          ? (securities.find((s) => s.id === security.underlyingSecurityId) ?? null)
+                          : null
+                      }
+                    />
                   </div>
                   <div className="lg:col-span-1 h-full">
                     {pricesFailed ? (

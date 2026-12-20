@@ -27,6 +27,7 @@ import {
   type LookupProviderValue,
 } from './QuoteProviderControls';
 import { QuoteTableUrlField } from './QuoteTableUrlField';
+import { OptionDetailsFields } from './OptionDetailsFields';
 import { TagForm } from '@/components/tags/TagForm';
 import { Security, CreateSecurityData } from '@/types/investment';
 import { Tag } from '@/types/tag';
@@ -43,6 +44,9 @@ import { EXCHANGE_OPTIONS, COUNTRY_OPTIONS } from '@/lib/constants';
 import {
   buildSecuritySchema,
   valuesToValidate,
+  defaultContractSize,
+  isOptionSecurityType,
+  optionFieldsPayload,
   toAllocationRows,
   toAllocationSlices,
   type SecurityFormData,
@@ -77,6 +81,7 @@ const securityTypeOptions = [
   { value: 'MUTUAL_FUND', labelKey: 'form.types.mutualFund' },
   { value: 'BOND', labelKey: 'form.types.bond' },
   { value: 'OPTION', labelKey: 'form.types.option' },
+  { value: 'EMPLOYEE_OPTION', labelKey: 'form.types.employeeOption' },
   { value: 'CRYPTO', labelKey: 'form.types.crypto' },
   { value: 'OTHER', labelKey: 'form.types.other' },
 ];
@@ -236,10 +241,38 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       priceChartEnabled: security?.priceChartEnabled ?? false,
       skipPriceUpdates: security?.skipPriceUpdates ?? false,
       priceAlertPercent: security?.priceAlertPercent == null ? '' : String(security.priceAlertPercent),
+      underlyingSecurityId: security?.underlyingSecurityId || '',
+      optionRight: security?.optionRight || '',
+      strikePrice: security?.strikePrice == null ? undefined : Number(security.strikePrice),
+      expirationDate: security?.expirationDate || '',
+      contractSize:
+        security?.contractSize == null
+          ? defaultContractSize(security?.securityType || defaults?.securityType)
+          : Number(security.contractSize),
+      grantDate: security?.grantDate || '',
+      optionTaxKind: security?.optionTaxKind || 'NSO',
     },
   });
 
   const selectedCurrency = useWatch({ control, name: 'currencyCode' });
+  // The securities an option's underlying is picked from; fetched only once
+  // the type is an option, so a stock's form asks for nothing extra.
+  const [optionSecurities, setOptionSecurities] = useState<Security[]>([]);
+  const optionType = isOptionSecurityType(useWatch({ control, name: 'securityType' }));
+  useEffect(() => {
+    if (!optionType) return;
+    let cancelled = false;
+    investmentsApi
+      .getSecurities()
+      .then((list) => {
+        if (!cancelled) setOptionSecurities(list);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [optionType]);
+
   // Set when a crypto lookup came back without a currency; see applyLookupResult.
   const [currencyNotReported, setCurrencyNotReported] = useState(false);
 
@@ -523,6 +556,13 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         priceChartEnabled: false,
         skipPriceUpdates: false,
         priceAlertPercent: '',
+        underlyingSecurityId: '',
+        optionRight: '',
+        strikePrice: undefined,
+        expirationDate: '',
+        contractSize: undefined,
+        grantDate: '',
+        optionTaxKind: 'NSO',
       });
       setSelectedTagIds([]);
       setCountryRows([]);
@@ -571,6 +611,18 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
     setSelectedTagIds((prev) => [...prev, newTag.id]);
     toast.success(t('form.toasts.tagCreated', { name: newTag.name }));
     setShowTagForm(false);
+  };
+
+  // The contract size follows the type's default (100 traded, 1 employee) only
+  // while it is empty or still the previous type's default, so a size a person
+  // typed survives a change of type.
+  const handleSecurityTypeChange = (type: string) => {
+    const previousDefault = defaultContractSize(getValues('securityType'));
+    const size = getValues('contractSize');
+    setValue('securityType', type, { shouldDirty: true });
+    if (isOptionSecurityType(type) && (size === undefined || size === previousDefault)) {
+      setValue('contractSize', defaultContractSize(type), { shouldDirty: true });
+    }
   };
 
   const isFundType =
@@ -658,6 +710,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         : storedAutoFetch
           ? { bondAutoFetch: false }
           : {}),
+      ...optionFieldsPayload(data, security),
       isFavourite: data.isFavourite ?? false,
       priceChartEnabled: data.priceChartEnabled ?? false,
       // Sent only when the user clicked it (see `skipSwitchTouched`).
@@ -708,7 +761,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
           label={t('form.typeLabel')}
           options={securityTypeOptions.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
           value={watchedSecurityType || ''}
-          onChange={(e) => setValue('securityType', e.target.value, { shouldDirty: true })}
+          onChange={(e) => handleSecurityTypeChange(e.target.value)}
           error={errors.securityType?.message}
         />
 
@@ -843,6 +896,19 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
           </div>
         )}
       </div>
+
+      <OptionDetailsFields
+        control={control}
+        getValues={getValues}
+        setValue={setValue}
+        securities={optionSecurities}
+        securityId={security?.id}
+        errors={{
+          underlyingSecurityId: errors.underlyingSecurityId?.message,
+          strikePrice: errors.strikePrice?.message,
+          expirationDate: errors.expirationDate?.message,
+        }}
+      />
 
       <Input
         label={t('form.nameLabel')}

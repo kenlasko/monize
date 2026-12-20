@@ -47,7 +47,14 @@ export type InvestmentAction =
   | 'OPTION_GRANT'
   | 'OPTION_VEST'
   | 'OPTION_EXERCISE'
-  | 'OPTION_EXPIRE';
+  | 'OPTION_EXPIRE'
+  // Traded options (docs/specs/stock-options.md, 6.2). Four refinements, which
+  // move shares and cash exactly as their base does: Buy to Open is a BUY, Sell
+  // to Close a SELL, Sell to Open a SHORT_SELL and Buy to Close a BUY_TO_COVER.
+  | 'BUY_TO_OPEN'
+  | 'SELL_TO_CLOSE'
+  | 'SELL_TO_OPEN'
+  | 'BUY_TO_CLOSE';
 
 export type QuoteProviderName = 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'html_table';
 
@@ -133,9 +140,28 @@ export interface Security {
    * that predates the field sends nothing, and absent means "no information".
    */
   lastPrice?: number | null;
+  /**
+   * Option details (docs/specs/stock-options.md, 6.1). Present only on an
+   * `OPTION` or `EMPLOYEE_OPTION` security and null on every other; optional
+   * for the rolling-deploy reason `lastPrice` is.
+   */
+  underlyingSecurityId?: string | null;
+  optionRight?: OptionRight | null;
+  strikePrice?: number | null;
+  /** `YYYY-MM-DD`. */
+  expirationDate?: string | null;
+  /** Units of the underlying per contract. */
+  contractSize?: number | null;
+  /** Employee options only, `YYYY-MM-DD`. */
+  grantDate?: string | null;
+  /** Employee options only. */
+  optionTaxKind?: OptionTaxKind | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type OptionRight = 'CALL' | 'PUT';
+export type OptionTaxKind = 'NSO' | 'ISO';
 
 export interface SectorWeightingItem {
   sector: string;
@@ -1127,6 +1153,15 @@ export interface CreateSecurityData {
   countryWeightings?: { name: string; weight: number }[];
   /** Manual ETF/fund asset-class breakdown (free-text names); weight is a decimal 0-1. */
   assetWeightings?: { name: string; weight: number }[];
+  /** Option details; null for a type that is not an option (the server stores NULL). */
+  underlyingSecurityId?: string | null;
+  optionRight?: OptionRight | null;
+  strikePrice?: number | null;
+  expirationDate?: string | null;
+  contractSize?: number | null;
+  /** Employee options only. */
+  grantDate?: string | null;
+  optionTaxKind?: OptionTaxKind | null;
 }
 
 /** A favourite security decorated with its latest price and daily change. */

@@ -95,6 +95,9 @@ import {
   type ChargeLineDraft,
 } from '@/lib/investment-charges';
 
+// Offered on no new entry in this phase.
+const TRADED_OPTION_ACTIONS: readonly InvestmentAction[] = ['BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE'];
+
 const logger = createLogger('InvestmentTxForm');
 
 /**
@@ -113,7 +116,7 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
     'CAPITAL_GAIN_SHORT', 'CAPITAL_GAIN_LONG', 'REDEEM', 'RETURN_OF_CAPITAL',
     'SHORT_SELL', 'BUY_TO_COVER', 'CAPITAL_GAIN_MEDIUM', 'REINVEST_CAPITAL_GAIN_MEDIUM',
     'MISC_INCOME', 'MISC_EXPENSE', 'OPTION_GRANT', 'OPTION_VEST', 'OPTION_EXERCISE',
-    'OPTION_EXPIRE',
+    'OPTION_EXPIRE', 'BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE',
     'TRANSFER',
   ]),
   transactionDate: z.string().min(1, t('validation.dateRequired')),
@@ -401,6 +404,10 @@ function InvestmentTransactionFormFields({
     OPTION_VEST: t('transactionForm.actionOptionVest'),
     OPTION_EXERCISE: t('transactionForm.actionOptionExercise'),
     OPTION_EXPIRE: t('transactionForm.actionOptionExpire'),
+    BUY_TO_OPEN: t('transactionForm.actionBuyToOpen'),
+    SELL_TO_CLOSE: t('transactionForm.actionSellToClose'),
+    SELL_TO_OPEN: t('transactionForm.actionSellToOpen'),
+    BUY_TO_CLOSE: t('transactionForm.actionBuyToClose'),
   };
   const { defaultCurrency, formatCurrency, formatShareQuantity, formatPrice, formatNumber } =
     useNumberFormat();
@@ -1710,7 +1717,9 @@ function InvestmentTransactionFormFields({
     ? Object.entries(actionLabels).map(([value, label]) => ({ value, label }))
     : [
         ...Object.entries(actionLabels)
-          .filter(([value]) => value !== 'TRANSFER_IN' && value !== 'TRANSFER_OUT')
+          // The four traded-option actions are shown on a stored row but not
+          // yet offered on a new one (phase 2 adds them with a Contracts field).
+          .filter(([value]) => value !== 'TRANSFER_IN' && value !== 'TRANSFER_OUT' && !TRADED_OPTION_ACTIONS.includes(value as InvestmentAction))
           .map(([value, label]) => ({ value, label })),
         { value: 'TRANSFER', label: t('transactionForm.actionTransfer') },
       ];

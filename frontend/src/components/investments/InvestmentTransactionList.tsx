@@ -498,6 +498,10 @@ export function InvestmentTransactionList({
     { value: 'OPTION_VEST', label: t('transactionList.actionOptionVest') },
     { value: 'OPTION_EXERCISE', label: t('transactionList.actionOptionExercise') },
     { value: 'OPTION_EXPIRE', label: t('transactionList.actionOptionExpire') },
+    { value: 'BUY_TO_OPEN', label: t('transactionList.actionBuyToOpen') },
+    { value: 'SELL_TO_CLOSE', label: t('transactionList.actionSellToClose') },
+    { value: 'SELL_TO_OPEN', label: t('transactionList.actionSellToOpen') },
+    { value: 'BUY_TO_CLOSE', label: t('transactionList.actionBuyToClose') },
   ];
   // "All actions" always stands, and so does whatever is currently selected --
   // a filter set before the rows changed must stay visible in the control that

@@ -96,7 +96,20 @@
     "country": "Country",
     "website": "Website",
     "irWebsite": "IR Website",
-    "tags": "Tags"
+    "tags": "Tags",
+    "option": {
+      "underlying": "Underlying",
+      "right": "Type",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Strike price",
+      "expiration": "Expiration date",
+      "contractSize": "Contract size",
+      "grantDate": "Grant date",
+      "taxKind": "Tax treatment",
+      "nso": "Non-qualified (NSO)",
+      "iso": "Incentive (ISO)"
+    }
   },
   "performance": {
     "title": "Security performance",

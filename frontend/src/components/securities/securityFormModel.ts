@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AllocationRow } from './AllocationEditor';
+import type { CreateSecurityData, Security } from '@/types/investment';
 
 // Map stored weightings (decimal 0-1) to editor rows (percentage strings).
 export const toAllocationRows = (
@@ -43,6 +44,15 @@ export const buildSecuritySchema = (t: (key: string) => string) => z.object({
   skipPriceUpdates: z.boolean().optional(),
   priceAlertPercent: z.string().optional().refine((v) => !v?.trim() || (Number.isFinite(Number(v)) && Number(v) >= 0.1 && Number(v) <= 1000), t('priceAlert.range')),
   isFavourite: z.boolean().optional(),
+  // Option details; '' and undefined are "not set". Shown for OPTION and
+  // EMPLOYEE_OPTION only, and sent as null for every other type.
+  underlyingSecurityId: z.string().optional(),
+  optionRight: z.enum(['', 'CALL', 'PUT']).optional(),
+  strikePrice: z.number().optional(),
+  expirationDate: z.string().optional(),
+  contractSize: z.number().optional(),
+  grantDate: z.string().optional(),
+  optionTaxKind: z.enum(['NSO', 'ISO']).optional(),
 }).superRefine((data, ctx) => {
   // The page is what this provider reads: without one it has nothing to price from.
   if (data.quoteProvider !== 'html_table') return;
@@ -72,3 +82,92 @@ export function valuesToValidate(
     : values;
 }
 
+
+/** The security types that carry option details. */
+export const OPTION_SECURITY_TYPES = ['OPTION', 'EMPLOYEE_OPTION'] as const;
+
+export function isOptionSecurityType(type: string | null | undefined): boolean {
+  return type === 'OPTION' || type === 'EMPLOYEE_OPTION';
+}
+
+/** Units per contract when none is entered: 100 for a traded option, 1 for a grant. */
+export function defaultContractSize(type: string | null | undefined): number | undefined {
+  if (type === 'OPTION') return 100;
+  if (type === 'EMPLOYEE_OPTION') return 1;
+  return undefined;
+}
+
+/**
+ * The option fields a save sends: the seven values for an option type; null for
+ * all seven when a security that held option details changes to another type,
+ * so they are cleared; and none at all otherwise. A save of an ordinary
+ * security never names them, so a server from before the fields (rolling
+ * deploy, `forbidNonWhitelisted`) still accepts it. The grant date and tax
+ * kind belong to an employee option alone.
+ */
+export function optionFieldsPayload(
+  data: Pick<
+    SecurityFormData,
+    | 'securityType'
+    | 'underlyingSecurityId'
+    | 'optionRight'
+    | 'strikePrice'
+    | 'expirationDate'
+    | 'contractSize'
+    | 'grantDate'
+    | 'optionTaxKind'
+  >,
+  stored?: Pick<
+    Security,
+    | 'underlyingSecurityId'
+    | 'optionRight'
+    | 'strikePrice'
+    | 'expirationDate'
+    | 'contractSize'
+    | 'grantDate'
+    | 'optionTaxKind'
+  > | null,
+): Partial<Pick<
+  CreateSecurityData,
+  | 'underlyingSecurityId'
+  | 'optionRight'
+  | 'strikePrice'
+  | 'expirationDate'
+  | 'contractSize'
+  | 'grantDate'
+  | 'optionTaxKind'
+>> {
+  if (!isOptionSecurityType(data.securityType)) {
+    const heldOptionDetails =
+      !!stored &&
+      [
+        stored.underlyingSecurityId,
+        stored.optionRight,
+        stored.strikePrice,
+        stored.expirationDate,
+        stored.contractSize,
+        stored.grantDate,
+        stored.optionTaxKind,
+      ].some((value) => value !== null && value !== undefined);
+    if (!heldOptionDetails) return {};
+    return {
+      underlyingSecurityId: null,
+      optionRight: null,
+      strikePrice: null,
+      expirationDate: null,
+      contractSize: null,
+      grantDate: null,
+      optionTaxKind: null,
+    };
+  }
+  const employee = data.securityType === 'EMPLOYEE_OPTION';
+  return {
+    underlyingSecurityId: data.underlyingSecurityId || null,
+    optionRight: data.optionRight === 'CALL' || data.optionRight === 'PUT' ? data.optionRight : null,
+    strikePrice: data.strikePrice ?? null,
+    expirationDate: data.expirationDate || null,
+    contractSize: data.contractSize ?? null,
+    grantDate: employee ? data.grantDate || null : null,
+    optionTaxKind: employee ? data.optionTaxKind ?? 'NSO' : null,
+  };
+}

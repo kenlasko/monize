@@ -22,6 +22,12 @@ const BASE_ACTION_BY_REFINEMENT: Partial<Record<InvestmentAction, InvestmentActi
   MISC_INCOME: 'DIVIDEND',
   SHORT_SELL: 'SELL',
   BUY_TO_COVER: 'BUY',
+  // Traded options: Sell to Open refines SHORT_SELL and Buy to Close refines
+  // BUY_TO_COVER, but the lookup is one level, so each names the final base.
+  BUY_TO_OPEN: 'BUY',
+  SELL_TO_CLOSE: 'SELL',
+  SELL_TO_OPEN: 'SELL',
+  BUY_TO_CLOSE: 'BUY',
 };
 
 export function baseInvestmentAction(action: InvestmentAction): InvestmentAction {

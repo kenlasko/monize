@@ -372,14 +372,15 @@ describe('SECURITY_TYPE_OPTIONS', () => {
     expect(values).toContain('MUTUAL_FUND');
     expect(values).toContain('BOND');
     expect(values).toContain('OPTION');
+    expect(values).toContain('EMPLOYEE_OPTION');
     expect(values).toContain('GIC');
     expect(values).toContain('CRYPTO');
     expect(values).toContain('CASH');
     expect(values).toContain('OTHER');
   });
 
-  it('has 9 security type options', () => {
-    expect(SECURITY_TYPE_OPTIONS).toHaveLength(9);
+  it('has 10 security type options', () => {
+    expect(SECURITY_TYPE_OPTIONS).toHaveLength(10);
   });
 
   it('has correct labels for each type', () => {
@@ -389,6 +390,7 @@ describe('SECURITY_TYPE_OPTIONS', () => {
     expect(map['MUTUAL_FUND']).toBe('Mutual Fund');
     expect(map['BOND']).toBe('Bond');
     expect(map['OPTION']).toBe('Option');
+    expect(map['EMPLOYEE_OPTION']).toBe('Employee stock option');
     expect(map['GIC']).toBe('GIC');
     expect(map['CRYPTO']).toBe('Cryptocurrency');
     expect(map['CASH']).toBe('Cash/Money Market');
