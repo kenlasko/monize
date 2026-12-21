@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Paragon z e-maila: {subject}, nadawca: {sender}",
     "emailReceiptForwarded": "Paragon z e-maila: {subject}, nadawca: {sender}, przekazane przez: {forwarder}",
+    "emailReceiptAutoForwarded": "Paragon z e-maila: {subject}, nadawca: {sender}, automatycznie przekazane przez: {forwarder}",
     "emailReceiptMissing": "Paragon z e-maila (wiadomość została usunięta)",
     "parserDraft": "Szkic profilu z {count, plural, one {# wiadomości} few {# wiadomości} many {# wiadomości} other {# wiadomości}} ({domain})",
     "viewEmailReceipts": "Zobacz paragony z e-maili",

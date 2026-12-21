@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Чек з електронної пошти: {subject} від {sender}",
     "emailReceiptForwarded": "Чек з електронної пошти: {subject} від {sender}, переслав {forwarder}",
+    "emailReceiptAutoForwarded": "Чек з електронної пошти: {subject} від {sender}, автоматично переслав {forwarder}",
     "emailReceiptMissing": "Чек з електронної пошти (лист видалено)",
     "parserDraft": "Чернетка профілю з {count, plural, one {# листа} few {# листів} many {# листів} other {# листів}} ({domain})",
     "viewEmailReceipts": "Переглянути чеки з електронної пошти",

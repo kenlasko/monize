@@ -157,6 +157,7 @@ interface ItemRow {
   subject: string;
   received_at: Date | string;
   forwarded_by: string | null;
+  auto_forwarded_by?: string | null;
   original_sent_at: Date | string | null;
   created_at: Date | string;
   status: EmailReceiptStatus;
@@ -207,7 +208,7 @@ interface DetailRow extends ItemRow {
 }
 
 const ITEM_COLUMNS = `r.id, r.from_address, r.from_domain, r.subject, r.received_at,
-       r.forwarded_by, r.original_sent_at, r.created_at, r.status, r.status_reason, r.match_kind, r.parser_id,
+       r.forwarded_by, r.auto_forwarded_by, r.original_sent_at, r.created_at, r.status, r.status_reason, r.match_kind, r.parser_id,
        p.name AS parser_name, r.link_key, r.ai_review_request_id,
        -- A trade is read by a trade profile (its reading in r.trade) or, with
        -- none, by the AI the email's email_trade request hands it to.
@@ -268,6 +269,7 @@ function toListItem(row: ItemRow): EmailReceiptListItem {
     subject: row.subject,
     receivedAt: iso(row.received_at),
     forwardedBy: row.forwarded_by ?? null,
+    autoForwardedBy: row.auto_forwarded_by ?? null,
     originalSentAt: row.original_sent_at ? iso(row.original_sent_at) : null,
     effectiveDate: iso(row.original_sent_at ?? row.received_at),
     status: row.status,

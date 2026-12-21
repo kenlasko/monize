@@ -262,6 +262,7 @@ describe("dryRunReceipt of a trade profile", () => {
     bodyHtml: null,
     receivedAt: new Date("2026-10-15T16:10:19Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
 
   it("reads the trade, looks up no bank transaction and matches nothing", async () => {
@@ -287,6 +288,65 @@ describe("dryRunReceipt of a trade profile", () => {
     expect(run.candidates).toEqual([]);
     expect(run.hit).toBeUndefined();
     expect(m.query).not.toHaveBeenCalled();
+  });
+
+  describe("with accounts told apart by who forwarded the email", () => {
+    const SANDI = "44444444-4444-4444-8444-444444444444";
+    const byPerson = {
+      ...WEALTHSIMPLE_TRADE_DEFINITION,
+      trade: {
+        ...WEALTHSIMPLE_TRADE_DEFINITION.trade,
+        accountRules: [
+          { match: "RRSP", forwardedBy: "sandi@example.com", accountId: SANDI },
+          {
+            match: "RRSP",
+            forwardedBy: "dan@example.com",
+            ignore: true as const,
+          },
+        ],
+      },
+    } as ReceiptParserDefinition;
+    const test = (autoForwardedBy: string | null) =>
+      dryRunReceipt(
+        { query: jest.fn() } as never,
+        USER,
+        byPerson,
+        { ...receipt, autoForwardedBy },
+        null,
+      );
+
+    it("hands the email's forwarder to the account rules", async () => {
+      const run = await test("Sandi@example.com");
+      expect(run.trade?.parsed).toMatchObject({
+        accountId: SANDI,
+        complete: true,
+      });
+    });
+
+    it("reports who forwarded the email, or null when no one did", async () => {
+      expect((await test("sandi@example.com")).trade?.autoForwardedBy).toBe(
+        "sandi@example.com",
+      );
+      expect((await test(null)).trade?.autoForwardedBy).toBeNull();
+    });
+
+    it("reads an email an ignore rule chooses as ignored on purpose", async () => {
+      const run = await test("dan@example.com");
+      expect(run.trade?.parsed).toMatchObject({
+        accountId: null,
+        complete: false,
+        reason: "trade_rule_ignored",
+      });
+    });
+
+    it("chooses no account for an email with no forwarder", async () => {
+      const run = await test(null);
+      expect(run.trade?.parsed).toMatchObject({
+        accountId: null,
+        complete: false,
+        reason: "trade_no_account",
+      });
+    });
   });
 
   it("reports the guard that stops the pipeline reading the email", async () => {
@@ -320,6 +380,7 @@ describe("dryRunReceipt of linked receipts", () => {
     bodyHtml: null,
     receivedAt: new Date("2025-12-15T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
   const repayment = {
     id: "settlement-1",
@@ -328,6 +389,7 @@ describe("dryRunReceipt of linked receipts", () => {
     bodyHtml: null,
     receivedAt: new Date("2026-01-10T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
 
   it("reads a component without a candidate or a matcher, and lists the settlements that wait for its key", async () => {
@@ -538,6 +600,7 @@ describe("dryRunReceipt of a settlement with componentDrafts", () => {
     bodyHtml: null,
     receivedAt: new Date("2025-12-15T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
   const repayment = {
     id: "settlement-1",
@@ -546,6 +609,7 @@ describe("dryRunReceipt of a settlement with componentDrafts", () => {
     bodyHtml: null,
     receivedAt: new Date("2026-01-10T10:00:00Z"),
     originalSentAt: null,
+    autoForwardedBy: null,
   };
   const draft = (
     definition: ReceiptParserDefinition = ALLEGRO_PAY_COMPONENT_DEFINITION,

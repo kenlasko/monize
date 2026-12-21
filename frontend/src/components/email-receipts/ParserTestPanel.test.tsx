@@ -42,6 +42,11 @@ function Harness({ initial = '', ...props }: Partial<PanelProps> & { initial?: s
   );
 }
 
+const FORWARDER_DEFINITION = {
+  version: 2,
+  trade: { accountRules: [{ match: 'RRSP', forwardedBy: 'sandi@example.com', accountId: 'a-1' }] },
+} as unknown as PanelProps['definition'];
+
 async function renderPanel(props: Partial<PanelProps> & { initial?: string } = {}) {
   await act(async () => {
     render(<Harness {...props} />);
@@ -274,6 +279,13 @@ describe('ParserTestPanel', () => {
     expect(screen.getByText('Transaction match')).toBeInTheDocument();
   });
 
+  it.each([{ accountRules: {} }, { accountRules: [null] }])('reports invalid account rules from the JSON editor (%j)', async (trade) => {
+    api.test.mockRejectedValueOnce({ response: { data: { message: 'trade.accountRules: invalid_type' } } });
+    await renderPanel({ initial: 'r-1', definition: { version: 2, trade } as unknown as PanelProps['definition'] });
+    await runTest();
+    expect(screen.getByRole('alert')).toHaveTextContent('trade.accountRules: invalid_type');
+  });
+
   it('shows the server refusal, such as a definition that is not valid, as an alert', async () => {
     api.test.mockRejectedValue({ response: { data: { message: 'The profile definition is not valid: total[0]: capture_missing' } } });
     await renderPanel();
@@ -322,6 +334,40 @@ describe('ParserTestPanel', () => {
     expect(screen.getByText('The profile could not tell which account this trade is for.')).toBeInTheDocument();
     expect(screen.getByText('Security')).toBeInTheDocument();
     expect(screen.getByText(/Symbol: XCNS/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['sandi@example.com', 'Automatically forwarded by sandi@example.com.'],
+    [null, /No automatic forwarder was found on this email/],
+  ])('shows who forwarded a trade email, or that none was found (%s)', async (autoForwardedBy, expected) => {
+    api.test.mockResolvedValue({
+      trade: { parsed: PARSED_TRADE, autoForwardedBy },
+      parsed: PARSED_RECEIPT,
+      outcome: 'read',
+      match: { kind: 'unmatched', considered: 0, attempts: [] },
+      candidateCount: 0,
+      transaction: null,
+    });
+    await renderPanel({ definition: FORWARDER_DEFINITION });
+    await choose('r-1');
+    await runTest();
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it('says nothing about a missing forwarder when no rule names one', async () => {
+    api.test.mockResolvedValue({
+      trade: { parsed: PARSED_TRADE, autoForwardedBy: null },
+      parsed: PARSED_RECEIPT,
+      outcome: 'read',
+      match: { kind: 'unmatched', considered: 0, attempts: [] },
+      candidateCount: 0,
+      transaction: null,
+    });
+    await renderPanel();
+    await choose('r-1');
+    await runTest();
+    expect(api.test).toHaveBeenCalled();
+    expect(screen.queryByText(/No automatic forwarder was found/)).not.toBeInTheDocument();
   });
 
   it('names the account a trade would book to, the currency with its source and the marker that named it', async () => {

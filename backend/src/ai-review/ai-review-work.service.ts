@@ -122,6 +122,7 @@ function inboxEmail(
         id: receipt.id,
         fromAddress: receipt.fromAddress,
         forwardedBy: receipt.forwardedBy ?? null,
+        autoForwardedBy: receipt.autoForwardedBy ?? null,
         subject: receipt.subject,
         receivedAt: receipt.receivedAt.toISOString(),
       }
@@ -914,6 +915,7 @@ export class AiReviewWorkService {
                 id: true,
                 fromAddress: true,
                 forwardedBy: true,
+                autoForwardedBy: true,
                 subject: true,
                 receivedAt: true,
               },

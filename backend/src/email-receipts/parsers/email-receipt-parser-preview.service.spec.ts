@@ -442,6 +442,64 @@ describe("EmailReceiptParserPreviewService.preview of a trade profile", () => {
     expect(sqls.some((q) => q.includes("JOIN accounts"))).toBe(false);
   });
 
+  describe("with accounts told apart by who forwarded the email", () => {
+    const SANDI = "44444444-4444-4444-8444-444444444444";
+    const byPerson = () =>
+      parserRow({
+        fromDomains: ["wealthsimple.com"],
+        definition: {
+          ...WEALTHSIMPLE_TRADE_DEFINITION,
+          trade: {
+            ...WEALTHSIMPLE_TRADE_DEFINITION.trade,
+            accountRules: [
+              {
+                match: "RRSP",
+                forwardedBy: "sandi@example.com",
+                accountId: SANDI,
+              },
+              { match: "RRSP", forwardedBy: "dan@example.com", ignore: true },
+            ],
+          },
+        } as never,
+      });
+
+    it("reads the stored forwarder of each email, and asks the database for it", async () => {
+      const { service, manager } = setup({
+        parser: byPerson(),
+        selected: [filled(R1, { auto_forwarded_by: "sandi@example.com" })],
+        others: [filled(R2, { auto_forwarded_by: null })],
+      });
+      const result = await service.preview(USER, PARSER, {
+        selectedReceiptIds: [R1],
+      });
+      expect(result.selected[0]).toMatchObject({
+        outcome: "trade",
+        trade: { accountId: SANDI },
+      });
+      expect(result.others[0]).toMatchObject({
+        outcome: "parse_failed",
+        statusReason: "trade_no_account",
+      });
+      const sqls = manager.query.mock.calls.map((c) => String(c[0]));
+      expect(sqls.some((q) => q.includes("r.auto_forwarded_by"))).toBe(true);
+    });
+
+    it("says `trade_rule_ignored` for the copy an ignore rule drops, as the pipeline would ignore it", async () => {
+      const { service } = setup({
+        parser: byPerson(),
+        selected: [filled(R1, { auto_forwarded_by: "dan@example.com" })],
+        others: [],
+      });
+      const result = await service.preview(USER, PARSER, {
+        selectedReceiptIds: [R1],
+      });
+      expect(result.selected[0]).toMatchObject({
+        outcome: "trade_rule_ignored",
+        statusReason: "trade_rule_ignored",
+      });
+    });
+  });
+
   it("says `trade_exists` for a trade the ledger already holds, as the pipeline would ignore it", async () => {
     const { service, manager } = setup({
       parser: tradeParser(),

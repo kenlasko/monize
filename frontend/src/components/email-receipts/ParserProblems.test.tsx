@@ -181,6 +181,26 @@ describe('ParserProblems', () => {
     expect(text[4]).toMatch(/^Balance tolerance: /);
   });
 
+  it('says where a forwarder or ignore problem is, in the words of the form', () => {
+    render(
+      <ParserProblems
+        problems={[
+          { path: 'trade.accountRules[0].forwardedBy', code: 'invalid_email' },
+          { path: 'trade.accountRules[1].forwardedBy', code: 'invalid_type' },
+          { path: 'trade.accountRules[2].accountId', code: 'account_with_ignore' },
+          { path: 'trade.accountRules[3].ignore', code: 'invalid_value' },
+          { path: 'trade.accountRules[4].forwardedBy', code: 'ignore_needs_forwarder' },
+        ]}
+      />,
+    );
+    const text = screen.getAllByRole('listitem').map((item) => item.textContent ?? '');
+    expect(text[0]).toMatch(/^Account rule 1, forwarded by: is not an email address/);
+    expect(text[1]).toMatch(/^Account rule 2, forwarded by: /);
+    expect(text[2]).toMatch(/^Account rule 3, account: names an account and also ignores the email/);
+    expect(text[3]).toMatch(/^Account rule 4, ignore: /);
+    expect(text[4]).toMatch(/^Account rule 5, forwarded by: needs an email address/);
+  });
+
   it('says where a trade profile problem is, with the bound and an account wording for an account id', () => {
     render(
       <ParserProblems

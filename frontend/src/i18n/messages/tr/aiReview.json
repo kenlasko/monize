@@ -51,6 +51,7 @@
     },
     "emailReceipt": "E-posta makbuzu: {subject}, gönderen: {sender}",
     "emailReceiptForwarded": "E-posta makbuzu: {subject}, gönderen: {sender}, ileten: {forwarder}",
+    "emailReceiptAutoForwarded": "E-posta makbuzu: {subject}, gönderen: {sender}, otomatik ileten: {forwarder}",
     "emailReceiptMissing": "E-posta makbuzu (e-posta silindi)",
     "parserDraft": "{count, plural, one {# e-postadan} other {# e-postadan}} profil taslağı ({domain})",
     "viewEmailReceipts": "E-posta makbuzlarını görüntüle",

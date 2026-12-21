@@ -1185,6 +1185,9 @@ CREATE TABLE email_receipts (
     body_text TEXT NOT NULL,
     body_html TEXT,
     forwarded_by VARCHAR(320),
+    -- Who automatically forwarded the email here (X-Forwarded-For); not forwarded_by,
+    -- which is a forward by hand (docs/specs/email-receipt-trade-forwarder.md).
+    auto_forwarded_by VARCHAR(320),
     original_sent_at TIMESTAMPTZ,
     status VARCHAR(20) NOT NULL DEFAULT 'pending',
     status_reason VARCHAR(40),

@@ -109,6 +109,7 @@ export const PARSED_TRADE_REASONS = [
   'trade_no_amount',
   'trade_no_account',
   'trade_no_currency',
+  'trade_rule_ignored',
 ] as const;
 export type ParsedTradeReason = (typeof PARSED_TRADE_REASONS)[number];
 
@@ -409,6 +410,8 @@ export interface EmailReceiptListItem {
    * confirmation; `fromAddress`, `fromDomain` and `subject` are then the shop's.
    */
   forwardedBy: string | null;
+  /** Who automatically forwarded the email to the mailbox (the sender is unchanged), else null. */
+  autoForwardedBy: string | null;
   /** When the shop sent the order (a forward's original date), else null. ISO timestamp. */
   originalSentAt: string | null;
   /**
@@ -852,6 +855,8 @@ export const RECEIPT_PARSER_LIMITS = {
   /** A trade section's account rules (`MAX_TRADE_ACCOUNT_RULES`) and its currency markers. */
   maxTradeAccountRules: 20,
   maxTradeCurrencyMarkers: 20,
+  /** The longest forwarder address an account rule holds (the backend column's bound). */
+  maxForwarderLength: 320,
 } as const;
 
 /** The days of the window and the amount tolerance a profile that says nothing uses. */
@@ -939,8 +944,12 @@ export type ReceiptLinesSource = (typeof RECEIPT_LINES_SOURCES)[number];
  */
 export interface ReceiptTradeAccountRule {
   match: string;
-  /** An open INVESTMENT account of the user's that is not the cash sleeve. */
-  accountId: string;
+  /** An open INVESTMENT account of the user's that is not the cash sleeve. Absent when `ignore` is set. */
+  accountId?: string;
+  /** The email is another person's copy of a trade and proposes nothing. Never beside `accountId`. */
+  ignore?: true;
+  /** The whole address of who automatically forwarded the email, lower case; absent applies to anyone. */
+  forwardedBy?: string;
   /** A 3-letter uppercase code; absent applies to any currency. */
   currency?: string;
 }
@@ -1331,7 +1340,12 @@ export interface EmailReceiptParserTestResult {
    * Such a profile is not matched to a bank transaction, so `parsed` and
    * `match` are then empty.
    */
-  trade?: { parsed: ParsedTrade; trace?: ReceiptTradeTrace };
+  trade?: {
+    parsed: ParsedTrade;
+    trace?: ReceiptTradeTrace;
+    /** Who automatically forwarded the email, or null when none was found. Absent from a server that predates it. */
+    autoForwardedBy?: string | null;
+  };
   parsed: ParsedReceipt;
   /** Which entry and which line read each value. Absent from a server that predates it. */
   trace?: ReceiptTrace;
@@ -1433,6 +1447,7 @@ export const PARSER_PREVIEW_OUTCOMES = [
   'no_html',
   'trade',
   'trade_exists',
+  'trade_rule_ignored',
   'component',
 ] as const;
 export type ParserPreviewOutcome = (typeof PARSER_PREVIEW_OUTCOMES)[number];

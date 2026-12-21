@@ -204,10 +204,11 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
             <dt className="text-gray-500 dark:text-gray-400">{t('from')}</dt>
             <dd className="break-words text-gray-900 dark:text-gray-100">{detail.fromAddress}</dd>
           </div>
-          {detail.forwardedBy && (
+          {/* A forward by hand names the person who sent it on; failing that, whoever forwarded it automatically. */}
+          {(detail.forwardedBy || detail.autoForwardedBy) && (
             <div className="min-w-0">
               <dt className="text-gray-500 dark:text-gray-400">{t('forwardedBy')}</dt>
-              <dd className="break-words text-gray-900 dark:text-gray-100">{detail.forwardedBy}</dd>
+              <dd className="break-words text-gray-900 dark:text-gray-100">{detail.forwardedBy || detail.autoForwardedBy}</dd>
             </div>
           )}
           <div className="min-w-0">

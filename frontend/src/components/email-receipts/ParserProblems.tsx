@@ -24,6 +24,8 @@ const TRADE_ROW_PARTS: Readonly<Record<string, string>> = {
   match: 'fields.rulePattern',
   accountId: 'fields.ruleAccount',
   currency: 'fields.ruleCurrency',
+  forwardedBy: 'fields.ruleForwardedBy',
+  ignore: 'fields.ruleIgnore',
 };
 const isGuardField = (name: string): name is (typeof GUARD_FIELDS)[number] =>
   (GUARD_FIELDS as readonly string[]).includes(name);

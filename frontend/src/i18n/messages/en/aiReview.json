@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Email receipt: {subject} from {sender}",
     "emailReceiptForwarded": "Email receipt: {subject} from {sender}, forwarded by {forwarder}",
+    "emailReceiptAutoForwarded": "Email receipt: {subject} from {sender}, automatically forwarded by {forwarder}",
     "emailReceiptMissing": "Email receipt (the email was deleted)",
     "parserDraft": "Profile draft from {count, plural, one {# email} other {# emails}} ({domain})",
     "viewEmailReceipts": "View email receipts",

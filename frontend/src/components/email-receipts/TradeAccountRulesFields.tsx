@@ -16,9 +16,33 @@ import {
 } from '@/lib/receipt-parser-form';
 import { RECEIPT_PARSER_LIMITS } from '@/types/email-receipts';
 import type { AccountSelectOption } from '@/lib/account-utils';
+import { ignoreNeedsForwarder } from '@/lib/receipt-parser-trade-rules';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
 type Translator = ReturnType<typeof useTranslations>;
+
+/** The account picker's value for "Ignore this email"; no account id can look like it. */
+export const IGNORE_RULE_VALUE = '__ignore__';
+
+/** The rule's account picker value: its account, `IGNORE_RULE_VALUE` when it ignores the email, else blank. */
+export const ruleAccountValue = (rule: Pick<TradeAccountRuleRow, 'ignore' | 'accountId'>): string =>
+  rule.ignore ? IGNORE_RULE_VALUE : rule.accountId;
+
+/** What picking `value` in a rule's account picker sets: an ignore rule holds no account, an account rule does not ignore. */
+export const ruleChangesFor = (value: string): Pick<TradeAccountRuleRow, 'ignore' | 'accountId'> =>
+  value === IGNORE_RULE_VALUE ? { ignore: true, accountId: '' } : { ignore: false, accountId: value };
+
+/** The rule picker's options: the account ones, then "Ignore this email" right after the placeholder. */
+export function ruleAccountOptions(
+  accounts: readonly ReceiptParserAccountOption[],
+  rule: Pick<TradeAccountRuleRow, 'ignore' | 'accountId'>,
+  placeholder: string,
+  ignoreLabel: string,
+  t: Translator,
+): AccountSelectOption[] {
+  const [first, ...rest] = tradeAccountOptions(accounts, rule.accountId, placeholder, t);
+  return [first, { value: IGNORE_RULE_VALUE, label: ignoreLabel }, ...rest];
+}
 
 /**
  * The account picker's options: the open brokerage accounts, each with its
@@ -71,6 +95,8 @@ interface TradeAccountRulesFieldsProps {
   /** The codes to offer, the base currency first (`tradeCurrencyChoices`). */
   currencies: readonly string[];
   baseCurrency: string;
+  /** Forwarder addresses already seen on stored emails, suggested in each rule's "Forwarded by" box. */
+  forwarders?: readonly string[];
   onChange: ParserFormChange;
 }
 
@@ -81,8 +107,12 @@ interface TradeAccountRulesFieldsProps {
  * and a USD RRSP, both "RRSP") are two rules with the same text and different
  * currencies. A rule with a currency never guesses: when the email's currency
  * cannot be told, the email waits for a person.
+ *
+ * A rule may also be limited to the person who automatically forwarded the
+ * email to the mailbox (an optional address), and may choose "Ignore this email"
+ * instead of an account: the second person's copy of a trade is then dropped.
  */
-export function TradeAccountRulesFields({ form, accounts, currencies, baseCurrency, onChange }: TradeAccountRulesFieldsProps) {
+export function TradeAccountRulesFields({ form, accounts, currencies, baseCurrency, forwarders = [], onChange }: TradeAccountRulesFieldsProps) {
   const t = useTranslations('emailReceipts.editor.trade');
   const rules = form.tradeAccountRules;
   const atMax = rules.length >= RECEIPT_PARSER_LIMITS.maxTradeAccountRules;
@@ -126,6 +156,7 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
       <p className="rounded-md bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">
         {t('currencyOrder')}
       </p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{t('forwarderHelp')}</p>
 
       {rules.length > 0 && (
         <ol className="space-y-3">
@@ -157,9 +188,9 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
                   <AccountSelect
                     id={`parser-trade-rule-${rule.id}-account`}
                     aria-label={t('ruleAccountLabel', { rule: number })}
-                    value={rule.accountId}
-                    options={tradeAccountOptions(accounts, rule.accountId, t('accountPlaceholder'), t)}
-                    onChange={(e) => update(rule.id, { accountId: e.target.value })}
+                    value={ruleAccountValue(rule)}
+                    options={ruleAccountOptions(accounts, rule, t('accountPlaceholder'), t('ruleIgnoreOption'), t)}
+                    onChange={(e) => update(rule.id, ruleChangesFor(e.target.value))}
                   />
                   <TradeRowButtons
                     index={index}
@@ -173,11 +204,39 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
                     onRemove={() => remove(rule.id)}
                   />
                 </div>
+                {/* Its own row, so the box keeps its width on a narrow screen. */}
+                <Input
+                  id={`parser-trade-rule-${rule.id}-forwarded-by`}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  list={forwarders.length > 0 ? 'parser-trade-forwarders' : undefined}
+                  aria-label={t(rule.ignore ? 'ruleForwardedByRequiredLabel' : 'ruleForwardedByLabel', { rule: number })}
+                  placeholder={t(rule.ignore ? 'ruleForwardedByRequiredPlaceholder' : 'ruleForwardedByPlaceholder')}
+                  value={rule.forwardedBy}
+                  maxLength={RECEIPT_PARSER_LIMITS.maxForwarderLength}
+                  spellCheck={false}
+                  className="font-mono"
+                  aria-invalid={ignoreNeedsForwarder(rule) || undefined}
+                  onChange={(e) => update(rule.id, { forwardedBy: e.target.value })}
+                />
+                {ignoreNeedsForwarder(rule) && (
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                    {t('ruleIgnoreNeedsForwarder', { rule: number })}
+                  </p>
+                )}
                 {standingNote(rule.accountId, `${rule.id}-note`)}
               </li>
             );
           })}
         </ol>
+      )}
+      {forwarders.length > 0 && (
+        <datalist id="parser-trade-forwarders">
+          {forwarders.map((address) => (
+            <option key={address} value={address} />
+          ))}
+        </datalist>
       )}
 
       {rules.length > 0 && form.tradeAccount.trim() === '' && (
@@ -208,6 +267,11 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
         />
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('defaultAccountHint')}</p>
         {standingNote(form.tradeDefaultAccountId, 'default-note')}
+        {form.tradeDefaultAccountId !== '' && rules.some((rule) => rule.forwardedBy.trim() !== '') && (
+          <p role="note" className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+            {t('defaultAccountUnused')}
+          </p>
+        )}
       </div>
     </fieldset>
   );

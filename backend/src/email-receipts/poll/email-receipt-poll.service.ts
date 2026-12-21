@@ -369,6 +369,7 @@ export class EmailReceiptPollService {
       );
       const stored = await this.ingest(userId, mailboxId, fetched, {
         recordPdfParts: loaded.attachPdfs,
+        mailboxAddress: loaded.connection.username,
       });
       outcome.fetched = stored.stored;
       outcome.skipped = stored.skipped;

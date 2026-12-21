@@ -16,12 +16,12 @@ import {
   type ReceiptMatchTextField,
   type ReceiptParserDefinition,
   type ReceiptParserValidationError,
-  type ReceiptTradeAccountRule,
   type ReceiptTradeCurrencyMarker,
   type ReceiptTradeDefinition,
 } from '@/types/email-receipts';
 import { isRecord } from '@/lib/helpers/is-record';
 import { newClientId } from '@/lib/client-id';
+import { accountRulesFit, buildAccountRule, isBlankRule } from './receipt-parser-trade-rules';
 
 /**
  * The parser editor's form state and its conversion to and from the stored
@@ -43,8 +43,12 @@ export interface TradeAccountRuleRow {
   match: string;
   /** A 3-letter code, `''` for any currency. */
   currency: string;
-  /** `''` until an account is picked. */
+  /** `''` until an account is picked; stays `''` for an ignore rule. */
   accountId: string;
+  /** The rule ignores the email (another person's copy of a trade) instead of naming an account. */
+  ignore: boolean;
+  /** The whole address of who automatically forwarded the email, `''` for anyone. */
+  forwardedBy: string;
 }
 
 /** One currency marker of a trade profile as the form edits it; `id` keys the row and is never sent. */
@@ -197,6 +201,8 @@ export const newTradeAccountRule = (): TradeAccountRuleRow => ({
   match: '',
   currency: '',
   accountId: '',
+  ignore: false,
+  forwardedBy: '',
 });
 
 /** A new, empty currency marker row. */
@@ -367,8 +373,6 @@ export function buildParserDefinition(form: ParserFormState): ReceiptParserDefin
   return definition;
 }
 
-const isBlankRule = (rule: TradeAccountRuleRow): boolean =>
-  rule.match.trim() === '' && rule.currency === '' && rule.accountId === '';
 const isBlankMarker = (marker: TradeCurrencyMarkerRow): boolean => marker.match.trim() === '' && marker.currency === '';
 
 /**
@@ -392,13 +396,7 @@ function buildTradeDefinition(form: ParserFormState): ReceiptParserDefinition {
   }
   const rules = form.tradeAccountRules
     .filter((rule) => !isBlankRule(rule))
-    .map(
-      (rule): ReceiptTradeAccountRule => ({
-        match: rule.match.trim(),
-        accountId: rule.accountId,
-        ...(rule.currency !== '' ? { currency: rule.currency } : {}),
-      }),
-    );
+    .map(buildAccountRule);
   if (rules.length > 0) trade.accountRules = rules;
   if (form.tradeDefaultAccountId !== '') trade.defaultAccountId = form.tradeDefaultAccountId;
   const markers = form.tradeCurrencyMarkers
@@ -538,6 +536,8 @@ export function definitionToFormFields(value: unknown): DefinitionFields {
       match: text(rule.match),
       currency: text(rule.currency),
       accountId: text(rule.accountId),
+      ignore: rule.ignore === true,
+      forwardedBy: text(rule.forwardedBy),
     })),
     tradeDefaultAccountId: text(trade.defaultAccountId),
     tradeCurrencyMarkers: records(trade.currencyMarkers).map((marker) => ({
@@ -591,7 +591,6 @@ const FORM_TRADE_TOP_LEVEL_KEYS = ['version', 'source', 'trade', 'discard', ...G
 const discardFits = (value: unknown): boolean =>
   value === undefined || RECEIPT_DISCARD_MODES.includes(value as ReceiptDiscardMode);
 const FORM_TRADE_KEYS = [...TRADE_PATTERN_FIELDS.map(([key]) => key), 'accountRules', 'defaultAccountId', 'currencyMarkers'];
-const FORM_TRADE_RULE_KEYS = ['match', 'accountId', 'currency'];
 const FORM_TRADE_MARKER_KEYS = ['match', 'currency'];
 const FORM_MATCH_KEYS = ['by', 'referenceIn', 'daysBefore', 'daysAfter', 'amountTolerance'];
 
@@ -692,12 +691,9 @@ function formCanRepresentTrade(value: Record<string, unknown>): boolean {
   const trade = value.trade;
   if (!isRecord(trade) || !onlyKeys(trade, FORM_TRADE_KEYS)) return false;
   if (!TRADE_PATTERN_FIELDS.every(([key]) => onlyStrings(trade[key]))) return false;
-  if (!rowsOf(trade.accountRules, FORM_TRADE_RULE_KEYS, ['match', 'accountId'])) return false;
+  if (!accountRulesFit(trade.accountRules)) return false;
   if (!rowsOf(trade.currencyMarkers, FORM_TRADE_MARKER_KEYS, ['match', 'currency'])) return false;
-  // A row the form would drop as blank is something the form cannot hold.
-  if (records(trade.accountRules).some((rule) => rule.match === '' && rule.accountId === '' && rule.currency === undefined)) {
-    return false;
-  }
+  // A row the form would drop as blank is something the form cannot hold (accountRulesFit checks the rules').
   if (records(trade.currencyMarkers).some((marker) => marker.match === '' && marker.currency === '')) return false;
   return (
     trade.defaultAccountId === undefined || (typeof trade.defaultAccountId === 'string' && trade.defaultAccountId !== '')
@@ -756,6 +752,9 @@ export const PARSER_VALIDATION_CODES = [
   'trade_amount_missing',
   'trade_account_missing',
   'invalid_currency',
+  'invalid_email',
+  'account_with_ignore',
+  'ignore_needs_forwarder',
   'too_many_lines',
   'line_break_not_allowed',
   'role_invalid',

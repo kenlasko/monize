@@ -45,7 +45,9 @@ currency markers), in its JSON mode, by the wizard or by the assistant.
 4. **The account comes from the profile**: `accountRules` map the account text the
    email prints (`Account: RRSP`) to the user's open brokerage account, with a
    `defaultAccountId` for emails that print no account (text the rules do not
-   know is no account, never the default). Every account id is checked when the
+   know is no account, never the default; and once any rule names a `forwardedBy`
+   the default is never used, see
+   [`email-receipt-trade-forwarder.md`](./email-receipt-trade-forwarder.md)). Every account id is checked when the
    profile is tested and saved. The security is found by ticker among the user's
    own active securities, strictly (the ticker, or the ticker plus an exchange
    suffix: `XCNS` finds `XCNS.TO`), never by name or fragment, and never by a
@@ -102,14 +104,16 @@ only). The capture each takes: `action`, `symbol`, `quantity`, `date`, `account`
 | `total` or `price` | one of them | The executed total (commission included for a buy), or the average price per share (up to 8 decimals); a sign or parentheses on a total are dropped (a debit is still the total) |
 | `commission` | no | Commission; a buy's total includes it, a sell's proceeds are net of it |
 | `date` | no | `YYYY-MM-DD` (also of an ISO timestamp, or `YYYY/MM/DD`), `Month D, YYYY` or `D Month YYYY` in English or French, or a numeric day and month only when which is the day is certain; time and zone are ignored (the broker's own day). Without it, the day the email was sent (the shop's day for a forward) in the user's timezone |
-| `account` + `accountRules` | one of `accountRules` or `defaultAccountId` | The account text and the rules that map it (first match wins); a rule may name a `currency` (section 3.2) |
+| `account` + `accountRules` | one of `accountRules` or `defaultAccountId` | The account text and the rules that map it (first match wins); a rule may name a `currency` (section 3.2), a `forwardedBy` address, or `ignore: true` in place of an account (which needs a `forwardedBy`): two people's accounts printed alike are told apart by who forwarded the email, and the second person's copy of a trade is dropped (`email-receipt-trade-forwarder.md`) |
 | `currencyMarkers` | no | `[{match, currency}]`: a capture-free glob tried on every line, and the 3-letter currency it names (section 3.2) |
 
 Bounds: the receipt parser's (200 characters a pattern, 10 entries a field), at
 most 20 `accountRules` and 20 `currencyMarkers`. The validator's new codes: `trade_conflict` (a receipt
 field beside `trade`), `trade_amount_missing` (neither `total` nor `price`),
 `trade_account_missing` (no way to decide the account), `invalid_currency` (a
-rule's or a marker's `currency` that is not a 3-letter upper-case code); plus the existing
+rule's or a marker's `currency` that is not a 3-letter upper-case code),
+`invalid_email`, `account_with_ignore` and `ignore_needs_forwarder` (the forwarder
+rule options); plus the existing
 `empty`, `invalid_uuid`, `capture_not_allowed` and `unknown_key` at the
 `trade.*` paths.
 
@@ -281,7 +285,8 @@ agent can answer it.
   it read, `complete`, `consistent`) and its trace, and no match. `categories`
   also returns `investmentAccounts` (id, name and currency) for `accountRules`; the language
   guide it returns teaches the trade section.
-- **Preview.** A complete trade is the outcome `trade`; an incomplete one is
+- **Preview.** A complete trade is the outcome `trade`; an email an `ignore` account
+  rule chose is `trade_rule_ignored`; an incomplete one is
   `parse_failed` with the `trade_*` reason; each item carries `trade` (direction,
   ticker, shares, `consistent`). No bank transaction is looked up.
 - **The wizard.** Step 1 has a switch "These are brokerage trade confirmations":
@@ -311,7 +316,9 @@ INV-RECEIPT-008 (`docs/system-invariants.md`): a trade confirmation creates an
 investment transaction only through the review card and the confirm path. This is
 the one exception to INV-RECEIPT-003's "never moves money", and it is bounded the
 same way: signed card, single-use, expiry, the request marked applied in the
-write's own transaction.
+write's own transaction. The `ignore` outcome of an account rule
+(`trade_rule_ignored`) proposes nothing, so it moves no money and is outside the
+invariant's card; the same entry lists its tests.
 
 The duplicate check runs before the proposal and again inside the confirm,
 under the holdings lock every investment write takes, so a manual entry or a

@@ -51,6 +51,7 @@
     },
     "emailReceipt": "ईमेल रसीद: {subject}, प्रेषक {sender}",
     "emailReceiptForwarded": "ईमेल रसीद: {subject}, प्रेषक {sender}, आगे भेजने वाला {forwarder}",
+    "emailReceiptAutoForwarded": "ईमेल रसीद: {subject}, प्रेषक {sender}, अपने-आप आगे भेजने वाला {forwarder}",
     "emailReceiptMissing": "ईमेल रसीद (ईमेल हटा दिया गया)",
     "parserDraft": "{count, plural, one {# ईमेल} other {# ईमेल}} से पार्सर का ड्राफ़्ट ({domain})",
     "viewEmailReceipts": "ईमेल रसीदें देखें",

@@ -59,7 +59,9 @@ export type ParserPreviewOutcome =
   | "component"
   | "trade"
   /** A complete trade the ledger already holds: the pipeline ignores the email (`trade_exists`). */
-  | "trade_exists";
+  | "trade_exists"
+  /** An `ignore` account rule chose the email: the pipeline ignores it. */
+  | "trade_rule_ignored";
 
 export interface ParserPreviewItem {
   receiptId: string;
@@ -116,6 +118,7 @@ interface RawRow {
   body_html: string | null;
   received_at: Date | string;
   original_sent_at: Date | string | null;
+  auto_forwarded_by?: string | null;
   in_domain: boolean;
 }
 
@@ -141,6 +144,7 @@ function toPreviewRow(row: RawRow): PreviewRow {
     bodyHtml: row.body_html,
     receivedAt: toDate(row.received_at),
     originalSentAt: row.original_sent_at ? toDate(row.original_sent_at) : null,
+    autoForwardedBy: row.auto_forwarded_by ?? null,
     inDomain: row.in_domain,
   };
 }
@@ -293,7 +297,7 @@ export class EmailReceiptParserPreviewService {
     const rows = returnedRows<RawRow>(
       await m.query(
         `SELECT r.id, r.subject, r.body_text, r.body_html, r.received_at,
-                r.original_sent_at, (${DOMAIN_MATCH_SQL}) AS in_domain
+                r.original_sent_at, r.auto_forwarded_by, (${DOMAIN_MATCH_SQL}) AS in_domain
            FROM email_receipts r
           WHERE r.user_id = $1
             AND ${
@@ -372,7 +376,9 @@ export class EmailReceiptParserPreviewService {
     if (!read) itemOutcome = outcome;
     else if (run.trade) {
       itemOutcome = !run.trade.parsed.complete
-        ? "parse_failed"
+        ? run.trade.parsed.reason === "trade_rule_ignored"
+          ? "trade_rule_ignored"
+          : "parse_failed"
         : (await this.tradeAlreadyBooked(m, userId, run.trade.parsed, row))
           ? "trade_exists"
           : "trade";

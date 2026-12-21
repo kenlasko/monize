@@ -46,7 +46,8 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
 
   // The email a test is running on, so its spinner never shows against another one.
   const [testingId, setTestingId] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<{ receiptId: string; result: EmailReceiptParserTestResult } | null>(null);
+  // `namesForwarder`: whether the tested definition has a rule with a "Forwarded by" address.
+  const [answer, setAnswer] = useState<{ receiptId: string; namesForwarder: boolean; result: EmailReceiptParserTestResult } | null>(null);
   const [failure, setFailure] = useState<{ receiptId: string; message: string } | null>(null);
   // Another email clears what was shown: coming back to one must not bring back a result
   // for a definition that may have changed since.
@@ -68,6 +69,9 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
   const handleTest = async () => {
     if (receiptId === '' || definition === null) return;
     const tested = receiptId;
+    // JSON edits have not passed server validation yet.
+    const rules = definition.trade?.accountRules;
+    const namesForwarder = Array.isArray(rules) && rules.some((rule) => Boolean(rule?.forwardedBy));
     setTestingId(tested);
     setFailure(null);
     setAnswer(null);
@@ -78,7 +82,7 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
         ...(payeeId !== '' ? { payeeId } : {}),
       });
       // A reply for an email no longer chosen would replace that email's own answer: it is dropped.
-      if (chosenRef.current === tested) setAnswer({ receiptId: tested, result: reply });
+      if (chosenRef.current === tested) setAnswer({ receiptId: tested, namesForwarder, result: reply });
     } catch (err) {
       if (chosenRef.current === tested) setFailure({ receiptId: tested, message: getErrorMessage(err, t('failed')) });
     } finally {
@@ -87,6 +91,9 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
   };
 
   const match = result?.match;
+  const forwarder = result?.trade?.autoForwardedBy;
+  // "None found" only matters to a rule that names one; a server that predates the field sends nothing.
+  const showForwarder = typeof forwarder === 'string' || (forwarder === null && answer?.namesForwarder === true);
 
   return (
     <section aria-labelledby="parser-test-heading" className="space-y-3">
@@ -140,6 +147,11 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
                 accounts={accounts}
                 showReason
               />
+              {showForwarder && (
+                <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
+                  {typeof forwarder === 'string' ? t('forwardedBy', { address: forwarder }) : t('noForwarder')}
+                </p>
+              )}
               {result.trade.trace && <ParserTraceList trace={result.trade.trace} />}
             </>
           ) : (

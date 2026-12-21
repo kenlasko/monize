@@ -178,7 +178,9 @@ export class EmailReceiptImportService {
       const found = this.collect(format, file.buffer, state, now);
       const rows: ReceiptRow[] = [];
       for (const candidate of found.candidates) {
-        rows.push(await this.toRow(candidate, now, ownAddresses));
+        rows.push(
+          await this.toRow(candidate, now, ownAddresses, view.username),
+        );
       }
       const counts = await withScopedDb(this.dataSource, (m) =>
         insertReceiptRows(m, userId, view.id, IMPORTED_UID_VALIDITY, rows),
@@ -289,6 +291,7 @@ export class EmailReceiptImportService {
     candidate: CandidateMessage,
     now: Date,
     ownAddresses: () => Promise<ReadonlySet<string>>,
+    mailboxAddress: string,
   ): Promise<ReceiptRow> {
     const { source, fallbackDate } = candidate;
     // A message above the poll's cap is not parsed: its identity is consumed
@@ -321,6 +324,7 @@ export class EmailReceiptImportService {
       fallbackDate,
       now,
       ownAddresses,
+      { recordPdfParts: false, mailboxAddress },
     );
     return { ...row, uid: deriveImportedUid(row.messageId, source) };
   }

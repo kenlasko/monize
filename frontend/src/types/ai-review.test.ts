@@ -50,6 +50,7 @@ describe('reviewItemLabel', () => {
       subject: 'Order 1',
       fromAddress: 'a@b.c',
       forwardedBy: null,
+      autoForwardedBy: null,
       receivedAt: '2026-09-01T10:00:00.000Z',
     };
     expect(reviewItemLabel({ ...base, emailReceipt: receipt })).toBe('Order 1');

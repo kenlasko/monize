@@ -77,6 +77,7 @@ export function makeReceipt(overrides: Partial<EmailReceiptListItem> = {}): Emai
     subject: 'Your order 123',
     receivedAt: '2026-09-01T10:00:00.000Z',
     forwardedBy: null,
+    autoForwardedBy: null,
     originalSentAt: null,
     effectiveDate: '2026-09-01T10:00:00.000Z',
     status: 'unmatched',

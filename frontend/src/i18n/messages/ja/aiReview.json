@@ -51,6 +51,7 @@
     },
     "emailReceipt": "メールレシート: {subject} ({sender})",
     "emailReceiptForwarded": "メールレシート: {subject} ({sender})、転送した人 {forwarder}",
+    "emailReceiptAutoForwarded": "メールレシート: {subject} ({sender})、自動転送した人 {forwarder}",
     "emailReceiptMissing": "メールレシート (メールは削除されました)",
     "parserDraft": "{count, plural, one {# 通のメール} other {# 通のメール}}からのプロフィールの下書き ({domain})",
     "viewEmailReceipts": "メールレシートを表示",

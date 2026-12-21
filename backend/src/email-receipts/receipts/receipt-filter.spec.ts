@@ -154,6 +154,7 @@ describe("receiptSearchParams and receiptSearchClause", () => {
     expect(sql).toContain("r.from_address ILIKE $5::varchar ESCAPE '\\'");
     expect(sql).toContain("r.from_domain ILIKE $5::varchar ESCAPE '\\'");
     expect(sql).toContain("r.forwarded_by ILIKE $5::varchar ESCAPE '\\'");
+    expect(sql).toContain("r.auto_forwarded_by ILIKE $5::varchar ESCAPE '\\'");
     expect(sql).toContain("$6::varchar IN ('all', 'body')");
     expect(sql).toContain("r.body_text ILIKE $5::varchar ESCAPE '\\'");
   });

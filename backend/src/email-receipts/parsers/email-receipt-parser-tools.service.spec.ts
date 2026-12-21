@@ -1311,6 +1311,59 @@ describe("EmailReceiptParserToolsService.testDefinition of a trade profile", () 
     expect(result.allComplete).toBe(false);
   });
 
+  describe("with accounts told apart by who forwarded the email", () => {
+    const SANDI = "44444444-4444-4444-8444-444444444444";
+    const definition = {
+      ...WEALTHSIMPLE_TRADE_DEFINITION,
+      trade: {
+        ...WEALTHSIMPLE_TRADE_DEFINITION.trade,
+        accountRules: [
+          { match: "RRSP", forwardedBy: "sandi@example.com", accountId: SANDI },
+          { match: "RRSP", forwardedBy: "dan@example.com", ignore: true },
+        ],
+      },
+    };
+    const test = async (autoForwardedBy: string | null) => {
+      const { service, receiptRepo } = setup();
+      receiptRepo.find.mockResolvedValue([
+        receipt({ bodyText: WEALTHSIMPLE_BUY_BODY, autoForwardedBy }),
+      ]);
+      const result = await service.testDefinition(USER, {
+        definition,
+        receiptIds: [R1],
+      });
+      return { result, receiptRepo };
+    };
+
+    it("reads the email's forwarder, which the tool asks the database for", async () => {
+      const { result, receiptRepo } = await test("sandi@example.com");
+      expect(result.emails[0].trade?.parsed).toMatchObject({
+        accountId: SANDI,
+        complete: true,
+      });
+      expect(receiptRepo.find.mock.calls[0][0].select).toMatchObject({
+        autoForwardedBy: true,
+      });
+    });
+
+    it("reports the copy an ignore rule drops as ignored on purpose", async () => {
+      const { result } = await test("dan@example.com");
+      expect(result.emails[0].trade?.parsed).toMatchObject({
+        accountId: null,
+        complete: false,
+        reason: "trade_rule_ignored",
+      });
+    });
+
+    it("reports no account for an email with no known forwarder", async () => {
+      const { result } = await test(null);
+      expect(result.emails[0].trade?.parsed).toMatchObject({
+        accountId: null,
+        reason: "trade_no_account",
+      });
+    });
+  });
+
   it("lists an account id that is not an open brokerage account of the user's, and is then not complete", async () => {
     const { service, receiptRepo } = setup();
     receiptRepo.find.mockResolvedValue([

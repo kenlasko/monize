@@ -47,6 +47,8 @@ export interface DryRunReceipt {
   bodyHtml: string | null;
   receivedAt: Date;
   originalSentAt: Date | null;
+  /** Who automatically forwarded the email, for a trade profile's account rules. */
+  autoForwardedBy: string | null;
 }
 
 /** The payee a parser carries: its default category is the fallback, and the payee is a match signal. */
@@ -103,7 +105,12 @@ export interface ReceiptDryRun {
    * transaction: `parsed`, `trace` and `match` are then the empty reading of a
    * receipt and no candidate was looked up.
    */
-  trade?: { parsed: ParsedTrade; trace: ReceiptTradeTrace };
+  trade?: {
+    parsed: ParsedTrade;
+    trace: ReceiptTradeTrace;
+    /** Who automatically forwarded the email (what the account rules were matched against), or null when none was found. */
+    autoForwardedBy: string | null;
+  };
   /**
    * Present only for a `component` profile, which is not matched to a bank
    * transaction (`match` is the empty "unmatched, considered 0" shape and no
@@ -327,7 +334,13 @@ async function dryRunTrade(
 ): Promise<ReceiptDryRun> {
   const lines = new ReceiptSourceLines(receipt).forSource(definition.source);
   const effectiveDate = effectiveReceiptDate(receipt);
-  const read = await readTradeEmail(m, userId, trade, lines ?? []);
+  const read = await readTradeEmail(
+    m,
+    userId,
+    trade,
+    lines ?? [],
+    receipt.autoForwardedBy ?? null,
+  );
   return {
     parsed: EMPTY_PARSED,
     trace: EMPTY_TRACE,
@@ -341,7 +354,11 @@ async function dryRunTrade(
     candidates: [],
     match: { kind: "unmatched", considered: 0, attempts: [] },
     hit: undefined,
-    trade: { parsed: read.trade, trace: read.trace },
+    trade: {
+      parsed: read.trade,
+      trace: read.trace,
+      autoForwardedBy: receipt.autoForwardedBy ?? null,
+    },
   };
 }
 

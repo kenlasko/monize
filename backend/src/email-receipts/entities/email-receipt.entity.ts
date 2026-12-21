@@ -170,6 +170,18 @@ export class EmailReceipt {
   })
   forwardedBy: string | null;
 
+  /**
+   * Who automatically forwarded the email to the mailbox (`autoForwarderOf`),
+   * lower case, else null. Unlike `forwardedBy`, the sender is untouched.
+   */
+  @Column({
+    type: "varchar",
+    length: 320,
+    name: "auto_forwarded_by",
+    nullable: true,
+  })
+  autoForwardedBy: string | null;
+
   /** When the shop sent the order, read from the forwarded header block; null when unknown. */
   @Column({ type: "timestamptz", name: "original_sent_at", nullable: true })
   originalSentAt: Date | null;

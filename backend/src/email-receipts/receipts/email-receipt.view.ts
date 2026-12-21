@@ -148,6 +148,8 @@ export interface EmailReceiptListItem {
    * shop's), else null.
    */
   forwardedBy: string | null;
+  /** Who automatically forwarded the email to the mailbox (the sender is unchanged), else null. */
+  autoForwardedBy: string | null;
   /** When the shop sent the order, read from a forwarded header block; else null. */
   originalSentAt: string | null;
   /**

@@ -90,6 +90,7 @@ const mail = (over: Record<string, unknown> = {}) => ({
   text: "Order total: 15.00",
   html: null as string | null,
   pdfParts: [] as unknown[],
+  forwardedFor: [] as string[],
   ...over,
 });
 
@@ -530,6 +531,8 @@ describe("ingestion (INV-RECEIPT-002)", () => {
       null,
       "pending",
       null,
+      null,
+      // auto_forwarded_by: the mail carries no X-Forwarded-For header.
       null,
     ]);
   });

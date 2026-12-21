@@ -42,12 +42,17 @@ function managerListing(currencies: string[]) {
   };
 }
 
-const read = (definition: ReceiptTradeDefinition, manager: unknown) =>
+const read = (
+  definition: ReceiptTradeDefinition,
+  manager: unknown,
+  forwarder: string | null = null,
+) =>
   readTradeEmail(
     manager as never,
     USER,
     definition,
     normalizeReceiptLines(WEALTHSIMPLE_BUY_BODY),
+    forwarder,
   );
 
 describe("readTradeEmail", () => {
@@ -83,5 +88,71 @@ describe("readTradeEmail", () => {
     );
     expect(trade.accountId).toBe(WEALTHSIMPLE_RRSP_ACCOUNT_ID);
     expect(manager.getRepository).not.toHaveBeenCalled();
+  });
+
+  describe("with accounts told apart by who forwarded the email and by currency", () => {
+    const SANDI_RRSP = "44444444-4444-4444-8444-444444444444";
+    const byPerson: ReceiptTradeDefinition = {
+      ...(WEALTHSIMPLE_TRADE_DEFINITION.trade as ReceiptTradeDefinition),
+      accountRules: [
+        {
+          match: "RRSP",
+          forwardedBy: "dan@example.com",
+          currency: "CAD",
+          accountId: WEALTHSIMPLE_RRSP_ACCOUNT_ID,
+        },
+        {
+          match: "RRSP",
+          forwardedBy: "sandi@example.com",
+          currency: "CAD",
+          accountId: SANDI_RRSP,
+        },
+      ],
+    };
+
+    it("resolves a currency-specific ignore even if the email lacks other fields", async () => {
+      const { manager } = managerListing(["CAD"]);
+      const { trade } = await readTradeEmail(
+        manager as never,
+        USER,
+        {
+          ...byPerson,
+          accountRules: [
+            {
+              match: "RRSP",
+              currency: "CAD",
+              forwardedBy: "dan@example.com",
+              ignore: true,
+            },
+          ],
+        },
+        ["Account: RRSP", "Symbol: XCNS"],
+        "dan@example.com",
+      );
+      expect(trade).toMatchObject({
+        reason: "trade_rule_ignored",
+        accountId: null,
+        complete: false,
+      });
+    });
+
+    it("keeps the forwarder through the second read that looks the currency up", async () => {
+      const { manager } = managerListing(["CAD"]);
+      const { trade } = await read(byPerson, manager, "sandi@example.com");
+      expect(manager.getRepository).toHaveBeenCalled();
+      expect(trade).toMatchObject({
+        accountId: SANDI_RRSP,
+        currencySource: "security",
+        complete: true,
+      });
+    });
+
+    it("chooses no account, and asks for no currency, for an email nobody named a rule for", async () => {
+      const { manager } = managerListing(["CAD"]);
+      const { trade } = await read(byPerson, manager, "other@example.com");
+      // Both rules are skipped before their currency is looked at.
+      expect(manager.getRepository).not.toHaveBeenCalled();
+      expect(trade).toMatchObject({ accountId: null, complete: false });
+    });
   });
 });

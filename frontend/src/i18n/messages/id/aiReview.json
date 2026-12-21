@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Struk surel: {subject} dari {sender}",
     "emailReceiptForwarded": "Struk surel: {subject} dari {sender}, diteruskan oleh {forwarder}",
+    "emailReceiptAutoForwarded": "Struk surel: {subject} dari {sender}, diteruskan otomatis oleh {forwarder}",
     "emailReceiptMissing": "Struk surel (surel telah dihapus)",
     "parserDraft": "Draf profil dari {count, plural, one {# surel} other {# surel}} ({domain})",
     "viewEmailReceipts": "Lihat struk surel",

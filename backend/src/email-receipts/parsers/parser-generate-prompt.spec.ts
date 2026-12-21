@@ -172,5 +172,9 @@ describe("buildGeneratePrompt of a trade profile", () => {
     expect(text).toContain(`parserId "${P1}"`);
     expect(text).toContain("expectedRevision 4");
     expect(text).toContain("also read the commission");
+    expect(text).toContain("trade_rule_ignored");
+    expect(text).toContain(
+      "defaultAccountId only when no rule names a forwarder",
+    );
   });
 });

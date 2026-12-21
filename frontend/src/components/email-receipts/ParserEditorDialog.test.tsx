@@ -816,7 +816,7 @@ describe('ParserEditorDialog', () => {
       await clickButton('Brokerage trade');
       await clickButton('Add an account rule');
       expect(optionTexts('Currency of rule 1')).toEqual(['Any currency', 'CAD (your base currency)', 'EUR', 'USD']);
-      expect(optionTexts('Account of rule 1')).toEqual(['Choose an account', 'RRSP (CAD)', 'RRSP (USD)']);
+      expect(optionTexts('Account of rule 1')).toEqual(['Choose an account', 'Ignore this email', 'RRSP (CAD)', 'RRSP (USD)']);
       await clickButton('Add a currency marker');
       expect(optionTexts('Currency of marker 1')).toEqual(['Choose a currency', 'CAD (your base currency)', 'EUR', 'USD']);
     });
