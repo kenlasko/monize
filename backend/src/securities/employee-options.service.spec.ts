@@ -230,6 +230,43 @@ describe("EmployeeOptionsService", () => {
       );
     });
 
+    it("withholds the price of a grant in another currency than its stock", async () => {
+      const h = makeHarness();
+      h.manager.query
+        .mockResolvedValueOnce([
+          {
+            security_id: "grant",
+            account_id: "a",
+            account_name: "Alpha",
+            action: "OPTION_GRANT",
+            transaction_date: "2024-04-19",
+            quantity: "10",
+            status: "UNRECONCILED",
+          },
+        ])
+        .mockResolvedValueOnce([
+          { security_id: "stock", price_date: "2025-06-02", close_price: "12" },
+        ]);
+      h.securityRepo.find
+        .mockResolvedValueOnce([{ ...grantSecurity, currencyCode: "CAD" }])
+        .mockResolvedValueOnce([stock]);
+
+      const result = await h.service.getSummary(USER, "2025-06-02");
+
+      expect(h.securityRepo.find.mock.calls[1][0].select).toContain(
+        "currencyCode",
+      );
+      expect(result.grants[0]).toMatchObject({
+        currencyCode: "CAD",
+        underlying: { id: "stock", symbol: "ACME", currencyCode: "USD" },
+        underlyingPrice: null,
+        vestedIntrinsicValue: 0,
+        unvestedIntrinsicValue: null,
+        valuationComplete: false,
+        missingReason: "CURRENCY_MISMATCH",
+      });
+    });
+
     it("names a grant with no linked stock and reads no close", async () => {
       const h = makeHarness();
       h.manager.query.mockResolvedValueOnce([

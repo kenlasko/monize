@@ -20,6 +20,9 @@ import { InvestmentAction } from "./entities/investment-transaction.entity";
  * - Intrinsic value is units x max(0, price - strike), at money precision. A
  *   missing underlying, strike or price makes it unknown (`null`) wherever
  *   there are units to value; no units are worth 0 whatever is missing.
+ * - A grant in another currency than its company stock has no price and no
+ *   value (`CURRENCY_MISMATCH`): the stock's close is in the stock's currency
+ *   and the strike in the grant's, so their difference is in neither.
  */
 
 export interface EmployeeOptionRow {
@@ -33,6 +36,11 @@ export interface EmployeeOptionTerms {
   readonly strikePrice: number | null;
   readonly expirationDate: string | null;
   readonly hasUnderlying: boolean;
+  /**
+   * True when the grant's currency is not its company stock's. Absent: they
+   * match, as on the exercise path, which refuses a mismatch before it folds.
+   */
+  readonly currencyMismatch?: boolean;
 }
 
 export interface UnderlyingClose {
@@ -40,8 +48,9 @@ export interface UnderlyingClose {
   readonly date: string;
 }
 
+/** Why the values are unknown, in the order they are named (spec 6.4). */
 export type EmployeeOptionMissingReason =
-  "NO_UNDERLYING" | "NO_PRICE" | "NO_STRIKE";
+  "NO_UNDERLYING" | "CURRENCY_MISMATCH" | "NO_STRIKE" | "NO_PRICE";
 
 export interface EmployeeOptionFold {
   granted: number;
@@ -87,6 +96,7 @@ function missingReasonOf(
   close: UnderlyingClose | null,
 ): EmployeeOptionMissingReason | null {
   if (!terms.hasUnderlying) return "NO_UNDERLYING";
+  if (terms.currencyMismatch === true) return "CURRENCY_MISMATCH";
   if (
     terms.strikePrice === null ||
     !Number.isFinite(terms.strikePrice) ||
@@ -181,6 +191,7 @@ export function foldEmployeeOption(
 
   const missingReason = missingReasonOf(terms, close);
   const missing = missingReason !== null;
+  const priced = terms.hasUnderlying && terms.currencyMismatch !== true;
   const spread =
     !missing && close && terms.strikePrice !== null
       ? Math.max(0, close.price - terms.strikePrice)
@@ -195,8 +206,9 @@ export function foldEmployeeOption(
     vestedOutstanding,
     unvested,
     nextVest,
-    underlyingPrice: terms.hasUnderlying && close ? close.price : null,
-    underlyingPriceDate: terms.hasUnderlying && close ? close.date : null,
+    // A close in another currency than the grant's is no price for it.
+    underlyingPrice: priced && close ? close.price : null,
+    underlyingPriceDate: priced && close ? close.date : null,
     vestedIntrinsicValue: intrinsic(vestedOutstanding, spread, missing),
     unvestedIntrinsicValue: intrinsic(unvested, spread, missing),
     valuationComplete: !missing,

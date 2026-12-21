@@ -612,7 +612,8 @@
       "exerciseBlocked": {
         "expired": "This grant has expired.",
         "noneVested": "No vested options to exercise.",
-        "noTerms": "Link the company stock and a strike price to exercise."
+        "noTerms": "Link the company stock and a strike price to exercise.",
+        "currencyMismatch": "Set the grant's currency to {stockCurrency} to exercise it."
       },
       "underlying": "On {symbol}",
       "strike": "Strike {amount}",
@@ -636,6 +637,7 @@
       "noUnderlying": "Link the company stock to see its value",
       "noPrice": "No price for {underlying}. Add a price or a symbol for it to see these values.",
       "noStrike": "This grant has no strike price. Add one to see its value.",
+      "currencyMismatch": "{symbol} is in {currency} but its company stock {stockSymbol} is priced in {stockCurrency}, so its value cannot be worked out. Edit the security {symbol} and set its currency to {stockCurrency} to see its value and exercise it.",
       "unknownValue": "This value cannot be worked out.",
       "loadFailed": "Employee options could not be loaded.",
       "retry": "Try again"

@@ -218,6 +218,47 @@ describe("foldEmployeeOption (stock-options spec table E)", () => {
     });
   });
 
+  it("withholds the price and values of a grant in another currency than its stock", () => {
+    // The finding's case: a USD stock at 400 under a grant moved to CAD.
+    // 400 - 350 is neither a CAD nor a USD spread, so nothing is valued.
+    const fold = foldEmployeeOption(
+      tableE(),
+      { ...TERMS, currencyMismatch: true },
+      "2022-12-31",
+      { price: 400, date: "2022-12-30" },
+    );
+    expect(fold).toMatchObject({
+      missingReason: "CURRENCY_MISMATCH",
+      valuationComplete: false,
+      underlyingPrice: null,
+      underlyingPriceDate: null,
+      vestedIntrinsicValue: null,
+      unvestedIntrinsicValue: null,
+      vestedOutstanding: 48,
+    });
+  });
+
+  it("names a currency mismatch after a missing underlying and before a missing strike or price", () => {
+    const reason = (terms: Partial<typeof TERMS>, withClose: boolean) =>
+      foldEmployeeOption(
+        tableE(),
+        { ...TERMS, currencyMismatch: true, ...terms },
+        "2022-12-31",
+        withClose ? close : null,
+      ).missingReason;
+    expect([
+      reason({ hasUnderlying: false }, true),
+      reason({ strikePrice: null }, true),
+      reason({}, false),
+      reason({ currencyMismatch: false, strikePrice: null }, false),
+    ]).toEqual([
+      "NO_UNDERLYING",
+      "CURRENCY_MISMATCH",
+      "CURRENCY_MISMATCH",
+      "NO_STRIKE",
+    ]);
+  });
+
   it("values an out-of-the-money grant at zero, not negative", () => {
     const fold = foldEmployeeOption(tableE(), TERMS, "2022-12-31", {
       price: 300,

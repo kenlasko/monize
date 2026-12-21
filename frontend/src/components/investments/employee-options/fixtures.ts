@@ -15,7 +15,7 @@ export function grantSummary(
     strikePrice: 350,
     expirationDate: '2029-04-16',
     taxKind: 'NSO',
-    underlying: { id: 'sec-acme', symbol: 'ACME', name: 'Acme Corp' },
+    underlying: { id: 'sec-acme', symbol: 'ACME', name: 'Acme Corp', currencyCode: 'USD' },
     granted: 50,
     vested: 48,
     exercised: 16,

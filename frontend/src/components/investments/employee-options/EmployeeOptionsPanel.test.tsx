@@ -3,9 +3,22 @@ import { render, screen, fireEvent } from '@/test/render';
 import { EmployeeOptionsPanel, exerciseBlockedReason } from './EmployeeOptionsPanel';
 import { grantSummary } from './fixtures';
 
+/** Every amount the panel formats, with the currency it formatted it in. */
+const formatted = vi.hoisted(() => [] as Array<[number, string | undefined]>);
+
 vi.mock('@/hooks/useNumberFormat', async () => {
   const { numberFormatMockDefaults } = await import('@/test/number-format-mock');
-  return { useNumberFormat: () => ({ ...numberFormatMockDefaults(), defaultCurrency: 'USD' }) };
+  const defaults = numberFormatMockDefaults();
+  return {
+    useNumberFormat: () => ({
+      ...defaults,
+      formatCurrency: (value: number, code?: string, digits?: number) => {
+        formatted.push([value, code]);
+        return defaults.formatCurrency(value, code, digits);
+      },
+      defaultCurrency: 'USD',
+    }),
+  };
 });
 vi.mock('@/hooks/useDateFormat', () => ({
   useDateFormat: () => ({ formatDate: (d: string) => d }),
@@ -153,6 +166,39 @@ describe('EmployeeOptionsPanel', () => {
     expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent('This grant has expired.');
   });
 
+  it('CURRENCY_MISMATCH names both currencies, says how to fix it, and blocks Exercise', () => {
+    // A USD stock under a grant moved to CAD: the server withholds the price
+    // and the values rather than calling a USD close a CAD one.
+    renderPanel([
+      grantSummary({
+        currencyCode: 'CAD',
+        underlyingPrice: null,
+        underlyingPriceDate: null,
+        vestedIntrinsicValue: null,
+        unvestedIntrinsicValue: null,
+        valuationComplete: false,
+        missingReason: 'CURRENCY_MISMATCH',
+      }),
+    ]);
+    expect(screen.getByTestId('employee-option-missing')).toHaveTextContent(
+      'ACME ESO is in CAD but its company stock ACME is priced in USD, so its value cannot be worked out. ' +
+        'Edit the security ACME ESO and set its currency to USD to see its value and exercise it.',
+    );
+    expect(screen.getByTestId('underlying-price').querySelector('[data-testid="unknown-amount"]')).not.toBeNull();
+    expect(screen.getByTestId('vested-value').querySelector('[data-testid="unknown-amount"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Exercise ACME 2019 grant' })).toBeDisabled();
+    expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent(
+      "Set the grant's currency to USD to exercise it.",
+    );
+  });
+
+  it("formats the company stock's price in the stock's currency, never the grant's", () => {
+    formatted.length = 0;
+    renderPanel([grantSummary({ currencyCode: 'CAD', missingReason: 'CURRENCY_MISMATCH' })]);
+    expect(formatted).toContainEqual([420, 'USD']);
+    expect(formatted).not.toContainEqual([420, 'CAD']);
+  });
+
   it('disables Exercise when the company stock or strike is missing', () => {
     renderPanel([grantSummary({ underlying: null })]);
     expect(screen.getByRole('button', { name: 'Exercise ACME 2019 grant' })).toBeDisabled();
@@ -164,5 +210,17 @@ describe('exerciseBlockedReason', () => {
   it('lets a grant with vested options exercise on its expiry day', () => {
     expect(exerciseBlockedReason(grantSummary({ expirationDate: asOf }), asOf)).toBeNull();
     expect(exerciseBlockedReason(grantSummary({ expirationDate: '2026-12-19' }), asOf)).toBe('expired');
+  });
+
+  it('refuses a grant in another currency than its company stock, by reason or by the two codes', () => {
+    expect(exerciseBlockedReason(grantSummary({ missingReason: 'CURRENCY_MISMATCH' }), asOf)).toBe('currencyMismatch');
+    expect(exerciseBlockedReason(grantSummary({ currencyCode: 'CAD' }), asOf)).toBe('currencyMismatch');
+    // A server that predates the stock's currency names neither: no refusal.
+    expect(
+      exerciseBlockedReason(
+        grantSummary({ underlying: { id: 'sec-acme', symbol: 'ACME', name: 'Acme Corp' } }),
+        asOf,
+      ),
+    ).toBeNull();
   });
 });

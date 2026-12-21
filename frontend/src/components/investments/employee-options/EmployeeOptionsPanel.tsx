@@ -11,13 +11,24 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { EmployeeOptionGrantSummary } from '@/types/employee-options';
 
+/**
+ * True when the grant is in another currency than its company stock, which
+ * the server refuses to value or exercise.
+ */
+function isCurrencyMismatch(grant: EmployeeOptionGrantSummary): boolean {
+  if (grant.missingReason === 'CURRENCY_MISMATCH') return true;
+  const stockCurrency = grant.underlying?.currencyCode;
+  return stockCurrency !== undefined && stockCurrency !== grant.currencyCode;
+}
+
 /** Why a grant cannot be exercised now, or null when it can. */
 export function exerciseBlockedReason(
   grant: EmployeeOptionGrantSummary,
   asOf: string,
-): 'expired' | 'noTerms' | 'noneVested' | null {
+): 'expired' | 'noTerms' | 'currencyMismatch' | 'noneVested' | null {
   if (grant.expirationDate !== null && grant.expirationDate < asOf) return 'expired';
   if (grant.strikePrice === null || grant.underlying === null) return 'noTerms';
+  if (isCurrencyMismatch(grant)) return 'currencyMismatch';
   if (!(grant.vestedOutstanding > 0)) return 'noneVested';
   return null;
 }
@@ -81,17 +92,28 @@ function GrantBlock({
   const { formatCurrency, formatShareQuantity } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const money = (amount: number) => formatCurrency(amount, grant.currencyCode);
+  // The stock's price is in the stock's currency, never the grant's.
+  const stockCurrency = grant.underlying?.currencyCode ?? grant.currencyCode;
   const blocked = exerciseBlockedReason(grant, asOf);
+  const currencyArgs = {
+    symbol: grant.symbol,
+    currency: grant.currencyCode,
+    stockSymbol: grant.underlying?.symbol ?? '',
+    stockCurrency,
+  };
+  const blockedText = blocked ? t(`panel.exerciseBlocked.${blocked}`, currencyArgs) : undefined;
 
   // Why the value is unknown: names the underlying, or says what to link.
   const missing =
     grant.missingReason === 'NO_UNDERLYING'
       ? t('panel.noUnderlying')
-      : grant.missingReason === 'NO_PRICE'
-        ? t('panel.noPrice', { underlying: grant.underlying?.symbol ?? '' })
-        : grant.missingReason === 'NO_STRIKE'
-          ? t('panel.noStrike')
-          : null;
+      : grant.missingReason === 'CURRENCY_MISMATCH' || blocked === 'currencyMismatch'
+        ? t('panel.currencyMismatch', currencyArgs)
+        : grant.missingReason === 'NO_PRICE'
+          ? t('panel.noPrice', { underlying: grant.underlying?.symbol ?? '' })
+          : grant.missingReason === 'NO_STRIKE'
+            ? t('panel.noStrike')
+            : null;
 
   const valueOf = (amount: number | null) =>
     amount === null ? <UnknownAmount reasonText={missing ?? t('panel.unknownValue')} /> : money(amount);
@@ -131,14 +153,14 @@ function GrantBlock({
             size="sm"
             onClick={() => onExercise(grant)}
             disabled={blocked !== null}
-            title={blocked ? t(`panel.exerciseBlocked.${blocked}`) : undefined}
+            title={blockedText}
             aria-label={t('panel.exerciseNamed', { name: grant.name })}
           >
             {t('panel.exercise')}
           </Button>
           {blocked && (
             <span className="text-xs text-gray-500 dark:text-gray-400" data-testid="exercise-blocked-reason">
-              {t(`panel.exerciseBlocked.${blocked}`)}
+              {blockedText}
             </span>
           )}
         </div>
@@ -172,7 +194,7 @@ function GrantBlock({
           <dd className="font-medium text-gray-900 dark:text-gray-100" data-testid="underlying-price">
             {grant.underlyingPrice !== null && grant.underlyingPriceDate
               ? t('panel.priceOn', {
-                  amount: money(grant.underlyingPrice),
+                  amount: formatCurrency(grant.underlyingPrice, stockCurrency),
                   date: formatDate(grant.underlyingPriceDate),
                 })
               : valueOf(null)}

@@ -69,7 +69,13 @@ export interface EmployeeOptionGrantSummary {
   strikePrice: number | null;
   expirationDate: string | null;
   taxKind: "NSO" | "ISO" | null;
-  underlying: { id: string; symbol: string; name: string } | null;
+  /** The company stock, with the currency its price is in. */
+  underlying: {
+    id: string;
+    symbol: string;
+    name: string;
+    currencyCode: string;
+  } | null;
   granted: number;
   vested: number;
   exercised: number;
@@ -214,7 +220,7 @@ export class EmployeeOptionsService {
         underlyingIds.length > 0
           ? await m.getRepository(Security).find({
               where: underlyingIds.map((id) => ({ id, userId })),
-              select: ["id", "symbol", "name"],
+              select: ["id", "symbol", "name", "currencyCode"],
             })
           : [];
       const underlyingById = new Map(underlyings.map((u) => [u.id, u]));
@@ -243,6 +249,9 @@ export class EmployeeOptionsService {
             strikePrice: strike,
             expirationDate: security.expirationDate,
             hasUnderlying: underlying !== null,
+            currencyMismatch:
+              underlying !== null &&
+              underlying.currencyCode !== security.currencyCode,
           },
           day,
           underlying ? (closes.get(underlying.id) ?? null) : null,
@@ -263,6 +272,7 @@ export class EmployeeOptionsService {
                 id: underlying.id,
                 symbol: underlying.symbol,
                 name: underlying.name,
+                currencyCode: underlying.currencyCode,
               }
             : null,
           ...fold,

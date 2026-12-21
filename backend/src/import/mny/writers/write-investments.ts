@@ -18,20 +18,11 @@ import {
   resolveImportedSeriesMemo,
 } from "../../import-context";
 import { createBondWriteGuard } from "../../../bonds/bond-write-guard";
-import { EntityManager, QueryFailedError } from "typeorm";
+import { EntityManager } from "typeorm";
 import { Security } from "../../../securities/entities/security.entity";
-import {
-  EMPLOYEE_OPTION_TYPE,
-  typeImportedOptionEventSecurity,
-} from "../../../securities/employee-option-write";
-import {
-  assertNotAnUnderlying,
-  assertUnderlyingSecurity,
-} from "../../../securities/security-option-terms";
 import { assertSecurityCurrencyIsFiatIn } from "../../../securities/security-currency-kind.util";
 import { InvestmentTransaction } from "../../../securities/entities/investment-transaction.entity";
 import { Transaction } from "../../../transactions/entities/transaction.entity";
-import { FIAT_MONEY_DECIMALS, roundMoney } from "../../../common/round.util";
 import { resolveInvestmentCashLegText } from "../../../securities/investment-cash-payee.util";
 import { isDescriptionCashPayeeEnabled } from "../../../securities/investment-cash-payee-preference";
 import {
@@ -41,6 +32,14 @@ import {
 import { investmentWritesOwnCashRow } from "../map/investment-cash";
 import { INSERT_CHUNK_SIZE, chunk } from "./chunk";
 import { TagLink, tagIdsFor, writeTransactionTagLinks } from "./write-tags";
+import { cashLegRow, keptCashRows } from "./write-investment-cash-leg";
+import {
+  STORED_TERM_KEYS,
+  adoptReusedOption,
+  isOptionType,
+  optionColumns,
+  withoutRefusedOptionRows,
+} from "./write-option-securities";
 
 /**
  * Bulk writers for securities, investment transactions and their cash legs.
@@ -186,135 +185,6 @@ export async function writeSecurities(
   return { idByHandle, created, reused, optionRowsRefused };
 }
 
-/** The option columns read off a stored security, beside its type. */
-const STORED_TERM_KEYS = [
-  "underlyingSecurityId",
-  "optionRight",
-  "strikePrice",
-  "expirationDate",
-  "contractSize",
-  "grantDate",
-  "optionTaxKind",
-] as const;
-
-function isOptionType(type: string | null | undefined): boolean {
-  return type === "OPTION" || type === EMPLOYEE_OPTION_TYPE;
-}
-
-/**
- * True when `check` refused (a thrown refusal); a database error is not a
- * refusal and still fails the import.
- */
-async function refuses(check: () => Promise<unknown>): Promise<boolean> {
-  try {
-    await check();
-    return false;
-  } catch (error) {
-    if (error instanceof QueryFailedError) throw error;
-    return true;
-  }
-}
-
-/**
- * Give a security the user already had, matched by symbol to an option this
- * import maps, the option's type and the terms it lacks, or answer false when
- * its type cannot take the option's rows.
- *
- * An employee option takes the rule every file importer applies to the
- * security an employee option event lands on, `typeImportedOptionEventSecurity`
- * (an untyped or `OPTION` security becomes `EMPLOYEE_OPTION`, any other type
- * refuses); a traded option takes an untyped security as `OPTION` and refuses
- * any type but `OPTION`. A security that becomes an option must not be the
- * underlying of another (`assertNotAnUnderlying`). Only terms that are NULL on
- * the stored row are filled, never a stored one overwritten, and an
- * underlying only when `assertUnderlyingSecurity` accepts it.
- */
-async function adoptReusedOption(
-  manager: EntityManager,
-  userId: string,
-  security: MappedSecurity,
-  stored: Security,
-  idByHandle: ReadonlyMap<number, string>,
-): Promise<boolean> {
-  const storedType = stored.securityType ?? null;
-  if (
-    storedType === null &&
-    (await refuses(() => assertNotAnUnderlying(manager, userId, stored.id)))
-  ) {
-    return false;
-  }
-  if (security.securityType === EMPLOYEE_OPTION_TYPE) {
-    if (
-      await refuses(() =>
-        typeImportedOptionEventSecurity(manager, userId, stored.id),
-      )
-    ) {
-      return false;
-    }
-  } else if (storedType === null) {
-    await manager.update(
-      Security,
-      { id: stored.id, userId },
-      { securityType: "OPTION" },
-    );
-  } else if (storedType !== "OPTION") {
-    return false;
-  }
-
-  const mapped = optionColumns(security, idByHandle);
-  const fill: Record<string, unknown> = {};
-  for (const key of STORED_TERM_KEYS) {
-    if (key === "underlyingSecurityId") continue;
-    if ((stored[key] ?? null) === null && (mapped[key] ?? null) !== null) {
-      fill[key] = mapped[key];
-    }
-  }
-  const underlyingId = mapped.underlyingSecurityId ?? null;
-  if (
-    (stored.underlyingSecurityId ?? null) === null &&
-    underlyingId !== null &&
-    !(await refuses(() =>
-      assertUnderlyingSecurity(manager, userId, stored.id, underlyingId),
-    ))
-  ) {
-    fill.underlyingSecurityId = underlyingId;
-  }
-  if (Object.keys(fill).length > 0) {
-    await manager.update(
-      Security,
-      { id: stored.id, userId },
-      fill as Partial<Security>,
-    );
-  }
-  return true;
-}
-
-/**
- * The option columns of a mapped option security
- * (`docs/specs/stock-options.md` 6.1), its underlying resolved from the
- * source handle to the id this import gave it or found it under. Called once
- * every id is assigned.
- */
-function optionColumns(
-  security: MappedSecurity,
-  idByHandle: ReadonlyMap<number, string>,
-): Partial<Security> {
-  const terms = security.optionTerms;
-  if (!terms) return {};
-  return {
-    underlyingSecurityId:
-      terms.underlyingHandle === null
-        ? null
-        : (idByHandle.get(terms.underlyingHandle) ?? null),
-    optionRight: terms.optionRight,
-    strikePrice: terms.strikePrice,
-    expirationDate: terms.expirationDate,
-    contractSize: terms.contractSize,
-    grantDate: terms.grantDate,
-    optionTaxKind: terms.optionTaxKind,
-  };
-}
-
 /**
  * A foreign key is only worth writing when the row it names was written. The
  * sets are optional so a caller that writes investments alone (a spec, a future
@@ -363,7 +233,8 @@ export interface WriteInvestmentsInput extends MnyCategoryInput {
   /**
    * `SEC.hsec` of the options whose rows are not written
    * (`WrittenSecurities.optionRowsRefused`); each skipped row is named in an
-   * `optionSecurityTypeConflict` warning.
+   * `optionSecurityTypeConflict` warning, and the cash Money moved for it is
+   * still written (`withoutRefusedOptionRows`).
    */
   readonly optionRowsRefused?: ReadonlySet<number>;
 }
@@ -457,11 +328,38 @@ export async function writeInvestments(
     manager,
     userId,
   );
+  // The label prints the price and total, which are in the security's
+  // currency (`securityCurrencyCode`); the cash amount beside it is in the
+  // account's.
+  const activityTextFor = (transaction: MappedInvestmentTransaction) =>
+    resolveInvestmentCashLegText(
+      {
+        action: transaction.action,
+        symbol: input.symbolByHandle.get(transaction.securityHandle) ?? null,
+        quantity: transaction.quantity,
+        price: transaction.price,
+        totalAmount: transaction.totalAmount,
+        currencyCode: transaction.securityCurrencyCode,
+      },
+      transaction.description,
+      descriptionAsPayee,
+    );
   const affectedAccountIds = new Set<string>();
   const brokerageAccountIds = new Set<string>();
 
   const warnings: MnyWarning[] = [];
-  const writable = withoutRefusedOptionRows(input, warnings);
+  const { writable, skipped, keptCash, orphanedSplitIds } =
+    withoutRefusedOptionRows(input);
+  for (const { transaction, optionHandle } of skipped) {
+    warnings.push(
+      warningFor(
+        transaction,
+        transaction.action,
+        "optionSecurityTypeConflict",
+        input.symbolByHandle.get(optionHandle) ?? `hsec=${optionHandle}`,
+      ),
+    );
+  }
 
   // INV-BOND-007: a row of a security that is linked to a bond program carries
   // a series where one can be told: a BUY or REINVEST takes the series on sale
@@ -528,66 +426,17 @@ export async function writeInvestments(
         input.symbolByHandle.get(transaction.securityHandle) ?? null;
       const description = transaction.description ?? symbol ?? null;
 
-      // Money's payee, id and name together -- a name with no id, or an id
-      // with no name, is half a payee and the register would show whichever
-      // half survived.
-      const moneyPayeeId =
-        transaction.payeeHandle === null
-          ? null
-          : (input.payeeIdByHandle.get(transaction.payeeHandle) ?? null);
-      const moneyPayeeName =
-        transaction.payeeHandle === null
-          ? null
-          : (input.payeeNameByHandle.get(transaction.payeeHandle) ?? null);
-      const hasMoneyPayee = moneyPayeeId !== null && moneyPayeeName !== null;
-
       if (newCashTransactionId !== null) {
         affectedAccountIds.add(cashAccountId as string);
-        // The label prints the price and total, which are in the security's
-        // currency (`securityCurrencyCode`); the cash amount beside it is in
-        // the account's (`currencyCode`, `exchangeRate: 1`).
-        const activityText = resolveInvestmentCashLegText(
-          {
-            action: transaction.action,
-            symbol,
-            quantity: transaction.quantity,
-            price: transaction.price,
-            totalAmount: transaction.totalAmount,
-            currencyCode: transaction.securityCurrencyCode,
-          },
-          transaction.description,
-          descriptionAsPayee,
+        cashRows.push(
+          cashLegRow(transaction, {
+            id: newCashTransactionId,
+            userId,
+            accountId: cashAccountId as string,
+            input,
+            activityText: activityTextFor(transaction),
+          }),
         );
-        cashRows.push({
-          id: newCashTransactionId,
-          userId,
-          accountId: cashAccountId,
-          transactionDate: transaction.transactionDate,
-          amount: roundMoney(
-            transaction.cashAmount,
-            input.moneyPlaces?.get(transaction.currencyCode) ??
-              FIAT_MONEY_DECIMALS,
-          ),
-          currencyCode: transaction.currencyCode,
-          exchangeRate: 1,
-          status: transaction.status,
-          // Money's payee wins when there is one -- it is what the user
-          // recorded. The synthesized label is the fallback, not an override,
-          // so nothing the file carried is replaced by generated text; and it
-          // is an unlinked name, exactly as the native and QIF paths write it.
-          payeeId: hasMoneyPayee ? moneyPayeeId : null,
-          payeeName: hasMoneyPayee ? moneyPayeeName : activityText.payeeName,
-          // A trade's cash row holds no category: what the file's category
-          // says is on the investment row and its lines (spec 11.4).
-          categoryId: null,
-          // Only an unlabelled row takes the swap: Money's own payee stays.
-          description: hasMoneyPayee
-            ? description
-            : (activityText.description ?? description),
-          isSplit: false,
-          isTransfer: false,
-          linkedTransactionId: null,
-        });
         for (const tagId of tagIdsFor(
           transaction.tagHandles,
           input.tagIdByHandle,
@@ -733,6 +582,28 @@ export async function writeInvestments(
     await input.onProgress?.(processed, writable.length);
   }
 
+  // The cash of the option rows refused above, which the mapper dropped from
+  // Money's rows because the trade was to write it: each an ordinary row in
+  // its cash account, with nothing behind it, so the balance stays Money's.
+  const kept = keptCashRows(keptCash, { userId, input, activityTextFor });
+  for (const batch of chunk(kept.rows, INSERT_CHUNK_SIZE)) {
+    await transactionRepo.insert(batch);
+  }
+  cashTransactionsCreated += kept.rows.length;
+  if (kept.tagLinks.length > 0) {
+    tagLinksApplied += await writeTransactionTagLinks(manager, kept.tagLinks);
+  }
+  for (const accountId of kept.accountIds) affectedAccountIds.add(accountId);
+  // A split leg a refused trade was embedded in keeps its amount as a plain
+  // line: an INVESTMENT line with no trade behind it is read as one.
+  if (orphanedSplitIds.length > 0) {
+    await manager.query(
+      `UPDATE transaction_splits SET kind = 'category'
+        WHERE id = ANY($1::uuid[]) AND kind = 'investment'`,
+      [orphanedSplitIds],
+    );
+  }
+
   const linksApplied = await backPatchInvestmentLinks(manager, writable);
 
   // A distribution's Income category belongs on the investment row, where the
@@ -760,75 +631,6 @@ export async function writeInvestments(
     bondRowsWithoutSeries,
     warnings,
   };
-}
-
-/**
- * The rows to write once the options refused at write time are taken out.
- *
- * A row of an option matched to a security whose type cannot take it is
- * skipped and named, never written onto that security. A row on another
- * security linked to one is a leg of a group that no longer stands, and
- * written unlinked it would claim what the group no longer says: a rebuilt
- * exercise's stock leg at the strike alone loses the premium Money carried,
- * and an employee exercise's BUY and SELL lose the spread's basis, so the SELL
- * realizes it again. The stock leg is written back as Money wrote it
- * (`asMoneyWrote`), unlinked; any other such leg is skipped and named with
- * the option it belonged to.
- */
-function withoutRefusedOptionRows(
-  input: WriteInvestmentsInput,
-  warnings: MnyWarning[],
-): MappedInvestmentTransaction[] {
-  const refused = input.optionRowsRefused;
-  const present = input.transactions.filter((transaction) =>
-    input.accountIdByKey.has(transaction.accountKey),
-  );
-  if (refused === undefined || refused.size === 0) return present;
-
-  const optionSymbol = (handle: number) =>
-    input.symbolByHandle.get(handle) ?? `hsec=${handle}`;
-  const refusedRows = new Map(
-    present
-      .filter((transaction) => refused.has(transaction.securityHandle))
-      .map((transaction) => [transaction.id, transaction]),
-  );
-  const writable: MappedInvestmentTransaction[] = [];
-  for (const transaction of present) {
-    if (refusedRows.has(transaction.id)) {
-      warnings.push(
-        warningFor(
-          transaction,
-          transaction.action,
-          "optionSecurityTypeConflict",
-          optionSymbol(transaction.securityHandle),
-        ),
-      );
-      continue;
-    }
-    const group =
-      transaction.linkedInvestmentId === null
-        ? undefined
-        : refusedRows.get(transaction.linkedInvestmentId);
-    if (group === undefined) {
-      writable.push(transaction);
-    } else if (transaction.asMoneyWrote !== undefined) {
-      writable.push({
-        ...transaction,
-        ...transaction.asMoneyWrote,
-        linkedInvestmentId: null,
-      });
-    } else {
-      warnings.push(
-        warningFor(
-          transaction,
-          transaction.action,
-          "optionSecurityTypeConflict",
-          optionSymbol(group.securityHandle),
-        ),
-      );
-    }
-  }
-  return writable;
 }
 
 /**

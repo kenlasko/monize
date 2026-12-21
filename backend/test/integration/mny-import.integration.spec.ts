@@ -1012,6 +1012,8 @@ describe("mny writers (integration)", () => {
       overrides: {
         referenceRows?: ReturnType<typeof reference>;
         exchangeRates?: readonly ExchangeRateRow[];
+        /** The type the mapped security is written with (the mapper's own when absent). */
+        securityType?: "OPTION";
       } = {},
     ) {
       const referenceRows = overrides.referenceRows ?? reference();
@@ -1020,12 +1022,22 @@ describe("mny writers (integration)", () => {
         DEFAULT_MNY_IMPORT_OPTIONS,
         "USD",
       );
-      const securities = mapSecurities({
+      const mappedSecurities = mapSecurities({
         securities: investmentTables.securities,
         currencyByHandle: currencyCodesByHandle(referenceRows),
         baseCurrency: "USD",
         activeHandles: new Set([SECURITY_HANDLE]),
       });
+      const securities =
+        overrides.securityType === undefined
+          ? mappedSecurities
+          : {
+              ...mappedSecurities,
+              securities: mappedSecurities.securities.map((security) => ({
+                ...security,
+                securityType: overrides.securityType,
+              })),
+            };
       const mappedInvestments = mapInvestments({
         transactions: rows,
         investments: investmentTables,
@@ -1071,6 +1083,7 @@ describe("mny writers (integration)", () => {
           transactions: investments.transactions,
           accountIdByKey: writtenAccounts.idByKey,
           securityIdByHandle: writtenSecurities.idByHandle,
+          optionRowsRefused: writtenSecurities.optionRowsRefused,
           categoryIdByHandle: new Map(),
           payeeIdByHandle: new Map(),
           payeeNameByHandle: new Map(),
@@ -1179,6 +1192,101 @@ describe("mny writers (integration)", () => {
       expect(trade.transactionSplitId).toBe(investmentLeg!.id);
       expect(trade.transactionId).toBeNull();
       expect(trade.fundingAccountId).toBeNull();
+    });
+
+    it("keeps a refused option trade's split leg as a plain line with its amount", async () => {
+      // The user holds VOO as a stock, so an option mapped under that symbol
+      // is refused at write time, after the split was written.
+      await dataSource.query(
+        `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
+         VALUES ($1, 'VOO', 'VOO', 'STOCK', 'USD')`,
+        [userId],
+      );
+      const { accountIdByKey } = await importRows(
+        transactionData({
+          transactions: [
+            mnyTransaction({ handle: 20, account: CHEQUING, amount: -2_500 }),
+            mnyTransaction({
+              handle: 21,
+              account: CHEQUING,
+              amount: -PURCHASE,
+            }),
+            mnyTransaction({ handle: 22, account: CHEQUING, amount: -100 }),
+            mnyTransaction({
+              handle: 23,
+              account: BROKERAGE,
+              amount: PURCHASE,
+              security: SECURITY_HANDLE,
+              action: MNY_ACTION.BUY,
+            }),
+          ],
+          splits: [
+            mnySplit({ parent: 20, child: 21, position: 0 }),
+            mnySplit({ parent: 20, child: 22, position: 1 }),
+          ],
+          transfers: [mnyTransfer({ from: 21, to: 23 })],
+        }),
+        detail(23),
+        { securityType: "OPTION" },
+      );
+
+      const chequing = await rowsIn(accountIdByKey.get("acct-1")!);
+      expect(chequing).toHaveLength(1);
+      const splits = await dataSource
+        .getRepository(TransactionSplit)
+        .find({ where: { transactionId: chequing[0].id } });
+      expect(
+        splits
+          .map((split) => [split.kind, split.amount, split.categoryId])
+          .sort(),
+      ).toEqual([
+        [SplitKind.CATEGORY, "-100.00000000", null],
+        [SplitKind.CATEGORY, "-2400.00000000", null],
+      ]);
+      expect(
+        await dataSource
+          .getRepository(InvestmentTransaction)
+          .count({ where: { userId } }),
+      ).toBe(0);
+    });
+
+    it("keeps a refused option trade's cash in its own sleeve", async () => {
+      await dataSource.query(
+        `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
+         VALUES ($1, 'VOO', 'VOO', 'STOCK', 'USD')`,
+        [userId],
+      );
+      const { accountIdByKey } = await importRows(
+        transactionData({
+          transactions: [
+            mnyTransaction({
+              handle: 20,
+              account: SLEEVE,
+              amount: -PURCHASE,
+            }),
+            mnyTransaction({
+              handle: 21,
+              account: BROKERAGE,
+              amount: PURCHASE,
+              security: SECURITY_HANDLE,
+              action: MNY_ACTION.BUY,
+            }),
+          ],
+          transfers: [mnyTransfer({ from: 20, to: 21 })],
+        }),
+        detail(21),
+        { securityType: "OPTION" },
+      );
+
+      const sleeve = await rowsIn(accountIdByKey.get("acct-6")!);
+      expect(
+        sleeve.map((row) => [row.amount, row.isTransfer, row.categoryId]),
+      ).toEqual([["-2400.00000000", false, null]]);
+      expect(
+        await dataSource
+          .getRepository(InvestmentTransaction)
+          .count({ where: { userId } }),
+      ).toBe(0);
     });
 
     describe("across currencies", () => {
@@ -2474,6 +2582,42 @@ describe("mny writers (integration)", () => {
           fold.outstanding,
           fold.nextVest,
         ]).toEqual([100, 50, 25, 75, { date: "2027-01-02", quantity: 25 }]);
+      });
+
+      it("keeps Money's cash for the option rows it refuses on securities the user holds as stocks", async () => {
+        // The call's Buy to Open (-701.30) and Sell to Close (+499.35), and
+        // the employee Exercise & Sell's 750.00: each trade's sleeve row was
+        // dropped because the trade was to write it.
+        await ensureCurrency("USD");
+        for (const symbol of ["T1C*", "TSC2G*"]) {
+          await dataSource.query(
+            `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
+             VALUES ($1, $2, $2, 'STOCK', 'USD')`,
+            [userId, symbol],
+          );
+        }
+
+        const job = await runImport("sampleMoneyPlusOptions");
+
+        expect(job.status).toBe("completed");
+        // The call's three rows; the grant's seven and the sale's two legs.
+        expect(
+          job.result!.warnings.find(
+            (warning) => warning.code === "optionSecurityTypeConflict",
+          )?.count,
+        ).toBe(12);
+        for (const line of job.result!.verification) {
+          expect([line.accountName, line.delta]).toEqual([line.accountName, 0]);
+        }
+        const accounts = await dataSource
+          .getRepository(Account)
+          .find({ where: { userId } });
+        const balanceOf = (name: string) =>
+          Number(
+            accounts.find((account) => account.name === name)?.currentBalance,
+          );
+        expect(balanceOf("Test Brokerage A - Cash")).toBe(19798.05);
+        expect(balanceOf("Test Employee Options - Cash")).toBe(750);
       });
 
       it("creates the securities the file shows activity for", async () => {

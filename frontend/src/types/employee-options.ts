@@ -7,8 +7,15 @@
 
 export type EmployeeOptionTaxKind = 'NSO' | 'ISO';
 
-/** Why a grant's intrinsic value is unknown; null when it is known. */
-export type EmployeeOptionMissingReason = 'NO_UNDERLYING' | 'NO_PRICE' | 'NO_STRIKE';
+/**
+ * Why a grant's intrinsic value is unknown; null when it is known. The first
+ * that applies, in this order.
+ */
+export type EmployeeOptionMissingReason =
+  | 'NO_UNDERLYING'
+  | 'CURRENCY_MISMATCH'
+  | 'NO_STRIKE'
+  | 'NO_PRICE';
 
 export interface EmployeeOptionGrantSummary {
   securityId: string;
@@ -22,7 +29,11 @@ export interface EmployeeOptionGrantSummary {
   strikePrice: number | null;
   expirationDate: string | null;
   taxKind: EmployeeOptionTaxKind | null;
-  underlying: { id: string; symbol: string; name: string } | null;
+  /**
+   * The company stock. `currencyCode` is the currency its price is in; absent
+   * from a server that predates it.
+   */
+  underlying: { id: string; symbol: string; name: string; currencyCode?: string } | null;
   granted: number;
   vested: number;
   exercised: number;
