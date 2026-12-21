@@ -48,6 +48,24 @@ describe("bill-series", () => {
     expect(segmentRow([moved], 3)).toBeNull();
   });
 
+  it("breaks a tie on one occurrence by the higher handle, in any order", () => {
+    const first = mnyBill({
+      handle: 50,
+      series: 40,
+      instance: 7,
+      nextDue: "2021-03-16",
+    });
+    const second = { ...first, handle: 51, nextDue: "2021-03-18" };
+
+    for (const order of [
+      [head, first, second],
+      [second, first, head],
+    ]) {
+      expect(seriesLatest(order, head)).toBe(second);
+      expect(segmentRow(order, 25)).toBe(second);
+    }
+  });
+
   it("ends a series on the head's paid count against the latest row's limit", () => {
     const unboundedHead = mnyBill({
       handle: 7,

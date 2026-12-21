@@ -24,9 +24,9 @@ import { MnyBill, MnyTransaction } from "../model/mny-rows";
  * These were measured on a real Money Plus file by the money-redux importer
  * (https://github.com/seud0nym/money-redux, its Money notes, "Scheduled
  * bills"): the rule gave Money's own next date for 32 of its 33 bills, where
- * projecting from the head row got 24. Issue #3167 is what picking "the
- * earliest row on or after the cut-off" did here instead: a bill due 16 March
- * imported as due 25 December.
+ * projecting from the head row got 24. Under the earlier rule here, "the
+ * earliest row on or after the cut-off", issue #3167 reported a bill due 16
+ * March imported as due 25 December.
  */
 
 /** Groups rows into series; a row with no `hbillHead` is its own. */
@@ -81,6 +81,19 @@ export function seriesHead(instances: readonly MnyBill[]): MnyBill | null {
 }
 
 /**
+ * Whether `bill` comes after `other` in the series: a higher `iinst`, and on a
+ * tie the higher `hbill`, so two rows for one occurrence resolve the same way
+ * in every function and in any file order.
+ */
+function isLaterRow(bill: MnyBill, other: MnyBill): boolean {
+  return (
+    bill.instance > other.instance ||
+    (bill.instance === other.instance &&
+      (bill.handle ?? -1) > (other.handle ?? -1))
+  );
+}
+
+/**
  * The row holding the series' current settings: the highest `iinst`, else
  * `fallback` when no row numbers itself above it.
  */
@@ -89,7 +102,7 @@ export function seriesLatest(
   fallback: MnyBill,
 ): MnyBill {
   return instances.reduce<MnyBill>(
-    (latest, bill) => (bill.instance > latest.instance ? bill : latest),
+    (latest, bill) => (isLaterRow(bill, latest) ? bill : latest),
     fallback,
   );
 }
@@ -107,7 +120,7 @@ export function segmentRow(
       bill.nextDue !== null &&
       bill.instance >= 0 &&
       bill.instance <= instance &&
-      (segment === null || bill.instance >= segment.instance)
+      (segment === null || isLaterRow(bill, segment))
         ? bill
         : segment,
     null,
