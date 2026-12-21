@@ -92,6 +92,9 @@ const WRITERS: Readonly<Record<string, readonly string[]>> = {
   ],
   // The demo's rows: a BUY's fee as its line, and a dividend with none.
   "database/demo-seed.service.ts": ["writeInvestmentCharges("],
+  // The demo's options: the call's and the exercised stock's commission as
+  // a FEE line; the grant, vest and exercise rows take none.
+  "database/demo-seed-options.ts": ["writeInvestmentCharges("],
 };
 
 describe("every writer of an investment row applies the same-action rules (INV-CHARGE-003)", () => {

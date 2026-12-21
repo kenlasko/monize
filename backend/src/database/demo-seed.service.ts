@@ -67,6 +67,13 @@ import {
 import { demoSharedGroups } from "./demo-seed-data/shared-expenses";
 import { demoPayrollDeductions } from "./demo-seed-data/payroll";
 import { seedDemoRetirementPlan } from "./demo-seed-retirement";
+import {
+  buildDemoOptionsPlan,
+  demoOptionSharesAcquired,
+  type DemoOptionsPlan,
+  type DemoPrice,
+} from "./demo-seed-data/options";
+import { seedDemoOptions, type DemoCashLeg } from "./demo-seed-options";
 import { clearDemoUserData } from "./demo-clear";
 import {
   seedDemoTransactionRules,
@@ -242,7 +249,15 @@ export class DemoSeedService {
     });
     await this.seedWarranties(userId, payeeMap, purchaseMap);
     await this.seedSharedExpenses(userId);
-    await this.seedSecurities(userId, accountMap, categoryMap);
+    const { securityIds, optionsPlan } = await this.seedSecurities(
+      userId,
+      accountMap,
+      categoryMap,
+    );
+    await this.seedOptions(userId, referenceDate, optionsPlan, {
+      accountMap,
+      securityIds,
+    });
     // After every ledger row, the trades' cash legs included: the months it
     // closes freeze their actuals from the finished ledger.
     await this.seedBudget(userId, referenceDate, { accountMap, categoryMap });
@@ -1460,11 +1475,25 @@ export class DemoSeedService {
     userId: string,
     accountMap: Map<string, string>,
     categoryMap: Map<string, string>,
-  ): Promise<void> {
+  ): Promise<{
+    securityIds: Map<string, string>;
+    optionsPlan: DemoOptionsPlan;
+  }> {
     this.logger.log("Seeding securities, prices, and holdings");
 
     const now = new Date();
     let priceCount = 0;
+    // Price history from a month before the ledger's first day, so the
+    // first month's BUY and month end both have a close. Drawn up front: the
+    // options are priced from it, and an exercise's shares join a holding.
+    const histories = new Map<string, DemoPrice[]>(
+      demoSecurities.map((sec) => [
+        sec.symbol,
+        generatePriceHistory(sec, now, DEMO_LEDGER_MONTHS + 1),
+      ]),
+    );
+    const optionsPlan = buildDemoOptionsPlan(now, histories);
+    const securityIds = new Map<string, string>();
     // Each distribution's gross is reported under this Income category
     // (docs/specs/investment-charges.md), so the dividends reach the
     // category reports, budgets and the category page.
@@ -1484,9 +1513,9 @@ export class DemoSeedService {
         ),
       );
 
-      // Price history from a month before the ledger's first day, so the
-      // first month's BUY and month end both have a close.
-      const prices = generatePriceHistory(sec, now, DEMO_LEDGER_MONTHS + 1);
+      securityIds.set(sec.symbol, security.id);
+
+      const prices = histories.get(sec.symbol) ?? [];
       for (const price of prices) {
         await withScopedDb(this.dataSource, (manager) =>
           manager.query(
@@ -1499,12 +1528,25 @@ export class DemoSeedService {
         priceCount++;
       }
 
-      // Create holding
+      // Create holding, with any shares an employee option exercise bought
+      // into it (seeded with the options, below).
+      const acquired = demoOptionSharesAcquired(
+        optionsPlan,
+        sec.symbol,
+        sec.accountKey,
+      );
+      const quantity = sec.quantity + (acquired?.quantity ?? 0);
+      const averageCost = acquired
+        ? sumMoney(
+            [sec.quantity * sec.averageCost, acquired.cost],
+            moneyDecimalsFor(null),
+          ) / quantity
+        : sec.averageCost;
       await withScopedDb(this.dataSource, (manager) =>
         manager.query(
           `INSERT INTO holdings (account_id, security_id, quantity, average_cost)
          VALUES ($1, $2, $3, $4)`,
-          [accountId, security.id, sec.quantity, sec.averageCost],
+          [accountId, security.id, quantity, averageCost],
         ),
       );
 
@@ -1656,6 +1698,36 @@ export class DemoSeedService {
     this.logger.log(
       `Seeded ${demoSecurities.length} securities, ${priceCount} price records, holdings, and investment transactions`,
     );
+    return { securityIds, optionsPlan };
+  }
+
+  /**
+   * A traded call still held and an employee option grant partly vested and
+   * exercised once (docs/specs/stock-options.md), on the demo stocks, so the
+   * holdings show a contract and the Employee options panel a grant.
+   */
+  private async seedOptions(
+    userId: string,
+    referenceDate: Date,
+    plan: DemoOptionsPlan,
+    maps: {
+      accountMap: Map<string, string>;
+      securityIds: Map<string, string>;
+    },
+  ): Promise<void> {
+    this.logger.log("Seeding stock options");
+    const seeded = await withScopedDb(this.dataSource, (manager) =>
+      seedDemoOptions(manager, userId, referenceDate, plan, {
+        ...maps,
+        writeCashLeg: (m: EntityManager, cashAccountId, leg: DemoCashLeg) =>
+          this.writeInvestmentCashLeg(m, userId, cashAccountId, leg),
+      }),
+    );
+    if (!seeded.call || !seeded.grant) {
+      this.logger.warn(
+        "A demo stock or the US Stock Portfolio is missing; the options it carries are not seeded",
+      );
+    }
   }
 
   /**

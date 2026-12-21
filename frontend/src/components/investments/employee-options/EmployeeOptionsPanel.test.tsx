@@ -53,6 +53,14 @@ describe('EmployeeOptionsPanel', () => {
     expect(screen.getAllByTestId('employee-option-grant')).toHaveLength(2);
   });
 
+  it('links the caption to the employee stock options section of the guide', () => {
+    renderPanel();
+    expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/investments#employee-stock-options',
+    );
+  });
+
   it('NO_PRICE names the underlying and asks for a price or a symbol, with the counts kept', () => {
     renderPanel([
       grantSummary({

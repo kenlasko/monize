@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { NumericInput } from '@/components/ui/NumericInput';
+import { HelpLink } from '@/components/help/HelpLink';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
   contractsToUnits,
@@ -86,6 +87,7 @@ export function ExerciseSummary({
   currencyCode: string;
 }) {
   const t = useTranslations('investments');
+  const tHelp = useTranslations('help');
   const { formatCurrency, formatShareQuantity } = useNumberFormat();
   const symbol = underlyingSymbol ?? '';
   const units = formatShareQuantity(summary.units);
@@ -123,7 +125,10 @@ export function ExerciseSummary({
         </span>
       </div>
       <p className="text-xs text-gray-500 dark:text-gray-400">
-        {t(`transactionForm.exerciseSummary.${premiumKey}`)}
+        {t(`transactionForm.exerciseSummary.${premiumKey}`)}{' '}
+        <HelpLink link="optionExercise" className="text-blue-600 hover:underline dark:text-blue-400">
+          {tHelp('learnMore')}
+        </HelpLink>
       </p>
     </div>
   );

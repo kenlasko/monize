@@ -452,6 +452,34 @@ export function createSecurity(
   });
 }
 
+// A traded option on `underlyingSecurityId` (docs/specs/stock-options.md 6.1):
+// type OPTION with its terms. Contract size 100 unless stated.
+export function createOptionSecurity(
+  api: ApiClient,
+  data: {
+    symbol: string;
+    underlyingSecurityId: string;
+    optionRight: 'CALL' | 'PUT';
+    strikePrice: number;
+    expirationDate: string;
+    contractSize?: number;
+    name?: string;
+    currencyCode?: string;
+  },
+): Promise<CreatedSecurity> {
+  return api.post<CreatedSecurity>('/securities', {
+    symbol: data.symbol,
+    name: data.name ?? `E2E Option ${uniqueId()}`,
+    securityType: 'OPTION',
+    currencyCode: data.currencyCode ?? 'USD',
+    underlyingSecurityId: data.underlyingSecurityId,
+    optionRight: data.optionRight,
+    strikePrice: data.strikePrice,
+    expirationDate: data.expirationDate,
+    contractSize: data.contractSize ?? 100,
+  });
+}
+
 export interface CreatedInvestmentPair {
   cashAccount: CreatedAccount;
   brokerageAccount: CreatedAccount;

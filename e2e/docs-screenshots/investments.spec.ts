@@ -129,10 +129,10 @@ test("investment-transaction-form", async () => {
   await chooseIconSelectOption(dialog.getByLabel("Brokerage Account"), {
     label: "TFSA - Tax Free - Brokerage",
   });
-  // Security is a combobox; its list renders at the page root. The fourth
-  // listed security, as the native select's index 4 (after its placeholder).
+  // Security is a combobox; its list renders at the page root. Picked by
+  // name: the demo's option securities sort among the stocks.
   await dialog.getByRole("textbox", { name: "Security", exact: true }).click();
-  await page.locator("[data-option-index]").nth(3).click();
+  await page.locator("[data-option-index]", { hasText: "VFV - " }).click();
   await dialog.getByLabel("Quantity (Shares)").fill("10");
   await dialog.getByLabel("Price per Share").fill("186.72");
   // The fees and taxes editor draws a table from md and a card per line
@@ -165,7 +165,7 @@ test("investment-dividend-charges", async () => {
   });
   await dialog.getByLabel("Transaction Type").selectOption("DIVIDEND");
   await dialog.getByRole("textbox", { name: "Security", exact: true }).click();
-  await page.locator("[data-option-index]").nth(3).click();
+  await page.locator("[data-option-index]", { hasText: "VFV - " }).click();
   await dialog.getByLabel("Gross Amount").fill("100");
   // The picker's list renders at the page root.
   await dialog.getByRole("textbox", { name: "Income Category" }).click();
@@ -411,5 +411,131 @@ test("investments-floating-bar", async () => {
   await docShot(page, "investments-floating-bar", undefined, {
     floatingBars: true,
   });
+  await top();
+});
+
+// Stock options. The demo data holds the pictured state: a call on AAPL bought
+// to open in the US Stock Portfolio, and an employee option grant on MSFT in the
+// same account, partly vested and exercised once
+// (backend/src/database/demo-seed-data/options.ts). Each form is filled in for
+// the picture and discarded.
+
+/** The demo's traded call, whose OCC symbol moves with the seed's date. */
+async function demoCallSymbol(): Promise<string> {
+  const securities = await apiFor(page).get<
+    { symbol: string; securityType: string | null }[]
+  >("/securities");
+  const call = securities.find((s) => s.securityType === "OPTION");
+  if (!call) {
+    throw new Error("The demo data has no traded option; run the demo seed from this branch.");
+  }
+  return call.symbol;
+}
+
+/**
+ * The US Stock Portfolio's brokerage, picked by id: in a CAD-reporting demo its
+ * option reads with its currency, so a label match would depend on that.
+ */
+async function usBrokerageId(): Promise<string> {
+  const accounts = await apiFor(page).get<{ id: string; name: string }[]>(
+    "/accounts",
+  );
+  const account = accounts.find(
+    (a) => a.name === "US Stock Portfolio - Brokerage",
+  );
+  if (!account) throw new Error("The demo data has no US Stock Portfolio.");
+  return account.id;
+}
+
+/** The Employee options panel, scrolled under the header. */
+async function employeeOptionsPanel(): Promise<Locator> {
+  await openInvestments();
+  const panel = page.getByTestId("employee-options-panel");
+  await expect(panel.getByTestId("count-granted").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await scrollUnderHeader(page, panel);
+  await waitForReady(page);
+  return panel;
+}
+
+test("option-exercise-form", async () => {
+  const symbol = await demoCallSymbol();
+  await openInvestments();
+  await page.getByRole("button", { name: "+ New Transaction" }).click();
+  await page.getByRole("button", { name: "Investment Transaction" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "New Investment Transaction",
+  });
+  await expect(dialog).toBeVisible();
+  await chooseIconSelectOption(dialog.getByLabel("Brokerage Account"), {
+    value: await usBrokerageId(),
+  });
+  await dialog.getByRole("textbox", { name: "Security", exact: true }).click();
+  await page.getByText(`${symbol} - `, { exact: false }).first().click();
+  await dialog.getByLabel("Transaction Type").selectOption("EXERCISE");
+  await dialog.getByLabel("Contracts").fill("1");
+  await expect(dialog.getByTestId("exercise-summary")).toContainText(
+    "Buys 100 AAPL at the strike",
+  );
+  await dialog.getByLabel("Contracts").click();
+  await waitForReady(page);
+  await docShot(page, "option-exercise-form", dialog);
+  await discard(dialog);
+});
+
+test("employee-options-panel", async () => {
+  const panel = await employeeOptionsPanel();
+  await docShot(page, "employee-options-panel", panel);
+  await top();
+});
+
+test("employee-option-grant-form", async () => {
+  const panel = await employeeOptionsPanel();
+  await panel.getByRole("button", { name: "Add a grant" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Add an employee option grant",
+  });
+  await expect(dialog).toBeVisible();
+  await chooseIconSelectOption(dialog.getByLabel("Account", { exact: true }), {
+    value: await usBrokerageId(),
+  });
+  await dialog.getByLabel("Name", { exact: true }).fill("2027 option grant");
+  await dialog.getByRole("textbox", { name: "Company stock" }).click();
+  await page.getByText("MSFT - ", { exact: false }).first().click();
+  // The demo user's dates are YYYY-MM-DD. Dated 1 March of this year, so the
+  // preview lists a schedule still to come.
+  const year = new Date().getFullYear();
+  await dialog.getByLabel("Grant date").fill(`${year}-03-01`);
+  await dialog.getByLabel("Grant date").press("Tab");
+  await dialog.getByLabel("Expiration date").fill(`${year + 10}-03-01`);
+  await dialog.getByLabel("Expiration date").press("Tab");
+  await dialog.getByLabel("Options granted").fill("400");
+  await dialog.getByLabel("Strike price").fill("410");
+  await expect(dialog.getByTestId("vesting-preview")).toBeVisible();
+  await dialog.getByLabel("Name", { exact: true }).click();
+  await waitForReady(page);
+  await docShot(page, "employee-option-grant-form", dialog);
+  await discard(dialog);
+  await top();
+});
+
+test("employee-option-exercise-form", async () => {
+  const panel = await employeeOptionsPanel();
+  await panel.getByRole("button", { name: "Exercise", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", {
+    name: "Exercise employee options",
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Options to exercise").fill("10");
+  // Filled in from the company stock's close when the day has one; the
+  // capture may run on a weekend, so the picture states one.
+  await dialog.getByLabel("Market price").fill("405.20");
+  await dialog.getByLabel("Commission (on the purchase)").fill("9.99");
+  await expect(dialog.getByTestId("employee-exercise-summary")).toBeVisible();
+  await dialog.getByLabel("Options to exercise").click();
+  await waitForReady(page);
+  await docShot(page, "employee-option-exercise-form", dialog);
+  await discard(dialog);
   await top();
 });

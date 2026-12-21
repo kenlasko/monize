@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@/test/render';
+import { render, screen, fireEvent, waitFor, act, within } from '@/test/render';
 import { chooseComboboxOption } from '@/test/combobox';
 import { getSelectByLabel } from '@/test/icon-select';
 import { InvestmentTransactionForm } from './InvestmentTransactionForm';
@@ -214,6 +214,13 @@ describe('investment transaction form: exercise and assignment', () => {
     // 200 x 60 + 1.30
     expect(screen.getByTestId('exercise-cash')).toHaveTextContent('12,001.30');
     expect(summary).toHaveTextContent('The premium you paid for the call is added to the cost basis of the shares you buy.');
+  });
+
+  it('links the summary to the exercise and assignment section of the guide', async () => {
+    await renderNew();
+    await startExercise('TSTK271217C', 'EXERCISE');
+    const link = within(screen.getByTestId('exercise-summary')).getByRole('link', { name: 'Learn more' });
+    expect(link).toHaveAttribute('href', 'https://www.monize.net/docs/investments#expiry-exercise-and-assignment');
   });
 
   it('summarizes an assignment of a written put as a purchase, the premium coming off the basis', async () => {

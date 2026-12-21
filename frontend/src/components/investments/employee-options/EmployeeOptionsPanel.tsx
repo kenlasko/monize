@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { HelpLink } from '@/components/help/HelpLink';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -38,6 +39,7 @@ interface EmployeeOptionsPanelProps {
  */
 export function EmployeeOptionsPanel({ grants, asOf, onAddGrant, onExercise }: EmployeeOptionsPanelProps) {
   const t = useTranslations('investments.employeeOptions');
+  const tHelp = useTranslations('help');
   return (
     <Card as="section" aria-label={t('panel.title')} padding="md" data-testid="employee-options-panel">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
@@ -46,7 +48,12 @@ export function EmployeeOptionsPanel({ grants, asOf, onAddGrant, onExercise }: E
           {t('panel.addGrant')}
         </Button>
       </div>
-      <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">{t('panel.caption')}</p>
+      <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">
+        {t('panel.caption')}{' '}
+        <HelpLink link="employeeOptions" className="text-blue-600 hover:underline dark:text-blue-400">
+          {tHelp('learnMore')}
+        </HelpLink>
+      </p>
       <div className={TABLE_BODY_CLASS}>
         {grants.map((grant) => (
           <GrantBlock
