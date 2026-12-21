@@ -26,7 +26,7 @@ The digest is the multi-architecture **image index** digest (what
 
 | Image | Tag | Digest | Used in |
 | --- | --- | --- | --- |
-| `mcr.microsoft.com/playwright` | `v1.65.2-noble` | `sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5` | `scripts/e2e-playwright.sh` (E2E shards in `.github/workflows/ci.yml`) |
+| `mcr.microsoft.com/playwright` | `v1.66.0-noble` | `sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe` | `scripts/e2e-playwright.sh` (E2E shards in `.github/workflows/ci.yml`) |
 | `mirror.gcr.io/library/postgres` | `18-alpine` | `sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015` | `.github/workflows/ci.yml` (integration-test service), `scripts/verify-schema.sh`, `docker-compose.e2e.yml` |
 | `mirror.gcr.io/tonistiigi/binfmt` | `qemu-v10.2.3` | `sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0` | `.github/workflows/ci.yml` (multi-architecture build jobs), `.github/workflows/fork-images.yml` (QEMU emulator install) |
 | `mirror.gcr.io/library/nginx` | `1.29-alpine` | `sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de` | `docker-compose.e2e.yml` (cluster-shard load balancer) |
@@ -39,8 +39,8 @@ the platform manifest on some engines):
 
 | Tag | Platform | Manifest digest |
 | --- | --- | --- |
-| `v1.65.2-noble` | `linux/amd64` | `sha256:3f936b2fe433744e8e63bb238a2659b9eb1fdd201d7aa65e4c43f2a84726f97c` |
-| `v1.65.2-noble` | `linux/arm64` | `sha256:84e34788d938177a099ac64088e9419d3c470800a50c0c2ff1244e67136fb17a` |
+| `v1.66.0-noble` | `linux/amd64` | `sha256:53d5d5e3cd8179ce4918b00797931f5bc2c4ea4963349bef423e6d43628308e9` |
+| `v1.66.0-noble` | `linux/arm64` | `sha256:c1fb3770019231be1c20b1c336c79af0ab611759a45e30923f9cbaeb50d73d1c` |
 
 ## When to move a digest
 
