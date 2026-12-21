@@ -54,8 +54,9 @@ export type TourPlacement = 'top' | 'bottom' | 'left' | 'right' | 'auto';
  *   Answered from the session, never from the network, so it cannot fail.
  * - `ownerSettings` `ownerView`, and not the demo: the Settings sections the
  *   demo leaves out (Payee Lookup among them) are drawn. Its own requirement
- *   because a step takes one; answered from the session and the demo store,
- *   so it cannot fail either.
+ *   because it is a narrower reading of the owner's session, not a second
+ *   condition; answered from the session and the demo store, so it cannot
+ *   fail either.
  */
 export type TourRequirement =
   | 'transactionEntry'
@@ -141,12 +142,22 @@ export interface TourStep {
    */
   disableQuickAddFullForm?: boolean;
   /**
+   * Make the tab bar's + on the Transactions page open Quick Add while this
+   * step shows, as `TourDefinition.plusOpensQuickAdd` does for a whole tour.
+   * For a tour that walks the New Transaction form from the + on one step and
+   * opens Quick Add from it on another: the header's Quick Add button is drawn
+   * only from `xl` up, so below it the + is the only way in.
+   */
+  plusOpensQuickAdd?: boolean;
+  /**
    * Data this step needs to be worth showing. The engine omits the step (with
    * no "steps were skipped" outro -- the omission is deliberate) when the
    * requirement is not met, e.g. skipping the record-a-transaction walkthrough
-   * for a user who has no accounts yet.
+   * for a user who has no accounts yet. A list means every requirement in it
+   * must be met (Quick Add needs the owner's own view and an account to record
+   * against); read it through `stepRequirements`.
    */
-  requires?: TourRequirement;
+  requires?: TourRequirement | readonly TourRequirement[];
   /**
    * Where the card sits: against its anchor for an anchored step. For an
    * `unobtrusive` step with NO anchor -- a corner-parked coach mark -- only
@@ -230,6 +241,7 @@ export interface TourDefinition {
    * tour runs, whatever the reader chose for it in Preferences. Any other
    * running tour makes the + open New Transaction (the introduction walks that
    * form from it), so the Quick Add tour asks for the dialog it is about.
+   * `TourStep.plusOpensQuickAdd` asks the same for one step.
    */
   plusOpensQuickAdd?: boolean;
   /**

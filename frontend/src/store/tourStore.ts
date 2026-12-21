@@ -262,6 +262,21 @@ export function useDisableQuickAddFullForm(): boolean {
 }
 
 /**
+ * Whether a running tour wants the tab bar's + on the Transactions page to
+ * open Quick Add: the tour as a whole (`TourDefinition.plusOpensQuickAdd`) or
+ * the step showing right now (`TourStep.plusOpensQuickAdd`). Null when no tour
+ * is running, so the reader's own choice applies.
+ */
+export function useTourPlusOpensQuickAdd(): boolean | null {
+  return useTourStore((s) => {
+    const active = s.active;
+    if (!active) return null;
+    if (active.tour.plusOpensQuickAdd === true) return true;
+    return !active.showSkippedOutro && active.steps[active.stepIndex]?.plusOpensQuickAdd === true;
+  });
+}
+
+/**
  * Whether the step showing right now wants the header's Tools dropdown open,
  * so it can describe the menu's contents instead of a closed button.
  */

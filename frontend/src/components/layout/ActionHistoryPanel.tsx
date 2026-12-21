@@ -177,6 +177,7 @@ export function ActionHistoryPanel() {
         title={t('actionHistory.title')}
         aria-label={t('actionHistory.buttonAriaLabel')}
         data-testid="action-history-button"
+        {...tourAnchor(TOUR_ANCHORS.actionHistoryButton)}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -198,6 +199,7 @@ export function ActionHistoryPanel() {
         <div
           className={`fixed left-3 right-3 top-[calc(3.5rem+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl z-50 flex flex-col max-h-[28rem] ${MENU_ENTER_CLASS} ${MENU_ORIGIN_RIGHT}`}
           data-testid="action-history-panel"
+          {...tourAnchor(TOUR_ANCHORS.actionHistoryPanel)}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">

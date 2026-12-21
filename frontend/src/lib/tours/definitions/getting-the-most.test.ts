@@ -41,17 +41,23 @@ describe('getting the most out of Monize tour', () => {
       'dateKeys',
       'fasterEntry',
       'closeTransaction',
-      'quickAdd',
+      'openQuickAdd',
+      'quickAddLine',
+      'closeQuickAdd',
       'rules',
-      'undo',
-      'search',
+      'openHistory',
+      'history',
+      'openSearch',
+      'searchBox',
+      'closeSearch',
       'done',
     ]);
   });
 
   it('names the Settings section by its title', () => {
     expect(copy.welcome.body).toContain('Settings > Guided Tours');
-    expect(copy.done.body).toContain('Settings > Guided Tours');
+    // The closing step stands on the Settings page, beside the card.
+    expect(copy.done.body).toContain('**Guided Tours**');
   });
 
   it('takes the reader to each place a tip is about', () => {
@@ -106,6 +112,65 @@ describe('getting the most out of Monize tour', () => {
       route: '/rules',
       anchorId: TOUR_ANCHORS.rulesCreateButton,
     });
+    expect(step('emailReceipts')).toMatchObject({
+      route: '/email-receipts',
+      anchorId: TOUR_ANCHORS.emailReceiptsTabs,
+      allowInteraction: true,
+    });
+    expect(step('openQuickAdd')).toMatchObject({
+      route: '/transactions',
+      anchorId: TOUR_ANCHORS.quickAddButton,
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.quickAddInput },
+    });
+    expect(step('quickAddLine')).toMatchObject({
+      anchorId: TOUR_ANCHORS.quickAddInput,
+      allowInteraction: true,
+    });
+    expect(step('closeQuickAdd')?.advance).toEqual({
+      type: 'disappear',
+      anchorId: TOUR_ANCHORS.quickAddInput,
+    });
+    expect(step('openHistory')).toMatchObject({
+      anchorId: TOUR_ANCHORS.actionHistoryButton,
+      advance: { type: 'click' },
+    });
+    expect(step('history')).toMatchObject({
+      anchorId: TOUR_ANCHORS.actionHistoryPanel,
+      openActionHistory: true,
+    });
+    expect(step('openSearch')).toMatchObject({
+      anchorId: TOUR_ANCHORS.headerSearch,
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.commandPaletteInput },
+    });
+    expect(step('searchBox')).toMatchObject({
+      anchorId: TOUR_ANCHORS.commandPaletteInput,
+      allowInteraction: true,
+    });
+    expect(step('closeSearch')?.advance).toEqual({
+      type: 'disappear',
+      anchorId: TOUR_ANCHORS.commandPaletteInput,
+    });
+    expect(step('done')).toMatchObject({
+      route: '/settings',
+      anchorId: TOUR_ANCHORS.settingsToursCard,
+    });
+  });
+
+  it('leaves only the welcome as a centered card', () => {
+    const centered = tour.steps.filter((s) => s.anchorId === null).map((s) => s.id);
+    expect(centered).toEqual(['welcome']);
+  });
+
+  it('opens Quick Add from the + on a narrow screen, and only on the step that opens it', () => {
+    // The tour also walks the New Transaction form from the +, so the flag is
+    // the step's, never the tour's.
+    expect(tour.plusOpensQuickAdd).toBeUndefined();
+    const opening = tour.steps.filter((s) => s.plusOpensQuickAdd).map((s) => s.id);
+    expect(opening).toEqual(['openQuickAdd']);
+    // Full Form would hand the line to a form the next step does not expect.
+    for (const id of ['quickAddLine', 'closeQuickAdd']) {
+      expect(step(id)?.disableQuickAddFullForm, id).toBe(true);
+    }
   });
 
   it('never returns to a step inside a form once the form is closed', () => {
@@ -118,6 +183,10 @@ describe('getting the most out of Monize tour', () => {
       'dateKeys',
       'fasterEntry',
       'closeTransaction',
+      'quickAddLine',
+      'closeQuickAdd',
+      'searchBox',
+      'closeSearch',
     ]) {
       expect(step(id)?.skipOnBack, id).toBe(true);
     }
@@ -142,13 +211,6 @@ describe('getting the most out of Monize tour', () => {
     // the tour's overlay; the close steps must not promise it.
     for (const id of ['closePayee', 'closeCategory', 'closeTransaction'] as const) {
       expect(copy[id].body, id).not.toMatch(/Discard|unsaved/i);
-    }
-  });
-
-  it('keeps the tips with no single place as centered cards', () => {
-    for (const id of ['welcome', 'emailReceipts', 'quickAdd', 'undo', 'search', 'done']) {
-      expect(step(id)?.route, id).toBeUndefined();
-      expect(step(id)?.anchorId, id).toBeNull();
     }
   });
 
@@ -190,21 +252,28 @@ describe('getting the most out of Monize tour', () => {
       'closeCategory',
       'openTransaction',
       'closeTransaction',
-      'quickAdd',
+      'openQuickAdd',
+      'quickAddLine',
+      'closeQuickAdd',
       'rules',
+      'openHistory',
+      'history',
     ]);
-    // The transaction form needs an account, and the Payee Lookup section is
-    // drawn for the owner outside the demo; everything else here is owner-only.
-    const expected: Record<string, string> = {
+    // The transaction form needs an account, Quick Add needs an account and
+    // the owner's view, and the Payee Lookup section is drawn for the owner
+    // outside the demo; everything else here is owner-only.
+    const quickAdd = ['ownerView', 'transactionEntry'];
+    const expected: Record<string, unknown> = {
       payeeLookup: 'ownerSettings',
       openTransaction: 'transactionEntry',
       closeTransaction: 'transactionEntry',
+      openQuickAdd: quickAdd,
+      quickAddLine: quickAdd,
+      closeQuickAdd: quickAdd,
     };
     for (const id of gated) {
-      expect(step(id)?.requires, id).toBe(expected[id] ?? 'ownerView');
+      expect(step(id)?.requires, id).toEqual(expected[id] ?? 'ownerView');
     }
-    // Open to delegates, so it must not promise the owner-only deleted record.
-    expect(copy.undo.body).not.toMatch(/delete/i);
   });
 
   it('shows only date examples the date field can read, in every locale', () => {

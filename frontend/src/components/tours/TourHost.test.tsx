@@ -170,7 +170,7 @@ describe('TourHost', () => {
           ],
         },
         {
-          id: 'search',
+          id: 'searchBox',
           anchorId: null,
           links: [{ id: 'guide', kind: 'guide', docs: 'commandPalette' }],
         },
@@ -430,6 +430,36 @@ describe('TourHost', () => {
       await waitFor(() =>
         expect(screen.getByText('Record a transaction')).toBeInTheDocument(),
       );
+    });
+
+    it('omits a step naming several requirements when any one is not met', async () => {
+      // Quick Add needs an account and the owner's own view: an acting
+      // delegate with accounts still does not get it.
+      listAccounts.mockResolvedValueOnce([{ id: 'a' }]);
+      useAuthStore.setState({ actingAsUserId: 'owner-1' });
+      try {
+        await mountHost();
+        await start({
+          ...GATED,
+          steps: GATED.steps.map((step) =>
+            step.id === 'createTransaction'
+              ? { ...step, requires: ['transactionEntry', 'ownerView'] as const }
+              : step,
+          ),
+        });
+        await waitFor(() =>
+          expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+        );
+        await act(async () => {
+          fireEvent.click(screen.getByText('Next'));
+        });
+        await waitFor(() =>
+          expect(screen.getByText("You're all set")).toBeInTheDocument(),
+        );
+        expect(useTourStore.getState().active?.skippedCount).toBe(0);
+      } finally {
+        useAuthStore.setState({ actingAsUserId: null });
+      }
     });
   });
 

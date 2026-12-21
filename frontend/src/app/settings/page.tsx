@@ -454,7 +454,11 @@ function OwnerSettingsView() {
               <HelpSection />
             </div>
 
-            <div id="tours" className="scroll-mt-32 lg:scroll-mt-22">
+            <div
+              id="tours"
+              className="scroll-mt-32 lg:scroll-mt-22"
+              {...tourAnchor(TOUR_ANCHORS.settingsToursCard)}
+            >
               <Link
                 href="/settings/tours"
                 className={`${CARD_CLASS} block p-6 mb-6 ${HOVER_ROW_ON_CARD}`}

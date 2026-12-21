@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "[XX-Let your receipts write the details-XX]",
-          "body": "[XX-With **Email Receipts**, Monize reads the order confirmation emails in a mailbox you connect. It matches each email to the transaction that paid for it and proposes the line items, each with a category. The same emails also track your **deliveries**, so you can see what is still on its way.-XX]",
+          "body": "[XX-This is **Email Receipts**. Once you connect a mailbox, Monize reads your order confirmation emails, matches each one to the transaction that paid for it and proposes the line items, each with a category. The **Deliveries** tab uses the same emails to track what is still on its way. Open the tabs to look around.-XX]",
           "links": {
             "receiptsTour": "[XX-Take the Email Receipts tour-XX]",
             "deliveriesTour": "[XX-Take the Package Deliveries tour-XX]"
@@ -208,12 +208,20 @@
           "title": "[XX-Close the form to continue-XX]",
           "body": "[XX-Close the transaction form with **Cancel**, or save it, and the tour will move on.-XX]"
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "[XX-Record a transaction in one line-XX]",
-          "body": "[XX-**Quick Add** turns a line such as **12.50 coffee yesterday** into a transaction. It guesses the account and category from your history, and you check them before you save.-XX]",
+          "body": "[XX-Click **Quick Add** to open it. On a narrow screen, tap **+** instead.-XX]"
+        },
+        "quickAddLine": {
+          "title": "[XX-Type it the way you would say it-XX]",
+          "body": "[XX-Type a line such as **12.50 coffee yesterday**. Quick Add reads the amount, the payee and the date, guesses the account and category from your history, and shows what it found as chips under the line.-XX]",
           "links": {
             "tour": "[XX-Take the Quick Add tour-XX]"
           }
+        },
+        "closeQuickAdd": {
+          "title": "[XX-Check it, then save or cancel-XX]",
+          "body": "[XX-Click a chip to change it. **Save** records the transaction, and **Cancel** closes Quick Add without saving anything.-XX]"
         },
         "rules": {
           "title": "[XX-Let rules do the sorting-XX]",
@@ -222,23 +230,35 @@
             "guide": "[XX-Read about rules-XX]"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "[XX-Undo a mistake-XX]",
-          "body": "[XX-Press **Ctrl+Z** (**Cmd+Z** on a Mac) to undo your last change, and **Ctrl+Shift+Z** to redo it. The **clock button** in the header lists your recent changes, with **Undo** and **Redo**.-XX]",
+          "body": "[XX-Press **Ctrl+Z** (**Cmd+Z** on a Mac) to undo your last change, and **Ctrl+Shift+Z** to redo it. Click the **clock button** to see your recent changes.-XX]"
+        },
+        "history": {
+          "title": "[XX-Your recent changes-XX]",
+          "body": "[XX-Your changes are listed here, newest first. **Undo** and **Redo** step back and forward through them, as the keys do.-XX]",
           "links": {
             "guide": "[XX-Read about undo and redo-XX]"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "[XX-Find anything from anywhere-XX]",
-          "body": "[XX-Press **Ctrl+K** (**Cmd+K** on a Mac) to search your accounts, payees, categories, bills, reports, settings, transactions and this guide from one box. The **Help** menu lists every keyboard shortcut and offers a tour of the page you are on.-XX]",
+          "body": "[XX-Click **search** in the header to open the command palette. On a computer, **Ctrl+K** (**Cmd+K** on a Mac) opens it from any page.-XX]"
+        },
+        "searchBox": {
+          "title": "[XX-Type what you are looking for-XX]",
+          "body": "[XX-Try a payee, an account, a report such as **Net Worth**, or a setting such as **Currencies**. Results update as you type, and your transactions and this guide are searched too.-XX]",
           "links": {
             "guide": "[XX-Read about the command palette-XX]"
           }
         },
+        "closeSearch": {
+          "title": "[XX-Close the palette-XX]",
+          "body": "[XX-Click **esc** to close it for now. Outside this tour, the **Esc** key does the same.-XX]"
+        },
         "done": {
           "title": "[XX-You are all set-XX]",
-          "body": "[XX-That is it. More tours are in **Settings > Guided Tours**, and the **Help** menu opens the full guide at any time.-XX]"
+          "body": "[XX-That is it. Take this tour again, or any other, from **Guided Tours** here in Settings. The **Help** menu opens the full guide at any time.-XX]"
         }
       }
     }

@@ -8,6 +8,7 @@ import {
 } from './registry';
 import enMessages from '@/i18n/messages/en/tours.json';
 import { DOCS_LINKS } from '@/lib/docs-links';
+import { stepRequirements } from './step-requirements';
 
 function getNested(obj: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((acc, key) => {
@@ -125,7 +126,8 @@ describe('tour registry', () => {
         expect(target!.id).not.toBe(tour.id);
         if (target!.requiresData) {
           expect(
-            step.requires === target!.requiresData || tour.requiresData === target!.requiresData,
+            stepRequirements(step).includes(target!.requiresData) ||
+              tour.requiresData === target!.requiresData,
             `${tour.id}/${step.id} offers ${target!.id} without its ${target!.requiresData} gate`,
           ).toBe(true);
         }
