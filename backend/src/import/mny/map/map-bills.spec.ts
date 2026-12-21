@@ -735,6 +735,98 @@ describe("mapBills", () => {
       expect(result.bills).toEqual([]);
     });
 
+    it("advances an earlier segment at its own cadence when a later row changed it", () => {
+      // Weekly until occurrence 10, monthly from there: occurrence 4 is four
+      // weeks after the head, while the schedule imports monthly.
+      const result = mapBills(
+        input({
+          asOf: "2026-11-20",
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 90,
+                series: 90,
+                instance: 0,
+                frequency: 2,
+                nextDue: "2026-11-02",
+                maxInstances: -1,
+                nextUnpaidInstance: 4,
+                templateTransaction: 500,
+              }),
+              mnyBill({
+                handle: 91,
+                series: 90,
+                instance: 10,
+                frequency: 3,
+                nextDue: "2027-01-15",
+                maxInstances: -1,
+                templateTransaction: 500,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills[0]).toMatchObject({
+        frequency: "MONTHLY",
+        nextDueDate: "2026-11-30",
+      });
+    });
+
+    it("advances a one-cadence series at the cadence its dates show, not its code (issue #1150)", () => {
+      // The code reads every two months; the rows sit a year apart, so the
+      // schedule is yearly and occurrence 3 is a year after occurrence 2.
+      const everyTwoMonths = { frequency: 3, occurrencesPerUnit: 0.5 };
+      const result = mapBills(
+        input({
+          asOf: "2026-02-01",
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 95,
+                series: 95,
+                instance: 0,
+                nextDue: "2023-03-10",
+                maxInstances: -1,
+                nextUnpaidInstance: 3,
+                templateTransaction: 500,
+                ...everyTwoMonths,
+              }),
+              mnyBill({
+                handle: 96,
+                series: 95,
+                instance: 1,
+                nextDue: "2024-03-10",
+                maxInstances: -1,
+                templateTransaction: 500,
+                ...everyTwoMonths,
+              }),
+              mnyBill({
+                handle: 97,
+                series: 95,
+                instance: 2,
+                nextDue: "2025-03-10",
+                maxInstances: -1,
+                templateTransaction: 500,
+                ...everyTwoMonths,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills[0]).toMatchObject({
+        frequency: "YEARLY",
+        nextDueDate: "2026-03-10",
+      });
+    });
+
     it("keeps a month-end series on its own day through short months", () => {
       const monthEnd = (nextUnpaidInstance: number, asOf: string) =>
         mapBills(

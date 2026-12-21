@@ -478,10 +478,15 @@ function countedSchedule(instances: readonly MnyBill[]): SeriesSchedule | null {
   }
   const latest = seriesLatest(instances, head);
   const mapping = resolveSeriesFrequency(latest, instances);
-  // The segment advances at its own cadence: a later row that changed the
-  // frequency starts a segment of its own.
-  const step =
-    mapFrequency(segment.frequency, segment.occurrencesPerUnit) ?? mapping;
+  // The segment steps at the series' resolved cadence (the dates outrank the
+  // code, issue #1150) unless a later row changed the code: then the segment
+  // still runs at its own until that row.
+  const sameCode =
+    segment.frequency === latest.frequency &&
+    segment.occurrencesPerUnit === latest.occurrencesPerUnit;
+  const step = sameCode
+    ? mapping
+    : (mapFrequency(segment.frequency, segment.occurrencesPerUnit) ?? mapping);
   const due =
     step === null
       ? null
