@@ -138,76 +138,127 @@
       "steps": {
         "welcome": {
           "title": "[XX-Getting the most out of Monize-XX]",
-          "body": "[XX-These tips cover features and shortcuts that are easy to miss but save a lot of time. Where a tip has more to it, a link opens its guide or its own tour. Following a link ends this tour, and you can take it again from **Settings > Guided Tours**.-XX]"
+          "body": "[XX-This tour takes you to features and shortcuts that are easy to miss but save a lot of time, and lets you try each one. Nothing you type is saved unless you save it yourself. Where a tip has more to it, a link opens its guide or its own tour. Following a link ends this tour, and you can take it again from **Settings > Guided Tours**.-XX]"
         },
         "payeeLookup": {
           "title": "[XX-Fill in payee details for you-XX]",
-          "body": "[XX-**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. Turn it on in **Settings > Payee Lookup** with your own Google Places API key: Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.-XX]",
+          "body": "[XX-**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. This is where you turn it on: choose **Set up** under Google Places, enter your own Google Places API key, and switch on **Use Google Places for payee lookups**. Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.-XX]",
           "links": {
             "setup": "[XX-Set up Google Places-XX]"
           }
         },
         "emailReceipts": {
           "title": "[XX-Let your receipts write the details-XX]",
-          "body": "[XX-With **Email Receipts**, Monize reads the order confirmation emails in a mailbox you connect. It matches each email to the transaction that paid for it and proposes the line items, each with a category. The same emails also track your **deliveries**, so you can see what is still on its way.-XX]",
+          "body": "[XX-This is **Email Receipts**. Once you connect a mailbox, Monize reads your order confirmation emails, matches each one to the transaction that paid for it and proposes the line items, each with a category. The **Deliveries** tab uses the same emails to track what is still on its way. Open the tabs to look around.-XX]",
           "links": {
             "receiptsTour": "[XX-Take the Email Receipts tour-XX]",
             "deliveriesTour": "[XX-Take the Package Deliveries tour-XX]"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "[XX-Short codes for payees and categories-XX]",
-          "body": "[XX-Give a payee or a category an **abbreviation**, for example **hd** for Home Depot. Type it in the Payee or Category field and that entry is listed first, so **Enter** picks it. In Quick Add, **84.37 hd** is $84.37 at Home Depot. Add abbreviations on the payee or category form.-XX]",
+          "body": "[XX-A payee or a category can have an **abbreviation**, a short code that picks it as you type. Click **New Payee** to see where a payee's codes go.-XX]"
+        },
+        "payeeAbbreviations": {
+          "title": "[XX-A payee's abbreviations-XX]",
+          "body": "[XX-Type the payee's short codes here, up to ten, separated by commas: for example **hd** for Home Depot. Type one in the Payee field of a transaction and that payee is listed first, so **Enter** picks it. In Quick Add, **84.37 hd** is $84.37 at Home Depot. Try one now; nothing is saved unless you save the payee.-XX]",
           "links": {
             "guide": "[XX-Read about abbreviations-XX]"
           }
         },
+        "closePayee": {
+          "title": "[XX-Close the form to continue-XX]",
+          "body": "[XX-Close the payee form with **Cancel**, or save the payee, and the tour will move on.-XX]"
+        },
+        "openCategory": {
+          "title": "[XX-Categories take a code too-XX]",
+          "body": "[XX-Click **New Category** to see where a category's abbreviation goes.-XX]"
+        },
+        "categoryAbbreviation": {
+          "title": "[XX-A category's abbreviation-XX]",
+          "body": "[XX-A category takes one short code, for example **gr** for Groceries. Type it in the Category field of a transaction and that category is listed first. Each code names one payee or one category, never both.-XX]"
+        },
+        "closeCategory": {
+          "title": "[XX-Close the form to continue-XX]",
+          "body": "[XX-Close the category form with **Cancel**, or save the category, and the tour will move on.-XX]"
+        },
+        "openTransaction": {
+          "title": "[XX-Try it in a transaction-XX]",
+          "body": "[XX-The next tips are about entering transactions. Click **New Transaction** to open the form. You can close it without saving.-XX]"
+        },
         "typedDates": {
           "title": "[XX-Type a date the way you say it-XX]",
-          "body": "[XX-You do not have to type a date in your date format. Type **Feb 4** or **4 feb** in any date field and it changes to your format when you leave the field. A missing year, or a missing month when you type only a day, comes from the date already in the field, or from today when the field is empty.-XX]"
+          "body": "[XX-You do not have to type a date in your date format. Select the **Date** field, type **Apr 5** and press **Tab**: the date changes to your format when you leave the field. **5 apr** works too. A missing year comes from the date already in the field, or from today when the field is empty.-XX]",
+          "fallbackBody": "[XX-You do not have to type a date in your date format. Type **Apr 5** or **5 apr** in any date field and it changes to your format when you leave the field. A missing year, or a missing month when you type only a day, comes from the date already in the field, or from today when the field is empty.-XX]"
         },
         "dateKeys": {
           "title": "[XX-One key for common dates-XX]",
-          "body": "[XX-In a date field, press **T** for today, **M** or **H** for the first or last day of the month, and **Y** or **R** for the first or last day of the year. **+** and **-** move one day, and **Page Up** and **Page Down** move one month.-XX]",
+          "body": "[XX-Select the **Date** field again and press **T** for today. Then try **M** or **H** for the first or last day of the month, and **Y** or **R** for the first or last day of the year. **+** and **-** move one day, and **Page Up** and **Page Down** move one month.-XX]",
+          "fallbackBody": "[XX-In a date field, press **T** for today, **M** or **H** for the first or last day of the month, and **Y** or **R** for the first or last day of the year. **+** and **-** move one day, and **Page Up** and **Page Down** move one month.-XX]",
           "links": {
             "guide": "[XX-See all date shortcuts-XX]"
           }
         },
         "fasterEntry": {
           "title": "[XX-Fill a transaction from your history-XX]",
-          "body": "[XX-In a new transaction, the **clock button** beside the Payee field lists your recent transactions. Choose one to copy its payee, category, amount and tags. When you pick a payee, its usual category is filled in. The **calculator button** beside the Amount works out a total for you, for example **12.50+8.25**.-XX]"
+          "body": "[XX-The **clock button** beside the Payee field lists your recent transactions. Choose one to copy its payee, category, amount and tags. When you pick a payee, its usual category is filled in. The **calculator button** beside the Amount, just below, works out a total for you: try **12.50+8.25**.-XX]",
+          "fallbackBody": "[XX-In a new transaction, the **clock button** beside the Payee field lists your recent transactions. Choose one to copy its payee, category, amount and tags. When you pick a payee, its usual category is filled in. The **calculator button** beside the Amount works out a total for you, for example **12.50+8.25**.-XX]"
         },
-        "quickAdd": {
+        "closeTransaction": {
+          "title": "[XX-Close the form to continue-XX]",
+          "body": "[XX-Close the transaction form with **Cancel**, or save it, and the tour will move on.-XX]"
+        },
+        "openQuickAdd": {
           "title": "[XX-Record a transaction in one line-XX]",
-          "body": "[XX-**Quick Add** turns a line such as **12.50 coffee yesterday** into a transaction. It guesses the account and category from your history, and you check them before you save.-XX]",
+          "body": "[XX-Click **Quick Add** to open it. On a narrow screen, tap **+** instead.-XX]"
+        },
+        "quickAddLine": {
+          "title": "[XX-Type it the way you would say it-XX]",
+          "body": "[XX-Type a line such as **12.50 coffee yesterday**. Quick Add reads the amount, the payee and the date, guesses the account and category from your history, and shows what it found as chips under the line.-XX]",
           "links": {
             "tour": "[XX-Take the Quick Add tour-XX]"
           }
         },
+        "closeQuickAdd": {
+          "title": "[XX-Check it, then save or cancel-XX]",
+          "body": "[XX-Click a chip to change it. **Save** records the transaction, and **Cancel** closes Quick Add without saving anything.-XX]"
+        },
         "rules": {
           "title": "[XX-Let rules do the sorting-XX]",
-          "body": "[XX-A **rule** fills in the category, payee, description or tags of each transaction you create or import that matches its conditions. Open **Tools > Rules** to make one, test it on your existing transactions, and run it on them.-XX]",
+          "body": "[XX-This is **Tools > Rules**. A **rule** fills in the category, payee, description or tags of each transaction you create or import that matches its conditions. Choose **Create rule** to make one, test it on your existing transactions, and run it on them.-XX]",
           "links": {
             "guide": "[XX-Read about rules-XX]"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "[XX-Undo a mistake-XX]",
-          "body": "[XX-Press **Ctrl+Z** (**Cmd+Z** on a Mac) to undo your last change, and **Ctrl+Shift+Z** to redo it. The **clock button** in the header lists your recent changes, with **Undo** and **Redo**.-XX]",
+          "body": "[XX-Press **Ctrl+Z** (**Cmd+Z** on a Mac) to undo your last change, and **Ctrl+Shift+Z** to redo it. Click the **clock button** to see your recent changes.-XX]"
+        },
+        "history": {
+          "title": "[XX-Your recent changes-XX]",
+          "body": "[XX-Your changes are listed here, newest first. **Undo** and **Redo** step back and forward through them, as the keys do.-XX]",
           "links": {
             "guide": "[XX-Read about undo and redo-XX]"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "[XX-Find anything from anywhere-XX]",
-          "body": "[XX-Press **Ctrl+K** (**Cmd+K** on a Mac) to search your accounts, payees, categories, bills, reports, settings, transactions and this guide from one box. The **Help** menu lists every keyboard shortcut and offers a tour of the page you are on.-XX]",
+          "body": "[XX-Click **Search or jump to** in the header to open the command palette. On a computer, **Ctrl+K** (**Cmd+K** on a Mac) opens it from any page.-XX]"
+        },
+        "searchBox": {
+          "title": "[XX-Type what you are looking for-XX]",
+          "body": "[XX-Try a payee, an account, a report such as **Net Worth**, or a setting such as **Currencies**. Results update as you type, and your transactions and this guide are searched too.-XX]",
           "links": {
             "guide": "[XX-Read about the command palette-XX]"
           }
         },
+        "closeSearch": {
+          "title": "[XX-Close the palette-XX]",
+          "body": "[XX-Click **esc** to close it for now. Outside this tour, the **Esc** key does the same.-XX]"
+        },
         "done": {
           "title": "[XX-You are all set-XX]",
-          "body": "[XX-That is it. More tours are in **Settings > Guided Tours**, and the **Help** menu opens the full guide at any time.-XX]"
+          "body": "[XX-That is it. Take this tour again, or any other, from **Guided Tours** here in Settings. The **Help** menu opens the full guide at any time.-XX]"
         }
       }
     }

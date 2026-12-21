@@ -126,6 +126,9 @@ export function GooglePlacesConfigModal({
       padding="md"
       maxWidth="lg"
       pushHistory
+      // Opened from the "Getting the most" tour's Payee Lookup step too, so it
+      // sits above the tour overlay (spotlight z-[60]) and stays usable.
+      elevated
     >
       <form onSubmit={submit} className="space-y-4">
         <div>

@@ -58,17 +58,46 @@ function isReplayable(step: TourStep, pathname: string): boolean {
   return step.anchorId === null || !!findTourAnchor(step.anchorId);
 }
 
+/** Whether a step with a route is shown on `pathname` (the engine's own test). */
+function isOnStepRoute(step: TourStep, pathname: string): boolean {
+  if (step.routeMatch) return pathname.startsWith(step.routeMatch);
+  return pathname === step.route;
+}
+
+/**
+ * Whether the current step sits inside transient UI that is still open: a
+ * `skipOnBack` step whose anchor (a field of a form, the form's buttons) is
+ * mounted. That UI is usually a `pushHistory` modal.
+ */
+function isInsideOpenTransientUi(step: TourStep | undefined): boolean {
+  return !!step?.skipOnBack && step.anchorId !== null && !!findTourAnchor(step.anchorId);
+}
+
 /**
  * The step Back should land on, or null when nothing behind the current step
  * can be replayed (so Back is not offered at all).
+ *
+ * While the current step is inside an open form, Back never leaves the page:
+ * the step that opened the form is not replayable (its appear target is on
+ * screen), and walking past it onto a step on another route would push that
+ * route while the form is still mounted. Unmounting a `pushHistory` modal
+ * calls `history.back()`, which undoes the push, and the engine is left
+ * waiting for a route it never reaches. So from inside a form Back stops at
+ * the first step on another route, and is not offered if nothing on this page
+ * comes before it.
  */
 export function backTargetIndex(
   steps: readonly TourStep[],
   stepIndex: number,
   pathname: string = currentPathname(),
 ): number | null {
+  const stayOnPage = isInsideOpenTransientUi(steps[stepIndex]);
   for (let i = stepIndex - 1; i >= 0; i -= 1) {
-    if (isReplayable(steps[i], pathname)) return i;
+    const step = steps[i];
+    if (stayOnPage && (step.route || step.routeMatch) && !isOnStepRoute(step, pathname)) {
+      return null;
+    }
+    if (isReplayable(step, pathname)) return i;
   }
   return null;
 }

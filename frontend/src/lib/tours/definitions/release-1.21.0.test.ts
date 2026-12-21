@@ -24,6 +24,7 @@ const allMet = {
   accountsExist: true,
   securitiesExist: true,
   ownerView: true,
+  ownerSettings: true,
 };
 
 describe('1.21 release tours', () => {
@@ -130,7 +131,7 @@ describe('command palette tour', () => {
     expect(step('welcome')?.skipOnMobile).toBeUndefined();
     expect(step('done')?.skipOnMobile).toBeUndefined();
     expect(tour.requiresData).toBeUndefined();
-    expect(isTourOfferable(tour, { ...allMet, ownerView: false })).toBe(true);
+    expect(isTourOfferable(tour, { ...allMet, ownerView: false, ownerSettings: false })).toBe(true);
   });
 });
 
@@ -216,7 +217,7 @@ describe('dashboard edit tour', () => {
   it('is owner-only: a delegate dashboard has no gear', () => {
     expect(tour.requiresData).toBe('ownerView');
     expect(isTourOfferable(tour, allMet)).toBe(true);
-    expect(isTourOfferable(tour, { ...allMet, ownerView: false })).toBe(false);
+    expect(isTourOfferable(tour, { ...allMet, ownerView: false, ownerSettings: false })).toBe(false);
   });
 });
 

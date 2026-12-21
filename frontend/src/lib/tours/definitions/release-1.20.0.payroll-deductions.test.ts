@@ -99,8 +99,8 @@ describe('payroll deductions release tour', () => {
   it('is owner-only: Taxes and every payroll deductions route refuse a delegate', () => {
     expect(tour.requiresData).toBe('ownerView');
     const base = { transactionEntry: true, accountsExist: true, securitiesExist: true };
-    expect(isTourOfferable(tour, { ...base, ownerView: true })).toBe(true);
-    expect(isTourOfferable(tour, { ...base, ownerView: false })).toBe(false);
+    expect(isTourOfferable(tour, { ...base, ownerView: true, ownerSettings: true })).toBe(true);
+    expect(isTourOfferable(tour, { ...base, ownerView: false, ownerSettings: false })).toBe(false);
   });
 });
 

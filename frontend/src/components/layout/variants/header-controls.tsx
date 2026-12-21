@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeftIcon, ArrowRightIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import type { StyleVariants } from '@/hooks/useUiStyle';
 
 /**
@@ -23,6 +24,12 @@ import type { StyleVariants } from '@/hooks/useUiStyle';
  * Money's navigation bar had.
  */
 
+/**
+ * The guided tours' anchor for the search slot, spread on whichever trigger
+ * the style draws, so a tour can point at search in every style.
+ */
+const HEADER_SEARCH_ANCHOR = tourAnchor(TOUR_ANCHORS.headerSearch);
+
 /** The search slot takes no props: every style opens the same palette. */
 export type HeaderSearchSlotProps = Record<never, never>;
 
@@ -37,6 +44,7 @@ function SearchIconTrigger() {
   return (
     <button
       type="button"
+      {...HEADER_SEARCH_ANCHOR}
       onClick={() => useCommandPaletteStore.getState().openPalette()}
       aria-keyshortcuts="Control+K Meta+K"
       className={`ui-search-trigger rounded-md p-2 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100 ${HOVER_ROW_ON_PAGE} focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
@@ -63,6 +71,7 @@ function PaletteTrigger({ variant }: { variant: 'folio' | 'pebble' }) {
   return (
     <button
       type="button"
+      {...HEADER_SEARCH_ANCHOR}
       onClick={() => useCommandPaletteStore.getState().openPalette()}
       aria-keyshortcuts="Control+K Meta+K"
       className={

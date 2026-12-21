@@ -13,6 +13,7 @@ import { findTourAnchor } from '@/lib/tours/anchors';
 import { getTourById } from '@/lib/tours/registry';
 import type { TourStepLink } from '@/lib/tours/types';
 import { backTargetIndex, isStepReachable } from '@/lib/tours/navigation';
+import { stepRequirementsMet } from '@/lib/tours/step-requirements';
 import {
   resolveTourRequirements,
   type TourRequirementMap,
@@ -145,8 +146,7 @@ export function TourHost() {
   // omission is deliberate, so it must not trigger the degraded-tour outro.
   useEffect(() => {
     if (!active || showingOutro || !requirements) return;
-    const requirement = active.steps[active.stepIndex]?.requires;
-    if (requirement && !requirements[requirement]) omit();
+    if (!stepRequirementsMet(active.steps[active.stepIndex], requirements)) omit();
   }, [active, showingOutro, requirements, omit]);
 
   // Load progress once when authenticated.
@@ -173,8 +173,7 @@ export function TourHost() {
     // below -- would race that removal, and a deliberate omission would be
     // reported as a degraded tour. Also waits while the lookup is unresolved,
     // rather than navigating somewhere the user may not be going.
-    const requirement = s.requires;
-    if (requirement && requirements?.[requirement] !== true) return;
+    if (!stepRequirementsMet(s, requirements)) return;
     // Route-agnostic step (no route/routeMatch): show it wherever we are.
     if (!s.route && !s.routeMatch) {
       setPhase('waiting-anchor');

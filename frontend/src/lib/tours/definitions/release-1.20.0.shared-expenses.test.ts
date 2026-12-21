@@ -10,12 +10,13 @@ describe('shared expenses walkthrough', () => {
     expect(getTourById(tour.id)).toBe(tour);
     const requirements = {
       ownerView: true,
+      ownerSettings: true,
       accountsExist: false,
       transactionEntry: false,
       securitiesExist: false,
     };
     expect(isTourOfferable(tour, requirements)).toBe(true);
-    expect(isTourOfferable(tour, { ...requirements, ownerView: false })).toBe(false);
+    expect(isTourOfferable(tour, { ...requirements, ownerView: false, ownerSettings: false })).toBe(false);
     expect(isTourOfferable(tour, null)).toBe(false);
   });
 

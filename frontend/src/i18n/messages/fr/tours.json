@@ -138,76 +138,127 @@
       "steps": {
         "welcome": {
           "title": "Tirer le meilleur parti de Monize",
-          "body": "Ces astuces présentent des fonctions et des raccourcis faciles à manquer, mais qui font gagner beaucoup de temps. Quand une astuce va plus loin, un lien ouvre son guide ou sa propre visite. Suivre un lien met fin à cette visite, et vous pouvez la refaire depuis **Paramètres > Visites guidées**."
+          "body": "Cette visite vous emmène vers des fonctions et des raccourcis faciles à manquer mais qui font gagner beaucoup de temps, et vous permet d'essayer chacun d'eux. Rien de ce que vous tapez n'est enregistré, sauf si vous l'enregistrez vous-même. Quand une astuce va plus loin, un lien ouvre son guide ou sa propre visite. Suivre un lien met fin à cette visite, et vous pouvez la refaire depuis **Paramètres > Visites guidées**."
         },
         "payeeLookup": {
           "title": "Remplir les détails des bénéficiaires à votre place",
-          "body": "La **Recherche de bénéficiaires** trouve le site web, l'adresse et le numéro de téléphone d'un bénéficiaire, pour que vous n'ayez pas à les saisir. Activez-la dans **Paramètres > Recherche de bénéficiaires** avec votre propre clé d'API Google Places. L'offre gratuite de Google permet **1 000 recherches par mois**, et Monize s'arrête à cette limite par défaut, donc vous restez dans le quota gratuit. Un fournisseur d'IA peut aussi répondre aux recherches, et peut même trouver une adresse e-mail.",
+          "body": "La **Recherche de bénéficiaires** trouve le site web, l'adresse et le numéro de téléphone d'un bénéficiaire, pour que vous n'ayez pas à les saisir. C'est ici que vous l'activez : choisissez **Configurer** sous Google Places, saisissez votre propre clé d'API Google Places et activez **Utiliser Google Places pour la recherche de bénéficiaires**. L'offre gratuite de Google permet **1 000 recherches par mois**, et Monize s'arrête à cette limite par défaut, donc vous restez dans le quota gratuit. Un fournisseur d'IA peut aussi répondre aux recherches, et peut même trouver une adresse e-mail.",
           "links": {
             "setup": "Configurer Google Places"
           }
         },
         "emailReceipts": {
           "title": "Laissez vos reçus écrire les détails",
-          "body": "Avec **Reçus par e-mail**, Monize lit les e-mails de confirmation de commande d'une boîte aux lettres que vous connectez. Il associe chaque e-mail à la transaction qui l'a payé et propose les lignes de la commande, chacune avec une catégorie. Les mêmes e-mails suivent aussi vos **livraisons**, pour que vous voyiez ce qui est encore en route.",
+          "body": "Voici **Reçus par e-mail**. Une fois une boîte aux lettres connectée, Monize lit vos e-mails de confirmation de commande, associe chacun à la transaction qui l'a payé et propose les lignes de la commande, chacune avec une catégorie. L'onglet **Livraisons** utilise les mêmes e-mails pour suivre ce qui est encore en route. Ouvrez les onglets pour jeter un œil.",
           "links": {
             "receiptsTour": "Faire la visite Reçus par e-mail",
             "deliveriesTour": "Faire la visite Livraisons de colis"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "Des codes courts pour les bénéficiaires et les catégories",
-          "body": "Donnez une **abréviation** à un bénéficiaire ou à une catégorie, par exemple **hd** pour Home Depot. Tapez-la dans le champ Bénéficiaire ou Catégorie et cette entrée apparaît en premier, donc **Enter** la choisit. Dans l'ajout rapide, **84.37 hd** signifie 84,37 $ chez Home Depot. Ajoutez des abréviations dans le formulaire du bénéficiaire ou de la catégorie.",
+          "body": "Un bénéficiaire ou une catégorie peut avoir une **abréviation**, un code court qui le sélectionne pendant que vous tapez. Cliquez sur **Nouveau bénéficiaire** pour voir où vont les codes d'un bénéficiaire."
+        },
+        "payeeAbbreviations": {
+          "title": "Les abréviations d'un bénéficiaire",
+          "body": "Tapez ici les codes courts du bénéficiaire, jusqu'à dix, séparés par des virgules : par exemple **hd** pour Home Depot. Tapez-en un dans le champ Bénéficiaire d'une transaction et ce bénéficiaire apparaît en premier, donc **Entrée** le sélectionne. Dans l'ajout rapide, **84.37 hd** correspond à $84.37 chez Home Depot. Essayez maintenant ; rien n'est enregistré tant que vous n'enregistrez pas le bénéficiaire.",
           "links": {
             "guide": "En savoir plus sur les abréviations"
           }
         },
+        "closePayee": {
+          "title": "Fermez le formulaire pour continuer",
+          "body": "Fermez le formulaire du bénéficiaire avec **Annuler**, ou enregistrez le bénéficiaire, et la visite continuera."
+        },
+        "openCategory": {
+          "title": "Les catégories aussi ont un code",
+          "body": "Cliquez sur **Nouvelle catégorie** pour voir où va l'abréviation d'une catégorie."
+        },
+        "categoryAbbreviation": {
+          "title": "L'abréviation d'une catégorie",
+          "body": "Une catégorie a un seul code court, par exemple **co** pour Courses. Tapez-le dans le champ Catégorie d'une transaction et cette catégorie apparaît en premier. Chaque code désigne un bénéficiaire ou une catégorie, jamais les deux."
+        },
+        "closeCategory": {
+          "title": "Fermez le formulaire pour continuer",
+          "body": "Fermez le formulaire de la catégorie avec **Annuler**, ou enregistrez la catégorie, et la visite continuera."
+        },
+        "openTransaction": {
+          "title": "Essayez dans une transaction",
+          "body": "Les astuces suivantes concernent la saisie des transactions. Cliquez sur **Nouvelle transaction** pour ouvrir le formulaire. Vous pouvez le fermer sans enregistrer."
+        },
         "typedDates": {
           "title": "Tapez une date comme vous la dites",
-          "body": "Vous n'avez pas besoin de taper une date dans votre format de date. Tapez **4 oct** ou **oct 4** dans n'importe quel champ de date, et elle passe à votre format quand vous quittez le champ. Une année manquante, ou un mois manquant quand vous tapez seulement un jour, vient de la date déjà présente dans le champ, ou d'aujourd'hui si le champ est vide."
+          "body": "Vous n'avez pas besoin de taper une date dans votre format de date. Sélectionnez le champ **Date**, tapez **Apr 5** (le mois en anglais) et appuyez sur **Tab** : la date passe à votre format quand vous quittez le champ. **5 apr** fonctionne aussi. Une année manquante vient de la date déjà présente dans le champ, ou d'aujourd'hui si le champ est vide.",
+          "fallbackBody": "Vous n'avez pas besoin de taper une date dans votre format de date. Tapez **5 apr** ou **Apr 5** dans n'importe quel champ de date, et elle passe à votre format quand vous quittez le champ. Une année manquante, ou un mois manquant quand vous tapez seulement un jour, vient de la date déjà présente dans le champ, ou d'aujourd'hui si le champ est vide."
         },
         "dateKeys": {
           "title": "Une touche pour les dates courantes",
-          "body": "Dans un champ de date, appuyez sur **T** pour aujourd'hui, **M** ou **H** pour le premier ou le dernier jour du mois, et **Y** ou **R** pour le premier ou le dernier jour de l'année. **+** et **-** avancent ou reculent d'un jour, et **Page Up** et **Page Down** d'un mois.",
+          "body": "Sélectionnez à nouveau le champ **Date** et appuyez sur **T** pour aujourd'hui. Essayez ensuite **M** ou **H** pour le premier ou le dernier jour du mois, et **Y** ou **R** pour le premier ou le dernier jour de l'année. **+** et **-** avancent ou reculent d'un jour, et **Page Up** et **Page Down** d'un mois.",
+          "fallbackBody": "Dans un champ de date, appuyez sur **T** pour aujourd'hui, **M** ou **H** pour le premier ou le dernier jour du mois, et **Y** ou **R** pour le premier ou le dernier jour de l'année. **+** et **-** avancent ou reculent d'un jour, et **Page Up** et **Page Down** d'un mois.",
           "links": {
             "guide": "Voir tous les raccourcis de date"
           }
         },
         "fasterEntry": {
           "title": "Remplir une transaction depuis votre historique",
-          "body": "Dans une nouvelle transaction, le **bouton en forme d'horloge** à côté du champ Bénéficiaire liste vos transactions récentes. Choisissez-en une pour copier son bénéficiaire, sa catégorie, son montant et ses étiquettes. Quand vous choisissez un bénéficiaire, sa catégorie habituelle est remplie. Le **bouton calculatrice** à côté du Montant calcule un total pour vous, par exemple **12.50+8.25**."
+          "body": "Le **bouton en forme d'horloge** à côté du champ Bénéficiaire liste vos transactions récentes. Choisissez-en une pour copier son bénéficiaire, sa catégorie, son montant et ses étiquettes. Quand vous choisissez un bénéficiaire, sa catégorie habituelle est remplie. Le **bouton calculatrice** à côté du Montant, juste en dessous, calcule un total pour vous : essayez **12.50+8.25**.",
+          "fallbackBody": "Dans une nouvelle transaction, le **bouton en forme d'horloge** à côté du champ Bénéficiaire liste vos transactions récentes. Choisissez-en une pour copier son bénéficiaire, sa catégorie, son montant et ses étiquettes. Quand vous choisissez un bénéficiaire, sa catégorie habituelle est remplie. Le **bouton calculatrice** à côté du Montant calcule un total pour vous, par exemple **12.50+8.25**."
         },
-        "quickAdd": {
+        "closeTransaction": {
+          "title": "Fermez le formulaire pour continuer",
+          "body": "Fermez le formulaire de la transaction avec **Annuler**, ou enregistrez-la, et la visite continuera."
+        },
+        "openQuickAdd": {
           "title": "Saisir une transaction en une ligne",
-          "body": "L'**ajout rapide** transforme une ligne comme **12.50 café hier** en transaction. Il devine le compte et la catégorie à partir de votre historique, et vous les vérifiez avant d'enregistrer.",
+          "body": "Cliquez sur **Ajout rapide** pour l'ouvrir. Sur un écran étroit, touchez plutôt **+**."
+        },
+        "quickAddLine": {
+          "title": "Tapez-la comme vous la diriez",
+          "body": "Tapez une ligne comme **12.50 coffee yesterday**. L'ajout rapide lit le montant, le bénéficiaire et la date, devine le compte et la catégorie à partir de votre historique, et affiche ce qu'il a trouvé sous forme de puces sous la ligne.",
           "links": {
             "tour": "Faire la visite Ajout rapide"
           }
         },
+        "closeQuickAdd": {
+          "title": "Vérifiez, puis enregistrez ou annulez",
+          "body": "Cliquez sur une puce pour la modifier. **Enregistrer** enregistre la transaction, et **Annuler** ferme l'ajout rapide sans rien enregistrer."
+        },
         "rules": {
           "title": "Laissez les règles faire le tri",
-          "body": "Une **règle** remplit la catégorie, le bénéficiaire, la description ou les étiquettes de chaque transaction que vous créez ou importez et qui remplit ses conditions. Ouvrez **Outils > Règles** pour en créer une, la tester sur vos transactions existantes et l'appliquer à celles-ci.",
+          "body": "Voici **Outils > Règles**. Une **règle** remplit la catégorie, le bénéficiaire, la description ou les étiquettes de chaque transaction que vous créez ou importez et qui correspond à ses conditions. Choisissez **Créer une règle** pour en créer une, testez-la sur vos transactions existantes, puis appliquez-la à celles-ci.",
           "links": {
             "guide": "En savoir plus sur les règles"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Annuler une erreur",
-          "body": "Appuyez sur **Ctrl+Z** (**Cmd+Z** sur un Mac) pour annuler votre dernière modification, et sur **Ctrl+Shift+Z** pour la rétablir. Le **bouton en forme d'horloge** dans l'en-tête liste vos modifications récentes, avec **Annuler** et **Rétablir**.",
+          "body": "Appuyez sur **Ctrl+Z** (**Cmd+Z** sur un Mac) pour annuler votre dernière modification, et sur **Ctrl+Shift+Z** pour la rétablir. Cliquez sur le **bouton en forme d'horloge** pour voir vos modifications récentes."
+        },
+        "history": {
+          "title": "Vos modifications récentes",
+          "body": "Vos modifications sont listées ici, de la plus récente à la plus ancienne. **Annuler** et **Rétablir** les parcourent en arrière et en avant, comme les touches.",
           "links": {
             "guide": "En savoir plus sur annuler et rétablir"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Tout trouver depuis n'importe où",
-          "body": "Appuyez sur **Ctrl+K** (**Cmd+K** sur un Mac) pour rechercher dans vos comptes, bénéficiaires, catégories, factures, rapports, paramètres, transactions et ce guide depuis une seule zone. Le menu **Aide** liste tous les raccourcis clavier et propose une visite de la page où vous êtes.",
+          "body": "Cliquez sur **Rechercher ou aller à** dans l'en-tête pour ouvrir la palette de commandes. Sur un ordinateur, **Ctrl+K** (**Cmd+K** sur un Mac) l'ouvre depuis n'importe quelle page."
+        },
+        "searchBox": {
+          "title": "Saisissez ce que vous cherchez",
+          "body": "Essayez un bénéficiaire, un compte, un rapport comme **Valeur nette** ou un paramètre comme **Devises**. Les résultats se mettent à jour pendant la saisie, et vos transactions ainsi que ce guide sont aussi recherchés.",
           "links": {
             "guide": "En savoir plus sur la palette de commandes"
           }
         },
+        "closeSearch": {
+          "title": "Fermer la palette",
+          "body": "Cliquez sur **esc** pour la fermer pour l'instant. En dehors de cette visite, la touche **Esc** fait la même chose."
+        },
         "done": {
           "title": "Vous êtes prêt",
-          "body": "C'est tout. D'autres visites se trouvent dans **Paramètres > Visites guidées**, et le menu **Aide** ouvre le guide complet à tout moment."
+          "body": "C'est tout. Refaites cette visite, ou une autre, depuis **Visites guidées** ici dans les Paramètres. Le menu **Aide** ouvre le guide complet à tout moment."
         }
       }
     }

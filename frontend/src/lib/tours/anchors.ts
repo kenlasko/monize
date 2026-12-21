@@ -45,6 +45,12 @@ export const TOUR_ANCHORS = {
   helpPanel: 'help-panel',
   helpPanelToolbar: 'help-panel-toolbar',
 
+  // Header: the search trigger that opens the command palette (every UI
+  // style's), and the Action History clock with its panel
+  headerSearch: 'header-search',
+  actionHistoryButton: 'action-history-button',
+  actionHistoryPanel: 'action-history-panel',
+
   // Command palette (Ctrl/Cmd+K)
   commandPaletteInput: 'command-palette-input',
   commandPaletteResults: 'command-palette-results',
@@ -203,6 +209,19 @@ export const TOUR_ANCHORS = {
   retirementPlanLimits: 'retirement-plan-limits',
   retirementPlanKinds: 'retirement-plan-kinds',
   retirementPlanFormActions: 'retirement-plan-form-actions',
+
+  // "Getting the most out of Monize": the Settings page's Payee Lookup section
+  // (its wrapper, drawn before the section's settings load, and never in the
+  // demo), the Payees page's New Payee button, the payee form's abbreviations
+  // field and buttons, and the category form's abbreviation field. The
+  // category form's New button and buttons are the tax reporting anchors above.
+  // Its last step points at the Settings page's Guided Tours card.
+  settingsPayeeLookup: 'settings-payee-lookup',
+  settingsToursCard: 'settings-tours-card',
+  payeesNewButton: 'payees-new-button',
+  payeeAbbreviations: 'payee-abbreviations',
+  payeeFormActions: 'payee-form-actions',
+  categoryAbbreviation: 'category-abbreviation',
 } as const;
 
 export type TourAnchorId = (typeof TOUR_ANCHORS)[keyof typeof TOUR_ANCHORS];

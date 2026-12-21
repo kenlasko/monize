@@ -95,6 +95,58 @@ describe('backTargetIndex', () => {
   });
 });
 
+describe('backTargetIndex from inside an open form', () => {
+  /** Two pages, each with a form opened by the reader. */
+  const TWO_FORMS: readonly TourStep[] = [
+    {
+      id: 'openPayee',
+      route: '/payees',
+      anchorId: TOUR_ANCHORS.payeesNewButton,
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.payeeAbbreviations },
+    },
+    {
+      id: 'payeeField',
+      route: '/payees',
+      anchorId: TOUR_ANCHORS.payeeAbbreviations,
+      skipOnBack: true,
+    },
+    { id: 'transactionsIntro', route: '/transactions', anchorId: null },
+    {
+      id: 'openTransaction',
+      route: '/transactions',
+      anchorId: TOUR_ANCHORS.transactionsNewButton,
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.transactionForm },
+    },
+    {
+      id: 'dateField',
+      route: '/transactions',
+      anchorId: TOUR_ANCHORS.transactionAccountDate,
+      skipOnBack: true,
+    },
+  ];
+
+  it('never lands on a step on another page while the form is open', () => {
+    // Without the rule Back would walk past "open the form" (its target is on
+    // screen) and "payeeField" (its form is gone) to "openPayee" on /payees,
+    // pushing a route while a pushHistory modal is mounted.
+    const noIntro = TWO_FORMS.filter((s) => s.id !== 'transactionsIntro');
+    mountAnchor(TOUR_ANCHORS.transactionForm);
+    mountAnchor(TOUR_ANCHORS.transactionAccountDate);
+    expect(backTargetIndex(noIntro, 3, '/transactions')).toBeNull();
+  });
+
+  it('still steps back to an earlier step on the same page', () => {
+    mountAnchor(TOUR_ANCHORS.transactionForm);
+    mountAnchor(TOUR_ANCHORS.transactionAccountDate);
+    expect(backTargetIndex(TWO_FORMS, 4, '/transactions')).toBe(2);
+  });
+
+  it('leaves the page again once the form is closed', () => {
+    // No anchor mounted: the reader closed the form, so the rule does not apply.
+    expect(backTargetIndex(TWO_FORMS, 2, '/transactions')).toBe(0);
+  });
+});
+
 describe('isStepReachable', () => {
   it('can reach any step that does not pin a dynamic route', () => {
     expect(

@@ -8,6 +8,7 @@ import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
 import { useTourStore } from '@/store/tourStore';
 import { INTRO_TOUR } from '@/lib/tours/registry';
 import { QUICK_ADD_TOUR } from '@/lib/tours/definitions/quick-add';
+import { GETTING_THE_MOST_TOUR } from '@/lib/tours/definitions/getting-the-most';
 import { TOUR_ANCHORS } from '@/lib/tours/anchors';
 import { TRANSACTION_SORT_STORAGE_KEY } from '@/lib/transaction-sort';
 import { useDensityStore } from '@/store/densityStore';
@@ -5277,6 +5278,34 @@ describe('TransactionsPage Quick Add', () => {
         action?.run();
       });
       expect(screen.getByTestId('dynamic-quick-add')).toBeInTheDocument();
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+      restore();
+      mockPreferences.value = undefined;
+    }
+  });
+
+  it('runs Quick Add from the + only on the step of another tour that opens it', async () => {
+    // "Getting the most" walks the New Transaction form from the + on one
+    // step and opens Quick Add from it on another.
+    mockPreferences.value = { ...DEFAULT_MOCK_PREFERENCES, viewDefaults: { mobileAddOpens: 'fullForm' } };
+    const restore = withTabBar();
+    useTourStore.getState().startTour(GETTING_THE_MOST_TOUR);
+    const goTo = (id: string) =>
+      act(() => {
+        const active = useTourStore.getState().active!;
+        useTourStore.setState({
+          active: { ...active, stepIndex: active.steps.findIndex((s) => s.id === id) },
+        });
+      });
+    try {
+      goTo('openTransaction');
+      await renderPage();
+      expect(useMobileAddActionStore.getState().action?.label).toBe('New Transaction');
+      goTo('openQuickAdd');
+      const action = useMobileAddActionStore.getState().action;
+      expect(action?.label).toBe('Quick Add');
+      expect(action?.tourAnchor).toBe(TOUR_ANCHORS.quickAddButton);
     } finally {
       act(() => useTourStore.setState({ active: null }));
       restore();

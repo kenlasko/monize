@@ -12,6 +12,7 @@ vi.mock('@/lib/investments', () => ({
 
 import { resolveTourRequirements, isTourOfferable } from './requirements';
 import { useAuthStore } from '@/store/authStore';
+import { useDemoStore } from '@/store/demoStore';
 import type { TourDefinition } from './types';
 
 function tour(overrides: Partial<TourDefinition> = {}): TourDefinition {
@@ -27,6 +28,7 @@ function tour(overrides: Partial<TourDefinition> = {}): TourDefinition {
 describe('resolveTourRequirements', () => {
   beforeEach(() => {
     useAuthStore.setState({ actingAsUserId: null });
+    useDemoStore.setState({ isDemoMode: false });
     getAllAccounts.mockReset().mockResolvedValue([]);
     getSecurities.mockReset().mockResolvedValue([]);
   });
@@ -40,6 +42,7 @@ describe('resolveTourRequirements', () => {
       accountsExist: true,
       securitiesExist: true,
       ownerView: true,
+      ownerSettings: true,
     });
   });
 
@@ -48,6 +51,16 @@ describe('resolveTourRequirements', () => {
 
     await expect(resolveTourRequirements()).resolves.toMatchObject({
       ownerView: false,
+      ownerSettings: false,
+    });
+  });
+
+  it('reports the demo as having no owner-only Settings sections', async () => {
+    useDemoStore.setState({ isDemoMode: true });
+
+    await expect(resolveTourRequirements()).resolves.toMatchObject({
+      ownerView: true,
+      ownerSettings: false,
     });
   });
 
@@ -60,6 +73,7 @@ describe('resolveTourRequirements', () => {
       accountsExist: true,
       securitiesExist: false,
       ownerView: true,
+      ownerSettings: true,
     });
   });
 
@@ -134,6 +148,7 @@ describe('resolveTourRequirements', () => {
       accountsExist: true,
       securitiesExist: false,
       ownerView: true,
+      ownerSettings: true,
     });
   });
 
@@ -161,6 +176,7 @@ describe('isTourOfferable', () => {
         accountsExist: true,
         securitiesExist: true,
         ownerView: true,
+        ownerSettings: true,
       }),
     ).toBe(true);
   });
@@ -172,6 +188,7 @@ describe('isTourOfferable', () => {
         accountsExist: true,
         securitiesExist: false,
         ownerView: true,
+        ownerSettings: true,
       }),
     ).toBe(false);
   });
@@ -190,6 +207,7 @@ describe('isTourOfferable', () => {
         accountsExist: false,
         securitiesExist: true,
         ownerView: true,
+        ownerSettings: true,
       }),
     ).toBe(false);
   });
@@ -200,6 +218,7 @@ describe('isTourOfferable', () => {
       accountsExist: true,
       securitiesExist: true,
       ownerView: false,
+      ownerSettings: false,
     };
     expect(
       isTourOfferable(tour({ requiresData: 'ownerView' }), requirements),
@@ -208,6 +227,7 @@ describe('isTourOfferable', () => {
       isTourOfferable(tour({ requiresData: 'ownerView' }), {
         ...requirements,
         ownerView: true,
+        ownerSettings: true,
       }),
     ).toBe(true);
   });

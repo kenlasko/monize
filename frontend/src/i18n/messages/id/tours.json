@@ -138,76 +138,127 @@
       "steps": {
         "welcome": {
           "title": "Memaksimalkan Monize",
-          "body": "Tips ini membahas fitur dan pintasan yang mudah terlewat tetapi sangat menghemat waktu. Jika sebuah tip punya penjelasan lebih, tautan membuka panduannya atau turnya sendiri. Membuka tautan mengakhiri tur ini, dan Anda bisa mengikutinya lagi dari **Pengaturan > Tur Berpandu**."
+          "body": "Tur ini membawa Anda ke fitur dan pintasan yang mudah terlewat tetapi sangat menghemat waktu, dan memungkinkan Anda mencoba masing-masing. Apa pun yang Anda ketik tidak disimpan kecuali Anda sendiri yang menyimpannya. Jika sebuah tips punya penjelasan lebih lanjut, sebuah tautan membuka panduannya atau turnya sendiri. Membuka tautan akan mengakhiri tur ini, dan Anda bisa mengikutinya lagi dari **Pengaturan > Tur Berpandu**."
         },
         "payeeLookup": {
           "title": "Isi detail penerima untuk Anda",
-          "body": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Aktifkan di **Pengaturan > Pencarian penerima** dengan kunci API Google Places milik Anda. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
+          "body": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Di sinilah Anda mengaktifkannya: pilih **Siapkan** di bawah Google Places, masukkan kunci API Google Places milik Anda, lalu aktifkan **Gunakan Google Places untuk pencarian penerima**. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
           "links": {
             "setup": "Siapkan Google Places"
           }
         },
         "emailReceipts": {
           "title": "Biarkan struk mengisi detailnya",
-          "body": "Dengan **Struk Surel**, Monize membaca surel konfirmasi pesanan di kotak surat yang Anda hubungkan. Monize mencocokkan setiap surel dengan transaksi yang membayarnya dan mengusulkan item barisnya, masing-masing dengan kategori. Surel yang sama juga melacak **pengiriman** Anda, sehingga Anda bisa melihat apa yang masih dalam perjalanan.",
+          "body": "Ini adalah **Struk Surel**. Setelah Anda menghubungkan kotak surat, Monize membaca surel konfirmasi pesanan Anda, mencocokkan setiap surel dengan transaksi yang membayarnya, dan mengusulkan item barisnya, masing-masing dengan kategori. Tab **Pengiriman** memakai surel yang sama untuk melacak apa yang masih dalam perjalanan. Buka tab-tabnya untuk melihat-lihat.",
           "links": {
             "receiptsTour": "Ikuti tur Struk dari surel",
             "deliveriesTour": "Ikuti tur Pengiriman paket"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "Kode singkat untuk penerima dan kategori",
-          "body": "Beri penerima atau kategori sebuah **singkatan**, misalnya **hd** untuk Home Depot. Ketik singkatan itu di kolom Penerima atau Kategori dan entri tersebut muncul paling atas, sehingga **Enter** memilihnya. Di Tambah Cepat, **84.37 hd** berarti $84,37 di Home Depot. Tambahkan singkatan di formulir penerima atau kategori.",
+          "body": "Penerima atau kategori bisa punya **singkatan**, kode pendek yang memilihnya saat Anda mengetik. Klik **Penerima Baru** untuk melihat tempat kode penerima diisi."
+        },
+        "payeeAbbreviations": {
+          "title": "Singkatan penerima",
+          "body": "Ketik kode pendek penerima di sini, hingga sepuluh, dipisahkan dengan koma: misalnya **hd** untuk Home Depot. Ketik salah satunya di kolom Penerima pada transaksi dan penerima itu muncul paling atas, sehingga **Enter** memilihnya. Di Tambah Cepat, **84.37 hd** berarti $84.37 di Home Depot. Coba satu sekarang; tidak ada yang disimpan kecuali Anda menyimpan penerimanya.",
           "links": {
             "guide": "Baca tentang singkatan"
           }
         },
+        "closePayee": {
+          "title": "Tutup formulir untuk melanjutkan",
+          "body": "Tutup formulir penerima dengan **Batal**, atau simpan penerimanya, dan tur akan berlanjut."
+        },
+        "openCategory": {
+          "title": "Kategori juga bisa punya kode",
+          "body": "Klik **Kategori Baru** untuk melihat tempat singkatan kategori diisi."
+        },
+        "categoryAbbreviation": {
+          "title": "Singkatan kategori",
+          "body": "Kategori punya satu kode pendek, misalnya **gr** untuk Belanja Dapur. Ketik kode itu di kolom Kategori pada transaksi dan kategori itu muncul paling atas. Setiap kode hanya menunjuk satu penerima atau satu kategori, tidak pernah keduanya."
+        },
+        "closeCategory": {
+          "title": "Tutup formulir untuk melanjutkan",
+          "body": "Tutup formulir kategori dengan **Batal**, atau simpan kategorinya, dan tur akan berlanjut."
+        },
+        "openTransaction": {
+          "title": "Coba di transaksi",
+          "body": "Tips berikutnya tentang memasukkan transaksi. Klik **Transaksi Baru** untuk membuka formulir. Anda bisa menutupnya tanpa menyimpan."
+        },
         "typedDates": {
           "title": "Ketik tanggal seperti Anda mengucapkannya",
-          "body": "Anda tidak perlu mengetik tanggal dalam format tanggal Anda. Ketik **4 Feb** atau **Feb 4** di kolom tanggal mana pun, dan tanggal itu berubah ke format Anda saat Anda meninggalkan kolom. Tahun yang tidak diketik, atau bulan yang tidak diketik saat Anda hanya mengetik hari, diambil dari tanggal yang sudah ada di kolom, atau dari hari ini jika kolom kosong."
+          "body": "Anda tidak perlu mengetik tanggal dalam format tanggal Anda. Pilih kolom **Tanggal**, ketik **Apr 5**, lalu tekan **Tab**: tanggal berubah ke format Anda saat Anda meninggalkan kolom. **5 apr** juga bisa. Tahun yang tidak diketik diambil dari tanggal yang sudah ada di kolom, atau dari hari ini jika kolom kosong.",
+          "fallbackBody": "Anda tidak perlu mengetik tanggal dalam format tanggal Anda. Ketik **5 apr** atau **Apr 5** di kolom tanggal mana pun, dan tanggal itu berubah ke format Anda saat Anda meninggalkan kolom. Tahun yang tidak diketik, atau bulan yang tidak diketik saat Anda hanya mengetik hari, diambil dari tanggal yang sudah ada di kolom, atau dari hari ini jika kolom kosong."
         },
         "dateKeys": {
           "title": "Satu tombol untuk tanggal yang sering dipakai",
-          "body": "Di kolom tanggal, tekan **T** untuk hari ini, **M** atau **H** untuk hari pertama atau terakhir bulan, dan **Y** atau **R** untuk hari pertama atau terakhir tahun. **+** dan **-** menggeser satu hari, dan **Page Up** dan **Page Down** menggeser satu bulan.",
+          "body": "Pilih kolom **Tanggal** lagi dan tekan **T** untuk hari ini. Lalu coba **M** atau **H** untuk hari pertama atau terakhir bulan, dan **Y** atau **R** untuk hari pertama atau terakhir tahun. **+** dan **-** menggeser satu hari, dan **Page Up** dan **Page Down** menggeser satu bulan.",
+          "fallbackBody": "Di kolom tanggal, tekan **T** untuk hari ini, **M** atau **H** untuk hari pertama atau terakhir bulan, dan **Y** atau **R** untuk hari pertama atau terakhir tahun. **+** dan **-** menggeser satu hari, dan **Page Up** dan **Page Down** menggeser satu bulan.",
           "links": {
             "guide": "Lihat semua pintasan tanggal"
           }
         },
         "fasterEntry": {
           "title": "Isi transaksi dari riwayat Anda",
-          "body": "Di transaksi baru, **tombol jam** di samping kolom Penerima menampilkan transaksi terbaru Anda. Pilih salah satu untuk menyalin penerima, kategori, jumlah, dan tagnya. Saat Anda memilih penerima, kategori yang biasa dipakainya langsung terisi. **Tombol kalkulator** di samping Jumlah menghitung total untuk Anda, misalnya **12.50+8.25**."
+          "body": "**Tombol jam** di samping kolom Penerima menampilkan transaksi terbaru Anda. Pilih salah satu untuk menyalin penerima, kategori, jumlah, dan tagnya. Saat Anda memilih penerima, kategori yang biasa dipakainya langsung terisi. **Tombol kalkulator** di samping Jumlah, tepat di bawahnya, menghitung total untuk Anda: coba **12.50+8.25**.",
+          "fallbackBody": "Di transaksi baru, **tombol jam** di samping kolom Penerima menampilkan transaksi terbaru Anda. Pilih salah satu untuk menyalin penerima, kategori, jumlah, dan tagnya. Saat Anda memilih penerima, kategori yang biasa dipakainya langsung terisi. **Tombol kalkulator** di samping Jumlah menghitung total untuk Anda, misalnya **12.50+8.25**."
         },
-        "quickAdd": {
+        "closeTransaction": {
+          "title": "Tutup formulir untuk melanjutkan",
+          "body": "Tutup formulir transaksi dengan **Batal**, atau simpan transaksinya, dan tur akan berlanjut."
+        },
+        "openQuickAdd": {
           "title": "Catat transaksi dalam satu baris",
-          "body": "**Tambah Cepat** mengubah baris seperti **12.50 kopi kemarin** menjadi transaksi. Fitur ini menebak akun dan kategori dari riwayat Anda, dan Anda memeriksanya sebelum menyimpan.",
+          "body": "Klik **Tambah Cepat** untuk membukanya. Di layar sempit, ketuk **+** sebagai gantinya."
+        },
+        "quickAddLine": {
+          "title": "Ketik seperti Anda mengucapkannya",
+          "body": "Ketik baris seperti **12.50 coffee yesterday**. Tambah Cepat membaca jumlah, penerima, dan tanggal, menebak akun dan kategori dari riwayat Anda, lalu menampilkan hasilnya sebagai chip di bawah baris.",
           "links": {
             "tour": "Ikuti tur Tambah Cepat"
           }
         },
+        "closeQuickAdd": {
+          "title": "Periksa, lalu simpan atau batalkan",
+          "body": "Klik chip untuk mengubahnya. **Simpan** mencatat transaksi, dan **Batal** menutup Tambah Cepat tanpa menyimpan apa pun."
+        },
         "rules": {
           "title": "Biarkan aturan yang memilah",
-          "body": "Sebuah **aturan** mengisi kategori, penerima, deskripsi, atau tag setiap transaksi yang Anda buat atau impor yang cocok dengan kondisinya. Buka **Alat > Aturan** untuk membuatnya, mengujinya pada transaksi yang sudah ada, dan menjalankannya pada transaksi tersebut.",
+          "body": "Ini adalah **Alat > Aturan**. Sebuah **aturan** mengisi kategori, penerima, deskripsi, atau tag setiap transaksi yang Anda buat atau impor yang cocok dengan kondisinya. Pilih **Buat aturan** untuk membuatnya, uji pada transaksi yang sudah ada, lalu jalankan pada transaksi tersebut.",
           "links": {
             "guide": "Baca tentang aturan"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Batalkan kesalahan",
-          "body": "Tekan **Ctrl+Z** (**Cmd+Z** di Mac) untuk membatalkan perubahan terakhir, dan **Ctrl+Shift+Z** untuk mengulanginya. **Tombol jam** di header menampilkan perubahan terbaru Anda, dengan **Batalkan** dan **Ulangi**.",
+          "body": "Tekan **Ctrl+Z** (**Cmd+Z** di Mac) untuk membatalkan perubahan terakhir, dan **Ctrl+Shift+Z** untuk mengulanginya. Klik **tombol jam** untuk melihat perubahan terbaru Anda."
+        },
+        "history": {
+          "title": "Perubahan terbaru Anda",
+          "body": "Perubahan Anda tercantum di sini, yang terbaru lebih dulu. **Batalkan** dan **Ulangi** melangkah mundur dan maju di antaranya, sama seperti tombol pintasannya.",
           "links": {
             "guide": "Baca tentang membatalkan dan mengulangi"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Temukan apa saja dari mana saja",
-          "body": "Tekan **Ctrl+K** (**Cmd+K** di Mac) untuk mencari akun, penerima, kategori, tagihan, laporan, pengaturan, transaksi, dan panduan ini dari satu kotak. Menu **Bantuan** menampilkan semua pintasan keyboard dan menawarkan tur untuk halaman yang sedang Anda buka.",
+          "body": "Klik **Cari atau lompat ke** di header untuk membuka palet perintah. Di komputer, **Ctrl+K** (**Cmd+K** di Mac) membukanya dari halaman mana pun."
+        },
+        "searchBox": {
+          "title": "Ketik yang Anda cari",
+          "body": "Coba penerima, akun, laporan seperti **Nilai Bersih**, atau pengaturan seperti **Mata Uang**. Hasil diperbarui saat Anda mengetik, dan transaksi Anda serta panduan ini juga dicari.",
           "links": {
             "guide": "Baca tentang palet perintah"
           }
         },
+        "closeSearch": {
+          "title": "Tutup palet",
+          "body": "Klik **esc** untuk menutupnya untuk sementara. Di luar tur ini, tombol **Esc** melakukan hal yang sama."
+        },
         "done": {
           "title": "Semua siap",
-          "body": "Selesai. Tur lainnya ada di **Pengaturan > Tur Berpandu**, dan menu **Bantuan** membuka panduan lengkap kapan saja."
+          "body": "Selesai. Ikuti tur ini lagi, atau tur lainnya, dari **Tur Berpandu** di sini, di Pengaturan. Menu **Bantuan** membuka panduan lengkap kapan saja."
         }
       }
     }

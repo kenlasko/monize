@@ -137,77 +137,128 @@
       "title": "Jak w pełni wykorzystać Monize",
       "steps": {
         "welcome": {
-          "title": "Jak w pełni wykorzystać Monize",
-          "body": "Te wskazówki dotyczą funkcji i skrótów, które łatwo przeoczyć, a które oszczędzają dużo czasu. Jeśli wskazówka ma więcej treści, link otwiera przewodnik użytkownika lub osobny przewodnik po funkcji. Kliknięcie linku kończy ten przewodnik, a możesz do niego wrócić w **Ustawienia > Przewodniki po aplikacji**."
+          "title": "Wykorzystaj Monize w pełni",
+          "body": "Ten przewodnik zaprowadzi Cię do funkcji i skrótów, które łatwo przeoczyć, a które oszczędzają dużo czasu, i pozwoli wypróbować każdą z nich. Nic, co wpiszesz, nie zostanie zapisane, chyba że sam to zapiszesz. Gdy wskazówka kryje więcej, link otwiera odpowiedni rozdział przewodnika użytkownika lub osobny przewodnik po aplikacji. Kliknięcie linku kończy ten przewodnik, a możesz go powtórzyć w **Ustawienia > Przewodniki po aplikacji**."
         },
         "payeeLookup": {
           "title": "Dane odbiorców uzupełnione za Ciebie",
-          "body": "**Wyszukiwanie odbiorców** znajduje stronę internetową, adres i numer telefonu odbiorcy, więc nie musisz ich wpisywać. Włącz je w **Ustawienia > Wyszukiwanie odbiorców** z własnym kluczem API Google Places. Darmowy plan Google pozwala na **1000 wyszukiwań miesięcznie**, a Monize domyślnie zatrzymuje się na tym limicie, więc nie przekraczasz darmowego przydziału. Na wyszukiwania może też odpowiadać dostawca AI, który znajdzie również adres e-mail.",
+          "body": "**Wyszukiwanie odbiorców** znajduje stronę internetową, adres i numer telefonu odbiorcy, więc nie musisz ich wpisywać. Tutaj je włączasz: wybierz **Skonfiguruj** w sekcji Google Places, wpisz własny klucz API Google Places i włącz **Używaj Google Places do wyszukiwania odbiorców**. Darmowy plan Google pozwala na **1000 wyszukiwań miesięcznie**, a Monize domyślnie zatrzymuje się na tym limicie, więc nie przekraczasz darmowego przydziału. Na wyszukiwania może też odpowiadać dostawca AI, który znajdzie również adres e-mail.",
           "links": {
             "setup": "Skonfiguruj Google Places"
           }
         },
         "emailReceipts": {
           "title": "Niech paragony wpiszą szczegóły",
-          "body": "Dzięki funkcji **Paragony z e-maili** Monize czyta e-maile z potwierdzeniem zamówienia w podłączonej skrzynce. Dopasowuje każdy e-mail do transakcji, którą zapłacono, i proponuje pozycje, każdą z kategorią. Te same e-maile śledzą też Twoje **dostawy**, więc widzisz, co jest jeszcze w drodze.",
+          "body": "To jest **Paragony z e-maili**. Gdy podłączysz skrzynkę pocztową, Monize czyta e-maile z potwierdzeniem zamówienia, dopasowuje każdy do transakcji, którą zapłacono, i proponuje pozycje, każdą z kategorią. Karta **Dostawy** korzysta z tych samych e-maili, aby śledzić, co jest jeszcze w drodze. Otwórz karty, aby się rozejrzeć.",
           "links": {
             "receiptsTour": "Zobacz przewodnik Paragony z e-maili",
             "deliveriesTour": "Zobacz przewodnik Dostawy paczek"
           }
         },
-        "abbreviations": {
-          "title": "Krótkie kody odbiorców i kategorii",
-          "body": "Nadaj odbiorcy lub kategorii **skrót**, na przykład **hd** dla Home Depot. Wpisz go w polu Odbiorca lub Kategoria, a ta pozycja pojawi się na górze listy, więc **Enter** ją wybierze. W szybkim dodawaniu **84.37 hd** oznacza $84.37 w Home Depot. Skróty dodajesz w formularzu odbiorcy lub kategorii.",
+        "openPayee": {
+          "title": "Krótkie kody dla odbiorców i kategorii",
+          "body": "Odbiorca lub kategoria może mieć **skrót**, czyli krótki kod, który wybiera pozycję podczas pisania. Kliknij **Nowy odbiorca**, aby zobaczyć, gdzie wpisuje się kody odbiorcy."
+        },
+        "payeeAbbreviations": {
+          "title": "Skróty odbiorcy",
+          "body": "Wpisz tu krótkie kody odbiorcy, maksymalnie dziesięć, oddzielone przecinkami: na przykład **hd** dla Home Depot. Wpisz jeden z nich w polu Odbiorca transakcji, a ten odbiorca pojawi się na początku listy, więc **Enter** go wybierze. W Szybkim dodawaniu **84.37 hd** oznacza $84.37 w Home Depot. Wypróbuj to teraz; nic nie zostanie zapisane, dopóki nie zapiszesz odbiorcy.",
           "links": {
             "guide": "Przeczytaj o skrótach"
           }
         },
+        "closePayee": {
+          "title": "Zamknij formularz, aby kontynuować",
+          "body": "Zamknij formularz odbiorcy przyciskiem **Anuluj** lub zapisz odbiorcę, a przewodnik przejdzie dalej."
+        },
+        "openCategory": {
+          "title": "Kategorie też mają kod",
+          "body": "Kliknij **Nowa kategoria**, aby zobaczyć, gdzie wpisuje się skrót kategorii."
+        },
+        "categoryAbbreviation": {
+          "title": "Skrót kategorii",
+          "body": "Kategoria ma jeden krótki kod, na przykład **sp** dla kategorii Spożywcze. Wpisz go w polu Kategoria transakcji, a ta kategoria pojawi się na początku listy. Każdy kod oznacza jednego odbiorcę albo jedną kategorię, nigdy oba naraz."
+        },
+        "closeCategory": {
+          "title": "Zamknij formularz, aby kontynuować",
+          "body": "Zamknij formularz kategorii przyciskiem **Anuluj** lub zapisz kategorię, a przewodnik przejdzie dalej."
+        },
+        "openTransaction": {
+          "title": "Wypróbuj to w transakcji",
+          "body": "Kolejne wskazówki dotyczą wprowadzania transakcji. Kliknij **Nowa transakcja**, aby otworzyć formularz. Możesz go zamknąć bez zapisywania."
+        },
         "typedDates": {
           "title": "Wpisz datę tak, jak ją mówisz",
-          "body": "Nie musisz wpisywać daty w swoim formacie. Wpisz **4 Feb** lub **Feb 4** (nazwa miesiąca po angielsku) w dowolnym polu daty, a po opuszczeniu pola zmieni się na Twój format. Brakujący rok, lub brakujący miesiąc, gdy wpiszesz sam dzień, jest brany z daty, która już jest w polu, albo z dzisiejszej, gdy pole jest puste."
+          "body": "Nie musisz wpisywać daty w swoim formacie. Zaznacz pole **Data**, wpisz **Apr 5** (nazwa miesiąca po angielsku) i naciśnij **Tab**: po opuszczeniu pola data zmieni się na Twój format. **5 apr** też działa. Brakujący rok jest brany z daty, która już jest w polu, albo z dzisiejszej, gdy pole jest puste.",
+          "fallbackBody": "Nie musisz wpisywać daty w swoim formacie. Wpisz **Apr 5** lub **5 apr** (nazwa miesiąca po angielsku) w dowolnym polu daty, a po opuszczeniu pola zmieni się na Twój format. Brakujący rok, lub brakujący miesiąc, gdy wpiszesz sam dzień, jest brany z daty, która już jest w polu, albo z dzisiejszej, gdy pole jest puste."
         },
         "dateKeys": {
           "title": "Jeden klawisz dla częstych dat",
-          "body": "W polu daty naciśnij **T**, aby wybrać dzisiaj, **M** lub **H**, aby wybrać pierwszy lub ostatni dzień miesiąca, oraz **Y** lub **R**, aby wybrać pierwszy lub ostatni dzień roku. **+** i **-** przesuwają o jeden dzień, a **Page Up** i **Page Down** o jeden miesiąc.",
+          "body": "Zaznacz ponownie pole **Data** i naciśnij **T**, aby wybrać dzisiaj. Następnie wypróbuj **M** lub **H**, aby wybrać pierwszy lub ostatni dzień miesiąca, oraz **Y** lub **R**, aby wybrać pierwszy lub ostatni dzień roku. **+** i **-** przesuwają o jeden dzień, a **Page Up** i **Page Down** o jeden miesiąc.",
+          "fallbackBody": "W polu daty naciśnij **T**, aby wybrać dzisiaj, **M** lub **H**, aby wybrać pierwszy lub ostatni dzień miesiąca, oraz **Y** lub **R**, aby wybrać pierwszy lub ostatni dzień roku. **+** i **-** przesuwają o jeden dzień, a **Page Up** i **Page Down** o jeden miesiąc.",
           "links": {
             "guide": "Zobacz wszystkie skróty dat"
           }
         },
         "fasterEntry": {
           "title": "Wypełnij transakcję z historii",
-          "body": "W nowej transakcji **przycisk zegara** obok pola Odbiorca pokazuje Twoje ostatnie transakcje. Wybierz jedną, aby skopiować jej odbiorcę, kategorię, kwotę i tagi. Gdy wybierzesz odbiorcę, uzupełni się jego zwykła kategoria. **Przycisk kalkulatora** obok pola Kwota obliczy sumę, na przykład **12.50+8.25**."
+          "body": "**Przycisk zegara** obok pola Odbiorca pokazuje Twoje ostatnie transakcje. Wybierz jedną, aby skopiować jej odbiorcę, kategorię, kwotę i tagi. Gdy wybierzesz odbiorcę, uzupełni się jego zwykła kategoria. **Przycisk kalkulatora** obok pola Kwota, tuż poniżej, obliczy sumę: wypróbuj **12.50+8.25**.",
+          "fallbackBody": "W nowej transakcji **przycisk zegara** obok pola Odbiorca pokazuje Twoje ostatnie transakcje. Wybierz jedną, aby skopiować jej odbiorcę, kategorię, kwotę i tagi. Gdy wybierzesz odbiorcę, uzupełni się jego zwykła kategoria. **Przycisk kalkulatora** obok pola Kwota obliczy sumę, na przykład **12.50+8.25**."
         },
-        "quickAdd": {
+        "closeTransaction": {
+          "title": "Zamknij formularz, aby kontynuować",
+          "body": "Zamknij formularz transakcji przyciskiem **Anuluj** lub zapisz transakcję, a przewodnik przejdzie dalej."
+        },
+        "openQuickAdd": {
           "title": "Zapisz transakcję w jednym wierszu",
-          "body": "**Szybkie dodawanie** zamienia wiersz taki jak **12.50 coffee yesterday** w transakcję. Odgaduje konto i kategorię na podstawie Twojej historii, a Ty sprawdzasz je przed zapisaniem.",
+          "body": "Kliknij **Szybkie dodawanie**, aby je otworzyć. Na wąskim ekranie dotknij zamiast tego **+**."
+        },
+        "quickAddLine": {
+          "title": "Wpisz to tak, jak byś powiedział",
+          "body": "Wpisz wiersz taki jak **12.50 coffee yesterday**. Szybkie dodawanie odczytuje kwotę, odbiorcę i datę, odgaduje konto i kategorię na podstawie Twojej historii i pokazuje, co znalazło, jako chipy pod wierszem.",
           "links": {
             "tour": "Zobacz przewodnik Szybkie dodawanie"
           }
         },
+        "closeQuickAdd": {
+          "title": "Sprawdź, a potem zapisz lub anuluj",
+          "body": "Kliknij chip, aby go zmienić. **Zapisz** zapisuje transakcję, a **Anuluj** zamyka Szybkie dodawanie bez zapisywania czegokolwiek."
+        },
         "rules": {
           "title": "Niech reguły sortują za Ciebie",
-          "body": "**Reguła** uzupełnia kategorię, odbiorcę, opis lub tagi każdej utworzonej lub zaimportowanej transakcji, która spełnia jej warunki. Otwórz **Narzędzia > Reguły**, aby ją utworzyć, przetestować na istniejących transakcjach i na nich uruchomić.",
+          "body": "To jest **Narzędzia > Reguły**. **Reguła** uzupełnia kategorię, odbiorcę, opis lub tagi każdej tworzonej lub importowanej transakcji, która spełnia jej warunki. Wybierz **Utwórz regułę**, aby ją utworzyć, przetestuj ją na istniejących transakcjach i uruchom ją na nich.",
           "links": {
             "guide": "Przeczytaj o regułach"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Cofnij pomyłkę",
-          "body": "Naciśnij **Ctrl+Z** (**Cmd+Z** na Macu), aby cofnąć ostatnią zmianę, i **Ctrl+Shift+Z**, aby ją ponowić. **Przycisk zegara** w nagłówku pokazuje Twoje ostatnie zmiany z opcjami **Cofnij** i **Ponów**.",
+          "body": "Naciśnij **Ctrl+Z** (**Cmd+Z** na Macu), aby cofnąć ostatnią zmianę, i **Ctrl+Shift+Z**, aby ją ponowić. Kliknij **przycisk zegara**, aby zobaczyć swoje ostatnie zmiany."
+        },
+        "history": {
+          "title": "Twoje ostatnie zmiany",
+          "body": "Tutaj są Twoje zmiany, od najnowszej. **Cofnij** i **Ponów** przechodzą po nich wstecz i naprzód, tak jak klawisze.",
           "links": {
             "guide": "Przeczytaj o cofaniu i ponawianiu"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Znajdź wszystko z dowolnego miejsca",
-          "body": "Naciśnij **Ctrl+K** (**Cmd+K** na Macu), aby w jednym polu przeszukać konta, odbiorców, kategorie, rachunki, raporty, ustawienia, transakcje i przewodnik użytkownika. Menu **Pomoc** pokazuje wszystkie skróty klawiszowe i oferuje przewodnik po bieżącej stronie.",
+          "body": "Kliknij **Szukaj lub przejdź do** w nagłówku, aby otworzyć paletę poleceń. Na komputerze **Ctrl+K** (**Cmd+K** na Macu) otwiera ją z dowolnej strony."
+        },
+        "searchBox": {
+          "title": "Wpisz, czego szukasz",
+          "body": "Spróbuj wpisać odbiorcę, konto, raport taki jak **Wartość netto** albo ustawienie takie jak **Waluty**. Wyniki aktualizują się w trakcie pisania, a przeszukiwane są też Twoje transakcje i ten przewodnik użytkownika.",
           "links": {
             "guide": "Przeczytaj o palecie poleceń"
           }
         },
+        "closeSearch": {
+          "title": "Zamknij paletę",
+          "body": "Kliknij **esc**, aby na razie ją zamknąć. Poza tym przewodnikiem klawisz **Esc** robi to samo."
+        },
         "done": {
           "title": "Wszystko gotowe",
-          "body": "To wszystko. Więcej przewodników znajdziesz w **Ustawienia > Przewodniki po aplikacji**, a menu **Pomoc** w każdej chwili otwiera pełny przewodnik użytkownika."
+          "body": "To wszystko. Ten przewodnik, lub dowolny inny, możesz uruchomić ponownie w sekcji **Przewodniki po aplikacji** tutaj w Ustawieniach. Menu **Pomoc** w każdej chwili otwiera pełny przewodnik użytkownika."
         }
       }
     }
