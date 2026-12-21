@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {手動支付} other {自動入帳}}",
       "metaWithPayee": "{payee} · {manual, select, true {手動支付} other {自動入帳}}",
       "record": "{kind, select, deposit {記錄存款} transfer {記錄轉帳} reminder {記錄} other {記錄付款}}"
-    }
+    },
+    "revealFigure": "顯示{name}",
+    "hideFigure": "隱藏{name}"
   },
   "trivia": {
     "title": "趣聞",
@@ -571,6 +573,7 @@
       "title": "儀表板概覽區",
       "description": "問候語下方的開場數據和圖表:顯示您的淨資產、您的投資組合,或選擇「自動」每分鐘在兩者之間切換。",
       "show": "顯示儀表板概覽區",
+      "maskHeadline": "在我點按之前隱藏主要金額",
       "range": "圖表",
       "set": "顯示",
       "sets": {

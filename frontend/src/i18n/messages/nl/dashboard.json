@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Handmatig betaald} other {Wordt automatisch geboekt}}",
       "metaWithPayee": "{payee} · {manual, select, true {handmatig betaald} other {wordt automatisch geboekt}}",
       "record": "{kind, select, deposit {Storting vastleggen} transfer {Overboeking vastleggen} reminder {Vastleggen} other {Betaling vastleggen}}"
-    }
+    },
+    "revealFigure": "{name} tonen",
+    "hideFigure": "{name} verbergen"
   },
   "trivia": {
     "title": "Weetjes",
@@ -571,6 +573,7 @@
       "title": "Dashboardkop",
       "description": "De openingscijfers en de grafiek onder de begroeting: je nettovermogen, je portefeuille of Auto om elke minuut tussen beide af te wisselen.",
       "show": "Dashboardkop tonen",
+      "maskHeadline": "Het hoofdbedrag verbergen tot ik erop tik",
       "range": "Grafiek",
       "set": "Tonen",
       "sets": {

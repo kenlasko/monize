@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Se paga a mano} other {Se registra automáticamente}}",
       "metaWithPayee": "{payee} · {manual, select, true {se paga a mano} other {se registra automáticamente}}",
       "record": "{kind, select, deposit {Registrar ingreso} transfer {Registrar transferencia} reminder {Registrarlo} other {Registrar pago}}"
-    }
+    },
+    "revealFigure": "Mostrar {name}",
+    "hideFigure": "Ocultar {name}"
   },
   "trivia": {
     "title": "Datos curiosos",
@@ -571,6 +573,7 @@
       "title": "Cabecera del panel",
       "description": "Las cifras iniciales y el gráfico bajo el saludo: tu patrimonio neto, tu cartera o Auto para alternar entre ambos cada minuto.",
       "show": "Mostrar la cabecera del panel",
+      "maskHeadline": "Ocultar la cifra principal hasta que la toque",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {

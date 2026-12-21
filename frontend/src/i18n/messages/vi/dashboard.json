@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Thanh toán thủ công} other {Tự động ghi sổ}}",
       "metaWithPayee": "{payee} · {manual, select, true {thanh toán thủ công} other {tự động ghi sổ}}",
       "record": "{kind, select, deposit {Ghi khoản tiền vào} transfer {Ghi khoản chuyển} reminder {Ghi lại} other {Ghi khoản thanh toán}}"
-    }
+    },
+    "revealFigure": "Hiện {name}",
+    "hideFigure": "Ẩn {name}"
   },
   "trivia": {
     "title": "Thông tin thú vị",
@@ -571,6 +573,7 @@
       "title": "Phần đầu bảng điều khiển",
       "description": "Các con số mở đầu và biểu đồ bên dưới lời chào: giá trị ròng, danh mục của bạn hoặc Tự động để luân phiên giữa hai mục mỗi phút.",
       "show": "Hiển thị phần đầu bảng điều khiển",
+      "maskHeadline": "Ẩn con số chính cho đến khi tôi chạm vào",
       "range": "Biểu đồ",
       "set": "Hiển thị",
       "sets": {

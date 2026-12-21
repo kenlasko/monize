@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Payé à la main} other {Enregistré automatiquement}}",
       "metaWithPayee": "{payee} · {manual, select, true {payé à la main} other {enregistré automatiquement}}",
       "record": "{kind, select, deposit {Enregistrer le dépôt} transfer {Enregistrer le virement} reminder {L’enregistrer} other {Enregistrer le paiement}}"
-    }
+    },
+    "revealFigure": "Afficher {name}",
+    "hideFigure": "Masquer {name}"
   },
   "trivia": {
     "title": "Anecdotes",
@@ -571,6 +573,7 @@
       "title": "En-tête du tableau de bord",
       "description": "Les chiffres d'ouverture et le graphique sous le message d'accueil : votre valeur nette, votre portefeuille, ou Auto pour alterner entre les deux chaque minute.",
       "show": "Afficher l’en-tête du tableau de bord",
+      "maskHeadline": "Masquer le montant principal jusqu’à ce que je le touche",
       "range": "Graphique",
       "set": "Afficher",
       "sets": {

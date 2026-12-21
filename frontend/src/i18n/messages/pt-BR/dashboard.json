@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Pago manualmente} other {Lançado automaticamente}}",
       "metaWithPayee": "{payee} · {manual, select, true {pago manualmente} other {lançado automaticamente}}",
       "record": "{kind, select, deposit {Registrar depósito} transfer {Registrar transferência} reminder {Registrar} other {Registrar pagamento}}"
-    }
+    },
+    "revealFigure": "Mostrar {name}",
+    "hideFigure": "Ocultar {name}"
   },
   "trivia": {
     "title": "Curiosidades",
@@ -571,6 +573,7 @@
       "title": "Destaque do painel",
       "description": "Os números iniciais e o gráfico abaixo da saudação: seu patrimônio líquido, sua carteira ou Auto para alternar entre os dois a cada minuto.",
       "show": "Mostrar o destaque do painel",
+      "maskHeadline": "Ocultar o valor principal até eu tocar nele",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {

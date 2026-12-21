@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {직접 납부} other {자동 기록}}",
       "metaWithPayee": "{payee} · {manual, select, true {직접 납부} other {자동 기록}}",
       "record": "{kind, select, deposit {입금 기록} transfer {이체 기록} reminder {기록하기} other {지출 기록}}"
-    }
+    },
+    "revealFigure": "{name} 표시",
+    "hideFigure": "{name} 숨기기"
   },
   "trivia": {
     "title": "트리비아",
@@ -571,6 +573,7 @@
       "title": "대시보드 히어로",
       "description": "인사말 아래의 첫 수치와 차트입니다. 순자산, 포트폴리오, 또는 1분마다 둘을 번갈아 보여 주는 자동 중에서 고를 수 있습니다.",
       "show": "대시보드 히어로 표시",
+      "maskHeadline": "탭할 때까지 주요 금액 숨기기",
       "range": "차트",
       "set": "표시",
       "sets": {

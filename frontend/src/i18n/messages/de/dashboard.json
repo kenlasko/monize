@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Von Hand bezahlt} other {Wird automatisch gebucht}}",
       "metaWithPayee": "{payee} · {manual, select, true {von Hand bezahlt} other {wird automatisch gebucht}}",
       "record": "{kind, select, deposit {Einzahlung erfassen} transfer {Überweisung erfassen} reminder {Erfassen} other {Zahlung erfassen}}"
-    }
+    },
+    "revealFigure": "{name} anzeigen",
+    "hideFigure": "{name} ausblenden"
   },
   "trivia": {
     "title": "Wissenswertes",
@@ -571,6 +573,7 @@
       "title": "Dashboard-Kopfbereich",
       "description": "Die Eröffnungszahlen und das Diagramm unter der Begrüßung: Ihr Nettovermögen, Ihr Portfolio oder Auto, um jede Minute zwischen beiden zu wechseln.",
       "show": "Dashboard-Kopfbereich anzeigen",
+      "maskHeadline": "Hauptbetrag ausblenden, bis ich darauf tippe",
       "range": "Diagramm",
       "set": "Anzeigen",
       "sets": {

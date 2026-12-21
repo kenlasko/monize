@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Płacone ręcznie} other {Księgowane automatycznie}}",
       "metaWithPayee": "{payee} · {manual, select, true {płacone ręcznie} other {księgowane automatycznie}}",
       "record": "{kind, select, deposit {Zapisz wpłatę} transfer {Zapisz przelew} reminder {Zapisz} other {Zapisz płatność}}"
-    }
+    },
+    "revealFigure": "Pokaż: {name}",
+    "hideFigure": "Ukryj: {name}"
   },
   "trivia": {
     "title": "Ciekawostki",
@@ -571,6 +573,7 @@
       "title": "Nagłówek pulpitu",
       "description": "Pierwsze liczby i wykres pod powitaniem: Twoja wartość netto, Twój portfel lub Auto, które co minutę przełącza je między sobą.",
       "show": "Pokaż nagłówek pulpitu",
+      "maskHeadline": "Ukrywaj główną kwotę, dopóki jej nie dotknę",
       "range": "Wykres",
       "set": "Pokaż",
       "sets": {
