@@ -81,7 +81,7 @@ Common labels for backend resources.
 {{- define "monize.backend.labels" -}}
 app: monize-backend
 app.kubernetes.io/name: monize-backend
-app.kubernetes.io/version: {{ .Values.backend.image.tag | quote }}
+app.kubernetes.io/version: {{ (.Values.backend.image.tag | default .Chart.AppVersion) | quote }}
 app.kubernetes.io/component: backend
 app.kubernetes.io/part-of: monize
 helm.sh/chart: {{ include "monize.chart" . }}
@@ -101,7 +101,7 @@ Common labels for frontend resources.
 {{- define "monize.frontend.labels" -}}
 app: monize-frontend
 app.kubernetes.io/name: monize-frontend
-app.kubernetes.io/version: {{ .Values.frontend.image.tag | quote }}
+app.kubernetes.io/version: {{ (.Values.frontend.image.tag | default .Chart.AppVersion) | quote }}
 app.kubernetes.io/component: frontend
 app.kubernetes.io/part-of: monize
 helm.sh/chart: {{ include "monize.chart" . }}
