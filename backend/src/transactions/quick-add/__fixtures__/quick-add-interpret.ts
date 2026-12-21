@@ -212,7 +212,7 @@ export function useSuiteClock(): void {
 }
 
 /**
- * A service over the default candidates, no payee history, Savings as the
+ * A service over the default candidates, no payee or category history, Savings as the
  * account of the reader's last created row, and previews that match no rule.
  */
 export function buildQuickAddService(
@@ -227,6 +227,7 @@ export function buildQuickAddService(
   loaders.loadOwnedPayee.mockResolvedValue(null);
   loaders.loadUsage.mockImplementation(async (_m, _u, column) => usage[column]);
   loaders.loadPayeeHistory.mockResolvedValue(NO_HISTORY);
+  loaders.loadCategoryPayeeHistory.mockResolvedValue([]);
   loaders.loadMostRecentAccountId.mockResolvedValue(SAV);
   const transactionsService = {
     previewCreate: jest.fn().mockResolvedValue(preview()),

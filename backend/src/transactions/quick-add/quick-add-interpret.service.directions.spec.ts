@@ -11,6 +11,7 @@ jest.mock("./quick-add-candidates", () => ({
   loadOwnedPayee: jest.fn(),
   loadUsage: jest.fn(),
   loadPayeeHistory: jest.fn(),
+  loadCategoryPayeeHistory: jest.fn(),
   loadMostRecentAccountId: jest.fn(),
 }));
 

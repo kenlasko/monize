@@ -152,6 +152,7 @@ The pure reader is `backend/src/transactions/quick-add/quick-add-parse.util.ts`.
 | kind | `transfer` when two accounts were named, or one account with `to` or `from`. Otherwise `deposit` when the category is an income category, or when most of the payee's last 10 transactions are deposits. Otherwise `payment`. | `inferred`, or `default` for the final payment |
 | account | The payee's most frequent eligible account over its last 10 non-void, non-transfer transactions, the most recent winning a tie; the payee's habit outranks the register being viewed (#2630). The next alternatives are `contextAccountId`, then the payee's other recent accounts. Without usable history, `contextAccountId` when it is an eligible account. Otherwise the account of the reader's most recently created transaction. | `inferred`, `default`, `default` |
 | toAccount, for a transfer with one account named | That named account is the side `to` or `from` says. The other side is the default account above. | `default` |
+| payee, when none was typed | Not filled for a transfer, or when the reader pinned or cleared the payee, or when the leftover words name a new payee. Otherwise, when a category was typed or pinned, the active payee of that category's most recent non-void, unsplit, non-transfer transaction dated on or before `today` (#3192); the category's next recent payees (read from its latest 50 such rows, most recently used first, up to the field's 5 alternatives) lead the alternatives, so the payee chip lists them first. Only rows filed under that exact category count, not its subcategories'. A typed word that also names a payee (a collision the reading gave to the category) is not replaced by a guess: the value stays none and the category's recent payees follow it in the alternatives. A guessed payee fills only the payee: its own history does not fill the account or the kind, which stay what they are with no payee. | `inferred` |
 | category | Not filled for a transfer. Otherwise the payee's most frequent category over its last 10 non-void, unsplit, non-transfer transactions, the most recent winning a tie. Otherwise the payee's default category. | `inferred` |
 | date | `today` | `default` |
 | category, cleared by the reader | The payee's default category when the payee has one, because the save adopts it (`create()` fills a missing category from the payee); otherwise none | `default`, or `pinned` with no value |
@@ -175,7 +176,7 @@ One request's work is bounded whatever the reader has stored, because the readin
 - **Folding names.** Each candidate name is folded once per request, by whole-string operations, whatever its script.
 - **Matching work.** Alias matching has a fixed budget of glob evaluations per request. Every name (account, payee, plain or wildcard alias, category) contributes at most a few non-overlapping occurrences, and one reading collects a fixed total of spans, after which further names are not read.
 - **Not yet bounded:** folding grows with the number of stored payees, aliases and categories (linear, around 100 ms at 20,000 payees with two non-ASCII aliases each). A per-user cache of folded names is the follow-up (see Follow-ups).
-- **The transaction is short.** Candidates are loaded in one scoped read, the text is read outside any transaction, and usage and history are a second short scoped read over a capped list of ids.
+- **The transaction is short.** Candidates are loaded in one scoped read, the text is read outside any transaction, and usage and history are a second short scoped read over a capped list of ids; a category's recent payees come back as at most its latest 50 rows (`CATEGORY_PAYEE_HISTORY_ROWS`).
 - **Rate.** The route carries its own `@Throttle`.
 
 ### Vocabulary
@@ -250,6 +251,7 @@ Strings live in `frontend/src/i18n/messages/{locale}/transactions.json` under `q
   - Loblaws and Food: Groceries (Typed);
   - the last-used account and today (Assumed, dashed).
 - **Category from history.** Typing `84.37 loblaws` fills the category from Loblaws' history as Guessed.
+- **Payee from the category.** Typing `44.55 groceries` fills the payee last used for Groceries as Guessed, and clicking the payee chip lists the payees recently used for Groceries first.
 - **Transfer.** Typing `500 chequing to savings` shows a transfer between the two accounts, and Save writes both legs.
 - **Blocked entry.** Typing `20 € cafe` against a CAD account refuses Save, says the amount is in another currency, and Full Form opens New Transaction with the entry filled in.
 - **Another language.** A German reader typing `12,50 bäckerei gestern` gets 12.50 dated yesterday.

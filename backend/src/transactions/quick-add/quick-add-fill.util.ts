@@ -48,6 +48,7 @@ import {
   field,
   rankByRecentFrequency,
   rankByUsage,
+  rankTypedCategories,
   withoutIds,
 } from "./quick-add-fill-shared.util";
 import {
@@ -127,10 +128,7 @@ function resolveCategory(input: QuickAddFillInput): CategoryResolution {
   }
   if (pins.clearCategory) return clearedCategory(input);
   if (reading.category) {
-    const ranked = rankByUsage(
-      reading.category.candidates.map((c) => ({ ...c, name: c.path })),
-      categoryUsage,
-    );
+    const ranked = rankTypedCategories(reading, categoryUsage);
     const top = ranked[0];
     const others = withoutIds([...ranked.slice(1), ...collisions], [top.id]);
     return {
@@ -184,7 +182,7 @@ function kindField(
  * leaves it to the category and the payee's history.
  */
 function statedKind(
-  input: QuickAddFillInput,
+  input: Pick<QuickAddFillInput, "reading" | "pins">,
 ): { value: QuickAddKind; source: QuickAddSource } | null {
   const { reading, pins } = input;
   if (pins.kind) return { value: pins.kind, source: "pinned" };
@@ -194,6 +192,23 @@ function statedKind(
     return { value: "transfer", source: "inferred" };
   }
   return reading.kind ? { value: reading.kind, source: "typed" } : null;
+}
+
+/**
+ * The category whose recent payees suggest the payee when none was typed
+ * (#3192): the pinned category, else the one the text named (the one the
+ * category fill takes). None for a transfer, which carries no category, or
+ * when the reader cleared the category.
+ */
+export function categoryForPayeeSuggestion(
+  reading: QuickAddFillInput["reading"],
+  pins: QuickAddFillInput["pins"],
+  categoryUsage: QuickAddFillInput["categoryUsage"],
+): string | null {
+  if (statedKind({ reading, pins })?.value === "transfer") return null;
+  if (pins.category) return pins.category.id;
+  if (pins.clearCategory) return null;
+  return rankTypedCategories(reading, categoryUsage)[0]?.id ?? null;
 }
 
 /**

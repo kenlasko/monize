@@ -116,6 +116,20 @@ export function rankByUsage<T extends { id: string; name: string }>(
 }
 
 /**
+ * The categories the text named, most used first: the first is the one the
+ * fill takes. Each is ranked by its "Parent: Child" path.
+ */
+export function rankTypedCategories(
+  reading: QuickAddReading,
+  usage: QuickAddUsage,
+): QuickAddCandidateCategory[] {
+  return rankByUsage(
+    (reading.category?.candidates ?? []).map((c) => ({ ...c, name: c.path })),
+    usage,
+  );
+}
+
+/**
  * The ids of a newest-first history, most frequent first, the most recent
  * winning a tie on frequency. Ids `keep` refuses (and nulls) are not counted.
  */
