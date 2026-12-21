@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Ayrıntıları makbuzlarınız yazsın",
-          "body": "**E-posta Makbuzları** ile Monize, bağladığınız bir posta kutusundaki sipariş onayı e-postalarını okur. Her e-postayı, ödemesini yapan işlemle eşleştirir ve her biri bir kategoriyle birlikte kalemleri önerir. Aynı e-postalar **teslimatlarınızı** da izler, böylece hâlâ yolda olanları görebilirsiniz.",
+          "body": "Burası **E-posta Makbuzları**. Bir posta kutusu bağladığınızda Monize sipariş onayı e-postalarınızı okur, her birini ödemesini yapan işlemle eşleştirir ve her biri bir kategoriyle birlikte kalemleri önerir. **Teslimatlar** sekmesi aynı e-postaları kullanarak hâlâ yolda olanları izler. Göz atmak için sekmeleri açın.",
           "links": {
             "receiptsTour": "E-postadan makbuzlar turunu yapın",
             "deliveriesTour": "Paket teslimatları turunu yapın"
@@ -208,12 +208,20 @@
           "title": "Devam etmek için formu kapatın",
           "body": "İşlem formunu **İptal** ile kapatın veya işlemi kaydedin, tur devam eder."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Bir işlemi tek satırda kaydedin",
-          "body": "**Hızlı Ekle**, **12.50 coffee yesterday** gibi bir satırı işleme dönüştürür. Hesabı ve kategoriyi geçmişinizden tahmin eder, siz de kaydetmeden önce bunları kontrol edersiniz.",
+          "body": "Açmak için **Hızlı Ekle**'ye tıklayın. Dar bir ekranda bunun yerine **+** simgesine dokunun."
+        },
+        "quickAddLine": {
+          "title": "Söyler gibi yazın",
+          "body": "**12.50 coffee yesterday** gibi bir satır yazın. Hızlı Ekle tutarı, alacaklıyı ve tarihi okur, hesabı ve kategoriyi geçmişinizden tahmin eder ve bulduklarını satırın altında çipler olarak gösterir.",
           "links": {
             "tour": "Hızlı Ekle turunu yapın"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Kontrol edin, sonra kaydedin veya iptal edin",
+          "body": "Değiştirmek için bir çipe tıklayın. **Kaydet** işlemi kaydeder, **İptal** ise hiçbir şey kaydetmeden Hızlı Ekle'yi kapatır."
         },
         "rules": {
           "title": "Sıralamayı kurallar yapsın",
@@ -222,23 +230,35 @@
             "guide": "Kurallar hakkında okuyun"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Bir hatayı geri alın",
-          "body": "Son değişikliğinizi geri almak için **Ctrl+Z** (Mac'te **Cmd+Z**), yeniden yapmak için **Ctrl+Shift+Z** tuşlarına basın. Başlıktaki **saat düğmesi**, **Geri Al** ve **Yeniden Yap** seçenekleriyle son değişikliklerinizi listeler.",
+          "body": "Son değişikliğinizi geri almak için **Ctrl+Z** (Mac'te **Cmd+Z**), yeniden yapmak için **Ctrl+Shift+Z** tuşlarına basın. Son değişikliklerinizi görmek için **saat düğmesine** tıklayın."
+        },
+        "history": {
+          "title": "Son değişiklikleriniz",
+          "body": "Değişiklikleriniz burada en yeniden başlayarak listelenir. **Geri Al** ve **Yeniden Yap**, tıpkı tuşlar gibi bunlar arasında geri ve ileri gider.",
           "links": {
             "guide": "Geri alma ve yineleme hakkında okuyun"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Her şeyi her yerden bulun",
-          "body": "Hesaplarınızı, alacaklılarınızı, kategorilerinizi, faturalarınızı, raporlarınızı, ayarlarınızı, işlemlerinizi ve bu kılavuzu tek bir kutudan aramak için **Ctrl+K** (Mac'te **Cmd+K**) tuşlarına basın. **Yardım** menüsü tüm klavye kısayollarını listeler ve bulunduğunuz sayfanın turunu sunar.",
+          "body": "Komut paletini açmak için başlıktaki **Ara veya git** seçeneğine tıklayın. Bilgisayarda **Ctrl+K** (Mac'te **Cmd+K**) onu herhangi bir sayfadan açar."
+        },
+        "searchBox": {
+          "title": "Aradığınızı yazın",
+          "body": "Bir alacaklı, bir hesap, **Net Değer** gibi bir rapor ya da **Para Birimleri** gibi bir ayar deneyin. Sonuçlar yazdıkça güncellenir; işlemleriniz ve bu kılavuz da aranır.",
           "links": {
             "guide": "Komut paleti hakkında okuyun"
           }
         },
+        "closeSearch": {
+          "title": "Paleti kapatın",
+          "body": "Şimdilik kapatmak için **esc** düğmesine tıklayın. Bu turun dışında **Esc** tuşu da aynı işi yapar."
+        },
         "done": {
           "title": "Her şey hazır",
-          "body": "Hepsi bu kadar. Diğer turlar **Ayarlar > Rehberli Turlar** bölümündedir ve **Yardım** menüsü tam kılavuzu her zaman açar."
+          "body": "Hepsi bu kadar. Bu turu veya diğer turları, Ayarlar'daki **Rehberli Turlar** bölümünden yeniden yapabilirsiniz. **Yardım** menüsü tam kılavuzu her zaman açar."
         }
       }
     }

@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Laissez vos reçus écrire les détails",
-          "body": "Avec **Reçus par e-mail**, Monize lit les e-mails de confirmation de commande d'une boîte aux lettres que vous connectez. Il associe chaque e-mail à la transaction qui l'a payé et propose les lignes de la commande, chacune avec une catégorie. Les mêmes e-mails suivent aussi vos **livraisons**, pour que vous voyiez ce qui est encore en route.",
+          "body": "Voici **Reçus par e-mail**. Une fois une boîte aux lettres connectée, Monize lit vos e-mails de confirmation de commande, associe chacun à la transaction qui l'a payé et propose les lignes de la commande, chacune avec une catégorie. L'onglet **Livraisons** utilise les mêmes e-mails pour suivre ce qui est encore en route. Ouvrez les onglets pour jeter un œil.",
           "links": {
             "receiptsTour": "Faire la visite Reçus par e-mail",
             "deliveriesTour": "Faire la visite Livraisons de colis"
@@ -208,12 +208,20 @@
           "title": "Fermez le formulaire pour continuer",
           "body": "Fermez le formulaire de la transaction avec **Annuler**, ou enregistrez-la, et la visite continuera."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Saisir une transaction en une ligne",
-          "body": "L'**ajout rapide** transforme une ligne comme **12.50 café hier** en transaction. Il devine le compte et la catégorie à partir de votre historique, et vous les vérifiez avant d'enregistrer.",
+          "body": "Cliquez sur **Ajout rapide** pour l'ouvrir. Sur un écran étroit, touchez plutôt **+**."
+        },
+        "quickAddLine": {
+          "title": "Tapez-la comme vous la diriez",
+          "body": "Tapez une ligne comme **12.50 coffee yesterday**. L'ajout rapide lit le montant, le bénéficiaire et la date, devine le compte et la catégorie à partir de votre historique, et affiche ce qu'il a trouvé sous forme de puces sous la ligne.",
           "links": {
             "tour": "Faire la visite Ajout rapide"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Vérifiez, puis enregistrez ou annulez",
+          "body": "Cliquez sur une puce pour la modifier. **Enregistrer** enregistre la transaction, et **Annuler** ferme l'ajout rapide sans rien enregistrer."
         },
         "rules": {
           "title": "Laissez les règles faire le tri",
@@ -222,23 +230,35 @@
             "guide": "En savoir plus sur les règles"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Annuler une erreur",
-          "body": "Appuyez sur **Ctrl+Z** (**Cmd+Z** sur un Mac) pour annuler votre dernière modification, et sur **Ctrl+Shift+Z** pour la rétablir. Le **bouton en forme d'horloge** dans l'en-tête liste vos modifications récentes, avec **Annuler** et **Rétablir**.",
+          "body": "Appuyez sur **Ctrl+Z** (**Cmd+Z** sur un Mac) pour annuler votre dernière modification, et sur **Ctrl+Shift+Z** pour la rétablir. Cliquez sur le **bouton en forme d'horloge** pour voir vos modifications récentes."
+        },
+        "history": {
+          "title": "Vos modifications récentes",
+          "body": "Vos modifications sont listées ici, de la plus récente à la plus ancienne. **Annuler** et **Rétablir** les parcourent en arrière et en avant, comme les touches.",
           "links": {
             "guide": "En savoir plus sur annuler et rétablir"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Tout trouver depuis n'importe où",
-          "body": "Appuyez sur **Ctrl+K** (**Cmd+K** sur un Mac) pour rechercher dans vos comptes, bénéficiaires, catégories, factures, rapports, paramètres, transactions et ce guide depuis une seule zone. Le menu **Aide** liste tous les raccourcis clavier et propose une visite de la page où vous êtes.",
+          "body": "Cliquez sur **Rechercher ou aller à** dans l'en-tête pour ouvrir la palette de commandes. Sur un ordinateur, **Ctrl+K** (**Cmd+K** sur un Mac) l'ouvre depuis n'importe quelle page."
+        },
+        "searchBox": {
+          "title": "Saisissez ce que vous cherchez",
+          "body": "Essayez un bénéficiaire, un compte, un rapport comme **Valeur nette** ou un paramètre comme **Devises**. Les résultats se mettent à jour pendant la saisie, et vos transactions ainsi que ce guide sont aussi recherchés.",
           "links": {
             "guide": "En savoir plus sur la palette de commandes"
           }
         },
+        "closeSearch": {
+          "title": "Fermer la palette",
+          "body": "Cliquez sur **esc** pour la fermer pour l'instant. En dehors de cette visite, la touche **Esc** fait la même chose."
+        },
         "done": {
           "title": "Vous êtes prêt",
-          "body": "C'est tout. D'autres visites se trouvent dans **Paramètres > Visites guidées**, et le menu **Aide** ouvre le guide complet à tout moment."
+          "body": "C'est tout. Refaites cette visite, ou une autre, depuis **Visites guidées** ici dans les Paramètres. Le menu **Aide** ouvre le guide complet à tout moment."
         }
       }
     }

@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Belege liefern die Details",
-          "body": "Mit **E-Mail-Belege** liest Monize die Bestellbestätigungen in einem Postfach, das Sie verbinden. Es ordnet jede E-Mail der Buchung zu, mit der bezahlt wurde, und schlägt die einzelnen Positionen vor, jede mit einer Kategorie. Dieselben E-Mails verfolgen auch Ihre **Lieferungen**, sodass Sie sehen, was noch unterwegs ist.",
+          "body": "Das ist **E-Mail-Belege**. Sobald Sie ein Postfach verbinden, liest Monize Ihre Bestellbestätigungen, ordnet jede E-Mail der Buchung zu, mit der bezahlt wurde, und schlägt die einzelnen Positionen vor, jede mit einer Kategorie. Der Tab **Lieferungen** nutzt dieselben E-Mails, um zu verfolgen, was noch unterwegs ist. Öffnen Sie die Tabs, um sich umzusehen.",
           "links": {
             "receiptsTour": "Tour „Belege aus E-Mails“ starten",
             "deliveriesTour": "Tour „Paketlieferungen“ starten"
@@ -208,12 +208,20 @@
           "title": "Formular schließen, um fortzufahren",
           "body": "Schließen Sie das Buchungsformular mit **Abbrechen** oder speichern Sie die Buchung, dann geht die Tour weiter."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Eine Buchung in einer Zeile erfassen",
-          "body": "Die **Schnellerfassung** macht aus einer Zeile wie **12.50 Kaffee gestern** eine Buchung. Sie errät Konto und Kategorie aus Ihrem Verlauf, und Sie prüfen beides vor dem Speichern.",
+          "body": "Klicken Sie auf **Schnellerfassung**, um sie zu öffnen. Auf einem schmalen Bildschirm tippen Sie stattdessen auf **+**."
+        },
+        "quickAddLine": {
+          "title": "Tippen Sie es so, wie Sie es sagen würden",
+          "body": "Geben Sie eine Zeile wie **12.50 coffee yesterday** ein. Die Schnellerfassung liest Betrag, Zahlungsempfänger und Datum, errät Konto und Kategorie aus Ihrem Verlauf und zeigt das Ergebnis als Chips unter der Zeile.",
           "links": {
             "tour": "Tour „Schnellerfassung“ starten"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Prüfen, dann speichern oder abbrechen",
+          "body": "Klicken Sie auf einen Chip, um ihn zu ändern. **Speichern** erfasst die Buchung, und **Abbrechen** schließt die Schnellerfassung, ohne etwas zu speichern."
         },
         "rules": {
           "title": "Regeln übernehmen das Sortieren",
@@ -222,23 +230,35 @@
             "guide": "Mehr über Regeln lesen"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Einen Fehler rückgängig machen",
-          "body": "Drücken Sie **Ctrl+Z** (**Cmd+Z** auf einem Mac), um Ihre letzte Änderung rückgängig zu machen, und **Ctrl+Shift+Z**, um sie zu wiederholen. Die **Uhr-Schaltfläche** in der Kopfzeile listet Ihre letzten Änderungen auf, mit **Rückgängig** und **Wiederholen**.",
+          "body": "Drücken Sie **Ctrl+Z** (**Cmd+Z** auf einem Mac), um Ihre letzte Änderung rückgängig zu machen, und **Ctrl+Shift+Z**, um sie zu wiederholen. Klicken Sie auf die **Uhr-Schaltfläche**, um Ihre letzten Änderungen zu sehen."
+        },
+        "history": {
+          "title": "Ihre letzten Änderungen",
+          "body": "Hier stehen Ihre Änderungen, die neueste zuerst. **Rückgängig** und **Wiederholen** gehen sie Schritt für Schritt zurück und vor, genau wie die Tasten.",
           "links": {
             "guide": "Mehr über Rückgängig und Wiederholen lesen"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Alles von überall finden",
-          "body": "Drücken Sie **Ctrl+K** (**Cmd+K** auf einem Mac), um Ihre Konten, Zahlungsempfänger, Kategorien, Rechnungen, Berichte, Einstellungen, Buchungen und diese Anleitung in einem Feld zu durchsuchen. Das Menü **Hilfe** listet alle Tastenkürzel auf und bietet eine Tour zur aktuellen Seite an.",
+          "body": "Klicken Sie in der Kopfzeile auf **Suchen oder springen zu**, um die Befehlspalette zu öffnen. Am Computer öffnet **Ctrl+K** (**Cmd+K** auf einem Mac) sie von jeder Seite aus."
+        },
+        "searchBox": {
+          "title": "Geben Sie ein, was Sie suchen",
+          "body": "Probieren Sie einen Zahlungsempfänger, ein Konto, einen Bericht wie **Reinvermögen** oder eine Einstellung wie **Währungen**. Die Ergebnisse aktualisieren sich beim Tippen, und auch Ihre Buchungen und diese Anleitung werden durchsucht.",
           "links": {
             "guide": "Mehr über die Befehlspalette lesen"
           }
         },
+        "closeSearch": {
+          "title": "Die Palette schließen",
+          "body": "Klicken Sie auf **esc**, um sie vorerst zu schließen. Außerhalb dieser Tour erledigt die Taste **Esc** dasselbe."
+        },
         "done": {
           "title": "Alles bereit",
-          "body": "Das war es. Weitere Touren finden Sie unter **Einstellungen > Geführte Touren**, und das Menü **Hilfe** öffnet jederzeit die vollständige Anleitung."
+          "body": "Das war es. Diese Tour und alle anderen können Sie hier in den Einstellungen unter **Geführte Touren** erneut starten. Das Menü **Hilfe** öffnet jederzeit die vollständige Anleitung."
         }
       }
     }

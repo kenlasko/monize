@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Deixe seus recibos preencherem os detalhes",
-          "body": "Com os **Recibos por e-mail**, o Monize lê os e-mails de confirmação de pedido em uma caixa de correio que você conectar. Ele associa cada e-mail à transação que o pagou e sugere os itens, cada um com uma categoria. Os mesmos e-mails também acompanham suas **entregas**, para você ver o que ainda está a caminho.",
+          "body": "Estes são os **Recibos por e-mail**. Depois que você conecta uma caixa de correio, o Monize lê seus e-mails de confirmação de pedido, associa cada um à transação que o pagou e sugere os itens, cada um com uma categoria. A aba **Entregas** usa os mesmos e-mails para acompanhar o que ainda está a caminho. Abra as abas para explorar.",
           "links": {
             "receiptsTour": "Fazer o tour Recibos por e-mail",
             "deliveriesTour": "Fazer o tour Entregas de pacotes"
@@ -208,12 +208,20 @@
           "title": "Feche o formulário para continuar",
           "body": "Feche o formulário da transação com **Cancelar**, ou salve-a, e o tour continua."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Registre uma transação em uma linha",
-          "body": "A **Adição rápida** transforma uma linha como **12.50 coffee yesterday** em uma transação. Ela deduz a conta e a categoria pelo seu histórico, e você as confere antes de salvar.",
+          "body": "Clique em **Adição rápida** para abri-la. Em uma tela estreita, toque em **+**."
+        },
+        "quickAddLine": {
+          "title": "Digite do jeito que você falaria",
+          "body": "Digite uma linha como **12.50 coffee yesterday**. A Adição rápida lê o valor, o beneficiário e a data, deduz a conta e a categoria pelo seu histórico e mostra o que encontrou como chips abaixo da linha.",
           "links": {
             "tour": "Fazer o tour Adição rápida"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Confira, depois salve ou cancele",
+          "body": "Clique em um chip para alterá-lo. **Salvar** registra a transação, e **Cancelar** fecha a Adição rápida sem salvar nada."
         },
         "rules": {
           "title": "Deixe as regras organizarem",
@@ -222,23 +230,35 @@
             "guide": "Ler sobre regras"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Desfaça um erro",
-          "body": "Pressione **Ctrl+Z** (**Cmd+Z** no Mac) para desfazer a última alteração, e **Ctrl+Shift+Z** para refazê-la. O **botão de relógio** no cabeçalho lista suas alterações recentes, com **Desfazer** e **Refazer**.",
+          "body": "Pressione **Ctrl+Z** (**Cmd+Z** no Mac) para desfazer a última alteração, e **Ctrl+Shift+Z** para refazê-la. Clique no **botão de relógio** para ver suas alterações recentes."
+        },
+        "history": {
+          "title": "Suas alterações recentes",
+          "body": "Suas alterações aparecem aqui, das mais recentes para as mais antigas. **Desfazer** e **Refazer** voltam e avançam entre elas, assim como as teclas.",
           "links": {
             "guide": "Ler sobre desfazer e refazer"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Encontre tudo de qualquer lugar",
-          "body": "Pressione **Ctrl+K** (**Cmd+K** no Mac) para pesquisar em uma só caixa suas contas, beneficiários, categorias, contas a pagar, relatórios, configurações, transações e este guia. O menu **Ajuda** lista todos os atalhos de teclado e oferece um tour da página em que você está.",
+          "body": "Clique em **Pesquisar ou ir para** no cabeçalho para abrir a paleta de comandos. No computador, **Ctrl+K** (**Cmd+K** no Mac) abre a paleta em qualquer página."
+        },
+        "searchBox": {
+          "title": "Digite o que você procura",
+          "body": "Experimente um beneficiário, uma conta, um relatório como **Patrimônio Líquido** ou uma configuração como **Moedas**. Os resultados são atualizados enquanto você digita, e suas transações e este guia também são pesquisados.",
           "links": {
             "guide": "Ler sobre a paleta de comandos"
           }
         },
+        "closeSearch": {
+          "title": "Feche a paleta",
+          "body": "Clique em **esc** para fechá-la por enquanto. Fora deste tour, a tecla **Esc** faz o mesmo."
+        },
         "done": {
           "title": "Tudo pronto",
-          "body": "É isso. Há mais tours em **Configurações > Tours guiados**, e o menu **Ajuda** abre o guia completo a qualquer momento."
+          "body": "É isso. Faça este tour de novo, ou qualquer outro, em **Tours guiados**, aqui nas Configurações. O menu **Ajuda** abre o guia completo a qualquer momento."
         }
       }
     }

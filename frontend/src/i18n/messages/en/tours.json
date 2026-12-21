@@ -243,7 +243,7 @@
         },
         "openSearch": {
           "title": "Find anything from anywhere",
-          "body": "Click **search** in the header to open the command palette. On a computer, **Ctrl+K** (**Cmd+K** on a Mac) opens it from any page."
+          "body": "Click **Search or jump to** in the header to open the command palette. On a computer, **Ctrl+K** (**Cmd+K** on a Mac) opens it from any page."
         },
         "searchBox": {
           "title": "Type what you are looking for",

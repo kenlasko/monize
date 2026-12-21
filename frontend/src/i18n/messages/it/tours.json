@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Lascia che le ricevute scrivano i dettagli",
-          "body": "Con **Ricevute via email**, Monize legge le email di conferma d'ordine in una casella di posta che colleghi. Abbina ogni email alla transazione che l'ha pagata e propone le singole voci, ognuna con una categoria. Le stesse email tengono traccia anche delle tue **consegne**, così vedi cosa è ancora in arrivo.",
+          "body": "Questa è **Ricevute via email**. Quando colleghi una casella di posta, Monize legge le tue email di conferma d'ordine, abbina ognuna alla transazione che l'ha pagata e propone le singole voci, ognuna con una categoria. La scheda **Consegne** usa le stesse email per tenere traccia di ciò che è ancora in arrivo. Apri le schede per dare un'occhiata.",
           "links": {
             "receiptsTour": "Fai il tour Ricevute dalle email",
             "deliveriesTour": "Fai il tour Consegne dei pacchi"
@@ -208,12 +208,20 @@
           "title": "Chiudi il modulo per continuare",
           "body": "Chiudi il modulo della transazione con **Annulla**, oppure salvala, e il tour andrà avanti."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Registra una transazione in una riga",
-          "body": "L'**aggiunta rapida** trasforma una riga come **12.50 caffè ieri** in una transazione. Deduce il conto e la categoria dalla tua cronologia, e tu li controlli prima di salvare.",
+          "body": "Fai clic su **Aggiunta rapida** per aprirla. Su uno schermo stretto, tocca invece **+**."
+        },
+        "quickAddLine": {
+          "title": "Scrivila come la diresti",
+          "body": "Scrivi una riga come **12.50 coffee yesterday**. L'aggiunta rapida legge l'importo, il beneficiario e la data, deduce il conto e la categoria dalla tua cronologia e mostra ciò che ha trovato come chip sotto la riga.",
           "links": {
             "tour": "Fai il tour Aggiunta rapida"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Controlla, poi salva o annulla",
+          "body": "Fai clic su un chip per modificarlo. **Salva** registra la transazione, e **Annulla** chiude l'aggiunta rapida senza salvare nulla."
         },
         "rules": {
           "title": "Lascia che le regole facciano l'ordine",
@@ -222,23 +230,35 @@
             "guide": "Leggi le regole"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Annulla un errore",
-          "body": "Premi **Ctrl+Z** (**Cmd+Z** su un Mac) per annullare l'ultima modifica, e **Ctrl+Shift+Z** per ripristinarla. Il **pulsante a forma di orologio** nell'intestazione elenca le tue modifiche recenti, con **Annulla** e **Ripristina**.",
+          "body": "Premi **Ctrl+Z** (**Cmd+Z** su un Mac) per annullare l'ultima modifica, e **Ctrl+Shift+Z** per ripristinarla. Fai clic sul **pulsante a forma di orologio** per vedere le tue modifiche recenti."
+        },
+        "history": {
+          "title": "Le tue modifiche recenti",
+          "body": "Qui sono elencate le tue modifiche, dalla più recente. **Annulla** e **Ripristina** le percorrono avanti e indietro, come i tasti.",
           "links": {
             "guide": "Leggi annulla e ripristina"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Trova tutto da qualsiasi punto",
-          "body": "Premi **Ctrl+K** (**Cmd+K** su un Mac) per cercare tra conti, beneficiari, categorie, bollette, report, impostazioni, transazioni e questa guida da un'unica casella. Il menu **Aiuto** elenca tutte le scorciatoie da tastiera e offre un tour della pagina in cui ti trovi.",
+          "body": "Fai clic su **Cerca o vai a** nell'intestazione per aprire il riquadro comandi. Su un computer, **Ctrl+K** (**Cmd+K** su un Mac) lo apre da qualsiasi pagina."
+        },
+        "searchBox": {
+          "title": "Scrivi ciò che cerchi",
+          "body": "Prova con un beneficiario, un conto, un report come **Patrimonio netto** o un'impostazione come **Valute**. I risultati si aggiornano mentre scrivi, e vengono cercate anche le tue transazioni e questa guida.",
           "links": {
             "guide": "Leggi il riquadro comandi"
           }
         },
+        "closeSearch": {
+          "title": "Chiudi il riquadro",
+          "body": "Fai clic su **esc** per chiuderlo per ora. Fuori da questo tour, il tasto **Esc** fa la stessa cosa."
+        },
         "done": {
           "title": "Tutto pronto",
-          "body": "È tutto. Altri tour sono in **Impostazioni > Tour guidati**, e il menu **Aiuto** apre la guida completa in qualsiasi momento."
+          "body": "È tutto. Puoi rifare questo tour, o qualsiasi altro, da **Tour guidati** qui nelle Impostazioni. Il menu **Aiuto** apre la guida completa in qualsiasi momento."
         }
       }
     }

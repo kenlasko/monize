@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Laat uw bonnen de details invullen",
-          "body": "Met **E-mailbonnen** leest Monize de orderbevestigingen in een mailbox die u koppelt. Het koppelt elke e-mail aan de transactie waarmee is betaald en stelt de regels voor, elk met een categorie. Dezelfde e-mails volgen ook uw **bezorgingen**, zodat u ziet wat nog onderweg is.",
+          "body": "Dit is **E-mailbonnen**. Zodra u een mailbox koppelt, leest Monize uw orderbevestigingen, koppelt elke e-mail aan de transactie waarmee is betaald en stelt de regels voor, elk met een categorie. Het tabblad **Bezorgingen** gebruikt dezelfde e-mails om te volgen wat nog onderweg is. Open de tabbladen om rond te kijken.",
           "links": {
             "receiptsTour": "Volg de rondleiding Bonnen uit e-mail",
             "deliveriesTour": "Volg de rondleiding Pakketbezorging"
@@ -208,12 +208,20 @@
           "title": "Sluit het formulier om verder te gaan",
           "body": "Sluit het transactieformulier met **Annuleren**, of sla de transactie op, en de rondleiding gaat verder."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Een transactie in één regel vastleggen",
-          "body": "**Snel toevoegen** maakt van een regel zoals **12.50 coffee yesterday** een transactie. Het raadt de rekening en categorie op basis van uw geschiedenis, en u controleert ze voordat u opslaat.",
+          "body": "Klik op **Snel toevoegen** om het te openen. Tik op een smal scherm in plaats daarvan op **+**."
+        },
+        "quickAddLine": {
+          "title": "Typ het zoals u het zou zeggen",
+          "body": "Typ een regel zoals **12.50 coffee yesterday**. Snel toevoegen leest het bedrag, de begunstigde en de datum, raadt de rekening en categorie op basis van uw geschiedenis, en toont wat het vond als chips onder de regel.",
           "links": {
             "tour": "Volg de rondleiding Snel toevoegen"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Controleer het, sla op of annuleer",
+          "body": "Klik op een chip om die te wijzigen. **Opslaan** legt de transactie vast, en **Annuleren** sluit Snel toevoegen zonder iets op te slaan."
         },
         "rules": {
           "title": "Laat regels het sorteren doen",
@@ -222,23 +230,35 @@
             "guide": "Lees meer over regels"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Een fout ongedaan maken",
-          "body": "Druk op **Ctrl+Z** (**Cmd+Z** op een Mac) om uw laatste wijziging ongedaan te maken, en op **Ctrl+Shift+Z** om hem opnieuw uit te voeren. De **klokknop** in de kopbalk toont uw recente wijzigingen, met **Ongedaan maken** en **Opnieuw**.",
+          "body": "Druk op **Ctrl+Z** (**Cmd+Z** op een Mac) om uw laatste wijziging ongedaan te maken, en op **Ctrl+Shift+Z** om hem opnieuw uit te voeren. Klik op de **klokknop** om uw recente wijzigingen te zien."
+        },
+        "history": {
+          "title": "Uw recente wijzigingen",
+          "body": "Hier staan uw wijzigingen, de nieuwste eerst. **Ongedaan maken** en **Opnieuw** stappen er terug en vooruit door, net als de toetsen.",
           "links": {
             "guide": "Lees meer over ongedaan maken en opnieuw uitvoeren"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Vind alles, overal vandaan",
-          "body": "Druk op **Ctrl+K** (**Cmd+K** op een Mac) om vanuit één vak uw rekeningen, begunstigden, categorieën, rekeningen om te betalen, rapporten, instellingen, transacties en deze handleiding te doorzoeken. Het menu **Help** toont alle sneltoetsen en biedt een rondleiding door de pagina waar u bent.",
+          "body": "Klik in de kopbalk op **Zoeken of ga naar** om het opdrachtenpalet te openen. Op een computer opent **Ctrl+K** (**Cmd+K** op een Mac) het vanaf elke pagina."
+        },
+        "searchBox": {
+          "title": "Typ wat u zoekt",
+          "body": "Probeer een begunstigde, een rekening, een rapport zoals **Nettowaarde** of een instelling zoals **Valuta's**. De resultaten worden bijgewerkt terwijl u typt, en ook uw transacties en deze handleiding worden doorzocht.",
           "links": {
             "guide": "Lees meer over het opdrachtenpalet"
           }
         },
+        "closeSearch": {
+          "title": "Sluit het palet",
+          "body": "Klik op **esc** om het nu te sluiten. Buiten deze rondleiding doet de toets **Esc** hetzelfde."
+        },
         "done": {
           "title": "U bent klaar",
-          "body": "Dat was het. Meer rondleidingen vindt u in **Instellingen > Begeleide rondleidingen**, en het menu **Help** opent op elk moment de volledige handleiding."
+          "body": "Dat was het. U kunt deze rondleiding, of een andere, opnieuw volgen via **Begeleide rondleidingen** hier in Instellingen. Het menu **Help** opent op elk moment de volledige handleiding."
         }
       }
     }

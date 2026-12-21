@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Biarkan struk mengisi detailnya",
-          "body": "Dengan **Struk Surel**, Monize membaca surel konfirmasi pesanan di kotak surat yang Anda hubungkan. Monize mencocokkan setiap surel dengan transaksi yang membayarnya dan mengusulkan item barisnya, masing-masing dengan kategori. Surel yang sama juga melacak **pengiriman** Anda, sehingga Anda bisa melihat apa yang masih dalam perjalanan.",
+          "body": "Ini adalah **Struk Surel**. Setelah Anda menghubungkan kotak surat, Monize membaca surel konfirmasi pesanan Anda, mencocokkan setiap surel dengan transaksi yang membayarnya, dan mengusulkan item barisnya, masing-masing dengan kategori. Tab **Pengiriman** memakai surel yang sama untuk melacak apa yang masih dalam perjalanan. Buka tab-tabnya untuk melihat-lihat.",
           "links": {
             "receiptsTour": "Ikuti tur Struk dari surel",
             "deliveriesTour": "Ikuti tur Pengiriman paket"
@@ -208,12 +208,20 @@
           "title": "Tutup formulir untuk melanjutkan",
           "body": "Tutup formulir transaksi dengan **Batal**, atau simpan transaksinya, dan tur akan berlanjut."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Catat transaksi dalam satu baris",
-          "body": "**Tambah Cepat** mengubah baris seperti **12.50 kopi kemarin** menjadi transaksi. Fitur ini menebak akun dan kategori dari riwayat Anda, dan Anda memeriksanya sebelum menyimpan.",
+          "body": "Klik **Tambah Cepat** untuk membukanya. Di layar sempit, ketuk **+** sebagai gantinya."
+        },
+        "quickAddLine": {
+          "title": "Ketik seperti Anda mengucapkannya",
+          "body": "Ketik baris seperti **12.50 coffee yesterday**. Tambah Cepat membaca jumlah, penerima, dan tanggal, menebak akun dan kategori dari riwayat Anda, lalu menampilkan hasilnya sebagai chip di bawah baris.",
           "links": {
             "tour": "Ikuti tur Tambah Cepat"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Periksa, lalu simpan atau batalkan",
+          "body": "Klik chip untuk mengubahnya. **Simpan** mencatat transaksi, dan **Batal** menutup Tambah Cepat tanpa menyimpan apa pun."
         },
         "rules": {
           "title": "Biarkan aturan yang memilah",
@@ -222,23 +230,35 @@
             "guide": "Baca tentang aturan"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Batalkan kesalahan",
-          "body": "Tekan **Ctrl+Z** (**Cmd+Z** di Mac) untuk membatalkan perubahan terakhir, dan **Ctrl+Shift+Z** untuk mengulanginya. **Tombol jam** di header menampilkan perubahan terbaru Anda, dengan **Batalkan** dan **Ulangi**.",
+          "body": "Tekan **Ctrl+Z** (**Cmd+Z** di Mac) untuk membatalkan perubahan terakhir, dan **Ctrl+Shift+Z** untuk mengulanginya. Klik **tombol jam** untuk melihat perubahan terbaru Anda."
+        },
+        "history": {
+          "title": "Perubahan terbaru Anda",
+          "body": "Perubahan Anda tercantum di sini, yang terbaru lebih dulu. **Batalkan** dan **Ulangi** melangkah mundur dan maju di antaranya, sama seperti tombol pintasannya.",
           "links": {
             "guide": "Baca tentang membatalkan dan mengulangi"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Temukan apa saja dari mana saja",
-          "body": "Tekan **Ctrl+K** (**Cmd+K** di Mac) untuk mencari akun, penerima, kategori, tagihan, laporan, pengaturan, transaksi, dan panduan ini dari satu kotak. Menu **Bantuan** menampilkan semua pintasan keyboard dan menawarkan tur untuk halaman yang sedang Anda buka.",
+          "body": "Klik **Cari atau lompat ke** di header untuk membuka palet perintah. Di komputer, **Ctrl+K** (**Cmd+K** di Mac) membukanya dari halaman mana pun."
+        },
+        "searchBox": {
+          "title": "Ketik yang Anda cari",
+          "body": "Coba penerima, akun, laporan seperti **Nilai Bersih**, atau pengaturan seperti **Mata Uang**. Hasil diperbarui saat Anda mengetik, dan transaksi Anda serta panduan ini juga dicari.",
           "links": {
             "guide": "Baca tentang palet perintah"
           }
         },
+        "closeSearch": {
+          "title": "Tutup palet",
+          "body": "Klik **esc** untuk menutupnya untuk sementara. Di luar tur ini, tombol **Esc** melakukan hal yang sama."
+        },
         "done": {
           "title": "Semua siap",
-          "body": "Selesai. Tur lainnya ada di **Pengaturan > Tur Berpandu**, dan menu **Bantuan** membuka panduan lengkap kapan saja."
+          "body": "Selesai. Ikuti tur ini lagi, atau tur lainnya, dari **Tur Berpandu** di sini, di Pengaturan. Menu **Bantuan** membuka panduan lengkap kapan saja."
         }
       }
     }

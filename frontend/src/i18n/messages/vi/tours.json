@@ -149,7 +149,7 @@
         },
         "emailReceipts": {
           "title": "Để hóa đơn tự ghi chi tiết",
-          "body": "Với **Hóa đơn qua email**, Monize đọc các email xác nhận đơn hàng trong hộp thư bạn kết nối. Monize khớp mỗi email với giao dịch đã thanh toán cho đơn hàng đó và đề xuất các mục hàng, mỗi mục kèm một danh mục. Chính các email này cũng theo dõi **giao hàng** của bạn, để bạn thấy món nào vẫn đang trên đường đến.",
+          "body": "Đây là **Hóa đơn qua email**. Khi bạn kết nối hộp thư, Monize đọc các email xác nhận đơn hàng, khớp mỗi email với giao dịch đã thanh toán cho đơn hàng đó và đề xuất các mục hàng, mỗi mục kèm một danh mục. Thẻ **Giao hàng** dùng chính các email này để theo dõi những món vẫn đang trên đường đến. Hãy mở các thẻ để xem qua.",
           "links": {
             "receiptsTour": "Xem tour Hóa đơn từ email",
             "deliveriesTour": "Xem tour Giao hàng kiện hàng"
@@ -208,12 +208,20 @@
           "title": "Đóng biểu mẫu để tiếp tục",
           "body": "Đóng biểu mẫu giao dịch bằng **Hủy**, hoặc lưu giao dịch, và tour sẽ tiếp tục."
         },
-        "quickAdd": {
+        "openQuickAdd": {
           "title": "Ghi giao dịch trong một dòng",
-          "body": "**Thêm nhanh** biến một dòng như **12.50 coffee yesterday** thành giao dịch. Tính năng này đoán tài khoản và danh mục từ lịch sử của bạn, và bạn kiểm tra lại trước khi lưu.",
+          "body": "Nhấp **Thêm nhanh** để mở. Trên màn hình hẹp, hãy chạm **+**."
+        },
+        "quickAddLine": {
+          "title": "Gõ như cách bạn nói",
+          "body": "Gõ một dòng như **12.50 coffee yesterday**. Thêm nhanh đọc số tiền, người nhận và ngày, đoán tài khoản và danh mục từ lịch sử của bạn, rồi hiển thị kết quả dưới dạng chip bên dưới dòng.",
           "links": {
             "tour": "Xem tour Thêm nhanh"
           }
+        },
+        "closeQuickAdd": {
+          "title": "Kiểm tra, rồi lưu hoặc hủy",
+          "body": "Nhấp vào một chip để thay đổi. **Lưu** ghi lại giao dịch, còn **Hủy** đóng Thêm nhanh mà không lưu gì cả."
         },
         "rules": {
           "title": "Để quy tắc tự phân loại",
@@ -222,23 +230,35 @@
             "guide": "Đọc về quy tắc"
           }
         },
-        "undo": {
+        "openHistory": {
           "title": "Hoàn tác một lỗi",
-          "body": "Nhấn **Ctrl+Z** (**Cmd+Z** trên Mac) để hoàn tác thay đổi gần nhất, và **Ctrl+Shift+Z** để làm lại. **Nút đồng hồ** ở thanh tiêu đề liệt kê các thay đổi gần đây của bạn, kèm **Hoàn tác** và **Làm lại**.",
+          "body": "Nhấn **Ctrl+Z** (**Cmd+Z** trên Mac) để hoàn tác thay đổi gần nhất, và **Ctrl+Shift+Z** để làm lại. Nhấp **nút đồng hồ** để xem các thay đổi gần đây của bạn."
+        },
+        "history": {
+          "title": "Các thay đổi gần đây của bạn",
+          "body": "Các thay đổi của bạn được liệt kê ở đây, mới nhất ở trên cùng. **Hoàn tác** và **Làm lại** lùi và tiến qua từng thay đổi, giống như các phím tắt.",
           "links": {
             "guide": "Đọc về hoàn tác và làm lại"
           }
         },
-        "search": {
+        "openSearch": {
           "title": "Tìm mọi thứ từ bất cứ đâu",
-          "body": "Nhấn **Ctrl+K** (**Cmd+K** trên Mac) để tìm tài khoản, người nhận, danh mục, hóa đơn, báo cáo, cài đặt, giao dịch và hướng dẫn này từ một ô. Menu **Trợ giúp** liệt kê mọi phím tắt và cung cấp tour cho trang bạn đang xem.",
+          "body": "Nhấp **Tìm kiếm hoặc chuyển đến** ở thanh tiêu đề để mở bảng lệnh. Trên máy tính, **Ctrl+K** (**Cmd+K** trên Mac) mở bảng lệnh từ bất kỳ trang nào."
+        },
+        "searchBox": {
+          "title": "Nhập nội dung bạn cần tìm",
+          "body": "Hãy thử một người nhận, một tài khoản, một báo cáo như **Giá trị ròng** hoặc một cài đặt như **Tiền tệ**. Kết quả cập nhật khi bạn gõ, và các giao dịch của bạn cùng hướng dẫn này cũng được tìm.",
           "links": {
             "guide": "Đọc về bảng lệnh"
           }
         },
+        "closeSearch": {
+          "title": "Đóng bảng lệnh",
+          "body": "Nhấp **esc** để đóng bảng lệnh lúc này. Ngoài tour này, phím **Esc** cũng làm như vậy."
+        },
         "done": {
           "title": "Bạn đã sẵn sàng",
-          "body": "Vậy là xong. Có thêm các tour khác trong **Cài đặt > Hướng dẫn sử dụng**, và menu **Trợ giúp** mở toàn bộ hướng dẫn bất cứ lúc nào."
+          "body": "Vậy là xong. Bạn có thể xem lại tour này hoặc bất kỳ tour nào khác từ **Hướng dẫn sử dụng** ngay tại Cài đặt. Menu **Trợ giúp** mở toàn bộ hướng dẫn bất cứ lúc nào."
         }
       }
     }
