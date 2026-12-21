@@ -122,6 +122,42 @@ describe("optionExerciseRelief (SO-6)", () => {
     );
     expect(relief.get("ex")).toBeNull();
   });
+
+  it("carries a written option's credit across a move between accounts", async () => {
+    // A put written in acc-0 for 199.35, moved to acc-1 (spec money-
+    // investment-activities 2.2: the TRANSFER_OUT opens the short in acc-1,
+    // its paired TRANSFER_IN closes it in acc-0), then assigned in acc-1.
+    const { manager, txRepo } = managerWith({
+      ledger: [
+        optionRow("sto", InvestmentAction.SELL_TO_OPEN, 100, 199.35, {
+          accountId: "acc-0",
+        }),
+        optionRow("out", InvestmentAction.TRANSFER_OUT, 100, 0, {
+          linkedTransactionId: "in",
+          transactionDate: "2025-02-01",
+        }),
+        optionRow("in", InvestmentAction.TRANSFER_IN, 100, 0, {
+          accountId: "acc-0",
+          linkedTransactionId: "out",
+          transactionDate: "2025-02-01",
+        }),
+        optionRow("as", InvestmentAction.ASSIGNMENT, 100, 0, {
+          linkedTransactionId: "leg-1",
+          transactionDate: "2025-03-21",
+        }),
+      ],
+    });
+    const relief = await optionExerciseRelief(
+      manager,
+      USER,
+      { accountId: "acc-1", securityId: "sec-opt" },
+      { currencyCode: "USD" },
+    );
+    // Read across accounts, so the move's two legs pair.
+    expect(txRepo.find.mock.calls[0][0].where).not.toHaveProperty("accountId");
+    expect([...relief.keys()]).toEqual(["as"]);
+    expect(relief.get("as")).toBeCloseTo(199.35, 10);
+  });
 });
 
 describe("syncExerciseBasisAdjustments (SO-6)", () => {

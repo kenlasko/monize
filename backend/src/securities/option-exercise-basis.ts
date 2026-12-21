@@ -73,10 +73,13 @@ export async function optionExerciseRelief(
   scope: PositionScope,
   security: Pick<Security, "currencyCode">,
 ): Promise<Map<string, number | null>> {
+  // Every account's rows of the option, as the main replay reads them: a
+  // position moved between accounts is two linked TRANSFER legs in two
+  // accounts, and the replay pairs them (a written option moved in carries
+  // its credit across) only when it reads both.
   const ledger = await manager.getRepository(InvestmentTransaction).find({
     where: {
       userId,
-      accountId: scope.accountId,
       securityId: scope.securityId,
       // Rows as effects: a VOID transaction moved no units and no basis.
       status: NON_VOID_INVESTMENT_STATUS,
@@ -98,6 +101,7 @@ export async function optionExerciseRelief(
   });
   const relief = new Map<string, number | null>();
   for (const [row, step] of steps) {
+    if (row.accountId !== scope.accountId) continue;
     if (!EXERCISE_ASSIGNMENT_ACTIONS.has(row.action)) continue;
     relief.set(row.id, step.exerciseRelieved ?? null);
   }
