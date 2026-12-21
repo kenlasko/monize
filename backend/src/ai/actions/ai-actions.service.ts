@@ -969,6 +969,7 @@ export class AiActionsService {
           isFavourite: r.isFavourite,
           quoteProvider: r.quoteProvider ?? undefined,
           msnInstrumentId: r.msnInstrumentId ?? undefined,
+          ...(r.optionTerms ?? {}),
         });
         const security = await this.securitiesService.create(userId, dto);
         return security.id;
@@ -987,6 +988,7 @@ export class AiActionsService {
           ...(r.assetWeightings !== undefined
             ? { assetWeightings: r.assetWeightings ?? [] }
             : {}),
+          ...(r.optionTerms ?? {}),
         });
         const security = await this.securitiesService.update(
           userId,
@@ -1301,6 +1303,7 @@ export class AiActionsService {
       isFavourite: descriptor.isFavourite,
       quoteProvider: descriptor.quoteProvider ?? undefined,
       msnInstrumentId: descriptor.msnInstrumentId ?? undefined,
+      ...(descriptor.optionTerms ?? {}),
     });
     const security = await this.securitiesService.create(userId, dto);
     return { type: "create_security", id: security.id };
@@ -1320,6 +1323,7 @@ export class AiActionsService {
         : {}),
       countryWeightings: descriptor.countryWeightings ?? [],
       assetWeightings: descriptor.assetWeightings ?? [],
+      ...(descriptor.optionTerms ?? {}),
     });
     const security = await this.securitiesService.update(
       userId,

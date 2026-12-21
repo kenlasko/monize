@@ -32,7 +32,23 @@ const SECURITY_SPEC: RowSpec<MnySecurity> = {
   securityType: { from: "sct", as: (value) => toInteger(value, -1) },
   currency: { from: "hcrnc", as: toHandle },
   hidden: { from: "fHidden", as: toBoolean },
+  link: { from: "hsecLink", as: toHandle },
+  strikePrice: { from: "dPriceStrike", as: toNumber },
+  call: { from: "fCall", as: toBoolean },
+  expirationDate: { from: "dtExpire", as: toDate },
 };
+
+/**
+ * The traded option columns of `SEC`. Every Money Plus file measured has
+ * them, options or not; Money 99, 2000, 2001 and 2002 never had them
+ * (measured on every committed fixture), so their absence is reported only
+ * in a Money Plus file (`versionNeverWrote`).
+ */
+export const OPTION_TERM_FIELDS: readonly string[] = [
+  "SEC.strikePrice",
+  "SEC.call",
+  "SEC.expirationDate",
+];
 
 const SECURITY_SPLIT_SPEC: RowSpec<MnySecuritySplit> = {
   handle: { from: "hss", as: toHandle },

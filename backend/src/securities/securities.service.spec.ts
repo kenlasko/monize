@@ -3103,6 +3103,131 @@ describe("SecuritiesService", () => {
       });
     });
 
+    it("previewUpdateSecurity carries a changed option term the commit would accept", async () => {
+      securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+        qb({
+          getOne: {
+            ...sec,
+            id: "sec-c",
+            symbol: "AAPL C200",
+            securityType: "OPTION",
+            optionRight: "CALL",
+            strikePrice: 200,
+            contractSize: 100,
+          },
+        }),
+      );
+
+      const preview = await service.previewUpdateSecurity("user-1", {
+        query: "AAPL C200",
+        optionTerms: { strikePrice: 210 },
+      });
+
+      expect(preview.optionTerms).toEqual({ strikePrice: 210 });
+    });
+
+    it("previewUpdateSecurity refuses an option term on a stock, as the commit would", async () => {
+      securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+        qb({ getOne: sec }),
+      );
+
+      await expect(
+        service.previewUpdateSecurity("user-1", {
+          query: "AAPL",
+          optionTerms: { strikePrice: 210 },
+        }),
+      ).rejects.toThrow(/strikePrice can only be set on an option/);
+    });
+
+    describe("previewUpdateSecurity holds the option history to the commit's rules", () => {
+      const answerHistory = (pattern: RegExp) =>
+        queryRunnerManager.query.mockImplementation(
+          async (sql: string, params: unknown[]) =>
+            currencyKindRows(sql, params) ??
+            (pattern.test(sql) ? [{ n: 1 }] : []),
+        );
+
+      it("refuses a new strike on an option already exercised", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({
+            getOne: {
+              ...sec,
+              id: "sec-c",
+              symbol: "AAPL C200",
+              securityType: "OPTION",
+              optionRight: "CALL",
+              strikePrice: 200,
+              contractSize: 100,
+            },
+          }),
+        );
+        answerHistory(/'EXERCISE', 'ASSIGNMENT'/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "AAPL C200",
+            optionTerms: { strikePrice: 210 },
+          }),
+        ).rejects.toThrow(/exercised or assigned/);
+      });
+
+      it("refuses retyping an employee option that has events, with no term stated", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({
+            getOne: {
+              ...sec,
+              id: "sec-g",
+              symbol: "ACME ESO",
+              securityType: "EMPLOYEE_OPTION",
+            },
+          }),
+        );
+        answerHistory(/action = ANY\(\$3::text\[\]\)/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "ACME ESO",
+            securityType: "STOCK",
+          }),
+        ).rejects.toThrow(/can only be recorded on a security of type/);
+      });
+
+      it("refuses retyping an option with an expiry", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({
+            getOne: {
+              ...sec,
+              id: "sec-c",
+              symbol: "AAPL C200",
+              securityType: "OPTION",
+            },
+          }),
+        );
+        answerHistory(/action = 'EXPIRATION'/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "AAPL C200",
+            securityType: "STOCK",
+          }),
+        ).rejects.toThrow(/has an expiry recorded/);
+      });
+
+      it("refuses a currency change on a stock holding an exercise's stock leg", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({ getOne: sec }),
+        );
+        answerHistory(/ex\.action IN \('EXERCISE', 'ASSIGNMENT'\)/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "AAPL",
+            currencyCode: "CAD",
+          }),
+        ).rejects.toThrow(/currency of this security cannot change/);
+      });
+    });
+
     it("previewUpdateSecurity carries a reactivation and asks no holdings question", async () => {
       securitiesRepository.createQueryBuilder.mockReturnValueOnce(
         qb({ getOne: { ...sec, isActive: false } }),
@@ -3862,6 +3987,292 @@ describe("SecuritiesService", () => {
         await service.create("user-1", { ...bond, bondAutoFetch: true });
         expect(queryRunnerManager.create.mock.calls[0][1]).toMatchObject({
           bondAutoFetch: false,
+        });
+      });
+    });
+  });
+
+  // docs/specs/stock-options.md section 6.1: the option terms, refused inside
+  // the write's own transaction and before it.
+  describe("option terms", () => {
+    const UNDERLYING = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const call = {
+      symbol: "AAPL 270115C00200000",
+      name: "AAPL Jan 2027 200 call",
+      securityType: "OPTION",
+      currencyCode: "USD",
+      underlyingSecurityId: UNDERLYING,
+      optionRight: "CALL" as const,
+      strikePrice: 200,
+      expirationDate: "2027-01-15",
+    };
+    /** Answers the underlying read with `rows`, and the lock with `locked`. */
+    const answer = (underlyingRows: unknown[], dependants: unknown[] = []) =>
+      queryRunnerManager.query.mockImplementation(
+        queryWith((sql: string) =>
+          /underlying_security_id = \$1/.test(sql)
+            ? dependants
+            : /SELECT security_type, symbol FROM securities/.test(sql)
+              ? underlyingRows
+              : [],
+        ),
+      );
+
+    describe("create", () => {
+      it("stores a traded option at 100 units a contract and no grant terms", async () => {
+        answer([{ security_type: "STOCK", symbol: "AAPL" }]);
+
+        await service.create("user-1", call);
+
+        expect(queryRunnerManager.create.mock.calls[0][1]).toMatchObject({
+          underlyingSecurityId: UNDERLYING,
+          optionRight: "CALL",
+          strikePrice: 200,
+          expirationDate: "2027-01-15",
+          contractSize: 100,
+          grantDate: null,
+          optionTaxKind: null,
+        });
+      });
+
+      it("stores an employee option grant at one unit an option, NSO unless stated", async () => {
+        answer([{ security_type: "STOCK", symbol: "AAPL" }]);
+
+        await service.create("user-1", {
+          ...call,
+          symbol: "ACME-GRANT-2026",
+          securityType: "EMPLOYEE_OPTION",
+          grantDate: "2026-03-01",
+        });
+
+        expect(queryRunnerManager.create.mock.calls[0][1]).toMatchObject({
+          contractSize: 1,
+          optionTaxKind: "NSO",
+          grantDate: "2026-03-01",
+        });
+      });
+
+      it("refuses an option term on a stock, writing nothing", async () => {
+        await expect(
+          service.create("user-1", {
+            symbol: "MSFT",
+            name: "Microsoft",
+            securityType: "STOCK",
+            currencyCode: "USD",
+            strikePrice: 10,
+          }),
+        ).rejects.toThrow(/strikePrice can only be set on an option/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses a grant term on a traded option, writing nothing", async () => {
+        await expect(
+          service.create("user-1", { ...call, optionTaxKind: "ISO" }),
+        ).rejects.toThrow(/employee stock option/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses an underlying the caller does not own, inside the transaction, writing nothing", async () => {
+        answer([]);
+
+        await expect(service.create("user-1", call)).rejects.toThrow(
+          /Underlying security .* not found/,
+        );
+        expect(queryRunnerManager.query).toHaveBeenCalledWith(
+          expect.stringContaining(
+            "SELECT security_type, symbol FROM securities",
+          ),
+          [UNDERLYING, "user-1"],
+        );
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses an option as an underlying, writing nothing", async () => {
+        answer([{ security_type: "OPTION", symbol: "AAPL 260116C00150000" }]);
+
+        await expect(service.create("user-1", call)).rejects.toThrow(
+          /is an option itself/,
+        );
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("update", () => {
+      const storedCall = {
+        ...mockSecurity,
+        id: "sec-opt",
+        symbol: call.symbol,
+        securityType: "OPTION",
+      };
+      const lockOption = (over: Record<string, unknown> = {}) => {
+        lockedRowOf = async () => [
+          {
+            bond_program_id: null,
+            bond_auto_fetch: false,
+            security_type: "OPTION",
+            currency_code: "USD",
+            is_active: true,
+            underlying_security_id: UNDERLYING,
+            option_right: "CALL",
+            strike_price: "200.0000",
+            expiration_date: "2027-01-15",
+            contract_size: 100,
+            grant_date: null,
+            option_tax_kind: null,
+            ...over,
+          },
+        ];
+      };
+
+      // The stock as the database holds it, a snapshot apart from the entity
+      // `update()` mutates.
+      const lockStock = () => {
+        lockOption({
+          security_type: "STOCK",
+          underlying_security_id: null,
+          option_right: null,
+          strike_price: null,
+          expiration_date: null,
+          contract_size: null,
+        });
+      };
+
+      it("does not re-check an underlying the form resends unchanged", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption();
+        answer([]);
+
+        await service.update("user-1", "sec-opt", {
+          underlyingSecurityId: UNDERLYING.toUpperCase(),
+          strikePrice: 200,
+        });
+
+        expect(queryRunnerManager.query).not.toHaveBeenCalledWith(
+          expect.stringContaining(
+            "SELECT security_type, symbol FROM securities",
+          ),
+          expect.anything(),
+        );
+        expect(queryRunnerManager.save.mock.calls[0][1]).toMatchObject({
+          underlyingSecurityId: UNDERLYING,
+          strikePrice: 200,
+          contractSize: 100,
+        });
+      });
+
+      it("clears every term when the type changes away from an option, resent terms and all", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption();
+
+        await service.update("user-1", "sec-opt", {
+          securityType: "STOCK",
+          strikePrice: 200,
+          optionRight: "CALL",
+        });
+
+        expect(queryRunnerManager.save.mock.calls[0][1]).toMatchObject({
+          securityType: "STOCK",
+          underlyingSecurityId: null,
+          optionRight: null,
+          strikePrice: null,
+          expirationDate: null,
+          contractSize: null,
+        });
+      });
+
+      it("refuses a changed term on a type change away from an option, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption();
+
+        await expect(
+          service.update("user-1", "sec-opt", {
+            securityType: "STOCK",
+            strikePrice: 210,
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses a new right on an option already exercised, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption();
+        queryRunnerManager.query.mockImplementation(
+          queryWith((sql: string) =>
+            /'EXERCISE', 'ASSIGNMENT'/.test(sql) ? [{ n: 1 }] : [],
+          ),
+        );
+
+        await expect(
+          service.update("user-1", "sec-opt", { optionRight: "PUT" }),
+        ).rejects.toThrow(/exercised or assigned/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses retyping an option with an expiry, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption();
+        queryRunnerManager.query.mockImplementation(
+          queryWith((sql: string) =>
+            /action = 'EXPIRATION'/.test(sql) ? [{ n: 1 }] : [],
+          ),
+        );
+
+        await expect(
+          service.update("user-1", "sec-opt", { securityType: "STOCK" }),
+        ).rejects.toThrow(/has an expiry recorded, and only an option expires/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses a currency change on a stock holding an exercise's stock leg, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+        lockStock();
+        queryRunnerManager.query.mockImplementation(
+          queryWith((sql: string) =>
+            /ex\.action IN \('EXERCISE', 'ASSIGNMENT'\)/.test(sql)
+              ? [{ n: 1 }]
+              : [],
+          ),
+        );
+
+        await expect(
+          service.update("user-1", "sec-1", { currencyCode: "CAD" }),
+        ).rejects.toThrow(/currency of this security cannot change/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses the option as its own underlying, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption({ underlying_security_id: null });
+
+        await expect(
+          service.update("user-1", "sec-opt", {
+            underlyingSecurityId: "sec-opt",
+          }),
+        ).rejects.toThrow(/its own underlying/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses making a security an option while another option names it, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+        lockStock();
+        answer([], [{ symbol: "AAPL 270115C00200000" }]);
+
+        await expect(
+          service.update("user-1", "sec-1", { securityType: "OPTION" }),
+        ).rejects.toThrow(/underlying of the option AAPL 270115C00200000/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("defaults the contract size when a stock becomes an option", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+        lockStock();
+        answer([]);
+
+        await service.update("user-1", "sec-1", { securityType: "OPTION" });
+
+        expect(queryRunnerManager.save.mock.calls[0][1]).toMatchObject({
+          securityType: "OPTION",
+          contractSize: 100,
         });
       });
     });

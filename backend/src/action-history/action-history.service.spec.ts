@@ -1,4 +1,5 @@
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
+import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -24,6 +25,7 @@ import { ActionHistory } from "./entities/action-history.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { Tag } from "../tags/entities/tag.entity";
+import { Security } from "../securities/entities/security.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { LockScope } from "../common/db/locks";
 import { BondPriceService } from "../bonds/bond-price.service";
@@ -128,6 +130,12 @@ describe("ActionHistoryService", () => {
   let service: ActionHistoryService;
   let mockRepository: Record<string, jest.Mock>;
   let chargeRepository: Record<string, jest.Mock>;
+  /**
+   * The employee option grant `sec-grant` (stock-options spec 8) and the rows
+   * the grant guard and the type rule read for it; every other security is
+   * untyped, as no security row at all.
+   */
+  let grantLedger: Record<string, unknown>[];
   let mockQueryRunner: Record<string, any>;
   let mockDataSource: Record<string, any>;
   let holdings: { rebuildAccountsFromTransactions: jest.Mock };
@@ -218,7 +226,41 @@ describe("ActionHistoryService", () => {
       // name (`restoreInvestmentCharges`, INV-CHARGE-001).
       [InvestmentTransactionCharge, chargeRepository],
       [Category, { find: jest.fn().mockResolvedValue([]) }],
+      [
+        Security,
+        {
+          findOne: jest.fn(async ({ where }: { where: { id: string } }) =>
+            where.id === "sec-grant"
+              ? {
+                  id: "sec-grant",
+                  symbol: "ACME ESO",
+                  securityType: "EMPLOYEE_OPTION",
+                  expirationDate: null,
+                }
+              : null,
+          ),
+        },
+      ],
+      [
+        InvestmentTransaction,
+        {
+          find: jest.fn(
+            async ({
+              where,
+            }: {
+              where: { securityId: string; accountId: string };
+            }) =>
+              grantLedger.filter(
+                (row) =>
+                  row.securityId === where.securityId &&
+                  row.accountId === where.accountId,
+              ),
+          ),
+        },
+      ],
+      [UserPreference, { findOne: jest.fn().mockResolvedValue(null) }],
     ]);
+    grantLedger = [];
     mockQueryRunner = {
       query: scoped.manager.query,
       manager: scoped.manager,
@@ -3938,6 +3980,52 @@ describe("ActionHistoryService", () => {
       expect(mockQueryRunner.manager.remove).not.toHaveBeenCalled();
     });
 
+    it("locks the stock legs' accounts of an undone option row's exercises with its own, before the row lock (SO-6)", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "create",
+        entityId: "inv-1",
+        afterData: { id: "inv-1" },
+      });
+      mockQueryRunner.manager.findOne.mockResolvedValueOnce(
+        invEntity("inv-1", "acc-1", null, { securityId: "sec-1" }),
+      );
+      stageDeactivatedSecurity();
+      const staged = mockQueryRunner.query.getMockImplementation()!;
+      mockQueryRunner.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          String(sql).includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')")
+            ? [{ account_id: "leg-acc" }]
+            : staged(sql, params),
+      );
+
+      await expect(service.undo(userId)).rejects.toThrow(
+        /VFIAX is deactivated/,
+      );
+      const calls = mockQueryRunner.query.mock.calls as unknown[][];
+      const legLookup = calls.find(([sql]) =>
+        String(sql).includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')"),
+      );
+      expect(legLookup?.[1]).toEqual([userId, ["sec-1"]]);
+      const holdingsLocks = calls
+        .map(([sql, params], index) => ({ sql: String(sql), params, index }))
+        .filter(
+          ({ sql, params }) =>
+            sql.includes("pg_advisory_xact_lock") &&
+            (params as unknown[])?.[0] === LockScope.Holdings,
+        );
+      expect(
+        holdingsLocks.map(({ params }) => (params as unknown[])[1]),
+      ).toEqual(["acc-1", "leg-acc"]);
+      const rowLock = calls.findIndex(([sql]) =>
+        /FROM investment_transactions[\s\S]*FOR UPDATE/.test(String(sql)),
+      );
+      expect(holdingsLocks[holdingsLocks.length - 1].index).toBeLessThan(
+        rowLock,
+      );
+    });
+
     it("refuses to undo the delete of a deactivated security's row (#2323)", async () => {
       mockRepository.findOne.mockResolvedValue({
         ...mockAction,
@@ -4224,9 +4312,11 @@ describe("ActionHistoryService", () => {
       mockRepository.findOne.mockResolvedValue(invAction);
 
       const outLeg = invEntity("inv-out", "acc-1", null, {
+        action: "TRANSFER_OUT",
         linkedTransactionId: "inv-in",
       });
       const inLeg = invEntity("inv-in", "acc-2", null, {
+        action: "TRANSFER_IN",
         linkedTransactionId: "inv-out",
       });
       mockQueryRunner.manager.findOne
@@ -4238,9 +4328,11 @@ describe("ActionHistoryService", () => {
         lockQueries([], {
           investment: [
             lockedInv("inv-in", "acc-2", null, {
+              action: "TRANSFER_IN",
               linked_transaction_id: "inv-out",
             }),
             lockedInv("inv-out", "acc-1", null, {
+              action: "TRANSFER_OUT",
               linked_transaction_id: "inv-in",
             }),
           ],
@@ -4304,6 +4396,389 @@ describe("ActionHistoryService", () => {
         (c: any[]) => c[2] && typeof c[2].linkedTransactionId === "string",
       );
       expect(relinkCalls).toHaveLength(2);
+    });
+
+    // docs/specs/stock-options.md section 8: an employee exercise is one entry.
+    it("undoes an employee exercise create by removing every row of it", async () => {
+      const invAction = {
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "create",
+        entityId: "exo",
+        afterData: { id: "exo", accountId: "acc-1" },
+      };
+      mockRepository.findOne.mockResolvedValue(invAction);
+
+      const exercise = invEntity("exo", "acc-1", null, {
+        action: "OPTION_EXERCISE",
+        linkedTransactionId: "buy",
+      });
+      const buy = invEntity("buy", "acc-1", null, {
+        linkedTransactionId: "exo",
+      });
+      const sell = invEntity("sell", "acc-1", null, {
+        action: "SELL",
+        linkedTransactionId: "exo",
+      });
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce(exercise)
+        .mockResolvedValueOnce(buy);
+      const fallback =
+        mockQueryRunner.manager.getRepository.getMockImplementation();
+      mockQueryRunner.manager.getRepository.mockImplementation(
+        (entity: unknown) =>
+          entity === InvestmentTransaction
+            ? {
+                findOne: jest.fn().mockResolvedValue(exercise),
+                find: jest.fn().mockResolvedValue([buy, sell]),
+              }
+            : fallback?.(entity),
+      );
+      mockQueryRunner.manager.remove.mockResolvedValue(undefined);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation(
+        lockQueries([], {
+          investment: [
+            lockedInv("exo", "acc-1", null, {
+              action: "OPTION_EXERCISE",
+              linked_transaction_id: "buy",
+            }),
+            lockedInv("buy", "acc-1", null, { linked_transaction_id: "exo" }),
+            lockedInv("sell", "acc-1", null, {
+              action: "SELL",
+              linked_transaction_id: "exo",
+            }),
+          ],
+        }),
+      );
+
+      const result = await service.undo(userId);
+
+      expect(result.description).toContain("Undone");
+      const removed = mockQueryRunner.manager.remove.mock.calls.map(
+        (c: any[]) => c[0].id ?? c[1]?.id,
+      );
+      expect(removed).toHaveLength(3);
+      // Each link is broken before the delete, and a stock leg's mark with it.
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        InvestmentTransaction,
+        "buy",
+        { linkedTransactionId: null, exerciseLeg: false },
+      );
+    });
+
+    it("undoes an employee exercise delete by re-inserting every row and relinking them", async () => {
+      const invAction = {
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "delete",
+        entityId: "sell",
+        beforeData: {
+          id: "sell",
+          accountId: "acc-1",
+          securityId: "sec-stock",
+          action: "SELL",
+          transactionDate: "2024-01-15",
+          quantity: 500,
+          price: 12,
+          linkedTransactionId: "exo",
+          exerciseLeg: true,
+          linkedGroupLegs: [
+            {
+              id: "exo",
+              accountId: "acc-1",
+              securityId: "sec-grant",
+              action: "OPTION_EXERCISE",
+              transactionDate: "2024-01-15",
+              quantity: 1000,
+              price: 4,
+              linkedTransactionId: "buy",
+            },
+            {
+              id: "buy",
+              accountId: "acc-1",
+              securityId: "sec-stock",
+              action: "BUY",
+              transactionDate: "2024-01-15",
+              quantity: 1000,
+              price: 4,
+              transactionId: "cash-buy",
+              linkedTransactionId: "exo",
+              linkedCashTransaction: {
+                id: "cash-buy",
+                accountId: "cash-1",
+                amount: -4000,
+                transactionDate: "2024-01-15",
+                currencyCode: "USD",
+              },
+            },
+          ],
+        },
+        afterData: null,
+      };
+      mockRepository.findOne.mockResolvedValue(invAction);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      const result = await service.undo(userId);
+
+      expect(result.description).toContain("Undone");
+      const inserts = mockQueryRunner.query.mock.calls.filter(
+        (call: any[]) =>
+          typeof call[0] === "string" &&
+          call[0].includes("INSERT INTO investment_transactions"),
+      );
+      expect(inserts).toHaveLength(3);
+      // The stock legs come back marked as such (stock-options 6.3), the
+      // exercise row and a snapshot without the field unmarked.
+      expect(
+        inserts.map((call: any[]) => [call[1][0], call[1][call[1].length - 1]]),
+      ).toEqual([
+        ["sell", true],
+        ["exo", false],
+        ["buy", false],
+      ]);
+      expect(inserts[0][0]).toContain("basis_adjustment, exercise_leg)");
+      // Each row's link is set once all three exist.
+      const relinks = mockQueryRunner.manager.update.mock.calls
+        .filter(
+          (c: any[]) => c[2] && typeof c[2].linkedTransactionId === "string",
+        )
+        .map((c: any[]) => [c[1].id, c[2].linkedTransactionId]);
+      expect(relinks).toEqual([
+        ["sell", "exo"],
+        ["exo", "buy"],
+        ["buy", "exo"],
+      ]);
+    });
+
+    // Stock-options spec 8: the history can change between a write and its
+    // undo (a status change, a grant or an import records no entry), so an
+    // undo is held to "never more exercised than vested" and to the type
+    // rule like any other write, inside its transaction.
+    describe("an employee option grant's rows (stock-options spec 8)", () => {
+      const grantRow = (over: Record<string, unknown>) => ({
+        securityId: "sec-grant",
+        accountId: "acc-1",
+        status: "UNRECONCILED",
+        ...over,
+      });
+      const grantOf100 = grantRow({
+        id: "g",
+        action: "OPTION_GRANT",
+        transactionDate: "2024-01-01",
+        quantity: 100,
+      });
+
+      it("refuses undoing an exercise's delete once the vest under it was voided, after the restore and before the commit", async () => {
+        // Scenario A: the vest was voided after the exercise was deleted.
+        grantLedger = [
+          grantOf100,
+          grantRow({
+            id: "v",
+            action: "OPTION_VEST",
+            transactionDate: "2024-02-01",
+            quantity: 100,
+            status: "VOID",
+          }),
+        ];
+        const exercise = grantRow({
+          id: "exo",
+          action: "OPTION_EXERCISE",
+          transactionDate: "2024-03-01",
+          quantity: 100,
+          price: 4,
+        });
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "delete",
+          entityId: "exo",
+          beforeData: exercise,
+          afterData: null,
+        });
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockImplementation(async (sql: string) => {
+          if (String(sql).includes("INSERT INTO investment_transactions")) {
+            grantLedger.push(exercise);
+          }
+          return [];
+        });
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          "By 2024-03-01, 100 options of ACME ESO would be exercised in this account, but only 0 had vested.",
+        );
+        // Judged after the restore it refuses, which the throw rolls back.
+        expect(grantLedger).toContain(exercise);
+        expect(mockRepository.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses undoing a vest's create once an exercise stands on it", async () => {
+        // Scenario B: a VOID record-only exercise was restored after the vest.
+        const vest = grantRow({
+          id: "v",
+          action: "OPTION_VEST",
+          transactionDate: "2024-02-01",
+          quantity: 50,
+        });
+        grantLedger = [
+          grantOf100,
+          vest,
+          grantRow({
+            id: "exo",
+            action: "OPTION_EXERCISE",
+            transactionDate: "2024-03-01",
+            quantity: 50,
+          }),
+        ];
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "create",
+          entityId: "v",
+          afterData: { id: "v", accountId: "acc-1" },
+        });
+        mockQueryRunner.manager.findOne.mockResolvedValueOnce(
+          invEntity("v", "acc-1", null, {
+            securityId: "sec-grant",
+            action: "OPTION_VEST",
+            transactionDate: "2024-02-01",
+            quantity: 50,
+            price: null,
+            totalAmount: 0,
+          }),
+        );
+        mockQueryRunner.manager.remove.mockImplementation(
+          async (row: { id: string }) => {
+            grantLedger = grantLedger.filter((r) => r.id !== row.id);
+          },
+        );
+        mockQueryRunner.query.mockImplementation(
+          lockQueries([], {
+            investment: [
+              lockedInv("v", "acc-1", null, {
+                security_id: "sec-grant",
+                action: "OPTION_VEST",
+                transaction_date: "2024-02-01",
+                quantity: "50",
+                price: null,
+                total_amount: "0",
+              }),
+            ],
+          }),
+        );
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          "By 2024-03-01, 50 options of ACME ESO would be exercised in this account, but only 0 had vested.",
+        );
+        expect(mockQueryRunner.manager.remove).toHaveBeenCalled();
+        expect(mockRepository.save).not.toHaveBeenCalled();
+      });
+
+      it("still undoes a delete on a grant a file left over-exercised when the restore makes it no worse", async () => {
+        // An imported Exercise of 500 with no vest: restoring a deleted
+        // description-only row leaves the same over-exercise.
+        grantLedger = [
+          grantOf100,
+          grantRow({
+            id: "exo",
+            action: "OPTION_EXERCISE",
+            transactionDate: "2024-03-01",
+            quantity: 50,
+          }),
+        ];
+        const vest = grantRow({
+          id: "v",
+          action: "OPTION_VEST",
+          transactionDate: "2024-04-01",
+          quantity: 20,
+        });
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "delete",
+          entityId: "v",
+          beforeData: vest,
+          afterData: null,
+        });
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockImplementation(async (sql: string) => {
+          if (String(sql).includes("INSERT INTO investment_transactions")) {
+            grantLedger.push(vest);
+          }
+          return [];
+        });
+
+        const result = await service.undo(userId);
+        expect(result.description).toContain("Undone");
+      });
+
+      it("refuses restoring a deleted BUY onto a security an import has since typed as an employee option, before any write", async () => {
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "delete",
+          entityId: "inv-1",
+          beforeData: {
+            id: "inv-1",
+            accountId: "acc-1",
+            securityId: "sec-grant",
+            action: "BUY",
+            transactionDate: "2024-01-15",
+            quantity: 10,
+            price: 100,
+          },
+          afterData: null,
+        });
+        mockQueryRunner.query.mockResolvedValue([]);
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          /ACME ESO is an employee stock option/,
+        );
+        expect(
+          mockQueryRunner.query.mock.calls.some(([sql]: [string]) =>
+            String(sql).includes("INSERT INTO"),
+          ),
+        ).toBe(false);
+      });
+
+      it("refuses undoing a transfer edit that would put a leg back on a security since typed as an employee option", async () => {
+        const leg = (id: string, action: string, accountId: string) => ({
+          id,
+          accountId,
+          securityId: "sec-grant",
+          action,
+          transactionDate: "2024-01-15",
+          quantity: 10,
+          price: 1,
+        });
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "update",
+          entityId: "inv-out",
+          beforeData: {
+            ...leg("inv-out", "TRANSFER_OUT", "acc-1"),
+            linkedTransactionId: "inv-in",
+            linkedTransferLeg: {
+              ...leg("inv-in", "TRANSFER_IN", "acc-2"),
+              linkedTransactionId: "inv-out",
+            },
+          },
+          afterData: null,
+        });
+        mockQueryRunner.manager.findOne.mockResolvedValue(null);
+        mockQueryRunner.query.mockResolvedValue([]);
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          /ACME ESO is an employee stock option/,
+        );
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalledWith(
+          InvestmentTransaction,
+          expect.anything(),
+          expect.anything(),
+        );
+      });
     });
 
     it("should undo a transfer update by restoring both legs to their pre-edit state", async () => {

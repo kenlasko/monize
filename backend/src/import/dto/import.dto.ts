@@ -198,6 +198,7 @@ export class SecurityMappingDto {
     "MUTUAL_FUND",
     "BOND",
     "OPTION",
+    "EMPLOYEE_OPTION",
     "GIC",
     "CRYPTO",
     "CASH",

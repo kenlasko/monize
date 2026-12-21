@@ -25,6 +25,7 @@ import { AssetAllocationChart } from '@/components/investments/AssetAllocationCh
 import { portfolioValueForShare, summaryAllocation } from '@/lib/portfolio-headline';
 import { InvestmentValueChart } from '@/components/investments/InvestmentValueChart';
 import { GroupedHoldingsList } from '@/components/investments/GroupedHoldingsList';
+import { EmployeeOptionsSection } from '@/components/investments/employee-options/EmployeeOptionsSection';
 import { InvestmentRegisterPanel } from '@/components/investments/InvestmentRegisterPanel';
 import { InvestmentIncomePanel } from './InvestmentIncomePanel';
 import type { Account } from '@/types/account';
@@ -281,8 +282,15 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
           totalPortfolioValue={portfolioValueForShare(summary)}
           onSecurityClick={(securityId) => router.push(`/securities/${securityId}`)}
           onCashClick={(cashAccountId) => router.push(`/transactions?accountId=${cashAccountId}`)}
+          onOptionWritten={handleRegisterWrite}
         />
       )}
+
+      <EmployeeOptionsSection
+        accountIds={[brokerage.id]}
+        refreshKey={writeKey}
+        onChanged={handleRegisterWrite}
+      />
 
       <InvestmentIncomePanel
         dividendInterestYtd={dividendInterestYtd.amount}

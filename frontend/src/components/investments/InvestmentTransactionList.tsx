@@ -38,6 +38,7 @@ import { useIsLgUp, useIsMobile } from '@/hooks/useIsMobile';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import { InvestmentDayHeading } from '@/components/investments/variants/InvestmentDayHeading';
 import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
+import { LinkedInvestmentRowsProvider } from '@/components/investments/linked-investment-rows';
 import { InvestmentChargeReviewNotice } from '@/components/investments/InvestmentChargeReviewNotice';
 import { InvestmentPebbleRegister } from '@/components/investments/variants/InvestmentPebbleRegister';
 import { RowActions } from '@/components/ui/row-actions/RowActions';
@@ -498,6 +499,13 @@ export function InvestmentTransactionList({
     { value: 'OPTION_VEST', label: t('transactionList.actionOptionVest') },
     { value: 'OPTION_EXERCISE', label: t('transactionList.actionOptionExercise') },
     { value: 'OPTION_EXPIRE', label: t('transactionList.actionOptionExpire') },
+    { value: 'BUY_TO_OPEN', label: t('transactionList.actionBuyToOpen') },
+    { value: 'SELL_TO_CLOSE', label: t('transactionList.actionSellToClose') },
+    { value: 'SELL_TO_OPEN', label: t('transactionList.actionSellToOpen') },
+    { value: 'BUY_TO_CLOSE', label: t('transactionList.actionBuyToClose') },
+    { value: 'EXPIRATION', label: t('transactionList.actionExpiration') },
+    { value: 'EXERCISE', label: t('transactionList.actionExercise') },
+    { value: 'ASSIGNMENT', label: t('transactionList.actionAssignment') },
   ];
   // "All actions" always stands, and so does whatever is currently selected --
   // a filter set before the rows changed must stay visible in the control that
@@ -526,6 +534,12 @@ export function InvestmentTransactionList({
   const accountMap = useMemo(
     () => new Map(accounts.map(a => [a.id, mainAccountName(a.name)])),
     [accounts, mainAccountName],
+  );
+
+  // The loaded rows by id, for the marker on the stock row of an exercise.
+  const linkedRows = useMemo(
+    () => new Map(transactions.map((row) => [row.id, row])),
+    [transactions],
   );
 
   // Find the index where future investments end and today/past begin.
@@ -778,6 +792,7 @@ export function InvestmentTransactionList({
     // `ui-register-card`: Pebble clips this card rather than hiding its
     // overflow (ui-styles-register.css), because `hidden` makes it a scroll
     // container and the Pebble sidebar is `sticky` against the window.
+    <LinkedInvestmentRowsProvider value={linkedRows}>
     <div className={`${CARD_CLASS} overflow-hidden ui-register-card`}>
       <div className="px-3 pt-3 sm:px-4 sm:pt-4 flex flex-wrap justify-between items-center gap-2">
         <div className="flex items-center gap-3">
@@ -1117,5 +1132,6 @@ export function InvestmentTransactionList({
 
       {columnHeaderSheet}
     </div>
+    </LinkedInvestmentRowsProvider>
   );
 }

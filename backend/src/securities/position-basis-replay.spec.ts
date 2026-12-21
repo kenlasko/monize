@@ -273,4 +273,379 @@ describe("replayPositionBasis", () => {
       expect(steps.get(buy)?.disposal).toBeUndefined();
     });
   });
+
+  // docs/specs/stock-options.md truth tables A and D: an option contract is a
+  // unit, its premium the price; the four trades fold as BUY, SELL,
+  // SHORT_SELL and BUY_TO_COVER.
+  describe("option trades", () => {
+    let seq = 1000;
+    const row = (
+      action: InvestmentAction,
+      quantity: number,
+      price: number,
+      commission: number,
+      totalAmount: number,
+    ) =>
+      ({
+        id: `o${++seq}`,
+        accountId: "acc1",
+        securityId: "opt1",
+        action,
+        transactionDate: "2026-12-11",
+        createdAt: new Date(seq),
+        quantity,
+        price,
+        totalAmount,
+        commission,
+        exchangeRate: 1,
+      }) as unknown as InvestmentTransaction;
+    const replay = (rows: InvestmentTransaction[]) =>
+      replayPositionBasis(rows, {
+        settlement: {
+          own: new Map(),
+          brokerage: new Map([["acc1", "USD"]]),
+        },
+        orphanTransferIn: "unknown",
+      });
+
+    it("opens a long at the premium plus fee and closes half at the proceeds net of fee (A)", () => {
+      const open = row(InvestmentAction.BUY_TO_OPEN, 200, 3.5, 1.3, 701.3);
+      const close = row(InvestmentAction.SELL_TO_CLOSE, 100, 5, 0.65, 499.35);
+
+      const opened = replay([open]);
+      expect(opened.positions.get("acc1:opt1")).toMatchObject({
+        quantity: 200,
+        costBasis: 701.3,
+      });
+      expect(opened.steps.get(open)?.acquired).toBe(701.3);
+
+      const { positions, steps } = replay([open, close]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 100,
+        costBasis: 350.65,
+      });
+      const disposal = steps.get(close)?.disposal;
+      expect(disposal?.basisRelieved).toBeCloseTo(350.65, 10);
+      expect(disposal?.proceeds).toBe(499.35);
+      expect(disposal?.realizedGain).toBeCloseTo(148.7, 10);
+    });
+
+    it("writes a short whose credit is the premium net of fee and realizes it on the close (D)", () => {
+      const write = row(InvestmentAction.SELL_TO_OPEN, 100, 1.2, 0.65, 119.35);
+      const cover = row(InvestmentAction.BUY_TO_CLOSE, 100, 0.4, 0.65, 40.65);
+
+      const opened = replay([write]);
+      expect(opened.positions.get("acc1:opt1")).toMatchObject({
+        quantity: -100,
+        costBasis: -119.35,
+        basisGap: null,
+      });
+      expect(opened.steps.get(write)?.disposal).toBeUndefined();
+
+      const { positions, steps } = replay([write, cover]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+      });
+      const disposal = steps.get(cover)?.disposal;
+      expect(disposal?.basisRelieved).toBe(40.65);
+      expect(disposal?.proceeds).toBe(119.35);
+      expect(disposal?.realizedGain).toBeCloseTo(78.7, 10);
+    });
+
+    // SO-2: an expiry closes the whole position at zero, dated the row's
+    // date with its quantity, as a sale at 0 / a cover costing 0 would.
+    it("expires the rest of a long, realizing minus its basis (table A, row 3)", () => {
+      const open = row(InvestmentAction.BUY_TO_OPEN, 200, 3.5, 1.3, 701.3);
+      const close = row(InvestmentAction.SELL_TO_CLOSE, 100, 5, 0.65, 499.35);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { positions, steps } = replay([open, close, expire]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+        basisGap: null,
+      });
+      const step = steps.get(expire);
+      expect(step?.quantity).toBe(0);
+      expect(step?.disposal?.basisRelieved).toBeCloseTo(350.65, 10);
+      expect(step?.disposal?.proceeds).toBe(0);
+      expect(step?.disposal?.gap).toBeNull();
+      expect(step?.disposal?.realizedGain).toBeCloseTo(-350.65, 10);
+    });
+
+    it("expires a written call, realizing its credit (table D)", () => {
+      const write = row(InvestmentAction.SELL_TO_OPEN, 100, 1.2, 0.65, 119.35);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { positions, steps } = replay([write, expire]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+      });
+      const disposal = steps.get(expire)?.disposal;
+      expect(disposal?.basisRelieved).toBe(0);
+      expect(disposal?.proceeds).toBeCloseTo(119.35, 10);
+      expect(disposal?.realizedGain).toBeCloseTo(119.35, 10);
+    });
+
+    it("leaves the gain unknown, never 0, when the basis is unknown", () => {
+      // An unpriced purchase: its units joined, no cost did.
+      const open = row(InvestmentAction.BUY_TO_OPEN, 100, 0, 0, 0);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { positions, steps } = replay([open, expire]);
+      expect(positions.get("acc1:opt1")?.quantity).toBe(0);
+      const disposal = steps.get(expire)?.disposal;
+      expect(disposal?.gap).toBe("unpriced_acquisition");
+      expect(disposal?.realizedGain).toBeNull();
+    });
+
+    it("leaves the gain unknown on a position below zero only because history oversold it", () => {
+      const oversell = row(InvestmentAction.SELL, 100, 1, 0, 100);
+      const expire = row(InvestmentAction.EXPIRATION, 100, 0, 0, 0);
+
+      const { steps } = replay([oversell, expire]);
+      expect(steps.get(expire)?.disposal?.realizedGain).toBeNull();
+    });
+  });
+
+  // SO-3 (docs/specs/stock-options.md section 6.3, tables B and C): an
+  // EXERCISE or ASSIGNMENT closes option units and realizes nothing; what it
+  // relieved rides on the linked stock leg's `basisAdjustment`.
+  describe("exercise and assignment", () => {
+    let seq = 2000;
+    const row = (
+      securityId: string,
+      action: InvestmentAction,
+      quantity: number,
+      price: number,
+      commission: number,
+      totalAmount: number,
+      link: { basisAdjustment: number | null } | null = null,
+    ) =>
+      ({
+        id: `x${++seq}`,
+        accountId: "acc1",
+        securityId,
+        action,
+        transactionDate: "2026-12-11",
+        createdAt: new Date(seq),
+        quantity,
+        price,
+        totalAmount,
+        commission,
+        exchangeRate: 1,
+        linkedTransactionId: link ? "leg" : null,
+        exerciseLeg: link !== null,
+        basisAdjustment: link ? link.basisAdjustment : null,
+      }) as unknown as InvestmentTransaction;
+    const replay = (rows: InvestmentTransaction[]) =>
+      replayPositionBasis(rows, {
+        settlement: {
+          own: new Map(),
+          brokerage: new Map([["acc1", "USD"]]),
+        },
+        orphanTransferIn: "unknown",
+      });
+
+    it("table C: exercising a long call relieves its basis and realizes nothing", () => {
+      const open = row(
+        "opt1",
+        InvestmentAction.BUY_TO_OPEN,
+        200,
+        3.5,
+        1.3,
+        701.3,
+      );
+      const close = row(
+        "opt1",
+        InvestmentAction.SELL_TO_CLOSE,
+        100,
+        5,
+        0.65,
+        499.35,
+      );
+      const exercise = row("opt1", InvestmentAction.EXERCISE, 100, 60, 0, 0);
+
+      const { positions, steps } = replay([open, close, exercise]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+        basisGap: null,
+      });
+      const step = steps.get(exercise);
+      expect(step?.exerciseRelieved).toBeCloseTo(350.65, 10);
+      expect(step?.disposal).toBeUndefined();
+    });
+
+    it("table C: the stock leg's cost is the strike trade plus the call's basis", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 60, 0, 6000, {
+        basisAdjustment: 350.65,
+      });
+      const { positions, steps } = replay([buy]);
+      expect(positions.get("acc1:stk1")).toMatchObject({ quantity: 100 });
+      expect(positions.get("acc1:stk1")?.costBasis).toBeCloseTo(6350.65, 10);
+      expect(steps.get(buy)?.acquired).toBeCloseTo(6350.65, 10);
+      expect(steps.get(buy)?.basisAdjustment).toBeCloseTo(350.65, 10);
+    });
+
+    it("table B: an assignment of a written put relieves its credit and realizes nothing", () => {
+      const write = row(
+        "opt1",
+        InvestmentAction.SELL_TO_OPEN,
+        100,
+        2,
+        0.65,
+        199.35,
+      );
+      const assign = row("opt1", InvestmentAction.ASSIGNMENT, 100, 50, 0, 0);
+
+      const { positions, steps } = replay([write, assign]);
+      expect(positions.get("acc1:opt1")).toMatchObject({
+        quantity: 0,
+        costBasis: 0,
+      });
+      const step = steps.get(assign);
+      expect(step?.exerciseRelieved).toBeCloseTo(199.35, 10);
+      expect(step?.disposal).toBeUndefined();
+    });
+
+    it("table B: the stock leg's cost is the strike trade less the put's credit", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 50, 0, 5000, {
+        basisAdjustment: -199.35,
+      });
+      const { positions } = replay([buy]);
+      expect(positions.get("acc1:stk1")?.costBasis).toBeCloseTo(4800.65, 10);
+    });
+
+    it("a long put's exercise sells the stock for the strike less the put's basis", () => {
+      const open = row("opt1", InvestmentAction.BUY_TO_OPEN, 100, 3, 0, 300);
+      const exercise = row("opt1", InvestmentAction.EXERCISE, 100, 50, 0, 0);
+      expect(
+        replay([open, exercise]).steps.get(exercise)?.exerciseRelieved,
+      ).toBe(300);
+
+      const held = row("stk1", InvestmentAction.BUY, 100, 45, 0, 4500);
+      const sell = row("stk1", InvestmentAction.SELL, 100, 50, 0, 5000, {
+        basisAdjustment: -300,
+      });
+      const disposal = replay([held, sell]).steps.get(sell)?.disposal;
+      expect(disposal?.proceeds).toBe(4700);
+      expect(disposal?.basisRelieved).toBe(4500);
+      expect(disposal?.realizedGain).toBe(200);
+    });
+
+    it("a written call's assignment sells the stock for the strike plus the call's credit", () => {
+      const write = row(
+        "opt1",
+        InvestmentAction.SELL_TO_OPEN,
+        100,
+        2,
+        0.65,
+        199.35,
+      );
+      const assign = row("opt1", InvestmentAction.ASSIGNMENT, 100, 60, 0, 0);
+      expect(
+        replay([write, assign]).steps.get(assign)?.exerciseRelieved,
+      ).toBeCloseTo(199.35, 10);
+
+      const held = row("stk1", InvestmentAction.BUY, 100, 40, 0, 4000);
+      const sell = row("stk1", InvestmentAction.SELL, 100, 60, 0, 6000, {
+        basisAdjustment: 199.35,
+      });
+      const disposal = replay([held, sell]).steps.get(sell)?.disposal;
+      expect(disposal?.proceeds).toBeCloseTo(6199.35, 10);
+      expect(disposal?.realizedGain).toBeCloseTo(2199.35, 10);
+    });
+
+    it("relieves an unknown basis as unknown, never as 0", () => {
+      const open = row("opt1", InvestmentAction.BUY_TO_OPEN, 100, 0, 0, 0);
+      const exercise = row("opt1", InvestmentAction.EXERCISE, 100, 60, 0, 0);
+      expect(
+        replay([open, exercise]).steps.get(exercise)?.exerciseRelieved,
+      ).toBeNull();
+    });
+
+    it("treats a stock leg whose adjustment is unknown as an unknown cost or proceeds", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 60, 0, 6000, {
+        basisAdjustment: null,
+      });
+      const bought = replay([buy]);
+      expect(bought.steps.get(buy)?.acquired).toBeNull();
+      expect(bought.positions.get("acc1:stk1")?.basisGap).toBe(
+        "exercise_basis_unknown",
+      );
+
+      const held = row("stk2", InvestmentAction.BUY, 100, 40, 0, 4000);
+      const sell = row("stk2", InvestmentAction.SELL, 100, 60, 0, 6000, {
+        basisAdjustment: null,
+      });
+      const disposal = replay([held, sell]).steps.get(sell)?.disposal;
+      expect(disposal?.gap).toBe("exercise_basis_unknown");
+      expect(disposal?.realizedGain).toBeNull();
+    });
+
+    it("still states the cash a stock leg with an unknown adjustment moved", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 60, 9.99, 6009.99, {
+        basisAdjustment: null,
+      });
+      expect(replay([buy]).steps.get(buy)?.cashFlow).toBeCloseTo(6009.99, 10);
+
+      const held = row("stk2", InvestmentAction.BUY, 100, 40, 0, 4000);
+      const sell = row("stk2", InvestmentAction.SELL, 100, 60, 9.99, 5990.01, {
+        basisAdjustment: null,
+      });
+      expect(replay([held, sell]).steps.get(sell)?.cashFlow).toBeCloseTo(
+        5990.01,
+        10,
+      );
+    });
+
+    it("leaves the cash flow to `acquired` when the adjustment is known", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 60, 0, 6000, {
+        basisAdjustment: 350.65,
+      });
+      expect(replay([buy]).steps.get(buy)?.cashFlow).toBeUndefined();
+    });
+
+    it("keeps the cost and proceeds of a BUY or SELL linked to its accrued interest, not an exercise", () => {
+      // The KMyMoney and Money imports link a trade to its INTEREST
+      // companion: exercise_leg is false and basis_adjustment NULL, which
+      // reads as no adjustment, never as an unknown option basis.
+      const interestLinked = (r: InvestmentTransaction) =>
+        ({
+          ...r,
+          linkedTransactionId: "interest-companion",
+          exerciseLeg: false,
+          basisAdjustment: null,
+        }) as unknown as InvestmentTransaction;
+      const buy = interestLinked(
+        row("stk1", InvestmentAction.BUY, 100, 60, 9.99, 6009.99),
+      );
+      const bought = replay([buy]);
+      expect(bought.steps.get(buy)?.acquired).toBeCloseTo(6009.99, 10);
+      expect(bought.positions.get("acc1:stk1")?.basisGap).toBeNull();
+      expect(bought.positions.get("acc1:stk1")?.costBasis).toBeCloseTo(
+        6009.99,
+        10,
+      );
+
+      const held = row("stk2", InvestmentAction.BUY, 100, 40, 0, 4000);
+      const sell = interestLinked(
+        row("stk2", InvestmentAction.SELL, 100, 60, 0, 6000),
+      );
+      const disposal = replay([held, sell]).steps.get(sell)?.disposal;
+      expect(disposal?.gap).toBeNull();
+      expect(disposal?.proceeds).toBe(6000);
+      expect(disposal?.realizedGain).toBe(2000);
+    });
+
+    it("keeps a known-nothing adjustment of 0 known", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 60, 0, 6000, {
+        basisAdjustment: 0,
+      });
+      expect(replay([buy]).steps.get(buy)?.acquired).toBe(6000);
+    });
+  });
 });

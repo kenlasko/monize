@@ -54,6 +54,11 @@ import {
 import { isDescriptionCashPayeeEnabled } from "../securities/investment-cash-payee-preference";
 import { isQifCashTransfer } from "./qif-cash-transfer-action";
 import { qifCashOnlySign, qifInvestmentAction } from "./qif-investment-actions";
+import {
+  isOptionEventAction,
+  typeImportedOptionEventSecurity,
+  assertOptionEventSecurity,
+} from "../securities/employee-option-write";
 import { assertSecuritiesActiveIn } from "../securities/inactive-security.util";
 
 /** Actions whose direction the action itself names (each has an opposite). */
@@ -198,6 +203,27 @@ export class ImportInvestmentProcessorService {
     // A row for a deactivated security is refused, as every other write of
     // one is (#2323); the row's savepoint rolls it back and the file names it.
     await assertSecuritiesActiveIn(ctx.manager, ctx.userId, [securityId]);
+    // An employee option event lives on an EMPLOYEE_OPTION security
+    // (docs/specs/stock-options.md section 6.2): an untyped or OPTION one
+    // with no other rows is typed so, any other refuses the row. Every other
+    // row is refused on an EMPLOYEE_OPTION, as the form refuses it (SO-4), so
+    // a Buy after a grant on one security does not land on the grant. The
+    // grant's history is recorded as the file has it: no over-exercise or
+    // expiry refusal here (spec section 8, INV-OPTION-005).
+    if (isOptionEventAction(action)) {
+      await typeImportedOptionEventSecurity(
+        ctx.manager,
+        ctx.userId,
+        securityId,
+      );
+    } else {
+      await assertOptionEventSecurity(
+        ctx.manager,
+        ctx.userId,
+        action,
+        securityId,
+      );
+    }
 
     // Calculate amounts
     // An action with an opposite carries the direction, so its share count is

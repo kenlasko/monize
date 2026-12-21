@@ -26,6 +26,7 @@ import { HoldingsService } from "./holdings.service";
 import { HoldingsDriftReportService } from "./holdings-drift-report.service";
 import { AddSharesBasisRefreshService } from "./add-shares-basis-refresh.service";
 import { InvestmentTransactionsService } from "./investment-transactions.service";
+import { EmployeeOptionsService } from "./employee-options.service";
 import { TransferPairLinkService } from "./transfer-pair-link.service";
 import { PortfolioService } from "./portfolio.service";
 import { PortfolioSummaryInvalidationBridge } from "./portfolio-summary-invalidation.bridge";
@@ -94,6 +95,7 @@ import { BondsModule } from "../bonds/bonds.module";
     HoldingsDriftReportService,
     AddSharesBasisRefreshService,
     InvestmentTransactionsService,
+    EmployeeOptionsService,
     PortfolioCalculationService,
     PortfolioService,
     // Subscribes this replica to memo invalidations and announces its own;

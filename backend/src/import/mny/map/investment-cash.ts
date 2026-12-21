@@ -1,5 +1,6 @@
 import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
 import { roundFxRate } from "../../../common/fx-entry.util";
+import { roundMoney } from "../../../common/round.util";
 import {
   disposalCashAmount,
   supportsAccruedInterest,
@@ -62,10 +63,10 @@ export function adoptCashLegTags(
   return {
     ...investments,
     transactions: investments.transactions.map((transaction) => {
+      // A synthesized leg writes the cash of the row it stands for.
+      const handle = transaction.handle ?? transaction.sourceHandle ?? null;
       const adopted =
-        transaction.handle === null
-          ? undefined
-          : tradeCashLegTagHandles.get(transaction.handle);
+        handle === null ? undefined : tradeCashLegTagHandles.get(handle);
       return adopted === undefined
         ? transaction
         : {
@@ -113,6 +114,23 @@ export function tradesByHandle(
       cashAmount: transaction.cashAmount,
       accruedInterest: transaction.accruedInterest,
       status: transaction.status,
+    });
+  }
+  // The legs that write the cash of a row Money recorded as one (an employee
+  // exercise): the row's trade moves their sum, and only its own sleeve can
+  // hold Money's copy of it.
+  for (const leg of investments.transactions) {
+    const trade =
+      leg.handle === null && leg.sourceHandle !== undefined
+        ? trades.get(leg.sourceHandle)
+        : undefined;
+    if (trade === undefined) {
+      continue;
+    }
+    trades.set(leg.sourceHandle as number, {
+      ...trade,
+      cashAmount: roundMoney(trade.cashAmount + leg.cashAmount),
+      cashInOwnSleeveOnly: true,
     });
   }
   return trades;

@@ -104,6 +104,41 @@ export const MNY_ACTION = {
   /** Closes lots without a cash leg. **Never** a sale. */
   REMOVE_SHARES_LEGACY: 16,
   /**
+   * Employee stock option grant, on the grant's own security (`SEC.sct` 8,
+   * `SEC.hsecLink` the company stock). `TRN_INV.qty` is the options granted
+   * and `dPrice` the strike; no cash, no `LOT`, no `TRN_XFER`. Measured on the
+   * maintainer's Money Plus file (2026-12-20, issue #3166): three grants.
+   */
+  OPTION_GRANT: 17,
+  /**
+   * Employee stock option vesting: `TRN_INV.qty` options vest, no price, no
+   * cash. Money writes the whole schedule from the grant wizard, so a file
+   * holds future-dated vests. Measured: 72 rows on the same three grants.
+   */
+  OPTION_VEST: 18,
+  /**
+   * Employee stock option "Exercise & Sell", the only employee exercise Money
+   * Plus offers: `TRN_INV.qty` options exercised, `dPrice` the sale price, and
+   * the cash in, `qty x (dPrice - strike)`, paired through `TRN_XFER` with the
+   * grant account's cash. Measured on the options sample (2026-12-20,
+   * `sample-moneyplus-options.mny`). `mapInvestments` rebuilds it as the
+   * same-day-sale employee exercise (`map/employee-exercise.ts`).
+   */
+  OPTION_EXERCISE: 19,
+  /**
+   * Employee stock option expiry: `TRN_INV.qty` is what vested, dated the
+   * grant's expiry (grant + 10 years in the measured file, so future-dated).
+   * Measured: three rows.
+   */
+  OPTION_EXPIRE: 20,
+  /**
+   * Money Plus's "Short Sell": the position goes below zero, cash in through
+   * `TRN_XFER`, the sale price in `dPrice`. Measured on the options sample.
+   */
+  SHORT_SELL: 21,
+  /** "Buy to Cover": closes a short; cash out through `TRN_XFER`. Measured. */
+  BUY_TO_COVER: 22,
+  /**
    * Money's "S-Term Cap Gains Dist": a short-term capital-gain distribution
    * paid out to a cash account, not reinvested. Issue #1149; QIF `CGShort`.
    */
@@ -138,6 +173,31 @@ export const MNY_ACTION = {
   TRANSFER_IN: 32,
   /** Closes lots with no cash: the sending half of a share transfer. */
   TRANSFER_OUT: 33,
+  /**
+   * "Transfer In Short": a short position arriving from another account. In
+   * share terms the receiving account's count falls (`LOT.htrnSell`), so it
+   * imports as Money 2000's equivalent does, a REMOVE_SHARES that
+   * `pairShareTransfers` links to its `act` 35 partner as the TRANSFER_OUT of
+   * a moved short (`docs/specs/money-investment-activities.md` 2.2).
+   * Measured on the options sample, paired with its partner through
+   * `TRN_XFER` and `hacctLink`, no cash.
+   */
+  SHORT_TRANSFER_IN: 34,
+  /** "Transfer Out Short": the short leaving; the sending count rises. */
+  SHORT_TRANSFER_OUT: 35,
+  /**
+   * The four traded option trades (issue #3166), measured on the options
+   * sample: quantity in units of the underlying (2 contracts stored as 200),
+   * `dPrice` the per-unit premium, cash through `TRN_XFER` as a BUY or SELL.
+   */
+  BUY_TO_OPEN: 36,
+  SELL_TO_CLOSE: 37,
+  SELL_TO_OPEN: 38,
+  BUY_TO_CLOSE: 39,
+  /** "Expire" of a held option: `qty` the units, no price, no cash. */
+  EXPIRE_LONG: 41,
+  /** "Expire" of a written option: the same shape. */
+  EXPIRE_WRITTEN: 42,
 } as const;
 
 const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
@@ -162,6 +222,13 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
   [MNY_ACTION.CAPITAL_GAIN, InvestmentAction.CAPITAL_GAIN],
   [MNY_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
   [MNY_ACTION.REMOVE_SHARES_LEGACY, InvestmentAction.REMOVE_SHARES],
+  // Employee stock options (issue #3166): the four events, record only for
+  // shares and cash; `mapSecurities` types the security they act on as an
+  // EMPLOYEE_OPTION from them (`employeeOptionFacts`).
+  [MNY_ACTION.OPTION_GRANT, InvestmentAction.OPTION_GRANT],
+  [MNY_ACTION.OPTION_VEST, InvestmentAction.OPTION_VEST],
+  [MNY_ACTION.OPTION_EXERCISE, InvestmentAction.OPTION_EXERCISE],
+  [MNY_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
   [MNY_ACTION.ST_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_SHORT],
   [MNY_ACTION.LT_CAPITAL_GAINS_DIST, InvestmentAction.CAPITAL_GAIN_LONG],
   [
@@ -175,6 +242,19 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
   [MNY_ACTION.REDEEM_CD_BOND, InvestmentAction.REDEEM],
   [MNY_ACTION.TRANSFER_IN, InvestmentAction.TRANSFER_IN],
   [MNY_ACTION.TRANSFER_OUT, InvestmentAction.TRANSFER_OUT],
+  // Shorts and traded options (issue #3166, the options sample). A short
+  // moving between accounts runs the share counts backwards, as Money 2000's
+  // does (`mny-money2000.ts`); act 40 is unseen and stays unknown.
+  [MNY_ACTION.SHORT_SELL, InvestmentAction.SHORT_SELL],
+  [MNY_ACTION.BUY_TO_COVER, InvestmentAction.BUY_TO_COVER],
+  [MNY_ACTION.SHORT_TRANSFER_IN, InvestmentAction.REMOVE_SHARES],
+  [MNY_ACTION.SHORT_TRANSFER_OUT, InvestmentAction.ADD_SHARES],
+  [MNY_ACTION.BUY_TO_OPEN, InvestmentAction.BUY_TO_OPEN],
+  [MNY_ACTION.SELL_TO_CLOSE, InvestmentAction.SELL_TO_CLOSE],
+  [MNY_ACTION.SELL_TO_OPEN, InvestmentAction.SELL_TO_OPEN],
+  [MNY_ACTION.BUY_TO_CLOSE, InvestmentAction.BUY_TO_CLOSE],
+  [MNY_ACTION.EXPIRE_LONG, InvestmentAction.EXPIRATION],
+  [MNY_ACTION.EXPIRE_WRITTEN, InvestmentAction.EXPIRATION],
 ]);
 
 /**
@@ -186,9 +266,11 @@ const ACTION_BY_CODE: ReadonlyMap<number, InvestmentAction> = new Map([
  * named by issue #1149's reporter against Money's own register and
  * corroborated by Money's QIF vocabulary, but no file available here carries
  * one, so their `TRN_INV` shape and lot behaviour are unmeasured. Both kinds
- * are mapped and reported, which is the rule -- codes 17, 18 and 20 turn up
- * in real files with no lot and no name to explain them, so they stay
- * unmapped and are skipped with a warning rather than guessed at. `act` 4
+ * are mapped and reported, which is the rule. Codes 17, 18 and 20 turned up
+ * in real files with no lot and no name to explain them and were skipped
+ * until the maintainer's file named them as employee stock option events
+ * (issue #3166); 19, the exercise between them, left it when the options
+ * sample recorded one (Money's "Exercise & Sell"). `act` 4
  * left this set when issue #1149 named it: its cash-only behaviour was
  * already measured, so nothing about it is assumed any more. `act` 27 and 29
  * left it with issue #2962: a Money Plus file stores them exactly as it

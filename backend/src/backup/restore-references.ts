@@ -172,6 +172,8 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     category_id: "categories",
   },
   payroll_deduction_rule_periods: { rule_id: "payroll_deduction_rules" },
+  // An option's underlying stock (stock-options spec 6.1), restored in Phase 3.
+  securities: { underlying_security_id: "securities" },
   security_prices: { security_id: "securities" },
   security_documents: { security_id: "securities" },
   holdings: { account_id: "accounts", security_id: "securities" },

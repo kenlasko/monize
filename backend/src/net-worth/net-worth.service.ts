@@ -31,6 +31,7 @@ import {
 } from "../securities/investment-replay.util";
 import { Security } from "../securities/entities/security.entity";
 import { tradePriceInSecurityCurrencySql } from "../securities/trade-price-currency.util";
+import { notExerciseStockLegSql } from "../securities/option-exercise.util";
 import { invalidatePortfolioSummary } from "../securities/portfolio-summary-memo";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -74,6 +75,8 @@ import {
 import { enumerateDaysYMD, monthEndSampleDates } from "./series-dates.util";
 import { loadFirstInvestmentDate } from "./investment-inception.util";
 import { positionCloseAsOf, PricePoint } from "./position-price.util";
+import { isOptionPastExpiry } from "../securities/option-expiry.util";
+import { isUnvaluedSecurity } from "../securities/unvalued-security.util";
 import {
   buildDailyInvestmentsKey,
   dailyInvestmentsInFlight,
@@ -2580,6 +2583,8 @@ export class NetWorthService {
           if (Math.abs(qty) < 0.00000001) continue;
 
           const security = securityMap.get(secId);
+          // An employee option is in no total (SO-4, INV-OPTION-005).
+          if (isUnvaluedSecurity(security)) continue;
 
           // Value each point at the latest accepted close on or before that day
           // (end-of-day convention). The chart point at date X therefore
@@ -2588,11 +2593,15 @@ export class NetWorthService {
           // final point reflects the most recent available close rather than
           // lagging a trading day behind it. The accepted store wins over the
           // legacy transaction fallback regardless of skipPriceUpdates (#1242).
-          const price = positionCloseAsOf(
-            pricesBySec.get(secId),
-            txPricesBySec.get(secId),
-            dateStr,
-          );
+          // An option past its expiry that day has no price (stock-options
+          // section 11): unpriced, not its last close carried as live.
+          const price = isOptionPastExpiry(security, dateStr)
+            ? null
+            : positionCloseAsOf(
+                pricesBySec.get(secId),
+                txPricesBySec.get(secId),
+                dateStr,
+              );
           if (dayPositions) {
             dayPositions.quantities.set(
               secId,
@@ -2973,11 +2982,16 @@ export class NetWorthService {
       for (const [secId, qty] of holdings) {
         if (Math.abs(qty) < 0.00000001) continue;
         const security = securityMap.get(secId);
-        const price = positionCloseAsOf(
-          storedSeries.get(secId),
-          txSeries.get(secId),
-          valuationDate,
-        );
+        // An employee option is in no total (SO-4, INV-OPTION-005).
+        if (isUnvaluedSecurity(security)) continue;
+        // An option past its expiry has no price (`isOptionPastExpiry`).
+        const price = isOptionPastExpiry(security, valuationDate)
+          ? null
+          : positionCloseAsOf(
+              storedSeries.get(secId),
+              txSeries.get(secId),
+              valuationDate,
+            );
         // Held, but nothing priced it: its band is unknown, not zero, and the
         // point's total is a subtotal of the rest.
         if (price == null) {
@@ -3671,13 +3685,19 @@ export class NetWorthService {
         if (Math.abs(qty) < 0.00000001) continue;
 
         const security = securityMap.get(secId);
+        // An employee option is in no total (SO-4, INV-OPTION-005).
+        if (isUnvaluedSecurity(security)) continue;
         // Latest accepted close on or before month end, from security_prices
         // merged chronologically with the legacy transaction series. #1242.
-        const price = positionCloseAsOf(
-          storedPrices.get(secId),
-          txPrices.get(secId),
-          monthEndStr,
-        );
+        // An option past its expiry at month end has no price
+        // (`isOptionPastExpiry`).
+        const price = isOptionPastExpiry(security, monthEndStr)
+          ? null
+          : positionCloseAsOf(
+              storedPrices.get(secId),
+              txPrices.get(secId),
+              monthEndStr,
+            );
 
         if (price != null) {
           const valueInSecCurrency = qty * price;
@@ -3839,6 +3859,7 @@ export class NetWorthService {
             AND bt.status != 'VOID'
             AND bt.transaction_date < $3::DATE
             AND ${tradePriceInSecurityCurrencySql("bt")}
+            AND ${notExerciseStockLegSql("bt")}
           ORDER BY bt.security_id, bt.transaction_date DESC
        ),
        boundary AS (
@@ -3852,6 +3873,7 @@ export class NetWorthService {
             AND it.price IS NOT NULL
             AND it.status != 'VOID'
             AND ${tradePriceInSecurityCurrencySql("it")}
+            AND ${notExerciseStockLegSql("it")}
           GROUP BY it.security_id, it.transaction_date
        ),
        windowed AS (
@@ -3865,6 +3887,7 @@ export class NetWorthService {
             AND wt.transaction_date >= $3::DATE
             AND wt.transaction_date <= $4::DATE
             AND ${tradePriceInSecurityCurrencySql("wt")}
+            AND ${notExerciseStockLegSql("wt")}
           GROUP BY wt.security_id, wt.transaction_date
        )
        SELECT security_id, transaction_date, price FROM boundary

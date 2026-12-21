@@ -347,8 +347,29 @@ together, per account.
   acquires and disposes *by definition*. PR #192's reference had `act` 1 as SELL; in both Money
   Plus files available (the maintainer's, 4,616 lots, and the `sample.mny` shipped with Money
   Plus) `act` 1 opens lots and closes none. Every purchase imported as a sale, so no cash ever
-  left a brokerage sleeve and holdings replayed negative. Money Plus uses
-  1/2/3/4/9/12/13/32/33; codes 0, 5, 14, 15 and 16 appear only in the older fixtures.
+  left a brokerage sleeve and holdings replayed negative. The maintainer's Money Plus file uses
+  1/2/3/4/9/12/13/17/18/20/32/33; the options sample adds 19, 21, 22, 34 to 39, 41 and 42
+  (`docs/specs/stock-options.md` section 2.1); codes 0, 5, 14, 15 and 16 appear only in the
+  older fixtures.
+- **An investment row with no `TRN_XFER` pair moves no cash, whatever its action.** Money moves
+  a row's cash only through that pair with a cash row; `hacctLink` coincides with it row for row
+  in every file measured. Charging the sleeve for an unpaired row put 26 Buy and Sell rows of the
+  maintainer's file into a sleeve Money shows at 0.00, and the options sample's Test Brokerage A
+  (Cash) is 19,798.05 only without its unpaired rows. `mapInvestments` writes no cash leg for
+  one (`cashLinkedHandles`); every committed fixture's cash-moving rows are paired.
+- **A traded option's exercise is two ordinary rows, rebuilt by shape.** Money Plus has no
+  exercise code: it closes the option (37 / 39) and trades the underlying (1 / 2) the same day
+  in the same account, same units, at the strike plus or minus the close's price, neither row
+  paired with cash. `map/option-exercise-pairs.ts` rebuilds the pair as `EXERCISE` /
+  `ASSIGNMENT` and its stock leg at the strike, and names each one in an `optionExerciseRebuilt`
+  warning with Money's figure and Monize's, because Money adds a written put's premium to the
+  stock's cost. The localized memo is never read; a pair that does not match stays as written.
+- **Money Plus's employee "Exercise & Sell" (`act` 19) is one row for three.** It sits on the
+  grant with its cash, the spread, paired to the grant account's cash, and no trade of the
+  stock. `map/employee-exercise.ts` writes it as the same-day-sale group the Employee options
+  page writes (`OPTION_EXERCISE`, a `BUY` at the strike, a `SELL` at `dPrice`), and
+  `tradesByHandle` gives Money's row the legs' summed cash so Money's sleeve row is dropped
+  for the two legs; a cash row in another account stays a transfer into the sleeve.
 - **Investment `TRN.amt` is signed the opposite way to a banking row.** A buy is positive and a
   sale negative -- it is what you paid, not the effect on the sleeve. Take the magnitude from
   `amt` and the direction from `act`, which is what `totalAmountOf`/`cashAmountOf` do.
@@ -364,7 +385,10 @@ together, per account.
   fund**, which in a brokerage account is the sweep the cash moves through. Excluding it cost
   829 investment transactions and left five cash sleeves thousands of dollars out. A currency is
   recognised by the `/GBPUS` symbol shape alone (`isCurrencyPseudoSecurity`), and currencies
-  live in `CRNC`, not `SEC`.
+  live in `CRNC`, not `SEC`. The one exception is Money Plus's traded option, measured on the
+  options sample: `sct` 6 with an `hsecLink` imports as `OPTION` with its terms
+  (`dPriceStrike`, `fCall`, `dtExpire`), and only in a file numbered the Money Plus way, where
+  Money 2001/2002's `sct` 6 index has no link.
 - **A category is the side of the root it hangs from** -- `CAT.lType` (`{2, 3}` income, `{0, 1}`
   expense, `-1` the roots and some German categories) only votes. A clear majority of typed
   categories decides a root, then its name, then its handle (130 income, 131 expense in every

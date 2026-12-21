@@ -96,7 +96,20 @@
     "country": "国家",
     "website": "網站",
     "irWebsite": "投資人關係網站",
-    "tags": "標籤"
+    "tags": "標籤",
+    "option": {
+      "underlying": "標的",
+      "right": "類型",
+      "call": "買權",
+      "put": "賣權",
+      "strike": "履約價",
+      "expiration": "到期日",
+      "contractSize": "合約規模",
+      "grantDate": "授予日期",
+      "taxKind": "稅務處理",
+      "nso": "非法定（NSO）",
+      "iso": "激勵型（ISO）"
+    }
   },
   "performance": {
     "title": "證券表現",

@@ -27,7 +27,11 @@ import {
 import { mapCategoryAttributes } from "./map/map-category-attributes";
 import { mapTransactions } from "./map/map-transactions";
 import { mapClassificationTags } from "./map/map-classifications";
-import { mapSecurities, tradedSecurityHandles } from "./map/map-securities";
+import {
+  employeeOptionFacts,
+  mapSecurities,
+  tradedSecurityHandles,
+} from "./map/map-securities";
 import { securityTypesFor } from "./model/mny-actions";
 import { mapInvestments } from "./map/map-investments";
 import { resolveExchangeRates } from "./writers/write-prices";
@@ -198,6 +202,11 @@ export function mappingSummary(tables: MnyTables): string[] {
       tables.investments.lots,
     ),
     securityTypes: securityTypesFor(tables.transactions.actionCodes),
+    employeeOptions: employeeOptionFacts(
+      tables.transactions.transactions,
+      tables.investments.investmentDetails,
+      tables.transactions.actionCodes,
+    ),
   });
   // Same order as the parser, for the same reason: the two mappers answer half
   // of "where does this trade's cash sit" each.

@@ -9,12 +9,14 @@ import { ChevronDownIcon } from '@heroicons/react/24/outline';
 interface NewTransactionButtonProps {
   onNewInvestment: () => void;
   onNewCash: () => void;
+  /** Opens the employee option grant form; the entry is offered only when given. */
+  onNewEmployeeOption?: () => void;
 }
 
 const menuItemClass =
   'w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700';
 
-export function NewTransactionButton({ onNewInvestment, onNewCash }: NewTransactionButtonProps) {
+export function NewTransactionButton({ onNewInvestment, onNewCash, onNewEmployeeOption }: NewTransactionButtonProps) {
   const t = useTranslations('investments');
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -40,6 +42,11 @@ export function NewTransactionButton({ onNewInvestment, onNewCash }: NewTransact
     onNewCash();
   };
 
+  const handleEmployeeOption = () => {
+    close();
+    onNewEmployeeOption?.();
+  };
+
   return (
     <div ref={dropdownRef} className="relative block w-full sm:inline-block sm:w-auto">
       <Button
@@ -59,9 +66,17 @@ export function NewTransactionButton({ onNewInvestment, onNewCash }: NewTransact
           <button onClick={handleInvestment} className={`${menuItemClass} rounded-t-md`}>
             {t('newTransactionButton.investmentTransaction')}
           </button>
-          <button onClick={handleCash} className={`${menuItemClass} rounded-b-md`}>
+          <button
+            onClick={handleCash}
+            className={`${menuItemClass} ${onNewEmployeeOption ? '' : 'rounded-b-md'}`}
+          >
             {t('newTransactionButton.cashTransaction')}
           </button>
+          {onNewEmployeeOption && (
+            <button onClick={handleEmployeeOption} className={`${menuItemClass} rounded-b-md`}>
+              {t('newTransactionButton.employeeOptionGrant')}
+            </button>
+          )}
         </div>
       )}
     </div>

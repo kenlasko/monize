@@ -323,7 +323,10 @@ export function SecurityTransactionHistory({
         {editTransaction && (
           <>
             <InvestmentTransactionForm
+              // Keyed by the row: an exercise's stock row opens its option row here.
+              key={editTransaction.id}
               transaction={editTransaction}
+              onEditLinked={setEditTransaction}
               accounts={allAccounts}
               allAccounts={allAccounts}
               onSuccess={handleEditSuccess}

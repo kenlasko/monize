@@ -406,6 +406,14 @@ export interface MnyImportedTrade {
    * reconciliation states stay per-row.
    */
   readonly status: TransactionStatus;
+  /**
+   * The trade's cash is several legs' own rows (an employee exercise's BUY
+   * and SELL), so only a row in its own cash sleeve can be its cash side,
+   * which those legs replace. A row anywhere else imports as a transfer into
+   * that sleeve (`buildCashCounterparts`): no single row can be adopted for
+   * two legs.
+   */
+  readonly cashInOwnSleeveOnly?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -440,6 +448,20 @@ export interface MappedSecurity {
    * resolve. Matches the QIF importer's convention for auto-created securities.
    */
   readonly skipPriceUpdates: boolean;
+  /** Option terms, for an option security (`docs/specs/stock-options.md` 6.1). */
+  readonly optionTerms?: MappedOptionTerms;
+}
+
+/** An option security's terms, its underlying named by its source handle. */
+export interface MappedOptionTerms {
+  /** The underlying's `SEC.hsec`; null when the file names none this import writes. */
+  readonly underlyingHandle: number | null;
+  readonly optionRight: "CALL" | "PUT" | null;
+  readonly strikePrice: number | null;
+  readonly expirationDate: string | null;
+  readonly contractSize: number | null;
+  readonly grantDate: string | null;
+  readonly optionTaxKind: "NSO" | "ISO" | null;
 }
 
 export interface MappedSecurities {
@@ -554,10 +576,50 @@ export interface MappedInvestmentTransaction {
   readonly description: string | null;
   /**
    * The row this one is linked to: the other leg of an `act` 15/16 share
-   * transfer, or a redemption's accrued-interest companion and back. Written to
+   * transfer, a redemption's accrued-interest companion and back, the two
+   * legs of a rebuilt option exercise or assignment, or an employee
+   * exercise's legs and its `OPTION_EXERCISE` row. Written to
    * `investment_transactions.linked_transaction_id` by the back-patch pass.
    */
   readonly linkedInvestmentId: string | null;
+  /**
+   * The `TRN.htrn` a leg this import synthesized stands for, when it has no
+   * handle of its own: an employee exercise's BUY and SELL
+   * (`map/employee-exercise.ts`), whose cash is Money's one row for the
+   * exercise. `tradesByHandle` sums them into that row's trade.
+   */
+  readonly sourceHandle?: number;
+  /**
+   * `investment_transactions.basis_adjustment`
+   * (`docs/specs/stock-options.md` 6.3), set only on the stock leg of a
+   * rebuilt exercise or assignment and on an employee exercise's legs.
+   * Absent: NULL.
+   */
+  readonly basisAdjustment?: number | null;
+  /**
+   * `investment_transactions.exercise_leg` (`docs/specs/stock-options.md`
+   * 6.3): true on the stock leg of a rebuilt exercise or assignment and on an
+   * employee exercise's BUY and SELL, the rows whose `basisAdjustment` is
+   * read. Written only while the row's link is (`writeInvestments`). Absent:
+   * false, as on an accrued-interest companion's linked trade.
+   */
+  readonly exerciseLeg?: boolean;
+  /**
+   * Money's own figures for the stock leg of a rebuilt exercise or assignment
+   * (`map/option-exercise-pairs.ts`), before the rebuild moved it to the
+   * strike. The writer puts them back, unlinked, when the option's rows are
+   * refused (`WrittenSecurities.optionRowsRefused`), so the stock keeps the
+   * cost Money gave it rather than the strike alone. Absent on any other row.
+   */
+  readonly asMoneyWrote?: Pick<
+    MappedInvestmentTransaction,
+    | "price"
+    | "commission"
+    | "totalAmount"
+    | "charges"
+    | "basisAdjustment"
+    | "exerciseLeg"
+  >;
   /**
    * Classification items (`CAT.hcat`) the trade's cash leg carries when this
    * import writes that leg: the investment row's own, plus those of Money's

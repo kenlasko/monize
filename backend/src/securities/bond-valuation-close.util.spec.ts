@@ -39,6 +39,29 @@ describe("bond-valuation-close.util", () => {
     ).toBeNull();
   });
 
+  // docs/specs/stock-options.md section 11.
+  it("gives a traded option no close after its expiration date, and its close up to it", () => {
+    const option = {
+      bondProgramId: null,
+      securityType: "OPTION",
+      expirationDate: "2026-10-13",
+    };
+    expect(valuationClosePointOn(option, engine, [], "2026-10-13")).toEqual({
+      date: "2026-10-13",
+      close: 111.62,
+    });
+    expect(valuationClosePointOn(option, engine, [], "2026-10-14")).toBeNull();
+    // A stock carrying a stray expiration date is valued as before.
+    expect(
+      valuationClosePointOn(
+        { ...option, securityType: "STOCK" },
+        engine,
+        [],
+        "2026-10-14",
+      ),
+    ).toEqual({ date: "2026-10-13", close: 111.62 });
+  });
+
   it("is null with nothing stored", () => {
     expect(bondEngineClosePointOn(undefined, "2026-10-14")).toBeNull();
     expect(bondEngineClosePointOn([], "2026-10-14")).toBeNull();

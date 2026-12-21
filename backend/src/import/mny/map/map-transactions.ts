@@ -104,7 +104,11 @@ interface Context {
   readonly externalFunders: ReadonlyMap<number, number>;
   /** Split leg handle -> the trade that leg embeds. */
   readonly investmentSplitLegs: ReadonlyMap<number, number>;
-  /** Sleeve row handle -> the skipped investment row it is the cash side of. */
+  /**
+   * Row handle -> the investment row it is the cash side of, for a trade this
+   * import skipped (a row in its own sleeve) or writes with no cash (any
+   * top-level row). See `classifyTradeCashSides`.
+   */
   readonly unwrittenTradeCashRows: ReadonlyMap<number, number>;
   readonly warnings: MnyWarning[];
 }
@@ -147,8 +151,9 @@ interface Indexes {
   /** Split leg handle -> the trade that leg embeds. */
   readonly investmentSplitLegs: ReadonlyMap<number, number>;
   /**
-   * Sleeve row handle -> the investment row it pairs with, for a pairing whose
-   * trade this import does not write. See `classifyTradeCashSides`.
+   * Row handle -> the investment row it pairs with, for a pairing whose trade
+   * this import does not write (a row in that trade's own sleeve) or writes
+   * with no cash (any top-level row). See `classifyTradeCashSides`.
    */
   readonly unwrittenTradeCashRows: ReadonlyMap<number, number>;
   readonly warnings: MnyWarning[];
@@ -313,6 +318,13 @@ function isImportablePosting(
  * account, the pair nets to zero, and the cash Money shows in the sleeve is
  * gone: an interest payment whose `act` was unknown left a Money 99 cash
  * account short by exactly its amount.
+ *
+ * A record-only `OPTION_EXERCISE` (an `act` 19 whose rebuild fell back)
+ * whose partner row moved money gets the same treatment, in any account
+ * rather than only the sleeve: the trade records none of that money, so the
+ * row is its only record. A row in another account imports as an ordinary
+ * deposit or withdrawal there, not as a transfer out of a sleeve Money never
+ * touched.
  */
 function classifyTradeCashSides(
   rows: readonly MnyTransaction[],
@@ -346,11 +358,39 @@ function classifyTradeCashSides(
       continue;
     }
     if (trade.cashAmount === 0) {
-      // A trade that moves no cash paired with a row of nothing (Money
-      // 2000's option exercise): the row is the trade's empty cash side, not
-      // a transfer of nothing to write beside it.
+      const topLevelPosting =
+        !indexes.parentOfChild.has(handle) &&
+        !indexes.childrenByParent.has(handle) &&
+        isPostingRow(row, indexes, input);
+      if (topLevelPosting && row.amount === 0) {
+        // A trade that moves no cash paired with a row of nothing (Money
+        // 2000's option exercise): the row is the trade's empty cash side,
+        // not a transfer of nothing to write beside it.
+        tradeCashLegs.add(handle);
+      } else if (
+        topLevelPosting &&
+        trade.action === InvestmentAction.OPTION_EXERCISE
+      ) {
+        // A trade written with no cash whose partner moved money (an `act`
+        // 19 the import could not rebuild, kept as the record-only
+        // OPTION_EXERCISE): the row is the only record of that money, so it
+        // keeps it wherever Money put it, as for a trade not written at all.
+        // A synthesized counterpart would cancel it in its own sleeve, or
+        // take it out of the sleeve for a row in another account.
+        unwrittenTradeCashRows.set(handle, partner);
+      }
+      continue;
+    }
+
+    if (trade.cashInOwnSleeveOnly === true) {
+      // Several legs write this trade's cash (an employee exercise's BUY and
+      // SELL): only a top-level row in its own sleeve is that cash, and the
+      // legs replace it. Anywhere else no one row can be adopted for two
+      // legs, so the row stays a transfer into the sleeve.
+      const sleeveKey = input.cashKeyByAccountKey.get(trade.accountKey);
       if (
-        row.amount === 0 &&
+        sleeveKey !== undefined &&
+        sleeveKey === accountKeyOf(row, input) &&
         !indexes.parentOfChild.has(handle) &&
         !indexes.childrenByParent.has(handle) &&
         isPostingRow(row, indexes, input)
@@ -785,8 +825,8 @@ function mapOne(
   // A split parent is never itself a transfer: its transfer legs are splits.
   // Neither is a row funding a trade in another account -- Money pairs it with
   // the trade, but in Monize that row *is* the trade's cash leg (issue #1212).
-  // Nor is a sleeve row whose trade was skipped: there is no trade to pair it
-  // with, so it stands alone and keeps the money Money shows.
+  // Nor is a row whose trade was skipped or moves no cash: there is no cash
+  // leg to pair it with, so it stands alone and keeps the money Money shows.
   const skippedTrade = context.unwrittenTradeCashRows.get(handle);
   const partner =
     splits.length > 0 ||

@@ -7,10 +7,15 @@ import { sortableRowIds } from "./sortable-row-ids";
  * (S1), shared by the Money and KMyMoney mappers.
  */
 
-/** The ids one `TRN` row's investment rows take: the row's, and its INTEREST companion's. */
+/**
+ * The ids one `TRN` row's investment rows take, in the order they replay: the
+ * row's, its INTEREST companion's or an employee exercise's BUY, and the
+ * exercise's SELL (`legId`, Money only).
+ */
 export interface JournalIds {
   readonly id: string;
   readonly companionId: string;
+  readonly legId?: string;
 }
 
 /**
@@ -47,7 +52,9 @@ export function orderForReplay(
  * `sample-money99-investments.mny` reads three rows out of `htrn` order, one of
  * them inside a same-day group of one security. Each
  * row reserves a second id for an INTEREST companion, next after its own, so a
- * companion replays right after its redemption.
+ * companion replays right after its redemption, and a third for the SELL of
+ * an employee exercise, whose BUY takes the second (`employee-exercise.ts`),
+ * so the purchase replays ahead of the sale it funds.
  */
 export function moneyJournalIds(
   rows: readonly MnyTransaction[],
@@ -63,7 +70,7 @@ export function moneyJournalIds(
     );
   const ids = new Map<number, JournalIds>();
   for (const row of ordered) {
-    ids.set(row.handle, { id: next(), companionId: next() });
+    ids.set(row.handle, { id: next(), companionId: next(), legId: next() });
   }
   return ids;
 }

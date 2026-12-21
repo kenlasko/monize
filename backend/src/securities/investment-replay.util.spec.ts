@@ -29,6 +29,13 @@ describe("baseInvestmentAction", () => {
     [InvestmentAction.CAPITAL_GAIN_SHORT, InvestmentAction.CAPITAL_GAIN],
     [InvestmentAction.CAPITAL_GAIN_LONG, InvestmentAction.CAPITAL_GAIN],
     [InvestmentAction.REDEEM, InvestmentAction.SELL],
+    [InvestmentAction.SHORT_SELL, InvestmentAction.SELL],
+    [InvestmentAction.BUY_TO_COVER, InvestmentAction.BUY],
+    // Traded option trades (stock-options spec 6.2).
+    [InvestmentAction.BUY_TO_OPEN, InvestmentAction.BUY],
+    [InvestmentAction.SELL_TO_CLOSE, InvestmentAction.SELL],
+    [InvestmentAction.SELL_TO_OPEN, InvestmentAction.SELL],
+    [InvestmentAction.BUY_TO_CLOSE, InvestmentAction.BUY],
   ])("normalizes the refinement %s to %s", (refinement, base) => {
     expect(baseInvestmentAction(refinement)).toBe(base);
   });
@@ -213,6 +220,10 @@ describe("FUNDING_ACCOUNT_ACTIONS", () => {
         InvestmentAction.REDEEM,
         InvestmentAction.SHORT_SELL,
         InvestmentAction.BUY_TO_COVER,
+        InvestmentAction.BUY_TO_OPEN,
+        InvestmentAction.SELL_TO_CLOSE,
+        InvestmentAction.SELL_TO_OPEN,
+        InvestmentAction.BUY_TO_CLOSE,
       ].sort(),
     );
   });
@@ -467,6 +478,17 @@ describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
       OPTION_VEST: "none",
       OPTION_EXERCISE: "none",
       OPTION_EXPIRE: "none",
+      // Traded option trades are purchases and sales (stock-options 6.2).
+      BUY_TO_OPEN: "capitalIn",
+      SELL_TO_CLOSE: "capitalOut",
+      SELL_TO_OPEN: "capitalOut",
+      BUY_TO_CLOSE: "capitalIn",
+      // An expiry closes a position at zero: no value crosses anything.
+      EXPIRATION: "none",
+      // An exercise moves option units with no cash: the stock leg is the
+      // BUY or SELL that carries the flow.
+      EXERCISE: "none",
+      ASSIGNMENT: "none",
     });
   });
 });
@@ -513,6 +535,13 @@ describe("incomeKind", () => {
       OPTION_VEST: null,
       OPTION_EXERCISE: null,
       OPTION_EXPIRE: null,
+      BUY_TO_OPEN: null,
+      SELL_TO_CLOSE: null,
+      SELL_TO_OPEN: null,
+      BUY_TO_CLOSE: null,
+      EXPIRATION: null,
+      EXERCISE: null,
+      ASSIGNMENT: null,
     });
   });
 

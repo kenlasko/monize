@@ -26,6 +26,11 @@ import {
   InvestmentUpdateRowInput,
 } from "../../securities/investment-transactions.service";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
+import type {
+  OptionToolTerms,
+  StatedOptionTerms,
+} from "../../securities/security-option-terms";
+import { optionToolTermsShape } from "../../securities/security-option-terms.tool-schema";
 import {
   SECURITY_ACTIVE_FILTERS,
   SECURITY_TYPES,
@@ -107,6 +112,7 @@ interface ManageInvItem {
   // create
   accountName?: string;
   fundingAccountName?: string;
+  settlementAccountName?: string;
   security?: string;
   action?: InvestmentAction;
   date?: string;
@@ -123,7 +129,8 @@ interface ManageInvItem {
   transactionId?: string;
 }
 
-interface ManageSecItem {
+/** A security row; the option terms ride along (`OptionToolTerms`). */
+interface ManageSecItem extends OptionToolTerms {
   // create (lookup query) / update + delete (symbol or name)
   query?: string;
   symbol?: string;
@@ -229,7 +236,7 @@ export class McpInvestmentsTools {
             .describe("Tickers, case-insensitive."),
           actions: z
             .array(z.nativeEnum(InvestmentAction))
-            .max(28)
+            .max(35)
             .optional()
             .describe("Narrow to these actions."),
           groupBy: z
@@ -475,6 +482,7 @@ export class McpInvestmentsTools {
                   .describe(
                     "update: asset-class allocation, same rule; reuse their spelling.",
                   ),
+                ...optionToolTermsShape,
               }),
             )
             .max(25)
@@ -580,6 +588,7 @@ export class McpInvestmentsTools {
                 .describe(
                   "create: the cash account that funds or receives. Omit for the brokerage's linked one.",
                 ),
+              settlementAccountName: z.string().max(100).optional(),
               security: z
                 .string()
                 .min(1)
@@ -720,6 +729,7 @@ export class McpInvestmentsTools {
       commission: item.commission,
       accruedInterest: item.accruedInterest,
       fundingAccountName: item.fundingAccountName,
+      settlementAccountName: item.settlementAccountName,
       exchangeRate: item.exchangeRate,
       description: item.description,
       bondSeriesCode: item.bondSeriesCode,
@@ -1372,11 +1382,13 @@ export class McpInvestmentsTools {
       securityType: item.securityType,
       isFavourite: item.isFavourite,
       currencyCode: item.currencyCode,
+      optionTerms: item,
     };
   }
 
   private toSecUpdateRow(item: ManageSecItem): ManageUpdateSecurityRow {
     return {
+      optionTerms: item,
       query: item.symbol as string,
       securityType: item.securityType,
       exchange: item.exchange,
@@ -1726,6 +1738,7 @@ export class McpInvestmentsTools {
       isFavourite: boolean;
       quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
       msnInstrumentId: string | null;
+      optionTerms?: StatedOptionTerms;
     },
   ) {
     const security = await this.securitiesService.create(userId, {
@@ -1737,6 +1750,7 @@ export class McpInvestmentsTools {
       isFavourite: preview.isFavourite,
       quoteProvider: preview.quoteProvider ?? undefined,
       msnInstrumentId: preview.msnInstrumentId ?? undefined,
+      ...(preview.optionTerms ?? {}),
     });
     await this.writeLimiter.record(userId, "create_security");
     return security;
@@ -1753,12 +1767,14 @@ export class McpInvestmentsTools {
       isActive?: boolean;
       countryWeightings?: { name: string; weight: number }[] | null;
       assetWeightings?: { name: string; weight: number }[] | null;
+      optionTerms?: StatedOptionTerms;
     },
   ) {
     const security = await this.securitiesService.update(
       userId,
       preview.securityId,
       {
+        ...(preview.optionTerms ?? {}),
         securityType: preview.securityType ?? undefined,
         exchange: preview.exchange ?? undefined,
         currencyCode: preview.currencyCode,

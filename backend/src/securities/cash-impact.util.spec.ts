@@ -131,4 +131,10 @@ describe("isInvestmentActionAllowedInSplit", () => {
       InvestmentAction.SPLIT,
     ].forEach((a) => expect(isInvestmentActionAllowedInSplit(a)).toBe(false));
   });
+
+  it("disallows an option's expiry, which moves no cash (stock-options spec 7)", () => {
+    expect(isInvestmentActionAllowedInSplit(InvestmentAction.EXPIRATION)).toBe(
+      false,
+    );
+  });
 });

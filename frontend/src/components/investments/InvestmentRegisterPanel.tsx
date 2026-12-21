@@ -506,9 +506,13 @@ export function InvestmentRegisterPanel({
         }
       >
         <InvestmentTransactionForm
+          // Keyed by the row: the stock row of an exercise opens its option
+          // row in this same modal, and a form keeps the values it opened with.
+          key={brokerageForm.editingItem?.id ?? 'new'}
           accounts={accountsForForm}
           allAccounts={allAccounts}
           transaction={brokerageForm.editingItem}
+          onEditLinked={openBrokerageEdit}
           duplicateFrom={duplicatingFrom}
           defaultAccountId={holdingsAccount.id}
           onSuccess={() => {

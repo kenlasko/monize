@@ -38,6 +38,13 @@ describe('computeInvestmentCashImpact', () => {
     expect(isInvestmentActionAllowedInSplit('RETURN_OF_CAPITAL')).toBe(true);
   });
 
+  it('moves each traded-option action as its base does', () => {
+    expect(computeInvestmentCashImpact('BUY_TO_OPEN', 2, 3.5, 1)).toBe(-8);
+    expect(computeInvestmentCashImpact('SELL_TO_CLOSE', 2, 3.5, 1)).toBe(6);
+    expect(computeInvestmentCashImpact('SELL_TO_OPEN', 2, 3.5, 1)).toBe(6);
+    expect(computeInvestmentCashImpact('BUY_TO_CLOSE', 2, 3.5, 1)).toBe(-8);
+  });
+
   it('moves each issue #2975 refinement as its base does', () => {
     expect(computeInvestmentCashImpact('SHORT_SELL', 4, 25, 1)).toBe(99);
     expect(computeInvestmentCashImpact('BUY_TO_COVER', 4, 22, 1)).toBe(-89);

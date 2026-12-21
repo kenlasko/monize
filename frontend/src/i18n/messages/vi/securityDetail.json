@@ -96,7 +96,20 @@
     "country": "Quốc gia",
     "website": "Trang web",
     "irWebsite": "Trang quan hệ nhà đầu tư",
-    "tags": "Thẻ"
+    "tags": "Thẻ",
+    "option": {
+      "underlying": "Cơ sở",
+      "right": "Loại",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Giá thực hiện",
+      "expiration": "Ngày hết hạn",
+      "contractSize": "Quy mô hợp đồng",
+      "grantDate": "Ngày cấp",
+      "taxKind": "Cách xử lý thuế",
+      "nso": "Không đủ điều kiện (NSO)",
+      "iso": "Khuyến khích (ISO)"
+    }
   },
   "performance": {
     "title": "Hiệu suất của chứng khoán",

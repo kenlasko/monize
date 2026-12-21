@@ -21,6 +21,9 @@ export function createInvestmentCommitArgs(
     transactionDate: d.transactionDate,
     securityId: d.securityId ?? undefined,
     fundingAccountId: d.fundingAccountId ?? undefined,
+    ...(d.settlementAccountId
+      ? { settlementAccountId: d.settlementAccountId }
+      : {}),
     quantity: d.quantity ?? undefined,
     price: d.price ?? undefined,
     // A trade email's card signs the executed total, so it is stored as the

@@ -860,6 +860,9 @@ export class MnyImportService {
         transactions: file.investments.transactions,
         accountIdByKey: accounts.idByKey,
         securityIdByHandle: securities.idByHandle,
+        // An option matched to a security of the user's whose type cannot
+        // take its rows: the rows are skipped and named.
+        optionRowsRefused: securities.optionRowsRefused,
         categoryIdByHandle,
         transferCategoryIds,
         // An investment row's income category and a line's category take one

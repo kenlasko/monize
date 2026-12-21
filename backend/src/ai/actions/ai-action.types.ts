@@ -16,6 +16,7 @@
  */
 
 import { ContactLookupSource } from "../../payees/lookup/payee-contact-lookup.types";
+import type { StatedOptionTerms } from "../../securities/security-option-terms";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import type {
   InvestmentChargeLineWrite,
@@ -521,6 +522,8 @@ export interface CreateSecurityDescriptor extends BaseDescriptor {
   /** Per-security quote-source override carried from the lookup; null = user default. */
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The option terms the create states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /**
@@ -541,6 +544,8 @@ export interface UpdateSecurityDescriptor extends BaseDescriptor {
   countryWeightings: { name: string; weight: number }[] | null;
   /** Manual asset-class allocation (decimal 0-1 weights) resolved at preview time. */
   assetWeightings: { name: string; weight: number }[] | null;
+  /** The option terms the edit states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /** Delete an existing security (identified only; confirm re-checks ownership). */
@@ -574,6 +579,8 @@ export interface CreateInvestmentTransactionDescriptor extends BaseDescriptor {
   securityId: string | null;
   /** Explicit cash account override, or null to use the brokerage's cash sleeve. */
   fundingAccountId: string | null;
+  /** EXERCISE and ASSIGNMENT: the account the stock trade settles in, when the card named one. */
+  settlementAccountId?: string;
   quantity: number | null;
   price: number | null;
   commission: number;
@@ -654,6 +661,8 @@ export interface InvestmentTransactionRowDescriptor {
   transactionDate: string;
   securityId: string | null;
   fundingAccountId: string | null;
+  /** EXERCISE and ASSIGNMENT: the account the stock trade settles in, when the card named one. */
+  settlementAccountId?: string;
   quantity: number | null;
   price: number | null;
   commission: number;
@@ -1157,6 +1166,8 @@ export interface BatchCreateSecurityRow {
   isFavourite: boolean;
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The option terms the create states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /** One resolved security edit inside a `batch_actions` envelope (operation `update_security`). */
@@ -1178,6 +1189,8 @@ export interface BatchUpdateSecurityRow {
    * Omitted/undefined leaves the security's existing allocation untouched.
    */
   assetWeightings?: { name: string; weight: number }[] | null;
+  /** The option terms the edit states, the underlying as an id; absent when none. */
+  optionTerms?: StatedOptionTerms;
 }
 
 /** One security deletion inside a `batch_actions` envelope (operation `delete_security`). */
@@ -1670,6 +1683,8 @@ export interface AiActionPreview
   cashAccountName?: string | null;
   cashCurrency?: string | null;
   cashAmount?: number | null;
+  /** EXERCISE / ASSIGNMENT: the account the stock trade at the strike settles in. */
+  settlementAccountName?: string;
   /** REDEEM: the accrued interest riding on the cash movement. */
   accruedInterest?: number;
   /** The bond series a program-linked security's row acts on (e.g. EDO1036). */

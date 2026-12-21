@@ -61,6 +61,17 @@ import { PriceHistoryQueryDto } from "./dto/price-history-query.dto";
 import { BackfillPricesQueryDto } from "./dto/backfill-prices-query.dto";
 import { UpdateSecurityPriceDto } from "./dto/update-security-price.dto";
 import { Security } from "./entities/security.entity";
+import {
+  EmployeeOptionExerciseResult,
+  EmployeeOptionGrantResult,
+  EmployeeOptionsService,
+  EmployeeOptionSummaryResponse,
+} from "./employee-options.service";
+import {
+  CreateEmployeeOptionGrantDto,
+  EmployeeOptionExerciseDto,
+  EmployeeOptionSummaryQueryDto,
+} from "./dto/employee-option.dto";
 import { withSystemContext } from "../common/db/with-context";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
 
@@ -81,6 +92,7 @@ export class SecuritiesController {
     private readonly netWorthService: NetWorthService,
     private readonly sectorWeightingService: SectorWeightingService,
     private readonly msnFinanceService: MsnFinanceService,
+    private readonly employeeOptionsService: EmployeeOptionsService,
   ) {}
 
   @Get("providers/status")
@@ -93,6 +105,46 @@ export class SecuritiesController {
       yahoo: { ready: true },
       msn: { ready: this.msnFinanceService.isApiKeyConfigured() },
     };
+  }
+
+  @Get("employee-options")
+  @ApiOperation({
+    summary: "Employee stock option grants",
+    description:
+      "Per grant: granted, vested, exercised, expired and outstanding options as of a day (default today), and the intrinsic value of the vested and unvested ones. In no total.",
+  })
+  getEmployeeOptions(
+    @Request() req,
+    @Query() query: EmployeeOptionSummaryQueryDto,
+  ): Promise<EmployeeOptionSummaryResponse> {
+    return this.employeeOptionsService.getSummary(req.user.id, query.asOf);
+  }
+
+  @Post("employee-options/grants")
+  @ApiOperation({
+    summary: "Record an employee stock option grant",
+    description:
+      "Creates the Employee Stock Option security, its grant row and every vest row of the schedule, in one transaction.",
+  })
+  createEmployeeOptionGrant(
+    @Request() req,
+    @Body() dto: CreateEmployeeOptionGrantDto,
+  ): Promise<EmployeeOptionGrantResult> {
+    return this.employeeOptionsService.createGrant(req.user.id, dto);
+  }
+
+  @Post("employee-options/:securityId/exercise")
+  @ApiOperation({
+    summary: "Exercise vested employee stock options",
+    description:
+      "Exercise and hold, same-day sale or sell to cover: the exercise row on the grant and the stock legs in one transaction.",
+  })
+  exerciseEmployeeOption(
+    @Request() req,
+    @Param("securityId", ParseUUIDPipe) securityId: string,
+    @Body() dto: EmployeeOptionExerciseDto,
+  ): Promise<EmployeeOptionExerciseResult> {
+    return this.employeeOptionsService.exercise(req.user.id, securityId, dto);
   }
 
   @Post()

@@ -316,6 +316,13 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     },
     { column: "category_id", refTable: "categories", onMissing: "null" },
   ],
+  securities: [
+    {
+      column: "underlying_security_id",
+      refTable: "securities",
+      onMissing: "null",
+    },
+  ],
   security_prices: [
     { column: "security_id", refTable: "securities", onMissing: "dropRow" },
   ],

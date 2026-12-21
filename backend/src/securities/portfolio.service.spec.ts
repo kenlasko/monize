@@ -448,6 +448,47 @@ describe("PortfolioService", () => {
 
       expect(result.size).toBe(0);
     });
+
+    // docs/specs/stock-options.md section 11: an option past its expiration
+    // date has no current price, whatever close was stored before it.
+    it("gives an option past its expiry on the day no price, and one on its expiry day its close", async () => {
+      securityPriceRepository.query.mockResolvedValue([
+        {
+          security_id: "opt-expired",
+          close_price: "0.05",
+          price_date: "2026-03-20",
+          security_type: "OPTION",
+          expiration_date: "2026-03-20",
+        },
+        {
+          security_id: "opt-today",
+          close_price: "0.10",
+          price_date: "2026-03-21",
+          security_type: "OPTION",
+          expiration_date: "2026-03-21",
+        },
+        {
+          // Not an option: an expiration date never withholds its price.
+          security_id: "bond",
+          close_price: "99",
+          price_date: "2026-03-20",
+          security_type: "BOND",
+          expiration_date: "2026-03-01",
+        },
+      ]);
+
+      const result = await service.getLatestPriceObservations(
+        ["opt-expired", "opt-today", "bond"],
+        "2026-03-21",
+      );
+
+      expect(result.has("opt-expired")).toBe(false);
+      expect(result.get("opt-today")).toEqual({
+        close: 0.1,
+        date: "2026-03-21",
+      });
+      expect(result.get("bond")?.close).toBe(99);
+    });
   });
 
   describe("getInvestmentAccounts", () => {
@@ -2200,6 +2241,9 @@ describe("PortfolioService", () => {
               marketValueDefaultCurrency: 1800.12345,
               gainLoss: 300.12345,
               gainLossPercent: 20.567,
+              contractSize: null,
+              expirationDate: null,
+              expiredOpenOption: false,
             },
           ],
           holdingsByAccount: [],
@@ -2472,6 +2516,9 @@ describe("PortfolioService", () => {
             marketValueDefaultCurrency: 100,
             gainLoss: null,
             gainLossPercent: null,
+            contractSize: null,
+            expirationDate: null,
+            expiredOpenOption: false,
           },
         ],
         holdingsByAccount: [],
@@ -2550,6 +2597,9 @@ describe("PortfolioService", () => {
                 marketValueDefaultCurrency: 1800.12345,
                 gainLoss: 300.12345,
                 gainLossPercent: 20.567,
+                contractSize: null,
+                expirationDate: null,
+                expiredOpenOption: false,
               },
             ],
             totalCostBasis: 1500.1234,
@@ -4505,6 +4555,38 @@ describe("PortfolioService", () => {
       expect(row.pricesComplete).toBe(false);
       expect(row.unpricedSecurityIds).toEqual(["sec-2"]);
       expect(row.valuationComplete).toBe(false);
+    });
+
+    // SO-4, INV-OPTION-005: an employee option is in no account's market
+    // value (and so in no net worth total or accounts summary), priced or not.
+    it("leaves an employee option holding out of the account's market value", async () => {
+      accountsRepository.find.mockResolvedValue([mockBrokerageAccount]);
+      holdingsRepository.find.mockResolvedValue([
+        { ...mockHoldingVFV, quantity: "10" } as any, // 10 * 100 = 1000
+        {
+          ...mockHoldingVFV,
+          id: "hold-grant",
+          securityId: "eso-1",
+          security: {
+            ...mockSecurityXIC,
+            id: "eso-1",
+            symbol: "VFV ESO",
+            securityType: "EMPLOYEE_OPTION",
+          },
+          quantity: "50",
+        } as any,
+      ]);
+      securityPriceRepository.query.mockResolvedValue([
+        { security_id: "sec-2", close_price: "100", price_date: "2026-02-01" },
+        { security_id: "eso-1", close_price: "40", price_date: "2026-02-01" },
+      ]);
+
+      const row = (await service.getAccountMarketValues(userId)).get(
+        "acct-brokerage-1",
+      )!;
+      expect(row.marketValue).toBe(1000);
+      expect(row.pricesComplete).toBe(true);
+      expect(row.unpricedSecurityIds).toEqual([]);
     });
 
     it("withholds the market value when one holding is priced and another is not", async () => {

@@ -107,9 +107,9 @@ function purchaseDetail(handle: number): MnyInvestmentData {
 function mapAll(
   transactions: MnyTransactionData,
   investmentTables: MnyInvestmentData,
+  mappedSecurities = securities(),
 ) {
   const mappedAccounts = accounts();
-  const mappedSecurities = securities();
 
   const mappedInvestments = mapInvestments({
     transactions,
@@ -260,6 +260,142 @@ describe("a trade funded from the brokerage's own cash account", () => {
     expect(banking.skipped).toBe(0);
     // There is no transfer here: one movement of cash, recorded by the trade.
     expect(banking.transfersLinked).toBe(0);
+  });
+});
+
+describe("an employee Exercise & Sell, one Money row written as two legs (issue #3166)", () => {
+  // 25 options at a 20.00 strike sold at 50.00: Money's one row on the grant
+  // pays 750.00, its cash half wherever the user received it. Monize writes
+  // a purchase (-500) and a sale (+1,250) in the grant account's sleeve.
+  const GRANT = 30;
+  const NET = 750;
+  // A strike of null is a grant the file gives no strike for: the exercise
+  // cannot be rebuilt and stays the record-only OPTION_EXERCISE.
+  const grantSecurities = (strike: number | null = 20) =>
+    mapSecurities({
+      securities: [
+        mnySecurity({ handle: SECURITY, symbol: "VOO" }),
+        mnySecurity({
+          handle: GRANT,
+          symbol: "",
+          name: "Grant",
+          link: SECURITY,
+        }),
+      ],
+      currencyByHandle: new Map(),
+      baseCurrency: "USD",
+      activeHandles: new Set([GRANT]),
+      employeeOptions: new Map([
+        [
+          GRANT,
+          {
+            grantDate: "2024-01-02",
+            strike,
+            expirationDate: "2034-01-02",
+          },
+        ],
+      ]),
+      tradedOptions: true,
+    });
+  const detail = investmentData({
+    investmentDetails: [
+      mnyInvestmentDetail({ transaction: 21, price: 50, quantity: 25 }),
+    ],
+  });
+  const rowsReceivedIn = (account: number) =>
+    transactionData({
+      transactions: [
+        mnyTransaction({ handle: 20, account, amount: NET }),
+        mnyTransaction({
+          handle: 21,
+          account: BROKERAGE,
+          amount: -NET,
+          security: GRANT,
+          action: MNY_ACTION.OPTION_EXERCISE,
+        }),
+      ],
+      transfers: [mnyTransfer({ from: 20, to: 21 })],
+    });
+
+  it("lets the two legs replace Money's sleeve row, the balance moving once", () => {
+    const { banking, investments, sleeveRows, balances } = mapAll(
+      rowsReceivedIn(SLEEVE),
+      detail,
+      grantSecurities(),
+    );
+
+    expect(banking.transactions).toEqual([]);
+    expect(sleeveRows).toHaveLength(2);
+    expect(
+      investments.transactions
+        .filter((row) => investmentWritesOwnCashRow(row))
+        .map((row) => row.cashAmount),
+    ).toEqual([-500, 1250]);
+    expect(balances.get("acct-6")).toBe(SLEEVE_OPENING + NET);
+  });
+
+  it("keeps an outside account's row as a transfer into the sleeve the legs settle in", () => {
+    const { banking, rowsIn, balances } = mapAll(
+      rowsReceivedIn(CHEQUING),
+      detail,
+      grantSecurities(),
+    );
+
+    // No one row can be the cash leg of two trades.
+    expect(banking.investmentCashSources.size).toBe(0);
+    expect(
+      banking.transactions
+        .filter((row) => row.accountKey === "acct-1")
+        .map((row) => row.amount),
+    ).toEqual([NET]);
+    expect(rowsIn("acct-1")).toHaveLength(1);
+    expect(balances.get("acct-1")).toBe(NET);
+    expect(balances.get("acct-6")).toBe(SLEEVE_OPENING);
+  });
+
+  describe("whose rebuild falls back to the record-only exercise", () => {
+    // The exercise moves no cash, so Money's cash row is the only record of
+    // the 750.00: it keeps its amount where Money put it, with no counterpart
+    // synthesized in the sleeve to cancel or fund it.
+    it("keeps Money's sleeve row and its money", () => {
+      const { banking, investments, sleeveRows, balances } = mapAll(
+        rowsReceivedIn(SLEEVE),
+        detail,
+        grantSecurities(null),
+      );
+
+      expect(
+        investments.transactions.map((row) => [row.action, row.cashAmount]),
+      ).toEqual([[InvestmentAction.OPTION_EXERCISE, 0]]);
+      expect(sleeveRows).toHaveLength(1);
+      expect(sleeveRows[0]).toMatchObject({
+        amount: NET,
+        isTransfer: false,
+        linkedTransactionId: null,
+      });
+      expect(balances.get("acct-6")).toBe(SLEEVE_OPENING + NET);
+      expect(banking.warnings).toEqual([]);
+    });
+
+    it("imports an outside account's row as a deposit, not a transfer from the sleeve", () => {
+      const { banking, rowsIn, sleeveRows, balances } = mapAll(
+        rowsReceivedIn(CHEQUING),
+        detail,
+        grantSecurities(null),
+      );
+
+      expect(banking.investmentCashSources.size).toBe(0);
+      expect(rowsIn("acct-1")).toHaveLength(1);
+      expect(rowsIn("acct-1")[0]).toMatchObject({
+        amount: NET,
+        isTransfer: false,
+        linkedTransactionId: null,
+      });
+      expect(sleeveRows).toEqual([]);
+      expect(balances.get("acct-1")).toBe(NET);
+      expect(balances.get("acct-6")).toBe(SLEEVE_OPENING);
+      expect(banking.warnings).toEqual([]);
+    });
   });
 });
 

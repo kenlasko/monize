@@ -3,6 +3,7 @@ import {
   PricePoint,
 } from "../common/time-series/price-boundary.util";
 import { positionClosePointAsOf } from "../net-worth/position-price.util";
+import { ExpiringSecurity, isOptionPastExpiry } from "./option-expiry.util";
 
 /**
  * A bond-linked security's close on `date` itself, or null.
@@ -38,20 +39,25 @@ export function bondEngineClosePointOn(
  * engine row at all: its price is the person's own, the one `bondHoldingValue`
  * values the holding at, so it is read like every other security. Every other
  * security keeps `positionClosePointAsOf`: the newest accepted close at or
- * before the day, merged with the legacy transaction fallback.
+ * before the day, merged with the legacy transaction fallback. A traded
+ * option past its expiry on the day has none (`isOptionPastExpiry`).
  */
 export function valuationClosePointOn(
   security:
-    | {
+    | ({
         readonly bondProgramId?: string | null;
         readonly marketPriceRequired?: boolean;
-      }
+      } & ExpiringSecurity)
     | null
     | undefined,
   stored: PricePoint[] | undefined,
   txFallback: PricePoint[] | undefined,
   date: string,
 ): PricePoint | null {
+  // A traded option past its expiry on the day has no close at all: it is
+  // reported unknown, never valued at its last close as if live
+  // (`docs/specs/stock-options.md` section 11).
+  if (isOptionPastExpiry(security, date)) return null;
   return security?.bondProgramId && security.marketPriceRequired !== true
     ? bondEngineClosePointOn(stored, date)
     : positionClosePointAsOf(stored, txFallback, date);

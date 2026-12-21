@@ -13,6 +13,7 @@ import {
 } from "../ai/actions/ai-action.types";
 import { securityPreviewRow } from "../ai/actions/ai-action-builder.service";
 import { BulkCreateSkip, bulkSkipReason } from "../common/bulk-create.types";
+import type { OptionToolTerms } from "./security-option-terms";
 
 /** Create-row input for manage_securities (looked up via the quote provider). */
 export interface ManageCreateSecurityRow {
@@ -21,6 +22,8 @@ export interface ManageCreateSecurityRow {
   securityType?: string;
   isFavourite?: boolean;
   currencyCode?: string;
+  /** Option terms (`docs/specs/stock-options.md` 6.1), the underlying by name. */
+  optionTerms?: OptionToolTerms;
 }
 
 /** Update-row input for manage_securities (identified by symbol or name). */
@@ -45,6 +48,8 @@ export interface ManageUpdateSecurityRow {
    * "Other" remainder rules as `countryWeightings`.
    */
   assetWeightings?: { name: string; weight: number }[];
+  /** Option terms (`docs/specs/stock-options.md` 6.1), the underlying by name. */
+  optionTerms?: OptionToolTerms;
 }
 
 /** Delete-row input for manage_securities (identified by symbol or name). */
@@ -99,6 +104,7 @@ export class SecurityToolPrepService {
       isFavourite: preview.isFavourite,
       quoteProvider: preview.quoteProvider,
       msnInstrumentId: preview.msnInstrumentId,
+      ...(preview.optionTerms ? { optionTerms: preview.optionTerms } : {}),
     };
   }
 
@@ -114,6 +120,7 @@ export class SecurityToolPrepService {
       ...(preview.isActive !== undefined ? { isActive: preview.isActive } : {}),
       countryWeightings: preview.countryWeightings,
       assetWeightings: preview.assetWeightings,
+      ...(preview.optionTerms ? { optionTerms: preview.optionTerms } : {}),
     };
   }
 
@@ -142,6 +149,7 @@ export class SecurityToolPrepService {
       securityType: row.securityType,
       isFavourite: row.isFavourite,
       currencyCode: row.currencyCode,
+      optionTerms: row.optionTerms,
     });
   }
 
@@ -162,6 +170,7 @@ export class SecurityToolPrepService {
       assetWeightings: SecurityToolPrepService.toFractionWeightings(
         row.assetWeightings,
       ),
+      optionTerms: row.optionTerms,
     });
   }
 

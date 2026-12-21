@@ -36,6 +36,7 @@ import {
   BOUNDARY_LAG_DAYS,
   daysBetween,
 } from "../common/time-series/price-boundary.util";
+import { isUnvaluedSecurity } from "../securities/unvalued-security.util";
 
 export interface HistoricalStats {
   /** Number of full calendar years of data used to compute the stats. */
@@ -506,8 +507,11 @@ export class MonteCarloService {
         relations: ["security"],
       }),
     );
+    // Employee options are in no total (SO-4, INV-OPTION-005).
     const active = holdings.filter(
-      (h) => Math.abs(Number(h.quantity)) > 0.0001,
+      (h) =>
+        Math.abs(Number(h.quantity)) > 0.0001 &&
+        !isUnvaluedSecurity(h.security),
     );
     if (active.length === 0) {
       return {
@@ -858,8 +862,11 @@ export class MonteCarloService {
         relations: ["security"],
       }),
     );
+    // Employee options are in no total (SO-4, INV-OPTION-005).
     const active = holdings.filter(
-      (h) => Math.abs(Number(h.quantity)) > 0.0001,
+      (h) =>
+        Math.abs(Number(h.quantity)) > 0.0001 &&
+        !isUnvaluedSecurity(h.security),
     );
     if (active.length === 0) {
       return accounts.map((a) => ({

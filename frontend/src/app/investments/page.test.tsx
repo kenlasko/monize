@@ -233,6 +233,20 @@ vi.mock('@/components/ui/Button', async (importOriginal) => ({
   ),
 }));
 
+// The employee options panel reads its own endpoint and has its own tests; the
+// stub shows the accounts the page hands it and records the New menu's request
+// to open its grant form.
+const mockOpenGrantForm = vi.fn();
+vi.mock('@/components/investments/employee-options/EmployeeOptionsSection', async () => {
+  const { useImperativeHandle } = await import('react');
+  return {
+    EmployeeOptionsSection: ({ accountIds, ref }: { accountIds?: string[]; ref?: React.Ref<unknown> }) => {
+      useImperativeHandle(ref, () => ({ openGrantForm: mockOpenGrantForm }), []);
+      return <div data-testid="employee-options" data-accounts={accountIds?.join(',')} />;
+    },
+  };
+});
+
 vi.mock('@/components/ui/Modal', () => ({
   Modal: ({ children, isOpen, title }: any) => isOpen ? <div data-testid="modal" aria-label={title}>{children}</div> : null,
 }));
@@ -289,8 +303,21 @@ vi.mock('@/components/investments/AssetAllocationChart', () => ({
 }));
 
 vi.mock('@/components/investments/GroupedHoldingsList', () => ({
-  GroupedHoldingsList: ({ onSecurityClick, onCashClick }: any) => (
+  GroupedHoldingsList: ({ onSecurityClick, onCashClick, onRecordOptionInstead }: any) => (
     <div data-testid="grouped-holdings">
+      <button
+        data-testid="record-option-instead"
+        onClick={() =>
+          onRecordOptionInstead?.({
+            accountId: 'acc-opt',
+            securityId: 'sec-call',
+            action: 'ASSIGNMENT',
+            date: '2027-12-17',
+          })
+        }
+      >
+        Record instead
+      </button>
       <button data-testid="symbol-click" onClick={() => onSecurityClick('sec-1')}>AAPL</button>
       <button data-testid="cash-click" onClick={() => onCashClick('cash-1')}>Cash</button>
     </div>
@@ -353,9 +380,14 @@ vi.mock('@/components/ui/LoadingSpinner', () => ({
 }));
 
 vi.mock('@/components/investments/InvestmentTransactionForm', () => ({
-  InvestmentTransactionForm: ({ duplicateFrom, onCreateAndNew }: any) => (
+  InvestmentTransactionForm: ({
+    duplicateFrom, onCreateAndNew, defaultAccountId, defaultSecurityId, defaultAction, defaultDate,
+  }: any) => (
     <div data-testid="transaction-form">
       Form
+      <span data-testid="form-preselect">
+        {[defaultAccountId, defaultSecurityId, defaultAction, defaultDate].join('|')}
+      </span>
       <span data-testid="form-duplicate-from">{duplicateFrom?.id ?? ''}</span>
       <button data-testid="form-create-and-new" onClick={() => onCreateAndNew?.()}>Create and new</button>
     </div>
@@ -482,6 +514,14 @@ describe('InvestmentsPage', () => {
         expect(screen.getByText('Investments')).toBeInTheDocument();
         expect(screen.getByText('Track your investment portfolio')).toBeInTheDocument();
       });
+    });
+
+    it('hosts the employee options panel and reaches its grant form from the New menu', async () => {
+      await renderPage();
+      expect(await screen.findByTestId('employee-options')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('+ New Transaction'));
+      fireEvent.click(screen.getByText('Employee Option Grant'));
+      expect(mockOpenGrantForm).toHaveBeenCalledTimes(1);
     });
 
     it('no longer links to the Treasury bonds page (it lives under Securities)', async () => {
@@ -1103,6 +1143,20 @@ describe('InvestmentsPage', () => {
       await waitFor(() => {
         expect(screen.getByTestId('asset-allocation-chart')).toHaveTextContent('Value: 50000');
       });
+    });
+  });
+
+  describe('Record an exercise or assignment instead', () => {
+    it('opens the form on the option row\'s account, option and action, dated the expiry', async () => {
+      mockShowForm = true;
+      await renderPage();
+      await waitFor(() => expect(screen.getByTestId('grouped-holdings')).toBeInTheDocument());
+      fireEvent.click(screen.getByTestId('record-option-instead'));
+      expect(mockOpenCreate).toHaveBeenCalled();
+      await waitFor(() => expect(screen.getByTestId('transaction-form')).toBeInTheDocument());
+      expect(screen.getByTestId('form-preselect')).toHaveTextContent(
+        'acc-opt|sec-call|ASSIGNMENT|2027-12-17',
+      );
     });
   });
 

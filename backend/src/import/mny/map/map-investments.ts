@@ -52,6 +52,9 @@ import { transactionTagHandles } from "./map-classifications";
 import { MnyTransactionData } from "../tables/read-transactions";
 import { ExchangeRateRow } from "../writers/write-prices";
 import { JournalIds, moneyJournalIds, orderForReplay } from "./replay-order";
+import { employeeExerciseRows } from "./employee-exercise";
+import { rebuildOptionExercisePairs } from "./option-exercise-pairs";
+import { closeExpiredPositions } from "./option-expiries";
 
 /**
  * `TRN` rows carrying a security, mapped onto Monize investment transactions.
@@ -94,6 +97,11 @@ const ZERO_TOTAL_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.SPLIT,
   // An option event records history and moves neither cash nor shares.
   ...OPTION_EVENT_ACTIONS,
+  // A traded option's expiry, exercise and assignment close units at no
+  // value; an exercise's stock leg pays (`docs/specs/stock-options.md` 7).
+  InvestmentAction.EXPIRATION,
+  InvestmentAction.EXERCISE,
+  InvestmentAction.ASSIGNMENT,
 ]);
 
 const ZERO_CASH_OPTION_EVENTS: ReadonlySet<InvestmentAction> = new Set(
@@ -156,6 +164,31 @@ interface Context {
   readonly warnings: MnyWarning[];
   /** `TRN.htrn` -> the ids its rows take, handed out in journal order (S1). */
   readonly journalIds: ReadonlyMap<number, JournalIds>;
+  /**
+   * `TRN.htrn` of every row Money paired with cash: either side of a
+   * `TRN_XFER`. Only those move cash in Money (`cashLinkedHandles`).
+   */
+  readonly cashLinkedHandles: ReadonlySet<number>;
+}
+
+/**
+ * The rows Money paired with cash: either side of a `TRN_XFER` pair. A Money
+ * investment row moves cash only through such a pair -- its `hacctLink` names
+ * the cash account and its partner is the cash row. A row with none moves no
+ * cash in Money: the options sample's Test Brokerage A (Cash) stands at
+ * 19,798.05, which only its two paired trades explain, and an account of the
+ * maintainer's file whose 20 unpaired trades leave its cash at 0.00
+ * (2026-12-20). In every committed fixture and in the maintainer's file
+ * `hacctLink` and `TRN_XFER` agree row for row, and every row an older Money
+ * version paired moves cash the same way, so the pairing is read alone.
+ */
+function cashLinkedHandles(input: MapInvestmentsInput): Set<number> {
+  const linked = new Set<number>();
+  for (const transfer of input.transactions.transfers) {
+    if (transfer.from !== null) linked.add(transfer.from);
+    if (transfer.to !== null) linked.add(transfer.to);
+  }
+  return linked;
 }
 
 function rateKey(from: string, to: string, date: string): string {
@@ -571,8 +604,12 @@ function mapOne(
     return [];
   }
   // The cash leg settles in the account's currency, so it is worked out from
-  // the account-currency total before any conversion into the security's.
-  const cashAmount = cashAmountOf(mappedAction, totalAmount, accruedInterest);
+  // the account-currency total before any conversion into the security's. A
+  // row Money did not pair with cash moved none, whatever its action
+  // (`cashLinkedHandles`; the maintainer's decision, issue #3166).
+  const cashAmount = context.cashLinkedHandles.has(handle)
+    ? cashAmountOf(mappedAction, totalAmount, accruedInterest)
+    : 0;
   const tradePrice =
     price ?? disposalPrice(mappedAction, totalAmount, quantity, commission);
   const ids = context.journalIds.get(handle) as JournalIds;
@@ -899,7 +936,40 @@ function buildContext(input: MapInvestmentsInput): Context {
     rateGaps: [],
     warnings: [],
     journalIds: moneyJournalIds(input.transactions.transactions),
+    cashLinkedHandles: cashLinkedHandles(input),
   };
+}
+
+/**
+ * `mapOne`'s rows for one `TRN` row, with Money Plus's employee "Exercise &
+ * Sell" (`act` 19) rebuilt as the same-day-sale exercise it is
+ * (`employeeExerciseRows`); any other row as mapped.
+ */
+function mapRow(
+  row: MnyTransaction,
+  accountKey: string,
+  action: InvestmentAction,
+  context: Context,
+): MappedInvestmentTransaction[] {
+  const one = mapOne(row, accountKey, action, context);
+  if (
+    action !== InvestmentAction.OPTION_EXERCISE ||
+    context.input.transactions.actionCodes !== "moneyPlus" ||
+    one.length !== 1
+  ) {
+    return one;
+  }
+  const handle = row.handle as number;
+  const rebuilt = employeeExerciseRows({
+    exercise: one[0],
+    amount: row.amount,
+    salePrice: one[0].price,
+    securities: context.input.securities,
+    ids: context.journalIds.get(handle) as JournalIds,
+    cashLinked: context.cashLinkedHandles.has(handle),
+    cashAccountKey: context.cashKeyByAccountKey.get(accountKey) ?? null,
+  });
+  return rebuilt ?? one;
 }
 
 export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
@@ -916,6 +986,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   );
 
   const mapped: MappedInvestmentTransaction[] = [];
+  const rawByHandle = new Map<number, MnyTransaction>();
   let skipped = 0;
 
   for (const row of input.transactions.transactions) {
@@ -995,15 +1066,54 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
       });
     }
 
-    const one = mapOne(row, accountKey, action, context);
+    // An employee option event lives only on an EMPLOYEE_OPTION
+    // (`docs/specs/stock-options.md` 6.2). One on a security `mapSecurities`
+    // did not type so (it moves shares, or Money typed it a stock) is
+    // skipped and named, never written onto it.
+    const security = input.securities.byHandle.get(row.security);
+    if (
+      ZERO_CASH_OPTION_EVENTS.has(action) &&
+      security?.securityType !== "EMPLOYEE_OPTION"
+    ) {
+      skipped += 1;
+      warnings.push({
+        code: "optionSecurityTypeConflict",
+        subject: security?.symbol ?? `hsec=${row.security}`,
+        detail: action,
+        row: warningRow(row, input),
+      });
+      continue;
+    }
+
+    rawByHandle.set(row.handle, row);
+    const one = mapRow(row, accountKey, action, context);
     // Only a row mapOne refused maps to nothing; it named the reason.
     if (one.length === 0) skipped += 1;
     mapped.push(...one);
   }
 
+  const warningRowFor = (handle: number) => {
+    const row = rawByHandle.get(handle);
+    return row === undefined ? undefined : warningRow(row, input);
+  };
+  // Share transfers first: an option moved between accounts hands the
+  // exercise's replay the basis its source gave up, as the written rows do.
+  // The two passes touch disjoint actions (ADD / REMOVE_SHARES against the
+  // option closes and the stock trades).
   const paired = pairShareTransfers(mapped);
+  const exercises = rebuildOptionExercisePairs({
+    transactions: paired.transactions,
+    securities: input.securities,
+    cashLinkedHandles: context.cashLinkedHandles,
+    warningRowFor,
+  });
+  warnings.push(...exercises.warnings);
+  // After the exercises, which close option units as the expiry's position
+  // is read.
+  const expiries = closeExpiredPositions(exercises.transactions, warningRowFor);
+  warnings.push(...expiries.warnings);
   reportUnappliedSplits(context);
-  const transactions = orderForReplay(paired.transactions);
+  const transactions = orderForReplay(expiries.transactions);
 
   return {
     transactions,

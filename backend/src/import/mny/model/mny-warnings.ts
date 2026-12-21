@@ -65,6 +65,30 @@ export const MNY_WARNING_CODES = [
   "chargesExceedGross",
   /** The row was mapped through an action whose meaning is inferred, not observed. */
   "unconfirmedInvestmentAction",
+  /**
+   * A Money option exercise (an option close at the option's basis plus a
+   * trade of the underlying at the strike plus or minus that price, with no
+   * cash link) rebuilt as one EXERCISE or ASSIGNMENT with its stock leg at
+   * the strike. The subject names the option and the date; the detail is
+   * Money's cost or proceeds of the stock, then Monize's, as bare figures
+   * (`map/option-exercise-pairs.ts`).
+   */
+  "optionExerciseRebuilt",
+  /**
+   * An option row whose security cannot hold it, so the row is skipped: an
+   * employee option event on a security that also moves shares or that
+   * Money typed as something other than an option (`mapSecurities`), or an
+   * option matched by symbol to a security of the user's whose type cannot
+   * take its rows (`writeSecurities`). The subject names the security, the
+   * detail the row's action.
+   */
+  "optionSecurityTypeConflict",
+  /**
+   * A traded option's expiry carried a commission in Money. An expiry takes
+   * none in Monize, so it was left off; the detail is the amount
+   * (`map/option-expiries.ts`).
+   */
+  "optionExpiryCommissionDropped",
   /** A security-carrying `TRN` row with no `TRN_INV` detail and no way to infer one. */
   "missingInvestmentDetail",
   /** An investment row in an account that is not an investment account. */

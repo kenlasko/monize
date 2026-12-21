@@ -39,6 +39,10 @@ const FIXTURES = {
     file: "sample-cd-redemption.mny",
     tableCount: 83,
   },
+  sampleMoneyPlusOptions: {
+    file: "sample-moneyplus-options.mny",
+    tableCount: 83,
+  },
 } as const;
 
 export type MnyFixtureName = keyof typeof FIXTURES;

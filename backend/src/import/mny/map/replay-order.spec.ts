@@ -50,7 +50,9 @@ describe("moneyJournalIds (S1)", () => {
     // A companion's id sorts after its own row's and before the next row's.
     const [early, , late] = [ids.get(20)!, ids.get(40)!, ids.get(30)!];
     expect(early.id < early.companionId).toBe(true);
-    expect(early.companionId < late.id).toBe(true);
+    // The third id, for a row written as two legs, between the two.
+    expect(early.companionId < (early.legId as string)).toBe(true);
+    expect((early.legId as string) < late.id).toBe(true);
   });
 
   it("gives no id to a row that imports no investment: no security, no date or no handle", () => {

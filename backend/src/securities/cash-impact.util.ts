@@ -23,6 +23,10 @@ export const EMBEDDED_INVESTMENT_SPLIT_ACTIONS: ReadonlySet<InvestmentAction> =
     InvestmentAction.MISC_INCOME,
     InvestmentAction.SHORT_SELL,
     InvestmentAction.BUY_TO_COVER,
+    InvestmentAction.BUY_TO_OPEN,
+    InvestmentAction.SELL_TO_CLOSE,
+    InvestmentAction.SELL_TO_OPEN,
+    InvestmentAction.BUY_TO_CLOSE,
     // Cash in like a dividend; the basis reduction is the replay's, not the split's.
     InvestmentAction.RETURN_OF_CAPITAL,
   ]);

@@ -89,6 +89,11 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-HOLDING-001 holding replay | supporting | -- | required | **required** | optional | required | -- | optional |
 | INV-HOLDING-002 one reducer | required | **required** | supporting | -- | -- | -- | -- | required |
 | INV-HOLDING-003 deactivated security frozen | required | **required** | supporting | required (not yet met) | -- | -- | -- | -- |
+| INV-OPTION-001 an option trade acts as its base action | **required** | supporting | -- | -- | -- | -- | -- | -- |
+| INV-OPTION-002 an expiry closes exactly the position before it | **required** | -- | required | -- | -- | -- | -- | optional |
+| INV-OPTION-003 an exercise or assignment is one linked pair | **required** | -- | required | -- | -- | -- | -- | optional |
+| INV-OPTION-004 the stock leg carries what the option leg relieved | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-OPTION-005 an employee option is in no total | **required** | -- | supporting | -- | -- | -- | -- | -- |
 | INV-TRANSFER-001 both legs | required | -- | required | optional | -- | -- | -- | required |
 | INV-ACCOUNTDELETE-001 a delete takes nothing it was not asked to | supporting | -- | **required** | required | -- | -- | -- | -- |
 | INV-SPLITFX-001 a split line credits what arrived | **required** | -- | required | -- | -- | -- | -- | optional |

@@ -138,6 +138,35 @@ describe("tradesByHandle", () => {
     // be paired with it.
     expect(tradesByHandle(investments([trade({ handle: null })])).size).toBe(0);
   });
+
+  it("gives a row Money recorded as one the cash of the legs written for it", () => {
+    // An employee Exercise & Sell: the record-only exercise moves nothing,
+    // its purchase and sale move -500 and +1,250 for Money's one 750 row.
+    const map = tradesByHandle(
+      investments([
+        trade({
+          action: InvestmentAction.OPTION_EXERCISE,
+          cashAmount: 0,
+          cashAccountKey: null,
+        }),
+        trade({ handle: null, sourceHandle: 21, cashAmount: -500 }),
+        trade({
+          handle: null,
+          sourceHandle: 21,
+          action: InvestmentAction.SELL,
+          cashAmount: 1250,
+        }),
+        trade({ handle: null, cashAmount: 99 }),
+      ]),
+    );
+
+    expect([...map.keys()]).toEqual([21]);
+    expect(map.get(21)).toMatchObject({
+      action: InvestmentAction.OPTION_EXERCISE,
+      cashAmount: 750,
+      cashInOwnSleeveOnly: true,
+    });
+  });
 });
 
 describe("applyInvestmentCashSources", () => {

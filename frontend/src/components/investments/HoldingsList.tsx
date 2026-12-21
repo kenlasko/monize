@@ -4,6 +4,8 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { useTranslations } from 'next-intl';
 import { HoldingWithMarketValue } from '@/types/investment';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useOptionPositionFormat } from '@/hooks/useOptionPositionFormat';
+import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { gainLossColor } from '@/lib/format';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
@@ -15,6 +17,8 @@ interface HoldingsListProps {
 export function HoldingsList({ holdings, isLoading }: HoldingsListProps) {
   const t = useTranslations('investments');
   const { formatCurrency, formatCurrencyPrecise, formatSignedPercent, formatQuantity } = useNumberFormat();
+
+  const formatOptionPosition = useOptionPositionFormat();
 
   const formatMoney = (value: number | null) => {
     if (value === null) return '-';
@@ -110,13 +114,17 @@ export function HoldingsList({ holdings, isLoading }: HoldingsListProps) {
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
-                  {formatQuantity(holding.quantity)}
+                  {formatOptionPosition(holding.quantity, holding) ?? formatQuantity(holding.quantity)}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
                   {formatPrice(holding.averageCost)}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
-                  {formatPrice(holding.currentPrice)}
+                  {holding.currentPrice === null && holding.expiredOpenOption ? (
+                    <UnknownAmount reasonText={t('expiredOption.priceReason')} />
+                  ) : (
+                    formatPrice(holding.currentPrice)
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-gray-900 dark:text-gray-100">
                   {formatMoney(holding.marketValue)}

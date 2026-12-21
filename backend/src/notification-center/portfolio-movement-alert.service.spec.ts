@@ -57,6 +57,9 @@ const holding = (
   marketValueDefaultCurrency: 25_000,
   gainLoss: 5_000,
   gainLossPercent: 25,
+  contractSize: null,
+  expirationDate: null,
+  expiredOpenOption: false,
   ...over,
 });
 

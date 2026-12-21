@@ -23,7 +23,6 @@ import { Security } from "../../../securities/entities/security.entity";
 import { assertSecurityCurrencyIsFiatIn } from "../../../securities/security-currency-kind.util";
 import { InvestmentTransaction } from "../../../securities/entities/investment-transaction.entity";
 import { Transaction } from "../../../transactions/entities/transaction.entity";
-import { FIAT_MONEY_DECIMALS, roundMoney } from "../../../common/round.util";
 import { resolveInvestmentCashLegText } from "../../../securities/investment-cash-payee.util";
 import { isDescriptionCashPayeeEnabled } from "../../../securities/investment-cash-payee-preference";
 import {
@@ -33,6 +32,14 @@ import {
 import { investmentWritesOwnCashRow } from "../map/investment-cash";
 import { INSERT_CHUNK_SIZE, chunk } from "./chunk";
 import { TagLink, tagIdsFor, writeTransactionTagLinks } from "./write-tags";
+import { cashLegRow, keptCashRows } from "./write-investment-cash-leg";
+import {
+  STORED_TERM_KEYS,
+  adoptReusedOption,
+  isOptionType,
+  optionColumns,
+  withoutRefusedOptionRows,
+} from "./write-option-securities";
 
 /**
  * Bulk writers for securities, investment transactions and their cash legs.
@@ -55,6 +62,13 @@ export interface WrittenSecurities {
   readonly created: number;
   /** Securities matched to a row this user already had. */
   readonly reused: number;
+  /**
+   * `SEC.hsec` of each option the import matched to a security of the
+   * user's whose type cannot take its rows (`adoptReusedOption`): its rows
+   * are skipped, each named in an `optionSecurityTypeConflict` warning.
+   * Absent: none (a writer of its own securities, the KMyMoney sync merge).
+   */
+  readonly optionRowsRefused?: ReadonlySet<number>;
 }
 
 /**
@@ -72,27 +86,40 @@ export async function writeSecurities(
 ): Promise<WrittenSecurities> {
   const repo = manager.getRepository(Security);
   const idByHandle = new Map<number, string>();
+  const optionRowsRefused = new Set<number>();
   let created = 0;
   let reused = 0;
 
   if (securities.length === 0) {
-    return { idByHandle, created, reused };
+    return { idByHandle, created, reused, optionRowsRefused };
   }
 
   const existing = await repo.find({
     where: { userId },
-    select: ["id", "symbol"],
+    select: ["id", "symbol", "securityType", ...STORED_TERM_KEYS],
   });
-  const existingIdBySymbol = new Map(
-    existing.map((security) => [security.symbol.toUpperCase(), security.id]),
+  // A security created by this import is matched as reused too, as before,
+  // with no stored row: the mapper made every symbol unique, so none is.
+  const existingBySymbol = new Map<
+    string,
+    { id: string; stored: Security | null }
+  >(
+    existing.map((security) => [
+      security.symbol.toUpperCase(),
+      { id: security.id, stored: security },
+    ]),
   );
 
-  const rows: Partial<Security>[] = [];
+  const pending: { row: Partial<Security>; security: MappedSecurity }[] = [];
+  const reusedOptions: { security: MappedSecurity; stored: Security }[] = [];
   for (const security of securities) {
-    const already = existingIdBySymbol.get(security.symbol.toUpperCase());
+    const already = existingBySymbol.get(security.symbol.toUpperCase());
     if (already) {
-      idByHandle.set(security.handle, already);
+      idByHandle.set(security.handle, already.id);
       reused += 1;
+      if (already.stored && isOptionType(security.securityType)) {
+        reusedOptions.push({ security, stored: already.stored });
+      }
       continue;
     }
 
@@ -102,31 +129,60 @@ export async function writeSecurities(
 
     const id = randomUUID();
     idByHandle.set(security.handle, id);
-    existingIdBySymbol.set(security.symbol.toUpperCase(), id);
-    rows.push({
-      id,
-      userId,
-      symbol: security.symbol,
-      name: security.name,
-      // Money's `sct` codes are not stable across releases, so the type is
-      // left for the user rather than guessed (design 6.3), except where a
-      // version's codes are measured (`securityTypesFor`: Money 2000 / 2001
-      // numbering). A source whose format names the type (KMyMoney) supplies
-      // it.
-      securityType: security.securityType ?? null,
-      exchange: null,
-      currencyCode: security.currencyCode,
-      isActive: true,
-      skipPriceUpdates: security.skipPriceUpdates,
+    existingBySymbol.set(security.symbol.toUpperCase(), { id, stored: null });
+    pending.push({
+      security,
+      row: {
+        id,
+        userId,
+        symbol: security.symbol,
+        name: security.name,
+        // Money's `sct` codes are not stable across releases, so the type is
+        // left for the user rather than guessed (design 6.3), except where a
+        // version's codes are measured (`securityTypesFor`: Money 2000 / 2001
+        // numbering) or the file's events show it (an employee stock option,
+        // `employeeOptionFacts`). A source whose format names the type
+        // (KMyMoney) supplies it.
+        securityType: security.securityType ?? null,
+        exchange: null,
+        currencyCode: security.currencyCode,
+        isActive: true,
+        skipPriceUpdates: security.skipPriceUpdates,
+      },
     });
     created += 1;
   }
 
+  // Every id is assigned by now, so an option's underlying resolves whatever
+  // order the mapper listed them in. An option names its underlying, which is
+  // never an option itself: writing every option after every other row keeps
+  // each underlying ahead of the options on it, whatever the chunking
+  // (fk_securities_underlying_owner).
+  const rows = pending
+    .map(({ row, security }) => ({
+      ...row,
+      ...optionColumns(security, idByHandle),
+    }))
+    .sort(
+      (a, b) =>
+        Number(a.underlyingSecurityId != null) -
+        Number(b.underlyingSecurityId != null),
+    );
   for (const batch of chunk(rows, INSERT_CHUNK_SIZE)) {
     await repo.insert(batch);
   }
 
-  return { idByHandle, created, reused };
+  // After the inserts, so an underlying this import created is there to be
+  // checked.
+  for (const { security, stored } of reusedOptions) {
+    if (
+      !(await adoptReusedOption(manager, userId, security, stored, idByHandle))
+    ) {
+      optionRowsRefused.add(security.handle);
+    }
+  }
+
+  return { idByHandle, created, reused, optionRowsRefused };
 }
 
 /**
@@ -174,6 +230,13 @@ export interface WriteInvestmentsInput extends MnyCategoryInput {
   readonly onProgress?: (processed: number, total: number) => Promise<void>;
   /** Currency code -> the places a cash leg is written at; absent: four (Money). */
   readonly moneyPlaces?: ReadonlyMap<string, number>;
+  /**
+   * `SEC.hsec` of the options whose rows are not written
+   * (`WrittenSecurities.optionRowsRefused`); each skipped row is named in an
+   * `optionSecurityTypeConflict` warning, and the cash Money moved for it is
+   * still written (`withoutRefusedOptionRows`).
+   */
+  readonly optionRowsRefused?: ReadonlySet<number>;
 }
 
 export interface WrittenInvestments {
@@ -203,13 +266,16 @@ export interface WrittenInvestments {
 function warningFor(
   transaction: MappedInvestmentTransaction,
   detail: string,
+  code: MnyWarning["code"] = "investmentCategoryNotHeld",
+  subject = `transaction ${transaction.handle ?? 0}`,
 ): MnyWarning {
   return {
-    code: "investmentCategoryNotHeld",
-    subject: `transaction ${transaction.handle ?? 0}`,
+    code,
+    subject,
     detail,
     row: {
-      handle: transaction.handle ?? 0,
+      // A leg this import synthesized points at the Money row it stands for.
+      handle: transaction.handle ?? transaction.sourceHandle ?? 0,
       accountKey: transaction.accountKey,
       date: transaction.transactionDate,
       amount:
@@ -262,12 +328,38 @@ export async function writeInvestments(
     manager,
     userId,
   );
+  // The label prints the price and total, which are in the security's
+  // currency (`securityCurrencyCode`); the cash amount beside it is in the
+  // account's.
+  const activityTextFor = (transaction: MappedInvestmentTransaction) =>
+    resolveInvestmentCashLegText(
+      {
+        action: transaction.action,
+        symbol: input.symbolByHandle.get(transaction.securityHandle) ?? null,
+        quantity: transaction.quantity,
+        price: transaction.price,
+        totalAmount: transaction.totalAmount,
+        currencyCode: transaction.securityCurrencyCode,
+      },
+      transaction.description,
+      descriptionAsPayee,
+    );
   const affectedAccountIds = new Set<string>();
   const brokerageAccountIds = new Set<string>();
 
-  const writable = input.transactions.filter((transaction) =>
-    input.accountIdByKey.has(transaction.accountKey),
-  );
+  const warnings: MnyWarning[] = [];
+  const { writable, skipped, keptCash, orphanedSplitIds } =
+    withoutRefusedOptionRows(input);
+  for (const { transaction, optionHandle } of skipped) {
+    warnings.push(
+      warningFor(
+        transaction,
+        transaction.action,
+        "optionSecurityTypeConflict",
+        input.symbolByHandle.get(optionHandle) ?? `hsec=${optionHandle}`,
+      ),
+    );
+  }
 
   // INV-BOND-007: a row of a security that is linked to a bond program carries
   // a series where one can be told: a BUY or REINVEST takes the series on sale
@@ -285,7 +377,6 @@ export async function writeInvestments(
   await bondGuard.track(input.securityIdByHandle.values());
   const insertedIds = new Set(writable.map((transaction) => transaction.id));
   let bondRowsWithoutSeries = 0;
-  const warnings: MnyWarning[] = [];
 
   let processed = 0;
   let cashTransactionsCreated = 0;
@@ -335,66 +426,17 @@ export async function writeInvestments(
         input.symbolByHandle.get(transaction.securityHandle) ?? null;
       const description = transaction.description ?? symbol ?? null;
 
-      // Money's payee, id and name together -- a name with no id, or an id
-      // with no name, is half a payee and the register would show whichever
-      // half survived.
-      const moneyPayeeId =
-        transaction.payeeHandle === null
-          ? null
-          : (input.payeeIdByHandle.get(transaction.payeeHandle) ?? null);
-      const moneyPayeeName =
-        transaction.payeeHandle === null
-          ? null
-          : (input.payeeNameByHandle.get(transaction.payeeHandle) ?? null);
-      const hasMoneyPayee = moneyPayeeId !== null && moneyPayeeName !== null;
-
       if (newCashTransactionId !== null) {
         affectedAccountIds.add(cashAccountId as string);
-        // The label prints the price and total, which are in the security's
-        // currency (`securityCurrencyCode`); the cash amount beside it is in
-        // the account's (`currencyCode`, `exchangeRate: 1`).
-        const activityText = resolveInvestmentCashLegText(
-          {
-            action: transaction.action,
-            symbol,
-            quantity: transaction.quantity,
-            price: transaction.price,
-            totalAmount: transaction.totalAmount,
-            currencyCode: transaction.securityCurrencyCode,
-          },
-          transaction.description,
-          descriptionAsPayee,
+        cashRows.push(
+          cashLegRow(transaction, {
+            id: newCashTransactionId,
+            userId,
+            accountId: cashAccountId as string,
+            input,
+            activityText: activityTextFor(transaction),
+          }),
         );
-        cashRows.push({
-          id: newCashTransactionId,
-          userId,
-          accountId: cashAccountId,
-          transactionDate: transaction.transactionDate,
-          amount: roundMoney(
-            transaction.cashAmount,
-            input.moneyPlaces?.get(transaction.currencyCode) ??
-              FIAT_MONEY_DECIMALS,
-          ),
-          currencyCode: transaction.currencyCode,
-          exchangeRate: 1,
-          status: transaction.status,
-          // Money's payee wins when there is one -- it is what the user
-          // recorded. The synthesized label is the fallback, not an override,
-          // so nothing the file carried is replaced by generated text; and it
-          // is an unlinked name, exactly as the native and QIF paths write it.
-          payeeId: hasMoneyPayee ? moneyPayeeId : null,
-          payeeName: hasMoneyPayee ? moneyPayeeName : activityText.payeeName,
-          // A trade's cash row holds no category: what the file's category
-          // says is on the investment row and its lines (spec 11.4).
-          categoryId: null,
-          // Only an unlabelled row takes the swap: Money's own payee stays.
-          description: hasMoneyPayee
-            ? description
-            : (activityText.description ?? description),
-          isSplit: false,
-          isTransfer: false,
-          linkedTransactionId: null,
-        });
         for (const tagId of tagIdsFor(
           transaction.tagHandles,
           input.tagIdByHandle,
@@ -512,6 +554,15 @@ export async function writeInvestments(
         // Set by the back-patch pass: the column is a self-referencing FK, so
         // the partner leg may not exist yet.
         linkedTransactionId: null,
+        // An exercise's stock leg or an employee exercise's leg (spec 6.3);
+        // the holdings rebuild re-derives a traded exercise's from the option.
+        basisAdjustment: transaction.basisAdjustment ?? null,
+        // The mark travels with the link the back-patch pass writes: a leg
+        // whose partner is not written is no stock leg.
+        exerciseLeg:
+          transaction.exerciseLeg === true &&
+          transaction.linkedInvestmentId !== null &&
+          insertedIds.has(transaction.linkedInvestmentId),
       });
     }
 
@@ -529,6 +580,28 @@ export async function writeInvestments(
 
     processed += investmentRows.length;
     await input.onProgress?.(processed, writable.length);
+  }
+
+  // The cash of the option rows refused above, which the mapper dropped from
+  // Money's rows because the trade was to write it: each an ordinary row in
+  // its cash account, with nothing behind it, so the balance stays Money's.
+  const kept = keptCashRows(keptCash, { userId, input, activityTextFor });
+  for (const batch of chunk(kept.rows, INSERT_CHUNK_SIZE)) {
+    await transactionRepo.insert(batch);
+  }
+  cashTransactionsCreated += kept.rows.length;
+  if (kept.tagLinks.length > 0) {
+    tagLinksApplied += await writeTransactionTagLinks(manager, kept.tagLinks);
+  }
+  for (const accountId of kept.accountIds) affectedAccountIds.add(accountId);
+  // A split leg a refused trade was embedded in keeps its amount as a plain
+  // line: an INVESTMENT line with no trade behind it is read as one.
+  if (orphanedSplitIds.length > 0) {
+    await manager.query(
+      `UPDATE transaction_splits SET kind = 'category'
+        WHERE id = ANY($1::uuid[]) AND kind = 'investment'`,
+      [orphanedSplitIds],
+    );
   }
 
   const linksApplied = await backPatchInvestmentLinks(manager, writable);

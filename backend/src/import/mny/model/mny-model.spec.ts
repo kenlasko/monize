@@ -32,6 +32,7 @@ import {
   MNY_ACTION,
   MNY_UNCONFIRMED_ACTIONS,
   hasInvestmentDetail,
+  isUnconfirmedInvestmentAction,
   mapInvestmentAction,
 } from "./mny-actions";
 
@@ -217,6 +218,10 @@ describe("mapInvestmentAction", () => {
     [MNY_ACTION.ADD_SHARES, InvestmentAction.ADD_SHARES],
     [MNY_ACTION.TRANSFER_IN, InvestmentAction.TRANSFER_IN],
     [MNY_ACTION.TRANSFER_OUT, InvestmentAction.TRANSFER_OUT],
+    [MNY_ACTION.OPTION_GRANT, InvestmentAction.OPTION_GRANT],
+    [MNY_ACTION.OPTION_VEST, InvestmentAction.OPTION_VEST],
+    [MNY_ACTION.OPTION_EXERCISE, InvestmentAction.OPTION_EXERCISE],
+    [MNY_ACTION.OPTION_EXPIRE, InvestmentAction.OPTION_EXPIRE],
   ])("maps act %p to %s", (act, expected) => {
     expect(mapInvestmentAction(act, "moneyPlus")).toBe(expected);
   });
@@ -269,16 +274,51 @@ describe("mapInvestmentAction", () => {
     ).not.toBe(InvestmentAction.SELL);
   });
 
-  it.each([[6], [17], [18], [20], [99]])(
-    "returns null for the unknown act %p",
-    (act) => {
-      // 17, 18 and 20 occur in real Money Plus files but open and close no
-      // lot, and nothing names them, so nothing says what they do to a
-      // position. They are skipped and warned about rather than guessed at.
-      // (10 sat in this list until issue #1149 named it "Reinvest Interest".)
-      expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
-    },
-  );
+  it.each([[6], [99]])("returns null for the unknown act %p", (act) => {
+    // Skipped and warned about rather than guessed at. (10 sat in this list
+    // until issue #1149 named it "Reinvest Interest"; 17, 18 and 20 until
+    // the maintainer's file named them employee stock option events, #3166.)
+    expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
+  });
+
+  it("reports none of the four employee option codes as inferred", () => {
+    // 17, 18 and 20 are measured on the maintainer's file, 19 on the options
+    // sample (Money's "Exercise & Sell").
+    for (const act of [
+      MNY_ACTION.OPTION_GRANT,
+      MNY_ACTION.OPTION_VEST,
+      MNY_ACTION.OPTION_EXERCISE,
+      MNY_ACTION.OPTION_EXPIRE,
+    ]) {
+      expect(isUnconfirmedInvestmentAction(act, "moneyPlus")).toBe(false);
+    }
+  });
+
+  it("maps the short and traded option codes the options sample measures", () => {
+    expect(
+      [21, 22, 34, 35, 36, 37, 38, 39, 41, 42].map((act) =>
+        mapInvestmentAction(act, "moneyPlus"),
+      ),
+    ).toEqual([
+      InvestmentAction.SHORT_SELL,
+      InvestmentAction.BUY_TO_COVER,
+      // A short moved between accounts runs the share counts backwards; the
+      // two halves pair into TRANSFER_OUT / TRANSFER_IN (pairShareTransfers).
+      InvestmentAction.REMOVE_SHARES,
+      InvestmentAction.ADD_SHARES,
+      InvestmentAction.BUY_TO_OPEN,
+      InvestmentAction.SELL_TO_CLOSE,
+      InvestmentAction.SELL_TO_OPEN,
+      InvestmentAction.BUY_TO_CLOSE,
+      InvestmentAction.EXPIRATION,
+      InvestmentAction.EXPIRATION,
+    ]);
+    // 40 is unseen: unknown, so skipped and counted, never guessed.
+    expect(mapInvestmentAction(40, "moneyPlus")).toBeNull();
+    for (const act of [21, 22, 34, 35, 36, 37, 38, 39, 41, 42]) {
+      expect(isUnconfirmedInvestmentAction(act, "moneyPlus")).toBe(false);
+    }
+  });
 
   it("maps act 1 to BUY, never SELL", () => {
     // The defect this guards: PR #192's format reference had act 1 as SELL.

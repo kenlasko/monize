@@ -1,7 +1,7 @@
 'use client';
 
 import { CARD_CLASS } from '@/components/ui/Card';
-import { useEffect, useCallback, useMemo, useState } from 'react';
+import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -16,7 +16,12 @@ import { PortfolioValueBackdrop } from '@/components/investments/PortfolioValueB
 import { PortfolioPerformanceCard } from '@/components/investments/PortfolioPerformanceCard';
 import { UnlinkedTransfersCard } from '@/components/investments/UnlinkedTransfersCard';
 import { GroupedHoldingsList } from '@/components/investments/GroupedHoldingsList';
+import type { RecordOptionInsteadRequest } from '@/components/investments/ExpiredOptionAction';
 import { AssetAllocationChart } from '@/components/investments/AssetAllocationChart';
+import {
+  EmployeeOptionsSection,
+  type EmployeeOptionsSectionHandle,
+} from '@/components/investments/employee-options/EmployeeOptionsSection';
 import { InvestmentTransactionList } from '@/components/investments/InvestmentTransactionList';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { NewTransactionButton } from '@/components/investments/NewTransactionButton';
@@ -120,6 +125,10 @@ function InvestmentsContent() {
   // The day a trade started from the calendar is filed under. Cleared by every
   // other way of opening the form, so the remembered date keeps its usual job.
   const [createOnDate, setCreateOnDate] = useState<string | undefined>(undefined);
+  // The account, option and action a "record an exercise or assignment
+  // instead" opens the form on. Cleared with the date by every other way of
+  // opening the form.
+  const [recordOption, setRecordOption] = useState<RecordOptionInsteadRequest | undefined>(undefined);
   // Tracks whether the investment transaction form currently shows a currency
   // conversion section so the modal can be widened to fit it without scrolling.
   const [investmentFormNeedsConversion, setInvestmentFormNeedsConversion] = useState(false);
@@ -183,11 +192,17 @@ function InvestmentsContent() {
 
   const handleNewInvestmentTransaction = useCallback(() => {
     setCreateOnDate(undefined);
+    setRecordOption(undefined);
     data.handleNewTransaction();
   }, [data]);
 
+  // The panel owns the grant form; the New menu reaches it through this handle.
+  const employeeOptionsRef = useRef<EmployeeOptionsSectionHandle>(null);
+  const handleNewEmployeeOption = useCallback(() => employeeOptionsRef.current?.openGrantForm(), []);
+
   const handleNewCashTransaction = useCallback(() => {
     setCreateOnDate(undefined);
+    setRecordOption(undefined);
     data.openCashCreate();
   }, [data]);
 
@@ -195,6 +210,15 @@ function InvestmentsContent() {
   // the one the calendar's own "New" belongs to.
   const handleCreateOnDay = useCallback((date: string) => {
     setCreateOnDate(date);
+    setRecordOption(undefined);
+    data.handleNewTransaction();
+  }, [data]);
+
+  // An expired option's "record an exercise or assignment instead": a new
+  // entry on that account and option, dated the expiry.
+  const handleRecordOptionInstead = useCallback((request: RecordOptionInsteadRequest) => {
+    setCreateOnDate(request.date);
+    setRecordOption(request);
     data.handleNewTransaction();
   }, [data]);
 
@@ -392,6 +416,7 @@ function InvestmentsContent() {
               <NewTransactionButton
                 onNewInvestment={handleNewInvestmentTransaction}
                 onNewCash={handleNewCashTransaction}
+                onNewEmployeeOption={handleNewEmployeeOption}
               />
             }
           />
@@ -537,6 +562,17 @@ function InvestmentsContent() {
               totalPortfolioValue={portfolioValueForShare(data.portfolioSummary)}
               onSecurityClick={data.handleSecurityClick}
               onCashClick={data.handleCashClick}
+              onOptionWritten={data.refreshAfterWrite}
+              onRecordOptionInstead={handleRecordOptionInstead}
+            />
+          </div>
+
+          <div className="mb-6 empty:mb-0">
+            <EmployeeOptionsSection
+              ref={employeeOptionsRef}
+              accountIds={data.selectedAccountIds}
+              refreshKey={data.writeRefreshKey}
+              onChanged={data.refreshAfterWrite}
             />
           </div>
 
@@ -722,12 +758,15 @@ function InvestmentsContent() {
               : t('page.newInvestmentTransaction')
         }>
         <InvestmentTransactionForm
-          key={`${data.editingTransaction?.id ?? 'new'}-${createOnDate ?? ''}`}
+          key={`${data.editingTransaction?.id ?? 'new'}-${createOnDate ?? ''}-${recordOption?.securityId ?? ''}`}
           accounts={data.accounts}
           allAccounts={data.allAccounts}
           transaction={data.editingTransaction}
           duplicateFrom={data.duplicatingTransaction}
-          defaultAccountId={data.getSelectedBrokerageAccountId()}
+          defaultAccountId={recordOption?.accountId ?? data.getSelectedBrokerageAccountId()}
+          defaultSecurityId={recordOption?.securityId}
+          defaultAction={recordOption?.action}
+          onEditLinked={data.handleEditTransaction}
           defaultDate={createOnDate}
           onSuccess={handleInvestmentTransactionSuccess}
           onCreateAndNew={data.handleFormCreateAndNew}

@@ -96,7 +96,20 @@
     "country": "País",
     "website": "Site",
     "irWebsite": "Site de relação com investidores",
-    "tags": "Etiquetas"
+    "tags": "Etiquetas",
+    "option": {
+      "underlying": "Subjacente",
+      "right": "Tipo",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Preço de exercício",
+      "expiration": "Data de caducidade",
+      "contractSize": "Dimensão do contrato",
+      "grantDate": "Data de atribuição",
+      "taxKind": "Tratamento fiscal",
+      "nso": "Não qualificada (NSO)",
+      "iso": "Incentivo (ISO)"
+    }
   },
   "performance": {
     "title": "Desempenho do título",

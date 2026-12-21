@@ -204,6 +204,7 @@ export const MONEY2000_SECURITY_TYPE_BY_CODE: ReadonlyMap<
   [3, "STOCK"],
   // "Industrieobligation": a corporate bond.
   [4, "BOND"],
-  // "Mitarbeiteraktienoption": an employee stock option.
-  [7, "OPTION"],
+  // "Mitarbeiteraktienoption": an employee stock option grant, Monize's
+  // EMPLOYEE_OPTION (`docs/specs/stock-options.md` section 6.5).
+  [7, "EMPLOYEE_OPTION"],
 ]);

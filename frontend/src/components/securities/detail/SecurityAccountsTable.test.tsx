@@ -198,4 +198,23 @@ describe('SecurityAccountsTable', () => {
     );
     expect(screen.getByText('-')).toBeInTheDocument();
   });
+
+  it('reads a traded option position as contracts, and a written one as short', () => {
+    const option = security({ securityType: 'OPTION', contractSize: 100 });
+    render(
+      <SecurityAccountsTable
+        detail={detail([account({ quantity: -200 })], {
+          security: option,
+          position: { ...detail([]).position, quantity: -200 },
+        })}
+      />,
+    );
+    // The account row and the total row.
+    expect(screen.getAllByText('2 contracts (short)')).toHaveLength(2);
+  });
+
+  it('leaves a share position in shares', () => {
+    render(<SecurityAccountsTable detail={detail([account({ quantity: 60 })])} />);
+    expect(screen.queryByText(/contract/)).not.toBeInTheDocument();
+  });
 });

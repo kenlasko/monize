@@ -4,6 +4,7 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useOptionPositionFormat } from '@/hooks/useOptionPositionFormat';
 import { gainLossColor, withCurrencyCode } from '@/lib/format';
 import type { SecurityDetail } from '@/types/investment';
 import { Th } from '@/components/ui/Table';
@@ -37,6 +38,10 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
   } = useNumberFormat();
   const { accounts, position, security } = detail;
   const currency = security.currencyCode;
+  // A traded option's position reads in contracts, a written one as short.
+  const formatOptionPosition = useOptionPositionFormat();
+  const formatUnits = (quantity: number) =>
+    formatOptionPosition(quantity, security) ?? formatQuantity(quantity);
 
   if (accounts.length === 0) return null;
 
@@ -140,7 +145,7 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
                   <td
                     className={`${TD} text-right tabular-nums text-gray-900 dark:text-gray-100`}
                   >
-                    {formatQuantity(account.quantity)}
+                    {formatUnits(account.quantity)}
                   </td>
                   <td
                     className={`${TD} hidden text-right tabular-nums text-gray-700 dark:text-gray-300 lg:table-cell`}
@@ -179,7 +184,7 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
               <td className={TD}>{t('accounts.total')}</td>
               <td className={`${TD} hidden sm:table-cell`}>{currency}</td>
               <td className={`${TD} text-right tabular-nums`}>
-                {formatQuantity(position.quantity)}
+                {formatUnits(position.quantity)}
               </td>
               <td className={`${TD} hidden lg:table-cell`} />
               <td className={`${TD} text-right tabular-nums`}>

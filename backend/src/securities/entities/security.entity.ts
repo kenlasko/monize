@@ -22,6 +22,24 @@ const numericTransformer = {
     value === null ? null : Number(value),
 };
 
+/**
+ * A DATE column read as the `YYYY-MM-DD` string it holds: a Date parsed in
+ * UTC can shift the day when read back.
+ */
+const calendarDateTransformer = {
+  from: (value: string | Date | null): string | null => {
+    if (!value) return value as null;
+    if (typeof value === "string") return value;
+    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  },
+  to: (value: string | Date | null): string | Date | null => value,
+};
+
+/** A traded option's right. */
+export type OptionRight = "CALL" | "PUT";
+/** An employee option grant's tax kind (`docs/specs/stock-options.md` 3.5). */
+export type OptionTaxKind = "NSO" | "ISO";
+
 @Entity("securities")
 @Unique(["userId", "symbol"])
 export class Security {
@@ -278,6 +296,79 @@ export class Security {
     foreignKeyConstraintName: "fk_securities_bond_program",
   })
   bondProgram?: BondProgram | null;
+
+  // Option terms (`docs/specs/stock-options.md` section 6.1). Every one is
+  // null unless `securityType` is OPTION or EMPLOYEE_OPTION, and `grantDate` /
+  // `optionTaxKind` unless it is EMPLOYEE_OPTION (CHECKs in schema.sql).
+
+  @ApiProperty({
+    nullable: true,
+    description:
+      "The stock the option is on: one of the owner's securities, not itself an option.",
+  })
+  @Column({ type: "uuid", nullable: true, name: "underlying_security_id" })
+  underlyingSecurityId: string | null;
+
+  @ApiProperty({ nullable: true, enum: ["CALL", "PUT"] })
+  @Column({ type: "varchar", length: 4, nullable: true, name: "option_right" })
+  optionRight: OptionRight | null;
+
+  @ApiProperty({
+    nullable: true,
+    description: "Strike price per unit, in the security's currency.",
+  })
+  @Column({
+    type: "numeric",
+    name: "strike_price",
+    precision: 24,
+    scale: 10,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  strikePrice: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    example: "2027-12-17",
+    description: "The last day the option can be exercised.",
+  })
+  @Column({
+    type: "date",
+    name: "expiration_date",
+    nullable: true,
+    transformer: calendarDateTransformer,
+  })
+  expirationDate: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    description:
+      "Units of the underlying per contract: 100 by default for OPTION, 1 for EMPLOYEE_OPTION.",
+  })
+  @Column({ type: "integer", nullable: true, name: "contract_size" })
+  contractSize: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    example: "2019-04-16",
+    description: "An employee option's grant date.",
+  })
+  @Column({
+    type: "date",
+    name: "grant_date",
+    nullable: true,
+    transformer: calendarDateTransformer,
+  })
+  grantDate: string | null;
+
+  @ApiProperty({ nullable: true, enum: ["NSO", "ISO"] })
+  @Column({
+    type: "varchar",
+    length: 3,
+    nullable: true,
+    name: "option_tax_kind",
+  })
+  optionTaxKind: OptionTaxKind | null;
 
   @ApiProperty({ description: "User-defined tags classifying this security" })
   @ManyToMany(() => Tag)

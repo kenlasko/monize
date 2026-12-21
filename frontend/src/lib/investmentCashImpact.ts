@@ -20,6 +20,10 @@ export const EMBEDDED_INVESTMENT_SPLIT_ACTIONS: ReadonlyArray<InvestmentAction> 
   'MISC_INCOME',
   'SHORT_SELL',
   'BUY_TO_COVER',
+  'BUY_TO_OPEN',
+  'SELL_TO_CLOSE',
+  'SELL_TO_OPEN',
+  'BUY_TO_CLOSE',
   // Cash in like a dividend; the basis reduction is the server's replay.
   'RETURN_OF_CAPITAL',
 ];

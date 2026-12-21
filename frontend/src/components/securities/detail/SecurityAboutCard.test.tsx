@@ -172,3 +172,56 @@ describe('SecurityAboutCard', () => {
     });
   });
 });
+
+describe('SecurityAboutCard option details', () => {
+  it('shows a traded option with a link to its underlying', () => {
+    render(
+      <SecurityAboutCard
+        security={security({
+          securityType: 'OPTION',
+          currencyCode: 'USD',
+          optionRight: 'CALL',
+          strikePrice: 300,
+          expirationDate: '2027-12-17',
+          contractSize: 100,
+          underlyingSecurityId: 'u1',
+        })}
+        underlying={{ id: 'u1', symbol: 'AVGO', name: 'Broadcom Inc.' }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'AVGO' })).toHaveAttribute('href', '/securities/u1');
+    expect(screen.getByText('Call')).toBeInTheDocument();
+    expect(screen.getByText('Strike price')).toBeInTheDocument();
+    expect(screen.getByText('Expiration date')).toBeInTheDocument();
+    expect(screen.getByText('Contract size')).toBeInTheDocument();
+    expect(screen.getByText('100')).toBeInTheDocument();
+    expect(screen.queryByText('Grant date')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tax treatment')).not.toBeInTheDocument();
+  });
+
+  it('shows the grant date and tax treatment of an employee option', () => {
+    render(
+      <SecurityAboutCard
+        security={security({
+          securityType: 'EMPLOYEE_OPTION',
+          optionRight: 'CALL',
+          strikePrice: 350,
+          expirationDate: '2030-01-15',
+          contractSize: 1,
+          grantDate: '2024-01-15',
+          optionTaxKind: 'ISO',
+        })}
+      />,
+    );
+    expect(screen.getByText('Grant date')).toBeInTheDocument();
+    expect(screen.getByText('Incentive (ISO)')).toBeInTheDocument();
+    // No underlying was resolved: the row is dropped, not shown as an id.
+    expect(screen.queryByText('Underlying')).not.toBeInTheDocument();
+  });
+
+  it('shows no option rows for a stock', () => {
+    render(<SecurityAboutCard security={security({ securityType: 'STOCK' })} />);
+    expect(screen.queryByText('Strike price')).not.toBeInTheDocument();
+    expect(screen.queryByText('Underlying')).not.toBeInTheDocument();
+  });
+});

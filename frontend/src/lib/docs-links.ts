@@ -80,6 +80,8 @@ export const DOCS_LINKS = {
   bondsOnSale: { page: 'investments', section: 'on-sale-now' },
   bondTermsHistory: { page: 'investments', section: 'terms-history' },
   cryptocurrency: { page: 'investments', section: 'cryptocurrency' },
+  optionExercise: { page: 'investments', section: 'expiry-exercise-and-assignment' },
+  employeeOptions: { page: 'investments', section: 'employee-stock-options' },
   cryptoWallets: { page: 'accounts', section: 'cryptocurrency-wallets' },
   cryptoCurrencies: { page: 'currency-management', section: 'cryptocurrencies' },
   reports: { page: 'reports' },

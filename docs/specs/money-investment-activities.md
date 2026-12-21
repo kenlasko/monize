@@ -150,15 +150,15 @@ import of the file writes the new actions.
 | --- | --- |
 | Share counts everywhere | `applyActionToQuantity` through the base action; options are not in `SHARE_MOVING_ACTIONS` |
 | Cash rows | `computeInvestmentCashImpact` through the base action; `MISC_EXPENSE` pays out; options move none |
-| Cost basis, realized gains, capital gains by period | `replayPositionBasis`, sections 2.1 and 2.2 |
-| Stored holdings and the as-of position | `computeHoldingsMap` and `getHoldingAt` add a purchase's cost on a short only for the units beyond it (`costBeyondShort`), as the replay does |
-| Investment report | its own fold holds a short sale's credit and realizes it on the cover (section 2.1); a short moved between accounts reads as unknown there, the report folding one account at a time |
+| Cost basis, realized gains, capital gains by period | `replayPositionBasis`, sections 2.1 and 2.2; a short is opened by a row in `SHORT_OPENING_ACTIONS` (`SHORT_SELL`, or `SELL_TO_OPEN` writing an option, `docs/specs/stock-options.md`), in all four folds |
+| Stored holdings and the as-of position | `computeHoldingsMap` and `getHoldingAt` add a purchase's cost on a short only for the units beyond it (`costBeyondShort`), as the replay does; `opensShortPosition` reads `SHORT_OPENING_ACTIONS` |
+| Investment report | its own fold holds a short sale's credit (`SHORT_SELL` or `SELL_TO_OPEN`) and realizes it on the cover (section 2.1); a short moved between accounts reads as unknown there, the report folding one account at a time |
 | Income surfaces | `CASH_INCOME_ACTIONS` and `incomeKind` include the medium-term pair and `MISC_INCOME` |
 | Category reports | `investmentCategoryPostingsSql`: income actions post `+gross`; `MISC_EXPENSE`'s charge lines post `-amount`, as every charge line does |
 | Net invested, per-position returns | `MISC_EXPENSE` counts with the purchases (`computeInvestmentFlows`), a cost of holding and no withdrawal, and comes off a position's return (`incomeBetween`) |
 | Split transactions | the refinements of a split-allowed base, plus `MISC_INCOME`; a short sale and its cover name their security; `MISC_EXPENSE` and the option events are not offered in a split |
-| Oversell check | section 2, invariant 2 |
-| Money (`.mny`) import | Money 99 and Money 2000 / 2001 codes map one to one (`mny-money99.ts`, `mny-money2000.ts`) |
+| Oversell check | section 2, invariant 2; `SELL_TO_OPEN` may go below zero as `SHORT_SELL` does (`mayGoShort` reads `SHORT_OPENING_ACTIONS`) |
+| Money (`.mny`) import | Money 99 and Money 2000 / 2001 codes map one to one (`mny-money99.ts`, `mny-money2000.ts`); Money Plus's short, short-transfer, traded-option and employee option codes are in `docs/specs/stock-options.md` section 2.1 |
 | QIF import | `ShtSell`, `CvrShrt`, `CGMid`, `ReinvMd`, `Grant`, `Vest`, `Exercise`, `Expire` map to them; `MiscInc` / `MiscExp` naming a security are `MISC_INCOME` / `MISC_EXPENSE`, and without one stay plain cash rows; an option event the file gave an amount is still recorded with none, and the import result counts it (`optionEventsWithAmount`) so the person checks the cash |
 | Transaction form, AI assistant, MCP | each action offered with the fields in section 1 |
 | Scheduled transactions | the five refinements; an other expense and the option events are refused (`UNSCHEDULABLE_ACTIONS`), and a Money bill template naming one is skipped as an unusable bill |
