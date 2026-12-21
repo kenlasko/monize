@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
+import { mockObjectUrls } from '@/test/mock-object-urls';
 import { TransactionForm } from './TransactionForm';
 import { TransactionStatus } from '@/types/transaction';
 import { getLocalDateString } from '@/lib/utils';
@@ -7176,6 +7177,7 @@ describe('TransactionForm', () => {
 // held client-side while the transaction does not exist, uploaded once it does.
 // =========================================================================
 describe('TransactionForm initialStagedFiles', () => {
+  beforeEach(mockObjectUrls);
   const mockOnSuccess = vi.fn();
 
   beforeEach(() => {

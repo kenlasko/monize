@@ -483,9 +483,22 @@ describe('proxy web share target fallback', () => {
 
   /** A share POST as the OS sends it, with a body the proxy must not touch. */
   function makeShareRequest(): NextRequest {
-    const body = new FormData();
-    body.append('files', new File(['receipt bytes'], 'receipt.png', { type: 'image/png' }));
-    return new NextRequest(`${BASE}/share-target`, { method: 'POST', body });
+    // Send the wire format directly so Vitest need not convert a jsdom File to a Node Blob.
+    const boundary = 'share-target-test';
+    const body = [
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="files"; filename="receipt.png"',
+      'Content-Type: image/png',
+      '',
+      'receipt bytes',
+      `--${boundary}--`,
+      '',
+    ].join('\r\n');
+    return new NextRequest(`${BASE}/share-target`, {
+      method: 'POST',
+      headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+      body,
+    });
   }
 
   // The worker normally answers this POST and the network never sees it. When
