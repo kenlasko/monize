@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Kedaluwarsa, masih terbuka",
     "expire": "Kedaluwarsakan",
+    "expireNamed": "Kedaluwarsakan {symbol}",
     "recordInstead": "Catat pelaksanaan atau penugasan sebagai gantinya",
+    "recordInsteadNamed": "Catat pelaksanaan atau penugasan {symbol} sebagai gantinya",
     "confirmTitle": "Kedaluwarsakan {symbol}?",
     "confirmMessage": "Ini menutup seluruh posisi per {date}. Opsi beli yang dipegang merealisasikan biayanya sebagai kerugian; opsi yang ditulis merealisasikan premiumnya sebagai keuntungan.",
     "toastExpired": "{symbol} kedaluwarsa",
@@ -351,7 +353,6 @@
       "editExercise": "Ubah pelaksanaan",
       "editAssignment": "Ubah penugasan",
       "editOption": "Ubah entri opsi",
-      "editFailed": "Entri opsi tidak dapat dibuka.",
       "basisAdjustment": "Penyesuaian dasar",
       "unknown": "Tidak diketahui",
       "close": "Tutup",
@@ -573,10 +574,12 @@
       "caption": "Opsi karyawan hanya dilacak di sini. Nilai di atas kertasnya bukan bagian dari kekayaan bersih atau nilai portofolio, dan tidak ada total untuk seluruh pemberian.",
       "addGrant": "Tambah pemberian",
       "exercise": "Laksanakan",
+      "exerciseNamed": "Laksanakan {name}",
       "exerciseBlocked": {
         "expired": "Pemberian ini telah kedaluwarsa.",
         "noneVested": "Tidak ada opsi vested yang dapat dilaksanakan.",
-        "noTerms": "Tautkan saham perusahaan dan harga pelaksanaan untuk melaksanakan."
+        "noTerms": "Tautkan saham perusahaan dan harga pelaksanaan untuk melaksanakan.",
+        "currencyMismatch": "Atur mata uang pemberian ke {stockCurrency} untuk melaksanakannya."
       },
       "underlying": "Pada {symbol}",
       "strike": "Pelaksanaan {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Tautkan saham perusahaan untuk melihat nilainya",
       "noPrice": "Tidak ada harga untuk {underlying}. Tambahkan harga atau simbol untuk melihat nilai ini.",
       "noStrike": "Pemberian ini tidak memiliki harga pelaksanaan. Tambahkan satu untuk melihat nilainya.",
+      "currencyMismatch": "{symbol} dalam {currency} tetapi saham perusahaannya {stockSymbol} diberi harga dalam {stockCurrency}, sehingga nilainya tidak dapat dihitung. Ubah sekuritas {symbol} dan atur mata uangnya ke {stockCurrency} untuk melihat nilainya dan melaksanakannya.",
       "unknownValue": "Nilai ini tidak dapat dihitung.",
       "loadFailed": "Opsi karyawan tidak dapat dimuat.",
       "retry": "Coba lagi"
@@ -659,6 +663,8 @@
       "date": "Tanggal",
       "quantity": "Opsi yang akan dilaksanakan",
       "quantityMax": "Paling banyak {max} (vested dan belum dilaksanakan)",
+      "quantityMaxLoading": "Memeriksa berapa yang vested pada {date}...",
+      "quantityMaxUnknown": "Jumlah yang vested pada {date} tidak dapat dimuat. Penyimpanan akan memeriksa jumlahnya.",
       "form": "Cara",
       "forms": {
         "hold": "Laksanakan dan tahan",
@@ -678,6 +684,9 @@
       "settlementAccount": "Saham masuk ke",
       "cashAccount": "Rekening kas",
       "cashAccountDefault": "Rekening kas tertaut (default)",
+      "exchangeRate": "Nilai tukar (1 {from} =)",
+      "exchangeRateFromMarket": "Kurs pasar pada {date}. Ubah ke kurs yang digunakan broker Anda.",
+      "exchangeRateHint": "Kurs dari {from} ke {to}, diterapkan pada setiap bagian pelaksanaan. Wajib diisi.",
       "salePrice": "Harga jual",
       "sharesSold": "Saham terjual",
       "sharesSoldHint": "Cukup untuk menutup harga pelaksanaan, komisi, dan pajak yang ditahan pada harga jual. Anda dapat mengubahnya.",
@@ -693,14 +702,15 @@
         "sale": "Masukkan harga jual.",
         "sold": "Masukkan jumlah saham yang akan dijual.",
         "soldAbove": "Anda tidak dapat menjual saham lebih banyak daripada yang Anda laksanakan.",
-        "category": "Pilih kategori pengeluaran untuk pajak yang ditahan."
+        "category": "Pilih kategori pengeluaran untuk pajak yang ditahan.",
+        "rate": "Tidak ada kurs {from} ke {to} untuk tanggal ini. Masukkan kursnya."
       },
       "summary": {
         "title": "Yang akan dicatat",
         "cost": "Biaya pada harga pelaksanaan",
         "taxableBenefit": "Manfaat kena pajak",
         "spread": "Selisih",
-        "noBasisAdjustment": "tanpa penyesuaian dasar",
+        "spreadNoBasisAdjustment": "{amount} (tanpa penyesuaian dasar)",
         "cashOut": "Kas keluar",
         "cashIn": "Kas masuk",
         "netCash": "Kas bersih",

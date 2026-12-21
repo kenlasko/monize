@@ -165,6 +165,7 @@
       "legend": "Detalles de la opción",
       "underlying": "Valor subyacente",
       "underlyingPlaceholder": "Busca entre tus valores...",
+      "underlyingLoadFailed": "No se pudieron cargar tus valores, así que no se puede elegir el subyacente.",
       "right": "Call o put",
       "rightSelect": "Seleccionar...",
       "call": "Call",

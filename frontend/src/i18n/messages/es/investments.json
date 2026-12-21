@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Vencida, aún abierta",
     "expire": "Vencer",
+    "expireNamed": "Vencer {symbol}",
     "recordInstead": "Registrar un ejercicio o una asignación en su lugar",
+    "recordInsteadNamed": "Registrar un ejercicio o una asignación de {symbol} en su lugar",
     "confirmTitle": "¿Vencer {symbol}?",
     "confirmMessage": "Esto cierra toda la posición a la fecha {date}. Una opción comprada realiza su costo como pérdida; una opción vendida realiza su prima como ganancia.",
     "toastExpired": "{symbol} venció",
@@ -351,7 +353,6 @@
       "editExercise": "Editar el ejercicio",
       "editAssignment": "Editar la asignación",
       "editOption": "Editar la entrada de la opción",
-      "editFailed": "No se pudo abrir la entrada de la opción.",
       "basisAdjustment": "Ajuste de base",
       "unknown": "Desconocido",
       "close": "Cerrar",
@@ -573,10 +574,12 @@
       "caption": "Las opciones de empleado se registran solo aquí. Su valor teórico no forma parte del patrimonio neto ni del valor de la cartera, y no hay un total entre concesiones.",
       "addGrant": "Agregar una concesión",
       "exercise": "Ejercer",
+      "exerciseNamed": "Ejercer {name}",
       "exerciseBlocked": {
         "expired": "Esta concesión ha vencido.",
         "noneVested": "No hay opciones consolidadas para ejercer.",
-        "noTerms": "Vincula las acciones de la empresa y un precio de ejercicio para ejercer."
+        "noTerms": "Vincula las acciones de la empresa y un precio de ejercicio para ejercer.",
+        "currencyMismatch": "Cambia la moneda de la concesión a {stockCurrency} para ejercerla."
       },
       "underlying": "Sobre {symbol}",
       "strike": "Ejercicio {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Vincula las acciones de la empresa para ver su valor",
       "noPrice": "No hay precio para {underlying}. Agrega un precio o un símbolo para ver estos valores.",
       "noStrike": "Esta concesión no tiene precio de ejercicio. Agrega uno para ver su valor.",
+      "currencyMismatch": "{symbol} está en {currency}, pero las acciones de su empresa {stockSymbol} cotizan en {stockCurrency}, así que su valor no se puede calcular. Edita el valor {symbol} y cambia su moneda a {stockCurrency} para ver su valor y ejercerlo.",
       "unknownValue": "Este valor no se puede calcular.",
       "loadFailed": "No se pudieron cargar las opciones de empleado.",
       "retry": "Reintentar"
@@ -659,6 +663,8 @@
       "date": "Fecha",
       "quantity": "Opciones a ejercer",
       "quantityMax": "Como máximo {max} (consolidadas y pendientes)",
+      "quantityMaxLoading": "Comprobando cuántas están consolidadas el {date}...",
+      "quantityMaxUnknown": "No se pudo cargar cuántas están consolidadas el {date}. Al guardar se comprueba la cantidad.",
       "form": "Cómo",
       "forms": {
         "hold": "Ejercer y mantener",
@@ -678,6 +684,9 @@
       "settlementAccount": "Las acciones van a",
       "cashAccount": "Cuenta de efectivo",
       "cashAccountDefault": "Cuenta de efectivo vinculada (predeterminada)",
+      "exchangeRate": "Tipo de cambio (1 {from} =)",
+      "exchangeRateFromMarket": "El tipo de mercado del {date}. Cámbialo por el tipo que usó tu bróker.",
+      "exchangeRateHint": "El tipo de {from} a {to}, aplicado a cada parte del ejercicio. Obligatorio.",
       "salePrice": "Precio de venta",
       "sharesSold": "Acciones vendidas",
       "sharesSoldHint": "Las suficientes para cubrir el precio de ejercicio, la comisión y la retención al precio de venta. Puedes cambiarlo.",
@@ -693,14 +702,15 @@
         "sale": "Ingresa el precio de venta.",
         "sold": "Ingresa cuántas acciones vender.",
         "soldAbove": "No puedes vender más acciones de las que ejerces.",
-        "category": "Elige la categoría de gasto para la retención."
+        "category": "Elige la categoría de gasto para la retención.",
+        "rate": "No hay tipo de {from} a {to} disponible para esta fecha. Introduce el tipo."
       },
       "summary": {
         "title": "Qué se registrará",
         "cost": "Costo al precio de ejercicio",
         "taxableBenefit": "Beneficio gravable",
         "spread": "Diferencial",
-        "noBasisAdjustment": "sin ajuste de base",
+        "spreadNoBasisAdjustment": "{amount} (sin ajuste de base)",
         "cashOut": "Salida de efectivo",
         "cashIn": "Entrada de efectivo",
         "netCash": "Efectivo neto",

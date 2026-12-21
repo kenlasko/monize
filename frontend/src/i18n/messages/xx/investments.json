@@ -386,7 +386,6 @@
       "editExercise": "[XX-Edit the exercise-XX]",
       "editAssignment": "[XX-Edit the assignment-XX]",
       "editOption": "[XX-Edit the option entry-XX]",
-      "editFailed": "[XX-Could not open the option entry.-XX]",
       "basisAdjustment": "[XX-Basis adjustment-XX]",
       "unknown": "[XX-Unknown-XX]",
       "close": "[XX-Close-XX]",

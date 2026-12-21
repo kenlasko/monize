@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Scaduta, ancora aperta",
     "expire": "Scadenza",
+    "expireNamed": "Far scadere {symbol}",
     "recordInstead": "Registra invece un esercizio o un'assegnazione",
+    "recordInsteadNamed": "Registra invece un esercizio o un'assegnazione di {symbol}",
     "confirmTitle": "Far scadere {symbol}?",
     "confirmMessage": "Questo chiude l'intera posizione alla data {date}. Un'opzione lunga realizza il proprio costo come perdita; un'opzione venduta realizza il proprio premio come guadagno.",
     "toastExpired": "{symbol} scaduta",
@@ -351,7 +353,6 @@
       "editExercise": "Modifica l'esercizio",
       "editAssignment": "Modifica l'assegnazione",
       "editOption": "Modifica la voce dell'opzione",
-      "editFailed": "Impossibile aprire la voce dell'opzione.",
       "basisAdjustment": "Rettifica del costo",
       "unknown": "Sconosciuta",
       "close": "Chiudi",
@@ -573,10 +574,12 @@
       "caption": "Le opzioni per dipendenti sono tracciate solo qui. Il loro valore teorico non fa parte del patrimonio netto né del valore del portafoglio, e non c'è un totale tra le assegnazioni.",
       "addGrant": "Aggiungi un'assegnazione",
       "exercise": "Esercita",
+      "exerciseNamed": "Esercita {name}",
       "exerciseBlocked": {
         "expired": "Questa assegnazione è scaduta.",
         "noneVested": "Nessuna opzione maturata da esercitare.",
-        "noTerms": "Collega il titolo dell'azienda e un prezzo di esercizio per esercitare."
+        "noTerms": "Collega il titolo dell'azienda e un prezzo di esercizio per esercitare.",
+        "currencyMismatch": "Imposta la valuta dell'assegnazione su {stockCurrency} per esercitarla."
       },
       "underlying": "Su {symbol}",
       "strike": "Prezzo di esercizio {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Collega il titolo dell'azienda per vederne il valore",
       "noPrice": "Nessun prezzo per {underlying}. Aggiungi un prezzo o un simbolo per vedere questi valori.",
       "noStrike": "Questa assegnazione non ha un prezzo di esercizio. Aggiungine uno per vederne il valore.",
+      "currencyMismatch": "{symbol} è in {currency} ma il titolo della sua azienda {stockSymbol} è quotato in {stockCurrency}, quindi il suo valore non può essere calcolato. Modifica il titolo {symbol} e imposta la sua valuta su {stockCurrency} per vederne il valore ed esercitarlo.",
       "unknownValue": "Questo valore non può essere calcolato.",
       "loadFailed": "Impossibile caricare le opzioni per dipendenti.",
       "retry": "Riprova"
@@ -659,6 +663,8 @@
       "date": "Data",
       "quantity": "Opzioni da esercitare",
       "quantityMax": "Al massimo {max} (maturate e in essere)",
+      "quantityMaxLoading": "Verifica di quante sono maturate il {date}...",
+      "quantityMaxUnknown": "Impossibile caricare quante sono maturate il {date}. Il salvataggio verifica il numero.",
       "form": "Come",
       "forms": {
         "hold": "Esercita e mantieni",
@@ -678,6 +684,9 @@
       "settlementAccount": "Le azioni vanno a",
       "cashAccount": "Conto di liquidità",
       "cashAccountDefault": "Conto di liquidità collegato (predefinito)",
+      "exchangeRate": "Tasso di cambio (1 {from} =)",
+      "exchangeRateFromMarket": "Il tasso di mercato del {date}. Cambialo con il tasso usato dal tuo broker.",
+      "exchangeRateHint": "Il tasso da {from} a {to}, applicato a ogni parte dell'esercizio. Obbligatorio.",
       "salePrice": "Prezzo di vendita",
       "sharesSold": "Azioni vendute",
       "sharesSoldHint": "Sufficienti a coprire prezzo di esercizio, commissione e ritenuta al prezzo di vendita. Puoi modificarle.",
@@ -693,14 +702,15 @@
         "sale": "Inserisci il prezzo di vendita.",
         "sold": "Inserisci quante azioni vendere.",
         "soldAbove": "Non puoi vendere più azioni di quelle che esercitate.",
-        "category": "Scegli la categoria di spesa per la ritenuta."
+        "category": "Scegli la categoria di spesa per la ritenuta.",
+        "rate": "Nessun tasso da {from} a {to} disponibile per questa data. Inserisci il tasso."
       },
       "summary": {
         "title": "Cosa verrà registrato",
         "cost": "Costo al prezzo di esercizio",
         "taxableBenefit": "Beneficio imponibile",
         "spread": "Differenziale",
-        "noBasisAdjustment": "nessuna rettifica del costo",
+        "spreadNoBasisAdjustment": "{amount} (nessuna rettifica del costo)",
         "cashOut": "Uscita di liquidità",
         "cashIn": "Entrata di liquidità",
         "netCash": "Liquidità netta",

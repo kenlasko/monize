@@ -165,6 +165,7 @@
       "legend": "Dettagli dell'opzione",
       "underlying": "Titolo sottostante",
       "underlyingPlaceholder": "Cerca tra i tuoi titoli...",
+      "underlyingLoadFailed": "Impossibile caricare i tuoi titoli, quindi non è possibile scegliere il sottostante.",
       "right": "Call o put",
       "rightSelect": "Seleziona...",
       "call": "Call",

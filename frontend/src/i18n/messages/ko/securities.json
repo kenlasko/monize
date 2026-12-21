@@ -165,6 +165,7 @@
       "legend": "옵션 세부 정보",
       "underlying": "기초 증권",
       "underlyingPlaceholder": "보유 종목 검색...",
+      "underlyingLoadFailed": "종목을 불러올 수 없어 기초 증권을 선택할 수 없습니다.",
       "right": "콜 또는 풋",
       "rightSelect": "선택...",
       "call": "콜",

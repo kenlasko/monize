@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "已到期，仍未平仓",
     "expire": "到期",
+    "expireNamed": "让 {symbol} 到期",
     "recordInstead": "改为记录行权或指派",
+    "recordInsteadNamed": "改为记录 {symbol} 的行权或指派",
     "confirmTitle": "让 {symbol} 到期？",
     "confirmMessage": "这会在 {date} 平掉整个持仓。买入的期权会将其成本确认为亏损；卖出的期权会将其权利金确认为收益。",
     "toastExpired": "{symbol} 已到期",
@@ -351,7 +353,6 @@
       "editExercise": "编辑行权",
       "editAssignment": "编辑指派",
       "editOption": "编辑期权条目",
-      "editFailed": "无法打开期权条目。",
       "basisAdjustment": "成本基础调整",
       "unknown": "未知",
       "close": "关闭",
@@ -573,10 +574,12 @@
       "caption": "员工期权仅在此处跟踪。其账面价值不计入净资产或投资组合价值，也没有各项授予的合计。",
       "addGrant": "添加授予",
       "exercise": "行权",
+      "exerciseNamed": "行权 {name}",
       "exerciseBlocked": {
         "expired": "此授予已到期。",
         "noneVested": "没有可行权的已归属期权。",
-        "noTerms": "请关联公司股票并设置行权价后再行权。"
+        "noTerms": "请关联公司股票并设置行权价后再行权。",
+        "currencyMismatch": "请将授予的币种设为 {stockCurrency} 后再行权。"
       },
       "underlying": "标的：{symbol}",
       "strike": "行权价 {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "请关联公司股票以查看其价值",
       "noPrice": "{underlying} 没有价格。请为其添加价格或代码以查看这些数值。",
       "noStrike": "此授予没有行权价。请添加行权价以查看其价值。",
+      "currencyMismatch": "{symbol} 以 {currency} 计价，但其公司股票 {stockSymbol} 以 {stockCurrency} 报价，因此无法计算其价值。请编辑证券 {symbol}，将其币种设为 {stockCurrency}，即可查看价值并行权。",
       "unknownValue": "无法计算此值。",
       "loadFailed": "无法加载员工期权。",
       "retry": "重试"
@@ -659,6 +663,8 @@
       "date": "日期",
       "quantity": "要行权的期权数",
       "quantityMax": "最多 {max}（已归属且未行权）",
+      "quantityMaxLoading": "正在检查 {date} 已归属的数量...",
+      "quantityMaxUnknown": "无法加载 {date} 已归属的数量。保存时会检查数量。",
       "form": "方式",
       "forms": {
         "hold": "行权并持有",
@@ -678,6 +684,9 @@
       "settlementAccount": "股票存入",
       "cashAccount": "现金账户",
       "cashAccountDefault": "关联的现金账户（默认）",
+      "exchangeRate": "汇率（1 {from} =）",
+      "exchangeRateFromMarket": "{date} 的市场汇率。请改为您的券商使用的汇率。",
+      "exchangeRateHint": "从 {from} 兑换为 {to} 的汇率，适用于行权的每个部分。必填。",
       "salePrice": "卖出价格",
       "sharesSold": "卖出股数",
       "sharesSoldHint": "按卖出价格足以覆盖行权价、佣金和预扣税的数量。您可以更改。",
@@ -693,14 +702,15 @@
         "sale": "请输入卖出价格。",
         "sold": "请输入要卖出的股数。",
         "soldAbove": "卖出的股数不能超过行权的股数。",
-        "category": "请选择预扣税的支出分类。"
+        "category": "请选择预扣税的支出分类。",
+        "rate": "此日期没有 {from} 兑 {to} 的汇率。请输入汇率。"
       },
       "summary": {
         "title": "将记录的内容",
         "cost": "行权价成本",
         "taxableBenefit": "应税收益",
         "spread": "价差",
-        "noBasisAdjustment": "无成本基础调整",
+        "spreadNoBasisAdjustment": "{amount}（无成本基础调整）",
         "cashOut": "现金支出",
         "cashIn": "现金收入",
         "netCash": "现金净额",

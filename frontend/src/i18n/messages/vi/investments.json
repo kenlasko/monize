@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Đã hết hạn, vẫn còn mở",
     "expire": "Cho hết hạn",
+    "expireNamed": "Cho {symbol} hết hạn",
     "recordInstead": "Ghi nhận thực hiện hoặc bị chỉ định thay thế",
+    "recordInsteadNamed": "Ghi nhận thực hiện hoặc bị chỉ định {symbol} thay thế",
     "confirmTitle": "Cho {symbol} hết hạn?",
     "confirmMessage": "Thao tác này đóng toàn bộ vị thế tính đến {date}. Quyền chọn mua giữ ghi nhận chi phí của nó là khoản lỗ; quyền chọn bán ra ghi nhận phí bảo hiểm của nó là khoản lãi.",
     "toastExpired": "{symbol} đã hết hạn",
@@ -351,7 +353,6 @@
       "editExercise": "Sửa lần thực hiện",
       "editAssignment": "Sửa lần bị chỉ định",
       "editOption": "Sửa mục quyền chọn",
-      "editFailed": "Không thể mở mục quyền chọn.",
       "basisAdjustment": "Điều chỉnh cơ sở",
       "unknown": "Không rõ",
       "close": "Đóng",
@@ -573,10 +574,12 @@
       "caption": "Quyền chọn nhân viên chỉ được theo dõi tại đây. Giá trị trên giấy của chúng không thuộc giá trị tài sản ròng hay giá trị danh mục, và không có tổng cho các đợt cấp.",
       "addGrant": "Thêm đợt cấp",
       "exercise": "Thực hiện",
+      "exerciseNamed": "Thực hiện {name}",
       "exerciseBlocked": {
         "expired": "Đợt cấp này đã hết hạn.",
         "noneVested": "Không có quyền chọn đã thụ hưởng để thực hiện.",
-        "noTerms": "Hãy liên kết cổ phiếu công ty và giá thực hiện để thực hiện."
+        "noTerms": "Hãy liên kết cổ phiếu công ty và giá thực hiện để thực hiện.",
+        "currencyMismatch": "Hãy đặt đơn vị tiền tệ của đợt cấp thành {stockCurrency} để thực hiện."
       },
       "underlying": "Trên {symbol}",
       "strike": "Giá thực hiện {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Hãy liên kết cổ phiếu công ty để xem giá trị",
       "noPrice": "Không có giá cho {underlying}. Hãy thêm giá hoặc mã để xem các giá trị này.",
       "noStrike": "Đợt cấp này chưa có giá thực hiện. Hãy thêm để xem giá trị.",
+      "currencyMismatch": "{symbol} tính bằng {currency} nhưng cổ phiếu công ty {stockSymbol} của nó được định giá bằng {stockCurrency}, nên không thể tính giá trị. Hãy sửa chứng khoán {symbol} và đặt đơn vị tiền tệ thành {stockCurrency} để xem giá trị và thực hiện.",
       "unknownValue": "Không thể tính giá trị này.",
       "loadFailed": "Không thể tải quyền chọn nhân viên.",
       "retry": "Thử lại"
@@ -659,6 +663,8 @@
       "date": "Ngày",
       "quantity": "Quyền chọn cần thực hiện",
       "quantityMax": "Tối đa {max} (đã thụ hưởng và còn lại)",
+      "quantityMaxLoading": "Đang kiểm tra số lượng đã thụ hưởng vào {date}...",
+      "quantityMaxUnknown": "Không thể tải số lượng đã thụ hưởng vào {date}. Khi lưu, số lượng sẽ được kiểm tra.",
       "form": "Cách thức",
       "forms": {
         "hold": "Thực hiện và giữ",
@@ -678,6 +684,9 @@
       "settlementAccount": "Cổ phiếu được chuyển vào",
       "cashAccount": "Tài khoản tiền mặt",
       "cashAccountDefault": "Tài khoản tiền mặt đã liên kết (mặc định)",
+      "exchangeRate": "Tỷ giá (1 {from} =)",
+      "exchangeRateFromMarket": "Tỷ giá thị trường ngày {date}. Hãy đổi thành tỷ giá mà nhà môi giới của bạn đã dùng.",
+      "exchangeRateHint": "Tỷ giá từ {from} sang {to}, áp dụng cho mọi phần của lần thực hiện. Bắt buộc.",
       "salePrice": "Giá bán",
       "sharesSold": "Cổ phiếu đã bán",
       "sharesSoldHint": "Đủ để trang trải giá thực hiện, hoa hồng và thuế khấu trừ theo giá bán. Bạn có thể thay đổi.",
@@ -693,14 +702,15 @@
         "sale": "Hãy nhập giá bán.",
         "sold": "Hãy nhập số cổ phiếu cần bán.",
         "soldAbove": "Bạn không thể bán nhiều cổ phiếu hơn số bạn thực hiện.",
-        "category": "Hãy chọn danh mục chi tiêu cho khoản khấu trừ."
+        "category": "Hãy chọn danh mục chi tiêu cho khoản khấu trừ.",
+        "rate": "Không có tỷ giá {from} sang {to} cho ngày này. Hãy nhập tỷ giá."
       },
       "summary": {
         "title": "Nội dung sẽ được ghi nhận",
         "cost": "Chi phí theo giá thực hiện",
         "taxableBenefit": "Lợi ích chịu thuế",
         "spread": "Chênh lệch",
-        "noBasisAdjustment": "không điều chỉnh cơ sở",
+        "spreadNoBasisAdjustment": "{amount} (không điều chỉnh cơ sở)",
         "cashOut": "Tiền mặt chi ra",
         "cashIn": "Tiền mặt thu vào",
         "netCash": "Tiền mặt ròng",

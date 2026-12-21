@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Verfallen, noch offen",
     "expire": "Verfall erfassen",
+    "expireNamed": "Verfall von {symbol} erfassen",
     "recordInstead": "Stattdessen eine Ausübung oder Andienung erfassen",
+    "recordInsteadNamed": "Stattdessen eine Ausübung oder Andienung von {symbol} erfassen",
     "confirmTitle": "{symbol} verfallen lassen?",
     "confirmMessage": "Damit wird die gesamte Position zum {date} geschlossen. Bei einer gekauften Option wird ihr Kaufpreis als Verlust realisiert, bei einer verkauften Option wird die Prämie als Gewinn realisiert.",
     "toastExpired": "{symbol} ist verfallen",
@@ -351,7 +353,6 @@
       "editExercise": "Ausübung bearbeiten",
       "editAssignment": "Andienung bearbeiten",
       "editOption": "Optionseintrag bearbeiten",
-      "editFailed": "Der Optionseintrag konnte nicht geöffnet werden.",
       "basisAdjustment": "Anpassung der Anschaffungskosten",
       "unknown": "Unbekannt",
       "close": "Schließen",
@@ -573,10 +574,12 @@
       "caption": "Mitarbeiteroptionen werden nur hier verfolgt. Ihr Papierwert zählt nicht zum Nettovermögen oder Depotwert, und es gibt keine Summe über alle Zuteilungen.",
       "addGrant": "Zuteilung hinzufügen",
       "exercise": "Ausüben",
+      "exerciseNamed": "{name} ausüben",
       "exerciseBlocked": {
         "expired": "Diese Zuteilung ist verfallen.",
         "noneVested": "Keine unverfallbaren Optionen zum Ausüben.",
-        "noTerms": "Verknüpfen Sie die Firmenaktie und einen Ausübungspreis, um auszuüben."
+        "noTerms": "Verknüpfen Sie die Firmenaktie und einen Ausübungspreis, um auszuüben.",
+        "currencyMismatch": "Setzen Sie die Währung der Zuteilung auf {stockCurrency}, um sie auszuüben."
       },
       "underlying": "Auf {symbol}",
       "strike": "Ausübungspreis {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Verknüpfen Sie die Firmenaktie, um ihren Wert zu sehen",
       "noPrice": "Kein Kurs für {underlying}. Fügen Sie einen Kurs oder ein Kürzel hinzu, um diese Werte zu sehen.",
       "noStrike": "Diese Zuteilung hat keinen Ausübungspreis. Fügen Sie einen hinzu, um ihren Wert zu sehen.",
+      "currencyMismatch": "{symbol} lautet auf {currency}, aber ihre Firmenaktie {stockSymbol} wird in {stockCurrency} notiert, daher kann ihr Wert nicht berechnet werden. Bearbeiten Sie das Wertpapier {symbol} und setzen Sie seine Währung auf {stockCurrency}, um den Wert zu sehen und die Option auszuüben.",
       "unknownValue": "Dieser Wert kann nicht berechnet werden.",
       "loadFailed": "Die Mitarbeiteroptionen konnten nicht geladen werden.",
       "retry": "Erneut versuchen"
@@ -659,6 +663,8 @@
       "date": "Datum",
       "quantity": "Auszuübende Optionen",
       "quantityMax": "Höchstens {max} (unverfallbar und ausstehend)",
+      "quantityMaxLoading": "Es wird geprüft, wie viele am {date} unverfallbar sind ...",
+      "quantityMaxUnknown": "Wie viele am {date} unverfallbar sind, konnte nicht geladen werden. Beim Speichern wird die Anzahl geprüft.",
       "form": "Wie",
       "forms": {
         "hold": "Ausüben und halten",
@@ -678,6 +684,9 @@
       "settlementAccount": "Aktien gehen an",
       "cashAccount": "Verrechnungskonto",
       "cashAccountDefault": "Verknüpftes Verrechnungskonto (Standard)",
+      "exchangeRate": "Wechselkurs (1 {from} =)",
+      "exchangeRateFromMarket": "Der Marktkurs am {date}. Ändern Sie ihn auf den Kurs, den Ihr Broker verwendet hat.",
+      "exchangeRateHint": "Der Kurs von {from} in {to}, angewendet auf jeden Teil der Ausübung. Erforderlich.",
       "salePrice": "Verkaufspreis",
       "sharesSold": "Verkaufte Aktien",
       "sharesSoldHint": "Genug, um Ausübungspreis, Provision und Einbehalt zum Verkaufspreis zu decken. Sie können den Wert ändern.",
@@ -693,14 +702,15 @@
         "sale": "Geben Sie den Verkaufspreis ein.",
         "sold": "Geben Sie ein, wie viele Aktien verkauft werden sollen.",
         "soldAbove": "Sie können nicht mehr Aktien verkaufen, als Sie ausüben.",
-        "category": "Wählen Sie die Ausgabenkategorie für den Einbehalt."
+        "category": "Wählen Sie die Ausgabenkategorie für den Einbehalt.",
+        "rate": "Für dieses Datum ist kein Kurs von {from} zu {to} verfügbar. Geben Sie den Kurs ein."
       },
       "summary": {
         "title": "Was erfasst wird",
         "cost": "Kosten zum Ausübungspreis",
         "taxableBenefit": "Steuerpflichtiger Vorteil",
         "spread": "Spanne",
-        "noBasisAdjustment": "keine Anpassung der Anschaffungskosten",
+        "spreadNoBasisAdjustment": "{amount} (keine Anpassung der Anschaffungskosten)",
         "cashOut": "Abfluss",
         "cashIn": "Zufluss",
         "netCash": "Netto-Barmittel",

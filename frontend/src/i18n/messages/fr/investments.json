@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Expirée, encore ouverte",
     "expire": "Faire expirer",
+    "expireNamed": "Faire expirer {symbol}",
     "recordInstead": "Enregistrer plutôt un exercice ou une affectation",
+    "recordInsteadNamed": "Enregistrer plutôt un exercice ou une affectation de {symbol}",
     "confirmTitle": "Faire expirer {symbol} ?",
     "confirmMessage": "Cela ferme toute la position à la date du {date}. Une option achetée réalise son coût en perte ; une option vendue réalise sa prime en gain.",
     "toastExpired": "{symbol} a expiré",
@@ -351,7 +353,6 @@
       "editExercise": "Modifier l'exercice",
       "editAssignment": "Modifier l'affectation",
       "editOption": "Modifier l'écriture de l'option",
-      "editFailed": "Impossible d'ouvrir l'écriture de l'option.",
       "basisAdjustment": "Ajustement du prix de revient",
       "unknown": "Inconnu",
       "close": "Fermer",
@@ -573,10 +574,12 @@
       "caption": "Les options d'employé sont suivies ici uniquement. Leur valeur théorique ne fait pas partie de la valeur nette ni de la valeur du portefeuille, et il n'y a pas de total pour l'ensemble des attributions.",
       "addGrant": "Ajouter une attribution",
       "exercise": "Exercer",
+      "exerciseNamed": "Exercer {name}",
       "exerciseBlocked": {
         "expired": "Cette attribution a expiré.",
         "noneVested": "Aucune option acquise à exercer.",
-        "noTerms": "Liez l'action de l'entreprise et un prix d'exercice pour exercer."
+        "noTerms": "Liez l'action de l'entreprise et un prix d'exercice pour exercer.",
+        "currencyMismatch": "Définissez la devise de l'attribution sur {stockCurrency} pour l'exercer."
       },
       "underlying": "Sur {symbol}",
       "strike": "Prix d'exercice {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Liez l'action de l'entreprise pour voir sa valeur",
       "noPrice": "Aucun cours pour {underlying}. Ajoutez un cours ou un symbole pour voir ces valeurs.",
       "noStrike": "Cette attribution n'a pas de prix d'exercice. Ajoutez-en un pour voir sa valeur.",
+      "currencyMismatch": "{symbol} est en {currency}, mais l'action de son entreprise {stockSymbol} est cotée en {stockCurrency} ; sa valeur ne peut donc pas être calculée. Modifiez le titre {symbol} et définissez sa devise sur {stockCurrency} pour voir sa valeur et l'exercer.",
       "unknownValue": "Cette valeur ne peut pas être calculée.",
       "loadFailed": "Impossible de charger les options d'employé.",
       "retry": "Réessayer"
@@ -659,6 +663,8 @@
       "date": "Date",
       "quantity": "Options à exercer",
       "quantityMax": "Au plus {max} (acquises et en cours)",
+      "quantityMaxLoading": "Vérification du nombre d'options acquises le {date}...",
+      "quantityMaxUnknown": "Le nombre d'options acquises le {date} n'a pas pu être chargé. L'enregistrement vérifie ce nombre.",
       "form": "Comment",
       "forms": {
         "hold": "Exercer et conserver",
@@ -678,6 +684,9 @@
       "settlementAccount": "Les actions vont dans",
       "cashAccount": "Compte espèces",
       "cashAccountDefault": "Compte espèces lié (par défaut)",
+      "exchangeRate": "Taux de change (1 {from} =)",
+      "exchangeRateFromMarket": "Le taux du marché le {date}. Remplacez-le par le taux utilisé par votre courtier.",
+      "exchangeRateHint": "Le taux de {from} vers {to}, appliqué à chaque partie de l'exercice. Obligatoire.",
       "salePrice": "Prix de vente",
       "sharesSold": "Actions vendues",
       "sharesSoldHint": "Assez pour couvrir le prix d'exercice, la commission et la retenue au prix de vente. Vous pouvez le modifier.",
@@ -693,14 +702,15 @@
         "sale": "Saisissez le prix de vente.",
         "sold": "Saisissez le nombre d'actions à vendre.",
         "soldAbove": "Vous ne pouvez pas vendre plus d'actions que vous n'en exercez.",
-        "category": "Choisissez la catégorie de dépense pour la retenue."
+        "category": "Choisissez la catégorie de dépense pour la retenue.",
+        "rate": "Aucun taux de {from} vers {to} n'est disponible pour cette date. Saisissez le taux."
       },
       "summary": {
         "title": "Ce qui sera enregistré",
         "cost": "Coût au prix d'exercice",
         "taxableBenefit": "Avantage imposable",
         "spread": "Écart",
-        "noBasisAdjustment": "aucun ajustement du prix de revient",
+        "spreadNoBasisAdjustment": "{amount} (aucun ajustement du prix de revient)",
         "cashOut": "Sortie d'espèces",
         "cashIn": "Entrée d'espèces",
         "netCash": "Espèces nettes",

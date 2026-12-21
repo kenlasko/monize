@@ -165,6 +165,7 @@
       "legend": "オプションの詳細",
       "underlying": "原資産",
       "underlyingPlaceholder": "保有する銘柄を検索...",
+      "underlyingLoadFailed": "証券を読み込めなかったため、原資産を選択できません。",
       "right": "コールまたはプット",
       "rightSelect": "選択...",
       "call": "コール",

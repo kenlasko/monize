@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Vadesi doldu, hâlâ açık",
     "expire": "Sona Erdir",
+    "expireNamed": "{symbol} sona erdir",
     "recordInstead": "Bunun yerine kullanım veya atama kaydet",
+    "recordInsteadNamed": "Bunun yerine {symbol} için kullanım veya atama kaydet",
     "confirmTitle": "{symbol} sona erdirilsin mi?",
     "confirmMessage": "Bu, tüm pozisyonu {date} itibarıyla kapatır. Alınan bir opsiyonun maliyeti zarar olarak, yazılan bir opsiyonun primi kazanç olarak gerçekleşir.",
     "toastExpired": "{symbol} sona erdi",
@@ -351,7 +353,6 @@
       "editExercise": "Kullanımı düzenle",
       "editAssignment": "Atamayı düzenle",
       "editOption": "Opsiyon kaydını düzenle",
-      "editFailed": "Opsiyon kaydı açılamadı.",
       "basisAdjustment": "Maliyet esası düzeltmesi",
       "unknown": "Bilinmiyor",
       "close": "Kapat",
@@ -573,10 +574,12 @@
       "caption": "Çalışan opsiyonları yalnızca burada izlenir. Kâğıt üzerindeki değerleri net değere veya portföy değerine dahil değildir ve tahsisler arasında toplam yoktur.",
       "addGrant": "Tahsis ekle",
       "exercise": "Kullan",
+      "exerciseNamed": "{name} kullan",
       "exerciseBlocked": {
         "expired": "Bu tahsisin süresi doldu.",
         "noneVested": "Kullanılacak hak kazanılmış opsiyon yok.",
-        "noTerms": "Kullanmak için şirket hissesini ve bir kullanım fiyatını bağlayın."
+        "noTerms": "Kullanmak için şirket hissesini ve bir kullanım fiyatını bağlayın.",
+        "currencyMismatch": "Kullanmak için tahsisin para birimini {stockCurrency} olarak ayarlayın."
       },
       "underlying": "{symbol} üzerinde",
       "strike": "Kullanım fiyatı {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Değerini görmek için şirket hissesini bağlayın",
       "noPrice": "{underlying} için fiyat yok. Bu değerleri görmek için bir fiyat veya sembol ekleyin.",
       "noStrike": "Bu tahsisin kullanım fiyatı yok. Değerini görmek için bir tane ekleyin.",
+      "currencyMismatch": "{symbol} {currency} cinsinden, ancak şirket hissesi {stockSymbol} {stockCurrency} cinsinden fiyatlanıyor, bu yüzden değeri hesaplanamıyor. Değerini görmek ve kullanmak için {symbol} menkul kıymetini düzenleyin ve para birimini {stockCurrency} olarak ayarlayın.",
       "unknownValue": "Bu değer hesaplanamıyor.",
       "loadFailed": "Çalışan opsiyonları yüklenemedi.",
       "retry": "Tekrar dene"
@@ -659,6 +663,8 @@
       "date": "Tarih",
       "quantity": "Kullanılacak opsiyonlar",
       "quantityMax": "En fazla {max} (hak kazanılmış ve kalan)",
+      "quantityMaxLoading": "{date} tarihinde kaç tanesi için hak kazanıldığı kontrol ediliyor...",
+      "quantityMaxUnknown": "{date} tarihinde kaç tanesi için hak kazanıldığı yüklenemedi. Kaydetme sayıyı kontrol eder.",
       "form": "Nasıl",
       "forms": {
         "hold": "Kullan ve tut",
@@ -678,6 +684,9 @@
       "settlementAccount": "Hisseler şuraya gider",
       "cashAccount": "Nakit hesabı",
       "cashAccountDefault": "Bağlı nakit hesabı (varsayılan)",
+      "exchangeRate": "Döviz kuru (1 {from} =)",
+      "exchangeRateFromMarket": "{date} tarihindeki piyasa kuru. Bunu aracı kurumunuzun kullandığı kurla değiştirin.",
+      "exchangeRateHint": "{from} biriminden {to} birimine kur; kullanımın her bölümüne uygulanır. Zorunlu.",
       "salePrice": "Satış fiyatı",
       "sharesSold": "Satılan hisseler",
       "sharesSoldHint": "Satış fiyatından kullanım fiyatını, komisyonu ve stopajı karşılamaya yeter. Değiştirebilirsiniz.",
@@ -693,14 +702,15 @@
         "sale": "Satış fiyatını girin.",
         "sold": "Kaç hisse satılacağını girin.",
         "soldAbove": "Kullandığınızdan fazla hisse satamazsınız.",
-        "category": "Stopaj için gider kategorisini seçin."
+        "category": "Stopaj için gider kategorisini seçin.",
+        "rate": "Bu tarih için {from} → {to} kuru yok. Kuru girin."
       },
       "summary": {
         "title": "Neyin kaydedileceği",
         "cost": "Kullanım fiyatından maliyet",
         "taxableBenefit": "Vergilendirilebilir fayda",
         "spread": "Fark",
-        "noBasisAdjustment": "maliyet esası düzeltmesi yok",
+        "spreadNoBasisAdjustment": "{amount} (maliyet esası düzeltmesi yok)",
         "cashOut": "Nakit çıkışı",
         "cashIn": "Nakit girişi",
         "netCash": "Net nakit",

@@ -165,6 +165,7 @@
       "legend": "選擇權詳細資料",
       "underlying": "標的證券",
       "underlyingPlaceholder": "搜尋您的證券...",
+      "underlyingLoadFailed": "無法載入您的證券，因此無法選擇標的證券。",
       "right": "買權或賣權",
       "rightSelect": "選擇...",
       "call": "買權",

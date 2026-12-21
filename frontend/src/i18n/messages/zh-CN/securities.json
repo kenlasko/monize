@@ -165,6 +165,7 @@
       "legend": "期权详情",
       "underlying": "标的证券",
       "underlyingPlaceholder": "搜索您的证券...",
+      "underlyingLoadFailed": "无法加载您的证券，因此无法选择标的证券。",
       "right": "看涨或看跌",
       "rightSelect": "选择...",
       "call": "看涨",

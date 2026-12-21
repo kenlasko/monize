@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Expirada, ainda em aberto",
     "expire": "Expiração",
+    "expireNamed": "Fazer expirar {symbol}",
     "recordInstead": "Registrar antes um exercício ou uma designação",
+    "recordInsteadNamed": "Registrar antes um exercício ou uma designação de {symbol}",
     "confirmTitle": "Fazer expirar {symbol}?",
     "confirmMessage": "Isto fecha toda a posição a {date}. Uma opção longa realiza o seu custo como perda; uma opção lançada realiza o seu prêmio como ganho.",
     "toastExpired": "{symbol} expirou",
@@ -351,7 +353,6 @@
       "editExercise": "Editar o exercício",
       "editAssignment": "Editar a designação",
       "editOption": "Editar a entrada da opção",
-      "editFailed": "Não foi possível abrir a entrada da opção.",
       "basisAdjustment": "Ajuste do custo de aquisição",
       "unknown": "Desconhecido",
       "close": "Fechar",
@@ -573,10 +574,12 @@
       "caption": "As opções de funcionários são acompanhadas apenas aqui. O seu valor teórico não faz parte do patrimônio líquido nem do valor da carteira, e não há total entre outorgas.",
       "addGrant": "Adicionar uma outorga",
       "exercise": "Exercer",
+      "exerciseNamed": "Exercer {name}",
       "exerciseBlocked": {
         "expired": "Esta outorga expirou.",
         "noneVested": "Não há opções adquiridas para exercer.",
-        "noTerms": "Associe a ação da empresa e um preço de exercício para exercer."
+        "noTerms": "Associe a ação da empresa e um preço de exercício para exercer.",
+        "currencyMismatch": "Defina a moeda da outorga como {stockCurrency} para exercê-la."
       },
       "underlying": "Sobre {symbol}",
       "strike": "Exercício {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Associe a ação da empresa para ver o seu valor",
       "noPrice": "Sem preço para {underlying}. Adicione um preço ou um símbolo para ver estes valores.",
       "noStrike": "Esta outorga não tem preço de exercício. Adicione um para ver o seu valor.",
+      "currencyMismatch": "{symbol} está em {currency}, mas a ação da respectiva empresa {stockSymbol} é cotada em {stockCurrency}, então o valor não pode ser calculado. Edite o título {symbol} e defina a moeda dele como {stockCurrency} para ver o valor e exercê-lo.",
       "unknownValue": "Este valor não pode ser calculado.",
       "loadFailed": "Não foi possível carregar as opções de funcionários.",
       "retry": "Tentar novamente"
@@ -659,6 +663,8 @@
       "date": "Data",
       "quantity": "Opções a exercer",
       "quantityMax": "No máximo {max} (adquiridas e em aberto)",
+      "quantityMaxLoading": "Verificando quantas estão adquiridas em {date}...",
+      "quantityMaxUnknown": "Não foi possível carregar quantas estão adquiridas em {date}. Ao salvar, a quantidade é verificada.",
       "form": "Como",
       "forms": {
         "hold": "Exercer e manter",
@@ -678,6 +684,9 @@
       "settlementAccount": "As ações vão para",
       "cashAccount": "Conta de caixa",
       "cashAccountDefault": "Conta de caixa associada (predefinida)",
+      "exchangeRate": "Taxa de câmbio (1 {from} =)",
+      "exchangeRateFromMarket": "A taxa de mercado em {date}. Altere para a taxa que sua corretora usou.",
+      "exchangeRateHint": "A taxa de {from} para {to}, aplicada a cada parte do exercício. Obrigatório.",
       "salePrice": "Preço de venda",
       "sharesSold": "Ações vendidas",
       "sharesSoldHint": "Suficientes para cobrir o preço de exercício, a comissão e a retenção ao preço de venda. Pode alterar.",
@@ -693,14 +702,15 @@
         "sale": "Insira o preço de venda.",
         "sold": "Insira quantas ações vender.",
         "soldAbove": "Não pode vender mais ações do que exerce.",
-        "category": "Escolha a categoria de despesa da retenção."
+        "category": "Escolha a categoria de despesa da retenção.",
+        "rate": "Não há taxa de {from} para {to} disponível para esta data. Insira a taxa."
       },
       "summary": {
         "title": "O que será registrado",
         "cost": "Custo ao preço de exercício",
         "taxableBenefit": "Benefício tributável",
         "spread": "Diferencial",
-        "noBasisAdjustment": "sem ajuste do custo de aquisição",
+        "spreadNoBasisAdjustment": "{amount} (sem ajuste do custo de aquisição)",
         "cashOut": "Saída de dinheiro",
         "cashIn": "Entrada de dinheiro",
         "netCash": "Dinheiro líquido",

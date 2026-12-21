@@ -165,6 +165,7 @@
       "legend": "Optionsdetails",
       "underlying": "Basiswert",
       "underlyingPlaceholder": "In Ihren Wertpapieren suchen ...",
+      "underlyingLoadFailed": "Ihre Wertpapiere konnten nicht geladen werden, daher kann der Basiswert nicht gewählt werden.",
       "right": "Call oder Put",
       "rightSelect": "Auswählen ...",
       "call": "Call",

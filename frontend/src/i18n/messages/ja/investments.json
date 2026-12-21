@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "失効済み、未決済",
     "expire": "失効",
+    "expireNamed": "{symbol}を失効",
     "recordInstead": "代わりに行使または割当を記録する",
+    "recordInsteadNamed": "代わりに{symbol}の行使または割当を記録する",
     "confirmTitle": "{symbol}を失効させますか？",
     "confirmMessage": "この操作により、{date}時点で建玉全体が決済されます。買いオプションは取得原価が損失として確定し、売りオプションはプレミアムが利益として確定します。",
     "toastExpired": "{symbol}が失効しました",
@@ -351,7 +353,6 @@
       "editExercise": "行使を編集",
       "editAssignment": "割当を編集",
       "editOption": "オプションの記録を編集",
-      "editFailed": "オプションの記録を開けませんでした。",
       "basisAdjustment": "取得原価調整",
       "unknown": "不明",
       "close": "閉じる",
@@ -573,10 +574,12 @@
       "caption": "従業員オプションはここでのみ管理されます。評価額は純資産やポートフォリオ価値に含まれず、付与全体の合計もありません。",
       "addGrant": "付与を追加",
       "exercise": "行使",
+      "exerciseNamed": "{name}を行使",
       "exerciseBlocked": {
         "expired": "この付与は失効しています。",
         "noneVested": "行使できる権利確定済みオプションがありません。",
-        "noTerms": "行使するには、自社株と権利行使価格を紐付けてください。"
+        "noTerms": "行使するには、自社株と権利行使価格を紐付けてください。",
+        "currencyMismatch": "行使するには、付与の通貨を{stockCurrency}に設定してください。"
       },
       "underlying": "{symbol}について",
       "strike": "権利行使価格 {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "価値を表示するには自社株を紐付けてください",
       "noPrice": "{underlying}の価格がありません。これらの値を表示するには、価格またはシンボルを追加してください。",
       "noStrike": "この付与には権利行使価格がありません。価値を表示するには追加してください。",
+      "currencyMismatch": "{symbol}は{currency}建てですが、その自社株{stockSymbol}は{stockCurrency}で値付けされているため、価値を算出できません。価値を表示して行使するには、証券{symbol}を編集し、通貨を{stockCurrency}に設定してください。",
       "unknownValue": "この値は算出できません。",
       "loadFailed": "従業員オプションを読み込めませんでした。",
       "retry": "再試行"
@@ -659,6 +663,8 @@
       "date": "日付",
       "quantity": "行使するオプション数",
       "quantityMax": "最大{max}（権利確定済みで未行使）",
+      "quantityMaxLoading": "{date}時点の権利確定数を確認しています...",
+      "quantityMaxUnknown": "{date}時点の権利確定数を読み込めませんでした。保存時に数量が確認されます。",
       "form": "方法",
       "forms": {
         "hold": "行使して保有",
@@ -678,6 +684,9 @@
       "settlementAccount": "株式の受取先",
       "cashAccount": "現金口座",
       "cashAccountDefault": "紐付けた現金口座（デフォルト）",
+      "exchangeRate": "為替レート（1 {from} =）",
+      "exchangeRateFromMarket": "{date}の市場レートです。ブローカーが使用したレートに変更してください。",
+      "exchangeRateHint": "{from}から{to}へのレートで、行使のすべての部分に適用されます。必須です。",
       "salePrice": "売却価格",
       "sharesSold": "売却株数",
       "sharesSoldHint": "売却価格で権利行使価格、手数料、源泉徴収を賄うのに十分な株数です。変更できます。",
@@ -693,14 +702,15 @@
         "sale": "売却価格を入力してください。",
         "sold": "売却する株数を入力してください。",
         "soldAbove": "行使した株数を超えて売却することはできません。",
-        "category": "源泉徴収の支出カテゴリを選択してください。"
+        "category": "源泉徴収の支出カテゴリを選択してください。",
+        "rate": "この日付の{from}から{to}へのレートがありません。レートを入力してください。"
       },
       "summary": {
         "title": "記録される内容",
         "cost": "権利行使価格での費用",
         "taxableBenefit": "課税対象の利益",
         "spread": "差益",
-        "noBasisAdjustment": "取得原価調整なし",
+        "spreadNoBasisAdjustment": "{amount}（取得原価調整なし）",
         "cashOut": "現金支出",
         "cashIn": "現金収入",
         "netCash": "現金の純額",

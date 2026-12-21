@@ -165,6 +165,7 @@
       "legend": "Szczegóły opcji",
       "underlying": "Instrument bazowy",
       "underlyingPlaceholder": "Szukaj wśród swoich papierów wartościowych...",
+      "underlyingLoadFailed": "Nie udało się wczytać Twoich papierów wartościowych, więc nie można wybrać instrumentu bazowego.",
       "right": "Call czy put",
       "rightSelect": "Wybierz...",
       "call": "Call",

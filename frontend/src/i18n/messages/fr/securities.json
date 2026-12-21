@@ -165,6 +165,7 @@
       "legend": "Détails de l'option",
       "underlying": "Titre sous-jacent",
       "underlyingPlaceholder": "Rechercher dans vos titres...",
+      "underlyingLoadFailed": "Impossible de charger vos titres ; le sous-jacent ne peut donc pas être choisi.",
       "right": "Call ou put",
       "rightSelect": "Sélectionner...",
       "call": "Call",

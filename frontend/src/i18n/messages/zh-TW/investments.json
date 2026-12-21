@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "已到期，仍未平倉",
     "expire": "到期",
+    "expireNamed": "讓 {symbol} 到期",
     "recordInstead": "改為記錄行使或被指派",
+    "recordInsteadNamed": "改為記錄 {symbol} 的行使或被指派",
     "confirmTitle": "讓 {symbol} 到期？",
     "confirmMessage": "這會將整個部位於 {date} 平倉。買入的選擇權會將其成本實現為虧損；賣出的選擇權會將其權利金實現為獲利。",
     "toastExpired": "{symbol} 已到期",
@@ -351,7 +353,6 @@
       "editExercise": "編輯行使",
       "editAssignment": "編輯被指派",
       "editOption": "編輯選擇權記錄",
-      "editFailed": "無法開啟選擇權記錄。",
       "basisAdjustment": "成本調整",
       "unknown": "未知",
       "close": "關閉",
@@ -573,10 +574,12 @@
       "caption": "員工認股權僅在此追蹤。其帳面價值不計入淨資產或投資組合價值，各授予之間也沒有合計。",
       "addGrant": "新增授予",
       "exercise": "行使",
+      "exerciseNamed": "行使 {name}",
       "exerciseBlocked": {
         "expired": "此授予已到期。",
         "noneVested": "沒有可行使的已既得選擇權。",
-        "noTerms": "請連結公司股票並設定履約價才能行使。"
+        "noTerms": "請連結公司股票並設定履約價才能行使。",
+        "currencyMismatch": "請將授予的幣別設為 {stockCurrency} 才能行使。"
       },
       "underlying": "標的：{symbol}",
       "strike": "履約價 {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "請連結公司股票以查看其價值",
       "noPrice": "{underlying} 沒有價格。請新增價格或代號以查看這些數值。",
       "noStrike": "此授予沒有履約價。請新增履約價以查看其價值。",
+      "currencyMismatch": "{symbol} 以 {currency} 計價，但其公司股票 {stockSymbol} 以 {stockCurrency} 報價，因此無法計算其價值。請編輯證券 {symbol}，將其幣別設為 {stockCurrency}，即可查看價值並行使。",
       "unknownValue": "無法計算此數值。",
       "loadFailed": "無法載入員工認股權。",
       "retry": "重試"
@@ -659,6 +663,8 @@
       "date": "日期",
       "quantity": "要行使的選擇權數量",
       "quantityMax": "最多 {max}（已既得且未行使）",
+      "quantityMaxLoading": "正在檢查 {date} 已既得的數量...",
+      "quantityMaxUnknown": "無法載入 {date} 已既得的數量。儲存時會檢查數量。",
       "form": "方式",
       "forms": {
         "hold": "行使並持有",
@@ -678,6 +684,9 @@
       "settlementAccount": "股票存入",
       "cashAccount": "現金科目",
       "cashAccountDefault": "連結的現金科目（預設）",
+      "exchangeRate": "匯率（1 {from} =）",
+      "exchangeRateFromMarket": "{date} 的市場匯率。請改為您的券商使用的匯率。",
+      "exchangeRateHint": "從 {from} 兌換為 {to} 的匯率，套用於行使的每個部分。必填。",
       "salePrice": "賣出價格",
       "sharesSold": "賣出股數",
       "sharesSoldHint": "足以按賣出價格支付履約價、佣金與預扣稅款。您可以變更。",
@@ -693,14 +702,15 @@
         "sale": "請輸入賣出價格。",
         "sold": "請輸入要賣出的股數。",
         "soldAbove": "賣出的股數不能超過行使的股數。",
-        "category": "請選擇預扣稅款的支出類別。"
+        "category": "請選擇預扣稅款的支出類別。",
+        "rate": "此日期沒有 {from} 兌 {to} 的匯率。請輸入匯率。"
       },
       "summary": {
         "title": "將記錄的內容",
         "cost": "履約價成本",
         "taxableBenefit": "應稅利益",
         "spread": "價差",
-        "noBasisAdjustment": "無成本調整",
+        "spreadNoBasisAdjustment": "{amount}（無成本調整）",
         "cashOut": "現金支出",
         "cashIn": "現金收入",
         "netCash": "現金淨額",

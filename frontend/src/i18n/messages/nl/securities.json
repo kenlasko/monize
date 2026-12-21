@@ -165,6 +165,7 @@
       "legend": "Optiegegevens",
       "underlying": "Onderliggend effect",
       "underlyingPlaceholder": "Zoek in uw effecten...",
+      "underlyingLoadFailed": "Uw effecten konden niet worden geladen, dus het onderliggende effect kan niet worden gekozen.",
       "right": "Call of put",
       "rightSelect": "Selecteer...",
       "call": "Call",

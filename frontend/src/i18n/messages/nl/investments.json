@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Verlopen, nog open",
     "expire": "Laten vervallen",
+    "expireNamed": "{symbol} laten vervallen",
     "recordInstead": "Een uitoefening of toewijzing vastleggen",
+    "recordInsteadNamed": "Een uitoefening of toewijzing van {symbol} vastleggen",
     "confirmTitle": "{symbol} laten vervallen?",
     "confirmMessage": "Hiermee wordt de hele positie per {date} gesloten. Bij een gekochte optie wordt de kostprijs als verlies gerealiseerd; bij een geschreven optie wordt de premie als winst gerealiseerd.",
     "toastExpired": "{symbol} is vervallen",
@@ -351,7 +353,6 @@
       "editExercise": "De uitoefening bewerken",
       "editAssignment": "De toewijzing bewerken",
       "editOption": "De optie-invoer bewerken",
-      "editFailed": "De optie-invoer kon niet worden geopend.",
       "basisAdjustment": "Kostprijscorrectie",
       "unknown": "Onbekend",
       "close": "Sluiten",
@@ -573,10 +574,12 @@
       "caption": "Werknemersopties worden alleen hier bijgehouden. Hun papieren waarde maakt geen deel uit van het nettovermogen of de portefeuillewaarde, en er is geen totaal over alle toekenningen.",
       "addGrant": "Een toekenning toevoegen",
       "exercise": "Uitoefenen",
+      "exerciseNamed": "{name} uitoefenen",
       "exerciseBlocked": {
         "expired": "Deze toekenning is verlopen.",
         "noneVested": "Er zijn geen geveste opties om uit te oefenen.",
-        "noTerms": "Koppel het bedrijfsaandeel en een uitoefenprijs om uit te oefenen."
+        "noTerms": "Koppel het bedrijfsaandeel en een uitoefenprijs om uit te oefenen.",
+        "currencyMismatch": "Stel de valuta van de toekenning in op {stockCurrency} om deze uit te oefenen."
       },
       "underlying": "Op {symbol}",
       "strike": "Uitoefenprijs {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Koppel het bedrijfsaandeel om de waarde te zien",
       "noPrice": "Geen koers voor {underlying}. Voeg een koers of een symbool toe om deze waarden te zien.",
       "noStrike": "Deze toekenning heeft geen uitoefenprijs. Voeg er een toe om de waarde te zien.",
+      "currencyMismatch": "{symbol} luidt in {currency}, maar het bijbehorende bedrijfsaandeel {stockSymbol} noteert in {stockCurrency}, dus de waarde kan niet worden berekend. Bewerk het effect {symbol} en stel de valuta in op {stockCurrency} om de waarde te zien en de optie uit te oefenen.",
       "unknownValue": "Deze waarde kan niet worden berekend.",
       "loadFailed": "Werknemersopties konden niet worden geladen.",
       "retry": "Opnieuw proberen"
@@ -659,6 +663,8 @@
       "date": "Datum",
       "quantity": "Uit te oefenen opties",
       "quantityMax": "Maximaal {max} (gevest en uitstaand)",
+      "quantityMaxLoading": "Controleren hoeveel er op {date} gevest zijn...",
+      "quantityMaxUnknown": "Hoeveel er op {date} gevest zijn, kon niet worden geladen. Bij het opslaan wordt het aantal gecontroleerd.",
       "form": "Hoe",
       "forms": {
         "hold": "Uitoefenen en aanhouden",
@@ -678,6 +684,9 @@
       "settlementAccount": "Aandelen gaan naar",
       "cashAccount": "Kasrekening",
       "cashAccountDefault": "Gekoppelde kasrekening (standaard)",
+      "exchangeRate": "Wisselkoers (1 {from} =)",
+      "exchangeRateFromMarket": "De marktkoers op {date}. Wijzig deze in de koers die uw broker gebruikte.",
+      "exchangeRateHint": "De koers van {from} naar {to}, toegepast op elk deel van de uitoefening. Verplicht.",
       "salePrice": "Verkoopprijs",
       "sharesSold": "Verkochte aandelen",
       "sharesSoldHint": "Genoeg om de uitoefenprijs, commissie en inhouding tegen de verkoopprijs te dekken. U kunt dit wijzigen.",
@@ -693,14 +702,15 @@
         "sale": "Voer de verkoopprijs in.",
         "sold": "Voer in hoeveel aandelen u wilt verkopen.",
         "soldAbove": "U kunt niet meer aandelen verkopen dan u uitoefent.",
-        "category": "Kies de uitgavencategorie voor de inhouding."
+        "category": "Kies de uitgavencategorie voor de inhouding.",
+        "rate": "Geen koers van {from} naar {to} beschikbaar voor deze datum. Voer de koers in."
       },
       "summary": {
         "title": "Wat er wordt vastgelegd",
         "cost": "Kosten tegen uitoefenprijs",
         "taxableBenefit": "Belastbaar voordeel",
         "spread": "Spread",
-        "noBasisAdjustment": "geen kostprijscorrectie",
+        "spreadNoBasisAdjustment": "{amount} (geen kostprijscorrectie)",
         "cashOut": "Uitgaand geld",
         "cashIn": "Inkomend geld",
         "netCash": "Netto contant",

@@ -165,6 +165,7 @@
       "legend": "Chi tiết quyền chọn",
       "underlying": "Chứng khoán cơ sở",
       "underlyingPlaceholder": "Tìm chứng khoán của bạn...",
+      "underlyingLoadFailed": "Không thể tải chứng khoán của bạn, nên không thể chọn chứng khoán cơ sở.",
       "right": "Call hoặc put",
       "rightSelect": "Chọn...",
       "call": "Call",

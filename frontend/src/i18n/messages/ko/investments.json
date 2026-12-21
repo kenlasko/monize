@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "만료됨, 아직 미청산",
     "expire": "만료",
+    "expireNamed": "{symbol} 만료",
     "recordInstead": "대신 행사 또는 배정 기록",
+    "recordInsteadNamed": "대신 {symbol}의 행사 또는 배정 기록",
     "confirmTitle": "{symbol}을(를) 만료 처리하시겠습니까?",
     "confirmMessage": "{date} 기준으로 전체 포지션이 청산됩니다. 매수 옵션은 취득원가가 손실로 확정되고, 매도 옵션은 프리미엄이 이익으로 확정됩니다.",
     "toastExpired": "{symbol} 만료됨",
@@ -351,7 +353,6 @@
       "editExercise": "행사 편집",
       "editAssignment": "배정 편집",
       "editOption": "옵션 항목 편집",
-      "editFailed": "옵션 항목을 열 수 없습니다.",
       "basisAdjustment": "취득원가 조정",
       "unknown": "알 수 없음",
       "close": "닫기",
@@ -573,10 +574,12 @@
       "caption": "직원 옵션은 여기에서만 추적됩니다. 평가 가치는 순자산이나 포트폴리오 가치에 포함되지 않으며, 부여 전체의 합계도 없습니다.",
       "addGrant": "부여 추가",
       "exercise": "행사",
+      "exerciseNamed": "{name} 행사",
       "exerciseBlocked": {
         "expired": "이 부여는 만료되었습니다.",
         "noneVested": "행사할 수 있는 가득된 옵션이 없습니다.",
-        "noTerms": "행사하려면 회사 주식과 행사가격을 연결하세요."
+        "noTerms": "행사하려면 회사 주식과 행사가격을 연결하세요.",
+        "currencyMismatch": "행사하려면 부여의 통화를 {stockCurrency}(으)로 설정하세요."
       },
       "underlying": "{symbol} 대상",
       "strike": "행사가격 {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "가치를 보려면 회사 주식을 연결하세요",
       "noPrice": "{underlying}의 가격이 없습니다. 이 값을 보려면 가격이나 심볼을 추가하세요.",
       "noStrike": "이 부여에는 행사가격이 없습니다. 가치를 보려면 추가하세요.",
+      "currencyMismatch": "{symbol}은(는) {currency}이지만 회사 주식 {stockSymbol}의 가격은 {stockCurrency}(으)로 표시되므로 가치를 계산할 수 없습니다. 가치를 보고 행사하려면 종목 {symbol}을(를) 편집하여 통화를 {stockCurrency}(으)로 설정하세요.",
       "unknownValue": "이 값은 계산할 수 없습니다.",
       "loadFailed": "직원 옵션을 불러올 수 없습니다.",
       "retry": "다시 시도"
@@ -659,6 +663,8 @@
       "date": "날짜",
       "quantity": "행사할 옵션 수",
       "quantityMax": "최대 {max}(가득되었고 미행사)",
+      "quantityMaxLoading": "{date} 기준 가득된 수량을 확인하는 중...",
+      "quantityMaxUnknown": "{date} 기준 가득된 수량을 불러올 수 없습니다. 저장할 때 수량을 확인합니다.",
       "form": "방식",
       "forms": {
         "hold": "행사 후 보유",
@@ -678,6 +684,9 @@
       "settlementAccount": "주식 입고 계좌",
       "cashAccount": "현금 계좌",
       "cashAccountDefault": "연결된 현금 계좌(기본값)",
+      "exchangeRate": "환율 (1 {from} =)",
+      "exchangeRateFromMarket": "{date}의 시장 환율입니다. 브로커가 적용한 환율로 변경하세요.",
+      "exchangeRateHint": "{from}에서 {to}(으)로의 환율로, 행사의 모든 부분에 적용됩니다. 필수입니다.",
       "salePrice": "매도 가격",
       "sharesSold": "매도 주식 수",
       "sharesSoldHint": "매도 가격으로 행사가격, 수수료, 원천징수를 충당하기에 충분한 수량입니다. 변경할 수 있습니다.",
@@ -693,14 +702,15 @@
         "sale": "매도 가격을 입력하세요.",
         "sold": "매도할 주식 수를 입력하세요.",
         "soldAbove": "행사한 수보다 많은 주식을 매도할 수 없습니다.",
-        "category": "원천징수를 기록할 지출 카테고리를 선택하세요."
+        "category": "원천징수를 기록할 지출 카테고리를 선택하세요.",
+        "rate": "이 날짜의 {from}→{to} 환율이 없습니다. 환율을 입력하세요."
       },
       "summary": {
         "title": "기록될 내용",
         "cost": "행사가격 기준 비용",
         "taxableBenefit": "과세 대상 이익",
         "spread": "차익",
-        "noBasisAdjustment": "취득원가 조정 없음",
+        "spreadNoBasisAdjustment": "{amount}(취득원가 조정 없음)",
         "cashOut": "현금 지출",
         "cashIn": "현금 수입",
         "netCash": "순현금",

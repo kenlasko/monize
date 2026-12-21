@@ -165,6 +165,7 @@
       "legend": "Detalhes da opção",
       "underlying": "Título subjacente",
       "underlyingPlaceholder": "Pesquise os seus títulos...",
+      "underlyingLoadFailed": "Não foi possível carregar os seus títulos, pelo que não é possível escolher o subjacente.",
       "right": "Call ou put",
       "rightSelect": "Selecionar...",
       "call": "Call",

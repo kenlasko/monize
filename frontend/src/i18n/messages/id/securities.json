@@ -165,6 +165,7 @@
       "legend": "Detail opsi",
       "underlying": "Sekuritas dasar",
       "underlyingPlaceholder": "Cari sekuritas Anda...",
+      "underlyingLoadFailed": "Sekuritas Anda tidak dapat dimuat, sehingga sekuritas dasar tidak dapat dipilih.",
       "right": "Call atau put",
       "rightSelect": "Pilih...",
       "call": "Call",

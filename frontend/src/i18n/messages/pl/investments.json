@@ -142,7 +142,9 @@
   "expiredOption": {
     "badge": "Wygasła, wciąż otwarta",
     "expire": "Wygaś",
+    "expireNamed": "Wygaś {symbol}",
     "recordInstead": "Zapisz zamiast tego wykonanie lub przypisanie",
+    "recordInsteadNamed": "Zapisz zamiast tego wykonanie lub przypisanie {symbol}",
     "confirmTitle": "Wygasić {symbol}?",
     "confirmMessage": "Zamyka to całą pozycję na dzień {date}. Kupiona opcja realizuje swój koszt jako stratę; wystawiona opcja realizuje swoją premię jako zysk.",
     "toastExpired": "{symbol} wygasła",
@@ -351,7 +353,6 @@
       "editExercise": "Edytuj wykonanie",
       "editAssignment": "Edytuj przypisanie",
       "editOption": "Edytuj wpis opcji",
-      "editFailed": "Nie udało się otworzyć wpisu opcji.",
       "basisAdjustment": "Korekta kosztu nabycia",
       "unknown": "Nieznana",
       "close": "Zamknij",
@@ -573,10 +574,12 @@
       "caption": "Opcje pracownicze są śledzone tylko tutaj. Ich wartość papierowa nie wchodzi do wartości netto ani wartości portfela, a łącznej sumy dla wszystkich przyznań nie ma.",
       "addGrant": "Dodaj przyznanie",
       "exercise": "Wykonaj",
+      "exerciseNamed": "Wykonaj {name}",
       "exerciseBlocked": {
         "expired": "To przyznanie wygasło.",
         "noneVested": "Brak nabytych opcji do wykonania.",
-        "noTerms": "Powiąż akcje spółki i cenę wykonania, aby wykonać."
+        "noTerms": "Powiąż akcje spółki i cenę wykonania, aby wykonać.",
+        "currencyMismatch": "Ustaw walutę przyznania na {stockCurrency}, aby wykonać."
       },
       "underlying": "Na {symbol}",
       "strike": "Cena wykonania {amount}",
@@ -600,6 +603,7 @@
       "noUnderlying": "Powiąż akcje spółki, aby zobaczyć ich wartość",
       "noPrice": "Brak ceny dla {underlying}. Dodaj cenę lub symbol, aby zobaczyć te wartości.",
       "noStrike": "To przyznanie nie ma ceny wykonania. Dodaj ją, aby zobaczyć wartość.",
+      "currencyMismatch": "{symbol} jest w walucie {currency}, ale akcje jej spółki {stockSymbol} są notowane w {stockCurrency}, więc nie można obliczyć jej wartości. Edytuj papier wartościowy {symbol} i ustaw jego walutę na {stockCurrency}, aby zobaczyć wartość i wykonać opcję.",
       "unknownValue": "Tej wartości nie można obliczyć.",
       "loadFailed": "Nie udało się wczytać opcji pracowniczych.",
       "retry": "Spróbuj ponownie"
@@ -659,6 +663,8 @@
       "date": "Data",
       "quantity": "Opcje do wykonania",
       "quantityMax": "Najwyżej {max} (nabyte i pozostające)",
+      "quantityMaxLoading": "Sprawdzanie, ile opcji jest nabytych na dzień {date}...",
+      "quantityMaxUnknown": "Nie udało się wczytać, ile opcji jest nabytych na dzień {date}. Zapisanie sprawdzi liczbę.",
       "form": "Sposób",
       "forms": {
         "hold": "Wykonaj i zatrzymaj",
@@ -678,6 +684,9 @@
       "settlementAccount": "Akcje trafiają na konto",
       "cashAccount": "Konto gotówkowe",
       "cashAccountDefault": "Powiązane konto gotówkowe (domyślne)",
+      "exchangeRate": "Kurs wymiany (1 {from} =)",
+      "exchangeRateFromMarket": "Kurs rynkowy z dnia {date}. Zmień go na kurs zastosowany przez Twojego brokera.",
+      "exchangeRateHint": "Kurs z {from} na {to}, stosowany do każdej części wykonania. Wymagany.",
       "salePrice": "Cena sprzedaży",
       "sharesSold": "Sprzedane akcje",
       "sharesSoldHint": "Tyle, by pokryć cenę wykonania, prowizję i potrącenie przy cenie sprzedaży. Możesz to zmienić.",
@@ -693,14 +702,15 @@
         "sale": "Wpisz cenę sprzedaży.",
         "sold": "Wpisz, ile akcji sprzedać.",
         "soldAbove": "Nie możesz sprzedać więcej akcji, niż wykonujesz.",
-        "category": "Wybierz kategorię wydatków dla potrącenia."
+        "category": "Wybierz kategorię wydatków dla potrącenia.",
+        "rate": "Brak kursu z {from} na {to} dla tej daty. Wprowadź kurs."
       },
       "summary": {
         "title": "Co zostanie zapisane",
         "cost": "Koszt po cenie wykonania",
         "taxableBenefit": "Przychód podlegający opodatkowaniu",
         "spread": "Spread",
-        "noBasisAdjustment": "brak korekty kosztu nabycia",
+        "spreadNoBasisAdjustment": "{amount} (brak korekty kosztu nabycia)",
         "cashOut": "Wypływ gotówki",
         "cashIn": "Wpływ gotówki",
         "netCash": "Gotówka netto",

@@ -165,6 +165,7 @@
       "legend": "Opsiyon ayrıntıları",
       "underlying": "Dayanak menkul kıymet",
       "underlyingPlaceholder": "Menkul kıymetlerinizde arayın...",
+      "underlyingLoadFailed": "Menkul kıymetleriniz yüklenemedi, bu yüzden dayanak menkul kıymet seçilemiyor.",
       "right": "Alım veya satım",
       "rightSelect": "Seçin...",
       "call": "Alım opsiyonu",
