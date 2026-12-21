@@ -17,7 +17,7 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import type { PortfolioValuation } from '@/types/investment';
 import type { Account } from '@/types/account';
 import { DASHBOARD_HERO_WIDGET_ID, resolveDashboardHeroConfig, type DashboardHeroSet } from './widget-config';
-import { HeroPanelActiveContext } from './hero-parts';
+import { HeroHeadlineMaskContext, HeroPanelActiveContext } from './hero-parts';
 import { NetWorthHero } from './NetWorthHero';
 import { PortfolioHero } from './PortfolioHero';
 import { useElementSize } from './useElementSize';
@@ -173,14 +173,19 @@ export function DashboardHero({
     </div>
   );
 
-  return renderForStyle(uiStyle, HERO_FRAME_VARIANTS, {
-    header,
-    headRef,
-    headSize: head,
-    cycleControls,
-    track,
-    nextUp,
-  });
+  // Around both sets, so the portfolio value is masked as net worth is.
+  return (
+    <HeroHeadlineMaskContext.Provider value={config.maskHeadline}>
+      {renderForStyle(uiStyle, HERO_FRAME_VARIANTS, {
+        header,
+        headRef,
+        headSize: head,
+        cycleControls,
+        track,
+        nextUp,
+      })}
+    </HeroHeadlineMaskContext.Provider>
+  );
 }
 
 /**

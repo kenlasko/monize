@@ -1,9 +1,9 @@
 'use client';
 
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, type MouseEvent, type ReactNode, useContext, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, EyeSlashIcon } from '@heroicons/react/20/solid';
 import { chartColors } from '@/lib/chart-colors';
 import { CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -123,6 +123,23 @@ export function HeroCaption({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Whether the headline figure opens masked (the hero's `maskHeadline` setting).
+ * `DashboardHero` provides it around both sets, so the portfolio value follows
+ * the same setting as net worth.
+ */
+export const HeroHeadlineMaskContext = createContext(false);
+
+/** What stands in the headline figure's place while it is masked. */
+export const HEADLINE_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022';
+
+/**
+ * A tap on the revealed figure masks it again, unless it landed on a control
+ * inside it: the partial-total marker's info button, or its popover (portalled,
+ * but React still bubbles its clicks through here).
+ */
+const TAP_OWNED_BY_CONTROL = 'button, a, [role="tooltip"]';
+
 export function HeroHeadline({
   negative,
   collapsed,
@@ -136,17 +153,73 @@ export function HeroHeadline({
   sizeClass?: string;
   children: ReactNode;
 }) {
+  const t = useTranslations('dashboard');
   const active = useContext(HeroPanelActiveContext);
-  const ref = useCollapsingHeaderTitle<HTMLDivElement>(active ? collapsed : null);
+  const maskable = useContext(HeroHeadlineMaskContext);
+  // Never stored: the figure opens masked on every visit, and masks again
+  // whenever the setting is turned back on.
+  const [revealed, setRevealed] = useState(false);
+  const [prevMaskable, setPrevMaskable] = useState(maskable);
+  if (maskable !== prevMaskable) {
+    setPrevMaskable(maskable);
+    setRevealed(false);
+  }
+  const masked = maskable && !revealed;
+  // The header repeats the figure, so it repeats the mask too; the partial
+  // marker would say something about a figure the reader has not opened.
+  const offered = masked ? { ...collapsed, figure: HEADLINE_MASK, figurePartial: false } : collapsed;
+  const ref = useCollapsingHeaderTitle<HTMLDivElement>(active ? offered : null);
+
+  const hideOnTap = (event: MouseEvent<HTMLElement>) => {
+    if ((event.target as Element).closest(TAP_OWNED_BY_CONTROL)) return;
+    setRevealed(false);
+  };
+
+  let content: ReactNode = children;
+  if (masked) {
+    content = (
+      <button
+        type="button"
+        onClick={() => setRevealed(true)}
+        aria-label={t('hero.revealFigure', { name: collapsed.title })}
+        data-testid="dashboard-hero-mask"
+        className="cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      >
+        <span aria-hidden="true">{HEADLINE_MASK}</span>
+      </button>
+    );
+  } else if (maskable) {
+    // The figure itself is the tap target, as the mask was; the button beside
+    // it, shown only on keyboard focus, is the same action for a keyboard or a
+    // screen reader. Not a button around the figure: the marker's info button
+    // sits inside it.
+    content = (
+      <span className="inline-flex items-baseline gap-2">
+        <span onClick={hideOnTap} className="cursor-pointer" data-testid="dashboard-hero-revealed">
+          {children}
+        </span>
+        <button
+          type="button"
+          onClick={() => setRevealed(false)}
+          aria-label={t('hero.hideFigure', { name: collapsed.title })}
+          className="sr-only rounded-md focus:outline-none focus-visible:not-sr-only focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          <EyeSlashIcon className="h-6 w-6" aria-hidden="true" />
+        </button>
+      </span>
+    );
+  }
+
   return (
     <div
       ref={ref}
       data-testid="dashboard-hero-headline"
       className={`${sizeClass} leading-none ${
-        negative ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-50'
+        // Masked, no red: the colour alone would say the figure is negative.
+        negative && !masked ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-50'
       }`}
     >
-      {children}
+      {content}
     </div>
   );
 }

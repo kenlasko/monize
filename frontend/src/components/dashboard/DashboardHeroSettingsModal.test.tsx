@@ -217,6 +217,17 @@ describe('DashboardHeroSettingsModal', () => {
     expect(updatePreferencesMock.mock.calls[0][0].dashboardWidgetConfig['dashboard-hero'].enabled).toBe(false);
   });
 
+  it('offers masking the headline figure, off by default, and saves it on', async () => {
+    await renderModal();
+    const toggle = screen.getByRole('switch', { name: 'Hide the headline figure until I tap it' });
+    expect(toggle).not.toBeChecked();
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    await save();
+    expect(updatePreferencesMock.mock.calls[0][0].dashboardWidgetConfig['dashboard-hero'].maskHeadline).toBe(true);
+  });
+
   it('starts from the stored choice, drops stale keys, and resets to on over one year', async () => {
     prefsState.current = {
       dashboardWidgets: [],

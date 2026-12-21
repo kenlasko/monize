@@ -154,6 +154,11 @@ export function DashboardHeroSettingsModal({
         />
         {hero.enabled && (
           <>
+            <ToggleSwitch
+              checked={hero.maskHeadline}
+              onChange={(maskHeadline) => setHero((prev) => ({ ...prev, maskHeadline }))}
+              label={t('customize.hero.maskHeadline')}
+            />
             <HeroRow label={t('customize.hero.set')} id="customize-hero-set">
               <div className={SEGMENTED_TOOLBAR_GROUP_CLASS} role="group" aria-labelledby="customize-hero-set">
                 {DASHBOARD_HERO_SET_CHOICES.map((set) => (
