@@ -22,7 +22,13 @@ export async function readTradeEmail(
   forwarder: string | null,
 ): Promise<TracedTrade> {
   const first = parseTradeLinesTraced(definition, lines, { forwarder });
-  if (first.trade.reason !== "trade_no_currency" || !first.trade.symbol) {
+  if (!first.needsCurrency || !first.trade.symbol) return first;
+  // A matching ignore rule takes precedence over missing trade fields. Only
+  // look up an otherwise incomplete trade if that could change its outcome.
+  if (
+    first.trade.reason !== "trade_no_currency" &&
+    !definition.accountRules?.some((rule) => rule.ignore)
+  ) {
     return first;
   }
   const securityCurrency = await tradeListingsCurrency(

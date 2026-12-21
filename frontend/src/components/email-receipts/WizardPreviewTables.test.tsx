@@ -70,6 +70,7 @@ describe('WizardPreviewTables of a trade profile', () => {
               subject: 'Second copy',
               outcome: 'trade_rule_ignored',
               statusReason: 'trade_rule_ignored',
+              trade: { action: 'BUY', symbol: 'XCNS', quantity: 10, consistent: null, accountId: null },
             }),
           ],
         })}
@@ -77,6 +78,7 @@ describe('WizardPreviewTables of a trade profile', () => {
     );
     const row = screen.getByRole('row', { name: /Second copy/ });
     expect(within(row).getByText('Ignored by an account rule')).toBeInTheDocument();
+    expect(within(row).queryByText('No account found for this trade')).not.toBeInTheDocument();
     expect(within(row).getByText('An account rule ignores this email, so nothing was proposed.')).toBeInTheDocument();
   });
 

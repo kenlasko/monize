@@ -167,6 +167,7 @@ describe("buildWizardParserDraftInstruction of trade confirmations", () => {
       kind: "trade",
     });
     expect(text).toContain("trade-confirmation profile");
+    expect(text).toContain("trade_rule_ignored");
     expect(text).toContain("investmentAccounts");
     expect(text).toContain("wealthsimple.com");
     expect(text).toContain("1 e:30000000");

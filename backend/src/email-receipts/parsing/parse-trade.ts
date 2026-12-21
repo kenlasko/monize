@@ -410,6 +410,8 @@ export interface TradeReadOptions {
 }
 
 export interface TracedTrade {
+  /** A currency rule is undecided, even if a missing field takes priority in reason. */
+  needsCurrency: boolean;
   trade: ParsedTrade;
   trace: ReceiptTradeTrace;
 }
@@ -555,6 +557,7 @@ export function parseTradeLinesTraced(
         }
       : read;
   return {
+    needsCurrency: decision.needsCurrency,
     trade,
     trace: {
       action: action?.hit ?? null,

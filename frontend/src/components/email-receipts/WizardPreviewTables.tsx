@@ -8,23 +8,13 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { WizardKind } from '@/components/email-receipts/profile-wizard-types';
 import {
   PARSED_RECEIPT_REASONS,
+  PARSED_TRADE_REASONS,
   tradeActionMovesShares,
   type ParsedReceiptReason,
   type ParserPreviewItem,
   type ParserPreviewOutcome,
   type ParserPreviewResult,
 } from '@/types/email-receipts';
-
-/** The reasons a trade profile gives for a reading it could not complete (`ParsedTradeReason`). */
-const TRADE_REASONS: readonly string[] = [
-  'trade_no_action',
-  'trade_no_symbol',
-  'trade_no_quantity',
-  'trade_no_amount',
-  'trade_no_account',
-  'trade_no_currency',
-  'trade_rule_ignored',
-] as const;
 
 const MUTED = 'text-gray-500 dark:text-gray-400';
 
@@ -87,7 +77,7 @@ function ParsedCell({ item, accounts }: { item: ParserPreviewItem; accounts: Pre
         {tradeLine === null ? <div className={MUTED}>{t('nothingRead')}</div> : <div>{tradeLine}</div>}
         <div>{t('parsedDate', { date: parsed.date === null ? t('notStated') : formatDate(parsed.date) })}</div>
         <div>{t('parsedTotal', { total })}</div>
-        <TradeAccountLine accountId={item.trade.accountId} accounts={accounts} />
+        {item.outcome !== 'trade_rule_ignored' && <TradeAccountLine accountId={item.trade.accountId} accounts={accounts} />}
         {item.trade.currency !== undefined && (
           <div>{t('parsedTradeCurrency', { currency: currency ?? t('notStated') })}</div>
         )}
@@ -123,7 +113,8 @@ function OutcomeLabel({ outcome }: { outcome: ParserPreviewOutcome }) {
 function ReasonLabel({ reason }: { reason: string }) {
   const t = useTranslations('emailReceipts.parsed.reasons');
   const tTrade = useTranslations('emailReceipts.detail.reasons');
-  if (TRADE_REASONS.includes(reason) || reason === 'no_link_key') return <>{tTrade(reason as 'trade_no_action' | 'no_link_key')}</>;
+  const tradeReason = PARSED_TRADE_REASONS.find((key) => key === reason);
+  if (tradeReason || reason === 'no_link_key') return <>{tTrade(tradeReason ?? 'no_link_key')}</>;
   const known = (PARSED_RECEIPT_REASONS as readonly string[]).includes(reason);
   return <>{known ? t(reason as ParsedReceiptReason) : reason}</>;
 }

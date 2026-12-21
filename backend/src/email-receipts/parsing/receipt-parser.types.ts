@@ -217,9 +217,9 @@ export const MAX_TRADE_QUANTITY_DECIMALS = 8;
 
 /**
  * Which brokerage account a trade email is for: the first rule whose glob
- * matches the text the `account` entries read wins; `defaultAccountId` covers
- * the rest. The ids are UUIDs of the user's INVESTMENT accounts; ownership and
- * type are checked when the proposal is built, in the proposal's transaction.
+ * matches the account text and whose currency and forwarder fit wins. A
+ * default account is never used when any rule names a forwarder. The proposal
+ * transaction checks ownership and type of the investment account ids.
  * A rule with a `currency` applies only to a trade in that currency, so two
  * accounts the broker prints alike (an RRSP in CAD and one in USD) are told
  * apart; a trade whose currency cannot be told reads no account.
@@ -613,7 +613,7 @@ export type ParsedTradeAction = (typeof PARSED_TRADE_ACTIONS)[number];
 export const tradeActionMovesShares = (action: ParsedTradeAction): boolean =>
   action !== "DIVIDEND";
 
-/** The first thing missing from a trade that is not complete. */
+/** Why the trade is incomplete or deliberately ignored. */
 export type ParsedTradeReason =
   | "trade_no_action"
   | "trade_no_symbol"

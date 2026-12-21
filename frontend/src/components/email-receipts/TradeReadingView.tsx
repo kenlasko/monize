@@ -80,12 +80,13 @@ export function TradeReadingView({ trade, fallbackDate, showReason = false, acco
     (trade.quantity === null && tradeActionMovesShares(trade.action))
   ) {
     const reasonKey = trade.reason;
+    const ignored = reasonKey === 'trade_rule_ignored';
     return (
       <div className="space-y-1 text-sm text-gray-500 dark:text-gray-400">
-        <p>{t('incomplete')}</p>
+        {!ignored && <p>{t('incomplete')}</p>}
         {showReason && reasonKey && tReason.has(reasonKey) && <p>{tReason(reasonKey)}</p>}
         {/* What the rules were tried against: the account text the email printed. */}
-        {showReason && trade.accountText && <p>{t('account', { account: trade.accountText })}</p>}
+        {(showReason || ignored) && trade.accountText && <p>{t('account', { account: trade.accountText })}</p>}
       </div>
     );
   }

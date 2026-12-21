@@ -18,6 +18,13 @@ describe('TradeReadingView', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
+  it('explains a deliberate ignore without reporting a parse failure', () => {
+    const ignored = trade({ complete: false, consistent: null, accountId: null, reason: 'trade_rule_ignored' });
+    render(<TradeReadingView trade={ignored} fallbackDate={null} showReason />);
+    expect(screen.getByText('An account rule ignores this email, so nothing was proposed.')).toBeInTheDocument();
+    expect(screen.queryByText(/could not read a complete trade/)).not.toBeInTheDocument();
+  });
+
   it('reads a sell', () => {
     render(<TradeReadingView trade={trade({ action: 'SELL' })} fallbackDate={null} />);
     expect(screen.getByText(/^Sell 75\.9878 shares of XCNS/)).toBeInTheDocument();

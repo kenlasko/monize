@@ -110,6 +110,32 @@ describe("readTradeEmail", () => {
       ],
     };
 
+    it("resolves a currency-specific ignore even if the email lacks other fields", async () => {
+      const { manager } = managerListing(["CAD"]);
+      const { trade } = await readTradeEmail(
+        manager as never,
+        USER,
+        {
+          ...byPerson,
+          accountRules: [
+            {
+              match: "RRSP",
+              currency: "CAD",
+              forwardedBy: "dan@example.com",
+              ignore: true,
+            },
+          ],
+        },
+        ["Account: RRSP", "Symbol: XCNS"],
+        "dan@example.com",
+      );
+      expect(trade).toMatchObject({
+        reason: "trade_rule_ignored",
+        accountId: null,
+        complete: false,
+      });
+    });
+
     it("keeps the forwarder through the second read that looks the currency up", async () => {
       const { manager } = managerListing(["CAD"]);
       const { trade } = await read(byPerson, manager, "sandi@example.com");

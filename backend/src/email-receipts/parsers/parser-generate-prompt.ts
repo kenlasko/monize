@@ -146,15 +146,15 @@ function buildTradePrompt(
       ? `Revise the DRAFT trade-confirmation profile for the sender domain ${domain}.`
       : `Write a trade-confirmation profile for the sender domain ${domain}.`,
     "",
-    "These emails are brokerage trade confirmations (buys, sells, cash dividends or reinvested dividends). The profile holds a trade section (and nothing for items, totals or categories); it makes each email propose ONE investment transaction to create.",
+    "These emails are brokerage trade confirmations (buys, sells, cash dividends or reinvested dividends). The profile holds a trade section (and nothing for items, totals or categories); each email that the rules accept proposes ONE investment transaction to create.",
     "Use the email_receipt_parsers tool. The loop:",
     "1. operation categories: read the language guide (the trade section) and the user's investmentAccounts (ids and currencies).",
     `2. Write the definition, then operation test with receiptIds = [${samples
       .map((s) => `"${s.receiptId}"`)
       .join(
         ", ",
-      )}]. Each email reports its trade (complete, and consistent when it states the shares, the price and the total; a cash dividend that states only its amount is complete with consistent null). Map the account text the emails print (for example RRSP) to the matching investment account id with accountRules; when two accounts share that text in different currencies (an RRSP in CAD and one in USD), give each its own rule with its currency, and add currencyMarkers when the emails name the currency only in words. If the emails print no account, use defaultAccountId and say so in your answer.`,
-    "3. Fix the definition and test again until every sample is complete (allComplete true) and none reads consistent false (allComplete does not check it). Add requireLine with a line the confirmations always hold so the profile does not read other mail from the sender.",
+      )}]. Each email reports its trade (complete, and consistent when it states the shares, the price and the total; a cash dividend that states only its amount is complete with consistent null). Map the account text the emails print (for example RRSP) to the matching investment account id with accountRules; when two accounts share that text in different currencies (an RRSP in CAD and one in USD), give each its own rule with its currency, and add currencyMarkers when the emails name the currency only in words. If the emails print no account, use defaultAccountId only when no rule names a forwarder. If you use a default account, say so in your answer.`,
+    "3. Keep existing forwardedBy addresses and ignore rules unless the person asks to change them. A trade_rule_ignored result is intentional and makes allComplete false. Check each remaining sample until it reads complete and none reads consistent false. Add requireLine with a line the confirmations always hold so the profile does not read other mail from the sender.",
     revision
       ? `4. Then operation save_draft with parserId "${revision.parserId}" and expectedRevision ${revision.revision}, so the existing draft is UPDATED. fromDomains: ["${domain}"].`
       : `4. Then operation save_draft once (a name, fromDomains ["${domain}"], the definition). It stores a DRAFT the person reviews and approves; never say it was applied.`,
