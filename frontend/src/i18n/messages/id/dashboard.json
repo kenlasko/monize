@@ -573,8 +573,8 @@
       "title": "Hero dasbor",
       "description": "Angka pembuka dan grafik di bawah sapaan: kekayaan bersih Anda, portofolio Anda, atau Otomatis untuk bergantian di antara keduanya setiap menit.",
       "show": "Tampilkan hero dasbor",
-      "maskHeadline": "Sembunyikan angka utama sampai saya mengetuknya",
-      "maskHeadlineScope": "Hanya berlaku untuk browser ini, jadi ponsel dapat menyembunyikannya sementara komputer menampilkannya.",
+      "maskHeadline": "Sembunyikan angka di awal setiap kunjungan",
+      "maskHeadlineScope": "Kekayaan bersih dan nilai portofolio terbuka dalam keadaan tersembunyi setiap kali, meskipun terakhir kali Anda menampilkannya. Ikon mata di samping angka menyembunyikan atau menampilkannya kapan saja. Hanya berlaku untuk browser ini, sehingga ponsel dapat menyembunyikannya sementara komputer menampilkannya.",
       "range": "Grafik",
       "set": "Tampilkan",
       "sets": {

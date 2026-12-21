@@ -573,8 +573,8 @@
       "title": "Dashboardkop",
       "description": "De openingscijfers en de grafiek onder de begroeting: je nettovermogen, je portefeuille of Auto om elke minuut tussen beide af te wisselen.",
       "show": "Dashboardkop tonen",
-      "maskHeadline": "Het hoofdbedrag verbergen tot ik erop tik",
-      "maskHeadlineScope": "Geldt alleen voor deze browser, zodat een telefoon het kan verbergen terwijl een computer het toont.",
+      "maskHeadline": "Bedragen bij het begin van elk bezoek verbergen",
+      "maskHeadlineScope": "Nettovermogen en portefeuillewaarde openen elke keer verborgen, ook als je ze de vorige keer hebt getoond. Het oog naast een bedrag verbergt of toont het op elk moment. Geldt alleen voor deze browser, zodat een telefoon ze kan verbergen terwijl een computer ze toont.",
       "range": "Grafiek",
       "set": "Tonen",
       "sets": {

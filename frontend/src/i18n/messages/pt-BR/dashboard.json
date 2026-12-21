@@ -573,8 +573,8 @@
       "title": "Destaque do painel",
       "description": "Os números iniciais e o gráfico abaixo da saudação: seu patrimônio líquido, sua carteira ou Auto para alternar entre os dois a cada minuto.",
       "show": "Mostrar o destaque do painel",
-      "maskHeadline": "Ocultar o valor principal até eu tocar nele",
-      "maskHeadlineScope": "Vale apenas para este navegador, para que um celular o oculte enquanto um computador o mostra.",
+      "maskHeadline": "Ocultar os valores no início de cada visita",
+      "maskHeadlineScope": "O patrimônio líquido e o valor da carteira abrem ocultos todas as vezes, mesmo que você os tenha mostrado da última vez. O olho ao lado de um valor o oculta ou mostra a qualquer momento. Vale apenas para este navegador, então um celular pode ocultá-los enquanto um computador os mostra.",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {

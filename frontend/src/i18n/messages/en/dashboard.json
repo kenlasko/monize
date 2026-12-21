@@ -573,8 +573,8 @@
       "title": "Dashboard hero",
       "description": "The opening figures and chart under the greeting: your net worth, your portfolio, or Auto to alternate between them every minute.",
       "show": "Show the dashboard hero",
-      "maskHeadline": "Hide the headline figure until I tap it",
-      "maskHeadlineScope": "Applies to this browser only, so a phone can hide it while a computer shows it.",
+      "maskHeadline": "Hide the figures at the start of every visit",
+      "maskHeadlineScope": "Net worth and the portfolio value open hidden each time, even if you showed them last time. The eye beside a figure hides or shows it at any time. Applies to this browser only, so a phone can hide them while a computer shows them.",
       "range": "Chart",
       "set": "Show",
       "sets": {

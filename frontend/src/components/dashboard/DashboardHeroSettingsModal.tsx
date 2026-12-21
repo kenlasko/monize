@@ -50,6 +50,44 @@ function HeroRow({ label, id, children }: { label: string; id: string; children:
 }
 
 /**
+ * A switch with its label beside it, and what it does under that: a bare switch
+ * says nothing about what it turns on.
+ */
+function HeroSwitch({
+  checked,
+  onChange,
+  label,
+  description,
+  descriptionId,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  description?: string;
+  descriptionId?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      {/* A tap on the text flips the switch too (the label activates it). */}
+      <label className="flex cursor-pointer items-center gap-3">
+        <ToggleSwitch
+          checked={checked}
+          onChange={onChange}
+          label={label}
+          describedBy={description ? descriptionId : undefined}
+        />
+        <span className="text-sm text-gray-700 dark:text-gray-300">{label}</span>
+      </label>
+      {description && (
+        <p id={descriptionId} className="pl-12 text-xs text-gray-500 dark:text-gray-400">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * One set's settings. On Auto both sets' rows are shown, so each group carries
  * the set's name and its own rule, and a reader can tell which chart a range
  * belongs to; with one set chosen its rows stand alone.
@@ -151,29 +189,27 @@ export function DashboardHeroSettingsModal({
       // sits under this dialog, and run before the answer lands it would
       // store the settings map without the hero's new slice.
       onBeforeClose={() => !isSaving}
-      maxWidth="2xl"
+      maxWidth="4xl"
       className="p-6"
       pushHistory
       title={t('customize.hero.title')}
       description={t('customize.hero.description')}
     >
       <div data-testid="hero-settings" className="flex flex-col gap-3">
-        <ToggleSwitch
+        <HeroSwitch
           checked={hero.enabled}
           onChange={(enabled) => setHero((prev) => ({ ...prev, enabled }))}
           label={t('customize.hero.show')}
         />
         {hero.enabled && (
           <>
-            <ToggleSwitch
+            <HeroSwitch
               checked={maskHeadline}
               onChange={setMaskHeadline}
               label={t('customize.hero.maskHeadline')}
-              describedBy="customize-hero-mask-scope"
+              description={t('customize.hero.maskHeadlineScope')}
+              descriptionId="customize-hero-mask-scope"
             />
-            <p id="customize-hero-mask-scope" className="-mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {t('customize.hero.maskHeadlineScope')}
-            </p>
             <HeroRow label={t('customize.hero.set')} id="customize-hero-set">
               <div className={SEGMENTED_TOOLBAR_GROUP_CLASS} role="group" aria-labelledby="customize-hero-set">
                 {DASHBOARD_HERO_SET_CHOICES.map((set) => (

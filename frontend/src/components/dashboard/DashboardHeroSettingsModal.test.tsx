@@ -221,15 +221,28 @@ describe('DashboardHeroSettingsModal', () => {
   describe('masking the headline figure', () => {
     beforeEach(() => {
       window.localStorage.clear();
-      useHeroMaskStore.setState({ maskHeadline: false });
+      useHeroMaskStore.setState({ maskHeadline: false, hidden: false });
     });
 
-    const maskSwitch = () => screen.getByRole('switch', { name: 'Hide the headline figure until I tap it' });
+    const maskSwitch = () => screen.getByRole('switch', { name: 'Hide the figures at the start of every visit' });
 
     it('is off by default and says it belongs to this browser', async () => {
       await renderModal();
       expect(maskSwitch()).not.toBeChecked();
       expect(maskSwitch()).toHaveAccessibleDescription(/this browser only/);
+    });
+
+    it('shows each switch\'s label beside it, and a tap on the label flips it', async () => {
+      await renderModal();
+      const label = screen.getByText('Hide the figures at the start of every visit');
+      expect(label.closest('label')).toContainElement(maskSwitch());
+      await act(async () => {
+        fireEvent.click(label);
+      });
+      expect(maskSwitch()).toBeChecked();
+      expect(screen.getByText('Show the dashboard hero').closest('label')).toContainElement(
+        screen.getByRole('switch', { name: 'Show the dashboard hero' }),
+      );
     });
 
     it('keeps the choice in this browser on Save and never sends it to the account', async () => {

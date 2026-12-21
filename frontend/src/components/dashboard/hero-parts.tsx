@@ -3,7 +3,8 @@
 import { createContext, type MouseEvent, type ReactNode, useContext, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { ArrowDownIcon, ArrowUpIcon, EyeSlashIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/20/solid';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { chartColors } from '@/lib/chart-colors';
 import { CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -123,13 +124,6 @@ export function HeroCaption({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * Whether the headline figure opens masked (the hero's `maskHeadline` setting).
- * `DashboardHero` provides it around both sets, so the portfolio value follows
- * the same setting as net worth.
- */
-export const HeroHeadlineMaskContext = createContext(false);
-
 /** What stands in the headline figure's place while it is masked. */
 export const HEADLINE_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022';
 
@@ -146,6 +140,12 @@ function tapOwnedElsewhere(event: MouseEvent<HTMLElement>): boolean {
   return control != null && event.currentTarget.contains(control);
 }
 
+/**
+ * The hero's headline figure, with the eye beside it that hides or shows it.
+ * Hidden or shown is this browser's (`useHeroMaskStore`), one flag for both
+ * sets, so hiding net worth hides the portfolio value too; a tap on the figure
+ * or its mask does what the eye does.
+ */
 export function HeroHeadline({
   negative,
   collapsed,
@@ -161,16 +161,8 @@ export function HeroHeadline({
 }) {
   const t = useTranslations('dashboard');
   const active = useContext(HeroPanelActiveContext);
-  const maskable = useContext(HeroHeadlineMaskContext);
-  // Never stored: the figure opens masked on every visit, and masks again
-  // whenever the setting is turned back on.
-  const [revealed, setRevealed] = useState(false);
-  const [prevMaskable, setPrevMaskable] = useState(maskable);
-  if (maskable !== prevMaskable) {
-    setPrevMaskable(maskable);
-    setRevealed(false);
-  }
-  const masked = maskable && !revealed;
+  const masked = useHeroMaskStore((s) => s.hidden);
+  const setHidden = useHeroMaskStore((s) => s.setHidden);
   // The header repeats the figure, so it repeats the mask too; the partial
   // marker would say something about a figure the reader has not opened.
   const offered = masked ? { ...collapsed, figure: HEADLINE_MASK, figurePartial: false } : collapsed;
@@ -178,43 +170,22 @@ export function HeroHeadline({
 
   const hideOnTap = (event: MouseEvent<HTMLElement>) => {
     if (tapOwnedElsewhere(event)) return;
-    setRevealed(false);
+    setHidden(true);
   };
 
-  let content: ReactNode = children;
-  if (masked) {
-    content = (
-      <button
-        type="button"
-        onClick={() => setRevealed(true)}
-        aria-label={t('hero.revealFigure', { name: collapsed.title })}
-        data-testid="dashboard-hero-mask"
-        className="cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-      >
-        <span aria-hidden="true">{HEADLINE_MASK}</span>
-      </button>
-    );
-  } else if (maskable) {
-    // The figure itself is the tap target, as the mask was; the button beside
-    // it, shown only on keyboard focus, is the same action for a keyboard or a
-    // screen reader. Not a button around the figure: the marker's info button
-    // sits inside it.
-    content = (
-      <span className="inline-flex items-baseline gap-2">
-        <span onClick={hideOnTap} className="cursor-pointer" data-testid="dashboard-hero-revealed">
-          {children}
-        </span>
-        <button
-          type="button"
-          onClick={() => setRevealed(false)}
-          aria-label={t('hero.hideFigure', { name: collapsed.title })}
-          className="sr-only rounded-md focus:outline-none focus-visible:not-sr-only focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          <EyeSlashIcon className="h-6 w-6" aria-hidden="true" />
-        </button>
-      </span>
-    );
-  }
+  // The figure itself is a tap target too, but the eye is the control a
+  // keyboard or a screen reader uses. Not a button around the figure: the
+  // marker's info button sits inside it.
+  const figure = masked ? (
+    <span onClick={() => setHidden(false)} className="cursor-pointer" data-testid="dashboard-hero-mask">
+      <span aria-hidden="true">{HEADLINE_MASK}</span>
+    </span>
+  ) : (
+    <span onClick={hideOnTap} className="cursor-pointer" data-testid="dashboard-hero-revealed">
+      {children}
+    </span>
+  );
+  const EyeGlyph = masked ? EyeIcon : EyeSlashIcon;
 
   return (
     <div
@@ -225,7 +196,19 @@ export function HeroHeadline({
         negative && !masked ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-50'
       }`}
     >
-      {content}
+      <span className="inline-flex items-center gap-2">
+        {figure}
+        <button
+          type="button"
+          onClick={() => setHidden(!masked)}
+          aria-label={t(masked ? 'hero.revealFigure' : 'hero.hideFigure', { name: collapsed.title })}
+          title={t(masked ? 'hero.revealFigure' : 'hero.hideFigure', { name: collapsed.title })}
+          data-testid="dashboard-hero-eye"
+          className="flex-shrink-0 rounded-md p-1 text-gray-400 transition-colors hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:text-gray-500 dark:hover:text-gray-300"
+        >
+          <EyeGlyph className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </span>
     </div>
   );
 }
