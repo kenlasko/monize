@@ -148,13 +148,16 @@ html.dark[data-ui-style='money'] {
   --ui-money-default-ring: var(--color-blue-400);
 }
 
-/* Money is a dense desktop program: the whole interface steps down an
-   eighth, the way a browser's zoom would, so every rem-based space shrinks
-   with the type. A percentage, so a reader's own larger default still
-   scales it. Breakpoints are unaffected (media queries read the initial
-   size, not this one). */
+/* Money is a dense desktop program: the whole interface steps down a
+   sixteenth, the way a browser's zoom would, so every rem-based space
+   shrinks with the type. An eighth (87.5%) read noticeably smaller than the
+   other styles (#3181); a sixteenth still keeps the register's seven columns
+   and the Common tasks pane side by side. One scale for every page, so the
+   header and the task pane do not change size on navigation. A percentage,
+   so a reader's own larger default still scales it. Breakpoints are
+   unaffected (media queries read the initial size, not this one). */
 html[data-ui-style='money'] {
-  font-size: 87.5%;
+  font-size: 93.75%;
 }
 
 /* next/font sets Inter on <body> by class; out-rank it. */

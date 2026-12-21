@@ -227,7 +227,7 @@
         "description": "粗体字、圆角色块和胶囊形控件。"
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "仿 Microsoft Money：选项卡、常用任务窗格、带网格的账簿和 Tahoma 字体。"
       }
     },

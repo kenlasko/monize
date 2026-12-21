@@ -227,7 +227,7 @@
         "description": "粗體字、圓角色塊與膠囊形控制項。"
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "仿 Microsoft Money：索引標籤、常用工作窗格、格線帳簿和 Tahoma 字型。"
       }
     },

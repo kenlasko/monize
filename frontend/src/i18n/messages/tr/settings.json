@@ -227,7 +227,7 @@
         "description": "Kalın yazı tipi, yuvarlatılmış renk blokları ve hap biçimli denetimler."
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Microsoft Money tarzı: sekmeler, sık kullanılan görevler bölmesi, ızgaralı kayıt defterleri ve Tahoma."
       }
     },

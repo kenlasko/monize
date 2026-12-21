@@ -55,6 +55,20 @@ describe('UiStyleSelector', () => {
     expect(screen.getByText(/Bold type, rounded colour blocks/)).toBeInTheDocument();
   });
 
+  it('names the Microsoft Money style "MS Money"', () => {
+    render(<UiStyleSelector value="standard" onChange={() => {}} colorTheme="default" onColorThemeChange={() => {}} />);
+    expect(screen.getByRole('radio', { name: /^MS Money/ })).toBeInTheDocument();
+  });
+
+  it('pins each preview to the top of its option, whatever the description length', () => {
+    render(<UiStyleSelector value="standard" onChange={() => {}} colorTheme="default" onColorThemeChange={() => {}} />);
+    // A button centres its content vertically by default; a column flex box
+    // packed from the start keeps the previews level across the row.
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio).toHaveClass('flex', 'flex-col', 'justify-start');
+    }
+  });
+
   it('shows the helper line', () => {
     render(<UiStyleSelector value="standard" onChange={() => {}} colorTheme="default" onColorThemeChange={() => {}} />);
     expect(
@@ -207,7 +221,7 @@ describe('UiStyleSelector', () => {
       );
 
       await act(async () => {
-        fireEvent.click(screen.getByRole('radio', { name: /^Money/ }));
+        fireEvent.click(screen.getByRole('radio', { name: /^MS Money/ }));
       });
 
       expect(onColorThemeChange).toHaveBeenCalledWith('moneyblue');
