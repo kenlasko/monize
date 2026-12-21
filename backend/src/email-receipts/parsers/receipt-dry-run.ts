@@ -105,7 +105,12 @@ export interface ReceiptDryRun {
    * transaction: `parsed`, `trace` and `match` are then the empty reading of a
    * receipt and no candidate was looked up.
    */
-  trade?: { parsed: ParsedTrade; trace: ReceiptTradeTrace };
+  trade?: {
+    parsed: ParsedTrade;
+    trace: ReceiptTradeTrace;
+    /** Who automatically forwarded the email (what the account rules were matched against), or null when none was found. */
+    autoForwardedBy: string | null;
+  };
   /**
    * Present only for a `component` profile, which is not matched to a bank
    * transaction (`match` is the empty "unmatched, considered 0" shape and no
@@ -349,7 +354,11 @@ async function dryRunTrade(
     candidates: [],
     match: { kind: "unmatched", considered: 0, attempts: [] },
     hit: undefined,
-    trade: { parsed: read.trade, trace: read.trace },
+    trade: {
+      parsed: read.trade,
+      trace: read.trace,
+      autoForwardedBy: receipt.autoForwardedBy ?? null,
+    },
   };
 }
 

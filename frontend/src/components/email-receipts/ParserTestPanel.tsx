@@ -140,6 +140,13 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
                 accounts={accounts}
                 showReason
               />
+              {result.trade.autoForwardedBy !== undefined && (
+                <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
+                  {result.trade.autoForwardedBy === null
+                    ? t('noForwarder')
+                    : t('forwardedBy', { address: result.trade.autoForwardedBy })}
+                </p>
+              )}
               {result.trade.trace && <ParserTraceList trace={result.trade.trace} />}
             </>
           ) : (

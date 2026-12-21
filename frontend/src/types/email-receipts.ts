@@ -1340,7 +1340,12 @@ export interface EmailReceiptParserTestResult {
    * Such a profile is not matched to a bank transaction, so `parsed` and
    * `match` are then empty.
    */
-  trade?: { parsed: ParsedTrade; trace?: ReceiptTradeTrace };
+  trade?: {
+    parsed: ParsedTrade;
+    trace?: ReceiptTradeTrace;
+    /** Who automatically forwarded the email, or null when none was found. Absent from a server that predates it. */
+    autoForwardedBy?: string | null;
+  };
   parsed: ParsedReceipt;
   /** Which entry and which line read each value. Absent from a server that predates it. */
   trace?: ReceiptTrace;

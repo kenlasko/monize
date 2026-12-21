@@ -324,6 +324,24 @@ describe('ParserTestPanel', () => {
     expect(screen.getByText(/Symbol: XCNS/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['sandi@example.com', 'Automatically forwarded by sandi@example.com.'],
+    [null, /No automatic forwarder was found on this email/],
+  ])('shows who forwarded a trade email, or that none was found (%s)', async (autoForwardedBy, expected) => {
+    api.test.mockResolvedValue({
+      trade: { parsed: PARSED_TRADE, autoForwardedBy },
+      parsed: PARSED_RECEIPT,
+      outcome: 'read',
+      match: { kind: 'unmatched', considered: 0, attempts: [] },
+      candidateCount: 0,
+      transaction: null,
+    });
+    await renderPanel();
+    await choose('r-1');
+    await runTest();
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
   it('names the account a trade would book to, the currency with its source and the marker that named it', async () => {
     api.test.mockResolvedValue({
       trade: {

@@ -651,6 +651,8 @@
     "receiptOption": "{subject} from {sender} ({date})",
     "button": "Test",
     "failed": "The test failed",
+    "forwardedBy": "Automatically forwarded by {address}.",
+    "noForwarder": "No automatic forwarder was found on this email, so a rule that names a forwarder cannot match it. Check the address in \"Forwarded by\" against the sender shown in the email's X-Forwarded-For header.",
     "matchHeading": "Transaction match",
     "matched": "Would link the transaction of {date} for {amount} ({payee}), found by {how}.",
     "matchKinds": {

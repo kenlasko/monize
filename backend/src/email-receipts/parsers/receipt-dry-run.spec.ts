@@ -323,6 +323,13 @@ describe("dryRunReceipt of a trade profile", () => {
       });
     });
 
+    it("reports who forwarded the email, or null when no one did", async () => {
+      expect((await test("sandi@example.com")).trade?.autoForwardedBy).toBe(
+        "sandi@example.com",
+      );
+      expect((await test(null)).trade?.autoForwardedBy).toBeNull();
+    });
+
     it("reads an email an ignore rule chooses as ignored on purpose", async () => {
       const run = await test("dan@example.com");
       expect(run.trade?.parsed).toMatchObject({
