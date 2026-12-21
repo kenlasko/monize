@@ -163,7 +163,7 @@ A **modified** badge counts the upcoming occurrences you have changed (see [Over
 
 ### Filtering
 
-**Show filters** opens the filter panel and **Hide** folds it away again. At the top of the panel, the **All**, **Bills**, and **Deposits** buttons narrow the list to one kind of schedule; below them you can search by **Name** and narrow by **Payees**, **Accounts**, and **Categories**. While the panel is folded, its header counts the filters in use and lists each one as a chip you can remove, and **Clear** removes them all.
+**Show filters** opens the filter panel and **Hide** folds it away again. At the top of the panel, the **All**, **Bills**, and **Deposits** buttons narrow the list to one kind of schedule; below them you can search by **Name** and narrow by **Payees**, **Accounts**, and **Categories**. The panel's header counts the filters in use and lists each one as a chip you can remove, and **Clear** removes them all. On a wider screen the chips sit on the header's top line, beside the **Filters** title, and stay there while the panel is open; on a phone they appear below the header while the panel is folded.
 
 ### The Bar Above the List
 
