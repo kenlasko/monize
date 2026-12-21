@@ -2,11 +2,12 @@ apiVersion: v2
 name: monize
 description: Helm chart for the Monize personal finance application (backend + frontend)
 type: application
-# version and appVersion are overwritten at release time: the release job
-# packages the chart with `--version` and `--app-version` set to the release
-# version, so the published chart and the images it pins move in lockstep.
-# appVersion "latest" here only applies to installs from a source checkout.
-version: 1.0.0
+# version is the release version: the release job's version-bump commit sets
+# it alongside the package.json files. publish-chart packages with
+# `--version` and `--app-version` set to the release version, so the published
+# chart pins the images of its own release; appVersion "latest" here only
+# applies to installs from a source checkout.
+version: 1.23.0
 appVersion: "latest"
 kubeVersion: ">=1.27.0-0"
 home: https://github.com/kenlasko/monize

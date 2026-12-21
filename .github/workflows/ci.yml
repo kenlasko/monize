@@ -1805,6 +1805,11 @@ jobs:
           cd backend  && npm version "$VERSION" --no-git-tag-version --allow-same-version && cd ..
           cd frontend && npm version "$VERSION" --no-git-tag-version --allow-same-version && cd ..
           cd desktop  && npm version "$VERSION" --no-git-tag-version --allow-same-version && cd ..
+          # The chart version moves with the release too, so helm/Chart.yaml on
+          # main names the version publish-chart pushes. appVersion stays
+          # "latest": a source-checkout install tracks the newest images.
+          sed -i -E "s/^version: .*/version: ${VERSION}/" helm/Chart.yaml
+          grep -qx "version: ${VERSION}" helm/Chart.yaml || { echo "::error::helm/Chart.yaml version was not bumped to ${VERSION}"; exit 1; }
 
       # Pushes the version bump directly to protected main. The push is
       # authenticated with RELEASE_TOKEN (admin PAT, wired in via the checkout
@@ -1815,7 +1820,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json desktop/package.json desktop/package-lock.json
+          git add backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json desktop/package.json desktop/package-lock.json helm/Chart.yaml
           git commit -m "chore: bump version to ${VERSION} [skip ci]"
           git pull --rebase
           git push
