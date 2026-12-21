@@ -73,6 +73,25 @@ describe("bill-series", () => {
     ).toBe(false);
   });
 
+  it("reads a headless series' end from its representative alone", () => {
+    const representative = mnyBill({
+      handle: 9,
+      instance: 0,
+      maxInstances: -1,
+      nextUnpaidInstance: 12,
+    });
+    const strayLater = mnyBill({
+      handle: 10,
+      instance: 5,
+      maxInstances: 12,
+      nextUnpaidInstance: 12,
+    });
+
+    expect(isFinished([representative, strayLater], representative)).toBe(
+      false,
+    );
+  });
+
   describe("lastPaidBySeries", () => {
     it("keeps each series' newest posted payment", () => {
       const result = lastPaidBySeries(

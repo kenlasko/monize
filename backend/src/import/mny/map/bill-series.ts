@@ -129,10 +129,11 @@ export function isFinished(
   instances: readonly MnyBill[],
   representative: MnyBill,
 ): boolean {
-  const head = seriesHead(instances) ?? representative;
-  const latest = seriesLatest(instances, head);
+  const head = seriesHead(instances);
+  const count = head ?? representative;
+  const limit = head === null ? representative : seriesLatest(instances, head);
   return (
-    latest.maxInstances > 0 && head.nextUnpaidInstance >= latest.maxInstances
+    limit.maxInstances > 0 && count.nextUnpaidInstance >= limit.maxInstances
   );
 }
 
