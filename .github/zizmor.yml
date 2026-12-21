@@ -22,3 +22,13 @@ rules:
     # repo sets persist-credentials: false.
     ignore:
       - ci.yml:639:9
+
+  dangerous-triggers:
+    # block-malware-comments.yml must run on issue_comment to see spam comments
+    # as they are posted. It checks out no code, runs no shell step, and reads
+    # the comment body only as a JavaScript string inside actions/github-script,
+    # never interpolating it into a command, so the untrusted-input execution
+    # this audit guards against has no path here. Its only write is deleting
+    # the matched comment (issues: write).
+    ignore:
+      - block-malware-comments.yml
