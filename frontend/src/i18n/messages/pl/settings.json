@@ -227,7 +227,7 @@
         "description": "Pogrubiony krój pisma, zaokrąglone bloki kolorów i kontrolki w kształcie pigułki."
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Na wzór Microsoft Money: karty, panel typowych zadań, rejestry z siatką i czcionka Tahoma."
       }
     },

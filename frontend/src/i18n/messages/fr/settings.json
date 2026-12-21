@@ -227,7 +227,7 @@
         "description": "Typographie en gras, blocs de couleur arrondis et contrôles en forme de pilule."
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Inspiré de Microsoft Money : onglets, volet des tâches courantes, registres quadrillés et police Tahoma."
       }
     },

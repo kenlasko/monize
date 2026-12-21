@@ -227,7 +227,7 @@
         "description": "बोल्ड टाइप, गोल रंगीन ब्लॉक और गोली के आकार के नियंत्रण।"
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Microsoft Money जैसा: टैब, सामान्य कार्यों का पैनल, ग्रिड वाले रजिस्टर और Tahoma।"
       }
     },

@@ -227,7 +227,7 @@
         "description": "Fonte em negrito, blocos de cor arredondados e controles em formato de pílula."
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Inspirado no Microsoft Money: abas, um painel de tarefas comuns, registros em grade e Tahoma."
       }
     },

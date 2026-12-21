@@ -227,7 +227,7 @@
         "description": "굵은 글꼴, 둥근 색상 블록, 알약 모양 컨트롤."
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Microsoft Money 스타일: 탭, 일반 작업 창, 격자형 거래 기록, Tahoma 글꼴."
       }
     },

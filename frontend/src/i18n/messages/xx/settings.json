@@ -227,7 +227,7 @@
         "description": "[XX-Bold type, rounded colour blocks and pill-shaped controls.-XX]"
       },
       "money": {
-        "name": "[XX-Money-XX]",
+        "name": "[XX-MS Money-XX]",
         "description": "[XX-After Microsoft Money: tabs, a common tasks pane, gridded registers and Tahoma.-XX]"
       }
     },

@@ -227,7 +227,7 @@
         "description": "Tipo de letra a negrito, blocos de cor arredondados e controlos em forma de pílula."
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Inspirado no Microsoft Money: separadores, um painel de tarefas comuns, registos em grelha e Tahoma."
       }
     },

@@ -125,6 +125,9 @@ export function UiStyleSelector({
         {UI_STYLES.map((name, index) => {
           const isSelected = name === value;
           return (
+            // A button centres its content vertically, so a shorter
+            // description would push its preview down; flex-col with
+            // justify-start pins every preview to the top of its cell.
             <button
               key={name}
               ref={(element) => {
@@ -137,7 +140,7 @@ export function UiStyleSelector({
               disabled={isSaving}
               onClick={() => handleChange(name)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`rounded-lg border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 dark:focus-visible:ring-offset-gray-900 ${
+              className={`flex flex-col justify-start rounded-lg border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 dark:focus-visible:ring-offset-gray-900 ${
                 isSelected
                   ? 'border-blue-600 ring-2 ring-blue-600 dark:border-blue-400 dark:ring-blue-400'
                   : 'border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600'

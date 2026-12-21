@@ -227,7 +227,7 @@
         "description": "太い書体、角丸のカラーブロック、ピル型のコントロール。"
       },
       "money": {
-        "name": "Money",
+        "name": "MS Money",
         "description": "Microsoft Money 風: タブ、よく使うタスクのパネル、罫線付きの記録簿、Tahoma。"
       }
     },
