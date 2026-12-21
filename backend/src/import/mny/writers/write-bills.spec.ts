@@ -119,6 +119,31 @@ describe("writeBills", () => {
     );
   });
 
+  it("carries Money's last paid date as the schedule's last posted date (issue #3167)", async () => {
+    const scheduled = repoDouble();
+
+    await writeBills(
+      managerFor(scheduled, repoDouble()),
+      "user-1",
+      input({
+        bills: [
+          bill({ lastPaidDate: "2026-07-16" }),
+          bill({ handle: 8, seriesKey: 8, name: "Never paid" }),
+        ],
+      }),
+    );
+
+    expect(scheduled.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Hydro One",
+        lastPostedDate: "2026-07-16",
+      }),
+    );
+    expect(scheduled.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Never paid", lastPostedDate: null }),
+    );
+  });
+
   it("creates an active, non-auto-posting schedule from a plain bill", async () => {
     const scheduled = repoDouble();
     const splits = repoDouble();

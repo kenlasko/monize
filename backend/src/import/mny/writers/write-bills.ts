@@ -149,6 +149,7 @@ export async function writeBills(
       nextDueDate: bill.nextDueDate,
       startDate: bill.nextDueDate,
       endDate: bill.endDate,
+      lastPostedDate: bill.lastPaidDate ?? null,
       isActive: true,
       autoPost: false,
       isSplit: bill.splits.length > 0,

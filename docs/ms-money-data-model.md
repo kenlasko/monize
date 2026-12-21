@@ -799,20 +799,47 @@ file the importer was built against.
 | `iinstNextUnpaid` | Zero-based instance Money posts next, so also the count paid |
 | `st` | Status |
 
-**`BILL` is an accumulation of instances, not a list of bills.** One row per
-occurrence, so a long history holds thousands: 1,844 rows for roughly 20 real
-bills in the file the importer was built against. Group by `hbillHead` and
-reduce each series to one representative before doing anything else.
+**`BILL` holds segments of a schedule, not a list of bills.** A long history
+holds thousands of rows: 1,844 for roughly 20 real bills in the file the
+importer was built against. Group by `hbillHead` before doing anything else.
+Within a series (measured on a real Money Plus file by the money-redux
+importer, <https://github.com/seud0nym/money-redux>, in its Money notes under
+"Scheduled bills"):
 
-**A finished series keeps its row.** Money hides a series with a set number of
-payments once the last is made, but the row stays, with `iinstNextUnpaid` equal
+- The **head** row (`hbill == hbillHead`, `iinst` 0) holds the start date and
+  `iinstNextUnpaid`, the count paid.
+- Every other row records a change from occurrence `iinst` on (a moved date, a
+  new estimate, a new frequency), and its `dt` is the date of that occurrence.
+  The **latest** row (highest `iinst`) holds the current `frq` / `cFrqInst`,
+  end markers (`cInstMax`, `dtMax`) and template (`lHtrn`).
+- **Next due (the segment rule):** the row with the greatest `iinst` not above
+  the head's `iinstNextUnpaid` dates that occurrence; advance from it by the
+  occurrences in between. It gave Money's own date for 32 of 33 bills there,
+  against 24 for projecting from the head.
+- **Last paid:** a payment is an ordinary posted `TRN` row whose `hbillHead`
+  names the series (and whose `iinst` is the occurrence it paid).
+
+`map/bill-series.ts` and `countedSchedule` in `map/map-bills.ts` read a series
+this way whenever its head carries a non-negative `iinstNextUnpaid`; the newest
+non-void payment becomes the schedule's `last_posted_date`. The earlier rule,
+"the earliest row due on or after the cut-off, else the newest", ignored the
+count. Issue #3167 reported a bill Money lists due 16 March imported due 25
+December under it, and two bills with end dates in 2045 and 2048 missing. The
+likely cause of the second, unconfirmed without the reporter's file: a row for
+an occurrence past the next unpaid one, dated beyond the 400-day horizon,
+became the representative, which is the only path that drops a series of a
+live account without a warning. A series without a head or a count (Money 2001
+and earlier, whose templates read -1) still falls back to that representative
+row.
+
+**A finished series keeps its rows.** Money hides a series with a set number of
+payments once the last is made, but the rows stay, with `iinstNextUnpaid` equal
 to `cInstMax` (a paid one-time bill: 1 and 1). Issue #3080 imported those as
-active bills; `isFinished` in `map/map-bills.ts` now drops a series whose
+active bills; `isFinished` in `map/bill-series.ts` drops a series whose
 positive `cInstMax` its `iinstNextUnpaid` has reached. A series with no limit
-carries `cInstMax` -1 and is never finished by this test. The two columns are
-read from the series' head row (`hbill == hbillHead`) when it has one, else from
-its representative, never from whichever row happens to say so: which row Money
-keeps current has not been observed on a real file.
+carries `cInstMax` -1 and is never finished by this test. The count is read
+from the head row and the limit from the latest row, as above; a series with
+no head reads both from its representative.
 
 > **Known gap.** A bounded series with payments left (12 of 12, 11 paid)
 > imports without `occurrences_remaining`, so Monize keeps scheduling it after

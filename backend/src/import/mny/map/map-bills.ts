@@ -8,13 +8,26 @@ import {
   MappedBills,
   MappedSecurities,
 } from "../model/mny-import-model";
-import { MnyFrequencyMapping, mapFrequency } from "../model/mny-model";
+import {
+  MnyFrequencyMapping,
+  billTemplateHandles,
+  mapFrequency,
+} from "../model/mny-model";
 import { mapInvestmentAction } from "../model/mny-actions";
 import {
   FrequencyType,
   calculateNextDueDate,
 } from "../../../common/recurrence";
 import { CADENCE_DAYS, inferFrequencyFromInstances } from "./bill-cadence";
+import {
+  groupBySeries,
+  isFinished,
+  lastPaidBySeries,
+  representativeOf,
+  segmentRow,
+  seriesHead,
+  seriesLatest,
+} from "./bill-series";
 import { MnyBill, MnyPayee, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning } from "../model/mny-warnings";
 import { transactionTagHandles } from "./map-classifications";
@@ -122,6 +135,8 @@ interface Context {
     { price: number; quantity: number; commission: number }
   >;
   readonly payeeNameByHandle: ReadonlyMap<number, string>;
+  /** `hbillHead` -> the newest payment's date, Money's "Last paid". */
+  readonly lastPaidBySeries: ReadonlyMap<number, string>;
   readonly warnings: MnyWarning[];
 }
 
@@ -194,91 +209,12 @@ function buildContext(input: MapBillsInput): Context {
     partnerByHandle,
     detailByHandle,
     payeeNameByHandle,
+    lastPaidBySeries: lastPaidBySeries(
+      input.transactions.transactions,
+      billTemplateHandles(input.bills.bills, input.transactions.transactions),
+    ),
     warnings: [],
   };
-}
-
-/** Groups instance rows into series; a row with no `hbillHead` is its own. */
-function groupBySeries(bills: readonly MnyBill[]): Map<number, MnyBill[]> {
-  const bySeries = new Map<number, MnyBill[]>();
-  for (const bill of bills) {
-    if (bill.handle === null) {
-      continue;
-    }
-    const key = bill.series ?? bill.handle;
-    bySeries.set(key, [...(bySeries.get(key) ?? []), bill]);
-  }
-  return bySeries;
-}
-
-/**
- * The instance that carries the series' schedule: the earliest one still due on
- * or after the cut-off, else the most recently due. A series whose instances
- * all lack a date has no schedule to import.
- */
-function representativeOf(
-  instances: readonly MnyBill[],
-  asOf: string,
-): MnyBill | null {
-  const dated = instances
-    .filter((bill) => bill.nextDue !== null)
-    .sort((a, b) =>
-      (a.nextDue as string) < (b.nextDue as string)
-        ? -1
-        : a.nextDue === b.nextDue
-          ? 0
-          : 1,
-    );
-  if (dated.length === 0) {
-    return null;
-  }
-  return (
-    dated.find((bill) => (bill.nextDue as string) >= asOf) ??
-    dated[dated.length - 1]
-  );
-}
-
-/**
- * The row whose limit and payment count speak for the whole series: its head
- * (`hbill == hbillHead`) when the series has one, else the representative.
- *
- * A series can hold many rows, and an older copy of the series' state is not
- * the authority on it. The head is the row the others point at, so a finished
- * head ends the series even when its latest-dated row still reads 11 of 12,
- * and an unbounded head keeps it running whatever a stray row claims. Which
- * row Money keeps current has not been observed on a real file (issue #3080),
- * so the representative only answers for a series with no head row.
- */
-function seriesAuthority(
-  instances: readonly MnyBill[],
-  representative: MnyBill,
-): MnyBill {
-  return (
-    instances.find(
-      (bill) => bill.series !== null && bill.handle === bill.series,
-    ) ?? representative
-  );
-}
-
-/**
- * Whether a bounded series has posted every instance it runs for.
- *
- * Money hides a series with a set number of payments once the last one is
- * made, but keeps its `BILL` row: `iinstNextUnpaid` (zero-based, so also the
- * count paid) has reached `cInstMax`. Issue #3080 imported those as active
- * bills. A series with no limit carries `cInstMax` -1, and a file without the
- * columns reads 0 and -1, so only a positive limit can end a series here. The
- * answer is read from `seriesAuthority`, never from any row that says so.
- */
-export function isFinished(
-  instances: readonly MnyBill[],
-  representative: MnyBill,
-): boolean {
-  const authority = seriesAuthority(instances, representative);
-  return (
-    authority.maxInstances > 0 &&
-    authority.nextUnpaidInstance >= authority.maxInstances
-  );
 }
 
 /**
@@ -325,24 +261,57 @@ function isActive(
  * unchanged hands Monize a schedule that is months overdue on arrival, so the
  * bill lands looking like a backlog rather than a schedule. Rolling is bounded:
  * a daily series twenty years stale would otherwise iterate for ever.
+ *
+ * `anchorDay` is the day of month the series falls on, so a 31st clamped onto
+ * a short month returns to the 31st; without it the clamped day sticks.
  */
 export function rollForward(
   due: string,
   frequency: FrequencyType,
   asOf: string,
+  anchorDay?: number,
 ): string {
   if (frequency === "ONCE") {
     return due;
   }
   let next = due;
   for (let step = 0; step < MAX_ROLL_STEPS && next < asOf; step += 1) {
-    const advanced = calculateNextDueDate(next, frequency);
+    const advanced = calculateNextDueDate(next, frequency, anchorDay);
     if (advanced <= next) {
       return next;
     }
     next = advanced;
   }
   return next;
+}
+
+/**
+ * The date `steps` occurrences after `due`, kept on `due`'s day of month (the
+ * segment rule, `bill-series.ts`). Null past `MAX_ROLL_STEPS` or for a
+ * one-off asked to recur.
+ */
+export function advanceOccurrences(
+  due: string,
+  frequency: FrequencyType,
+  steps: number,
+): string | null {
+  if (steps > MAX_ROLL_STEPS || (frequency === "ONCE" && steps > 0)) {
+    return null;
+  }
+  const anchorDay = dayOfMonth(due);
+  let next = due;
+  for (let step = 0; step < steps; step += 1) {
+    const advanced = calculateNextDueDate(next, frequency, anchorDay);
+    if (advanced <= next) {
+      return null;
+    }
+    next = advanced;
+  }
+  return next;
+}
+
+function dayOfMonth(date: string): number {
+  return Number(date.slice(8, 10));
 }
 
 /** Enough to roll a daily series through a decade, and no further. */
@@ -485,6 +454,63 @@ export function resolveSeriesFrequency(
   return { frequency: observed, approximate: false };
 }
 
+interface SeriesSchedule {
+  readonly row: MnyBill;
+  readonly mapping: MnyFrequencyMapping | null;
+  readonly anchorDay: number | undefined; // the series' own day of month
+}
+
+/**
+ * A series read as Money reads it when its head counts the paid occurrences
+ * (`bill-series.ts`): the head's handle, the latest row's settings, and the
+ * segment rule's next due date. Null when the file does not say; the caller
+ * then falls back to the representative row, as Money 2001 and earlier do.
+ */
+function countedSchedule(instances: readonly MnyBill[]): SeriesSchedule | null {
+  const head = seriesHead(instances);
+  if (head === null || head.nextUnpaidInstance < 0) {
+    return null;
+  }
+  const segment = segmentRow(instances, head.nextUnpaidInstance);
+  if (segment === null) {
+    return null;
+  }
+  const latest = seriesLatest(instances, head);
+  const mapping = resolveSeriesFrequency(latest, instances);
+  // The segment steps at the series' resolved cadence (the dates outrank the
+  // code, issue #1150) unless a later row changed the code: then the segment
+  // still runs at its own until that row.
+  const sameCode =
+    segment.frequency === latest.frequency &&
+    segment.occurrencesPerUnit === latest.occurrencesPerUnit;
+  const step = sameCode
+    ? mapping
+    : (mapFrequency(segment.frequency, segment.occurrencesPerUnit) ?? mapping);
+  const due =
+    step === null
+      ? null
+      : advanceOccurrences(
+          segment.nextDue as string,
+          step.frequency,
+          head.nextUnpaidInstance - segment.instance,
+        );
+  if (due === null) {
+    return null;
+  }
+  return {
+    row: {
+      ...latest,
+      handle: head.handle,
+      series: head.series,
+      templateTransaction:
+        latest.templateTransaction ?? head.templateTransaction,
+      nextDue: due,
+    },
+    mapping,
+    anchorDay: dayOfMonth(segment.nextDue as string),
+  };
+}
+
 /** A series the user's account selection left out, as opposed to a bad row. */
 const EXCLUDED = "excluded";
 
@@ -492,6 +518,7 @@ function mapOne(
   representative: MnyBill,
   mapping: MnyFrequencyMapping | null,
   context: Context,
+  anchorDay?: number,
 ): MappedBill | typeof EXCLUDED | null {
   const handle = representative.handle as number;
   const templateHandle = representative.templateTransaction;
@@ -597,8 +624,11 @@ function mapOne(
       representative.nextDue as string,
       mapping.frequency,
       context.input.asOf,
+      anchorDay,
     ),
     endDate: representative.endsOn,
+    lastPaidDate:
+      context.lastPaidBySeries.get(representative.series ?? handle) ?? null,
     description: template.memo,
     isTransfer: transferAccountKey !== null,
     transferAccountKey,
@@ -689,11 +719,16 @@ export function mapBills(input: MapBillsInput): MappedBills {
     if (isFinished(instances, representative)) {
       continue;
     }
-    const mapping = resolveSeriesFrequency(representative, instances);
-    if (!isActive(representative, anchor, mapping)) {
+    const schedule = countedSchedule(instances) ?? {
+      row: representative,
+      mapping: resolveSeriesFrequency(representative, instances),
+      anchorDay: undefined,
+    };
+    const { row, mapping } = schedule;
+    if (!isActive(row, anchor, mapping)) {
       continue;
     }
-    const bill = mapOne(representative, mapping, context);
+    const bill = mapOne(row, mapping, context, schedule.anchorDay);
     if (bill === null) {
       skipped += 1;
       continue;
@@ -702,8 +737,8 @@ export function mapBills(input: MapBillsInput): MappedBills {
       continue;
     }
     mapped.push(bill);
-    if (representative.templateTransaction !== null) {
-      templateByBillHandle.set(bill.handle, representative.templateTransaction);
+    if (row.templateTransaction !== null) {
+      templateByBillHandle.set(bill.handle, row.templateTransaction);
     }
   }
 

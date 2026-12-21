@@ -552,6 +552,315 @@ describe("mapBills", () => {
     });
   });
 
+  describe("series whose head counts the payments (issue #3167)", () => {
+    const ISSUE_AS_OF = "2026-12-20";
+
+    /**
+     * The reporter's City of Toronto bill: every four months, Money lists it
+     * due 2027-03-16 and last paid 2026-11-16; it imported due 2026-12-25 with
+     * no last paid date. The reporter's rows are not known; this layout
+     * reproduces the symptom: the head started the series on the 25th, a
+     * later row moved it to the 16th from occurrence 7, and a row for a later
+     * occurrence sits past the next unpaid one, where "the earliest row on or
+     * after the cut-off" picked it up.
+     */
+    function cityOfToronto(
+      overrides: Partial<MapBillsInput> = {},
+      latestTemplate = 500,
+    ) {
+      const everyFourMonths = { frequency: 5, occurrencesPerUnit: 3 };
+      return mapBills(
+        input({
+          asOf: ISSUE_AS_OF,
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 40,
+                series: 40,
+                instance: 0,
+                nextDue: "2018-12-25",
+                maxInstances: -1,
+                nextUnpaidInstance: 25,
+                templateTransaction: 500,
+                ...everyFourMonths,
+              }),
+              mnyBill({
+                handle: 41,
+                series: 40,
+                instance: 7,
+                nextDue: "2021-03-16",
+                maxInstances: -1,
+                templateTransaction: 500,
+                ...everyFourMonths,
+              }),
+              mnyBill({
+                handle: 42,
+                series: 40,
+                instance: 26,
+                nextDue: "2027-07-25",
+                maxInstances: -1,
+                templateTransaction: latestTemplate,
+                ...everyFourMonths,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [
+              template({ handle: 500, account: 1, amount: -77 }),
+              mnyTransaction({
+                handle: 601,
+                account: 1,
+                amount: -77,
+                billSeries: 40,
+                date: "2026-07-16",
+              }),
+              mnyTransaction({
+                handle: 602,
+                account: 1,
+                amount: -77,
+                billSeries: 40,
+                date: "2026-11-16",
+              }),
+            ],
+          }),
+          ...overrides,
+        }),
+      );
+    }
+
+    it("dates the next unpaid occurrence from the row whose segment it falls in", () => {
+      const result = cityOfToronto();
+
+      expect(result.bills).toHaveLength(1);
+      expect(result.bills[0]).toMatchObject({
+        handle: 40,
+        seriesKey: 40,
+        frequency: "EVERY4MONTHS",
+        nextDueDate: "2027-03-16",
+        lastPaidDate: "2026-11-16",
+      });
+    });
+
+    it("counts a posting a bill row points at as a payment, as the register does", () => {
+      // `lHtrn` can name an entered bill's own posting (`frq = -1`), which the
+      // transaction importer keeps; it is a payment, not a template.
+      const result = cityOfToronto({}, 602);
+
+      expect(result.bills[0].lastPaidDate).toBe("2026-11-16");
+    });
+
+    it("has no last paid date for a series nothing was paid against", () => {
+      const result = cityOfToronto({
+        transactions: transactionData({
+          transactions: [template({ handle: 500, account: 1, amount: -77 })],
+        }),
+      });
+
+      expect(result.bills[0].lastPaidDate).toBeNull();
+    });
+
+    it("keeps a series with a distant end whose later row sits past the horizon", () => {
+      // The likely cause of the reporter's two lost end-dated bills, not
+      // confirmed without their file: a row for an occurrence beyond the next
+      // unpaid one, dated more than BILL_FUTURE_HORIZON_DAYS out, became the
+      // representative, and the series was dropped as "implausibly far out"
+      // with no warning.
+      const result = mapBills(
+        input({
+          asOf: ISSUE_AS_OF,
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 60,
+                series: 60,
+                instance: 0,
+                nextDue: "2020-01-10",
+                maxInstances: -1,
+                nextUnpaidInstance: 84,
+                templateTransaction: 500,
+              }),
+              mnyBill({
+                handle: 61,
+                series: 60,
+                instance: 100,
+                nextDue: "2028-05-10",
+                endsOn: "2045-06-10",
+                maxInstances: -1,
+                templateTransaction: 500,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills).toHaveLength(1);
+      expect(result.bills[0]).toMatchObject({
+        handle: 60,
+        nextDueDate: "2027-01-10",
+        endDate: "2045-06-10",
+      });
+    });
+
+    it("ends a series on the latest row's limit against the head's count", () => {
+      const result = mapBills(
+        input({
+          asOf: ISSUE_AS_OF,
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 70,
+                series: 70,
+                instance: 0,
+                nextDue: "2026-01-05",
+                maxInstances: -1,
+                nextUnpaidInstance: 12,
+                templateTransaction: 500,
+              }),
+              mnyBill({
+                handle: 71,
+                series: 70,
+                instance: 6,
+                nextDue: "2026-07-05",
+                maxInstances: 12,
+                templateTransaction: 500,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills).toEqual([]);
+    });
+
+    it("advances an earlier segment at its own cadence when a later row changed it", () => {
+      // Weekly until occurrence 10, monthly from there: occurrence 4 is four
+      // weeks after the head, while the schedule imports monthly.
+      const result = mapBills(
+        input({
+          asOf: "2026-11-20",
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 90,
+                series: 90,
+                instance: 0,
+                frequency: 2,
+                nextDue: "2026-11-02",
+                maxInstances: -1,
+                nextUnpaidInstance: 4,
+                templateTransaction: 500,
+              }),
+              mnyBill({
+                handle: 91,
+                series: 90,
+                instance: 10,
+                frequency: 3,
+                nextDue: "2027-01-15",
+                maxInstances: -1,
+                templateTransaction: 500,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills[0]).toMatchObject({
+        frequency: "MONTHLY",
+        nextDueDate: "2026-11-30",
+      });
+    });
+
+    it("advances a one-cadence series at the cadence its dates show, not its code (issue #1150)", () => {
+      // The code reads every two months; the rows sit a year apart, so the
+      // schedule is yearly and occurrence 3 is a year after occurrence 2.
+      const everyTwoMonths = { frequency: 3, occurrencesPerUnit: 0.5 };
+      const result = mapBills(
+        input({
+          asOf: "2026-02-01",
+          bills: billData({
+            bills: [
+              mnyBill({
+                handle: 95,
+                series: 95,
+                instance: 0,
+                nextDue: "2023-03-10",
+                maxInstances: -1,
+                nextUnpaidInstance: 3,
+                templateTransaction: 500,
+                ...everyTwoMonths,
+              }),
+              mnyBill({
+                handle: 96,
+                series: 95,
+                instance: 1,
+                nextDue: "2024-03-10",
+                maxInstances: -1,
+                templateTransaction: 500,
+                ...everyTwoMonths,
+              }),
+              mnyBill({
+                handle: 97,
+                series: 95,
+                instance: 2,
+                nextDue: "2025-03-10",
+                maxInstances: -1,
+                templateTransaction: 500,
+                ...everyTwoMonths,
+              }),
+            ],
+          }),
+          transactions: transactionData({
+            transactions: [template({ handle: 500, account: 1 })],
+          }),
+        }),
+      );
+
+      expect(result.bills[0]).toMatchObject({
+        frequency: "YEARLY",
+        nextDueDate: "2026-03-10",
+      });
+    });
+
+    it("keeps a month-end series on its own day through short months", () => {
+      const monthEnd = (nextUnpaidInstance: number, asOf: string) =>
+        mapBills(
+          input({
+            asOf,
+            bills: billData({
+              bills: [
+                mnyBill({
+                  handle: 80,
+                  series: 80,
+                  instance: 0,
+                  nextDue: "2026-01-31",
+                  maxInstances: -1,
+                  nextUnpaidInstance,
+                  templateTransaction: 500,
+                }),
+              ],
+            }),
+            transactions: transactionData({
+              transactions: [template({ handle: 500, account: 1 })],
+            }),
+          }),
+        ).bills[0].nextDueDate;
+
+      // Advanced to the next unpaid occurrence: Jan 31 -> Feb 28 -> Mar 31.
+      expect(monthEnd(2, "2026-03-01")).toBe("2026-03-31");
+      // Then rolled to the cut-off from a clamped February, still on the 31st.
+      expect(monthEnd(1, "2026-07-15")).toBe("2026-07-31");
+    });
+  });
+
   describe("template resolution", () => {
     it("maps a plain bill from its template transaction", () => {
       const result = mapBills(
