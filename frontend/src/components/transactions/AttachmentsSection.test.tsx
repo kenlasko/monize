@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
+import { mockObjectUrls } from '@/test/mock-object-urls';
 import toast from 'react-hot-toast';
 import { AttachmentsSection } from './AttachmentsSection';
 import { attachmentsApi } from '@/lib/attachments';
@@ -472,6 +473,8 @@ describe('AttachmentsSection', () => {
   });
 
   describe('staged mode', () => {
+    beforeEach(mockObjectUrls);
+
     function renderStaged(files: StagedAttachment[], onChange = vi.fn()) {
       render(
         <AttachmentsSection stagedFiles={files} onStagedFilesChange={onChange} />,
