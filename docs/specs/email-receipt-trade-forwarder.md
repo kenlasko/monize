@@ -65,7 +65,10 @@ A profile whose rules hold no `forwardedBy` and no `ignore` behaves as it did.
    the old behaviour: the default serves an email that prints no account text,
    or a profile with no rules.
 6. **The header must be for this mailbox.** A header counts only when its last
-   address is the mailbox's own login (`autoForwarderOf`). Of several such
+   address is the mailbox's own login (`autoForwarderOf`). A login with no `@`
+   (Gmail accepts `monizemorley` for `monizemorley@gmail.com`) is only a name, so
+   it is compared with the part of the header's address before the `@`; a login
+   that is a whole address must match the whole address. Of several such
    headers the topmost names the forwarder. A header for another mailbox, no
    header, or a first part that is no address gives no forwarder. **A header
    that lists more than two addresses** (the email went from one person's Gmail
@@ -215,8 +218,8 @@ extra one first.
 - **An ignored copy with no partner.** If the other person's forwarding stops,
   their copies never arrive and the ignored copies are not matched to anything:
   nothing alerts you that the trade is not proposed anywhere (example 13).
-- **Mailbox spelling.** The header must end with the mailbox's login exactly
-  (after lower-casing). A Gmail spelling with dots, a `+` part or `googlemail.com`
+- **Mailbox spelling.** The header must end with the mailbox's login (after
+  lower-casing; a login with no `@` is compared by the part before the `@`). A Gmail spelling with dots, a `+` part or `googlemail.com`
   gives no forwarder, and so no account. That is safe, but nothing says why.
 - **The word "Forwarded by" has two meanings.** The email details use the label
   for an email someone forwarded by hand (`forwarded_by`), and, when there is
@@ -288,7 +291,7 @@ These go beyond the four choices above and are for the maintainer to confirm:
 
 | Layer | What |
 |---|---|
-| Header (`auto-forwarder.spec.ts`, `mail-text.util.spec.ts`) | The first address of a header ending with the mailbox; a header with more than two addresses gives null and a later header is not read; a header for another mailbox is passed over; no header, the mailbox alone, a first part that is no address, an address over the bound, a login that is no address, and no mailbox give null; a folded header out of a raw message |
+| Header (`auto-forwarder.spec.ts`, `mail-text.util.spec.ts`) | The first address of a header ending with the mailbox; a login with no `@` matches by the part before the `@`, and not a different name or a different whole address; a header with more than two addresses gives null and a later header is not read; a header for another mailbox is passed over; no header, the mailbox alone, a first part that is no address, an address over the bound, a login that is no address, and no mailbox give null; a folded header out of a raw message |
 | Account choice (`parse-trade.spec.ts`, `trade-reading.spec.ts`) | Examples 1 to 5 by forwarder; another person's rule skipped before its currency; no default account once any rule names a forwarder, and the default kept when none does; the forwarder kept through the second read that looks the currency up; an ignore rule reads as ignored without any other field; the same nickname in both copies, one account and one ignore |
 | Validator (`parse-trade.spec.ts`) | `forwardedBy` kept in lower case; an ignore rule without an account; a malformed forwarder, an account with ignore, `ignore: false`, neither account nor ignore, and an ignore rule without a forwarder are refused with their codes |
 | Test, preview and dry run (`receipt-dry-run.spec.ts`, `email-receipt-parser-preview.service.spec.ts`, `email-receipt-parser-tools.service.spec.ts`) | The stored forwarder reaches the account rules; the preview outcome `trade_rule_ignored`; the assistant's test tool reads the forwarder |

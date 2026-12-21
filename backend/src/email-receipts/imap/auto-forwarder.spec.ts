@@ -13,6 +13,42 @@ describe("autoForwarderOf", () => {
     ).toBe("sandi@example.com");
   });
 
+  it("matches a login with no domain by the part before the @", () => {
+    expect(
+      autoForwarderOf(
+        ["sandi@example.com monizemorley@gmail.com"],
+        "monizemorley",
+      ),
+    ).toBe("sandi@example.com");
+    expect(
+      autoForwarderOf(
+        ["sandi@example.com MonizeMorley@gmail.com"],
+        " MonizeMorley ",
+      ),
+    ).toBe("sandi@example.com");
+  });
+
+  it("does not match a login with no domain to a different name", () => {
+    expect(
+      autoForwarderOf(
+        ["sandi@example.com monizemorley2@gmail.com"],
+        "monizemorley",
+      ),
+    ).toBeNull();
+    expect(
+      autoForwarderOf(["sandi@example.com xmonizemorley@gmail.com"], "morley"),
+    ).toBeNull();
+  });
+
+  it("still needs the whole address when the login has a domain", () => {
+    expect(
+      autoForwarderOf(
+        ["sandi@example.com monizemorley@gmail.com"],
+        "monizemorley@example.org",
+      ),
+    ).toBeNull();
+  });
+
   it("names no one when a header lists more than two addresses", () => {
     expect(
       autoForwarderOf(
