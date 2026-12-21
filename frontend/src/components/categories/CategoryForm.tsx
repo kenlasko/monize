@@ -325,7 +325,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           {...register('name')}
         />
 
-        <div>
+        <div {...tourAnchor(TOUR_ANCHORS.categoryAbbreviation)}>
           <Input
             label={t('form.abbreviationLabel')}
             maxLength={20}

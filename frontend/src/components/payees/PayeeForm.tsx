@@ -45,6 +45,7 @@ import {
   parseAbbreviationList,
   refusalMessage,
 } from '@/lib/payee-abbreviations';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 /**
  * Exported so the validation rules can be tested directly: `PayeeForm.test.tsx`
@@ -688,7 +689,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
       />
       </div>
 
-      <div>
+      <div {...tourAnchor(TOUR_ANCHORS.payeeAbbreviations)}>
         <Input
           label={t('form.abbreviationsLabel')}
           placeholder={t('form.abbreviationsPlaceholder')}
@@ -705,7 +706,12 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
         <PayeeAliasManager onPendingAliasesChange={(aliases) => { pendingAliasesRef.current = aliases; }} />
       )}
 
-      <FormActions onCancel={onCancel} submitLabel={payee ? t('form.submitUpdate') : t('form.submitCreate')} isSubmitting={isSubmitting} />
+      <FormActions
+        onCancel={onCancel}
+        submitLabel={payee ? t('form.submitUpdate') : t('form.submitCreate')}
+        isSubmitting={isSubmitting}
+        anchorProps={tourAnchor(TOUR_ANCHORS.payeeFormActions)}
+      />
     </form>
   );
 }

@@ -30,6 +30,7 @@ import { useAuthStore } from '@/store/authStore';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
 import Link from 'next/link';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger('Settings');
 
@@ -418,7 +419,11 @@ function OwnerSettingsView() {
             )}
 
             {!isDemoMode && (
-              <div id="payee-lookup" className="scroll-mt-32 lg:scroll-mt-22">
+              <div
+                id="payee-lookup"
+                className="scroll-mt-32 lg:scroll-mt-22"
+                {...tourAnchor(TOUR_ANCHORS.settingsPayeeLookup)}
+              >
                 <PayeeLookupSection />
               </div>
             )}

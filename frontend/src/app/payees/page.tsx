@@ -41,6 +41,7 @@ import { useHighlightParam } from '@/hooks/useHighlightTarget';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
 import { searchIncludes } from '@/lib/helpers/search-match';
 import { parsePayeeListState, payeeListQuery, rememberPayeeListQuery } from '@/lib/payeeListUrl';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger('Payees');
 
@@ -388,7 +389,9 @@ function PayeesContent() {
                   },
                 ]}
               />
-              <Button onClick={openCreate}>{t('page.newPayee')}</Button>
+              <Button onClick={openCreate} {...tourAnchor(TOUR_ANCHORS.payeesNewButton)}>
+                {t('page.newPayee')}
+              </Button>
             </>
           }
         />

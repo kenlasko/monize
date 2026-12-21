@@ -138,11 +138,12 @@
       "steps": {
         "welcome": {
           "title": "[XX-Getting the most out of Monize-XX]",
-          "body": "[XX-These tips cover features and shortcuts that are easy to miss but save a lot of time. Where a tip has more to it, a link opens its guide or its own tour. Following a link ends this tour, and you can take it again from **Settings > Guided Tours**.-XX]"
+          "body": "[XX-This tour takes you to features and shortcuts that are easy to miss but save a lot of time, and lets you try each one. Nothing you type is saved unless you save it yourself. Where a tip has more to it, a link opens its guide or its own tour. Following a link ends this tour, and you can take it again from **Settings > Guided Tours**.-XX]"
         },
         "payeeLookup": {
           "title": "[XX-Fill in payee details for you-XX]",
-          "body": "[XX-**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. Turn it on in **Settings > Payee Lookup** with your own Google Places API key: Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.-XX]",
+          "body": "[XX-**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. This is where you turn it on: choose **Set up** under Google Places, enter your own Google Places API key, and switch on **Use Google Places for payee lookups**. Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.-XX]",
+          "fallbackBody": "[XX-**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. Turn it on in **Settings > Payee Lookup** with your own Google Places API key: Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.-XX]",
           "links": {
             "setup": "[XX-Set up Google Places-XX]"
           }
@@ -155,27 +156,58 @@
             "deliveriesTour": "[XX-Take the Package Deliveries tour-XX]"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "[XX-Short codes for payees and categories-XX]",
-          "body": "[XX-Give a payee or a category an **abbreviation**, for example **hd** for Home Depot. Type it in the Payee or Category field and that entry is listed first, so **Enter** picks it. In Quick Add, **84.37 hd** is $84.37 at Home Depot. Add abbreviations on the payee or category form.-XX]",
+          "body": "[XX-A payee or a category can have an **abbreviation**, a short code that picks it as you type. Click **New Payee** to see where a payee's codes go.-XX]"
+        },
+        "payeeAbbreviations": {
+          "title": "[XX-A payee's abbreviations-XX]",
+          "body": "[XX-Type the payee's short codes here, up to ten, separated by commas: for example **hd** for Home Depot. Type one in the Payee field of a transaction and that payee is listed first, so **Enter** picks it. In Quick Add, **84.37 hd** is $84.37 at Home Depot. Try one now; nothing is saved unless you save the payee.-XX]",
           "links": {
             "guide": "[XX-Read about abbreviations-XX]"
           }
         },
+        "closePayee": {
+          "title": "[XX-Close the form to continue-XX]",
+          "body": "[XX-Close the payee form with **Cancel**, or save the payee, and the tour will move on. If Monize asks about unsaved changes, choose **Discard** to leave without saving.-XX]"
+        },
+        "openCategory": {
+          "title": "[XX-Categories take a code too-XX]",
+          "body": "[XX-Click **New Category** to see where a category's abbreviation goes.-XX]"
+        },
+        "categoryAbbreviation": {
+          "title": "[XX-A category's abbreviation-XX]",
+          "body": "[XX-A category takes one short code, for example **gr** for Groceries. Type it in the Category field of a transaction and that category is listed first. Each code names one payee or one category, never both.-XX]"
+        },
+        "closeCategory": {
+          "title": "[XX-Close the form to continue-XX]",
+          "body": "[XX-Close the category form with **Cancel**, or save the category, and the tour will move on. If Monize asks about unsaved changes, choose **Discard** to leave without saving.-XX]"
+        },
+        "openTransaction": {
+          "title": "[XX-Try it in a transaction-XX]",
+          "body": "[XX-The next tips are about entering transactions. Click **New Transaction** to open the form. You can close it without saving.-XX]"
+        },
         "typedDates": {
           "title": "[XX-Type a date the way you say it-XX]",
-          "body": "[XX-You do not have to type a date in your date format. Type **Feb 4** or **4 feb** in any date field and it changes to your format when you leave the field. A missing year, or a missing month when you type only a day, comes from the date already in the field, or from today when the field is empty.-XX]"
+          "body": "[XX-You do not have to type a date in your date format. Select the **Date** field, type **Apr 5** and press **Tab**: the date changes to your format when you leave the field. **5 apr** works too. A missing year comes from the date already in the field, or from today when the field is empty.-XX]",
+          "fallbackBody": "[XX-You do not have to type a date in your date format. Type **Apr 5** or **5 apr** in any date field and it changes to your format when you leave the field. A missing year, or a missing month when you type only a day, comes from the date already in the field, or from today when the field is empty.-XX]"
         },
         "dateKeys": {
           "title": "[XX-One key for common dates-XX]",
-          "body": "[XX-In a date field, press **T** for today, **M** or **H** for the first or last day of the month, and **Y** or **R** for the first or last day of the year. **+** and **-** move one day, and **Page Up** and **Page Down** move one month.-XX]",
+          "body": "[XX-Select the **Date** field again and press **T** for today. Then try **M** or **H** for the first or last day of the month, and **Y** or **R** for the first or last day of the year. **+** and **-** move one day, and **Page Up** and **Page Down** move one month.-XX]",
+          "fallbackBody": "[XX-In a date field, press **T** for today, **M** or **H** for the first or last day of the month, and **Y** or **R** for the first or last day of the year. **+** and **-** move one day, and **Page Up** and **Page Down** move one month.-XX]",
           "links": {
             "guide": "[XX-See all date shortcuts-XX]"
           }
         },
         "fasterEntry": {
           "title": "[XX-Fill a transaction from your history-XX]",
-          "body": "[XX-In a new transaction, the **clock button** beside the Payee field lists your recent transactions. Choose one to copy its payee, category, amount and tags. When you pick a payee, its usual category is filled in. The **calculator button** beside the Amount works out a total for you, for example **12.50+8.25**.-XX]"
+          "body": "[XX-The **clock button** beside the Payee field lists your recent transactions. Choose one to copy its payee, category, amount and tags. When you pick a payee, its usual category is filled in. The **calculator button** beside the Amount, just below, works out a total for you: try **12.50+8.25**.-XX]",
+          "fallbackBody": "[XX-In a new transaction, the **clock button** beside the Payee field lists your recent transactions. Choose one to copy its payee, category, amount and tags. When you pick a payee, its usual category is filled in. The **calculator button** beside the Amount works out a total for you, for example **12.50+8.25**.-XX]"
+        },
+        "closeTransaction": {
+          "title": "[XX-Close the form to continue-XX]",
+          "body": "[XX-Close the transaction form with **Cancel**, or save it, and the tour will move on. If Monize asks about unsaved changes, choose **Discard** to leave without saving.-XX]"
         },
         "quickAdd": {
           "title": "[XX-Record a transaction in one line-XX]",
@@ -186,7 +218,7 @@
         },
         "rules": {
           "title": "[XX-Let rules do the sorting-XX]",
-          "body": "[XX-A **rule** fills in the category, payee, description or tags of each transaction you create or import that matches its conditions. Open **Tools > Rules** to make one, test it on your existing transactions, and run it on them.-XX]",
+          "body": "[XX-This is **Tools > Rules**. A **rule** fills in the category, payee, description or tags of each transaction you create or import that matches its conditions. Choose **Create rule** to make one, test it on your existing transactions, and run it on them.-XX]",
           "links": {
             "guide": "[XX-Read about rules-XX]"
           }

@@ -3,6 +3,7 @@ import { GETTING_THE_MOST_TOUR } from './getting-the-most';
 import { ALL_TOURS, getTourById } from '../registry';
 import { groupToursByArea } from '../catalog';
 import { DOCS_LINKS } from '@/lib/docs-links';
+import { TOUR_ANCHORS } from '../anchors';
 import enTours from '@/i18n/messages/en/tours.json';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,15 +25,22 @@ describe('getting the most out of Monize tour', () => {
     expect(intro?.tours.slice(0, 2).map((t) => t.id)).toEqual(['intro/basics', tour.id]);
   });
 
-  it('covers the tips the issue asked for, in order', () => {
+  it('covers the tips, in order', () => {
     expect(tour.steps.map((s) => s.id)).toEqual([
       'welcome',
       'payeeLookup',
       'emailReceipts',
-      'abbreviations',
+      'openPayee',
+      'payeeAbbreviations',
+      'closePayee',
+      'openCategory',
+      'categoryAbbreviation',
+      'closeCategory',
+      'openTransaction',
       'typedDates',
       'dateKeys',
       'fasterEntry',
+      'closeTransaction',
       'quickAdd',
       'rules',
       'undo',
@@ -46,10 +54,93 @@ describe('getting the most out of Monize tour', () => {
     expect(copy.done.body).toContain('Settings > Guided Tours');
   });
 
-  it('is all route-agnostic centered cards, so it never navigates', () => {
-    for (const s of tour.steps) {
-      expect(s.route).toBeUndefined();
-      expect(s.anchorId).toBeNull();
+  it('takes the reader to each place a tip is about', () => {
+    expect(step('payeeLookup')).toMatchObject({
+      route: '/settings',
+      anchorId: TOUR_ANCHORS.settingsPayeeLookup,
+      allowInteraction: true,
+    });
+    expect(step('openPayee')).toMatchObject({
+      route: '/payees',
+      anchorId: TOUR_ANCHORS.payeesNewButton,
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.payeeAbbreviations },
+    });
+    expect(step('payeeAbbreviations')).toMatchObject({
+      anchorId: TOUR_ANCHORS.payeeAbbreviations,
+      allowInteraction: true,
+    });
+    expect(step('closePayee')?.advance).toEqual({
+      type: 'disappear',
+      anchorId: TOUR_ANCHORS.payeeAbbreviations,
+    });
+    expect(step('openCategory')).toMatchObject({
+      route: '/categories',
+      anchorId: TOUR_ANCHORS.categoriesNewButton,
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.categoryAbbreviation },
+    });
+    expect(step('categoryAbbreviation')).toMatchObject({
+      anchorId: TOUR_ANCHORS.categoryAbbreviation,
+      allowInteraction: true,
+    });
+    expect(step('closeCategory')?.advance).toEqual({
+      type: 'disappear',
+      anchorId: TOUR_ANCHORS.categoryAbbreviation,
+    });
+    expect(step('openTransaction')).toMatchObject({
+      route: '/transactions',
+      anchorId: TOUR_ANCHORS.transactionsNewButton,
+      advance: { type: 'appear', anchorId: TOUR_ANCHORS.transactionForm },
+    });
+    for (const id of ['typedDates', 'dateKeys']) {
+      expect(step(id), id).toMatchObject({
+        route: '/transactions',
+        anchorId: TOUR_ANCHORS.transactionAccountDate,
+        allowInteraction: true,
+      });
+    }
+    expect(step('closeTransaction')?.advance).toEqual({
+      type: 'disappear',
+      anchorId: TOUR_ANCHORS.transactionForm,
+    });
+    expect(step('rules')).toMatchObject({
+      route: '/rules',
+      anchorId: TOUR_ANCHORS.rulesCreateButton,
+    });
+  });
+
+  it('never returns to a step inside a form once the form is closed', () => {
+    for (const id of [
+      'payeeAbbreviations',
+      'closePayee',
+      'categoryAbbreviation',
+      'closeCategory',
+      'typedDates',
+      'dateKeys',
+      'fasterEntry',
+      'closeTransaction',
+    ]) {
+      expect(step(id)?.skipOnBack, id).toBe(true);
+    }
+  });
+
+  it('still gives a reader with no account, or the demo, those tips as cards', () => {
+    const fallback = tour.steps.filter((s) => s.fallbackWhenMissing).map((s) => s.id);
+    expect(fallback).toEqual(['payeeLookup', 'typedDates', 'dateKeys', 'fasterEntry']);
+    for (const id of fallback) {
+      const s = step(id);
+      // Gated on an account, the step would be omitted instead of falling back.
+      expect(s?.requires, id).not.toBe('transactionEntry');
+      // The stand-in shows only once the wait is over, so the wait is short.
+      expect(s?.anchorTimeoutMs, id).toBeLessThanOrEqual(4000);
+      const c = copy[id as keyof typeof copy] as { fallbackBody?: string };
+      expect(c.fallbackBody, id).toBeTruthy();
+    }
+  });
+
+  it('keeps the tips with no single place as centered cards', () => {
+    for (const id of ['welcome', 'emailReceipts', 'quickAdd', 'undo', 'search', 'done']) {
+      expect(step(id)?.route, id).toBeUndefined();
+      expect(step(id)?.anchorId, id).toBeNull();
     }
   });
 
@@ -71,16 +162,36 @@ describe('getting the most out of Monize tour', () => {
     expect(ids).toEqual(['email-receipts/basics', 'release-1.24.0/package-deliveries']);
   });
 
-  it('teaches typing a date such as Feb 4', () => {
-    expect(copy.typedDates.body).toContain('Feb 4');
+  it('has the reader type a date such as Apr 5', () => {
+    expect(copy.typedDates.body).toContain('**Apr 5**');
+    expect(copy.typedDates.fallbackBody).toContain('**Apr 5**');
     // The missing year comes from the field's own date, not always this year.
     expect(copy.typedDates.body).not.toContain('current year');
   });
 
   it('gates the owner-only tips on ownerView and leaves the rest open', () => {
     const gated = tour.steps.filter((s) => s.requires).map((s) => s.id);
-    expect(gated).toEqual(['payeeLookup', 'emailReceipts', 'quickAdd', 'rules']);
-    for (const id of gated) expect(step(id)?.requires).toBe('ownerView');
+    expect(gated).toEqual([
+      'payeeLookup',
+      'emailReceipts',
+      'openPayee',
+      'payeeAbbreviations',
+      'closePayee',
+      'openCategory',
+      'categoryAbbreviation',
+      'closeCategory',
+      'openTransaction',
+      'closeTransaction',
+      'quickAdd',
+      'rules',
+    ]);
+    // The transaction form needs an account; everything else here is owner-only.
+    const needsAccount = ['openTransaction', 'closeTransaction'];
+    for (const id of gated) {
+      expect(step(id)?.requires, id).toBe(
+        needsAccount.includes(id) ? 'transactionEntry' : 'ownerView',
+      );
+    }
     // Open to delegates, so it must not promise the owner-only deleted record.
     expect(copy.undo.body).not.toMatch(/delete/i);
   });
@@ -94,9 +205,10 @@ describe('getting the most out of Monize tour', () => {
     for (const locale of readdirSync(dir)) {
       const file = join(dir, locale, 'tours.json');
       if (locale === 'xx' || !existsSync(file)) continue;
-      const body = JSON.parse(readFileSync(file, 'utf8'))?.intro?.gettingTheMost
-        ?.steps?.typedDates?.body as string | undefined;
-      if (!body) continue;
+      const typed = JSON.parse(readFileSync(file, 'utf8'))?.intro?.gettingTheMost?.steps
+        ?.typedDates as { body?: string; fallbackBody?: string } | undefined;
+      if (!typed?.body) continue;
+      const body = `${typed.body} ${typed.fallbackBody ?? ''}`;
       const examples = [...body.matchAll(/\*\*(.+?)\*\*/g)]
         .map((m) => m[1])
         .filter((e) => /\d/.test(e));
