@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@/test/render';
+import { render, screen, fireEvent, within } from '@/test/render';
 import { BillsFilterPanel } from './BillsFilterPanel';
 import { Account } from '@/types/account';
 import { Category } from '@/types/category';
@@ -205,9 +205,43 @@ describe('BillsFilterPanel', () => {
     expect(props.setNameSearch).toHaveBeenCalledWith('');
   });
 
+  it('renders chips inside the header row, beside the title, when collapsed', () => {
+    // Issue #3185: from lg up the chips sit on the header row between the
+    // title and Clear; below lg they wrap onto their own line after it.
+    render(
+      <BillsFilterPanel
+        {...makeProps({ filtersExpanded: false, activeFilterCount: 1, selectedAccountIds: ['acc-2'] })}
+      />
+    );
+    const chips = screen.getByTestId('filter-panel-chips');
+    const toggle = screen.getByRole('button', { name: /Filters/ });
+    expect(chips.parentElement).toBe(toggle.parentElement);
+    expect(chips).toHaveClass('flex', 'order-last', 'basis-full', 'lg:order-none', 'lg:basis-0');
+    expect(chips).not.toHaveClass('hidden');
+    expect(within(chips).getByText('Savings')).toBeInTheDocument();
+    // Show/Hide stays at the far right on desktop, after the chips.
+    const desktopToggle = screen.getByTestId('filter-panel-toggle-desktop');
+    expect(chips.compareDocumentPosition(desktopToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps chips on the header row on desktop only when expanded', () => {
+    render(
+      <BillsFilterPanel
+        {...makeProps({ filtersExpanded: true, activeFilterCount: 1, filterType: 'deposits' })}
+      />
+    );
+    const chips = screen.getByTestId('filter-panel-chips');
+    expect(chips).toHaveClass('hidden', 'lg:flex');
+    expect(chips).not.toHaveClass('flex');
+    // Rendered once: a single remove button for the type chip.
+    expect(within(chips).getAllByRole('button', { name: 'Show all schedule types' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Show all schedule types' })).toHaveLength(1);
+  });
+
   it('does not render chips when collapsed with no active filters', () => {
     render(<BillsFilterPanel {...makeProps({ filtersExpanded: false, activeFilterCount: 0 })} />);
     expect(screen.queryByText('Accounts')).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Search by name...')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('filter-panel-chips')).not.toBeInTheDocument();
   });
 });

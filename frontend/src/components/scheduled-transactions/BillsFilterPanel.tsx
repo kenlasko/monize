@@ -94,82 +94,84 @@ export function BillsFilterPanel(props: BillsFilterPanelProps) {
           its chevron), count badge and Clear as the Transactions register's
           panel. The panel may fold only because the folded header still says
           how many filters apply, offers Clear, and lists each active filter
-          as a removable chip below. */}
+          as a removable chip. As on the register, the chips sit on the header
+          row from lg up (collapsed or expanded) and on their own line below
+          it while collapsed under lg. */}
       <div className="px-4 py-3 sm:px-6">
         <FilterPanelHeader
           expanded={filtersExpanded}
           count={activeFilterCount}
           onToggle={() => setFiltersExpanded(!filtersExpanded)}
           onClear={onClearFilters}
+          chips={
+            activeFilterCount > 0 ? (
+              <>
+                {filterType !== 'all' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs rounded-full whitespace-nowrap">
+                    {filterType === 'bills' ? tBills('viewTabs.chipBills') : tBills('viewTabs.chipDeposits')}
+                    <button
+                      type="button"
+                      onClick={() => setFilterType('all')}
+                      aria-label={tBills('viewTabs.clearType')}
+                      className="hover:text-gray-900 dark:hover:text-gray-100"
+                    >
+                      <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                )}
+                {nameSearch.trim() && (
+                  <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs rounded-full whitespace-nowrap">
+                    &quot;{nameSearch}&quot;
+                    <button onClick={() => setNameSearch('')} className="hover:text-gray-900 dark:hover:text-gray-100">
+                      <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                )}
+                {/* Always render a chip for every selected id so a selection that has
+                    dropped out of the derived list (e.g. its only schedule was
+                    deleted) stays removable rather than leaving an active filter the
+                    user cannot clear. */}
+                {selectedPayeeIds.map((id) => {
+                  const payee = payees.find((p) => p.id === id);
+                  return (
+                    <span key={id} className="inline-flex items-center gap-1 px-2 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 text-xs rounded-full whitespace-nowrap">
+                      {payee?.name ?? t('filterChips.unknownPayee')}
+                      <button onClick={() => setSelectedPayeeIds(selectedPayeeIds.filter((p) => p !== id))} className="hover:text-purple-900 dark:hover:text-purple-100">
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  );
+                })}
+                {selectedAccountIds.map((id) => {
+                  const account = accounts.find((a) => a.id === id);
+                  return (
+                    <span key={id} className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs rounded-full whitespace-nowrap">
+                      {account?.name ?? t('filterChips.unknownAccount')}
+                      <button onClick={() => setSelectedAccountIds(selectedAccountIds.filter((a) => a !== id))} className="hover:text-emerald-900 dark:hover:text-emerald-100">
+                        <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  );
+                })}
+                {selectedCategories.map((category) => (
+                  <span key={category.id} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs rounded-full whitespace-nowrap">
+                    {(category.effectiveColor ?? category.color) && (
+                      <span
+                        className="w-2 h-2 rounded-full flex-shrink-0"
+                        style={{ backgroundColor: (category.effectiveColor ?? category.color)! }}
+                      />
+                    )}
+                    {category.name}
+                    <button onClick={() => setSelectedCategoryIds(selectedCategoryIds.filter((c) => c !== category.id))} className="hover:text-blue-900 dark:hover:text-blue-100">
+                      <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </>
+            ) : undefined
+          }
         />
       </div>
-
-      {/* Active filter chips (collapsed view) */}
-      {!filtersExpanded && activeFilterCount > 0 && (
-        <div className="px-4 pb-4 sm:px-6 flex flex-wrap gap-2">
-          {filterType !== 'all' && (
-            <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs rounded-full">
-              {filterType === 'bills' ? tBills('viewTabs.chipBills') : tBills('viewTabs.chipDeposits')}
-              <button
-                type="button"
-                onClick={() => setFilterType('all')}
-                aria-label={tBills('viewTabs.clearType')}
-                className="hover:text-gray-900 dark:hover:text-gray-100"
-              >
-                <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-              </button>
-            </span>
-          )}
-          {nameSearch.trim() && (
-            <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs rounded-full">
-              &quot;{nameSearch}&quot;
-              <button onClick={() => setNameSearch('')} className="hover:text-gray-900 dark:hover:text-gray-100">
-                <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-              </button>
-            </span>
-          )}
-          {/* Always render a chip for every selected id so a selection that has
-              dropped out of the derived list (e.g. its only schedule was
-              deleted) stays removable rather than leaving an active filter the
-              user cannot clear. */}
-          {selectedPayeeIds.map((id) => {
-            const payee = payees.find((p) => p.id === id);
-            return (
-              <span key={id} className="inline-flex items-center gap-1 px-2 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 text-xs rounded-full">
-                {payee?.name ?? t('filterChips.unknownPayee')}
-                <button onClick={() => setSelectedPayeeIds(selectedPayeeIds.filter((p) => p !== id))} className="hover:text-purple-900 dark:hover:text-purple-100">
-                  <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </span>
-            );
-          })}
-          {selectedAccountIds.map((id) => {
-            const account = accounts.find((a) => a.id === id);
-            return (
-              <span key={id} className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs rounded-full">
-                {account?.name ?? t('filterChips.unknownAccount')}
-                <button onClick={() => setSelectedAccountIds(selectedAccountIds.filter((a) => a !== id))} className="hover:text-emerald-900 dark:hover:text-emerald-100">
-                  <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </span>
-            );
-          })}
-          {selectedCategories.map((category) => (
-            <span key={category.id} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs rounded-full">
-              {(category.effectiveColor ?? category.color) && (
-                <span
-                  className="w-2 h-2 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: (category.effectiveColor ?? category.color)! }}
-                />
-              )}
-              {category.name}
-              <button onClick={() => setSelectedCategoryIds(selectedCategoryIds.filter((c) => c !== category.id))} className="hover:text-blue-900 dark:hover:text-blue-100">
-                <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
 
       {/* Expanded filter controls */}
       {filtersExpanded && (
