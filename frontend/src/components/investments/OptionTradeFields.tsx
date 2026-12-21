@@ -2,7 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { NumericInput } from '@/components/ui/NumericInput';
-import { contractsToUnits, unitsToContracts } from '@/lib/option-position';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
+import {
+  contractsToUnits,
+  unitsToContracts,
+  type OptionStockLegSummary,
+} from '@/lib/option-position';
 
 interface OptionContractsFieldProps {
   /** The form's quantity, in units of the underlying (what is stored). */
@@ -56,6 +61,70 @@ export function OptionExpireNote() {
   return (
     <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
       {t('transactionForm.expireNote')}
+    </div>
+  );
+}
+
+/**
+ * What an exercise or assignment records, read-only: the stock that changes
+ * hands, the strike, the cash that moves (the strike times the units, with the
+ * commission) and where the option's premium goes (spec 6.3). Every figure is
+ * the server's own arithmetic restated; an unknown strike or right is said so
+ * rather than guessed.
+ */
+export function ExerciseSummary({
+  action,
+  right,
+  summary,
+  underlyingSymbol,
+  currencyCode,
+}: {
+  action: 'EXERCISE' | 'ASSIGNMENT';
+  right: string | null | undefined;
+  summary: OptionStockLegSummary;
+  underlyingSymbol: string | null;
+  currencyCode: string;
+}) {
+  const t = useTranslations('investments');
+  const { formatCurrency, formatShareQuantity } = useNumberFormat();
+  const symbol = underlyingSymbol ?? '';
+  const units = formatShareQuantity(summary.units);
+  const stockLine =
+    summary.stockAction === 'BUY'
+      ? t('transactionForm.exerciseSummary.stockBuy', { units, symbol })
+      : summary.stockAction === 'SELL'
+        ? t('transactionForm.exerciseSummary.stockSell', { units, symbol })
+        : t('transactionForm.exerciseSummary.stockUnknown', { units, symbol });
+  const unknown = t('transactionForm.exerciseSummary.unknown');
+  const cashLabel =
+    summary.cash === null
+      ? t('transactionForm.exerciseSummary.cash')
+      : summary.cash < 0
+        ? t('transactionForm.exerciseSummary.cashPaid')
+        : t('transactionForm.exerciseSummary.cashReceived');
+  const premiumKey =
+    right === 'CALL' || right === 'PUT'
+      ? `premium${action === 'EXERCISE' ? 'Exercise' : 'Assignment'}${right === 'CALL' ? 'Call' : 'Put'}`
+      : 'premiumUnknown';
+  return (
+    <div data-testid="exercise-summary" className="space-y-1 rounded-lg bg-gray-100 px-4 py-2.5 text-sm text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+      <div className="font-medium text-gray-900 dark:text-gray-100">
+        {t('transactionForm.exerciseSummary.title')}
+      </div>
+      <div>{stockLine}</div>
+      <div className="flex justify-between">
+        <span>{t('transactionForm.exerciseSummary.strike')}</span>
+        <span>{summary.strike === null ? unknown : formatCurrency(summary.strike, currencyCode)}</span>
+      </div>
+      <div className="flex justify-between font-medium">
+        <span>{cashLabel}</span>
+        <span data-testid="exercise-cash">
+          {summary.cash === null ? unknown : formatCurrency(Math.abs(summary.cash), currencyCode)}
+        </span>
+      </div>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        {t(`transactionForm.exerciseSummary.${premiumKey}`)}
+      </p>
     </div>
   );
 }

@@ -13,7 +13,8 @@ import {
   PebbleInspectorAside,
   PebbleInspectorRow,
 } from '@/components/transactions/variants/PebbleInspectorFrame';
-import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
+import { InvestmentChargePills, optionLegMarkerText } from '@/components/investments/InvestmentChargePills';
+import { useOptionLegOrigin } from '@/components/investments/linked-investment-rows';
 import {
   InvestmentChargesValue,
   InvestmentPriceValue,
@@ -99,6 +100,7 @@ export function InvestmentPebbleInspector({
   const symbol = tx.security?.symbol;
   const amountCurrency = rowAmountCurrency(tx);
   const commissionCurrency = rowCommissionCurrency(tx);
+  const legOrigin = useOptionLegOrigin(tx);
   // The lines the form opens: a response without charge lines but with a
   // positive commission (a backend that predates them) is one fee.
   const chargeLines =
@@ -182,6 +184,25 @@ export function InvestmentPebbleInspector({
               defaultCurrency={defaultCurrency}
               formatCurrency={formatCurrency}
             />
+          </PebbleInspectorRow>
+        )}
+        {legOrigin !== null && (
+          <PebbleInspectorRow label={t('transactionList.inspector.optionLeg')}>
+            {optionLegMarkerText(t, legOrigin)}
+          </PebbleInspectorRow>
+        )}
+        {legOrigin !== null && tx.basisAdjustment !== undefined && (
+          <PebbleInspectorRow label={t('transactionList.inspector.basisAdjustment')}>
+            {tx.basisAdjustment === null ? (
+              t('transactionList.inspector.basisAdjustmentUnknown')
+            ) : (
+              <RowMoney
+                amount={Number(tx.basisAdjustment)}
+                currencyCode={amountCurrency}
+                defaultCurrency={defaultCurrency}
+                formatCurrency={formatCurrency}
+              />
+            )}
           </PebbleInspectorRow>
         )}
         {chargeLines.map((line, index) => {

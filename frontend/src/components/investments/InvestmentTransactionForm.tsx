@@ -27,7 +27,13 @@ import {
 import { BondRedemptionInfo } from './BondRedemptionInfo';
 import { BondAuctionFinder } from './BondAuctionFinder';
 import { BondUnitHint } from './BondUnitHint';
-import { OptionContractsField, OptionExpireNote, OptionPremiumHint } from './OptionTradeFields';
+import {
+  ExerciseSummary,
+  OptionContractsField,
+  OptionExpireNote,
+  OptionPremiumHint,
+} from './OptionTradeFields';
+import { OptionStockLegView } from './OptionStockLegView';
 import {
   redemptionRequestKey,
   useBondRedemptionSplit,
@@ -67,10 +73,13 @@ import {
   supportsAccruedInterest,
 } from '@/lib/investment-actions';
 import {
+  isOptionStockLegAction,
+  isOptionStockLegRow,
   isTradedOption,
   isTradedOptionOnlyAction,
   isTradedOptionTrade,
   optionContractSize,
+  optionStockLegSummary,
 } from '@/lib/option-position';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -121,7 +130,7 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
     'SHORT_SELL', 'BUY_TO_COVER', 'CAPITAL_GAIN_MEDIUM', 'REINVEST_CAPITAL_GAIN_MEDIUM',
     'MISC_INCOME', 'MISC_EXPENSE', 'OPTION_GRANT', 'OPTION_VEST', 'OPTION_EXERCISE',
     'OPTION_EXPIRE', 'BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE',
-    'EXPIRATION', 'TRANSFER',
+    'EXPIRATION', 'EXERCISE', 'ASSIGNMENT', 'TRANSFER',
   ]),
   transactionDate: z.string().min(1, t('validation.dateRequired')),
   securityId: z.string().optional(),
@@ -130,6 +139,11 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
   // is the reader's "determine it" / "oldest first".
   bondInstrumentId: z.string().optional(),
   fundingAccountId: z.string().optional(),
+  // EXERCISE and ASSIGNMENT: the investment account the stock settles in. Empty
+  // follows `accountId`.
+  settlementAccountId: z.string().optional(),
+  // EXERCISE and ASSIGNMENT: one commission, carried by the stock row.
+  commission: z.coerce.number().min(0).optional(),
   // Destination account for a TRANSFER (the source is `accountId`).
   destinationAccountId: z.string().optional(),
   quantity: z.coerce.number().min(0).optional(),
@@ -142,6 +156,16 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
   splitNewShares: z.coerce.number().gt(0).optional(),
   splitOldShares: z.coerce.number().gt(0).optional(),
 }).superRefine((data, ctx) => {
+  // An exercise or assignment closes a stated number of contracts; the server
+  // would refuse none, and the field says so here instead.
+  if (isOptionStockLegAction(data.action) && !(data.quantity !== undefined && data.quantity > 0)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['quantity'],
+      message: t('validation.contractsRequired'),
+    });
+    return;
+  }
   // An acquisition states what it cost. The backend refuses a BUY or REINVEST
   // priced at zero or left blank on every path that writes one -- a zero-cost
   // purchase is not a concept this application has, and shares that arrived
@@ -173,6 +197,18 @@ interface InvestmentTransactionFormProps {
    */
   duplicateFrom?: InvestmentTransaction;
   defaultAccountId?: string;
+  /**
+   * A security and an action a NEW entry opens on (the holdings' "record an
+   * exercise instead"). Read only in create mode, like `defaultAccountId` and
+   * `defaultDate`: an edit or a duplicate keeps its row's own.
+   */
+  defaultSecurityId?: string;
+  defaultAction?: InvestmentFormAction;
+  /**
+   * Opens the option row an exercise or assignment's stock row belongs to, in
+   * the host's own edit form. Absent: the read-only stock row offers no link.
+   */
+  onEditLinked?: (optionRow: InvestmentTransaction) => void;
   /**
    * The day a new trade is filed under, `YYYY-MM-DD`.
    *
@@ -206,8 +242,6 @@ interface InvestmentTransactionFormFieldsProps
    * and the transaction type it was saved as.
    */
   onCreateAnother?: (accountId: string, action: InvestmentFormAction) => void;
-  /** The type a new entry starts as: the one just saved, after "Create & New". */
-  defaultAction?: InvestmentFormAction;
 }
 
 /**
@@ -251,8 +285,10 @@ const securityRequiredActions: InvestmentAction[] = [
   'REMOVE_SHARES',
   // An option event records what happened to one option security.
   ...OPTION_EVENT_ACTIONS,
-  // An expiry closes the position in one traded option.
+  // An expiry, an exercise and an assignment close the position in one traded option.
   'EXPIRATION',
+  'EXERCISE',
+  'ASSIGNMENT',
 ];
 
 // Interest may name the security it was paid on, as Microsoft Money does for a
@@ -361,6 +397,9 @@ function InvestmentTransactionFormFields({
   transaction,
   duplicateFrom: duplicateFromProp,
   defaultAccountId,
+  defaultSecurityId,
+  defaultAction,
+  onEditLinked,
   defaultDate,
   onSuccess,
   onCancel,
@@ -368,7 +407,6 @@ function InvestmentTransactionFormFields({
   onConversionStateChange,
   submitRef,
   onCreateAnother,
-  defaultAction,
 }: InvestmentTransactionFormFieldsProps) {
   const t = useTranslations('investments');
   const foreignCurrencyLabel = useForeignCurrencyLabel();
@@ -415,6 +453,8 @@ function InvestmentTransactionFormFields({
     SELL_TO_OPEN: t('transactionForm.actionSellToOpen'),
     BUY_TO_CLOSE: t('transactionForm.actionBuyToClose'),
     EXPIRATION: t('transactionForm.actionExpiration'),
+    EXERCISE: t('transactionForm.actionExercise'),
+    ASSIGNMENT: t('transactionForm.actionAssignment'),
   };
   const { defaultCurrency, formatCurrency, formatShareQuantity, formatPrice, formatNumber } =
     useNumberFormat();
@@ -518,6 +558,12 @@ function InvestmentTransactionFormFields({
           securityId: transaction.securityId || transaction.security?.id || '',
           bondInstrumentId: transaction.bondInstrumentId ?? '',
           fundingAccountId: transaction.fundingAccountId || '',
+          // An exercise's settlement account and cash side are the stock row's:
+          // they load from it once it arrives (below).
+          settlementAccountId: '',
+          commission: isOptionStockLegAction(transaction.action)
+            ? Number(transaction.commission) || undefined
+            : undefined,
           // The destination account for a transfer leg is resolved from the
           // paired (linked) leg once it loads; start empty so the field is
           // known to react-hook-form from the first render.
@@ -568,6 +614,9 @@ function InvestmentTransactionFormFields({
         : {
             accountId: defaultAccountId || '',
             action: defaultAction ?? 'BUY',
+            securityId: defaultSecurityId || undefined,
+            settlementAccountId: '',
+            commission: undefined,
             transactionDate:
               defaultDate ||
               getRememberedTransactionDate(LAST_INVESTMENT_TRANSACTION_DATE_KEY, userToday),
@@ -620,6 +669,8 @@ function InvestmentTransactionFormFields({
   const watchedBondInstrumentId = useWatch({ control, name: 'bondInstrumentId' });
   const watchedDestinationAccountId = useWatch({ control, name: 'destinationAccountId' });
   const watchedFundingAccountId = useWatch({ control, name: 'fundingAccountId' });
+  const watchedSettlementAccountId = useWatch({ control, name: 'settlementAccountId' });
+  const watchedCommission = Number(useWatch({ control, name: 'commission' })) || 0;
   const watchedQuantity = Number(useWatch({ control, name: 'quantity' })) || 0;
   const watchedPrice = Number(useWatch({ control, name: 'price' })) || 0;
   const watchedAccruedInterest = Number(useWatch({ control, name: 'accruedInterest' })) || 0;
@@ -681,7 +732,9 @@ function InvestmentTransactionFormFields({
   }, [watchedSecurityId, securities, accountCurrency]);
   const originalSecurityId = transaction?.securityId || transaction?.security?.id;
   // The chosen security, from the loaded list or else the opened row's own.
-  const optionSecurity: Pick<Security, 'securityType' | 'contractSize'> | undefined =
+  const optionSecurity:
+    | Pick<Security, 'securityType' | 'contractSize' | 'optionRight' | 'strikePrice' | 'underlyingSecurityId'>
+    | undefined =
     securities.find((s) => s.id === watchedSecurityId) ??
     (initSource?.security && initSource.security.id === watchedSecurityId
       ? initSource.security
@@ -690,8 +743,19 @@ function InvestmentTransactionFormFields({
   // expiry, and enters its quantity as contracts.
   const onTradedOption = isTradedOption(optionSecurity);
   const contractSize = optionContractSize(optionSecurity);
-  const enterInContracts = onTradedOption && isTradedOptionTrade(watchedAction);
+  // An exercise or assignment: closes contracts and writes a linked stock row.
+  const isStockLegAction = isOptionStockLegAction(watchedAction);
+  const enterInContracts = onTradedOption && (isTradedOptionTrade(watchedAction) || isStockLegAction);
   const isExpirationAction = watchedAction === 'EXPIRATION';
+  // The stock side the entry writes, from the option's right (spec 6.3).
+  const stockLegSummary = optionStockLegSummary({
+    action: watchedAction,
+    right: optionSecurity?.optionRight,
+    units: watchedQuantity,
+    strike: optionSecurity?.strikePrice,
+    commission: watchedCommission,
+  });
+  const underlyingSymbol = securities.find((x) => x.id === optionSecurity?.underlyingSecurityId)?.symbol ?? null;
   const bondKindNow = bondSeriesKind(watchedAction);
   const storedBondKind = transaction ? bondSeriesKind(transaction.action) : null;
   // The edited row's own series counts only while the form is still on the row's
@@ -824,7 +888,7 @@ function InvestmentTransactionFormFields({
     // An other expense is its fees and taxes and nothing else.
     if (watchedAction === 'MISC_EXPENSE') return chargesTotal;
     // An option event moves no cash.
-    if (isOptionEvent(watchedAction) || watchedAction === 'EXPIRATION') return 0;
+    if (isOptionEvent(watchedAction) || watchedAction === 'EXPIRATION' || isOptionStockLegAction(watchedAction)) return 0;
     if (actionIn(watchedAction, quantityPriceActions)) {
       const subtotal = roundToDecimals(watchedQuantity * watchedPrice, 4);
       if (baseInvestmentAction(watchedAction) === 'BUY' || baseInvestmentAction(watchedAction) === 'REINVEST') {
@@ -1122,6 +1186,7 @@ function InvestmentTransactionFormFields({
     if (
       !actionIn(watchedAction, fundingAccountActions) &&
       !actionIn(watchedAction, cashDestinationActions) &&
+      !isOptionStockLegAction(watchedAction) &&
       watchedFundingAccountId
     ) {
       setValue('fundingAccountId', '', { shouldDirty: false });
@@ -1251,6 +1316,39 @@ function InvestmentTransactionFormFields({
       cancelled = true;
     };
   }, [transaction, setValue]);
+
+  // Editing an exercise or assignment: the settlement account, the cash side
+  // and the commission live on the stock row it wrote, so they load from it. The
+  // form cannot be saved until they have, or an unedited save would send the
+  // defaults and move the stock.
+  const needsStockLeg =
+    !!transaction && isOptionStockLegAction(transaction.action) && !!transaction.linkedTransactionId;
+  const [stockLegRead, setStockLegRead] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  useEffect(() => {
+    if (!needsStockLeg || !transaction?.linkedTransactionId) return;
+    let cancelled = false;
+    investmentsApi
+      .getTransaction(transaction.linkedTransactionId)
+      .then((leg) => {
+        if (cancelled) return;
+        setValue('settlementAccountId', leg.accountId);
+        setValue('fundingAccountId', leg.fundingAccountId || '');
+        const stockCommission = Number(leg.commission);
+        if (Number.isFinite(stockCommission) && stockCommission !== 0) {
+          setValue('commission', stockCommission);
+        }
+        setStockLegRead('loaded');
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setStockLegRead('failed');
+        logger.error('Failed to load the stock row of an option exercise:', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsStockLeg, transaction?.linkedTransactionId, setValue]);
+  const awaitingStockLeg = needsStockLeg && stockLegRead !== 'loaded';
 
   // Prefill the cost-per-share from the selected source holding's average cost
   // so the original cost basis carries to the destination. Re-runs when the
@@ -1605,6 +1703,7 @@ function InvestmentTransactionFormFields({
       }
       const isOption = isOptionEvent(action);
       const isExpiration = action === 'EXPIRATION';
+      const isStockLeg = isOptionStockLegAction(action);
       const payload = {
         accountId: data.accountId,
         action,
@@ -1618,15 +1717,34 @@ function InvestmentTransactionFormFields({
         // account, an omitted key would leave it in place on update.
         fundingAccountId:
           actionIn(action, fundingAccountActions) ||
-          actionIn(action, cashDestinationActions)
+          actionIn(action, cashDestinationActions) ||
+          isStockLeg
             ? data.fundingAccountId || null
             : undefined,
+        // The stock row's settlement account and commission belong to an
+        // exercise or assignment alone: an older server refuses an unknown
+        // field on every action that existed before, so no other action
+        // carries either key. Blank follows the account; an edit always says
+        // where, so moving it back is stated rather than left in place.
+        ...(isStockLeg
+          ? {
+              settlementAccountId:
+                data.settlementAccountId && data.settlementAccountId !== data.accountId
+                  ? data.settlementAccountId
+                  : transaction
+                    ? data.accountId
+                    : undefined,
+              commission: data.commission && data.commission > 0 ? data.commission : transaction ? 0 : undefined,
+            }
+          : {}),
         // An option event's count and strike are optional: blank is left out
         // of a new row and sent as null on an edit, so emptying either clears
         // it.
         quantity: isExpiration
           // The server reads the whole position as of the date.
           ? (transaction ? null : undefined)
+          : isStockLeg
+          ? data.quantity
           : isSplit
           ? ratio
           : (actionIn(action, quantityPriceActions) || actionIn(action, quantityOnlyActions))
@@ -1638,7 +1756,10 @@ function InvestmentTransactionFormFields({
               : action === 'MISC_EXPENSE' && transaction
                 ? null
                 : undefined,
-        price: action === 'MISC_EXPENSE' || isExpiration
+        // An exercise's price is the strike, which the server derives.
+        price: isStockLeg
+          ? undefined
+          : action === 'MISC_EXPENSE' || isExpiration
           ? (transaction ? null : undefined)
           : action === 'REMOVE_SHARES'
           ? undefined
@@ -1657,7 +1778,7 @@ function InvestmentTransactionFormFields({
         // states neither, and no `commission` is ever sent beside them, so
         // the server keeps the lines exactly as stored (spec 7.2). A row
         // edited into an action that takes none gives them up.
-        ...charges.payloadFor(action),
+        ...(isStockLeg ? {} : charges.payloadFor(action)),
         // What the trade came to, sent as the fact it is: the server stores it
         // as given and derives the price from it, so the figure the user
         // approved on screen is the figure in the ledger. A cash distribution
@@ -1852,6 +1973,14 @@ function InvestmentTransactionFormFields({
   ]
     .filter(Boolean)
     .join(' ');
+
+  // The stock row an exercise or assignment wrote is derived from its option
+  // row: shown as facts, edited at the option entry.
+  if (transaction && isOptionStockLegRow(transaction)) {
+    return (
+      <OptionStockLegView transaction={transaction} onEditLinked={onEditLinked} onClose={onCancel} />
+    );
+  }
 
   return (
     <>
@@ -2165,6 +2294,69 @@ function InvestmentTransactionFormFields({
 
       {/* An expiry closes the whole position: nothing to type but the date */}
       {isExpirationAction && <OptionExpireNote />}
+
+      {/* An exercise or assignment: the contracts it closes, where the stock
+          settles and the cash moves, one commission, and what it will write */}
+      {isStockLegAction && (
+        <div className="space-y-4">
+          <OptionContractsField
+            units={watchedQuantity}
+            contractSize={contractSize}
+            onUnitsChange={(value) => setValue('quantity', value, { shouldDirty: true, shouldValidate: true })}
+            error={errors.quantity?.message}
+          />
+          <AccountSelect
+            label={t('transactionForm.settlementAccount')}
+            value={watchedSettlementAccountId || watchedAccountId || ''}
+            onChange={(e) =>
+              setValue('settlementAccountId', e.target.value, { shouldDirty: true })
+            }
+            options={brokerageAccounts.map((a) =>
+              accountSelectOption(a, foreignCurrencyLabel(a.name, a.currencyCode)),
+            )}
+          />
+          <AccountSelect
+            label={
+              stockLegSummary.stockAction === 'BUY'
+                ? t('transactionForm.fundsFrom')
+                : stockLegSummary.stockAction === 'SELL'
+                  ? t('transactionForm.fundsTo')
+                  : t('transactionForm.cashAccountEither')
+            }
+            value={watchedFundingAccountId || ''}
+            options={[
+              { value: '', label: t('transactionForm.linkedCashDefault') },
+              ...fundingAccounts.map((a) => accountSelectOption(a, a.name)),
+            ]}
+            {...register('fundingAccountId')}
+          />
+          <CurrencyInput
+            label={t('transactionForm.commission')}
+            prefix={currencySymbol}
+            value={watchedCommission || undefined}
+            onChange={(value) => setValue('commission', value, { shouldDirty: true, shouldValidate: true })}
+            error={errors.commission?.message}
+            allowNegative={false}
+          />
+          <ExerciseSummary
+            action={watchedAction as 'EXERCISE' | 'ASSIGNMENT'}
+            right={optionSecurity?.optionRight}
+            summary={stockLegSummary}
+            underlyingSymbol={underlyingSymbol}
+            currencyCode={transactionCurrency}
+          />
+          {awaitingStockLeg && (
+            <p
+              role={stockLegRead === 'failed' ? 'alert' : 'status'}
+              className={`text-xs ${stockLegRead === 'failed' ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}
+            >
+              {stockLegRead === 'failed'
+                ? t('transactionForm.stockLegLoadFailed')
+                : t('transactionForm.stockLegLoading')}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* A reinvestment's income category, under its shares */}
       {needsQuantityPrice && takesIncomeCategory && incomeCategoryPicker}
@@ -2702,7 +2894,7 @@ function InvestmentTransactionFormFields({
         selectedSubmitOptionId={submitMode}
         onSubmitOptionChange={(id) => setSubmitMode(id === 'new' ? 'new' : 'close')}
         submitOptionsLabel={t('transactionForm.submitOptions')}
-        submitDisabled={conversionUnresolved}
+        submitDisabled={conversionUnresolved || awaitingStockLeg}
       />
     </form>
 
@@ -2758,7 +2950,9 @@ export function InvestmentTransactionForm(props: InvestmentTransactionFormProps)
       // "Create & New" after a duplicate starts a blank entry, not a second copy.
       duplicateFrom={restart ? undefined : props.duplicateFrom}
       defaultAccountId={restart?.accountId ?? defaultAccountId}
-      defaultAction={restart?.action}
+      defaultAction={restart?.action ?? props.defaultAction}
+      // A preselected security belongs to the first entry only.
+      defaultSecurityId={restart ? undefined : props.defaultSecurityId}
       onCreateAnother={onCreateAndNew ? handleCreateAnother : undefined}
     />
   );

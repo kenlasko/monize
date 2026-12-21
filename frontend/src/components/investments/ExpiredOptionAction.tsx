@@ -11,10 +11,22 @@ import { getErrorMessage } from '@/lib/errors';
 import { investmentsApi } from '@/lib/investments';
 import type { HoldingWithMarketValue } from '@/types/investment';
 
+/**
+ * What "record an exercise or assignment instead" opens the transaction form
+ * on: this account and option, dated the expiry, as an exercise of a long
+ * position or an assignment of a written one.
+ */
+export interface RecordOptionInsteadRequest {
+  accountId: string;
+  securityId: string;
+  action: 'EXERCISE' | 'ASSIGNMENT';
+  date: string;
+}
+
 interface ExpiredOptionActionProps {
   holding: Pick<
     HoldingWithMarketValue,
-    'accountId' | 'securityId' | 'symbol' | 'expirationDate'
+    'accountId' | 'securityId' | 'symbol' | 'expirationDate' | 'quantity'
   >;
   /** Called once the Expire is recorded, so the host reloads what it shows. */
   onExpired?: () => void;
@@ -22,7 +34,7 @@ interface ExpiredOptionActionProps {
    * Opens the transaction form to record an exercise or assignment instead,
    * on the expiry date. Absent where the host has no form: no link then.
    */
-  onRecordInstead?: (expirationDate: string) => void;
+  onRecordInstead?: (request: RecordOptionInsteadRequest) => void;
 }
 
 /**
@@ -80,7 +92,15 @@ export function ExpiredOptionAction({
       {expiration && onRecordInstead && (
         <button
           type="button"
-          onClick={() => onRecordInstead(expiration)}
+          onClick={() =>
+            onRecordInstead({
+              accountId: holding.accountId,
+              securityId: holding.securityId,
+              // A long position is exercised, a written one assigned.
+              action: Number(holding.quantity) > 0 ? 'EXERCISE' : 'ASSIGNMENT',
+              date: expiration,
+            })
+          }
           className="text-xs text-blue-600 hover:underline dark:text-blue-400"
         >
           {t('expiredOption.recordInstead')}

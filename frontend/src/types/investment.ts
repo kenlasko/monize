@@ -57,7 +57,12 @@ export type InvestmentAction =
   | 'BUY_TO_CLOSE'
   // Closes a whole traded-option position that ran out (spec section 7): no
   // quantity, price or cash; the server reads the position as of the date.
-  | 'EXPIRATION';
+  | 'EXPIRATION'
+  // An exercise of a long option, or an assignment of a written one: closes
+  // units of the position and the server writes the linked purchase or sale of
+  // the underlying at the strike (spec section 3, decision 2).
+  | 'EXERCISE'
+  | 'ASSIGNMENT';
 
 export type QuoteProviderName = 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'html_table';
 
@@ -729,7 +734,16 @@ export interface InvestmentTransaction {
   // cash; the register strikes it through and excludes it from balances.
   status: TransactionStatus;
   // Set on security-transfer legs; points at the paired TRANSFER_IN/OUT leg.
+  // On an EXERCISE or ASSIGNMENT it points at the stock row it wrote, and that
+  // BUY or SELL row points back.
   linkedTransactionId: string | null;
+  /**
+   * The premium of the option an exercise or assignment closed, carried into
+   * this stock row's cost basis or proceeds (spec 6.3). Present only on that
+   * stock row: `null` is unknown (the option's basis is), a number is known,
+   * and absent is every other row or a server that predates the column.
+   */
+  basisAdjustment?: number | null;
   // The series (`GET /bonds/instruments` id) a share-moving row of a
   // program-linked security acts on; null when the row names none.
   bondInstrumentId?: string | null;
@@ -1026,6 +1040,12 @@ export interface CreateInvestmentTransactionData {
   accountId: string;
   securityId?: string;
   fundingAccountId?: string | null;
+  /**
+   * EXERCISE and ASSIGNMENT only: the investment account the stock settles in
+   * (the server's default is `accountId`). Never sent with another action: an
+   * older server rejects the unknown field.
+   */
+  settlementAccountId?: string;
   action: InvestmentAction;
   transactionDate: string;
   /**

@@ -170,6 +170,9 @@ describe('what each action takes (docs/specs/investment-charges.md section 4)', 
     OPTION_EXPIRE: { lines: false, income: false, shares: false, distribution: false, option: true },
     // A traded option's expiry closes the whole position: shares, no cash.
     EXPIRATION: { lines: false, income: false, shares: true, distribution: false, option: false },
+    // An exercise and an assignment close option units; the stock leg is its own row.
+    EXERCISE: { lines: false, income: false, shares: true, distribution: false, option: false },
+    ASSIGNMENT: { lines: false, income: false, shares: true, distribution: false, option: false },
   };
   const actions = Object.keys(table) as InvestmentAction[];
 

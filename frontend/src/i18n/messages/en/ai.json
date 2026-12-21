@@ -215,6 +215,8 @@
       "SELL_TO_OPEN": "Sell to open",
       "BUY_TO_CLOSE": "Buy to close",
       "EXPIRATION": "Expire",
+      "EXERCISE": "Exercise",
+      "ASSIGNMENT": "Assigned",
       "CAPITAL_GAIN_MEDIUM": "Medium-term capital gain",
       "REINVEST_CAPITAL_GAIN_MEDIUM": "Reinvest medium-term cap gain",
       "MISC_INCOME": "Other income",

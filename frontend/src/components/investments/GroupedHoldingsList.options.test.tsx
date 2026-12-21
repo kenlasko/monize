@@ -170,8 +170,29 @@ describe('GroupedHoldingsList: traded options', () => {
       onRecordOptionInstead,
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record an exercise or assignment instead' }));
-    expect(onRecordOptionInstead).toHaveBeenCalledWith('2027-12-17');
+    // A long position is exercised, on that account and option.
+    expect(onRecordOptionInstead).toHaveBeenCalledWith({
+      accountId: 'a1',
+      securityId: 'sec-call',
+      action: 'EXERCISE',
+      date: '2027-12-17',
+    });
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('records an assignment instead for a written option', () => {
+    const onRecordOptionInstead = vi.fn();
+    renderList(
+      [option({ expiredOpenOption: true, currentPrice: null, marketValue: null, quantity: -100 })],
+      { onRecordOptionInstead },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Record an exercise or assignment instead' }));
+    expect(onRecordOptionInstead).toHaveBeenCalledWith({
+      accountId: 'a1',
+      securityId: 'sec-call',
+      action: 'ASSIGNMENT',
+      date: '2027-12-17',
+    });
   });
 
   it('offers no link where the host has no form', () => {

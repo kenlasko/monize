@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
   contractsToUnits,
+  isOptionStockLegRow,
   isTradedOption,
   isTradedOptionOnlyAction,
   isTradedOptionTrade,
   optionContractSize,
+  optionStockLegAction,
+  optionStockLegSummary,
   unitsToContracts,
 } from './option-position';
 
@@ -37,5 +40,50 @@ describe('option position helpers', () => {
     expect(isTradedOptionOnlyAction('EXPIRATION')).toBe(true);
     expect(isTradedOptionOnlyAction('BUY')).toBe(false);
     expect(isTradedOptionOnlyAction('OPTION_EXPIRE')).toBe(false);
+  });
+});
+
+describe('exercise and assignment (docs/specs/stock-options.md, 6.3)', () => {
+  it('is offered only on a traded option', () => {
+    expect(isTradedOptionOnlyAction('EXERCISE')).toBe(true);
+    expect(isTradedOptionOnlyAction('ASSIGNMENT')).toBe(true);
+    expect(isTradedOptionTrade('EXERCISE')).toBe(false);
+  });
+
+  it('writes a BUY for a long call or a written put, a SELL for the others', () => {
+    expect(optionStockLegAction('EXERCISE', 'CALL')).toBe('BUY');
+    expect(optionStockLegAction('ASSIGNMENT', 'PUT')).toBe('BUY');
+    expect(optionStockLegAction('EXERCISE', 'PUT')).toBe('SELL');
+    expect(optionStockLegAction('ASSIGNMENT', 'CALL')).toBe('SELL');
+    expect(optionStockLegAction('EXERCISE', null)).toBeNull();
+    expect(optionStockLegAction('BUY', 'CALL')).toBeNull();
+  });
+
+  it('works the cash as the strike times the units, the commission on the paying side', () => {
+    // Table C: a long call at 60, 1 contract of 100, commission 1.30.
+    const buy = optionStockLegSummary({
+      action: 'EXERCISE', right: 'CALL', units: 100, strike: 60, commission: 1.3,
+    });
+    expect(buy).toEqual({ stockAction: 'BUY', units: 100, strike: 60, cash: -6001.3 });
+    const sell = optionStockLegSummary({
+      action: 'ASSIGNMENT', right: 'CALL', units: 100, strike: 60, commission: 1.3,
+    });
+    expect(sell.cash).toBe(5998.7);
+  });
+
+  it('leaves the cash unknown without a strike or a right, never a guess', () => {
+    expect(
+      optionStockLegSummary({ action: 'EXERCISE', right: 'CALL', units: 100, strike: null, commission: 0 }).cash,
+    ).toBeNull();
+    expect(
+      optionStockLegSummary({ action: 'EXERCISE', right: null, units: 100, strike: 60, commission: 0 }).cash,
+    ).toBeNull();
+  });
+
+  it('knows the stock row of an exercise by its link, not by a transfer', () => {
+    expect(isOptionStockLegRow({ action: 'BUY', linkedTransactionId: 'x' })).toBe(true);
+    expect(isOptionStockLegRow({ action: 'SELL', linkedTransactionId: 'x' })).toBe(true);
+    expect(isOptionStockLegRow({ action: 'BUY', linkedTransactionId: null })).toBe(false);
+    expect(isOptionStockLegRow({ action: 'TRANSFER_IN', linkedTransactionId: 'x' })).toBe(false);
   });
 });

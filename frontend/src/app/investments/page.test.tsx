@@ -289,8 +289,21 @@ vi.mock('@/components/investments/AssetAllocationChart', () => ({
 }));
 
 vi.mock('@/components/investments/GroupedHoldingsList', () => ({
-  GroupedHoldingsList: ({ onSecurityClick, onCashClick }: any) => (
+  GroupedHoldingsList: ({ onSecurityClick, onCashClick, onRecordOptionInstead }: any) => (
     <div data-testid="grouped-holdings">
+      <button
+        data-testid="record-option-instead"
+        onClick={() =>
+          onRecordOptionInstead?.({
+            accountId: 'acc-opt',
+            securityId: 'sec-call',
+            action: 'ASSIGNMENT',
+            date: '2027-12-17',
+          })
+        }
+      >
+        Record instead
+      </button>
       <button data-testid="symbol-click" onClick={() => onSecurityClick('sec-1')}>AAPL</button>
       <button data-testid="cash-click" onClick={() => onCashClick('cash-1')}>Cash</button>
     </div>
@@ -353,9 +366,14 @@ vi.mock('@/components/ui/LoadingSpinner', () => ({
 }));
 
 vi.mock('@/components/investments/InvestmentTransactionForm', () => ({
-  InvestmentTransactionForm: ({ duplicateFrom, onCreateAndNew }: any) => (
+  InvestmentTransactionForm: ({
+    duplicateFrom, onCreateAndNew, defaultAccountId, defaultSecurityId, defaultAction, defaultDate,
+  }: any) => (
     <div data-testid="transaction-form">
       Form
+      <span data-testid="form-preselect">
+        {[defaultAccountId, defaultSecurityId, defaultAction, defaultDate].join('|')}
+      </span>
       <span data-testid="form-duplicate-from">{duplicateFrom?.id ?? ''}</span>
       <button data-testid="form-create-and-new" onClick={() => onCreateAndNew?.()}>Create and new</button>
     </div>
@@ -1103,6 +1121,20 @@ describe('InvestmentsPage', () => {
       await waitFor(() => {
         expect(screen.getByTestId('asset-allocation-chart')).toHaveTextContent('Value: 50000');
       });
+    });
+  });
+
+  describe('Record an exercise or assignment instead', () => {
+    it('opens the form on the option row\'s account, option and action, dated the expiry', async () => {
+      mockShowForm = true;
+      await renderPage();
+      await waitFor(() => expect(screen.getByTestId('grouped-holdings')).toBeInTheDocument());
+      fireEvent.click(screen.getByTestId('record-option-instead'));
+      expect(mockOpenCreate).toHaveBeenCalled();
+      await waitFor(() => expect(screen.getByTestId('transaction-form')).toBeInTheDocument());
+      expect(screen.getByTestId('form-preselect')).toHaveTextContent(
+        'acc-opt|sec-call|ASSIGNMENT|2027-12-17',
+      );
     });
   });
 

@@ -1030,6 +1030,8 @@
     "actionSellToOpen": "Sell to Open",
     "actionBuyToClose": "Buy to Close",
     "actionExpiration": "Expire",
+    "actionExercise": "Exercise",
+    "actionAssignment": "Assigned",
     "actionCapitalGainMedium": "Medium-Term Capital Gain",
     "actionReinvestCapitalGainMedium": "Reinvest Medium-Term Cap Gain",
     "actionMiscIncome": "Other Income",

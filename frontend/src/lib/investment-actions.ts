@@ -155,6 +155,9 @@ export function actionMovesShares(action: InvestmentAction): boolean {
     case 'SPLIT':
     // The server derives the quantity it closes (the whole position).
     case 'EXPIRATION':
+    // Units of the option position it closes; the stock leg is its own row.
+    case 'EXERCISE':
+    case 'ASSIGNMENT':
       return true;
     default:
       return false;

@@ -22,11 +22,25 @@ export const TRADED_OPTION_TRADE_ACTIONS: readonly InvestmentAction[] = [
   'BUY_TO_CLOSE',
 ];
 
-/** Every action offered only on a traded option: the four trades and the expiry. */
+/**
+ * The two actions that close option units and write a linked stock row: an
+ * exercise of a long option and an assignment of a written one.
+ */
+export const OPTION_STOCK_LEG_ACTIONS: readonly InvestmentAction[] = ['EXERCISE', 'ASSIGNMENT'];
+
+/**
+ * Every action offered only on a traded option: the four trades, the expiry,
+ * the exercise and the assignment.
+ */
 export const TRADED_OPTION_ONLY_ACTIONS: readonly InvestmentAction[] = [
   ...TRADED_OPTION_TRADE_ACTIONS,
   'EXPIRATION',
+  ...OPTION_STOCK_LEG_ACTIONS,
 ];
+
+export function isOptionStockLegAction(action: InvestmentAction | string): boolean {
+  return (OPTION_STOCK_LEG_ACTIONS as readonly string[]).includes(action);
+}
 
 export function isTradedOptionTrade(action: InvestmentAction | string): boolean {
   return (TRADED_OPTION_TRADE_ACTIONS as readonly string[]).includes(action);
@@ -60,4 +74,74 @@ export function unitsToContracts(units: number, contractSize: number): number {
 /** Entered contracts to the units that are stored. */
 export function contractsToUnits(contracts: number, contractSize: number): number {
   return roundToDecimals(contracts * contractSize, 8);
+}
+
+/** The right an option gives; the strings the server stores on the security. */
+export type OptionRightLike = 'CALL' | 'PUT';
+
+/**
+ * The stock row an exercise or assignment writes (spec 6.3): exercising a long
+ * call and being assigned a written put both BUY the underlying at the strike;
+ * exercising a long put and being assigned a written call both SELL it. Null
+ * where the option states no right, which the server refuses anyway.
+ */
+export function optionStockLegAction(
+  action: InvestmentAction | string,
+  right: string | null | undefined,
+): 'BUY' | 'SELL' | null {
+  if (!isOptionStockLegAction(action)) return null;
+  if (right !== 'CALL' && right !== 'PUT') return null;
+  const buys = (action === 'EXERCISE') === (right === 'CALL');
+  return buys ? 'BUY' : 'SELL';
+}
+
+export interface OptionStockLegSummary {
+  stockAction: 'BUY' | 'SELL' | null;
+  /** Units of the underlying that change hands. */
+  units: number;
+  /** Per unit; null when the option states none. */
+  strike: number | null;
+  /**
+   * The cash the stock leg moves, signed (a purchase is negative): the strike
+   * times the units, less the commission on a sale and plus it on a purchase.
+   * Null when the strike or the right is unknown, never a figure built on a
+   * guess.
+   */
+  cash: number | null;
+}
+
+/** What an exercise or assignment will do, from what the form holds. */
+export function optionStockLegSummary(input: {
+  action: InvestmentAction | string;
+  right: string | null | undefined;
+  units: number;
+  strike: number | string | null | undefined;
+  commission: number;
+}): OptionStockLegSummary {
+  const stockAction = optionStockLegAction(input.action, input.right);
+  const strike =
+    input.strike === null || input.strike === undefined || input.strike === ''
+      ? null
+      : Number(input.strike);
+  const knownStrike = strike !== null && Number.isFinite(strike) ? strike : null;
+  let cash: number | null = null;
+  if (stockAction !== null && knownStrike !== null) {
+    const gross = roundToDecimals(knownStrike * input.units, 4);
+    cash =
+      stockAction === 'BUY'
+        ? -roundToDecimals(gross + input.commission, 4)
+        : roundToDecimals(gross - input.commission, 4);
+  }
+  return { stockAction, units: input.units, strike: knownStrike, cash };
+}
+
+/**
+ * Whether a row is the stock leg an exercise or assignment wrote: a plain BUY
+ * or SELL that points at another row. A security transfer's legs are
+ * TRANSFER_IN and TRANSFER_OUT, so the pair of facts is unambiguous.
+ */
+export function isOptionStockLegRow(
+  tx: { action: InvestmentAction | string; linkedTransactionId?: string | null } | null | undefined,
+): boolean {
+  return !!tx && (tx.action === 'BUY' || tx.action === 'SELL') && !!tx.linkedTransactionId;
 }

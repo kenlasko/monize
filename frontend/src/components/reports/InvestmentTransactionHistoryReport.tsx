@@ -147,6 +147,8 @@ export function InvestmentTransactionHistoryReport() {
     SELL_TO_OPEN: t('investmentTransactions.actionSellToOpen'),
     BUY_TO_CLOSE: t('investmentTransactions.actionBuyToClose'),
     EXPIRATION: t('investmentTransactions.actionExpiration'),
+    EXERCISE: t('investmentTransactions.actionExercise'),
+    ASSIGNMENT: t('investmentTransactions.actionAssignment'),
   }), [t]);
 
   const actionOptions = useMemo(

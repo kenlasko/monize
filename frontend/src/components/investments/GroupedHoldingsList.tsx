@@ -8,7 +8,10 @@ import { AccountHoldings, HoldingWithMarketValue } from '@/types/investment';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useOptionPositionFormat } from '@/hooks/useOptionPositionFormat';
-import { ExpiredOptionAction } from '@/components/investments/ExpiredOptionAction';
+import {
+  ExpiredOptionAction,
+  type RecordOptionInsteadRequest,
+} from '@/components/investments/ExpiredOptionAction';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { gainLossColor, sumMoney, moneyDecimalsForCurrency } from '@/lib/format';
@@ -86,10 +89,11 @@ interface GroupedHoldingsListProps {
    */
   onOptionWritten?: () => void;
   /**
-   * Opens the transaction form on a date, to record an exercise or assignment
-   * of an expired option instead of its expiry. Absent: the row offers no link.
+   * Opens the transaction form on an account, option and date, to record an
+   * exercise or assignment of an expired option instead of its expiry. Absent:
+   * the row offers no link.
    */
-  onRecordOptionInstead?: (expirationDate: string) => void;
+  onRecordOptionInstead?: (request: RecordOptionInsteadRequest) => void;
 }
 
 export function GroupedHoldingsList({
@@ -615,7 +619,7 @@ interface HoldingRowProps {
   getPortfolioPercent: (value: number | null, currencyCode?: string) => string;
   onSecurityClick: (securityId: string) => void;
   onOptionWritten?: () => void;
-  onRecordOptionInstead?: (expirationDate: string) => void;
+  onRecordOptionInstead?: (request: RecordOptionInsteadRequest) => void;
 }
 
 const HoldingRow = memo(function HoldingRow({
