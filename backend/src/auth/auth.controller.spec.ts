@@ -583,6 +583,7 @@ describe("AuthController", () => {
       expect(result).toEqual({
         local: true,
         oidc: false,
+        oidcProviderName: null,
         oidcPasswordLogin: false,
         registration: true,
         smtp: true,
@@ -590,6 +591,34 @@ describe("AuthController", () => {
         demo: false,
         brandPanel: true,
       });
+    });
+
+    it("reports OIDC_PROVIDER_NAME only while OIDC is enabled", async () => {
+      const get = configService.get.getMockImplementation()!;
+      configService.get.mockImplementation((key: string, d?: string) =>
+        key === "OIDC_PROVIDER_NAME" ? " Pocket-ID " : get(key, d),
+      );
+      const make = () =>
+        new AuthController(
+          authService as never,
+          oidcService as never,
+          undefined as never,
+          configService as never,
+          emailService as never,
+          demoModeService as never,
+          undefined as never,
+          undefined as never,
+          undefined as never,
+          undefined as never,
+        );
+
+      oidcService.enabled = false;
+      expect((await make().getAuthMethods()).oidcProviderName).toBeNull();
+
+      oidcService.enabled = true;
+      expect((await make().getAuthMethods()).oidcProviderName).toBe(
+        "Pocket-ID",
+      );
     });
 
     it("turns the brand panel off only for a literal false, any case", async () => {

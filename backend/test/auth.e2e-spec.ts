@@ -317,6 +317,7 @@ describe("AuthController (e2e)", () => {
       expect(res.body).toEqual({
         local: true,
         oidc: false,
+        oidcProviderName: null,
         registration: true,
         smtp: false,
         force2fa: false,

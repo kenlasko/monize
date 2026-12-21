@@ -533,6 +533,22 @@ describe('RegisterPage', () => {
     });
   });
 
+  it('names the identity provider on the SSO button when OIDC_PROVIDER_NAME is set', async () => {
+    (authApi.getAuthMethods as ReturnType<typeof vi.fn>).mockResolvedValue({
+      local: true,
+      oidc: true,
+      oidcProviderName: 'Pocket-ID',
+      registration: true,
+      smtp: false,
+      force2fa: false, demo: false,
+    });
+
+    render(<RegisterPage />);
+
+    expect(await screen.findByRole('button', { name: /sign up with pocket-id/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /sign up with sso/i })).not.toBeInTheDocument();
+  });
+
   it('calls initiateOidc when SSO button is clicked', async () => {
     (authApi.getAuthMethods as ReturnType<typeof vi.fn>).mockResolvedValue({
       local: true,

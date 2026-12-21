@@ -35,6 +35,7 @@ import {
   localAuthEnabled,
   oidcPasswordLoginAllowed,
 } from "./oidc/oidc-password-login";
+import { oidcProviderName } from "./oidc/oidc-provider-name";
 import {
   isFreshAuthentication,
   isOidcReauthPurpose,
@@ -87,6 +88,7 @@ export class AuthController {
   private registrationEnabled: boolean;
   private force2fa: boolean;
   private brandPanel: boolean;
+  private oidcProviderName: string | null;
   private useSecureCookies: boolean;
   private trustedDeviceCookieKey: string;
 
@@ -119,6 +121,7 @@ export class AuthController {
       this.configService
         .get<string>("AUTH_BRAND_PANEL", "true")
         .toLowerCase() !== "false";
+    this.oidcProviderName = oidcProviderName(this.configService);
     const disableHttpsHeaders =
       this.configService
         .get<string>("DISABLE_HTTPS_HEADERS", "false")
@@ -787,6 +790,8 @@ export class AuthController {
     return {
       local: this.localAuthEnabled,
       oidc: this.oidcService.enabled,
+      // Names the SSO button ("Sign in with Pocket-ID"); null keeps "SSO".
+      oidcProviderName: this.oidcService.enabled ? this.oidcProviderName : null,
       oidcPasswordLogin: oidcPasswordLoginAllowed(this.configService),
       registration: this.demoModeService.isDemo
         ? false

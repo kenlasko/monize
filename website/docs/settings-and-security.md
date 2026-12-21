@@ -784,7 +784,7 @@ OIDC_CLIENT_SECRET=your-client-secret
 OIDC_CALLBACK_URL=https://monize.example.com/api/v1/auth/oidc/callback
 ```
 
-When OIDC is configured, a **Sign in with SSO** button appears on the login page (and **Sign up with SSO** on the registration page).
+When OIDC is configured, a **Sign in with SSO** button appears on the login page (and **Sign up with SSO** on the registration page). Set `OIDC_PROVIDER_NAME` to name your provider on those buttons instead: `OIDC_PROVIDER_NAME=Pocket-ID` shows **Sign in with Pocket-ID**.
 
 ![OIDC Login](images/oidc-login.png)
 <!-- Screenshot: The login page showing the "Sign in with SSO" button below the standard login form -->
@@ -793,6 +793,7 @@ When OIDC is configured, a **Sign in with SSO** button appears on the login page
 |----------|---------|--------|
 | `LOCAL_AUTH_ENABLED` | `true` | Set to `false` for SSO-only sign-in, with no email and password form |
 | `REGISTRATION_ENABLED` | `true` | Set to `false` to stop new accounts being registered |
+| `OIDC_PROVIDER_NAME` | unset | Names your provider on the SSO buttons (up to 40 characters) instead of "SSO" |
 | `OIDC_ALLOW_PASSWORD_LOGIN` | `false` | Lets an SSO account that also has a local password sign in with it when the identity provider is down. Enable 2FA on those accounts, or the password is a single factor. |
 | `OIDC_REQUIRE_VERIFIED_EMAIL` | `true` | Trusts the provider's email only when it asserts `email_verified`; an SSO sign-in then joins an existing password account only after an email confirmation (needs SMTP). Turn off only if you trust your provider to verify email ownership. |
 
