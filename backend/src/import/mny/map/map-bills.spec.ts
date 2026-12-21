@@ -558,10 +558,11 @@ describe("mapBills", () => {
     /**
      * The reporter's City of Toronto bill: every four months, Money lists it
      * due 2027-03-16 and last paid 2026-11-16; it imported due 2026-12-25 with
-     * no last paid date. The head started the series on the 25th, a later row
-     * moved it to the 16th from occurrence 7, and a row for a later occurrence
-     * sits past the next unpaid one, where "the earliest row on or after the
-     * cut-off" picked it up.
+     * no last paid date. The reporter's rows are not known; this layout
+     * reproduces the symptom: the head started the series on the 25th, a
+     * later row moved it to the 16th from occurrence 7, and a row for a later
+     * occurrence sits past the next unpaid one, where "the earliest row on or
+     * after the cut-off" picked it up.
      */
     function cityOfToronto(
       overrides: Partial<MapBillsInput> = {},
@@ -659,9 +660,11 @@ describe("mapBills", () => {
     });
 
     it("keeps a series with a distant end whose later row sits past the horizon", () => {
-      // A row for an occurrence beyond the next unpaid one, dated more than
-      // BILL_FUTURE_HORIZON_DAYS out, was the representative, and the series
-      // was dropped as "implausibly far out" with no warning.
+      // The likely cause of the reporter's two lost end-dated bills, not
+      // confirmed without their file: a row for an occurrence beyond the next
+      // unpaid one, dated more than BILL_FUTURE_HORIZON_DAYS out, became the
+      // representative, and the series was dropped as "implausibly far out"
+      // with no warning.
       const result = mapBills(
         input({
           asOf: ISSUE_AS_OF,

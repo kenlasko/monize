@@ -821,13 +821,16 @@ importer, <https://github.com/seud0nym/money-redux>, in its Money notes under
 
 `map/bill-series.ts` and `countedSchedule` in `map/map-bills.ts` read a series
 this way whenever its head carries a non-negative `iinstNextUnpaid`; the newest
-non-void payment becomes the schedule's `last_posted_date`. Issue #3167 is what
-the earlier rule cost, "the earliest row due on or after the cut-off, else the
-newest": a bill Money lists due 16 March imported due 25 December, and a row
-for an occurrence past the next unpaid one, dated beyond the 400-day horizon,
-dropped its series without a warning. A series without a head or a count
-(Money 2001 and earlier, whose templates read -1) still falls back to that
-representative row.
+non-void payment becomes the schedule's `last_posted_date`. The earlier rule,
+"the earliest row due on or after the cut-off, else the newest", ignored the
+count. Issue #3167 reported a bill Money lists due 16 March imported due 25
+December under it, and two bills with end dates in 2045 and 2048 missing. The
+likely cause of the second, unconfirmed without the reporter's file: a row for
+an occurrence past the next unpaid one, dated beyond the 400-day horizon,
+became the representative, which is the only path that drops a series of a
+live account without a warning. A series without a head or a count (Money 2001
+and earlier, whose templates read -1) still falls back to that representative
+row.
 
 **A finished series keeps its rows.** Money hides a series with a set number of
 payments once the last is made, but the rows stay, with `iinstNextUnpaid` equal

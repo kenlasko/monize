@@ -457,8 +457,7 @@ export function resolveSeriesFrequency(
 interface SeriesSchedule {
   readonly row: MnyBill;
   readonly mapping: MnyFrequencyMapping | null;
-  /** Day of month the series falls on, when known apart from `row.nextDue`. */
-  readonly anchorDay: number | undefined;
+  readonly anchorDay: number | undefined; // the series' own day of month
 }
 
 /**
