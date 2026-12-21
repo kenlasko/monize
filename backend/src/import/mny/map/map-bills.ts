@@ -8,7 +8,11 @@ import {
   MappedBills,
   MappedSecurities,
 } from "../model/mny-import-model";
-import { MnyFrequencyMapping, mapFrequency } from "../model/mny-model";
+import {
+  MnyFrequencyMapping,
+  billTemplateHandles,
+  mapFrequency,
+} from "../model/mny-model";
 import { mapInvestmentAction } from "../model/mny-actions";
 import {
   FrequencyType,
@@ -198,12 +202,6 @@ function buildContext(input: MapBillsInput): Context {
       .map((payee) => [payee.handle as number, payee.name.trim()]),
   );
 
-  const templateHandles = new Set(
-    input.bills.bills
-      .map((bill) => bill.templateTransaction)
-      .filter((handle): handle is number => handle !== null),
-  );
-
   return {
     input,
     transactionByHandle,
@@ -213,7 +211,7 @@ function buildContext(input: MapBillsInput): Context {
     payeeNameByHandle,
     lastPaidBySeries: lastPaidBySeries(
       input.transactions.transactions,
-      templateHandles,
+      billTemplateHandles(input.bills.bills, input.transactions.transactions),
     ),
     warnings: [],
   };

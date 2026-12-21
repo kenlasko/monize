@@ -1,4 +1,5 @@
 import {
+  isLoanPaymentTemplate,
   isRecurrenceTemplate,
   isUnpostedRow,
   isVoided,
@@ -139,9 +140,12 @@ export function isFinished(
 
 /**
  * The newest payment date of each series, keyed by `hbillHead`: Money's "Last
- * paid". A payment is a posted row whose `TRN.hbillHead` names the series;
- * templates, unposted instances and voided rows paid nothing. Money 2001 and
- * earlier have no such column, so their series have no entry.
+ * paid". A payment is a posted row whose `TRN.hbillHead` names the series,
+ * judged by the transaction importer's own rules: `templateHandles` is
+ * `billTemplateHandles`, which keeps a `frq = -1` row a bill points at (an
+ * entered bill's posting), and loan-payment templates, unposted instances and
+ * voided rows paid nothing. Money 2001 and earlier have no such column, so
+ * their series have no entry.
  */
 export function lastPaidBySeries(
   transactions: readonly MnyTransaction[],
@@ -153,6 +157,7 @@ export function lastPaidBySeries(
       row.billSeries === null ||
       row.date === null ||
       isRecurrenceTemplate(row.frequency) ||
+      isLoanPaymentTemplate(row.flags) ||
       isUnpostedRow(row.flags) ||
       isVoided(row.flags) ||
       (row.handle !== null && templateHandles.has(row.handle))

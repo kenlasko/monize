@@ -563,7 +563,10 @@ describe("mapBills", () => {
      * sits past the next unpaid one, where "the earliest row on or after the
      * cut-off" picked it up.
      */
-    function cityOfToronto(overrides: Partial<MapBillsInput> = {}) {
+    function cityOfToronto(
+      overrides: Partial<MapBillsInput> = {},
+      latestTemplate = 500,
+    ) {
       const everyFourMonths = { frequency: 5, occurrencesPerUnit: 3 };
       return mapBills(
         input({
@@ -595,7 +598,7 @@ describe("mapBills", () => {
                 instance: 26,
                 nextDue: "2027-07-25",
                 maxInstances: -1,
-                templateTransaction: 500,
+                templateTransaction: latestTemplate,
                 ...everyFourMonths,
               }),
             ],
@@ -635,6 +638,14 @@ describe("mapBills", () => {
         nextDueDate: "2027-03-16",
         lastPaidDate: "2026-11-16",
       });
+    });
+
+    it("counts a posting a bill row points at as a payment, as the register does", () => {
+      // `lHtrn` can name an entered bill's own posting (`frq = -1`), which the
+      // transaction importer keeps; it is a payment, not a template.
+      const result = cityOfToronto({}, 602);
+
+      expect(result.bills[0].lastPaidDate).toBe("2026-11-16");
     });
 
     it("has no last paid date for a series nothing was paid against", () => {

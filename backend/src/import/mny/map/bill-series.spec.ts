@@ -115,6 +115,10 @@ describe("bill-series", () => {
       ["a recurrence template", { frequency: 3 }],
       ["an unposted instance", { flags: MNY_TRANSACTION_FLAG.UNPOSTED }],
       ["a voided payment", { flags: MNY_TRANSACTION_FLAG.VOID }],
+      [
+        "a loan-payment template",
+        { flags: MNY_TRANSACTION_FLAG.LOAN_PAYMENT_TEMPLATE },
+      ],
       ["a bill's template row", { handle: 500 }],
       ["an undated row", { date: null }],
     ])("ignores %s", (_label, overrides) => {
