@@ -51,6 +51,7 @@
     },
     "emailReceipt": "郵件收據：來自 {sender} 的 {subject}",
     "emailReceiptForwarded": "郵件收據：來自 {sender} 的 {subject}，轉寄者 {forwarder}",
+    "emailReceiptAutoForwarded": "郵件收據：來自 {sender} 的 {subject}，自動轉寄者 {forwarder}",
     "emailReceiptMissing": "郵件收據（該郵件已被刪除）",
     "parserDraft": "來自 {count, plural, one {# 封電子郵件} other {# 封電子郵件}} 的設定檔草稿 ({domain})",
     "viewEmailReceipts": "檢視郵件收據",

@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Hóa đơn qua email: {subject} từ {sender}",
     "emailReceiptForwarded": "Hóa đơn qua email: {subject} từ {sender}, người chuyển tiếp {forwarder}",
+    "emailReceiptAutoForwarded": "Hóa đơn qua email: {subject} từ {sender}, người chuyển tiếp tự động {forwarder}",
     "emailReceiptMissing": "Hóa đơn qua email (email đã bị xóa)",
     "parserDraft": "Dự thảo hồ sơ từ {count, plural, one {# email} other {# email}} ({domain})",
     "viewEmailReceipts": "Xem hóa đơn qua email",

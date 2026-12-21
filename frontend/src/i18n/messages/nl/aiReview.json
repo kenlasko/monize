@@ -51,6 +51,7 @@
     },
     "emailReceipt": "E-mailbon: {subject} van {sender}",
     "emailReceiptForwarded": "E-mailbon: {subject} van {sender}, doorgestuurd door {forwarder}",
+    "emailReceiptAutoForwarded": "E-mailbon: {subject} van {sender}, automatisch doorgestuurd door {forwarder}",
     "emailReceiptMissing": "E-mailbon (de e-mail is verwijderd)",
     "parserDraft": "Profielconcept uit {count, plural, one {# e-mail} other {# e-mails}} ({domain})",
     "viewEmailReceipts": "E-mailbonnen bekijken",

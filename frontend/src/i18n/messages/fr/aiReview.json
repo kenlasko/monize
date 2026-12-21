@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Reçu par e-mail : {subject} de {sender}",
     "emailReceiptForwarded": "Reçu par e-mail : {subject} de {sender}, transféré par {forwarder}",
+    "emailReceiptAutoForwarded": "Reçu par e-mail : {subject} de {sender}, transféré automatiquement par {forwarder}",
     "emailReceiptMissing": "Reçu par e-mail (l'e-mail a été supprimé)",
     "parserDraft": "Brouillon d'profil à partir de {count, plural, one {# e-mail} other {# e-mails}} ({domain})",
     "viewEmailReceipts": "Voir les reçus par e-mail",

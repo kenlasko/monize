@@ -51,6 +51,7 @@
     },
     "emailReceipt": "E-Mail-Beleg: {subject} von {sender}",
     "emailReceiptForwarded": "E-Mail-Beleg: {subject} von {sender}, weitergeleitet von {forwarder}",
+    "emailReceiptAutoForwarded": "E-Mail-Beleg: {subject} von {sender}, automatisch weitergeleitet von {forwarder}",
     "emailReceiptMissing": "E-Mail-Beleg (die E-Mail wurde gelöscht)",
     "parserDraft": "Profil-Entwurf aus {count, plural, one {# E-Mail} other {# E-Mails}} ({domain})",
     "viewEmailReceipts": "E-Mail-Belege anzeigen",

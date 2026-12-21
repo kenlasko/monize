@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Ricevuta via email: {subject} da {sender}",
     "emailReceiptForwarded": "Ricevuta via email: {subject} da {sender}, inoltrata da {forwarder}",
+    "emailReceiptAutoForwarded": "Ricevuta via email: {subject} da {sender}, inoltrata automaticamente da {forwarder}",
     "emailReceiptMissing": "Ricevuta via email (l'email è stata eliminata)",
     "parserDraft": "Bozza di parser da {count, plural, one {# email} other {# email}} ({domain})",
     "viewEmailReceipts": "Vedi ricevute via email",

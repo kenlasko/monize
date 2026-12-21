@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Чек из электронной почты: {subject} от {sender}",
     "emailReceiptForwarded": "Чек из электронной почты: {subject} от {sender}, переслано от {forwarder}",
+    "emailReceiptAutoForwarded": "Чек из электронной почты: {subject} от {sender}, автоматически переслано от {forwarder}",
     "emailReceiptMissing": "Чек из электронной почты (письмо удалено)",
     "parserDraft": "Черновик профиля из {count, plural, one {# письма} few {# писем} many {# писем} other {# писем}} ({domain})",
     "viewEmailReceipts": "Открыть чеки из электронной почты",

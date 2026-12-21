@@ -51,6 +51,7 @@
     },
     "emailReceipt": "이메일 영수증: {sender}의 {subject}",
     "emailReceiptForwarded": "이메일 영수증: {sender}의 {subject}, 전달한 사람 {forwarder}",
+    "emailReceiptAutoForwarded": "이메일 영수증: {sender}의 {subject}, 자동 전달한 사람 {forwarder}",
     "emailReceiptMissing": "이메일 영수증 (이메일이 삭제됨)",
     "parserDraft": "프로필 초안: {count, plural, one {이메일 #통} other {이메일 #통}} ({domain})",
     "viewEmailReceipts": "이메일 영수증 보기",

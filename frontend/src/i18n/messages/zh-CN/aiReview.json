@@ -51,6 +51,7 @@
     },
     "emailReceipt": "邮件收据：来自 {sender} 的 {subject}",
     "emailReceiptForwarded": "邮件收据：来自 {sender} 的 {subject}，转发者 {forwarder}",
+    "emailReceiptAutoForwarded": "邮件收据：来自 {sender} 的 {subject}，自动转发者 {forwarder}",
     "emailReceiptMissing": "邮件收据（该邮件已被删除）",
     "parserDraft": "来自 {count, plural, one {# 封电子邮件} other {# 封电子邮件}} 的配置文件草稿 ({domain})",
     "viewEmailReceipts": "查看邮件收据",

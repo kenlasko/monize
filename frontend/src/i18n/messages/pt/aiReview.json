@@ -51,6 +51,7 @@
     },
     "emailReceipt": "Recibo por e-mail: {subject} de {sender}",
     "emailReceiptForwarded": "Recibo por e-mail: {subject} de {sender}, reencaminhado por {forwarder}",
+    "emailReceiptAutoForwarded": "Recibo por e-mail: {subject} de {sender}, reencaminhado automaticamente por {forwarder}",
     "emailReceiptMissing": "Recibo por e-mail (o e-mail foi eliminado)",
     "parserDraft": "Rascunho de perfil de {count, plural, one {# e-mail} other {# e-mails}} ({domain})",
     "viewEmailReceipts": "Ver recibos por e-mail",
