@@ -22,7 +22,9 @@ backend:
   image:
     registry: ghcr.io
     repository: kenlasko/monize-backend
-    tag: latest
+    # Empty = the chart's appVersion: the release version for a published
+    # chart, "latest" for an install from a source checkout.
+    tag: ""
     pullPolicy: IfNotPresent
 
   # -- Number of replicas
@@ -431,7 +433,9 @@ frontend:
   image:
     registry: ghcr.io
     repository: kenlasko/monize-frontend
-    tag: latest
+    # Empty = the chart's appVersion: the release version for a published
+    # chart, "latest" for an install from a source checkout.
+    tag: ""
     pullPolicy: IfNotPresent
 
   # -- Number of replicas

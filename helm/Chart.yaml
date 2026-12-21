@@ -2,11 +2,37 @@ apiVersion: v2
 name: monize
 description: Helm chart for the Monize personal finance application (backend + frontend)
 type: application
+# version and appVersion are overwritten at release time: the release job
+# packages the chart with `--version` and `--app-version` set to the release
+# version, so the published chart and the images it pins move in lockstep.
+# appVersion "latest" here only applies to installs from a source checkout.
 version: 1.0.0
 appVersion: "latest"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/kenlasko/monize
+icon: https://raw.githubusercontent.com/kenlasko/monize/main/frontend/public/icons/monize-logo.svg
+sources:
+  - https://github.com/kenlasko/monize
 keywords:
   - monize
   - finance
   - budget
+  - personal-finance
+  - microsoft-money
 maintainers:
   - name: Ken Lasko
+    url: https://github.com/kenlasko
+annotations:
+  artifacthub.io/license: AGPL-3.0-only
+  artifacthub.io/links: |
+    - name: Documentation
+      url: https://github.com/kenlasko/monize/tree/main/helm
+    - name: Issues
+      url: https://github.com/kenlasko/monize/issues
+  # The release job rewrites the ":latest" tags below to the release version
+  # before packaging, so Artifact Hub scans the images this chart version pins.
+  artifacthub.io/images: |
+    - name: monize-backend
+      image: ghcr.io/kenlasko/monize-backend:latest
+    - name: monize-frontend
+      image: ghcr.io/kenlasko/monize-frontend:latest

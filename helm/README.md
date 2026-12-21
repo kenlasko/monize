@@ -18,6 +18,25 @@ Only the frontend is exposed externally via HTTPRoute or Ingress. The backend is
 
 ## Installation
 
+Each release publishes the chart to GHCR as an OCI artifact, versioned with the
+release and pinning that release's images:
+
+```bash
+# Install a released chart (omit --version for the newest)
+helm install monize oci://ghcr.io/kenlasko/charts/monize --version 1.23.0 \
+  -n monize --create-namespace
+```
+
+The chart is signed with cosign (keyless, bound to the release workflow):
+
+```bash
+cosign verify ghcr.io/kenlasko/charts/monize:1.23.0 \
+  --certificate-identity-regexp '^https://github.com/kenlasko/monize/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+From a source checkout, the same chart installs the `latest` images:
+
 ```bash
 # Install with default values (HTTPRoute enabled)
 helm install monize ./helm -n monize --create-namespace
@@ -140,7 +159,7 @@ the write proceeds under the client's own approval prompt.
 |-----------|-------------|---------|
 | `backend.image.registry` | Image registry | `ghcr.io` |
 | `backend.image.repository` | Image repository | `kenlasko/monize-backend` |
-| `backend.image.tag` | Image tag | `latest` |
+| `backend.image.tag` | Image tag | chart `appVersion` |
 | `backend.image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `backend.replicas` | Number of replicas | `1` |
 | `backend.podDisruptionBudget.enabled` | Create a PodDisruptionBudget | `false` |
@@ -172,14 +191,14 @@ the write proceeds under the client's own approval prompt.
 | `backend.restoreQueue.limit` | Restores that may wait for a processing slot before a 503 | `4` |
 | `backend.restoreQueue.waitMs` | Milliseconds a restore may wait for a processing slot | `120000` |
 
-> **`latest` with `IfNotPresent` does not pick up new builds.** The two defaults
-> combine into a deployment that keeps whatever image the node already cached: a
-> rolling restart re-uses it, so replicas can end up running different builds of
-> the same tag. Pin an immutable tag or a digest (`--set
-> backend.image.tag=v1.13.0`) for anything you intend to upgrade predictably, or
-> set `pullPolicy=Always` if you genuinely want to track `latest`. This is
-> stated rather than changed because flipping either default silently alters
-> upgrade behaviour for existing installs.
+> **An install from a source checkout runs `latest`, and `latest` with
+> `IfNotPresent` does not pick up new builds.** The image tag defaults to the
+> chart's `appVersion`: a published chart pins its release, but the `Chart.yaml`
+> in the repository says `latest`. With `IfNotPresent`, a deployment keeps
+> whatever image the node already cached: a rolling restart re-uses it, so
+> replicas can end up running different builds of the same tag. Install the
+> published chart, pin a tag (`--set backend.image.tag=1.23.0`) or a digest, or
+> set `pullPolicy=Always` if you genuinely want to track `latest`.
 
 #### Memory for Microsoft Money imports
 
@@ -436,7 +455,7 @@ Notes on sizing and behaviour:
 |-----------|-------------|---------|
 | `frontend.image.registry` | Image registry | `ghcr.io` |
 | `frontend.image.repository` | Image repository | `kenlasko/monize-frontend` |
-| `frontend.image.tag` | Image tag | `latest` |
+| `frontend.image.tag` | Image tag | chart `appVersion` |
 | `frontend.image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `frontend.replicas` | Number of replicas | `1` |
 | `frontend.podDisruptionBudget.enabled` | Create a PodDisruptionBudget | `false` |
