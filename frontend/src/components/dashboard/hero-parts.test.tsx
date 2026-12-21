@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@/test/render';
+import { createPortal } from 'react-dom';
 import {
   HEADLINE_MASK,
   HeroHeadline,
@@ -51,6 +52,7 @@ describe('HeroHeadline masked', () => {
         <HeroHeadline negative={negative} collapsed={collapsed}>
           <span>$1.00</span>
           <button type="button">Why partial</button>
+          {createPortal(<span>Popover text</span>, document.body)}
         </HeroHeadline>
       </HeroHeadlineMaskContext.Provider>,
     );
@@ -90,6 +92,7 @@ describe('HeroHeadline masked', () => {
     renderMasked();
     fireEvent.click(screen.getByTestId('dashboard-hero-mask'));
     fireEvent.click(screen.getByRole('button', { name: 'Why partial' }));
+    fireEvent.click(screen.getByText('Popover text'));
     expect(screen.getByTestId('dashboard-hero-headline')).toHaveTextContent('$1.00');
   });
 

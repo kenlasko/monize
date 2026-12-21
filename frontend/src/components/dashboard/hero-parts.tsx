@@ -135,10 +135,16 @@ export const HEADLINE_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022';
 
 /**
  * A tap on the revealed figure masks it again, unless it landed on a control
- * inside it: the partial-total marker's info button, or its popover (portalled,
- * but React still bubbles its clicks through here).
+ * inside it (the partial-total marker's info button) or outside it in the DOM:
+ * the marker's popover is portalled to the body, but React still bubbles its
+ * clicks through here.
  */
-const TAP_OWNED_BY_CONTROL = 'button, a, [role="tooltip"]';
+function tapOwnedElsewhere(event: MouseEvent<HTMLElement>): boolean {
+  const target = event.target as Node;
+  if (!event.currentTarget.contains(target)) return true;
+  const control = (target instanceof Element ? target : target.parentElement)?.closest('button, a');
+  return control != null && event.currentTarget.contains(control);
+}
 
 export function HeroHeadline({
   negative,
@@ -171,7 +177,7 @@ export function HeroHeadline({
   const ref = useCollapsingHeaderTitle<HTMLDivElement>(active ? offered : null);
 
   const hideOnTap = (event: MouseEvent<HTMLElement>) => {
-    if ((event.target as Element).closest(TAP_OWNED_BY_CONTROL)) return;
+    if (tapOwnedElsewhere(event)) return;
     setRevealed(false);
   };
 
