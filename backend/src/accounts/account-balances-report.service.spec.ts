@@ -1109,6 +1109,24 @@ describe("AccountBalancesReportService", () => {
 
   // docs/specs/stock-options.md section 11: an option still held past its
   // expiration date has no close; it is neither read, fetched nor approximated.
+  // SO-4, INV-OPTION-005: the replay holds no position in an employee
+  // option, so the report neither values it nor reports it unpriced. The
+  // exclusion is in the query, by the shared type list.
+  it("replays no position in an employee option", async () => {
+    program({
+      accounts: [brokerage],
+      balances: [{ id: "acc-b", balance: "0" }],
+      investmentTransactions: [],
+    });
+    await service.getBalancesAsOf("user-1", "2026-03-01");
+
+    const replay = query.mock.calls.find(([sql]: [string]) =>
+      isReplayQuery(sql),
+    );
+    expect(replay[0]).toContain("s.security_type = ANY($3::text[])");
+    expect(replay[1][2]).toEqual(["EMPLOYEE_OPTION"]);
+  });
+
   it("leaves an option held past its expiry unpriced without asking for its close", async () => {
     program({
       accounts: [brokerage],

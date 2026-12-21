@@ -5258,6 +5258,58 @@ describe("PortfolioCalculationService.calculateHoldingsWithValues", () => {
     expect(result.holdingsWithValues[0].marketValueDefaultCurrency).toBe(400);
   });
 
+  // SO-4, INV-OPTION-005: an employee option is in no total, priced or not,
+  // and is not reported as unpriced either. This read backs the portfolio
+  // summary, valuation, allocation, the dashboard and the AI and MCP
+  // portfolio summaries (getLlmSummary).
+  it("leaves an employee option holding out of every total", async () => {
+    const grant = {
+      ...holdingRow,
+      id: "h-2",
+      securityId: "eso-1",
+      quantity: 50,
+      averageCost: 0,
+      security: {
+        id: "eso-1",
+        symbol: "AAA ESO",
+        name: "Alpha grant",
+        securityType: "EMPLOYEE_OPTION",
+        currencyCode: "PLN",
+      },
+    };
+    const service = buildService(
+      [
+        [Holding, { find: jest.fn().mockResolvedValue([holdingRow, grant]) }],
+        [InvestmentTransaction, { find: jest.fn().mockResolvedValue([]) }],
+        [Account, { find: jest.fn().mockResolvedValue([]) }],
+      ],
+      { resolveStoredRate: storedRateDouble() },
+    );
+    jest
+      .spyOn(service, "calculateCostBasisLotsInAccountCurrency")
+      .mockResolvedValue(new Map([["acct-1:sec-a", lot()]]));
+
+    const result = await service.calculateHoldingsWithValues(
+      userId,
+      ["acct-1"],
+      "PLN",
+      new Map(),
+      async () =>
+        new Map([
+          ["sec-a", 50],
+          ["eso-1", 400],
+        ]),
+      2,
+    );
+
+    expect(result.holdingsWithValues.map((h) => h.securityId)).toEqual([
+      "sec-a",
+    ]);
+    expect(result.totalHoldingsValue).toBe(500);
+    expect(result.totalCostBasis).toBe(900);
+    expect(result.unpricedSecurityIds ?? []).not.toContain("eso-1");
+  });
+
   // docs/specs/stock-options.md section 11: the price loader withholds an
   // expired option's close; the row names why it is unpriced.
   it.each([

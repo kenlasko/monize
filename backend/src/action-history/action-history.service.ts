@@ -96,7 +96,10 @@ import {
   restoreTaxLinesRequiringTag,
   stripTagFromSchedules,
 } from "../tags/tag-references";
-import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
+import {
+  InvestmentAction,
+  InvestmentTransaction,
+} from "../securities/entities/investment-transaction.entity";
 import {
   restorableIncomeCategoryId,
   restoreInvestmentCharges,
@@ -133,6 +136,7 @@ import {
   lockTransactionRows,
 } from "../common/db/locks";
 import { lockUnchangedInvestmentRow } from "../securities/investment-row-lock.util";
+import { findEmployeeExerciseGroup } from "../securities/employee-option-write";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import {
   MONEY_SCALE,
@@ -2403,7 +2407,18 @@ export class ActionHistoryService {
         })
       : null;
 
-    const legs = linkedTx ? [invTx, linkedTx] : [invTx];
+    // An employee option exercise is one entry of several rows
+    // (docs/specs/stock-options.md section 8), recorded under its
+    // OPTION_EXERCISE row: undoing its create removes them all.
+    const group =
+      invTx.action === InvestmentAction.OPTION_EXERCISE
+        ? await findEmployeeExerciseGroup(manager, action.userId, invTx)
+        : null;
+    const legs = group
+      ? [invTx, ...group.filter((row) => row.id !== invTx.id)]
+      : linkedTx
+        ? [invTx, linkedTx]
+        : [invTx];
     const accountIds = new Set<string>();
     const moved = new Set<MovedAccountId>();
 
@@ -2525,14 +2540,19 @@ export class ActionHistoryService {
       : raw;
     const linkedLeg = before.linkedTransferLeg as
       Record<string, any> | undefined;
+    // An employee option exercise's other rows (docs/specs/stock-options.md
+    // section 8), each with the cash row and lines it carried.
+    const groupLegs = (before.linkedGroupLegs ?? []) as Record<string, any>[];
 
     await assertSecuritiesActiveIn(manager, action.userId, [
       before.securityId,
       linkedLeg?.securityId,
+      ...groupLegs.map((leg) => leg.securityId),
     ]);
     const bondGuard = await beginBondWriteGuard(manager, action.userId, [
       before.securityId,
       linkedLeg?.securityId,
+      ...groupLegs.map((leg) => leg.securityId),
     ]);
 
     // Re-insert linked cash transaction first (investment_transactions.transaction_id references it)
@@ -2589,14 +2609,48 @@ export class ActionHistoryService {
       });
     }
 
+    // The employee exercise's other rows, then every row's link as it was:
+    // the self-FK is set once all of them exist.
+    for (const leg of groupLegs) {
+      if (leg.linkedCashTransaction) {
+        moved.add(
+          await this.reinsertInvestmentCash(
+            manager,
+            action.userId,
+            leg.linkedCashTransaction,
+          ),
+        );
+      }
+      await this.reinsertInvestmentTransaction(
+        manager,
+        action.userId,
+        leg,
+        leg.linkedCashTransaction ? (leg.transactionId ?? null) : null,
+      );
+    }
+    if (groupLegs.length > 0) {
+      for (const row of [before, ...groupLegs]) {
+        await manager.update(
+          InvestmentTransaction,
+          { id: row.id, userId: action.userId },
+          { linkedTransactionId: row.linkedTransactionId ?? null },
+        );
+      }
+    }
+
     // Rebuild holdings for every affected account.
     const accountIds = new Set<string>([before.accountId]);
     if (linkedLeg) accountIds.add(linkedLeg.accountId);
+    for (const leg of groupLegs) accountIds.add(leg.accountId);
     for (const accountId of accountIds) {
       moved.add(await this.rebuildHoldings(action.userId, accountId, manager));
     }
 
-    await bondGuard.verify(linkedLeg ? [before.id, linkedLeg.id] : [before.id]);
+    await bondGuard.verify([
+      before.id,
+      ...(linkedLeg ? [linkedLeg.id] : []),
+      ...groupLegs.map((leg) => leg.id),
+    ]);
     return [...moved];
   }
 
@@ -3022,7 +3076,11 @@ export class ActionHistoryService {
     const ids = new Set<string>();
     for (const snapshot of [action.beforeData, action.afterData]) {
       if (!snapshot) continue;
-      for (const row of [snapshot, snapshot.linkedTransferLeg]) {
+      for (const row of [
+        snapshot,
+        snapshot.linkedTransferLeg,
+        ...((snapshot.linkedGroupLegs as unknown[] | undefined) ?? []),
+      ]) {
         const id = (row as Record<string, unknown> | undefined)?.securityId;
         if (typeof id === "string") ids.add(id);
       }

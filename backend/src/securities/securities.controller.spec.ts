@@ -9,6 +9,7 @@ import { SecurityDetailService } from "./security-detail.service";
 import { SecurityDocumentsService } from "./security-documents.service";
 import { SecurityNewsService } from "./security-news.service";
 import { SectorWeightingService } from "./sector-weighting.service";
+import { EmployeeOptionsService } from "./employee-options.service";
 
 describe("SecuritiesController", () => {
   let controller: SecuritiesController;
@@ -20,6 +21,7 @@ describe("SecuritiesController", () => {
   let msnFinanceService: Record<string, jest.Mock>;
   let netWorthService: Record<string, jest.Mock>;
   let sectorWeightingService: Record<string, jest.Mock>;
+  let employeeOptionsService: Record<string, jest.Mock>;
 
   const req = { user: { id: "user-1" } };
 
@@ -99,6 +101,21 @@ describe("SecuritiesController", () => {
       isApiKeyConfigured: jest.fn().mockReturnValue(true),
     };
 
+    employeeOptionsService = {
+      getSummary: jest
+        .fn()
+        .mockResolvedValue({ asOf: "2026-12-20", grants: [] }),
+      createGrant: jest.fn().mockResolvedValue({
+        securityId: "eso-1",
+        grantTransactionId: "g-1",
+        vestTransactionIds: ["v-1"],
+      }),
+      exercise: jest.fn().mockResolvedValue({
+        exerciseTransactionId: "x-1",
+        legTransactionIds: ["b-1"],
+      }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecuritiesController],
       providers: [
@@ -113,6 +130,7 @@ describe("SecuritiesController", () => {
         { provide: NetWorthService, useValue: netWorthService },
         { provide: SectorWeightingService, useValue: sectorWeightingService },
         { provide: MsnFinanceService, useValue: msnFinanceService },
+        { provide: EmployeeOptionsService, useValue: employeeOptionsService },
       ],
     }).compile();
 
@@ -121,6 +139,41 @@ describe("SecuritiesController", () => {
 
   it("should be defined", () => {
     expect(controller).toBeDefined();
+  });
+
+  describe("employee options", () => {
+    it("reads the summary for the caller as of the day asked", async () => {
+      await controller.getEmployeeOptions(req, { asOf: "2026-06-30" });
+      expect(employeeOptionsService.getSummary).toHaveBeenCalledWith(
+        "user-1",
+        "2026-06-30",
+      );
+    });
+
+    it("records a grant for the caller", async () => {
+      const dto = { accountId: "acc-1" } as never;
+      await expect(
+        controller.createEmployeeOptionGrant(req, dto),
+      ).resolves.toEqual({
+        securityId: "eso-1",
+        grantTransactionId: "g-1",
+        vestTransactionIds: ["v-1"],
+      });
+      expect(employeeOptionsService.createGrant).toHaveBeenCalledWith(
+        "user-1",
+        dto,
+      );
+    });
+
+    it("exercises the caller's grant", async () => {
+      const dto = { accountId: "acc-1" } as never;
+      await controller.exerciseEmployeeOption(req, "eso-1", dto);
+      expect(employeeOptionsService.exercise).toHaveBeenCalledWith(
+        "user-1",
+        "eso-1",
+        dto,
+      );
+    });
   });
 
   describe("providerStatus", () => {

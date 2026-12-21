@@ -49,6 +49,7 @@ import {
 } from "../accounts/entities/account.entity";
 import { AccountsService } from "../accounts/accounts.service";
 import { SecuritiesService } from "./securities.service";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 /**
  * One (account, security) position: the unit a holdings rebuild operates on,
@@ -422,7 +423,10 @@ export class HoldingsService {
   }
 
   async getHoldingsSummary(userId: string, accountId: string) {
-    const holdings = await this.findAll(userId, accountId);
+    // An employee option is in no total (SO-4, INV-OPTION-005).
+    const holdings = (await this.findAll(userId, accountId)).filter(
+      (h) => !isUnvaluedSecurity(h.security),
+    );
     const today = await withScopedDb(this.dataSource, (m) =>
       userTodayYMD(m, userId),
     );

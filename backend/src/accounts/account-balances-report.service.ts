@@ -35,6 +35,7 @@ import { preferredCurrency } from "../common/default-currency.util";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import { loadProvisionalCounts } from "../common/provisional-count.util";
 import { isOptionPastExpiry } from "../securities/option-expiry.util";
+import { UNVALUED_SECURITY_TYPES } from "../securities/unvalued-security.util";
 
 /**
  * One account's worth at the end of a single day.
@@ -633,13 +634,18 @@ export class AccountBalancesReportService {
       quantity: string | null;
     }> = await this.scopedQuery(
       `SELECT account_id, security_id, action, quantity
-         FROM investment_transactions
+         FROM investment_transactions it
         WHERE account_id = ANY($1::UUID[])
           AND security_id IS NOT NULL
           AND status != 'VOID'
           AND transaction_date <= $2
+          -- An employee option is in no total (SO-4, INV-OPTION-005).
+          AND NOT EXISTS (
+                SELECT 1 FROM securities s
+                 WHERE s.id = it.security_id
+                   AND s.security_type = ANY($3::text[]))
         ORDER BY ${INVESTMENT_REPLAY_ORDER_SQL}`,
-      [accountIds, asOfDate],
+      [accountIds, asOfDate, [...UNVALUED_SECURITY_TYPES]],
     );
 
     // accountId -> securityId -> quantity, folded through the one reducer every

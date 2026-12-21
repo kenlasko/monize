@@ -831,6 +831,63 @@ describe("NetWorthService", () => {
         expect(insertCalls[1][1][4]).toBe(1600);
       });
 
+      // SO-4, INV-OPTION-005: an employee option is in no total.
+      it("leaves an employee option out of the brokerage market value", async () => {
+        accountRepository.findOne.mockResolvedValue({
+          ...mockBrokerageAccount,
+        });
+        reportQuery
+          .mockResolvedValueOnce([{ earliest: null }])
+          .mockResolvedValueOnce([{ inv_earliest: "2024-01-15" }])
+          .mockResolvedValueOnce([{ month: "2024-01-01", balance: 0 }])
+          .mockResolvedValueOnce([
+            {
+              security_id: "sec-1",
+              price_date: "2024-01-20",
+              close_price: 150,
+            },
+            {
+              security_id: "sec-eso",
+              price_date: "2024-01-20",
+              close_price: 40,
+            },
+          ]);
+
+        invTxRepository.find.mockResolvedValue([
+          {
+            securityId: "sec-1",
+            action: InvestmentAction.BUY,
+            quantity: 10,
+            transactionDate: "2024-01-15",
+          },
+          {
+            securityId: "sec-eso",
+            action: InvestmentAction.BUY,
+            quantity: 1000,
+            transactionDate: "2024-01-15",
+          },
+        ]);
+        securityRepository.findByIds.mockResolvedValue([
+          { id: "sec-1", symbol: "AAPL", skipPriceUpdates: false },
+          {
+            id: "sec-eso",
+            symbol: "AAPL ESO",
+            skipPriceUpdates: true,
+            securityType: "EMPLOYEE_OPTION",
+          },
+        ]);
+
+        await service.recalculateAccount("user-1", "brokerage-1");
+
+        const insertCalls = snapshotQuery.mock.calls.filter(
+          (call: any[]) =>
+            typeof call[0] === "string" && call[0].includes("INSERT"),
+        );
+        expect(insertCalls.length).toBe(1);
+        // 10 shares * 150; the 1000 options add nothing.
+        expect(insertCalls[0][1][4]).toBe(1500);
+      });
+
       it("handles BUY, SELL, REINVEST, TRANSFER_IN, TRANSFER_OUT, SPLIT actions", async () => {
         accountRepository.findOne.mockResolvedValue({
           ...mockBrokerageAccount,
@@ -4816,6 +4873,63 @@ describe("NetWorthService", () => {
       });
     });
 
+    // SO-4, INV-OPTION-005: an employee option is in no total, so a position
+    // in one is neither valued nor named unpriced.
+    it("leaves an employee option position out of the daily value", async () => {
+      prefRepository.findOne.mockResolvedValue({
+        defaultCurrency: "USD",
+      });
+
+      reportQuery.mockResolvedValueOnce([
+        {
+          id: "brok-1",
+          account_type: "INVESTMENT",
+          account_sub_type: "INVESTMENT_BROKERAGE",
+          currency_code: "USD",
+          opening_balance: 0,
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([
+        {
+          account_id: "brok-1",
+          security_id: "sec-eso",
+          action: "BUY",
+          quantity: "1000",
+          transaction_date: "2025-02-01",
+        },
+      ]);
+      securityRepository.findByIds.mockResolvedValue([
+        {
+          id: "sec-eso",
+          skipPriceUpdates: true,
+          currencyCode: "USD",
+          securityType: "EMPLOYEE_OPTION",
+          expirationDate: "2034-04-19",
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([
+        {
+          security_id: "sec-eso",
+          price_date: "2025-03-01",
+          close_price: "12.00",
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([]);
+
+      const result = await service.getDailyInvestments(
+        "user-1",
+        "2025-03-01",
+        "2025-03-01",
+      );
+
+      expect(result[0]).toMatchObject({
+        date: "2025-03-01",
+        value: 0,
+        pricesComplete: true,
+        unpricedSecurityIds: [],
+      });
+    });
+
     it("reports prices complete for a scope holding only cash", async () => {
       prefRepository.findOne.mockResolvedValue({
         defaultCurrency: "USD",
@@ -6125,6 +6239,72 @@ describe("NetWorthService", () => {
         missingRatePairs: [],
         series: [],
         points: [],
+      });
+    });
+
+    // SO-4, INV-OPTION-005: an employee option is in no total, so it is no
+    // band of the breakdown and no unpriced security.
+    it("gives an employee option no band", async () => {
+      prefRepository.findOne.mockResolvedValue({ defaultCurrency: "USD" });
+      reportQuery.mockResolvedValueOnce([
+        {
+          id: "brok-1",
+          account_type: "INVESTMENT",
+          account_sub_type: "INVESTMENT_BROKERAGE",
+          currency_code: "USD",
+          opening_balance: 0,
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([
+        {
+          account_id: "brok-1",
+          security_id: "sec-1",
+          action: "BUY",
+          quantity: "10",
+          transaction_date: "2024-05-15",
+        },
+        {
+          account_id: "brok-1",
+          security_id: "sec-eso",
+          action: "BUY",
+          quantity: "1000",
+          transaction_date: "2024-05-15",
+        },
+      ]);
+      securityRepository.findByIds.mockResolvedValue([
+        {
+          id: "sec-1",
+          symbol: "AAPL",
+          name: "Apple Inc.",
+          currencyCode: "USD",
+          skipPriceUpdates: false,
+        },
+        {
+          id: "sec-eso",
+          symbol: "AAPL ESO",
+          name: "Apple grant",
+          currencyCode: "USD",
+          skipPriceUpdates: true,
+          securityType: "EMPLOYEE_OPTION",
+        },
+      ]);
+      reportQuery.mockResolvedValueOnce([
+        { security_id: "sec-1", price_date: "2024-05-31", close_price: "100" },
+      ]);
+      reportQuery.mockResolvedValueOnce([]);
+
+      const result = await service.getInvestmentBreakdown("user-1", {
+        granularity: "monthly",
+        startDate: "2024-05-01",
+        endDate: "2024-05-31",
+      });
+
+      expect(result.series.map((x) => x.key)).not.toContain("sec-eso");
+      expect(result.points[0]).toMatchObject({
+        total: 1000,
+        values: { "sec-1": 1000 },
+        pricesComplete: true,
+        unpricedSecurityIds: [],
       });
     });
 

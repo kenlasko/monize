@@ -1,4 +1,5 @@
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
+import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -4304,6 +4305,143 @@ describe("ActionHistoryService", () => {
         (c: any[]) => c[2] && typeof c[2].linkedTransactionId === "string",
       );
       expect(relinkCalls).toHaveLength(2);
+    });
+
+    // docs/specs/stock-options.md section 8: an employee exercise is one entry.
+    it("undoes an employee exercise create by removing every row of it", async () => {
+      const invAction = {
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "create",
+        entityId: "exo",
+        afterData: { id: "exo", accountId: "acc-1" },
+      };
+      mockRepository.findOne.mockResolvedValue(invAction);
+
+      const exercise = invEntity("exo", "acc-1", null, {
+        action: "OPTION_EXERCISE",
+        linkedTransactionId: "buy",
+      });
+      const buy = invEntity("buy", "acc-1", null, {
+        linkedTransactionId: "exo",
+      });
+      const sell = invEntity("sell", "acc-1", null, {
+        action: "SELL",
+        linkedTransactionId: "exo",
+      });
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce(exercise)
+        .mockResolvedValueOnce(buy);
+      const fallback =
+        mockQueryRunner.manager.getRepository.getMockImplementation();
+      mockQueryRunner.manager.getRepository.mockImplementation(
+        (entity: unknown) =>
+          entity === InvestmentTransaction
+            ? {
+                findOne: jest.fn().mockResolvedValue(exercise),
+                find: jest.fn().mockResolvedValue([buy, sell]),
+              }
+            : fallback?.(entity),
+      );
+      mockQueryRunner.manager.remove.mockResolvedValue(undefined);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation(
+        lockQueries([], {
+          investment: [
+            lockedInv("exo", "acc-1", null, {
+              action: "OPTION_EXERCISE",
+              linked_transaction_id: "buy",
+            }),
+            lockedInv("buy", "acc-1", null, { linked_transaction_id: "exo" }),
+            lockedInv("sell", "acc-1", null, {
+              action: "SELL",
+              linked_transaction_id: "exo",
+            }),
+          ],
+        }),
+      );
+
+      const result = await service.undo(userId);
+
+      expect(result.description).toContain("Undone");
+      const removed = mockQueryRunner.manager.remove.mock.calls.map(
+        (c: any[]) => c[0].id ?? c[1]?.id,
+      );
+      expect(removed).toHaveLength(3);
+    });
+
+    it("undoes an employee exercise delete by re-inserting every row and relinking them", async () => {
+      const invAction = {
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "delete",
+        entityId: "sell",
+        beforeData: {
+          id: "sell",
+          accountId: "acc-1",
+          securityId: "sec-stock",
+          action: "SELL",
+          transactionDate: "2024-01-15",
+          quantity: 500,
+          price: 12,
+          linkedTransactionId: "exo",
+          linkedGroupLegs: [
+            {
+              id: "exo",
+              accountId: "acc-1",
+              securityId: "sec-grant",
+              action: "OPTION_EXERCISE",
+              transactionDate: "2024-01-15",
+              quantity: 1000,
+              price: 4,
+              linkedTransactionId: "buy",
+            },
+            {
+              id: "buy",
+              accountId: "acc-1",
+              securityId: "sec-stock",
+              action: "BUY",
+              transactionDate: "2024-01-15",
+              quantity: 1000,
+              price: 4,
+              transactionId: "cash-buy",
+              linkedTransactionId: "exo",
+              linkedCashTransaction: {
+                id: "cash-buy",
+                accountId: "cash-1",
+                amount: -4000,
+                transactionDate: "2024-01-15",
+                currencyCode: "USD",
+              },
+            },
+          ],
+        },
+        afterData: null,
+      };
+      mockRepository.findOne.mockResolvedValue(invAction);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      const result = await service.undo(userId);
+
+      expect(result.description).toContain("Undone");
+      const inserts = mockQueryRunner.query.mock.calls.filter(
+        (call: any[]) =>
+          typeof call[0] === "string" &&
+          call[0].includes("INSERT INTO investment_transactions"),
+      );
+      expect(inserts).toHaveLength(3);
+      // Each row's link is set once all three exist.
+      const relinks = mockQueryRunner.manager.update.mock.calls
+        .filter(
+          (c: any[]) => c[2] && typeof c[2].linkedTransactionId === "string",
+        )
+        .map((c: any[]) => [c[1].id, c[2].linkedTransactionId]);
+      expect(relinks).toEqual([
+        ["sell", "exo"],
+        ["exo", "buy"],
+        ["buy", "exo"],
+      ]);
     });
 
     it("should undo a transfer update by restoring both legs to their pre-edit state", async () => {

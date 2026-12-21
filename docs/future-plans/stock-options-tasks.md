@@ -74,21 +74,27 @@ task, check `git log --oneline --all` for work that shipped without its box.
 
 ## Phase 4 -- employee options
 
-- [ ] Employee option fold and `GET /securities/employee-options`
+- [x] Employee option fold and `GET /securities/employee-options`
       (spec section 6.4), with spec table E and the section 11 cases.
-- [ ] Refusal of the four `OPTION_*` actions on a security that is not
+- [x] Refusal of the four `OPTION_*` actions on a security that is not
       `EMPLOYEE_OPTION`, with the QIF and Money importers typing the security
       they write option events on.
-- [ ] `EMPLOYEE_OPTION` excluded from every valuation and total (SO-4); a
+- [x] `EMPLOYEE_OPTION` excluded from every valuation and total (SO-4); a
       spec per surface: net worth, portfolio, allocation, dashboard widgets,
       AI and MCP summaries.
-- [ ] Grant form: grant, strike, expiry, tax kind, underlying, vesting
+- [x] Grant form: grant, strike, expiry, tax kind, underlying, vesting
       schedule (cliff then monthly or quarterly) writing future-dated
-      `OPTION_VEST` rows.
-- [ ] Exercise form: hold, same-day sale, sell to cover (spec section 8),
-      refusing more than the vested outstanding before a write.
-- [ ] Employee options panel on the investment account and portfolio pages.
-- [ ] INV-OPTION-005 (SO-4); i18n; gates as phase 3.
+      `OPTION_VEST` rows: the grant route
+      (`POST /securities/employee-options/grants`), the schedule generator,
+      and the form with its tranche preview (percentages to ten places, so a
+      monthly 75% over 36 months is 2.0833333333).
+- [x] Exercise form: hold, same-day sale, sell to cover (spec section 8),
+      refusing more than the vested outstanding before a write; the form and `POST /securities/employee-options/:securityId/exercise`, the
+      group's delete, edit and VOID rules and its undo.
+- [x] Employee options panel on the investment account and portfolio pages.
+- [x] INV-OPTION-005 (SO-4); i18n; gates as phase 3:
+      INV-OPTION-005 with its verification row, the `en` keys and
+      pseudo-locales of both layers, the gates of both layers.
 
 ## Phase 5 -- Money import
 

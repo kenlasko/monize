@@ -4557,6 +4557,38 @@ describe("PortfolioService", () => {
       expect(row.valuationComplete).toBe(false);
     });
 
+    // SO-4, INV-OPTION-005: an employee option is in no account's market
+    // value (and so in no net worth total or accounts summary), priced or not.
+    it("leaves an employee option holding out of the account's market value", async () => {
+      accountsRepository.find.mockResolvedValue([mockBrokerageAccount]);
+      holdingsRepository.find.mockResolvedValue([
+        { ...mockHoldingVFV, quantity: "10" } as any, // 10 * 100 = 1000
+        {
+          ...mockHoldingVFV,
+          id: "hold-grant",
+          securityId: "eso-1",
+          security: {
+            ...mockSecurityXIC,
+            id: "eso-1",
+            symbol: "VFV ESO",
+            securityType: "EMPLOYEE_OPTION",
+          },
+          quantity: "50",
+        } as any,
+      ]);
+      securityPriceRepository.query.mockResolvedValue([
+        { security_id: "sec-2", close_price: "100", price_date: "2026-02-01" },
+        { security_id: "eso-1", close_price: "40", price_date: "2026-02-01" },
+      ]);
+
+      const row = (await service.getAccountMarketValues(userId)).get(
+        "acct-brokerage-1",
+      )!;
+      expect(row.marketValue).toBe(1000);
+      expect(row.pricesComplete).toBe(true);
+      expect(row.unpricedSecurityIds).toEqual([]);
+    });
+
     it("withholds the market value when one holding is priced and another is not", async () => {
       accountsRepository.find.mockResolvedValue([mockBrokerageAccount]);
       holdingsRepository.find.mockResolvedValue([

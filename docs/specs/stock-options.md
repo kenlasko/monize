@@ -202,6 +202,27 @@ zone) are not counted, so Money's future-dated vests show as unvested until
 their day. After `expiration_date` the outstanding options read as expired
 whether or not an Expire row was written.
 
+As built (phase 4): `EmployeeOptionsService.getSummary`
+(`backend/src/securities/employee-options.service.ts`) reads every
+`OPTION_*` row on an `EMPLOYEE_OPTION` security, one entry per security and
+account, and folds each with `foldEmployeeOption`
+(`backend/src/securities/employee-option-summary.util.ts`):
+
+- VOID rows and rows after `asOf` are not counted; the first `OPTION_VEST`
+  after `asOf` and on or before the expiry is `nextVest`, `null` past expiry.
+- Past `expiration_date`, `expired` is the larger of the `OPTION_EXPIRE`
+  rows and granted minus exercised, so a grant with or without an Expire row
+  reads the same. Vested outstanding is vested minus exercised minus
+  expired, never below zero and never above outstanding.
+- The price is the underlying's newest stored close above zero on or before
+  `asOf`; nothing is fetched on the read. `missingReason` is the first of
+  `NO_UNDERLYING`, `NO_STRIKE`, `NO_PRICE` that applies, and
+  `valuationComplete` is false whenever one does. An intrinsic value over
+  zero units is 0, a known nothing; otherwise it is `null` when anything is
+  missing, never a partial figure.
+- Entries are ordered by grant date, symbol and account name. There is no
+  cross-grant total (SO-4).
+
 ### 6.5 Rows already stored
 
 A data migration sets `security_type = 'EMPLOYEE_OPTION'` on every security
@@ -346,6 +367,68 @@ The withholding is an expense, not a selling cost: it does not lower the
 sale's proceeds or its gain. An exercise of more than the vested outstanding
 is refused before any write.
 
+As built (phase 4): `POST /securities/employee-options/grants` and
+`POST /securities/employee-options/:securityId/exercise`
+(`EmployeeOptionsService.createGrant` and `exercise`, with the rules in
+`backend/src/securities/employee-option-write.ts`).
+
+- **Grant.** One transaction writes the `EMPLOYEE_OPTION` security (the
+  underlying's currency, contract size 1, no price updates of its own, the
+  symbol given or the underlying's followed by " ESO", numbered when taken),
+  the `OPTION_GRANT` row (the strike as its price, total 0) and one
+  `OPTION_VEST` row per tranche of `buildVestingSchedule`
+  (`backend/src/securities/employee-option-schedule.util.ts`), future-dated
+  ones included. No cash row, no holding and no history entry. An expiry on
+  or before the grant date, a schedule that never reaches 100% or runs past
+  480 tranches, a tranche after the expiry, an account that cannot hold
+  securities, an underlying that is an option or deactivated, and a symbol
+  already in use are refused before the first write.
+- **Exercise.** `resolveEmployeeExercise` reads, inside the transaction and
+  under the holdings lock of both accounts, everything it refuses: a security
+  that is not an `EMPLOYEE_OPTION`; no underlying or no positive strike; a
+  date after the expiry; an account that cannot hold securities; more than
+  the vested outstanding in that account on the date (the summary's fold);
+  shares sold or a withholding on any form but sell to cover; a sale price on
+  a hold; a withholding with no category, or a category with no withholding;
+  shares sold above the units bought or below one. The category is then held
+  to the Expense rule of every charge line (`fitInvestmentCategories`) and
+  both securities to the active rule (#2323).
+- **Rows.** The `BUY`, `SELL` and `MISC_EXPENSE` legs are written by the
+  ordinary `InvestmentTransactionsService.create` (cash row, charge lines,
+  rate, oversell check) joining this transaction. The `OPTION_EXERCISE` row
+  is written beside them: the units, the strike as price, total 0, no cash,
+  linked to the `BUY`. Every leg links to it; the `BUY` stores the spread
+  (NSO, rounded to 8 places) or 0 (ISO) as `basis_adjustment`, a `SELL`
+  stores 0. The fee is on the `BUY` for a hold and on the `SELL` otherwise.
+  The withholding is a `MISC_EXPENSE` whose one `TAX` line carries the
+  amount under the chosen Expense category, on the underlying, so it moves
+  neither the sale's proceeds nor its gain. The rows are stamped one
+  millisecond apart (`BUY`, `SELL`, `MISC_EXPENSE`) so the replay reads the
+  purchase before the sale it funds. The positions are rebuilt and the
+  oversell check runs before the commit.
+- **After the commit.** The accounts are recalculated, a `SELL`'s price
+  becomes a transaction-derived close (the `BUY` at the strike does not:
+  `notExerciseStockLegSql` excludes a `BUY` linked to an `OPTION_EXERCISE`),
+  and one history entry is recorded on the `OPTION_EXERCISE` row whose undo
+  removes every row and whose redo restores them with their cash rows and
+  lines (`linkedGroupLegs`).
+- **The group elsewhere.** `findEmployeeExerciseGroup` reads it from any of
+  its rows. Deleting any row deletes the group, each row with its cash row,
+  on every entry point (the form, bulk, the AI assistant and MCP all go
+  through `remove`); its undo restores the group. A generic edit of any row
+  is refused ("Delete this exercise and record it again from Employee
+  options"), as is a VOID crossing of one row. `syncExerciseBasisAdjustments`
+  touches only `EXERCISE` and `ASSIGNMENT` legs, so an employee `BUY` keeps
+  its spread. An `OPTION_EXERCISE` with no legs (imported, or written by the
+  generic create) is no group and stays editable.
+- **The four actions elsewhere.** `assertOptionEventSecurity` refuses an
+  `OPTION_*` row on any security but an `EMPLOYEE_OPTION` of the caller's,
+  in `create` and `update` (form, bulk, AI, MCP); a split and a schedule
+  refuse the four actions outright. A file importer types the security it
+  writes one on as `EMPLOYEE_OPTION` when it is untyped or `OPTION`
+  (`typeImportedOptionEventSecurity`, the rule of the migration of section
+  6.5) and refuses the row on a security of any other type.
+
 ## 9. Truth tables
 
 ### A. A long call (contract size 100, fees as stated)
@@ -440,7 +523,10 @@ cash -5,600 + 5,990 - 240 = +150.00; one share kept at basis 400.00.
   unknown with it, never the strike alone (section 6.3, as built: the replay
   names the gap `exercise_basis_unknown`). A known zero is stored as 0.
 - Money's vesting schedules round each tranche down, so a grant of 50 can
-  vest 48. The 2 left show as unvested until expiry, then as expired.
+  vest 48. The 2 left show as unvested until expiry, then as expired. This
+  holds for an imported Money schedule only: a grant entered in Monize puts
+  the rounding remainder in its last tranche and vests its whole quantity
+  (section 14, choice 5).
 
 ## 12. Test matrix
 
@@ -476,6 +562,14 @@ cash -5,600 + 5,990 - 240 = +150.00; one share kept at basis 400.00.
 4. A withholding on sell to cover is a `MISC_EXPENSE` under an Expense
    category the person picks, not a `TAX` charge line, so it does not reduce
    the sale's gain.
+5. A grant entered in Monize vests its whole quantity: each tranche is
+   `floor(quantity x percent / 100)`, and the last tranche takes whatever
+   the rounding left, where Money's wizard rounds every tranche down and
+   leaves the remainder unvested until expiry (section 11; an imported
+   Money schedule keeps the rows Money wrote). 100% counts as reached within
+   0.005 percentage points, so 33.33% thrice is three tranches; a tranche
+   that rounds to zero units is not written; a schedule is at most 480
+   tranches (phase 4).
 
 ## 15. Open questions
 

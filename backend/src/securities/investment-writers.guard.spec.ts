@@ -84,6 +84,12 @@ const WRITERS: Readonly<Record<string, readonly string[]>> = {
     "restoreInvestmentCharges(",
     "restorableIncomeCategoryId(",
   ],
+  // An employee option's grant, vest and exercise rows, which take neither
+  // (its stock legs are written through investment-transactions.service.ts).
+  "securities/employee-options.service.ts": [
+    "resolveChargePlan(",
+    "resolveIncomeCategoryId(",
+  ],
   // The demo's rows: a BUY's fee as its line, and a dividend with none.
   "database/demo-seed.service.ts": ["writeInvestmentCharges("],
 };

@@ -98,6 +98,16 @@ const ENFORCEMENT_SITES: {
     beforeWrite: "this.reinsertInvestmentCash(",
   },
   {
+    file: "employee-options.service.ts",
+    fn: "  async createGrant(",
+    why: "POST /securities/employee-options/grants, which needs an active company stock",
+  },
+  {
+    file: "employee-options.service.ts",
+    fn: "  async exercise(",
+    why: "POST /securities/employee-options/:securityId/exercise, the grant and its stock",
+  },
+  {
     file: "../import/import-investment-processor.service.ts",
     fn: "  async processTransaction(",
     why: "a QIF, OFX or CSV row mapped onto an existing security",

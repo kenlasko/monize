@@ -76,6 +76,7 @@ implied.
 | INV-OPTION-002 | An option's expiry closes exactly the position open before it, at zero, moving no cash | enforced |
 | INV-OPTION-003 | An exercise or assignment is two linked rows written, edited and deleted together, and realizes nothing on the option | enforced |
 | INV-OPTION-004 | A stock leg's basis adjustment always equals what its option leg relieved | enforced |
+| INV-OPTION-005 | An employee stock option moves no cash, no shares and no value into any total | enforced |
 | INV-TRANSFER-001 | A transfer's two legs share the VOID boundary and one balance decision | enforced |
 | INV-ACCOUNTDELETE-001 | An account delete refuses rather than takes a ledger row or a schedule naming the account with it | partial |
 | INV-SPLITFX-001 | A cross-currency split transfer line credits its stated received amount at the implied rate, or the market conversion | enforced |
@@ -1617,6 +1618,63 @@ Required tests      unit: option-exercise-basis.spec.ts. PG integration:
                     investment-transactions.integration.spec.ts edits the
                     opening BUY_TO_OPEN's price and reads the stock leg's
                     adjustment and the stock's average cost back.
+Status              enforced
+```
+
+### INV-OPTION-005 -- an employee option is in no total
+
+```text
+Statement           An employee stock option (security type EMPLOYEE_OPTION)
+                    is tracked by its own summary and is in no valuation
+                    total: not net worth (current, daily, sampled, monthly,
+                    breakdown, the brokerage snapshot), the portfolio summary
+                    and its holdings, an account's market value, the sector,
+                    country and asset-class weightings, the account balances
+                    report, the investment report, Monte Carlo, the holdings
+                    summary, or the dashboard, AI assistant and MCP reads
+                    built on them. Its rows (OPTION_GRANT, OPTION_VEST,
+                    OPTION_EXERCISE, OPTION_EXPIRE) move no cash and no shares,
+                    and live only on an EMPLOYEE_OPTION security. A position
+                    in one is skipped where positions are valued, neither
+                    counted nor named unpriced: the total is complete without
+                    it. docs/specs/stock-options.md SO-4, section 3 decision 3.
+Source of truth     securities.security_type; the four OPTION_* actions.
+Enforcement         Write side: the four actions are outside
+                    SHARE_MOVING_ACTIONS and move no cash in any fold;
+                    assertOptionEventSecurity
+                    (securities/employee-option-write.ts) refuses them on any
+                    other security in InvestmentTransactionsService create and
+                    update (form, bulk, AI, MCP); a split and a schedule refuse
+                    them outright; a file importer types the security
+                    (typeImportedOptionEventSecurity). Read side: one list,
+                    UNVALUED_SECURITY_TYPES / isUnvaluedSecurity
+                    (securities/unvalued-security.util.ts), read by every
+                    position-valuing loop: NetWorthService
+                    (foldDailyInvestments, foldInvestmentBreakdown,
+                    recalculateBrokerageAccount),
+                    PortfolioCalculationService.calculateHoldingsWithValues,
+                    PortfolioService.getAccountMarketValues,
+                    SectorWeightingService, AccountBalancesReportService
+                    (positionsAsOf, in SQL with the list as a parameter),
+                    InvestmentReportDataService, MonteCarloService and
+                    HoldingsService.getHoldingsSummary. No source guard holds
+                    a new valuation surface to the list.
+Concurrency scope   none (a read rule and a refusal inside the write)
+Retry semantics     n/a
+Crash semantics     the refusal runs inside the write's transaction, before
+                    its first write
+Failure response    400 naming the Employee Stock Option type
+Required tests      unit: unvalued-security.util.spec.ts, and one case per
+                    surface in net-worth.service.spec.ts (daily, breakdown,
+                    brokerage snapshot), portfolio-calculation.service.spec.ts,
+                    portfolio.service.spec.ts, sector-weighting.service.spec.ts,
+                    account-balances-report.service.spec.ts,
+                    investment-report-data.service.spec.ts,
+                    monte-carlo.service.spec.ts and holdings.service.spec.ts;
+                    employee-option-write.spec.ts and
+                    investment-transactions.service.spec.ts (the refusal).
+                    PG integration: employee-options.integration.spec.ts
+                    (a grant moves no cash and stores no holding).
 Status              enforced
 ```
 

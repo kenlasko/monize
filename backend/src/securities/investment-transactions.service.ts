@@ -182,6 +182,11 @@ import {
   ExerciseWrite,
   resolveExerciseWrite,
 } from "./option-exercise-write";
+import {
+  assertOptionEventSecurity,
+  employeeExerciseEditLocked,
+  findEmployeeExerciseGroup,
+} from "./employee-option-write";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
 
@@ -771,7 +776,7 @@ export class InvestmentTransactionsService {
    * Investment transactions affect both the brokerage (holdings) and the linked
    * cash account (cash balance), so both need their snapshots updated.
    */
-  private triggerRecalcWithCashAccount(
+  triggerRecalcWithCashAccount(
     accountId: string,
     userId: string,
     fundingAccountId?: string | null,
@@ -1596,6 +1601,23 @@ export class InvestmentTransactionsService {
        * writes the option's account (`createExercise`).
        */
       lockAccountIds?: readonly string[];
+      /**
+       * Set only by a caller whose own `withScopedDb` transaction this create
+       * joins, writing several rows of one entry (an employee option
+       * exercise, `EmployeeOptionsService.exercise`): the create skips its
+       * post-commit side effects (recalculation, the transaction-derived
+       * price, the bond recompute, the history entry), which the caller
+       * dispatches once its transaction has committed.
+       */
+      outerWrite?: boolean;
+      /**
+       * The row's `created_at`, for a caller that writes several rows of one
+       * date in one transaction and needs their replay order
+       * (`INVESTMENT_REPLAY_ORDER`) to be the order it wrote them in: rows of
+       * one transaction otherwise share the statement timestamp and fall back
+       * to the random id.
+       */
+      createdAt?: Date;
     } = {},
   ): Promise<InvestmentTransaction> {
     // An exercise or assignment is two linked rows: the option leg and the
@@ -1752,6 +1774,15 @@ export class InvestmentTransactionsService {
           })
         : null;
 
+      // The four employee option events live only on an EMPLOYEE_OPTION
+      // security (docs/specs/stock-options.md section 6.2).
+      await assertOptionEventSecurity(
+        manager,
+        userId,
+        createDto.action,
+        createDto.securityId,
+      );
+
       await options.beforeWrite?.(manager);
 
       // A removal the account cannot cover (OVER_REMOVAL,
@@ -1837,6 +1868,7 @@ export class InvestmentTransactionsService {
         // Part of what the row is created WITH, so no path can apply an
         // active effect for a VOID event and fix the status up afterwards.
         status: createDto.status ?? TransactionStatus.UNRECONCILED,
+        ...(options.createdAt ? { createdAt: options.createdAt } : {}),
       });
 
       const saved = await manager.save(investmentTransaction);
@@ -1891,6 +1923,10 @@ export class InvestmentTransactionsService {
 
       return saved.id;
     });
+
+    // The caller's transaction has not committed yet: it dispatches the side
+    // effects below itself, once it has.
+    if (options.outerWrite) return this.findOne(userId, savedId);
 
     // SPLIT mutations compound on the existing holding state, so a stray
     // residue from a bad import would survive an incremental update. Rebuild
@@ -6004,6 +6040,12 @@ export class InvestmentTransactionsService {
         };
       }
 
+      // An employee option exercise's rows cross VOID together or not at
+      // all: one alone would leave the grant's count and the shares apart.
+      if (await findEmployeeExerciseGroup(manager, userId, locked)) {
+        throw employeeExerciseEditLocked();
+      }
+
       // Crossing. A linked transfer leg is the same movement of shares, so it
       // crosses with this row; a leg already on the target side is left alone.
       const legs: LockedInvestmentTransactionRow[] = [locked];
@@ -6196,6 +6238,18 @@ export class InvestmentTransactionsService {
   ): Promise<InvestmentTransaction> {
     const transaction = await this.findOne(userId, id);
     const exercisePair = options.exercisePair;
+
+    // An employee option exercise is one entry of several rows written from
+    // Employee options (docs/specs/stock-options.md section 8): no row of it
+    // is edited alone. A record-only OPTION_EXERCISE has no legs and is not
+    // one.
+    if (
+      await withScopedDb(this.dataSource, (m) =>
+        findEmployeeExerciseGroup(m, userId, transaction),
+      )
+    ) {
+      throw employeeExerciseEditLocked();
+    }
 
     // Either leg of an exercise or assignment re-writes both
     // (docs/specs/stock-options.md section 6.3).
@@ -6533,6 +6587,17 @@ export class InvestmentTransactionsService {
             rowId: transaction.id,
           })
         : null;
+
+      // The four employee option events live only on an EMPLOYEE_OPTION
+      // security (docs/specs/stock-options.md section 6.2).
+      await assertOptionEventSecurity(
+        manager,
+        userId,
+        nextAction,
+        updateDto.securityId !== undefined
+          ? updateDto.securityId
+          : transaction.securityId,
+      );
 
       // The option leg of an exercise pair is refused here too, before the
       // reversal below writes anything.
@@ -7119,7 +7184,37 @@ export class InvestmentTransactionsService {
       }
     }
 
-    const legsToRemove = linkedLeg ? [transaction, linkedLeg] : [transaction];
+    // An employee option exercise is one entry of several rows
+    // (docs/specs/stock-options.md section 8): deleting any row of it deletes
+    // them all, each with the cash row and lines it carries, and the undo
+    // restores them (`linkedGroupLegs`).
+    const group = await withScopedDb(this.dataSource, (m) =>
+      findEmployeeExerciseGroup(m, userId, transaction),
+    );
+    const groupLegs = (group ?? []).filter((row) => row.id !== transaction.id);
+    if (group) {
+      delete beforeData.linkedTransferLeg;
+      const snapshots: Record<string, unknown>[] = [];
+      for (const leg of groupLegs) {
+        const snapshot: Record<string, unknown> = { ...leg };
+        if (leg.transactionId) {
+          const cash = await withScopedDb(this.dataSource, (m) =>
+            m.getRepository(Transaction).findOne({
+              where: { id: leg.transactionId!, userId },
+            }),
+          );
+          if (cash) snapshot.linkedCashTransaction = { ...cash };
+        }
+        snapshots.push(snapshot);
+      }
+      beforeData.linkedGroupLegs = snapshots;
+    }
+
+    const legsToRemove = group
+      ? [transaction, ...groupLegs]
+      : linkedLeg
+        ? [transaction, linkedLeg]
+        : [transaction];
     const affectedAccountIds = Array.from(
       new Set(legsToRemove.map((leg) => leg.accountId)),
     );
@@ -7158,10 +7253,22 @@ export class InvestmentTransactionsService {
       await attachInvestmentCharges(
         manager,
         userId,
-        linkedLeg ? [transaction, linkedLeg] : [transaction],
+        group
+          ? legsToRemove
+          : linkedLeg
+            ? [transaction, linkedLeg]
+            : [transaction],
       );
       beforeData.charges = transaction.charges;
-      if (linkedLeg) {
+      if (group) {
+        const snapshots = beforeData.linkedGroupLegs as Record<
+          string,
+          unknown
+        >[];
+        groupLegs.forEach((leg, index) => {
+          snapshots[index].charges = leg.charges;
+        });
+      } else if (linkedLeg) {
         (beforeData.linkedTransferLeg as Record<string, unknown>).charges =
           linkedLeg.charges;
       }
@@ -7240,8 +7347,18 @@ export class InvestmentTransactionsService {
         transaction.fundingAccountId,
       );
     }
+    // An employee exercise's legs may settle through a funding account.
+    for (const leg of groupLegs) {
+      if (leg.fundingAccountId) {
+        this.triggerRecalcWithCashAccount(
+          leg.accountId,
+          userId,
+          leg.fundingAccountId,
+        );
+      }
+    }
     // An exercise's stock leg may settle through a funding account of its own.
-    if (linkedLeg?.fundingAccountId) {
+    if (!group && linkedLeg?.fundingAccountId) {
       this.triggerRecalcWithCashAccount(
         linkedLeg.accountId,
         userId,
@@ -7265,8 +7382,24 @@ export class InvestmentTransactionsService {
         );
     }
 
+    for (const leg of groupLegs) {
+      if (
+        leg.securityId &&
+        InvestmentTransactionsService.PRICE_ACTIONS.has(leg.action)
+      ) {
+        this.securityPriceService
+          .upsertTransactionPrice(leg.securityId, leg.transactionDate)
+          .catch((err) =>
+            this.logger.warn(
+              `Failed to update transaction-derived price after removal: ${err.message}`,
+            ),
+          );
+      }
+    }
+
     await this.securitiesService.recomputeBondPricesAfterWrite(userId, [
       transaction.securityId,
+      ...groupLegs.map((leg) => leg.securityId),
     ]);
 
     this.actionHistoryService.record(userId, {

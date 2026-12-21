@@ -1537,6 +1537,32 @@ describe("HoldingsService", () => {
       ]);
     });
 
+    // SO-4, INV-OPTION-005: an employee option is in no total.
+    it("leaves an employee option holding out of the summary", async () => {
+      const eso = {
+        ...mockHolding2,
+        quantity: 1000,
+        averageCost: 0,
+        security: { ...mockSecurity2, securityType: "EMPLOYEE_OPTION" },
+      };
+      holdingsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder([
+          { ...mockHolding, quantity: 100, averageCost: 150 },
+          eso,
+        ]),
+      );
+
+      const result = await service.getHoldingsSummary(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+      );
+
+      expect(result.totalHoldings).toBe(1);
+      expect(result.totalQuantity).toBe(100);
+      expect(result.totalCostBasis).toBe(15000);
+      expect(result.holdings.map((h) => h.symbol)).toEqual(["AAPL"]);
+    });
+
     it("returns empty summary when no holdings exist", async () => {
       const qb = createMockQueryBuilder([]);
       holdingsRepository.createQueryBuilder.mockReturnValue(qb);

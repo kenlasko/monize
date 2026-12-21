@@ -84,6 +84,7 @@ import {
   IntradayBreakdownSeries,
   IntradayBreakdownPoint,
 } from "./dto/intraday-value.dto";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 // Intraday charts run on an interactive request; cap concurrent Yahoo fetches
 // so a portfolio with many holdings does not open one connection per symbol.
@@ -2119,6 +2120,8 @@ export class PortfolioService {
     >();
     for (const h of holdings) {
       if (Math.abs(Number(h.quantity)) < 0.0001) continue;
+      // An employee option is in no total (SO-4, INV-OPTION-005).
+      if (isUnvaluedSecurity(h.security)) continue;
       let entry = perAccount.get(h.accountId);
       if (!entry) {
         entry = { total: new FxAggregate(), unpriced: new Map() };

@@ -78,6 +78,13 @@ describe("option exercise (docs/specs/stock-options.md section 6.3)", () => {
       expect(sql).not.toContain("$");
     });
 
+    it("keeps an employee exercise's BUY at the strike out, and its SELL in", () => {
+      const sql = notExerciseStockLegSql("it");
+      expect(sql).toContain(
+        "exo_leg.action = 'OPTION_EXERCISE'\n                  AND it.action = 'BUY'",
+      );
+    });
+
     it("refuses an alias that is not a bare identifier", () => {
       expect(() => notExerciseStockLegSql("it; DROP")).toThrow(
         "Invalid SQL alias",

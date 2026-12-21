@@ -28,6 +28,7 @@ import {
   canonicalAssetClassKey,
   isOtherAllocationName,
 } from "./security-enums";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 export interface SectorWeightingItem {
   sector: string;
@@ -475,8 +476,13 @@ export class SectorWeightingService {
       holdings = holdings.filter((h) => securityIds.includes(h.securityId));
     }
 
-    // Filter out zero-quantity holdings
-    holdings = holdings.filter((h) => Math.abs(Number(h.quantity)) >= 0.0001);
+    // Filter out zero-quantity holdings, and employee options, which are in
+    // no total (SO-4, INV-OPTION-005).
+    holdings = holdings.filter(
+      (h) =>
+        Math.abs(Number(h.quantity)) >= 0.0001 &&
+        !isUnvaluedSecurity(h.security),
+    );
 
     if (holdings.length === 0) {
       return {
@@ -774,7 +780,12 @@ export class SectorWeightingService {
     if (securityIds && securityIds.length > 0) {
       holdings = holdings.filter((h) => securityIds.includes(h.securityId));
     }
-    holdings = holdings.filter((h) => Math.abs(Number(h.quantity)) >= 0.0001);
+    // Employee options are in no total (SO-4, INV-OPTION-005).
+    holdings = holdings.filter(
+      (h) =>
+        Math.abs(Number(h.quantity)) >= 0.0001 &&
+        !isUnvaluedSecurity(h.security),
+    );
 
     if (holdings.length === 0) {
       return {

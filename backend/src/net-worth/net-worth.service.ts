@@ -76,6 +76,7 @@ import { enumerateDaysYMD, monthEndSampleDates } from "./series-dates.util";
 import { loadFirstInvestmentDate } from "./investment-inception.util";
 import { positionCloseAsOf, PricePoint } from "./position-price.util";
 import { isOptionPastExpiry } from "../securities/option-expiry.util";
+import { isUnvaluedSecurity } from "../securities/unvalued-security.util";
 import {
   buildDailyInvestmentsKey,
   dailyInvestmentsInFlight,
@@ -2582,6 +2583,8 @@ export class NetWorthService {
           if (Math.abs(qty) < 0.00000001) continue;
 
           const security = securityMap.get(secId);
+          // An employee option is in no total (SO-4, INV-OPTION-005).
+          if (isUnvaluedSecurity(security)) continue;
 
           // Value each point at the latest accepted close on or before that day
           // (end-of-day convention). The chart point at date X therefore
@@ -2979,6 +2982,8 @@ export class NetWorthService {
       for (const [secId, qty] of holdings) {
         if (Math.abs(qty) < 0.00000001) continue;
         const security = securityMap.get(secId);
+        // An employee option is in no total (SO-4, INV-OPTION-005).
+        if (isUnvaluedSecurity(security)) continue;
         // An option past its expiry has no price (`isOptionPastExpiry`).
         const price = isOptionPastExpiry(security, valuationDate)
           ? null
@@ -3680,6 +3685,8 @@ export class NetWorthService {
         if (Math.abs(qty) < 0.00000001) continue;
 
         const security = securityMap.get(secId);
+        // An employee option is in no total (SO-4, INV-OPTION-005).
+        if (isUnvaluedSecurity(security)) continue;
         // Latest accepted close on or before month end, from security_prices
         // merged chronologically with the legacy transaction series. #1242.
         // An option past its expiry at month end has no price

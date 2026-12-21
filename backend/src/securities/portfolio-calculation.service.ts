@@ -70,6 +70,7 @@ import {
   replayPositionBasis,
   SettlementCurrencies,
 } from "./position-basis-replay";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 // "As of now" portfolio valuations fetch a live spot rate per foreign
 // currency. Cap concurrent quote-provider fetches so a portfolio spanning
@@ -2644,6 +2645,8 @@ export class PortfolioCalculationService {
 
     for (const h of holdings) {
       if (Math.abs(Number(h.quantity)) < 0.0001) continue;
+      // An employee option is in no total (SO-4, INV-OPTION-005).
+      if (isUnvaluedSecurity(h.security)) continue;
 
       const quantity = Number(h.quantity);
       const averageCost = Number(h.averageCost || 0);

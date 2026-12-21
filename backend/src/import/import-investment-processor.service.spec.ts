@@ -56,6 +56,7 @@ describe("ImportInvestmentProcessorService", () => {
 
   const chargeInsert = jest.fn().mockResolvedValue({});
 
+  let optionSecurityType: string | null = null;
   const makeMockManager = () => ({
     save: jest.fn().mockImplementation((entity: any) => {
       if (!entity.id) {
@@ -78,13 +79,30 @@ describe("ImportInvestmentProcessorService", () => {
     // row reads as the fiat default.
     // Also the charge-line repository: a row's commission is written as one
     // FEE line (`writeLegacyCommissionLines`, INV-CHARGE-001).
-    getRepository: jest.fn().mockReturnValue({
-      // The user_preferences read: no row means every preference is off.
-      findOne: jest.fn().mockResolvedValue(null),
-      find: jest.fn().mockResolvedValue([]),
-      query: jest.fn().mockResolvedValue([]),
-      insert: chargeInsert,
-    }),
+    getRepository: jest.fn().mockImplementation((entity: unknown) =>
+      entity === Security
+        ? {
+            // The security an employee option event is written on, as it
+            // stands (`typeImportedOptionEventSecurity`): untyped unless a
+            // test says otherwise, like an auto-created one.
+            findOne: jest
+              .fn()
+              .mockImplementation(({ where }: { where: { id: string } }) =>
+                Promise.resolve({
+                  id: where.id,
+                  symbol: "TS*",
+                  securityType: optionSecurityType,
+                }),
+              ),
+          }
+        : {
+            // The user_preferences read: no row means every preference is off.
+            findOne: jest.fn().mockResolvedValue(null),
+            find: jest.fn().mockResolvedValue([]),
+            query: jest.fn().mockResolvedValue([]),
+            insert: chargeInsert,
+          },
+    ),
   });
 
   const makeContext = (
@@ -118,6 +136,7 @@ describe("ImportInvestmentProcessorService", () => {
   };
 
   beforeEach(() => {
+    optionSecurityType = null;
     chargeInsert.mockClear();
     // The importer resolves a rate when a security's currency differs from the
     // cash account's rather than posting the security-currency number at par
@@ -1853,6 +1872,61 @@ describe("ImportInvestmentProcessorService", () => {
         expect(ctx.importResult.optionEventsWithAmount).toBe(1);
       },
     );
+
+    it("types the untyped security an option event is written on as EMPLOYEE_OPTION (stock-options spec 6.2)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Grant Co", "sec-9"]]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Grant",
+        security: "Grant Co",
+        quantity: 10,
+        date: "2025-01-15",
+      });
+      expect(managerOf(ctx).update).toHaveBeenCalledWith(
+        Security,
+        { id: "sec-9", userId },
+        { securityType: "EMPLOYEE_OPTION" },
+      );
+    });
+
+    it("leaves a security already typed EMPLOYEE_OPTION as it is", async () => {
+      optionSecurityType = "EMPLOYEE_OPTION";
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Grant Co", "sec-9"]]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Vest",
+        security: "Grant Co",
+        quantity: 10,
+        date: "2025-01-15",
+      });
+      expect(managerOf(ctx).update).not.toHaveBeenCalledWith(
+        Security,
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it("refuses an option event on a security of another type, before the row is written", async () => {
+      optionSecurityType = "STOCK";
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Acme", "sec-9"]]),
+      });
+      await expect(
+        service.processTransaction(ctx, {
+          action: "Grant",
+          security: "Acme",
+          quantity: 10,
+          date: "2025-01-15",
+        }),
+      ).rejects.toThrow("needs a security of type Employee Stock Option");
+      expect(
+        managerOf(ctx).save.mock.calls.some(
+          ([e]: [unknown]) => e instanceof InvestmentTransaction,
+        ),
+      ).toBe(false);
+    });
 
     it("does not count a stock option event the file gave no amount", async () => {
       const ctx = makeContext();

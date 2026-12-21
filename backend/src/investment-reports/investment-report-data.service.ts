@@ -48,6 +48,7 @@ import {
 } from "../securities/latest-price.util";
 import { addMonthsClamped } from "../common/recurrence";
 import { resolveDailyPriceChange } from "../securities/daily-change.util";
+import { isUnvaluedSecurity } from "../securities/unvalued-security.util";
 
 /**
  * The rows of a holdings computation and how complete their conversion was.
@@ -372,6 +373,8 @@ export class InvestmentReportDataService {
     for (const group of groups.values()) {
       const security = securityMap.get(group.securityId);
       if (!security) continue;
+      // An employee option is in no total (SO-4, INV-OPTION-005).
+      if (isUnvaluedSecurity(security)) continue;
 
       const prices = priceMap.get(group.securityId) ?? [];
       const asOfIdx = prices.length - 1; // prices already filtered to <= asOfDate

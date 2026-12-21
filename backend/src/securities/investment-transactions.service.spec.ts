@@ -2790,6 +2790,186 @@ describe("InvestmentTransactionsService", () => {
     });
   });
 
+  describe("employee option events (stock-options spec 6.2 and 8)", () => {
+    const exerciseRow = {
+      ...mockBuyTransaction,
+      id: "exo",
+      securityId: "sec-grant",
+      action: InvestmentAction.OPTION_EXERCISE,
+      price: 4,
+      totalAmount: 0,
+      transactionId: null,
+      linkedTransactionId: "buy-leg",
+    } as unknown as InvestmentTransaction;
+    const buyLeg = {
+      ...mockBuyTransaction,
+      id: "buy-leg",
+      securityId: "sec-stock",
+      action: InvestmentAction.BUY,
+      price: 4,
+      transactionId: null,
+      linkedTransactionId: "exo",
+    } as unknown as InvestmentTransaction;
+    const sellLeg = {
+      ...mockSellTransaction,
+      id: "sell-leg",
+      securityId: "sec-stock",
+      transactionId: null,
+      fundingAccountId: cashAccountId,
+      linkedTransactionId: "exo",
+    } as unknown as InvestmentTransaction;
+
+    /** The group rows as `findEmployeeExerciseGroup` reads them. */
+    const stageGroup = () => {
+      investmentTransactionsRepository.findOne.mockImplementation(
+        async ({ where }: { where: { id: string } }) =>
+          [exerciseRow, buyLeg, sellLeg].find((r) => r.id === where.id) ?? null,
+      );
+      investmentTransactionsRepository.find.mockImplementation(
+        async ({ where }: { where: { linkedTransactionId?: string } }) =>
+          where?.linkedTransactionId === "exo" ? [buyLeg, sellLeg] : [],
+      );
+    };
+
+    beforeEach(() => {
+      accountsService.findOne.mockImplementation((uid: string, aid: string) => {
+        if (aid === accountId) return Promise.resolve(mockInvestmentAccount);
+        if (aid === cashAccountId) return Promise.resolve(mockCashAccount);
+        return Promise.reject(new NotFoundException("Account not found"));
+      });
+    });
+
+    it("refuses a grant on a security that is not an employee option, before writing", async () => {
+      securityRepository.findOne.mockResolvedValue({
+        id: securityId,
+        symbol: "AAPL",
+        securityType: "STOCK",
+      });
+
+      await expect(
+        service.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.OPTION_GRANT,
+          transactionDate: "2025-03-21",
+          quantity: 100,
+        }),
+      ).rejects.toThrow(/Employee Stock Option/);
+      expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    it("refuses an edit turning a row into a vest of a stock, before writing", async () => {
+      findOneSpy.mockResolvedValue({
+        ...mockBuyTransaction,
+        transactionId: null,
+      } as unknown as InvestmentTransaction);
+      securityRepository.findOne.mockResolvedValue({
+        id: securityId,
+        symbol: "AAPL",
+        securityType: "STOCK",
+      });
+
+      await expect(
+        service.update(userId, transactionId, {
+          action: InvestmentAction.OPTION_VEST,
+        }),
+      ).rejects.toThrow(/Employee Stock Option/);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the exercise row", exerciseRow],
+      ["its BUY leg", buyLeg],
+      ["its SELL leg", sellLeg],
+    ])("refuses an edit of %s, before writing", async (_label, row) => {
+      stageGroup();
+      findOneSpy.mockResolvedValue(row);
+
+      await expect(
+        service.update(userId, row.id, { quantity: 1 }),
+      ).rejects.toThrow(/Delete this exercise and record it again/);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
+    it("leaves a record-only exercise editable", async () => {
+      investmentTransactionsRepository.find.mockResolvedValue([]);
+      findOneSpy.mockResolvedValue({
+        ...exerciseRow,
+        linkedTransactionId: null,
+      });
+      securityRepository.findOne.mockResolvedValue({
+        id: "sec-grant",
+        symbol: "ACME ESO",
+        securityType: "EMPLOYEE_OPTION",
+      });
+
+      await expect(
+        service.update(userId, "exo", { description: "Exercise" }),
+      ).resolves.toBeDefined();
+    });
+
+    it("deletes every row of the group from any one, recording them for the undo", async () => {
+      stageGroup();
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(sellLeg),
+      );
+      transactionRepository.findOne.mockResolvedValue(null);
+      // The legs are read by the group lookup's `find`; the row lock finds
+      // each as it was read.
+      const lockRows = lockedInvestmentRows;
+      lockedInvestmentRows = async (id: string) => {
+        const read = await lockRows(id);
+        if (read.length > 0) return read;
+        const row = [exerciseRow, buyLeg, sellLeg].find((r) => r.id === id)!;
+        return [
+          {
+            id: row.id,
+            account_id: row.accountId,
+            security_id: row.securityId,
+            funding_account_id: row.fundingAccountId ?? null,
+            transaction_id: null,
+            transaction_split_id: null,
+            linked_transaction_id: row.linkedTransactionId,
+            action: row.action,
+            transaction_date: row.transactionDate,
+            quantity: row.quantity,
+            price: row.price,
+            commission: row.commission ?? null,
+            total_amount: row.totalAmount,
+            exchange_rate: row.exchangeRate,
+            status: row.status,
+            income_category_id: null,
+          },
+        ];
+      };
+
+      await service.remove(userId, "sell-leg");
+
+      const removed = investmentTransactionsRepository.remove.mock.calls.map(
+        (c: unknown[]) => (c[0] as InvestmentTransaction).id,
+      );
+      expect(removed.sort()).toEqual(["buy-leg", "exo", "sell-leg"]);
+      expect(mockActionHistoryService.record).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          action: "delete",
+          beforeData: expect.objectContaining({
+            id: "sell-leg",
+            linkedGroupLegs: [
+              expect.objectContaining({ id: "exo" }),
+              expect.objectContaining({ id: "buy-leg" }),
+            ],
+          }),
+        }),
+      );
+      expect(
+        securitiesService.recomputeBondPricesAfterWrite,
+      ).toHaveBeenCalledWith(userId, ["sec-stock", "sec-grant", "sec-stock"]);
+    });
+  });
+
   describe("update", () => {
     beforeEach(() => {
       accountsService.findOne.mockImplementation((uid: string, aid: string) => {
@@ -4774,6 +4954,31 @@ describe("InvestmentTransactionsService", () => {
       expect(
         holdingsService.rebuildScopesFromTransactions,
       ).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
+    it("refuses a VOID of one row of an employee option exercise, writing nothing", async () => {
+      // stock-options spec section 8: the group crosses together or not at all.
+      stageLocks([invLockRow({ linked_transaction_id: "exo" })]);
+      investmentTransactionsRepository.findOne.mockImplementation(
+        async ({ where }: { where: { id: string } }) =>
+          where.id === "exo"
+            ? { id: "exo", action: InvestmentAction.OPTION_EXERCISE }
+            : null,
+      );
+      investmentTransactionsRepository.find.mockImplementation(
+        async ({ where }: { where: { linkedTransactionId?: string } }) =>
+          where?.linkedTransactionId === "exo"
+            ? [{ id: transactionId, action: InvestmentAction.BUY }]
+            : [],
+      );
+
+      await expect(
+        service.updateStatus(userId, transactionId, TransactionStatus.VOID),
+      ).rejects.toThrow(/Delete this exercise and record it again/);
+
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      expect(investmentTransactionsRepository.update).not.toHaveBeenCalled();
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });
 

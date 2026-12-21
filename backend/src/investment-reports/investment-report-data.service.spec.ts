@@ -1774,6 +1774,44 @@ describe("InvestmentReportDataService", () => {
       expect(rows[0].values.realizedGains).toBeNull();
     });
 
+    // SO-4, INV-OPTION-005: an employee option is in no report total, so it
+    // is neither a row nor an unpriced symbol, whatever a ledger holds of it.
+    it("lists no employee option position", async () => {
+      securitiesRepository.find.mockResolvedValue([
+        {
+          ...optionSecurity,
+          symbol: "AAA ESO",
+          securityType: "EMPLOYEE_OPTION",
+          expirationDate: "2034-04-19",
+        },
+      ]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 50, averageCost: 0 }),
+      ]);
+      txRepository.find.mockResolvedValue([
+        makeTx({
+          action: InvestmentAction.BUY,
+          transactionDate: "2024-01-10",
+          quantity: 50,
+          price: 1,
+          totalAmount: 50,
+        }),
+      ]);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-06-10", close_price: "400" }),
+      ]);
+
+      const result = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      expect(result.rows).toEqual([]);
+      expect(result.pricesComplete).toBe(true);
+      expect(result.unpricedSymbols).toEqual([]);
+    });
+
     it("values a position still open past its expiry as missing a price", async () => {
       securitiesRepository.find.mockResolvedValue([optionSecurity]);
       holdingsRepository.find.mockResolvedValue([

@@ -93,6 +93,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-OPTION-002 an expiry closes exactly the position before it | **required** | -- | required | -- | -- | -- | -- | optional |
 | INV-OPTION-003 an exercise or assignment is one linked pair | **required** | -- | required | -- | -- | -- | -- | optional |
 | INV-OPTION-004 the stock leg carries what the option leg relieved | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-OPTION-005 an employee option is in no total | **required** | -- | supporting | -- | -- | -- | -- | -- |
 | INV-TRANSFER-001 both legs | required | -- | required | optional | -- | -- | -- | required |
 | INV-ACCOUNTDELETE-001 a delete takes nothing it was not asked to | supporting | -- | **required** | required | -- | -- | -- | -- |
 | INV-SPLITFX-001 a split line credits what arrived | **required** | -- | required | -- | -- | -- | -- | optional |

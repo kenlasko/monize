@@ -54,6 +54,10 @@ import {
 import { isDescriptionCashPayeeEnabled } from "../securities/investment-cash-payee-preference";
 import { isQifCashTransfer } from "./qif-cash-transfer-action";
 import { qifCashOnlySign, qifInvestmentAction } from "./qif-investment-actions";
+import {
+  isOptionEventAction,
+  typeImportedOptionEventSecurity,
+} from "../securities/employee-option-write";
 import { assertSecuritiesActiveIn } from "../securities/inactive-security.util";
 
 /** Actions whose direction the action itself names (each has an opposite). */
@@ -198,6 +202,16 @@ export class ImportInvestmentProcessorService {
     // A row for a deactivated security is refused, as every other write of
     // one is (#2323); the row's savepoint rolls it back and the file names it.
     await assertSecuritiesActiveIn(ctx.manager, ctx.userId, [securityId]);
+    // An employee option event lives on an EMPLOYEE_OPTION security
+    // (docs/specs/stock-options.md section 6.2): an untyped or OPTION one is
+    // typed so, any other refuses the row.
+    if (isOptionEventAction(action)) {
+      await typeImportedOptionEventSecurity(
+        ctx.manager,
+        ctx.userId,
+        securityId,
+      );
+    }
 
     // Calculate amounts
     // An action with an opposite carries the direction, so its share count is
