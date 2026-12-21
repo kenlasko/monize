@@ -16,7 +16,7 @@ import {
 } from "@nestjs/common";
 import { InvestmentTransactionsService } from "./investment-transactions.service";
 import { INVESTMENT_REPLAY_ORDER } from "./investment-replay.util";
-import * as employeeOptionWrite from "./employee-option-write";
+import * as grantOverExercise from "./employee-option-over-exercise";
 import * as optionExerciseBasis from "./option-exercise-basis";
 import * as optionExerciseWrite from "./option-exercise-write";
 import { UpdateInvestmentTransactionDto } from "./dto/update-investment-transaction.dto";
@@ -5123,24 +5123,28 @@ describe("InvestmentTransactionsService", () => {
           total_amount: "0",
         }),
       ]);
-      const guard = jest
-        .spyOn(employeeOptionWrite, "assertGrantNotOverExercised")
+      const verify = jest
+        .fn()
         .mockRejectedValue(new BadRequestException("over-exercised"));
+      const guard = jest
+        .spyOn(grantOverExercise, "beginGrantExerciseGuard")
+        .mockResolvedValue({ verify });
       try {
         await expect(
           service.updateStatus(userId, transactionId, TransactionStatus.VOID),
         ).rejects.toThrow("over-exercised");
-        expect(guard).toHaveBeenCalledWith(
-          expect.anything(),
-          userId,
-          "sec-grant",
-          accountId,
+        expect(guard).toHaveBeenCalledWith(expect.anything(), userId, [
+          expect.objectContaining({ securityId: "sec-grant", accountId }),
+        ]);
+        // Read before the crossing, judged after it.
+        expect(guard.mock.invocationCallOrder[0]).toBeLessThan(
+          mockQueryRunner.manager.update.mock.invocationCallOrder[0],
         );
         // After the mutation it judges, before the commit it refuses.
         expect(
           holdingsService.rebuildScopesFromTransactions.mock
             .invocationCallOrder[0],
-        ).toBeLessThan(guard.mock.invocationCallOrder[0]);
+        ).toBeLessThan(verify.mock.invocationCallOrder[0]);
         expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
           InvestmentTransaction,
           transactionId,

@@ -133,7 +133,11 @@ import {
   lockTransactionRows,
 } from "../common/db/locks";
 import { lockUnchangedInvestmentRow } from "../securities/investment-row-lock.util";
-import { findEmployeeExerciseGroup } from "../securities/employee-option-write";
+import {
+  assertOptionEventSecurity,
+  findEmployeeExerciseGroup,
+} from "../securities/employee-option-write";
+import { beginGrantExerciseGuard } from "../securities/employee-option-over-exercise";
 import { exerciseLegAccountIds } from "../securities/option-exercise-basis";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import {
@@ -2337,6 +2341,19 @@ export class ActionHistoryService {
       ...legs.map((leg) => leg.securityId),
       ...[...currentLegs.values()].map((leg) => leg?.securityId),
     ]);
+    // The rows go back onto their securities as they were, and those may
+    // have been typed since (docs/specs/stock-options.md 8): each restored
+    // row is held to the employee option type rule, and the grants either
+    // leg leaves or joins to "never more exercised than vested".
+    await this.assertRestoredOptionRows(manager, action.userId, legs);
+    const grantGuard = await beginGrantExerciseGuard(
+      manager,
+      action.userId,
+      [...legs, ...currentLegs.values()].map((leg) => ({
+        securityId: leg?.securityId,
+        accountId: leg?.accountId,
+      })),
+    );
 
     const accountIds = new Set<string>();
     for (const legBefore of legs) {
@@ -2384,6 +2401,7 @@ export class ActionHistoryService {
     // A restore that leaves a removal the account cannot cover is refused here,
     // and the transaction of the undo rolls back with it.
     await bondGuard.verify(legs.map((leg) => leg.id));
+    await grantGuard.verify();
     return moved;
   }
 
@@ -2460,6 +2478,16 @@ export class ActionHistoryService {
       action.userId,
       lockedRows.map((leg) => leg.securityId),
     );
+    // Nor may removing the rows make an employee option grant's
+    // over-exercise worse (docs/specs/stock-options.md 8): the history can
+    // have changed since the create (a status change, a grant or an import
+    // records no entry), so a vest the undo deletes may now carry an
+    // exercise.
+    const grantGuard = await beginGrantExerciseGuard(
+      manager,
+      action.userId,
+      lockedRows,
+    );
 
     // INV-RECONCILE-001: the cash rows go with the create, so a reconciled one
     // refuses the undo before anything is written. The ids come from the
@@ -2528,6 +2556,7 @@ export class ActionHistoryService {
     }
 
     await bondGuard.verify();
+    await grantGuard.verify();
     return [...moved];
   }
 
@@ -2560,6 +2589,21 @@ export class ActionHistoryService {
       linkedLeg?.securityId,
       ...groupLegs.map((leg) => leg.securityId),
     ]);
+    // The history can have changed since the delete (a status change, a
+    // grant or an import records no entry): each restored row is held to the
+    // employee option type rule, and the restore may not make a grant's
+    // over-exercise worse (docs/specs/stock-options.md 8).
+    const restoredRows = [
+      before,
+      ...(linkedLeg ? [linkedLeg] : []),
+      ...groupLegs,
+    ];
+    await this.assertRestoredOptionRows(manager, action.userId, restoredRows);
+    const grantGuard = await beginGrantExerciseGuard(
+      manager,
+      action.userId,
+      restoredRows,
+    );
 
     // Re-insert linked cash transaction first (investment_transactions.transaction_id references it)
     const moved = new Set<MovedAccountId>();
@@ -2657,7 +2701,32 @@ export class ActionHistoryService {
       ...(linkedLeg ? [linkedLeg.id] : []),
       ...groupLegs.map((leg) => leg.id),
     ]);
+    await grantGuard.verify();
     return [...moved];
+  }
+
+  /**
+   * Refuse restoring a row onto a security on the wrong side of the employee
+   * option type rule (`assertOptionEventSecurity`, spec 8): an `OPTION_*`
+   * row on a security that is no longer an `EMPLOYEE_OPTION`, or any other
+   * row on one that has become one (a file import types an untyped security
+   * from its events and records no history entry). Reads only, before the
+   * restore writes. The expiry is not judged again: the row goes back as it
+   * was, as an edit that resends a stored date is no new decision.
+   */
+  private async assertRestoredOptionRows(
+    manager: EntityManager,
+    userId: string,
+    rows: readonly Record<string, any>[],
+  ): Promise<void> {
+    for (const row of rows) {
+      await assertOptionEventSecurity(
+        manager,
+        userId,
+        row.action,
+        row.securityId,
+      );
+    }
   }
 
   /** The cash row of a deleted investment row, back as it was; returns its account. */

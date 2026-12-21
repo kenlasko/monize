@@ -1698,9 +1698,21 @@ Enforcement         Write side: the four actions are outside
                     event (typeImportedOptionEventSecurity, refused when the
                     security already has any other row, VOID included) and
                     holds every other row to assertOptionEventSecurity.
-                    A status change re-checks the grant
-                    (assertGrantNotOverExercised) after the crossing. Read
-                    side: one list,
+                    Never more exercised than vested: every writer of a
+                    grant's rows (create, update, remove, updateStatus, the
+                    employee exercise, and the undo and redo of an
+                    investment entry) refuses a write that leaves the grant
+                    exercising more options beyond its vests, on some
+                    exercise day, than before the write
+                    (beginGrantExerciseGuard and firstDeepenedOverExercise,
+                    securities/employee-option-over-exercise.ts, read
+                    before the write and judged after it in its
+                    transaction). A grant already over-exercised can still
+                    have a row edited or voided, or a partial vest added. A
+                    file import (QIF, Money) records the history as the
+                    file has it and takes no over-exercise refusal. The
+                    undo and redo also hold each restored row to
+                    assertOptionEventSecurity. Read side: one list,
                     UNVALUED_SECURITY_TYPES / isUnvaluedSecurity
                     (securities/unvalued-security.util.ts), read by every
                     position-valuing loop: NetWorthService
@@ -1726,12 +1738,17 @@ Required tests      unit: unvalued-security.util.spec.ts, and one case per
                     investment-report-data.service.spec.ts,
                     monte-carlo.service.spec.ts and holdings.service.spec.ts;
                     employee-option-write.spec.ts,
-                    investment-transactions.service.spec.ts and
+                    employee-option-over-exercise.spec.ts,
+                    investment-transactions.service.spec.ts,
+                    action-history.service.spec.ts (the undo and redo) and
                     import-investment-processor.service.spec.ts (the
                     refusals). PG integration:
                     employee-options.integration.spec.ts (a grant moves no
-                    cash and stores no holding; a VOID crossing that would
-                    over-exercise is refused).
+                    cash and stores no holding; a VOID crossing, and an undo,
+                    that would over-exercise is refused) and
+                    employee-options-imported-history.integration.spec.ts
+                    (an imported over-exercise takes an edit, a VOID and a
+                    partial vest, and refuses a second exercise).
 Status              enforced
 ```
 

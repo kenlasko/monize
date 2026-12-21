@@ -25,6 +25,7 @@ import { ActionHistory } from "./entities/action-history.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { Tag } from "../tags/entities/tag.entity";
+import { Security } from "../securities/entities/security.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { LockScope } from "../common/db/locks";
 import { BondPriceService } from "../bonds/bond-price.service";
@@ -129,6 +130,12 @@ describe("ActionHistoryService", () => {
   let service: ActionHistoryService;
   let mockRepository: Record<string, jest.Mock>;
   let chargeRepository: Record<string, jest.Mock>;
+  /**
+   * The employee option grant `sec-grant` (stock-options spec 8) and the rows
+   * the grant guard and the type rule read for it; every other security is
+   * untyped, as no security row at all.
+   */
+  let grantLedger: Record<string, unknown>[];
   let mockQueryRunner: Record<string, any>;
   let mockDataSource: Record<string, any>;
   let holdings: { rebuildAccountsFromTransactions: jest.Mock };
@@ -219,7 +226,41 @@ describe("ActionHistoryService", () => {
       // name (`restoreInvestmentCharges`, INV-CHARGE-001).
       [InvestmentTransactionCharge, chargeRepository],
       [Category, { find: jest.fn().mockResolvedValue([]) }],
+      [
+        Security,
+        {
+          findOne: jest.fn(async ({ where }: { where: { id: string } }) =>
+            where.id === "sec-grant"
+              ? {
+                  id: "sec-grant",
+                  symbol: "ACME ESO",
+                  securityType: "EMPLOYEE_OPTION",
+                  expirationDate: null,
+                }
+              : null,
+          ),
+        },
+      ],
+      [
+        InvestmentTransaction,
+        {
+          find: jest.fn(
+            async ({
+              where,
+            }: {
+              where: { securityId: string; accountId: string };
+            }) =>
+              grantLedger.filter(
+                (row) =>
+                  row.securityId === where.securityId &&
+                  row.accountId === where.accountId,
+              ),
+          ),
+        },
+      ],
+      [UserPreference, { findOne: jest.fn().mockResolvedValue(null) }],
     ]);
+    grantLedger = [];
     mockQueryRunner = {
       query: scoped.manager.query,
       manager: scoped.manager,
@@ -4509,6 +4550,235 @@ describe("ActionHistoryService", () => {
         ["exo", "buy"],
         ["buy", "exo"],
       ]);
+    });
+
+    // Stock-options spec 8: the history can change between a write and its
+    // undo (a status change, a grant or an import records no entry), so an
+    // undo is held to "never more exercised than vested" and to the type
+    // rule like any other write, inside its transaction.
+    describe("an employee option grant's rows (stock-options spec 8)", () => {
+      const grantRow = (over: Record<string, unknown>) => ({
+        securityId: "sec-grant",
+        accountId: "acc-1",
+        status: "UNRECONCILED",
+        ...over,
+      });
+      const grantOf100 = grantRow({
+        id: "g",
+        action: "OPTION_GRANT",
+        transactionDate: "2024-01-01",
+        quantity: 100,
+      });
+
+      it("refuses undoing an exercise's delete once the vest under it was voided, after the restore and before the commit", async () => {
+        // Scenario A: the vest was voided after the exercise was deleted.
+        grantLedger = [
+          grantOf100,
+          grantRow({
+            id: "v",
+            action: "OPTION_VEST",
+            transactionDate: "2024-02-01",
+            quantity: 100,
+            status: "VOID",
+          }),
+        ];
+        const exercise = grantRow({
+          id: "exo",
+          action: "OPTION_EXERCISE",
+          transactionDate: "2024-03-01",
+          quantity: 100,
+          price: 4,
+        });
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "delete",
+          entityId: "exo",
+          beforeData: exercise,
+          afterData: null,
+        });
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockImplementation(async (sql: string) => {
+          if (String(sql).includes("INSERT INTO investment_transactions")) {
+            grantLedger.push(exercise);
+          }
+          return [];
+        });
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          "By 2024-03-01, 100 options of ACME ESO would be exercised in this account, but only 0 had vested.",
+        );
+        // Judged after the restore it refuses, which the throw rolls back.
+        expect(grantLedger).toContain(exercise);
+        expect(mockRepository.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses undoing a vest's create once an exercise stands on it", async () => {
+        // Scenario B: a VOID record-only exercise was restored after the vest.
+        const vest = grantRow({
+          id: "v",
+          action: "OPTION_VEST",
+          transactionDate: "2024-02-01",
+          quantity: 50,
+        });
+        grantLedger = [
+          grantOf100,
+          vest,
+          grantRow({
+            id: "exo",
+            action: "OPTION_EXERCISE",
+            transactionDate: "2024-03-01",
+            quantity: 50,
+          }),
+        ];
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "create",
+          entityId: "v",
+          afterData: { id: "v", accountId: "acc-1" },
+        });
+        mockQueryRunner.manager.findOne.mockResolvedValueOnce(
+          invEntity("v", "acc-1", null, {
+            securityId: "sec-grant",
+            action: "OPTION_VEST",
+            transactionDate: "2024-02-01",
+            quantity: 50,
+            price: null,
+            totalAmount: 0,
+          }),
+        );
+        mockQueryRunner.manager.remove.mockImplementation(
+          async (row: { id: string }) => {
+            grantLedger = grantLedger.filter((r) => r.id !== row.id);
+          },
+        );
+        mockQueryRunner.query.mockImplementation(
+          lockQueries([], {
+            investment: [
+              lockedInv("v", "acc-1", null, {
+                security_id: "sec-grant",
+                action: "OPTION_VEST",
+                transaction_date: "2024-02-01",
+                quantity: "50",
+                price: null,
+                total_amount: "0",
+              }),
+            ],
+          }),
+        );
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          "By 2024-03-01, 50 options of ACME ESO would be exercised in this account, but only 0 had vested.",
+        );
+        expect(mockQueryRunner.manager.remove).toHaveBeenCalled();
+        expect(mockRepository.save).not.toHaveBeenCalled();
+      });
+
+      it("still undoes a delete on a grant a file left over-exercised when the restore makes it no worse", async () => {
+        // An imported Exercise of 500 with no vest: restoring a deleted
+        // description-only row leaves the same over-exercise.
+        grantLedger = [
+          grantOf100,
+          grantRow({
+            id: "exo",
+            action: "OPTION_EXERCISE",
+            transactionDate: "2024-03-01",
+            quantity: 50,
+          }),
+        ];
+        const vest = grantRow({
+          id: "v",
+          action: "OPTION_VEST",
+          transactionDate: "2024-04-01",
+          quantity: 20,
+        });
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "delete",
+          entityId: "v",
+          beforeData: vest,
+          afterData: null,
+        });
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockImplementation(async (sql: string) => {
+          if (String(sql).includes("INSERT INTO investment_transactions")) {
+            grantLedger.push(vest);
+          }
+          return [];
+        });
+
+        const result = await service.undo(userId);
+        expect(result.description).toContain("Undone");
+      });
+
+      it("refuses restoring a deleted BUY onto a security an import has since typed as an employee option, before any write", async () => {
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "delete",
+          entityId: "inv-1",
+          beforeData: {
+            id: "inv-1",
+            accountId: "acc-1",
+            securityId: "sec-grant",
+            action: "BUY",
+            transactionDate: "2024-01-15",
+            quantity: 10,
+            price: 100,
+          },
+          afterData: null,
+        });
+        mockQueryRunner.query.mockResolvedValue([]);
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          /ACME ESO is an employee stock option/,
+        );
+        expect(
+          mockQueryRunner.query.mock.calls.some(([sql]: [string]) =>
+            String(sql).includes("INSERT INTO"),
+          ),
+        ).toBe(false);
+      });
+
+      it("refuses undoing a transfer edit that would put a leg back on a security since typed as an employee option", async () => {
+        const leg = (id: string, action: string, accountId: string) => ({
+          id,
+          accountId,
+          securityId: "sec-grant",
+          action,
+          transactionDate: "2024-01-15",
+          quantity: 10,
+          price: 1,
+        });
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          entityType: "investment_transaction",
+          action: "update",
+          entityId: "inv-out",
+          beforeData: {
+            ...leg("inv-out", "TRANSFER_OUT", "acc-1"),
+            linkedTransactionId: "inv-in",
+            linkedTransferLeg: {
+              ...leg("inv-in", "TRANSFER_IN", "acc-2"),
+              linkedTransactionId: "inv-out",
+            },
+          },
+          afterData: null,
+        });
+        mockQueryRunner.manager.findOne.mockResolvedValue(null);
+        mockQueryRunner.query.mockResolvedValue([]);
+
+        await expect(service.undo(userId)).rejects.toThrow(
+          /ACME ESO is an employee stock option/,
+        );
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalledWith(
+          InvestmentTransaction,
+          expect.anything(),
+          expect.anything(),
+        );
+      });
     });
 
     it("should undo a transfer update by restoring both legs to their pre-edit state", async () => {

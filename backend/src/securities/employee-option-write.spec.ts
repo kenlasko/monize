@@ -511,6 +511,22 @@ describe("employee option write rules", () => {
       ).toMatch(/Only 250 vested options of ACME ESO/);
     });
 
+    it("exercises vested options on a grant an import left over-exercised earlier, as it makes that no worse", async () => {
+      // A file's exercise of 500 before any vest (spec 8, INV-OPTION-005).
+      const early = { ...vested[1], id: "x", transactionDate: "2024-06-01" };
+      const rows = [
+        ...vested,
+        { ...early, action: InvestmentAction.OPTION_EXERCISE, quantity: 500 },
+      ];
+      const { manager } = makeManager(fixture({ rows }));
+      const plan = await resolveEmployeeExercise(
+        manager,
+        USER,
+        request({ quantity: 400 }),
+      );
+      expect(plan.quantity).toBe(400);
+    });
+
     it.each([
       [
         "shares sold outside a sell to cover",

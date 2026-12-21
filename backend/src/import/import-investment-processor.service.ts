@@ -207,7 +207,9 @@ export class ImportInvestmentProcessorService {
     // (docs/specs/stock-options.md section 6.2): an untyped or OPTION one
     // with no other rows is typed so, any other refuses the row. Every other
     // row is refused on an EMPLOYEE_OPTION, as the form refuses it (SO-4), so
-    // a Buy after a grant on one security does not land on the grant.
+    // a Buy after a grant on one security does not land on the grant. The
+    // grant's history is recorded as the file has it: no over-exercise or
+    // expiry refusal here (spec section 8, INV-OPTION-005).
     if (isOptionEventAction(action)) {
       await typeImportedOptionEventSecurity(
         ctx.manager,

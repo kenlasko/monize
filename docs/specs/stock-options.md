@@ -309,8 +309,14 @@ account, and folds each with `foldEmployeeOption`
 - The price is the underlying's newest stored close above zero on or before
   `asOf` and no more than `BOUNDARY_LAG_DAYS` (14) older; an older close is
   no price for the day (`docs/time-series-contract.md`), so the grant reads
-  `NO_PRICE`. Nothing is fetched on the read. `missingReason` is the first of
-  `NO_UNDERLYING`, `NO_STRIKE`, `NO_PRICE` that applies, and
+  `NO_PRICE`. Nothing is fetched on the read. A grant whose currency is not
+  its company stock's reads `CURRENCY_MISMATCH`: the close is in the stock's
+  currency and the strike in the grant's, so the price and both intrinsic
+  values are `null` rather than a difference in neither currency (the
+  exercise refuses the same grant, `employeeExerciseCurrencyMismatch`). The
+  summary's `underlying` carries the stock's `currencyCode` so a reader can
+  name both currencies. `missingReason` is the first of `NO_UNDERLYING`,
+  `CURRENCY_MISMATCH`, `NO_STRIKE`, `NO_PRICE` that applies, and
   `valuationComplete` is false whenever one does. An intrinsic value over
   zero units is 0, a known nothing; otherwise it is `null` when anything is
   missing, never a partial figure.
@@ -486,9 +492,10 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   that is not an `EMPLOYEE_OPTION`; no underlying or no positive strike; a
   date after the expiry; an account that cannot hold securities; a grant in
   another currency than its company stock; more than the vested outstanding
-  in that account on the date (the summary's fold), or more than had vested
-  by any later exercise's date (`firstOverExercise`, so a back-dated
-  exercise cannot spend options a later one already spent); shares sold or a withholding on any form but sell to cover; a sale price on
+  in that account on the date (the summary's fold), or, by any later
+  exercise's date, more beyond the vests than the grant already exercised
+  (`firstDeepenedOverExercise`, so a back-dated exercise cannot spend
+  options a later one already spent); shares sold or a withholding on any form but sell to cover; a sale price on
   a hold; a withholding with no category, or a category with no withholding;
   shares sold above the units bought or below one. The category is then held
   to the Expense rule of every charge line (`fitInvestmentCategories`) and
@@ -527,12 +534,24 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   legs (imported, or written by the generic create) is no group and stays
   editable.
 - **Never more exercised than vested.** A generic create, edit or delete of
-  a grant, vest or exercise row is refused when it leaves the grant, in that
-  account, exercising more options by some date than had vested by then
-  (`assertGrantNotOverExercised`, after the write and inside its
-  transaction, which the refusal rolls back); so is a status change that
-  crosses VOID (voiding a vest an exercise stands on, restoring a
-  record-only exercise). Expiry rows are not counted: whether one forfeited
+  a grant, vest or exercise row is refused when it makes the grant, in that
+  account, exercise more options beyond its vests than it did before the
+  write, on some exercise day; so is a status change that crosses VOID
+  (voiding a vest an exercise stands on, restoring a record-only exercise),
+  the employee exercise above, and the undo or redo of an investment entry
+  (whose history can have changed since: a status change, a grant and an
+  import record no entry). One guard judges every path
+  (`beginGrantExerciseGuard`, `firstDeepenedOverExercise` in
+  `backend/src/securities/employee-option-over-exercise.ts`): it reads the
+  grant's rows before the write and again after it, inside the write's
+  transaction, which the refusal rolls back. A grant already over-exercised
+  (an import recorded the history as the file had it) can still have a row's
+  description edited, a row voided or a partial vest added; a further
+  exercise, a vest removed from under one, or an exercise moved earlier is
+  refused. The QIF and Money imports record the history as the file has it
+  and refuse no over-exercise. An undo or redo also holds each row it
+  restores to `assertOptionEventSecurity` (an import may have typed the
+  security since). Expiry rows are not counted: whether one forfeited
   vested or unvested options is not recorded. A generic create of an
   `OPTION_EXERCISE`, or an edit that changes its date, action or security,
   is refused when dated after the grant's expiry, as the exercise above is.
@@ -563,7 +582,13 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   another security linked to a skipped one is no leg of a standing group:
   a rebuilt exercise's stock leg is written as Money wrote it, unlinked
   (`asMoneyWrote`), and an employee exercise's `BUY` and `SELL` are skipped
-  and named with it (`withoutRefusedOptionRows`). An employee option the
+  and named with it (`withoutRefusedOptionRows`). The cash Money moved for a
+  skipped row is kept: a trade that would have written its own cash row
+  (Money's row in the sleeve was dropped for it) has that row written alone
+  as an ordinary deposit or withdrawal, the skipped `BUY` and `SELL` of an
+  Exercise & Sell as one row of their sum (Money's one row), and a split leg
+  a skipped trade was embedded in becomes a plain line with its amount, so
+  every account still ends at Money's balance. An employee option the
   import creates has no price updates of its own, whatever symbol Money
   gave it, as the grant above.
 
@@ -630,6 +655,12 @@ cash -5,600 + 5,990 - 240 = +150.00; one share kept at basis 400.00.
   to add a price or a symbol. The counts are still shown.
 - No underlying linked: the grant shows its counts and "Link the company
   stock to see its value".
+- A grant in another currency than its company stock: the price and the
+  intrinsic values are `null` (`CURRENCY_MISMATCH`, section 6.4), the panel
+  names the grant's currency and the stock's and says to set the grant's
+  currency to the stock's on the security, and Exercise is disabled with the
+  same instruction. The stock's price is never formatted in the grant's
+  currency.
 - An open traded option past its expiry has no current price; it is not
   valued at its last close as if live. Holdings name it and offer the three
   closing actions. As built (phase 2):
@@ -660,6 +691,10 @@ cash -5,600 + 5,990 - 240 = +150.00; one share kept at basis 400.00.
   currency than its stock) is `null`, and the stock leg's basis or proceeds is
   unknown with it, never the strike alone (section 6.3, as built: the replay
   names the gap `exercise_basis_unknown`). A known zero is stored as 0.
+- An imported history that exercises more options than had vested (a QIF
+  file's Grant and Exercise with no Vest rows) is recorded as the file has
+  it. The summary reads it as it stands, and a later write is refused only
+  when it makes the over-exercise worse (section 8).
 - Money's vesting schedules round each tranche down, so a grant of 50 can
   vest 48. The 2 left show as unvested until expiry, then as expired. This
   holds for an imported Money schedule only: a grant entered in Monize puts

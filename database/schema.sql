@@ -2069,7 +2069,7 @@ CREATE TABLE investment_transactions (
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
     transaction_split_id UUID REFERENCES transaction_splits(id) ON DELETE CASCADE, -- when embedded inside a split transaction
-    linked_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL, -- links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN) or of an option exercise (EXERCISE/ASSIGNMENT <-> its stock BUY/SELL)
+    linked_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL, -- links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN); of a traded option exercise (EXERCISE/ASSIGNMENT <-> its stock BUY/SELL); of an employee option exercise (each BUY/SELL/MISC_EXPENSE leg -> its OPTION_EXERCISE, which links to the BUY); and of a trade and its accrued interest (REDEEM/BUY/SELL <-> INTEREST). A link alone does not make a stock leg: exercise_leg does
     security_id UUID REFERENCES securities(id),
     funding_account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
     action investment_action NOT NULL,

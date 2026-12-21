@@ -184,11 +184,11 @@ import {
 } from "./option-exercise-write";
 import { exerciseLegAccountIds } from "./option-exercise-basis";
 import {
-  assertGrantNotOverExercised,
   assertOptionEventSecurity,
   employeeExerciseEditLocked,
   findEmployeeExerciseGroup,
 } from "./employee-option-write";
+import { beginGrantExerciseGuard } from "./employee-option-over-exercise";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
 
@@ -1796,6 +1796,12 @@ export class InvestmentTransactionsService {
       const bondGuard = await beginBondWriteGuard(manager, userId, [
         createDto.securityId,
       ]);
+      // Nor may the row make an employee option grant's over-exercise worse
+      // (docs/specs/stock-options.md 8): the grant's rows are read here,
+      // before the write, and judged again after it.
+      const grantGuard = await beginGrantExerciseGuard(manager, userId, [
+        { securityId: createDto.securityId, accountId: createDto.accountId },
+      ]);
 
       // The series of a program-linked security (INV-BOND-007): given and
       // checked, inferred from the date of a BUY or REINVEST, required of the
@@ -1924,12 +1930,7 @@ export class InvestmentTransactionsService {
 
       // An employee option exercise cannot spend options that had not
       // vested by its date, at any date (docs/specs/stock-options.md 8).
-      await assertGrantNotOverExercised(
-        manager,
-        userId,
-        saved.securityId,
-        saved.accountId,
-      );
+      await grantGuard.verify();
 
       await bondGuard.verify([saved.id]);
 
@@ -2114,8 +2115,12 @@ export class InvestmentTransactionsService {
 
     // The redo of this create feeds `afterData` into the delete's undo, so it
     // carries the stock leg in the same `linkedTransferLeg` shape as a delete,
-    // with the cash row and the lines it owns. `stockLeg` was read before the
-    // option leg marked it, so the mark the redo restores is set here.
+    // with the cash row and the lines it owns. `create()` wrote and marked the
+    // option leg in its own transaction (`afterWrite`) and read `stockLeg`
+    // back after the commit, so it already carries `exerciseLeg`, the link
+    // and the derived adjustment. The mark is still set here so the snapshot
+    // the redo restores never depends on that read: an `outerWrite` create
+    // reads the row before its caller commits.
     const linkedLeg: Record<string, unknown> = {
       ...stockLeg,
       exerciseLeg: true,
@@ -6177,6 +6182,9 @@ export class InvestmentTransactionsService {
         userId,
         legs.map((leg) => leg.securityId),
       );
+      // A crossing cannot make a grant's over-exercise worse: its rows are
+      // read here, before the crossing (docs/specs/stock-options.md 8).
+      const grantGuard = await beginGrantExerciseGuard(manager, userId, legs);
 
       const affectedAccountIds = new Set<string>();
       const securityIds = new Set<string>();
@@ -6262,18 +6270,11 @@ export class InvestmentTransactionsService {
         securityIds.size > 0 ? Array.from(securityIds) : undefined,
       );
 
-      // A crossing cannot leave a grant exercising more options than had
-      // vested by some day: voiding a vest under an exercise, or restoring a
+      // A crossing cannot leave a grant exercising more options beyond its
+      // vests than before: voiding a vest under an exercise, or restoring a
       // record-only exercise (docs/specs/stock-options.md 8). After the
       // mutation, in this transaction, which the refusal rolls back.
-      for (const scope of scopes.values()) {
-        await assertGrantNotOverExercised(
-          manager,
-          userId,
-          scope.securityId,
-          scope.accountId,
-        );
-      }
+      await grantGuard.verify();
 
       await bondGuard.verify(legs.map((leg) => leg.id));
 
@@ -6721,6 +6722,16 @@ export class InvestmentTransactionsService {
         oldSecurityId,
         updateDto.securityId,
       ]);
+      // Neither grant the row leaves or joins may end up exercising more
+      // options beyond its vests than before (docs/specs/stock-options.md
+      // 8): both are read here, before the reversal below.
+      const grantGuard = await beginGrantExerciseGuard(manager, userId, [
+        { securityId: oldSecurityId, accountId: transaction.accountId },
+        {
+          securityId: nextSecurityId,
+          accountId: updateDto.accountId ?? transaction.accountId,
+        },
+      ]);
 
       // The series the row will carry (INV-BOND-007), resolved against the row
       // as it will be and refused before the reversal writes anything. A form
@@ -7101,15 +7112,9 @@ export class InvestmentTransactionsService {
       await exercisePair?.afterWrite(manager);
 
       // Neither grant the row left or joined may now exercise more options
-      // than had vested by some day (docs/specs/stock-options.md 8).
-      for (const scope of editedScopes.values()) {
-        await assertGrantNotOverExercised(
-          manager,
-          userId,
-          scope.securityId,
-          scope.accountId,
-        );
-      }
+      // than had vested by some day, beyond what it already did
+      // (docs/specs/stock-options.md 8).
+      await grantGuard.verify();
 
       await bondGuard.verify([saved.id]);
 
@@ -7414,6 +7419,13 @@ export class InvestmentTransactionsService {
         userId,
         affectedSecurityIds,
       );
+      // Deleting a vest cannot make a grant's over-exercise worse: its rows
+      // are read here, before the delete (docs/specs/stock-options.md 8).
+      const grantGuard = await beginGrantExerciseGuard(
+        manager,
+        userId,
+        legsToRemove,
+      );
 
       // Break the mutual link before deleting so neither row's FK points at a
       // row that is about to disappear; a stock leg's mark goes with its link.
@@ -7456,14 +7468,7 @@ export class InvestmentTransactionsService {
 
       // Deleting a vest cannot leave an exercise standing on options that
       // never vested (docs/specs/stock-options.md 8).
-      for (const leg of legsToRemove) {
-        await assertGrantNotOverExercised(
-          manager,
-          userId,
-          leg.securityId,
-          leg.accountId,
-        );
-      }
+      await grantGuard.verify();
 
       await bondGuard.verify();
     });

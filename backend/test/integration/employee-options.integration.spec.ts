@@ -665,7 +665,8 @@ describe("Employee stock options (integration)", () => {
 
     // A status change is a write of the grant's rows like any other: it
     // cannot leave more exercised by some day than had vested by then
-    // (assertGrantNotOverExercised, after the crossing, rolled back with it).
+    // (beginGrantExerciseGuard, judged after the crossing, rolled back with
+    // it).
     it("refuses voiding a vest an exercise stands on, writing nothing", async () => {
       const { securityId, vestTransactionIds } = await grant();
       await as(() =>
@@ -724,6 +725,42 @@ describe("Employee stock options (integration)", () => {
         ),
       ).rejects.toThrow(/60 options of ACME ESO would be exercised/);
       expect((await row(first.id)).status).toBe(TransactionStatus.VOID);
+    });
+
+    // An undo is a write of the grant's rows too: a status change records no
+    // history entry, so the history can change between a delete and its undo.
+    it("refuses undoing an exercise's delete once its vest was voided, writing nothing", async () => {
+      const { securityId, vestTransactionIds } = await grant();
+      const recorded = await as(() =>
+        investments.create(userId, {
+          accountId: brokerageId,
+          securityId,
+          action: InvestmentAction.OPTION_EXERCISE,
+          transactionDate: "2020-05-01",
+          quantity: 25,
+        }),
+      );
+      await as(() => investments.remove(userId, recorded.id));
+      await as(() =>
+        investments.updateStatus(
+          userId,
+          vestTransactionIds[0],
+          TransactionStatus.VOID,
+        ),
+      );
+      await settlePendingHistoryWrites();
+
+      await expect(
+        as(() => module.get(ActionHistoryService).undo(userId)),
+      ).rejects.toThrow(
+        "By 2020-05-01, 25 options of ACME ESO would be exercised in this account, but only 0 had vested.",
+      );
+      expect(await rowCount()).toBe(3);
+      const undone: Array<{ n: string }> = await dataSource.query(
+        `SELECT COUNT(*) AS n FROM action_history WHERE user_id = $1 AND is_undone`,
+        [userId],
+      );
+      expect(Number(undone[0].n)).toBe(0);
     });
 
     it("keeps a record-only OPTION_EXERCISE editable", async () => {

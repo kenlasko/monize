@@ -13,11 +13,12 @@ import {
 } from "./entities/investment-transaction.entity";
 import { Security } from "./entities/security.entity";
 import { OPTION_EVENT_ACTIONS } from "./investment-replay.util";
+import { foldEmployeeOption } from "./employee-option-summary.util";
 import {
-  EmployeeOptionRow,
-  firstOverExercise,
-  foldEmployeeOption,
-} from "./employee-option-summary.util";
+  EMPLOYEE_OPTION_TYPE,
+  grantRows,
+  refuseDeepenedOverExercise,
+} from "./employee-option-over-exercise";
 import { formatUnits } from "./option-expiration-write";
 
 /**
@@ -28,8 +29,7 @@ import { formatUnits } from "./option-expiration-write";
  * here reads only, inside the caller's transaction, before its first write.
  */
 
-/** The security type a grant's rows live on. */
-export const EMPLOYEE_OPTION_TYPE = "EMPLOYEE_OPTION";
+export { EMPLOYEE_OPTION_TYPE, grantRows };
 
 const OPTION_EVENTS: ReadonlySet<InvestmentAction | string> = new Set(
   OPTION_EVENT_ACTIONS,
@@ -263,75 +263,6 @@ export async function assertEmployeeOptionAccount(
   }
 }
 
-/** The grant's rows in one account, as effects (VOID rows are skipped by the fold). */
-export async function grantRows(
-  manager: EntityManager,
-  userId: string,
-  securityId: string,
-  accountId: string,
-): Promise<InvestmentTransaction[]> {
-  // includes VOID: records read, each with its status; the fold skips a VOID
-  // row.
-  return manager.getRepository(InvestmentTransaction).find({
-    where: {
-      userId,
-      securityId,
-      accountId,
-      action: In([...OPTION_EVENT_ACTIONS]),
-    },
-    select: ["id", "action", "transactionDate", "quantity", "status"],
-  });
-}
-
-/** Refuse a grant history that exercises more than had vested by some day. */
-async function refuseOverExercise(
-  manager: EntityManager,
-  userId: string,
-  symbol: string,
-  expirationDate: string | null,
-  rows: readonly EmployeeOptionRow[],
-): Promise<void> {
-  const over = firstOverExercise(rows, expirationDate);
-  if (!over) return;
-  const exercised = await formatUnits(manager, userId, over.exercised);
-  const vested = await formatUnits(manager, userId, over.vested);
-  throw refuse(
-    "errors.securities.employeeOptionOverExercised",
-    `By ${over.date}, ${exercised} options of ${symbol} would be exercised in this account, but only ${vested} had vested.`,
-    { date: over.date, exercised, vested, symbol },
-  );
-}
-
-/**
- * Refuse a write that leaves an employee option grant exercising more
- * options than had vested by some day (`firstOverExercise`): a generic
- * create, edit or delete of a grant, vest or exercise row. It reads the
- * grant's rows as the write left them, so the caller runs it after its
- * mutation and inside the same transaction, which a refusal rolls back
- * (as the bond write guard does); nothing commits. A pair that is not an
- * employee option is no grant and passes.
- */
-export async function assertGrantNotOverExercised(
-  manager: EntityManager,
-  userId: string,
-  securityId: string | null | undefined,
-  accountId: string | null | undefined,
-): Promise<void> {
-  if (!securityId || !accountId) return;
-  const grant = await manager.getRepository(Security).findOne({
-    where: { id: securityId, userId },
-    select: ["id", "symbol", "securityType", "expirationDate"],
-  });
-  if (grant?.securityType !== EMPLOYEE_OPTION_TYPE) return;
-  await refuseOverExercise(
-    manager,
-    userId,
-    grant.symbol,
-    grant.expirationDate,
-    await grantRows(manager, userId, securityId, accountId),
-  );
-}
-
 /**
  * Refuse the exercise or return what its rows store. Reads only; the caller
  * runs it inside its transaction after the holdings lock, before any write.
@@ -437,14 +368,21 @@ export async function resolveEmployeeExercise(
     );
   }
 
-  await refuseOverExercise(manager, userId, symbol, grant.expirationDate, [
-    ...rows,
-    {
-      action: InvestmentAction.OPTION_EXERCISE,
-      transactionDate: request.transactionDate,
-      quantity: request.quantity,
-    },
-  ]);
+  await refuseDeepenedOverExercise(
+    manager,
+    userId,
+    symbol,
+    grant.expirationDate,
+    rows,
+    [
+      ...rows,
+      {
+        action: InvestmentAction.OPTION_EXERCISE,
+        transactionDate: request.transactionDate,
+        quantity: request.quantity,
+      },
+    ],
+  );
 
   const commission = Number(request.commission ?? 0) || 0;
   const withholdingAmount = Number(request.withholdingAmount ?? 0) || 0;
