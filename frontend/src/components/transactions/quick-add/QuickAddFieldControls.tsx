@@ -270,9 +270,11 @@ function PayeeControl({
         })),
     [payees],
   );
-  // The reading's other candidates first, as the editor's buttons list them.
-  const priorityValues = reading.payee.alternatives
-    .map((alternative) => alternative.id)
+  // The reading's payee, then its other candidates, first, as the editor's
+  // buttons list them: with no payee typed, the payees recently used for the
+  // category lead the list (#3192).
+  const priorityValues = [payee, ...reading.payee.alternatives]
+    .map((candidate) => candidate?.id)
     .filter((value): value is string => !!value);
   return (
     <Combobox
