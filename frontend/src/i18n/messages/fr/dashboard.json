@@ -574,6 +574,7 @@
       "description": "Les chiffres d'ouverture et le graphique sous le message d'accueil : votre valeur nette, votre portefeuille, ou Auto pour alterner entre les deux chaque minute.",
       "show": "Afficher l’en-tête du tableau de bord",
       "maskHeadline": "Masquer le montant principal jusqu’à ce que je le touche",
+      "maskHeadlineScope": "S’applique à ce navigateur uniquement : un téléphone peut le masquer tandis qu’un ordinateur l’affiche.",
       "range": "Graphique",
       "set": "Afficher",
       "sets": {

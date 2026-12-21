@@ -574,6 +574,7 @@
       "description": "Pierwsze liczby i wykres pod powitaniem: Twoja wartość netto, Twój portfel lub Auto, które co minutę przełącza je między sobą.",
       "show": "Pokaż nagłówek pulpitu",
       "maskHeadline": "Ukrywaj główną kwotę, dopóki jej nie dotknę",
+      "maskHeadlineScope": "Dotyczy tylko tej przeglądarki, więc telefon może ją ukrywać, a komputer pokazywać.",
       "range": "Wykres",
       "set": "Pokaż",
       "sets": {

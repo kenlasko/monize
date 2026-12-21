@@ -574,6 +574,7 @@
       "description": "Angka pembuka dan grafik di bawah sapaan: kekayaan bersih Anda, portofolio Anda, atau Otomatis untuk bergantian di antara keduanya setiap menit.",
       "show": "Tampilkan hero dasbor",
       "maskHeadline": "Sembunyikan angka utama sampai saya mengetuknya",
+      "maskHeadlineScope": "Hanya berlaku untuk browser ini, jadi ponsel dapat menyembunyikannya sementara komputer menampilkannya.",
       "range": "Grafik",
       "set": "Tampilkan",
       "sets": {

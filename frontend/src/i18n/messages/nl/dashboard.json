@@ -574,6 +574,7 @@
       "description": "De openingscijfers en de grafiek onder de begroeting: je nettovermogen, je portefeuille of Auto om elke minuut tussen beide af te wisselen.",
       "show": "Dashboardkop tonen",
       "maskHeadline": "Het hoofdbedrag verbergen tot ik erop tik",
+      "maskHeadlineScope": "Geldt alleen voor deze browser, zodat een telefoon het kan verbergen terwijl een computer het toont.",
       "range": "Grafiek",
       "set": "Tonen",
       "sets": {

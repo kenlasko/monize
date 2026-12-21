@@ -574,6 +574,7 @@
       "description": "Os números iniciais e o gráfico por baixo da saudação: o seu património líquido, a sua carteira ou Auto para alternar entre ambos a cada minuto.",
       "show": "Mostrar o destaque do painel",
       "maskHeadline": "Ocultar o valor principal até eu tocar nele",
+      "maskHeadlineScope": "Aplica-se apenas a este navegador, para que um telemóvel o oculte enquanto um computador o mostra.",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {

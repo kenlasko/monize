@@ -574,6 +574,7 @@
       "description": "Die Eröffnungszahlen und das Diagramm unter der Begrüßung: Ihr Nettovermögen, Ihr Portfolio oder Auto, um jede Minute zwischen beiden zu wechseln.",
       "show": "Dashboard-Kopfbereich anzeigen",
       "maskHeadline": "Hauptbetrag ausblenden, bis ich darauf tippe",
+      "maskHeadlineScope": "Gilt nur für diesen Browser, sodass ein Telefon ihn ausblenden kann, während ein Computer ihn anzeigt.",
       "range": "Diagramm",
       "set": "Anzeigen",
       "sets": {

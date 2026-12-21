@@ -266,11 +266,6 @@ export interface DashboardHeroConfig {
   /** The investment accounts the portfolio set covers; empty is all of them. */
   portfolioAccountIds: string[];
   portfolioMetric: DashboardHeroPortfolioMetric;
-  /**
-   * Whether the headline figure opens masked, shown only while tapped open.
-   * The revealed state is never stored: the dashboard always opens masked.
-   */
-  maskHeadline: boolean;
 }
 
 export const DASHBOARD_HERO_WIDGET_ID = 'dashboard-hero';
@@ -282,7 +277,6 @@ export const DASHBOARD_HERO_DEFAULT: DashboardHeroConfig = {
   portfolioRange: '1y',
   portfolioAccountIds: [],
   portfolioMetric: 'twr',
-  maskHeadline: false,
 };
 
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
@@ -307,7 +301,6 @@ export function resolveDashboardHeroConfig(stored: unknown): DashboardHeroConfig
     portfolioMetric: isOneOf(DASHBOARD_HERO_PORTFOLIO_METRICS, s.portfolioMetric)
       ? s.portfolioMetric
       : d.portfolioMetric,
-    maskHeadline: typeof s.maskHeadline === 'boolean' ? s.maskHeadline : d.maskHeadline,
   };
 }
 

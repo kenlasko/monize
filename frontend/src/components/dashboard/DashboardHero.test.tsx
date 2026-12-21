@@ -4,6 +4,7 @@ import { useContext } from 'react';
 import { CollapsingTitleContext } from '@/hooks/useCollapsingHeaderTitle';
 import { DashboardHero } from './DashboardHero';
 import { HeroHeadlineMaskContext, HeroPanelActiveContext } from './hero-parts';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { HERO_CYCLE_MS, HERO_PRELOAD_MS } from './useHeroCycle';
 
 const prefs: { current: Record<string, unknown> | undefined } = { current: undefined };
@@ -69,6 +70,7 @@ describe('DashboardHero', () => {
     prefs.current = undefined;
     timezone.current = undefined;
     uiStyle.current = 'standard';
+    useHeroMaskStore.setState({ maskHeadline: false });
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -114,14 +116,15 @@ describe('DashboardHero', () => {
     expect(probeIn('portfolio-hero')).toHaveTextContent('true');
   });
 
-  it('masks both sets\' headlines only when the reader turned masking on', async () => {
+  it('masks both sets\' headlines only when this browser turned masking on, not the account', async () => {
+    prefs.current = { 'dashboard-hero': { maskHeadline: true } };
     renderHero();
     await advance(HERO_PRELOAD_MS);
     expect(screen.getAllByTestId('mask-probe').map((p) => p.textContent)).toEqual(['false', 'false']);
   });
 
-  it('hands the masking setting to both sets', async () => {
-    prefs.current = { 'dashboard-hero': { maskHeadline: true } };
+  it('hands this browser\'s masking choice to both sets', async () => {
+    useHeroMaskStore.setState({ maskHeadline: true });
     renderHero();
     await advance(HERO_PRELOAD_MS);
     expect(screen.getAllByTestId('mask-probe').map((p) => p.textContent)).toEqual(['true', 'true']);

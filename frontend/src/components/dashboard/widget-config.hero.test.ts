@@ -15,14 +15,8 @@ describe('resolveDashboardHeroConfig', () => {
       portfolioRange: '1d',
       portfolioAccountIds: ['a', 'b'],
       portfolioMetric: 'mwr',
-      maskHeadline: true,
     };
     expect(resolveDashboardHeroConfig(stored)).toEqual(stored);
-  });
-
-  it('leaves the headline unmasked unless the reader turned masking on', () => {
-    expect(DASHBOARD_HERO_DEFAULT.maskHeadline).toBe(false);
-    expect(resolveDashboardHeroConfig({ maskHeadline: true }).maskHeadline).toBe(true);
   });
 
   it('opens on Auto, and keeps a set a reader already chose', () => {
@@ -40,7 +34,6 @@ describe('resolveDashboardHeroConfig', () => {
       portfolioAccountIds: ['a', 7],
       portfolioMetric: 'valueChange',
       enabled: 'yes',
-      maskHeadline: 'on',
     });
     expect(resolved).toEqual({ ...DASHBOARD_HERO_DEFAULT, portfolioAccountIds: ['a'] });
     expect(resolved).not.toHaveProperty('greeting');

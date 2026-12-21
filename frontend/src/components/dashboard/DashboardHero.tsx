@@ -14,6 +14,7 @@ import {
 import { occurrenceKind } from '@/lib/scheduled-kind';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { usePreferencesStore } from '@/store/preferencesStore';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import type { PortfolioValuation } from '@/types/investment';
 import type { Account } from '@/types/account';
 import { DASHBOARD_HERO_WIDGET_ID, resolveDashboardHeroConfig, type DashboardHeroSet } from './widget-config';
@@ -91,6 +92,8 @@ export function DashboardHero({
   const uiStyle = useUiStyle();
   const stored = usePreferencesStore((s) => s.preferences?.dashboardWidgetConfig?.[DASHBOARD_HERO_WIDGET_ID]);
   const config = resolveDashboardHeroConfig(stored);
+  // This browser's choice, never the account's: a phone may mask what a desktop shows.
+  const maskHeadline = useHeroMaskStore((s) => s.maskHeadline);
   // The greeting row, measured: the chart rises beside it, and the figures are
   // never narrower than it, as when the greeting sat in their column.
   const [headRef, head] = useElementSize<HTMLDivElement>();
@@ -175,7 +178,7 @@ export function DashboardHero({
 
   // Around both sets, so the portfolio value is masked as net worth is.
   return (
-    <HeroHeadlineMaskContext.Provider value={config.maskHeadline}>
+    <HeroHeadlineMaskContext.Provider value={maskHeadline}>
       {renderForStyle(uiStyle, HERO_FRAME_VARIANTS, {
         header,
         headRef,

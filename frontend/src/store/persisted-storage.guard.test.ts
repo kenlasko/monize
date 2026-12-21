@@ -40,6 +40,8 @@ const PERSISTED_STORE_KEYS: Record<string, string> = {
     'authenticated only: imported by the document scan dialog, which only the transaction attachment flow renders. The last-used scan finish and the two slider offsets (brightness, contrast) -- a capture habit, not account data -- so it survives logout deliberately. It holds no document and no pixels.',
   'monize-transaction-entry':
     'authenticated only: imported by the transaction register and the Transactions page, which no unauthenticated route renders. Whether the Money style enters a transaction in the register or in a docked form, one of two words -- a fact about the screen, not the account, so it survives logout deliberately. It holds no transaction, account or figure.',
+  'monize-hero-mask':
+    'authenticated only: imported by the dashboard hero and its settings dialog, which no unauthenticated route renders. A single boolean (mask the hero\'s headline figure until tapped) -- a fact about who can see the screen, not the account, so it survives logout deliberately. It holds no figure, and whether the figure is revealed is never stored.',
   'monize-help-width':
     'authenticated only: written only when the reader resizes the docked help panel, which exists only in the signed-in shell, and importing the store writes nothing (checked below). A panel width in pixels -- a fact about the screen, not the account, so it survives logout deliberately. It holds no personal data.',
 };

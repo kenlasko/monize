@@ -574,6 +574,7 @@
       "description": "[XX-The opening figures and chart under the greeting: your net worth, your portfolio, or Auto to alternate between them every minute.-XX]",
       "show": "[XX-Show the dashboard hero-XX]",
       "maskHeadline": "[XX-Hide the headline figure until I tap it-XX]",
+      "maskHeadlineScope": "[XX-Applies to this browser only, so a phone can hide it while a computer shows it.-XX]",
       "range": "[XX-Chart-XX]",
       "set": "[XX-Show-XX]",
       "sets": {

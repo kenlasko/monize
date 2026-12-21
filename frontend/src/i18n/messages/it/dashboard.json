@@ -574,6 +574,7 @@
       "description": "Le cifre iniziali e il grafico sotto il saluto: il tuo patrimonio netto, il tuo portafoglio oppure Auto per alternare i due ogni minuto.",
       "show": "Mostra l’intestazione della dashboard",
       "maskHeadline": "Nascondi la cifra principale finché non la tocco",
+      "maskHeadlineScope": "Vale solo per questo browser, così un telefono può nasconderla mentre un computer la mostra.",
       "range": "Grafico",
       "set": "Mostra",
       "sets": {

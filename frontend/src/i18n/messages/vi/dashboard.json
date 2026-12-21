@@ -574,6 +574,7 @@
       "description": "Các con số mở đầu và biểu đồ bên dưới lời chào: giá trị ròng, danh mục của bạn hoặc Tự động để luân phiên giữa hai mục mỗi phút.",
       "show": "Hiển thị phần đầu bảng điều khiển",
       "maskHeadline": "Ẩn con số chính cho đến khi tôi chạm vào",
+      "maskHeadlineScope": "Chỉ áp dụng cho trình duyệt này, để điện thoại có thể ẩn trong khi máy tính vẫn hiện.",
       "range": "Biểu đồ",
       "set": "Hiển thị",
       "sets": {

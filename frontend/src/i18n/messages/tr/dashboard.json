@@ -574,6 +574,7 @@
       "description": "Karşılamanın altındaki açılış rakamları ve grafik: net değeriniz, portföyünüz ya da her dakika ikisi arasında geçiş yapan Otomatik.",
       "show": "Pano başlığını göster",
       "maskHeadline": "Ana tutarı ben dokunana kadar gizle",
+      "maskHeadlineScope": "Yalnızca bu tarayıcı için geçerlidir; böylece telefon gizlerken bilgisayar gösterebilir.",
       "range": "Grafik",
       "set": "Göster",
       "sets": {
