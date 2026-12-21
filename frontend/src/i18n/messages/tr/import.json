@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, other {# kategoride}} Money'de 20'den fazla vergi satırı var; ilk 20'si tutuldu.",
     "neutralTaxLine": "{count, plural, one {# vergi satırı bu Money sürümü için belirlenemedi, bu yüzden tek bir form olan Microsoft Money vergi satırları altında numaralı satır olarak içe aktarıldı. Araçlar, Vergiler bölümünden yeniden adlandırın.} other {# vergi satırı bu Money sürümü için belirlenemedi, bu yüzden tek bir form olan Microsoft Money vergi satırları altında numaralı satırlar olarak içe aktarıldı. Araçlar, Vergiler bölümünden yeniden adlandırın.}}",
     "showTransactions": "{count, plural, other {# işlemi}} göster",
+    "optionExerciseRebuilt": "{count, plural, one {# opsiyon kullanımı veya atanması} other {# opsiyon kullanımı veya atanması}}, hisse işlemi kullanım fiyatından olacak şekilde Kullanım veya Atama olarak yeniden oluşturuldu. Hissenin maliyeti veya geliri Money'dekinden farklıysa her satır iki tutarı da gösterir.",
     "hideTransactions": "İşlemleri gizle",
     "reviewInMoney": "Bunları Microsoft Money içinde açıp kontrol edin veya düzeltin, ardından yeniden dışa aktarıp içe aktarın.",
     "reviewInMoneyTruncated": "{total} kaydın ilk {shown} tanesi gösteriliyor. Bunları Microsoft Money içinde açıp kontrol edin veya düzeltin, ardından yeniden dışa aktarıp içe aktarın.",

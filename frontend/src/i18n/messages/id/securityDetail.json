@@ -96,7 +96,20 @@
     "country": "Negara",
     "website": "Situs web",
     "irWebsite": "Situs hubungan investor",
-    "tags": "Tag"
+    "tags": "Tag",
+    "option": {
+      "underlying": "Dasar",
+      "right": "Jenis",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Harga pelaksanaan",
+      "expiration": "Tanggal kedaluwarsa",
+      "contractSize": "Ukuran kontrak",
+      "grantDate": "Tanggal pemberian",
+      "taxKind": "Perlakuan pajak",
+      "nso": "Non-kualifikasi (NSO)",
+      "iso": "Insentif (ISO)"
+    }
   },
   "performance": {
     "title": "Kinerja efek",

@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, one {# श्रेणी में} other {# श्रेणियों में}} Money में 20 से अधिक कर पंक्तियाँ हैं; पहली 20 रखी गईं।",
     "neutralTaxLine": "इस Money संस्करण के लिए {count, plural, one {# कर पंक्ति} other {# कर पंक्तियाँ}} पहचानी नहीं जा सकीं, इसलिए {count, plural, one {इसे} other {इन्हें}} एक फ़ॉर्म, Microsoft Money कर पंक्तियाँ, पर क्रमांकित पंक्ति के रूप में आयात किया गया। {count, plural, one {इसका} other {इनका}} नाम टूल्स, कर में बदलें।",
     "showTransactions": "{count, plural, one {# लेन-देन दिखाएँ} other {# लेन-देन दिखाएँ}}",
+    "optionExerciseRebuilt": "{count, plural, one {# ऑप्शन का प्रयोग या आवंटन} other {# ऑप्शन के प्रयोग या आवंटन}} को स्ट्राइक मूल्य पर उसके शेयर सौदे के साथ प्रयोग या आवंटन के रूप में दोबारा बनाया गया। जहाँ शेयर की लागत या आय Money से भिन्न है, वहाँ प्रत्येक पंक्ति दोनों आँकड़े दिखाती है।",
     "hideTransactions": "लेन-देन छिपाएँ",
     "reviewInMoney": "इन्हें Microsoft Money में खोलकर जाँचें या ठीक करें, फिर दोबारा निर्यात और आयात करें।",
     "reviewInMoneyTruncated": "{total} में से पहले {shown} दिखाए जा रहे हैं। इन्हें Microsoft Money में खोलकर जाँचें या ठीक करें, फिर दोबारा निर्यात और आयात करें।",

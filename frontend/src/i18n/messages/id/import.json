@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, other {# kategori memiliki}} lebih dari 20 baris pajak di Money; 20 yang pertama dipertahankan.",
     "neutralTaxLine": "{count, plural, other {# baris pajak}} tidak dapat diidentifikasi untuk edisi Money ini, sehingga {count, plural, other {baris tersebut diimpor sebagai baris bernomor}} pada satu formulir, Baris pajak Microsoft Money. Ubah namanya di Alat, Pajak.",
     "showTransactions": "Tampilkan {count, plural, other {# transaksi}}",
+    "optionExerciseRebuilt": "{count, plural, one {# pelaksanaan atau penugasan opsi} other {# pelaksanaan atau penugasan opsi}} dibangun ulang sebagai Pelaksanaan atau Penugasan beserta transaksi sahamnya pada harga pelaksanaan. Jika biaya atau hasil saham berbeda dari Money, setiap baris menampilkan kedua angka.",
     "hideTransactions": "Sembunyikan transaksi",
     "reviewInMoney": "Buka transaksi ini di Microsoft Money untuk memeriksa atau memperbaikinya, lalu ekspor dan impor ulang.",
     "reviewInMoneyTruncated": "Menampilkan {shown} pertama dari {total}. Buka transaksi ini di Microsoft Money untuk memeriksa atau memperbaikinya, lalu ekspor dan impor ulang.",

@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, one {# categoría tiene} other {# categorías tienen}} más de 20 líneas fiscales en Money; se conservaron las 20 primeras.",
     "neutralTaxLine": "{count, plural, one {No se pudo identificar # línea fiscal} other {No se pudieron identificar # líneas fiscales}} para esta edición de Money, por lo que {count, plural, one {se importó como línea numerada} other {se importaron como líneas numeradas}} en un solo formulario, Microsoft Money tax lines. {count, plural, one {Renómbrala} other {Renómbralas}} en Herramientas, Impuestos.",
     "showTransactions": "{count, plural, one {Mostrar la # transacción} other {Mostrar las # transacciones}}",
+    "optionExerciseRebuilt": "{count, plural, one {Se reconstruyó # ejercicio o asignación de opción} other {Se reconstruyeron # ejercicios o asignaciones de opciones}} como un Ejercicio o una Asignación con su operación de acciones al precio de ejercicio. Cuando el costo o los ingresos de las acciones difieren de los de Money, cada fila muestra ambas cifras.",
     "hideTransactions": "Ocultar transacciones",
     "reviewInMoney": "Ábrelas en Microsoft Money para revisarlas o corregirlas y vuelve a exportar e importar.",
     "reviewInMoneyTruncated": "Se muestran las primeras {shown} de {total}. Ábrelas en Microsoft Money para revisarlas o corregirlas y vuelve a exportar e importar.",

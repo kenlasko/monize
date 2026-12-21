@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, other {#件のカテゴリ}}にMoneyで20を超える税務行があります。最初の20行を残しました。",
     "neutralTaxLine": "{count, plural, other {#件の税務行}}をこのMoneyのエディションで識別できなかったため、1つのフォーム「Microsoft Money tax lines」に番号付きの行としてインポートしました。ツール、税金で名前を変更してください。",
     "showTransactions": "{count, plural, other {# 件の取引}}を表示",
+    "optionExerciseRebuilt": "{count, plural, one {# 件のオプション行使または割当} other {# 件のオプション行使または割当}}を、権利行使価格での株式取引を伴う行使または割当として再構築しました。株式の原価または売却代金がMoneyと異なる場合は、各行に両方の金額が表示されます。",
     "hideTransactions": "取引を隠す",
     "reviewInMoney": "Microsoft Money でこれらを開いて確認または修正し、あらためてエクスポートしてインポートしてください。",
     "reviewInMoneyTruncated": "{total} 件のうち最初の {shown} 件を表示しています。Microsoft Money でこれらを開いて確認または修正し、あらためてエクスポートしてインポートしてください。",

@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, one {# categorie heeft} other {# categorieën hebben}} in Money meer dan 20 belastingregels; de eerste 20 zijn behouden.",
     "neutralTaxLine": "{count, plural, one {# belastingregel} other {# belastingregels}} kon voor deze uitvoering van Money niet worden geïdentificeerd, dus {count, plural, one {is deze} other {zijn ze}} als genummerde {count, plural, one {regel} other {regels}} op één formulier geïmporteerd, Microsoft Money tax lines. Hernoem {count, plural, one {deze} other {ze}} onder Hulpmiddelen, Belastingen.",
     "showTransactions": "{count, plural, one {De # transactie tonen} other {De # transacties tonen}}",
+    "optionExerciseRebuilt": "{count, plural, one {# optie-uitoefening of -toewijzing is} other {# optie-uitoefeningen of -toewijzingen zijn}} herbouwd als Uitoefening of Toewijzing met de aandelentransactie tegen de uitoefenprijs. Waar de kostprijs of opbrengst van de aandelen afwijkt van die in Money, toont elke rij beide bedragen.",
     "hideTransactions": "Transacties verbergen",
     "reviewInMoney": "Open deze in Microsoft Money om ze te controleren of te corrigeren en exporteer en importeer daarna opnieuw.",
     "reviewInMoneyTruncated": "De eerste {shown} van {total} worden getoond. Open deze in Microsoft Money om ze te controleren of te corrigeren en exporteer en importeer daarna opnieuw.",

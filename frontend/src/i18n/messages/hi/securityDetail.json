@@ -96,7 +96,20 @@
     "country": "देश",
     "website": "वेबसाइट",
     "irWebsite": "निवेशक संबंध वेबसाइट",
-    "tags": "टैग"
+    "tags": "टैग",
+    "option": {
+      "underlying": "अंतर्निहित",
+      "right": "प्रकार",
+      "call": "कॉल",
+      "put": "पुट",
+      "strike": "स्ट्राइक मूल्य",
+      "expiration": "समाप्ति तिथि",
+      "contractSize": "अनुबंध आकार",
+      "grantDate": "आवंटन तिथि",
+      "taxKind": "कर व्यवहार",
+      "nso": "नॉन-क्वालिफाइड (NSO)",
+      "iso": "इंसेंटिव (ISO)"
+    }
   },
   "performance": {
     "title": "प्रतिभूति का प्रदर्शन",

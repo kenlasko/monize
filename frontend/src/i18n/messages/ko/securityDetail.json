@@ -96,7 +96,20 @@
     "country": "국가",
     "website": "웹사이트",
     "irWebsite": "IR 웹사이트",
-    "tags": "태그"
+    "tags": "태그",
+    "option": {
+      "underlying": "기초 증권",
+      "right": "유형",
+      "call": "콜",
+      "put": "풋",
+      "strike": "행사가격",
+      "expiration": "만료일",
+      "contractSize": "계약 단위",
+      "grantDate": "부여일",
+      "taxKind": "과세 방식",
+      "nso": "비적격(NSO)",
+      "iso": "인센티브(ISO)"
+    }
   },
   "performance": {
     "title": "종목 성과",

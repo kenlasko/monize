@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, one {# categoria ha} other {# categorie hanno}} più di 20 righe fiscali in Money; sono state mantenute le prime 20.",
     "neutralTaxLine": "{count, plural, one {# riga fiscale non ha potuto essere identificata} other {# righe fiscali non hanno potuto essere identificate}} per questa edizione di Money, quindi {count, plural, one {è stata importata come riga numerata} other {sono state importate come righe numerate}} su un unico modulo, Righe fiscali di Microsoft Money. Rinomina{count, plural, one {la} other {le}} in Strumenti, Imposte.",
     "showTransactions": "{count, plural, one {Mostra la # transazione} other {Mostra le # transazioni}}",
+    "optionExerciseRebuilt": "{count, plural, one {# esercizio o assegnazione di opzione è stato ricostruito} other {# esercizi o assegnazioni di opzioni sono stati ricostruiti}} come un Esercizio o un'Assegnazione con la relativa operazione sul titolo al prezzo di esercizio. Dove il costo o il ricavo del titolo differisce da quello di Money, ogni riga mostra entrambe le cifre.",
     "hideTransactions": "Nascondi le transazioni",
     "reviewInMoney": "Aprile in Microsoft Money per verificarle o correggerle, poi esporta e importa di nuovo.",
     "reviewInMoneyTruncated": "Vengono mostrate le prime {shown} di {total}. Aprile in Microsoft Money per verificarle o correggerle, poi esporta e importa di nuovo.",

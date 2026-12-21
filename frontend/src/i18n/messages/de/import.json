@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, one {# Kategorie hat} other {# Kategorien haben}} in Money mehr als 20 Steuerzeilen; die ersten 20 wurden übernommen.",
     "neutralTaxLine": "{count, plural, one {# Steuerzeile konnte} other {# Steuerzeilen konnten}} für diese Money-Edition nicht identifiziert werden, daher {count, plural, one {wurde sie} other {wurden sie}} als nummerierte {count, plural, one {Zeile} other {Zeilen}} in einem Formular importiert: Microsoft Money tax lines. Benennen Sie {count, plural, one {sie} other {sie}} unter Tools, Steuern um.",
     "showTransactions": "{count, plural, one {Die # Transaktion anzeigen} other {Die # Transaktionen anzeigen}}",
+    "optionExerciseRebuilt": "{count, plural, one {# Optionsausübung oder -andienung wurde} other {# Optionsausübungen oder -andienungen wurden}} als Ausübung bzw. Andienung mit ihrem Aktiengeschäft zum Ausübungspreis neu aufgebaut. Wo die Anschaffungskosten oder Erlöse der Aktie von denen in Money abweichen, zeigt jede Zeile beide Beträge.",
     "hideTransactions": "Transaktionen ausblenden",
     "reviewInMoney": "Öffnen Sie diese in Microsoft Money, um sie zu prüfen oder zu korrigieren, und exportieren und importieren Sie danach erneut.",
     "reviewInMoneyTruncated": "Es werden die ersten {shown} von {total} angezeigt. Öffnen Sie diese in Microsoft Money, um sie zu prüfen oder zu korrigieren, und exportieren und importieren Sie danach erneut.",

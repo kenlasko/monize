@@ -96,7 +96,20 @@
     "country": "Kraj",
     "website": "Strona internetowa",
     "irWebsite": "Strona relacji inwestorskich",
-    "tags": "Tagi"
+    "tags": "Tagi",
+    "option": {
+      "underlying": "Instrument bazowy",
+      "right": "Typ",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Cena wykonania",
+      "expiration": "Data wygaśnięcia",
+      "contractSize": "Wielkość kontraktu",
+      "grantDate": "Data przyznania",
+      "taxKind": "Traktowanie podatkowe",
+      "nso": "Niekwalifikowane (NSO)",
+      "iso": "Motywacyjne (ISO)"
+    }
   },
   "performance": {
     "title": "Wyniki papieru",

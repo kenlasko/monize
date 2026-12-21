@@ -96,7 +96,20 @@
     "country": "Land",
     "website": "Website",
     "irWebsite": "Website investor relations",
-    "tags": "Labels"
+    "tags": "Labels",
+    "option": {
+      "underlying": "Onderliggende waarde",
+      "right": "Type",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Uitoefenprijs",
+      "expiration": "Expiratiedatum",
+      "contractSize": "Contractgrootte",
+      "grantDate": "Toekenningsdatum",
+      "taxKind": "Fiscale behandeling",
+      "nso": "Niet-gekwalificeerd (NSO)",
+      "iso": "Incentive (ISO)"
+    }
   },
   "performance": {
     "title": "Rendement van het effect",
