@@ -890,6 +890,8 @@ Monize ships short in-app walkthroughs of its features. **Settings > Guided Tour
 
 Tours are also offered from the dashboard, from the Getting Started flow, and from the What's New notes after an upgrade.
 
+Under Getting started, **Getting the most out of Monize** follows the introduction. It is a set of tips on features that are easy to miss: Payee Lookup (and the 1,000 free Google Places lookups a month), Email Receipts and delivery tracking, payee and category abbreviations, typing a date such as *Feb 4* and the date-field keys, quick fill and the amount calculator, Quick Add, rules, undo, and the **Ctrl+K** command palette. A tip with more to it carries a link that opens its guide section in the help panel, or starts that feature's own tour; following a link ends the tips tour, and you can take it again from this page.
+
 ---
 
 ## Help and Support
