@@ -2,6 +2,7 @@ import { InvestmentAction } from "./entities/investment-transaction.entity";
 import {
   EmployeeOptionRow,
   EmployeeOptionTerms,
+  firstOverExercise,
   foldEmployeeOption,
   isGrantPastExpiry,
 } from "./employee-option-summary.util";
@@ -235,5 +236,62 @@ describe("foldEmployeeOption (stock-options spec table E)", () => {
       close,
     );
     expect(fold).toMatchObject({ expired: 0, outstanding: 50 });
+  });
+});
+
+describe("firstOverExercise", () => {
+  const ev = (
+    action: InvestmentAction,
+    transactionDate: string,
+    quantity: number,
+    status: string | null = null,
+  ): EmployeeOptionRow => ({ action, transactionDate, quantity, status });
+  const history = [
+    ev(InvestmentAction.OPTION_GRANT, "2025-01-01", 100),
+    ev(InvestmentAction.OPTION_VEST, "2025-07-01", 50),
+    ev(InvestmentAction.OPTION_VEST, "2026-07-01", 50),
+    ev(InvestmentAction.OPTION_EXERCISE, "2025-12-01", 50),
+  ];
+
+  it("finds a back-dated exercise that spends options a later one already spent", () => {
+    expect(
+      firstOverExercise(
+        [...history, ev(InvestmentAction.OPTION_EXERCISE, "2025-08-01", 50)],
+        "2035-01-01",
+      ),
+    ).toEqual({ date: "2025-12-01", vested: 50, exercised: 100 });
+  });
+
+  it("accepts exercises within what had vested on each date", () => {
+    expect(
+      firstOverExercise(
+        [...history, ev(InvestmentAction.OPTION_EXERCISE, "2026-08-01", 50)],
+        "2035-01-01",
+      ),
+    ).toBeNull();
+  });
+
+  it("finds an exercise left standing on a vest that was removed or voided", () => {
+    const voided = history.map((row) =>
+      row.transactionDate === "2025-07-01" ? { ...row, status: "VOID" } : row,
+    );
+    expect(firstOverExercise(voided, null)).toEqual({
+      date: "2025-12-01",
+      vested: 0,
+      exercised: 50,
+    });
+  });
+
+  it("counts a vest and an exercise on the same day together, and ignores rows after the expiry", () => {
+    expect(
+      firstOverExercise(
+        [
+          ev(InvestmentAction.OPTION_VEST, "2025-07-01", 10),
+          ev(InvestmentAction.OPTION_EXERCISE, "2025-07-01", 10),
+          ev(InvestmentAction.OPTION_EXERCISE, "2031-01-01", 10),
+        ],
+        "2030-12-31",
+      ),
+    ).toBeNull();
   });
 });

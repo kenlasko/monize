@@ -28,6 +28,13 @@ export const OPTION_TAX_KINDS: readonly OptionTaxKind[] = ["NSO", "ISO"];
 /** The largest contract size `chk_securities_contract_size` admits. */
 export const MAX_CONTRACT_SIZE = 10000;
 
+/**
+ * The largest strike a request may state, inside `strike_price`'s
+ * NUMERIC(24,10). The DTO holds it on the REST path; `resolveOptionTerms`
+ * holds it for the assistant and MCP, whose schemas carry no maximum.
+ */
+export const MAX_STRIKE_PRICE = 999_999_999_999;
+
 /** Units per contract when none is given: an exchange contract is 100. */
 const DEFAULT_CONTRACT_SIZE: Readonly<Record<string, number>> = {
   OPTION: 100,
@@ -155,6 +162,7 @@ export function resolveOptionTerms(
     if (changed && value !== null) {
       if (!isOption) refuseOnType(key, type);
       if (!isEmployee && GRANT_TERM_KEYS.includes(key)) refuseOnType(key, type);
+      if (key === "strikePrice") refuseStrikeOutOfRange(Number(value));
     }
     (next as unknown as Record<string, unknown>)[key] =
       key === "underlyingSecurityId" && typeof value === "string"
@@ -205,6 +213,19 @@ function refuseOnType(key: keyof OptionTerms, type: string | null): never {
       "errors.securities.optionTermNeedsOptionType",
       `${key} can only be set on an option (security type OPTION or EMPLOYEE_OPTION), not on ${type ?? "a security with no type"}.`,
       { field: key, securityType: type ?? "-" },
+    ),
+  );
+}
+
+function refuseStrikeOutOfRange(strike: number): void {
+  if (Number.isFinite(strike) && strike > 0 && strike <= MAX_STRIKE_PRICE) {
+    return;
+  }
+  throw new BadRequestException(
+    tr(
+      "errors.securities.strikePriceOutOfRange",
+      `The strike price must be above 0 and at most ${MAX_STRIKE_PRICE}.`,
+      { max: MAX_STRIKE_PRICE },
     ),
   );
 }
@@ -301,6 +322,103 @@ export async function assertNotAnUnderlying(
       ),
     );
   }
+}
+
+/** What an exercised option's stock legs were written from. */
+export interface ExercisedOptionShape {
+  securityType: string | null;
+  currencyCode: string;
+  underlyingSecurityId: string | null;
+  optionRight: OptionRight | null;
+  strikePrice: number | null;
+  optionTaxKind: OptionTaxKind | null;
+}
+
+/**
+ * Per option type, the terms its exercises were written from, and the rows
+ * that hold them: a traded option's EXERCISE and ASSIGNMENT (VOID included:
+ * its legs are re-derived with the rest and count again once un-voided), and
+ * an employee option's exercise groups (an OPTION_EXERCISE with a BUY, SELL
+ * or MISC_EXPENSE leg linked to it; a record-only exercise wrote no stock).
+ */
+const EXERCISED_TERMS: Readonly<
+  Record<
+    string,
+    { fields: readonly (keyof ExercisedOptionShape)[]; exercisesSql: string }
+  >
+> = {
+  OPTION: {
+    fields: [
+      "securityType",
+      "currencyCode",
+      "underlyingSecurityId",
+      "optionRight",
+      "strikePrice",
+    ],
+    // includes VOID: what a row is does not depend on its status.
+    exercisesSql: `SELECT 1 AS n FROM investment_transactions
+      WHERE security_id = $1 AND user_id = $2
+        AND action IN ('EXERCISE', 'ASSIGNMENT')
+      LIMIT 1`,
+  },
+  EMPLOYEE_OPTION: {
+    fields: [
+      "securityType",
+      "currencyCode",
+      "underlyingSecurityId",
+      "strikePrice",
+      "optionTaxKind",
+    ],
+    // includes VOID: what a row is does not depend on its status.
+    exercisesSql: `SELECT 1 AS n FROM investment_transactions ex
+      WHERE ex.security_id = $1 AND ex.user_id = $2
+        AND ex.action = 'OPTION_EXERCISE'
+        AND EXISTS (
+          SELECT 1 FROM investment_transactions leg
+           WHERE leg.linked_transaction_id = ex.id AND leg.user_id = $2
+             AND leg.action IN ('BUY', 'SELL', 'MISC_EXPENSE'))
+      LIMIT 1`,
+  },
+};
+
+/**
+ * Refuse a change to what an option's exercises were written from while any
+ * of them stands. A traded option's stock legs carry the strike and sit on
+ * the underlying, and every holdings rebuild re-derives their
+ * `basis_adjustment` from the option's type, right and currency (SO-6,
+ * INV-OPTION-004). An employee exercise's BUY stores the spread its grant's
+ * tax kind decided, at the strike, on the company stock, and nothing
+ * re-derives it. Either way a changed term would leave the shares' cost
+ * basis disagreeing with the option, or blank it. Runs inside the update's
+ * transaction, under the security's row lock, before the write.
+ */
+export async function assertExercisedTermsUnchanged(
+  m: EntityManager,
+  userId: string,
+  securityId: string,
+  before: ExercisedOptionShape,
+  after: ExercisedOptionShape,
+): Promise<void> {
+  const rule = before.securityType
+    ? EXERCISED_TERMS[before.securityType]
+    : undefined;
+  if (!rule) return;
+  const changed = rule.fields.find(
+    (key) => (before[key] ?? null) !== (after[key] ?? null),
+  );
+  if (!changed) return;
+  const rows: Array<{ n: number }> = await m.query(rule.exercisesSql, [
+    securityId,
+    userId,
+  ]);
+  if (rows.length === 0) return;
+  throw new BadRequestException(
+    tr(
+      "errors.securities.exercisedOptionTermsFixed",
+      `${changed} cannot change on an option that has been exercised or assigned, because its stock trades were written from it. Delete the exercises and assignments, change the option, and record them again.`,
+      { field: changed },
+    ),
+  );
 }
 
 /**

@@ -524,6 +524,7 @@ export class EmployeeOptionsService {
           price: plan.strike,
           commission: dto.form === "HOLD" ? plan.commission : 0,
           fundingAccountId,
+          exchangeRate: dto.exchangeRate,
         },
         nested(0),
       );
@@ -568,6 +569,7 @@ export class EmployeeOptionsService {
             price: plan.sale.price,
             commission: plan.commission,
             fundingAccountId,
+            exchangeRate: dto.exchangeRate,
           },
           nested(1),
         );
@@ -597,6 +599,7 @@ export class EmployeeOptionsService {
               },
             ],
             fundingAccountId,
+            exchangeRate: dto.exchangeRate,
           },
           nested(2),
         );

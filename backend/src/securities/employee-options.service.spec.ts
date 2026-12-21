@@ -494,6 +494,34 @@ describe("EmployeeOptionsService", () => {
       expect(result.legTransactionIds).toEqual(["leg-1", "leg-2", "leg-3"]);
     });
 
+    it("carries a stated exchange rate to every leg, and none when omitted", async () => {
+      const h = makeHarness();
+      jest.mocked(resolveEmployeeExercise).mockResolvedValue({
+        ...basePlan,
+        sale: { quantity: 500, price: 12 },
+        withholding: { amount: 2000, categoryId: "cat" },
+      });
+
+      await h.service.exercise(USER, "grant", {
+        ...dto,
+        form: "SELL_TO_COVER",
+        exchangeRate: 1.37,
+      } as EmployeeOptionExerciseDto);
+      expect(
+        h.investmentTransactionsService.create.mock.calls.map(
+          (c) => c[1].exchangeRate,
+        ),
+      ).toEqual([1.37, 1.37, 1.37]);
+
+      const plain = makeHarness();
+      jest.mocked(resolveEmployeeExercise).mockResolvedValue(basePlan);
+      await plain.service.exercise(USER, "grant", dto);
+      expect(
+        plain.investmentTransactionsService.create.mock.calls[0][1]
+          .exchangeRate,
+      ).toBeUndefined();
+    });
+
     it("logs, and does not fail, when the transaction-derived price cannot be stored", async () => {
       const h = makeHarness();
       jest.mocked(resolveEmployeeExercise).mockResolvedValue({

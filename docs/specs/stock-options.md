@@ -240,7 +240,10 @@ As built (phase 3, INV-OPTION-004), for `EXERCISE` and `ASSIGNMENT`:
   holdings rebuilds call it first, so every write that rebuilds an option
   position (form, bulk, assistant, MCP, import, delete, status change, undo)
   re-derives it in its own transaction, and the changed stock positions join
-  the rebuild (SO-6).
+  the rebuild (SO-6). Because the replay reads the option's own type, right
+  and currency, and the stock legs carry its underlying and strike, a change
+  to any of those five on an option with an exercise or assignment (VOID
+  included) is refused (400) by the security update, before it writes.
 - **NULL means unknown, 0 means nothing.** NULL is stored when the relieved
   basis or credit is unknown (an unpriced opening, a position the row closes
   more of than it held) or the stock is priced in another currency than the
@@ -452,9 +455,11 @@ As built (phase 4): `POST /securities/employee-options/grants` and
 - **Exercise.** `resolveEmployeeExercise` reads, inside the transaction and
   under the holdings lock of both accounts, everything it refuses: a security
   that is not an `EMPLOYEE_OPTION`; no underlying or no positive strike; a
-  date after the expiry; an account that cannot hold securities; more than
-  the vested outstanding in that account on the date (the summary's fold);
-  shares sold or a withholding on any form but sell to cover; a sale price on
+  date after the expiry; an account that cannot hold securities; a grant in
+  another currency than its company stock; more than the vested outstanding
+  in that account on the date (the summary's fold), or more than had vested
+  by any later exercise's date (`firstOverExercise`, so a back-dated
+  exercise cannot spend options a later one already spent); shares sold or a withholding on any form but sell to cover; a sale price on
   a hold; a withholding with no category, or a category with no withholding;
   shares sold above the units bought or below one. The category is then held
   to the Expense rule of every charge line (`fitInvestmentCategories`) and
@@ -485,8 +490,17 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   is refused ("Delete this exercise and record it again from Employee
   options"), as is a VOID crossing of one row. `syncExerciseBasisAdjustments`
   touches only `EXERCISE` and `ASSIGNMENT` legs, so an employee `BUY` keeps
-  its spread. An `OPTION_EXERCISE` with no legs (imported, or written by the
-  generic create) is no group and stays editable.
+  its spread, and the grant's type, currency, company stock, strike and tax
+  kind cannot change while a group stands (`assertExercisedTermsUnchanged`),
+  since nothing would re-derive that spread. An `OPTION_EXERCISE` with no
+  legs (imported, or written by the generic create) is no group and stays
+  editable.
+- **Never more exercised than vested.** A generic create, edit or delete of
+  a grant, vest or exercise row is refused when it leaves the grant, in that
+  account, exercising more options by some date than had vested by then
+  (`assertGrantNotOverExercised`, after the write and inside its
+  transaction, which the refusal rolls back). Expiry rows are not counted:
+  whether one forfeited vested or unvested options is not recorded.
 - **The four actions elsewhere.** `assertOptionEventSecurity` refuses an
   `OPTION_*` row on any security but an `EMPLOYEE_OPTION` of the caller's,
   in `create` and `update` (form, bulk, AI, MCP); a split and a schedule

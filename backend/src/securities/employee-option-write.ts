@@ -13,7 +13,11 @@ import {
 } from "./entities/investment-transaction.entity";
 import { Security } from "./entities/security.entity";
 import { OPTION_EVENT_ACTIONS } from "./investment-replay.util";
-import { foldEmployeeOption } from "./employee-option-summary.util";
+import {
+  EmployeeOptionRow,
+  firstOverExercise,
+  foldEmployeeOption,
+} from "./employee-option-summary.util";
 import { formatUnits } from "./option-expiration-write";
 
 /**
@@ -41,7 +45,7 @@ export function isOptionEventAction(
 /**
  * Refuse an `OPTION_GRANT`, `OPTION_VEST`, `OPTION_EXERCISE` or
  * `OPTION_EXPIRE` on a security that is not an `EMPLOYEE_OPTION` of the
- * caller's (spec 6.2). Every entry point that writes an investment row
+ * caller's (spec 6.2), and any other action on one that is. Every entry point that writes an investment row
  * (form, bulk, the AI assistant, MCP) goes through
  * `InvestmentTransactionsService.create` / `update`, which call this inside
  * the write's transaction; a split and a schedule refuse the four actions
@@ -53,14 +57,73 @@ export async function assertOptionEventSecurity(
   action: InvestmentAction | string | null | undefined,
   securityId: string | null | undefined,
 ): Promise<void> {
-  if (!isOptionEventAction(action)) return;
+  const event = isOptionEventAction(action);
   const security = securityId
     ? await manager.getRepository(Security).findOne({
         where: { id: securityId, userId },
-        select: ["id", "securityType"],
+        select: ["id", "symbol", "securityType"],
       })
     : null;
-  if (security?.securityType === EMPLOYEE_OPTION_TYPE) return;
+  const isGrant = security?.securityType === EMPLOYEE_OPTION_TYPE;
+  if (event === isGrant) return;
+  if (!event) {
+    // The converse (SO-4): a grant holds no shares and no value, so a row
+    // that moves shares or cash on one would leave net worth with nothing
+    // coming in, and surfaces that value positions would count it.
+    if (!security) return;
+    throw new BadRequestException(
+      tr(
+        "errors.securities.employeeOptionTakesOnlyEvents",
+        `${security.symbol} is an employee stock option, which records only grants, vests, exercises and expiries. Exercise it from Employee options, or record the trade on its company stock.`,
+        { symbol: security.symbol },
+      ),
+    );
+  }
+  throw new BadRequestException(
+    tr(
+      "errors.securities.optionEventNeedsEmployeeOption",
+      "A grant, vest, employee exercise or employee expiry can only be recorded on a security of type Employee Stock Option. Set the security's type, or record the grant from Employee options.",
+    ),
+  );
+}
+
+/**
+ * Refuse a type change that would leave a security's rows on the wrong side
+ * of `assertOptionEventSecurity`: becoming an `EMPLOYEE_OPTION` while it has
+ * a row that is no grant, vest, exercise or expiry, or ceasing to be one
+ * while it has such a row. VOID rows count: what a row is does not depend on
+ * its status. Inside the security update's transaction, before it writes.
+ */
+export async function assertRetypeKeepsOptionEvents(
+  manager: EntityManager,
+  userId: string,
+  security: { readonly id: string; readonly symbol: string },
+  fromType: string | null,
+  toType: string | null,
+): Promise<void> {
+  const becomesGrant =
+    toType === EMPLOYEE_OPTION_TYPE && fromType !== EMPLOYEE_OPTION_TYPE;
+  const ceasesGrant =
+    fromType === EMPLOYEE_OPTION_TYPE && toType !== EMPLOYEE_OPTION_TYPE;
+  if (!becomesGrant && !ceasesGrant) return;
+  // includes VOID: what a row is does not depend on its status.
+  const rows: Array<{ n: number }> = await manager.query(
+    `SELECT 1 AS n FROM investment_transactions
+      WHERE security_id = $1 AND user_id = $2
+        AND (action = ANY($3::text[])) = $4
+      LIMIT 1`,
+    [security.id, userId, [...OPTION_EVENT_ACTIONS], ceasesGrant],
+  );
+  if (rows.length === 0) return;
+  if (becomesGrant) {
+    throw new BadRequestException(
+      tr(
+        "errors.securities.employeeOptionTakesOnlyEvents",
+        `${security.symbol} is an employee stock option, which records only grants, vests, exercises and expiries. Exercise it from Employee options, or record the trade on its company stock.`,
+        { symbol: security.symbol },
+      ),
+    );
+  }
   throw new BadRequestException(
     tr(
       "errors.securities.optionEventNeedsEmployeeOption",
@@ -194,6 +257,55 @@ export async function grantRows(
   });
 }
 
+/** Refuse a grant history that exercises more than had vested by some day. */
+async function refuseOverExercise(
+  manager: EntityManager,
+  userId: string,
+  symbol: string,
+  expirationDate: string | null,
+  rows: readonly EmployeeOptionRow[],
+): Promise<void> {
+  const over = firstOverExercise(rows, expirationDate);
+  if (!over) return;
+  const exercised = await formatUnits(manager, userId, over.exercised);
+  const vested = await formatUnits(manager, userId, over.vested);
+  throw refuse(
+    "errors.securities.employeeOptionOverExercised",
+    `By ${over.date}, ${exercised} options of ${symbol} would be exercised in this account, but only ${vested} had vested.`,
+    { date: over.date, exercised, vested, symbol },
+  );
+}
+
+/**
+ * Refuse a write that leaves an employee option grant exercising more
+ * options than had vested by some day (`firstOverExercise`): a generic
+ * create, edit or delete of a grant, vest or exercise row. It reads the
+ * grant's rows as the write left them, so the caller runs it after its
+ * mutation and inside the same transaction, which a refusal rolls back
+ * (as the bond write guard does); nothing commits. A pair that is not an
+ * employee option is no grant and passes.
+ */
+export async function assertGrantNotOverExercised(
+  manager: EntityManager,
+  userId: string,
+  securityId: string | null | undefined,
+  accountId: string | null | undefined,
+): Promise<void> {
+  if (!securityId || !accountId) return;
+  const grant = await manager.getRepository(Security).findOne({
+    where: { id: securityId, userId },
+    select: ["id", "symbol", "securityType", "expirationDate"],
+  });
+  if (grant?.securityType !== EMPLOYEE_OPTION_TYPE) return;
+  await refuseOverExercise(
+    manager,
+    userId,
+    grant.symbol,
+    grant.expirationDate,
+    await grantRows(manager, userId, securityId, accountId),
+  );
+}
+
 /**
  * Refuse the exercise or return what its rows store. Reads only; the caller
  * runs it inside its transaction after the holdings lock, before any write.
@@ -220,7 +332,7 @@ export async function resolveEmployeeExercise(
   const underlying = grant.underlyingSecurityId
     ? await manager.getRepository(Security).findOne({
         where: { id: grant.underlyingSecurityId, userId },
-        select: ["id", "securityType"],
+        select: ["id", "securityType", "symbol", "currencyCode"],
       })
     : null;
   if (
@@ -235,6 +347,20 @@ export async function resolveEmployeeExercise(
       "errors.securities.employeeExerciseNeedsTerms",
       `Link the company stock and set the strike of ${symbol} before exercising it.`,
       { symbol },
+    );
+  }
+  // The strike is paid in the grant's currency and the shares are bought in
+  // the stock's: the rows store one price for both, so the two must agree.
+  if (underlying.currencyCode !== grant.currencyCode) {
+    throw refuse(
+      "errors.securities.employeeExerciseCurrencyMismatch",
+      `${symbol} is in ${grant.currencyCode} but its company stock ${underlying.symbol} is in ${underlying.currencyCode}. Set the grant's currency to ${underlying.currencyCode} before exercising it.`,
+      {
+        symbol,
+        currency: grant.currencyCode,
+        stockSymbol: underlying.symbol,
+        stockCurrency: underlying.currencyCode,
+      },
     );
   }
   if (
@@ -257,8 +383,9 @@ export async function resolveEmployeeExercise(
     await assertEmployeeOptionAccount(manager, userId, accountId);
   }
 
+  const rows = await grantRows(manager, userId, grant.id, request.accountId);
   const fold = foldEmployeeOption(
-    await grantRows(manager, userId, grant.id, request.accountId),
+    rows,
     {
       strikePrice: strike,
       expirationDate: grant.expirationDate,
@@ -283,6 +410,15 @@ export async function resolveEmployeeExercise(
       },
     );
   }
+
+  await refuseOverExercise(manager, userId, symbol, grant.expirationDate, [
+    ...rows,
+    {
+      action: InvestmentAction.OPTION_EXERCISE,
+      transactionDate: request.transactionDate,
+      quantity: request.quantity,
+    },
+  ]);
 
   const commission = Number(request.commission ?? 0) || 0;
   const withholdingAmount = Number(request.withholdingAmount ?? 0) || 0;

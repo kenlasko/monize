@@ -4225,9 +4225,11 @@ describe("ActionHistoryService", () => {
       mockRepository.findOne.mockResolvedValue(invAction);
 
       const outLeg = invEntity("inv-out", "acc-1", null, {
+        action: "TRANSFER_OUT",
         linkedTransactionId: "inv-in",
       });
       const inLeg = invEntity("inv-in", "acc-2", null, {
+        action: "TRANSFER_IN",
         linkedTransactionId: "inv-out",
       });
       mockQueryRunner.manager.findOne
@@ -4239,9 +4241,11 @@ describe("ActionHistoryService", () => {
         lockQueries([], {
           investment: [
             lockedInv("inv-in", "acc-2", null, {
+              action: "TRANSFER_IN",
               linked_transaction_id: "inv-out",
             }),
             lockedInv("inv-out", "acc-1", null, {
+              action: "TRANSFER_OUT",
               linked_transaction_id: "inv-in",
             }),
           ],

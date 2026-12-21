@@ -4104,6 +4104,21 @@ describe("SecuritiesService", () => {
         expect(queryRunnerManager.save).not.toHaveBeenCalled();
       });
 
+      it("refuses a new right on an option already exercised, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption();
+        queryRunnerManager.query.mockImplementation(
+          queryWith((sql: string) =>
+            /'EXERCISE', 'ASSIGNMENT'/.test(sql) ? [{ n: 1 }] : [],
+          ),
+        );
+
+        await expect(
+          service.update("user-1", "sec-opt", { optionRight: "PUT" }),
+        ).rejects.toThrow(/exercised or assigned/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
       it("refuses the option as its own underlying, writing nothing", async () => {
         securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
         lockOption({ underlying_security_id: null });

@@ -15,6 +15,7 @@ import {
   EmployeeExerciseRequest,
   assertEmployeeOptionAccount,
   assertOptionEventSecurity,
+  assertRetypeKeepsOptionEvents,
   defaultSharesSold,
   employeeExerciseAdjustment,
   employeeExerciseEditLocked,
@@ -191,7 +192,7 @@ describe("employee option write rules", () => {
   });
 
   describe("assertOptionEventSecurity", () => {
-    it("lets any other action through without a read", async () => {
+    it("lets any other action with no security through", async () => {
       const { manager } = makeManager({});
       await expect(
         assertOptionEventSecurity(manager, USER, InvestmentAction.BUY, null),
@@ -224,6 +225,117 @@ describe("employee option write rules", () => {
           securityId,
         ),
       ).rejects.toThrow(/Employee Stock Option/);
+    });
+  });
+
+  describe("an employee option takes only its four events (SO-4)", () => {
+    it("refuses a BUY on a grant, and lets one on a stock through", async () => {
+      const { manager } = makeManager(fixture());
+      await expect(
+        assertOptionEventSecurity(manager, USER, InvestmentAction.BUY, "grant"),
+      ).rejects.toThrow(/records only grants, vests, exercises and expiries/);
+      await expect(
+        assertOptionEventSecurity(manager, USER, InvestmentAction.BUY, "stock"),
+      ).resolves.toBeUndefined();
+    });
+
+    const queryManager = (rows: unknown[]) =>
+      ({
+        query: jest.fn().mockResolvedValue(rows),
+      }) as unknown as EntityManager & {
+        query: jest.Mock;
+      };
+    const acme = { id: "s1", symbol: "ACME" };
+
+    it("refuses making a security with trades an employee option", async () => {
+      const m = queryManager([{ n: 1 }]);
+      await expect(
+        assertRetypeKeepsOptionEvents(
+          m,
+          USER,
+          acme,
+          "STOCK",
+          "EMPLOYEE_OPTION",
+        ),
+      ).rejects.toThrow(/records only grants/);
+      expect(m.query.mock.calls[0][1]).toEqual([
+        "s1",
+        USER,
+        expect.arrayContaining([InvestmentAction.OPTION_GRANT]),
+        false,
+      ]);
+    });
+
+    it("refuses making a grant with events another type", async () => {
+      const m = queryManager([{ n: 1 }]);
+      await expect(
+        assertRetypeKeepsOptionEvents(
+          m,
+          USER,
+          acme,
+          "EMPLOYEE_OPTION",
+          "STOCK",
+        ),
+      ).rejects.toThrow(/Employee Stock Option/);
+      expect(m.query.mock.calls[0][1][3]).toBe(true);
+    });
+
+    it("allows the change when no row is stranded, and reads nothing when the type stays", async () => {
+      await expect(
+        assertRetypeKeepsOptionEvents(
+          queryManager([]),
+          USER,
+          acme,
+          null,
+          "EMPLOYEE_OPTION",
+        ),
+      ).resolves.toBeUndefined();
+      const m = queryManager([{ n: 1 }]);
+      await assertRetypeKeepsOptionEvents(m, USER, acme, "STOCK", "ETF");
+      expect(m.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("an exercise's further refusals", () => {
+    it("refuses a back-dated exercise that spends options a later one already spent", async () => {
+      const { manager } = makeManager(
+        fixture({
+          rows: [
+            ...vested,
+            {
+              id: "x",
+              userId: USER,
+              securityId: "grant",
+              accountId: "acc",
+              action: InvestmentAction.OPTION_EXERCISE,
+              transactionDate: "2026-01-01",
+              quantity: 1000,
+              status: "UNRECONCILED",
+            },
+          ],
+        }),
+      );
+      await expect(
+        resolveEmployeeExercise(
+          manager,
+          USER,
+          request({ transactionDate: "2025-06-01" }),
+        ),
+      ).rejects.toThrow(/By 2026-01-01, .* would be exercised/);
+    });
+
+    it("refuses a grant in another currency than its company stock", async () => {
+      const { manager } = makeManager(
+        fixture({
+          securities: [
+            { ...grant, currencyCode: "CAD" },
+            { ...stock, symbol: "ACME", currencyCode: "USD" },
+          ],
+        }),
+      );
+      await expect(
+        resolveEmployeeExercise(manager, USER, request()),
+      ).rejects.toThrow(/is in CAD but its company stock ACME is in USD/);
     });
   });
 

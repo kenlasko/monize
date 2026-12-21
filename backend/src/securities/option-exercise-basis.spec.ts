@@ -7,6 +7,7 @@ import { Security } from "./entities/security.entity";
 import {
   optionExerciseRelief,
   syncExerciseBasisAdjustments,
+  exerciseLegAccountIds,
 } from "./option-exercise-basis";
 
 const USER = "11111111-1111-1111-1111-111111111111";
@@ -221,5 +222,33 @@ describe("syncExerciseBasisAdjustments (SO-6)", () => {
       syncExerciseBasisAdjustments(manager, USER, { accountIds: ["acc-1"] }),
     ).resolves.toEqual([]);
     expect(manager.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("exerciseLegAccountIds", () => {
+  it("reads the stock-leg accounts of the given option positions, skipping a row with no security", async () => {
+    const query = jest.fn().mockResolvedValue([{ account_id: "acc-b" }]);
+    const manager = { query } as unknown as EntityManager;
+
+    await expect(
+      exerciseLegAccountIds(manager, "u1", [
+        { accountId: "acc-a", securityId: "opt-1" },
+        { accountId: "acc-a", securityId: null },
+      ]),
+    ).resolves.toEqual(["acc-b"]);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining("ex.action IN ('EXERCISE', 'ASSIGNMENT')"),
+      ["u1", ["acc-a"], ["opt-1"]],
+    );
+  });
+
+  it("asks nothing when no position is named", async () => {
+    const query = jest.fn();
+    await expect(
+      exerciseLegAccountIds({ query } as unknown as EntityManager, "u1", [
+        { accountId: "acc-a" },
+      ]),
+    ).resolves.toEqual([]);
+    expect(query).not.toHaveBeenCalled();
   });
 });

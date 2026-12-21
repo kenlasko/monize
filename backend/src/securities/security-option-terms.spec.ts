@@ -2,6 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 import {
   NO_OPTION_TERMS,
   OptionTerms,
+  assertExercisedTermsUnchanged,
   assertNotAnUnderlying,
   assertUnderlyingSecurity,
   isOptionSecurityType,
@@ -256,6 +257,131 @@ describe("security option terms", () => {
           UNDERLYING,
         ),
       ).resolves.toBeUndefined();
+    });
+  });
+
+  describe("the strike's range", () => {
+    it.each([0, -5, 1e15, Number.NaN])(
+      "refuses a strike of %s, whatever path states it",
+      (strikePrice) => {
+        expect(() => resolveOptionTerms("OPTION", { strikePrice })).toThrow(
+          /strike price must be above 0/,
+        );
+      },
+    );
+
+    it("accepts the largest strike, and a stored out-of-range strike resent unchanged", () => {
+      expect(
+        resolveOptionTerms("OPTION", { strikePrice: 999_999_999_999 }).terms
+          .strikePrice,
+      ).toBe(999_999_999_999);
+      expect(() =>
+        resolveOptionTerms(
+          "OPTION",
+          { strikePrice: 1e15 },
+          { ...NO_OPTION_TERMS, strikePrice: 1e15 },
+          "OPTION",
+        ),
+      ).not.toThrow();
+    });
+  });
+
+  describe("assertExercisedTermsUnchanged", () => {
+    const call = {
+      securityType: "OPTION",
+      currencyCode: "USD",
+      underlyingSecurityId: "11111111-1111-4111-8111-111111111111",
+      optionRight: "CALL" as const,
+      strikePrice: 60,
+      optionTaxKind: null,
+    };
+    const manager = (rows: unknown[]) => ({
+      query: jest.fn().mockResolvedValue(rows),
+    });
+
+    it.each([
+      ["optionRight", { optionRight: "PUT" as const }],
+      ["securityType", { securityType: "STOCK", optionRight: null }],
+      ["currencyCode", { currencyCode: "CAD" }],
+      ["strikePrice", { strikePrice: 65 }],
+      [
+        "underlyingSecurityId",
+        { underlyingSecurityId: "22222222-2222-4222-8222-222222222222" },
+      ],
+    ])(
+      "refuses a change to %s once the option has an exercise",
+      async (field, change) => {
+        const m = manager([{ n: 1 }]);
+        await expect(
+          assertExercisedTermsUnchanged(m as never, "u1", "opt-1", call, {
+            ...call,
+            ...change,
+          }),
+        ).rejects.toThrow(field);
+        expect(m.query).toHaveBeenCalledWith(
+          expect.stringContaining("'EXERCISE', 'ASSIGNMENT'"),
+          ["opt-1", "u1"],
+        );
+      },
+    );
+
+    it("refuses a new tax kind on an employee grant with an exercise group, and only checks groups with legs", async () => {
+      const grant = {
+        ...call,
+        securityType: "EMPLOYEE_OPTION",
+        optionRight: null,
+        optionTaxKind: "NSO" as const,
+      };
+      const m = manager([{ n: 1 }]);
+      await expect(
+        assertExercisedTermsUnchanged(m as never, "u1", "eso-1", grant, {
+          ...grant,
+          optionTaxKind: "ISO",
+        }),
+      ).rejects.toThrow("optionTaxKind");
+      expect(m.query).toHaveBeenCalledWith(
+        expect.stringContaining("leg.linked_transaction_id = ex.id"),
+        ["eso-1", "u1"],
+      );
+    });
+
+    it("lets a traded option's tax kind and a grant's right pass unchecked", async () => {
+      const m = manager([{ n: 1 }]);
+      await assertExercisedTermsUnchanged(m as never, "u1", "opt-1", call, {
+        ...call,
+        optionTaxKind: "ISO",
+      });
+      expect(m.query).not.toHaveBeenCalled();
+    });
+
+    it("allows the change while the option has no exercise or assignment", async () => {
+      await expect(
+        assertExercisedTermsUnchanged(
+          manager([]) as never,
+          "u1",
+          "opt-1",
+          call,
+          {
+            ...call,
+            optionRight: "PUT",
+          },
+        ),
+      ).resolves.toBeUndefined();
+    });
+
+    it("does not query when no fixed term changed, or the security is no option", async () => {
+      const m = manager([{ n: 1 }]);
+      await assertExercisedTermsUnchanged(m as never, "u1", "opt-1", call, {
+        ...call,
+      });
+      await assertExercisedTermsUnchanged(
+        m as never,
+        "u1",
+        "s-1",
+        { ...call, securityType: "STOCK", optionRight: null },
+        { ...call, securityType: "OPTION" },
+      );
+      expect(m.query).not.toHaveBeenCalled();
     });
   });
 });

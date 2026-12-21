@@ -1687,6 +1687,39 @@ describe("PortfolioCalculationService.calculateCapitalGainsByMonth", () => {
     expect(feb.unrealizedGain).toBe(600);
   });
 
+  it("counts an exercise's stock buy at its cash when the option's basis is unknown", async () => {
+    // docs/specs/stock-options.md 6.3: the period's flows count only the
+    // cash. An exercise of an option bought with no price leaves the stock
+    // leg's basis_adjustment unknown (its cost is unknown), but the 6,000.00
+    // it paid at the strike is known, so the month's total stays a figure.
+    txRepo.find.mockResolvedValue([
+      makeTx({
+        id: "exercise-buy",
+        action: InvestmentAction.BUY,
+        transactionDate: "2024-02-15",
+        quantity: 100,
+        price: 60,
+        totalAmount: 6000,
+        linkedTransactionId: "exercise",
+        basisAdjustment: null,
+      } as never),
+    ]);
+    priceRepo.query.mockResolvedValue(
+      priceRows([
+        { date: "2024-01-31", price: 60 },
+        { date: "2024-02-29", price: 65 },
+      ]),
+    );
+
+    const [feb] = await service.calculateCapitalGainsByMonth(userId, {
+      startDate: "2024-02-01",
+      endDate: "2024-02-29",
+    });
+
+    // total = (100 * 65 - 0) + 0 - 6000 = 500
+    expect(feb.totalCapitalGain).toBe(500);
+  });
+
   it("emits negative capital gains when prices fall", async () => {
     txRepo.find.mockResolvedValue([
       makeTx({

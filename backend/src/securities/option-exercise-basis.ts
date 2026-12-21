@@ -206,3 +206,38 @@ export async function syncExerciseBasisAdjustments(
   }
   return [...changed.values()];
 }
+
+/**
+ * The accounts holding the stock legs of the exercises and assignments of
+ * these option positions: the accounts `syncExerciseBasisAdjustments` may
+ * add to a rebuild. A write that can change an option position takes their
+ * holdings lock with its opening `lockHoldingScope`, before any row lock, so
+ * the rebuild at its end never takes a new advisory lock behind a row lock
+ * (`docs/concurrency-and-idempotency.md` section 5). Reads only.
+ */
+export async function exerciseLegAccountIds(
+  manager: EntityManager,
+  userId: string,
+  pairs: ReadonlyArray<{
+    accountId?: string | null;
+    securityId?: string | null;
+  }>,
+): Promise<string[]> {
+  const scoped = pairs.filter(
+    (p): p is PositionScope => !!p.accountId && !!p.securityId,
+  );
+  if (scoped.length === 0) return [];
+  // includes VOID: the sync re-derives a VOID exercise's leg too.
+  const rows: Array<{ account_id: string }> = await manager.query(
+    `SELECT DISTINCT leg.account_id
+       FROM investment_transactions ex
+       JOIN investment_transactions leg
+         ON leg.id = ex.linked_transaction_id AND leg.user_id = ex.user_id
+      WHERE ex.user_id = $1
+        AND ex.action IN ('EXERCISE', 'ASSIGNMENT')
+        AND (ex.account_id, ex.security_id) IN (
+          SELECT * FROM UNNEST($2::uuid[], $3::uuid[]))`,
+    [userId, scoped.map((p) => p.accountId), scoped.map((p) => p.securityId)],
+  );
+  return rows.map((row) => row.account_id);
+}

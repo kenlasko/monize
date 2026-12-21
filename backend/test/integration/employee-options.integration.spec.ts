@@ -602,6 +602,28 @@ describe("Employee stock options (integration)", () => {
       );
     });
 
+    it.each([
+      ["the SELL", 1],
+      ["the BUY", 0],
+    ])(
+      "redoing the delete of %s deletes the whole exercise again",
+      async (_leg, index) => {
+        const { legTransactionIds } = await sellToCover();
+        const grantRows = 3;
+
+        await as(() => investments.remove(userId, legTransactionIds[index]));
+        await settlePendingHistoryWrites();
+        await as(() => module.get(ActionHistoryService).undo(userId));
+        expect(await rowCount()).toBe(grantRows + 4);
+
+        await settlePendingHistoryWrites();
+        await as(() => module.get(ActionHistoryService).redo(userId));
+        expect(await rowCount()).toBe(grantRows);
+        expect(await cashBalance()).toBe(0);
+        expect(await holding(stockId)).toBeNull();
+      },
+    );
+
     it("undoing the exercise removes every row it wrote", async () => {
       await sellToCover();
       await settlePendingHistoryWrites();

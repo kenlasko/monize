@@ -612,9 +612,11 @@ export function isExerciseOrAssignment(
  * Whether a row is the stock leg of an option exercise: a plain BUY or SELL
  * linked (`linkedTransactionId`) to another row. Only a transfer's legs (the
  * TRANSFER_* actions), a redemption's interest companion (REDEEM and
- * INTEREST) and an exercise's stock leg carry a link, so the action and the
- * link alone say it, and a fold reading one security's rows needs no second
- * read across to the option.
+ * INTEREST), a traded option's exercise or assignment leg and an employee
+ * option exercise's BUY and SELL (linked to its OPTION_EXERCISE) carry a
+ * link, so the action and the link alone say it, and a fold reading one
+ * security's rows needs no second read across to the option. Both kinds are
+ * meant: each stores its `basis_adjustment` and is no market quote.
  */
 export function isExerciseStockLeg(tx: {
   action?: InvestmentAction | string | null;

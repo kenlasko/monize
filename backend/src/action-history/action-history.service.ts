@@ -96,10 +96,7 @@ import {
   restoreTaxLinesRequiringTag,
   stripTagFromSchedules,
 } from "../tags/tag-references";
-import {
-  InvestmentAction,
-  InvestmentTransaction,
-} from "../securities/entities/investment-transaction.entity";
+import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import {
   restorableIncomeCategoryId,
   restoreInvestmentCharges,
@@ -2408,12 +2405,15 @@ export class ActionHistoryService {
       : null;
 
     // An employee option exercise is one entry of several rows
-    // (docs/specs/stock-options.md section 8), recorded under its
-    // OPTION_EXERCISE row: undoing its create removes them all.
-    const group =
-      invTx.action === InvestmentAction.OPTION_EXERCISE
-        ? await findEmployeeExerciseGroup(manager, action.userId, invTx)
-        : null;
+    // (docs/specs/stock-options.md section 8): undoing its create removes
+    // them all. The create is recorded under its OPTION_EXERCISE row, but a
+    // redo of a delete is recorded under whichever row the person deleted (a
+    // BUY, SELL or MISC_EXPENSE leg too), so the group is found from any row.
+    const group = await findEmployeeExerciseGroup(
+      manager,
+      action.userId,
+      invTx,
+    );
     const legs = group
       ? [invTx, ...group.filter((row) => row.id !== invTx.id)]
       : linkedTx

@@ -28,6 +28,7 @@ import {
 } from "../providers/quote-provider.interface";
 import {
   MAX_CONTRACT_SIZE,
+  MAX_STRIKE_PRICE,
   OPTION_RIGHTS,
   OPTION_TAX_KINDS,
 } from "../security-option-terms";
@@ -349,7 +350,7 @@ export class CreateSecurityDto {
   @ValidateIf((_o, value) => value !== null && value !== "")
   @IsMoneyAmount(10)
   @IsPositive()
-  @Max(999999999999)
+  @Max(MAX_STRIKE_PRICE)
   strikePrice?: number | null;
 
   @ApiProperty({

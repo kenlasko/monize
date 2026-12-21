@@ -344,14 +344,11 @@ const emptyFlows = (): PeriodFlows => ({
 });
 
 /**
- * Add `days` to a YYYY-MM-DD date string and return a new YYYY-MM-DD string.
- * Uses UTC to avoid local-timezone drift when crossing day boundaries.
- */
-/**
  * The cash part of a replayed acquisition cost or sale proceeds: an option
  * exercise's stock leg also carries the option's basis
- * (`ReplayStep.basisAdjustment`), which no period spent or received. `null`
- * when either part is unknown; `undefined` passes through.
+ * (`ReplayStep.basisAdjustment`), which no period spent or received. Where
+ * that basis is unknown, the leg's own cash (`ReplayStep.cashFlow`) is still
+ * known. `null` when the cash is unknown; `undefined` passes through.
  */
 function cashFlowOf(amount: number, step: ReplayStep | undefined): number;
 function cashFlowOf(
@@ -362,12 +359,17 @@ function cashFlowOf(
   amount: number | null | undefined,
   step: ReplayStep | undefined,
 ): number | null | undefined {
+  if (step?.cashFlow !== undefined) return step.cashFlow;
   if (amount === null || amount === undefined) return amount;
   const adjustment = step?.basisAdjustment;
   if (adjustment === undefined) return amount;
   return adjustment === null ? null : amount - adjustment;
 }
 
+/**
+ * Add `days` to a YYYY-MM-DD date string and return a new YYYY-MM-DD string.
+ * Uses UTC to avoid local-timezone drift when crossing day boundaries.
+ */
 function addDaysIso(iso: string, days: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));

@@ -2085,7 +2085,7 @@ CREATE TABLE investment_transactions (
     income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL, -- the Income category a distribution's gross is reported under (docs/specs/investment-charges.md)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    basis_adjustment NUMERIC(24, 8) -- on a BUY/SELL linked to an EXERCISE or ASSIGNMENT: the option basis or credit it carries into the cost or proceeds; NULL there means unknown (docs/specs/stock-options.md 6.3)
+    basis_adjustment NUMERIC(24, 8) -- on a BUY/SELL linked to an EXERCISE or ASSIGNMENT: the option basis or credit it carries into the cost or proceeds, NULL there meaning unknown; on an employee exercise's BUY the NSO spread (docs/specs/stock-options.md 6.3)
 );
 
 CREATE INDEX idx_investment_transactions_user ON investment_transactions(user_id);

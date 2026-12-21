@@ -30,6 +30,7 @@ import {
   Security,
 } from "./entities/security.entity";
 import {
+  assertExercisedTermsUnchanged,
   assertNotAnUnderlying,
   assertUnderlyingSecurity,
   isOptionSecurityType,
@@ -40,6 +41,7 @@ import {
   statedOptionTerms,
 } from "./security-option-terms";
 import { SecurityActiveFilter } from "./security-enums";
+import { assertRetypeKeepsOptionEvents } from "./employee-option-write";
 import { SecurityTag } from "./entities/security-tag.entity";
 import { Holding } from "./entities/holding.entity";
 import { InvestmentTransaction } from "./entities/investment-transaction.entity";
@@ -1323,6 +1325,34 @@ export class SecuritiesService {
       ) {
         await assertNotAnUnderlying(m, userId, id);
       }
+      await assertExercisedTermsUnchanged(
+        m,
+        userId,
+        id,
+        {
+          securityType: current.security_type,
+          currencyCode: current.currency_code,
+          underlyingSecurityId: storedTerms.underlyingSecurityId,
+          optionRight: storedTerms.optionRight,
+          strikePrice: storedTerms.strikePrice,
+          optionTaxKind: storedTerms.optionTaxKind,
+        },
+        {
+          securityType: security.securityType,
+          currencyCode: security.currencyCode,
+          underlyingSecurityId: optionTerms.terms.underlyingSecurityId,
+          optionRight: optionTerms.terms.optionRight,
+          strikePrice: optionTerms.terms.strikePrice,
+          optionTaxKind: optionTerms.terms.optionTaxKind,
+        },
+      );
+      await assertRetypeKeepsOptionEvents(
+        m,
+        userId,
+        { id, symbol: security.symbol },
+        current.security_type,
+        security.securityType,
+      );
       Object.assign(security, optionTerms.terms);
       Object.assign(beforeData, storedTerms);
 

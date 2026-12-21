@@ -585,6 +585,29 @@ describe("replayPositionBasis", () => {
       expect(disposal?.realizedGain).toBeNull();
     });
 
+    it("still states the cash a stock leg with an unknown adjustment moved", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 60, 9.99, 6009.99, {
+        basisAdjustment: null,
+      });
+      expect(replay([buy]).steps.get(buy)?.cashFlow).toBeCloseTo(6009.99, 10);
+
+      const held = row("stk2", InvestmentAction.BUY, 100, 40, 0, 4000);
+      const sell = row("stk2", InvestmentAction.SELL, 100, 60, 9.99, 5990.01, {
+        basisAdjustment: null,
+      });
+      expect(replay([held, sell]).steps.get(sell)?.cashFlow).toBeCloseTo(
+        5990.01,
+        10,
+      );
+    });
+
+    it("leaves the cash flow to `acquired` when the adjustment is known", () => {
+      const buy = row("stk1", InvestmentAction.BUY, 100, 60, 0, 6000, {
+        basisAdjustment: 350.65,
+      });
+      expect(replay([buy]).steps.get(buy)?.cashFlow).toBeUndefined();
+    });
+
     it("keeps a known-nothing adjustment of 0 known", () => {
       const buy = row("stk1", InvestmentAction.BUY, 100, 60, 0, 6000, {
         basisAdjustment: 0,

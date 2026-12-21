@@ -162,6 +162,14 @@ export interface ReplayStep {
    * then null too). A cash-flow reader takes it back out.
    */
   basisAdjustment?: number | null;
+  /**
+   * An exercise's stock leg whose `basis_adjustment` is unknown: the cash it
+   * moved (its cost or proceeds at the strike, fees in), in the position's
+   * currency, which is known although `acquired` or `disposal.proceeds` is
+   * not (spec 6.3: the period's flows count only the cash). null when the
+   * cash itself cannot be converted.
+   */
+  cashFlow?: number | null;
 }
 
 export interface ReplayResult {
@@ -328,6 +336,29 @@ export function replayPositionBasis(
     steps.set(tx, step);
     const quantity = Number(tx.quantity) || 0;
 
+    /**
+     * What an acquisition paid in cash, the option basis it carries left
+     * out, in the position's currency; null when it cannot be stated.
+     */
+    const cashCost = (): number | null => {
+      const cash = {
+        quantity: tx.quantity,
+        price: tx.price,
+        commission: tx.commission,
+        totalAmount: tx.totalAmount,
+      };
+      const cost = acquisitionCost({ ...cash, exchangeRate: tx.exchangeRate });
+      const from = settledIn(tx, position);
+      if (cost === null || from === undefined) return null;
+      return convert(
+        tx,
+        position,
+        from,
+        cost,
+        acquisitionCost({ ...cash, exchangeRate: 1 }),
+      );
+    };
+
     /** An acquisition priced from the row itself. */
     const acquire = (): void => {
       position.quantity = applyActionToQuantity(
@@ -345,6 +376,7 @@ export function replayPositionBasis(
         position.basisGap ??= "exercise_basis_unknown";
         step.acquired = null;
         step.basisAdjustment = null;
+        step.cashFlow = cashCost();
         return;
       }
       if (cost === null) {
@@ -413,8 +445,12 @@ export function replayPositionBasis(
       const rateUsable = Number.isFinite(rate) && rate > 0;
       const settled = rateUsable ? total * rate : total;
       if (adjustment === null) {
-        // What this sale realized is unknown; the basis left is not.
+        // What this sale realized is unknown; the basis left is not, and
+        // neither is the cash it brought in.
         step.basisAdjustment = null;
+        step.cashFlow = rateUsable
+          ? convert(tx, position, settledIn(tx, position), settled, total)
+          : null;
         return { settled, proceeds: null, gap: "exercise_basis_unknown" };
       }
       const proceeds = rateUsable

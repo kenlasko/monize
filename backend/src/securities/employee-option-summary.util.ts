@@ -203,3 +203,58 @@ export function foldEmployeeOption(
     missingReason,
   };
 }
+
+/** The first day a grant's history exercises more options than had vested. */
+export interface OverExercise {
+  readonly date: string;
+  readonly vested: number;
+  readonly exercised: number;
+}
+
+/**
+ * The first day, up to the expiry, on which the options exercised so far
+ * exceed the options vested so far, or `null` when no day does
+ * (`docs/specs/stock-options.md` section 8). The fold checks a new exercise
+ * on its own date only; this checks every exercise date, so a back-dated
+ * exercise cannot spend options a later one already spent, and an edit or
+ * delete of a vest cannot leave an exercise standing on options that never
+ * vested. Expiry rows are left out: whether one forfeited vested or unvested
+ * options is not recorded, and the fold's own check on the date covers a
+ * new exercise of expired options. VOID rows are not rows.
+ */
+export function firstOverExercise(
+  rows: readonly EmployeeOptionRow[],
+  expirationDate: string | null,
+): OverExercise | null {
+  const live = rows
+    .filter(
+      (row) =>
+        row.status !== "VOID" &&
+        (expirationDate === null || row.transactionDate <= expirationDate),
+    )
+    .slice()
+    .sort((a, b) => a.transactionDate.localeCompare(b.transactionDate));
+  let vested = 0;
+  let exercised = 0;
+  for (let i = 0; i < live.length;) {
+    const date = live[i].transactionDate;
+    let exercisesToday = false;
+    for (; i < live.length && live[i].transactionDate === date; i++) {
+      const row = live[i];
+      if (row.action === InvestmentAction.OPTION_VEST) {
+        vested += quantityOf(row);
+      } else if (row.action === InvestmentAction.OPTION_EXERCISE) {
+        exercised += quantityOf(row);
+        exercisesToday = true;
+      }
+    }
+    if (exercisesToday && exercised - vested > COUNT_EPSILON) {
+      return {
+        date,
+        vested: cleanCount(vested),
+        exercised: cleanCount(exercised),
+      };
+    }
+  }
+  return null;
+}

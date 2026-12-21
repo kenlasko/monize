@@ -182,7 +182,9 @@ import {
   ExerciseWrite,
   resolveExerciseWrite,
 } from "./option-exercise-write";
+import { exerciseLegAccountIds } from "./option-exercise-basis";
 import {
+  assertGrantNotOverExercised,
   assertOptionEventSecurity,
   employeeExerciseEditLocked,
   findEmployeeExerciseGroup,
@@ -1746,6 +1748,7 @@ export class InvestmentTransactionsService {
       await lockHoldingScope(manager, [
         createDto.accountId,
         ...(options.lockAccountIds ?? []),
+        ...(await exerciseLegAccountIds(manager, userId, [createDto])),
       ]);
 
       // The categories the row names are the caller's own and of the type
@@ -1916,6 +1919,15 @@ export class InvestmentTransactionsService {
           [saved.securityId],
         );
       }
+
+      // An employee option exercise cannot spend options that had not
+      // vested by its date, at any date (docs/specs/stock-options.md 8).
+      await assertGrantNotOverExercised(
+        manager,
+        userId,
+        saved.securityId,
+        saved.accountId,
+      );
 
       await bondGuard.verify([saved.id]);
 
@@ -6439,6 +6451,18 @@ export class InvestmentTransactionsService {
           accountId,
           updateDto.accountId,
           ...(exercisePair?.lockAccountIds ?? []),
+          // The stock legs the SO-6 sync may re-derive, of the option
+          // position the row leaves and the one it joins.
+          ...(await exerciseLegAccountIds(manager, userId, [
+            transaction,
+            {
+              accountId: updateDto.accountId ?? transaction.accountId,
+              securityId:
+                updateDto.securityId !== undefined
+                  ? updateDto.securityId
+                  : transaction.securityId,
+            },
+          ])),
         ].filter((id): id is string => !!id),
       );
       // The categories the request names are the caller's own and of the type
@@ -6986,6 +7010,17 @@ export class InvestmentTransactionsService {
       // The option leg follows its stock leg, in this transaction.
       await exercisePair?.afterWrite(manager);
 
+      // Neither grant the row left or joined may now exercise more options
+      // than had vested by some day (docs/specs/stock-options.md 8).
+      for (const scope of editedScopes.values()) {
+        await assertGrantNotOverExercised(
+          manager,
+          userId,
+          scope.securityId,
+          scope.accountId,
+        );
+      }
+
       await bondGuard.verify([saved.id]);
 
       return saved.id;
@@ -7229,7 +7264,10 @@ export class InvestmentTransactionsService {
     await withScopedDb(this.dataSource, async (manager) => {
       // First statement of the transaction: advisory before row locks
       // (`common/db/locks.ts`); the reversals below row-lock `accounts`.
-      await lockHoldingScope(manager, affectedAccountIds);
+      await lockHoldingScope(manager, [
+        ...affectedAccountIds,
+        ...(await exerciseLegAccountIds(manager, userId, legsToRemove)),
+      ]);
       // Each leg is removed with the cash row it carries now, so it must still
       // be the row read above: a delete behind a concurrent edit would reverse
       // a cash row the edit already replaced and leave the new one without an
@@ -7323,6 +7361,17 @@ export class InvestmentTransactionsService {
         affectedAccountIds,
         affectedSecurityIds.length > 0 ? affectedSecurityIds : undefined,
       );
+
+      // Deleting a vest cannot leave an exercise standing on options that
+      // never vested (docs/specs/stock-options.md 8).
+      for (const leg of legsToRemove) {
+        await assertGrantNotOverExercised(
+          manager,
+          userId,
+          leg.securityId,
+          leg.accountId,
+        );
+      }
 
       await bondGuard.verify();
     });

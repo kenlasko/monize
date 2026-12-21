@@ -16,6 +16,7 @@ import {
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
+import { IsFxRate } from "../../common/validators/is-fx-rate.validator";
 import { IsShareQuantity } from "../../common/validators/is-share-quantity.validator";
 
 /**
@@ -180,6 +181,14 @@ export class EmployeeOptionExerciseDto {
   @ValidateIf((_o, v) => v !== null && v !== "")
   @IsUUID()
   fundingAccountId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "The rate from the company stock's currency into the cash account's, for every leg, as on a BUY or SELL; the market rate on the date when omitted.",
+  })
+  @IsOptional()
+  @IsFxRate()
+  exchangeRate?: number;
 
   @ApiPropertyOptional({
     description: "On the BUY for HOLD, on the SELL otherwise.",

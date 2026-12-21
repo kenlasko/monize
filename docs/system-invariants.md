@@ -1596,7 +1596,10 @@ Statement           The stock leg's basis_adjustment is plus the option basis
                     known to be nothing. Any create, update, delete, status
                     change, import or undo of a row of the option position
                     re-derives it in the same transaction, before the holdings
-                    of both securities are rebuilt.
+                    of both securities are rebuilt. The terms it is derived
+                    from (the option's type, right, currency, underlying and
+                    strike) cannot change while the option has an exercise or
+                    an assignment, VOID or not.
                     docs/specs/stock-options.md SO-6, section 6.3.
 Source of truth     the option position's rows; the stored column is a cache
                     of them.
@@ -1609,6 +1612,9 @@ Enforcement         syncExerciseBasisAdjustments
                     rebuild. acquisitionCost, exerciseBasisAdjustment and
                     exerciseProceedsAdjustment (securities/
                     investment-replay.util.ts) are the one reading.
+                    assertExercisedTermsUnchanged (securities/
+                    security-option-terms.ts) refuses a term change in the
+                    security update's transaction, under its row lock.
 Concurrency scope   holding (the rebuild's advisory lock)
 Retry semantics     idempotent: re-derived from the rows, written only when it
                     differs
