@@ -132,6 +132,84 @@
           "body": "Das war die Tour. Sie können sie jederzeit über den Bereich **Geführte Touren** in den **Einstellungen** erneut starten."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Mehr aus Monize herausholen",
+      "steps": {
+        "welcome": {
+          "title": "Mehr aus Monize herausholen",
+          "body": "Diese Tipps zeigen Funktionen und Tastenkürzel, die man leicht übersieht, die aber viel Zeit sparen. Wo ein Tipp mehr zu bieten hat, öffnet ein Link die passende Anleitung oder eine eigene Tour. Ein Link beendet diese Tour. Sie können sie unter **Einstellungen > Geführte Touren** erneut starten."
+        },
+        "payeeLookup": {
+          "title": "Angaben zu Zahlungsempfängern automatisch ergänzen",
+          "body": "Die **Zahlungsempfänger-Suche** findet Website, Adresse und Telefonnummer eines Zahlungsempfängers, damit Sie diese nicht eintippen müssen. Schalten Sie sie unter **Einstellungen > Zahlungsempfänger-Suche** mit Ihrem eigenen Google Places API-Schlüssel ein. Die kostenlose Stufe von Google erlaubt **1.000 Abfragen pro Monat**, und Monize stoppt standardmäßig an dieser Grenze. So bleiben Sie im kostenlosen Rahmen. Auch ein KI-Anbieter kann Abfragen beantworten und dabei zusätzlich eine E-Mail-Adresse finden.",
+          "links": {
+            "setup": "Google Places einrichten"
+          }
+        },
+        "emailReceipts": {
+          "title": "Belege liefern die Details",
+          "body": "Mit **E-Mail-Belege** liest Monize die Bestellbestätigungen in einem Postfach, das Sie verbinden. Es ordnet jede E-Mail der Buchung zu, mit der bezahlt wurde, und schlägt die einzelnen Positionen vor, jede mit einer Kategorie. Dieselben E-Mails verfolgen auch Ihre **Lieferungen**, sodass Sie sehen, was noch unterwegs ist.",
+          "links": {
+            "receiptsTour": "Tour „Belege aus E-Mails“ starten",
+            "deliveriesTour": "Tour „Paketlieferungen“ starten"
+          }
+        },
+        "abbreviations": {
+          "title": "Kürzel für Zahlungsempfänger und Kategorien",
+          "body": "Geben Sie einem Zahlungsempfänger oder einer Kategorie ein **Kürzel**, zum Beispiel **hd** für Home Depot. Tippen Sie es in das Feld Zahlungsempfänger oder Kategorie, dann steht dieser Eintrag ganz oben und **Enter** wählt ihn aus. In der Schnellerfassung bedeutet **84.37 hd** 84,37 $ bei Home Depot. Kürzel fügen Sie im Formular des Zahlungsempfängers oder der Kategorie hinzu.",
+          "links": {
+            "guide": "Mehr über Kürzel lesen"
+          }
+        },
+        "typedDates": {
+          "title": "Ein Datum so eingeben, wie Sie es sagen",
+          "body": "Sie müssen ein Datum nicht in Ihrem Datumsformat eingeben. Tippen Sie **4. Feb** oder **4 feb** in ein beliebiges Datumsfeld. Beim Verlassen des Felds wird es in Ihr Format umgewandelt. Ein fehlendes Jahr, oder ein fehlender Monat, wenn Sie nur einen Tag eingeben, wird aus dem Datum im Feld übernommen, oder vom heutigen Tag, wenn das Feld leer ist."
+        },
+        "dateKeys": {
+          "title": "Eine Taste für häufige Daten",
+          "body": "Drücken Sie in einem Datumsfeld **T** für heute, **M** oder **H** für den ersten oder letzten Tag des Monats und **Y** oder **R** für den ersten oder letzten Tag des Jahres. **+** und **-** gehen einen Tag weiter oder zurück, **Page Up** und **Page Down** einen Monat.",
+          "links": {
+            "guide": "Alle Datumskürzel ansehen"
+          }
+        },
+        "fasterEntry": {
+          "title": "Eine Buchung aus Ihrem Verlauf füllen",
+          "body": "In einer neuen Buchung listet die **Uhr-Schaltfläche** neben dem Feld Zahlungsempfänger Ihre letzten Buchungen auf. Wählen Sie eine aus, um Zahlungsempfänger, Kategorie, Betrag und Tags zu übernehmen. Wenn Sie einen Zahlungsempfänger wählen, wird seine übliche Kategorie eingetragen. Die **Rechner-Schaltfläche** neben dem Betrag rechnet eine Summe für Sie aus, zum Beispiel **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Eine Buchung in einer Zeile erfassen",
+          "body": "Die **Schnellerfassung** macht aus einer Zeile wie **12.50 Kaffee gestern** eine Buchung. Sie errät Konto und Kategorie aus Ihrem Verlauf, und Sie prüfen beides vor dem Speichern.",
+          "links": {
+            "tour": "Tour „Schnellerfassung“ starten"
+          }
+        },
+        "rules": {
+          "title": "Regeln übernehmen das Sortieren",
+          "body": "Eine **Regel** trägt Kategorie, Zahlungsempfänger, Beschreibung oder Tags bei jeder Buchung ein, die Sie anlegen oder importieren und die ihre Bedingungen erfüllt. Öffnen Sie **Tools > Regeln**, um eine Regel zu erstellen, sie an Ihren vorhandenen Buchungen zu testen und auf diese anzuwenden.",
+          "links": {
+            "guide": "Mehr über Regeln lesen"
+          }
+        },
+        "undo": {
+          "title": "Einen Fehler rückgängig machen",
+          "body": "Drücken Sie **Ctrl+Z** (**Cmd+Z** auf einem Mac), um Ihre letzte Änderung rückgängig zu machen, und **Ctrl+Shift+Z**, um sie zu wiederholen. Die **Uhr-Schaltfläche** in der Kopfzeile listet Ihre letzten Änderungen auf, mit **Rückgängig** und **Wiederholen**.",
+          "links": {
+            "guide": "Mehr über Rückgängig und Wiederholen lesen"
+          }
+        },
+        "search": {
+          "title": "Alles von überall finden",
+          "body": "Drücken Sie **Ctrl+K** (**Cmd+K** auf einem Mac), um Ihre Konten, Zahlungsempfänger, Kategorien, Rechnungen, Berichte, Einstellungen, Buchungen und diese Anleitung in einem Feld zu durchsuchen. Das Menü **Hilfe** listet alle Tastenkürzel auf und bietet eine Tour zur aktuellen Seite an.",
+          "links": {
+            "guide": "Mehr über die Befehlspalette lesen"
+          }
+        },
+        "done": {
+          "title": "Alles bereit",
+          "body": "Das war es. Weitere Touren finden Sie unter **Einstellungen > Geführte Touren**, und das Menü **Hilfe** öffnet jederzeit die vollständige Anleitung."
+        }
+      }
     }
   },
   "release": {

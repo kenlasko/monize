@@ -4,6 +4,9 @@ import { ALL_TOURS, getTourById } from '../registry';
 import { groupToursByArea } from '../catalog';
 import { DOCS_LINKS } from '@/lib/docs-links';
 import enTours from '@/i18n/messages/en/tours.json';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseFlexibleDate } from '@/lib/date-parse';
 
 const tour = GETTING_THE_MOST_TOUR;
 const step = (id: string) => tour.steps.find((s) => s.id === id);
@@ -80,5 +83,29 @@ describe('getting the most out of Monize tour', () => {
     for (const id of gated) expect(step(id)?.requires).toBe('ownerView');
     // Open to delegates, so it must not promise the owner-only deleted record.
     expect(copy.undo.body).not.toMatch(/delete/i);
+  });
+
+  it('shows only date examples the date field can read, in every locale', () => {
+    // The parser reads English month names only, so a localized month name in
+    // the tip would teach an entry the field refuses.
+    const dir = join(process.cwd(), 'src/i18n/messages');
+    const ref = new Date(2026, 5, 10);
+    let checked = 0;
+    for (const locale of readdirSync(dir)) {
+      const file = join(dir, locale, 'tours.json');
+      if (locale === 'xx' || !existsSync(file)) continue;
+      const body = JSON.parse(readFileSync(file, 'utf8'))?.intro?.gettingTheMost
+        ?.steps?.typedDates?.body as string | undefined;
+      if (!body) continue;
+      const examples = [...body.matchAll(/\*\*(.+?)\*\*/g)]
+        .map((m) => m[1])
+        .filter((e) => /\d/.test(e));
+      expect(examples.length, locale).toBeGreaterThan(0);
+      for (const example of examples) {
+        expect(parseFlexibleDate(example, 'YYYY-MM-DD', ref), `${locale}: ${example}`).not.toBeNull();
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(18);
   });
 });

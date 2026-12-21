@@ -132,6 +132,84 @@
           "body": "Foi assim a visita guiada. Pode refazê-la a qualquer momento na secção **Visitas guiadas**, em **Definições**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Tirar o máximo partido do Monize",
+      "steps": {
+        "welcome": {
+          "title": "Tirar o máximo partido do Monize",
+          "body": "Estas dicas mostram funcionalidades e atalhos fáceis de passar despercebidos, mas que poupam muito tempo. Quando uma dica tem mais para mostrar, uma ligação abre o respetivo guia ou a sua própria visita guiada. Seguir uma ligação termina esta visita, e pode fazê-la de novo em **Definições > Visitas guiadas**."
+        },
+        "payeeLookup": {
+          "title": "Preencha os dados dos beneficiários por si",
+          "body": "A **Pesquisa de beneficiários** encontra o site, a morada e o número de telefone de um beneficiário, para não ter de os escrever. Ative-a em **Definições > Pesquisa de beneficiários** com a sua própria chave da API do Google Places. O nível gratuito da Google permite **1000 pesquisas por mês**, e o Monize para nesse limite por predefinição, para se manter dentro da quota gratuita. Um fornecedor de IA também pode responder às pesquisas e pode ainda encontrar um endereço de e-mail.",
+          "links": {
+            "setup": "Configurar o Google Places"
+          }
+        },
+        "emailReceipts": {
+          "title": "Deixe os recibos escrever os detalhes",
+          "body": "Com os **Recibos por e-mail**, o Monize lê os e-mails de confirmação de encomenda numa caixa de correio que ligar. Associa cada e-mail à transação que o pagou e propõe as linhas de itens, cada uma com uma categoria. Os mesmos e-mails também acompanham as suas **entregas**, para ver o que ainda está a caminho.",
+          "links": {
+            "receiptsTour": "Fazer a visita guiada Recibos por e-mail",
+            "deliveriesTour": "Fazer a visita guiada Entregas de encomendas"
+          }
+        },
+        "abbreviations": {
+          "title": "Códigos curtos para beneficiários e categorias",
+          "body": "Dê a um beneficiário ou a uma categoria uma **abreviatura**, por exemplo **hd** para Home Depot. Escreva-a no campo Beneficiário ou Categoria e essa entrada aparece em primeiro lugar, para que **Enter** a escolha. Na adição rápida, **84.37 hd** é $84.37 na Home Depot. Adicione abreviaturas no formulário do beneficiário ou da categoria.",
+          "links": {
+            "guide": "Ler sobre abreviaturas"
+          }
+        },
+        "typedDates": {
+          "title": "Escreva uma data como a diz",
+          "body": "Não tem de escrever uma data no seu formato de data. Escreva **4 Feb** ou **Feb 4** (o nome do mês em inglês) em qualquer campo de data e ela muda para o seu formato quando sair do campo. Um ano em falta, ou um mês em falta quando escreve só um dia, vem da data que já está no campo, ou de hoje quando o campo está vazio."
+        },
+        "dateKeys": {
+          "title": "Uma tecla para as datas comuns",
+          "body": "Num campo de data, prima **T** para hoje, **M** ou **H** para o primeiro ou o último dia do mês, e **Y** ou **R** para o primeiro ou o último dia do ano. **+** e **-** avançam ou recuam um dia, e **Page Up** e **Page Down** um mês.",
+          "links": {
+            "guide": "Ver todos os atalhos de data"
+          }
+        },
+        "fasterEntry": {
+          "title": "Preencha uma transação a partir do histórico",
+          "body": "Numa nova transação, o **botão do relógio** junto ao campo Beneficiário lista as suas transações recentes. Escolha uma para copiar o beneficiário, a categoria, o montante e as etiquetas. Quando escolhe um beneficiário, a categoria habitual é preenchida. O **botão da calculadora** junto ao Montante calcula um total por si, por exemplo **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Registe uma transação numa linha",
+          "body": "A **Adição rápida** transforma uma linha como **12.50 coffee yesterday** numa transação. Adivinha a conta e a categoria a partir do seu histórico, e pode verificá-las antes de guardar.",
+          "links": {
+            "tour": "Fazer a visita guiada Adição rápida"
+          }
+        },
+        "rules": {
+          "title": "Deixe as regras organizar",
+          "body": "Uma **regra** preenche a categoria, o beneficiário, a descrição ou as etiquetas de cada transação que cria ou importa e que cumpre as suas condições. Abra **Ferramentas > Regras** para criar uma, testá-la nas transações existentes e aplicá-la a elas.",
+          "links": {
+            "guide": "Ler sobre regras"
+          }
+        },
+        "undo": {
+          "title": "Desfazer um erro",
+          "body": "Prima **Ctrl+Z** (**Cmd+Z** num Mac) para desfazer a última alteração, e **Ctrl+Shift+Z** para a refazer. O **botão do relógio** no cabeçalho lista as suas alterações recentes, com **Desfazer** e **Refazer**.",
+          "links": {
+            "guide": "Ler sobre desfazer e refazer"
+          }
+        },
+        "search": {
+          "title": "Encontre tudo a partir de qualquer lado",
+          "body": "Prima **Ctrl+K** (**Cmd+K** num Mac) para pesquisar numa só caixa as suas contas, beneficiários, categorias, faturas, relatórios, definições, transações e este guia. O menu **Ajuda** lista todos os atalhos de teclado e oferece uma visita guiada à página em que está.",
+          "links": {
+            "guide": "Ler sobre a paleta de comandos"
+          }
+        },
+        "done": {
+          "title": "Está tudo pronto",
+          "body": "É tudo. Há mais visitas guiadas em **Definições > Visitas guiadas**, e o menu **Ajuda** abre o guia completo a qualquer momento."
+        }
+      }
     }
   },
   "release": {

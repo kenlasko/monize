@@ -132,6 +132,84 @@
           "body": "To już koniec przewodnika. Możesz go powtórzyć w dowolnym momencie w sekcji **Przewodniki po aplikacji** w **Ustawieniach**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Jak w pełni wykorzystać Monize",
+      "steps": {
+        "welcome": {
+          "title": "Jak w pełni wykorzystać Monize",
+          "body": "Te wskazówki dotyczą funkcji i skrótów, które łatwo przeoczyć, a które oszczędzają dużo czasu. Jeśli wskazówka ma więcej treści, link otwiera przewodnik użytkownika lub osobny przewodnik po funkcji. Kliknięcie linku kończy ten przewodnik, a możesz do niego wrócić w **Ustawienia > Przewodniki po aplikacji**."
+        },
+        "payeeLookup": {
+          "title": "Dane odbiorców uzupełnione za Ciebie",
+          "body": "**Wyszukiwanie odbiorców** znajduje stronę internetową, adres i numer telefonu odbiorcy, więc nie musisz ich wpisywać. Włącz je w **Ustawienia > Wyszukiwanie odbiorców** z własnym kluczem API Google Places. Darmowy plan Google pozwala na **1000 wyszukiwań miesięcznie**, a Monize domyślnie zatrzymuje się na tym limicie, więc nie przekraczasz darmowego przydziału. Na wyszukiwania może też odpowiadać dostawca AI, który znajdzie również adres e-mail.",
+          "links": {
+            "setup": "Skonfiguruj Google Places"
+          }
+        },
+        "emailReceipts": {
+          "title": "Niech paragony wpiszą szczegóły",
+          "body": "Dzięki funkcji **Paragony z e-maili** Monize czyta e-maile z potwierdzeniem zamówienia w podłączonej skrzynce. Dopasowuje każdy e-mail do transakcji, którą zapłacono, i proponuje pozycje, każdą z kategorią. Te same e-maile śledzą też Twoje **dostawy**, więc widzisz, co jest jeszcze w drodze.",
+          "links": {
+            "receiptsTour": "Zobacz przewodnik Paragony z e-maili",
+            "deliveriesTour": "Zobacz przewodnik Dostawy paczek"
+          }
+        },
+        "abbreviations": {
+          "title": "Krótkie kody odbiorców i kategorii",
+          "body": "Nadaj odbiorcy lub kategorii **skrót**, na przykład **hd** dla Home Depot. Wpisz go w polu Odbiorca lub Kategoria, a ta pozycja pojawi się na górze listy, więc **Enter** ją wybierze. W szybkim dodawaniu **84.37 hd** oznacza $84.37 w Home Depot. Skróty dodajesz w formularzu odbiorcy lub kategorii.",
+          "links": {
+            "guide": "Przeczytaj o skrótach"
+          }
+        },
+        "typedDates": {
+          "title": "Wpisz datę tak, jak ją mówisz",
+          "body": "Nie musisz wpisywać daty w swoim formacie. Wpisz **4 Feb** lub **Feb 4** (nazwa miesiąca po angielsku) w dowolnym polu daty, a po opuszczeniu pola zmieni się na Twój format. Brakujący rok, lub brakujący miesiąc, gdy wpiszesz sam dzień, jest brany z daty, która już jest w polu, albo z dzisiejszej, gdy pole jest puste."
+        },
+        "dateKeys": {
+          "title": "Jeden klawisz dla częstych dat",
+          "body": "W polu daty naciśnij **T**, aby wybrać dzisiaj, **M** lub **H**, aby wybrać pierwszy lub ostatni dzień miesiąca, oraz **Y** lub **R**, aby wybrać pierwszy lub ostatni dzień roku. **+** i **-** przesuwają o jeden dzień, a **Page Up** i **Page Down** o jeden miesiąc.",
+          "links": {
+            "guide": "Zobacz wszystkie skróty dat"
+          }
+        },
+        "fasterEntry": {
+          "title": "Wypełnij transakcję z historii",
+          "body": "W nowej transakcji **przycisk zegara** obok pola Odbiorca pokazuje Twoje ostatnie transakcje. Wybierz jedną, aby skopiować jej odbiorcę, kategorię, kwotę i tagi. Gdy wybierzesz odbiorcę, uzupełni się jego zwykła kategoria. **Przycisk kalkulatora** obok pola Kwota obliczy sumę, na przykład **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Zapisz transakcję w jednym wierszu",
+          "body": "**Szybkie dodawanie** zamienia wiersz taki jak **12.50 coffee yesterday** w transakcję. Odgaduje konto i kategorię na podstawie Twojej historii, a Ty sprawdzasz je przed zapisaniem.",
+          "links": {
+            "tour": "Zobacz przewodnik Szybkie dodawanie"
+          }
+        },
+        "rules": {
+          "title": "Niech reguły sortują za Ciebie",
+          "body": "**Reguła** uzupełnia kategorię, odbiorcę, opis lub tagi każdej utworzonej lub zaimportowanej transakcji, która spełnia jej warunki. Otwórz **Narzędzia > Reguły**, aby ją utworzyć, przetestować na istniejących transakcjach i na nich uruchomić.",
+          "links": {
+            "guide": "Przeczytaj o regułach"
+          }
+        },
+        "undo": {
+          "title": "Cofnij pomyłkę",
+          "body": "Naciśnij **Ctrl+Z** (**Cmd+Z** na Macu), aby cofnąć ostatnią zmianę, i **Ctrl+Shift+Z**, aby ją ponowić. **Przycisk zegara** w nagłówku pokazuje Twoje ostatnie zmiany z opcjami **Cofnij** i **Ponów**.",
+          "links": {
+            "guide": "Przeczytaj o cofaniu i ponawianiu"
+          }
+        },
+        "search": {
+          "title": "Znajdź wszystko z dowolnego miejsca",
+          "body": "Naciśnij **Ctrl+K** (**Cmd+K** na Macu), aby w jednym polu przeszukać konta, odbiorców, kategorie, rachunki, raporty, ustawienia, transakcje i przewodnik użytkownika. Menu **Pomoc** pokazuje wszystkie skróty klawiszowe i oferuje przewodnik po bieżącej stronie.",
+          "links": {
+            "guide": "Przeczytaj o palecie poleceń"
+          }
+        },
+        "done": {
+          "title": "Wszystko gotowe",
+          "body": "To wszystko. Więcej przewodników znajdziesz w **Ustawienia > Przewodniki po aplikacji**, a menu **Pomoc** w każdej chwili otwiera pełny przewodnik użytkownika."
+        }
+      }
     }
   },
   "release": {

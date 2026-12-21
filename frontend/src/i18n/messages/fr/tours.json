@@ -132,6 +132,84 @@
           "body": "Voilà, la visite est terminée. Vous pouvez la refaire à tout moment depuis la section **Visites guidées** dans les **Paramètres**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Tirer le meilleur parti de Monize",
+      "steps": {
+        "welcome": {
+          "title": "Tirer le meilleur parti de Monize",
+          "body": "Ces astuces présentent des fonctions et des raccourcis faciles à manquer, mais qui font gagner beaucoup de temps. Quand une astuce va plus loin, un lien ouvre son guide ou sa propre visite. Suivre un lien met fin à cette visite, et vous pouvez la refaire depuis **Paramètres > Visites guidées**."
+        },
+        "payeeLookup": {
+          "title": "Remplir les détails des bénéficiaires à votre place",
+          "body": "La **Recherche de bénéficiaires** trouve le site web, l'adresse et le numéro de téléphone d'un bénéficiaire, pour que vous n'ayez pas à les saisir. Activez-la dans **Paramètres > Recherche de bénéficiaires** avec votre propre clé d'API Google Places. L'offre gratuite de Google permet **1 000 recherches par mois**, et Monize s'arrête à cette limite par défaut, donc vous restez dans le quota gratuit. Un fournisseur d'IA peut aussi répondre aux recherches, et peut même trouver une adresse e-mail.",
+          "links": {
+            "setup": "Configurer Google Places"
+          }
+        },
+        "emailReceipts": {
+          "title": "Laissez vos reçus écrire les détails",
+          "body": "Avec **Reçus par e-mail**, Monize lit les e-mails de confirmation de commande d'une boîte aux lettres que vous connectez. Il associe chaque e-mail à la transaction qui l'a payé et propose les lignes de la commande, chacune avec une catégorie. Les mêmes e-mails suivent aussi vos **livraisons**, pour que vous voyiez ce qui est encore en route.",
+          "links": {
+            "receiptsTour": "Faire la visite Reçus par e-mail",
+            "deliveriesTour": "Faire la visite Livraisons de colis"
+          }
+        },
+        "abbreviations": {
+          "title": "Des codes courts pour les bénéficiaires et les catégories",
+          "body": "Donnez une **abréviation** à un bénéficiaire ou à une catégorie, par exemple **hd** pour Home Depot. Tapez-la dans le champ Bénéficiaire ou Catégorie et cette entrée apparaît en premier, donc **Enter** la choisit. Dans l'ajout rapide, **84.37 hd** signifie 84,37 $ chez Home Depot. Ajoutez des abréviations dans le formulaire du bénéficiaire ou de la catégorie.",
+          "links": {
+            "guide": "En savoir plus sur les abréviations"
+          }
+        },
+        "typedDates": {
+          "title": "Tapez une date comme vous la dites",
+          "body": "Vous n'avez pas besoin de taper une date dans votre format de date. Tapez **4 oct** ou **oct 4** dans n'importe quel champ de date, et elle passe à votre format quand vous quittez le champ. Une année manquante, ou un mois manquant quand vous tapez seulement un jour, vient de la date déjà présente dans le champ, ou d'aujourd'hui si le champ est vide."
+        },
+        "dateKeys": {
+          "title": "Une touche pour les dates courantes",
+          "body": "Dans un champ de date, appuyez sur **T** pour aujourd'hui, **M** ou **H** pour le premier ou le dernier jour du mois, et **Y** ou **R** pour le premier ou le dernier jour de l'année. **+** et **-** avancent ou reculent d'un jour, et **Page Up** et **Page Down** d'un mois.",
+          "links": {
+            "guide": "Voir tous les raccourcis de date"
+          }
+        },
+        "fasterEntry": {
+          "title": "Remplir une transaction depuis votre historique",
+          "body": "Dans une nouvelle transaction, le **bouton en forme d'horloge** à côté du champ Bénéficiaire liste vos transactions récentes. Choisissez-en une pour copier son bénéficiaire, sa catégorie, son montant et ses étiquettes. Quand vous choisissez un bénéficiaire, sa catégorie habituelle est remplie. Le **bouton calculatrice** à côté du Montant calcule un total pour vous, par exemple **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Saisir une transaction en une ligne",
+          "body": "L'**ajout rapide** transforme une ligne comme **12.50 café hier** en transaction. Il devine le compte et la catégorie à partir de votre historique, et vous les vérifiez avant d'enregistrer.",
+          "links": {
+            "tour": "Faire la visite Ajout rapide"
+          }
+        },
+        "rules": {
+          "title": "Laissez les règles faire le tri",
+          "body": "Une **règle** remplit la catégorie, le bénéficiaire, la description ou les étiquettes de chaque transaction que vous créez ou importez et qui remplit ses conditions. Ouvrez **Outils > Règles** pour en créer une, la tester sur vos transactions existantes et l'appliquer à celles-ci.",
+          "links": {
+            "guide": "En savoir plus sur les règles"
+          }
+        },
+        "undo": {
+          "title": "Annuler une erreur",
+          "body": "Appuyez sur **Ctrl+Z** (**Cmd+Z** sur un Mac) pour annuler votre dernière modification, et sur **Ctrl+Shift+Z** pour la rétablir. Le **bouton en forme d'horloge** dans l'en-tête liste vos modifications récentes, avec **Annuler** et **Rétablir**.",
+          "links": {
+            "guide": "En savoir plus sur annuler et rétablir"
+          }
+        },
+        "search": {
+          "title": "Tout trouver depuis n'importe où",
+          "body": "Appuyez sur **Ctrl+K** (**Cmd+K** sur un Mac) pour rechercher dans vos comptes, bénéficiaires, catégories, factures, rapports, paramètres, transactions et ce guide depuis une seule zone. Le menu **Aide** liste tous les raccourcis clavier et propose une visite de la page où vous êtes.",
+          "links": {
+            "guide": "En savoir plus sur la palette de commandes"
+          }
+        },
+        "done": {
+          "title": "Vous êtes prêt",
+          "body": "C'est tout. D'autres visites se trouvent dans **Paramètres > Visites guidées**, et le menu **Aide** ouvre le guide complet à tout moment."
+        }
+      }
     }
   },
   "release": {
