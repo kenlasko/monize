@@ -38,6 +38,11 @@ describe('getting the most out of Monize tour', () => {
     ]);
   });
 
+  it('names the Settings section by its title', () => {
+    expect(copy.welcome.body).toContain('Settings > Guided Tours');
+    expect(copy.done.body).toContain('Settings > Guided Tours');
+  });
+
   it('is all route-agnostic centered cards, so it never navigates', () => {
     for (const s of tour.steps) {
       expect(s.route).toBeUndefined();
@@ -65,11 +70,15 @@ describe('getting the most out of Monize tour', () => {
 
   it('teaches typing a date such as Feb 4', () => {
     expect(copy.typedDates.body).toContain('Feb 4');
+    // The missing year comes from the field's own date, not always this year.
+    expect(copy.typedDates.body).not.toContain('current year');
   });
 
   it('gates the owner-only tips on ownerView and leaves the rest open', () => {
     const gated = tour.steps.filter((s) => s.requires).map((s) => s.id);
     expect(gated).toEqual(['payeeLookup', 'emailReceipts', 'quickAdd', 'rules']);
     for (const id of gated) expect(step(id)?.requires).toBe('ownerView');
+    // Open to delegates, so it must not promise the owner-only deleted record.
+    expect(copy.undo.body).not.toMatch(/delete/i);
   });
 });

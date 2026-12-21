@@ -138,7 +138,7 @@
       "steps": {
         "welcome": {
           "title": "Getting the most out of Monize",
-          "body": "These tips cover features and shortcuts that are easy to miss but save a lot of time. Where a tip has more to it, a link opens its guide or its own tour. Following a link ends this tour, and you can take it again from **Settings > Tours**."
+          "body": "These tips cover features and shortcuts that are easy to miss but save a lot of time. Where a tip has more to it, a link opens its guide or its own tour. Following a link ends this tour, and you can take it again from **Settings > Guided Tours**."
         },
         "payeeLookup": {
           "title": "Fill in payee details for you",
@@ -164,7 +164,7 @@
         },
         "typedDates": {
           "title": "Type a date the way you say it",
-          "body": "You do not have to type a date in your date format. Type **Feb 4** or **4 feb** in any date field and it changes to your format when you leave the field. A missing year is the current year, and a day on its own keeps the month the field already shows."
+          "body": "You do not have to type a date in your date format. Type **Feb 4** or **4 feb** in any date field and it changes to your format when you leave the field. A missing year, or a missing month when you type only a day, comes from the date already in the field, or from today when the field is empty."
         },
         "dateKeys": {
           "title": "One key for common dates",
@@ -193,7 +193,7 @@
         },
         "undo": {
           "title": "Undo a mistake",
-          "body": "Press **Ctrl+Z** (**Cmd+Z** on a Mac) to undo your last change, and **Ctrl+Shift+Z** to redo it. The **clock button** in the header lists your recent changes, with **Undo** and **Redo**, and keeps a record of the transactions you delete.",
+          "body": "Press **Ctrl+Z** (**Cmd+Z** on a Mac) to undo your last change, and **Ctrl+Shift+Z** to redo it. The **clock button** in the header lists your recent changes, with **Undo** and **Redo**.",
           "links": {
             "guide": "Read about undo and redo"
           }
@@ -207,7 +207,7 @@
         },
         "done": {
           "title": "You are all set",
-          "body": "That is it. More tours are in **Settings > Tours**, and the **Help** menu opens the full guide at any time."
+          "body": "That is it. More tours are in **Settings > Guided Tours**, and the **Help** menu opens the full guide at any time."
         }
       }
     }

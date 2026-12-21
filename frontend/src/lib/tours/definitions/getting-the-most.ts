@@ -15,10 +15,11 @@ import type { TourDefinition } from '../types';
  * walks through the feature (`TourStep.links`).
  *
  * **Owner-only tips.** Payee Lookup settings, Email Receipts, delivery
- * tracking, Quick Add, Rules and the deleted-transactions record are not
- * offered to an acting delegate, so those steps `require` `ownerView` and the
- * engine omits them for one; a step's `tour` links must be offerable wherever
- * the step shows (`registry.test.ts`).
+ * tracking, Quick Add and Rules are not offered to an acting delegate, so
+ * those steps `require` `ownerView` and the engine omits them for one; a
+ * step's `tour` links must be offerable wherever the step shows
+ * (`registry.test.ts`). The undo tip stays open to everyone: undo and redo work for a delegate, so
+ * it does not mention the deleted-transactions record, which is owner-only.
  *
  * Evergreen like the introduction: no `version`, so finishing it once is not
  * undone by a later release.
