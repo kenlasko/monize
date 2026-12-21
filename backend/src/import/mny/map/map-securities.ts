@@ -428,18 +428,22 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
       : traded
         ? tradedOptionTerms(row)
         : undefined;
+    const securityType = option
+      ? "EMPLOYEE_OPTION"
+      : traded
+        ? "OPTION"
+        : untradedType(row, input);
     const mapped: MappedSecurity = {
       handle: row.handle,
       symbol,
       moneySymbol,
       name: name === "" ? symbol : name,
       currencyCode: securityCurrency(row, input, warnings, name || symbol),
-      securityType: option
-        ? "EMPLOYEE_OPTION"
-        : traded
-          ? "OPTION"
-          : untradedType(row, input),
-      skipPriceUpdates: generated,
+      securityType,
+      // An employee option has no quote of its own, whatever symbol Money
+      // gave it: the app's grant writes it with no price updates
+      // (`docs/specs/stock-options.md` section 8), and so does the import.
+      skipPriceUpdates: generated || securityType === "EMPLOYEE_OPTION",
       ...(optionTerms ? { optionTerms } : {}),
     };
 

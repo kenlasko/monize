@@ -68,6 +68,25 @@ describe('OptionStockLegView: a row of an employee option exercise', () => {
     expect(view).not.toHaveTextContent('Quantity');
   });
 
+  it('offers no link while the partner row is loading, so an employee row never offers the generic form', async () => {
+    let resolve: (row: InvestmentTransaction) => void = () => {};
+    api.getTransaction.mockReturnValue(new Promise((r) => { resolve = r; }));
+    await renderView(leg({}));
+    expect(screen.queryByRole('button', { name: /Edit the/ })).not.toBeInTheDocument();
+    await act(async () => {
+      resolve(exerciseRow);
+    });
+    expect(screen.getByTestId('option-stock-leg-view')).toHaveTextContent('delete the exercise and record it again');
+    expect(screen.queryByRole('button', { name: /Edit the/ })).not.toBeInTheDocument();
+  });
+
+  it('offers no link when the partner row fails to load', async () => {
+    api.getTransaction.mockRejectedValue(new Error('offline'));
+    const onEditLinked = await renderView(leg({}));
+    expect(screen.queryByRole('button', { name: /Edit the/ })).not.toBeInTheDocument();
+    expect(onEditLinked).not.toHaveBeenCalled();
+  });
+
   it('still offers the exercise link on a traded option exercise', async () => {
     api.getTransaction.mockResolvedValue({ ...exerciseRow, action: 'EXERCISE' } as InvestmentTransaction);
     await renderView(leg({}));

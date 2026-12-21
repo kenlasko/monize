@@ -103,6 +103,7 @@ export function ExpiredOptionAction({
             })
           }
           className="rounded-sm text-xs text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
+          aria-label={t('expiredOption.recordInsteadNamed', { symbol: holding.symbol })}
         >
           {t('expiredOption.recordInstead')}
         </button>

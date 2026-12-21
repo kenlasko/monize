@@ -618,6 +618,45 @@ describe("employee stock options (issue #3166)", () => {
     expect(result.byHandle.get(139)?.optionTerms).toBeUndefined();
   });
 
+  // The app's grant writes an employee option with no price updates of its
+  // own (spec 8); a symbol Money gave the grant is not a ticker to quote.
+  it.each([
+    ["typed from its events", undefined],
+    ["Money 2000's measured code", "EMPLOYEE_OPTION"],
+  ] as const)(
+    "turns price updates off for an employee option with a Money symbol, %s",
+    (_label, measured) => {
+      const result = mapSecurities({
+        ...base,
+        securities: [
+          { ...grant, symbol: "NCTR-G19", securityType: 7 },
+          { ...stock, symbol: "NCTR" },
+        ],
+        activeHandles: new Set([139, 138]),
+        ...(measured
+          ? {
+              securityTypes: new Map([[7, measured]]),
+              shareMovingHandles: new Set<number>(),
+            }
+          : {
+              employeeOptions: employeeOptionFacts(
+                events,
+                details,
+                "moneyPlus",
+              ),
+            }),
+      });
+
+      expect(result.byHandle.get(139)).toMatchObject({
+        symbol: "NCTR-G19",
+        securityType: "EMPLOYEE_OPTION",
+        skipPriceUpdates: true,
+      });
+      // Its company stock keeps its quotes.
+      expect(result.byHandle.get(138)?.skipPriceUpdates).toBe(false);
+    },
+  );
+
   it("keeps Money 2000's measured employee option with no share movement", () => {
     const result = mapSecurities({
       ...base,

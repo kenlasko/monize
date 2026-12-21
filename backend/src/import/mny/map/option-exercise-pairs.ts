@@ -279,6 +279,13 @@ export function rebuildOptionExercisePairs(
       charges: undefined,
       linkedInvestmentId: close.id,
       basisAdjustment,
+      asMoneyWrote: {
+        price: stock.price,
+        commission: stock.commission,
+        totalAmount: stock.totalAmount,
+        charges: stock.charges,
+        basisAdjustment: stock.basisAdjustment,
+      },
     };
     rows = rows.map((row) =>
       row.id === close.id ? exercise : row.id === stock.id ? stockLeg : row,

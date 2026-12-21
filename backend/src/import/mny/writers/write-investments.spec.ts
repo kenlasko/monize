@@ -6,6 +6,7 @@ import {
   MappedInvestmentTransaction,
   MappedSecurity,
 } from "../model/mny-import-model";
+import { MnyWarning } from "../model/mny-warnings";
 import { writeInvestments, writeSecurities } from "./write-investments";
 import { currencyKindRows } from "../../../test-helpers/currency-kind-testing";
 
@@ -97,6 +98,8 @@ function doubles(
   } as unknown as Record<string, jest.Mock>;
   const investments = {
     insert: jest.fn().mockResolvedValue(undefined),
+    // typeImportedOptionEventSecurity's read of a stored trade on the security.
+    findOne: jest.fn().mockResolvedValue(null),
   } as unknown as Record<string, jest.Mock>;
   const transactions = {
     insert: jest.fn().mockResolvedValue(undefined),
@@ -474,7 +477,26 @@ describe("writeSecurities: an option matched to a security the user had", () => 
 });
 
 describe("writeInvestments", () => {
-  it("skips and names the rows of an option whose security refused them, and writes a linked leg unlinked", async () => {
+  const refusedOptionInput = {
+    securityIdByHandle: new Map([
+      [1, "ssssssss-0000-0000-0000-000000000001"],
+      [2, "ssssssss-0000-0000-0000-000000000002"],
+    ]),
+    symbolByHandle: new Map([
+      [1, "VOO"],
+      [2, "TSTKC60"],
+    ]),
+    optionRowsRefused: new Set([2]),
+  };
+  const warningsOf = (result: { warnings: readonly MnyWarning[] }) =>
+    result.warnings.map((warning) => [
+      warning.code,
+      warning.subject,
+      warning.detail,
+      warning.row?.handle,
+    ]);
+
+  it("skips and names the rows of an option whose security refused them, and writes the stock leg as Money wrote it", async () => {
     const { manager, investments, query } = doubles();
     const optionLeg = investment({
       id: "11111111-1111-1111-1111-000000000002",
@@ -485,42 +507,117 @@ describe("writeInvestments", () => {
       cashAmount: 0,
       linkedInvestmentId: "11111111-1111-1111-1111-000000000003",
     });
+    // Rebuilt at the 60.00 strike; Money bought at 63.507, the premium in.
     const stockLeg = investment({
       id: "11111111-1111-1111-1111-000000000003",
       handle: 3,
       securityHandle: 1,
+      price: 60,
+      commission: 19.98,
+      totalAmount: 6019.98,
       cashAccountKey: null,
       cashAmount: 0,
       linkedInvestmentId: optionLeg.id,
+      basisAdjustment: 350.65,
+      asMoneyWrote: {
+        price: 63.507,
+        commission: 9.99,
+        totalAmount: 6360.69,
+        charges: undefined,
+        basisAdjustment: undefined,
+      },
     });
 
     const result = await writeInvestments(manager, "user-1", {
       ...baseInput,
-      securityIdByHandle: new Map([
-        [1, "ssssssss-0000-0000-0000-000000000001"],
-        [2, "ssssssss-0000-0000-0000-000000000002"],
-      ]),
-      symbolByHandle: new Map([
-        [1, "VOO"],
-        [2, "TSTKC60"],
-      ]),
-      optionRowsRefused: new Set([2]),
+      ...refusedOptionInput,
       transactions: [optionLeg, stockLeg],
     });
 
     const written = investments.insert.mock.calls.flatMap(([rows]) => rows);
-    expect(written.map((row: { id: string }) => row.id)).toEqual([stockLeg.id]);
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({
+      id: stockLeg.id,
+      price: 63.507,
+      commission: 9.99,
+      totalAmount: 6360.69,
+      basisAdjustment: null,
+      linkedTransactionId: null,
+    });
     expect(result.investmentTransactionsCreated).toBe(1);
     expect(linkUpdates(query)).toHaveLength(0);
-    expect(
-      result.warnings.map((warning) => [
-        warning.code,
-        warning.subject,
-        warning.detail,
-        warning.row?.handle,
-      ]),
-    ).toEqual([
+    expect(warningsOf(result)).toEqual([
       ["optionSecurityTypeConflict", "TSTKC60", InvestmentAction.EXERCISE, 2],
+    ]);
+  });
+
+  it("skips an employee exercise's legs with its refused grant row, naming each", async () => {
+    const { manager, investments, transactions } = doubles();
+    const exercise = investment({
+      id: "11111111-1111-1111-1111-000000000002",
+      handle: 21,
+      securityHandle: 2,
+      action: InvestmentAction.OPTION_EXERCISE,
+      price: 20,
+      commission: 0,
+      totalAmount: 0,
+      cashAccountKey: null,
+      cashAmount: 0,
+      linkedInvestmentId: "11111111-1111-1111-1111-000000000003",
+    });
+    const leg = (
+      id: string,
+      action: InvestmentAction.BUY | InvestmentAction.SELL,
+      cashAmount: number,
+    ) =>
+      investment({
+        id,
+        handle: null,
+        sourceHandle: 21,
+        securityHandle: 1,
+        action,
+        totalAmount: Math.abs(cashAmount),
+        cashAmount,
+        linkedInvestmentId: exercise.id,
+        basisAdjustment: action === InvestmentAction.BUY ? 750 : 0,
+      });
+    const unrelated = investment({
+      id: "11111111-1111-1111-1111-000000000009",
+      handle: 9,
+    });
+
+    const result = await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      ...refusedOptionInput,
+      transactions: [
+        exercise,
+        leg("11111111-1111-1111-1111-000000000003", InvestmentAction.BUY, -500),
+        leg(
+          "11111111-1111-1111-1111-000000000004",
+          InvestmentAction.SELL,
+          1250,
+        ),
+        unrelated,
+      ],
+    });
+
+    const written = investments.insert.mock.calls.flatMap(([rows]) => rows);
+    expect(written.map((row: { id: string }) => row.id)).toEqual([
+      unrelated.id,
+    ]);
+    // Only the unrelated trade's own cash leg.
+    expect(
+      transactions.insert.mock.calls.flatMap(([rows]) => rows),
+    ).toHaveLength(1);
+    expect(warningsOf(result)).toEqual([
+      [
+        "optionSecurityTypeConflict",
+        "TSTKC60",
+        InvestmentAction.OPTION_EXERCISE,
+        21,
+      ],
+      ["optionSecurityTypeConflict", "TSTKC60", InvestmentAction.BUY, 21],
+      ["optionSecurityTypeConflict", "TSTKC60", InvestmentAction.SELL, 21],
     ]);
   });
 

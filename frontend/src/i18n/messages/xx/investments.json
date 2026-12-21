@@ -177,6 +177,7 @@
     "expire": "[XX-Expire-XX]",
     "expireNamed": "[XX-Expire {symbol}-XX]",
     "recordInstead": "[XX-Record an exercise or assignment instead-XX]",
+    "recordInsteadNamed": "[XX-Record an exercise or assignment of {symbol} instead-XX]",
     "confirmTitle": "[XX-Expire {symbol}?-XX]",
     "confirmMessage": "[XX-This closes the whole position as of {date}. A long option realizes its cost as a loss; a written option realizes its premium as a gain.-XX]",
     "toastExpired": "[XX-{symbol} expired-XX]",

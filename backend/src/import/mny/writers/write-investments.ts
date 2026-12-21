@@ -403,7 +403,8 @@ function warningFor(
     subject,
     detail,
     row: {
-      handle: transaction.handle ?? 0,
+      // A leg this import synthesized points at the Money row it stands for.
+      handle: transaction.handle ?? transaction.sourceHandle ?? 0,
       accountKey: transaction.accountKey,
       date: transaction.transactionDate,
       amount:
@@ -460,23 +461,7 @@ export async function writeInvestments(
   const brokerageAccountIds = new Set<string>();
 
   const warnings: MnyWarning[] = [];
-  // A row of an option matched to a security whose type cannot take it is
-  // skipped and named, never written onto that security. A row linked to it
-  // on another security (an exercise's stock leg) is written unlinked.
-  const writable = input.transactions.filter((transaction) => {
-    if (!input.accountIdByKey.has(transaction.accountKey)) return false;
-    if (!input.optionRowsRefused?.has(transaction.securityHandle)) return true;
-    warnings.push(
-      warningFor(
-        transaction,
-        transaction.action,
-        "optionSecurityTypeConflict",
-        input.symbolByHandle.get(transaction.securityHandle) ??
-          `hsec=${transaction.securityHandle}`,
-      ),
-    );
-    return false;
-  });
+  const writable = withoutRefusedOptionRows(input, warnings);
 
   // INV-BOND-007: a row of a security that is linked to a bond program carries
   // a series where one can be told: a BUY or REINVEST takes the series on sale
@@ -769,6 +754,75 @@ export async function writeInvestments(
     bondRowsWithoutSeries,
     warnings,
   };
+}
+
+/**
+ * The rows to write once the options refused at write time are taken out.
+ *
+ * A row of an option matched to a security whose type cannot take it is
+ * skipped and named, never written onto that security. A row on another
+ * security linked to one is a leg of a group that no longer stands, and
+ * written unlinked it would claim what the group no longer says: a rebuilt
+ * exercise's stock leg at the strike alone loses the premium Money carried,
+ * and an employee exercise's BUY and SELL lose the spread's basis, so the SELL
+ * realizes it again. The stock leg is written back as Money wrote it
+ * (`asMoneyWrote`), unlinked; any other such leg is skipped and named with
+ * the option it belonged to.
+ */
+function withoutRefusedOptionRows(
+  input: WriteInvestmentsInput,
+  warnings: MnyWarning[],
+): MappedInvestmentTransaction[] {
+  const refused = input.optionRowsRefused;
+  const present = input.transactions.filter((transaction) =>
+    input.accountIdByKey.has(transaction.accountKey),
+  );
+  if (refused === undefined || refused.size === 0) return present;
+
+  const optionSymbol = (handle: number) =>
+    input.symbolByHandle.get(handle) ?? `hsec=${handle}`;
+  const refusedRows = new Map(
+    present
+      .filter((transaction) => refused.has(transaction.securityHandle))
+      .map((transaction) => [transaction.id, transaction]),
+  );
+  const writable: MappedInvestmentTransaction[] = [];
+  for (const transaction of present) {
+    if (refusedRows.has(transaction.id)) {
+      warnings.push(
+        warningFor(
+          transaction,
+          transaction.action,
+          "optionSecurityTypeConflict",
+          optionSymbol(transaction.securityHandle),
+        ),
+      );
+      continue;
+    }
+    const group =
+      transaction.linkedInvestmentId === null
+        ? undefined
+        : refusedRows.get(transaction.linkedInvestmentId);
+    if (group === undefined) {
+      writable.push(transaction);
+    } else if (transaction.asMoneyWrote !== undefined) {
+      writable.push({
+        ...transaction,
+        ...transaction.asMoneyWrote,
+        linkedInvestmentId: null,
+      });
+    } else {
+      warnings.push(
+        warningFor(
+          transaction,
+          transaction.action,
+          "optionSecurityTypeConflict",
+          optionSymbol(group.securityHandle),
+        ),
+      );
+    }
+  }
+  return writable;
 }
 
 /**

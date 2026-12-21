@@ -454,6 +454,15 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
       expect(leg?.linkedInvestmentId).toBe(exercise?.id);
       // The premium paid, carried into the stock's cost.
       expect(leg?.basisAdjustment).toBe(350.65);
+      // Money's own purchase, for the writer to fall back to when the
+      // option's rows are refused at write time.
+      expect(leg?.asMoneyWrote).toEqual({
+        price: 63.507,
+        commission: 0,
+        totalAmount: 6350.7,
+        charges: undefined,
+        basisAdjustment: undefined,
+      });
       expect(
         result.warnings.map((warning) => [
           warning.code,

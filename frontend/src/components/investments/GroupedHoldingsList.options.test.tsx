@@ -172,9 +172,9 @@ describe('GroupedHoldingsList: traded options', () => {
     });
     // A link-styled button still shows the keyboard where it is.
     expect(
-      screen.getByRole('button', { name: 'Record an exercise or assignment instead' }).className,
+      screen.getByRole('button', { name: 'Record an exercise or assignment of TSTK271217C00060000 instead' }).className,
     ).toContain('focus-visible:ring-2');
-    fireEvent.click(screen.getByRole('button', { name: 'Record an exercise or assignment instead' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record an exercise or assignment of TSTK271217C00060000 instead' }));
     // A long position is exercised, on that account and option.
     expect(onRecordOptionInstead).toHaveBeenCalledWith({
       accountId: 'a1',
@@ -191,13 +191,38 @@ describe('GroupedHoldingsList: traded options', () => {
       [option({ expiredOpenOption: true, currentPrice: null, marketValue: null, quantity: -100 })],
       { onRecordOptionInstead },
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Record an exercise or assignment instead' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record an exercise or assignment of TSTK271217C00060000 instead' }));
     expect(onRecordOptionInstead).toHaveBeenCalledWith({
       accountId: 'a1',
       securityId: 'sec-call',
       action: 'ASSIGNMENT',
       date: '2027-12-17',
     });
+  });
+
+  it('names the option in each row\'s link, so two expired options read apart', () => {
+    renderList(
+      [
+        option({ expiredOpenOption: true, currentPrice: null, marketValue: null }),
+        option({
+          id: 'h2',
+          securityId: 'sec-put',
+          symbol: 'TSTK271217P00050000',
+          expiredOpenOption: true,
+          currentPrice: null,
+          marketValue: null,
+        }),
+      ],
+      { onRecordOptionInstead: vi.fn() },
+    );
+    expect(
+      screen.getAllByRole('button', { name: /^Record an exercise or assignment of / }).map(
+        (button) => button.getAttribute('aria-label'),
+      ),
+    ).toEqual([
+      'Record an exercise or assignment of TSTK271217C00060000 instead',
+      'Record an exercise or assignment of TSTK271217P00050000 instead',
+    ]);
   });
 
   it('offers no link where the host has no form', () => {

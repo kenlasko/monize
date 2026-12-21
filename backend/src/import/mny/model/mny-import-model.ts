@@ -597,6 +597,17 @@ export interface MappedInvestmentTransaction {
    */
   readonly basisAdjustment?: number | null;
   /**
+   * Money's own figures for the stock leg of a rebuilt exercise or assignment
+   * (`map/option-exercise-pairs.ts`), before the rebuild moved it to the
+   * strike. The writer puts them back, unlinked, when the option's rows are
+   * refused (`WrittenSecurities.optionRowsRefused`), so the stock keeps the
+   * cost Money gave it rather than the strike alone. Absent on any other row.
+   */
+  readonly asMoneyWrote?: Pick<
+    MappedInvestmentTransaction,
+    "price" | "commission" | "totalAmount" | "charges" | "basisAdjustment"
+  >;
+  /**
    * Classification items (`CAT.hcat`) the trade's cash leg carries when this
    * import writes that leg: the investment row's own, plus those of Money's
    * sleeve-side cash row it replaces (`adoptCashLegTags`).

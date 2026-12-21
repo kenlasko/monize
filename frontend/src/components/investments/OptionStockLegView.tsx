@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { InvestmentPriceValue, InvestmentSharesValue, useInvestmentActionInfo } from '@/components/investments/InvestmentTransactionListParts';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -52,19 +51,13 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
     };
   }, [linkedId]);
 
-  const openOption = async () => {
-    if (!linkedId || !onEditLinked) return;
-    try {
-      onEditLinked(optionRow ?? (await investmentsApi.getTransaction(linkedId)));
-    } catch (error) {
-      logger.error('Failed to open the option entry of a stock row:', error);
-      toast.error(t('transactionForm.stockLeg.editFailed'));
-    }
-  };
-
   // A row of an employee option exercise: the whole group is deleted and
   // recorded again from Employee options, so there is no entry to open.
   const isEmployeeExercise = optionRow?.action === 'OPTION_EXERCISE';
+  // The link waits for the partner row: until it has loaded (or when it
+  // failed to) nothing says whether it is an employee exercise, whose
+  // OPTION_EXERCISE the generic form cannot save.
+  const linkedRow = onEditLinked && optionRow && !isEmployeeExercise ? optionRow : null;
   const optionSymbol = optionRow?.security?.symbol;
   const origin =
     optionSymbol && optionRow?.action === 'EXERCISE'
@@ -140,10 +133,10 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
         ))}
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {onEditLinked && !isEmployeeExercise ? (
+        {onEditLinked && linkedRow ? (
           <button
             type="button"
-            onClick={openOption}
+            onClick={() => onEditLinked(linkedRow)}
             className="rounded-sm text-sm text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
           >
             {editLabel}
