@@ -13,6 +13,7 @@ import {
 } from "@/accounts/entities/account.entity";
 import { settlePendingHistoryWrites } from "@/action-history/action-history.service";
 import { AiModule } from "@/ai/ai.module";
+import type { StoredAiReviewTradeProposal } from "@/ai-review/ai-review-work.types";
 import { AiReviewModule } from "@/ai-review/ai-review.module";
 import { AiReviewQueueModule } from "@/ai-review/ai-review-queue.module";
 import { EVENT_BUS } from "@/common/events/event-bus.interface";
@@ -77,6 +78,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
   let mailboxId: string;
   let accounts: Record<string, string>;
   let uid: number;
+  let messageNumber: number;
 
   const asUser = <T>(fn: () => Promise<T>) => withUserContext(userId, fn);
 
@@ -117,7 +119,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
         `To: ${forwarder ?? MAILBOX_LOGIN}`,
         `Subject: ${lines[0]}`,
         `Date: ${SENT}`,
-        `Message-ID: <m${uid}-${Math.random()}@wealthsimple.com>`,
+        `Message-ID: <m${++messageNumber}@wealthsimple.com>`,
         "Content-Type: text/plain; charset=utf-8",
         "",
         ...lines,
@@ -150,17 +152,24 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
       `SELECT auto_forwarded_by, forwarded_by, status, status_reason
          FROM email_receipts ORDER BY uid`,
     );
-    const requests: { proposal: unknown }[] = await db.query(
-      `SELECT proposal FROM ai_review_requests
+    const requests: { proposal: StoredAiReviewTradeProposal }[] =
+      await db.query(
+        `SELECT proposal FROM ai_review_requests
         WHERE status = 'proposed' ORDER BY created_at`,
-    );
+      );
     const name = (id: string) =>
       Object.keys(accounts).find((key) => accounts[key] === id);
-    const proposals = requests.map((row) => {
-      const text = JSON.stringify(row.proposal);
-      const id = Object.values(accounts).find((a) => text.includes(a)) ?? "";
-      const day = /"transactionDate":"(\d{4}-\d\d-\d\d)/.exec(text)?.[1];
-      return { account: name(id), day };
+    const proposals = requests.map(({ proposal }) => {
+      // Verify the signed card and the input used to rebuild it on approval.
+      expect(proposal.action.descriptor).toMatchObject({
+        type: "create_investment_transaction",
+        accountId: proposal.trade.accountId,
+        transactionDate: proposal.trade.date,
+      });
+      return {
+        account: name(proposal.trade.accountId),
+        day: proposal.trade.date,
+      };
     });
     return { emails, proposals };
   }
@@ -271,6 +280,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
     userId = (await createTestUserDirect(db, { firstName: "Dan", email: DAN }))
       .id;
     uid = 40;
+    messageNumber = 0;
     accounts = {};
     for (const name of [
       "Dan RRSP",
@@ -308,7 +318,9 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
         name: "Apple Inc.",
         securityType: "STOCK",
         currencyCode: "USD",
-      } as never),
+        // This fixture only needs the ticker and currency, never live quotes.
+        skipPriceUpdates: true,
+      }),
     );
     const [mailbox] = await db.query(
       `INSERT INTO email_receipt_mailboxes
@@ -318,6 +330,12 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
       [userId, MAILBOX_LOGIN, encryption.encrypt("app-password-for-tests")],
     );
     mailboxId = mailbox.id;
+  });
+
+  it("hides the seeded mailbox from the runtime connection without a user scope", async () => {
+    expect(
+      await harness.app.query("SELECT id FROM email_receipt_mailboxes"),
+    ).toEqual([]);
   });
 
   const NO_ACCOUNT = {
@@ -358,6 +376,7 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
       );
       const { emails, proposals } = await state();
       expect(proposals).toEqual([]);
+      expect(emails).toHaveLength(2);
       for (const row of emails) {
         expect(row).toMatchObject({ ...NO_ACCOUNT, auto_forwarded_by: null });
       }
@@ -471,11 +490,16 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
     // forwarder is either unknown or unreadable: still nobody's account.
     await poll(
       email(buy("Something else"), SANDI),
+      email(
+        buy("RRSP").filter((line) => !line.startsWith("Account:")),
+        DAN,
+      ),
       email(buy("RRSP"), "someone@example.com"),
       email(buy("RRSP"), null),
     );
     const { emails, proposals } = await state();
     expect(proposals).toEqual([]);
+    expect(emails).toHaveLength(4);
     for (const row of emails) expect(row).toMatchObject(NO_ACCOUNT);
   });
 
@@ -527,6 +551,18 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
       expect(proposals).toEqual([]);
       expect(emails[0]).toMatchObject(NO_ACCOUNT);
     });
+  });
+
+  it("uses the listing currency to ignore a copy with missing trade details", async () => {
+    await profile([
+      { match: "RRSP", forwardedBy: DAN, currency: "USD", ignore: true },
+    ]);
+    await poll(email(["Trade", "Account: RRSP", "Symbol: AAPL"], DAN));
+    const { emails, proposals } = await state();
+    expect(emails).toMatchObject([
+      { status: "ignored", status_reason: "trade_rule_ignored" },
+    ]);
+    expect(proposals).toEqual([]);
   });
 
   it("an ignore rule with no address is refused, so no profile ignores everyone's copy", async () => {
