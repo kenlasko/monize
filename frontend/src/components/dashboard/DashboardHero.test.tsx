@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@/test/render';
 import { useContext } from 'react';
 import { CollapsingTitleContext } from '@/hooks/useCollapsingHeaderTitle';
 import { DashboardHero } from './DashboardHero';
-import { HeroHeadlineMaskContext, HeroPanelActiveContext } from './hero-parts';
+import { HeroPanelActiveContext } from './hero-parts';
 import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { HERO_CYCLE_MS, HERO_PRELOAD_MS } from './useHeroCycle';
 
@@ -36,12 +36,7 @@ vi.mock('./PortfolioHero', () => ({
 
 /** Hoisted: the module mocks above render it. */
 function ActiveProbe() {
-  return (
-    <>
-      <span data-testid="active-probe">{String(useContext(HeroPanelActiveContext))}</span>
-      <span data-testid="mask-probe">{String(useContext(HeroHeadlineMaskContext))}</span>
-    </>
-  );
+  return <span data-testid="active-probe">{String(useContext(HeroPanelActiveContext))}</span>;
 }
 
 function GreetingProbe() {
@@ -70,7 +65,7 @@ describe('DashboardHero', () => {
     prefs.current = undefined;
     timezone.current = undefined;
     uiStyle.current = 'standard';
-    useHeroMaskStore.setState({ maskHeadline: false });
+    useHeroMaskStore.setState({ maskHeadline: false, hidden: false });
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -116,18 +111,22 @@ describe('DashboardHero', () => {
     expect(probeIn('portfolio-hero')).toHaveTextContent('true');
   });
 
-  it('masks both sets\' headlines only when this browser turned masking on, not the account', async () => {
+  it('starts the visit hidden when this browser asks for it, not the account', () => {
     prefs.current = { 'dashboard-hero': { maskHeadline: true } };
     renderHero();
-    await advance(HERO_PRELOAD_MS);
-    expect(screen.getAllByTestId('mask-probe').map((p) => p.textContent)).toEqual(['false', 'false']);
+    expect(useHeroMaskStore.getState().hidden).toBe(false);
   });
 
-  it('hands this browser\'s masking choice to both sets', async () => {
-    useHeroMaskStore.setState({ maskHeadline: true });
+  it('starts the visit hidden when this browser\'s default says so, even after a reveal', () => {
+    useHeroMaskStore.setState({ maskHeadline: true, hidden: false });
     renderHero();
-    await advance(HERO_PRELOAD_MS);
-    expect(screen.getAllByTestId('mask-probe').map((p) => p.textContent)).toEqual(['true', 'true']);
+    expect(useHeroMaskStore.getState().hidden).toBe(true);
+  });
+
+  it('keeps the eye\'s last choice when no default is set', () => {
+    useHeroMaskStore.setState({ maskHeadline: false, hidden: true });
+    renderHero();
+    expect(useHeroMaskStore.getState().hidden).toBe(true);
   });
 
   it('puts the set switcher after the greeting, off the track', () => {
