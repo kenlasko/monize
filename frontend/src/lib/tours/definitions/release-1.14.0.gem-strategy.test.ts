@@ -55,6 +55,7 @@ describe('GEM strategy release tour', () => {
       accountsExist: false,
       securitiesExist: false,
       ownerView: true,
+      ownerSettings: true,
     };
     expect(isTourOfferable(tour, nothing)).toBe(true);
     expect(isTourOfferable(tour, null)).toBe(true);

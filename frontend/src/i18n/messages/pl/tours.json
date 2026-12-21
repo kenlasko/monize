@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Dane odbiorców uzupełnione za Ciebie",
           "body": "**Wyszukiwanie odbiorców** znajduje stronę internetową, adres i numer telefonu odbiorcy, więc nie musisz ich wpisywać. Tutaj je włączasz: wybierz **Skonfiguruj** w sekcji Google Places, wpisz własny klucz API Google Places i włącz **Używaj Google Places do wyszukiwania odbiorców**. Darmowy plan Google pozwala na **1000 wyszukiwań miesięcznie**, a Monize domyślnie zatrzymuje się na tym limicie, więc nie przekraczasz darmowego przydziału. Na wyszukiwania może też odpowiadać dostawca AI, który znajdzie również adres e-mail.",
-          "fallbackBody": "**Wyszukiwanie odbiorców** znajduje stronę internetową, adres i numer telefonu odbiorcy, więc nie musisz ich wpisywać. Włącz je w **Ustawienia > Wyszukiwanie odbiorców** z własnym kluczem API Google Places. Darmowy plan Google pozwala na **1000 wyszukiwań miesięcznie**, a Monize domyślnie zatrzymuje się na tym limicie, więc nie przekraczasz darmowego przydziału. Na wyszukiwania może też odpowiadać dostawca AI, który znajdzie również adres e-mail.",
           "links": {
             "setup": "Skonfiguruj Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Zamknij formularz, aby kontynuować",
-          "body": "Zamknij formularz odbiorcy przyciskiem **Anuluj** lub zapisz odbiorcę, a przewodnik przejdzie dalej. Jeśli Monize zapyta o niezapisane zmiany, wybierz **Odrzuć**, aby wyjść bez zapisywania."
+          "body": "Zamknij formularz odbiorcy przyciskiem **Anuluj** lub zapisz odbiorcę, a przewodnik przejdzie dalej."
         },
         "openCategory": {
           "title": "Kategorie też mają kod",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Zamknij formularz, aby kontynuować",
-          "body": "Zamknij formularz kategorii przyciskiem **Anuluj** lub zapisz kategorię, a przewodnik przejdzie dalej. Jeśli Monize zapyta o niezapisane zmiany, wybierz **Odrzuć**, aby wyjść bez zapisywania."
+          "body": "Zamknij formularz kategorii przyciskiem **Anuluj** lub zapisz kategorię, a przewodnik przejdzie dalej."
         },
         "openTransaction": {
           "title": "Wypróbuj to w transakcji",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Zamknij formularz, aby kontynuować",
-          "body": "Zamknij formularz transakcji przyciskiem **Anuluj** lub zapisz transakcję, a przewodnik przejdzie dalej. Jeśli Monize zapyta o niezapisane zmiany, wybierz **Odrzuć**, aby wyjść bez zapisywania."
+          "body": "Zamknij formularz transakcji przyciskiem **Anuluj** lub zapisz transakcję, a przewodnik przejdzie dalej."
         },
         "quickAdd": {
           "title": "Zapisz transakcję w jednym wierszu",

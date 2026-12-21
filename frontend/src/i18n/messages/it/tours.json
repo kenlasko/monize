@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Compila i dati dei beneficiari al posto tuo",
           "body": "La **Ricerca beneficiari** trova il sito web, l'indirizzo e il numero di telefono di un beneficiario, così non devi scriverli tu. Ecco dove la attivi: scegli **Configura** sotto Google Places, inserisci la tua chiave API di Google Places e attiva **Usa Google Places per la ricerca dei beneficiari**. Il piano gratuito di Google consente **1.000 ricerche al mese**, e Monize si ferma a quel limite per impostazione predefinita, così resti nella quota gratuita. Anche un fornitore di IA può rispondere alle ricerche, e può trovare anche un indirizzo email.",
-          "fallbackBody": "La **Ricerca beneficiari** trova il sito web, l'indirizzo e il numero di telefono di un beneficiario, così non devi scriverli tu. Attivala in **Impostazioni > Ricerca beneficiari** con la tua chiave API di Google Places. Il piano gratuito di Google consente **1.000 ricerche al mese**, e Monize si ferma a quel limite per impostazione predefinita, così resti nella quota gratuita. Anche un fornitore di IA può rispondere alle ricerche, e può trovare anche un indirizzo email.",
           "links": {
             "setup": "Configura Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Chiudi il modulo per continuare",
-          "body": "Chiudi il modulo del beneficiario con **Annulla**, oppure salva il beneficiario, e il tour andrà avanti. Se Monize chiede cosa fare delle modifiche non salvate, scegli **Ignora** per uscire senza salvare."
+          "body": "Chiudi il modulo del beneficiario con **Annulla**, oppure salva il beneficiario, e il tour andrà avanti."
         },
         "openCategory": {
           "title": "Anche le categorie hanno un codice",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Chiudi il modulo per continuare",
-          "body": "Chiudi il modulo della categoria con **Annulla**, oppure salva la categoria, e il tour andrà avanti. Se Monize chiede cosa fare delle modifiche non salvate, scegli **Ignora** per uscire senza salvare."
+          "body": "Chiudi il modulo della categoria con **Annulla**, oppure salva la categoria, e il tour andrà avanti."
         },
         "openTransaction": {
           "title": "Provalo in una transazione",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Chiudi il modulo per continuare",
-          "body": "Chiudi il modulo della transazione con **Annulla**, oppure salvala, e il tour andrà avanti. Se Monize chiede cosa fare delle modifiche non salvate, scegli **Ignora** per uscire senza salvare."
+          "body": "Chiudi il modulo della transazione con **Annulla**, oppure salvala, e il tour andrà avanti."
         },
         "quickAdd": {
           "title": "Registra una transazione in una riga",

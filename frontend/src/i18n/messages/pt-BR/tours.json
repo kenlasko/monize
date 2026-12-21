@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Preencha os dados dos beneficiários para você",
           "body": "A **Busca de favorecidos** encontra o site, o endereço e o telefone de um beneficiário, para você não precisar digitá-los. É aqui que você a ativa: escolha **Configurar** em Google Places, informe sua própria chave da API do Google Places e ative **Usar o Google Places na busca de favorecidos**. O plano gratuito do Google permite **1.000 buscas por mês**, e o Monize para nesse limite por padrão, para você ficar dentro da cota gratuita. Um provedor de IA também pode responder às buscas e ainda encontrar um endereço de e-mail.",
-          "fallbackBody": "A **Busca de favorecidos** encontra o site, o endereço e o telefone de um beneficiário, para você não precisar digitá-los. Ative em **Configurações > Busca de favorecidos** com sua própria chave da API do Google Places. O plano gratuito do Google permite **1.000 buscas por mês**, e o Monize para nesse limite por padrão, para você ficar dentro da cota gratuita. Um provedor de IA também pode responder às buscas e ainda encontrar um endereço de e-mail.",
           "links": {
             "setup": "Configurar o Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário do beneficiário com **Cancelar**, ou salve o beneficiário, e o tour continua. Se o Monize perguntar sobre alterações não salvas, escolha **Descartar** para sair sem salvar."
+          "body": "Feche o formulário do beneficiário com **Cancelar**, ou salve o beneficiário, e o tour continua."
         },
         "openCategory": {
           "title": "As categorias também têm um código",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário da categoria com **Cancelar**, ou salve a categoria, e o tour continua. Se o Monize perguntar sobre alterações não salvas, escolha **Descartar** para sair sem salvar."
+          "body": "Feche o formulário da categoria com **Cancelar**, ou salve a categoria, e o tour continua."
         },
         "openTransaction": {
           "title": "Experimente em uma transação",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário da transação com **Cancelar**, ou salve-a, e o tour continua. Se o Monize perguntar sobre alterações não salvas, escolha **Descartar** para sair sem salvar."
+          "body": "Feche o formulário da transação com **Cancelar**, ou salve-a, e o tour continua."
         },
         "quickAdd": {
           "title": "Registre uma transação em uma linha",

@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Isi detail penerima untuk Anda",
           "body": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Di sinilah Anda mengaktifkannya: pilih **Siapkan** di bawah Google Places, masukkan kunci API Google Places milik Anda, lalu aktifkan **Gunakan Google Places untuk pencarian penerima**. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
-          "fallbackBody": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Aktifkan di **Pengaturan > Pencarian penerima** dengan kunci API Google Places milik Anda. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
           "links": {
             "setup": "Siapkan Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Tutup formulir untuk melanjutkan",
-          "body": "Tutup formulir penerima dengan **Batal**, atau simpan penerimanya, dan tur akan berlanjut. Jika Monize menanyakan perubahan yang belum disimpan, pilih **Buang** untuk keluar tanpa menyimpan."
+          "body": "Tutup formulir penerima dengan **Batal**, atau simpan penerimanya, dan tur akan berlanjut."
         },
         "openCategory": {
           "title": "Kategori juga bisa punya kode",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Tutup formulir untuk melanjutkan",
-          "body": "Tutup formulir kategori dengan **Batal**, atau simpan kategorinya, dan tur akan berlanjut. Jika Monize menanyakan perubahan yang belum disimpan, pilih **Buang** untuk keluar tanpa menyimpan."
+          "body": "Tutup formulir kategori dengan **Batal**, atau simpan kategorinya, dan tur akan berlanjut."
         },
         "openTransaction": {
           "title": "Coba di transaksi",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Tutup formulir untuk melanjutkan",
-          "body": "Tutup formulir transaksi dengan **Batal**, atau simpan transaksinya, dan tur akan berlanjut. Jika Monize menanyakan perubahan yang belum disimpan, pilih **Buang** untuk keluar tanpa menyimpan."
+          "body": "Tutup formulir transaksi dengan **Batal**, atau simpan transaksinya, dan tur akan berlanjut."
         },
         "quickAdd": {
           "title": "Catat transaksi dalam satu baris",

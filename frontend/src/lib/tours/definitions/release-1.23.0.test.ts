@@ -15,6 +15,7 @@ const allMet = {
   accountsExist: true,
   securitiesExist: true,
   ownerView: true,
+  ownerSettings: true,
 };
 const IN_CATEGORY_FORM = ['categoryTax', 'closeCategory'];
 const IN_ACCOUNT_FORM = ['taxAdvantaged', 'closeAccount'];
@@ -118,7 +119,7 @@ describe('1.23 tax reporting tour', () => {
   it('is offered only to the owner', () => {
     expect(tour.requiresData).toBe('ownerView');
     expect(isTourOfferable(tour, allMet)).toBe(true);
-    expect(isTourOfferable(tour, { ...allMet, ownerView: false })).toBe(false);
+    expect(isTourOfferable(tour, { ...allMet, ownerView: false, ownerSettings: false })).toBe(false);
   });
 
   it('has English copy for its title and every step', () => {

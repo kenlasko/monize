@@ -24,7 +24,7 @@ import type { TourDefinition } from '../types';
  * steps inside it carry `fallbackWhenMissing`, so a reader with no account,
  * whose form never opens, gets the same tip as a centered card
  * (`steps.<id>.fallbackBody`). The Payee Lookup section is not drawn in the
- * demo, so that step falls back the same way.
+ * demo, so that step requires `ownerSettings` and is left out there.
  *
  * **Owner-only tips.** Payee Lookup settings, Email Receipts, delivery
  * tracking, Quick Add and Rules are not offered to an acting delegate, and a
@@ -47,18 +47,17 @@ export const GETTING_THE_MOST_TOUR: TourDefinition = {
       anchorId: null,
     },
     {
-      // The section's wrapper is drawn before its settings load, so the step
-      // does not wait on the request; the demo leaves the section out, hence
-      // the short wait and the stand-in card. The section stays usable, so the
-      // reader can turn Google Places on while reading.
+      // The demo leaves the section out, so the step is omitted there
+      // (`ownerSettings`) rather than waited for; everywhere else the engine's
+      // post-navigation wait covers the Settings page's own loading. The
+      // section stays usable, so the reader can switch Google Places on while
+      // reading.
       id: 'payeeLookup',
       route: '/settings',
       anchorId: TOUR_ANCHORS.settingsPayeeLookup,
-      requires: 'ownerView',
+      requires: 'ownerSettings',
       placement: 'auto',
       allowInteraction: true,
-      fallbackWhenMissing: true,
-      anchorTimeoutMs: 4000,
       links: [{ id: 'setup', kind: 'guide', docs: 'googlePlacesKey' }],
     },
     {

@@ -158,7 +158,7 @@ describe('TourHost', () => {
       i18nPrefix: 'intro.gettingTheMost',
       steps: [
         {
-          id: 'abbreviations',
+          id: 'payeeAbbreviations',
           anchorId: null,
           links: [{ id: 'guide', kind: 'guide', docs: 'payeeAbbreviations' }],
         },

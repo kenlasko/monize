@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Remplir les détails des bénéficiaires à votre place",
           "body": "La **Recherche de bénéficiaires** trouve le site web, l'adresse et le numéro de téléphone d'un bénéficiaire, pour que vous n'ayez pas à les saisir. C'est ici que vous l'activez : choisissez **Configurer** sous Google Places, saisissez votre propre clé d'API Google Places et activez **Utiliser Google Places pour la recherche de bénéficiaires**. L'offre gratuite de Google permet **1 000 recherches par mois**, et Monize s'arrête à cette limite par défaut, donc vous restez dans le quota gratuit. Un fournisseur d'IA peut aussi répondre aux recherches, et peut même trouver une adresse e-mail.",
-          "fallbackBody": "La **Recherche de bénéficiaires** trouve le site web, l'adresse et le numéro de téléphone d'un bénéficiaire, pour que vous n'ayez pas à les saisir. Activez-la dans **Paramètres > Recherche de bénéficiaires** avec votre propre clé d'API Google Places. L'offre gratuite de Google permet **1 000 recherches par mois**, et Monize s'arrête à cette limite par défaut, donc vous restez dans le quota gratuit. Un fournisseur d'IA peut aussi répondre aux recherches, et peut même trouver une adresse e-mail.",
           "links": {
             "setup": "Configurer Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Fermez le formulaire pour continuer",
-          "body": "Fermez le formulaire du bénéficiaire avec **Annuler**, ou enregistrez le bénéficiaire, et la visite continuera. Si Monize vous interroge sur des modifications non enregistrées, choisissez **Ignorer** pour quitter sans enregistrer."
+          "body": "Fermez le formulaire du bénéficiaire avec **Annuler**, ou enregistrez le bénéficiaire, et la visite continuera."
         },
         "openCategory": {
           "title": "Les catégories aussi ont un code",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Fermez le formulaire pour continuer",
-          "body": "Fermez le formulaire de la catégorie avec **Annuler**, ou enregistrez la catégorie, et la visite continuera. Si Monize vous interroge sur des modifications non enregistrées, choisissez **Ignorer** pour quitter sans enregistrer."
+          "body": "Fermez le formulaire de la catégorie avec **Annuler**, ou enregistrez la catégorie, et la visite continuera."
         },
         "openTransaction": {
           "title": "Essayez dans une transaction",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Fermez le formulaire pour continuer",
-          "body": "Fermez le formulaire de la transaction avec **Annuler**, ou enregistrez-la, et la visite continuera. Si Monize vous interroge sur des modifications non enregistrées, choisissez **Ignorer** pour quitter sans enregistrer."
+          "body": "Fermez le formulaire de la transaction avec **Annuler**, ou enregistrez-la, et la visite continuera."
         },
         "quickAdd": {
           "title": "Saisir une transaction en une ligne",

@@ -19,6 +19,7 @@ const allMet = {
   accountsExist: true,
   securitiesExist: true,
   ownerView: true,
+  ownerSettings: true,
 };
 const HUB_STEPS = ['tab', 'summary', 'packages', 'unmatched'];
 const FORM_STEPS = ['newTransaction', 'referenceNumber', 'closeForm'];
@@ -107,7 +108,7 @@ describe('1.24 package deliveries tour', () => {
   it('is offered only to the owner', () => {
     expect(tour.requiresData).toBe('ownerView');
     expect(isTourOfferable(tour, allMet)).toBe(true);
-    expect(isTourOfferable(tour, { ...allMet, ownerView: false })).toBe(false);
+    expect(isTourOfferable(tour, { ...allMet, ownerView: false, ownerSettings: false })).toBe(false);
     // An owner with no account still gets the tour, just without the form.
     expect(isTourOfferable(tour, { ...allMet, transactionEntry: false })).toBe(true);
   });

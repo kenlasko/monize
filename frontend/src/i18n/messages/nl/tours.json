@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Laat de gegevens van begunstigden invullen",
           "body": "**Begunstigde opzoeken** zoekt de website, het adres en het telefoonnummer van een begunstigde, zodat u ze niet hoeft te typen. Hier zet u het aan: kies **Instellen** onder Google Places, voer uw eigen Google Places API-sleutel in en zet **Google Places gebruiken voor het opzoeken van begunstigden** aan. Het gratis niveau van Google staat **1.000 zoekopdrachten per maand** toe, en Monize stopt standaard bij die grens, zodat u binnen het gratis tegoed blijft. Ook een AI-provider kan zoekopdrachten beantwoorden en kan daarnaast een e-mailadres vinden.",
-          "fallbackBody": "**Begunstigde opzoeken** zoekt de website, het adres en het telefoonnummer van een begunstigde, zodat u ze niet hoeft te typen. Zet het aan in **Instellingen > Begunstigde opzoeken** met uw eigen Google Places API-sleutel. Het gratis niveau van Google staat **1.000 zoekopdrachten per maand** toe, en Monize stopt standaard bij die grens, zodat u binnen het gratis tegoed blijft. Ook een AI-provider kan zoekopdrachten beantwoorden en kan daarnaast een e-mailadres vinden.",
           "links": {
             "setup": "Google Places instellen"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Sluit het formulier om verder te gaan",
-          "body": "Sluit het formulier van de begunstigde met **Annuleren**, of sla de begunstigde op, en de rondleiding gaat verder. Als Monize vraagt naar niet-opgeslagen wijzigingen, kies dan **Verwerpen** om te sluiten zonder op te slaan."
+          "body": "Sluit het formulier van de begunstigde met **Annuleren**, of sla de begunstigde op, en de rondleiding gaat verder."
         },
         "openCategory": {
           "title": "Ook categorieën krijgen een code",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Sluit het formulier om verder te gaan",
-          "body": "Sluit het formulier van de categorie met **Annuleren**, of sla de categorie op, en de rondleiding gaat verder. Als Monize vraagt naar niet-opgeslagen wijzigingen, kies dan **Verwerpen** om te sluiten zonder op te slaan."
+          "body": "Sluit het formulier van de categorie met **Annuleren**, of sla de categorie op, en de rondleiding gaat verder."
         },
         "openTransaction": {
           "title": "Probeer het in een transactie",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Sluit het formulier om verder te gaan",
-          "body": "Sluit het transactieformulier met **Annuleren**, of sla de transactie op, en de rondleiding gaat verder. Als Monize vraagt naar niet-opgeslagen wijzigingen, kies dan **Verwerpen** om te sluiten zonder op te slaan."
+          "body": "Sluit het transactieformulier met **Annuleren**, of sla de transactie op, en de rondleiding gaat verder."
         },
         "quickAdd": {
           "title": "Een transactie in één regel vastleggen",

@@ -43,6 +43,7 @@ beforeEach(() => {
     transactionEntry: true,
     securitiesExist: true,
     ownerView: true,
+    ownerSettings: true,
   });
   useTourStore.setState({
     active: null,
@@ -105,6 +106,7 @@ describe('TourCatalog', () => {
       transactionEntry: true,
       securitiesExist: false,
       ownerView: true,
+      ownerSettings: true,
     });
     render(<TourCatalog />);
 

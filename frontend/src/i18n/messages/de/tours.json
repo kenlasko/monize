@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Angaben zu Zahlungsempfängern automatisch ergänzen",
           "body": "Die **Zahlungsempfänger-Suche** findet Website, Adresse und Telefonnummer eines Zahlungsempfängers, damit Sie diese nicht eintippen müssen. Hier schalten Sie sie ein: Wählen Sie unter Google Places **Einrichten**, geben Sie Ihren eigenen Google Places API-Schlüssel ein und aktivieren Sie **Google Places für die Zahlungsempfänger-Suche verwenden**. Die kostenlose Stufe von Google erlaubt **1.000 Abfragen pro Monat**, und Monize stoppt standardmäßig an dieser Grenze. So bleiben Sie im kostenlosen Rahmen. Auch ein KI-Anbieter kann Abfragen beantworten und dabei zusätzlich eine E-Mail-Adresse finden.",
-          "fallbackBody": "Die **Zahlungsempfänger-Suche** findet Website, Adresse und Telefonnummer eines Zahlungsempfängers, damit Sie diese nicht eintippen müssen. Schalten Sie sie unter **Einstellungen > Zahlungsempfänger-Suche** mit Ihrem eigenen Google Places API-Schlüssel ein. Die kostenlose Stufe von Google erlaubt **1.000 Abfragen pro Monat**, und Monize stoppt standardmäßig an dieser Grenze. So bleiben Sie im kostenlosen Rahmen. Auch ein KI-Anbieter kann Abfragen beantworten und dabei zusätzlich eine E-Mail-Adresse finden.",
           "links": {
             "setup": "Google Places einrichten"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Formular schließen, um fortzufahren",
-          "body": "Schließen Sie das Formular des Zahlungsempfängers mit **Abbrechen** oder speichern Sie den Zahlungsempfänger, dann geht die Tour weiter. Wenn Monize nach ungespeicherten Änderungen fragt, wählen Sie **Verwerfen**, um ohne Speichern zu schließen."
+          "body": "Schließen Sie das Formular des Zahlungsempfängers mit **Abbrechen** oder speichern Sie den Zahlungsempfänger, dann geht die Tour weiter."
         },
         "openCategory": {
           "title": "Auch Kategorien haben ein Kürzel",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Formular schließen, um fortzufahren",
-          "body": "Schließen Sie das Formular der Kategorie mit **Abbrechen** oder speichern Sie die Kategorie, dann geht die Tour weiter. Wenn Monize nach ungespeicherten Änderungen fragt, wählen Sie **Verwerfen**, um ohne Speichern zu schließen."
+          "body": "Schließen Sie das Formular der Kategorie mit **Abbrechen** oder speichern Sie die Kategorie, dann geht die Tour weiter."
         },
         "openTransaction": {
           "title": "In einer Buchung ausprobieren",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Formular schließen, um fortzufahren",
-          "body": "Schließen Sie das Buchungsformular mit **Abbrechen** oder speichern Sie die Buchung, dann geht die Tour weiter. Wenn Monize nach ungespeicherten Änderungen fragt, wählen Sie **Verwerfen**, um ohne Speichern zu schließen."
+          "body": "Schließen Sie das Buchungsformular mit **Abbrechen** oder speichern Sie die Buchung, dann geht die Tour weiter."
         },
         "quickAdd": {
           "title": "Eine Buchung in einer Zeile erfassen",

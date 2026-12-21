@@ -123,17 +123,25 @@ describe('getting the most out of Monize tour', () => {
     }
   });
 
-  it('still gives a reader with no account, or the demo, those tips as cards', () => {
+  it('still gives a reader with no account the form tips as cards', () => {
     const fallback = tour.steps.filter((s) => s.fallbackWhenMissing).map((s) => s.id);
-    expect(fallback).toEqual(['payeeLookup', 'typedDates', 'dateKeys', 'fasterEntry']);
+    expect(fallback).toEqual(['typedDates', 'dateKeys', 'fasterEntry']);
     for (const id of fallback) {
       const s = step(id);
       // Gated on an account, the step would be omitted instead of falling back.
       expect(s?.requires, id).not.toBe('transactionEntry');
       // The stand-in shows only once the wait is over, so the wait is short.
-      expect(s?.anchorTimeoutMs, id).toBeLessThanOrEqual(4000);
+      expect(s?.anchorTimeoutMs, id).toBeLessThanOrEqual(3000);
       const c = copy[id as keyof typeof copy] as { fallbackBody?: string };
       expect(c.fallbackBody, id).toBeTruthy();
+    }
+  });
+
+  it('does not send the reader to an unsaved-changes prompt the tour would cover', () => {
+    // Cancel closes these forms without asking, and the prompt would open under
+    // the tour's overlay; the close steps must not promise it.
+    for (const id of ['closePayee', 'closeCategory', 'closeTransaction'] as const) {
+      expect(copy[id].body, id).not.toMatch(/Discard|unsaved/i);
     }
   });
 
@@ -185,12 +193,15 @@ describe('getting the most out of Monize tour', () => {
       'quickAdd',
       'rules',
     ]);
-    // The transaction form needs an account; everything else here is owner-only.
-    const needsAccount = ['openTransaction', 'closeTransaction'];
+    // The transaction form needs an account, and the Payee Lookup section is
+    // drawn for the owner outside the demo; everything else here is owner-only.
+    const expected: Record<string, string> = {
+      payeeLookup: 'ownerSettings',
+      openTransaction: 'transactionEntry',
+      closeTransaction: 'transactionEntry',
+    };
     for (const id of gated) {
-      expect(step(id)?.requires, id).toBe(
-        needsAccount.includes(id) ? 'transactionEntry' : 'ownerView',
-      );
+      expect(step(id)?.requires, id).toBe(expected[id] ?? 'ownerView');
     }
     // Open to delegates, so it must not promise the owner-only deleted record.
     expect(copy.undo.body).not.toMatch(/delete/i);

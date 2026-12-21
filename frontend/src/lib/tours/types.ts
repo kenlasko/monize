@@ -52,12 +52,17 @@ export type TourPlacement = 'top' | 'bottom' | 'left' | 'right' | 'auto';
  *   (the header hides the one and the inbox's layout redirects away from the
  *   other), so a step pointing at either has nothing to show a delegate.
  *   Answered from the session, never from the network, so it cannot fail.
+ * - `ownerSettings` `ownerView`, and not the demo: the Settings sections the
+ *   demo leaves out (Payee Lookup among them) are drawn. Its own requirement
+ *   because a step takes one; answered from the session and the demo store,
+ *   so it cannot fail either.
  */
 export type TourRequirement =
   | 'transactionEntry'
   | 'securitiesExist'
   | 'accountsExist'
-  | 'ownerView';
+  | 'ownerView'
+  | 'ownerSettings';
 
 /**
  * A link shown on a step's card, below its body. Its label is the i18n leaf

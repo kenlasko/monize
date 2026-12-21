@@ -106,6 +106,8 @@ The header's link arrays and the per-route Heroicon map are declared side by sid
 
 `routeMatch: '/accounts/'` names an id the tour never knew, so the engine cannot navigate there: pushing the step's `route` can never satisfy the prefix, and the step sits in its `navigating` phase behind an overlay that renders nothing -- the tour disappearing mid-run. `isStepReachable` (`lib/tours/navigation.ts`) is the one test, and both doors use it: Back walks past such a step once the user has left that route, and `TourHost` skips it rather than hanging when the user arrives any other way (they skipped the step that asks them to open the page). The step's own `route` satisfying the prefix is the ordinary case and stays navigable ('/reports?category=insights' for '/reports').
 
+Back from inside an open form never leaves the page. The step that opened the form is not replayable while the form is on screen, so Back used to walk past it onto a step on another route and push that route with a `pushHistory` modal still mounted; the modal's unmount calls `history.back()`, undoing the push, and the engine waits for a route it never reaches. `backTargetIndex` therefore stops at the first step on another route while the current step is a `skipOnBack` step whose anchor is mounted, and offers no Back when nothing on the page comes before it (`navigation.test.ts`, "from inside an open form").
+
 A step gated by `requires` is the omit effect's to remove: the engine neither navigates to it nor skips it as unreachable while its requirement is unmet or still resolving, or the two race and a deliberate omission is reported as a degraded tour.
 
 ## A step inside a dropdown asks the engine to hold it open

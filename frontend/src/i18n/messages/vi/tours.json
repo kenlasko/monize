@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Tự điền thông tin người nhận",
           "body": "**Tra cứu người nhận** tìm trang web, địa chỉ và số điện thoại của người nhận, nên bạn không cần tự nhập. Đây là nơi bật tính năng này: chọn **Thiết lập** bên dưới Google Places, nhập khóa Google Places API của riêng bạn, rồi bật **Dùng Google Places để tra cứu người nhận**. Gói miễn phí của Google cho phép **1.000 lượt tra cứu mỗi tháng**, và theo mặc định Monize dừng ở giới hạn đó, nên bạn luôn nằm trong mức miễn phí. Một nhà cung cấp AI cũng có thể trả lời tra cứu, và còn có thể tìm địa chỉ email.",
-          "fallbackBody": "**Tra cứu người nhận** tìm trang web, địa chỉ và số điện thoại của người nhận, nên bạn không cần tự nhập. Bật tính năng này trong **Cài đặt > Tra cứu người nhận** bằng khóa Google Places API của riêng bạn. Gói miễn phí của Google cho phép **1.000 lượt tra cứu mỗi tháng**, và theo mặc định Monize dừng ở giới hạn đó, nên bạn luôn nằm trong mức miễn phí. Một nhà cung cấp AI cũng có thể trả lời tra cứu, và còn có thể tìm địa chỉ email.",
           "links": {
             "setup": "Thiết lập Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Đóng biểu mẫu để tiếp tục",
-          "body": "Đóng biểu mẫu người nhận bằng **Hủy**, hoặc lưu người nhận, và tour sẽ tiếp tục. Nếu Monize hỏi về các thay đổi chưa lưu, hãy chọn **Hủy bỏ** để rời đi mà không lưu."
+          "body": "Đóng biểu mẫu người nhận bằng **Hủy**, hoặc lưu người nhận, và tour sẽ tiếp tục."
         },
         "openCategory": {
           "title": "Danh mục cũng có mã",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Đóng biểu mẫu để tiếp tục",
-          "body": "Đóng biểu mẫu danh mục bằng **Hủy**, hoặc lưu danh mục, và tour sẽ tiếp tục. Nếu Monize hỏi về các thay đổi chưa lưu, hãy chọn **Hủy bỏ** để rời đi mà không lưu."
+          "body": "Đóng biểu mẫu danh mục bằng **Hủy**, hoặc lưu danh mục, và tour sẽ tiếp tục."
         },
         "openTransaction": {
           "title": "Thử trong một giao dịch",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Đóng biểu mẫu để tiếp tục",
-          "body": "Đóng biểu mẫu giao dịch bằng **Hủy**, hoặc lưu giao dịch, và tour sẽ tiếp tục. Nếu Monize hỏi về các thay đổi chưa lưu, hãy chọn **Hủy bỏ** để rời đi mà không lưu."
+          "body": "Đóng biểu mẫu giao dịch bằng **Hủy**, hoặc lưu giao dịch, và tour sẽ tiếp tục."
         },
         "quickAdd": {
           "title": "Ghi giao dịch trong một dòng",

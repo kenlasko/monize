@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Alacaklı bilgileri sizin için doldurulsun",
           "body": "**Alacaklı arama**, bir alacaklının web sitesini, adresini ve telefon numarasını bulur, böylece bunları siz yazmazsınız. Onu burada açarsınız: Google Places altında **Kur** seçeneğini seçin, kendi Google Places API anahtarınızı girin ve **Alacaklı aramasında Google Places kullan** seçeneğini açın. Google'ın ücretsiz katmanı **ayda 1.000 aramaya** izin verir ve Monize varsayılan olarak bu sınırda durur, böylece ücretsiz kotanın içinde kalırsınız. Aramaları bir yapay zeka sağlayıcısı da yanıtlayabilir ve e-posta adresi de bulabilir.",
-          "fallbackBody": "**Alacaklı arama**, bir alacaklının web sitesini, adresini ve telefon numarasını bulur, böylece bunları siz yazmazsınız. Kendi Google Places API anahtarınızla **Ayarlar > Alacaklı arama** bölümünden açın. Google'ın ücretsiz katmanı **ayda 1.000 aramaya** izin verir ve Monize varsayılan olarak bu sınırda durur, böylece ücretsiz kotanın içinde kalırsınız. Aramaları bir yapay zeka sağlayıcısı da yanıtlayabilir ve e-posta adresi de bulabilir.",
           "links": {
             "setup": "Google Places'i kurun"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Devam etmek için formu kapatın",
-          "body": "Alacaklı formunu **İptal** ile kapatın veya alacaklıyı kaydedin, tur devam eder. Monize kaydedilmemiş değişiklikleri sorarsa, kaydetmeden çıkmak için **Vazgeç** seçeneğini seçin."
+          "body": "Alacaklı formunu **İptal** ile kapatın veya alacaklıyı kaydedin, tur devam eder."
         },
         "openCategory": {
           "title": "Kategoriler de kod alır",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Devam etmek için formu kapatın",
-          "body": "Kategori formunu **İptal** ile kapatın veya kategoriyi kaydedin, tur devam eder. Monize kaydedilmemiş değişiklikleri sorarsa, kaydetmeden çıkmak için **Vazgeç** seçeneğini seçin."
+          "body": "Kategori formunu **İptal** ile kapatın veya kategoriyi kaydedin, tur devam eder."
         },
         "openTransaction": {
           "title": "Bir işlemde deneyin",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Devam etmek için formu kapatın",
-          "body": "İşlem formunu **İptal** ile kapatın veya işlemi kaydedin, tur devam eder. Monize kaydedilmemiş değişiklikleri sorarsa, kaydetmeden çıkmak için **Vazgeç** seçeneğini seçin."
+          "body": "İşlem formunu **İptal** ile kapatın veya işlemi kaydedin, tur devam eder."
         },
         "quickAdd": {
           "title": "Bir işlemi tek satırda kaydedin",

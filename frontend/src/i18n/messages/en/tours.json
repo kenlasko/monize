@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Fill in payee details for you",
           "body": "**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. This is where you turn it on: choose **Set up** under Google Places, enter your own Google Places API key, and switch on **Use Google Places for payee lookups**. Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.",
-          "fallbackBody": "**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. Turn it on in **Settings > Payee Lookup** with your own Google Places API key: Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.",
           "links": {
             "setup": "Set up Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Close the form to continue",
-          "body": "Close the payee form with **Cancel**, or save the payee, and the tour will move on. If Monize asks about unsaved changes, choose **Discard** to leave without saving."
+          "body": "Close the payee form with **Cancel**, or save the payee, and the tour will move on."
         },
         "openCategory": {
           "title": "Categories take a code too",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Close the form to continue",
-          "body": "Close the category form with **Cancel**, or save the category, and the tour will move on. If Monize asks about unsaved changes, choose **Discard** to leave without saving."
+          "body": "Close the category form with **Cancel**, or save the category, and the tour will move on."
         },
         "openTransaction": {
           "title": "Try it in a transaction",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Close the form to continue",
-          "body": "Close the transaction form with **Cancel**, or save it, and the tour will move on. If Monize asks about unsaved changes, choose **Discard** to leave without saving."
+          "body": "Close the transaction form with **Cancel**, or save it, and the tour will move on."
         },
         "quickAdd": {
           "title": "Record a transaction in one line",

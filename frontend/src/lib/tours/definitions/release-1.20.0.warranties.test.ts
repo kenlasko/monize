@@ -145,8 +145,8 @@ describe('warranties release tour', () => {
   it('is owner-only: a delegate sees no Add, no Import and no Warranties line', () => {
     expect(tour.requiresData).toBe('ownerView');
     const base = { transactionEntry: true, accountsExist: true, securitiesExist: true };
-    expect(isTourOfferable(tour, { ...base, ownerView: true })).toBe(true);
-    expect(isTourOfferable(tour, { ...base, ownerView: false })).toBe(false);
+    expect(isTourOfferable(tour, { ...base, ownerView: true, ownerSettings: true })).toBe(true);
+    expect(isTourOfferable(tour, { ...base, ownerView: false, ownerSettings: false })).toBe(false);
   });
 });
 

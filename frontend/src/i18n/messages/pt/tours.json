@@ -143,7 +143,6 @@
         "payeeLookup": {
           "title": "Preencha os dados dos beneficiários por si",
           "body": "A **Pesquisa de beneficiários** encontra o site, a morada e o número de telefone de um beneficiário, para não ter de os escrever. É aqui que a ativa: escolha **Configurar** em Google Places, introduza a sua própria chave da API do Google Places e ative **Usar o Google Places na pesquisa de beneficiários**. O nível gratuito da Google permite **1000 pesquisas por mês**, e o Monize para nesse limite por predefinição, para se manter dentro da quota gratuita. Um fornecedor de IA também pode responder às pesquisas e pode ainda encontrar um endereço de e-mail.",
-          "fallbackBody": "A **Pesquisa de beneficiários** encontra o site, a morada e o número de telefone de um beneficiário, para não ter de os escrever. Ative-a em **Definições > Pesquisa de beneficiários** com a sua própria chave da API do Google Places. O nível gratuito da Google permite **1000 pesquisas por mês**, e o Monize para nesse limite por predefinição, para se manter dentro da quota gratuita. Um fornecedor de IA também pode responder às pesquisas e pode ainda encontrar um endereço de e-mail.",
           "links": {
             "setup": "Configurar o Google Places"
           }
@@ -169,7 +168,7 @@
         },
         "closePayee": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário do beneficiário com **Cancelar**, ou guarde o beneficiário, e a visita guiada avança. Se o Monize perguntar sobre alterações não guardadas, escolha **Descartar** para sair sem guardar."
+          "body": "Feche o formulário do beneficiário com **Cancelar**, ou guarde o beneficiário, e a visita guiada avança."
         },
         "openCategory": {
           "title": "As categorias também levam um código",
@@ -181,7 +180,7 @@
         },
         "closeCategory": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário da categoria com **Cancelar**, ou guarde a categoria, e a visita guiada avança. Se o Monize perguntar sobre alterações não guardadas, escolha **Descartar** para sair sem guardar."
+          "body": "Feche o formulário da categoria com **Cancelar**, ou guarde a categoria, e a visita guiada avança."
         },
         "openTransaction": {
           "title": "Experimente numa transação",
@@ -207,7 +206,7 @@
         },
         "closeTransaction": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário da transação com **Cancelar**, ou guarde-a, e a visita guiada avança. Se o Monize perguntar sobre alterações não guardadas, escolha **Descartar** para sair sem guardar."
+          "body": "Feche o formulário da transação com **Cancelar**, ou guarde-a, e a visita guiada avança."
         },
         "quickAdd": {
           "title": "Registe uma transação numa linha",
