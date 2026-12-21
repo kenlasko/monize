@@ -20,6 +20,8 @@ import {
 } from '@/lib/tours/requirements';
 import { useTourAnchor } from '@/hooks/useTourAnchor';
 import { useAnchorRect } from '@/hooks/useAnchorRect';
+import { SCROLL_SETTLE_MS } from '@/hooks/useHighlightTarget';
+import { holdScrollWhileSettling } from '@/lib/scroll-settle';
 import { TourSpotlight } from './TourSpotlight';
 import { TourTooltip } from './TourTooltip';
 
@@ -223,15 +225,26 @@ export function TourHost() {
     } else skip();
   }, [active, showingOutro, anchorStatus, setPhase, skip]);
 
-  // Scroll the anchor into view once it is active.
+  // Scroll the anchor into view once it is active, and keep it centered while
+  // the page settles. The anchor can be on the page before the content above
+  // it: on Settings the Payee Lookup wrapper exists while that section, Connected
+  // Apps and the trusted devices are still loading, and their arrival pushed the
+  // anchor back off screen after a single scroll (#3188). The hold gives way to
+  // the reader's own scroll, tap or key, and ends with the step.
+  const scrollStepIndex =
+    active && active.phase === 'active' ? active.stepIndex : null;
   useEffect(() => {
-    if (!active || active.phase !== 'active' || !anchorElement) return;
-    anchorElement.scrollIntoView({
-      block: 'center',
-      inline: 'nearest',
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    });
-  }, [active, anchorElement, reducedMotion]);
+    if (scrollStepIndex === null || !anchorElement) return;
+    return holdScrollWhileSettling(() => {
+      if (!anchorElement.isConnected) return true;
+      anchorElement.scrollIntoView({
+        block: 'center',
+        inline: 'nearest',
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+      return false;
+    }, SCROLL_SETTLE_MS).stop;
+  }, [scrollStepIndex, anchorElement, reducedMotion]);
 
   // Interactive advancement: click on the anchor.
   useEffect(() => {

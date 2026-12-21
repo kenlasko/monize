@@ -151,6 +151,56 @@ describe('TourHost', () => {
     expect(saveProgress).toHaveBeenCalledWith('test/with-docs', 'completed');
   });
 
+  describe('scrolling to the anchor', () => {
+    let resize: (() => void) | null = null;
+
+    beforeEach(() => {
+      resize = null;
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(cb: () => void) { resize = cb; }
+        observe() {}
+        disconnect() { resize = null; }
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    // #3188: the Settings page draws its Payee Lookup anchor before the
+    // sections above it finish loading, so a single scroll left the reader
+    // short of it. The step keeps the anchor centered while the page grows.
+    it('scrolls again as the page grows under the step, until the reader takes over', async () => {
+      const target = document.createElement('div');
+      target.setAttribute('data-tour-id', TOUR_ANCHORS.settingsPayeeLookup);
+      document.body.appendChild(target);
+      const scroll = vi.fn();
+      target.scrollIntoView = scroll;
+      const ANCHORED: TourDefinition = {
+        id: 'test/anchored',
+        area: 'intro',
+        i18nPrefix: 'intro.basics',
+        steps: [
+          { id: 'welcome', route: '/', anchorId: TOUR_ANCHORS.settingsPayeeLookup },
+          { id: 'finish', route: '/', anchorId: null },
+        ],
+      };
+
+      await mountHost();
+      await start(ANCHORED);
+      await waitFor(() => expect(scroll).toHaveBeenCalled());
+      const first = scroll.mock.calls.length;
+      expect(scroll).toHaveBeenLastCalledWith(
+        expect.objectContaining({ block: 'center' }),
+      );
+
+      act(() => resize?.());
+      expect(scroll.mock.calls.length).toBe(first + 1);
+
+      window.dispatchEvent(new Event('wheel'));
+      expect(resize).toBeNull();
+    });
+  });
+
   describe('step links', () => {
     const WITH_LINKS: TourDefinition = {
       id: 'test/with-links',
