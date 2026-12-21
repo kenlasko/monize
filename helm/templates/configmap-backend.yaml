@@ -35,13 +35,16 @@ data:
   # Auth
   LOCAL_AUTH_ENABLED: {{ .Values.backend.auth.LOCAL_AUTH_ENABLED | quote }}
   REGISTRATION_ENABLED: {{ .Values.backend.auth.REGISTRATION_ENABLED | quote }}
-  {{- if or .Values.backend.oidc.OIDC_ISSUER_URL .Values.backend.oidc.OIDC_CALLBACK_URL }}
+  {{- if or .Values.backend.oidc.OIDC_ISSUER_URL .Values.backend.oidc.OIDC_CALLBACK_URL .Values.backend.oidc.OIDC_PROVIDER_NAME }}
   # OIDC
   {{- if .Values.backend.oidc.OIDC_ISSUER_URL }}
   OIDC_ISSUER_URL: {{ .Values.backend.oidc.OIDC_ISSUER_URL | quote }}
   {{- end }}
   {{- if .Values.backend.oidc.OIDC_CALLBACK_URL }}
   OIDC_CALLBACK_URL: {{ .Values.backend.oidc.OIDC_CALLBACK_URL | quote }}
+  {{- end }}
+  {{- if .Values.backend.oidc.OIDC_PROVIDER_NAME }}
+  OIDC_PROVIDER_NAME: {{ .Values.backend.oidc.OIDC_PROVIDER_NAME | quote }}
   {{- end }}
   {{- end }}
   # Microsoft Money (.mny) import

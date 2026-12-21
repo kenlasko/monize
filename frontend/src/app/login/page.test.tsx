@@ -195,6 +195,37 @@ describe('LoginPage', () => {
     });
   });
 
+  it('names the identity provider on the SSO button when OIDC_PROVIDER_NAME is set', async () => {
+    (authApi.getAuthMethods as ReturnType<typeof vi.fn>).mockResolvedValue({
+      local: true,
+      oidc: true,
+      oidcProviderName: 'Pocket-ID',
+      registration: true,
+      smtp: false,
+      force2fa: false, demo: false,
+    });
+
+    render(<LoginPage />);
+
+    expect(await screen.findByRole('button', { name: /sign in with pocket-id/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /sign in with sso/i })).not.toBeInTheDocument();
+  });
+
+  it('names the identity provider on the SSO-only screen', async () => {
+    (authApi.getAuthMethods as ReturnType<typeof vi.fn>).mockResolvedValue({
+      local: false,
+      oidc: true,
+      oidcProviderName: 'Pocket-ID',
+      registration: false,
+      smtp: false,
+      force2fa: false, demo: false,
+    });
+
+    render(<LoginPage />);
+
+    expect(await screen.findByRole('button', { name: /sign in with pocket-id/i })).toBeInTheDocument();
+  });
+
   it('shows forgot password link when SMTP is enabled', async () => {
     (authApi.getAuthMethods as ReturnType<typeof vi.fn>).mockResolvedValue({
       local: true,

@@ -4,6 +4,8 @@ import { LoginCredentials, RegisterData, AuthResponse, TwoFactorSetupResponse, B
 export interface AuthMethods {
   local: boolean;
   oidc: boolean;
+  /** OIDC_PROVIDER_NAME: names the SSO buttons ("Sign in with Pocket-ID"); null keeps "SSO". */
+  oidcProviderName?: string | null;
   registration: boolean;
   smtp: boolean;
   force2fa: boolean;

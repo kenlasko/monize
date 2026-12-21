@@ -228,6 +228,10 @@ export default function LoginPage() {
     );
   }
 
+  const ssoLabel = authMethods.oidcProviderName
+    ? t('signIn.ssoButtonNamed', { provider: authMethods.oidcProviderName })
+    : t('signIn.ssoButton');
+
   // If only OIDC is available, auto-redirect to OIDC
   if (!authMethods.local && authMethods.oidc) {
     return (
@@ -260,7 +264,7 @@ export default function LoginPage() {
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            {t('signIn.ssoButton')}
+            {ssoLabel}
           </Button>
         </div>
       </AuthShell>
@@ -437,7 +441,7 @@ export default function LoginPage() {
                       <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                       <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                     </svg>
-                    {t('signIn.ssoButton')}
+                    {ssoLabel}
                   </Button>
                 </>
               )}

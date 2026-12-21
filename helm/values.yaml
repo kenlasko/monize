@@ -355,6 +355,9 @@ backend:
   oidc:
     OIDC_ISSUER_URL: ""
     OIDC_CALLBACK_URL: ""
+    # Names the provider on the SSO buttons ("Pocket-ID" shows "Sign in with
+    # Pocket-ID"); empty keeps "Sign in with SSO".
+    OIDC_PROVIDER_NAME: ""
 
   # -- SMTP / email settings
   # NOTE: SMTP_USER and SMTP_PASSWORD must be provided via a Secret.
