@@ -16,6 +16,8 @@ const logger = createLogger('EmployeeOptionAccounts');
 export function useEmployeeOptionAccounts(): {
   brokerageAccounts: Account[];
   fundingAccounts: Account[];
+  /** Every account, to resolve a brokerage's linked cash account. */
+  allAccounts: Account[];
   loaded: boolean;
 } {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -50,6 +52,7 @@ export function useEmployeeOptionAccounts(): {
             a.accountType !== 'CRYPTO',
         )
         .sort((a, b) => a.name.localeCompare(b.name)),
+      allAccounts: all,
       loaded: accounts !== null,
     };
   }, [accounts]);

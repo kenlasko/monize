@@ -264,7 +264,7 @@ export function EmployeeOptionGrantForm({
           <Input
             label={t('grantForm.symbol')}
             value={symbol}
-            maxLength={40}
+            maxLength={20}
             onChange={(e) => setSymbol(e.target.value)}
           />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('grantForm.symbolHint')}</p>

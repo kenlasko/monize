@@ -500,12 +500,12 @@ test("employee-option-grant-form", async () => {
   await chooseIconSelectOption(dialog.getByLabel("Account", { exact: true }), {
     value: await usBrokerageId(),
   });
-  await dialog.getByLabel("Name", { exact: true }).fill("2027 option grant");
+  // The demo user's dates are YYYY-MM-DD. Dated 1 March of this year, so the
+  // preview lists a schedule still to come, and named for that year.
+  const year = new Date().getFullYear();
+  await dialog.getByLabel("Name", { exact: true }).fill(`${year} option grant`);
   await dialog.getByRole("textbox", { name: "Company stock" }).click();
   await page.getByText("MSFT - ", { exact: false }).first().click();
-  // The demo user's dates are YYYY-MM-DD. Dated 1 March of this year, so the
-  // preview lists a schedule still to come.
-  const year = new Date().getFullYear();
   await dialog.getByLabel("Grant date").fill(`${year}-03-01`);
   await dialog.getByLabel("Grant date").press("Tab");
   await dialog.getByLabel("Expiration date").fill(`${year + 10}-03-01`);
@@ -522,7 +522,8 @@ test("employee-option-grant-form", async () => {
 
 test("employee-option-exercise-form", async () => {
   const panel = await employeeOptionsPanel();
-  await panel.getByRole("button", { name: "Exercise", exact: true }).first().click();
+  // Each grant's Exercise button is named for its grant.
+  await panel.getByRole("button", { name: /^Exercise / }).first().click();
   const dialog = page.getByRole("dialog", {
     name: "Exercise employee options",
   });

@@ -258,6 +258,10 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   // The securities an option's underlying is picked from; fetched only once
   // the type is an option, so a stock's form asks for nothing extra.
   const [optionSecurities, setOptionSecurities] = useState<Security[]>([]);
+  // A failed read is not an empty list: kept with the attempt it answered, so
+  // a retry is loading again until it answers.
+  const [optionSecuritiesAttempt, setOptionSecuritiesAttempt] = useState(0);
+  const [optionSecuritiesFailedAttempt, setOptionSecuritiesFailedAttempt] = useState<number | null>(null);
   const optionType = isOptionSecurityType(useWatch({ control, name: 'securityType' }));
   useEffect(() => {
     if (!optionType) return;
@@ -267,11 +271,16 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       .then((list) => {
         if (!cancelled) setOptionSecurities(list);
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (cancelled) return;
+        logger.error('Failed to load the securities an option can be on:', error);
+        setOptionSecuritiesFailedAttempt(optionSecuritiesAttempt);
+      });
     return () => {
       cancelled = true;
     };
-  }, [optionType]);
+  }, [optionType, optionSecuritiesAttempt]);
+  const optionSecuritiesFailed = optionSecuritiesFailedAttempt === optionSecuritiesAttempt;
 
   // Set when a crypto lookup came back without a currency; see applyLookupResult.
   const [currencyNotReported, setCurrencyNotReported] = useState(false);
@@ -903,6 +912,9 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         setValue={setValue}
         securities={optionSecurities}
         securityId={security?.id}
+        onRetrySecurities={
+          optionSecuritiesFailed ? () => setOptionSecuritiesAttempt((n) => n + 1) : undefined
+        }
         errors={{
           underlyingSecurityId: errors.underlyingSecurityId?.message,
           strikePrice: errors.strikePrice?.message,

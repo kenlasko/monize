@@ -700,16 +700,21 @@ function InvestmentTransactionFormFields({
   // For BUY/SELL with a funding account override, or for dividend/interest/
   // capital gain with a destination override, that's the chosen account;
   // otherwise it's the brokerage's linked investment cash account.
+  // An exercise or assignment posts its cash on the stock row, so from its
+  // funding account or else the settlement account's linked cash.
   const cashAccount = useMemo(() => {
+    const stockLeg = isOptionStockLegAction(watchedAction);
     if (
       (actionIn(watchedAction, fundingAccountActions) ||
-        actionIn(watchedAction, cashDestinationActions)) &&
+        actionIn(watchedAction, cashDestinationActions) ||
+        stockLeg) &&
       watchedFundingAccountId
     ) {
       return allAccountsSource.find((a) => a.id === watchedFundingAccountId) ?? null;
     }
-    if (watchedAccountId) {
-      const brokerage = allAccountsSource.find((a) => a.id === watchedAccountId);
+    const brokerageId = stockLeg ? watchedSettlementAccountId || watchedAccountId : watchedAccountId;
+    if (brokerageId) {
+      const brokerage = allAccountsSource.find((a) => a.id === brokerageId);
       if (brokerage?.linkedAccountId) {
         return (
           allAccountsSource.find((a) => a.id === brokerage.linkedAccountId) ?? null
@@ -718,7 +723,7 @@ function InvestmentTransactionFormFields({
       return brokerage ?? null;
     }
     return null;
-  }, [watchedAccountId, watchedFundingAccountId, watchedAction, allAccountsSource]);
+  }, [watchedAccountId, watchedFundingAccountId, watchedSettlementAccountId, watchedAction, allAccountsSource]);
 
   const cashCurrency = cashAccount?.currencyCode ?? accountCurrency;
 
@@ -755,7 +760,13 @@ function InvestmentTransactionFormFields({
     strike: optionSecurity?.strikePrice,
     commission: watchedCommission,
   });
-  const underlyingSymbol = securities.find((x) => x.id === optionSecurity?.underlyingSecurityId)?.symbol ?? null;
+  const underlyingSecurity = securities.find((x) => x.id === optionSecurity?.underlyingSecurityId);
+  const underlyingSymbol = underlyingSecurity?.symbol ?? null;
+  // The currency the cash side is figured in: an exercise's stock row trades
+  // the underlying at the strike, so its own currency; every other action the
+  // security's.
+  const settlementCurrency =
+    isStockLegAction && underlyingSecurity ? underlyingSecurity.currencyCode : transactionCurrency;
   const bondKindNow = bondSeriesKind(watchedAction);
   const storedBondKind = transaction ? bondSeriesKind(transaction.action) : null;
   // The edited row's own series counts only while the form is still on the row's
@@ -873,10 +884,10 @@ function InvestmentTransactionFormFields({
   const cashCurrencySymbol = getCurrencySymbol(cashCurrency);
 
   const needsConversion =
-    actionIn(watchedAction, cashPostingActions) &&
-    !!transactionCurrency &&
+    (actionIn(watchedAction, cashPostingActions) || isStockLegAction) &&
+    !!settlementCurrency &&
     !!cashCurrency &&
-    transactionCurrency !== cashCurrency;
+    settlementCurrency !== cashCurrency;
 
   // Notify the parent so it can resize the modal to fit the conversion section
   useEffect(() => {
@@ -912,6 +923,47 @@ function InvestmentTransactionFormFields({
     watchedAccruedInterest,
   ]);
 
+  // Editing an exercise or assignment: the settlement account, the cash side
+  // and the commission live on the stock row it wrote, so they load from it. The
+  // form cannot be saved until they have, or an unedited save would send the
+  // defaults and move the stock.
+  const needsStockLeg =
+    !!transaction && isOptionStockLegAction(transaction.action) && !!transaction.linkedTransactionId;
+  const [stockLegRead, setStockLegRead] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  // The rate the stock row posted its cash at, which an edit keeps until the
+  // pair or the date changes. The option row itself carries no conversion.
+  const [stockLegRate, setStockLegRate] = useState<number | null>(null);
+  useEffect(() => {
+    if (!needsStockLeg || !transaction?.linkedTransactionId) return;
+    let cancelled = false;
+    investmentsApi
+      .getTransaction(transaction.linkedTransactionId)
+      .then((leg) => {
+        if (cancelled) return;
+        setValue('settlementAccountId', leg.accountId);
+        setValue('fundingAccountId', leg.fundingAccountId || '');
+        const stockCommission = Number(leg.commission);
+        if (Number.isFinite(stockCommission) && stockCommission !== 0) {
+          setValue('commission', stockCommission);
+        }
+        const legRate = leg.exchangeRate === null || leg.exchangeRate === undefined ? null : Number(leg.exchangeRate);
+        if (legRate !== null && Number.isFinite(legRate) && legRate > 0 && legRate !== 1) {
+          setValue('exchangeRate', legRate, { shouldDirty: false });
+          setStockLegRate(legRate);
+        }
+        setStockLegRead('loaded');
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setStockLegRead('failed');
+        logger.error('Failed to load the stock row of an option exercise:', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsStockLeg, transaction?.linkedTransactionId, setValue]);
+  const awaitingStockLeg = needsStockLeg && stockLegRead !== 'loaded';
+
   // Set when the person types the rate (or the converted total it derives
   // from). A typed rate survives a pair or date change; a prefilled one does
   // not, because it answered a different question.
@@ -921,8 +973,9 @@ function InvestmentTransactionFormFields({
   // can ask; then the pair-and-day key the stored rate belongs to, or `null`
   // once it has been left (a different pair or day asks again).
   const keptRateKeyRef = useRef<string | null | undefined>(undefined);
-  const hasStoredRate =
-    !!transaction && !!transaction.exchangeRate && transaction.exchangeRate !== 1;
+  const hasStoredRate = needsStockLeg
+    ? stockLegRate !== null
+    : !!transaction && !!transaction.exchangeRate && transaction.exchangeRate !== 1;
 
   // When the currencies match there is nothing to convert: keep the rate at 1
   // so the backend falls back cleanly.
@@ -949,9 +1002,11 @@ function InvestmentTransactionFormFields({
   // than falling back to the latest rate.
   useEffect(() => {
     if (!securitiesLoaded || !needsConversion) return;
+    // An edited exercise's rate is on its stock row: wait for it.
+    if (awaitingStockLeg) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(watchedTransactionDate)) return;
     if (rateEditedRef.current) return;
-    const rateKey = `${transactionCurrency}->${cashCurrency}@${watchedTransactionDate}`;
+    const rateKey = `${settlementCurrency}->${cashCurrency}@${watchedTransactionDate}`;
     if (keptRateKeyRef.current === undefined) {
       keptRateKeyRef.current = hasStoredRate ? rateKey : null;
     }
@@ -962,7 +1017,7 @@ function InvestmentTransactionFormFields({
     // while the new one is in flight.
     setValue('exchangeRate', 0, { shouldDirty: false });
     exchangeRatesApi
-      .getRateForDate(transactionCurrency, cashCurrency, watchedTransactionDate)
+      .getRateForDate(settlementCurrency, cashCurrency, watchedTransactionDate)
       .then((rate) => {
         if (cancelled || rateEditedRef.current) return;
         if (rate && rate > 0) {
@@ -981,12 +1036,22 @@ function InvestmentTransactionFormFields({
   }, [
     securitiesLoaded,
     needsConversion,
-    transactionCurrency,
+    awaitingStockLeg,
+    settlementCurrency,
     cashCurrency,
     watchedTransactionDate,
     hasStoredRate,
     setValue,
   ]);
+
+  // What the cash side comes to in the settlement currency: an exercise's is the
+  // stock row's (the strike times the units, with the commission), unknown while
+  // the strike or the right is.
+  const conversionBase = isStockLegAction
+    ? stockLegSummary.cash === null
+      ? null
+      : Math.abs(stockLegSummary.cash)
+    : totalAmount;
 
   /**
    * The cash movement this trade will post, or `null` when the currencies differ
@@ -1001,11 +1066,12 @@ function InvestmentTransactionFormFields({
   const convertedAmount = useMemo(() => {
     if (!needsConversion) return totalAmount;
     if (!watchedExchangeRate || watchedExchangeRate <= 0) return null;
-    return roundToDecimals(totalAmount * watchedExchangeRate, 4);
-  }, [needsConversion, totalAmount, watchedExchangeRate]);
+    if (conversionBase === null) return null;
+    return roundToDecimals(conversionBase * watchedExchangeRate, 4);
+  }, [needsConversion, totalAmount, conversionBase, watchedExchangeRate]);
 
   /** True when the cash leg cannot be priced, so the trade must not be posted. */
-  const conversionUnresolved = needsConversion && convertedAmount === null;
+  const conversionUnresolved = needsConversion && !(watchedExchangeRate > 0);
 
   /**
    * The total the row will STORE, which is not always the total on screen: a
@@ -1134,9 +1200,9 @@ function InvestmentTransactionFormFields({
   const handleConvertedAmountChange = (value: number | undefined) => {
     // Nothing to derive a rate from without a positive total; a negative one
     // (charges above a distribution's gross) clamps to zero on blur.
-    if (!needsConversion || totalAmount <= 0) return;
+    if (!needsConversion || conversionBase === null || conversionBase <= 0) return;
     if (value === undefined || value === null) return;
-    const newRate = roundToDecimals(value / totalAmount, 10);
+    const newRate = roundToDecimals(value / conversionBase, 10);
     rateEditedRef.current = true;
     setValue('exchangeRate', newRate, { shouldDirty: true, shouldValidate: true });
   };
@@ -1316,39 +1382,6 @@ function InvestmentTransactionFormFields({
       cancelled = true;
     };
   }, [transaction, setValue]);
-
-  // Editing an exercise or assignment: the settlement account, the cash side
-  // and the commission live on the stock row it wrote, so they load from it. The
-  // form cannot be saved until they have, or an unedited save would send the
-  // defaults and move the stock.
-  const needsStockLeg =
-    !!transaction && isOptionStockLegAction(transaction.action) && !!transaction.linkedTransactionId;
-  const [stockLegRead, setStockLegRead] = useState<'loading' | 'loaded' | 'failed'>('loading');
-  useEffect(() => {
-    if (!needsStockLeg || !transaction?.linkedTransactionId) return;
-    let cancelled = false;
-    investmentsApi
-      .getTransaction(transaction.linkedTransactionId)
-      .then((leg) => {
-        if (cancelled) return;
-        setValue('settlementAccountId', leg.accountId);
-        setValue('fundingAccountId', leg.fundingAccountId || '');
-        const stockCommission = Number(leg.commission);
-        if (Number.isFinite(stockCommission) && stockCommission !== 0) {
-          setValue('commission', stockCommission);
-        }
-        setStockLegRead('loaded');
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setStockLegRead('failed');
-        logger.error('Failed to load the stock row of an option exercise:', error);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [needsStockLeg, transaction?.linkedTransactionId, setValue]);
-  const awaitingStockLeg = needsStockLeg && stockLegRead !== 'loaded';
 
   // Prefill the cost-per-share from the selected source holding's average cost
   // so the original cost basis carries to the destination. Re-runs when the
@@ -1662,7 +1695,8 @@ function InvestmentTransactionFormFields({
         setIsLoading(false);
         return;
       }
-      const postsCash = actionIn(action, cashPostingActions);
+      // An exercise or assignment posts its cash on the stock row it writes.
+      const postsCash = actionIn(action, cashPostingActions) || isOptionStockLegAction(action);
       const isSplit = action === 'SPLIT';
       // For splits the new/old-shares inputs are the source of truth; the
       // hidden `quantity` field is kept in sync via effect, but we recompute
@@ -1793,11 +1827,15 @@ function InvestmentTransactionFormFields({
         accruedInterest: supportsAccruedInterest(action)
           ? (data.accruedInterest ?? 0)
           : undefined,
-        // Only send the exchange rate for actions that post a cash transaction.
+        // Only send the exchange rate for actions that post a cash transaction;
+        // an exercise's only when its stock row converts, the server taking a
+        // same-currency posting at 1.
         exchangeRate:
-          postsCash && data.exchangeRate && data.exchangeRate > 0
-            ? data.exchangeRate
-            : undefined,
+          isStockLeg && !needsConversion
+            ? undefined
+            : postsCash && data.exchangeRate && data.exchangeRate > 0
+              ? data.exchangeRate
+              : undefined,
         // Null lets the server infer the series from the date (an acquisition)
         // or take the oldest lots first (a removal); only a program-linked
         // security has one. A pick is sent as the series id it is.
@@ -2332,7 +2370,7 @@ function InvestmentTransactionFormFields({
           />
           <CurrencyInput
             label={t('transactionForm.commission')}
-            prefix={currencySymbol}
+            prefix={getCurrencySymbol(settlementCurrency)}
             value={watchedCommission || undefined}
             onChange={(value) => setValue('commission', value, { shouldDirty: true, shouldValidate: true })}
             error={errors.commission?.message}
@@ -2343,7 +2381,8 @@ function InvestmentTransactionFormFields({
             right={optionSecurity?.optionRight}
             summary={stockLegSummary}
             underlyingSymbol={underlyingSymbol}
-            currencyCode={transactionCurrency}
+            currencyCode={settlementCurrency}
+            cashPosting={needsConversion ? { currencyCode: cashCurrency, amount: convertedAmount } : null}
           />
           {awaitingStockLeg && (
             <p
@@ -2716,14 +2755,14 @@ function InvestmentTransactionFormFields({
       </div>
 
       {/* Currency Conversion - when security currency differs from cash account currency */}
-      {needsConversion && (needsQuantityPrice || isAmountOnly || isMiscExpense) && (
+      {needsConversion && (needsQuantityPrice || isAmountOnly || isMiscExpense || isStockLegAction) && (
         <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
           <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {t('transactionForm.currencyConversion', { from: transactionCurrency, to: cashCurrency })}
+            {t('transactionForm.currencyConversion', { from: settlementCurrency, to: cashCurrency })}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <NumericInput
-              label={t('transactionForm.exchangeRate', { from: transactionCurrency })}
+              label={t('transactionForm.exchangeRate', { from: settlementCurrency })}
               suffix={cashCurrency}
               value={watchedExchangeRate || undefined}
               onChange={(value) => {
@@ -2765,7 +2804,7 @@ function InvestmentTransactionFormFields({
           {conversionUnresolved ? (
             <p role="alert" className="text-xs text-red-600 dark:text-red-400">
               {t('transactionForm.exchangeRateUnresolved', {
-                from: transactionCurrency,
+                from: settlementCurrency,
                 to: cashCurrency,
               })}
             </p>

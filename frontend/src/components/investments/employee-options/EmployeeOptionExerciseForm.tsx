@@ -24,10 +24,15 @@ import {
   exerciseFigures,
 } from '@/lib/employee-option-exercise';
 import { getErrorMessage } from '@/lib/errors';
-import { getCurrencySymbol } from '@/lib/format';
+import { getCurrencySymbol, roundFxRate, roundToDecimals, FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { investmentsApi } from '@/lib/investments';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
+import { createLogger } from '@/lib/logger';
+import { isCalendarDate } from '@/lib/calendar-month';
 import type { EmployeeOptionExerciseForm, EmployeeOptionGrantSummary } from '@/types/employee-options';
 import { useEmployeeOptionAccounts } from './useEmployeeOptionAccounts';
+
+const logger = createLogger('EmployeeOptionExercise');
 
 interface EmployeeOptionExerciseFormProps {
   grant: EmployeeOptionGrantSummary;
@@ -45,7 +50,11 @@ interface EmployeeOptionExerciseFormProps {
  * price that day, where the stock and the cash go, and a read-only summary of
  * what the server will write. The market price is prefilled from the summary's
  * underlying price when that close is dated the chosen day, and is otherwise
- * left empty and required. An answer the server refuses is shown as it says it.
+ * left empty and required. The quantity is capped at the options vested and
+ * outstanding on the chosen date, read again for a date other than the
+ * summary's. When the cash account holds another currency than the stock, the
+ * rate between them is prefilled from the market on the date and sent. An answer
+ * the server refuses is shown as it says it.
  */
 export function EmployeeOptionExerciseForm({
   grant,
@@ -59,7 +68,7 @@ export function EmployeeOptionExerciseForm({
   const { formatCurrency, formatShareQuantity } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const foreignCurrencyLabel = useForeignCurrencyLabel();
-  const { brokerageAccounts, fundingAccounts } = useEmployeeOptionAccounts();
+  const { brokerageAccounts, fundingAccounts, allAccounts } = useEmployeeOptionAccounts();
   const { categories } = useInvestmentCategories();
 
   const [date, setDate] = useState(asOf);
@@ -74,12 +83,21 @@ export function EmployeeOptionExerciseForm({
   const [soldInput, setSoldInput] = useState<number | undefined | null>(null);
   const [withholding, setWithholding] = useState<number | undefined>(undefined);
   const [categoryId, setCategoryId] = useState('');
+  // `null` is a rate the person has not typed, which follows the market's.
+  const [rateInput, setRateInput] = useState<number | undefined | null>(null);
+  const [marketRate, setMarketRate] = useState<{ key: string; rate: number | null } | null>(null);
+  // The options vested and outstanding on a date other than the summary's,
+  // kept with the date it was read for; `vested` null when it could not be.
+  const [datedVested, setDatedVested] = useState<{ date: string; vested: number | null } | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
+  // The grant's currency is its company stock's: the server refuses an
+  // exercise where they differ.
   const currency = grant.currencyCode;
-  const strike = grant.strikePrice ?? 0;
+  // Unknown without one: nothing is worked out and nothing can be saved.
+  const strike = grant.strikePrice;
   const closeOnTheDay =
     grant.underlyingPrice !== null && grant.underlyingPriceDate === date ? grant.underlyingPrice : undefined;
   const marketPrice = marketInput === null ? closeOnTheDay : marketInput;
@@ -87,13 +105,16 @@ export function EmployeeOptionExerciseForm({
   const qty = quantity ?? 0;
   const fee = commission ?? 0;
   const withheld = form === 'SELL_TO_COVER' ? (withholding ?? 0) : 0;
-  const coverDefault = defaultSharesSold({
-    strike,
-    quantity: qty,
-    commission: fee,
-    withholding: withheld,
-    salePrice,
-  });
+  const coverDefault =
+    strike === null
+      ? null
+      : defaultSharesSold({
+          strike,
+          quantity: qty,
+          commission: fee,
+          withholding: withheld,
+          salePrice,
+        });
   const sharesSold = soldInput === null ? (coverDefault ?? undefined) : soldInput;
 
   const dirty = quantity !== undefined || marketInput !== null || commission !== undefined || date !== asOf;
@@ -109,14 +130,86 @@ export function EmployeeOptionExerciseForm({
     [categories],
   );
 
-  const max = grant.vestedOutstanding;
+  // The cash side: the chosen account, or else the settlement account's linked
+  // cash, as the server resolves it.
+  const cashAccount = useMemo(() => {
+    if (fundingAccountId) return allAccounts.find((a) => a.id === fundingAccountId) ?? null;
+    const brokerage = allAccounts.find((a) => a.id === settlementAccountId);
+    if (brokerage?.linkedAccountId) {
+      return allAccounts.find((a) => a.id === brokerage.linkedAccountId) ?? null;
+    }
+    return brokerage ?? null;
+  }, [allAccounts, fundingAccountId, settlementAccountId]);
+  const cashCurrency = cashAccount?.currencyCode ?? null;
+  const needsConversion = cashCurrency !== null && cashCurrency !== currency;
+  const rateKey =
+    needsConversion && isCalendarDate(date) ? `${currency}->${cashCurrency}@${date}` : null;
+  useEffect(() => {
+    if (!rateKey || !cashCurrency) return;
+    let cancelled = false;
+    exchangeRatesApi
+      .getRateForDate(currency, cashCurrency, date)
+      .then((rate) => {
+        if (!cancelled) setMarketRate({ key: rateKey, rate: rate && rate > 0 ? roundFxRate(rate) : null });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        logger.error('Failed to load the exchange rate for the exercise date:', error);
+        setMarketRate({ key: rateKey, rate: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [rateKey, currency, cashCurrency, date]);
+  const prefilledRate = marketRate !== null && marketRate.key === rateKey ? marketRate.rate : null;
+  const exchangeRate = !needsConversion
+    ? undefined
+    : rateInput === null
+      ? (prefilledRate ?? undefined)
+      : rateInput;
+
+  // The server checks the count vested on the exercise date, so a date other
+  // than the summary's reads it again for that date.
+  const wantsDatedVested = isCalendarDate(date) && date !== asOf;
+  useEffect(() => {
+    if (!wantsDatedVested) return;
+    let cancelled = false;
+    investmentsApi
+      .getEmployeeOptions(date)
+      .then((response) => {
+        if (cancelled) return;
+        const dated = response.grants.find(
+          (g) => g.securityId === grant.securityId && g.accountId === grant.accountId,
+        );
+        setDatedVested({ date, vested: dated ? dated.vestedOutstanding : null });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        logger.error('Failed to load the vested options for the exercise date:', error);
+        setDatedVested({ date, vested: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsDatedVested, date, grant.securityId, grant.accountId]);
+  const datedRead = datedVested !== null && datedVested.date === date ? datedVested : null;
+  // `null` while the dated count is loading or could not be read: the server's
+  // own check then decides.
+  const max: number | null = !wantsDatedVested ? grant.vestedOutstanding : (datedRead?.vested ?? null);
+  const maxHint =
+    max !== null
+      ? t('exerciseForm.quantityMax', { max: formatShareQuantity(max) })
+      : datedRead === null
+        ? t('exerciseForm.quantityMaxLoading', { date: formatDate(date) })
+        : t('exerciseForm.quantityMaxUnknown', { date: formatDate(date) });
+
   const errors: Record<string, string | undefined> = {};
   if (!date) errors.date = t('exerciseForm.errors.date');
   else if (grant.expirationDate && date > grant.expirationDate) {
     errors.date = t('exerciseForm.errors.afterExpiry', { date: formatDate(grant.expirationDate) });
   }
   if (!quantity || quantity <= 0) errors.quantity = t('exerciseForm.errors.quantity');
-  else if (quantity > max) {
+  else if (max !== null && quantity > max) {
     errors.quantity = t('exerciseForm.errors.quantityAbove', { max: formatShareQuantity(max) });
   }
   if (!marketPrice || marketPrice <= 0) errors.market = t('exerciseForm.errors.market');
@@ -126,10 +219,13 @@ export function EmployeeOptionExerciseForm({
     else if (sharesSold > qty) errors.sold = t('exerciseForm.errors.soldAbove');
     if (withheld > 0 && !categoryId) errors.category = t('exerciseForm.errors.category');
   }
-  const valid = Object.keys(errors).length === 0 && strike > 0;
+  if (needsConversion && !(exchangeRate !== undefined && exchangeRate > 0)) {
+    errors.rate = t('exerciseForm.errors.rate', { from: currency, to: cashCurrency });
+  }
+  const valid = Object.keys(errors).length === 0 && strike !== null && strike > 0;
 
   const figures =
-    qty > 0 && marketPrice && marketPrice > 0 && (form === 'HOLD' || (salePrice && salePrice > 0))
+    strike !== null && qty > 0 && marketPrice && marketPrice > 0 && (form === 'HOLD' || (salePrice && salePrice > 0))
       ? exerciseFigures({
           form,
           taxKind: grant.taxKind,
@@ -155,6 +251,7 @@ export function EmployeeOptionExerciseForm({
       marketPrice,
       settlementAccountId,
       fundingAccountId,
+      exchangeRate: needsConversion ? exchangeRate : undefined,
       commission,
       salePrice,
       sharesSold: form === 'SELL_TO_COVER' ? sharesSold : undefined,
@@ -173,8 +270,8 @@ export function EmployeeOptionExerciseForm({
     }
   }, [
     valid, saving, quantity, marketPrice, grant.accountId, grant.securityId, date, form,
-    settlementAccountId, fundingAccountId, commission, salePrice, sharesSold, withholding,
-    categoryId, onSuccess, t,
+    settlementAccountId, fundingAccountId, needsConversion, exchangeRate, commission, salePrice,
+    sharesSold, withholding, categoryId, onSuccess, t,
   ]);
 
   useEffect(() => {
@@ -193,7 +290,7 @@ export function EmployeeOptionExerciseForm({
     ? [
         ['cost', t('exerciseForm.summary.cost'), money(figures.costAtStrike)],
         grant.taxKind === 'ISO'
-          ? ['spread', t('exerciseForm.summary.spread'), `${money(figures.spread)} (${t('exerciseForm.summary.noBasisAdjustment')})`]
+          ? ['spread', t('exerciseForm.summary.spread'), t('exerciseForm.summary.spreadNoBasisAdjustment', { amount: money(figures.spread) })]
           : ['spread', t('exerciseForm.summary.taxableBenefit'), money(figures.spread)],
         ['out', t('exerciseForm.summary.cashOut'), money(figures.cashOut)],
         ['in', t('exerciseForm.summary.cashIn'), money(figures.cashIn)],
@@ -223,9 +320,14 @@ export function EmployeeOptionExerciseForm({
       <p className="text-sm text-gray-700 dark:text-gray-300">
         {t('exerciseForm.intro', {
           name: grant.name,
-          vested: formatShareQuantity(max),
+          vested: formatShareQuantity(grant.vestedOutstanding),
         })}
       </p>
+      {strike === null && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {t('panel.exerciseBlocked.noTerms')}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DateInput
@@ -243,9 +345,7 @@ export function EmployeeOptionExerciseForm({
             onChange={setQuantity}
             error={show(errors.quantity)}
           />
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {t('exerciseForm.quantityMax', { max: formatShareQuantity(max) })}
-          </p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{maxHint}</p>
         </div>
       </div>
 
@@ -308,6 +408,37 @@ export function EmployeeOptionExerciseForm({
           ]}
         />
       </div>
+
+      {needsConversion && cashCurrency !== null && (
+        <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+          <NumericInput
+            label={t('exerciseForm.exchangeRate', { from: currency, to: cashCurrency })}
+            suffix={cashCurrency}
+            decimalPlaces={FX_RATE_DISPLAY_DECIMALS}
+            min={0}
+            value={exchangeRate}
+            onChange={(value) => {
+              // The field shows six places of a rate kept at ten: a blur's
+              // re-report of the shown rounding is not an edit.
+              if (
+                value !== undefined &&
+                exchangeRate !== undefined &&
+                roundToDecimals(value, FX_RATE_DISPLAY_DECIMALS) ===
+                  roundToDecimals(exchangeRate, FX_RATE_DISPLAY_DECIMALS)
+              ) {
+                return;
+              }
+              setRateInput(value);
+            }}
+            error={show(errors.rate)}
+          />
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {rateInput === null && prefilledRate !== null
+              ? t('exerciseForm.exchangeRateFromMarket', { date: formatDate(date) })
+              : t('exerciseForm.exchangeRateHint', { from: currency, to: cashCurrency })}
+          </p>
+        </div>
+      )}
 
       {form !== 'HOLD' && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

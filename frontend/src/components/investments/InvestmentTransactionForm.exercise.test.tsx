@@ -4,6 +4,7 @@ import { chooseComboboxOption } from '@/test/combobox';
 import { getSelectByLabel } from '@/test/icon-select';
 import { InvestmentTransactionForm } from './InvestmentTransactionForm';
 import { investmentsApi } from '@/lib/investments';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import type { InvestmentTransaction } from '@/types/investment';
 
@@ -82,7 +83,13 @@ const call = {
 const put = {
   ...call, id: 'sec-put', symbol: 'TSTK271217P00060000', name: 'TSTK 12/17/2027 Put $60.00', optionRight: 'PUT',
 };
-const securities = [stock, call, put];
+// A US stock and its call, held in a Canadian-dollar brokerage.
+const usStock = { id: 'sec-us', symbol: 'USTK', name: 'US Stock', securityType: 'STOCK', currencyCode: 'USD' };
+const usCall = {
+  ...call, id: 'sec-uscall', symbol: 'USTK271217C00060000', name: 'USTK 12/17/2027 Call $60.00', currencyCode: 'USD',
+  underlyingSecurityId: 'sec-us',
+};
+const securities = [stock, call, put, usStock, usCall];
 
 function row(overrides: Partial<InvestmentTransaction>): InvestmentTransaction {
   return {
@@ -111,6 +118,7 @@ beforeEach(() => {
     data: [], pagination: { page: 1, limit: 5, total: 0, totalPages: 1, hasMore: false },
   } as any);
   usePreferencesStore.setState({ preferences: null } as any);
+  vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(null);
 });
 
 async function renderNew(props: Record<string, unknown> = {}) {
@@ -163,7 +171,7 @@ describe('investment transaction form: exercise and assignment', () => {
     });
     // The default settlement account and an empty commission are not sent; the
     // server derives the price (the strike) and writes the cash on the stock row.
-    for (const key of ['settlementAccountId', 'commission', 'price', 'totalAmount', 'charges']) {
+    for (const key of ['settlementAccountId', 'commission', 'price', 'totalAmount', 'charges', 'exchangeRate']) {
       expect(payload[key]).toBeUndefined();
     }
   });
@@ -305,6 +313,8 @@ describe('investment transaction form: exercise and assignment', () => {
     expect(view).toHaveTextContent('Basis adjustment');
     expect(view).toHaveTextContent('350.65');
 
+    // A link-styled button still shows the keyboard where it is.
+    expect(screen.getByRole('button', { name: 'Edit the exercise' }).className).toContain('focus-visible:ring-2');
     fireEvent.click(screen.getByRole('button', { name: 'Edit the exercise' }));
     await waitFor(() => expect(onEditLinked).toHaveBeenCalledWith(optionRow));
   });
@@ -322,6 +332,69 @@ describe('investment transaction form: exercise and assignment', () => {
     expect(view).toHaveTextContent('Basis adjustment');
     expect(view).toHaveTextContent('Unknown');
     await waitFor(() => expect(view).toHaveTextContent('the assignment of'));
+  });
+
+  describe('a stock in another currency than the cash account', () => {
+    it('shows the rate, the cash in the cash account currency, and sends the rate', async () => {
+      vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(1.35);
+      await renderNew();
+      await startExercise('USTK271217C', 'EXERCISE');
+      await act(async () => {
+        fireEvent.change(await screen.findByLabelText('Contracts'), { target: { value: '1' } });
+      });
+      expect(screen.getByText('Currency conversion (USD → CAD)')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(exchangeRatesApi.getRateForDate).toHaveBeenCalledWith('USD', 'CAD', expect.any(String)),
+      );
+      // 100 x 60 = 6,000.00 USD, at 1.35 = 8,100.00 CAD.
+      expect(screen.getByTestId('exercise-cash')).toHaveTextContent('6,000.00');
+      await waitFor(() => expect(screen.getByTestId('exercise-cash-converted')).toHaveTextContent('8,100.00'));
+      expect(screen.getByTestId('exercise-summary')).toHaveTextContent('Posts to cash account (CAD)');
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Create Transaction' }));
+      });
+      await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
+      expect(api.createTransaction.mock.calls[0][0]).toMatchObject({
+        action: 'EXERCISE', securityId: 'sec-uscall', quantity: 100, exchangeRate: 1.35,
+      });
+    });
+
+    it('is not saved on an unresolved rate', async () => {
+      await renderNew();
+      await startExercise('USTK271217C', 'EXERCISE');
+      await act(async () => {
+        fireEvent.change(await screen.findByLabelText('Contracts'), { target: { value: '1' } });
+      });
+      expect(await screen.findByText('No USD to CAD rate is available. Enter one, or the converted total, before saving.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Create Transaction' })).toBeDisabled();
+      expect(screen.getByTestId('exercise-cash-converted')).toHaveTextContent('Not available');
+      expect(api.createTransaction).not.toHaveBeenCalled();
+    });
+
+    it('opens a stored exercise on its stock row rate and sends it back unedited', async () => {
+      api.getTransaction.mockResolvedValue({
+        ...stockRow, accountId: 'a1', securityId: 'sec-us', security: usStock as any, fundingAccountId: null,
+        exchangeRate: 1.3612345678,
+      });
+      await act(async () => {
+        render(
+          <InvestmentTransactionForm
+            accounts={accounts} allAccounts={allAccounts}
+            transaction={row({ securityId: 'sec-uscall', security: usCall as any })}
+          />,
+        );
+      });
+      const submit = screen.getByRole('button', { name: 'Update Transaction' });
+      await waitFor(() => expect(submit).not.toBeDisabled());
+      await waitFor(() => expect(screen.getByLabelText('Exchange rate (1 USD =)')).toHaveValue('1.361235'));
+      await act(async () => {
+        fireEvent.click(submit);
+      });
+      await waitFor(() => expect(api.updateTransaction).toHaveBeenCalledTimes(1));
+      expect((api.updateTransaction.mock.calls[0] as [string, any])[1]).toMatchObject({ exchangeRate: 1.3612345678 });
+      expect(exchangeRatesApi.getRateForDate).not.toHaveBeenCalled();
+    });
   });
 
   describe('preselecting an account, a security and an action', () => {

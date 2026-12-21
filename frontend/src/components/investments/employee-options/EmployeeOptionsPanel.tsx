@@ -132,6 +132,7 @@ function GrantBlock({
             onClick={() => onExercise(grant)}
             disabled={blocked !== null}
             title={blocked ? t(`panel.exerciseBlocked.${blocked}`) : undefined}
+            aria-label={t('panel.exerciseNamed', { name: grant.name })}
           >
             {t('panel.exercise')}
           </Button>

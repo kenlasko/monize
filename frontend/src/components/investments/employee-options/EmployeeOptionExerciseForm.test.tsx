@@ -6,6 +6,7 @@ import { EmployeeOptionExerciseForm } from './EmployeeOptionExerciseForm';
 import { investmentsApi } from '@/lib/investments';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { grantSummary } from './fixtures';
 
 vi.mock('@/hooks/useNumberFormat', async () => {
@@ -17,8 +18,12 @@ vi.mock('@/hooks/useDateFormat', async (importOriginal) => {
   return { ...actual, useDateFormat: () => ({ ...actual.useDateFormat(), formatDate: (d: string) => d }) };
 });
 vi.mock('@/lib/investments', () => ({
-  investmentsApi: { exerciseEmployeeOption: vi.fn() },
+  investmentsApi: { exerciseEmployeeOption: vi.fn(), getEmployeeOptions: vi.fn() },
 }));
+vi.mock('@/lib/exchange-rates', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/exchange-rates')>();
+  return { ...actual, exchangeRatesApi: { ...actual.exchangeRatesApi, getRateForDate: vi.fn() } };
+});
 vi.mock('@/lib/accounts', () => ({ accountsApi: { getAll: vi.fn() } }));
 vi.mock('@/lib/categories', () => ({ categoriesApi: { getAll: vi.fn(), create: vi.fn() } }));
 vi.mock('@/lib/logger', () => ({
@@ -31,6 +36,7 @@ const brokerage = {
   id: 'a1', name: 'Work Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'USD',
 } as any;
 const chequing = { id: 'c1', name: 'Chequing', accountType: 'CHEQUING', currencyCode: 'USD' } as any;
+const cadChequing = { id: 'c2', name: 'CAD Chequing', accountType: 'CHEQUING', currencyCode: 'CAD' } as any;
 const categories = [
   { id: 'cat-tax', name: 'Employment tax', parentId: null, categoryType: 'expense' },
   { id: 'cat-pay', name: 'Salary', parentId: null, categoryType: 'income' },
@@ -43,7 +49,8 @@ const asOf = '2026-12-20';
 beforeEach(() => {
   vi.clearAllMocks();
   api.exerciseEmployeeOption.mockResolvedValue({ exerciseTransactionId: 'x', legTransactionIds: [] });
-  vi.mocked(accountsApi.getAll).mockResolvedValue([brokerage, chequing]);
+  vi.mocked(accountsApi.getAll).mockResolvedValue([brokerage, chequing, cadChequing]);
+  vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(null);
   vi.mocked(categoriesApi.getAll).mockResolvedValue(categories);
 });
 
@@ -219,5 +226,107 @@ describe('EmployeeOptionExerciseForm', () => {
     await submit();
     expect(await screen.findByText('Only 30 options are vested on that date')).toBeInTheDocument();
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+  it('works nothing out and saves nothing for a grant without a strike', async () => {
+    await renderForm({ grant: grantSummary({ strikePrice: null, underlyingPrice: 400, underlyingPriceDate: '2026-12-20' }) });
+    expect(screen.getByRole('alert')).toHaveTextContent('Link the company stock and a strike price to exercise.');
+    type('Options to exercise', '16');
+    expect(screen.queryByTestId('exercise-cost')).not.toBeInTheDocument();
+    expect(screen.getByText('Enter the quantity and prices to see this.')).toBeInTheDocument();
+    await submit();
+    expect(api.exerciseEmployeeOption).not.toHaveBeenCalled();
+  });
+
+  describe('the vested count on the chosen date', () => {
+    it('caps the quantity at what is vested on another date, read for that date', async () => {
+      api.getEmployeeOptions.mockResolvedValue({
+        asOf: '2026-06-01',
+        grants: [grantSummary({ vestedOutstanding: 20 })],
+      });
+      await renderForm();
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-06-01' } });
+      });
+      await waitFor(() => expect(api.getEmployeeOptions).toHaveBeenCalledWith('2026-06-01'));
+      expect(await screen.findByText('At most 20 (vested and outstanding)')).toBeInTheDocument();
+      type('Market price', '380');
+      type('Options to exercise', '25');
+      await submit();
+      expect(
+        screen.getByText('You can exercise at most 20: the options vested and still outstanding.'),
+      ).toBeInTheDocument();
+      expect(api.exerciseEmployeeOption).not.toHaveBeenCalled();
+    });
+
+    it("leaves the count to the server's check when the dated read fails, and says so", async () => {
+      api.getEmployeeOptions.mockRejectedValue(new Error('500'));
+      await renderForm();
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-06-01' } });
+      });
+      expect(
+        await screen.findByText('How many are vested on 2026-06-01 could not be loaded. Saving checks the count.'),
+      ).toBeInTheDocument();
+      type('Market price', '380');
+      type('Options to exercise', '40');
+      await submit();
+      await waitFor(() => expect(api.exerciseEmployeeOption).toHaveBeenCalledTimes(1));
+      expect(api.exerciseEmployeeOption.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ transactionDate: '2026-06-01', quantity: 40 }),
+      );
+    });
+
+    it("asks nothing more on the summary's own date", async () => {
+      await renderForm();
+      expect(api.getEmployeeOptions).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a cash account in another currency than the stock', () => {
+    it('prefills the market rate on the date and sends it', async () => {
+      vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(1.3654321234);
+      await renderForm();
+      expect(screen.queryByLabelText('Exchange rate (1 USD =)')).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.change(getSelectByLabel('Cash account'), { target: { value: 'c2' } });
+      });
+      await waitFor(() =>
+        expect(exchangeRatesApi.getRateForDate).toHaveBeenCalledWith('USD', 'CAD', '2026-12-20'),
+      );
+      expect(await screen.findByText('The market rate on 2026-12-20. Change it to the rate your broker used.')).toBeInTheDocument();
+      type('Options to exercise', '16');
+      await submit();
+      await waitFor(() => expect(api.exerciseEmployeeOption).toHaveBeenCalledTimes(1));
+      expect(api.exerciseEmployeeOption.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ fundingAccountId: 'c2', exchangeRate: 1.3654321234 }),
+      );
+    });
+
+    it('refuses to save without a rate when the market has none, and sends a typed one', async () => {
+      await renderForm();
+      await act(async () => {
+        fireEvent.change(getSelectByLabel('Cash account'), { target: { value: 'c2' } });
+      });
+      type('Options to exercise', '16');
+      await submit();
+      expect(screen.getByText('No USD to CAD rate is available for this date. Enter the rate.')).toBeInTheDocument();
+      expect(api.exerciseEmployeeOption).not.toHaveBeenCalled();
+      type('Exchange rate (1 USD =)', '1.4');
+      await submit();
+      await waitFor(() => expect(api.exerciseEmployeeOption).toHaveBeenCalledTimes(1));
+      expect(api.exerciseEmployeeOption.mock.calls[0][1]).toEqual(expect.objectContaining({ exchangeRate: 1.4 }));
+    });
+
+    it('sends no rate when the cash account holds the stock currency', async () => {
+      await renderForm();
+      await act(async () => {
+        fireEvent.change(getSelectByLabel('Cash account'), { target: { value: 'c1' } });
+      });
+      type('Options to exercise', '16');
+      await submit();
+      await waitFor(() => expect(api.exerciseEmployeeOption).toHaveBeenCalledTimes(1));
+      expect('exchangeRate' in api.exerciseEmployeeOption.mock.calls[0][1]).toBe(false);
+      expect(exchangeRatesApi.getRateForDate).not.toHaveBeenCalled();
+    });
   });
 });

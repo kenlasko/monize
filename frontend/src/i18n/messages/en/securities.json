@@ -165,6 +165,7 @@
       "legend": "Option details",
       "underlying": "Underlying security",
       "underlyingPlaceholder": "Search your securities...",
+      "underlyingLoadFailed": "Your securities could not be loaded, so the underlying cannot be chosen.",
       "right": "Call or put",
       "rightSelect": "Select...",
       "call": "Call",

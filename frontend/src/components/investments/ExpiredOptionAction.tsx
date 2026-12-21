@@ -85,6 +85,7 @@ export function ExpiredOptionAction({
           variant="outline"
           onClick={() => setConfirming(true)}
           isLoading={saving}
+          aria-label={t('expiredOption.expireNamed', { symbol: holding.symbol })}
         >
           {t('expiredOption.expire')}
         </Button>
@@ -101,7 +102,7 @@ export function ExpiredOptionAction({
               date: expiration,
             })
           }
-          className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+          className="rounded-sm text-xs text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
         >
           {t('expiredOption.recordInstead')}
         </button>

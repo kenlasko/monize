@@ -175,6 +175,7 @@
   "expiredOption": {
     "badge": "Expired, still open",
     "expire": "Expire",
+    "expireNamed": "Expire {symbol}",
     "recordInstead": "Record an exercise or assignment instead",
     "confirmTitle": "Expire {symbol}?",
     "confirmMessage": "This closes the whole position as of {date}. A long option realizes its cost as a loss; a written option realizes its premium as a gain.",
@@ -606,6 +607,7 @@
       "caption": "Employee options are tracked here only. Their paper value is not part of net worth or portfolio value, and there is no total across grants.",
       "addGrant": "Add a grant",
       "exercise": "Exercise",
+      "exerciseNamed": "Exercise {name}",
       "exerciseBlocked": {
         "expired": "This grant has expired.",
         "noneVested": "No vested options to exercise.",
@@ -665,7 +667,7 @@
         "firstPercent": "First vest (percent of the grant)",
         "nextPercent": "Each later vest (percent of the grant)",
         "everyMonths": "Later vests every (months)",
-          "previewTitle": "{count, plural, one {# vest} other {# vests}} will be recorded",
+        "previewTitle": "{count, plural, one {# vest} other {# vests}} will be recorded",
         "dateColumn": "Date",
         "quantityColumn": "Options"
       },
@@ -692,6 +694,8 @@
       "date": "Date",
       "quantity": "Options to exercise",
       "quantityMax": "At most {max} (vested and outstanding)",
+      "quantityMaxLoading": "Checking how many are vested on {date}...",
+      "quantityMaxUnknown": "How many are vested on {date} could not be loaded. Saving checks the count.",
       "form": "How",
       "forms": {
         "hold": "Exercise and hold",
@@ -711,6 +715,9 @@
       "settlementAccount": "Shares go to",
       "cashAccount": "Cash account",
       "cashAccountDefault": "Linked cash account (default)",
+      "exchangeRate": "Exchange rate (1 {from} =)",
+      "exchangeRateFromMarket": "The market rate on {date}. Change it to the rate your broker used.",
+      "exchangeRateHint": "The rate from {from} into {to}, applied to every part of the exercise. Required.",
       "salePrice": "Sale price",
       "sharesSold": "Shares sold",
       "sharesSoldHint": "Enough to cover the strike, commission and withholding at the sale price. You can change it.",
@@ -726,14 +733,15 @@
         "sale": "Enter the sale price.",
         "sold": "Enter how many shares to sell.",
         "soldAbove": "You cannot sell more shares than you exercise.",
-        "category": "Choose the expense category for the withholding."
+        "category": "Choose the expense category for the withholding.",
+        "rate": "No {from} to {to} rate is available for this date. Enter the rate."
       },
       "summary": {
         "title": "What will be recorded",
         "cost": "Cost at strike",
         "taxableBenefit": "Taxable benefit",
         "spread": "Spread",
-        "noBasisAdjustment": "no basis adjustment",
+        "spreadNoBasisAdjustment": "{amount} (no basis adjustment)",
         "cashOut": "Cash out",
         "cashIn": "Cash in",
         "netCash": "Net cash",

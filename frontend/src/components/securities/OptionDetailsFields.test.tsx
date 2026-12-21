@@ -183,9 +183,33 @@ describe('SecurityForm option details', () => {
     });
   });
 
+  it('names the underlying picker for assistive technology', async () => {
+    render(<SecurityForm security={security({ securityType: 'OPTION' })} onSubmit={onSubmit} onCancel={onCancel} />);
+    expect(await screen.findByRole('textbox', { name: 'Underlying security' })).toBeInTheDocument();
+  });
+
+  it('says the securities could not be loaded, rather than offering none, and retries', async () => {
+    vi.mocked(investmentsApi.getSecurities).mockRejectedValueOnce(new Error('500'));
+    render(<SecurityForm security={security({ securityType: 'OPTION' })} onSubmit={onSubmit} onCancel={onCancel} />);
+    expect(
+      await screen.findByText('Your securities could not be loaded, so the underlying cannot be chosen.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    await waitFor(() => expect(investmentsApi.getSecurities).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Your securities could not be loaded, so the underlying cannot be chosen.'),
+      ).not.toBeInTheDocument(),
+    );
+    const picker = screen.getByRole('textbox', { name: 'Underlying security' });
+    fireEvent.focus(picker);
+    fireEvent.change(picker, { target: { value: 'A' } });
+    expect(await screen.findByText(/AVGO - Broadcom Inc\./)).toBeInTheDocument();
+  });
+
   it('does not offer the option itself or another option as the underlying', async () => {
     render(<SecurityForm security={security({ id: 'opt-9', symbol: 'Z', securityType: 'OPTION' })} onSubmit={onSubmit} onCancel={onCancel} />);
-    const picker = await screen.findByPlaceholderText('Search your securities...');
+    const picker = await screen.findByRole('textbox', { name: 'Underlying security' });
     await waitFor(() => expect(investmentsApi.getSecurities).toHaveBeenCalled());
     fireEvent.focus(picker);
     fireEvent.change(picker, { target: { value: 'A' } });

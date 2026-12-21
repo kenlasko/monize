@@ -71,7 +71,8 @@ export function OptionExpireNote() {
  * hands, the strike, the cash that moves (the strike times the units, with the
  * commission) and where the option's premium goes (spec 6.3). Every figure is
  * the server's own arithmetic restated; an unknown strike or right is said so
- * rather than guessed.
+ * rather than guessed. When the cash account holds another currency, also what
+ * posts to it at the form's rate, as a trade's total does.
  */
 export function ExerciseSummary({
   action,
@@ -79,12 +80,15 @@ export function ExerciseSummary({
   summary,
   underlyingSymbol,
   currencyCode,
+  cashPosting = null,
 }: {
   action: 'EXERCISE' | 'ASSIGNMENT';
   right: string | null | undefined;
   summary: OptionStockLegSummary;
   underlyingSymbol: string | null;
   currencyCode: string;
+  /** The cash in the cash account's currency; `amount` null while no rate is resolved. */
+  cashPosting?: { currencyCode: string; amount: number | null } | null;
 }) {
   const t = useTranslations('investments');
   const tHelp = useTranslations('help');
@@ -124,6 +128,16 @@ export function ExerciseSummary({
           {summary.cash === null ? unknown : formatCurrency(Math.abs(summary.cash), currencyCode)}
         </span>
       </div>
+      {cashPosting && (
+        <div className="flex justify-between border-t border-gray-200 pt-1 dark:border-gray-600">
+          <span>{t('transactionForm.postsToCashAccount', { currency: cashPosting.currencyCode })}</span>
+          <span data-testid="exercise-cash-converted">
+            {cashPosting.amount === null
+              ? t('transactionForm.notAvailable')
+              : formatCurrency(cashPosting.amount, cashPosting.currencyCode)}
+          </span>
+        </div>
+      )}
       <p className="text-xs text-gray-500 dark:text-gray-400">
         {t(`transactionForm.exerciseSummary.${premiumKey}`)}{' '}
         <HelpLink link="optionExercise" className="text-blue-600 hover:underline dark:text-blue-400">

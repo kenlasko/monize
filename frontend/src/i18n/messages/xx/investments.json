@@ -175,6 +175,7 @@
   "expiredOption": {
     "badge": "[XX-Expired, still open-XX]",
     "expire": "[XX-Expire-XX]",
+    "expireNamed": "[XX-Expire {symbol}-XX]",
     "recordInstead": "[XX-Record an exercise or assignment instead-XX]",
     "confirmTitle": "[XX-Expire {symbol}?-XX]",
     "confirmMessage": "[XX-This closes the whole position as of {date}. A long option realizes its cost as a loss; a written option realizes its premium as a gain.-XX]",
@@ -606,6 +607,7 @@
       "caption": "[XX-Employee options are tracked here only. Their paper value is not part of net worth or portfolio value, and there is no total across grants.-XX]",
       "addGrant": "[XX-Add a grant-XX]",
       "exercise": "[XX-Exercise-XX]",
+      "exerciseNamed": "[XX-Exercise {name}-XX]",
       "exerciseBlocked": {
         "expired": "[XX-This grant has expired.-XX]",
         "noneVested": "[XX-No vested options to exercise.-XX]",
@@ -692,6 +694,8 @@
       "date": "[XX-Date-XX]",
       "quantity": "[XX-Options to exercise-XX]",
       "quantityMax": "[XX-At most {max} (vested and outstanding)-XX]",
+      "quantityMaxLoading": "[XX-Checking how many are vested on {date}...-XX]",
+      "quantityMaxUnknown": "[XX-How many are vested on {date} could not be loaded. Saving checks the count.-XX]",
       "form": "[XX-How-XX]",
       "forms": {
         "hold": "[XX-Exercise and hold-XX]",
@@ -711,6 +715,9 @@
       "settlementAccount": "[XX-Shares go to-XX]",
       "cashAccount": "[XX-Cash account-XX]",
       "cashAccountDefault": "[XX-Linked cash account (default)-XX]",
+      "exchangeRate": "[XX-Exchange rate (1 {from} =)-XX]",
+      "exchangeRateFromMarket": "[XX-The market rate on {date}. Change it to the rate your broker used.-XX]",
+      "exchangeRateHint": "[XX-The rate from {from} into {to}, applied to every part of the exercise. Required.-XX]",
       "salePrice": "[XX-Sale price-XX]",
       "sharesSold": "[XX-Shares sold-XX]",
       "sharesSoldHint": "[XX-Enough to cover the strike, commission and withholding at the sale price. You can change it.-XX]",
@@ -726,14 +733,15 @@
         "sale": "[XX-Enter the sale price.-XX]",
         "sold": "[XX-Enter how many shares to sell.-XX]",
         "soldAbove": "[XX-You cannot sell more shares than you exercise.-XX]",
-        "category": "[XX-Choose the expense category for the withholding.-XX]"
+        "category": "[XX-Choose the expense category for the withholding.-XX]",
+        "rate": "[XX-No {from} to {to} rate is available for this date. Enter the rate.-XX]"
       },
       "summary": {
         "title": "[XX-What will be recorded-XX]",
         "cost": "[XX-Cost at strike-XX]",
         "taxableBenefit": "[XX-Taxable benefit-XX]",
         "spread": "[XX-Spread-XX]",
-        "noBasisAdjustment": "[XX-no basis adjustment-XX]",
+        "spreadNoBasisAdjustment": "[XX-{amount} (no basis adjustment)-XX]",
         "cashOut": "[XX-Cash out-XX]",
         "cashIn": "[XX-Cash in-XX]",
         "netCash": "[XX-Net cash-XX]",

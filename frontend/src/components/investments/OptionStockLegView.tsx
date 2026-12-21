@@ -144,7 +144,7 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
           <button
             type="button"
             onClick={openOption}
-            className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+            className="rounded-sm text-sm text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
           >
             {editLabel}
           </button>

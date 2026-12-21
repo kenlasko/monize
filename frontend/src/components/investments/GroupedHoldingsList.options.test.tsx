@@ -105,7 +105,7 @@ describe('GroupedHoldingsList: traded options', () => {
       option({ id: 'h2', symbol: 'PUT', quantity: -100 }),
     ]);
     expect(screen.getByText('1 contract')).toBeInTheDocument();
-    expect(screen.getByText('-1 contract (short)')).toBeInTheDocument();
+    expect(screen.getByText('1 contract (short)')).toBeInTheDocument();
   });
 
   it('leaves a stock in shares', () => {
@@ -142,7 +142,8 @@ describe('GroupedHoldingsList: traded options', () => {
     expect(screen.getByText('Expired, still open')).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Expire' }));
+      // Named for its option, so a list of several reads apart.
+      fireEvent.click(screen.getByRole('button', { name: 'Expire TSTK271217C00060000' }));
     });
     // Nothing is written until the confirmation.
     expect(post).not.toHaveBeenCalled();
@@ -169,6 +170,10 @@ describe('GroupedHoldingsList: traded options', () => {
     renderList([option({ expiredOpenOption: true, currentPrice: null, marketValue: null })], {
       onRecordOptionInstead,
     });
+    // A link-styled button still shows the keyboard where it is.
+    expect(
+      screen.getByRole('button', { name: 'Record an exercise or assignment instead' }).className,
+    ).toContain('focus-visible:ring-2');
     fireEvent.click(screen.getByRole('button', { name: 'Record an exercise or assignment instead' }));
     // A long position is exercised, on that account and option.
     expect(onRecordOptionInstead).toHaveBeenCalledWith({

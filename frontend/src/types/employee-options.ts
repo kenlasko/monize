@@ -88,6 +88,8 @@ export interface ExerciseEmployeeOptionData {
   marketPrice: number;
   settlementAccountId?: string;
   fundingAccountId?: string;
+  /** From the stock's currency into the cash account's, for every leg; only when they differ. */
+  exchangeRate?: number;
   commission?: number;
   salePrice?: number;
   sharesSold?: number;

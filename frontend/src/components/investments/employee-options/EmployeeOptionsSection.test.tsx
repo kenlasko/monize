@@ -100,7 +100,7 @@ describe('EmployeeOptionsSection', () => {
       return result;
     })();
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Exercise' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Exercise ACME 2019 grant' }));
     });
     expect(await screen.findByText('Exercise employee options')).toBeInTheDocument();
     expect(screen.getByText('At most 32 (vested and outstanding)')).toBeInTheDocument();

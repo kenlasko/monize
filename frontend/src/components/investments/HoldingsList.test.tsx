@@ -164,7 +164,7 @@ describe('HoldingsList: traded options', () => {
 
   it('shows a written position as short contracts and says why the price is missing', () => {
     render(<HoldingsList holdings={[option]} isLoading={false} />);
-    expect(screen.getByText('-3 contracts (short)')).toBeInTheDocument();
+    expect(screen.getByText('3 contracts (short)')).toBeInTheDocument();
     expect(
       screen.getByLabelText('Expired option still open: record its Expire, Exercise or Assignment.'),
     ).toBeInTheDocument();

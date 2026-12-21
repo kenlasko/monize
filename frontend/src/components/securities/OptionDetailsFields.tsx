@@ -8,6 +8,7 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
+import { ReportError } from '@/components/reports/ReportError';
 import { getCurrencySymbol } from '@/lib/format';
 import { parseOptionSymbol } from '@/lib/option-symbol';
 import { useForeignCurrencyLabel } from '@/hooks/useMainAccountName';
@@ -23,6 +24,11 @@ interface OptionDetailsFieldsProps {
   /** The security being edited, never offered as its own underlying. */
   securityId?: string;
   errors?: { underlyingSecurityId?: string; strikePrice?: string; expirationDate?: string };
+  /**
+   * Set when the securities could not be loaded: the list is then not empty
+   * but unknown, so it says so and offers a retry.
+   */
+  onRetrySecurities?: () => void;
 }
 
 /**
@@ -39,6 +45,7 @@ export function OptionDetailsFields({
   securities,
   securityId,
   errors,
+  onRetrySecurities,
 }: OptionDetailsFieldsProps) {
   const t = useTranslations('securities');
   const foreignCurrencyLabel = useForeignCurrencyLabel();
@@ -96,6 +103,7 @@ export function OptionDetailsFields({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Combobox
           label={t('form.option.underlying')}
+          aria-label={t('form.option.underlying')}
           options={underlyingOptions}
           value={underlyingSecurityId}
           onChange={(value) => setValue('underlyingSecurityId', value, { shouldDirty: true })}
@@ -104,6 +112,11 @@ export function OptionDetailsFields({
           valueIsId
           usePortal
         />
+        {onRetrySecurities && (
+          <div className="sm:col-span-2">
+            <ReportError inline message={t('form.option.underlyingLoadFailed')} onRetry={onRetrySecurities} />
+          </div>
+        )}
         <Select
           label={t('form.option.right')}
           options={[

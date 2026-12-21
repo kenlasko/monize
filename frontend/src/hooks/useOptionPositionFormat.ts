@@ -24,9 +24,12 @@ export function useOptionPositionFormat() {
     (units: number, security: OptionPositionSecurity | null | undefined): string | null => {
       if (!isTradedOption(security)) return null;
       const contracts = unitsToContracts(Number(units) || 0, optionContractSize(security));
+      // A written position reads as its size and "(short)", never a minus
+      // sign beside the word that already says so.
+      const magnitude = Math.abs(contracts);
       const text = t('optionPosition.contracts', {
-        count: Math.abs(contracts),
-        amount: formatShareQuantity(contracts),
+        count: magnitude,
+        amount: formatShareQuantity(magnitude),
       });
       return contracts < 0 ? t('optionPosition.short', { position: text }) : text;
     },

@@ -57,6 +57,11 @@ async function fillGrant(overrides: { quantity?: string; expiration?: string } =
 }
 
 describe('EmployeeOptionGrantForm', () => {
+  it("caps the symbol at the server's 20 characters", async () => {
+    await renderForm();
+    expect(screen.getByLabelText('Symbol (optional)')).toHaveAttribute('maxLength', '20');
+  });
+
   it('offers the securities that are not options as the company stock', async () => {
     await renderForm();
     await act(async () => {

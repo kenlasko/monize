@@ -131,25 +131,31 @@ describe('EmployeeOptionsPanel', () => {
     renderPanel([grant], { onAddGrant, onExercise });
     fireEvent.click(screen.getByRole('button', { name: 'Add a grant' }));
     expect(onAddGrant).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Exercise' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exercise ACME 2019 grant' }));
     expect(onExercise).toHaveBeenCalledWith(grant);
+  });
+
+  it("names each grant's Exercise button for its grant", () => {
+    renderPanel([grantSummary(), grantSummary({ securityId: 'eso-2', name: 'Second grant' })]);
+    expect(screen.getByRole('button', { name: 'Exercise ACME 2019 grant' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exercise Second grant' })).toBeInTheDocument();
   });
 
   it('disables Exercise with a reason when nothing is vested', () => {
     renderPanel([grantSummary({ vestedOutstanding: 0 })]);
-    expect(screen.getByRole('button', { name: 'Exercise' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Exercise ACME 2019 grant' })).toBeDisabled();
     expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent('No vested options to exercise.');
   });
 
   it('disables Exercise with a reason once the grant has expired', () => {
     renderPanel([grantSummary({ expirationDate: '2026-12-19', vestedOutstanding: 0, outstanding: 0 })]);
-    expect(screen.getByRole('button', { name: 'Exercise' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Exercise ACME 2019 grant' })).toBeDisabled();
     expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent('This grant has expired.');
   });
 
   it('disables Exercise when the company stock or strike is missing', () => {
     renderPanel([grantSummary({ underlying: null })]);
-    expect(screen.getByRole('button', { name: 'Exercise' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Exercise ACME 2019 grant' })).toBeDisabled();
     expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent('Link the company stock and a strike');
   });
 });

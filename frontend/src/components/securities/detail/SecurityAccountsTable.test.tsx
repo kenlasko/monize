@@ -210,7 +210,7 @@ describe('SecurityAccountsTable', () => {
       />,
     );
     // The account row and the total row.
-    expect(screen.getAllByText('-2 contracts (short)')).toHaveLength(2);
+    expect(screen.getAllByText('2 contracts (short)')).toHaveLength(2);
   });
 
   it('leaves a share position in shares', () => {

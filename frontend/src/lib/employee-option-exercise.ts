@@ -106,6 +106,8 @@ export function buildExercisePayload(input: {
   marketPrice: number;
   settlementAccountId: string;
   fundingAccountId: string;
+  /** Only when the cash account's currency differs from the stock's. */
+  exchangeRate?: number;
   commission: number | undefined;
   salePrice: number | undefined;
   sharesSold: number | undefined;
@@ -123,6 +125,7 @@ export function buildExercisePayload(input: {
     payload.settlementAccountId = input.settlementAccountId;
   }
   if (input.fundingAccountId) payload.fundingAccountId = input.fundingAccountId;
+  if (input.exchangeRate !== undefined && input.exchangeRate > 0) payload.exchangeRate = input.exchangeRate;
   if (input.commission !== undefined && input.commission > 0) payload.commission = input.commission;
   if (input.form !== 'HOLD' && input.salePrice !== undefined) payload.salePrice = input.salePrice;
   if (input.form === 'SELL_TO_COVER') {

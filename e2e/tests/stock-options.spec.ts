@@ -143,9 +143,10 @@ test.describe('Stock options', () => {
     await expect(dialog.getByLabel('Call or put')).toHaveValue('CALL');
     await expect(dialog.getByLabel('Expiration date')).toHaveValue(expiry);
     await expect(dialog.getByLabel('Contract size')).toHaveValue('100');
-    // The underlying's search box is named by its placeholder.
     await expect(
-      dialog.getByRole('group', { name: 'Option details' }).getByPlaceholder('Search your securities...'),
+      dialog
+        .getByRole('group', { name: 'Option details' })
+        .getByRole('textbox', { name: 'Underlying security', exact: true }),
     ).toHaveValue(new RegExp(`^${stock.symbol} - `));
     await dialog.getByRole('button', { name: 'Create Security' }).click();
     await expect(dialog).toHaveCount(0, { timeout: 15_000 });
@@ -277,7 +278,7 @@ test.describe('Stock options', () => {
     await expect(panel.getByTestId('count-unvested')).toHaveText('50');
 
     // Exercise and hold 10 at a market price of 60.
-    await panel.getByRole('button', { name: 'Exercise', exact: true }).click();
+    await panel.getByRole('button', { name: `Exercise ${name}`, exact: true }).click();
     const exerciseForm = page.getByRole('dialog', { name: 'Exercise employee options' });
     await expect(exerciseForm).toBeVisible();
     await exerciseForm.getByLabel('Options to exercise').fill('10');
