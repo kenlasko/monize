@@ -386,9 +386,11 @@ together, per account.
   in the past for any real import. `rollForward` advances it through its own cadence to the
   next occurrence at or after `asOf`, so a bill arrives due next month rather than a year
   overdue. Rolling is step-bounded; a stale daily series would otherwise iterate for ever.
-- **`BILL` is an accumulation of instances, not a list of bills.** One row per occurrence, so a
-  long history holds thousands (1,844 in the maintainer's file for ~20 real bills). Group by
-  `hbillHead` and reduce each series to one representative before doing anything else.
+- **`BILL` holds segments of a schedule, not a list of bills.** A long history holds thousands of
+  rows (1,844 in the maintainer's file for ~20 real bills). Group by `hbillHead` first. When the
+  head counts the payments, the next due date is the segment rule's and the last paid date is
+  the newest posting whose `TRN.hbillHead` names the series (`map/bill-series.ts`,
+  `docs/ms-money-data-model.md`, issue #3167); otherwise one representative row stands in.
 - **Nothing filters on `BILL.st`.** No fixture has ever contained a `BILL` row, so no value of it
   has been observed. `mapBills` carries the raw value on every candidate and `mny:inspect` prints
   its distribution; adding an `st` filter needs a real file first, not a plausible constant.

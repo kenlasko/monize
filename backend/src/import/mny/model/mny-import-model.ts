@@ -682,6 +682,12 @@ export interface MappedBill {
   readonly approximate: boolean;
   readonly nextDueDate: string;
   readonly endDate: string | null;
+  /**
+   * The series' newest payment, Money's "Last paid" (issue #3167); written as
+   * the schedule's `last_posted_date`. Null when nothing was paid or the file
+   * does not link payments to bills; absent on a path that never reads it.
+   */
+  readonly lastPaidDate?: string | null;
   readonly description: string | null;
   readonly isTransfer: boolean;
   readonly transferAccountKey: string | null;
