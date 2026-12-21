@@ -136,12 +136,17 @@ export function optionStockLegSummary(input: {
 }
 
 /**
- * Whether a row is the stock leg an exercise or assignment wrote: a plain BUY
- * or SELL that points at another row. A security transfer's legs are
+ * Whether a row is a leg an exercise or assignment wrote: a plain BUY or SELL
+ * that points at another row, or the MISC_EXPENSE an employee option's
+ * sell-to-cover withholds (spec 8). A security transfer's legs are
  * TRANSFER_IN and TRANSFER_OUT, so the pair of facts is unambiguous.
  */
 export function isOptionStockLegRow(
   tx: { action: InvestmentAction | string; linkedTransactionId?: string | null } | null | undefined,
 ): boolean {
-  return !!tx && (tx.action === 'BUY' || tx.action === 'SELL') && !!tx.linkedTransactionId;
+  return (
+    !!tx &&
+    (tx.action === 'BUY' || tx.action === 'SELL' || tx.action === 'MISC_EXPENSE') &&
+    !!tx.linkedTransactionId
+  );
 }

@@ -42,6 +42,7 @@ export function optionLegMarkerText(
   t: (key: string, values?: Record<string, string>) => string,
   origin: OptionLegOrigin,
 ): string {
+  if (origin.kind === 'employeeExercise') return t('transactionList.fromEmployeeExercise');
   if (origin.option && origin.kind === 'exercise') return t('transactionList.fromExercise', { option: origin.option });
   if (origin.option && origin.kind === 'assignment') return t('transactionList.fromAssignment', { option: origin.option });
   return t('transactionList.fromOptionLeg');
@@ -91,7 +92,7 @@ export function InvestmentChargePills({
   // The premium an exercise or assignment carried into this stock row: null is
   // unknown (the option's own basis was), a number is known, absent is a row
   // that has none.
-  const basisAdjustment = legOrigin !== null ? tx.basisAdjustment : undefined;
+  const basisAdjustment = legOrigin?.hasBasis ? tx.basisAdjustment : undefined;
   const basisCurrency = rowAmountCurrency(tx);
 
   if (reviewOnly) {

@@ -191,7 +191,7 @@ export function InvestmentPebbleInspector({
             {optionLegMarkerText(t, legOrigin)}
           </PebbleInspectorRow>
         )}
-        {legOrigin !== null && tx.basisAdjustment !== undefined && (
+        {legOrigin?.hasBasis && tx.basisAdjustment !== undefined && (
           <PebbleInspectorRow label={t('transactionList.inspector.basisAdjustment')}>
             {tx.basisAdjustment === null ? (
               t('transactionList.inspector.basisAdjustmentUnknown')

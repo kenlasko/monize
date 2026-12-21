@@ -1,7 +1,7 @@
 'use client';
 
 import { CARD_CLASS } from '@/components/ui/Card';
-import { useEffect, useCallback, useMemo, useState } from 'react';
+import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -18,6 +18,10 @@ import { UnlinkedTransfersCard } from '@/components/investments/UnlinkedTransfer
 import { GroupedHoldingsList } from '@/components/investments/GroupedHoldingsList';
 import type { RecordOptionInsteadRequest } from '@/components/investments/ExpiredOptionAction';
 import { AssetAllocationChart } from '@/components/investments/AssetAllocationChart';
+import {
+  EmployeeOptionsSection,
+  type EmployeeOptionsSectionHandle,
+} from '@/components/investments/employee-options/EmployeeOptionsSection';
 import { InvestmentTransactionList } from '@/components/investments/InvestmentTransactionList';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { NewTransactionButton } from '@/components/investments/NewTransactionButton';
@@ -191,6 +195,10 @@ function InvestmentsContent() {
     setRecordOption(undefined);
     data.handleNewTransaction();
   }, [data]);
+
+  // The panel owns the grant form; the New menu reaches it through this handle.
+  const employeeOptionsRef = useRef<EmployeeOptionsSectionHandle>(null);
+  const handleNewEmployeeOption = useCallback(() => employeeOptionsRef.current?.openGrantForm(), []);
 
   const handleNewCashTransaction = useCallback(() => {
     setCreateOnDate(undefined);
@@ -408,6 +416,7 @@ function InvestmentsContent() {
               <NewTransactionButton
                 onNewInvestment={handleNewInvestmentTransaction}
                 onNewCash={handleNewCashTransaction}
+                onNewEmployeeOption={handleNewEmployeeOption}
               />
             }
           />
@@ -555,6 +564,15 @@ function InvestmentsContent() {
               onCashClick={data.handleCashClick}
               onOptionWritten={data.refreshAfterWrite}
               onRecordOptionInstead={handleRecordOptionInstead}
+            />
+          </div>
+
+          <div className="mb-6 empty:mb-0">
+            <EmployeeOptionsSection
+              ref={employeeOptionsRef}
+              accountIds={data.selectedAccountIds}
+              refreshKey={data.writeRefreshKey}
+              onChanged={data.refreshAfterWrite}
             />
           </div>
 

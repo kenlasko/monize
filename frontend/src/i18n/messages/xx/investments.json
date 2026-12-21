@@ -306,7 +306,8 @@
       "chargeLine": "[XX-{kind} · {detail}-XX]",
       "accruedInterest": "[XX-Accrued interest-XX]",
       "description": "[XX-Description-XX]"
-    }
+    },
+    "fromEmployeeExercise": "[XX-From employee option exercise-XX]"
   },
   "transactionForm": {
     "actionBuy": "[XX-Buy-XX]",
@@ -386,7 +387,9 @@
       "editFailed": "[XX-Could not open the option entry.-XX]",
       "basisAdjustment": "[XX-Basis adjustment-XX]",
       "unknown": "[XX-Unknown-XX]",
-      "close": "[XX-Close-XX]"
+      "close": "[XX-Close-XX]",
+      "employeeNote": "[XX-This row was written by an employee option exercise. To change it, delete the exercise and record it again from Employee options.-XX]",
+      "amount": "[XX-Amount-XX]"
     },
     "selectAccount": "[XX-Select account...-XX]",
     "security": "[XX-Security-XX]",
@@ -584,12 +587,164 @@
     "investmentTransaction": "[XX-Investment Transaction-XX]",
     "cashTransaction": "[XX-Cash Transaction-XX]",
     "newInvestmentTransaction": "[XX-New Investment Transaction-XX]",
-    "newCashTransaction": "[XX-New Cash Transaction-XX]"
+    "newCashTransaction": "[XX-New Cash Transaction-XX]",
+    "employeeOptionGrant": "[XX-Employee Option Grant-XX]"
   },
   "validation": {
     "accountRequired": "[XX-Account is required-XX]",
     "dateRequired": "[XX-Date is required-XX]",
     "acquisitionPriceRequired": "[XX-Price per share is required and must be greater than zero. Use Add Shares for shares acquired without a known cost.-XX]",
     "contractsRequired": "[XX-Contracts are required and must be greater than zero.-XX]"
+  },
+  "employeeOptions": {
+    "taxKind": {
+      "NSO": "[XX-NSO-XX]",
+      "ISO": "[XX-ISO-XX]"
+    },
+    "panel": {
+      "title": "[XX-Employee options-XX]",
+      "caption": "[XX-Employee options are tracked here only. Their paper value is not part of net worth or portfolio value, and there is no total across grants.-XX]",
+      "addGrant": "[XX-Add a grant-XX]",
+      "exercise": "[XX-Exercise-XX]",
+      "exerciseBlocked": {
+        "expired": "[XX-This grant has expired.-XX]",
+        "noneVested": "[XX-No vested options to exercise.-XX]",
+        "noTerms": "[XX-Link the company stock and a strike price to exercise.-XX]"
+      },
+      "underlying": "[XX-On {symbol}-XX]",
+      "strike": "[XX-Strike {amount}-XX]",
+      "expires": "[XX-Expires {date}-XX]",
+      "counts": {
+        "granted": "[XX-Granted-XX]",
+        "vested": "[XX-Vested-XX]",
+        "exercised": "[XX-Exercised-XX]",
+        "expired": "[XX-Expired-XX]",
+        "outstanding": "[XX-Outstanding-XX]",
+        "vestedOutstanding": "[XX-Vested outstanding-XX]",
+        "unvested": "[XX-Unvested-XX]"
+      },
+      "nextVest": "[XX-Next vest-XX]",
+      "nextVestValue": "[XX-{date}: {quantity}-XX]",
+      "noNextVest": "[XX-None scheduled-XX]",
+      "underlyingPrice": "[XX-Company stock price-XX]",
+      "priceOn": "[XX-{amount} on {date}-XX]",
+      "vestedValue": "[XX-Intrinsic value, vested-XX]",
+      "unvestedValue": "[XX-Intrinsic value, unvested-XX]",
+      "noUnderlying": "[XX-Link the company stock to see its value-XX]",
+      "noPrice": "[XX-No price for {underlying}. Add a price or a symbol for it to see these values.-XX]",
+      "noStrike": "[XX-This grant has no strike price. Add one to see its value.-XX]",
+      "unknownValue": "[XX-This value cannot be worked out.-XX]",
+      "loadFailed": "[XX-Employee options could not be loaded.-XX]",
+      "retry": "[XX-Try again-XX]"
+    },
+    "grantForm": {
+      "title": "[XX-Add an employee option grant-XX]",
+      "account": "[XX-Account-XX]",
+      "selectAccount": "[XX-Select account...-XX]",
+      "name": "[XX-Name-XX]",
+      "symbol": "[XX-Symbol (optional)-XX]",
+      "symbolHint": "[XX-Left empty, the symbol is the company stock's followed by ESO.-XX]",
+      "underlying": "[XX-Company stock-XX]",
+      "underlyingPlaceholder": "[XX-Select the company stock...-XX]",
+      "grantDate": "[XX-Grant date-XX]",
+      "expiration": "[XX-Expiration date-XX]",
+      "quantity": "[XX-Options granted-XX]",
+      "strike": "[XX-Strike price-XX]",
+      "taxKind": "[XX-Tax kind-XX]",
+      "nso": "[XX-Non-qualified (NSO)-XX]",
+      "iso": "[XX-Incentive (ISO)-XX]",
+      "taxKindHint": "[XX-Non-qualified (NSO), and every Canadian employee option, take the market price as cost basis on exercise; ISO takes the strike.-XX]",
+      "vesting": {
+        "legend": "[XX-Vesting-XX]",
+        "preset": "[XX-Schedule-XX]",
+        "yearly": "[XX-25% after 1 year, then yearly-XX]",
+        "monthly": "[XX-25% after 1 year, then monthly-XX]",
+        "quarterly": "[XX-25% after 1 year, then quarterly-XX]",
+        "custom": "[XX-Custom-XX]",
+        "firstMonths": "[XX-First vest after (months)-XX]",
+        "firstPercent": "[XX-First vest (percent of the grant)-XX]",
+        "nextPercent": "[XX-Each later vest (percent of the grant)-XX]",
+        "everyMonths": "[XX-Later vests every (months)-XX]",
+        "previewTitle": "[XX-{count, plural, one {# vest} other {# vests}} will be recorded-XX]",
+        "dateColumn": "[XX-Date-XX]",
+        "quantityColumn": "[XX-Options-XX]"
+      },
+      "errors": {
+        "account": "[XX-Choose the account that holds the grant.-XX]",
+        "name": "[XX-Enter a name for the grant.-XX]",
+        "underlying": "[XX-Choose the company stock.-XX]",
+        "grantDate": "[XX-Enter the grant date.-XX]",
+        "quantity": "[XX-Enter a whole number of options greater than zero.-XX]",
+        "strike": "[XX-Enter a strike price greater than zero.-XX]",
+        "expiration": "[XX-Enter the expiration date.-XX]",
+        "expirationAfterGrant": "[XX-The expiration date must be after the grant date.-XX]",
+        "vestAfterExpiry": "[XX-The vest on {date} is after the expiration on {expiration}. Shorten the schedule or move the expiration.-XX]",
+        "tooManyTranches": "[XX-This schedule has too many vests.-XX]",
+        "vestingInvalid": "[XX-Check the vesting numbers: a percentage from 1 to 100 and a period of 1 to 120 months.-XX]"
+      },
+      "submit": "[XX-Add grant-XX]",
+      "toastSaved": "[XX-Grant added-XX]",
+      "toastFailed": "[XX-Could not add the grant-XX]"
+    },
+    "exerciseForm": {
+      "title": "[XX-Exercise employee options-XX]",
+      "intro": "[XX-Exercise options from {name}. {vested} are vested and outstanding.-XX]",
+      "date": "[XX-Date-XX]",
+      "quantity": "[XX-Options to exercise-XX]",
+      "quantityMax": "[XX-At most {max} (vested and outstanding)-XX]",
+      "form": "[XX-How-XX]",
+      "forms": {
+        "hold": "[XX-Exercise and hold-XX]",
+        "sameDaySale": "[XX-Same-day sale-XX]",
+        "sellToCover": "[XX-Sell to cover-XX]"
+      },
+      "formHints": {
+        "HOLD": "[XX-Pay the strike in cash and keep all the shares.-XX]",
+        "SAME_DAY_SALE": "[XX-Sell every share on the day; only the difference in cash changes hands.-XX]",
+        "SELL_TO_COVER": "[XX-Sell enough shares to pay the strike, the commission and the tax withheld; keep the rest.-XX]"
+      },
+      "marketPrice": "[XX-Market price-XX]",
+      "marketPriceFromClose": "[XX-The company stock's close on {date}.-XX]",
+      "marketPriceHint": "[XX-The company stock's price on the day. Required.-XX]",
+      "commissionBuy": "[XX-Commission (on the purchase)-XX]",
+      "commissionSale": "[XX-Commission (on the sale)-XX]",
+      "settlementAccount": "[XX-Shares go to-XX]",
+      "cashAccount": "[XX-Cash account-XX]",
+      "cashAccountDefault": "[XX-Linked cash account (default)-XX]",
+      "salePrice": "[XX-Sale price-XX]",
+      "sharesSold": "[XX-Shares sold-XX]",
+      "sharesSoldHint": "[XX-Enough to cover the strike, commission and withholding at the sale price. You can change it.-XX]",
+      "withholding": "[XX-Tax withheld-XX]",
+      "withholdingCategory": "[XX-Expense category-XX]",
+      "withholdingCategoryPlaceholder": "[XX-Select the category for the withholding...-XX]",
+      "errors": {
+        "date": "[XX-Enter the date.-XX]",
+        "afterExpiry": "[XX-This grant expired on {date}.-XX]",
+        "quantity": "[XX-Enter how many options to exercise.-XX]",
+        "quantityAbove": "[XX-You can exercise at most {max}: the options vested and still outstanding.-XX]",
+        "market": "[XX-Enter the company stock's market price for the day.-XX]",
+        "sale": "[XX-Enter the sale price.-XX]",
+        "sold": "[XX-Enter how many shares to sell.-XX]",
+        "soldAbove": "[XX-You cannot sell more shares than you exercise.-XX]",
+        "category": "[XX-Choose the expense category for the withholding.-XX]"
+      },
+      "summary": {
+        "title": "[XX-What will be recorded-XX]",
+        "cost": "[XX-Cost at strike-XX]",
+        "taxableBenefit": "[XX-Taxable benefit-XX]",
+        "spread": "[XX-Spread-XX]",
+        "noBasisAdjustment": "[XX-no basis adjustment-XX]",
+        "cashOut": "[XX-Cash out-XX]",
+        "cashIn": "[XX-Cash in-XX]",
+        "netCash": "[XX-Net cash-XX]",
+        "sharesKept": "[XX-Shares kept-XX]",
+        "keptWithBasis": "[XX-{shares}, basis {basis}-XX]",
+        "nsoNote": "[XX-The market price is the shares' cost basis; the spread over the strike is the taxable benefit.-XX]",
+        "unknown": "[XX-Enter the quantity and prices to see this.-XX]"
+      },
+      "submit": "[XX-Exercise-XX]",
+      "toastSaved": "[XX-Exercise recorded-XX]",
+      "toastFailed": "[XX-Could not record the exercise-XX]"
+    }
   }
 }

@@ -1,0 +1,154 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@/test/render';
+import { EmployeeOptionsPanel, exerciseBlockedReason } from './EmployeeOptionsPanel';
+import { grantSummary } from './fixtures';
+
+vi.mock('@/hooks/useNumberFormat', async () => {
+  const { numberFormatMockDefaults } = await import('@/test/number-format-mock');
+  return { useNumberFormat: () => ({ ...numberFormatMockDefaults(), defaultCurrency: 'USD' }) };
+});
+vi.mock('@/hooks/useDateFormat', () => ({
+  useDateFormat: () => ({ formatDate: (d: string) => d }),
+}));
+
+const asOf = '2026-12-20';
+
+function renderPanel(grants = [grantSummary()], handlers: { onAddGrant?: () => void; onExercise?: () => void } = {}) {
+  return render(
+    <EmployeeOptionsPanel
+      grants={grants}
+      asOf={asOf}
+      onAddGrant={handlers.onAddGrant ?? vi.fn()}
+      onExercise={handlers.onExercise ?? vi.fn()}
+    />,
+  );
+}
+
+describe('EmployeeOptionsPanel', () => {
+  it('shows spec 10 figures: vested outstanding 32 worth 2,240.00, unvested 2 worth 140.00', () => {
+    renderPanel();
+    expect(screen.getByText('ACME 2019 grant')).toBeInTheDocument();
+    expect(screen.getByText('NSO')).toBeInTheDocument();
+    expect(screen.getByTestId('count-granted')).toHaveTextContent('50');
+    expect(screen.getByTestId('count-vested')).toHaveTextContent('48');
+    expect(screen.getByTestId('count-exercised')).toHaveTextContent('16');
+    expect(screen.getByTestId('count-expired')).toHaveTextContent('0');
+    expect(screen.getByTestId('count-outstanding')).toHaveTextContent('34');
+    expect(screen.getByTestId('count-vestedOutstanding')).toHaveTextContent('32');
+    expect(screen.getByTestId('count-unvested')).toHaveTextContent('2');
+    expect(screen.getByTestId('vested-value')).toHaveTextContent('$2,240.00');
+    expect(screen.getByTestId('unvested-value')).toHaveTextContent('$140.00');
+    expect(screen.getByTestId('underlying-price')).toHaveTextContent('$420.00 on 2026-12-18');
+    expect(screen.getByTestId('next-vest')).toHaveTextContent('2027-02-16: 2');
+    expect(screen.getByText('On ACME')).toBeInTheDocument();
+    expect(screen.getByText('Strike $350.00')).toBeInTheDocument();
+    expect(screen.getByText('Expires 2029-04-16')).toBeInTheDocument();
+    expect(screen.queryByTestId('employee-option-missing')).toBeNull();
+  });
+
+  it('says the grants are outside net worth and portfolio value and shows no total', () => {
+    renderPanel([grantSummary(), grantSummary({ securityId: 'eso-2', name: 'Second grant' })]);
+    expect(screen.getByText(/not part of net worth or portfolio value/)).toBeInTheDocument();
+    expect(screen.queryByText(/total value/i)).toBeNull();
+    expect(screen.getAllByTestId('employee-option-grant')).toHaveLength(2);
+  });
+
+  it('NO_PRICE names the underlying and asks for a price or a symbol, with the counts kept', () => {
+    renderPanel([
+      grantSummary({
+        underlyingPrice: null,
+        underlyingPriceDate: null,
+        vestedIntrinsicValue: null,
+        unvestedIntrinsicValue: null,
+        valuationComplete: false,
+        missingReason: 'NO_PRICE',
+      }),
+    ]);
+    expect(screen.getByTestId('employee-option-missing')).toHaveTextContent(
+      'No price for ACME. Add a price or a symbol for it to see these values.',
+    );
+    expect(screen.getByTestId('count-vestedOutstanding')).toHaveTextContent('32');
+    expect(screen.getByTestId('vested-value').querySelector('[data-testid="unknown-amount"]')).not.toBeNull();
+    expect(screen.getByTestId('unvested-value').querySelector('[data-testid="unknown-amount"]')).not.toBeNull();
+    expect(screen.getByTestId('vested-value')).not.toHaveTextContent('$0.00');
+  });
+
+  it('NO_UNDERLYING says to link the company stock', () => {
+    renderPanel([
+      grantSummary({
+        underlying: null,
+        underlyingPrice: null,
+        underlyingPriceDate: null,
+        vestedIntrinsicValue: null,
+        unvestedIntrinsicValue: null,
+        valuationComplete: false,
+        missingReason: 'NO_UNDERLYING',
+      }),
+    ]);
+    expect(screen.getByTestId('employee-option-missing')).toHaveTextContent(
+      'Link the company stock to see its value',
+    );
+    expect(screen.getByTestId('count-outstanding')).toHaveTextContent('34');
+  });
+
+  it('NO_STRIKE says the strike is missing and still shows the price', () => {
+    renderPanel([
+      grantSummary({
+        strikePrice: null,
+        vestedIntrinsicValue: null,
+        unvestedIntrinsicValue: null,
+        valuationComplete: false,
+        missingReason: 'NO_STRIKE',
+      }),
+    ]);
+    expect(screen.getByTestId('employee-option-missing')).toHaveTextContent('no strike price');
+    expect(screen.getByTestId('underlying-price')).toHaveTextContent('$420.00');
+  });
+
+  it('shows a known zero as a number, not as unknown', () => {
+    renderPanel([grantSummary({ vestedIntrinsicValue: 0, unvestedIntrinsicValue: 0, underlyingPrice: 300 })]);
+    expect(screen.getByTestId('vested-value')).toHaveTextContent('$0.00');
+    expect(screen.getByTestId('vested-value').querySelector('[data-testid="unknown-amount"]')).toBeNull();
+  });
+
+  it('says when no vest is scheduled', () => {
+    renderPanel([grantSummary({ nextVest: null })]);
+    expect(screen.getByTestId('next-vest')).toHaveTextContent('None scheduled');
+  });
+
+  it('opens the grant form and the exercise form', () => {
+    const onAddGrant = vi.fn();
+    const onExercise = vi.fn();
+    const grant = grantSummary();
+    renderPanel([grant], { onAddGrant, onExercise });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a grant' }));
+    expect(onAddGrant).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Exercise' }));
+    expect(onExercise).toHaveBeenCalledWith(grant);
+  });
+
+  it('disables Exercise with a reason when nothing is vested', () => {
+    renderPanel([grantSummary({ vestedOutstanding: 0 })]);
+    expect(screen.getByRole('button', { name: 'Exercise' })).toBeDisabled();
+    expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent('No vested options to exercise.');
+  });
+
+  it('disables Exercise with a reason once the grant has expired', () => {
+    renderPanel([grantSummary({ expirationDate: '2026-12-19', vestedOutstanding: 0, outstanding: 0 })]);
+    expect(screen.getByRole('button', { name: 'Exercise' })).toBeDisabled();
+    expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent('This grant has expired.');
+  });
+
+  it('disables Exercise when the company stock or strike is missing', () => {
+    renderPanel([grantSummary({ underlying: null })]);
+    expect(screen.getByRole('button', { name: 'Exercise' })).toBeDisabled();
+    expect(screen.getByTestId('exercise-blocked-reason')).toHaveTextContent('Link the company stock and a strike');
+  });
+});
+
+describe('exerciseBlockedReason', () => {
+  it('lets a grant with vested options exercise on its expiry day', () => {
+    expect(exerciseBlockedReason(grantSummary({ expirationDate: asOf }), asOf)).toBeNull();
+    expect(exerciseBlockedReason(grantSummary({ expirationDate: '2026-12-19' }), asOf)).toBe('expired');
+  });
+});

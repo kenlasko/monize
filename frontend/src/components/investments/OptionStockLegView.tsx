@@ -62,6 +62,9 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
     }
   };
 
+  // A row of an employee option exercise: the whole group is deleted and
+  // recorded again from Employee options, so there is no entry to open.
+  const isEmployeeExercise = optionRow?.action === 'OPTION_EXERCISE';
   const optionSymbol = optionRow?.security?.symbol;
   const origin =
     optionSymbol && optionRow?.action === 'EXERCISE'
@@ -76,7 +79,7 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
         ? t('transactionForm.stockLeg.editAssignment')
         : t('transactionForm.stockLeg.editOption');
   const amountCurrency = rowAmountCurrency(transaction);
-  const basis = transaction.basisAdjustment;
+  const basis = transaction.action === 'MISC_EXPENSE' ? undefined : transaction.basisAdjustment;
 
   const rows: Array<[string, React.ReactNode]> = [
     [t('transactionList.dateColumn'), formatDate(transaction.transactionDate)],
@@ -85,19 +88,30 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
       transaction.security ? `${transaction.security.symbol} - ${transaction.security.name}` : '-',
     ],
     [t('transactionForm.transactionType'), actionInfoFor(transaction.action).label],
-    [
-      t('transactionList.sharesColumn'),
-      <InvestmentSharesValue key="q" tx={transaction} formatQuantity={formatShareQuantity} />,
-    ],
-    [
-      t('transactionList.priceColumn'),
-      <InvestmentPriceValue
-        key="p"
-        tx={transaction}
-        formatCurrency={formatCurrency}
-        defaultCurrency={defaultCurrency}
-      />,
-    ],
+    ...(transaction.action === 'MISC_EXPENSE'
+      ? ([
+          [
+            t('transactionForm.stockLeg.amount'),
+            amountCurrency
+              ? formatCurrency(Math.abs(Number(transaction.totalAmount)), amountCurrency)
+              : t('transactionForm.stockLeg.unknown'),
+          ],
+        ] as Array<[string, React.ReactNode]>)
+      : ([
+          [
+            t('transactionList.sharesColumn'),
+            <InvestmentSharesValue key="q" tx={transaction} formatQuantity={formatShareQuantity} />,
+          ],
+          [
+            t('transactionList.priceColumn'),
+            <InvestmentPriceValue
+              key="p"
+              tx={transaction}
+              formatCurrency={formatCurrency}
+              defaultCurrency={defaultCurrency}
+            />,
+          ],
+        ] as Array<[string, React.ReactNode]>)),
   ];
   if (basis !== undefined) {
     rows.push([
@@ -111,9 +125,11 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
   return (
     <div className="space-y-4" data-testid="option-stock-leg-view">
       <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
-        {origin
-          ? t('transactionForm.stockLeg.note', { option: origin })
-          : t('transactionForm.stockLeg.noteUnknown')}
+        {isEmployeeExercise
+          ? t('transactionForm.stockLeg.employeeNote')
+          : origin
+            ? t('transactionForm.stockLeg.note', { option: origin })
+            : t('transactionForm.stockLeg.noteUnknown')}
       </div>
       <dl className="divide-y divide-gray-200 text-sm dark:divide-gray-700">
         {rows.map(([label, value]) => (
@@ -124,7 +140,7 @@ export function OptionStockLegView({ transaction, onEditLinked, onClose }: Optio
         ))}
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {onEditLinked ? (
+        {onEditLinked && !isEmployeeExercise ? (
           <button
             type="button"
             onClick={openOption}

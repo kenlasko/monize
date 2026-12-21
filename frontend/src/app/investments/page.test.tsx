@@ -233,6 +233,20 @@ vi.mock('@/components/ui/Button', async (importOriginal) => ({
   ),
 }));
 
+// The employee options panel reads its own endpoint and has its own tests; the
+// stub shows the accounts the page hands it and records the New menu's request
+// to open its grant form.
+const mockOpenGrantForm = vi.fn();
+vi.mock('@/components/investments/employee-options/EmployeeOptionsSection', async () => {
+  const { useImperativeHandle } = await import('react');
+  return {
+    EmployeeOptionsSection: ({ accountIds, ref }: { accountIds?: string[]; ref?: React.Ref<unknown> }) => {
+      useImperativeHandle(ref, () => ({ openGrantForm: mockOpenGrantForm }), []);
+      return <div data-testid="employee-options" data-accounts={accountIds?.join(',')} />;
+    },
+  };
+});
+
 vi.mock('@/components/ui/Modal', () => ({
   Modal: ({ children, isOpen, title }: any) => isOpen ? <div data-testid="modal" aria-label={title}>{children}</div> : null,
 }));
@@ -500,6 +514,14 @@ describe('InvestmentsPage', () => {
         expect(screen.getByText('Investments')).toBeInTheDocument();
         expect(screen.getByText('Track your investment portfolio')).toBeInTheDocument();
       });
+    });
+
+    it('hosts the employee options panel and reaches its grant form from the New menu', async () => {
+      await renderPage();
+      expect(await screen.findByTestId('employee-options')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('+ New Transaction'));
+      fireEvent.click(screen.getByText('Employee Option Grant'));
+      expect(mockOpenGrantForm).toHaveBeenCalledTimes(1);
     });
 
     it('no longer links to the Treasury bonds page (it lives under Securities)', async () => {

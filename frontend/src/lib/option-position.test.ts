@@ -85,5 +85,8 @@ describe('exercise and assignment (docs/specs/stock-options.md, 6.3)', () => {
     expect(isOptionStockLegRow({ action: 'SELL', linkedTransactionId: 'x' })).toBe(true);
     expect(isOptionStockLegRow({ action: 'BUY', linkedTransactionId: null })).toBe(false);
     expect(isOptionStockLegRow({ action: 'TRANSFER_IN', linkedTransactionId: 'x' })).toBe(false);
+    // The withholding an employee sell to cover writes beside its stock rows.
+    expect(isOptionStockLegRow({ action: 'MISC_EXPENSE', linkedTransactionId: 'x' })).toBe(true);
+    expect(isOptionStockLegRow({ action: 'MISC_EXPENSE', linkedTransactionId: null })).toBe(false);
   });
 });

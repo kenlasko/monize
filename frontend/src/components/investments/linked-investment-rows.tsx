@@ -18,14 +18,19 @@ const LinkedInvestmentRowsContext = createContext<ReadonlyMap<string, Investment
 export const LinkedInvestmentRowsProvider = LinkedInvestmentRowsContext.Provider;
 
 export interface OptionLegOrigin {
-  kind: 'exercise' | 'assignment' | null;
+  kind: 'exercise' | 'assignment' | 'employeeExercise' | null;
   /** The option's symbol, when its row is loaded. */
   option: string | null;
+  /**
+   * Whether the row carries a basis adjustment worth showing: not the
+   * withholding expense an employee sell to cover writes beside its stock rows.
+   */
+  hasBasis: boolean;
 }
 
 /**
- * Where a stock row came from, or null when it is not the leg of an exercise
- * or assignment.
+ * Where a row came from, or null when it is not the leg of an exercise or
+ * assignment (a traded option's, or an employee option's).
  */
 export function useOptionLegOrigin(tx: InvestmentTransaction): OptionLegOrigin | null {
   const rows = useContext(LinkedInvestmentRowsContext);
@@ -37,7 +42,10 @@ export function useOptionLegOrigin(tx: InvestmentTransaction): OptionLegOrigin |
         ? 'exercise'
         : partner?.action === 'ASSIGNMENT'
           ? 'assignment'
-          : null,
+          : partner?.action === 'OPTION_EXERCISE'
+            ? 'employeeExercise'
+            : null,
     option: partner?.security?.symbol ?? null,
+    hasBasis: tx.action !== 'MISC_EXPENSE',
   };
 }

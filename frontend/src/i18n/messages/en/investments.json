@@ -306,7 +306,8 @@
       "chargeLine": "{kind} · {detail}",
       "accruedInterest": "Accrued interest",
       "description": "Description"
-    }
+    },
+    "fromEmployeeExercise": "From employee option exercise"
   },
   "transactionForm": {
     "actionBuy": "Buy",
@@ -386,7 +387,9 @@
       "editFailed": "Could not open the option entry.",
       "basisAdjustment": "Basis adjustment",
       "unknown": "Unknown",
-      "close": "Close"
+      "close": "Close",
+      "employeeNote": "This row was written by an employee option exercise. To change it, delete the exercise and record it again from Employee options.",
+      "amount": "Amount"
     },
     "selectAccount": "Select account...",
     "security": "Security",
@@ -584,12 +587,164 @@
     "investmentTransaction": "Investment Transaction",
     "cashTransaction": "Cash Transaction",
     "newInvestmentTransaction": "New Investment Transaction",
-    "newCashTransaction": "New Cash Transaction"
+    "newCashTransaction": "New Cash Transaction",
+    "employeeOptionGrant": "Employee Option Grant"
   },
   "validation": {
     "accountRequired": "Account is required",
     "dateRequired": "Date is required",
     "acquisitionPriceRequired": "Price per share is required and must be greater than zero. Use Add Shares for shares acquired without a known cost.",
     "contractsRequired": "Contracts are required and must be greater than zero."
+  },
+  "employeeOptions": {
+    "taxKind": {
+      "NSO": "NSO",
+      "ISO": "ISO"
+    },
+    "panel": {
+      "title": "Employee options",
+      "caption": "Employee options are tracked here only. Their paper value is not part of net worth or portfolio value, and there is no total across grants.",
+      "addGrant": "Add a grant",
+      "exercise": "Exercise",
+      "exerciseBlocked": {
+        "expired": "This grant has expired.",
+        "noneVested": "No vested options to exercise.",
+        "noTerms": "Link the company stock and a strike price to exercise."
+      },
+      "underlying": "On {symbol}",
+      "strike": "Strike {amount}",
+      "expires": "Expires {date}",
+      "counts": {
+        "granted": "Granted",
+        "vested": "Vested",
+        "exercised": "Exercised",
+        "expired": "Expired",
+        "outstanding": "Outstanding",
+        "vestedOutstanding": "Vested outstanding",
+        "unvested": "Unvested"
+      },
+      "nextVest": "Next vest",
+      "nextVestValue": "{date}: {quantity}",
+      "noNextVest": "None scheduled",
+      "underlyingPrice": "Company stock price",
+      "priceOn": "{amount} on {date}",
+      "vestedValue": "Intrinsic value, vested",
+      "unvestedValue": "Intrinsic value, unvested",
+      "noUnderlying": "Link the company stock to see its value",
+      "noPrice": "No price for {underlying}. Add a price or a symbol for it to see these values.",
+      "noStrike": "This grant has no strike price. Add one to see its value.",
+      "unknownValue": "This value cannot be worked out.",
+      "loadFailed": "Employee options could not be loaded.",
+      "retry": "Try again"
+    },
+    "grantForm": {
+      "title": "Add an employee option grant",
+      "account": "Account",
+      "selectAccount": "Select account...",
+      "name": "Name",
+      "symbol": "Symbol (optional)",
+      "symbolHint": "Left empty, the symbol is the company stock's followed by ESO.",
+      "underlying": "Company stock",
+      "underlyingPlaceholder": "Select the company stock...",
+      "grantDate": "Grant date",
+      "expiration": "Expiration date",
+      "quantity": "Options granted",
+      "strike": "Strike price",
+      "taxKind": "Tax kind",
+      "nso": "Non-qualified (NSO)",
+      "iso": "Incentive (ISO)",
+      "taxKindHint": "Non-qualified (NSO), and every Canadian employee option, take the market price as cost basis on exercise; ISO takes the strike.",
+      "vesting": {
+        "legend": "Vesting",
+        "preset": "Schedule",
+        "yearly": "25% after 1 year, then yearly",
+        "monthly": "25% after 1 year, then monthly",
+        "quarterly": "25% after 1 year, then quarterly",
+        "custom": "Custom",
+        "firstMonths": "First vest after (months)",
+        "firstPercent": "First vest (percent of the grant)",
+        "nextPercent": "Each later vest (percent of the grant)",
+        "everyMonths": "Later vests every (months)",
+          "previewTitle": "{count, plural, one {# vest} other {# vests}} will be recorded",
+        "dateColumn": "Date",
+        "quantityColumn": "Options"
+      },
+      "errors": {
+        "account": "Choose the account that holds the grant.",
+        "name": "Enter a name for the grant.",
+        "underlying": "Choose the company stock.",
+        "grantDate": "Enter the grant date.",
+        "quantity": "Enter a whole number of options greater than zero.",
+        "strike": "Enter a strike price greater than zero.",
+        "expiration": "Enter the expiration date.",
+        "expirationAfterGrant": "The expiration date must be after the grant date.",
+        "vestAfterExpiry": "The vest on {date} is after the expiration on {expiration}. Shorten the schedule or move the expiration.",
+        "tooManyTranches": "This schedule has too many vests.",
+        "vestingInvalid": "Check the vesting numbers: a percentage from 1 to 100 and a period of 1 to 120 months."
+      },
+      "submit": "Add grant",
+      "toastSaved": "Grant added",
+      "toastFailed": "Could not add the grant"
+    },
+    "exerciseForm": {
+      "title": "Exercise employee options",
+      "intro": "Exercise options from {name}. {vested} are vested and outstanding.",
+      "date": "Date",
+      "quantity": "Options to exercise",
+      "quantityMax": "At most {max} (vested and outstanding)",
+      "form": "How",
+      "forms": {
+        "hold": "Exercise and hold",
+        "sameDaySale": "Same-day sale",
+        "sellToCover": "Sell to cover"
+      },
+      "formHints": {
+        "HOLD": "Pay the strike in cash and keep all the shares.",
+        "SAME_DAY_SALE": "Sell every share on the day; only the difference in cash changes hands.",
+        "SELL_TO_COVER": "Sell enough shares to pay the strike, the commission and the tax withheld; keep the rest."
+      },
+      "marketPrice": "Market price",
+      "marketPriceFromClose": "The company stock's close on {date}.",
+      "marketPriceHint": "The company stock's price on the day. Required.",
+      "commissionBuy": "Commission (on the purchase)",
+      "commissionSale": "Commission (on the sale)",
+      "settlementAccount": "Shares go to",
+      "cashAccount": "Cash account",
+      "cashAccountDefault": "Linked cash account (default)",
+      "salePrice": "Sale price",
+      "sharesSold": "Shares sold",
+      "sharesSoldHint": "Enough to cover the strike, commission and withholding at the sale price. You can change it.",
+      "withholding": "Tax withheld",
+      "withholdingCategory": "Expense category",
+      "withholdingCategoryPlaceholder": "Select the category for the withholding...",
+      "errors": {
+        "date": "Enter the date.",
+        "afterExpiry": "This grant expired on {date}.",
+        "quantity": "Enter how many options to exercise.",
+        "quantityAbove": "You can exercise at most {max}: the options vested and still outstanding.",
+        "market": "Enter the company stock's market price for the day.",
+        "sale": "Enter the sale price.",
+        "sold": "Enter how many shares to sell.",
+        "soldAbove": "You cannot sell more shares than you exercise.",
+        "category": "Choose the expense category for the withholding."
+      },
+      "summary": {
+        "title": "What will be recorded",
+        "cost": "Cost at strike",
+        "taxableBenefit": "Taxable benefit",
+        "spread": "Spread",
+        "noBasisAdjustment": "no basis adjustment",
+        "cashOut": "Cash out",
+        "cashIn": "Cash in",
+        "netCash": "Net cash",
+        "sharesKept": "Shares kept",
+        "keptWithBasis": "{shares}, basis {basis}",
+        "nsoNote": "The market price is the shares' cost basis; the spread over the strike is the taxable benefit.",
+        "unknown": "Enter the quantity and prices to see this."
+      },
+      "submit": "Exercise",
+      "toastSaved": "Exercise recorded",
+      "toastFailed": "Could not record the exercise"
+    }
   }
 }

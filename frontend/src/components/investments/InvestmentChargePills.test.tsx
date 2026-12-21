@@ -218,3 +218,47 @@ describe('the stock row of an option exercise or assignment', () => {
     expect(screen.getByText('From exercise of TSTK271217C00060000')).toBeInTheDocument();
   });
 });
+
+describe('InvestmentChargePills: the rows of an employee option exercise', () => {
+  const exerciseRow = tx({
+    id: 'tx-ex',
+    action: 'OPTION_EXERCISE',
+    security: { symbol: 'ACME ESO', name: 'ACME grant', currencyCode: 'CAD' } as any,
+    linkedTransactionId: 'tx-buy',
+  });
+  const group = (over: Partial<InvestmentTransaction>) =>
+    tx({ linkedTransactionId: 'tx-ex', amountCurrencyCode: 'CAD', basisAdjustment: 800, ...over });
+  const renderGroupRow = (leg: InvestmentTransaction, rows: InvestmentTransaction[] = [exerciseRow]) =>
+    render(
+      <LinkedInvestmentRowsProvider value={new Map(rows.map((r) => [r.id, r]))}>
+        <InvestmentChargePills tx={leg} formatCurrency={formatCurrency} />
+      </LinkedInvestmentRowsProvider>,
+    );
+
+  it('marks the purchase "From employee option exercise" with its basis adjustment', () => {
+    renderGroupRow(group({ action: 'BUY' }));
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From employee option exercise');
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment CAD 800.00');
+  });
+
+  it('marks the sale the same way', () => {
+    renderGroupRow(group({ action: 'SELL', basisAdjustment: 0 }));
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From employee option exercise');
+  });
+
+  it('marks the withholding expense, with no basis adjustment to show', () => {
+    renderGroupRow(group({ action: 'MISC_EXPENSE', basisAdjustment: null, security: null as any }));
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From employee option exercise');
+    expect(screen.queryByTestId('basis-adjustment-pill')).not.toBeInTheDocument();
+  });
+
+  it('says what it knows when the exercise row is not loaded', () => {
+    renderGroupRow(group({ action: 'BUY' }), []);
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From an option exercise or assignment');
+  });
+
+  it('marks no expense that points at nothing', () => {
+    render(<InvestmentChargePills tx={tx({ action: 'MISC_EXPENSE', linkedTransactionId: null })} formatCurrency={formatCurrency} />);
+    expect(screen.queryByTestId('option-leg-marker')).not.toBeInTheDocument();
+  });
+});
