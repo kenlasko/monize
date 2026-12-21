@@ -3,7 +3,7 @@ title: "Stock options ship as one pull request for every phase, not one per phas
 author: Ken
 date: 2026-12-20
 branch: feat/stock-options
-cost: { minutes: 166, tokens: 525341 }
+cost: { minutes: 345, tokens: 1210181 }
 id: l-82eb3f7e
 scope: repo
 status: active
@@ -37,10 +37,26 @@ In the code: backend/src/mcp/tools-list-budget.spec.ts, list_investment_transact
 - A Money investment row moves cash only when it is one side of a TRN_XFER pair with a row in a cash account. A row with no pair moves no cash, on every action, and the importer writes no cash leg for it. Ken confirmed this on 2026-12-20 against Money Plus itself: the sample's "Test Brokerage A (Cash)" shows 19,798.05, which only the two paired trades explain, and his real RRSP's cash account shows 0.00 where the importer used to write 32.10 from 20 unpaired 1996-1998 trades.
 - Money Plus writes a traded option exercise or assignment with no activity code of its own: an ordinary option close (37 Sell to Close for a long option, 39 Buy to Close for a written one) at the option's per-share basis, plus an act 1 / 2 of the underlying at the strike plus or minus that price, same date and account, neither row paired to cash. The importer recognises the pair by that shape, never by Money's localized memo, and rebuilds it as EXERCISE / ASSIGNMENT with one warning per pair. Money adds a written put's premium to the stock's cost; Monize subtracts it.
 - Act 19 is the employee "Exercise & Sell", the only employee exercise Money Plus offers: dPrice is the sale price and the paired cash is qty x (dPrice - strike). It is rebuilt as the same-day-sale employee exercise.
+- A BUY, SELL or MISC_EXPENSE is an option exercise's stock leg only when
+  `investment_transactions.exercise_leg` is true (and it still has a link).
+  Every writer of a stock leg sets it; the paths that clear the link clear it.
+- The employee over-exercise guard refuses only a write that leaves MORE
+  options exercised beyond the vests on some day than before the write,
+  compared day by day, not by the first over-exercised date alone (a second
+  exercise on a later day would slip through). Imports (QIF, Money) record a
+  grant's history as the file has it, so a grant can arrive over-exercised
+  and must stay editable.
 
 ## Tried and ruled out
 - One PR per phase off main (the retirement accounts precedent): Ken asked for a single PR this time.
 - Dropping the seven option fields from manage_securities to keep the raise to the action names alone: offered, not chosen.
+- Reading "linked BUY/SELL" as a stock leg: main's KMyMoney import links a
+  bond BUY/SELL to its accrued-interest INTEREST companion, so those rows
+  read their NULL basis_adjustment as an unknown option basis (unknown cost,
+  read-only form) on data users already had.
+- A post-write "never more exercised than vested" check on every write: it
+  locked an imported over-exercised grant against a description edit, a
+  VOID or a partial vest.
 
 ## Watch out
 - Do not open the PR until the phases are built; ask before splitting it.
@@ -59,3 +75,11 @@ In the code: backend/src/mcp/tools-list-budget.spec.ts
 - Traded options are `SEC.sct` 6 with `hsecLink` only in Money Plus numbering; in Money 2001/2002 sct 6 is an index.
 
 In the code: backend/src/import/mny/map/map-investments.ts, map/option-exercise-pairs.ts, map/employee-exercise.ts, map/investment-cash.ts; fixture backend/src/import/mny/__fixtures__/sample-moneyplus-options.mny.
+- The self-FK is ON DELETE SET NULL, so a database-side unlink cannot clear
+  exercise_leg: the predicates keep the link check beside the flag.
+
+In the code: `isExerciseStockLeg` (backend/src/securities/investment-replay.util.ts),
+`notExerciseStockLegSql` (backend/src/securities/option-exercise.util.ts),
+`isOptionStockLegRow` (frontend/src/lib/option-position.ts), migration
+database/migrations/20261221063754_investment_exercise_leg.sql,
+`beginGrantExerciseGuard` (backend/src/securities/employee-option-over-exercise.ts).
