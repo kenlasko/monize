@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Elle ödenir} other {Otomatik işlenir}}",
       "metaWithPayee": "{payee} · {manual, select, true {elle ödenir} other {otomatik işlenir}}",
       "record": "{kind, select, deposit {Para girişini kaydet} transfer {Transferi kaydet} reminder {Kaydet} other {Ödemeyi kaydet}}"
-    }
+    },
+    "revealFigure": "{name} göster",
+    "hideFigure": "{name} gizle"
   },
   "trivia": {
     "title": "Bilgi notları",
@@ -571,6 +573,8 @@
       "title": "Pano başlığı",
       "description": "Karşılamanın altındaki açılış rakamları ve grafik: net değeriniz, portföyünüz ya da her dakika ikisi arasında geçiş yapan Otomatik.",
       "show": "Pano başlığını göster",
+      "maskHeadline": "Ana tutarı ben dokunana kadar gizle",
+      "maskHeadlineScope": "Yalnızca bu tarayıcı için geçerlidir; böylece telefon gizlerken bilgisayar gösterebilir.",
       "range": "Grafik",
       "set": "Göster",
       "sets": {

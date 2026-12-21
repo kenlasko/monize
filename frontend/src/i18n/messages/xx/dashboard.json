@@ -50,7 +50,9 @@
       "meta": "[XX-{manual, select, true {Paid by hand} other {Posts automatically}}-XX]",
       "metaWithPayee": "[XX-{payee} · {manual, select, true {paid by hand} other {posts automatically}}-XX]",
       "record": "[XX-{kind, select, deposit {Record deposit} transfer {Record transfer} reminder {Record it} other {Record payment}}-XX]"
-    }
+    },
+    "revealFigure": "[XX-Show {name}-XX]",
+    "hideFigure": "[XX-Hide {name}-XX]"
   },
   "trivia": {
     "title": "[XX-Trivia-XX]",
@@ -571,6 +573,8 @@
       "title": "[XX-Dashboard hero-XX]",
       "description": "[XX-The opening figures and chart under the greeting: your net worth, your portfolio, or Auto to alternate between them every minute.-XX]",
       "show": "[XX-Show the dashboard hero-XX]",
+      "maskHeadline": "[XX-Hide the headline figure until I tap it-XX]",
+      "maskHeadlineScope": "[XX-Applies to this browser only, so a phone can hide it while a computer shows it.-XX]",
       "range": "[XX-Chart-XX]",
       "set": "[XX-Show-XX]",
       "sets": {

@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Dibayar manual} other {Dicatat otomatis}}",
       "metaWithPayee": "{payee} · {manual, select, true {dibayar manual} other {dicatat otomatis}}",
       "record": "{kind, select, deposit {Catat setoran} transfer {Catat transfer} reminder {Catat} other {Catat pembayaran}}"
-    }
+    },
+    "revealFigure": "Tampilkan {name}",
+    "hideFigure": "Sembunyikan {name}"
   },
   "trivia": {
     "title": "Trivia",
@@ -571,6 +573,8 @@
       "title": "Hero dasbor",
       "description": "Angka pembuka dan grafik di bawah sapaan: kekayaan bersih Anda, portofolio Anda, atau Otomatis untuk bergantian di antara keduanya setiap menit.",
       "show": "Tampilkan hero dasbor",
+      "maskHeadline": "Sembunyikan angka utama sampai saya mengetuknya",
+      "maskHeadlineScope": "Hanya berlaku untuk browser ini, jadi ponsel dapat menyembunyikannya sementara komputer menampilkannya.",
       "range": "Grafik",
       "set": "Tampilkan",
       "sets": {

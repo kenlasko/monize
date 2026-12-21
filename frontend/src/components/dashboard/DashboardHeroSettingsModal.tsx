@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { usePreferencesStore } from '@/store/preferencesStore';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 import { userSettingsApi } from '@/lib/user-settings';
 import { getErrorMessage } from '@/lib/errors';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -97,6 +98,10 @@ export function DashboardHeroSettingsModal({
     (s) => s.preferences?.dashboardWidgetConfig?.[DASHBOARD_HERO_WIDGET_ID],
   );
   const [hero, setHero] = useState<DashboardHeroConfig>(DASHBOARD_HERO_DEFAULT);
+  // Masking the headline is this browser's, kept apart from the hero's account
+  // settings: staged here, written to the browser store on Save.
+  const storedMask = useHeroMaskStore((s) => s.maskHeadline);
+  const [maskHeadline, setMaskHeadline] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Re-seed each time the dialog opens ("info from previous render" pattern),
@@ -104,7 +109,10 @@ export function DashboardHeroSettingsModal({
   const [prevOpen, setPrevOpen] = useState(false);
   if (isOpen !== prevOpen) {
     setPrevOpen(isOpen);
-    if (isOpen) setHero(resolveDashboardHeroConfig(storedHero));
+    if (isOpen) {
+      setHero(resolveDashboardHeroConfig(storedHero));
+      setMaskHeadline(storedMask);
+    }
   }
 
   const handleSave = async () => {
@@ -114,6 +122,9 @@ export function DashboardHeroSettingsModal({
       const saved = await userSettingsApi.updatePreferences({
         dashboardWidgetConfig: { [DASHBOARD_HERO_WIDGET_ID]: { ...hero } },
       });
+      // This browser's alone, never sent; kept once the save went through, so a
+      // failed Save changes nothing.
+      useHeroMaskStore.getState().setMaskHeadline(maskHeadline);
       // Only the hero's slice, into the map as it is now: edit mode's Done or
       // a widget's own save may have stored a newer map while this answered.
       const store = usePreferencesStore.getState();
@@ -154,6 +165,15 @@ export function DashboardHeroSettingsModal({
         />
         {hero.enabled && (
           <>
+            <ToggleSwitch
+              checked={maskHeadline}
+              onChange={setMaskHeadline}
+              label={t('customize.hero.maskHeadline')}
+              describedBy="customize-hero-mask-scope"
+            />
+            <p id="customize-hero-mask-scope" className="-mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {t('customize.hero.maskHeadlineScope')}
+            </p>
             <HeroRow label={t('customize.hero.set')} id="customize-hero-set">
               <div className={SEGMENTED_TOOLBAR_GROUP_CLASS} role="group" aria-labelledby="customize-hero-set">
                 {DASHBOARD_HERO_SET_CHOICES.map((set) => (
@@ -244,7 +264,14 @@ export function DashboardHeroSettingsModal({
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <Button variant="ghost" onClick={() => setHero(DASHBOARD_HERO_DEFAULT)} disabled={isSaving}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setHero(DASHBOARD_HERO_DEFAULT);
+            setMaskHeadline(false);
+          }}
+          disabled={isSaving}
+        >
           {t('customize.reset')}
         </Button>
         <div className="flex items-center gap-3">

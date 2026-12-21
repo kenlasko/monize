@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Pagato a mano} other {Registrato automaticamente}}",
       "metaWithPayee": "{payee} · {manual, select, true {pagato a mano} other {registrato automaticamente}}",
       "record": "{kind, select, deposit {Registra deposito} transfer {Registra trasferimento} reminder {Registralo} other {Registra pagamento}}"
-    }
+    },
+    "revealFigure": "Mostra {name}",
+    "hideFigure": "Nascondi {name}"
   },
   "trivia": {
     "title": "Curiosità",
@@ -571,6 +573,8 @@
       "title": "Intestazione della dashboard",
       "description": "Le cifre iniziali e il grafico sotto il saluto: il tuo patrimonio netto, il tuo portafoglio oppure Auto per alternare i due ogni minuto.",
       "show": "Mostra l’intestazione della dashboard",
+      "maskHeadline": "Nascondi la cifra principale finché non la tocco",
+      "maskHeadlineScope": "Vale solo per questo browser, così un telefono può nasconderla mentre un computer la mostra.",
       "range": "Grafico",
       "set": "Mostra",
       "sets": {

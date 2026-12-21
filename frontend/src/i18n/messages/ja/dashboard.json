@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {手動で支払い} other {自動で記帳}}",
       "metaWithPayee": "{payee} · {manual, select, true {手動で支払い} other {自動で記帳}}",
       "record": "{kind, select, deposit {入金を記録} transfer {振替を記録} reminder {記録する} other {支払いを記録}}"
-    }
+    },
+    "revealFigure": "{name}を表示",
+    "hideFigure": "{name}を隠す"
   },
   "trivia": {
     "title": "トリビア",
@@ -571,6 +573,8 @@
       "title": "ダッシュボードのヒーロー",
       "description": "あいさつの下に表示される最初の数字とチャート。純資産、ポートフォリオ、または1分ごとに両方を切り替える「自動」から選べます。",
       "show": "ダッシュボードのヒーローを表示",
+      "maskHeadline": "タップするまでメインの金額を隠す",
+      "maskHeadlineScope": "このブラウザーにのみ適用されるため、スマートフォンでは隠し、パソコンでは表示できます。",
       "range": "グラフ",
       "set": "表示",
       "sets": {

@@ -3,6 +3,7 @@ import { act } from '@testing-library/react';
 import { render, screen, fireEvent, within } from '@/test/render';
 import { DashboardHeroSettingsModal } from './DashboardHeroSettingsModal';
 import { DASHBOARD_HERO_DEFAULT } from './widget-config';
+import { useHeroMaskStore } from '@/store/heroMaskStore';
 
 const { prefsState, updateStorePreferencesMock } = vi.hoisted(() => ({
   prefsState: {
@@ -215,6 +216,54 @@ describe('DashboardHeroSettingsModal', () => {
     expect(screen.queryByRole('group', { name: 'Show' })).not.toBeInTheDocument();
     await save();
     expect(updatePreferencesMock.mock.calls[0][0].dashboardWidgetConfig['dashboard-hero'].enabled).toBe(false);
+  });
+
+  describe('masking the headline figure', () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+      useHeroMaskStore.setState({ maskHeadline: false });
+    });
+
+    const maskSwitch = () => screen.getByRole('switch', { name: 'Hide the headline figure until I tap it' });
+
+    it('is off by default and says it belongs to this browser', async () => {
+      await renderModal();
+      expect(maskSwitch()).not.toBeChecked();
+      expect(maskSwitch()).toHaveAccessibleDescription(/this browser only/);
+    });
+
+    it('keeps the choice in this browser on Save and never sends it to the account', async () => {
+      await renderModal();
+      await act(async () => {
+        fireEvent.click(maskSwitch());
+      });
+      expect(useHeroMaskStore.getState().maskHeadline).toBe(false);
+      await save();
+      expect(useHeroMaskStore.getState().maskHeadline).toBe(true);
+      const sent = updatePreferencesMock.mock.calls[0][0];
+      expect(sent.dashboardWidgetConfig['dashboard-hero']).not.toHaveProperty('maskHeadline');
+      expect(JSON.stringify(sent)).not.toContain('mask');
+    });
+
+    it('starts from this browser\'s choice, and Reset to default turns it off', async () => {
+      useHeroMaskStore.setState({ maskHeadline: true });
+      await renderModal();
+      expect(maskSwitch()).toBeChecked();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+      });
+      expect(maskSwitch()).not.toBeChecked();
+    });
+
+    it('changes nothing when the save fails', async () => {
+      updatePreferencesMock.mockRejectedValue(new Error('nope'));
+      await renderModal();
+      await act(async () => {
+        fireEvent.click(maskSwitch());
+      });
+      await save();
+      expect(useHeroMaskStore.getState().maskHeadline).toBe(false);
+    });
   });
 
   it('starts from the stored choice, drops stale keys, and resets to on over one year', async () => {
