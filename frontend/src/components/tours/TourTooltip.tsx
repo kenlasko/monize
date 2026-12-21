@@ -41,6 +41,13 @@ function renderEmphasis(text: string): ReactNode {
   );
 }
 
+/** A link offered on the card below its body (`TourStep.links`). */
+export interface TourTooltipLink {
+  id: string;
+  label: string;
+  onClick: () => void;
+}
+
 export interface TourTooltipLabels {
   next: string;
   back: string;
@@ -134,6 +141,8 @@ interface TourTooltipProps {
    * the last step, opens the help panel there and ends the tour.
    */
   onReadGuide?: () => void;
+  /** The step's links (a guide page or another tour), listed under the body. */
+  links?: readonly TourTooltipLink[];
   labels: TourTooltipLabels;
 }
 
@@ -205,6 +214,7 @@ export function TourTooltip({
   onSkip,
   onEnd,
   onReadGuide,
+  links,
   labels,
 }: TourTooltipProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -332,6 +342,21 @@ export function TourTooltip({
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
         {renderEmphasis(body)}
       </p>
+      {links && links.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {links.map((link) => (
+            <li key={link.id}>
+              <button
+                type="button"
+                onClick={link.onClick}
+                className="rounded text-left text-sm font-medium text-blue-600 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
+              >
+                {link.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {interactive && (
         <p className="mt-2 text-xs font-medium text-gray-500 dark:text-gray-400">
           {labels.tryIt}

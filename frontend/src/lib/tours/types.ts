@@ -59,6 +59,19 @@ export type TourRequirement =
   | 'accountsExist'
   | 'ownerView';
 
+/**
+ * A link shown on a step's card, below its body. Its label is the i18n leaf
+ * `tours.<i18nPrefix>.steps.<stepId>.links.<id>`.
+ * - `guide` opens the help panel at a guide page.
+ * - `tour`  starts another tour.
+ * Following either ends the running tour (completed from the last step,
+ * dismissed from any other), as "Read the full guide" does: the overlay would
+ * otherwise cover the panel, and two tours cannot run at once.
+ */
+export type TourStepLink =
+  | { id: string; kind: 'guide'; docs: DocsLink }
+  | { id: string; kind: 'tour'; tourId: string };
+
 export interface TourStep {
   /** i18n leaf: tours.<i18nPrefix>.steps.<id>.{title,body}. */
   id: string;
@@ -138,6 +151,13 @@ export interface TourStep {
    * right-hand corner puts the card on top of the very control the copy names.
    */
   placement?: TourPlacement;
+  /**
+   * Links offered on this step's card (see `TourStepLink`). A `tour` link's
+   * target must be offerable wherever this step shows: when the target has a
+   * `requiresData`, the step must `requires` the same thing
+   * (`registry.test.ts` holds it).
+   */
+  links?: readonly TourStepLink[];
   /** Filtered out at startTour on narrow viewports. */
   skipOnMobile?: boolean;
   /**

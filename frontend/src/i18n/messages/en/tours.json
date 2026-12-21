@@ -132,6 +132,84 @@
           "body": "That's the tour. You can retake it anytime from the **Guided tours** section in **Settings**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Getting the most out of Monize",
+      "steps": {
+        "welcome": {
+          "title": "Getting the most out of Monize",
+          "body": "These tips cover features and shortcuts that are easy to miss but save a lot of time. Where a tip has more to it, a link opens its guide or its own tour. Following a link ends this tour, and you can take it again from **Settings > Tours**."
+        },
+        "payeeLookup": {
+          "title": "Fill in payee details for you",
+          "body": "**Payee Lookup** finds a payee's website, address and phone number, so you do not type them in. Turn it on in **Settings > Payee Lookup** with your own Google Places API key: Google's free tier allows **1,000 lookups each month**, and Monize stops at that limit by default, so you stay inside the free allowance. An AI provider can answer lookups too, and can also find an email address.",
+          "links": {
+            "setup": "Set up Google Places"
+          }
+        },
+        "emailReceipts": {
+          "title": "Let your receipts write the details",
+          "body": "With **Email Receipts**, Monize reads the order confirmation emails in a mailbox you connect. It matches each email to the transaction that paid for it and proposes the line items, each with a category. The same emails also track your **deliveries**, so you can see what is still on its way.",
+          "links": {
+            "receiptsTour": "Take the Email Receipts tour",
+            "deliveriesTour": "Take the Package Deliveries tour"
+          }
+        },
+        "abbreviations": {
+          "title": "Short codes for payees and categories",
+          "body": "Give a payee or a category an **abbreviation**, for example **hd** for Home Depot. Type it in the Payee or Category field and that entry is listed first, so **Enter** picks it. In Quick Add, **84.37 hd** is $84.37 at Home Depot. Add abbreviations on the payee or category form.",
+          "links": {
+            "guide": "Read about abbreviations"
+          }
+        },
+        "typedDates": {
+          "title": "Type a date the way you say it",
+          "body": "You do not have to type a date in your date format. Type **Feb 4** or **4 feb** in any date field and it changes to your format when you leave the field. A missing year is the current year, and a day on its own keeps the month the field already shows."
+        },
+        "dateKeys": {
+          "title": "One key for common dates",
+          "body": "In a date field, press **T** for today, **M** or **H** for the first or last day of the month, and **Y** or **R** for the first or last day of the year. **+** and **-** move one day, and **Page Up** and **Page Down** move one month.",
+          "links": {
+            "guide": "See all date shortcuts"
+          }
+        },
+        "fasterEntry": {
+          "title": "Fill a transaction from your history",
+          "body": "In a new transaction, the **clock button** beside the Payee field lists your recent transactions. Choose one to copy its payee, category, amount and tags. When you pick a payee, its usual category is filled in. The **calculator button** beside the Amount works out a total for you, for example **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Record a transaction in one line",
+          "body": "**Quick Add** turns a line such as **12.50 coffee yesterday** into a transaction. It guesses the account and category from your history, and you check them before you save.",
+          "links": {
+            "tour": "Take the Quick Add tour"
+          }
+        },
+        "rules": {
+          "title": "Let rules do the sorting",
+          "body": "A **rule** fills in the category, payee, description or tags of each transaction you create or import that matches its conditions. Open **Tools > Rules** to make one, test it on your existing transactions, and run it on them.",
+          "links": {
+            "guide": "Read about rules"
+          }
+        },
+        "undo": {
+          "title": "Undo a mistake",
+          "body": "Press **Ctrl+Z** (**Cmd+Z** on a Mac) to undo your last change, and **Ctrl+Shift+Z** to redo it. The **clock button** in the header lists your recent changes, with **Undo** and **Redo**, and keeps a record of the transactions you delete.",
+          "links": {
+            "guide": "Read about undo and redo"
+          }
+        },
+        "search": {
+          "title": "Find anything from anywhere",
+          "body": "Press **Ctrl+K** (**Cmd+K** on a Mac) to search your accounts, payees, categories, bills, reports, settings, transactions and this guide from one box. The **Help** menu lists every keyboard shortcut and offers a tour of the page you are on.",
+          "links": {
+            "guide": "Read about the command palette"
+          }
+        },
+        "done": {
+          "title": "You are all set",
+          "body": "That is it. More tours are in **Settings > Tours**, and the **Help** menu opens the full guide at any time."
+        }
+      }
     }
   },
   "release": {

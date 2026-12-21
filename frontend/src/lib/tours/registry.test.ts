@@ -7,6 +7,7 @@ import {
   INTRO_TOUR,
 } from './registry';
 import enMessages from '@/i18n/messages/en/tours.json';
+import { DOCS_LINKS } from '@/lib/docs-links';
 
 function getNested(obj: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((acc, key) => {
@@ -86,5 +87,49 @@ describe('tour registry', () => {
         }
       }
     }
+  });
+
+  describe('step links', () => {
+    const linked = ALL_TOURS.flatMap((tour) =>
+      tour.steps.flatMap((step) =>
+        (step.links ?? []).map((link) => ({ tour, step, link })),
+      ),
+    );
+
+    it('has an English label for every link, and unique link ids per step', () => {
+      for (const { tour, step, link } of linked) {
+        const key = `${tour.i18nPrefix}.steps.${step.id}.links.${link.id}`;
+        expect(getNested(enMessages, key), key).toBeTruthy();
+      }
+      for (const tour of ALL_TOURS) {
+        for (const step of tour.steps) {
+          const ids = (step.links ?? []).map((l) => l.id);
+          expect(new Set(ids).size).toBe(ids.length);
+        }
+      }
+    });
+
+    it('points every guide link at a documented destination', () => {
+      for (const { link } of linked) {
+        if (link.kind === 'guide') expect(link.docs in DOCS_LINKS).toBe(true);
+      }
+    });
+
+    it('points every tour link at another registered tour, offerable wherever the step shows', () => {
+      // A tour gated by `requiresData` must not be offered from a step a reader
+      // who fails that requirement can see: the step must carry the same gate.
+      for (const { tour, step, link } of linked) {
+        if (link.kind !== 'tour') continue;
+        const target = getTourById(link.tourId);
+        expect(target, `${tour.id} links to unknown tour ${link.tourId}`).toBeDefined();
+        expect(target!.id).not.toBe(tour.id);
+        if (target!.requiresData) {
+          expect(
+            step.requires === target!.requiresData || tour.requiresData === target!.requiresData,
+            `${tour.id}/${step.id} offers ${target!.id} without its ${target!.requiresData} gate`,
+          ).toBe(true);
+        }
+      }
+    });
   });
 });
