@@ -72,6 +72,10 @@ describe("BASIS_CHARGE_ACTIONS", () => {
         InvestmentAction.RETURN_OF_CAPITAL,
         InvestmentAction.SHORT_SELL,
         InvestmentAction.BUY_TO_COVER,
+        InvestmentAction.BUY_TO_OPEN,
+        InvestmentAction.SELL_TO_CLOSE,
+        InvestmentAction.SELL_TO_OPEN,
+        InvestmentAction.BUY_TO_CLOSE,
       ].sort(),
     );
   });

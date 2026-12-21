@@ -67,6 +67,13 @@ import {
 import { API_MAX_PAGE_LIMIT, REFRESH_SELECTED_MAX_IDS } from './api-page-limits';
 import { PORTFOLIO_VALUATION_TIMEOUT_MS } from './constants';
 import type { InvestmentTransactionSortField } from './investment-transaction-sort';
+import type {
+  CreateEmployeeOptionGrantData,
+  CreateEmployeeOptionGrantResult,
+  EmployeeOptionSummaryResponse,
+  ExerciseEmployeeOptionData,
+  ExerciseEmployeeOptionResult,
+} from '@/types/employee-options';
 
 /**
  * Two legs of one share transfer that the ledger never paired.
@@ -724,6 +731,46 @@ export const investmentsApi = {
     // The class leaves every security's weightings, which the asset-class
     // breakdown and allocation views are computed from.
     invalidateBalanceCaches();
+    return response.data;
+  },
+
+  /**
+   * The person's employee option grants and what each is worth on paper as of
+   * a day (default today). Not cached: a grant or an exercise changes it and
+   * the host re-asks after the write.
+   */
+  getEmployeeOptions: async (asOf?: string): Promise<EmployeeOptionSummaryResponse> => {
+    const response = await apiClient.get<EmployeeOptionSummaryResponse>(
+      '/securities/employee-options',
+      { params: asOf ? { asOf } : undefined },
+    );
+    return response.data;
+  },
+
+  /** A grant: its security, the grant row and every vest of the schedule. */
+  createEmployeeOptionGrant: async (
+    data: CreateEmployeeOptionGrantData,
+  ): Promise<CreateEmployeeOptionGrantResult> => {
+    const response = await apiClient.post<CreateEmployeeOptionGrantResult>(
+      '/securities/employee-options/grants',
+      data,
+    );
+    // A new security and its rows reach the security lists and every holding.
+    clearAllCache();
+    return response.data;
+  },
+
+  /** An exercise of vested options in one of the three ways an employer plan offers. */
+  exerciseEmployeeOption: async (
+    securityId: string,
+    data: ExerciseEmployeeOptionData,
+  ): Promise<ExerciseEmployeeOptionResult> => {
+    const response = await apiClient.post<ExerciseEmployeeOptionResult>(
+      `/securities/employee-options/${securityId}/exercise`,
+      data,
+    );
+    // The stock legs move cash and holdings.
+    clearAllCache();
     return response.data;
   },
 

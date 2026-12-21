@@ -26,6 +26,7 @@ export const SECURITY_TYPES = [
   "MUTUAL_FUND",
   "BOND",
   "OPTION",
+  "EMPLOYEE_OPTION",
   "GIC",
   "CRYPTO",
   "CASH",

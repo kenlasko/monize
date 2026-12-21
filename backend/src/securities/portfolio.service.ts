@@ -65,6 +65,7 @@ import {
   readerToday,
   USER_DATED_PRICE_SOURCES,
 } from "./latest-price.util";
+import { isOptionPastExpiry } from "./option-expiry.util";
 import {
   keepNewestSession,
   priceDateYmd,
@@ -83,6 +84,7 @@ import {
   IntradayBreakdownSeries,
   IntradayBreakdownPoint,
 } from "./dto/intraday-value.dto";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 // Intraday charts run on an interactive request; cap concurrent Yahoo fetches
 // so a portfolio with many holdings does not open one connection per symbol.
@@ -179,6 +181,17 @@ export interface HoldingWithMarketValue {
   marketValueDefaultCurrency: number | null;
   gainLoss: number | null;
   gainLossPercent: number | null;
+  /** Units per contract of an option security (`quantity / contractSize` contracts); null for any other. */
+  contractSize: number | null;
+  /** `YYYY-MM-DD` an option security expires; null for any other. The date its Expire is recorded on. */
+  expirationDate: string | null;
+  /**
+   * A traded option past its expiry that nothing has closed: "Expired, still
+   * open" (`isExpiredOpenOption`). It has no current price, so `currentPrice`
+   * and `marketValue` are null and the security is among the unpriced; record
+   * its Expire, Exercise or Assignment (`docs/specs/stock-options.md` 7, 11).
+   */
+  expiredOpenOption: boolean;
 }
 
 export interface AccountHoldings {
@@ -541,6 +554,8 @@ export interface LlmPortfolioHolding {
   marketValue: number | null;
   gainLoss: number | null;
   gainLossPercent: number | null;
+  /** Present only on an option past its expiry that nothing closed: unpriced until its Expire, Exercise or Assignment is recorded. */
+  expiredOpenOption?: true;
 }
 
 export interface LlmPortfolioAllocation {
@@ -979,11 +994,16 @@ export class PortfolioService {
     if (securityIds.length === 0) return new Map();
     return withScopedDb(this.dataSource, async (m) => {
       const day = asOf ?? (await readerToday(m));
+      // The security's type and expiry ride along: an option past its expiry
+      // on the day has no current price, its last close is not a live value
+      // (`isOptionPastExpiry`, stock-options section 11).
       const rows = await m.query(
-        `SELECT DISTINCT ON (security_id) security_id, close_price, price_date
-         FROM security_prices
-         WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
-         ORDER BY security_id, price_date DESC`,
+        `SELECT DISTINCT ON (sp.security_id) sp.security_id, sp.close_price, sp.price_date,
+                s.security_type, TO_CHAR(s.expiration_date, 'YYYY-MM-DD') AS expiration_date
+         FROM security_prices sp
+         JOIN securities s ON s.id = sp.security_id
+         WHERE sp.security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3", "sp")}
+         ORDER BY sp.security_id, sp.price_date DESC`,
         [securityIds, day, USER_DATED_PRICE_SOURCES],
       );
       const observations = new Map<string, { close: number; date: string }>();
@@ -991,7 +1011,20 @@ export class PortfolioService {
         security_id: string;
         close_price: string;
         price_date: string | Date;
+        security_type?: string | null;
+        expiration_date?: string | null;
       }>(rows)) {
+        if (
+          isOptionPastExpiry(
+            {
+              securityType: price.security_type,
+              expirationDate: price.expiration_date,
+            },
+            day,
+          )
+        ) {
+          continue;
+        }
         observations.set(price.security_id, {
           close: Number(price.close_price),
           date: priceDateYmd(price.price_date),
@@ -1703,6 +1736,7 @@ export class PortfolioService {
       marketValue: roundMoneyNullable(h.marketValue),
       gainLoss: roundMoneyNullable(h.gainLoss),
       gainLossPercent: roundPct(h.gainLossPercent),
+      ...(h.expiredOpenOption ? { expiredOpenOption: true as const } : {}),
     });
 
     const holdings: LlmPortfolioHolding[] = summary.holdings.map(toLlmHolding);
@@ -2086,6 +2120,8 @@ export class PortfolioService {
     >();
     for (const h of holdings) {
       if (Math.abs(Number(h.quantity)) < 0.0001) continue;
+      // An employee option is in no total (SO-4, INV-OPTION-005).
+      if (isUnvaluedSecurity(h.security)) continue;
       let entry = perAccount.get(h.accountId);
       if (!entry) {
         entry = { total: new FxAggregate(), unpriced: new Map() };

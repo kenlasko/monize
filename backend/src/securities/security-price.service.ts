@@ -49,6 +49,7 @@ import { isSessionSettled } from "./providers/settled-bar.util";
 import { assertDailySeries } from "./providers/daily-spacing.util";
 import { MARKET_PRICED_TRADE_ACTIONS } from "./investment-replay.util";
 import { tradePriceInSecurityCurrencySql } from "./trade-price-currency.util";
+import { notExerciseStockLegSql } from "./option-exercise.util";
 import { TRANSACTION_SOURCES } from "./latest-price.util";
 import {
   invalidateAllPortfolioSummaries,
@@ -2464,6 +2465,7 @@ export class SecurityPriceService {
                  AND it2.price IS NOT NULL
                  AND it2.status != 'VOID'
                  AND ${tradePriceInSecurityCurrencySql("it2")}
+                 AND ${notExerciseStockLegSql("it2")}
                ORDER BY it2.created_at DESC LIMIT 1) as latest_action
        FROM investment_transactions it
        WHERE it.security_id = $1
@@ -2471,7 +2473,8 @@ export class SecurityPriceService {
          AND it.action = ANY($3)
          AND it.price IS NOT NULL
          AND it.status != 'VOID'
-         AND ${tradePriceInSecurityCurrencySql("it")}`,
+         AND ${tradePriceInSecurityCurrencySql("it")}
+         AND ${notExerciseStockLegSql("it")}`,
         [securityId, transactionDate, MARKET_PRICED_TRADE_ACTIONS],
       ),
     );
@@ -2530,6 +2533,7 @@ export class SecurityPriceService {
                  AND it2.price IS NOT NULL
                  AND it2.status != 'VOID'
                  AND ${tradePriceInSecurityCurrencySql("it2")}
+                 AND ${notExerciseStockLegSql("it2")}
                ORDER BY it2.created_at DESC LIMIT 1) as latest_action
        FROM investment_transactions it
        WHERE it.security_id IS NOT NULL
@@ -2537,6 +2541,7 @@ export class SecurityPriceService {
          AND it.action = ANY($1)
          AND it.status != 'VOID'
          AND ${tradePriceInSecurityCurrencySql("it")}
+         AND ${notExerciseStockLegSql("it")}
        GROUP BY it.security_id, it.transaction_date`,
         [MARKET_PRICED_TRADE_ACTIONS],
       ),
@@ -2607,7 +2612,8 @@ export class SecurityPriceService {
                 AND it.action = ANY($1)
                 AND it.price IS NOT NULL
                 AND it.status != 'VOID'
-                AND ${tradePriceInSecurityCurrencySql("it")})
+                AND ${tradePriceInSecurityCurrencySql("it")}
+                AND ${notExerciseStockLegSql("it")})
          RETURNING sp.id`,
         [MARKET_PRICED_TRADE_ACTIONS, TRANSACTION_SOURCES],
       ),

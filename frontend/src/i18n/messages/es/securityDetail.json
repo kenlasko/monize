@@ -96,7 +96,20 @@
     "country": "País",
     "website": "Sitio web",
     "irWebsite": "Sitio de relación con inversores",
-    "tags": "Etiquetas"
+    "tags": "Etiquetas",
+    "option": {
+      "underlying": "Subyacente",
+      "right": "Tipo",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Precio de ejercicio",
+      "expiration": "Fecha de vencimiento",
+      "contractSize": "Tamaño del contrato",
+      "grantDate": "Fecha de concesión",
+      "taxKind": "Tratamiento fiscal",
+      "nso": "No calificada (NSO)",
+      "iso": "De incentivo (ISO)"
+    }
   },
   "performance": {
     "title": "Rentabilidad del valor",

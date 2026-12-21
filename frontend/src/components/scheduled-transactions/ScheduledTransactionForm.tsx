@@ -129,6 +129,9 @@ const SCHEDULABLE_INVESTMENT_ACTIONS: InvestmentAction[] = [
   // Money's remaining refinements (issue #2975), schedulable like their base.
   // The other expense and the option events are not schedulable.
   'SHORT_SELL', 'BUY_TO_COVER', 'CAPITAL_GAIN_MEDIUM', 'REINVEST_CAPITAL_GAIN_MEDIUM', 'MISC_INCOME',
+  // The traded-option trades, schedulable like their base. An expiry, an
+  // exercise and an assignment are not (docs/specs/stock-options.md, 7).
+  'BUY_TO_OPEN', 'SELL_TO_CLOSE', 'SELL_TO_OPEN', 'BUY_TO_CLOSE',
 ];
 
 const buildScheduledTransactionSchema = (t: (key: string) => string) => z.object({

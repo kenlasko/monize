@@ -42,7 +42,12 @@ interface Fixture {
     price_date: string;
     close_price: string;
   }>;
-  securities?: Array<{ id: string; currency_code: string }>;
+  securities?: Array<{
+    id: string;
+    currency_code: string;
+    security_type?: string;
+    expiration_date?: string | null;
+  }>;
   /** The held securities a bond program links (the `bond_program_id` read). */
   linkedSecurities?: Array<{ id: string }>;
   firstActivity?: Array<{ id: string; first_activity: string | null }>;
@@ -1099,6 +1104,108 @@ describe("AccountBalancesReportService", () => {
       pricesComplete: false,
       fxComplete: true,
       valuationComplete: false,
+    });
+  });
+
+  // docs/specs/stock-options.md section 11: an option still held past its
+  // expiration date has no close; it is neither read, fetched nor approximated.
+  // SO-4, INV-OPTION-005: the replay holds no position in an employee
+  // option, so the report neither values it nor reports it unpriced. The
+  // exclusion is in the query, by the shared type list.
+  it("replays no position in an employee option", async () => {
+    program({
+      accounts: [brokerage],
+      balances: [{ id: "acc-b", balance: "0" }],
+      investmentTransactions: [],
+    });
+    await service.getBalancesAsOf("user-1", "2026-03-01");
+
+    const replay = query.mock.calls.find(([sql]: [string]) =>
+      isReplayQuery(sql),
+    );
+    expect(replay[0]).toContain("s.security_type = ANY($3::text[])");
+    expect(replay[1][2]).toEqual(["EMPLOYEE_OPTION"]);
+  });
+
+  it("leaves an option held past its expiry unpriced without asking for its close", async () => {
+    program({
+      accounts: [brokerage],
+      balances: [{ id: "acc-b", balance: "0" }],
+      investmentTransactions: [
+        {
+          account_id: "acc-b",
+          security_id: "sec-1",
+          action: "BUY",
+          quantity: "10",
+        },
+        {
+          account_id: "acc-b",
+          security_id: "sec-opt",
+          action: "BUY_TO_OPEN",
+          quantity: "100",
+        },
+      ],
+      prices: [
+        { security_id: "sec-1", price_date: "2026-02-27", close_price: "22" },
+      ],
+      securities: [
+        { id: "sec-1", currency_code: "CAD" },
+        {
+          id: "sec-opt",
+          currency_code: "CAD",
+          security_type: "OPTION",
+          expiration_date: "2026-02-20",
+        },
+      ],
+    });
+    const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+
+    const priceCall = query.mock.calls.find(([sql]: [string]) =>
+      sql.includes("FROM security_prices"),
+    );
+    expect(priceCall[1][0]).toEqual(["sec-1"]);
+    expect(securityPrices.ensurePricesForDate).not.toHaveBeenCalled();
+    expect(result.accounts[0]).toMatchObject({
+      marketValue: null,
+      knownMarketValueSubtotal: 220,
+      unpricedHoldingsCount: 1,
+      pricesComplete: false,
+      valuationComplete: false,
+    });
+  });
+
+  it("values an option on or before its expiration date as any position", async () => {
+    program({
+      accounts: [brokerage],
+      balances: [{ id: "acc-b", balance: "0" }],
+      investmentTransactions: [
+        {
+          account_id: "acc-b",
+          security_id: "sec-opt",
+          action: "BUY_TO_OPEN",
+          quantity: "100",
+        },
+      ],
+      prices: [
+        {
+          security_id: "sec-opt",
+          price_date: "2026-02-27",
+          close_price: "0.5",
+        },
+      ],
+      securities: [
+        {
+          id: "sec-opt",
+          currency_code: "CAD",
+          security_type: "OPTION",
+          expiration_date: "2026-03-20",
+        },
+      ],
+    });
+    const result = await service.getBalancesAsOf("user-1", "2026-03-01");
+    expect(result.accounts[0]).toMatchObject({
+      marketValue: 50,
+      valuationComplete: true,
     });
   });
 

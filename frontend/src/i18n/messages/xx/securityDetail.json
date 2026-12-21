@@ -96,7 +96,20 @@
     "country": "[XX-Country-XX]",
     "website": "[XX-Website-XX]",
     "irWebsite": "[XX-IR Website-XX]",
-    "tags": "[XX-Tags-XX]"
+    "tags": "[XX-Tags-XX]",
+    "option": {
+      "underlying": "[XX-Underlying-XX]",
+      "right": "[XX-Type-XX]",
+      "call": "[XX-Call-XX]",
+      "put": "[XX-Put-XX]",
+      "strike": "[XX-Strike price-XX]",
+      "expiration": "[XX-Expiration date-XX]",
+      "contractSize": "[XX-Contract size-XX]",
+      "grantDate": "[XX-Grant date-XX]",
+      "taxKind": "[XX-Tax treatment-XX]",
+      "nso": "[XX-Non-qualified (NSO)-XX]",
+      "iso": "[XX-Incentive (ISO)-XX]"
+    }
   },
   "performance": {
     "title": "[XX-Security performance-XX]",

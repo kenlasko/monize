@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@/test/render';
 import { InvestmentChargePills, investmentChargeGroups } from './InvestmentChargePills';
 import { InvestmentTransactionCardBody } from './InvestmentTransactionListParts';
+import { LinkedInvestmentRowsProvider } from './linked-investment-rows';
 import { TransactionStatus } from '@/types/transaction';
 import type { InvestmentTransaction } from '@/types/investment';
 
@@ -148,5 +149,119 @@ describe('InvestmentChargePills', () => {
       />,
     );
     expect(screen.getByTestId('investment-charge-pills')).toHaveTextContent('Fee CAD 4.95');
+  });
+});
+
+describe('the stock row of an option exercise or assignment', () => {
+  const optionRow = tx({
+    id: 'opt1',
+    action: 'EXERCISE',
+    linkedTransactionId: 'stk1',
+    security: { symbol: 'TSTK271217C00060000', name: 'Call', currencyCode: 'CAD' } as any,
+  });
+  const stockLeg = (over: Partial<InvestmentTransaction> = {}) =>
+    tx({
+      id: 'stk1', action: 'BUY', linkedTransactionId: 'opt1', exerciseLeg: true, amountCurrencyCode: 'CAD',
+      basisAdjustment: 350.65, ...over,
+    });
+
+  const renderLeg = (leg: InvestmentTransaction, rows: InvestmentTransaction[] = [optionRow]) =>
+    render(
+      <LinkedInvestmentRowsProvider value={new Map(rows.map((r) => [r.id, r]))}>
+        <InvestmentChargePills tx={leg} formatCurrency={formatCurrency} />
+      </LinkedInvestmentRowsProvider>,
+    );
+
+  it('is marked "From exercise of {option}" with its basis adjustment', () => {
+    renderLeg(stockLeg());
+    expect(screen.getByText('From exercise of TSTK271217C00060000')).toBeInTheDocument();
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment CAD 350.65');
+  });
+
+  it('is marked as an assignment when its partner is one', () => {
+    renderLeg(stockLeg(), [{ ...optionRow, action: 'ASSIGNMENT' } as InvestmentTransaction]);
+    expect(screen.getByText('From assignment of TSTK271217C00060000')).toBeInTheDocument();
+  });
+
+  it('says what it knows when the option row is not loaded', () => {
+    renderLeg(stockLeg(), []);
+    expect(screen.getByText('From an option exercise or assignment')).toBeInTheDocument();
+  });
+
+  it('reads an unknown basis adjustment as unknown, and a known zero as a figure', () => {
+    const { unmount } = renderLeg(stockLeg({ basisAdjustment: null }));
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment unknown');
+    unmount();
+    renderLeg(stockLeg({ basisAdjustment: 0 }));
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment CAD 0.00');
+  });
+
+  it('marks nothing on a plain purchase', () => {
+    render(<InvestmentChargePills tx={tx({})} formatCurrency={formatCurrency} />);
+    expect(screen.queryByTestId('option-leg-marker')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('basis-adjustment-pill')).not.toBeInTheDocument();
+  });
+
+  it('is marked in the phone card too', () => {
+    render(
+      <LinkedInvestmentRowsProvider value={new Map([[optionRow.id, optionRow]])}>
+        <InvestmentTransactionCardBody
+          tx={stockLeg()}
+          defaultCurrency="CAD"
+          formatDate={(d) => d}
+          formatCurrency={formatCurrency}
+          formatQuantity={String}
+          actionInfo={{ label: 'Buy', shortLabel: 'Buy', color: '' }}
+          onCycleStatus={() => {}}
+          voidText=""
+          hidden={new Set()}
+        />
+      </LinkedInvestmentRowsProvider>,
+    );
+    expect(screen.getByText('From exercise of TSTK271217C00060000')).toBeInTheDocument();
+  });
+});
+
+describe('InvestmentChargePills: the rows of an employee option exercise', () => {
+  const exerciseRow = tx({
+    id: 'tx-ex',
+    action: 'OPTION_EXERCISE',
+    security: { symbol: 'ACME ESO', name: 'ACME grant', currencyCode: 'CAD' } as any,
+    linkedTransactionId: 'tx-buy',
+  });
+  const group = (over: Partial<InvestmentTransaction>) =>
+    tx({ linkedTransactionId: 'tx-ex', exerciseLeg: true, amountCurrencyCode: 'CAD', basisAdjustment: 800, ...over });
+  const renderGroupRow = (leg: InvestmentTransaction, rows: InvestmentTransaction[] = [exerciseRow]) =>
+    render(
+      <LinkedInvestmentRowsProvider value={new Map(rows.map((r) => [r.id, r]))}>
+        <InvestmentChargePills tx={leg} formatCurrency={formatCurrency} />
+      </LinkedInvestmentRowsProvider>,
+    );
+
+  it('marks the purchase "From employee option exercise" with its basis adjustment', () => {
+    renderGroupRow(group({ action: 'BUY' }));
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From employee option exercise');
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment CAD 800.00');
+  });
+
+  it('marks the sale the same way', () => {
+    renderGroupRow(group({ action: 'SELL', basisAdjustment: 0 }));
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From employee option exercise');
+  });
+
+  it('marks the withholding expense, with no basis adjustment to show', () => {
+    renderGroupRow(group({ action: 'MISC_EXPENSE', basisAdjustment: null, security: null as any }));
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From employee option exercise');
+    expect(screen.queryByTestId('basis-adjustment-pill')).not.toBeInTheDocument();
+  });
+
+  it('says what it knows when the exercise row is not loaded', () => {
+    renderGroupRow(group({ action: 'BUY' }), []);
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From an option exercise or assignment');
+  });
+
+  it('marks no expense that points at nothing', () => {
+    render(<InvestmentChargePills tx={tx({ action: 'MISC_EXPENSE', linkedTransactionId: null })} formatCurrency={formatCurrency} />);
+    expect(screen.queryByTestId('option-leg-marker')).not.toBeInTheDocument();
   });
 });

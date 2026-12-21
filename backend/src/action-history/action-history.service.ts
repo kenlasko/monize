@@ -133,6 +133,12 @@ import {
   lockTransactionRows,
 } from "../common/db/locks";
 import { lockUnchangedInvestmentRow } from "../securities/investment-row-lock.util";
+import {
+  assertOptionEventSecurity,
+  findEmployeeExerciseGroup,
+} from "../securities/employee-option-write";
+import { beginGrantExerciseGuard } from "../securities/employee-option-over-exercise";
+import { exerciseLegAccountIds } from "../securities/option-exercise-basis";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import {
   MONEY_SCALE,
@@ -827,6 +833,15 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "industry",
     "sector_weightings",
     "sector_data_updated_at",
+    // Option terms: written back with the type, so an undone type change
+    // restores the terms its CHECKs require beside it (stock-options 6.1).
+    "underlying_security_id",
+    "option_right",
+    "strike_price",
+    "expiration_date",
+    "contract_size",
+    "grant_date",
+    "option_tax_kind",
     "created_at",
     "updated_at",
   ]),
@@ -845,6 +860,8 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "total_amount",
     "bond_instrument_id",
     "income_category_id",
+    "basis_adjustment",
+    "exercise_leg",
     "description",
     "created_at",
     "updated_at",
@@ -2324,6 +2341,19 @@ export class ActionHistoryService {
       ...legs.map((leg) => leg.securityId),
       ...[...currentLegs.values()].map((leg) => leg?.securityId),
     ]);
+    // The rows go back onto their securities as they were, and those may
+    // have been typed since (docs/specs/stock-options.md 8): each restored
+    // row is held to the employee option type rule, and the grants either
+    // leg leaves or joins to "never more exercised than vested".
+    await this.assertRestoredOptionRows(manager, action.userId, legs);
+    const grantGuard = await beginGrantExerciseGuard(
+      manager,
+      action.userId,
+      [...legs, ...currentLegs.values()].map((leg) => ({
+        securityId: leg?.securityId,
+        accountId: leg?.accountId,
+      })),
+    );
 
     const accountIds = new Set<string>();
     for (const legBefore of legs) {
@@ -2371,6 +2401,7 @@ export class ActionHistoryService {
     // A restore that leaves a removal the account cannot cover is refused here,
     // and the transaction of the undo rolls back with it.
     await bondGuard.verify(legs.map((leg) => leg.id));
+    await grantGuard.verify();
     return moved;
   }
 
@@ -2393,7 +2424,21 @@ export class ActionHistoryService {
         })
       : null;
 
-    const legs = linkedTx ? [invTx, linkedTx] : [invTx];
+    // An employee option exercise is one entry of several rows
+    // (docs/specs/stock-options.md section 8): undoing its create removes
+    // them all. The create is recorded under its OPTION_EXERCISE row, but a
+    // redo of a delete is recorded under whichever row the person deleted (a
+    // BUY, SELL or MISC_EXPENSE leg too), so the group is found from any row.
+    const group = await findEmployeeExerciseGroup(
+      manager,
+      action.userId,
+      invTx,
+    );
+    const legs = group
+      ? [invTx, ...group.filter((row) => row.id !== invTx.id)]
+      : linkedTx
+        ? [invTx, linkedTx]
+        : [invTx];
     const accountIds = new Set<string>();
     const moved = new Set<MovedAccountId>();
 
@@ -2402,10 +2447,12 @@ export class ActionHistoryService {
     // then the investment rows, then the cash rows. A row another request
     // changed since the read (an account move included) is refused with the
     // changed-row error; the rest of the undo works from the locked rows.
-    await lockHoldingScope(
-      manager,
-      legs.map((leg) => leg.accountId),
-    );
+    // With the stock legs of an option's exercises, in any account, which
+    // the SO-6 sync in the rebuild may re-derive.
+    await lockHoldingScope(manager, [
+      ...legs.map((leg) => leg.accountId),
+      ...(await exerciseLegAccountIds(manager, action.userId, legs)),
+    ]);
     const lockedLegs = new Map<
       string,
       Awaited<ReturnType<typeof lockUnchangedInvestmentRow>>
@@ -2430,6 +2477,16 @@ export class ActionHistoryService {
       manager,
       action.userId,
       lockedRows.map((leg) => leg.securityId),
+    );
+    // Nor may removing the rows make an employee option grant's
+    // over-exercise worse (docs/specs/stock-options.md 8): the history can
+    // have changed since the create (a status change, a grant or an import
+    // records no entry), so a vest the undo deletes may now carry an
+    // exercise.
+    const grantGuard = await beginGrantExerciseGuard(
+      manager,
+      action.userId,
+      lockedRows,
     );
 
     // INV-RECONCILE-001: the cash rows go with the create, so a reconciled one
@@ -2477,13 +2534,15 @@ export class ActionHistoryService {
     }
 
     // Break the mutual link before deleting so neither row's self-FK points at
-    // a row that is about to disappear.
+    // a row that is about to disappear; a stock leg's mark goes with its link.
     for (const leg of legs) {
       if (lockedLegs.get(leg.id)!.linkedTransactionId) {
         await manager.update(InvestmentTransaction, leg.id, {
           linkedTransactionId: null,
+          exerciseLeg: false,
         });
         leg.linkedTransactionId = null;
+        leg.exerciseLeg = false;
       }
     }
 
@@ -2497,6 +2556,7 @@ export class ActionHistoryService {
     }
 
     await bondGuard.verify();
+    await grantGuard.verify();
     return [...moved];
   }
 
@@ -2515,44 +2575,55 @@ export class ActionHistoryService {
       : raw;
     const linkedLeg = before.linkedTransferLeg as
       Record<string, any> | undefined;
+    // An employee option exercise's other rows (docs/specs/stock-options.md
+    // section 8), each with the cash row and lines it carried.
+    const groupLegs = (before.linkedGroupLegs ?? []) as Record<string, any>[];
 
     await assertSecuritiesActiveIn(manager, action.userId, [
       before.securityId,
       linkedLeg?.securityId,
+      ...groupLegs.map((leg) => leg.securityId),
     ]);
     const bondGuard = await beginBondWriteGuard(manager, action.userId, [
       before.securityId,
       linkedLeg?.securityId,
+      ...groupLegs.map((leg) => leg.securityId),
     ]);
+    // The history can have changed since the delete (a status change, a
+    // grant or an import records no entry): each restored row is held to the
+    // employee option type rule, and the restore may not make a grant's
+    // over-exercise worse (docs/specs/stock-options.md 8).
+    const restoredRows = [
+      before,
+      ...(linkedLeg ? [linkedLeg] : []),
+      ...groupLegs,
+    ];
+    await this.assertRestoredOptionRows(manager, action.userId, restoredRows);
+    const grantGuard = await beginGrantExerciseGuard(
+      manager,
+      action.userId,
+      restoredRows,
+    );
 
     // Re-insert linked cash transaction first (investment_transactions.transaction_id references it)
     const moved = new Set<MovedAccountId>();
     if (before.linkedCashTransaction) {
-      const cashTx = before.linkedCashTransaction;
-      await manager.query(
-        `INSERT INTO transactions (id, user_id, account_id, transaction_date, amount, currency_code, exchange_rate,
-          description, status, is_transfer, created_at, original_amount, original_currency_code,
-          amount_is_provisional)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-        [
-          cashTx.id,
-          action.userId,
-          cashTx.accountId,
-          cashTx.transactionDate,
-          cashTx.amount,
-          cashTx.currencyCode,
-          restoredExchangeRate(cashTx.exchangeRate),
-          cashTx.description ?? null,
-          cashTx.status ?? "UNRECONCILED",
-          cashTx.isTransfer ?? false,
-          cashTx.createdAt ?? new Date(),
-          cashTx.originalAmount ?? null,
-          cashTx.originalCurrencyCode ?? null,
-          cashTx.amountIsProvisional ?? false,
-        ],
-      );
       moved.add(
-        await this.recalculateBalance(action.userId, cashTx.accountId, manager),
+        await this.reinsertInvestmentCash(
+          manager,
+          action.userId,
+          before.linkedCashTransaction,
+        ),
+      );
+    }
+    // An exercise's stock leg carries the pair's cash row.
+    if (linkedLeg?.linkedCashTransaction) {
+      moved.add(
+        await this.reinsertInvestmentCash(
+          manager,
+          action.userId,
+          linkedLeg.linkedCashTransaction,
+        ),
       );
     }
 
@@ -2576,7 +2647,9 @@ export class ActionHistoryService {
         manager,
         action.userId,
         linkedLeg,
-        null,
+        linkedLeg.linkedCashTransaction
+          ? (linkedLeg.transactionId ?? null)
+          : null,
       );
       await manager.update(InvestmentTransaction, before.id, {
         linkedTransactionId: linkedLeg.id,
@@ -2586,15 +2659,105 @@ export class ActionHistoryService {
       });
     }
 
+    // The employee exercise's other rows, then every row's link as it was:
+    // the self-FK is set once all of them exist.
+    for (const leg of groupLegs) {
+      if (leg.linkedCashTransaction) {
+        moved.add(
+          await this.reinsertInvestmentCash(
+            manager,
+            action.userId,
+            leg.linkedCashTransaction,
+          ),
+        );
+      }
+      await this.reinsertInvestmentTransaction(
+        manager,
+        action.userId,
+        leg,
+        leg.linkedCashTransaction ? (leg.transactionId ?? null) : null,
+      );
+    }
+    if (groupLegs.length > 0) {
+      for (const row of [before, ...groupLegs]) {
+        await manager.update(
+          InvestmentTransaction,
+          { id: row.id, userId: action.userId },
+          { linkedTransactionId: row.linkedTransactionId ?? null },
+        );
+      }
+    }
+
     // Rebuild holdings for every affected account.
     const accountIds = new Set<string>([before.accountId]);
     if (linkedLeg) accountIds.add(linkedLeg.accountId);
+    for (const leg of groupLegs) accountIds.add(leg.accountId);
     for (const accountId of accountIds) {
       moved.add(await this.rebuildHoldings(action.userId, accountId, manager));
     }
 
-    await bondGuard.verify(linkedLeg ? [before.id, linkedLeg.id] : [before.id]);
+    await bondGuard.verify([
+      before.id,
+      ...(linkedLeg ? [linkedLeg.id] : []),
+      ...groupLegs.map((leg) => leg.id),
+    ]);
+    await grantGuard.verify();
     return [...moved];
+  }
+
+  /**
+   * Refuse restoring a row onto a security on the wrong side of the employee
+   * option type rule (`assertOptionEventSecurity`, spec 8): an `OPTION_*`
+   * row on a security that is no longer an `EMPLOYEE_OPTION`, or any other
+   * row on one that has become one (a file import types an untyped security
+   * from its events and records no history entry). Reads only, before the
+   * restore writes. The expiry is not judged again: the row goes back as it
+   * was, as an edit that resends a stored date is no new decision.
+   */
+  private async assertRestoredOptionRows(
+    manager: EntityManager,
+    userId: string,
+    rows: readonly Record<string, any>[],
+  ): Promise<void> {
+    for (const row of rows) {
+      await assertOptionEventSecurity(
+        manager,
+        userId,
+        row.action,
+        row.securityId,
+      );
+    }
+  }
+
+  /** The cash row of a deleted investment row, back as it was; returns its account. */
+  private async reinsertInvestmentCash(
+    manager: EntityManager,
+    userId: string,
+    cashTx: Record<string, any>,
+  ): Promise<MovedAccountId> {
+    await manager.query(
+      `INSERT INTO transactions (id, user_id, account_id, transaction_date, amount, currency_code, exchange_rate,
+        description, status, is_transfer, created_at, original_amount, original_currency_code,
+        amount_is_provisional)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+      [
+        cashTx.id,
+        userId,
+        cashTx.accountId,
+        cashTx.transactionDate,
+        cashTx.amount,
+        cashTx.currencyCode,
+        restoredExchangeRate(cashTx.exchangeRate),
+        cashTx.description ?? null,
+        cashTx.status ?? "UNRECONCILED",
+        cashTx.isTransfer ?? false,
+        cashTx.createdAt ?? new Date(),
+        cashTx.originalAmount ?? null,
+        cashTx.originalCurrencyCode ?? null,
+        cashTx.amountIsProvisional ?? false,
+      ],
+    );
+    return this.recalculateBalance(userId, cashTx.accountId, manager);
   }
 
   private async reinsertInvestmentTransaction(
@@ -2629,8 +2792,8 @@ export class ActionHistoryService {
       await manager.query(
         `INSERT INTO investment_transactions (id, user_id, account_id, transaction_id, security_id,
         funding_account_id, action, transaction_date, quantity, price, commission, total_amount, exchange_rate, description, created_at,
-        bond_instrument_id, income_category_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        bond_instrument_id, income_category_id, basis_adjustment, exercise_leg)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
        ON CONFLICT (id) DO NOTHING
        RETURNING id`,
         [
@@ -2651,6 +2814,12 @@ export class ActionHistoryService {
           data.createdAt ?? new Date(),
           bondInstrumentId,
           incomeCategoryId,
+          // An exercise's stock leg: re-derived by the rebuild that follows
+          // (SO-6), restored here so the row is whole in between.
+          data.basisAdjustment ?? null,
+          // Whether the row is a stock leg (spec 6.3); its link is restored
+          // by the caller once its partner exists, as for a transfer.
+          data.exerciseLeg === true,
         ],
       ),
     );
@@ -2985,7 +3154,11 @@ export class ActionHistoryService {
     const ids = new Set<string>();
     for (const snapshot of [action.beforeData, action.afterData]) {
       if (!snapshot) continue;
-      for (const row of [snapshot, snapshot.linkedTransferLeg]) {
+      for (const row of [
+        snapshot,
+        snapshot.linkedTransferLeg,
+        ...((snapshot.linkedGroupLegs as unknown[] | undefined) ?? []),
+      ]) {
         const id = (row as Record<string, unknown> | undefined)?.securityId;
         if (typeof id === "string") ids.add(id);
       }

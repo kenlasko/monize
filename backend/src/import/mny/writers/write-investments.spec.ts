@@ -6,6 +6,7 @@ import {
   MappedInvestmentTransaction,
   MappedSecurity,
 } from "../model/mny-import-model";
+import { MnyWarning } from "../model/mny-warnings";
 import { writeInvestments, writeSecurities } from "./write-investments";
 import { currencyKindRows } from "../../../test-helpers/currency-kind-testing";
 
@@ -97,6 +98,8 @@ function doubles(
   } as unknown as Record<string, jest.Mock>;
   const investments = {
     insert: jest.fn().mockResolvedValue(undefined),
+    // typeImportedOptionEventSecurity's read of a stored trade on the security.
+    findOne: jest.fn().mockResolvedValue(null),
   } as unknown as Record<string, jest.Mock>;
   const transactions = {
     insert: jest.fn().mockResolvedValue(undefined),
@@ -202,6 +205,45 @@ describe("writeSecurities", () => {
     expect(securities.insert.mock.calls[0][0]).toHaveLength(2);
   });
 
+  it("writes an option after its underlying, with the underlying's id, whatever order they came in", async () => {
+    const { manager, securities } = doubles();
+
+    const result = await writeSecurities(manager, "user-1", [
+      security({
+        handle: 139,
+        symbol: "GRANT19",
+        name: "Nectar Corporation 2019 Grant",
+        securityType: "EMPLOYEE_OPTION",
+        optionTerms: {
+          underlyingHandle: 138,
+          optionRight: "CALL",
+          strikePrice: 350,
+          expirationDate: "2029-04-16",
+          contractSize: 1,
+          grantDate: "2019-04-16",
+          optionTaxKind: "NSO",
+        },
+      }),
+      security({ handle: 138, symbol: "NECTAR", name: "Nectar Corporation" }),
+    ]);
+
+    const inserted = securities.insert.mock.calls[0][0];
+    expect(inserted.map((row: { symbol: string }) => row.symbol)).toEqual([
+      "NECTAR",
+      "GRANT19",
+    ]);
+    expect(inserted[1]).toMatchObject({
+      securityType: "EMPLOYEE_OPTION",
+      underlyingSecurityId: result.idByHandle.get(138),
+      strikePrice: 350,
+      expirationDate: "2029-04-16",
+      grantDate: "2019-04-16",
+      contractSize: 1,
+      optionTaxKind: "NSO",
+    });
+    expect(inserted[0]).not.toHaveProperty("underlyingSecurityId");
+  });
+
   it("reuses a security the user already has, matched case-insensitively", async () => {
     const { manager, securities } = doubles([
       { id: "existing", symbol: "voo" },
@@ -261,7 +303,463 @@ describe("writeSecurities", () => {
   });
 });
 
+describe("writeSecurities: an option matched to a security the user had", () => {
+  const STORED_ID = "eeeeeeee-0000-0000-0000-000000000001";
+  const NO_TERMS = {
+    underlyingSecurityId: null,
+    optionRight: null,
+    strikePrice: null,
+    expirationDate: null,
+    contractSize: null,
+    grantDate: null,
+    optionTaxKind: null,
+  };
+  const grant = security({
+    handle: 139,
+    symbol: "GRANT19",
+    name: "Nectar 2019 Grant",
+    securityType: "EMPLOYEE_OPTION",
+    optionTerms: {
+      underlyingHandle: 138,
+      optionRight: "CALL",
+      strikePrice: 350,
+      expirationDate: "2029-04-16",
+      contractSize: 1,
+      grantDate: "2019-04-16",
+      optionTaxKind: "NSO",
+    },
+  });
+  const call = security({
+    handle: 2,
+    symbol: "TSTKC60",
+    name: "TSTK Call 60",
+    securityType: "OPTION",
+    optionTerms: {
+      underlyingHandle: 138,
+      optionRight: "CALL",
+      strikePrice: 60,
+      expirationDate: "2027-12-17",
+      contractSize: 100,
+      grantDate: null,
+      optionTaxKind: null,
+    },
+  });
+  const stock = security({ handle: 138, symbol: "NECTAR", name: "Nectar" });
+
+  /**
+   * One stored security under `symbol`; the reads the rules make answer as
+   * the database would: whether another option names it as its underlying,
+   * and the type of the underlying an option would be given.
+   */
+  function storedDoubles(
+    stored: Record<string, unknown>,
+    {
+      namedAsUnderlying = false,
+      underlyingType = null,
+    }: { namedAsUnderlying?: boolean; underlyingType?: string | null } = {},
+  ) {
+    const all = doubles([{ id: STORED_ID, ...NO_TERMS, ...stored } as never]);
+    all.securities.findOne = jest.fn().mockResolvedValue({
+      id: STORED_ID,
+      symbol: stored.symbol,
+      securityType: stored.securityType ?? null,
+    });
+    const answer = all.query.getMockImplementation() as (
+      sql: string,
+      params?: unknown[],
+    ) => Promise<unknown>;
+    all.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes("WHERE underlying_security_id = $1")) {
+        return namedAsUnderlying ? [{ symbol: "OTHER" }] : [];
+      }
+      if (sql.includes("SELECT security_type, symbol FROM securities")) {
+        return [{ security_type: underlyingType, symbol: "NECTAR" }];
+      }
+      return answer(sql, params);
+    });
+    const update = jest.fn().mockResolvedValue(undefined);
+    Object.assign(all.manager, { update });
+    return { ...all, update };
+  }
+
+  const updates = (update: jest.Mock) =>
+    update.mock.calls.map(([, where, values]) => [where, values]);
+
+  it("types an untyped one EMPLOYEE_OPTION and fills only the terms it lacks", async () => {
+    const { manager, update } = storedDoubles({
+      symbol: "grant19",
+      securityType: null,
+      strikePrice: 400,
+    });
+
+    const result = await writeSecurities(manager, "user-1", [stock, grant]);
+
+    expect(result.optionRowsRefused?.size).toBe(0);
+    expect(updates(update)).toEqual([
+      [
+        { id: STORED_ID, userId: "user-1" },
+        { securityType: "EMPLOYEE_OPTION" },
+      ],
+      [
+        { id: STORED_ID, userId: "user-1" },
+        {
+          // The stored strike of 400 stays; the file's 350 is not written.
+          optionRight: "CALL",
+          expirationDate: "2029-04-16",
+          contractSize: 1,
+          grantDate: "2019-04-16",
+          optionTaxKind: "NSO",
+          underlyingSecurityId: result.idByHandle.get(138),
+        },
+      ],
+    ]);
+  });
+
+  it("refuses the rows of an employee option matched to a stock, writing nothing on it", async () => {
+    const { manager, update } = storedDoubles({
+      symbol: "GRANT19",
+      securityType: "STOCK",
+    });
+
+    const result = await writeSecurities(manager, "user-1", [grant]);
+
+    expect([...(result.optionRowsRefused ?? [])]).toEqual([139]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("types an untyped one OPTION for a traded option, and refuses an employee option's type", async () => {
+    const untyped = storedDoubles({ symbol: "TSTKC60", securityType: null });
+    const employee = storedDoubles({
+      symbol: "TSTKC60",
+      securityType: "EMPLOYEE_OPTION",
+    });
+
+    const typed = await writeSecurities(untyped.manager, "user-1", [call]);
+    const refused = await writeSecurities(employee.manager, "user-1", [call]);
+
+    expect(typed.optionRowsRefused?.size).toBe(0);
+    expect(updates(untyped.update)[0]).toEqual([
+      { id: STORED_ID, userId: "user-1" },
+      { securityType: "OPTION" },
+    ]);
+    expect(updates(untyped.update)[1][1]).toMatchObject({
+      optionRight: "CALL",
+      strikePrice: 60,
+      contractSize: 100,
+    });
+    expect([...(refused.optionRowsRefused ?? [])]).toEqual([2]);
+    expect(employee.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses an untyped security another option names as its underlying", async () => {
+    const { manager, update } = storedDoubles(
+      { symbol: "TSTKC60", securityType: null },
+      { namedAsUnderlying: true },
+    );
+
+    const result = await writeSecurities(manager, "user-1", [call]);
+
+    expect([...(result.optionRowsRefused ?? [])]).toEqual([2]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("leaves the underlying unset when the security it names is itself an option", async () => {
+    const { manager, update } = storedDoubles(
+      { symbol: "TSTKC60", securityType: "OPTION" },
+      { underlyingType: "OPTION" },
+    );
+
+    await writeSecurities(manager, "user-1", [stock, call]);
+
+    expect(updates(update)).toHaveLength(1);
+    expect(updates(update)[0][1]).not.toHaveProperty("underlyingSecurityId");
+  });
+});
+
 describe("writeInvestments", () => {
+  const refusedOptionInput = {
+    securityIdByHandle: new Map([
+      [1, "ssssssss-0000-0000-0000-000000000001"],
+      [2, "ssssssss-0000-0000-0000-000000000002"],
+    ]),
+    symbolByHandle: new Map([
+      [1, "VOO"],
+      [2, "TSTKC60"],
+    ]),
+    optionRowsRefused: new Set([2]),
+  };
+  const warningsOf = (result: { warnings: readonly MnyWarning[] }) =>
+    result.warnings.map((warning) => [
+      warning.code,
+      warning.subject,
+      warning.detail,
+      warning.row?.handle,
+    ]);
+
+  it("skips and names the rows of an option whose security refused them, and writes the stock leg as Money wrote it", async () => {
+    const { manager, investments, query } = doubles();
+    const optionLeg = investment({
+      id: "11111111-1111-1111-1111-000000000002",
+      handle: 2,
+      securityHandle: 2,
+      action: InvestmentAction.EXERCISE,
+      cashAccountKey: null,
+      cashAmount: 0,
+      linkedInvestmentId: "11111111-1111-1111-1111-000000000003",
+    });
+    // Rebuilt at the 60.00 strike; Money bought at 63.507, the premium in.
+    const stockLeg = investment({
+      id: "11111111-1111-1111-1111-000000000003",
+      handle: 3,
+      securityHandle: 1,
+      price: 60,
+      commission: 19.98,
+      totalAmount: 6019.98,
+      cashAccountKey: null,
+      cashAmount: 0,
+      linkedInvestmentId: optionLeg.id,
+      basisAdjustment: 350.65,
+      exerciseLeg: true,
+      asMoneyWrote: {
+        price: 63.507,
+        commission: 9.99,
+        totalAmount: 6360.69,
+        charges: undefined,
+        basisAdjustment: undefined,
+        exerciseLeg: false,
+      },
+    });
+
+    const result = await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      ...refusedOptionInput,
+      transactions: [optionLeg, stockLeg],
+    });
+
+    const written = investments.insert.mock.calls.flatMap(([rows]) => rows);
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({
+      id: stockLeg.id,
+      price: 63.507,
+      commission: 9.99,
+      totalAmount: 6360.69,
+      basisAdjustment: null,
+      linkedTransactionId: null,
+      exerciseLeg: false,
+    });
+    expect(result.investmentTransactionsCreated).toBe(1);
+    expect(linkUpdates(query)).toHaveLength(0);
+    expect(warningsOf(result)).toEqual([
+      ["optionSecurityTypeConflict", "TSTKC60", InvestmentAction.EXERCISE, 2],
+    ]);
+  });
+
+  it("skips an employee exercise's legs with its refused grant row, naming each", async () => {
+    const { manager, investments, transactions } = doubles();
+    const exercise = investment({
+      id: "11111111-1111-1111-1111-000000000002",
+      handle: 21,
+      securityHandle: 2,
+      action: InvestmentAction.OPTION_EXERCISE,
+      price: 20,
+      commission: 0,
+      totalAmount: 0,
+      cashAccountKey: null,
+      cashAmount: 0,
+      linkedInvestmentId: "11111111-1111-1111-1111-000000000003",
+    });
+    const leg = (
+      id: string,
+      action: InvestmentAction.BUY | InvestmentAction.SELL,
+      cashAmount: number,
+    ) =>
+      investment({
+        id,
+        handle: null,
+        sourceHandle: 21,
+        securityHandle: 1,
+        action,
+        totalAmount: Math.abs(cashAmount),
+        cashAmount,
+        linkedInvestmentId: exercise.id,
+        basisAdjustment: action === InvestmentAction.BUY ? 750 : 0,
+      });
+    const unrelated = investment({
+      id: "11111111-1111-1111-1111-000000000009",
+      handle: 9,
+    });
+
+    const result = await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      ...refusedOptionInput,
+      transactions: [
+        exercise,
+        leg("11111111-1111-1111-1111-000000000003", InvestmentAction.BUY, -500),
+        leg(
+          "11111111-1111-1111-1111-000000000004",
+          InvestmentAction.SELL,
+          1250,
+        ),
+        unrelated,
+      ],
+    });
+
+    const written = investments.insert.mock.calls.flatMap(([rows]) => rows);
+    expect(written.map((row: { id: string }) => row.id)).toEqual([
+      unrelated.id,
+    ]);
+    // The unrelated trade's own cash leg, then Money's one row for the
+    // Exercise & Sell: the legs' -500.00 and +1,250.00, kept as 750.00 with
+    // no investment row behind it.
+    const cash = transactions.insert.mock.calls.flatMap(([rows]) => rows);
+    expect(
+      cash.map((row: Record<string, unknown>) => [
+        row.accountId,
+        row.amount,
+        row.isTransfer,
+      ]),
+    ).toEqual([
+      ["aaaaaaaa-0000-0000-0000-000000000011", -1009.99, false],
+      ["aaaaaaaa-0000-0000-0000-000000000011", 750, false],
+    ]);
+    expect(result.cashTransactionsCreated).toBe(2);
+    expect(warningsOf(result)).toEqual([
+      [
+        "optionSecurityTypeConflict",
+        "TSTKC60",
+        InvestmentAction.OPTION_EXERCISE,
+        21,
+      ],
+      ["optionSecurityTypeConflict", "TSTKC60", InvestmentAction.BUY, 21],
+      ["optionSecurityTypeConflict", "TSTKC60", InvestmentAction.SELL, 21],
+    ]);
+  });
+
+  it("keeps the cash of refused option trades on a symbol the user holds as a stock", async () => {
+    // The user already has TSTKC60 as a STOCK, so writeSecurities refuses the
+    // call; Money's sleeve rows were dropped because the trades were to
+    // write them, so their cash is written alone.
+    const { manager, investments, transactions } = doubles([
+      {
+        id: "ssssssss-0000-0000-0000-000000000002",
+        symbol: "TSTKC60",
+        securityType: "STOCK",
+      } as never,
+    ]);
+    const written = await writeSecurities(manager, "user-1", [
+      security({
+        handle: 2,
+        symbol: "TSTKC60",
+        securityType: "OPTION",
+        optionTerms: {
+          underlyingHandle: null,
+          optionRight: "CALL",
+          strikePrice: 60,
+          expirationDate: "2027-12-17",
+          contractSize: 100,
+          grantDate: null,
+          optionTaxKind: null,
+        },
+      }),
+    ]);
+    expect([...(written.optionRowsRefused ?? [])]).toEqual([2]);
+
+    const trade = (
+      handle: number,
+      action: InvestmentAction,
+      cashAmount: number,
+    ) =>
+      investment({
+        id: `11111111-1111-1111-1111-00000000000${handle}`,
+        handle,
+        securityHandle: 2,
+        action,
+        quantity: 100,
+        totalAmount: Math.abs(cashAmount),
+        cashAmount,
+        tagHandles: handle === 2 ? [552] : [],
+      });
+    const result = await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      ...refusedOptionInput,
+      securityIdByHandle: written.idByHandle,
+      optionRowsRefused: written.optionRowsRefused,
+      transactions: [
+        trade(2, InvestmentAction.BUY_TO_OPEN, -701.3),
+        trade(4, InvestmentAction.SELL_TO_CLOSE, 499.35),
+      ],
+    });
+
+    expect(investments.insert).not.toHaveBeenCalled();
+    // The doubles hand the tag links the transactions repository too; the
+    // first insert is the cash rows, the second the buy's tag link.
+    const cash = transactions.insert.mock.calls[0][0];
+    expect(transactions.insert.mock.calls[1][0]).toEqual([
+      { transactionId: cash[0].id, tagId: "tag-552" },
+    ]);
+    expect(
+      cash.map((row: Record<string, unknown>) => [
+        row.accountId,
+        row.amount,
+        row.isTransfer,
+        row.categoryId,
+      ]),
+    ).toEqual([
+      ["aaaaaaaa-0000-0000-0000-000000000011", -701.3, false, null],
+      ["aaaaaaaa-0000-0000-0000-000000000011", 499.35, false, null],
+    ]);
+    expect(result.cashTransactionsCreated).toBe(2);
+    expect(result.investmentTransactionsCreated).toBe(0);
+    expect(result.tagLinksApplied).toBe(1);
+    expect(result.affectedAccountIds).toEqual(
+      new Set(["aaaaaaaa-0000-0000-0000-000000000011"]),
+    );
+    expect(warningsOf(result)).toEqual([
+      [
+        "optionSecurityTypeConflict",
+        "TSTKC60",
+        InvestmentAction.BUY_TO_OPEN,
+        2,
+      ],
+      [
+        "optionSecurityTypeConflict",
+        "TSTKC60",
+        InvestmentAction.SELL_TO_CLOSE,
+        4,
+      ],
+    ]);
+  });
+
+  it("turns the split leg a refused option trade was embedded in into a plain line", async () => {
+    const SPLIT_LEG = "cccccccc-0000-0000-0000-000000000001";
+    const { manager, investments, transactions, query } = doubles();
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      ...refusedOptionInput,
+      writtenSplitIds: new Set([SPLIT_LEG]),
+      transactions: [
+        investment({
+          handle: 2,
+          securityHandle: 2,
+          action: InvestmentAction.BUY_TO_OPEN,
+          cashAmount: -701.3,
+          transactionSplitId: SPLIT_LEG,
+        }),
+      ],
+    });
+
+    expect(investments.insert).not.toHaveBeenCalled();
+    // The leg itself is the cash: nothing is written beside it.
+    expect(transactions.insert).not.toHaveBeenCalled();
+    const splitUpdates = query.mock.calls.filter(([sql]) =>
+      String(sql).includes("UPDATE transaction_splits"),
+    );
+    expect(splitUpdates).toEqual([
+      [expect.stringContaining("SET kind = 'category'"), [[SPLIT_LEG]]],
+    ]);
+  });
+
   it("writes the investment row and its cash leg, linked", async () => {
     const { manager, investments, transactions } = doubles();
 
@@ -292,6 +790,60 @@ describe("writeInvestments", () => {
       totalAmount: 1009.99,
       linkedTransactionId: null,
     });
+  });
+
+  it("stores the basis adjustment a rebuilt option exercise carries, NULL otherwise", async () => {
+    const { manager, investments } = doubles();
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      transactions: [
+        investment({ basisAdjustment: 750 }),
+        investment({ id: "22222222-2222-2222-2222-222222222222", handle: 2 }),
+      ],
+    });
+
+    expect(
+      investments.insert.mock.calls
+        .flatMap(([rows]) => rows)
+        .map((row: { basisAdjustment: number | null }) => row.basisAdjustment),
+    ).toEqual([750, null]);
+  });
+
+  it("marks a stock leg exerciseLeg only while its partner is written beside it", async () => {
+    const { manager, investments } = doubles();
+    const partner = investment({
+      id: "33333333-3333-3333-3333-333333333333",
+      handle: 3,
+      action: InvestmentAction.EXERCISE,
+    });
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      transactions: [
+        partner,
+        investment({ exerciseLeg: true, linkedInvestmentId: partner.id }),
+        // Its partner is not in this write, so no link and no mark.
+        investment({
+          id: "22222222-2222-2222-2222-222222222222",
+          handle: 2,
+          exerciseLeg: true,
+          linkedInvestmentId: "44444444-4444-4444-4444-444444444444",
+        }),
+        // A trade linked to its accrued interest is no stock leg.
+        investment({
+          id: "55555555-5555-5555-5555-555555555555",
+          handle: 5,
+          linkedInvestmentId: partner.id,
+        }),
+      ],
+    });
+
+    expect(
+      investments.insert.mock.calls
+        .flatMap(([rows]) => rows)
+        .map((row: { exerciseLeg: boolean }) => row.exerciseLeg),
+    ).toEqual([false, true, false, false]);
   });
 
   it("labels the cash leg with the description as payee when the preference is on (#2663)", async () => {

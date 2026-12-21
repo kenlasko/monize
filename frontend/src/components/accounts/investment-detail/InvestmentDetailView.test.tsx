@@ -25,6 +25,13 @@ vi.mock('@/components/investments/InvestmentValueChart', () => ({
     <div data-testid="value-chart">{refreshKey}</div>
   ),
 }));
+// The employee options panel reads its own endpoint and has its own tests; the
+// stub shows which accounts and write key the view hands it.
+vi.mock('@/components/investments/employee-options/EmployeeOptionsSection', () => ({
+  EmployeeOptionsSection: ({ accountIds, refreshKey }: { accountIds?: string[]; refreshKey?: number }) => (
+    <div data-testid="employee-options" data-accounts={accountIds?.join(',')} data-key={refreshKey} />
+  ),
+}));
 // The stub exposes the two click handlers as buttons, so where a symbol or the
 // cash row navigates to is observable without the real list.
 vi.mock('@/components/investments/GroupedHoldingsList', () => ({
@@ -158,6 +165,12 @@ describe('InvestmentDetailView', () => {
     expect(mockGetPortfolioSummary).toHaveBeenCalledWith(['br-1', 'cash-1']);
     expect(screen.getByTestId('portfolio-summary')).toBeInTheDocument();
     expect(screen.getByTestId('holdings')).toBeInTheDocument();
+  });
+
+  it('hands the employee options panel the brokerage account, not the cash half', async () => {
+    renderView();
+    const section = await screen.findByTestId('employee-options');
+    expect(section).toHaveAttribute('data-accounts', 'br-1');
   });
 
   it('computes YTD dividends/interest and realized gains', async () => {

@@ -52,6 +52,17 @@ export class CreateInvestmentTransactionDto {
   @IsUUID()
   fundingAccountId?: string;
 
+  @ApiProperty({
+    required: false,
+    format: "uuid",
+    description:
+      "EXERCISE and ASSIGNMENT only: the investment account the stock trade settles in. Defaults to accountId. Refused on any other action.",
+  })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsUUID()
+  settlementAccountId?: string | null;
+
   @ApiProperty({ required: false, description: "Number of shares" })
   @IsOptional()
   @IsShareQuantity()

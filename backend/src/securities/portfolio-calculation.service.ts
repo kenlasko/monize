@@ -56,14 +56,21 @@ import {
   orderTransferOutBeforeIn,
   isUnknownCostShareMovement,
 } from "./investment-replay.util";
+import {
+  ExpiringSecurity,
+  isExpiredOpenOption,
+  isOptionPastExpiry,
+} from "./option-expiry.util";
 import { stripBrokerageSuffix } from "../accounts/account-name.util";
 import { disposalInReporting } from "./disposal-in-reporting";
 import {
   ReplayedBasisGap,
   ReplayResult,
+  ReplayStep,
   replayPositionBasis,
   SettlementCurrencies,
 } from "./position-basis-replay";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 // "As of now" portfolio valuations fetch a live spot rate per foreign
 // currency. Cap concurrent quote-provider fetches so a portfolio spanning
@@ -335,6 +342,29 @@ const emptyFlows = (): PeriodFlows => ({
   flowsComplete: true,
   realizedKnown: true,
 });
+
+/**
+ * The cash part of a replayed acquisition cost or sale proceeds: an option
+ * exercise's stock leg also carries the option's basis
+ * (`ReplayStep.basisAdjustment`), which no period spent or received. Where
+ * that basis is unknown, the leg's own cash (`ReplayStep.cashFlow`) is still
+ * known. `null` when the cash is unknown; `undefined` passes through.
+ */
+function cashFlowOf(amount: number, step: ReplayStep | undefined): number;
+function cashFlowOf(
+  amount: number | null | undefined,
+  step: ReplayStep | undefined,
+): number | null | undefined;
+function cashFlowOf(
+  amount: number | null | undefined,
+  step: ReplayStep | undefined,
+): number | null | undefined {
+  if (step?.cashFlow !== undefined) return step.cashFlow;
+  if (amount === null || amount === undefined) return amount;
+  const adjustment = step?.basisAdjustment;
+  if (adjustment === undefined) return amount;
+  return adjustment === null ? null : amount - adjustment;
+}
 
 /**
  * Add `days` to a YYYY-MM-DD date string and return a new YYYY-MM-DD string.
@@ -1781,6 +1811,8 @@ export class PortfolioCalculationService {
         symbol: string | null;
         securityName: string | null;
         securityCurrencyCode: string | null;
+        /** What `isOptionPastExpiry` reads: an expired option has no boundary price. */
+        security: ExpiringSecurity | null;
         txs: InvestmentTransaction[];
       }
     >();
@@ -1797,6 +1829,7 @@ export class PortfolioCalculationService {
           symbol: tx.security?.symbol ?? null,
           securityName: tx.security?.name ?? null,
           securityCurrencyCode: tx.security?.currencyCode ?? null,
+          security: tx.security ?? null,
           txs: [],
         };
         groups.set(groupKey, group);
@@ -1964,6 +1997,7 @@ export class PortfolioCalculationService {
           group.securityId,
           priceLookupStart,
           allPrices,
+          group.security,
         );
         const startValue = await boundaryValue(
           startQuantity,
@@ -2022,6 +2056,7 @@ export class PortfolioCalculationService {
             group.securityId,
             tx.transactionDate,
             allPrices,
+            group.security,
           );
           const units = Math.abs(Number(tx.quantity) || 0);
           for (const [into, target] of [
@@ -2101,8 +2136,10 @@ export class PortfolioCalculationService {
               // Commission included: it is money the period spent acquiring,
               // so leaving it out of `buys` also inflated the period's
               // capital gain by the same amount it understated the basis.
-              addAcquired(flows, step.acquired);
-              addAcquired(flowsRep, stepRep?.acquired);
+              // An exercise's stock leg spent only its cash: the option basis
+              // in its cost crossed no boundary (stock-options 6.3).
+              addAcquired(flows, cashFlowOf(step.acquired, step));
+              addAcquired(flowsRep, cashFlowOf(stepRep?.acquired, stepRep));
               if (step.acquired != null && stepRep?.acquired == null) {
                 lacksReplayRate();
               }
@@ -2140,8 +2177,11 @@ export class PortfolioCalculationService {
               }
               const disposal = step.disposal;
               if (!disposal) break;
-              if (disposal.proceeds === null) flows.flowsComplete = false;
-              else flows.sells.addConverted(disposal.proceeds);
+              // Its cash, not the option basis an exercise's stock leg also
+              // realizes (stock-options 6.3).
+              const cashProceeds = cashFlowOf(disposal.proceeds, step) ?? null;
+              if (cashProceeds === null) flows.flowsComplete = false;
+              else flows.sells.addConverted(cashProceeds);
               if (disposal.realizedGain === null) {
                 flows.realizedKnown = false;
               } else {
@@ -2150,11 +2190,12 @@ export class PortfolioCalculationService {
               }
 
               const reported = stepRep?.disposal;
-              if (reported?.proceeds == null) {
+              const reportedCash = cashFlowOf(reported?.proceeds, stepRep);
+              if (reportedCash == null) {
                 flowsRep.flowsComplete = false;
-                if (disposal.proceeds !== null) lacksReplayRate();
+                if (cashProceeds !== null) lacksReplayRate();
               } else {
-                flowsRep.sells.addConverted(reported.proceeds);
+                flowsRep.sells.addConverted(reportedCash);
               }
               // The sale's gain as Realized Gains states it; a return of
               // capital the basis absorbed realized nothing, and is not one of
@@ -2175,6 +2216,32 @@ export class PortfolioCalculationService {
               if (gain === null) {
                 flowsRep.realizedKnown = false;
                 if (disposal.realizedGain !== null) lacksReplayRate();
+              } else {
+                flowsRep.realized.addConverted(gain);
+                flowsRep.knownRealized.addConverted(gain);
+              }
+              break;
+            }
+            case InvestmentAction.EXPIRATION: {
+              // An expired option closes at zero with no cash: no flow, and
+              // the gain the replay realized (minus a long's basis, a written
+              // position's credit; stock-options SO-2).
+              const expired = step.disposal;
+              if (!expired) break;
+              if (expired.realizedGain === null) {
+                flows.realizedKnown = false;
+              } else {
+                flows.realized.addConverted(expired.realizedGain);
+                flows.knownRealized.addConverted(expired.realizedGain);
+              }
+              const gain =
+                expired.realizedGain === null
+                  ? null
+                  : disposalInReporting(expired, stepRep?.disposal)
+                      .realizedGain;
+              if (gain === null) {
+                flowsRep.realizedKnown = false;
+                if (expired.realizedGain !== null) lacksReplayRate();
               } else {
                 flowsRep.realized.addConverted(gain);
                 flowsRep.knownRealized.addConverted(gain);
@@ -2207,6 +2274,7 @@ export class PortfolioCalculationService {
           group.securityId,
           periodEnd,
           allPrices,
+          group.security,
         );
         const endValue = await boundaryValue(
           endQuantity,
@@ -2571,9 +2639,16 @@ export class PortfolioCalculationService {
     const unpricedCostTotal = new FxAggregate();
     const unpricedSecurityIds = new Set<string>();
     const holdingsWithValues: HoldingWithMarketValue[] = [];
+    // The person's own day decides which option is past its expiry, the day
+    // the price read withheld its close on.
+    const today = await withScopedDb(this.dataSource, (m) =>
+      userTodayYMD(m, userId),
+    );
 
     for (const h of holdings) {
       if (Math.abs(Number(h.quantity)) < 0.0001) continue;
+      // An employee option is in no total (SO-4, INV-OPTION-005).
+      if (isUnvaluedSecurity(h.security)) continue;
 
       const quantity = Number(h.quantity);
       const averageCost = Number(h.averageCost || 0);
@@ -2751,6 +2826,9 @@ export class PortfolioCalculationService {
         marketValueDefaultCurrency,
         gainLoss,
         gainLossPercent,
+        contractSize: h.security.contractSize ?? null,
+        expirationDate: h.security.expirationDate ?? null,
+        expiredOpenOption: isExpiredOpenOption(h.security, quantity, today),
       });
     }
 
@@ -3663,13 +3741,17 @@ export class PortfolioCalculationService {
   }
 
   /**
-   * Look up the price for a security on or before a given date using binary search.
+   * Look up the price for a security on or before a given date using binary
+   * search. A traded option past its expiry on `date` has none
+   * (`isOptionPastExpiry`, stock-options section 11).
    */
   lookupPrice(
     securityId: string,
     date: string,
     allPrices: Map<string, { date: string; price: number }[]>,
+    security?: ExpiringSecurity | null,
   ): number | null {
+    if (isOptionPastExpiry(security, date)) return null;
     const prices = allPrices.get(securityId);
     if (!prices || prices.length === 0) return null;
 

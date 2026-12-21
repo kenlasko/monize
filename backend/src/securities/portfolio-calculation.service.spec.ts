@@ -580,6 +580,46 @@ describe("PortfolioCalculationService.calculateRealizedGains", () => {
     expect(result[0].basisGap).toBe("quantity_only_action");
   });
 
+  describe("a SELL linked to another row (docs/specs/stock-options.md 6.3)", () => {
+    const rows = (exerciseLeg: boolean) => [
+      makeTx({
+        id: "buy",
+        action: InvestmentAction.BUY,
+        transactionDate: "2024-01-01",
+        quantity: 10,
+        price: 40,
+        totalAmount: 400,
+      }),
+      makeTx({
+        id: "linked-sell",
+        action: InvestmentAction.SELL,
+        transactionDate: "2024-06-01",
+        quantity: 10,
+        price: 60,
+        totalAmount: 600,
+        linkedTransactionId: "partner",
+        exerciseLeg,
+        basisAdjustment: null,
+      } as never),
+    ];
+
+    it("reads an exercise's stock leg with an unknown adjustment as an unknown gain", async () => {
+      txRepo.find.mockResolvedValue(rows(true));
+      const [sale] = await service.calculateRealizedGains(userId);
+      expect(sale.realizedGain).toBeNull();
+      expect(sale.basisGap).toBe("exercise_basis_unknown");
+    });
+
+    it("keeps the gain of a sale linked to its accrued interest (KMyMoney), which is no stock leg", async () => {
+      txRepo.find.mockResolvedValue(rows(false));
+      const [sale] = await service.calculateRealizedGains(userId);
+      expect(sale.proceeds).toBe(600);
+      expect(sale.costBasis).toBe(400);
+      expect(sale.realizedGain).toBe(200);
+      expect(sale.basisGap).toBeNull();
+    });
+  });
+
   it("takes the whole sale off the quantity and marks the oversold part unknown", async () => {
     txRepo.find.mockResolvedValue([
       makeTx({
@@ -908,6 +948,122 @@ describe("PortfolioCalculationService.calculateCapitalGainsByMonth", () => {
       buys: 900,
       totalCapitalGain: 50,
       realizedGain: 100,
+    });
+  });
+
+  describe("a traded option's expiry (stock-options spec 7 and 11)", () => {
+    const optionSecurity = {
+      id: securityId,
+      symbol: "ABC 240216C00060000",
+      name: "ABC Feb 60 call",
+      currencyCode: "CAD",
+      securityType: "OPTION",
+      expirationDate: "2024-02-16",
+    };
+
+    it("realizes minus the basis in the month a long expires, with no flow", async () => {
+      txRepo.find.mockResolvedValue([
+        makeTx({
+          id: "open",
+          action: InvestmentAction.BUY_TO_OPEN,
+          transactionDate: "2023-12-15",
+          quantity: 100,
+          price: 3.5,
+          totalAmount: 350,
+          security: optionSecurity as never,
+        }),
+        makeTx({
+          id: "expiry",
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2024-02-16",
+          quantity: 100,
+          price: null as never,
+          totalAmount: 0,
+          security: optionSecurity as never,
+        }),
+      ]);
+      priceRepo.query.mockResolvedValue(
+        priceRows([
+          { date: "2023-12-31", price: 3.5 },
+          { date: "2024-01-31", price: 2 },
+        ]),
+      );
+
+      const result = await service.calculateCapitalGainsByMonth(userId, {
+        startDate: "2024-01-01",
+        endDate: "2024-02-29",
+      });
+
+      const month = (m: string) => result.find((r) => r.month === m)!;
+      expect(month("2024-01")).toMatchObject({
+        totalCapitalGain: -150,
+        realizedGain: 0,
+      });
+      // 200 of value at the end of January went to nothing: 350 realized
+      // lost, 150 of it already reported unrealized.
+      expect(month("2024-02")).toMatchObject({
+        buys: 0,
+        sells: 0,
+        totalCapitalGain: -200,
+        realizedGain: -350,
+      });
+    });
+
+    it("realizes the whole credit in the month a written call expires", async () => {
+      txRepo.find.mockResolvedValue([
+        makeTx({
+          id: "write",
+          action: InvestmentAction.SELL_TO_OPEN,
+          transactionDate: "2024-01-10",
+          quantity: 100,
+          price: 1.2,
+          commission: 0.65,
+          totalAmount: 119.35,
+          security: optionSecurity as never,
+        }),
+        makeTx({
+          id: "expiry",
+          action: InvestmentAction.EXPIRATION,
+          transactionDate: "2024-02-16",
+          quantity: 100,
+          price: null as never,
+          totalAmount: 0,
+          security: optionSecurity as never,
+        }),
+      ]);
+      priceRepo.query.mockResolvedValue(
+        priceRows([
+          { date: "2024-01-10", price: 1.2 },
+          { date: "2024-01-31", price: 1.2 },
+        ]),
+      );
+
+      const result = await service.calculateCapitalGainsByMonth(userId, {
+        startDate: "2024-02-01",
+        endDate: "2024-02-29",
+      });
+
+      expect(result.find((r) => r.month === "2024-02")?.realizedGain).toBe(
+        119.35,
+      );
+    });
+
+    it("gives an option past its expiry no boundary price, and one on its expiry day its close", () => {
+      const prices = new Map([
+        [securityId, [{ date: "2024-02-16", price: 0.01 }]],
+      ]);
+      expect(
+        service.lookupPrice(securityId, "2024-02-16", prices, optionSecurity),
+      ).toBe(0.01);
+      expect(
+        service.lookupPrice(securityId, "2024-02-29", prices, optionSecurity),
+      ).toBeNull();
+      expect(
+        service.lookupPrice(securityId, "2024-02-29", prices, {
+          ...optionSecurity,
+          securityType: "STOCK",
+        }),
+      ).toBe(0.01);
     });
   });
 
@@ -1569,6 +1725,40 @@ describe("PortfolioCalculationService.calculateCapitalGainsByMonth", () => {
     // unrealized = total - realized = 600 (price gain $50 -> $60 on the 60
     // shares still held at end of month).
     expect(feb.unrealizedGain).toBe(600);
+  });
+
+  it("counts an exercise's stock buy at its cash when the option's basis is unknown", async () => {
+    // docs/specs/stock-options.md 6.3: the period's flows count only the
+    // cash. An exercise of an option bought with no price leaves the stock
+    // leg's basis_adjustment unknown (its cost is unknown), but the 6,000.00
+    // it paid at the strike is known, so the month's total stays a figure.
+    txRepo.find.mockResolvedValue([
+      makeTx({
+        id: "exercise-buy",
+        action: InvestmentAction.BUY,
+        transactionDate: "2024-02-15",
+        quantity: 100,
+        price: 60,
+        totalAmount: 6000,
+        linkedTransactionId: "exercise",
+        exerciseLeg: true,
+        basisAdjustment: null,
+      } as never),
+    ]);
+    priceRepo.query.mockResolvedValue(
+      priceRows([
+        { date: "2024-01-31", price: 60 },
+        { date: "2024-02-29", price: 65 },
+      ]),
+    );
+
+    const [feb] = await service.calculateCapitalGainsByMonth(userId, {
+      startDate: "2024-02-01",
+      endDate: "2024-02-29",
+    });
+
+    // total = (100 * 65 - 0) + 0 - 6000 = 500
+    expect(feb.totalCapitalGain).toBe(500);
   });
 
   it("emits negative capital gains when prices fall", async () => {
@@ -5141,6 +5331,116 @@ describe("PortfolioCalculationService.calculateHoldingsWithValues", () => {
     // The value is today's: 1,000 PLN at 0.40.
     expect(result.holdingsWithValues[0].marketValueDefaultCurrency).toBe(400);
   });
+
+  // SO-4, INV-OPTION-005: an employee option is in no total, priced or not,
+  // and is not reported as unpriced either. This read backs the portfolio
+  // summary, valuation, allocation, the dashboard and the AI and MCP
+  // portfolio summaries (getLlmSummary).
+  it("leaves an employee option holding out of every total", async () => {
+    const grant = {
+      ...holdingRow,
+      id: "h-2",
+      securityId: "eso-1",
+      quantity: 50,
+      averageCost: 0,
+      security: {
+        id: "eso-1",
+        symbol: "AAA ESO",
+        name: "Alpha grant",
+        securityType: "EMPLOYEE_OPTION",
+        currencyCode: "PLN",
+      },
+    };
+    const service = buildService(
+      [
+        [Holding, { find: jest.fn().mockResolvedValue([holdingRow, grant]) }],
+        [InvestmentTransaction, { find: jest.fn().mockResolvedValue([]) }],
+        [Account, { find: jest.fn().mockResolvedValue([]) }],
+      ],
+      { resolveStoredRate: storedRateDouble() },
+    );
+    jest
+      .spyOn(service, "calculateCostBasisLotsInAccountCurrency")
+      .mockResolvedValue(new Map([["acct-1:sec-a", lot()]]));
+
+    const result = await service.calculateHoldingsWithValues(
+      userId,
+      ["acct-1"],
+      "PLN",
+      new Map(),
+      async () =>
+        new Map([
+          ["sec-a", 50],
+          ["eso-1", 400],
+        ]),
+      2,
+    );
+
+    expect(result.holdingsWithValues.map((h) => h.securityId)).toEqual([
+      "sec-a",
+    ]);
+    expect(result.totalHoldingsValue).toBe(500);
+    expect(result.totalCostBasis).toBe(900);
+    expect(result.unpricedSecurityIds ?? []).not.toContain("eso-1");
+  });
+
+  // docs/specs/stock-options.md section 11: the price loader withholds an
+  // expired option's close; the row names why it is unpriced.
+  it.each([
+    ["an option held past its expiry", "OPTION", "2020-01-17", 10, true],
+    ["a written option past its expiry", "OPTION", "2020-01-17", -10, true],
+    ["an option before its expiry", "OPTION", "2999-12-17", 10, false],
+    ["a stock with a stray expiration date", "STOCK", "2020-01-17", 10, false],
+  ])(
+    "flags %s",
+    async (_label, securityType, expirationDate, quantity, flagged) => {
+      const row = {
+        ...holdingRow,
+        quantity,
+        security: {
+          ...holdingRow.security,
+          securityType,
+          expirationDate,
+          contractSize: 100,
+        },
+      };
+      const service = buildService(
+        [
+          [Holding, { find: jest.fn().mockResolvedValue([row]) }],
+          [InvestmentTransaction, { find: jest.fn().mockResolvedValue([]) }],
+          [Account, { find: jest.fn().mockResolvedValue([]) }],
+        ],
+        { resolveStoredRate: storedRateDouble() },
+      );
+      jest
+        .spyOn(service, "calculateCostBasisLotsInAccountCurrency")
+        .mockResolvedValue(
+          new Map([
+            ["acct-1:sec-a", lot({ quantity, costBasis: 30 * quantity })],
+          ]),
+        );
+
+      const result = await service.calculateHoldingsWithValues(
+        userId,
+        ["acct-1"],
+        "PLN",
+        new Map(),
+        // What PortfolioService's loader answers: no close for an expired option.
+        async () => (flagged ? new Map() : new Map([["sec-a", 50]])),
+        2,
+      );
+
+      expect(result.holdingsWithValues[0]).toMatchObject({
+        contractSize: 100,
+        expirationDate,
+        expiredOpenOption: flagged,
+      });
+      if (flagged) {
+        expect(result.holdingsWithValues[0].marketValue).toBeNull();
+        expect(result.unpricedSecurityIds).toEqual(["sec-a"]);
+      }
+    },
+  );
 
   it("sends a holding's converted value as its exact conversion, the one the total folds (INV-REPORT-005)", async () => {
     const holdingRepo = { find: jest.fn().mockResolvedValue([holdingRow]) };

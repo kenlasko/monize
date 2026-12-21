@@ -375,6 +375,13 @@ describe("FINANCIAL_TOOLS", () => {
         "OPTION_VEST",
         "OPTION_EXERCISE",
         "OPTION_EXPIRE",
+        "BUY_TO_OPEN",
+        "SELL_TO_CLOSE",
+        "SELL_TO_OPEN",
+        "BUY_TO_CLOSE",
+        "EXPIRATION",
+        "EXERCISE",
+        "ASSIGNMENT",
       ]);
     });
 

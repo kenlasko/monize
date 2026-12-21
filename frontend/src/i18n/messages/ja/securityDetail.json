@@ -96,7 +96,20 @@
     "country": "国",
     "website": "ウェブサイト",
     "irWebsite": "IR サイト",
-    "tags": "タグ"
+    "tags": "タグ",
+    "option": {
+      "underlying": "原資産",
+      "right": "種類",
+      "call": "コール",
+      "put": "プット",
+      "strike": "権利行使価格",
+      "expiration": "失効日",
+      "contractSize": "契約単位",
+      "grantDate": "付与日",
+      "taxKind": "課税方式",
+      "nso": "非適格（NSO）",
+      "iso": "インセンティブ（ISO）"
+    }
   },
   "performance": {
     "title": "銘柄のパフォーマンス",

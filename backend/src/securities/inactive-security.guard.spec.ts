@@ -94,7 +94,18 @@ const ENFORCEMENT_SITES: {
     file: "../action-history/action-history.service.ts",
     fn: "  private async undoInvestmentDelete(",
     why: "undo of a delete reinserts the rows",
-    beforeWrite: "INSERT INTO transactions",
+    // The cash row's INSERT lives in reinsertInvestmentCash, called here.
+    beforeWrite: "this.reinsertInvestmentCash(",
+  },
+  {
+    file: "employee-options.service.ts",
+    fn: "  async createGrant(",
+    why: "POST /securities/employee-options/grants, which needs an active company stock",
+  },
+  {
+    file: "employee-options.service.ts",
+    fn: "  async exercise(",
+    why: "POST /securities/employee-options/:securityId/exercise, the grant and its stock",
   },
   {
     file: "../import/import-investment-processor.service.ts",

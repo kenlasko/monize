@@ -3405,6 +3405,10 @@ describe("SecurityPriceService", () => {
           "redeem",
           "short_sell",
           "buy_to_cover",
+          "buy_to_open",
+          "sell_to_close",
+          "sell_to_open",
+          "buy_to_close",
           "transfer_in",
           "transfer_out",
           // Not "bond_engine": a trade price is one lot's price, not the

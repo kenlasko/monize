@@ -96,7 +96,20 @@
     "country": "Ülke",
     "website": "Web sitesi",
     "irWebsite": "Yatırımcı ilişkileri sitesi",
-    "tags": "Etiketler"
+    "tags": "Etiketler",
+    "option": {
+      "underlying": "Dayanak",
+      "right": "Tür",
+      "call": "Alım opsiyonu",
+      "put": "Satım opsiyonu",
+      "strike": "Kullanım fiyatı",
+      "expiration": "Bitiş tarihi",
+      "contractSize": "Sözleşme büyüklüğü",
+      "grantDate": "Tahsis tarihi",
+      "taxKind": "Vergi işlemi",
+      "nso": "Nitelikli olmayan (NSO)",
+      "iso": "Teşvik (ISO)"
+    }
   },
   "performance": {
     "title": "Menkul kıymetin performansı",

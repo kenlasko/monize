@@ -119,6 +119,7 @@ export const SECURITY_TYPE_OPTIONS = [
   { value: 'MUTUAL_FUND', label: 'Mutual Fund' },
   { value: 'BOND', label: 'Bond' },
   { value: 'OPTION', label: 'Option' },
+  { value: 'EMPLOYEE_OPTION', label: 'Employee stock option' },
   { value: 'GIC', label: 'GIC' },
   { value: 'CRYPTO', label: 'Cryptocurrency' },
   { value: 'CASH', label: 'Cash/Money Market' },

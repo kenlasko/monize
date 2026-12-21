@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/Badge';
 import { InvestmentTransaction } from '@/types/investment';
 import { cashDistributionGross, isCashDistribution } from '@/lib/investment-actions';
 import { transactionNeedsChargeReview } from '@/lib/investment-charges';
-import { rowCommissionCurrency } from '@/lib/investment-row-currency';
+import { rowAmountCurrency, rowCommissionCurrency } from '@/lib/investment-row-currency';
+import { useOptionLegOrigin, type OptionLegOrigin } from '@/components/investments/linked-investment-rows';
 import { sumMoney } from '@/lib/format';
 
 type FormatCurrency = (amount: number, currencyCode?: string, fractionDigits?: number) => string;
@@ -34,6 +35,17 @@ export function investmentChargeGroups(
     return { count: of.length, amount: sumMoney(of.map((line) => Number(line.amount) || 0), 8) };
   };
   return { fees: group('FEE'), taxes: group('TAX') };
+}
+
+/** "From exercise of {option}": what the marker on an exercise's stock row says. */
+export function optionLegMarkerText(
+  t: (key: string, values?: Record<string, string>) => string,
+  origin: OptionLegOrigin,
+): string {
+  if (origin.kind === 'employeeExercise') return t('transactionList.fromEmployeeExercise');
+  if (origin.option && origin.kind === 'exercise') return t('transactionList.fromExercise', { option: origin.option });
+  if (origin.option && origin.kind === 'assignment') return t('transactionList.fromAssignment', { option: origin.option });
+  return t('transactionList.fromOptionLeg');
 }
 
 /**
@@ -76,6 +88,12 @@ export function InvestmentChargePills({
   const gross = tx.grossAmount ?? cashDistributionGross(tx);
   const incomeCategory = tx.incomeCategory?.name;
   const needsReview = transactionNeedsChargeReview(tx);
+  const legOrigin = useOptionLegOrigin(tx);
+  // The premium an exercise or assignment carried into this stock row: null is
+  // unknown (the option's own basis was), a number is known, absent is a row
+  // that has none.
+  const basisAdjustment = legOrigin?.hasBasis ? tx.basisAdjustment : undefined;
+  const basisCurrency = rowAmountCurrency(tx);
 
   if (reviewOnly) {
     return needsReview ? (
@@ -91,13 +109,35 @@ export function InvestmentChargePills({
   }
 
   const showCharges = !hideCharges;
-  if ((!showCharges || (fees.count === 0 && taxes.count === 0)) && !incomeCategory && !needsReview) return null;
+  if (
+    (!showCharges || (fees.count === 0 && taxes.count === 0)) &&
+    !incomeCategory &&
+    !needsReview &&
+    legOrigin === null &&
+    basisAdjustment === undefined
+  ) {
+    return null;
+  }
 
   return (
     <span
       data-testid="investment-charge-pills"
       className={`flex flex-wrap items-center gap-1 ${className}`}
     >
+      {legOrigin !== null && (
+        <Badge variant="amber" data-testid="option-leg-marker">
+          {optionLegMarkerText(t, legOrigin)}
+        </Badge>
+      )}
+      {basisAdjustment !== undefined && (
+        <Badge variant="gray" data-testid="basis-adjustment-pill">
+          {basisAdjustment === null
+            ? t('transactionList.basisAdjustmentUnknown')
+            : t('transactionList.basisAdjustmentPill', {
+                amount: basisCurrency ? formatCurrency(Number(basisAdjustment), basisCurrency) : '',
+              })}
+        </Badge>
+      )}
       {incomeCategory && (
         <Badge variant="blue" title={t('transactionList.incomeCategoryTitle')}>
           {incomeCategory}

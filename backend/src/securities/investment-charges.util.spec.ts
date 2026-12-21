@@ -98,6 +98,26 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
         income: false,
         distribution: false,
       },
+      [InvestmentAction.BUY_TO_OPEN]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.SELL_TO_CLOSE]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.SELL_TO_OPEN]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.BUY_TO_CLOSE]: {
+        lines: true,
+        income: false,
+        distribution: false,
+      },
       [InvestmentAction.CAPITAL_GAIN_MEDIUM]: {
         lines: true,
         income: true,
@@ -134,6 +154,23 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
         distribution: false,
       },
       [InvestmentAction.OPTION_EXPIRE]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.EXPIRATION]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
+      // The option leg of an exercise: its stock leg (a BUY or SELL) takes
+      // the fees (stock-options spec 6.3).
+      [InvestmentAction.EXERCISE]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.ASSIGNMENT]: {
         lines: false,
         income: false,
         distribution: false,

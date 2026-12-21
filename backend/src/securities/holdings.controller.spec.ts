@@ -21,7 +21,7 @@ describe("HoldingsController", () => {
 
   beforeEach(async () => {
     holdingsService = {
-      findAll: jest.fn(),
+      findAllForResponse: jest.fn(),
       getHoldingsSummary: jest.fn(),
       findOne: jest.fn(),
       remove: jest.fn(),
@@ -42,20 +42,26 @@ describe("HoldingsController", () => {
 
   describe("findAll", () => {
     it("returns all holdings for the user", async () => {
-      holdingsService.findAll.mockResolvedValue([mockHolding]);
+      holdingsService.findAllForResponse.mockResolvedValue([mockHolding]);
 
       const result = await controller.findAll(req);
 
-      expect(holdingsService.findAll).toHaveBeenCalledWith("user-1", undefined);
+      expect(holdingsService.findAllForResponse).toHaveBeenCalledWith(
+        "user-1",
+        undefined,
+      );
       expect(result).toEqual([mockHolding]);
     });
 
     it("filters by accountId when provided", async () => {
-      holdingsService.findAll.mockResolvedValue([mockHolding]);
+      holdingsService.findAllForResponse.mockResolvedValue([mockHolding]);
 
       const result = await controller.findAll(req, "acc-1");
 
-      expect(holdingsService.findAll).toHaveBeenCalledWith("user-1", "acc-1");
+      expect(holdingsService.findAllForResponse).toHaveBeenCalledWith(
+        "user-1",
+        "acc-1",
+      );
       expect(result).toEqual([mockHolding]);
     });
   });

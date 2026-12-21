@@ -30,13 +30,21 @@ import {
   orderTransferOutBeforeIn,
   projectedHoldingRow,
   basisAfterReturnOfCapital,
+  isExerciseOrAssignment,
+  SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
+import { exercisePosition } from "./option-exercise.util";
+import {
+  exerciseLegAccountIds,
+  syncExerciseBasisAdjustments,
+} from "./option-exercise-basis";
 import { Holding } from "./entities/holding.entity";
 import {
   InvestmentTransaction,
   InvestmentAction,
 } from "./entities/investment-transaction.entity";
 import { NON_VOID_INVESTMENT_STATUS } from "./investment-row-effects.util";
+import { expirePosition, isExpiredOpenOption } from "./option-expiry.util";
 import {
   Account,
   AccountType,
@@ -44,6 +52,7 @@ import {
 } from "../accounts/entities/account.entity";
 import { AccountsService } from "../accounts/accounts.service";
 import { SecuritiesService } from "./securities.service";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 /**
  * One (account, security) position: the unit a holdings rebuild operates on,
@@ -91,6 +100,11 @@ function acquiredBasis(
       price: tx.price,
       commission: tx.commission,
       totalAmount: tx.totalAmount,
+      // An exercise's stock leg carries the option's basis (spec 6.3).
+      action: tx.action,
+      linkedTransactionId: tx.linkedTransactionId,
+      exerciseLeg: tx.exerciseLeg,
+      basisAdjustment: tx.basisAdjustment,
     })
   );
 }
@@ -98,7 +112,8 @@ function acquiredBasis(
 /**
  * Whether a row takes a position short as the cost-basis replay reads one
  * (`replayPositionBasis`, `docs/specs/money-investment-activities.md` section
- * 2): a short sale, or a linked TRANSFER_OUT (a short moved out, which the
+ * 2): a short sale (`SHORT_OPENING_ACTIONS`: SHORT_SELL, or SELL_TO_OPEN
+ * writing an option), or a linked TRANSFER_OUT (a short moved out, which the
  * oversell check let below zero only as one), leaving the position below zero.
  * A position below zero only because history oversold it is not a short.
  */
@@ -108,7 +123,7 @@ function opensShortPosition(
 ): boolean {
   return (
     quantityAfter < -HOLDING_QUANTITY_EPSILON &&
-    (tx.action === InvestmentAction.SHORT_SELL ||
+    (SHORT_OPENING_ACTIONS.has(tx.action) ||
       (baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_OUT &&
         !!tx.linkedTransactionId))
   );
@@ -130,6 +145,38 @@ function costBeyondShort(
   if (quantity <= HOLDING_QUANTITY_EPSILON) return cost;
   const beyond = Math.max(0, quantity + quantityBefore);
   return (cost * beyond) / quantity;
+}
+
+/**
+ * Whether an `EXPIRATION` of `quantity` units no longer closes the position
+ * of `quantityBefore` exactly: the oversell check's rule for an expiry
+ * (`docs/specs/stock-options.md` section 7). False for every other action.
+ */
+function expiryNoLongerCloses(
+  quantityBefore: number,
+  action: InvestmentAction | string,
+  quantity: number,
+): boolean {
+  return (
+    action === InvestmentAction.EXPIRATION &&
+    Math.abs(Math.abs(quantityBefore) - quantity) > HOLDING_QUANTITY_EPSILON
+  );
+}
+
+/**
+ * Whether an `ASSIGNMENT` of `quantity` units takes the position of
+ * `quantityBefore` above zero: it may only close units of a written option
+ * (`docs/specs/stock-options.md` section 7). False for every other action.
+ */
+function assignmentCrossesZero(
+  quantityBefore: number,
+  action: InvestmentAction | string,
+  quantity: number,
+): boolean {
+  return (
+    action === InvestmentAction.ASSIGNMENT &&
+    quantityBefore + quantity > HOLDING_QUANTITY_EPSILON
+  );
 }
 
 /**
@@ -179,6 +226,26 @@ export class HoldingsService {
 
       return query.getMany();
     });
+  }
+
+  /**
+   * `findAll` for the API: each row also says whether it is an option past its
+   * expiry that nothing has closed (`isExpiredOpenOption`, "Expired, still
+   * open", `docs/specs/stock-options.md` section 7), on the person's own day.
+   * Read only (SO-5).
+   */
+  async findAllForResponse(
+    userId: string,
+    accountId?: string,
+  ): Promise<(Holding & { expiredOpenOption: boolean })[]> {
+    const holdings = await this.findAll(userId, accountId);
+    const today = await withScopedDb(this.dataSource, (m) =>
+      userTodayYMD(m, userId),
+    );
+    return holdings.map((h) => ({
+      ...h,
+      expiredOpenOption: isExpiredOpenOption(h.security, h.quantity, today),
+    }));
   }
 
   async findOne(userId: string, id: string): Promise<Holding> {
@@ -274,12 +341,7 @@ export class HoldingsService {
           // This replay feeds the SPLIT form's "holdings as they were" preview,
           // so a different average cost here than computeHoldingsMap produces
           // shows the user one number and stores another.
-          const cost = acquisitionCost({
-            quantity: tx.quantity,
-            price: tx.price,
-            commission: tx.commission,
-            totalAmount: tx.totalAmount,
-          });
+          const cost = acquiredBasis(tx, undefined);
           if (cost !== null) {
             totalCost += costBeyondShort(cost, txQty, qtyBefore, short);
           }
@@ -318,6 +380,22 @@ export class HoldingsService {
           // Same basis rule as the full rebuild; no shares move.
           totalCost = basisAfterReturnOfCapital(totalCost, tx);
           break;
+        case InvestmentAction.EXPIRATION:
+          // Same basis rule as the full rebuild (`expirePosition`).
+          totalCost = expirePosition(qty, totalCost, txQty).costBasis;
+          qty = applyActionToQuantity(qty, tx.action, txQty);
+          break;
+        case InvestmentAction.EXERCISE:
+        case InvestmentAction.ASSIGNMENT:
+          // Same basis rule as the full rebuild (`exercisePosition`).
+          totalCost = exercisePosition(
+            qty,
+            totalCost,
+            txQty,
+            tx.action,
+          ).costBasis;
+          qty = applyActionToQuantity(qty, tx.action, txQty);
+          break;
         case InvestmentAction.ADD_SHARES:
           // A priced Add Shares states its basis, as the full rebuild reads
           // it; an unpriced one adds units of unknown cost and leaves the
@@ -349,7 +427,13 @@ export class HoldingsService {
   }
 
   async getHoldingsSummary(userId: string, accountId: string) {
-    const holdings = await this.findAll(userId, accountId);
+    // An employee option is in no total (SO-4, INV-OPTION-005).
+    const holdings = (await this.findAll(userId, accountId)).filter(
+      (h) => !isUnvaluedSecurity(h.security),
+    );
+    const today = await withScopedDb(this.dataSource, (m) =>
+      userTodayYMD(m, userId),
+    );
 
     // A held position with no stored average cost has an unknown basis, not a
     // free one; an empty position holds zero cost.
@@ -418,6 +502,11 @@ export class HoldingsService {
         averageCost,
         costBasis,
         currencyCode: h.security.currencyCode,
+        securityType: h.security.securityType ?? null,
+        contractSize: h.security.contractSize ?? null,
+        expirationDate: h.security.expirationDate ?? null,
+        // "Expired, still open": read only, nothing closes it (SO-5).
+        expiredOpenOption: isExpiredOpenOption(h.security, quantity, today),
       })),
     };
 
@@ -490,7 +579,8 @@ export class HoldingsService {
    * existed before this edit.
    *
    * A short position is the one way below zero
-   * (`docs/specs/money-investment-activities.md` section 2): a SHORT_SELL may
+   * (`docs/specs/money-investment-activities.md` section 2): a short sale
+   * (`SHORT_OPENING_ACTIONS`, SELL_TO_OPEN writing an option among them) may
    * take a position there, and so may a TRANSFER_OUT whose paired TRANSFER_IN
    * reduces a short in the other account (a short moved between accounts).
    * A row that leaves a short where it was or raises it (a partial cover, a
@@ -558,6 +648,32 @@ export class HoldingsService {
       const quantity = Number(tx.quantity) || 0;
 
       if (!SHARE_MOVING_ACTIONS.includes(tx.action)) continue;
+      // An expiry stores the whole position it closed. An edit of an earlier
+      // row that leaves it closing anything else (part of the position, more
+      // than it, or nothing) is refused: the expiry would leave a residue or
+      // cross zero (`docs/specs/stock-options.md` section 7).
+      if (expiryNoLongerCloses(current, tx.action, quantity)) {
+        const symbol = tx.security?.symbol || "this security";
+        throw new BadRequestException(
+          tr(
+            "errors.securities.expirationNoLongerCloses",
+            `This change would leave the expiry of ${symbol} on ${tx.transactionDate} closing a position it does not match. Delete or re-enter that expiry first.`,
+            { symbol, transactionDate: tx.transactionDate },
+          ),
+        );
+      }
+      // An assignment closes units of a written option and no more: it never
+      // takes the position above zero (`docs/specs/stock-options.md` 7).
+      if (assignmentCrossesZero(current, tx.action, quantity)) {
+        const symbol = tx.security?.symbol || "this security";
+        throw new BadRequestException(
+          tr(
+            "errors.securities.assignmentExceedsShort",
+            `This change would leave the assignment of ${symbol} on ${tx.transactionDate} closing more than the written position open on that date.`,
+            { symbol, transactionDate: tx.transactionDate },
+          ),
+        );
+      }
       const next = applyActionToQuantity(current, tx.action, quantity);
 
       // Only a row that takes the position lower can oversell it: a cover of
@@ -598,7 +714,7 @@ export class HoldingsService {
     tx: InvestmentTransaction,
     loaded: readonly InvestmentTransaction[],
   ): Promise<boolean> {
-    if (tx.action === InvestmentAction.SHORT_SELL) return true;
+    if (SHORT_OPENING_ACTIONS.has(tx.action)) return true;
     if (
       baseInvestmentAction(tx.action) !== InvestmentAction.TRANSFER_OUT ||
       !tx.linkedTransactionId
@@ -879,6 +995,23 @@ export class HoldingsService {
       if (returnsCapital) {
         // Pays back cost, never below zero, in the security's currency.
         holding.totalCost = basisAfterReturnOfCapital(holding.totalCost, tx);
+      } else if (tx.action === InvestmentAction.EXPIRATION) {
+        // An expired option leaves at zero: a long gives up its basis, as a
+        // sale at 0 does (`expirePosition`, the replay's own rule).
+        holding.totalCost = expirePosition(
+          holding.quantity,
+          holding.totalCost,
+          quantity,
+        ).costBasis;
+      } else if (isExerciseOrAssignment(tx.action)) {
+        // Option units closed with nothing realized (`exercisePosition`): a
+        // long's basis goes to the linked stock leg.
+        holding.totalCost = exercisePosition(
+          holding.quantity,
+          holding.totalCost,
+          quantity,
+          tx.action,
+        ).costBasis;
       } else if (tx.action === InvestmentAction.SPLIT) {
         // Total cost basis is preserved across a split; the per-share cost
         // falls out of totalCost / quantity once the ratio is applied.
@@ -970,6 +1103,27 @@ export class HoldingsService {
       requested.set(`${scope.accountId}:${scope.securityId}`, scope);
     }
     if (requested.size === 0) return;
+
+    // SO-6: an option's rows decide what its exercises hand their stock
+    // legs, so those adjustments are re-derived first, under the lock, and a
+    // stock leg whose adjustment moved joins the positions rebuilt. The stock
+    // legs' accounts are locked with the positions' own, before the sync
+    // row-locks a leg: a caller whose first statement is this rebuild (the
+    // Add Shares refresh) then takes no new advisory lock behind a row lock
+    // (`docs/concurrency-and-idempotency.md` section 5).
+    await lockHoldingScope(manager, [
+      ...new Set(Array.from(requested.values(), (s) => s.accountId)),
+      ...(await exerciseLegAccountIds(
+        manager,
+        userId,
+        Array.from(requested.values()),
+      )),
+    ]);
+    for (const leg of await syncExerciseBasisAdjustments(manager, userId, {
+      pairs: Array.from(requested.values()),
+    })) {
+      requested.set(`${leg.accountId}:${leg.securityId}`, leg);
+    }
 
     const accountIds = Array.from(
       new Set(Array.from(requested.values()).map((s) => s.accountId)),
@@ -1099,6 +1253,13 @@ export class HoldingsService {
     // (audit P4-006).
     await lockHoldingScope(manager, accountIds);
 
+    // SO-6, before the ledger is read: the accounts' option exercises hand
+    // their stock legs what they relieved now. A stock leg settled in another
+    // account is rebuilt below, after these accounts.
+    const movedLegs = await syncExerciseBasisAdjustments(manager, userId, {
+      accountIds,
+    });
+
     // Only brokerage / standalone investment accounts track holdings; the cash
     // sleeve of an investment account is excluded everywhere else, so it must be
     // excluded here too or its rows would be deleted but never rebuilt.
@@ -1160,6 +1321,18 @@ export class HoldingsService {
     if (holdingsToCreate.length > 0) {
       await holdingsRepo.save(holdingsToCreate);
     }
+
+    const elsewhere = movedLegs.filter(
+      (leg) => !eligibleIds.includes(leg.accountId),
+    );
+    if (elsewhere.length > 0) {
+      await this.rebuildScopesFromTransactions(
+        userId,
+        elsewhere,
+        manager,
+        asOfDate,
+      );
+    }
   }
 
   /**
@@ -1209,6 +1382,12 @@ export class HoldingsService {
 
       const brokerageAccountIds = eligibleAccounts.map((a) => a.id);
       await lockHoldingScope(m, brokerageAccountIds);
+
+      // SO-6, before the ledger is read: every exercise's stock leg carries
+      // what its option leg relieves now.
+      await syncExerciseBasisAdjustments(m, userId, {
+        accountIds: brokerageAccountIds,
+      });
 
       // Get all investment transactions for these accounts up to the cutoff
       // date, ordered by date. Future-dated transactions are excluded so they

@@ -542,7 +542,8 @@ describe("DemoSeedService", () => {
       const securityCalls = dataSource.query.mock.calls.filter(
         (call: string[]) => call[0].includes("INSERT INTO securities"),
       );
-      expect(securityCalls.length).toBe(demoSecurities.length);
+      // And the two options on them: the traded call and the employee grant.
+      expect(securityCalls.length).toBe(demoSecurities.length + 2);
 
       const priceCalls = dataSource.query.mock.calls.filter((call: string[]) =>
         call[0].includes("INSERT INTO security_prices"),
@@ -558,7 +559,8 @@ describe("DemoSeedService", () => {
         (call: string[]) => call[0].includes("INSERT INTO holdings"),
       );
 
-      expect(holdingCalls.length).toBe(demoSecurities.length);
+      // And one for the traded call; the employee grant holds no shares.
+      expect(holdingCalls.length).toBe(demoSecurities.length + 1);
     });
 
     it("seeds BUY investment transactions for each security", async () => {
@@ -577,10 +579,15 @@ describe("DemoSeedService", () => {
     it("writes each BUY's commission as one FEE line of the same amount (INV-CHARGE-001)", async () => {
       await service.seedDemoData("user-123");
 
-      const lines = chargeRepository.insert.mock.calls.flatMap(
-        ([rows]: [Record<string, unknown>[]]) => rows,
-      );
+      // Every BUY's line, then the option trades' own two (the call's and
+      // the employee exercise's, seeded after the securities).
+      const lines = chargeRepository.insert.mock.calls
+        .slice(0, demoSecurities.length * 3)
+        .flatMap(([rows]: [Record<string, unknown>[]]) => rows);
       expect(lines).toHaveLength(demoSecurities.length * 3);
+      expect(chargeRepository.insert).toHaveBeenCalledTimes(
+        demoSecurities.length * 3 + 2,
+      );
       for (const line of lines) {
         expect(line).toMatchObject({
           userId: "user-123",
@@ -624,6 +631,41 @@ describe("DemoSeedService", () => {
       );
 
       expect(reportCalls.length).toBe(demoReports.length);
+    });
+
+    it("seeds a traded call and an employee option grant on the demo stocks, after them", async () => {
+      await service.seedDemoData("user-1");
+      const statements = dataSource.query.mock.calls.map((c: unknown[]) =>
+        String(c[0]),
+      );
+      const optionAt = statements.findIndex((sql: string) =>
+        sql.includes("'OPTION'"),
+      );
+      const grantAt = statements.findIndex((sql: string) =>
+        sql.includes("'EMPLOYEE_OPTION'"),
+      );
+      const lastStock = statements
+        .map(
+          (sql: string) =>
+            sql.includes("INSERT INTO securities") &&
+            !sql.includes("underlying_security_id"),
+        )
+        .lastIndexOf(true);
+      expect(optionAt).toBeGreaterThan(lastStock);
+      expect(grantAt).toBeGreaterThan(optionAt);
+    });
+
+    it("counts the exercised shares in the grant's stock holding", async () => {
+      await service.seedDemoData("user-1");
+      const holdings = dataSource.query.mock.calls
+        .filter((c: unknown[]) => String(c[0]).includes("INSERT INTO holdings"))
+        .map((c: unknown[]) => c[1] as unknown[]);
+      const msft = demoSecurities.find((s) => s.symbol === "MSFT")!;
+      // The demo stocks' holdings, then the call's.
+      expect(holdings).toHaveLength(demoSecurities.length + 1);
+      const quantities = holdings.map((h) => h[2]);
+      expect(quantities).toContain(msft.quantity + 4);
+      expect(quantities).toContain(100);
     });
 
     it("seeds the RRSP plan after the accounts, categories and tax forms it names", async () => {
@@ -1139,7 +1181,17 @@ describe("DemoSeedService", () => {
               "UPDATE accounts SET current_balance = current_balance +",
             ) && String(p[1]).endsWith(" - Cash"),
         );
-        expect(deltas).toHaveLength(trades.length);
+        // One more for each option trade that pays cash: the Buy to Open and
+        // the employee exercise's BUY, both bound by parameter.
+        const optionTrades = calls.filter(
+          ([sql, p]) =>
+            sql.includes("INSERT INTO investment_transactions") &&
+            !sql.includes("'BUY'") &&
+            !sql.includes("'DIVIDEND'") &&
+            (p.includes("BUY_TO_OPEN") || p.includes("BUY")),
+        );
+        expect(optionTrades).toHaveLength(2);
+        expect(deltas).toHaveLength(trades.length + optionTrades.length);
       });
 
       it("opens each cash account at the pair's balance and each brokerage at nothing", async () => {

@@ -79,3 +79,23 @@ describe('investment transaction schema', () => {
     });
   });
 });
+
+describe('an exercise or assignment closes a stated number of contracts', () => {
+  const exercise = {
+    accountId: 'a1',
+    action: 'EXERCISE' as const,
+    transactionDate: '2027-12-17',
+    securityId: 'sec-call',
+    quantity: 100,
+  };
+
+  it('accepts units and needs no price (the server writes the strike)', () => {
+    expect(errorsOn(exercise)).toEqual([]);
+    expect(errorsOn({ ...exercise, action: 'ASSIGNMENT' })).toEqual([]);
+  });
+
+  it('rejects no quantity and a quantity of zero', () => {
+    expect(errorsOn({ ...exercise, quantity: undefined })).toContain('quantity');
+    expect(errorsOn({ ...exercise, quantity: 0, action: 'ASSIGNMENT' })).toContain('quantity');
+  });
+});

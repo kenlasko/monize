@@ -10,6 +10,7 @@ import {
   mnySecuritySplit,
   mnySplit,
   mnyTransaction,
+  mnyTransfer,
   transactionData,
 } from "../__fixtures__/mny-row-builders";
 import { MappedAccounts, MappedSecurities } from "../model/mny-import-model";
@@ -91,11 +92,36 @@ function securitiesFixture(handles: number[] = [1]): MappedSecurities {
   });
 }
 
+/**
+ * Handle 1 as the securities mapper types a security that only employee
+ * option events act on: an EMPLOYEE_OPTION, the one type those events may
+ * land on.
+ */
+function employeeOptionFixture(): MappedSecurities {
+  return mapSecurities({
+    securities: [mnySecurity({ handle: 1, symbol: "SEC1", name: "Grant" })],
+    currencyByHandle: new Map(),
+    baseCurrency: "USD",
+    activeHandles: new Set([1]),
+    employeeOptions: new Map([
+      [1, { grantDate: null, strike: null, expirationDate: null }],
+    ]),
+  });
+}
+
+/**
+ * The mapper's input. Money moves an investment row's cash only through a
+ * `TRN_XFER` pair with its cash row, so unless `cashLinked` is false every
+ * security-carrying row the spec states is paired with a cash row of its own
+ * (`htrn` 90000 + its handle), the shape every cash-moving row of a real file
+ * has.
+ */
 function input(
   overrides: Partial<MapInvestmentsInput> = {},
+  { cashLinked = true }: { cashLinked?: boolean } = {},
 ): MapInvestmentsInput {
+  const transactions = overrides.transactions ?? transactionData();
   return {
-    transactions: transactionData(),
     investments: investmentData(),
     accounts: accountsFixture(),
     securities: securitiesFixture(),
@@ -103,6 +129,20 @@ function input(
     exchangeRates: [],
     categoryRoots: new Set(),
     ...overrides,
+    transactions:
+      cashLinked && transactions.transfers.length === 0
+        ? {
+            ...transactions,
+            transfers: transactions.transactions
+              .filter((row) => row.security !== null && row.handle !== null)
+              .map((row) =>
+                mnyTransfer({
+                  from: 90000 + (row.handle as number),
+                  to: row.handle,
+                }),
+              ),
+          }
+        : transactions,
   };
 }
 
@@ -1001,7 +1041,10 @@ describe("mapInvestments", () => {
       it("imports an option exercise as a record of it, with no cash", () => {
         const result = money2000(
           { action: MONEY2000_ACTION.OPTION_EXERCISE, amount: 0 },
-          { investments: detail({ quantity: 5, price: 29.5 }) },
+          {
+            investments: detail({ quantity: 5, price: 29.5 }),
+            securities: employeeOptionFixture(),
+          },
         );
 
         expect(result.transactions[0]).toMatchObject({
@@ -1124,7 +1167,10 @@ describe("mapInvestments", () => {
     });
 
     describe("a Money 97-99 file", () => {
-      const money99 = (row: Parameters<typeof invRow>[0]) =>
+      const money99 = (
+        row: Parameters<typeof invRow>[0],
+        overrides: Partial<MapInvestmentsInput> = {},
+      ) =>
         mapInvestments(
           input({
             transactions: transactionData({
@@ -1132,6 +1178,7 @@ describe("mapInvestments", () => {
               actionCodes: "money99",
               transactions: [invRow({ handle: 1, ...row })],
             }),
+            ...overrides,
           }),
         );
 
@@ -1259,7 +1306,10 @@ describe("mapInvestments", () => {
       });
 
       it("imports an employee stock option event as a record of it", () => {
-        const result = money99({ action: MONEY99_ACTION.OPTION_VEST });
+        const result = money99(
+          { action: MONEY99_ACTION.OPTION_VEST },
+          { securities: employeeOptionFixture() },
+        );
 
         expect(result.transactions[0]).toMatchObject({
           action: InvestmentAction.OPTION_VEST,
@@ -1270,7 +1320,10 @@ describe("mapInvestments", () => {
         expect(result.warnings).toEqual([]);
       });
 
-      it("reads a Money Plus stock option code as an unknown action", () => {
+      it("reads Money 99's grant code by the Money Plus numbering in a Money Plus file", () => {
+        // 19 is Money 99's grant but Money Plus's employee "Exercise &
+        // Sell": the numbering is the file's, never the code's. With no
+        // grant terms to rebuild it from, it stays a record-only exercise.
         const result = mapInvestments(
           input({
             transactions: transactionData({
@@ -1278,10 +1331,14 @@ describe("mapInvestments", () => {
                 invRow({ handle: 1, action: MONEY99_ACTION.OPTION_GRANT }),
               ],
             }),
+            securities: employeeOptionFixture(),
           }),
         );
 
-        expect(result.warnings[0].code).toBe("unknownInvestmentAction");
+        expect(result.transactions.map((row) => row.action)).toEqual([
+          InvestmentAction.OPTION_EXERCISE,
+        ]);
+        expect(result.warnings).toEqual([]);
       });
     });
 

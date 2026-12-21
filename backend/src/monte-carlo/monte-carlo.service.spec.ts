@@ -441,6 +441,30 @@ describe("MonteCarloService", () => {
       expect(stats.currentBalance).toBe(250000);
     });
 
+    // SO-4, INV-OPTION-005: an employee option is in no total, so it neither
+    // weights the historical mix nor is reported unpriced.
+    it("leaves an employee option holding out of the historical mix", async () => {
+      holdingsRepository.find.mockResolvedValueOnce([
+        {
+          id: "h-eso",
+          accountId: "acct-1",
+          securityId: "sec-eso",
+          quantity: 1000,
+          security: {
+            symbol: "ACME ESO",
+            name: "ACME grant",
+            currencyCode: "USD",
+            securityType: "EMPLOYEE_OPTION",
+          },
+        },
+      ]);
+      const stats = await service.getHistoricalStats(userId, ["acct-1"]);
+      expect(stats.meanReturn).toBeNull();
+      expect(stats.returnsComplete).toBe(true);
+      expect(stats.unpricedSecurityIds).toEqual([]);
+      expect(manager.query).not.toHaveBeenCalled();
+    });
+
     it("uses adjusted_close (total return) when the column is populated", async () => {
       // The query selects COALESCE(adjusted_close, close_price). To confirm
       // the SQL is wired through, prove that the alias `close_price` returned

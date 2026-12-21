@@ -96,7 +96,20 @@
     "country": "国家",
     "website": "网站",
     "irWebsite": "投资者关系网站",
-    "tags": "标签"
+    "tags": "标签",
+    "option": {
+      "underlying": "标的",
+      "right": "类型",
+      "call": "看涨",
+      "put": "看跌",
+      "strike": "行权价",
+      "expiration": "到期日期",
+      "contractSize": "合约规模",
+      "grantDate": "授予日期",
+      "taxKind": "税务处理",
+      "nso": "非法定（NSO）",
+      "iso": "激励型（ISO）"
+    }
   },
   "performance": {
     "title": "证券表现",

@@ -210,6 +210,24 @@ describe('InvestmentTransactionList', () => {
     expect(pills).not.toHaveTextContent('Tax');
   });
 
+  it('marks the stock row of an exercise with its option and basis adjustment, from the loaded rows', () => {
+    const transactions = [
+      makeTx({
+        id: 'opt1', action: 'EXERCISE', quantity: 100, price: 60, totalAmount: 0, linkedTransactionId: 'stk1',
+        security: { symbol: 'TSTK271217C00060000', name: 'Call', currencyCode: 'CAD' },
+      }),
+      makeTx({
+        id: 'stk1', action: 'BUY', quantity: 100, price: 60, totalAmount: -6000, linkedTransactionId: 'opt1',
+        exerciseLeg: true, amountCurrencyCode: 'CAD', basisAdjustment: 350.65,
+        security: { symbol: 'TSTK', name: 'Test Stock', currencyCode: 'CAD' },
+      }),
+    ];
+    render(<InvestmentTransactionList transactions={transactions as any} isLoading={false} />);
+    expect(screen.getAllByText('Exercise').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('option-leg-marker')).toHaveTextContent('From exercise of TSTK271217C00060000');
+    expect(screen.getByTestId('basis-adjustment-pill')).toHaveTextContent('Basis adjustment $350.65');
+  });
+
   it('renders loading state', () => {
     render(<InvestmentTransactionList transactions={[]} isLoading={true} />);
     expect(screen.getByText('Transactions')).toBeInTheDocument();

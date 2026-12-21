@@ -1418,9 +1418,35 @@ CREATE TABLE securities (
     bond_auto_fetch BOOLEAN NOT NULL DEFAULT false, -- fetch every new series of the linked program automatically (daily series cron)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Option terms (migration 20261220193028, docs/specs/stock-options.md 6.1):
+    -- NULL unless security_type is OPTION or EMPLOYEE_OPTION; grant_date and
+    -- option_tax_kind NULL unless it is EMPLOYEE_OPTION.
+    underlying_security_id UUID,     -- the stock the option is on (FK fk_securities_underlying_owner, added below; same owner)
+    option_right VARCHAR(4),         -- 'CALL' | 'PUT'
+    strike_price NUMERIC(24, 10),    -- per unit, in the security's currency
+    expiration_date DATE,            -- last day the option can be exercised
+    contract_size INTEGER,           -- units per contract: OPTION defaults to 100, EMPLOYEE_OPTION to 1
+    grant_date DATE,                 -- employee options only
+    option_tax_kind VARCHAR(3),      -- employee options only: 'NSO' | 'ISO'
     UNIQUE(user_id, symbol),
+    -- The target of the (underlying_security_id, user_id) key below.
+    CONSTRAINT uq_securities_id_user UNIQUE (id, user_id),
     CONSTRAINT securities_quote_provider_check
-      CHECK (quote_provider IS NULL OR quote_provider IN ('yahoo','msn','lse','deutsche_boerse','html_table'))
+      CHECK (quote_provider IS NULL OR quote_provider IN ('yahoo','msn','lse','deutsche_boerse','html_table')),
+    -- An option is never its own underlying.
+    CONSTRAINT chk_securities_underlying_not_self
+      CHECK (underlying_security_id <> id),
+    -- Option terms only on an option type: enforced by the service for now; the
+    -- CHECK follows in a later release (docs/specs/stock-options.md 6.1), since
+    -- the previous release can still change the type of a row that holds terms.
+    CONSTRAINT chk_securities_option_right
+      CHECK (option_right IN ('CALL', 'PUT')),
+    CONSTRAINT chk_securities_option_tax_kind
+      CHECK (option_tax_kind IN ('NSO', 'ISO')),
+    CONSTRAINT chk_securities_strike_price
+      CHECK (strike_price > 0),
+    CONSTRAINT chk_securities_contract_size
+      CHECK (contract_size > 0 AND contract_size <= 10000)
 );
 
 CREATE INDEX idx_securities_user_id ON securities(user_id);
@@ -1428,6 +1454,14 @@ CREATE INDEX idx_securities_symbol ON securities(symbol);
 CREATE INDEX idx_securities_exchange ON securities(exchange);
 CREATE INDEX idx_securities_user_favourite ON securities(user_id, is_favourite);
 CREATE INDEX idx_securities_bond_program ON securities(bond_program_id) WHERE bond_program_id IS NOT NULL;
+CREATE INDEX idx_securities_underlying ON securities(underlying_security_id) WHERE underlying_security_id IS NOT NULL;
+
+-- An option names only its owner's security; deleting the underlying clears
+-- the link and keeps the option.
+ALTER TABLE securities
+    ADD CONSTRAINT fk_securities_underlying_owner
+    FOREIGN KEY (underlying_security_id, user_id) REFERENCES securities(id, user_id)
+    ON DELETE SET NULL (underlying_security_id);
 
 -- Security Tags (many-to-many) -- reuses the shared tags pool, mirrors transaction_tags
 CREATE TABLE security_tags (
@@ -2011,7 +2045,22 @@ CREATE TYPE investment_action AS ENUM (
     'OPTION_GRANT',
     'OPTION_VEST',
     'OPTION_EXERCISE',
-    'OPTION_EXPIRE'
+    'OPTION_EXPIRE',
+    -- Traded option trades (issue #3166, docs/specs/stock-options.md 6.2):
+    -- refinements of BUY, SELL, SHORT_SELL and BUY_TO_COVER.
+    'BUY_TO_OPEN',
+    'SELL_TO_CLOSE',
+    'SELL_TO_OPEN',
+    'BUY_TO_CLOSE',
+    -- Expiry of a traded option (docs/specs/stock-options.md 6.2, SO-2): closes
+    -- the whole position at zero; no cash, no charges.
+    'EXPIRATION',
+    -- Exercise of a long and assignment of a written traded option
+    -- (docs/specs/stock-options.md 6.2, 6.3, SO-3): close units of the option
+    -- and write a linked BUY or SELL of the underlying at the strike, which
+    -- carries the cash and the charges.
+    'EXERCISE',
+    'ASSIGNMENT'
 );
 
 CREATE TABLE investment_transactions (
@@ -2020,7 +2069,7 @@ CREATE TABLE investment_transactions (
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
     transaction_split_id UUID REFERENCES transaction_splits(id) ON DELETE CASCADE, -- when embedded inside a split transaction
-    linked_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL, -- links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN)
+    linked_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL, -- links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN); of a traded option exercise (EXERCISE/ASSIGNMENT <-> its stock BUY/SELL); of an employee option exercise (each BUY/SELL/MISC_EXPENSE leg -> its OPTION_EXERCISE, which links to the BUY); and of a trade and its accrued interest (REDEEM/BUY/SELL <-> INTEREST). A link alone does not make a stock leg: exercise_leg does
     security_id UUID REFERENCES securities(id),
     funding_account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
     action investment_action NOT NULL,
@@ -2035,8 +2084,13 @@ CREATE TABLE investment_transactions (
     bond_instrument_id UUID, -- the bond series a share-moving row of a program-linked security acts on (FK added with the bond tables below)
     income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL, -- the Income category a distribution's gross is reported under (docs/specs/investment-charges.md)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    basis_adjustment NUMERIC(24, 8), -- on a stock leg (exercise_leg): the option basis or credit it carries into the cost or proceeds, NULL there meaning unknown; on an employee exercise's BUY the NSO spread (docs/specs/stock-options.md 6.3)
+    exercise_leg BOOLEAN NOT NULL DEFAULT false -- a leg an option exercise or assignment wrote; decides a stock leg, never the link alone
 );
+
+COMMENT ON COLUMN investment_transactions.exercise_leg IS
+  'A leg an option exercise or assignment wrote: the BUY or SELL of the underlying linked to an EXERCISE, ASSIGNMENT or OPTION_EXERCISE, or the sell-to-cover MISC_EXPENSE linked to an OPTION_EXERCISE. The only source of truth for a stock leg (docs/specs/stock-options.md 6.3).';
 
 CREATE INDEX idx_investment_transactions_user ON investment_transactions(user_id);
 CREATE INDEX idx_investment_transactions_income_category ON investment_transactions(income_category_id) WHERE income_category_id IS NOT NULL;
@@ -5055,7 +5109,8 @@ CREATE TRIGGER update_investment_transaction_charges_updated_at
 
 -- The actions that take charge lines: every action whose base is BUY, SELL,
 -- DIVIDEND, INTEREST, CAPITAL_GAIN, REINVEST, RETURN_OF_CAPITAL or
--- MISC_EXPENSE (migration 20261211184117_money_activities_take_charges.sql).
+-- MISC_EXPENSE (migrations 20261211184117_money_activities_take_charges.sql
+-- and 20261220193027_option_trade_actions_take_charges.sql).
 -- actionTakesChargeLines (backend/src/securities/investment-charges.util.ts)
 -- is the same list; a guard spec compares the two in both directions.
 CREATE OR REPLACE FUNCTION investment_action_takes_charges(p_action text)
@@ -5082,7 +5137,11 @@ AS $$
     'CAPITAL_GAIN_MEDIUM',
     'REINVEST_CAPITAL_GAIN_MEDIUM',
     'MISC_INCOME',
-    'MISC_EXPENSE'
+    'MISC_EXPENSE',
+    'BUY_TO_OPEN',
+    'SELL_TO_CLOSE',
+    'SELL_TO_OPEN',
+    'BUY_TO_CLOSE'
   );
 $$;
 

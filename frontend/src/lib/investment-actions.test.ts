@@ -139,6 +139,10 @@ describe('what each action takes (docs/specs/investment-charges.md section 4)', 
     REDEEM: { lines: true, income: false, shares: true, distribution: false, option: false },
     SHORT_SELL: { lines: true, income: false, shares: true, distribution: false, option: false },
     BUY_TO_COVER: { lines: true, income: false, shares: true, distribution: false, option: false },
+    BUY_TO_OPEN: { lines: true, income: false, shares: true, distribution: false, option: false },
+    SELL_TO_CLOSE: { lines: true, income: false, shares: true, distribution: false, option: false },
+    SELL_TO_OPEN: { lines: true, income: false, shares: true, distribution: false, option: false },
+    BUY_TO_CLOSE: { lines: true, income: false, shares: true, distribution: false, option: false },
     DIVIDEND: { lines: true, income: true, shares: false, distribution: true, option: false },
     MISC_INCOME: { lines: true, income: true, shares: false, distribution: true, option: false },
     INTEREST: { lines: true, income: true, shares: false, distribution: true, option: false },
@@ -164,6 +168,11 @@ describe('what each action takes (docs/specs/investment-charges.md section 4)', 
     OPTION_VEST: { lines: false, income: false, shares: false, distribution: false, option: true },
     OPTION_EXERCISE: { lines: false, income: false, shares: false, distribution: false, option: true },
     OPTION_EXPIRE: { lines: false, income: false, shares: false, distribution: false, option: true },
+    // A traded option's expiry closes the whole position: shares, no cash.
+    EXPIRATION: { lines: false, income: false, shares: true, distribution: false, option: false },
+    // An exercise and an assignment close option units; the stock leg is its own row.
+    EXERCISE: { lines: false, income: false, shares: true, distribution: false, option: false },
+    ASSIGNMENT: { lines: false, income: false, shares: true, distribution: false, option: false },
   };
   const actions = Object.keys(table) as InvestmentAction[];
 
@@ -287,5 +296,16 @@ describe('investmentRowHasEffect', () => {
     expect(investmentRowHasEffect({ status: TransactionStatus.VOID })).toBe(false);
     expect(investmentRowHasEffect({ status: TransactionStatus.CLEARED })).toBe(true);
     expect(investmentRowHasEffect({ status: TransactionStatus.UNRECONCILED })).toBe(true);
+  });
+});
+
+describe('traded option actions', () => {
+  it.each([
+    ['BUY_TO_OPEN', 'BUY'],
+    ['SELL_TO_CLOSE', 'SELL'],
+    ['SELL_TO_OPEN', 'SELL'],
+    ['BUY_TO_CLOSE', 'BUY'],
+  ] as const)('%s behaves as %s', (action, base) => {
+    expect(baseInvestmentAction(action)).toBe(base);
   });
 });

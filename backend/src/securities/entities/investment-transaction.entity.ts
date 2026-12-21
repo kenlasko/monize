@@ -32,7 +32,7 @@ const numericTransformer = {
 
 /**
  * The action vocabulary, including Microsoft Money's full distribution set
- * (issue #1149). Twelve of these are refinements of a base action: they move
+ * (issue #1149). Fifteen of these are refinements of a base action: they move
  * shares and cash exactly as their base does, and exist so the *kind* of
  * income survives into the register and future tax reporting instead of being
  * collapsed at import time.
@@ -50,6 +50,10 @@ const numericTransformer = {
  * | MISC_INCOME | DIVIDEND | none | in | other income from the security |
  * | SHORT_SELL | SELL | - | in | a sale that may open a short position |
  * | BUY_TO_COVER | BUY | + | out | a purchase that closes a short position |
+ * | BUY_TO_OPEN | BUY | + | out | a purchase of a traded call or put |
+ * | SELL_TO_CLOSE | SELL | - | in | a sale of a held call or put |
+ * | SELL_TO_OPEN | SELL (folds as SHORT_SELL) | - | in | writes a call or put: opens a short |
+ * | BUY_TO_CLOSE | BUY (folds as BUY_TO_COVER) | + | out | closes a written call or put |
  *
  * Every financial fold normalizes through `baseInvestmentAction`
  * (`securities/investment-replay.util.ts`) so a refinement cannot behave
@@ -70,6 +74,21 @@ const numericTransformer = {
  * differ from their base only in the cost-basis fold, which holds a short
  * sale's proceeds as a credit until it is covered.
  * `docs/specs/money-investment-activities.md` is the definition.
+ *
+ * BUY_TO_OPEN, SELL_TO_CLOSE, SELL_TO_OPEN and BUY_TO_CLOSE (issue #3166) are
+ * Money's traded option trades. A written option is a short position, so
+ * SELL_TO_OPEN opens one as SHORT_SELL does (`SHORT_OPENING_ACTIONS`) and
+ * BUY_TO_CLOSE covers it as BUY_TO_COVER does. EXPIRATION is a base action:
+ * on an `OPTION` security only, it closes the whole position at zero (its
+ * quantity is the units it closes, derived by the server), moves no cash and
+ * realizes minus the basis of a long or the credit of a written position.
+ * EXERCISE (a long option) and ASSIGNMENT (a written one) are base actions on
+ * an `OPTION` security only: each closes units of the position (EXERCISE
+ * subtracts them, ASSIGNMENT adds them back toward zero), moves no cash and
+ * realizes nothing, and is linked (`linkedTransactionId`) to a plain BUY or
+ * SELL of the underlying at the strike (`exerciseLeg`) that pays the cash and
+ * carries the option's basis or credit in `basisAdjustment`.
+ * `docs/specs/stock-options.md` is the definition.
  */
 export enum InvestmentAction {
   BUY = "BUY",
@@ -100,6 +119,13 @@ export enum InvestmentAction {
   OPTION_VEST = "OPTION_VEST",
   OPTION_EXERCISE = "OPTION_EXERCISE",
   OPTION_EXPIRE = "OPTION_EXPIRE",
+  BUY_TO_OPEN = "BUY_TO_OPEN",
+  SELL_TO_CLOSE = "SELL_TO_CLOSE",
+  SELL_TO_OPEN = "SELL_TO_OPEN",
+  BUY_TO_CLOSE = "BUY_TO_CLOSE",
+  EXPIRATION = "EXPIRATION",
+  EXERCISE = "EXERCISE",
+  ASSIGNMENT = "ASSIGNMENT",
 }
 
 @Entity("investment_transactions")
@@ -135,7 +161,7 @@ export class InvestmentTransaction {
   @ApiProperty({
     required: false,
     description:
-      "When set, links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN). Editing or deleting one leg cascades to the other.",
+      "When set, links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN) or of an option exercise (EXERCISE or ASSIGNMENT <-> its stock BUY or SELL). Editing or deleting one leg cascades to the other.",
   })
   @Column({ type: "uuid", name: "linked_transaction_id", nullable: true })
   linkedTransactionId: string | null;
@@ -239,6 +265,40 @@ export class InvestmentTransaction {
   @ApiProperty({ required: false })
   @Column({ type: "text", nullable: true })
   description: string | null;
+
+  /**
+   * On a stock leg (`exerciseLeg`, a BUY or SELL an exercise wrote): the
+   * option's basis (long) or credit (written) relieved for those units, in
+   * the row's currency, signed per `docs/specs/stock-options.md` section 6.3.
+   * Added to a purchase's acquisition cost or a sale's proceeds; it moves no
+   * cash. Derived by the server (SO-6), never accepted from a request. Null
+   * on a stock leg means the option's basis is unknown, so the leg's basis or
+   * proceeds is unknown (`exerciseBasisAdjustment`); every other row leaves
+   * it null and reads none.
+   */
+  @ApiProperty({ required: false, nullable: true, example: 350.65 })
+  @Column({
+    type: "decimal",
+    precision: 24,
+    scale: 8,
+    name: "basis_adjustment",
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  basisAdjustment: number | null;
+
+  /**
+   * A leg an option exercise or assignment wrote beside its option leg: the
+   * BUY or SELL of the underlying linked to an EXERCISE, ASSIGNMENT or
+   * OPTION_EXERCISE, or the sell-to-cover MISC_EXPENSE linked to an
+   * OPTION_EXERCISE (`docs/specs/stock-options.md` sections 6.3 and 8). It,
+   * not the link, decides a stock leg (`isExerciseStockLeg`): an import also
+   * links a BUY or SELL to its accrued-interest INTEREST companion, whose
+   * NULL `basisAdjustment` means none. Set by the server, never by a request.
+   */
+  @ApiProperty({ required: false, example: false })
+  @Column({ type: "boolean", name: "exercise_leg", default: false })
+  exerciseLeg: boolean;
 
   // Same enum as transactions.status, never forked. A VOID investment row
   // moves no shares and no cash, and its linked cash transaction shares the

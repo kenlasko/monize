@@ -47,7 +47,22 @@ export type InvestmentAction =
   | 'OPTION_GRANT'
   | 'OPTION_VEST'
   | 'OPTION_EXERCISE'
-  | 'OPTION_EXPIRE';
+  | 'OPTION_EXPIRE'
+  // Traded options (docs/specs/stock-options.md, 6.2). Four refinements, which
+  // move shares and cash exactly as their base does: Buy to Open is a BUY, Sell
+  // to Close a SELL, Sell to Open a SHORT_SELL and Buy to Close a BUY_TO_COVER.
+  | 'BUY_TO_OPEN'
+  | 'SELL_TO_CLOSE'
+  | 'SELL_TO_OPEN'
+  | 'BUY_TO_CLOSE'
+  // Closes a whole traded-option position that ran out (spec section 7): no
+  // quantity, price or cash; the server reads the position as of the date.
+  | 'EXPIRATION'
+  // An exercise of a long option, or an assignment of a written one: closes
+  // units of the position and the server writes the linked purchase or sale of
+  // the underlying at the strike (spec section 3, decision 2).
+  | 'EXERCISE'
+  | 'ASSIGNMENT';
 
 export type QuoteProviderName = 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'html_table';
 
@@ -133,9 +148,28 @@ export interface Security {
    * that predates the field sends nothing, and absent means "no information".
    */
   lastPrice?: number | null;
+  /**
+   * Option details (docs/specs/stock-options.md, 6.1). Present only on an
+   * `OPTION` or `EMPLOYEE_OPTION` security and null on every other; optional
+   * for the rolling-deploy reason `lastPrice` is.
+   */
+  underlyingSecurityId?: string | null;
+  optionRight?: OptionRight | null;
+  strikePrice?: number | null;
+  /** `YYYY-MM-DD`. */
+  expirationDate?: string | null;
+  /** Units of the underlying per contract. */
+  contractSize?: number | null;
+  /** Employee options only, `YYYY-MM-DD`. */
+  grantDate?: string | null;
+  /** Employee options only. */
+  optionTaxKind?: OptionTaxKind | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type OptionRight = 'CALL' | 'PUT';
+export type OptionTaxKind = 'NSO' | 'ISO';
 
 export interface SectorWeightingItem {
   sector: string;
@@ -237,6 +271,21 @@ export interface HoldingWithMarketValue {
   symbol: string;
   name: string;
   securityType: string;
+  /**
+   * Option holdings (docs/specs/stock-options.md, section 7). `quantity` is in
+   * units of the underlying; `contractSize` turns it into the contracts a
+   * person reads. All optional: absent from a backend that predates them, and
+   * absent is no information.
+   */
+  contractSize?: number | null;
+  /** `YYYY-MM-DD`: when a traded option expires. */
+  expirationDate?: string | null;
+  /**
+   * A traded option still open past its expiry date. The position is reported
+   * as missing a current price (the Price cell says why) until an Expire,
+   * Exercise or Assignment closes it.
+   */
+  expiredOpenOption?: boolean;
   currencyCode: string;
   quantity: number;
   averageCost: number;
@@ -685,7 +734,24 @@ export interface InvestmentTransaction {
   // cash; the register strikes it through and excludes it from balances.
   status: TransactionStatus;
   // Set on security-transfer legs; points at the paired TRANSFER_IN/OUT leg.
+  // On an EXERCISE or ASSIGNMENT it points at the stock row it wrote, and that
+  // BUY or SELL row points back.
   linkedTransactionId: string | null;
+  /**
+   * The premium of the option an exercise or assignment closed, carried into
+   * this stock row's cost basis or proceeds (spec 6.3). Present only on that
+   * stock row: `null` is unknown (the option's basis is), a number is known,
+   * and absent is every other row or a server that predates the column.
+   */
+  basisAdjustment?: number | null;
+  /**
+   * A row an exercise or assignment wrote beside its option row (the stock
+   * BUY or SELL, or an employee sell to cover's withholding MISC_EXPENSE),
+   * stated by the server. It, not `linkedTransactionId`, decides a stock row
+   * (`isOptionStockLegRow`): an imported BUY or SELL is also linked to its
+   * accrued-interest companion. Absent on a server that predates the column.
+   */
+  exerciseLeg?: boolean;
   // The series (`GET /bonds/instruments` id) a share-moving row of a
   // program-linked security acts on; null when the row names none.
   bondInstrumentId?: string | null;
@@ -982,6 +1048,12 @@ export interface CreateInvestmentTransactionData {
   accountId: string;
   securityId?: string;
   fundingAccountId?: string | null;
+  /**
+   * EXERCISE and ASSIGNMENT only: the investment account the stock settles in
+   * (the server's default is `accountId`). Never sent with another action: an
+   * older server rejects the unknown field.
+   */
+  settlementAccountId?: string;
   action: InvestmentAction;
   transactionDate: string;
   /**
@@ -1127,6 +1199,15 @@ export interface CreateSecurityData {
   countryWeightings?: { name: string; weight: number }[];
   /** Manual ETF/fund asset-class breakdown (free-text names); weight is a decimal 0-1. */
   assetWeightings?: { name: string; weight: number }[];
+  /** Option details; null for a type that is not an option (the server stores NULL). */
+  underlyingSecurityId?: string | null;
+  optionRight?: OptionRight | null;
+  strikePrice?: number | null;
+  expirationDate?: string | null;
+  contractSize?: number | null;
+  /** Employee options only. */
+  grantDate?: string | null;
+  optionTaxKind?: OptionTaxKind | null;
 }
 
 /** A favourite security decorated with its latest price and daily change. */

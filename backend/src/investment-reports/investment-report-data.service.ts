@@ -23,7 +23,18 @@ import {
   investmentIncomeReceived,
   reinvestedIncomeAmount,
   isUnknownCostShareMovement,
+  SHORT_OPENING_ACTIONS,
 } from "../securities/investment-replay.util";
+import {
+  exerciseProceedsAdjustment,
+  isExerciseOrAssignment,
+} from "../securities/investment-replay.util";
+import { exercisePosition } from "../securities/option-exercise.util";
+import {
+  expirePosition,
+  expiryRealizedGain,
+  isOptionPastExpiry,
+} from "../securities/option-expiry.util";
 import { Account } from "../accounts/entities/account.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { InvestmentCellValue } from "./dto/execute-investment-report.dto";
@@ -37,6 +48,7 @@ import {
 } from "../securities/latest-price.util";
 import { addMonthsClamped } from "../common/recurrence";
 import { resolveDailyPriceChange } from "../securities/daily-change.util";
+import { isUnvaluedSecurity } from "../securities/unvalued-security.util";
 
 /**
  * The rows of a holdings computation and how complete their conversion was.
@@ -115,8 +127,8 @@ interface ReplayState {
   /** False once a sale drew on an unknown basis: `realizedGains` is then a subtotal. */
   realizedKnown: boolean;
   /**
-   * A short a SHORT_SELL opened (`docs/specs/money-investment-activities.md`
-   * section 2.1): the quantity is below zero and `costBasis` is minus the
+   * A short a short sale (`SHORT_OPENING_ACTIONS`) opened
+   * (`docs/specs/money-investment-activities.md` section 2.1): the quantity is below zero and `costBasis` is minus the
    * credit its proceeds hold, as `replayPositionBasis` folds it.
    */
   short: boolean;
@@ -153,6 +165,7 @@ const SECURITY_TYPE_LABELS: Record<string, string> = {
   MUTUAL_FUND: "Mutual Fund",
   BOND: "Bond",
   OPTION: "Option",
+  EMPLOYEE_OPTION: "Employee Stock Option",
   GIC: "GIC",
   CRYPTO: "Cryptocurrency",
   CASH: "Cash/Money Market",
@@ -199,6 +212,11 @@ function securityCurrencyAcquisitionCost(
     price: tx.price,
     commission: tx.commission,
     totalAmount: tx.totalAmount,
+    // An exercise's stock leg carries the option's basis (stock-options 6.3).
+    action: tx.action,
+    linkedTransactionId: tx.linkedTransactionId,
+    exerciseLeg: tx.exerciseLeg,
+    basisAdjustment: tx.basisAdjustment,
   });
 }
 
@@ -356,16 +374,21 @@ export class InvestmentReportDataService {
     for (const group of groups.values()) {
       const security = securityMap.get(group.securityId);
       if (!security) continue;
+      // An employee option is in no total (SO-4, INV-OPTION-005).
+      if (isUnvaluedSecurity(security)) continue;
 
       const prices = priceMap.get(group.securityId) ?? [];
       const asOfIdx = prices.length - 1; // prices already filtered to <= asOfDate
       const asOfRow = asOfIdx >= 0 ? prices[asOfIdx] : null;
       const prevRow = asOfIdx >= 1 ? prices[asOfIdx - 1] : null;
 
-      const lastPrice = asOfRow ? asOfRow.close : null;
+      // An option past its expiry on the as-of date has no current price
+      // (`isOptionPastExpiry`): unpriced, never valued at its last close.
+      const expired = isOptionPastExpiry(security, asOfDate);
+      const lastPrice = asOfRow && !expired ? asOfRow.close : null;
       // A daily move only between adjacent, current sessions; otherwise null.
       const daily =
-        asOfRow && prevRow
+        asOfRow && prevRow && !expired
           ? resolveDailyPriceChange(
               [
                 { price: asOfRow.close, date: asOfRow.date },
@@ -796,8 +819,9 @@ export class InvestmentReportDataService {
         // A short sale's units beyond those held open a short: their share of
         // the proceeds is a credit the position holds until a cover, not a
         // gain (spec 2.1).
-        const shortUnits =
-          tx.action === InvestmentAction.SHORT_SELL ? quantity - sellQty : 0;
+        const shortUnits = SHORT_OPENING_ACTIONS.has(tx.action)
+          ? quantity - sellQty
+          : 0;
         const credit =
           shortUnits > HOLDING_QUANTITY_EPSILON && quantity > 0
             ? (totalAmount * shortUnits) / quantity
@@ -819,8 +843,14 @@ export class InvestmentReportDataService {
         // Base-normalized: a REDEEM realizes its proceeds like the sale it is.
         if (baseInvestmentAction(tx.action) === InvestmentAction.SELL) {
           state.sales += totalAmount;
-          state.realizedGains += totalAmount - credit - costSold;
-          if (!state.basisKnown) state.realizedKnown = false;
+          // An exercise's stock leg realizes the option basis it carries as
+          // well as its cash (stock-options 6.3); unknown, the gain is.
+          const adjustment = exerciseProceedsAdjustment(tx);
+          state.realizedGains +=
+            totalAmount + (adjustment ?? 0) - credit - costSold;
+          if (!state.basisKnown || adjustment === null) {
+            state.realizedKnown = false;
+          }
         }
         break;
       }
@@ -855,6 +885,13 @@ export class InvestmentReportDataService {
         }
         break;
       }
+      case InvestmentAction.EXPIRATION:
+        this.expireOption(state, tx, quantity);
+        break;
+      case InvestmentAction.EXERCISE:
+      case InvestmentAction.ASSIGNMENT:
+        this.exerciseOption(state, tx, quantity);
+        break;
       case InvestmentAction.ADD_SHARES:
       case InvestmentAction.REMOVE_SHARES:
         if (isUnknownCostShareMovement(tx)) {
@@ -919,6 +956,52 @@ export class InvestmentReportDataService {
     }
     state.purchases += totalAmount;
     state.quantity = applyActionToQuantity(state.quantity, tx.action, quantity);
+  }
+
+  /**
+   * An expired option (`docs/specs/stock-options.md` SO-2), as
+   * `replayPositionBasis` folds it: the position closes at zero, a long
+   * realizing minus its basis and a written one (a short a short sale opened)
+   * its credit. No cash moves, so purchases and sales are untouched. A basis
+   * the report does not know, or a position below zero only because history
+   * oversold it, leaves the gain unknown.
+   */
+  private expireOption(
+    state: ReplayState,
+    tx: InvestmentTransaction,
+    quantity: number,
+  ): void {
+    const effect = expirePosition(state.quantity, state.costBasis, quantity);
+    state.quantity = applyActionToQuantity(state.quantity, tx.action, quantity);
+    if (effect.side === "none") return;
+    state.costBasis = effect.costBasis;
+    state.realizedGains += expiryRealizedGain(effect);
+    if (!state.basisKnown || (effect.side === "short" && !state.short)) {
+      state.realizedKnown = false;
+    }
+  }
+
+  /**
+   * An exercised or assigned option (`docs/specs/stock-options.md` SO-3), as
+   * `replayPositionBasis` folds it: the units close, an exercise relieving a
+   * long's basis and an assignment a written position's credit, and nothing
+   * is realized here; the linked stock leg carries it.
+   */
+  private exerciseOption(
+    state: ReplayState,
+    tx: InvestmentTransaction,
+    quantity: number,
+  ): void {
+    if (!isExerciseOrAssignment(tx.action)) return;
+    const effect = exercisePosition(
+      state.quantity,
+      state.costBasis,
+      quantity,
+      tx.action,
+    );
+    state.costBasis = effect.costBasis;
+    state.quantity = applyActionToQuantity(state.quantity, tx.action, quantity);
+    if (!effect.complete) state.basisKnown = false;
   }
 
   /**

@@ -7,12 +7,18 @@ import {
   applyActionToQuantity,
   applyReturnOfCapital,
   baseInvestmentAction,
+  exerciseBasisAdjustment,
+  exerciseProceedsAdjustment,
   HOLDING_QUANTITY_EPSILON,
+  isExerciseOrAssignment,
   isUnknownCostShareMovement,
   orderTransferOutBeforeIn,
   returnOfCapitalAmount,
+  SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
 import { usableRowRate } from "./investment-row-fx.util";
+import { exercisePosition } from "./option-exercise.util";
+import { expirePosition, expiryRealizedGain } from "./option-expiry.util";
 
 /**
  * The one fold of a position's cost basis (`docs/specs/realized-gain-basis-and-currency.md`).
@@ -32,7 +38,11 @@ export type ReplayedBasisGap =
   | "quantity_only_action"
   | "unpriced_acquisition"
   | "mixed_basis_currency"
-  | "transferred_basis_unknown";
+  | "transferred_basis_unknown"
+  // An exercise's stock leg whose option basis is unknown
+  // (`exerciseBasisAdjustment`), or an exercise that closed units the option
+  // position did not hold (`docs/specs/stock-options.md` section 11).
+  | "exercise_basis_unknown";
 
 /**
  * Where a trade's money landed, in the two roles an account can play. Both maps
@@ -87,6 +97,14 @@ export interface ReplayOptions {
    * (the lots replay).
    */
   orphanTransferIn: "own_row" | "unknown";
+  /**
+   * Fold every amount as the row states it in the security's own currency:
+   * no settlement currency, no rate. The basis an option exercise hands its
+   * stock leg is read this way (`docs/specs/stock-options.md` section 6.3),
+   * so it is in the currency the leg's `basis_adjustment` is stored in.
+   * Ignored with `rateFor`.
+   */
+  inSecurityCurrency?: boolean;
 }
 
 export interface PositionState {
@@ -131,6 +149,27 @@ export interface ReplayStep {
    * `disposal`; units bought beyond the short are in `acquired`.
    */
   coverCost?: number | null;
+  /**
+   * An EXERCISE or ASSIGNMENT: the option basis (long) or credit (written)
+   * it relieved, unsigned, in the position's currency, which moves to the
+   * linked stock leg; null when the replay does not know it.
+   */
+  exerciseRelieved?: number | null;
+  /**
+   * An exercise's stock leg: the part of `acquired` or `disposal.proceeds`
+   * that is the option's basis it carries (`basis_adjustment`), not cash, in
+   * the position's currency; null when unknown (the figure it is part of is
+   * then null too). A cash-flow reader takes it back out.
+   */
+  basisAdjustment?: number | null;
+  /**
+   * An exercise's stock leg whose `basis_adjustment` is unknown: the cash it
+   * moved (its cost or proceeds at the strike, fees in), in the position's
+   * currency, which is known although `acquired` or `disposal.proceeds` is
+   * not (spec 6.3: the period's flows count only the cash). null when the
+   * cash itself cannot be converted.
+   */
+  cashFlow?: number | null;
 }
 
 export interface ReplayResult {
@@ -149,7 +188,8 @@ interface Entry extends PositionState {
   /** The holding account's currency when converting; null in the lots replay. */
   target: string | null;
   /**
-   * A short position a SHORT_SELL (or a short moved in) opened: the quantity
+   * A short position a short sale (`SHORT_OPENING_ACTIONS`, or a short
+   * moved in) opened: the quantity
    * is below zero and `costBasis` is minus the credit its sales are holding
    * (`docs/specs/money-investment-activities.md` section 2.1). False for a
    * position below zero only because history oversold it, which keeps the
@@ -172,6 +212,9 @@ export function replayPositionBasis(
   options: ReplayOptions,
 ): ReplayResult {
   const { settlement, rateFor, orphanTransferIn, targetCurrency } = options;
+  // Amounts as each row states them, in the security's currency.
+  const inOwnCurrency =
+    options.inSecurityCurrency === true && rateFor === undefined;
   const entries = new Map<string, Entry>();
   const steps = new Map<InvestmentTransaction, ReplayStep>();
   // What each TRANSFER_OUT released, keyed by its id, which the IN leg names in
@@ -186,6 +229,7 @@ export function replayPositionBasis(
     tx: InvestmentTransaction,
     entry: Entry,
   ): string | undefined => {
+    if (inOwnCurrency) return tx.security?.currencyCode ?? tx.securityId ?? "";
     // The funding account settles in its own currency; a row with no funding
     // account settles wherever the brokerage's cash sits.
     const found = tx.fundingAccountId
@@ -206,6 +250,7 @@ export function replayPositionBasis(
     settled: number,
     native: number | null,
   ): number | null => {
+    if (inOwnCurrency) return native;
     const target = entry.target;
     if (target === null || rateFor === undefined) return settled;
     if (from === undefined) return null;
@@ -291,6 +336,29 @@ export function replayPositionBasis(
     steps.set(tx, step);
     const quantity = Number(tx.quantity) || 0;
 
+    /**
+     * What an acquisition paid in cash, the option basis it carries left
+     * out, in the position's currency; null when it cannot be stated.
+     */
+    const cashCost = (): number | null => {
+      const cash = {
+        quantity: tx.quantity,
+        price: tx.price,
+        commission: tx.commission,
+        totalAmount: tx.totalAmount,
+      };
+      const cost = acquisitionCost({ ...cash, exchangeRate: tx.exchangeRate });
+      const from = settledIn(tx, position);
+      if (cost === null || from === undefined) return null;
+      return convert(
+        tx,
+        position,
+        from,
+        cost,
+        acquisitionCost({ ...cash, exchangeRate: 1 }),
+      );
+    };
+
     /** An acquisition priced from the row itself. */
     const acquire = (): void => {
       position.quantity = applyActionToQuantity(
@@ -301,6 +369,16 @@ export function replayPositionBasis(
       // A stored `0` or a missing price is unknown, not a free acquisition
       // (`acquisitionCost`); the units joined and nothing joined the basis.
       const cost = acquisitionCost(tx);
+      // An exercise's stock leg carries the option's basis; unknown there is
+      // the leg's basis unknown, never the strike alone (spec 6.3).
+      const adjustment = exerciseBasisAdjustment(tx);
+      if (adjustment === null) {
+        position.basisGap ??= "exercise_basis_unknown";
+        step.acquired = null;
+        step.basisAdjustment = null;
+        step.cashFlow = cashCost();
+        return;
+      }
       if (cost === null) {
         position.basisGap ??= "unpriced_acquisition";
         step.acquired = null;
@@ -323,12 +401,19 @@ export function replayPositionBasis(
           commission: tx.commission,
           totalAmount: tx.totalAmount,
           exchangeRate: 1,
+          action: tx.action,
+          linkedTransactionId: tx.linkedTransactionId,
+          exerciseLeg: tx.exerciseLeg,
+          basisAdjustment: tx.basisAdjustment,
         }),
       );
       if (amount === null) {
         position.basisGap ??= "mixed_basis_currency";
         step.acquired = null;
         return;
+      }
+      if (adjustment !== 0) {
+        step.basisAdjustment = adjustmentIn(adjustment);
       }
       if (position.target === null) {
         // Acquisitions settled in two currencies cannot be added together.
@@ -348,15 +433,47 @@ export function replayPositionBasis(
      * default (settled in the security's currency); a stored zero or negative
      * one cannot convert, and is unknown rather than par.
      */
-    const saleProceeds = (): { settled: number; proceeds: number | null } => {
-      const total = Number(tx.totalAmount);
+    const saleProceeds = (): {
+      settled: number;
+      proceeds: number | null;
+      gap?: ReplayedBasisGap;
+    } => {
+      // An exercise's stock leg adds the option basis it carries to what the
+      // sale realized (spec 6.3); it moved no cash.
+      const adjustment = exerciseProceedsAdjustment(tx);
+      const total = Number(tx.totalAmount) + (adjustment ?? 0);
       const rate = tx.exchangeRate == null ? 1 : Number(tx.exchangeRate);
       const rateUsable = Number.isFinite(rate) && rate > 0;
       const settled = rateUsable ? total * rate : total;
+      if (adjustment === null) {
+        // What this sale realized is unknown; the basis left is not, and
+        // neither is the cash it brought in.
+        step.basisAdjustment = null;
+        step.cashFlow = rateUsable
+          ? convert(tx, position, settledIn(tx, position), settled, total)
+          : null;
+        return { settled, proceeds: null, gap: "exercise_basis_unknown" };
+      }
       const proceeds = rateUsable
         ? convert(tx, position, settledIn(tx, position), settled, total)
         : null;
+      if (adjustment !== 0 && proceeds !== null) {
+        step.basisAdjustment = adjustmentIn(adjustment);
+      }
       return { settled, proceeds };
+    };
+
+    /** A stock leg's `basis_adjustment` in the position's currency, as its amounts are taken. */
+    const adjustmentIn = (adjustment: number): number | null => {
+      const rate = tx.exchangeRate == null ? 1 : Number(tx.exchangeRate);
+      if (!Number.isFinite(rate) || rate <= 0) return null;
+      return convert(
+        tx,
+        position,
+        settledIn(tx, position),
+        adjustment * rate,
+        adjustment,
+      );
     };
 
     switch (baseInvestmentAction(tx.action)) {
@@ -449,7 +566,7 @@ export function replayPositionBasis(
       case InvestmentAction.SELL:
       case InvestmentAction.TRANSFER_OUT: {
         const opensShort =
-          tx.action === InvestmentAction.SHORT_SELL ||
+          SHORT_OPENING_ACTIONS.has(tx.action) ||
           (baseInvestmentAction(tx.action) === InvestmentAction.TRANSFER_OUT &&
             movesShortIn(tx));
         const held = Math.max(position.quantity, 0);
@@ -481,7 +598,7 @@ export function replayPositionBasis(
           position.basisGap ??= "quantity_only_action";
         }
         if (baseInvestmentAction(tx.action) === InvestmentAction.SELL) {
-          const { settled, proceeds } = saleProceeds();
+          const { settled, proceeds, gap: proceedsGap } = saleProceeds();
           // A short sale's proceeds for the units it sold short are a credit
           // the position holds until a cover, not a gain.
           const longShare =
@@ -511,6 +628,7 @@ export function replayPositionBasis(
           // unknown basis is still a sale of an unknown basis.
           const gap =
             position.basisGap ??
+            proceedsGap ??
             (longProceeds === null ? "mixed_basis_currency" : null);
           step.disposal = {
             basisRelieved: released,
@@ -606,6 +724,17 @@ export function replayPositionBasis(
         };
         break;
       }
+      case InvestmentAction.EXPIRATION:
+        // An expired option closes at zero (`docs/specs/stock-options.md`
+        // SO-2): a long realizes minus its basis, a written one its credit.
+        expireOption(tx, position, step, quantity);
+        break;
+      case InvestmentAction.EXERCISE:
+      case InvestmentAction.ASSIGNMENT:
+        // Closes option units and realizes nothing: the basis or credit moves
+        // to the linked stock leg (SO-3).
+        exerciseOption(tx, position, step, quantity);
+        break;
       default:
         // SPLIT scales the quantity and keeps the total cost; the cash actions
         // move no shares.
@@ -689,4 +818,85 @@ function coverShort(
       gap === null && coverCost !== null ? creditRelieved - coverCost : null,
   };
   if (gap === "transferred_basis_unknown") position.basisGap ??= gap;
+}
+
+/**
+ * An `EXERCISE` or `ASSIGNMENT` (`docs/specs/stock-options.md` SO-3, tables B
+ * and C): the units close, an exercise relieving a long's basis and an
+ * assignment a written position's credit in proportion, and nothing is
+ * realized: what they relieved is `step.exerciseRelieved`, the figure the
+ * linked stock leg's `basis_adjustment` is derived from. A basis or credit the
+ * replay does not know, or units the position did not hold on that side,
+ * leave it unknown.
+ */
+function exerciseOption(
+  tx: InvestmentTransaction,
+  position: Entry,
+  step: ReplayStep,
+  quantity: number,
+): void {
+  if (!isExerciseOrAssignment(tx.action)) return;
+  const effect = exercisePosition(
+    position.quantity,
+    position.costBasis,
+    quantity,
+    tx.action,
+  );
+  position.quantity = applyActionToQuantity(
+    position.quantity,
+    tx.action,
+    quantity,
+  );
+  position.costBasis = effect.costBasis;
+  const written = tx.action === InvestmentAction.ASSIGNMENT;
+  const known =
+    effect.complete &&
+    position.basisGap === null &&
+    !(written && (position.creditPending || !position.short));
+  if (!effect.complete) position.basisGap ??= "exercise_basis_unknown";
+  step.exerciseRelieved = known ? effect.relieved : null;
+}
+
+/**
+ * An `EXPIRATION` (`docs/specs/stock-options.md` SO-2, tables A and D): the
+ * position closes at zero, dated the row's date with its quantity. A long
+ * realizes `0 - basis relieved`, exactly as a sale at a price of 0 would; a
+ * written position realizes the credit it relieves, as a cover costing 0
+ * would. Nothing is paid or received. A basis or credit the replay does not
+ * know (a gap, a moved short's credit still pending, a position below zero
+ * only because history oversold it) leaves the gain unknown, never 0.
+ */
+function expireOption(
+  tx: InvestmentTransaction,
+  position: Entry,
+  step: ReplayStep,
+  quantity: number,
+): void {
+  const effect = expirePosition(
+    position.quantity,
+    position.costBasis,
+    quantity,
+  );
+  position.quantity = applyActionToQuantity(
+    position.quantity,
+    tx.action,
+    quantity,
+  );
+  if (effect.side === "none") return;
+  position.costBasis = effect.costBasis;
+  const gap: ReplayedBasisGap | null =
+    position.basisGap ??
+    (effect.side === "short" && position.creditPending
+      ? "transferred_basis_unknown"
+      : null) ??
+    (effect.side === "short" && !position.short
+      ? "quantity_only_action"
+      : null);
+  step.disposal = {
+    basisRelieved: effect.side === "long" ? effect.relieved : 0,
+    proceeds: effect.side === "long" ? 0 : effect.relieved,
+    settledProceeds: effect.side === "long" ? 0 : effect.relieved,
+    gap,
+    realizedGain: gap === null ? expiryRealizedGain(effect) : null,
+  };
 }

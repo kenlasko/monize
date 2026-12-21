@@ -30,6 +30,9 @@ describe("readMnyTables", () => {
    * mappers will see as a converter default on that vintage, so growing this
    * list must be a deliberate act rather than a silent data loss.
    */
+  // A traded option's strike, right and expiry are Money Plus columns: no
+  // earlier version has them.
+  const OPTION_TERMS = ["SEC.strikePrice", "SEC.call", "SEC.expirationDate"];
   const EXPECTED_MISSING_FIELDS: Record<MnyFixtureName, string[]> = {
     // Money 99 predates all of these. Its classification columns are not here:
     // they resolve through the old names, `hcls1` / `hcls2`.
@@ -38,6 +41,7 @@ describe("readMnyTables", () => {
       "CRNC_EXCHG.historical",
       "ACCT.watch",
       "TRN.billSeries",
+      ...OPTION_TERMS,
       "TRN_INV.interest",
     ],
     money99Investments: [
@@ -45,23 +49,31 @@ describe("readMnyTables", () => {
       "CRNC_EXCHG.historical",
       "ACCT.watch",
       "TRN.billSeries",
+      ...OPTION_TERMS,
       "TRN_INV.interest",
     ],
     // German Money 2000 (v8.0): no BILL table, so no bill series either.
-    money2000De: ["CRNC.hidden", "CRNC_EXCHG.historical", "TRN.billSeries"],
+    money2000De: [
+      "CRNC.hidden",
+      "CRNC_EXCHG.historical",
+      "TRN.billSeries",
+      ...OPTION_TERMS,
+    ],
     money2000DeInvestments: [
       "CRNC.hidden",
       "CRNC_EXCHG.historical",
       "TRN.billSeries",
+      ...OPTION_TERMS,
     ],
     // Money 2001 predates both the hidden-currency flag and bill series.
-    money2001: ["CRNC.hidden", "TRN.billSeries"],
-    money2001Pwd: ["CRNC.hidden", "TRN.billSeries"],
+    money2001: ["CRNC.hidden", "TRN.billSeries", ...OPTION_TERMS],
+    money2001Pwd: ["CRNC.hidden", "TRN.billSeries", ...OPTION_TERMS],
     // Money 2002 gained TRN.hbillHead; CRNC.fHidden is Money Plus only.
-    money2002: ["CRNC.hidden"],
+    money2002: ["CRNC.hidden", ...OPTION_TERMS],
     money2008: [],
     money2008Pwd: [],
     sampleCdRedemption: [],
+    sampleMoneyPlusOptions: [],
   };
 
   it.each(ALL_FIXTURES)("resolves the expected columns for %s", (fixture) => {

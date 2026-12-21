@@ -72,6 +72,11 @@ implied.
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
 | INV-HOLDING-002 | Every view replays the ledger the same way | enforced |
 | INV-HOLDING-003 | A deactivated security's investment ledger does not change | enforced |
+| INV-OPTION-001 | A traded option trade moves cash, units and basis exactly as its base action | enforced |
+| INV-OPTION-002 | An option's expiry closes exactly the position open before it, at zero, moving no cash | enforced |
+| INV-OPTION-003 | An exercise or assignment is two linked rows written, edited and deleted together, and realizes nothing on the option | enforced |
+| INV-OPTION-004 | A stock leg's basis adjustment always equals what its option leg relieved | enforced |
+| INV-OPTION-005 | An employee stock option moves no cash, no shares and no value into any total | enforced |
 | INV-TRANSFER-001 | A transfer's two legs share the VOID boundary and one balance decision | enforced |
 | INV-ACCOUNTDELETE-001 | An account delete refuses rather than takes a ledger row or a schedule naming the account with it | partial |
 | INV-SPLITFX-001 | A cross-currency split transfer line credits its stated received amount at the implied rate, or the market conversion | enforced |
@@ -1427,6 +1432,325 @@ transactions deleted afterwards, which left shares on an inactive security,
 and the Securities list hid Activate whenever shares were held. Both halves
 are fixed: Activate is always offered on an inactive security (the recovery
 path for data already in that state), and the write that caused it is refused.
+
+### INV-OPTION-001 -- an option trade acts as its base action
+
+```text
+Statement           BUY_TO_OPEN, SELL_TO_CLOSE, SELL_TO_OPEN and BUY_TO_CLOSE move
+                    cash, units and cost basis exactly as BUY, SELL, SHORT_SELL
+                    and BUY_TO_COVER do. Writing an option (SELL_TO_OPEN) opens
+                    a short position as a short sale does; closing it
+                    (BUY_TO_CLOSE) covers it. The quantity is units of the
+                    underlying (contracts x contract size), the price the
+                    per-unit premium. They are allowed on any security.
+                    docs/specs/stock-options.md SO-1.
+Source of truth     investment_transactions rows; the action's base.
+Enforcement         baseInvestmentAction (securities/investment-replay.util.ts)
+                    maps each to its base, so applyActionToQuantity,
+                    acquisitionCost, computeInvestmentCashImpact and the
+                    invested-flow table read the base. SHORT_OPENING_ACTIONS
+                    names the actions that open a short (SHORT_SELL,
+                    SELL_TO_OPEN), read by the four basis folds and the oversell
+                    check in place of a comparison with SHORT_SELL.
+Concurrency scope   holding (the holdings advisory lock of the write)
+Retry semantics     as any investment write
+Crash semantics     as any investment write: one transaction
+Failure response    --
+Required tests      unit: truth tables A and D row for row in
+                    position-basis-replay.spec.ts, holdings.service.spec.ts and
+                    investment-report-data.service.spec.ts; the refinement and
+                    flow-kind tables in investment-replay.util.spec.ts.
+Status              enforced
+```
+
+### INV-OPTION-002 -- an expiry closes exactly the position before it
+
+```text
+Statement           An EXPIRATION row is allowed only on a security typed
+                    OPTION. Its quantity is the absolute position in its account
+                    and security just before it in replay order, derived by the
+                    server: a request may omit it, and one stating another
+                    figure, or a flat position, is refused before anything is
+                    written. It takes no price, commission, charge line or
+                    funding account, stores a total of 0 and moves no cash. It
+                    closes the position at zero: a long realizes minus its
+                    remaining basis, a written one realizes its remaining
+                    credit, and an unknown basis gives an unknown gain, never
+                    zero. No edit may leave a stored EXPIRATION closing anything
+                    but exactly the position before it. It is refused in a split
+                    and on a schedule. Nothing records an expiry without a
+                    person, and an open position past its expiration date is
+                    valued as missing a price on every valuation surface. A
+                    security with an EXPIRATION row, VOID or not, cannot be
+                    retyped away from OPTION.
+                    docs/specs/stock-options.md SO-2, SO-5, sections 7.1 and 11.
+Source of truth     investment_transactions rows in INVESTMENT_REPLAY_ORDER;
+                    securities.security_type and expiration_date.
+Enforcement         resolveExpirationWrite (securities/option-expiration-write.ts),
+                    called in the write's transaction by
+                    InvestmentTransactionsService create, update and the
+                    preview, which the AI assistant, MCP and createBulk also
+                    reach. EMBEDDED_INVESTMENT_SPLIT_ACTIONS leaves it out,
+                    UNSCHEDULABLE_ACTIONS holds it. The folds share
+                    expirePosition / expiryRealizedGain
+                    (securities/option-expiry.util.ts).
+                    validateNoNegativeHoldingsHistory refuses a history in which
+                    an EXPIRATION's quantity differs from the position before
+                    it. isOptionPastExpiry decides "no current price" for every
+                    valuation reader. No cron or read path writes an option row.
+                    assertRetypeKeepsExpirations (securities/
+                    security-option-terms.ts) refuses the retype in the
+                    security update and its AI / MCP preview.
+Concurrency scope   holding (the holdings advisory lock of the write)
+Retry semantics     as any investment write. A repeated create of the same
+                    expiry is refused: resolveExpirationWrite finds the
+                    position before it flat, because the first expiry is on or
+                    before its date. One dated earlier than a stored expiry
+                    leaves that one closing nothing, which the oversell check
+                    refuses.
+Crash semantics     one transaction: refused before any write
+Failure response    400, naming the security and the date (and the derived
+                    quantity, in the person's number format, on a mismatch)
+Required tests      unit: option-expiration-write.spec.ts (each refusal, the
+                    derived quantity, a moved date); investment-transactions
+                    .service.spec.ts (create and update refuse before save,
+                    split and preview); holdings.service.spec.ts (rebuild,
+                    as-of, oversell); option-expiry.util.spec.ts (the expired
+                    flag across time zones); one test per valuation surface.
+                    PG integration: investment-transactions.integration.spec.ts
+                    writes an expiry and reads the holding back closed.
+Status              enforced
+```
+
+### INV-OPTION-003 -- an exercise or assignment is one linked pair
+
+```text
+Statement           An EXERCISE (of a long call or put) or ASSIGNMENT (of a
+                    written one) is allowed only on a security typed OPTION
+                    with an underlying that is not itself an option, a call or
+                    put, and a strike. It writes two rows in one transaction,
+                    linked both ways by linked_transaction_id: the option leg
+                    (its action, the units, the strike as its price, total 0,
+                    no cash, no funding account, no charges) and a stock leg on
+                    the underlying in the settlement account (the option's by
+                    default, else an investment account of the caller's that
+                    holds securities): a long call exercised and a written put
+                    assigned BUY, a long put exercised and a written call
+                    assigned SELL, at the strike, with the commission, charges,
+                    cash and rate of any BUY or SELL. An EXERCISE closes at
+                    most the long and an ASSIGNMENT at most the written
+                    position open in that account just before it in replay
+                    order; no edit may leave either crossing zero. The stock
+                    leg is marked by investment_transactions.exercise_leg,
+                    set with its link and cleared with it; the column, never
+                    the link alone, decides a stock leg (an imported BUY or
+                    SELL linked to its accrued-interest INTEREST is none and
+                    keeps its cost). Neither
+                    realizes: the option's basis or credit moves to the stock
+                    leg (INV-OPTION-004). An edit of either leg rewrites both
+                    (units, date, accounts, fees); the stock leg's security,
+                    price and action follow the option and are never edited
+                    alone. A delete of either deletes both. Refused in a split
+                    and on a schedule; the stock leg's strike price never
+                    stands in for a market quote.
+                    docs/specs/stock-options.md SO-3, sections 6.3 and 7.
+Source of truth     investment_transactions rows in INVESTMENT_REPLAY_ORDER;
+                    securities.security_type, underlying_security_id,
+                    option_right and strike_price.
+Enforcement         resolveExerciseWrite and assertExercisePairEdit
+                    (securities/option-exercise-write.ts), called in the
+                    write's transaction under the holdings lock of both
+                    accounts by InvestmentTransactionsService create (through
+                    createExercise), update (through updateExercise) and the
+                    previews, which the AI assistant, MCP and createBulk also
+                    reach. remove() and updateStatus() take the linked leg
+                    with the row. The folds share exercisePosition
+                    (securities/option-exercise.util.ts).
+                    validateNoNegativeHoldingsHistory refuses an EXERCISE
+                    below zero (the long) and an ASSIGNMENT above it
+                    (assignmentCrossesZero). EMBEDDED_INVESTMENT_SPLIT_ACTIONS
+                    leaves both out, UNSCHEDULABLE_ACTIONS holds both, and
+                    notExerciseStockLegSql keeps the stock leg out of every
+                    transaction-derived price. isExerciseStockLeg
+                    (securities/investment-replay.util.ts),
+                    notExerciseStockLegSql and the client's
+                    isOptionStockLegRow all read exercise_leg.
+Concurrency scope   holding (the advisory lock of the option's and the
+                    settlement account, taken first)
+Retry semantics     as any investment write: a repeated create closes the
+                    position again and is refused once it is flat
+Crash semantics     one transaction: every refusal before the first write
+Failure response    400 naming the security, the date and the units open (in
+                    the person's number format); 409 when the option's terms
+                    or the pair moved under the write
+Required tests      unit: option-exercise-write.spec.ts (each refusal),
+                    option-exercise.util.spec.ts, position-basis-replay.spec.ts,
+                    holdings.service.spec.ts and
+                    investment-report-data.service.spec.ts (tables B and C, a
+                    put exercise, a call assignment, oversell);
+                    investment-transactions.service.spec.ts (create and edit
+                    refuse before save). PG integration:
+                    investment-transactions.integration.spec.ts writes,
+                    edits and deletes a pair and reads holdings and cash back.
+Status              enforced
+```
+
+### INV-OPTION-004 -- the stock leg carries what the option leg relieved
+
+```text
+Statement           The stock leg's basis_adjustment is plus the option basis
+                    (long) or credit (written) the option leg relieved on a
+                    call, minus it on a put, replayed in INVESTMENT_REPLAY_ORDER
+                    in the option's currency. Every fold adds it to the
+                    acquiring leg's cost or the disposing leg's proceeds. NULL
+                    means unknown (an unpriced opening, an option struck in
+                    another currency than its stock): that leg's cost or
+                    proceeds is unknown, never the strike trade alone; 0 means
+                    known to be nothing. Any create, update, delete, status
+                    change, transfer, import or undo of a row of the option,
+                    in any account, re-derives it in the same transaction,
+                    before the holdings of both securities are rebuilt: the
+                    relief is replayed across accounts (a position moved
+                    between accounts carries its basis or credit), so an
+                    exercise in one account relieves what a trade in another
+                    cost. The terms it is derived from (the option's type,
+                    right, currency, underlying and strike) cannot change while
+                    the option has an exercise or an assignment, VOID or not,
+                    and neither can the currency of a stock holding a stock
+                    leg.
+                    docs/specs/stock-options.md SO-6, section 6.3.
+Source of truth     the option position's rows; the stored column is a cache
+                    of them.
+Enforcement         syncExerciseBasisAdjustments
+                    (securities/option-exercise-basis.ts), called first by
+                    HoldingsService.rebuildScopesFromTransactions,
+                    rebuildAccountsFromTransactions and rebuildFromTransactions,
+                    the one door every ledger write, import, delete and undo
+                    already shares; it picks the exercises by the option's
+                    security, whatever account the rebuilt position is in,
+                    and the changed stock positions join the rebuild.
+                    exerciseLegAccountIds (same file) names the stock legs'
+                    accounts, by the option, for the opening lockHoldingScope
+                    of create, update, remove, updateStatus, transferSecurity,
+                    the transfer-pair edit, createExercise, updateExercise,
+                    lockEmbeddedHoldingScopes, the create undo and the
+                    rebuild's own first lock, so the sync's leg write never
+                    precedes a new advisory lock. acquisitionCost,
+                    exerciseBasisAdjustment and exerciseProceedsAdjustment
+                    (securities/investment-replay.util.ts) are the one
+                    reading, on a row isExerciseStockLeg names: a BUY or SELL
+                    stored with exercise_leg and still linked, so a linked
+                    row without the column reads no adjustment. assertExercisedTermsUnchanged and
+                    assertExerciseStockCurrencyUnchanged (securities/
+                    security-option-terms.ts) refuse the change in the
+                    security update's transaction, under its row lock, and in
+                    its AI / MCP preview (SecuritiesService
+                    .assertOptionHistoryKept). Not yet holding the leg
+                    accounts first: TransferPairLinkService.linkPair (row
+                    locks before any advisory lock) and the delete and edit
+                    undos, which take no opening holdings lock.
+Concurrency scope   holding (the rebuild's advisory lock)
+Retry semantics     idempotent: re-derived from the rows, written only when it
+                    differs
+Crash semantics     inside the caller's transaction
+Failure response    none of its own
+Required tests      unit: option-exercise-basis.spec.ts (an exercise in
+                    another account of the option named),
+                    security-option-terms.spec.ts and securities.service
+                    .spec.ts (the refusals, update and preview), the lock
+                    cases in investment-transactions.service.spec.ts,
+                    holdings.service.spec.ts and action-history.service
+                    .spec.ts. PG integration:
+                    investment-transactions.integration.spec.ts edits the
+                    opening BUY_TO_OPEN's price, once with the call moved to
+                    and exercised in another account, and reads the stock
+                    leg's adjustment and the stock's average cost back.
+Status              enforced
+```
+
+### INV-OPTION-005 -- an employee option is in no total
+
+```text
+Statement           An employee stock option (security type EMPLOYEE_OPTION)
+                    is tracked by its own summary and is in no valuation
+                    total: not net worth (current, daily, sampled, monthly,
+                    breakdown, the brokerage snapshot), the portfolio summary
+                    and its holdings, an account's market value, the sector,
+                    country and asset-class weightings, the account balances
+                    report, the investment report, Monte Carlo, the holdings
+                    summary, or the dashboard, AI assistant and MCP reads
+                    built on them. Its rows (OPTION_GRANT, OPTION_VEST,
+                    OPTION_EXERCISE, OPTION_EXPIRE) move no cash and no shares,
+                    and live only on an EMPLOYEE_OPTION security. A position
+                    in one is skipped where positions are valued, neither
+                    counted nor named unpriced: the total is complete without
+                    it. docs/specs/stock-options.md SO-4, section 3 decision 3.
+Source of truth     securities.security_type; the four OPTION_* actions.
+Enforcement         Write side: the four actions are outside
+                    SHARE_MOVING_ACTIONS and move no cash in any fold;
+                    assertOptionEventSecurity
+                    (securities/employee-option-write.ts) refuses them on any
+                    other security, and any other action on an
+                    EMPLOYEE_OPTION, in InvestmentTransactionsService create
+                    and update (form, bulk, AI, MCP) and in
+                    createEmbeddedForSplit; a split and a schedule refuse the
+                    four outright; the QIF importer types the security of an
+                    event (typeImportedOptionEventSecurity, refused when the
+                    security already has any other row, VOID included) and
+                    holds every other row to assertOptionEventSecurity.
+                    Never more exercised than vested: every writer of a
+                    grant's rows (create, update, remove, updateStatus, the
+                    employee exercise, and the undo and redo of an
+                    investment entry) refuses a write that leaves the grant
+                    exercising more options beyond its vests, on some
+                    exercise day, than before the write
+                    (beginGrantExerciseGuard and firstDeepenedOverExercise,
+                    securities/employee-option-over-exercise.ts, read
+                    before the write and judged after it in its
+                    transaction). A grant already over-exercised can still
+                    have a row edited or voided, or a partial vest added. A
+                    file import (QIF, Money) records the history as the
+                    file has it and takes no over-exercise refusal. The
+                    undo and redo also hold each restored row to
+                    assertOptionEventSecurity. Read side: one list,
+                    UNVALUED_SECURITY_TYPES / isUnvaluedSecurity
+                    (securities/unvalued-security.util.ts), read by every
+                    position-valuing loop: NetWorthService
+                    (foldDailyInvestments, foldInvestmentBreakdown,
+                    recalculateBrokerageAccount),
+                    PortfolioCalculationService.calculateHoldingsWithValues,
+                    PortfolioService.getAccountMarketValues,
+                    SectorWeightingService, AccountBalancesReportService
+                    (positionsAsOf, in SQL with the list as a parameter),
+                    InvestmentReportDataService, MonteCarloService and
+                    HoldingsService.getHoldingsSummary. No source guard holds
+                    a new valuation surface to the list.
+Concurrency scope   none (a read rule and a refusal inside the write)
+Retry semantics     n/a
+Crash semantics     the refusal runs inside the write's transaction, before
+                    its first write
+Failure response    400 naming the Employee Stock Option type
+Required tests      unit: unvalued-security.util.spec.ts, and one case per
+                    surface in net-worth.service.spec.ts (daily, breakdown,
+                    brokerage snapshot), portfolio-calculation.service.spec.ts,
+                    portfolio.service.spec.ts, sector-weighting.service.spec.ts,
+                    account-balances-report.service.spec.ts,
+                    investment-report-data.service.spec.ts,
+                    monte-carlo.service.spec.ts and holdings.service.spec.ts;
+                    employee-option-write.spec.ts,
+                    employee-option-over-exercise.spec.ts,
+                    investment-transactions.service.spec.ts,
+                    action-history.service.spec.ts (the undo and redo) and
+                    import-investment-processor.service.spec.ts (the
+                    refusals). PG integration:
+                    employee-options.integration.spec.ts (a grant moves no
+                    cash and stores no holding; a VOID crossing, and an undo,
+                    that would over-exercise is refused) and
+                    employee-options-imported-history.integration.spec.ts
+                    (an imported over-exercise takes an edit, a VOID and a
+                    partial vest, and refuses a second exercise).
+Status              enforced
+```
 
 ### INV-TRANSFER-001 -- both legs, one decision
 

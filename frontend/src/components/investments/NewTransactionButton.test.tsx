@@ -60,4 +60,24 @@ describe('NewTransactionButton', () => {
     fireEvent.mouseDown(screen.getByTestId('outside'));
     expect(screen.queryByText('Investment Transaction')).not.toBeInTheDocument();
   });
+
+  it('offers the employee option grant only when the host can open its form', () => {
+    const { unmount } = render(<NewTransactionButton onNewInvestment={vi.fn()} onNewCash={vi.fn()} />);
+    fireEvent.click(screen.getByText('+ New Transaction'));
+    expect(screen.queryByText('Employee Option Grant')).not.toBeInTheDocument();
+    unmount();
+
+    const onNewEmployeeOption = vi.fn();
+    render(
+      <NewTransactionButton
+        onNewInvestment={vi.fn()}
+        onNewCash={vi.fn()}
+        onNewEmployeeOption={onNewEmployeeOption}
+      />,
+    );
+    fireEvent.click(screen.getByText('+ New Transaction'));
+    fireEvent.click(screen.getByText('Employee Option Grant'));
+    expect(onNewEmployeeOption).toHaveBeenCalledOnce();
+    expect(screen.queryByText('Employee Option Grant')).not.toBeInTheDocument();
+  });
 });

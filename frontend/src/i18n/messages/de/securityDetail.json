@@ -96,7 +96,20 @@
     "country": "Land",
     "website": "Website",
     "irWebsite": "IR-Website",
-    "tags": "Tags"
+    "tags": "Tags",
+    "option": {
+      "underlying": "Basiswert",
+      "right": "Typ",
+      "call": "Call",
+      "put": "Put",
+      "strike": "Ausübungspreis",
+      "expiration": "Verfallsdatum",
+      "contractSize": "Kontraktgröße",
+      "grantDate": "Zuteilungsdatum",
+      "taxKind": "Steuerliche Behandlung",
+      "nso": "Nicht qualifiziert (NSO)",
+      "iso": "Incentive (ISO)"
+    }
   },
   "performance": {
     "title": "Wertentwicklung des Wertpapiers",

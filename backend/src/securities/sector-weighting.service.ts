@@ -6,6 +6,7 @@ import {
   readerToday,
   USER_DATED_PRICE_SOURCES,
 } from "./latest-price.util";
+import { isOptionPastExpiry } from "./option-expiry.util";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { Security } from "./entities/security.entity";
 import { Holding } from "./entities/holding.entity";
@@ -27,6 +28,7 @@ import {
   canonicalAssetClassKey,
   isOtherAllocationName,
 } from "./security-enums";
+import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 export interface SectorWeightingItem {
   sector: string;
@@ -380,17 +382,32 @@ export class SectorWeightingService {
 
     // The bound is `notAfterTodaySql`, the same as PortfolioService's latest
     // read (this service cannot inject that one: module cycle).
-    const rows: { security_id: string; close_price: string }[] =
-      await withScopedDb(this.dataSource, async (m) =>
-        m.query(
-          `SELECT DISTINCT ON (security_id) security_id, close_price
-         FROM security_prices
-         WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
-         ORDER BY security_id, price_date DESC`,
-          [securityIds, await readerToday(m), USER_DATED_PRICE_SOURCES],
-        ),
+    // An option past its expiry has no current price, as PortfolioService's
+    // read drops it (`isOptionPastExpiry`).
+    const { rows, day } = await withScopedDb(this.dataSource, async (m) => {
+      const readerDay = await readerToday(m);
+      const found: {
+        security_id: string;
+        close_price: string;
+        security_type?: string | null;
+        expiration_date?: string | null;
+      }[] = await m.query(
+        `SELECT DISTINCT ON (sp.security_id) sp.security_id, sp.close_price,
+                s.security_type, TO_CHAR(s.expiration_date, 'YYYY-MM-DD') AS expiration_date
+         FROM security_prices sp
+         JOIN securities s ON s.id = sp.security_id
+         WHERE sp.security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3", "sp")}
+         ORDER BY sp.security_id, sp.price_date DESC`,
+        [securityIds, readerDay, USER_DATED_PRICE_SOURCES],
       );
+      return { rows: found, day: readerDay };
+    });
     for (const row of rows) {
+      const security = {
+        securityType: row.security_type,
+        expirationDate: row.expiration_date,
+      };
+      if (isOptionPastExpiry(security, day)) continue;
       priceMap.set(row.security_id, Number(row.close_price));
     }
     return priceMap;
@@ -459,8 +476,13 @@ export class SectorWeightingService {
       holdings = holdings.filter((h) => securityIds.includes(h.securityId));
     }
 
-    // Filter out zero-quantity holdings
-    holdings = holdings.filter((h) => Math.abs(Number(h.quantity)) >= 0.0001);
+    // Filter out zero-quantity holdings, and employee options, which are in
+    // no total (SO-4, INV-OPTION-005).
+    holdings = holdings.filter(
+      (h) =>
+        Math.abs(Number(h.quantity)) >= 0.0001 &&
+        !isUnvaluedSecurity(h.security),
+    );
 
     if (holdings.length === 0) {
       return {
@@ -758,7 +780,12 @@ export class SectorWeightingService {
     if (securityIds && securityIds.length > 0) {
       holdings = holdings.filter((h) => securityIds.includes(h.securityId));
     }
-    holdings = holdings.filter((h) => Math.abs(Number(h.quantity)) >= 0.0001);
+    // Employee options are in no total (SO-4, INV-OPTION-005).
+    holdings = holdings.filter(
+      (h) =>
+        Math.abs(Number(h.quantity)) >= 0.0001 &&
+        !isUnvaluedSecurity(h.security),
+    );
 
     if (holdings.length === 0) {
       return {
