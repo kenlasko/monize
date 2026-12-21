@@ -55,7 +55,9 @@ describe("summarise", () => {
       true,
     );
     expect(lines).toContain("  missing tables:  none");
-    expect(lines).toContain("  defaulted fields: CRNC.hidden");
+    expect(lines).toContain(
+      "  defaulted fields: CRNC.hidden, SEC.strikePrice, SEC.call, SEC.expirationDate",
+    );
   });
 
   it("names the fields a Money 2001 file cannot supply", () => {
@@ -66,7 +68,9 @@ describe("summarise", () => {
     // Its series, if it had any, would be TRN templates.
     expect(lines).toContain("  bills:           0");
     expect(lines).toContain("  missing tables:  none");
-    expect(lines).toContain("  defaulted fields: CRNC.hidden, TRN.billSeries");
+    expect(lines).toContain(
+      "  defaulted fields: CRNC.hidden, TRN.billSeries, SEC.strikePrice, SEC.call, SEC.expirationDate",
+    );
   });
 
   it("says so when the file names no base currency", () => {

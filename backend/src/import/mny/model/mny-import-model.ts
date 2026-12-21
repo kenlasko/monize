@@ -406,6 +406,14 @@ export interface MnyImportedTrade {
    * reconciliation states stay per-row.
    */
   readonly status: TransactionStatus;
+  /**
+   * The trade's cash is several legs' own rows (an employee exercise's BUY
+   * and SELL), so only a row in its own cash sleeve can be its cash side,
+   * which those legs replace. A row anywhere else imports as a transfer into
+   * that sleeve (`buildCashCounterparts`): no single row can be adopted for
+   * two legs.
+   */
+  readonly cashInOwnSleeveOnly?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -568,10 +576,26 @@ export interface MappedInvestmentTransaction {
   readonly description: string | null;
   /**
    * The row this one is linked to: the other leg of an `act` 15/16 share
-   * transfer, or a redemption's accrued-interest companion and back. Written to
+   * transfer, a redemption's accrued-interest companion and back, the two
+   * legs of a rebuilt option exercise or assignment, or an employee
+   * exercise's legs and its `OPTION_EXERCISE` row. Written to
    * `investment_transactions.linked_transaction_id` by the back-patch pass.
    */
   readonly linkedInvestmentId: string | null;
+  /**
+   * The `TRN.htrn` a leg this import synthesized stands for, when it has no
+   * handle of its own: an employee exercise's BUY and SELL
+   * (`map/employee-exercise.ts`), whose cash is Money's one row for the
+   * exercise. `tradesByHandle` sums them into that row's trade.
+   */
+  readonly sourceHandle?: number;
+  /**
+   * `investment_transactions.basis_adjustment`
+   * (`docs/specs/stock-options.md` 6.3), set only on the stock leg of a
+   * rebuilt exercise or assignment and on an employee exercise's legs.
+   * Absent: NULL.
+   */
+  readonly basisAdjustment?: number | null;
   /**
    * Classification items (`CAT.hcat`) the trade's cash leg carries when this
    * import writes that leg: the investment row's own, plus those of Money's

@@ -360,6 +360,24 @@ function classifyTradeCashSides(
       continue;
     }
 
+    if (trade.cashInOwnSleeveOnly === true) {
+      // Several legs write this trade's cash (an employee exercise's BUY and
+      // SELL): only a top-level row in its own sleeve is that cash, and the
+      // legs replace it. Anywhere else no one row can be adopted for two
+      // legs, so the row stays a transfer into the sleeve.
+      const sleeveKey = input.cashKeyByAccountKey.get(trade.accountKey);
+      if (
+        sleeveKey !== undefined &&
+        sleeveKey === accountKeyOf(row, input) &&
+        !indexes.parentOfChild.has(handle) &&
+        !indexes.childrenByParent.has(handle) &&
+        isPostingRow(row, indexes, input)
+      ) {
+        tradeCashLegs.add(handle);
+      }
+      continue;
+    }
+
     const parent = indexes.parentOfChild.get(handle);
     if (parent !== undefined) {
       // A split leg. Its parent has already moved the whole amount, so the leg

@@ -31,14 +31,74 @@ time). Both live in an ordinary investment account. No new account type.
 | Short positions | `SHORT_SELL` opens a negative position whose proceeds are a credit; `BUY_TO_COVER` realizes credit relieved minus cover cost | the same spec, section 2.1; `backend/src/securities/position-basis-replay.ts` |
 | Refinements | an action that folds exactly as its base (`baseInvestmentAction`) | `backend/src/securities/investment-replay.util.ts` |
 | Future-dated investment rows | skipped by holdings until their date; an hourly cron applies the matured ones | `backend/src/securities/holdings.service.ts` |
-| Money Plus `act` 17, 18, 20 | unmapped, skipped as unknown | `backend/src/import/mny/model/mny-actions.ts` |
-| Money Plus `act` 36 to 42 | unmapped, skipped as unknown | the same file |
+| Money Plus `act` 17, 18, 20 | unmapped, skipped as unknown (mapped since, section 2.1) | `backend/src/import/mny/model/mny-actions.ts` |
+| Money Plus `act` 36 to 42 | unmapped, skipped as unknown (mapped since, section 2.1) | the same file |
 | Money 2000 `act` 19 to 22 | mapped to the four record-only actions | `backend/src/import/mny/model/mny-money2000.ts` |
 
 A written option is a short position. Everything #2975 built for shorts (the
 credit, the cover, the oversell check, a short moved between accounts) is
 what Sell to Open and Buy to Close need, so they are refinements of
 `SHORT_SELL` and `BUY_TO_COVER`.
+
+### 2.1 Money Plus, as measured (phase 5)
+
+Measured on the maintainer's options sample (issue #3166, the fixture
+`backend/src/import/mny/__fixtures__/sample-moneyplus-options.mny`) and
+imported as follows (`backend/src/import/mny/model/mny-actions.ts`):
+
+| Money Plus `act` | Money's label | Monize action |
+| --- | --- | --- |
+| 17 / 18 / 20 | Grant / Vest / Expire (employee option) | `OPTION_GRANT` / `OPTION_VEST` / `OPTION_EXPIRE` |
+| 19 | Exercise & Sell (employee option) | the same-day-sale group of section 8 |
+| 21 / 22 | Short Sell / Cover Short | `SHORT_SELL` / `BUY_TO_COVER` |
+| 34 / 35 | Transfer In / Out Short | paired like 32 / 33 into `TRANSFER_IN` / `TRANSFER_OUT` |
+| 36 / 37 | Buy to Open / Sell to Close | `BUY_TO_OPEN` / `SELL_TO_CLOSE` |
+| 38 / 39 | Sell to Open / Buy to Close | `SELL_TO_OPEN` / `BUY_TO_CLOSE` |
+| 41 / 42 | Expire (a held option / a written one) | `EXPIRATION` |
+| 40 | never written by the sample | unknown, skipped and named |
+
+- **Units.** A traded option's quantity is shares, as decision 1 stores it:
+  2 contracts are `qty` 200 and `dPrice` the per-share premium.
+- **Terms.** A traded option is `SEC.sct` 6 with `hsecLink` its underlying,
+  `dPriceStrike` the strike, `fCall` set on a call and absent on a put, and
+  `dtExpire` the expiry; it imports as `OPTION` with contract size 100. The
+  columns exist in Money Plus only (absent from the Money 99, 2000, 2001 and
+  2002 fixtures), and `sct` 6 is read as an option only in a file numbered
+  the Money Plus way. `SEC.iBaseUnit` is -1 on every security of the sample
+  and of the maintainer's own file, so what it means cannot be told; it is
+  not read.
+- **Exercise and assignment** have no code. Money writes an ordinary close
+  (37 for a held option, 39 for a written one) at the option's per-share
+  basis and, on the same date in the same account, a purchase or sale
+  (`act` 1 / 2) of the same units of the underlying at the strike plus or
+  minus that price, neither linked to cash (no `TRN_XFER`, no `LOT`). The
+  import recognises the pair by that shape, never by its localized memo,
+  and rebuilds it as `EXERCISE` / `ASSIGNMENT` with the linked stock leg at
+  the strike and the `basis_adjustment` of section 6.3; both rows' fees go
+  to the stock leg, and neither moves cash. Money carries the premium into
+  the stock's price and adds a written put's premium to the cost where
+  section 7.2 subtracts it, so each rebuilt pair raises one
+  `optionExerciseRebuilt` warning naming the option, the date and both
+  figures (the sample's put: Money 5,199.40, Monize 4,800.65). A pair that
+  does not match to Money's rounding (0.001 a share) stays the two rows Money
+  wrote.
+- **Exercise & Sell (`act` 19)** sits on the grant: `qty` the options
+  exercised, `dPrice` the sale price, and its cash, `qty x (dPrice - strike)`
+  less any commission, paired through `TRN_XFER` with the grant account's
+  cash. Money records no trade of the underlying. It imports as section 8's
+  same-day sale: the `OPTION_EXERCISE` row, a `BUY` at the strike whose
+  `basis_adjustment` is the NSO spread, and a `SELL` at `dPrice` carrying the
+  commission, whose total is Money's cash plus the purchase's, so the two
+  cash legs net to exactly what Money moved. A grant with no strike or
+  underlying in the file, or an underlying in another currency, leaves the
+  row the record-only `OPTION_EXERCISE`.
+- **No cash link, no cash.** Money moves an investment row's cash only
+  through a `TRN_XFER` pair with a cash row; a row with none moves nothing
+  (the sample's Test Brokerage A (Cash) 19,798.05 counts none of them). The
+  import writes no cash leg for such a row, on every action.
+- Money 2000 and Money 99 have no traded-option codes; their short codes
+  were already mapped (`backend/src/import/mny/model/mny-money2000.ts`), and
+  Money 2000's employee exercise (21) moves no cash and stays record-only.
 
 ## 3. Product decisions (the maintainer, 2026-12-20)
 
@@ -573,8 +633,12 @@ cash -5,600 + 5,990 - 240 = +150.00; one share kept at basis 400.00.
 
 ## 15. Open questions
 
-1. Money Plus codes 38 to 41 and how Money stores a traded option's quantity
-   (units or contracts) and its SEC fields: measured from the maintainer's
-   sample file (plan, phase 5).
-2. Money Plus's own codes for Short Sell, Buy to Cover and the two short
-   transfers, which the sample file also settles.
+None. Both questions this section held were answered by the maintainer's
+sample file (phase 5, section 2.1):
+
+1. Money Plus codes 36 to 42, how Money stores a traded option's quantity
+   and its SEC fields: 36 to 39 open and close, 41 and 42 expire a held and a
+   written option, 40 was never written; the quantity is shares; the terms
+   are `SEC.sct` 6 with `hsecLink`, `dPriceStrike`, `fCall` and `dtExpire`.
+2. Money Plus's own codes for Short Sell, Cover Short and the two short
+   transfers: 21, 22, 34 and 35.

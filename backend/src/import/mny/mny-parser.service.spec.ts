@@ -63,12 +63,32 @@ describe("versionNeverWrote", () => {
     expect(money99.has("TRN_INV.interest")).toBe(true);
     expect(money99.has("ACCT.watch")).toBe(true);
     // Money 2000 / 2001 write both, so a file of theirs missing one says so.
+    // No version before Money Plus wrote the option terms.
     expect([...money2000].sort()).toEqual([
       "CRNC.hidden",
       "CRNC_EXCHG.historical",
+      "SEC.call",
+      "SEC.expirationDate",
+      "SEC.strikePrice",
       "TRN.billSeries",
     ]);
-    expect(money2002.size).toBe(0);
+    expect([...money2002].sort()).toEqual([
+      "SEC.call",
+      "SEC.expirationDate",
+      "SEC.strikePrice",
+    ]);
+  });
+
+  // Every Money Plus file measured carries the three option columns, with or
+  // without a traded option, so one that lacks them is reported.
+  it("reports a Money Plus file's missing option terms", () => {
+    const moneyPlus = versionNeverWrote(
+      fakeMnyDatabase({
+        TRN: { columns: ["htrn", "lHpay"] },
+        BILL: { columns: ["hbill"] },
+      }),
+    );
+    expect(moneyPlus.size).toBe(0);
   });
 });
 
@@ -442,7 +462,13 @@ describe("MnyParserService", () => {
           expect.objectContaining({ code: "missingField" }),
         ]),
       );
-      expect(parsed.missingFields).toEqual(["CRNC.hidden", "TRN.billSeries"]);
+      expect(parsed.missingFields).toEqual([
+        "CRNC.hidden",
+        "TRN.billSeries",
+        "SEC.strikePrice",
+        "SEC.call",
+        "SEC.expirationDate",
+      ]);
       expect(parsed.accounts.accounts.length).toBeGreaterThan(0);
     });
   });
@@ -882,6 +908,179 @@ describe("MnyParserService", () => {
         expect.arrayContaining(["ACCT.watch", "TRN_INV.interest"]),
       );
       expect(codes(parsed)).not.toContain("missingField");
+    });
+  });
+
+  describe("sample-moneyplus-options.mny", () => {
+    // The maintainer's Money Plus sample (issue #3166): traded calls and puts
+    // bought, sold, written, closed, expired, exercised and assigned, a short
+    // sale covered in two accounts with the short position moved between
+    // them, and an employee grant vested, exercised and sold the same day.
+    // Ground truth is Money's own account list: Test Brokerage A (Cash)
+    // 19,798.05, B (Cash) 5,273.00, C (Cash) 4,799.00, Test Employee Options
+    // (Cash) 750.00; A holds 200 TSTK and no option, B and C nothing.
+    const parse = () =>
+      service.parse({
+        buffer: readMnyFixture("sampleMoneyPlusOptions"),
+        userDefaultCurrency: "CAD",
+        asOf: "2099-12-31",
+      });
+    const codes = (parsed: ReturnType<typeof parse>) =>
+      parsed.warnings.map((warning) => warning.code);
+    const symbolOf = (parsed: ReturnType<typeof parse>) => {
+      const symbols = new Map(
+        parsed.securities.securities.map((security) => [
+          security.handle,
+          security.symbol,
+        ]),
+      );
+      return (handle: number) => symbols.get(handle);
+    };
+
+    it("imports every row Money wrote, each as its own action", () => {
+      const parsed = parse();
+      const symbol = symbolOf(parsed);
+      const rows = parsed.investments.transactions
+        .filter((trade) => trade.handle !== null)
+        .sort((a, b) => (a.handle as number) - (b.handle as number))
+        .map((trade) => [
+          trade.handle,
+          symbol(trade.securityHandle),
+          trade.action,
+          trade.quantity,
+          trade.price,
+          trade.totalAmount,
+          trade.cashAmount,
+        ]);
+
+      expect(rows).toEqual([
+        // The watch account's row: no units, no amount.
+        [1, "TSTK", InvestmentAction.BUY, null, null, 0, 0],
+        [2, "T1C*", InvestmentAction.BUY_TO_OPEN, 200, 3.5, 701.3, -701.3],
+        [4, "T1C*", InvestmentAction.SELL_TO_CLOSE, 100, 5, 499.35, 499.35],
+        // The exercise: Money's close at 3.50 and buy at 63.50 become one
+        // exercise and a purchase at the strike, no cash on either.
+        [10, "T1C*", InvestmentAction.EXERCISE, 100, 60, 0, 0],
+        [11, "TSTK", InvestmentAction.BUY, 100, 60, 6000, 0],
+        // Rows Money moved no cash for: no transfer row links them.
+        [12, "T1P*", InvestmentAction.SELL_TO_OPEN, 100, 2, 199.35, 0],
+        [13, "T1P*", InvestmentAction.BUY_TO_CLOSE, 100, 1, 100.65, 0],
+        [14, "T1P*", InvestmentAction.SELL_TO_OPEN, 100, 2, 199.35, 0],
+        // The assignment, the same shape for a written put.
+        [15, "T1P*", InvestmentAction.ASSIGNMENT, 100, 50, 0, 0],
+        [16, "TSTK", InvestmentAction.BUY, 100, 50, 5000, 0],
+        [17, "T6P*", InvestmentAction.BUY_TO_OPEN, 100, 1, 100.65, 0],
+        [18, "T6P*", InvestmentAction.EXPIRATION, 100, null, 0, 0],
+        [19, "T6C*", InvestmentAction.SELL_TO_OPEN, 100, 1.2, 119.35, 0],
+        [20, "T6C*", InvestmentAction.EXPIRATION, 100, null, 0, 0],
+        [21, "TSTK", InvestmentAction.SHORT_SELL, 10, 50, 499, 499],
+        // The short position's move from B to C.
+        [23, "TSTK", InvestmentAction.TRANSFER_IN, 5, null, 0, 0],
+        [24, "TSTK", InvestmentAction.TRANSFER_OUT, 5, null, 0, 0],
+        [25, "TSC2G*", InvestmentAction.OPTION_GRANT, 100, 20, 0, 0],
+        [26, "TSC2G*", InvestmentAction.OPTION_VEST, 25, null, 0, 0],
+        [27, "TSC2G*", InvestmentAction.OPTION_VEST, 25, null, 0, 0],
+        [28, "TSC2G*", InvestmentAction.OPTION_VEST, 25, null, 0, 0],
+        [29, "TSC2G*", InvestmentAction.OPTION_VEST, 25, null, 0, 0],
+        [30, "TSC2G*", InvestmentAction.OPTION_EXPIRE, 75, null, 0, 0],
+        [31, "TSC2G*", InvestmentAction.OPTION_EXERCISE, 25, 20, 0, 0],
+        [33, "TSTK", InvestmentAction.BUY_TO_COVER, 5, 45, 226, -226],
+        [35, "TSTK", InvestmentAction.BUY_TO_COVER, 5, 40, 201, -201],
+      ]);
+      expect(parsed.investments.skipped).toBe(0);
+      expect(codes(parsed)).not.toContain("unknownInvestmentAction");
+      expect(codes(parsed)).not.toContain("unconfirmedInvestmentAction");
+      // Every cash row Money wrote is a trade's own cash leg.
+      expect(parsed.transactions.transactions).toEqual([]);
+    });
+
+    it("rebuilds the employee exercise and sale as one linked group", () => {
+      const parsed = parse();
+      const symbol = symbolOf(parsed);
+      const exercise = parsed.investments.transactions.find(
+        (trade) => trade.handle === 31,
+      );
+      const legs = parsed.investments.transactions.filter(
+        (trade) => trade.handle === null,
+      );
+
+      expect(
+        legs.map((leg) => [
+          symbol(leg.securityHandle),
+          leg.action,
+          leg.quantity,
+          leg.price,
+          leg.totalAmount,
+          leg.cashAmount,
+          leg.basisAdjustment,
+          leg.linkedInvestmentId === exercise?.id,
+        ]),
+      ).toEqual([
+        // The NSO spread (50.00 - 20.00) x 25 is the purchase's basis.
+        ["TSTK", InvestmentAction.BUY, 25, 20, 500, -500, 750, true],
+        ["TSTK", InvestmentAction.SELL, 25, 50, 1250, 1250, 0, true],
+      ]);
+      expect(exercise?.linkedInvestmentId).toBe(legs[0].id);
+    });
+
+    it("types the traded options from their underlying and terms", () => {
+      const option = parse().securities.securities.find(
+        (security) => security.symbol === "T1P*",
+      );
+
+      expect([option?.securityType, option?.optionTerms]).toEqual([
+        "OPTION",
+        {
+          underlyingHandle: 5,
+          optionRight: "PUT",
+          strikePrice: 50,
+          expirationDate: "2027-12-17",
+          contractSize: 100,
+          grantDate: null,
+          optionTaxKind: null,
+        },
+      ]);
+    });
+
+    it("ends every account at Money's own balance and holdings", () => {
+      const parsed = parse();
+      const balance = (name: string) =>
+        parsed.expectedBalances.get(
+          parsed.accounts.accounts.find((account) => account.name === name)
+            ?.key as string,
+        );
+
+      expect(balance("Test Brokerage A - Cash")).toBe(19798.05);
+      expect(balance("Test Brokerage B - Cash")).toBe(5273);
+      expect(balance("Test Brokerage C - Cash")).toBe(4799);
+      expect(balance("Test Employee Options - Cash")).toBe(750);
+      expect(
+        parsed.holdingChecks.map((check) => [
+          check.symbol,
+          check.lotQuantity,
+          check.replayQuantity,
+        ]),
+      ).toEqual([["TSTK", 200, 200]]);
+      expect(codes(parsed)).not.toContain("holdingsMismatch");
+    });
+
+    it("names each exercise whose cost Money recorded differently", () => {
+      const rebuilt = parse().warnings.filter(
+        (warning) => warning.code === "optionExerciseRebuilt",
+      );
+
+      expect(
+        rebuilt.map((warning) => [warning.subject, warning.detail]),
+      ).toEqual([
+        [
+          "TSTK 12/17/2027 Call $60.00 2025-03-10: Money 6350.70, Monize 6350.65",
+          "EXERCISE",
+        ],
+        [
+          "TSTK 12/17/2027 Put $50.00 2025-07-10: Money 5199.40, Monize 4800.65",
+          "ASSIGNMENT",
+        ],
+      ]);
     });
   });
 

@@ -3,7 +3,7 @@ title: "Stock options ship as one pull request for every phase, not one per phas
 author: Ken
 date: 2026-12-20
 branch: feat/stock-options
-cost: { minutes: 106, tokens: 413942 }
+cost: { minutes: 166, tokens: 525341 }
 id: l-82eb3f7e
 scope: repo
 status: active
@@ -34,6 +34,9 @@ touches:
 Ken approved the phase 3 MCP cap raise on 2026-12-20: +106 bytes. EXERCISE and ASSIGNMENT joined the action enum of both investment tools (+24 each), and manage_investment_transactions items took settlementAccountName with no description (+58), so the assistant can settle an exercise in another account.
 
 In the code: backend/src/mcp/tools-list-budget.spec.ts, list_investment_transactions 2,963 -> 2,987, manage_investment_transactions 5,163 -> 5,245, total 82,134 -> 82,240.
+- A Money investment row moves cash only when it is one side of a TRN_XFER pair with a row in a cash account. A row with no pair moves no cash, on every action, and the importer writes no cash leg for it. Ken confirmed this on 2026-12-20 against Money Plus itself: the sample's "Test Brokerage A (Cash)" shows 19,798.05, which only the two paired trades explain, and his real RRSP's cash account shows 0.00 where the importer used to write 32.10 from 20 unpaired 1996-1998 trades.
+- Money Plus writes a traded option exercise or assignment with no activity code of its own: an ordinary option close (37 Sell to Close for a long option, 39 Buy to Close for a written one) at the option's per-share basis, plus an act 1 / 2 of the underlying at the strike plus or minus that price, same date and account, neither row paired to cash. The importer recognises the pair by that shape, never by Money's localized memo, and rebuilds it as EXERCISE / ASSIGNMENT with one warning per pair. Money adds a written put's premium to the stock's cost; Monize subtracts it.
+- Act 19 is the employee "Exercise & Sell", the only employee exercise Money Plus offers: dPrice is the sale price and the paired cash is qty x (dPrice - strike). It is rebuilt as the same-day-sale employee exercise.
 
 ## Tried and ruled out
 - One PR per phase off main (the retirement accounts precedent): Ken asked for a single PR this time.
@@ -52,3 +55,7 @@ In the code: docs/future-plans/stock-options.md ("The Money sample file"), docs/
 - The approval covers these measured numbers only. EXERCISE and ASSIGNMENT (phase 3), and the settlement account field, grow the action tools again; bring their measured bytes to the maintainer per cap.
 
 In the code: backend/src/mcp/tools-list-budget.spec.ts
+- `hacctLink` agreed with TRN_XFER membership row for row in every file measured, but the pair is the rule.
+- Traded options are `SEC.sct` 6 with `hsecLink` only in Money Plus numbering; in Money 2001/2002 sct 6 is an index.
+
+In the code: backend/src/import/mny/map/map-investments.ts, map/option-exercise-pairs.ts, map/employee-exercise.ts, map/investment-cash.ts; fixture backend/src/import/mny/__fixtures__/sample-moneyplus-options.mny.

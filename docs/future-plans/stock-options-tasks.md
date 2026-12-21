@@ -106,9 +106,11 @@ task, check `git log --oneline --all` for work that shipped without its box.
       grant date and strike, the latest Expire row's date as expiry, contract
       size 1 and tax kind NSO. Gate: `test:unit -- src/import/mny` 61 suites,
       1577 tests; eslint and tsc clean on the import files.
-- [ ] 5a check: the maintainer's file previews with no skipped employee
+- [x] 5a check: the maintainer's file previews with no skipped employee
       option row (`mny:inspect`), and the German Money 2000 fixture's
-      integration import passes with the option columns.
+      integration import passes with the option columns. Measured
+      2026-12-20: 4,502 investment rows, none skipped, no traded option,
+      holdings equal to the lots on all 13 positions.
 - [x] 5b measure: the sample recorded (2026-12-20). Money Plus `act` 36 Buy
       to Open, 37 Sell to Close, 38 Sell to Open, 39 Buy to Close, 41 Expire
       (a held option), 42 Expire (a written one), 21 Short Sell, 22 Cover
@@ -122,7 +124,7 @@ task, check `git log --oneline --all` for work that shipped without its box.
       underlying at strike +/- that price, same date and account, no
       `TRN_XFER` or `LOT` link. A trade with no cash link moves no cash in
       Money (Test Brokerage A (Cash) 19,798.05).
-- [ ] 5b map (maintainer decisions 2026-12-20): the codes above; option terms
+- [x] 5b map (maintainer decisions 2026-12-20): the codes above; option terms
       from `sct` 6 (contract size 100); `act` 19 as the same-day-sale
       employee exercise (phase 4) with its cash; an exercise pair recognised
       by shape (not by the localized memo) and rebuilt as `EXERCISE` /
@@ -130,17 +132,23 @@ task, check `git log --oneline --all` for work that shipped without its box.
       `basis_adjustment`, one warning per rebuilt pair naming where it differs
       from Money (Money adds a written put's premium to the stock's cost), a
       pair that does not match falling back to the two rows as written.
-- [ ] 5b fix in this PR (maintainer, 2026-12-20): a Money trade with no cash
+- [x] 5b fix in this PR (maintainer, 2026-12-20): a Money trade with no cash
       link (`hacctLink` empty, no `TRN_XFER`) writes no cash leg; today the
       importer charges it to the brokerage sleeve. The maintainer's file has
       26 such Buy / Sell rows (CIBC Self Directed RRSP 20, net 32.10; CIBC
       Investment 6, net 0). Confirmed 2026-12-20: Money shows 0.00 for "CIBC
       Self Directed RRSP (Contributions)", the balance the fix produces.
-- [ ] 5b fixture: the sample committed with its README entry; holdings and
+- [x] 5b fixture: the sample committed with its README entry; holdings and
       cash equal to Money's account list in `mny-parser.service.spec.ts` and
       the integration suite.
-- [ ] Spec sections 2 and 15 updated with what was measured.
-- [ ] Gates: as phase 3, plus `test:unit -- mny`.
+- [x] Spec sections 2 and 15 updated with what was measured (section 2.1).
+- [x] Gates: as phase 3, plus `test:unit -- mny`. 2026-12-20: lint, tsc and
+      typecheck clean; `test:unit -- src/import/mny` 62 suites, 1620 tests;
+      `test:changed` 877/877 (97 guards); integration `mny-import` 52,
+      `mny-import-job`, `mny-import-order`, `mny-import-category-attributes`,
+      `mny-staging`, `investment-transactions`, `employee-options` 122.
+      The frontend's `import.mnyWarnings.optionExerciseRebuilt` sentence is
+      still to add.
 
 ## Phase 6 -- documentation and retirement of the plan
 

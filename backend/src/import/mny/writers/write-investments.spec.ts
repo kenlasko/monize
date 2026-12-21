@@ -333,6 +333,24 @@ describe("writeInvestments", () => {
     });
   });
 
+  it("stores the basis adjustment a rebuilt option exercise carries, NULL otherwise", async () => {
+    const { manager, investments } = doubles();
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      transactions: [
+        investment({ basisAdjustment: 750 }),
+        investment({ id: "22222222-2222-2222-2222-222222222222", handle: 2 }),
+      ],
+    });
+
+    expect(
+      investments.insert.mock.calls
+        .flatMap(([rows]) => rows)
+        .map((row: { basisAdjustment: number | null }) => row.basisAdjustment),
+    ).toEqual([750, null]);
+  });
+
   it("labels the cash leg with the description as payee when the preference is on (#2663)", async () => {
     const { manager, transactions, preferences } = doubles();
     preferences.findOne.mockResolvedValue({

@@ -192,9 +192,19 @@ export interface MnySecurity {
   /**
    * `hsecLink`: the security this one is linked to. An employee stock option
    * grant names the company stock it is on (the maintainer's Money Plus file,
-   * 2026-12-20); null for every other security measured.
+   * 2026-12-20), and a traded option names its underlying (the options
+   * sample); null for every other security measured.
    */
   readonly link: number | null;
+  /**
+   * `dPriceStrike`: a traded option's strike, per unit; 0 when the column is
+   * empty. Absent before Money Plus (`OPTION_TERM_FIELDS`).
+   */
+  readonly strikePrice: number;
+  /** `fCall`: true on a call; absent (false) on a put. */
+  readonly call: boolean;
+  /** `dtExpire`: a traded option's expiry; null when Money stores none. */
+  readonly expirationDate: string | null;
 }
 
 /**

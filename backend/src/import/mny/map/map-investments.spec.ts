@@ -10,6 +10,7 @@ import {
   mnySecuritySplit,
   mnySplit,
   mnyTransaction,
+  mnyTransfer,
   transactionData,
 } from "../__fixtures__/mny-row-builders";
 import { MappedAccounts, MappedSecurities } from "../model/mny-import-model";
@@ -91,11 +92,19 @@ function securitiesFixture(handles: number[] = [1]): MappedSecurities {
   });
 }
 
+/**
+ * The mapper's input. Money moves an investment row's cash only through a
+ * `TRN_XFER` pair with its cash row, so unless `cashLinked` is false every
+ * security-carrying row the spec states is paired with a cash row of its own
+ * (`htrn` 90000 + its handle), the shape every cash-moving row of a real file
+ * has.
+ */
 function input(
   overrides: Partial<MapInvestmentsInput> = {},
+  { cashLinked = true }: { cashLinked?: boolean } = {},
 ): MapInvestmentsInput {
+  const transactions = overrides.transactions ?? transactionData();
   return {
-    transactions: transactionData(),
     investments: investmentData(),
     accounts: accountsFixture(),
     securities: securitiesFixture(),
@@ -103,6 +112,20 @@ function input(
     exchangeRates: [],
     categoryRoots: new Set(),
     ...overrides,
+    transactions:
+      cashLinked && transactions.transfers.length === 0
+        ? {
+            ...transactions,
+            transfers: transactions.transactions
+              .filter((row) => row.security !== null && row.handle !== null)
+              .map((row) =>
+                mnyTransfer({
+                  from: 90000 + (row.handle as number),
+                  to: row.handle,
+                }),
+              ),
+          }
+        : transactions,
   };
 }
 
@@ -1271,8 +1294,9 @@ describe("mapInvestments", () => {
       });
 
       it("reads Money 99's grant code by the Money Plus numbering in a Money Plus file", () => {
-        // 19 is Money 99's grant but Money Plus's (inferred) exercise: the
-        // numbering is the file's, never the code's.
+        // 19 is Money 99's grant but Money Plus's employee "Exercise &
+        // Sell": the numbering is the file's, never the code's. With no
+        // grant terms to rebuild it from, it stays a record-only exercise.
         const result = mapInvestments(
           input({
             transactions: transactionData({
@@ -1283,10 +1307,10 @@ describe("mapInvestments", () => {
           }),
         );
 
-        expect(result.transactions[0].action).toBe(
+        expect(result.transactions.map((row) => row.action)).toEqual([
           InvestmentAction.OPTION_EXERCISE,
-        );
-        expect(result.warnings[0].code).toBe("unconfirmedInvestmentAction");
+        ]);
+        expect(result.warnings).toEqual([]);
       });
     });
 

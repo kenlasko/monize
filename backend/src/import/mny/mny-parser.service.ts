@@ -55,6 +55,7 @@ import {
   MONEY99_ABSENT_FIELDS,
 } from "./model/mny-money99";
 import { keepsSeriesInTransactions } from "./tables/template-bills";
+import { OPTION_TERM_FIELDS } from "./tables/read-investments";
 import {
   MappedAccounts,
   MappedBills,
@@ -270,14 +271,21 @@ export function detectEra(tables: MnyTables, db: MnyDatabase): MnyEra {
   return db.hasTable("BILL") ? "money2002" : "money2001";
 }
 
-const NO_FIELDS: ReadonlySet<string> = new Set();
-
 /** The columns this file's Money version never wrote, so their absence is not reported. */
 export function versionNeverWrote(db: MnyDatabase): ReadonlySet<string> {
-  if (db.format === "jet3") {
-    return MONEY99_ABSENT_FIELDS;
-  }
-  return keepsSeriesInTransactions(db) ? MONEY2000_ABSENT_FIELDS : NO_FIELDS;
+  const absent =
+    db.format === "jet3"
+      ? [...MONEY99_ABSENT_FIELDS]
+      : keepsSeriesInTransactions(db)
+        ? [...MONEY2000_ABSENT_FIELDS]
+        : [];
+  // Every version before Money Plus lacks the traded option columns. Every
+  // Money Plus file measured has them, options or not (the maintainer's
+  // file, the options sample, money2008.mny), so one missing them says so.
+  // Money Plus is told apart as `detectEra` does: TRN's payee is `lHpay`.
+  const moneyPlus =
+    db.format !== "jet3" && !!db.getTableOrNull("TRN")?.hasColumn("lHpay");
+  return new Set(moneyPlus ? absent : [...absent, ...OPTION_TERM_FIELDS]);
 }
 
 /**
@@ -497,6 +505,7 @@ export class MnyParserService {
         tables.investments.lots,
       ),
       securityTypes: securityTypesFor(tables.transactions.actionCodes),
+      tradedOptions: tables.transactions.actionCodes === "moneyPlus",
       employeeOptions: employeeOptionFacts(
         tables.transactions.transactions,
         tables.investments.investmentDetails,

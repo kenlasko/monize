@@ -25,6 +25,7 @@ codec tests; they contain no real personal financial data.
 | `sample-money99-investments.mny` | Money 99 | none (plain Jet 3) | none |
 | `sample-money2000-de.mny` | Money 2000 (German v8.0) | old | none |
 | `sample-money2000-de-investments.mny` | Money 2000 (German v8.0) | old | none |
+| `sample-moneyplus-options.mny` | Money Plus / Sunset | new (SHA-1 digest) | none |
 
 `sample-money99.mny` is a Money 99 (Spanish locale) file with fabricated data, built by
 the author of the community converter
@@ -81,6 +82,21 @@ transactions of 20 each, and a 5,061 redemption comprising 5,060 of proceeds
 plus 1 of accrued interest. It guards Money Plus's observed encoding of that
 redemption as `act = 2` (SELL) with positive `TRN_INV.amtInt`.
 
+`sample-moneyplus-options.mny` was built in Money Plus by the maintainer for
+issue #3166 with fictional names and amounts (Test Brokerage A, B and C, Test
+Employee Options, Test Stock Corp / TSTK) and contains no personal financial
+data. It holds traded calls and puts bought to open, sold to close, written,
+bought to close, expired, exercised and assigned; a short sale covered in two
+accounts with the short position moved between them; and an employee grant
+of 100 options vesting 25 a year, 25 of them exercised and sold the same day.
+Money records an exercise or assignment as an option close beside a trade of
+the stock at the strike plus or minus the option's price, linked to no cash,
+and the employee "Exercise & Sell" as one row whose cash is the spread. Money's
+own account list is the ground truth `mny-parser.service.spec.ts` and the
+integration suite assert: Test Brokerage A (Cash) 19,798.05, B (Cash)
+5,273.00, C (Cash) 4,799.00, Test Employee Options (Cash) 750.00; A holds 200
+TSTK and no option, B and C nothing; the grant has 75 options outstanding.
+
 The passwords are recorded in jackcess-encrypt's
 `src/test/java/com/healthmarketscience/jackcess/crypt/CryptCodecProviderTest.java`.
 
@@ -104,7 +120,7 @@ The five `money20*.mny` files are Apache License 2.0, Copyright the
 jackcess-encrypt authors. See <https://www.apache.org/licenses/LICENSE-2.0>.
 They are retained here under that licence. `sample-cd-redemption.mny` is part of
 Monize and is licensed under the repository's AGPL-3.0-only licence, as is
-`sample-money99.mny` and `sample-money99-investments.mny`, contributed for that
-purpose. `sample-money2000-de.mny` and `sample-money2000-de-investments.mny`
+`sample-money99.mny`, `sample-money99-investments.mny` and
+`sample-moneyplus-options.mny`, contributed for that purpose. `sample-money2000-de.mny` and `sample-money2000-de-investments.mny`
 were attached to issue #2975 by their author for debugging and regression
 testing, and are held under the same licence.

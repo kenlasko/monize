@@ -557,6 +557,9 @@ export async function writeInvestments(
         // Set by the back-patch pass: the column is a self-referencing FK, so
         // the partner leg may not exist yet.
         linkedTransactionId: null,
+        // An exercise's stock leg or an employee exercise's leg (spec 6.3);
+        // the holdings rebuild re-derives a traded exercise's from the option.
+        basisAdjustment: transaction.basisAdjustment ?? null,
       });
     }
 

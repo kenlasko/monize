@@ -628,3 +628,104 @@ describe("employee stock options (issue #3166)", () => {
     expect(result.securities).toEqual([]);
   });
 });
+
+describe("traded options (issue #3166)", () => {
+  // The options sample's shape: a call (fCall set) and a put (fCall absent),
+  // each sct 6 naming its underlying, with a strike and an expiry.
+  const stock = mnySecurity({ handle: 5, symbol: "TSTK", name: "Test Stock" });
+  const call = mnySecurity({
+    handle: 6,
+    symbol: "",
+    name: "TSTK Call",
+    securityType: 6,
+    link: 5,
+    strikePrice: 60,
+    call: true,
+    expirationDate: "2027-12-17",
+  });
+  const put = mnySecurity({
+    handle: 7,
+    symbol: "",
+    name: "TSTK Put",
+    securityType: 6,
+    link: 5,
+    strikePrice: 50,
+    call: false,
+    expirationDate: "2027-12-17",
+  });
+  const base = {
+    currencyByHandle: new Map<number, string>(),
+    baseCurrency: "USD",
+  };
+
+  it("imports each as an OPTION on its underlying, with its terms", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [stock, call, put],
+      activeHandles: new Set([6, 7]),
+      tradedOptions: true,
+    });
+
+    expect(result.byHandle.get(5)).toBeDefined();
+    expect(
+      [6, 7].map((handle) => [
+        result.byHandle.get(handle)?.securityType,
+        result.byHandle.get(handle)?.optionTerms,
+      ]),
+    ).toEqual([
+      [
+        "OPTION",
+        {
+          underlyingHandle: 5,
+          optionRight: "CALL",
+          strikePrice: 60,
+          expirationDate: "2027-12-17",
+          contractSize: 100,
+          grantDate: null,
+          optionTaxKind: null,
+        },
+      ],
+      [
+        "OPTION",
+        {
+          underlyingHandle: 5,
+          optionRight: "PUT",
+          strikePrice: 50,
+          expirationDate: "2027-12-17",
+          contractSize: 100,
+          grantDate: null,
+          optionTaxKind: null,
+        },
+      ],
+    ]);
+  });
+
+  it("leaves a strike Money did not record unknown", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [stock, { ...call, strikePrice: 0 }],
+      activeHandles: new Set([6]),
+      tradedOptions: true,
+    });
+
+    expect(result.byHandle.get(6)?.optionTerms?.strikePrice).toBeNull();
+  });
+
+  it("reads sct 6 as an option only in a Money Plus file, and only with a link", () => {
+    const olderVersion = mapSecurities({
+      ...base,
+      securities: [stock, call],
+      activeHandles: new Set([6]),
+    });
+    const unlinked = mapSecurities({
+      ...base,
+      securities: [{ ...call, link: null }],
+      activeHandles: new Set([6]),
+      tradedOptions: true,
+    });
+
+    expect(olderVersion.byHandle.get(6)?.optionTerms).toBeUndefined();
+    expect(olderVersion.byHandle.has(5)).toBe(false);
+    expect(unlinked.byHandle.get(6)?.securityType).not.toBe("OPTION");
+  });
+});

@@ -281,16 +281,41 @@ describe("mapInvestmentAction", () => {
     expect(mapInvestmentAction(act, "moneyPlus")).toBeNull();
   });
 
-  it("reports the employee option exercise (19) as inferred, the measured three as not", () => {
-    // 17, 18 and 20 are measured on a real file; 19 is the gap between them.
-    expect(
-      isUnconfirmedInvestmentAction(MNY_ACTION.OPTION_EXERCISE, "moneyPlus"),
-    ).toBe(true);
+  it("reports none of the four employee option codes as inferred", () => {
+    // 17, 18 and 20 are measured on the maintainer's file, 19 on the options
+    // sample (Money's "Exercise & Sell").
     for (const act of [
       MNY_ACTION.OPTION_GRANT,
       MNY_ACTION.OPTION_VEST,
+      MNY_ACTION.OPTION_EXERCISE,
       MNY_ACTION.OPTION_EXPIRE,
     ]) {
+      expect(isUnconfirmedInvestmentAction(act, "moneyPlus")).toBe(false);
+    }
+  });
+
+  it("maps the short and traded option codes the options sample measures", () => {
+    expect(
+      [21, 22, 34, 35, 36, 37, 38, 39, 41, 42].map((act) =>
+        mapInvestmentAction(act, "moneyPlus"),
+      ),
+    ).toEqual([
+      InvestmentAction.SHORT_SELL,
+      InvestmentAction.BUY_TO_COVER,
+      // A short moved between accounts runs the share counts backwards; the
+      // two halves pair into TRANSFER_OUT / TRANSFER_IN (pairShareTransfers).
+      InvestmentAction.REMOVE_SHARES,
+      InvestmentAction.ADD_SHARES,
+      InvestmentAction.BUY_TO_OPEN,
+      InvestmentAction.SELL_TO_CLOSE,
+      InvestmentAction.SELL_TO_OPEN,
+      InvestmentAction.BUY_TO_CLOSE,
+      InvestmentAction.EXPIRATION,
+      InvestmentAction.EXPIRATION,
+    ]);
+    // 40 is unseen: unknown, so skipped and counted, never guessed.
+    expect(mapInvestmentAction(40, "moneyPlus")).toBeNull();
+    for (const act of [21, 22, 34, 35, 36, 37, 38, 39, 41, 42]) {
       expect(isUnconfirmedInvestmentAction(act, "moneyPlus")).toBe(false);
     }
   });
@@ -351,7 +376,6 @@ describe("mapInvestmentAction", () => {
       MNY_ACTION.REINVEST_ALT,
       MNY_ACTION.REINVEST_INTEREST,
       MNY_ACTION.CAPITAL_GAIN,
-      MNY_ACTION.OPTION_EXERCISE,
       MNY_ACTION.ST_CAPITAL_GAINS_DIST,
       MNY_ACTION.LT_CAPITAL_GAINS_DIST,
       MNY_ACTION.REDEEM_CD_BOND,

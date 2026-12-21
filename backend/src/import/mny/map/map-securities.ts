@@ -154,6 +154,31 @@ export interface MapSecuritiesInput {
    * (`SEC.hsecLink`) is imported with it as its underlying.
    */
   readonly employeeOptions?: ReadonlyMap<number, MnyEmployeeOptionFacts>;
+  /**
+   * Read Money Plus's traded options: a `SEC.sct` 6 row naming its underlying
+   * (`hsecLink`) imports as an OPTION with its terms (`tradedOptionTerms`).
+   * Only for a file numbered the Money Plus way, where it is measured (the
+   * options sample, issue #3166); `sct` 6 is an index in Money 2001 / 2002,
+   * with no link.
+   */
+  readonly tradedOptions?: boolean;
+}
+
+/** `SEC.sct` of a traded option in Money Plus (the options sample). */
+export const MNY_TRADED_OPTION_SCT = 6;
+
+/** Units per traded option contract: Money stores units, never a size. */
+const TRADED_OPTION_CONTRACT_SIZE = 100;
+
+/** True for a Money Plus traded option row: `sct` 6 naming its underlying. */
+function isTradedOption(row: MnySecurity, input: MapSecuritiesInput): boolean {
+  return (
+    input.tradedOptions === true &&
+    row.securityType === MNY_TRADED_OPTION_SCT &&
+    row.link !== null &&
+    row.handle !== null &&
+    !(input.employeeOptions?.has(row.handle) ?? false)
+  );
 }
 
 /** What a file's employee stock option events say about one grant. */
@@ -262,13 +287,13 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
   const employeeOptions = input.employeeOptions ?? new Map();
   // A grant's company stock is imported with it even when the file holds no
   // trade of the stock itself (the maintainer's file: three grants on a
-  // stock never bought in Money).
+  // stock never bought in Money); so is a traded option's underlying.
   const activeHandles = new Set(input.activeHandles);
   for (const row of input.securities) {
     if (
       row.handle !== null &&
       row.link !== null &&
-      employeeOptions.has(row.handle) &&
+      (employeeOptions.has(row.handle) || isTradedOption(row, input)) &&
       input.activeHandles.has(row.handle)
     ) {
       activeHandles.add(row.link);
@@ -324,6 +349,12 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
     }
 
     const option = employeeOptions.get(row.handle);
+    const traded = !option && isTradedOption(row, input);
+    const optionTerms = option
+      ? employeeOptionTerms(option, row.link)
+      : traded
+        ? tradedOptionTerms(row)
+        : undefined;
     const mapped: MappedSecurity = {
       handle: row.handle,
       symbol,
@@ -332,9 +363,11 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
       currencyCode: securityCurrency(row, input, warnings, name || symbol),
       securityType: option
         ? "EMPLOYEE_OPTION"
-        : (input.securityTypes?.get(row.securityType) ?? null),
+        : traded
+          ? "OPTION"
+          : (input.securityTypes?.get(row.securityType) ?? null),
       skipPriceUpdates: generated,
-      ...(option ? { optionTerms: employeeOptionTerms(option, row.link) } : {}),
+      ...(optionTerms ? { optionTerms } : {}),
     };
 
     securities.push(mapped);
@@ -358,6 +391,30 @@ function employeeOptionTerms(
     grantDate: facts.grantDate,
     // Money records no tax kind; NSO is the spec's default (decision 5).
     optionTaxKind: "NSO",
+  };
+}
+
+/**
+ * A Money Plus traded option's terms (`docs/specs/stock-options.md` 6.1),
+ * measured on the options sample: `hsecLink` the underlying, `dPriceStrike`
+ * the strike, `fCall` set on a call and absent on a put, `dtExpire` the
+ * expiry. Money stores units, not contracts, and no contract size, so the
+ * spec's default of 100 is written. `SEC.iBaseUnit` is -1 on every security
+ * of the sample and of the maintainer's file, options included, so it says
+ * nothing measurable and is not read.
+ */
+function tradedOptionTerms(row: MnySecurity): MappedOptionTerms {
+  return {
+    underlyingHandle: row.link,
+    optionRight: row.call ? "CALL" : "PUT",
+    strikePrice:
+      Number.isFinite(row.strikePrice) && row.strikePrice > 0
+        ? row.strikePrice
+        : null,
+    expirationDate: row.expirationDate,
+    contractSize: TRADED_OPTION_CONTRACT_SIZE,
+    grantDate: null,
+    optionTaxKind: null,
   };
 }
 

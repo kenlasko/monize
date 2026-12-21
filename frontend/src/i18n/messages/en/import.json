@@ -623,6 +623,7 @@
     "categoryTaxLineLimit": "{count, plural, one {# category has} other {# categories have}} more than 20 tax lines in Money; the first 20 were kept.",
     "neutralTaxLine": "{count, plural, one {# tax line} other {# tax lines}} could not be identified for this edition of Money, so {count, plural, one {it was imported as a numbered line} other {they were imported as numbered lines}} on one form, Microsoft Money tax lines. Rename {count, plural, one {it} other {them}} under Tools, Taxes.",
     "showTransactions": "Show {count, plural, one {the # transaction} other {the # transactions}}",
+    "optionExerciseRebuilt": "{count, plural, one {# option exercise or assignment was} other {# option exercises or assignments were}} rebuilt as an Exercise or an Assignment with its stock trade at the strike. Where the stock's cost or proceeds differ from Money's, each row shows both figures.",
     "hideTransactions": "Hide transactions",
     "reviewInMoney": "Open these in Microsoft Money to check or correct them, then export and import again.",
     "reviewInMoneyTruncated": "Showing the first {shown} of {total}. Open these in Microsoft Money to check or correct them, then export and import again.",

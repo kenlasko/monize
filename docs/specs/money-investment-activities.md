@@ -158,7 +158,7 @@ import of the file writes the new actions.
 | Net invested, per-position returns | `MISC_EXPENSE` counts with the purchases (`computeInvestmentFlows`), a cost of holding and no withdrawal, and comes off a position's return (`incomeBetween`) |
 | Split transactions | the refinements of a split-allowed base, plus `MISC_INCOME`; a short sale and its cover name their security; `MISC_EXPENSE` and the option events are not offered in a split |
 | Oversell check | section 2, invariant 2; `SELL_TO_OPEN` may go below zero as `SHORT_SELL` does (`mayGoShort` reads `SHORT_OPENING_ACTIONS`) |
-| Money (`.mny`) import | Money 99 and Money 2000 / 2001 codes map one to one (`mny-money99.ts`, `mny-money2000.ts`) |
+| Money (`.mny`) import | Money 99 and Money 2000 / 2001 codes map one to one (`mny-money99.ts`, `mny-money2000.ts`); Money Plus's short, short-transfer, traded-option and employee option codes are in `docs/specs/stock-options.md` section 2.1 |
 | QIF import | `ShtSell`, `CvrShrt`, `CGMid`, `ReinvMd`, `Grant`, `Vest`, `Exercise`, `Expire` map to them; `MiscInc` / `MiscExp` naming a security are `MISC_INCOME` / `MISC_EXPENSE`, and without one stay plain cash rows; an option event the file gave an amount is still recorded with none, and the import result counts it (`optionEventsWithAmount`) so the person checks the cash |
 | Transaction form, AI assistant, MCP | each action offered with the fields in section 1 |
 | Scheduled transactions | the five refinements; an other expense and the option events are refused (`UNSCHEDULABLE_ACTIONS`), and a Money bill template naming one is skipped as an unusable bill |
