@@ -1,7 +1,13 @@
 # Stock options
 
 Status: approved by the maintainer on 2026-12-20, with every section 14
-choice as written.
+choice as written, and built on branch `feat/stock-options` in one pull
+request. The plan is retired and this document is kept as the specification
+the code is held to. Still to do, in the release after this one ships and as
+its own pull request: the contract migration adding
+`chk_securities_option_fields_type` and `chk_securities_grant_fields_type`,
+marked `-- contract-after:` this feature's release, with
+`database/schema.sql`.
 Issue #3166. Written per `docs/financial-calculation-contract.md` section 9.
 
 Monize records two kinds of option, the way Microsoft Money does: options
