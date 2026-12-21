@@ -279,6 +279,13 @@ describe('ParserTestPanel', () => {
     expect(screen.getByText('Transaction match')).toBeInTheDocument();
   });
 
+  it.each([{ accountRules: {} }, { accountRules: [null] }])('reports invalid account rules from the JSON editor (%j)', async (trade) => {
+    api.test.mockRejectedValueOnce({ response: { data: { message: 'trade.accountRules: invalid_type' } } });
+    await renderPanel({ initial: 'r-1', definition: { version: 2, trade } as unknown as PanelProps['definition'] });
+    await runTest();
+    expect(screen.getByRole('alert')).toHaveTextContent('trade.accountRules: invalid_type');
+  });
+
   it('shows the server refusal, such as a definition that is not valid, as an alert', async () => {
     api.test.mockRejectedValue({ response: { data: { message: 'The profile definition is not valid: total[0]: capture_missing' } } });
     await renderPanel();

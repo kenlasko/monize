@@ -5,7 +5,7 @@ import type { TradeAccountRuleRow } from './receipt-parser-form';
 /** The keys of an account rule the form has a field for. */
 const FORM_TRADE_RULE_KEYS = ['match', 'accountId', 'currency', 'forwardedBy', 'ignore'];
 
-const nonEmptyText = (value: unknown): boolean => value === undefined || (typeof value === 'string' && value !== '');
+const nonEmptyText = (value: unknown): boolean => value === undefined || (typeof value === 'string' && value.trim() !== '');
 
 /** A rule row nobody has filled in: the form drops it instead of sending it. */
 export const isBlankRule = (rule: TradeAccountRuleRow): boolean =>
@@ -43,7 +43,7 @@ export function accountRulesFit(value: unknown): boolean {
     if (ignored ? rule.ignore !== true || rule.accountId !== undefined : typeof rule.accountId !== 'string') return false;
     if (!nonEmptyText(rule.currency) || !nonEmptyText(rule.forwardedBy)) return false;
     const blank =
-      rule.match === '' && !ignored && (rule.accountId ?? '') === '' && rule.currency === undefined && rule.forwardedBy === undefined;
+      rule.match.trim() === '' && !ignored && (rule.accountId ?? '') === '' && rule.currency === undefined && rule.forwardedBy === undefined;
     return !blank;
   });
 }

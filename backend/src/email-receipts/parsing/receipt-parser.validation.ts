@@ -1,4 +1,4 @@
-import { MAX_AUTO_FORWARDER_CHARS } from "../imap/auto-forwarder";
+import { normalizeForwarderAddress } from "../imap/auto-forwarder";
 import { UUID_REGEX } from "../../common/query-param-utils";
 import {
   isReceiptDomain,
@@ -224,8 +224,6 @@ const TRADE_ACCOUNT_RULE_KEYS: readonly string[] = [
 const TRADE_CURRENCY_MARKER_KEYS: readonly string[] = ["match", "currency"];
 /** A currency as an account rule or a marker names it: a 3-letter ISO code, upper case. */
 const CURRENCY_CODE = /^[A-Z]{3}$/;
-/** One plain address, as an account rule's `forwardedBy` holds it. */
-const FORWARDER_ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+$/;
 /** The top-level keys a profile with a `trade` section may also hold. */
 const TRADE_COMPATIBLE_KEYS: readonly string[] = [
   "version",
@@ -1142,14 +1140,8 @@ function checkForwarder(
     errors.add(path, "invalid_type");
     return null;
   }
-  const address = value.trim().toLowerCase();
-  if (
-    address.length > MAX_AUTO_FORWARDER_CHARS ||
-    !FORWARDER_ADDRESS.test(address)
-  ) {
-    errors.add(path, "invalid_email");
-    return null;
-  }
+  const address = normalizeForwarderAddress(value);
+  if (address === null) errors.add(path, "invalid_email");
   return address;
 }
 

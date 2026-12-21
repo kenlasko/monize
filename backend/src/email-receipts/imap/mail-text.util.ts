@@ -123,9 +123,16 @@ function headerDate(parsed: ParsedMail): Date | null {
 
 /** Every X-Forwarded-For header, one line each, in message order. */
 function forwardedForHeaders(parsed: ParsedMail): string[] {
+  // Unfold whitespace only. Removing controls inside an address could make
+  // malformed mail match a real account rule.
   return (parsed.headerLines ?? [])
     .filter((l) => l.key === "x-forwarded-for")
-    .map(({ line }) => singleLine(line.slice(line.indexOf(":") + 1)));
+    .map(({ line }) =>
+      line
+        .slice(line.indexOf(":") + 1)
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
 }
 
 async function bodyText(parsed: ParsedMail): Promise<string> {

@@ -983,6 +983,7 @@ describe("validating a trade profile", () => {
       { match: "C", accountId, ignore: true },
       { match: "D", ignore: false },
       { match: "E" },
+      { match: "F", accountId, forwardedBy: "dan@example..com" },
     ];
     expect(codes(input)).toEqual([
       "trade.accountRules[0].forwardedBy:invalid_email",
@@ -990,6 +991,7 @@ describe("validating a trade profile", () => {
       "trade.accountRules[2].accountId:account_with_ignore",
       "trade.accountRules[3].ignore:invalid_value",
       "trade.accountRules[4].accountId:invalid_type",
+      "trade.accountRules[5].forwardedBy:invalid_email",
     ]);
   });
 

@@ -69,7 +69,9 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
   const handleTest = async () => {
     if (receiptId === '' || definition === null) return;
     const tested = receiptId;
-    const namesForwarder = definition.trade?.accountRules?.some((rule) => Boolean(rule.forwardedBy)) ?? false;
+    // JSON edits have not passed server validation yet.
+    const rules = definition.trade?.accountRules;
+    const namesForwarder = Array.isArray(rules) && rules.some((rule) => Boolean(rule?.forwardedBy));
     setTestingId(tested);
     setFailure(null);
     setAnswer(null);

@@ -81,6 +81,11 @@ describe("autoForwarderOf", () => {
 
   it.each([
     ["no header", [], MAILBOX],
+    ["missing local part", [`@example.com ${MAILBOX}`], MAILBOX],
+    ["several @ signs", [`dan@other@example.com ${MAILBOX}`], MAILBOX],
+    ["a wrapped address", [`<dan@example.com> ${MAILBOX}`], MAILBOX],
+    ["a missing mailbox domain", ["dan@example.com me@"], "me"],
+    ["a malformed mailbox domain", ["dan@example.com me@a..b"], "me"],
     ["a header for another mailbox", ["a@example.com b@example.com"], MAILBOX],
     ["the mailbox alone", [MAILBOX], MAILBOX],
     ["a first part that is no address", [`dan ${MAILBOX}`], MAILBOX],
@@ -93,6 +98,15 @@ describe("autoForwarderOf", () => {
     ["no mailbox", [`dan@example.com ${MAILBOX}`], null],
   ])("is null for %s", (_name, headers, mailbox) => {
     expect(autoForwarderOf(headers, mailbox)).toBeNull();
+  });
+
+  it("does not repair a broken address into a different person's address", async () => {
+    const mail = await extractMailText(
+      Buffer.from(
+        `From: broker@example.com\r\nX-Forwarded-For: da\u0001n@example.com ${MAILBOX}\r\n\r\nTrade`,
+      ),
+    );
+    expect(autoForwarderOf(mail.forwardedFor, MAILBOX)).toBeNull();
   });
 
   it("reads the header, folded or not, out of a raw message", async () => {

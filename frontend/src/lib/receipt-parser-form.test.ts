@@ -794,6 +794,7 @@ describe('a trade profile with forwarders and ignore rules', () => {
     expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, ignore: true }]))).toBe(false);
     expect(formCanRepresent(withRules([{ match: 'x', ignore: false }]))).toBe(false);
     expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, forwardedBy: '' }]))).toBe(false);
+    expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, forwardedBy: '   ' }]))).toBe(false);
     expect(formCanRepresent(withRules([{ match: 'x', accountId: DAN, forwardedBy: 5 }]))).toBe(false);
     expect(formCanRepresent(withRules([{ match: 'x' }]))).toBe(false);
     expect(formCanRepresent(withRules([{ match: 'x', ignore: true, note: 'y' }]))).toBe(false);

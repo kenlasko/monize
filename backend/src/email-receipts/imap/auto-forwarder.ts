@@ -1,7 +1,20 @@
-import { normalizeOwnAddress } from "./forwarded-receipt";
+import { isEmail } from "class-validator";
 
 /** The bound of `email_receipts.auto_forwarded_by`. */
-export const MAX_AUTO_FORWARDER_CHARS = 320;
+const MAX_AUTO_FORWARDER_CHARS = 320;
+
+/** Apply the same plain-address bounds to rules and both ends of the header. */
+export function normalizeForwarderAddress(value: string): string | null {
+  const address = value.trim().toLowerCase();
+  if (
+    address.length > MAX_AUTO_FORWARDER_CHARS ||
+    /["\s]/.test(address) ||
+    !isEmail(address, { ignore_max_length: true })
+  ) {
+    return null;
+  }
+  return address;
+}
 
 /**
  * Whether `address` is the mailbox. A login that is a full address must match
@@ -10,7 +23,7 @@ export const MAX_AUTO_FORWARDER_CHARS = 320;
  * the address before the `@`.
  */
 function isMailbox(address: string, mailboxLogin: string): boolean {
-  const normalized = normalizeOwnAddress(address);
+  const normalized = normalizeForwarderAddress(address);
   if (normalized === null) return false;
   if (mailboxLogin.includes("@")) return normalized === mailboxLogin;
   return normalized.slice(0, normalized.lastIndexOf("@")) === mailboxLogin;
@@ -35,13 +48,8 @@ export function autoForwarderOf(
   const mailbox = (mailboxAddress ?? "").trim().toLowerCase();
   if (mailbox === "" || mailbox.startsWith("@")) return null;
   if (headerValues.length !== 1) return null;
-  const addresses = headerValues[0]
-    .split(/[\s,]+/)
-    .filter((part) => part !== "");
+  const addresses = headerValues[0].trim().split(/[\s,]+/, 3);
   if (addresses.length !== 2) return null;
   if (!isMailbox(addresses[1], mailbox)) return null;
-  const forwarder = normalizeOwnAddress(addresses[0]);
-  return forwarder === null || forwarder.length > MAX_AUTO_FORWARDER_CHARS
-    ? null
-    : forwarder;
+  return normalizeForwarderAddress(addresses[0]);
 }
