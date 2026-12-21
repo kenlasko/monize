@@ -86,8 +86,8 @@ const numericTransformer = {
  * an `OPTION` security only: each closes units of the position (EXERCISE
  * subtracts them, ASSIGNMENT adds them back toward zero), moves no cash and
  * realizes nothing, and is linked (`linkedTransactionId`) to a plain BUY or
- * SELL of the underlying at the strike that pays the cash and carries the
- * option's basis or credit in `basisAdjustment`.
+ * SELL of the underlying at the strike (`exerciseLeg`) that pays the cash and
+ * carries the option's basis or credit in `basisAdjustment`.
  * `docs/specs/stock-options.md` is the definition.
  */
 export enum InvestmentAction {
@@ -267,7 +267,7 @@ export class InvestmentTransaction {
   description: string | null;
 
   /**
-   * On a BUY or SELL linked to an EXERCISE or ASSIGNMENT (a stock leg): the
+   * On a stock leg (`exerciseLeg`, a BUY or SELL an exercise wrote): the
    * option's basis (long) or credit (written) relieved for those units, in
    * the row's currency, signed per `docs/specs/stock-options.md` section 6.3.
    * Added to a purchase's acquisition cost or a sale's proceeds; it moves no
@@ -286,6 +286,19 @@ export class InvestmentTransaction {
     transformer: numericTransformer,
   })
   basisAdjustment: number | null;
+
+  /**
+   * A leg an option exercise or assignment wrote beside its option leg: the
+   * BUY or SELL of the underlying linked to an EXERCISE, ASSIGNMENT or
+   * OPTION_EXERCISE, or the sell-to-cover MISC_EXPENSE linked to an
+   * OPTION_EXERCISE (`docs/specs/stock-options.md` sections 6.3 and 8). It,
+   * not the link, decides a stock leg (`isExerciseStockLeg`): an import also
+   * links a BUY or SELL to its accrued-interest INTEREST companion, whose
+   * NULL `basisAdjustment` means none. Set by the server, never by a request.
+   */
+  @ApiProperty({ required: false, example: false })
+  @Column({ type: "boolean", name: "exercise_leg", default: false })
+  exerciseLeg: boolean;
 
   // Same enum as transactions.status, never forked. A VOID investment row
   // moves no shares and no cash, and its linked cash transaction shares the

@@ -215,6 +215,7 @@ function securityCurrencyAcquisitionCost(
     // An exercise's stock leg carries the option's basis (stock-options 6.3).
     action: tx.action,
     linkedTransactionId: tx.linkedTransactionId,
+    exerciseLeg: tx.exerciseLeg,
     basisAdjustment: tx.basisAdjustment,
   });
 }

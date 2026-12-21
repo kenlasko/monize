@@ -160,7 +160,10 @@ describe('the stock row of an option exercise or assignment', () => {
     security: { symbol: 'TSTK271217C00060000', name: 'Call', currencyCode: 'CAD' } as any,
   });
   const stockLeg = (over: Partial<InvestmentTransaction> = {}) =>
-    tx({ id: 'stk1', action: 'BUY', linkedTransactionId: 'opt1', amountCurrencyCode: 'CAD', basisAdjustment: 350.65, ...over });
+    tx({
+      id: 'stk1', action: 'BUY', linkedTransactionId: 'opt1', exerciseLeg: true, amountCurrencyCode: 'CAD',
+      basisAdjustment: 350.65, ...over,
+    });
 
   const renderLeg = (leg: InvestmentTransaction, rows: InvestmentTransaction[] = [optionRow]) =>
     render(
@@ -227,7 +230,7 @@ describe('InvestmentChargePills: the rows of an employee option exercise', () =>
     linkedTransactionId: 'tx-buy',
   });
   const group = (over: Partial<InvestmentTransaction>) =>
-    tx({ linkedTransactionId: 'tx-ex', amountCurrencyCode: 'CAD', basisAdjustment: 800, ...over });
+    tx({ linkedTransactionId: 'tx-ex', exerciseLeg: true, amountCurrencyCode: 'CAD', basisAdjustment: 800, ...over });
   const renderGroupRow = (leg: InvestmentTransaction, rows: InvestmentTransaction[] = [exerciseRow]) =>
     render(
       <LinkedInvestmentRowsProvider value={new Map(rows.map((r) => [r.id, r]))}>

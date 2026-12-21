@@ -2114,8 +2114,12 @@ export class InvestmentTransactionsService {
 
     // The redo of this create feeds `afterData` into the delete's undo, so it
     // carries the stock leg in the same `linkedTransferLeg` shape as a delete,
-    // with the cash row and the lines it owns.
-    const linkedLeg: Record<string, unknown> = { ...stockLeg };
+    // with the cash row and the lines it owns. `stockLeg` was read before the
+    // option leg marked it, so the mark the redo restores is set here.
+    const linkedLeg: Record<string, unknown> = {
+      ...stockLeg,
+      exerciseLeg: true,
+    };
     if (stockLeg.transactionId) {
       const cashTx = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(Transaction).findOne({
@@ -2216,7 +2220,8 @@ export class InvestmentTransactionsService {
     await manager.update(
       InvestmentTransaction,
       { id: stock.id, userId },
-      { linkedTransactionId: saved.id },
+      // The column, not the link, marks the stock leg (spec 6.3).
+      { linkedTransactionId: saved.id, exerciseLeg: true },
     );
     await this.settleExercisePositions(
       manager,
@@ -2260,7 +2265,10 @@ export class InvestmentTransactionsService {
    */
   private async findExercisePair(
     userId: string,
-    row: Pick<InvestmentTransaction, "action" | "linkedTransactionId">,
+    row: Pick<
+      InvestmentTransaction,
+      "action" | "linkedTransactionId" | "exerciseLeg"
+    >,
   ): Promise<{
     option: InvestmentTransaction;
     stock: InvestmentTransaction;
@@ -7408,13 +7416,15 @@ export class InvestmentTransactionsService {
       );
 
       // Break the mutual link before deleting so neither row's FK points at a
-      // row that is about to disappear.
+      // row that is about to disappear; a stock leg's mark goes with its link.
       for (const leg of legsToRemove) {
         if (leg.linkedTransactionId) {
           await manager.update(InvestmentTransaction, leg.id, {
             linkedTransactionId: null,
+            exerciseLeg: false,
           });
           leg.linkedTransactionId = null;
+          leg.exerciseLeg = false;
         }
       }
 

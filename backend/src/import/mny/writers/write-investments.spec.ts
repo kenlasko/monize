@@ -519,12 +519,14 @@ describe("writeInvestments", () => {
       cashAmount: 0,
       linkedInvestmentId: optionLeg.id,
       basisAdjustment: 350.65,
+      exerciseLeg: true,
       asMoneyWrote: {
         price: 63.507,
         commission: 9.99,
         totalAmount: 6360.69,
         charges: undefined,
         basisAdjustment: undefined,
+        exerciseLeg: false,
       },
     });
 
@@ -543,6 +545,7 @@ describe("writeInvestments", () => {
       totalAmount: 6360.69,
       basisAdjustment: null,
       linkedTransactionId: null,
+      exerciseLeg: false,
     });
     expect(result.investmentTransactionsCreated).toBe(1);
     expect(linkUpdates(query)).toHaveLength(0);
@@ -669,6 +672,42 @@ describe("writeInvestments", () => {
         .flatMap(([rows]) => rows)
         .map((row: { basisAdjustment: number | null }) => row.basisAdjustment),
     ).toEqual([750, null]);
+  });
+
+  it("marks a stock leg exerciseLeg only while its partner is written beside it", async () => {
+    const { manager, investments } = doubles();
+    const partner = investment({
+      id: "33333333-3333-3333-3333-333333333333",
+      handle: 3,
+      action: InvestmentAction.EXERCISE,
+    });
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      transactions: [
+        partner,
+        investment({ exerciseLeg: true, linkedInvestmentId: partner.id }),
+        // Its partner is not in this write, so no link and no mark.
+        investment({
+          id: "22222222-2222-2222-2222-222222222222",
+          handle: 2,
+          exerciseLeg: true,
+          linkedInvestmentId: "44444444-4444-4444-4444-444444444444",
+        }),
+        // A trade linked to its accrued interest is no stock leg.
+        investment({
+          id: "55555555-5555-5555-5555-555555555555",
+          handle: 5,
+          linkedInvestmentId: partner.id,
+        }),
+      ],
+    });
+
+    expect(
+      investments.insert.mock.calls
+        .flatMap(([rows]) => rows)
+        .map((row: { exerciseLeg: boolean }) => row.exerciseLeg),
+    ).toEqual([false, true, false, false]);
   });
 
   it("labels the cash leg with the description as payee when the preference is on (#2663)", async () => {

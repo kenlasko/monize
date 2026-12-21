@@ -1540,7 +1540,12 @@ Statement           An EXERCISE (of a long call or put) or ASSIGNMENT (of a
                     cash and rate of any BUY or SELL. An EXERCISE closes at
                     most the long and an ASSIGNMENT at most the written
                     position open in that account just before it in replay
-                    order; no edit may leave either crossing zero. Neither
+                    order; no edit may leave either crossing zero. The stock
+                    leg is marked by investment_transactions.exercise_leg,
+                    set with its link and cleared with it; the column, never
+                    the link alone, decides a stock leg (an imported BUY or
+                    SELL linked to its accrued-interest INTEREST is none and
+                    keeps its cost). Neither
                     realizes: the option's basis or credit moves to the stock
                     leg (INV-OPTION-004). An edit of either leg rewrites both
                     (units, date, accounts, fees); the stock leg's security,
@@ -1566,7 +1571,10 @@ Enforcement         resolveExerciseWrite and assertExercisePairEdit
                     (assignmentCrossesZero). EMBEDDED_INVESTMENT_SPLIT_ACTIONS
                     leaves both out, UNSCHEDULABLE_ACTIONS holds both, and
                     notExerciseStockLegSql keeps the stock leg out of every
-                    transaction-derived price.
+                    transaction-derived price. isExerciseStockLeg
+                    (securities/investment-replay.util.ts),
+                    notExerciseStockLegSql and the client's
+                    isOptionStockLegRow all read exercise_leg.
 Concurrency scope   holding (the advisory lock of the option's and the
                     settlement account, taken first)
 Retry semantics     as any investment write: a repeated create closes the
@@ -1630,7 +1638,9 @@ Enforcement         syncExerciseBasisAdjustments
                     precedes a new advisory lock. acquisitionCost,
                     exerciseBasisAdjustment and exerciseProceedsAdjustment
                     (securities/investment-replay.util.ts) are the one
-                    reading. assertExercisedTermsUnchanged and
+                    reading, on a row isExerciseStockLeg names: a BUY or SELL
+                    stored with exercise_leg and still linked, so a linked
+                    row without the column reads no adjustment. assertExercisedTermsUnchanged and
                     assertExerciseStockCurrencyUnchanged (securities/
                     security-option-terms.ts) refuse the change in the
                     security update's transaction, under its row lock, and in

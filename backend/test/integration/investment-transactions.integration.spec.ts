@@ -1,6 +1,8 @@
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
+import { HoldingsService } from "@/securities/holdings.service";
+import { notExerciseStockLegSql } from "@/securities/option-exercise.util";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import {
@@ -437,6 +439,8 @@ describe("InvestmentTransactionsService funding account changes (integration)", 
       expect(Number(option.totalAmount)).toBe(0);
       expect(option.transactionId).toBeNull();
       expect(option.linkedTransactionId).not.toBeNull();
+      // The option leg is no stock leg.
+      expect(option.exerciseLeg).toBe(false);
 
       const stock = await row(option.linkedTransactionId!);
       expect(stock.action).toBe(InvestmentAction.BUY);
@@ -445,6 +449,8 @@ describe("InvestmentTransactionsService funding account changes (integration)", 
       expect(Number(stock.price)).toBe(60);
       expect(Number(stock.totalAmount)).toBe(6000);
       expect(stock.linkedTransactionId).toBe(option.id);
+      // The column, not the link, marks the stock leg (spec 6.3).
+      expect(stock.exerciseLeg).toBe(true);
       expect(Number(stock.basisAdjustment)).toBeCloseTo(350.65, 8);
 
       // The strike's cash, and nothing for the option leg.
@@ -534,6 +540,7 @@ describe("InvestmentTransactionsService funding account changes (integration)", 
       expect(Number(stock.quantity)).toBe(50);
       expect(Number(stock.totalAmount)).toBe(3000);
       expect(Number(stock.basisAdjustment)).toBeCloseTo(175.325, 8);
+      expect(stock.exerciseLeg).toBe(true);
       expect(await cashBalance()).toBeCloseTo(-350.65 - 3000, 2);
       expect((await holding(callId))?.quantity).toBe(50);
 
@@ -557,6 +564,70 @@ describe("InvestmentTransactionsService funding account changes (integration)", 
       expect(await cashBalance()).toBeCloseTo(-350.65, 2);
       expect((await holding(callId))?.quantity).toBe(100);
       expect((await holding(securityId))?.quantity ?? 0).toBe(0);
+    });
+
+    // The KMyMoney import links a BUY to its accrued-interest INTEREST
+    // companion (kmy-map-investments.ts). Such a row is no stock leg: its
+    // NULL basis_adjustment is no adjustment, its cost stays known, and its
+    // price is a quote; the exercise's leg, marked by the column, is none.
+    it("keeps the basis of a BUY linked to its accrued interest, and reads only the marked leg as a stock leg", async () => {
+      const optionLeg = await exercise();
+      const stockId = (await row(optionLeg.id)).linkedTransactionId!;
+      const bondId = (
+        await withUserContext(userId, () =>
+          module.get(SecuritiesService).create(userId, {
+            symbol: "BOND1",
+            name: "A bond",
+            securityType: "BOND" as any,
+            currencyCode: "USD",
+          } as any),
+        )
+      ).id;
+      const buy = await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: bondId,
+          action: InvestmentAction.BUY,
+          transactionDate: "2026-03-02",
+          quantity: 10,
+          price: 98,
+          commission: 5,
+        }),
+      );
+      const [interest]: Array<{ id: string }> = await dataSource.query(
+        `INSERT INTO investment_transactions
+           (user_id, account_id, security_id, action, transaction_date,
+            quantity, price, commission, total_amount, linked_transaction_id)
+         VALUES ($1, $2, $3, 'INTEREST', '2026-03-02', NULL, 12.5, 0, 12.5, $4)
+         RETURNING id`,
+        [userId, brokerageAccountId, bondId, buy.id],
+      );
+      await dataSource.query(
+        `UPDATE investment_transactions SET linked_transaction_id = $1 WHERE id = $2`,
+        [interest.id, buy.id],
+      );
+
+      await withUserContext(userId, () =>
+        module.get(HoldingsService).rebuildFromTransactions(userId),
+      );
+
+      const linkedBuy = await row(buy.id);
+      expect(linkedBuy.linkedTransactionId).toBe(interest.id);
+      expect(linkedBuy.exerciseLeg).toBe(false);
+      expect(linkedBuy.basisAdjustment).toBeNull();
+      // 10 x 98 + 5: the purchase's own cost, not an unknown option basis.
+      expect((await holding(bondId))?.averageCost).toBeCloseTo(98.5, 4);
+      expect((await holding(securityId))?.averageCost).toBeCloseTo(63.5065, 4);
+
+      const notLegs: Array<{ id: string }> = await dataSource.query(
+        `SELECT it.id FROM investment_transactions it
+          WHERE it.user_id = $1 AND it.action IN ('BUY', 'SELL')
+            AND ${notExerciseStockLegSql("it")}`,
+        [userId],
+      );
+      const ids = notLegs.map((r) => r.id);
+      expect(ids).toContain(buy.id);
+      expect(ids).not.toContain(stockId);
     });
 
     it("refuses more units than the long holds, writing nothing", async () => {

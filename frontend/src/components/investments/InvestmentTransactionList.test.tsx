@@ -218,7 +218,7 @@ describe('InvestmentTransactionList', () => {
       }),
       makeTx({
         id: 'stk1', action: 'BUY', quantity: 100, price: 60, totalAmount: -6000, linkedTransactionId: 'opt1',
-        amountCurrencyCode: 'CAD', basisAdjustment: 350.65,
+        exerciseLeg: true, amountCurrencyCode: 'CAD', basisAdjustment: 350.65,
         security: { symbol: 'TSTK', name: 'Test Stock', currencyCode: 'CAD' },
       }),
     ];

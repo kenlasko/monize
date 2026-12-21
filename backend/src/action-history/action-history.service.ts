@@ -857,6 +857,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "bond_instrument_id",
     "income_category_id",
     "basis_adjustment",
+    "exercise_leg",
     "description",
     "created_at",
     "updated_at",
@@ -2505,13 +2506,15 @@ export class ActionHistoryService {
     }
 
     // Break the mutual link before deleting so neither row's self-FK points at
-    // a row that is about to disappear.
+    // a row that is about to disappear; a stock leg's mark goes with its link.
     for (const leg of legs) {
       if (lockedLegs.get(leg.id)!.linkedTransactionId) {
         await manager.update(InvestmentTransaction, leg.id, {
           linkedTransactionId: null,
+          exerciseLeg: false,
         });
         leg.linkedTransactionId = null;
+        leg.exerciseLeg = false;
       }
     }
 
@@ -2720,8 +2723,8 @@ export class ActionHistoryService {
       await manager.query(
         `INSERT INTO investment_transactions (id, user_id, account_id, transaction_id, security_id,
         funding_account_id, action, transaction_date, quantity, price, commission, total_amount, exchange_rate, description, created_at,
-        bond_instrument_id, income_category_id, basis_adjustment)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+        bond_instrument_id, income_category_id, basis_adjustment, exercise_leg)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
        ON CONFLICT (id) DO NOTHING
        RETURNING id`,
         [
@@ -2745,6 +2748,9 @@ export class ActionHistoryService {
           // An exercise's stock leg: re-derived by the rebuild that follows
           // (SO-6), restored here so the row is whole in between.
           data.basisAdjustment ?? null,
+          // Whether the row is a stock leg (spec 6.3); its link is restored
+          // by the caller once its partner exists, as for a transfer.
+          data.exerciseLeg === true,
         ],
       ),
     );

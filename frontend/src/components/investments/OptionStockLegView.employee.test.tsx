@@ -23,7 +23,7 @@ const exerciseRow = {
 const leg = (over: Partial<InvestmentTransaction>) =>
   ({
     id: 'tx-buy', accountId: 'a1', action: 'BUY', transactionDate: '2026-12-20', quantity: 16, price: 350,
-    totalAmount: -5600, linkedTransactionId: 'tx-ex', basisAdjustment: 800, amountCurrencyCode: 'USD',
+    totalAmount: -5600, linkedTransactionId: 'tx-ex', exerciseLeg: true, basisAdjustment: 800, amountCurrencyCode: 'USD',
     priceCurrencyCode: 'USD', security: { symbol: 'ACME', name: 'Acme Corp', currencyCode: 'USD' },
     ...over,
   }) as unknown as InvestmentTransaction;

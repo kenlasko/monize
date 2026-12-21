@@ -136,16 +136,26 @@ export function optionStockLegSummary(input: {
 }
 
 /**
- * Whether a row is a leg an exercise or assignment wrote: a plain BUY or SELL
- * that points at another row, or the MISC_EXPENSE an employee option's
- * sell-to-cover withholds (spec 8). A security transfer's legs are
- * TRANSFER_IN and TRANSFER_OUT, so the pair of facts is unambiguous.
+ * Whether a row is a leg an exercise or assignment wrote: a plain BUY or SELL,
+ * or the MISC_EXPENSE an employee option's sell-to-cover withholds (spec 8),
+ * that the server marks `exerciseLeg` and that still points at its option
+ * row. The mark decides, never the link alone: an imported BUY or SELL is also
+ * linked to its accrued-interest INTEREST row, and stays an ordinary,
+ * editable trade.
  */
 export function isOptionStockLegRow(
-  tx: { action: InvestmentAction | string; linkedTransactionId?: string | null } | null | undefined,
+  tx:
+    | {
+        action: InvestmentAction | string;
+        linkedTransactionId?: string | null;
+        exerciseLeg?: boolean;
+      }
+    | null
+    | undefined,
 ): boolean {
   return (
     !!tx &&
+    tx.exerciseLeg === true &&
     (tx.action === 'BUY' || tx.action === 'SELL' || tx.action === 'MISC_EXPENSE') &&
     !!tx.linkedTransactionId
   );

@@ -182,6 +182,7 @@ function relievedBy(
         totalAmount: row.totalAmount,
         exchangeRate: row.exchangeRate,
         linkedTransactionId: row.linkedInvestmentId,
+        exerciseLeg: row.exerciseLeg === true,
         basisAdjustment: row.basisAdjustment ?? null,
         status: row.status,
         security: { currencyCode: row.securityCurrencyCode },
@@ -278,6 +279,7 @@ export function rebuildOptionExercisePairs(
       cashAccountKey: null,
       charges: undefined,
       linkedInvestmentId: close.id,
+      exerciseLeg: true,
       basisAdjustment,
       asMoneyWrote: {
         price: stock.price,
@@ -285,6 +287,7 @@ export function rebuildOptionExercisePairs(
         totalAmount: stock.totalAmount,
         charges: stock.charges,
         basisAdjustment: stock.basisAdjustment,
+        exerciseLeg: stock.exerciseLeg === true,
       },
     };
     rows = rows.map((row) =>

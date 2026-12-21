@@ -403,6 +403,7 @@ export function replayPositionBasis(
           exchangeRate: 1,
           action: tx.action,
           linkedTransactionId: tx.linkedTransactionId,
+          exerciseLeg: tx.exerciseLeg,
           basisAdjustment: tx.basisAdjustment,
         }),
       );

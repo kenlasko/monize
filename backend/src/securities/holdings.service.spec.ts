@@ -410,6 +410,7 @@ describe("HoldingsService", () => {
           price: 60,
           totalAmount: 6000,
           linkedTransactionId: "option-leg",
+          exerciseLeg: true,
           basisAdjustment: 350.65,
           transactionDate: "2025-03-21",
           createdAt: new Date("2025-03-21"),
@@ -425,6 +426,33 @@ describe("HoldingsService", () => {
 
       expect(result.quantity).toBe(100);
       expect(result.averageCost).toBeCloseTo(63.5065, 10);
+    });
+
+    it("costs a BUY linked to its accrued interest at its own price, not as a stock leg", async () => {
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          id: "tx-1",
+          action: InvestmentAction.BUY,
+          quantity: 100,
+          price: 60,
+          totalAmount: 6000,
+          linkedTransactionId: "interest-companion",
+          exerciseLeg: false,
+          basisAdjustment: null,
+          transactionDate: "2025-03-21",
+          createdAt: new Date("2025-03-21"),
+        },
+      ]);
+
+      const result = await service.getHoldingAt(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+        "sec-1",
+        "2025-04-01",
+      );
+
+      expect(result.quantity).toBe(100);
+      expect(result.averageCost).toBeCloseTo(60, 10);
     });
 
     it("keeps a cover's cost out of the long position it leaves (spec 2.1)", async () => {
@@ -2037,6 +2065,7 @@ describe("HoldingsService", () => {
                 "2025-03-21",
               ),
               linkedTransactionId: "option-leg",
+              exerciseLeg: true,
               basisAdjustment: adjustment,
             },
           ]);
@@ -2060,6 +2089,7 @@ describe("HoldingsService", () => {
           {
             ...option(InvestmentAction.BUY, 100, 60, 0, 6000, "2025-03-21"),
             linkedTransactionId: "option-leg",
+            exerciseLeg: true,
             basisAdjustment: null,
           },
         ]);
@@ -2071,6 +2101,29 @@ describe("HoldingsService", () => {
         const created = mockQrRepo.create.mock.calls[0][0];
         expect(created.quantity).toBe(100);
         expect(created.averageCost).toBe(0);
+      });
+
+      // The KMyMoney import links a BUY to its accrued-interest INTEREST
+      // companion: no exercise_leg, so its NULL adjustment is none and the
+      // purchase keeps its own cost.
+      it("keeps the cost of a BUY linked to its accrued interest, not an exercise", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          {
+            ...option(InvestmentAction.BUY, 100, 60, 0, 6000, "2025-03-21"),
+            linkedTransactionId: "interest-companion",
+            exerciseLeg: false,
+            basisAdjustment: null,
+          },
+        ]);
+
+        await service.rebuildFromTransactions(
+          "11111111-1111-1111-1111-111111111111",
+        );
+
+        const created = mockQrRepo.create.mock.calls[0][0];
+        expect(created.quantity).toBe(100);
+        expect(created.averageCost).toBeCloseTo(60, 10);
       });
 
       it.each([
@@ -2085,6 +2138,7 @@ describe("HoldingsService", () => {
             {
               ...option(InvestmentAction.SELL, 100, 50, 0, 5000, "2025-03-21"),
               linkedTransactionId: "option-leg",
+              exerciseLeg: true,
               basisAdjustment: adjustment,
             },
           ]);

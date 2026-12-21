@@ -486,7 +486,7 @@ export class EmployeeOptionsService {
    *
    * The BUY's `basis_adjustment` is the spread for an NSO, 0 for an ISO; a
    * SELL stores 0. Every leg links to the OPTION_EXERCISE row, which links to
-   * the BUY. Every refusal runs before the first write
+   * the BUY, and is marked `exerciseLeg`. Every refusal runs before the first write
    * (`resolveEmployeeExercise`, the categories, the active securities).
    */
   async exercise(
@@ -561,6 +561,7 @@ export class EmployeeOptionsService {
         { id: buy.id, userId },
         {
           linkedTransactionId: exercise.id,
+          exerciseLeg: true,
           basisAdjustment: plan.basisAdjustment,
         },
       );
@@ -587,7 +588,11 @@ export class EmployeeOptionsService {
         await m.update(
           InvestmentTransaction,
           { id: sell.id, userId },
-          { linkedTransactionId: exercise.id, basisAdjustment: 0 },
+          {
+            linkedTransactionId: exercise.id,
+            exerciseLeg: true,
+            basisAdjustment: 0,
+          },
         );
         legs.push(sell);
       }
@@ -615,7 +620,7 @@ export class EmployeeOptionsService {
         await m.update(
           InvestmentTransaction,
           { id: expense.id, userId },
-          { linkedTransactionId: exercise.id },
+          { linkedTransactionId: exercise.id, exerciseLeg: true },
         );
         legs.push(expense);
       }

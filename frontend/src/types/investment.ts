@@ -744,6 +744,14 @@ export interface InvestmentTransaction {
    * and absent is every other row or a server that predates the column.
    */
   basisAdjustment?: number | null;
+  /**
+   * A row an exercise or assignment wrote beside its option row (the stock
+   * BUY or SELL, or an employee sell to cover's withholding MISC_EXPENSE),
+   * stated by the server. It, not `linkedTransactionId`, decides a stock row
+   * (`isOptionStockLegRow`): an imported BUY or SELL is also linked to its
+   * accrued-interest companion. Absent on a server that predates the column.
+   */
+  exerciseLeg?: boolean;
   // The series (`GET /bonds/instruments` id) a share-moving row of a
   // program-linked security acts on; null when the row names none.
   bondInstrumentId?: string | null;

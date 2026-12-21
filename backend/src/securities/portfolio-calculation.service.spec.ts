@@ -580,6 +580,46 @@ describe("PortfolioCalculationService.calculateRealizedGains", () => {
     expect(result[0].basisGap).toBe("quantity_only_action");
   });
 
+  describe("a SELL linked to another row (docs/specs/stock-options.md 6.3)", () => {
+    const rows = (exerciseLeg: boolean) => [
+      makeTx({
+        id: "buy",
+        action: InvestmentAction.BUY,
+        transactionDate: "2024-01-01",
+        quantity: 10,
+        price: 40,
+        totalAmount: 400,
+      }),
+      makeTx({
+        id: "linked-sell",
+        action: InvestmentAction.SELL,
+        transactionDate: "2024-06-01",
+        quantity: 10,
+        price: 60,
+        totalAmount: 600,
+        linkedTransactionId: "partner",
+        exerciseLeg,
+        basisAdjustment: null,
+      } as never),
+    ];
+
+    it("reads an exercise's stock leg with an unknown adjustment as an unknown gain", async () => {
+      txRepo.find.mockResolvedValue(rows(true));
+      const [sale] = await service.calculateRealizedGains(userId);
+      expect(sale.realizedGain).toBeNull();
+      expect(sale.basisGap).toBe("exercise_basis_unknown");
+    });
+
+    it("keeps the gain of a sale linked to its accrued interest (KMyMoney), which is no stock leg", async () => {
+      txRepo.find.mockResolvedValue(rows(false));
+      const [sale] = await service.calculateRealizedGains(userId);
+      expect(sale.proceeds).toBe(600);
+      expect(sale.costBasis).toBe(400);
+      expect(sale.realizedGain).toBe(200);
+      expect(sale.basisGap).toBeNull();
+    });
+  });
+
   it("takes the whole sale off the quantity and marks the oversold part unknown", async () => {
     txRepo.find.mockResolvedValue([
       makeTx({
@@ -1701,6 +1741,7 @@ describe("PortfolioCalculationService.calculateCapitalGainsByMonth", () => {
         price: 60,
         totalAmount: 6000,
         linkedTransactionId: "exercise",
+        exerciseLeg: true,
         basisAdjustment: null,
       } as never),
     ]);

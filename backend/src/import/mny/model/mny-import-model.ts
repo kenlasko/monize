@@ -597,6 +597,14 @@ export interface MappedInvestmentTransaction {
    */
   readonly basisAdjustment?: number | null;
   /**
+   * `investment_transactions.exercise_leg` (`docs/specs/stock-options.md`
+   * 6.3): true on the stock leg of a rebuilt exercise or assignment and on an
+   * employee exercise's BUY and SELL, the rows whose `basisAdjustment` is
+   * read. Written only while the row's link is (`writeInvestments`). Absent:
+   * false, as on an accrued-interest companion's linked trade.
+   */
+  readonly exerciseLeg?: boolean;
+  /**
    * Money's own figures for the stock leg of a rebuilt exercise or assignment
    * (`map/option-exercise-pairs.ts`), before the rebuild moved it to the
    * strike. The writer puts them back, unlinked, when the option's rows are
@@ -605,7 +613,12 @@ export interface MappedInvestmentTransaction {
    */
   readonly asMoneyWrote?: Pick<
     MappedInvestmentTransaction,
-    "price" | "commission" | "totalAmount" | "charges" | "basisAdjustment"
+    | "price"
+    | "commission"
+    | "totalAmount"
+    | "charges"
+    | "basisAdjustment"
+    | "exerciseLeg"
   >;
   /**
    * Classification items (`CAT.hcat`) the trade's cash leg carries when this

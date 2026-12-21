@@ -4418,6 +4418,12 @@ describe("ActionHistoryService", () => {
         (c: any[]) => c[0].id ?? c[1]?.id,
       );
       expect(removed).toHaveLength(3);
+      // Each link is broken before the delete, and a stock leg's mark with it.
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        InvestmentTransaction,
+        "buy",
+        { linkedTransactionId: null, exerciseLeg: false },
+      );
     });
 
     it("undoes an employee exercise delete by re-inserting every row and relinking them", async () => {
@@ -4435,6 +4441,7 @@ describe("ActionHistoryService", () => {
           quantity: 500,
           price: 12,
           linkedTransactionId: "exo",
+          exerciseLeg: true,
           linkedGroupLegs: [
             {
               id: "exo",
@@ -4481,6 +4488,16 @@ describe("ActionHistoryService", () => {
           call[0].includes("INSERT INTO investment_transactions"),
       );
       expect(inserts).toHaveLength(3);
+      // The stock legs come back marked as such (stock-options 6.3), the
+      // exercise row and a snapshot without the field unmarked.
+      expect(
+        inserts.map((call: any[]) => [call[1][0], call[1][call[1].length - 1]]),
+      ).toEqual([
+        ["sell", true],
+        ["exo", false],
+        ["buy", false],
+      ]);
+      expect(inserts[0][0]).toContain("basis_adjustment, exercise_leg)");
       // Each row's link is set once all three exist.
       const relinks = mockQueryRunner.manager.update.mock.calls
         .filter(

@@ -144,6 +144,7 @@ describe("InvestmentTransactionsService", () => {
     transactionId: cashTransactionId,
     linkedTransactionId: null,
     basisAdjustment: null,
+    exerciseLeg: false,
     action: InvestmentAction.BUY,
     status: TransactionStatus.CLEARED,
     transactionDate: "2025-01-15",
@@ -174,6 +175,7 @@ describe("InvestmentTransactionsService", () => {
     transactionId: "cash-tx-2",
     linkedTransactionId: null,
     basisAdjustment: null,
+    exerciseLeg: false,
     action: InvestmentAction.SELL,
     status: TransactionStatus.CLEARED,
     transactionDate: "2025-02-15",
@@ -204,6 +206,7 @@ describe("InvestmentTransactionsService", () => {
     transactionId: "cash-tx-3",
     linkedTransactionId: null,
     basisAdjustment: null,
+    exerciseLeg: false,
     action: InvestmentAction.DIVIDEND,
     status: TransactionStatus.CLEARED,
     transactionDate: "2025-03-15",
@@ -2739,6 +2742,57 @@ describe("InvestmentTransactionsService", () => {
       }
     });
 
+    it("marks the stock leg exerciseLeg in the update that links it to the option leg", async () => {
+      // The column, not the link, makes a BUY or SELL a stock leg (spec
+      // 6.3): a write that linked without marking would leave the leg's
+      // basis_adjustment unread.
+      const manager = {
+        create: jest.fn((_entity: unknown, row: object) => row),
+        save: jest.fn(async (row: object) => ({ ...row, id: "option-leg" })),
+        update: jest.fn(),
+      };
+      const settle = jest
+        .spyOn(service as never, "settleExercisePositions")
+        .mockResolvedValue(undefined as never);
+      try {
+        await (
+          service as unknown as {
+            writeExerciseOptionLeg: (...args: unknown[]) => Promise<string>;
+          }
+        ).writeExerciseOptionLeg(
+          manager,
+          userId,
+          {
+            optionSecurityId: securityId,
+            underlyingSecurityId: "sec-stock",
+            settlementAccountId: accountId,
+            stockAction: InvestmentAction.BUY,
+            quantity: 100,
+            strike: 60,
+          },
+          {
+            action: InvestmentAction.EXERCISE,
+            accountId,
+            transactionDate: "2025-03-21",
+            description: null,
+            status: TransactionStatus.UNRECONCILED,
+          },
+          { accountId, id: "stock-leg" },
+        );
+        expect(manager.update).toHaveBeenCalledWith(
+          InvestmentTransaction,
+          { id: "stock-leg", userId },
+          { linkedTransactionId: "option-leg", exerciseLeg: true },
+        );
+        // The option leg itself is no stock leg.
+        expect(manager.create.mock.calls[0][1]).not.toHaveProperty(
+          "exerciseLeg",
+        );
+      } finally {
+        settle.mockRestore();
+      }
+    });
+
     it("refuses accrued interest or an income category on an exercise, before reading", async () => {
       await expect(
         service.create(userId, { ...exerciseDto, accruedInterest: 5 }),
@@ -2763,6 +2817,7 @@ describe("InvestmentTransactionsService", () => {
         action: InvestmentAction.BUY,
         price: 60,
         linkedTransactionId: "option-leg",
+        exerciseLeg: true,
       } as unknown as InvestmentTransaction;
 
       beforeEach(() => {
@@ -2887,6 +2942,7 @@ describe("InvestmentTransactionsService", () => {
       price: 4,
       transactionId: null,
       linkedTransactionId: "exo",
+      exerciseLeg: true,
     } as unknown as InvestmentTransaction;
     const sellLeg = {
       ...mockSellTransaction,
@@ -2895,6 +2951,7 @@ describe("InvestmentTransactionsService", () => {
       transactionId: null,
       fundingAccountId: cashAccountId,
       linkedTransactionId: "exo",
+      exerciseLeg: true,
     } as unknown as InvestmentTransaction;
 
     /** The group rows as `findEmployeeExerciseGroup` reads them. */
@@ -3117,12 +3174,20 @@ describe("InvestmentTransactionsService", () => {
           action: "delete",
           beforeData: expect.objectContaining({
             id: "sell-leg",
+            // The snapshot keeps the stock legs' mark for the undo.
+            exerciseLeg: true,
             linkedGroupLegs: [
               expect.objectContaining({ id: "exo" }),
-              expect.objectContaining({ id: "buy-leg" }),
+              expect.objectContaining({ id: "buy-leg", exerciseLeg: true }),
             ],
           }),
         }),
+      );
+      // The link is broken before the delete, and the mark with it.
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        InvestmentTransaction,
+        "sell-leg",
+        { linkedTransactionId: null, exerciseLeg: false },
       );
       expect(
         securitiesService.recomputeBondPricesAfterWrite,

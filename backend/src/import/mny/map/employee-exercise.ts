@@ -121,6 +121,7 @@ export function employeeExerciseRows(
     incomeCategoryHandle: null,
     charges: undefined,
     linkedInvestmentId: exercise.id,
+    exerciseLeg: true,
   });
 
   const buy = leg(ids.companionId, InvestmentAction.BUY, {

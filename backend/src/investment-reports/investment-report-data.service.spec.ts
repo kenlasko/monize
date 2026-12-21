@@ -2391,6 +2391,7 @@ describe("InvestmentReportDataService", () => {
       quantity: number,
       price: number,
       basisAdjustment: number | null,
+      exerciseLeg = true,
     ) =>
       makeTx({
         action,
@@ -2399,6 +2400,7 @@ describe("InvestmentReportDataService", () => {
         price,
         totalAmount: quantity * price,
         linkedTransactionId: "option-leg",
+        exerciseLeg,
         basisAdjustment,
       });
     // After the as-of date: the replayed state, not the holdings table,
@@ -2482,6 +2484,29 @@ describe("InvestmentReportDataService", () => {
         later(),
       ]);
       expect(sold.realizedGains).toBeNull();
+    });
+
+    // The KMyMoney import links a trade to its accrued-interest INTEREST
+    // companion: no exercise_leg, so its NULL adjustment is none.
+    it("keeps the cost and the gain of a trade linked to its accrued interest, not an exercise", async () => {
+      const bought = await compute(stock, [
+        leg(InvestmentAction.BUY, 100, 60, null, false),
+        later(),
+      ]);
+      expect(bought.costBasis).toBeCloseTo(6000, 4);
+
+      const sold = await compute(stock, [
+        makeTx({
+          action: InvestmentAction.BUY,
+          transactionDate: "2024-01-10",
+          quantity: 200,
+          price: 40,
+          totalAmount: 8000,
+        }),
+        leg(InvestmentAction.SELL, 100, 60, null, false),
+        later(),
+      ]);
+      expect(sold.realizedGains).toBeCloseTo(2000, 4);
     });
 
     it.each([

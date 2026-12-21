@@ -5,11 +5,14 @@ import {
   applyReturnOfCapital,
   baseInvestmentAction,
   CASH_INCOME_ACTIONS,
+  exerciseBasisAdjustment,
+  exerciseProceedsAdjustment,
   FUNDING_ACCOUNT_ACTIONS,
   incomeKind,
   investmentIncomeAmount,
   INVESTED_FLOW_KIND_BY_BASE_ACTION,
   investedFlowKind,
+  isExerciseStockLeg,
   isPricedShareAddition,
   isUnknownCostShareMovement,
   MARKET_PRICED_TRADE_ACTIONS,
@@ -450,6 +453,57 @@ describe("acquisitionCost", () => {
  * invested part, and a new action is a failing test here rather than a silent
  * zero in a capital flow (`docs/specs/portfolio-period-result.md` section 10.2).
  */
+describe("isExerciseStockLeg and exerciseBasisAdjustment", () => {
+  const leg = {
+    action: InvestmentAction.BUY,
+    linkedTransactionId: "option-leg",
+    exerciseLeg: true,
+    basisAdjustment: null,
+  };
+
+  it("names a BUY or SELL stored with exercise_leg and still linked", () => {
+    expect(isExerciseStockLeg(leg)).toBe(true);
+    expect(isExerciseStockLeg({ ...leg, action: InvestmentAction.SELL })).toBe(
+      true,
+    );
+    // The withholding of a sell to cover is part of the exercise, but no leg
+    // whose basis is read.
+    expect(
+      isExerciseStockLeg({ ...leg, action: InvestmentAction.MISC_EXPENSE }),
+    ).toBe(false);
+    expect(isExerciseStockLeg({ ...leg, linkedTransactionId: null })).toBe(
+      false,
+    );
+  });
+
+  it("never names a row by its link alone: a trade linked to its accrued interest is none", () => {
+    // KMyMoney's import links a BUY or SELL to its INTEREST companion.
+    const kmy = { ...leg, exerciseLeg: false };
+    expect(isExerciseStockLeg(kmy)).toBe(false);
+    expect(isExerciseStockLeg({ ...kmy, exerciseLeg: undefined })).toBe(false);
+    expect(exerciseBasisAdjustment(kmy)).toBe(0);
+    expect(
+      exerciseProceedsAdjustment({ ...kmy, action: InvestmentAction.SELL }),
+    ).toBe(0);
+    expect(
+      acquisitionCost({
+        ...kmy,
+        quantity: 10,
+        price: 100,
+        commission: 9.99,
+        totalAmount: 1009.99,
+      }),
+    ).toBeCloseTo(1009.99, 10);
+  });
+
+  it("reads a stock leg's NULL adjustment as unknown", () => {
+    expect(exerciseBasisAdjustment(leg)).toBeNull();
+    expect(
+      acquisitionCost({ ...leg, quantity: 10, price: 100, totalAmount: 1000 }),
+    ).toBeNull();
+  });
+});
+
 describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
   it("classifies every InvestmentAction member", () => {
     const unclassified = Object.values(InvestmentAction).filter(

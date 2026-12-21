@@ -548,6 +548,9 @@ export const RULES: Record<string, TableRules> = {
     // An exercise stock leg's share of the option's basis or credit: money
     // derived from the option rows' totals, so it scales with them.
     basis_adjustment: scale,
+    // Whether the row is an option exercise's stock leg: a flag of what the
+    // row is, which re-identifies nobody and decides how its basis is read.
+    exercise_leg: keep,
     created_at: keep,
     updated_at: keep,
   },

@@ -80,13 +80,23 @@ describe('exercise and assignment (docs/specs/stock-options.md, 6.3)', () => {
     ).toBeNull();
   });
 
-  it('knows the stock row of an exercise by its link, not by a transfer', () => {
-    expect(isOptionStockLegRow({ action: 'BUY', linkedTransactionId: 'x' })).toBe(true);
-    expect(isOptionStockLegRow({ action: 'SELL', linkedTransactionId: 'x' })).toBe(true);
-    expect(isOptionStockLegRow({ action: 'BUY', linkedTransactionId: null })).toBe(false);
-    expect(isOptionStockLegRow({ action: 'TRANSFER_IN', linkedTransactionId: 'x' })).toBe(false);
+  it('knows the stock row of an exercise by the server mark and its link, not by a transfer', () => {
+    const leg = { linkedTransactionId: 'x', exerciseLeg: true };
+    expect(isOptionStockLegRow({ ...leg, action: 'BUY' })).toBe(true);
+    expect(isOptionStockLegRow({ ...leg, action: 'SELL' })).toBe(true);
+    expect(isOptionStockLegRow({ ...leg, action: 'BUY', linkedTransactionId: null })).toBe(false);
+    expect(isOptionStockLegRow({ ...leg, action: 'TRANSFER_IN' })).toBe(false);
     // The withholding an employee sell to cover writes beside its stock rows.
-    expect(isOptionStockLegRow({ action: 'MISC_EXPENSE', linkedTransactionId: 'x' })).toBe(true);
-    expect(isOptionStockLegRow({ action: 'MISC_EXPENSE', linkedTransactionId: null })).toBe(false);
+    expect(isOptionStockLegRow({ ...leg, action: 'MISC_EXPENSE' })).toBe(true);
+    expect(isOptionStockLegRow({ ...leg, action: 'MISC_EXPENSE', linkedTransactionId: null })).toBe(false);
+  });
+
+  it('never reads a linked trade as a stock row without the server mark', () => {
+    // KMyMoney's import links a BUY or SELL to its accrued-interest INTEREST
+    // row: no exerciseLeg, so it stays an ordinary, editable trade.
+    expect(isOptionStockLegRow({ action: 'BUY', linkedTransactionId: 'interest' })).toBe(false);
+    expect(
+      isOptionStockLegRow({ action: 'SELL', linkedTransactionId: 'interest', exerciseLeg: false }),
+    ).toBe(false);
   });
 });

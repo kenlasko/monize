@@ -437,6 +437,7 @@ describe("replayPositionBasis", () => {
         commission,
         exchangeRate: 1,
         linkedTransactionId: link ? "leg" : null,
+        exerciseLeg: link !== null,
         basisAdjustment: link ? link.basisAdjustment : null,
       }) as unknown as InvestmentTransaction;
     const replay = (rows: InvestmentTransaction[]) =>
@@ -606,6 +607,38 @@ describe("replayPositionBasis", () => {
         basisAdjustment: 350.65,
       });
       expect(replay([buy]).steps.get(buy)?.cashFlow).toBeUndefined();
+    });
+
+    it("keeps the cost and proceeds of a BUY or SELL linked to its accrued interest, not an exercise", () => {
+      // The KMyMoney and Money imports link a trade to its INTEREST
+      // companion: exercise_leg is false and basis_adjustment NULL, which
+      // reads as no adjustment, never as an unknown option basis.
+      const interestLinked = (r: InvestmentTransaction) =>
+        ({
+          ...r,
+          linkedTransactionId: "interest-companion",
+          exerciseLeg: false,
+          basisAdjustment: null,
+        }) as unknown as InvestmentTransaction;
+      const buy = interestLinked(
+        row("stk1", InvestmentAction.BUY, 100, 60, 9.99, 6009.99),
+      );
+      const bought = replay([buy]);
+      expect(bought.steps.get(buy)?.acquired).toBeCloseTo(6009.99, 10);
+      expect(bought.positions.get("acc1:stk1")?.basisGap).toBeNull();
+      expect(bought.positions.get("acc1:stk1")?.costBasis).toBeCloseTo(
+        6009.99,
+        10,
+      );
+
+      const held = row("stk2", InvestmentAction.BUY, 100, 40, 0, 4000);
+      const sell = interestLinked(
+        row("stk2", InvestmentAction.SELL, 100, 60, 0, 6000),
+      );
+      const disposal = replay([held, sell]).steps.get(sell)?.disposal;
+      expect(disposal?.gap).toBeNull();
+      expect(disposal?.proceeds).toBe(6000);
+      expect(disposal?.realizedGain).toBe(2000);
     });
 
     it("keeps a known-nothing adjustment of 0 known", () => {

@@ -158,7 +158,7 @@ imported as follows (`backend/src/import/mny/model/mny-actions.ts`):
 | --- | --- | --- |
 | SO-1 | An option trade moves cash, shares and basis exactly as its base action | `baseInvestmentAction` and a `SHORT_OPENING_ACTIONS` set read by every fold in place of `=== SHORT_SELL` |
 | SO-2 | Expiry closes the whole position at zero: a long realizes minus its basis, a written one realizes its credit | the `EXPIRATION` branch of the four folds |
-| SO-3 | Exercise and assignment realize nothing on the option; the premium moves to the stock leg | `basis_adjustment` on the linked stock row, read by `acquisitionCost` and the proceeds side of every fold |
+| SO-3 | Exercise and assignment realize nothing on the option; the premium moves to the stock leg | `basis_adjustment` on the linked stock row marked `exercise_leg`, read by `acquisitionCost` and the proceeds side of every fold |
 | SO-4 | An employee option moves no cash, no shares and no value into any total | `EMPLOYEE_OPTION` securities are not in `SHARE_MOVING_ACTIONS`' reach (the four `OPTION_*` actions stay out of it) and are excluded from valuation by type |
 | SO-5 | Nothing closes or expires a position without a person | no cron writes an option row; the expired flag is read-only |
 | SO-6 | A stock leg's `basis_adjustment` always equals what its option leg relieved | recomputed in the same transaction as any write to the option security's rows dated on or before the exercise |
@@ -214,8 +214,8 @@ not `OPTION`; the four `OPTION_*` actions on one that is not
 ### 6.3 `investment_transactions.basis_adjustment`
 
 NUMERIC(24,8), nullable, in the row's currency. Set only on a stock leg
-linked (`linked_transaction_id`) to an `EXERCISE`, `ASSIGNMENT` or
-`OPTION_EXERCISE` row. On an acquiring leg it is added to the acquisition
+(`exercise_leg`, below) linked (`linked_transaction_id`) to an `EXERCISE`,
+`ASSIGNMENT` or `OPTION_EXERCISE` row, and read only on a row so marked. On an acquiring leg it is added to the acquisition
 cost; on a disposing leg it is added to the proceeds. It moves no cash: the
 leg's `total_amount` is still the cash at the strike.
 
@@ -228,9 +228,19 @@ leg's `total_amount` is still the cash at the strike.
 | `OPTION_EXERCISE` of an NSO grant | `BUY` at strike | + spread |
 | `OPTION_EXERCISE` of an ISO grant | `BUY` at strike | none |
 
-A stock leg's action is the plain `BUY` or `SELL`; the link and the
-adjustment are what mark it. The two legs are written, edited and deleted
-together, as a security transfer's are.
+A stock leg's action is the plain `BUY` or `SELL`; what marks it is the
+column `investment_transactions.exercise_leg` (BOOLEAN NOT NULL DEFAULT
+false), set by every writer of a leg beside its link, never the link alone.
+The KMyMoney and Money imports also link a `BUY` or `SELL` to its accrued
+interest `INTEREST` companion; such a row is no stock leg, its NULL
+`basis_adjustment` means no adjustment and its cost stays known. The column
+is also set on the `MISC_EXPENSE` an employee sell to cover withholds
+(section 8), which is no stock leg for the basis (it is neither a `BUY` nor
+a `SELL`) but is part of the exercise. A delete that breaks a leg's link
+clears the column with it; migration
+`20261221063754_investment_exercise_leg.sql` backfilled it from each linked
+partner's action. The two legs are written, edited and deleted together, as
+a security transfer's are.
 
 As built (phase 3, INV-OPTION-004), for `EXERCISE` and `ASSIGNMENT`:
 
@@ -265,7 +275,10 @@ As built (phase 3, INV-OPTION-004), for `EXERCISE` and `ASSIGNMENT`:
   relieved nothing it knows of (a fully known zero basis) hands over 0.
 - **One reading.** `acquisitionCost`, `exerciseBasisAdjustment` and
   `exerciseProceedsAdjustment` (`backend/src/securities/investment-replay.util.ts`)
-  read it; a stock leg is a `BUY` or `SELL` with a `linked_transaction_id`.
+  read it; a stock leg is a `BUY` or `SELL` stored with `exercise_leg` and
+  still linked (`isExerciseStockLeg`). `notExerciseStockLegSql` reads the
+  same column in SQL, and the client's `isOptionStockLegRow` the same field
+  (`exerciseLeg`) of the API row.
   The period capital-gains flows count only the cash (the adjustment is not
   money that crossed the account).
 
@@ -401,7 +414,8 @@ assistant, MCP and bulk entry reach them through the same service methods.
   in the settlement account at the strike. The option leg is written in the
   same transaction: its action, the units, the strike as `price`,
   `commission` 0, `total_amount` 0, rate 1, no cash row, no funding account,
-  linked both ways. Both positions are then rebuilt, the option's exercises
+  linked both ways, the stock leg marked `exercise_leg` in the same update
+  as its link. Both positions are then rebuilt, the option's exercises
   handing their stock legs what they relieved first (section 6.3), and the
   option position is held to the oversell check. The response is the option
   leg.
@@ -429,8 +443,8 @@ assistant, MCP and bulk entry reach them through the same service methods.
   date). A written call assigned with no stock held is refused by the stock
   leg's own check (no stock short is opened).
 - **Prices.** The stock leg trades at a contract term, not the market's
-  price: `notExerciseStockLegSql` keeps it out of every transaction-derived
-  price read.
+  price: `notExerciseStockLegSql` (the `exercise_leg` column) keeps it out
+  of every transaction-derived price read.
 - **Splits and schedules.** Refused in a split and on a schedule
   (`UNSCHEDULABLE_ACTIONS`).
 
@@ -483,7 +497,8 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   ordinary `InvestmentTransactionsService.create` (cash row, charge lines,
   rate, oversell check) joining this transaction. The `OPTION_EXERCISE` row
   is written beside them: the units, the strike as price, total 0, no cash,
-  linked to the `BUY`. Every leg links to it; the `BUY` stores the spread
+  linked to the `BUY`. Every leg links to it and is stored with
+  `exercise_leg`; the `BUY` stores the spread
   (NSO, rounded to 8 places) or 0 (ISO) as `basis_adjustment`, a `SELL`
   stores 0. The fee is on the `BUY` for a hold and on the `SELL` otherwise.
   The withholding is a `MISC_EXPENSE` whose one `TAX` line carries the
@@ -494,7 +509,8 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   oversell check runs before the commit.
 - **After the commit.** The accounts are recalculated, a `SELL`'s price
   becomes a transaction-derived close (the `BUY` at the strike does not:
-  `notExerciseStockLegSql` excludes a `BUY` linked to an `OPTION_EXERCISE`),
+  `notExerciseStockLegSql` excludes a `BUY` stored with `exercise_leg`, and
+  keeps a `SELL` linked to an `OPTION_EXERCISE`),
   and one history entry is recorded on the `OPTION_EXERCISE` row whose undo
   removes every row and whose redo restores them with their cash rows and
   lines (`linkedGroupLegs`).

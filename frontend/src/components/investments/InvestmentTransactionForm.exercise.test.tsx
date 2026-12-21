@@ -104,7 +104,7 @@ function row(overrides: Partial<InvestmentTransaction>): InvestmentTransaction {
 const stockRow = row({
   id: 'tx-stk', accountId: 'a2', securityId: 'sec-stk', security: stock as any, action: 'BUY', price: 60,
   quantity: 100, totalAmount: -6000, fundingAccountId: 'c1', commission: 1.3, linkedTransactionId: 'tx-opt',
-  basisAdjustment: 350.65,
+  exerciseLeg: true, basisAdjustment: 350.65,
 });
 
 function typeOptions(): string[] {
@@ -317,6 +317,18 @@ describe('investment transaction form: exercise and assignment', () => {
     expect(screen.getByRole('button', { name: 'Edit the exercise' }).className).toContain('focus-visible:ring-2');
     fireEvent.click(screen.getByRole('button', { name: 'Edit the exercise' }));
     await waitFor(() => expect(onEditLinked).toHaveBeenCalledWith(optionRow));
+  });
+
+  it('opens a BUY linked to its accrued interest, which the server does not mark, as an editable trade', async () => {
+    // KMyMoney's import links a trade to its INTEREST row; only the server's
+    // exerciseLeg makes a linked row an exercise's stock row.
+    const interestLinked = { ...stockRow, linkedTransactionId: 'tx-interest', exerciseLeg: false, basisAdjustment: null };
+    await act(async () => {
+      render(<InvestmentTransactionForm accounts={accounts} allAccounts={allAccounts} transaction={interestLinked} />);
+    });
+    expect(screen.queryByTestId('option-stock-leg-view')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Update Transaction' })).toBeInTheDocument();
+    expect(getSelectByLabel('Transaction Type')).toHaveValue('BUY');
   });
 
   it('says a basis adjustment is unknown when the server could not work it out', async () => {

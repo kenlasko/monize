@@ -107,21 +107,25 @@ export function exerciseAdjustmentFor(
  * Whether the investment row aliased `alias` is not the stock leg of an
  * exercise or assignment, as a SQL predicate. That leg trades at the strike,
  * a contract term and not the market's price on its date, so it never stands
- * in for a quote (`MARKET_PRICED_TRADE_ACTIONS` readers). The BUY of an
- * employee option exercise (linked to an `OPTION_EXERCISE`) is the same; the
- * SELL of a same-day sale or sell to cover trades at the market and stays a
- * quote (`docs/specs/stock-options.md` section 8). Binds no parameters;
- * `alias` is a literal table alias from the caller's SQL.
+ * in for a quote (`MARKET_PRICED_TRADE_ACTIONS` readers). A stock leg is what
+ * `isExerciseStockLeg` says: a BUY or SELL stored with `exercise_leg` and
+ * still linked, the column deciding and never the link alone (an imported
+ * BUY linked to its accrued-interest INTEREST is a quote). The BUY of an
+ * employee option exercise is a stock leg too; the SELL of a same-day sale or
+ * sell to cover (linked to an `OPTION_EXERCISE`) trades at the market and
+ * stays a quote (`docs/specs/stock-options.md` section 8). Binds no
+ * parameters; `alias` is a literal table alias from the caller's SQL.
  */
 export function notExerciseStockLegSql(alias: string): string {
   if (!/^[a-z_][a-z0-9_]*$/.test(alias)) {
     throw new Error(`Invalid SQL alias: ${alias}`);
   }
   // includes VOID: what a row is does not depend on its partner's status.
-  return `NOT EXISTS (
-      SELECT 1 FROM investment_transactions exo_leg
-       WHERE exo_leg.id = ${alias}.linked_transaction_id
-         AND (exo_leg.action IN ('EXERCISE', 'ASSIGNMENT')
-              OR (exo_leg.action = 'OPTION_EXERCISE'
-                  AND ${alias}.action = 'BUY')))`;
+  return `NOT (${alias}.exercise_leg
+      AND ${alias}.linked_transaction_id IS NOT NULL
+      AND ${alias}.action IN ('BUY', 'SELL')
+      AND NOT (${alias}.action = 'SELL' AND EXISTS (
+            SELECT 1 FROM investment_transactions exo_leg
+             WHERE exo_leg.id = ${alias}.linked_transaction_id
+               AND exo_leg.action = 'OPTION_EXERCISE')))`;
 }

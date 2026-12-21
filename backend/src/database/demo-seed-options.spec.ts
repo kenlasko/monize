@@ -382,6 +382,11 @@ describe("seedDemoOptions", () => {
     expect(calls("SET linked_transaction_id")).toEqual([
       [exerciseId, buyId, "user-1"],
     ]);
+    // ...and marked as the exercise's stock leg in the same statement: the
+    // column, not the link, makes it one (stock-options 6.3).
+    expect(calls("linked_transaction_id = $1, exercise_leg = true")).toEqual([
+      [exerciseId, buyId, "user-1"],
+    ]);
     // The two legs share a status, and the cash row pays strike and fee.
     expect(exercise[8]).toBe(buy[11]);
     expect(writeCashLeg).toHaveBeenCalledWith(

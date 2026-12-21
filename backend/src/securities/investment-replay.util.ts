@@ -610,19 +610,24 @@ export function isExerciseOrAssignment(
 
 /**
  * Whether a row is the stock leg of an option exercise: a plain BUY or SELL
- * linked (`linkedTransactionId`) to another row. Only a transfer's legs (the
- * TRANSFER_* actions), a redemption's interest companion (REDEEM and
- * INTEREST), a traded option's exercise or assignment leg and an employee
- * option exercise's BUY and SELL (linked to its OPTION_EXERCISE) carry a
- * link, so the action and the link alone say it, and a fold reading one
- * security's rows needs no second read across to the option. Both kinds are
- * meant: each stores its `basis_adjustment` and is no market quote.
+ * stored with `exerciseLeg` (`docs/specs/stock-options.md` section 6.3) and
+ * still linked (`linkedTransactionId`) to its option leg. The column decides,
+ * never the link alone: the KMyMoney and Money imports also link a BUY or SELL
+ * to its accrued-interest INTEREST companion, and such a row's NULL
+ * `basisAdjustment` means no adjustment, not an unknown option basis. Both
+ * kinds are meant, a traded option's EXERCISE or ASSIGNMENT leg and an
+ * employee option exercise's BUY and SELL (linked to its OPTION_EXERCISE):
+ * each stores its `basis_adjustment`. A fold reading one security's rows
+ * needs no second read across to the option. `notExerciseStockLegSql` reads
+ * the same column.
  */
 export function isExerciseStockLeg(tx: {
   action?: InvestmentAction | string | null;
   linkedTransactionId?: string | null;
+  exerciseLeg?: boolean | null;
 }): boolean {
   return (
+    tx.exerciseLeg === true &&
     !!tx.linkedTransactionId &&
     (tx.action === InvestmentAction.BUY || tx.action === InvestmentAction.SELL)
   );
@@ -638,6 +643,7 @@ export function isExerciseStockLeg(tx: {
 export function exerciseBasisAdjustment(tx: {
   action?: InvestmentAction | string | null;
   linkedTransactionId?: string | null;
+  exerciseLeg?: boolean | null;
   basisAdjustment?: number | string | null;
 }): number | null {
   if (!isExerciseStockLeg(tx)) return 0;
@@ -817,13 +823,14 @@ export function acquisitionCost(tx: {
   commission?: number | string | null;
   exchangeRate?: number | string | null;
   /**
-   * With `linkedTransactionId` and `basisAdjustment`: a BUY that is an
-   * option exercise's stock leg adds the option basis it carries
+   * With `linkedTransactionId`, `exerciseLeg` and `basisAdjustment`: a BUY
+   * that is an option exercise's stock leg adds the option basis it carries
    * (`exerciseBasisAdjustment`), and is unknown when that basis is. A caller
    * that leaves them out reads no adjustment.
    */
   action?: InvestmentAction | string | null;
   linkedTransactionId?: string | null;
+  exerciseLeg?: boolean | null;
   basisAdjustment?: number | string | null;
   /**
    * The row's executed total, when the caller reads a stored row. It is what
@@ -877,6 +884,7 @@ export function acquisitionCost(tx: {
 export function exerciseProceedsAdjustment(tx: {
   action?: InvestmentAction | string | null;
   linkedTransactionId?: string | null;
+  exerciseLeg?: boolean | null;
   basisAdjustment?: number | string | null;
 }): number | null {
   return tx.action === InvestmentAction.SELL ? exerciseBasisAdjustment(tx) : 0;

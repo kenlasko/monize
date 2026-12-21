@@ -35,6 +35,7 @@ const leg = (over: Partial<InvestmentTransaction>): InvestmentTransaction =>
     totalAmount: -6000,
     status: TransactionStatus.UNRECONCILED,
     linkedTransactionId: 'opt1',
+    exerciseLeg: true,
     ...over,
   }) as InvestmentTransaction;
 

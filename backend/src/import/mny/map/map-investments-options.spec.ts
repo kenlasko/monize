@@ -452,16 +452,20 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
       );
       expect(exercise?.linkedInvestmentId).toBe(leg?.id);
       expect(leg?.linkedInvestmentId).toBe(exercise?.id);
-      // The premium paid, carried into the stock's cost.
+      // The premium paid, carried into the stock's cost, on a row marked as
+      // the stock leg (the column, not the link, decides: spec 6.3).
       expect(leg?.basisAdjustment).toBe(350.65);
+      expect(leg?.exerciseLeg).toBe(true);
+      expect(exercise?.exerciseLeg).toBeUndefined();
       // Money's own purchase, for the writer to fall back to when the
-      // option's rows are refused at write time.
+      // option's rows are refused at write time: unlinked, so unmarked.
       expect(leg?.asMoneyWrote).toEqual({
         price: 63.507,
         commission: 0,
         totalAmount: 6350.7,
         charges: undefined,
         basisAdjustment: undefined,
+        exerciseLeg: false,
       });
       expect(
         result.warnings.map((warning) => [
@@ -650,6 +654,9 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
         exercise.id,
       ]);
       expect([buy.basisAdjustment, sell.basisAdjustment]).toEqual([750, 0]);
+      expect([exercise.exerciseLeg, buy.exerciseLeg, sell.exerciseLeg]).toEqual(
+        [undefined, true, true],
+      );
       expect([buy.sourceHandle, sell.sourceHandle]).toEqual([1, 1]);
       // The purchase replays ahead of the sale it funds.
       expect(buy.id < sell.id).toBe(true);

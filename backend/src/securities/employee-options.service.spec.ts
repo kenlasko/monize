@@ -429,7 +429,11 @@ describe("EmployeeOptionsService", () => {
       expect(h.manager.update).toHaveBeenCalledWith(
         expect.anything(),
         { id: "leg-1", userId: USER },
-        { linkedTransactionId: "row-1", basisAdjustment: 8000 },
+        {
+          linkedTransactionId: "row-1",
+          exerciseLeg: true,
+          basisAdjustment: 8000,
+        },
       );
       expect(
         h.holdingsService.validateNoNegativeHoldingsHistory,
@@ -486,12 +490,12 @@ describe("EmployeeOptionsService", () => {
       expect(h.manager.update).toHaveBeenCalledWith(
         expect.anything(),
         { id: "leg-2", userId: USER },
-        { linkedTransactionId: "row-1", basisAdjustment: 0 },
+        { linkedTransactionId: "row-1", exerciseLeg: true, basisAdjustment: 0 },
       );
       expect(h.manager.update).toHaveBeenCalledWith(
         expect.anything(),
         { id: "leg-3", userId: USER },
-        { linkedTransactionId: "row-1" },
+        { linkedTransactionId: "row-1", exerciseLeg: true },
       );
       expect(
         h.securityPriceService.upsertTransactionPrice,

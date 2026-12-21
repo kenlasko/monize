@@ -103,6 +103,7 @@ function acquiredBasis(
       // An exercise's stock leg carries the option's basis (spec 6.3).
       action: tx.action,
       linkedTransactionId: tx.linkedTransactionId,
+      exerciseLeg: tx.exerciseLeg,
       basisAdjustment: tx.basisAdjustment,
     })
   );

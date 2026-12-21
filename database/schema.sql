@@ -2085,8 +2085,12 @@ CREATE TABLE investment_transactions (
     income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL, -- the Income category a distribution's gross is reported under (docs/specs/investment-charges.md)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    basis_adjustment NUMERIC(24, 8) -- on a BUY/SELL linked to an EXERCISE or ASSIGNMENT: the option basis or credit it carries into the cost or proceeds, NULL there meaning unknown; on an employee exercise's BUY the NSO spread (docs/specs/stock-options.md 6.3)
+    basis_adjustment NUMERIC(24, 8), -- on a stock leg (exercise_leg): the option basis or credit it carries into the cost or proceeds, NULL there meaning unknown; on an employee exercise's BUY the NSO spread (docs/specs/stock-options.md 6.3)
+    exercise_leg BOOLEAN NOT NULL DEFAULT false -- a leg an option exercise or assignment wrote; decides a stock leg, never the link alone
 );
+
+COMMENT ON COLUMN investment_transactions.exercise_leg IS
+  'A leg an option exercise or assignment wrote: the BUY or SELL of the underlying linked to an EXERCISE, ASSIGNMENT or OPTION_EXERCISE, or the sell-to-cover MISC_EXPENSE linked to an OPTION_EXERCISE. The only source of truth for a stock leg (docs/specs/stock-options.md 6.3).';
 
 CREATE INDEX idx_investment_transactions_user ON investment_transactions(user_id);
 CREATE INDEX idx_investment_transactions_income_category ON investment_transactions(income_category_id) WHERE income_category_id IS NOT NULL;

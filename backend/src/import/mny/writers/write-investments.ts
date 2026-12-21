@@ -708,6 +708,12 @@ export async function writeInvestments(
         // An exercise's stock leg or an employee exercise's leg (spec 6.3);
         // the holdings rebuild re-derives a traded exercise's from the option.
         basisAdjustment: transaction.basisAdjustment ?? null,
+        // The mark travels with the link the back-patch pass writes: a leg
+        // whose partner is not written is no stock leg.
+        exerciseLeg:
+          transaction.exerciseLeg === true &&
+          transaction.linkedInvestmentId !== null &&
+          insertedIds.has(transaction.linkedInvestmentId),
       });
     }
 

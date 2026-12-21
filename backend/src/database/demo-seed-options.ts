@@ -156,9 +156,9 @@ async function seedTradedCall(
  * security (contract size 1, no price updates of its own), the Grant row with
  * the strike as its price, one Vest row per tranche (future ones included),
  * and an exercise and hold: the Exercise (Employee Option) row on the grant
- * linked both ways to a BUY of the shares at the strike, whose cash row pays
- * the strike and the commission and whose `basis_adjustment` is the NSO
- * spread. No holding for the grant (SO-4); the shares bought are counted in
+ * linked both ways to a BUY of the shares at the strike (`exercise_leg`),
+ * whose cash row pays the strike and the commission and whose
+ * `basis_adjustment` is the NSO spread. No holding for the grant (SO-4); the shares bought are counted in
  * the stock's own holding (`demoOptionSharesAcquired`).
  */
 async function seedEmployeeGrant(
@@ -306,7 +306,8 @@ async function seedEmployeeGrant(
     status,
   );
   await manager.query(
-    `UPDATE investment_transactions SET linked_transaction_id = $1
+    `UPDATE investment_transactions
+        SET linked_transaction_id = $1, exercise_leg = true
       WHERE id = $2 AND user_id = $3`,
     [exerciseId, buy.id, userId],
   );

@@ -71,18 +71,25 @@ describe("option exercise (docs/specs/stock-options.md section 6.3)", () => {
   });
 
   describe("notExerciseStockLegSql", () => {
-    it("names the alias and the two option actions, binding nothing", () => {
+    it("decides by the exercise_leg column, binding nothing", () => {
       const sql = notExerciseStockLegSql("it2");
-      expect(sql).toContain("it2.linked_transaction_id");
-      expect(sql).toContain("'EXERCISE', 'ASSIGNMENT'");
+      expect(sql).toContain("it2.exercise_leg");
+      expect(sql).toContain("it2.linked_transaction_id IS NOT NULL");
+      expect(sql).toContain("it2.action IN ('BUY', 'SELL')");
       expect(sql).not.toContain("$");
+    });
+
+    it("never reads a linked partner's EXERCISE or ASSIGNMENT as the mark", () => {
+      // A BUY linked to an accrued-interest INTEREST is a quote: only the
+      // column says a row is a stock leg, never what its partner is.
+      const sql = notExerciseStockLegSql("it");
+      expect(sql).not.toContain("'EXERCISE', 'ASSIGNMENT'");
     });
 
     it("keeps an employee exercise's BUY at the strike out, and its SELL in", () => {
       const sql = notExerciseStockLegSql("it");
-      expect(sql).toContain(
-        "exo_leg.action = 'OPTION_EXERCISE'\n                  AND it.action = 'BUY'",
-      );
+      expect(sql).toContain("NOT (it.action = 'SELL' AND EXISTS (");
+      expect(sql).toContain("exo_leg.action = 'OPTION_EXERCISE'");
     });
 
     it("refuses an alias that is not a bare identifier", () => {
