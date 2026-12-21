@@ -122,13 +122,21 @@ export function resolveQuickAddPayee(
 
 /**
  * A payee nothing typed decided, suggested from the category's recent rows
- * (#3192): `84.37 groceries` names no payee, so the payee the reader last
+ * (#3192): `44.55 groceries` names no payee, so the payee the reader last
  * used for Groceries is the guess (`inferred`), and the category's other
  * recent payees, most recent first, lead the alternatives the payee chip
- * floats to the top. Only an unresolved payee (no payee read, no leftover
- * name, nothing pinned or cleared) is suggested; any other resolution, and
- * a category with no recent payee the reader still has active, is returned
- * as it came.
+ * floats to the top.
+ *
+ * - Only an unresolved payee (no payee read, no leftover name, nothing pinned
+ *   or cleared) is suggested; any other resolution, and a category with no
+ *   recent payee the reader still has active, is returned as it came.
+ * - A typed word that also names a payee (a collision the reading set aside
+ *   for the category) is the reader's own word: it is not replaced by a guess.
+ *   The value stays none, and the category's recent payees follow it in the
+ *   alternatives.
+ * - A guessed payee fills only the payee: `payee` stays null, so its history
+ *   does not move the account or the kind, which stay what they were with no
+ *   payee (the register's account, or the last one used).
  */
 export function suggestPayeeFromCategory(
   resolution: QuickAddPayeeResolution,
@@ -140,16 +148,24 @@ export function suggestPayeeFromCategory(
   }
   const recent = recentPayeeIds
     .map((id) => payees.get(id))
-    .filter((p): p is QuickAddCandidatePayee => p !== undefined);
-  const top = recent[0];
-  if (!top) return resolution;
-  const alternatives = withoutIds(
-    [...recent.slice(1).map(payeeRef), ...resolution.field.alternatives],
-    [top.id],
-  );
+    .filter((p): p is QuickAddCandidatePayee => p !== undefined)
+    .map(payeeRef);
+  if (recent.length === 0) return resolution;
+  const collisions = resolution.field.alternatives;
+  if (collisions.length > 0) {
+    return {
+      ...resolution,
+      field: field<QuickAddPayeeRef>(
+        null,
+        "none",
+        withoutIds([...collisions, ...recent], []),
+      ),
+    };
+  }
+  const [top, ...others] = recent;
   return {
-    field: field(payeeRef(top), "inferred", alternatives),
-    payee: top,
+    field: field(top, "inferred", others),
+    payee: null,
     memo: resolution.memo,
   };
 }

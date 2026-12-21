@@ -20,6 +20,8 @@ import {
   EMPLOYER,
   LOBLAWS,
   QuickAddUsageTable,
+  SAV,
+  TODAY,
   USER,
   buildQuickAddService,
   candidates,
@@ -76,26 +78,72 @@ describe("QuickAddInterpretService: the payee from the category", () => {
       expect.anything(),
       USER,
       "c-groc",
+      TODAY,
     );
   });
 
-  it("fills the account from the suggested payee's own history", async () => {
+  it("leaves the account and kind to what they were with no payee", async () => {
     loaders.loadCategoryPayeeHistory.mockResolvedValue([LOBLAWS.id]);
+    // Loblaws' own rows, were they read, would say Chequing and deposits.
     loaders.loadPayeeHistory.mockResolvedValue({
-      recent: [{ accountId: CHQ, amount: -10 }],
+      recent: [
+        { accountId: CHQ, amount: 10 },
+        { accountId: CHQ, amount: 10 },
+      ],
       categoryIds: [],
     });
 
-    const result = await service.interpret(USER, dto("44.55 groceries"));
+    const result = await service.interpret(
+      USER,
+      dto("44.55 groceries", { contextAccountId: SAV }),
+    );
 
-    expect(loaders.loadPayeeHistory).toHaveBeenCalledWith(
+    expect(result.payee.value?.id).toBe(LOBLAWS.id);
+    expect(loaders.loadPayeeHistory).not.toHaveBeenCalled();
+    expect(result.account).toMatchObject({
+      value: { id: SAV },
+      source: "default",
+    });
+    expect(result.kind).toMatchObject({ value: "payment", source: "default" });
+  });
+
+  it("reads only rows dated on or before the reader's today", async () => {
+    await service.interpret(USER, dto("44.55 groceries"));
+
+    expect(loaders.loadCategoryPayeeHistory).toHaveBeenCalledWith(
       expect.anything(),
       USER,
-      LOBLAWS.id,
+      "c-groc",
+      TODAY,
     );
-    expect(result.account).toMatchObject({
-      value: { id: CHQ },
-      source: "inferred",
+  });
+
+  it("keeps a typed word that also names a payee ahead of the guess", async () => {
+    const base = candidates();
+    loaders.loadQuickAddCandidates.mockResolvedValue(
+      candidates({
+        payees: [
+          ...base.payees,
+          { id: "p-groc", name: "Groc", defaultCategoryId: null, aliases: [] },
+        ],
+        categories: base.categories.map((c) =>
+          c.id === "c-groc" ? { ...c, abbreviation: "groc" } : c,
+        ),
+      }),
+    );
+    loaders.loadCategoryPayeeHistory.mockResolvedValue([LOBLAWS.id, "p-groc"]);
+
+    const result = await service.interpret(USER, dto("44.55 groc"));
+
+    expect(result.category.value?.id).toBe("c-groc");
+    expect(result.payee).toEqual({
+      value: null,
+      source: "none",
+      ambiguous: false,
+      alternatives: [
+        { id: "p-groc", name: "Groc" },
+        { id: LOBLAWS.id, name: "Loblaws" },
+      ],
     });
   });
 
@@ -126,6 +174,7 @@ describe("QuickAddInterpretService: the payee from the category", () => {
       expect.anything(),
       USER,
       "c-food",
+      TODAY,
     );
     expect(result.payee).toMatchObject({
       value: { id: LOBLAWS.id },
@@ -158,6 +207,7 @@ describe("QuickAddInterpretService: the payee from the category", () => {
       expect.anything(),
       USER,
       "c-home-groc",
+      TODAY,
     );
   });
 
@@ -185,7 +235,10 @@ describe("QuickAddInterpretService: the payee from the category", () => {
       "a cleared category",
       dto("44.55 groceries", { pins: { clear: ["category"] } }),
     ],
-    ["a transfer", dto("500 chequing to savings")],
+    [
+      "a transfer",
+      dto("500 chequing to savings", { pins: { categoryId: "c-food" } }),
+    ],
   ])("reads no category history beside %s", async (_label, request) => {
     loaders.loadCategoryPayeeHistory.mockResolvedValue([EMPLOYER.id]);
 

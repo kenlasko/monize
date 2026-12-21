@@ -393,11 +393,9 @@ describe("loadCategoryPayeeHistory", () => {
       { id: "t5", payeeId: "p3" },
     ]);
 
-    await expect(loadCategoryPayeeHistory(s.m, USER, "c1")).resolves.toEqual([
-      "p2",
-      "p1",
-      "p3",
-    ]);
+    await expect(
+      loadCategoryPayeeHistory(s.m, USER, "c1", "2026-11-20"),
+    ).resolves.toEqual(["p2", "p1", "p3"]);
 
     const [options] = s.transactions.find.mock.calls[0];
     expect(options.take).toBe(CATEGORY_PAYEE_HISTORY_ROWS);
@@ -415,6 +413,9 @@ describe("loadCategoryPayeeHistory", () => {
     const status = options.where.status as FindOperator<string>;
     expect(status.type).toBe("not");
     expect(status.value).toBe(TransactionStatus.VOID);
+    const date = options.where.transactionDate as FindOperator<string>;
+    expect(date.type).toBe("lessThanOrEqual");
+    expect(date.value).toBe("2026-11-20");
     const payee = options.where.payeeId as FindOperator<unknown>;
     expect(payee.type).toBe("not");
     expect((payee.child as FindOperator<unknown>).type).toBe("isNull");

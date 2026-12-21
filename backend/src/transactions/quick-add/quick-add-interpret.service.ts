@@ -123,7 +123,7 @@ export class QuickAddInterpretService {
       const payee = suggestFrom
         ? suggestPayeeFromCategory(
             resolved,
-            await loadCategoryPayeeHistory(m, userId, suggestFrom),
+            await loadCategoryPayeeHistory(m, userId, suggestFrom, dto.today),
             payeesById,
           )
         : resolved;

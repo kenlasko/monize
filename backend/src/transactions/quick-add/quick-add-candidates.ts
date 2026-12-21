@@ -9,7 +9,7 @@ import {
   categoryTypeOf,
   isTransferCategory,
 } from "../../categories/category-type.util";
-import { EntityManager, In, IsNull, Not } from "typeorm";
+import { EntityManager, In, IsNull, LessThanOrEqual, Not } from "typeorm";
 import {
   Account,
   AccountSubType,
@@ -272,18 +272,22 @@ export async function loadPayeeHistory(
 
 /**
  * The payees of the category's latest non-void, unsplit, non-transfer rows
- * (at most {@link CATEGORY_PAYEE_HISTORY_ROWS} of them), each once, the most
- * recently used first. A row with no linked payee is not counted.
+ * dated on or before `today` (at most {@link CATEGORY_PAYEE_HISTORY_ROWS} of
+ * them), each once, the most recently used first. A row with no linked payee
+ * is not counted, and a row dated ahead (a bill entered early) is not a use
+ * yet.
  */
 export async function loadCategoryPayeeHistory(
   m: EntityManager,
   userId: string,
   categoryId: string,
+  today: string,
 ): Promise<string[]> {
   const rows = await m.getRepository(Transaction).find({
     where: {
       userId,
       categoryId,
+      transactionDate: LessThanOrEqual(today),
       isTransfer: false,
       isSplit: false,
       payeeId: Not(IsNull()),
