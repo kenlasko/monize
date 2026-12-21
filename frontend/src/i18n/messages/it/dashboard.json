@@ -573,8 +573,8 @@
       "title": "Intestazione della dashboard",
       "description": "Le cifre iniziali e il grafico sotto il saluto: il tuo patrimonio netto, il tuo portafoglio oppure Auto per alternare i due ogni minuto.",
       "show": "Mostra l’intestazione della dashboard",
-      "maskHeadline": "Nascondi la cifra principale finché non la tocco",
-      "maskHeadlineScope": "Vale solo per questo browser, così un telefono può nasconderla mentre un computer la mostra.",
+      "maskHeadline": "Nascondi le cifre all’inizio di ogni visita",
+      "maskHeadlineScope": "Il patrimonio netto e il valore del portafoglio si aprono nascosti ogni volta, anche se l’ultima volta li hai mostrati. L’occhio accanto a una cifra la nasconde o la mostra in qualsiasi momento. Vale solo per questo browser, così un telefono può nasconderle mentre un computer le mostra.",
       "range": "Grafico",
       "set": "Mostra",
       "sets": {

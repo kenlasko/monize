@@ -573,8 +573,8 @@
       "title": "Nagłówek pulpitu",
       "description": "Pierwsze liczby i wykres pod powitaniem: Twoja wartość netto, Twój portfel lub Auto, które co minutę przełącza je między sobą.",
       "show": "Pokaż nagłówek pulpitu",
-      "maskHeadline": "Ukrywaj główną kwotę, dopóki jej nie dotknę",
-      "maskHeadlineScope": "Dotyczy tylko tej przeglądarki, więc telefon może ją ukrywać, a komputer pokazywać.",
+      "maskHeadline": "Ukrywaj kwoty na początku każdej wizyty",
+      "maskHeadlineScope": "Wartość netto i wartość portfela otwierają się za każdym razem ukryte, nawet jeśli ostatnio je pokazano. Oko obok kwoty ukrywa ją lub pokazuje w dowolnej chwili. Dotyczy tylko tej przeglądarki, więc telefon może je ukrywać, a komputer pokazywać.",
       "range": "Wykres",
       "set": "Pokaż",
       "sets": {

@@ -573,8 +573,8 @@
       "title": "Cabecera del panel",
       "description": "Las cifras iniciales y el gráfico bajo el saludo: tu patrimonio neto, tu cartera o Auto para alternar entre ambos cada minuto.",
       "show": "Mostrar la cabecera del panel",
-      "maskHeadline": "Ocultar la cifra principal hasta que la toque",
-      "maskHeadlineScope": "Solo se aplica a este navegador, así que un teléfono puede ocultarla mientras un ordenador la muestra.",
+      "maskHeadline": "Ocultar las cifras al inicio de cada visita",
+      "maskHeadlineScope": "El patrimonio neto y el valor de la cartera se abren ocultos cada vez, aunque los hayas mostrado la última vez. El ojo junto a una cifra la oculta o la muestra en cualquier momento. Se aplica solo a este navegador, así que un teléfono puede ocultarlas mientras un ordenador las muestra.",
       "range": "Gráfico",
       "set": "Mostrar",
       "sets": {

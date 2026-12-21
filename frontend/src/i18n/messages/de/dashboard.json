@@ -573,8 +573,8 @@
       "title": "Dashboard-Kopfbereich",
       "description": "Die Eröffnungszahlen und das Diagramm unter der Begrüßung: Ihr Nettovermögen, Ihr Portfolio oder Auto, um jede Minute zwischen beiden zu wechseln.",
       "show": "Dashboard-Kopfbereich anzeigen",
-      "maskHeadline": "Hauptbetrag ausblenden, bis ich darauf tippe",
-      "maskHeadlineScope": "Gilt nur für diesen Browser, sodass ein Telefon ihn ausblenden kann, während ein Computer ihn anzeigt.",
+      "maskHeadline": "Beträge zu Beginn jedes Besuchs ausblenden",
+      "maskHeadlineScope": "Nettovermögen und Portfoliowert sind bei jedem Öffnen ausgeblendet, auch wenn du sie zuletzt angezeigt hast. Das Auge neben einem Betrag blendet ihn jederzeit aus oder ein. Gilt nur für diesen Browser, sodass ein Telefon sie ausblenden kann, während ein Computer sie anzeigt.",
       "range": "Diagramm",
       "set": "Anzeigen",
       "sets": {
