@@ -652,7 +652,7 @@
     "button": "[XX-Test-XX]",
     "failed": "[XX-The test failed-XX]",
     "forwardedBy": "[XX-Automatically forwarded by {address}.-XX]",
-    "noForwarder": "[XX-No automatic forwarder was found on this email, so a rule that names a forwarder cannot match it. Check the address in \"Forwarded by\" against the sender shown in the email's X-Forwarded-For header.-XX]",
+    "noForwarder": "[XX-No automatic forwarder was found on this email, so a rule with a \"Forwarded by\" address cannot match it. Possible causes: the email was stored before this feature, it was forwarded by hand, it was forwarded through more than one person, or its header spells the mailbox address differently.-XX]",
     "matchHeading": "[XX-Transaction match-XX]",
     "matched": "[XX-Would link the transaction of {date} for {amount} ({payee}), found by {how}.-XX]",
     "matchKinds": {

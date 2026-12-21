@@ -374,6 +374,21 @@ describe("email receipts: accounts chosen by who forwarded the email (integratio
       });
     });
 
+    it("an email with two X-Forwarded-For headers chooses no account and records no forwarder", async () => {
+      // Each hop added its own header; the second one alone would name Dan.
+      const twice = Buffer.concat([
+        Buffer.from(`X-Forwarded-For: ${SANDI} ${DAN}\r\n`),
+        email(buy("RRSP"), DAN),
+      ]);
+      await poll(twice);
+      const { emails, proposals } = await state();
+      expect(proposals).toEqual([]);
+      expect(emails[0]).toMatchObject({
+        ...NO_ACCOUNT,
+        auto_forwarded_by: null,
+      });
+    });
+
     it("example 6: a trade keeps the day the email prints", async () => {
       await poll(email(buy("RRSP", "December 8, 2026 12:04 EST"), DAN));
       expect((await state()).proposals).toEqual([

@@ -58,7 +58,7 @@ describe("autoForwarderOf", () => {
     ).toBeNull();
   });
 
-  it("stops at a several-person header and does not read a later one", () => {
+  it("names no one when a several-person header comes with another", () => {
     expect(
       autoForwarderOf(
         [
@@ -70,13 +70,13 @@ describe("autoForwarderOf", () => {
     ).toBeNull();
   });
 
-  it("passes over a header for another mailbox and uses the one for this", () => {
+  it("names no one when the email carries more than one header", () => {
     expect(
       autoForwarderOf(
         ["x@example.com other@example.com", `dan@example.com ${MAILBOX}`],
         MAILBOX,
       ),
-    ).toBe("dan@example.com");
+    ).toBeNull();
   });
 
   it.each([
@@ -89,7 +89,7 @@ describe("autoForwarderOf", () => {
       [`${"a".repeat(320)}@example.com ${MAILBOX}`],
       MAILBOX,
     ],
-    ["a mailbox login that is no address", ["dan@example.com me"], "me"],
+    ["a header whose last part is no address", ["dan@example.com me"], "me"],
     ["no mailbox", [`dan@example.com ${MAILBOX}`], null],
   ])("is null for %s", (_name, headers, mailbox) => {
     expect(autoForwarderOf(headers, mailbox)).toBeNull();

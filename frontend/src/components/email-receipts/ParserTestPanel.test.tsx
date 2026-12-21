@@ -42,6 +42,11 @@ function Harness({ initial = '', ...props }: Partial<PanelProps> & { initial?: s
   );
 }
 
+const FORWARDER_DEFINITION = {
+  version: 2,
+  trade: { accountRules: [{ match: 'RRSP', forwardedBy: 'sandi@example.com', accountId: 'a-1' }] },
+} as unknown as PanelProps['definition'];
+
 async function renderPanel(props: Partial<PanelProps> & { initial?: string } = {}) {
   await act(async () => {
     render(<Harness {...props} />);
@@ -336,10 +341,26 @@ describe('ParserTestPanel', () => {
       candidateCount: 0,
       transaction: null,
     });
-    await renderPanel();
+    await renderPanel({ definition: FORWARDER_DEFINITION });
     await choose('r-1');
     await runTest();
     expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it('says nothing about a missing forwarder when no rule names one', async () => {
+    api.test.mockResolvedValue({
+      trade: { parsed: PARSED_TRADE, autoForwardedBy: null },
+      parsed: PARSED_RECEIPT,
+      outcome: 'read',
+      match: { kind: 'unmatched', considered: 0, attempts: [] },
+      candidateCount: 0,
+      transaction: null,
+    });
+    await renderPanel();
+    await choose('r-1');
+    await runTest();
+    expect(api.test).toHaveBeenCalled();
+    expect(screen.queryByText(/No automatic forwarder was found/)).not.toBeInTheDocument();
   });
 
   it('names the account a trade would book to, the currency with its source and the marker that named it', async () => {
