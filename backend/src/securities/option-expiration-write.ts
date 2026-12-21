@@ -55,7 +55,9 @@ export interface ExpirationWrite {
   readonly quantity: number;
 }
 
-function stated(value: number | string | null | undefined): number | null {
+export function stated(
+  value: number | string | null | undefined,
+): number | null {
   if (value === undefined || value === null || value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : NaN;
@@ -156,7 +158,7 @@ export async function resolveExpirationWrite(
 }
 
 /** `units` in the person's own number format, with the decimals it carries. */
-async function formatUnits(
+export async function formatUnits(
   manager: EntityManager,
   userId: string,
   units: number,

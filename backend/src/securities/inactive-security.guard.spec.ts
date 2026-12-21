@@ -94,7 +94,8 @@ const ENFORCEMENT_SITES: {
     file: "../action-history/action-history.service.ts",
     fn: "  private async undoInvestmentDelete(",
     why: "undo of a delete reinserts the rows",
-    beforeWrite: "INSERT INTO transactions",
+    // The cash row's INSERT lives in reinsertInvestmentCash, called here.
+    beforeWrite: "this.reinsertInvestmentCash(",
   },
   {
     file: "../import/import-investment-processor.service.ts",

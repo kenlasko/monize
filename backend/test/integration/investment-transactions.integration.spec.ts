@@ -343,4 +343,210 @@ describe("InvestmentTransactionsService funding account changes (integration)", 
       expect((await optionRows()).some((r) => r.id === sale.id)).toBe(true);
     });
   });
+
+  // INV-OPTION-003 (SO-3) and INV-OPTION-004 (SO-6),
+  // docs/specs/stock-options.md section 6.3 and table C.
+  describe("an option's exercise and assignment", () => {
+    let callId: string;
+    let openId: string;
+
+    const createOption = async (
+      symbol: string,
+      optionRight: "CALL" | "PUT",
+      strikePrice: number,
+    ) => {
+      const securitiesService = module.get(SecuritiesService);
+      const option = await withUserContext(userId, () =>
+        securitiesService.create(userId, {
+          symbol,
+          name: `${symbol} option`,
+          securityType: "OPTION" as any,
+          currencyCode: "USD",
+          expirationDate: "2026-06-19",
+          underlyingSecurityId: securityId,
+          optionRight,
+          strikePrice,
+          contractSize: 100,
+        } as any),
+      );
+      return option.id;
+    };
+
+    beforeEach(async () => {
+      callId = await createOption("AAPL260619C00060000", "CALL", 60);
+      const open = await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: callId,
+          action: InvestmentAction.BUY_TO_OPEN,
+          transactionDate: "2026-02-02",
+          quantity: 100,
+          price: 3.5,
+          commission: 0.65,
+        }),
+      );
+      openId = open.id;
+    });
+
+    const cashBalance = async () =>
+      Number(
+        (
+          await dataSource.manager.findOneOrFail(Account, {
+            where: { id: linkedCashAccountId },
+          })
+        ).currentBalance,
+      );
+    const row = (id: string) =>
+      dataSource.manager.findOneOrFail(InvestmentTransaction, {
+        where: { id },
+      });
+    const holding = async (sid: string) => {
+      const rows: Array<{ quantity: string; average_cost: string }> =
+        await dataSource.query(
+          `SELECT quantity, average_cost FROM holdings WHERE account_id = $1 AND security_id = $2`,
+          [brokerageAccountId, sid],
+        );
+      return rows[0]
+        ? {
+            quantity: Number(rows[0].quantity),
+            averageCost: Number(rows[0].average_cost),
+          }
+        : null;
+    };
+    const exercise = (quantity = 100) =>
+      withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: callId,
+          action: InvestmentAction.EXERCISE,
+          transactionDate: "2026-03-20",
+          quantity,
+        }),
+      );
+
+    it("writes a linked BUY of the underlying at the strike carrying the call's basis (table C)", async () => {
+      const before = await cashBalance();
+      expect(before).toBeCloseTo(-350.65, 2);
+
+      const optionLeg = await exercise();
+
+      const option = await row(optionLeg.id);
+      expect(option.action).toBe(InvestmentAction.EXERCISE);
+      expect(Number(option.quantity)).toBe(100);
+      expect(Number(option.price)).toBe(60);
+      expect(Number(option.totalAmount)).toBe(0);
+      expect(option.transactionId).toBeNull();
+      expect(option.linkedTransactionId).not.toBeNull();
+
+      const stock = await row(option.linkedTransactionId!);
+      expect(stock.action).toBe(InvestmentAction.BUY);
+      expect(stock.securityId).toBe(securityId);
+      expect(Number(stock.quantity)).toBe(100);
+      expect(Number(stock.price)).toBe(60);
+      expect(Number(stock.totalAmount)).toBe(6000);
+      expect(stock.linkedTransactionId).toBe(option.id);
+      expect(Number(stock.basisAdjustment)).toBeCloseTo(350.65, 8);
+
+      // The strike's cash, and nothing for the option leg.
+      expect(await cashBalance()).toBeCloseTo(before - 6000, 2);
+      expect((await holding(callId))?.quantity ?? 0).toBe(0);
+      const shares = await holding(securityId);
+      expect(shares?.quantity).toBe(100);
+      expect(shares?.averageCost).toBeCloseTo(63.5065, 4);
+    });
+
+    it("re-derives the stock leg's adjustment and the stock's basis when the opening trade's price changes (SO-6)", async () => {
+      const optionLeg = await exercise();
+      const stockId = (await row(optionLeg.id)).linkedTransactionId!;
+
+      await withUserContext(userId, () =>
+        service.update(userId, openId, { price: 4 }),
+      );
+
+      expect(Number((await row(stockId)).basisAdjustment)).toBeCloseTo(
+        400.65,
+        8,
+      );
+      expect((await holding(securityId))?.averageCost).toBeCloseTo(64.0065, 4);
+    });
+
+    it("rewrites both legs when either leg's units change", async () => {
+      const optionLeg = await exercise();
+      const stockId = (await row(optionLeg.id)).linkedTransactionId!;
+
+      await withUserContext(userId, () =>
+        service.update(userId, stockId, { quantity: 50 }),
+      );
+
+      expect(Number((await row(optionLeg.id)).quantity)).toBe(50);
+      const stock = await row(stockId);
+      expect(Number(stock.quantity)).toBe(50);
+      expect(Number(stock.totalAmount)).toBe(3000);
+      expect(Number(stock.basisAdjustment)).toBeCloseTo(175.325, 8);
+      expect(await cashBalance()).toBeCloseTo(-350.65 - 3000, 2);
+      expect((await holding(callId))?.quantity).toBe(50);
+
+      await expect(
+        withUserContext(userId, () =>
+          service.update(userId, stockId, { price: 61 }),
+        ),
+      ).rejects.toThrow(/at its strike/);
+    });
+
+    it("deletes both legs and the stock leg's cash when either is deleted", async () => {
+      const optionLeg = await exercise();
+      const stockId = (await row(optionLeg.id)).linkedTransactionId!;
+
+      await withUserContext(userId, () => service.remove(userId, stockId));
+
+      const left = await dataSource.manager.find(InvestmentTransaction, {
+        where: { userId },
+      });
+      expect(left.map((r) => r.id)).toEqual([openId]);
+      expect(await cashBalance()).toBeCloseTo(-350.65, 2);
+      expect((await holding(callId))?.quantity).toBe(100);
+      expect((await holding(securityId))?.quantity ?? 0).toBe(0);
+    });
+
+    it("refuses more units than the long holds, writing nothing", async () => {
+      await expect(exercise(150)).rejects.toThrow(/at most the 100 units/);
+      const rows = await dataSource.manager.find(InvestmentTransaction, {
+        where: { userId },
+      });
+      expect(rows.map((r) => r.id)).toEqual([openId]);
+      expect(await cashBalance()).toBeCloseTo(-350.65, 2);
+    });
+
+    it("buys the stock less the credit when a written put is assigned (table B)", async () => {
+      const putId = await createOption("AAPL260619P00050000", "PUT", 50);
+      await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: putId,
+          action: InvestmentAction.SELL_TO_OPEN,
+          transactionDate: "2026-02-02",
+          quantity: 100,
+          price: 2,
+          commission: 0.65,
+        }),
+      );
+
+      const optionLeg = await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: brokerageAccountId,
+          securityId: putId,
+          action: InvestmentAction.ASSIGNMENT,
+          transactionDate: "2026-03-20",
+          quantity: 100,
+        }),
+      );
+
+      const stock = await row((await row(optionLeg.id)).linkedTransactionId!);
+      expect(stock.action).toBe(InvestmentAction.BUY);
+      expect(Number(stock.totalAmount)).toBe(5000);
+      expect(Number(stock.basisAdjustment)).toBeCloseTo(-199.35, 8);
+      expect((await holding(putId))?.quantity ?? 0).toBe(0);
+      expect((await holding(securityId))?.averageCost).toBeCloseTo(48.0065, 4);
+    });
+  });
 });

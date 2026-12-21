@@ -176,6 +176,8 @@ export const INVESTMENT_ACTIONS = [
   "SELL_TO_OPEN",
   "BUY_TO_CLOSE",
   "EXPIRATION",
+  "EXERCISE",
+  "ASSIGNMENT",
 ] as const;
 
 const investmentActionSchema = z.preprocess(
@@ -613,6 +615,7 @@ const manageInvestmentItemSchema = z
   .object({
     accountName: z.string().min(1).max(100).optional(),
     fundingAccountName: z.string().min(1).max(100).optional(),
+    settlementAccountName: z.string().min(1).max(100).optional(),
     security: z.string().min(1).max(100).optional(),
     action: investmentActionSchema.optional(),
     date: isoDateSchema.optional(),

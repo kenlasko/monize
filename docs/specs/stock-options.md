@@ -164,6 +164,32 @@ A stock leg's action is the plain `BUY` or `SELL`; the link and the
 adjustment are what mark it. The two legs are written, edited and deleted
 together, as a security transfer's are.
 
+As built (phase 3, INV-OPTION-004), for `EXERCISE` and `ASSIGNMENT`:
+
+- **Derived, not entered.** `syncExerciseBasisAdjustments`
+  (`backend/src/securities/option-exercise-basis.ts`) replays the option
+  position's non-VOID rows in `INVESTMENT_REPLAY_ORDER` through
+  `replayPositionBasis`, in the option's own currency, and writes each stock
+  leg's adjustment (rounded to 8 places) only when it differs. The three
+  holdings rebuilds call it first, so every write that rebuilds an option
+  position (form, bulk, assistant, MCP, import, delete, status change, undo)
+  re-derives it in its own transaction, and the changed stock positions join
+  the rebuild (SO-6).
+- **NULL means unknown, 0 means nothing.** NULL is stored when the relieved
+  basis or credit is unknown (an unpriced opening, a position the row closes
+  more of than it held) or the stock is priced in another currency than the
+  option. A stock leg whose adjustment is NULL has an unknown cost (an
+  acquiring leg) or unknown proceeds (a disposing leg) in every fold: the
+  replay's gap is `exercise_basis_unknown`, the as-of and report folds mark
+  the basis or the realized gain unknown. The stored holdings figure keeps an
+  unknown cost out, as it does an unpriced purchase's. An option leg that
+  relieved nothing it knows of (a fully known zero basis) hands over 0.
+- **One reading.** `acquisitionCost`, `exerciseBasisAdjustment` and
+  `exerciseProceedsAdjustment` (`backend/src/securities/investment-replay.util.ts`)
+  read it; a stock leg is a `BUY` or `SELL` with a `linked_transaction_id`.
+  The period capital-gains flows count only the cash (the adjustment is not
+  money that crossed the account).
+
 ### 6.4 Employee option summary
 
 `GET /securities/employee-options?asOf=` returns, per `EMPLOYEE_OPTION`
@@ -238,6 +264,70 @@ same service methods.
 - **Flows.** It is no invested-capital flow (`investedFlowKind` is `none`) and
   no income: the value that disappears is a loss inside the period's result,
   not a withdrawal.
+
+### 7.2 `EXERCISE` and `ASSIGNMENT`, as built
+
+The write rules live in `resolveExerciseWrite` and `assertExercisePairEdit`
+(`backend/src/securities/option-exercise-write.ts`); `create` routes either
+action to `createExercise`, `update` routes an edit of either leg to
+`updateExercise`, and both previews go through the same resolution. The AI
+assistant, MCP and bulk entry reach them through the same service methods.
+
+- **Request.** `{ action, accountId, securityId, transactionDate, quantity,
+  commission?, charges?, fundingAccountId?, exchangeRate?, description?,
+  status?, settlementAccountId? }`. `quantity` is units (contracts times the
+  contract size). `settlementAccountId` is the investment account the stock
+  trade lands in, the option's account when absent; any other action that
+  names one is refused. The assistant and MCP take it by name,
+  `settlementAccountName`. `price` may be omitted or the strike; another is
+  refused. A stated `totalAmount` must be the stock trade's (units times
+  strike, plus or minus the fees); another is refused. Accrued interest, an
+  income category and a bond series are refused.
+- **Refusals, all before the first write.** A security that is not `OPTION`;
+  an option missing its underlying, call or put, or a positive strike; an
+  underlying that is itself an option; a settlement or option account that is
+  not one of the person's investment accounts holding securities; no units;
+  an `EXERCISE` with no long open, an `ASSIGNMENT` with no written position
+  open, or more units than that position as of the date in that account. The
+  resolution is read again inside the transaction, under the holdings lock of
+  both accounts, and a change since the request was planned is refused (409).
+- **Two rows.** The stock leg is written by the ordinary `BUY` / `SELL` path
+  (cash row, charge lines, rate, holdings, oversell check) on the underlying
+  in the settlement account at the strike. The option leg is written in the
+  same transaction: its action, the units, the strike as `price`,
+  `commission` 0, `total_amount` 0, rate 1, no cash row, no funding account,
+  linked both ways. Both positions are then rebuilt, the option's exercises
+  handing their stock legs what they relieved first (section 6.3), and the
+  option position is held to the oversell check. The response is the option
+  leg.
+- **Edits.** Either leg rewrites both: the units, the date, the accounts
+  (`accountId` of the edited leg, and `settlementAccountId` for the stock leg
+  when editing the option leg), the description and status move on both;
+  commission, charges, funding account and rate are the stock leg's. The
+  action, the security and the price of either leg are refused if changed. An
+  option leg whose stock leg is gone is refused (409); delete and re-record
+  it. An edit of a pair has no single-row undo. The assistant's edit card of
+  a pair is built from, and commits through, the option leg.
+- **Deletes and status.** Deleting either leg deletes both and the stock
+  leg's cash row; the undo restores both legs, the cash row and the charge
+  lines. A VOID crossing on either leg crosses both.
+- **Folds.** `applyActionToQuantity`: `EXERCISE` subtracts, `ASSIGNMENT`
+  adds. The basis effect is `exercisePosition`
+  (`backend/src/securities/option-exercise.util.ts`) in the replay, the
+  holdings rebuild, the as-of position and the investment report: an
+  `EXERCISE` relieves the long's basis in proportion, an `ASSIGNMENT` the
+  written position's credit, and neither realizes. No cash, no
+  invested-capital flow, no income on the option leg.
+- **Oversell check.** `validateNoNegativeHoldingsHistory`: an `EXERCISE`
+  never takes a long below zero and an `ASSIGNMENT` never takes a written
+  position above zero (`assignmentCrossesZero`, naming the security and the
+  date). A written call assigned with no stock held is refused by the stock
+  leg's own check (no stock short is opened).
+- **Prices.** The stock leg trades at a contract term, not the market's
+  price: `notExerciseStockLegSql` keeps it out of every transaction-derived
+  price read.
+- **Splits and schedules.** Refused in a split and on a schedule
+  (`UNSCHEDULABLE_ACTIONS`).
 
 ## 8. Employee options: the three exercises
 
@@ -344,9 +434,11 @@ cash -5,600 + 5,990 - 240 = +150.00; one share kept at basis 400.00.
     close, as a quote and not a valuation.
   - Nothing writes on a read or in a cron (SO-5). The position stays open
     until the person records `EXPIRATION`.
-- A `basis_adjustment` whose option basis is unknown (a mixed-currency
-  credit, an unpriced purchase) is `null`, and the stock leg's basis is
-  unknown with it, never the strike alone.
+- A `basis_adjustment` whose option basis is unknown (an unpriced purchase,
+  a position the row closes more of than it held, an option struck in another
+  currency than its stock) is `null`, and the stock leg's basis or proceeds is
+  unknown with it, never the strike alone (section 6.3, as built: the replay
+  names the gap `exercise_basis_unknown`). A known zero is stored as 0.
 - Money's vesting schedules round each tranche down, so a grant of 50 can
   vest 48. The 2 left show as unvested until expiry, then as expired.
 

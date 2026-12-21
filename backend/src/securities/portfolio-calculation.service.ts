@@ -66,6 +66,7 @@ import { disposalInReporting } from "./disposal-in-reporting";
 import {
   ReplayedBasisGap,
   ReplayResult,
+  ReplayStep,
   replayPositionBasis,
   SettlementCurrencies,
 } from "./position-basis-replay";
@@ -345,6 +346,27 @@ const emptyFlows = (): PeriodFlows => ({
  * Add `days` to a YYYY-MM-DD date string and return a new YYYY-MM-DD string.
  * Uses UTC to avoid local-timezone drift when crossing day boundaries.
  */
+/**
+ * The cash part of a replayed acquisition cost or sale proceeds: an option
+ * exercise's stock leg also carries the option's basis
+ * (`ReplayStep.basisAdjustment`), which no period spent or received. `null`
+ * when either part is unknown; `undefined` passes through.
+ */
+function cashFlowOf(amount: number, step: ReplayStep | undefined): number;
+function cashFlowOf(
+  amount: number | null | undefined,
+  step: ReplayStep | undefined,
+): number | null | undefined;
+function cashFlowOf(
+  amount: number | null | undefined,
+  step: ReplayStep | undefined,
+): number | null | undefined {
+  if (amount === null || amount === undefined) return amount;
+  const adjustment = step?.basisAdjustment;
+  if (adjustment === undefined) return amount;
+  return adjustment === null ? null : amount - adjustment;
+}
+
 function addDaysIso(iso: string, days: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
@@ -2111,8 +2133,10 @@ export class PortfolioCalculationService {
               // Commission included: it is money the period spent acquiring,
               // so leaving it out of `buys` also inflated the period's
               // capital gain by the same amount it understated the basis.
-              addAcquired(flows, step.acquired);
-              addAcquired(flowsRep, stepRep?.acquired);
+              // An exercise's stock leg spent only its cash: the option basis
+              // in its cost crossed no boundary (stock-options 6.3).
+              addAcquired(flows, cashFlowOf(step.acquired, step));
+              addAcquired(flowsRep, cashFlowOf(stepRep?.acquired, stepRep));
               if (step.acquired != null && stepRep?.acquired == null) {
                 lacksReplayRate();
               }
@@ -2150,8 +2174,11 @@ export class PortfolioCalculationService {
               }
               const disposal = step.disposal;
               if (!disposal) break;
-              if (disposal.proceeds === null) flows.flowsComplete = false;
-              else flows.sells.addConverted(disposal.proceeds);
+              // Its cash, not the option basis an exercise's stock leg also
+              // realizes (stock-options 6.3).
+              const cashProceeds = cashFlowOf(disposal.proceeds, step) ?? null;
+              if (cashProceeds === null) flows.flowsComplete = false;
+              else flows.sells.addConverted(cashProceeds);
               if (disposal.realizedGain === null) {
                 flows.realizedKnown = false;
               } else {
@@ -2160,11 +2187,12 @@ export class PortfolioCalculationService {
               }
 
               const reported = stepRep?.disposal;
-              if (reported?.proceeds == null) {
+              const reportedCash = cashFlowOf(reported?.proceeds, stepRep);
+              if (reportedCash == null) {
                 flowsRep.flowsComplete = false;
-                if (disposal.proceeds !== null) lacksReplayRate();
+                if (cashProceeds !== null) lacksReplayRate();
               } else {
-                flowsRep.sells.addConverted(reported.proceeds);
+                flowsRep.sells.addConverted(reportedCash);
               }
               // The sale's gain as Realized Gains states it; a return of
               // capital the basis absorbed realized nothing, and is not one of

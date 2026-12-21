@@ -112,6 +112,7 @@ interface ManageInvItem {
   // create
   accountName?: string;
   fundingAccountName?: string;
+  settlementAccountName?: string;
   security?: string;
   action?: InvestmentAction;
   date?: string;
@@ -235,7 +236,7 @@ export class McpInvestmentsTools {
             .describe("Tickers, case-insensitive."),
           actions: z
             .array(z.nativeEnum(InvestmentAction))
-            .max(33)
+            .max(35)
             .optional()
             .describe("Narrow to these actions."),
           groupBy: z
@@ -587,6 +588,7 @@ export class McpInvestmentsTools {
                 .describe(
                   "create: the cash account that funds or receives. Omit for the brokerage's linked one.",
                 ),
+              settlementAccountName: z.string().max(100).optional(),
               security: z
                 .string()
                 .min(1)
@@ -727,6 +729,7 @@ export class McpInvestmentsTools {
       commission: item.commission,
       accruedInterest: item.accruedInterest,
       fundingAccountName: item.fundingAccountName,
+      settlementAccountName: item.settlementAccountName,
       exchangeRate: item.exchangeRate,
       description: item.description,
       bondSeriesCode: item.bondSeriesCode,

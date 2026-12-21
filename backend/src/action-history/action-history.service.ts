@@ -854,6 +854,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "total_amount",
     "bond_instrument_id",
     "income_category_id",
+    "basis_adjustment",
     "description",
     "created_at",
     "updated_at",
@@ -2537,31 +2538,22 @@ export class ActionHistoryService {
     // Re-insert linked cash transaction first (investment_transactions.transaction_id references it)
     const moved = new Set<MovedAccountId>();
     if (before.linkedCashTransaction) {
-      const cashTx = before.linkedCashTransaction;
-      await manager.query(
-        `INSERT INTO transactions (id, user_id, account_id, transaction_date, amount, currency_code, exchange_rate,
-          description, status, is_transfer, created_at, original_amount, original_currency_code,
-          amount_is_provisional)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-        [
-          cashTx.id,
-          action.userId,
-          cashTx.accountId,
-          cashTx.transactionDate,
-          cashTx.amount,
-          cashTx.currencyCode,
-          restoredExchangeRate(cashTx.exchangeRate),
-          cashTx.description ?? null,
-          cashTx.status ?? "UNRECONCILED",
-          cashTx.isTransfer ?? false,
-          cashTx.createdAt ?? new Date(),
-          cashTx.originalAmount ?? null,
-          cashTx.originalCurrencyCode ?? null,
-          cashTx.amountIsProvisional ?? false,
-        ],
-      );
       moved.add(
-        await this.recalculateBalance(action.userId, cashTx.accountId, manager),
+        await this.reinsertInvestmentCash(
+          manager,
+          action.userId,
+          before.linkedCashTransaction,
+        ),
+      );
+    }
+    // An exercise's stock leg carries the pair's cash row.
+    if (linkedLeg?.linkedCashTransaction) {
+      moved.add(
+        await this.reinsertInvestmentCash(
+          manager,
+          action.userId,
+          linkedLeg.linkedCashTransaction,
+        ),
       );
     }
 
@@ -2585,7 +2577,9 @@ export class ActionHistoryService {
         manager,
         action.userId,
         linkedLeg,
-        null,
+        linkedLeg.linkedCashTransaction
+          ? (linkedLeg.transactionId ?? null)
+          : null,
       );
       await manager.update(InvestmentTransaction, before.id, {
         linkedTransactionId: linkedLeg.id,
@@ -2604,6 +2598,37 @@ export class ActionHistoryService {
 
     await bondGuard.verify(linkedLeg ? [before.id, linkedLeg.id] : [before.id]);
     return [...moved];
+  }
+
+  /** The cash row of a deleted investment row, back as it was; returns its account. */
+  private async reinsertInvestmentCash(
+    manager: EntityManager,
+    userId: string,
+    cashTx: Record<string, any>,
+  ): Promise<MovedAccountId> {
+    await manager.query(
+      `INSERT INTO transactions (id, user_id, account_id, transaction_date, amount, currency_code, exchange_rate,
+        description, status, is_transfer, created_at, original_amount, original_currency_code,
+        amount_is_provisional)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+      [
+        cashTx.id,
+        userId,
+        cashTx.accountId,
+        cashTx.transactionDate,
+        cashTx.amount,
+        cashTx.currencyCode,
+        restoredExchangeRate(cashTx.exchangeRate),
+        cashTx.description ?? null,
+        cashTx.status ?? "UNRECONCILED",
+        cashTx.isTransfer ?? false,
+        cashTx.createdAt ?? new Date(),
+        cashTx.originalAmount ?? null,
+        cashTx.originalCurrencyCode ?? null,
+        cashTx.amountIsProvisional ?? false,
+      ],
+    );
+    return this.recalculateBalance(userId, cashTx.accountId, manager);
   }
 
   private async reinsertInvestmentTransaction(
@@ -2638,8 +2663,8 @@ export class ActionHistoryService {
       await manager.query(
         `INSERT INTO investment_transactions (id, user_id, account_id, transaction_id, security_id,
         funding_account_id, action, transaction_date, quantity, price, commission, total_amount, exchange_rate, description, created_at,
-        bond_instrument_id, income_category_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        bond_instrument_id, income_category_id, basis_adjustment)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
        ON CONFLICT (id) DO NOTHING
        RETURNING id`,
         [
@@ -2660,6 +2685,9 @@ export class ActionHistoryService {
           data.createdAt ?? new Date(),
           bondInstrumentId,
           incomeCategoryId,
+          // An exercise's stock leg: re-derived by the rebuild that follows
+          // (SO-6), restored here so the row is whole in between.
+          data.basisAdjustment ?? null,
         ],
       ),
     );

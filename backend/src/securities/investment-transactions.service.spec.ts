@@ -140,6 +140,7 @@ describe("InvestmentTransactionsService", () => {
     fundingAccountId: null,
     transactionId: cashTransactionId,
     linkedTransactionId: null,
+    basisAdjustment: null,
     action: InvestmentAction.BUY,
     status: TransactionStatus.CLEARED,
     transactionDate: "2025-01-15",
@@ -169,6 +170,7 @@ describe("InvestmentTransactionsService", () => {
     fundingAccountId: null,
     transactionId: "cash-tx-2",
     linkedTransactionId: null,
+    basisAdjustment: null,
     action: InvestmentAction.SELL,
     status: TransactionStatus.CLEARED,
     transactionDate: "2025-02-15",
@@ -198,6 +200,7 @@ describe("InvestmentTransactionsService", () => {
     fundingAccountId: null,
     transactionId: "cash-tx-3",
     linkedTransactionId: null,
+    basisAdjustment: null,
     action: InvestmentAction.DIVIDEND,
     status: TransactionStatus.CLEARED,
     transactionDate: "2025-03-15",
@@ -2641,6 +2644,149 @@ describe("InvestmentTransactionsService", () => {
       await expect(
         service.previewCreateInvestmentTransaction(userId, previewInput),
       ).rejects.toThrow(/No position/);
+    });
+  });
+
+  /**
+   * Invariant: an exercise or assignment is two linked rows written, edited
+   * and deleted together, and every refusal comes before the first write
+   * (stock-options spec 6.3, SO-3; the happy paths run against PostgreSQL in
+   * test/integration/investment-transactions.integration.spec.ts).
+   * Canonical adversarial input: a rejected command that already wrote.
+   * Minimal mutation: drop the `isExerciseOrAssignment` routing in `create`
+   * or the `findExercisePair` routing in `update`; the refusals below then
+   * reach `save`.
+   */
+  describe("EXERCISE and ASSIGNMENT (stock-options spec 6.3)", () => {
+    const exerciseDto = {
+      accountId,
+      securityId,
+      action: InvestmentAction.EXERCISE,
+      transactionDate: "2025-03-21",
+      quantity: 100,
+    };
+
+    it("refuses a settlement account on any other action, before writing", async () => {
+      await expect(
+        service.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.BUY,
+          transactionDate: "2025-03-21",
+          quantity: 1,
+          price: 10,
+          settlementAccountId: cashAccountId,
+        }),
+      ).rejects.toThrow(/Only an exercise or an assignment/);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    it("refuses an exercise on a security that is not an option, before writing", async () => {
+      securityRepository.findOne.mockResolvedValue({
+        id: securityId,
+        symbol: "AAPL",
+        securityType: "STOCK",
+      });
+
+      await expect(service.create(userId, exerciseDto)).rejects.toThrow(
+        /type Option/,
+      );
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
+    it("refuses accrued interest or an income category on an exercise, before reading", async () => {
+      await expect(
+        service.create(userId, { ...exerciseDto, accruedInterest: 5 }),
+      ).rejects.toThrow(/takes no accrued interest/);
+      expect(securityRepository.findOne).not.toHaveBeenCalled();
+    });
+
+    describe("an edit of either leg", () => {
+      const optionLeg = {
+        ...mockBuyTransaction,
+        id: "option-leg",
+        action: InvestmentAction.EXERCISE,
+        price: 60,
+        totalAmount: 0,
+        transactionId: null,
+        linkedTransactionId: "stock-leg",
+      } as unknown as InvestmentTransaction;
+      const stockLeg = {
+        ...mockBuyTransaction,
+        id: "stock-leg",
+        securityId: "sec-stock",
+        action: InvestmentAction.BUY,
+        price: 60,
+        linkedTransactionId: "option-leg",
+      } as unknown as InvestmentTransaction;
+
+      beforeEach(() => {
+        findOneSpy.mockImplementation(async (_uid: string, id: string) => {
+          if (id === optionLeg.id) return optionLeg;
+          if (id === stockLeg.id) return stockLeg;
+          throw new NotFoundException("not found");
+        });
+      });
+
+      it.each([
+        [
+          "the option leg's action",
+          optionLeg.id,
+          { action: InvestmentAction.SELL },
+        ],
+        [
+          "the option leg's security",
+          optionLeg.id,
+          { securityId: "sec-other" },
+        ],
+        ["the stock leg's price", stockLeg.id, { price: 61 }],
+        [
+          "the stock leg's action",
+          stockLeg.id,
+          { action: InvestmentAction.SELL },
+        ],
+      ])("refuses a change of %s, before writing", async (_label, id, dto) => {
+        await expect(service.update(userId, id, dto)).rejects.toThrow(
+          /at its strike/,
+        );
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses a stated total other than the one the new units come to", async () => {
+        await expect(
+          service.update(userId, stockLeg.id, {
+            quantity: 50,
+            totalAmount: 1234,
+          }),
+        ).rejects.toThrow(/total follows from the units/);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses an edit of an option leg whose stock leg is gone", async () => {
+        findOneSpy.mockImplementation(async (_uid: string, id: string) => {
+          if (id === optionLeg.id) return optionLeg;
+          throw new NotFoundException("not found");
+        });
+
+        await expect(
+          service.update(userId, optionLeg.id, { quantity: 50 }),
+        ).rejects.toThrow(/stock trade is missing/);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses a settlement account on an edit of anything else", async () => {
+        findOneSpy.mockResolvedValue({
+          ...mockBuyTransaction,
+        } as unknown as InvestmentTransaction);
+
+        await expect(
+          service.update(userId, transactionId, {
+            settlementAccountId: cashAccountId,
+          }),
+        ).rejects.toThrow(/Only an exercise or an assignment/);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
     });
   });
 

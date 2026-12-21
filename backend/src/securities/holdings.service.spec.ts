@@ -357,6 +357,76 @@ describe("HoldingsService", () => {
       },
     );
 
+    it.each([
+      ["a long", InvestmentAction.BUY_TO_OPEN, InvestmentAction.EXERCISE],
+      ["a written", InvestmentAction.SELL_TO_OPEN, InvestmentAction.ASSIGNMENT],
+    ])(
+      "holds what is left after %s option position is partly exercised or assigned",
+      async (_label, opening, closing) => {
+        investmentTransactionsRepository.find.mockResolvedValue([
+          {
+            id: "tx-1",
+            action: opening,
+            quantity: 200,
+            price: 3.5,
+            totalAmount: 700,
+            transactionDate: "2025-01-15",
+            createdAt: new Date("2025-01-15"),
+          },
+          {
+            id: "tx-2",
+            action: closing,
+            quantity: 100,
+            price: 60,
+            totalAmount: 0,
+            transactionDate: "2025-03-21",
+            createdAt: new Date("2025-03-21"),
+          },
+        ]);
+
+        const result = await service.getHoldingAt(
+          "11111111-1111-1111-1111-111111111111",
+          "acc-1",
+          "sec-1",
+          "2025-04-01",
+        );
+
+        expect(result.quantity).toBe(
+          opening === InvestmentAction.BUY_TO_OPEN ? 100 : -100,
+        );
+        if (opening === InvestmentAction.BUY_TO_OPEN) {
+          // Half the basis went to the stock leg: the rest is 350 over 100.
+          expect(result.averageCost).toBeCloseTo(3.5, 10);
+        }
+      },
+    );
+
+    it("costs stock an exercise bought at the strike plus the option's basis (C)", async () => {
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          id: "tx-1",
+          action: InvestmentAction.BUY,
+          quantity: 100,
+          price: 60,
+          totalAmount: 6000,
+          linkedTransactionId: "option-leg",
+          basisAdjustment: 350.65,
+          transactionDate: "2025-03-21",
+          createdAt: new Date("2025-03-21"),
+        },
+      ]);
+
+      const result = await service.getHoldingAt(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+        "sec-1",
+        "2025-04-01",
+      );
+
+      expect(result.quantity).toBe(100);
+      expect(result.averageCost).toBeCloseTo(63.5065, 10);
+    });
+
     it("keeps a cover's cost out of the long position it leaves (spec 2.1)", async () => {
       // Short 10, then buy 15 at 10: ten settle the short, and only the five
       // beyond it, at 50, are the long position's basis.
@@ -916,9 +986,13 @@ describe("HoldingsService", () => {
         mockQueryRunner.manager as never,
       );
 
+      // The ledger read, not the exercise lookup that runs before it
+      // (syncExerciseBasisAdjustments, which filters by action).
       const call = mockQueryRunner.manager.find.mock.calls.find(
-        ([entity]: unknown[]) => entity === InvestmentTransaction,
+        ([entity, opts]: [unknown, { where?: { action?: unknown } }]) =>
+          entity === InvestmentTransaction && opts?.where?.action === undefined,
       );
+      expect(call).toBeDefined();
       expect(call?.[1].order).toBe(INVESTMENT_REPLAY_ORDER);
     });
 
@@ -1620,7 +1694,12 @@ describe("HoldingsService", () => {
           "11111111-1111-1111-1111-111111111111",
         );
 
-        const ledgerRead = investmentTransactionsRepository.find.mock.calls[0];
+        // The exercise re-derivation (SO-6) reads its own rows first; the
+        // ledger read is the one bounded by a date.
+        const ledgerRead =
+          investmentTransactionsRepository.find.mock.calls.find(
+            (call: any[]) => call[0]?.where?.transactionDate !== undefined,
+          )!;
         expect(ledgerRead[0].where.transactionDate._value).toBe("2026-11-28");
       } finally {
         jest.useRealTimers();
@@ -1845,6 +1924,118 @@ describe("HoldingsService", () => {
         expect(mockQrRepo.create).not.toHaveBeenCalled();
         expect(result.holdingsCreated).toBe(0);
       });
+
+      // SO-3 (stock-options spec 6.3): the option leg closes units and
+      // realizes nothing; the stock leg carries what it relieved.
+      it.each([
+        [
+          "a long call is exercised (C)",
+          InvestmentAction.BUY_TO_OPEN,
+          InvestmentAction.EXERCISE,
+        ],
+        [
+          "a written put is assigned (B)",
+          InvestmentAction.SELL_TO_OPEN,
+          InvestmentAction.ASSIGNMENT,
+        ],
+      ])(
+        "leaves no option holding once %s",
+        async (_label, opening, closing) => {
+          accountsRepository.find.mockResolvedValue([mockAccount]);
+          investmentTransactionsRepository.find.mockResolvedValue([
+            option(opening, 100, 2, 0.65, 199.35, "2025-01-01"),
+            option(closing, 100, 50, 0, 0, "2025-03-21"),
+          ]);
+
+          const result = await service.rebuildFromTransactions(
+            "11111111-1111-1111-1111-111111111111",
+          );
+
+          expect(mockQrRepo.create).not.toHaveBeenCalled();
+          expect(result.holdingsCreated).toBe(0);
+        },
+      );
+
+      it.each([
+        ["the call's basis (C)", 60, 6000, 350.65, 63.5065],
+        ["less the put's credit (B)", 50, 5000, -199.35, 48.0065],
+        ["and a known-nothing adjustment (0)", 60, 6000, 0, 60],
+      ])(
+        "stores the stock bought at the strike at its cost plus %s",
+        async (_label, strike, total, adjustment, averageCost) => {
+          accountsRepository.find.mockResolvedValue([mockAccount]);
+          investmentTransactionsRepository.find.mockResolvedValue([
+            {
+              ...option(
+                InvestmentAction.BUY,
+                100,
+                strike,
+                0,
+                total,
+                "2025-03-21",
+              ),
+              linkedTransactionId: "option-leg",
+              basisAdjustment: adjustment,
+            },
+          ]);
+
+          await service.rebuildFromTransactions(
+            "11111111-1111-1111-1111-111111111111",
+          );
+
+          const created = mockQrRepo.create.mock.calls[0][0];
+          expect(created.quantity).toBe(100);
+          expect(created.averageCost).toBeCloseTo(averageCost, 10);
+        },
+      );
+
+      // The stored figure keeps an unknown cost out, as it does an unpriced
+      // purchase's; the cost-basis replay names the gap
+      // (`exercise_basis_unknown`) on every surface that shows a basis.
+      it("adds no cost for stock whose option basis is unknown", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          {
+            ...option(InvestmentAction.BUY, 100, 60, 0, 6000, "2025-03-21"),
+            linkedTransactionId: "option-leg",
+            basisAdjustment: null,
+          },
+        ]);
+
+        await service.rebuildFromTransactions(
+          "11111111-1111-1111-1111-111111111111",
+        );
+
+        const created = mockQrRepo.create.mock.calls[0][0];
+        expect(created.quantity).toBe(100);
+        expect(created.averageCost).toBe(0);
+      });
+
+      it.each([
+        ["a long put's exercise", -300],
+        ["a written call's assignment", 199.35],
+      ])(
+        "sells the held stock on %s without touching the rest's cost",
+        async (_label, adjustment) => {
+          accountsRepository.find.mockResolvedValue([mockAccount]);
+          investmentTransactionsRepository.find.mockResolvedValue([
+            option(InvestmentAction.BUY, 200, 40, 0, 8000, "2025-01-01"),
+            {
+              ...option(InvestmentAction.SELL, 100, 50, 0, 5000, "2025-03-21"),
+              linkedTransactionId: "option-leg",
+              basisAdjustment: adjustment,
+            },
+          ]);
+
+          await service.rebuildFromTransactions(
+            "11111111-1111-1111-1111-111111111111",
+          );
+
+          const created = mockQrRepo.create.mock.calls[0][0];
+          expect(created.quantity).toBe(100);
+          expect(created.averageCost).toBeCloseTo(40, 10);
+        },
+      );
 
       it("leaves no holding once a written call expires (D)", async () => {
         accountsRepository.find.mockResolvedValue([mockAccount]);
@@ -3091,6 +3282,47 @@ describe("HoldingsService", () => {
           ).rejects.toThrow(/expir/i);
         },
       );
+
+      it("accepts an exercise and an assignment that close at most the position", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          row("a", InvestmentAction.BUY_TO_OPEN, 2, "2024-02-01"),
+          row("b", InvestmentAction.EXERCISE, 2, "2024-03-15"),
+          row("c", InvestmentAction.SELL_TO_OPEN, 3, "2024-04-01"),
+          row("d", InvestmentAction.ASSIGNMENT, 1, "2024-05-01"),
+        ]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).resolves.toBeUndefined();
+      });
+
+      it("refuses an exercise that takes a long below zero", async () => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          row("a", InvestmentAction.BUY_TO_OPEN, 1, "2024-02-01"),
+          row("b", InvestmentAction.EXERCISE, 2, "2024-03-15"),
+        ]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).rejects.toThrow(/negative/i);
+      });
+
+      it.each([
+        ["more than the written position", InvestmentAction.SELL_TO_OPEN, 1],
+        ["a long position", InvestmentAction.BUY_TO_OPEN, 2],
+      ])("refuses an assignment of %s", async (_label, opening, opened) => {
+        accountsRepository.find.mockResolvedValue([mockAccount]);
+        investmentTransactionsRepository.find.mockResolvedValue([
+          row("a", opening, opened, "2024-02-01"),
+          row("b", InvestmentAction.ASSIGNMENT, 2, "2024-03-15"),
+        ]);
+
+        await expect(
+          service.validateNoNegativeHoldingsHistory(USER),
+        ).rejects.toThrow(/assignment/i);
+      });
 
       it("refuses an expiry left with nothing open before it", async () => {
         accountsRepository.find.mockResolvedValue([mockAccount]);

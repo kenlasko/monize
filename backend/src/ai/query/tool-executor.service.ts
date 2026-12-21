@@ -2471,6 +2471,7 @@ export class ToolExecutorService {
       commission: item.commission as number | undefined,
       accruedInterest: item.accruedInterest as number | undefined,
       fundingAccountName: item.fundingAccountName as string | undefined,
+      settlementAccountName: item.settlementAccountName as string | undefined,
       exchangeRate: item.exchangeRate as number | undefined,
       description: item.description as string | undefined,
       bondSeriesCode: item.bondSeriesCode as string | undefined,

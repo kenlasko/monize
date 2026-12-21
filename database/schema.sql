@@ -2054,7 +2054,13 @@ CREATE TYPE investment_action AS ENUM (
     'BUY_TO_CLOSE',
     -- Expiry of a traded option (docs/specs/stock-options.md 6.2, SO-2): closes
     -- the whole position at zero; no cash, no charges.
-    'EXPIRATION'
+    'EXPIRATION',
+    -- Exercise of a long and assignment of a written traded option
+    -- (docs/specs/stock-options.md 6.2, 6.3, SO-3): close units of the option
+    -- and write a linked BUY or SELL of the underlying at the strike, which
+    -- carries the cash and the charges.
+    'EXERCISE',
+    'ASSIGNMENT'
 );
 
 CREATE TABLE investment_transactions (
@@ -2063,7 +2069,7 @@ CREATE TABLE investment_transactions (
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
     transaction_split_id UUID REFERENCES transaction_splits(id) ON DELETE CASCADE, -- when embedded inside a split transaction
-    linked_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL, -- links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN)
+    linked_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL, -- links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN) or of an option exercise (EXERCISE/ASSIGNMENT <-> its stock BUY/SELL)
     security_id UUID REFERENCES securities(id),
     funding_account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
     action investment_action NOT NULL,
@@ -2078,7 +2084,8 @@ CREATE TABLE investment_transactions (
     bond_instrument_id UUID, -- the bond series a share-moving row of a program-linked security acts on (FK added with the bond tables below)
     income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL, -- the Income category a distribution's gross is reported under (docs/specs/investment-charges.md)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    basis_adjustment NUMERIC(24, 8) -- on a BUY/SELL linked to an EXERCISE or ASSIGNMENT: the option basis or credit it carries into the cost or proceeds; NULL there means unknown (docs/specs/stock-options.md 6.3)
 );
 
 CREATE INDEX idx_investment_transactions_user ON investment_transactions(user_id);

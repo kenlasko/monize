@@ -184,6 +184,10 @@ export function orderTransferOutBeforeIn<
  *   flat position stays flat. The server stores the whole position as the
  *   quantity and the oversell check refuses an edit that leaves it closing
  *   anything else (`docs/specs/stock-options.md` section 7).
+ * - EXERCISE -- units of a long option exercised: subtracted, as a disposal.
+ *   ASSIGNMENT -- units of a written option assigned: added, back toward zero
+ *   (`docs/specs/stock-options.md` section 7). The oversell check refuses an
+ *   EXERCISE below zero and an ASSIGNMENT above it.
  * - DIVIDEND / INTEREST / CAPITAL_GAIN / RETURN_OF_CAPITAL -- cash only, no
  *   share movement (a return of capital moves basis instead; see
  *   `applyReturnOfCapital`).
@@ -206,7 +210,10 @@ export function applyActionToQuantity(
     case InvestmentAction.SELL:
     case InvestmentAction.TRANSFER_OUT:
     case InvestmentAction.REMOVE_SHARES:
+    case InvestmentAction.EXERCISE:
       return currentQuantity - quantity;
+    case InvestmentAction.ASSIGNMENT:
+      return currentQuantity + quantity;
     case InvestmentAction.SPLIT:
       return quantity > 0 ? currentQuantity * quantity : currentQuantity;
     case InvestmentAction.EXPIRATION:
@@ -248,6 +255,9 @@ export const SHARE_MOVING_ACTIONS: readonly InvestmentAction[] = [
   InvestmentAction.BUY_TO_CLOSE,
   // Closes a traded option's whole position at zero (no price, no cash).
   InvestmentAction.EXPIRATION,
+  // Close units of a long or a written option; the linked stock leg pays.
+  InvestmentAction.EXERCISE,
+  InvestmentAction.ASSIGNMENT,
 ];
 
 /**
@@ -460,7 +470,9 @@ export function investmentIncomeReceived(tx: {
  *   the cash beside the securities, so it leaves the cash part, not this one;
  *   an EXPIRATION closes a position at zero with nothing crossing the
  *   boundary, so the value it held is the result (a loss on a long, a gain on
- *   a written option), as a security that falls to nothing is.
+ *   a written option), as a security that falls to nothing is; an EXERCISE
+ *   or ASSIGNMENT closes option units with nothing crossing either, and the
+ *   linked stock leg is the BUY or SELL whose cash does cross.
  *
  * RETURN_OF_CAPITAL is `capitalOut`: the security pays back part of what was
  * invested in it, so value leaves the invested part as cash without being
@@ -498,6 +510,8 @@ export const INVESTED_FLOW_KIND_BY_BASE_ACTION: ReadonlyMap<
   [InvestmentAction.OPTION_EXERCISE, "none" as const],
   [InvestmentAction.OPTION_EXPIRE, "none" as const],
   [InvestmentAction.EXPIRATION, "none" as const],
+  [InvestmentAction.EXERCISE, "none" as const],
+  [InvestmentAction.ASSIGNMENT, "none" as const],
 ]);
 
 /** What `action` does to the invested part; `none` for anything that moves no value. */
@@ -563,6 +577,9 @@ const SECURITY_REQUIRED_BASE_ACTIONS: ReadonlySet<InvestmentAction | string> =
     InvestmentAction.OPTION_EXPIRE,
     // Closes the position in one option security.
     InvestmentAction.EXPIRATION,
+    // Close units of one option security.
+    InvestmentAction.EXERCISE,
+    InvestmentAction.ASSIGNMENT,
   ]);
 
 /** Whether a row of `action` must name a security. */
@@ -570,6 +587,63 @@ export function actionRequiresSecurity(
   action: InvestmentAction | string,
 ): boolean {
   return SECURITY_REQUIRED_BASE_ACTIONS.has(baseInvestmentAction(action));
+}
+
+/**
+ * The traded option closings that write a linked stock leg
+ * (`docs/specs/stock-options.md` sections 6.3 and 7): EXERCISE of a long
+ * option and ASSIGNMENT of a written one. Each closes units of the option,
+ * moves no cash and realizes nothing; its stock leg is a plain BUY or SELL of
+ * the underlying at the strike that pays the cash and carries the option's
+ * basis or credit (`basisAdjustment`).
+ */
+export const EXERCISE_ASSIGNMENT_ACTIONS: ReadonlySet<
+  InvestmentAction | string
+> = new Set([InvestmentAction.EXERCISE, InvestmentAction.ASSIGNMENT]);
+
+/** Whether `action` is an EXERCISE or an ASSIGNMENT of a traded option. */
+export function isExerciseOrAssignment(
+  action: InvestmentAction | string | null | undefined,
+): boolean {
+  return !!action && EXERCISE_ASSIGNMENT_ACTIONS.has(action);
+}
+
+/**
+ * Whether a row is the stock leg of an option exercise: a plain BUY or SELL
+ * linked (`linkedTransactionId`) to another row. Only a transfer's legs (the
+ * TRANSFER_* actions), a redemption's interest companion (REDEEM and
+ * INTEREST) and an exercise's stock leg carry a link, so the action and the
+ * link alone say it, and a fold reading one security's rows needs no second
+ * read across to the option.
+ */
+export function isExerciseStockLeg(tx: {
+  action?: InvestmentAction | string | null;
+  linkedTransactionId?: string | null;
+}): boolean {
+  return (
+    !!tx.linkedTransactionId &&
+    (tx.action === InvestmentAction.BUY || tx.action === InvestmentAction.SELL)
+  );
+}
+
+/**
+ * What a row's own basis or proceeds take from the option it was exercised
+ * from, in the row's currency (`docs/specs/stock-options.md` section 6.3, SO-3):
+ * the stored `basisAdjustment` of a stock leg, `null` when a stock leg stores
+ * none (the option's basis was unknown, so this leg's basis or proceeds is
+ * unknown, never the strike alone), and 0 for every other row.
+ */
+export function exerciseBasisAdjustment(tx: {
+  action?: InvestmentAction | string | null;
+  linkedTransactionId?: string | null;
+  basisAdjustment?: number | string | null;
+}): number | null {
+  if (!isExerciseStockLeg(tx)) return 0;
+  if (tx.basisAdjustment === null || tx.basisAdjustment === undefined) {
+    return null;
+  }
+  const adjustment = Number(tx.basisAdjustment);
+  return Number.isFinite(adjustment) ? adjustment : null;
 }
 
 /** The option events: they record history and move neither cash nor shares. */
@@ -741,6 +815,15 @@ export function acquisitionCost(tx: {
   commission?: number | string | null;
   exchangeRate?: number | string | null;
   /**
+   * With `linkedTransactionId` and `basisAdjustment`: a BUY that is an
+   * option exercise's stock leg adds the option basis it carries
+   * (`exerciseBasisAdjustment`), and is unknown when that basis is. A caller
+   * that leaves them out reads no adjustment.
+   */
+  action?: InvestmentAction | string | null;
+  linkedTransactionId?: string | null;
+  basisAdjustment?: number | string | null;
+  /**
    * The row's executed total, when the caller reads a stored row. It is what
    * the acquisition came to -- commission included, by the same convention
    * `deriveInvestmentTotal` writes it with -- and the price beside it is a
@@ -760,6 +843,10 @@ export function acquisitionCost(tx: {
   if (!hasPrice && (quantity !== 0 || commission !== 0)) {
     return null;
   }
+  // A sale's adjustment is its proceeds', never its cost.
+  const adjustment =
+    tx.action === InvestmentAction.SELL ? 0 : exerciseBasisAdjustment(tx);
+  if (adjustment === null) return null;
 
   const price = Number(tx.price) || 0;
   // An absent rate means the trade settled in its own currency (the entity
@@ -774,9 +861,23 @@ export function acquisitionCost(tx: {
       ? null
       : Number(tx.totalAmount);
   if (total !== null && Number.isFinite(total) && total !== 0) {
-    return Math.abs(total) * rate;
+    return (Math.abs(total) + adjustment) * rate;
   }
-  return (quantity * price + commission) * rate;
+  return (quantity * price + commission + adjustment) * rate;
+}
+
+/**
+ * What a sale's proceeds take from the option it was exercised from
+ * (`exerciseBasisAdjustment`), in the row's currency: a SELL that is an
+ * exercise's stock leg adds its adjustment (`null` when unknown), every other
+ * row 0. Every fold's proceeds side adds it to the cash the row moved.
+ */
+export function exerciseProceedsAdjustment(tx: {
+  action?: InvestmentAction | string | null;
+  linkedTransactionId?: string | null;
+  basisAdjustment?: number | string | null;
+}): number | null {
+  return tx.action === InvestmentAction.SELL ? exerciseBasisAdjustment(tx) : 0;
 }
 
 /**

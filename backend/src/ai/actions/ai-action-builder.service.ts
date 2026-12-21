@@ -795,6 +795,7 @@ export class AiActionBuilderService {
       transactionDate: preview.transactionDate,
       securityId: preview.securityId,
       fundingAccountId: preview.fundingAccountId,
+      ...settlementAccountField(preview),
       quantity: preview.quantity,
       price: preview.price,
       commission: preview.commission,
@@ -836,6 +837,9 @@ export class AiActionBuilderService {
         cashAccountName: preview.cashAccountName,
         cashCurrency: preview.cashCurrency,
         cashAmount: preview.cashAmount,
+        ...(preview.settlementAccountName
+          ? { settlementAccountName: preview.settlementAccountName }
+          : {}),
         description: preview.description,
         accruedInterest: preview.accruedInterest,
         bondSeriesCode: preview.bondSeriesCode,
@@ -1155,6 +1159,7 @@ export class AiActionBuilderService {
         transactionDate: preview.transactionDate,
         securityId: preview.securityId,
         fundingAccountId: preview.fundingAccountId,
+        ...settlementAccountField(preview),
         quantity: preview.quantity,
         price: preview.price,
         commission: preview.commission,
@@ -1471,4 +1476,16 @@ export class AiActionBuilderService {
       },
     };
   }
+}
+
+/**
+ * An exercise's settlement account on a signed create, present only when the
+ * card named one, so every other descriptor keeps its shape.
+ */
+function settlementAccountField(preview: { settlementAccountId?: string }): {
+  settlementAccountId?: string;
+} {
+  return preview.settlementAccountId
+    ? { settlementAccountId: preview.settlementAccountId }
+    : {};
 }

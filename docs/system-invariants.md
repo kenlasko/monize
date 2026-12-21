@@ -74,6 +74,8 @@ implied.
 | INV-HOLDING-003 | A deactivated security's investment ledger does not change | enforced |
 | INV-OPTION-001 | A traded option trade moves cash, units and basis exactly as its base action | enforced |
 | INV-OPTION-002 | An option's expiry closes exactly the position open before it, at zero, moving no cash | enforced |
+| INV-OPTION-003 | An exercise or assignment is two linked rows written, edited and deleted together, and realizes nothing on the option | enforced |
+| INV-OPTION-004 | A stock leg's basis adjustment always equals what its option leg relieved | enforced |
 | INV-TRANSFER-001 | A transfer's two legs share the VOID boundary and one balance decision | enforced |
 | INV-ACCOUNTDELETE-001 | An account delete refuses rather than takes a ledger row or a schedule naming the account with it | partial |
 | INV-SPLITFX-001 | A cross-currency split transfer line credits its stated received amount at the implied rate, or the market conversion | enforced |
@@ -1511,6 +1513,110 @@ Required tests      unit: option-expiration-write.spec.ts (each refusal, the
                     flag across time zones); one test per valuation surface.
                     PG integration: investment-transactions.integration.spec.ts
                     writes an expiry and reads the holding back closed.
+Status              enforced
+```
+
+### INV-OPTION-003 -- an exercise or assignment is one linked pair
+
+```text
+Statement           An EXERCISE (of a long call or put) or ASSIGNMENT (of a
+                    written one) is allowed only on a security typed OPTION
+                    with an underlying that is not itself an option, a call or
+                    put, and a strike. It writes two rows in one transaction,
+                    linked both ways by linked_transaction_id: the option leg
+                    (its action, the units, the strike as its price, total 0,
+                    no cash, no funding account, no charges) and a stock leg on
+                    the underlying in the settlement account (the option's by
+                    default, else an investment account of the caller's that
+                    holds securities): a long call exercised and a written put
+                    assigned BUY, a long put exercised and a written call
+                    assigned SELL, at the strike, with the commission, charges,
+                    cash and rate of any BUY or SELL. An EXERCISE closes at
+                    most the long and an ASSIGNMENT at most the written
+                    position open in that account just before it in replay
+                    order; no edit may leave either crossing zero. Neither
+                    realizes: the option's basis or credit moves to the stock
+                    leg (INV-OPTION-004). An edit of either leg rewrites both
+                    (units, date, accounts, fees); the stock leg's security,
+                    price and action follow the option and are never edited
+                    alone. A delete of either deletes both. Refused in a split
+                    and on a schedule; the stock leg's strike price never
+                    stands in for a market quote.
+                    docs/specs/stock-options.md SO-3, sections 6.3 and 7.
+Source of truth     investment_transactions rows in INVESTMENT_REPLAY_ORDER;
+                    securities.security_type, underlying_security_id,
+                    option_right and strike_price.
+Enforcement         resolveExerciseWrite and assertExercisePairEdit
+                    (securities/option-exercise-write.ts), called in the
+                    write's transaction under the holdings lock of both
+                    accounts by InvestmentTransactionsService create (through
+                    createExercise), update (through updateExercise) and the
+                    previews, which the AI assistant, MCP and createBulk also
+                    reach. remove() and updateStatus() take the linked leg
+                    with the row. The folds share exercisePosition
+                    (securities/option-exercise.util.ts).
+                    validateNoNegativeHoldingsHistory refuses an EXERCISE
+                    below zero (the long) and an ASSIGNMENT above it
+                    (assignmentCrossesZero). EMBEDDED_INVESTMENT_SPLIT_ACTIONS
+                    leaves both out, UNSCHEDULABLE_ACTIONS holds both, and
+                    notExerciseStockLegSql keeps the stock leg out of every
+                    transaction-derived price.
+Concurrency scope   holding (the advisory lock of the option's and the
+                    settlement account, taken first)
+Retry semantics     as any investment write: a repeated create closes the
+                    position again and is refused once it is flat
+Crash semantics     one transaction: every refusal before the first write
+Failure response    400 naming the security, the date and the units open (in
+                    the person's number format); 409 when the option's terms
+                    or the pair moved under the write
+Required tests      unit: option-exercise-write.spec.ts (each refusal),
+                    option-exercise.util.spec.ts, position-basis-replay.spec.ts,
+                    holdings.service.spec.ts and
+                    investment-report-data.service.spec.ts (tables B and C, a
+                    put exercise, a call assignment, oversell);
+                    investment-transactions.service.spec.ts (create and edit
+                    refuse before save). PG integration:
+                    investment-transactions.integration.spec.ts writes,
+                    edits and deletes a pair and reads holdings and cash back.
+Status              enforced
+```
+
+### INV-OPTION-004 -- the stock leg carries what the option leg relieved
+
+```text
+Statement           The stock leg's basis_adjustment is plus the option basis
+                    (long) or credit (written) the option leg relieved on a
+                    call, minus it on a put, replayed in INVESTMENT_REPLAY_ORDER
+                    in the option's currency. Every fold adds it to the
+                    acquiring leg's cost or the disposing leg's proceeds. NULL
+                    means unknown (an unpriced opening, an option struck in
+                    another currency than its stock): that leg's cost or
+                    proceeds is unknown, never the strike trade alone; 0 means
+                    known to be nothing. Any create, update, delete, status
+                    change, import or undo of a row of the option position
+                    re-derives it in the same transaction, before the holdings
+                    of both securities are rebuilt.
+                    docs/specs/stock-options.md SO-6, section 6.3.
+Source of truth     the option position's rows; the stored column is a cache
+                    of them.
+Enforcement         syncExerciseBasisAdjustments
+                    (securities/option-exercise-basis.ts), called first by
+                    HoldingsService.rebuildScopesFromTransactions,
+                    rebuildAccountsFromTransactions and rebuildFromTransactions,
+                    the one door every ledger write, import, delete and undo
+                    already shares; the changed stock positions join the
+                    rebuild. acquisitionCost, exerciseBasisAdjustment and
+                    exerciseProceedsAdjustment (securities/
+                    investment-replay.util.ts) are the one reading.
+Concurrency scope   holding (the rebuild's advisory lock)
+Retry semantics     idempotent: re-derived from the rows, written only when it
+                    differs
+Crash semantics     inside the caller's transaction
+Failure response    none of its own
+Required tests      unit: option-exercise-basis.spec.ts. PG integration:
+                    investment-transactions.integration.spec.ts edits the
+                    opening BUY_TO_OPEN's price and reads the stock leg's
+                    adjustment and the stock's average cost back.
 Status              enforced
 ```
 

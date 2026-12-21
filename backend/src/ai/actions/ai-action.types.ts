@@ -579,6 +579,8 @@ export interface CreateInvestmentTransactionDescriptor extends BaseDescriptor {
   securityId: string | null;
   /** Explicit cash account override, or null to use the brokerage's cash sleeve. */
   fundingAccountId: string | null;
+  /** EXERCISE and ASSIGNMENT: the account the stock trade settles in, when the card named one. */
+  settlementAccountId?: string;
   quantity: number | null;
   price: number | null;
   commission: number;
@@ -659,6 +661,8 @@ export interface InvestmentTransactionRowDescriptor {
   transactionDate: string;
   securityId: string | null;
   fundingAccountId: string | null;
+  /** EXERCISE and ASSIGNMENT: the account the stock trade settles in, when the card named one. */
+  settlementAccountId?: string;
   quantity: number | null;
   price: number | null;
   commission: number;
@@ -1679,6 +1683,8 @@ export interface AiActionPreview
   cashAccountName?: string | null;
   cashCurrency?: string | null;
   cashAmount?: number | null;
+  /** EXERCISE / ASSIGNMENT: the account the stock trade at the strike settles in. */
+  settlementAccountName?: string;
   /** REDEEM: the accrued interest riding on the cash movement. */
   accruedInterest?: number;
   /** The bond series a program-linked security's row acts on (e.g. EDO1036). */

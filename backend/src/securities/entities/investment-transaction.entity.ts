@@ -82,6 +82,12 @@ const numericTransformer = {
  * on an `OPTION` security only, it closes the whole position at zero (its
  * quantity is the units it closes, derived by the server), moves no cash and
  * realizes minus the basis of a long or the credit of a written position.
+ * EXERCISE (a long option) and ASSIGNMENT (a written one) are base actions on
+ * an `OPTION` security only: each closes units of the position (EXERCISE
+ * subtracts them, ASSIGNMENT adds them back toward zero), moves no cash and
+ * realizes nothing, and is linked (`linkedTransactionId`) to a plain BUY or
+ * SELL of the underlying at the strike that pays the cash and carries the
+ * option's basis or credit in `basisAdjustment`.
  * `docs/specs/stock-options.md` is the definition.
  */
 export enum InvestmentAction {
@@ -118,6 +124,8 @@ export enum InvestmentAction {
   SELL_TO_OPEN = "SELL_TO_OPEN",
   BUY_TO_CLOSE = "BUY_TO_CLOSE",
   EXPIRATION = "EXPIRATION",
+  EXERCISE = "EXERCISE",
+  ASSIGNMENT = "ASSIGNMENT",
 }
 
 @Entity("investment_transactions")
@@ -153,7 +161,7 @@ export class InvestmentTransaction {
   @ApiProperty({
     required: false,
     description:
-      "When set, links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN). Editing or deleting one leg cascades to the other.",
+      "When set, links the two legs of a security transfer (TRANSFER_OUT <-> TRANSFER_IN) or of an option exercise (EXERCISE or ASSIGNMENT <-> its stock BUY or SELL). Editing or deleting one leg cascades to the other.",
   })
   @Column({ type: "uuid", name: "linked_transaction_id", nullable: true })
   linkedTransactionId: string | null;
@@ -257,6 +265,27 @@ export class InvestmentTransaction {
   @ApiProperty({ required: false })
   @Column({ type: "text", nullable: true })
   description: string | null;
+
+  /**
+   * On a BUY or SELL linked to an EXERCISE or ASSIGNMENT (a stock leg): the
+   * option's basis (long) or credit (written) relieved for those units, in
+   * the row's currency, signed per `docs/specs/stock-options.md` section 6.3.
+   * Added to a purchase's acquisition cost or a sale's proceeds; it moves no
+   * cash. Derived by the server (SO-6), never accepted from a request. Null
+   * on a stock leg means the option's basis is unknown, so the leg's basis or
+   * proceeds is unknown (`exerciseBasisAdjustment`); every other row leaves
+   * it null and reads none.
+   */
+  @ApiProperty({ required: false, nullable: true, example: 350.65 })
+  @Column({
+    type: "decimal",
+    precision: 24,
+    scale: 8,
+    name: "basis_adjustment",
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  basisAdjustment: number | null;
 
   // Same enum as transactions.status, never forked. A VOID investment row
   // moves no shares and no cash, and its linked cash transaction shares the

@@ -163,6 +163,18 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
         income: false,
         distribution: false,
       },
+      // The option leg of an exercise: its stock leg (a BUY or SELL) takes
+      // the fees (stock-options spec 6.3).
+      [InvestmentAction.EXERCISE]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
+      [InvestmentAction.ASSIGNMENT]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
       [InvestmentAction.INTEREST]: {
         lines: true,
         income: true,

@@ -57,6 +57,8 @@ import {
   incomeKind,
   INVESTMENT_REPLAY_ORDER,
   investmentIncomeAmount,
+  isExerciseOrAssignment,
+  isExerciseStockLeg,
   storedShareAdditionPrice,
 } from "./investment-replay.util";
 import {
@@ -173,6 +175,13 @@ import {
   isExpirationAction,
   resolveExpirationWrite,
 } from "./option-expiration-write";
+import {
+  assertExercisePairEdit,
+  assertExerciseRequestExtras,
+  assertSameExercise,
+  ExerciseWrite,
+  resolveExerciseWrite,
+} from "./option-exercise-write";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
 
@@ -541,6 +550,15 @@ export interface CreateInvestmentTransactionPreview {
   statedCharges?: ChargeLineInput[];
   /** The income category the commit states, present only when this request named one or cleared it. */
   statedIncomeCategoryId?: string | null;
+  /**
+   * EXERCISE and ASSIGNMENT only: the investment account the stock trade
+   * settles in, which the commit states; absent for every other action. The
+   * card's cash, commission and total are the stock trade's
+   * (docs/specs/stock-options.md section 6.3).
+   */
+  settlementAccountId?: string;
+  /** Its name, for the card. */
+  settlementAccountName?: string;
 }
 
 /**
@@ -569,6 +587,8 @@ export interface InvestmentCreateRowInput {
   /** REDEEM only; recorded as the linked INTEREST companion. */
   accruedInterest?: number;
   fundingAccountName?: string;
+  /** EXERCISE / ASSIGNMENT: the investment account the stock settles in, by name. */
+  settlementAccountName?: string;
   /** Optional FX rate (security currency -> cash currency) to pin the cash posting. */
   exchangeRate?: number;
   description?: string;
@@ -1570,8 +1590,28 @@ export class InvestmentTransactionsService {
        * scheduled posting, whose one entry also rewinds the schedule.
        */
       recordHistory?: boolean;
+      /**
+       * More accounts to take the holdings lock on, first statement of the
+       * transaction with the row's own: an option exercise's stock leg also
+       * writes the option's account (`createExercise`).
+       */
+      lockAccountIds?: readonly string[];
     } = {},
   ): Promise<InvestmentTransaction> {
+    // An exercise or assignment is two linked rows: the option leg and the
+    // stock trade it writes (docs/specs/stock-options.md section 6.3).
+    if (isExerciseOrAssignment(createDto.action)) {
+      return this.createExercise(userId, createDto, options);
+    }
+    if (createDto.settlementAccountId) {
+      throw new BadRequestException(
+        tr(
+          "errors.securities.settlementAccountOnlyForExercise",
+          "Only an exercise or an assignment settles in another account. Choose the account on the transaction itself instead.",
+        ),
+      );
+    }
+
     const account = await this.accountsService.findOne(
       userId,
       createDto.accountId,
@@ -1681,7 +1721,10 @@ export class InvestmentTransactionsService {
       // `accounts`. The rebuild at the end takes this same lock; an advisory
       // xact lock is re-entrant, so taking it here costs nothing and is what
       // keeps this path in the one order every holdings writer uses.
-      await lockHoldingScope(manager, [createDto.accountId]);
+      await lockHoldingScope(manager, [
+        createDto.accountId,
+        ...(options.lockAccountIds ?? []),
+      ]);
 
       // The categories the row names are the caller's own and of the type
       // their holder takes (INV-CHARGE-004), under the category owner's shared
@@ -1924,6 +1967,529 @@ export class InvestmentTransactionsService {
   }
 
   /**
+   * An EXERCISE or ASSIGNMENT (docs/specs/stock-options.md section 6.3,
+   * SO-3): two linked rows in one transaction. The stock trade at the strike
+   * is written by `create()` itself, the BUY/SELL write path with its cash,
+   * charges, rate, holdings and oversell check; the option leg is written in
+   * that same transaction (`afterWrite`) and the two point at each other.
+   * Every refusal runs before the first write: the request's shape here, and
+   * the option's terms, the accounts and the position inside the transaction
+   * (`resolveExerciseWrite`, in `beforeWrite`). The stock leg's
+   * `basis_adjustment` is derived by the holdings rebuild the option leg's
+   * write ends with (SO-6, `syncExerciseBasisAdjustments`).
+   */
+  private async createExercise(
+    userId: string,
+    dto: CreateInvestmentTransactionDto,
+    options: Parameters<InvestmentTransactionsService["create"]>[2] = {},
+  ): Promise<InvestmentTransaction> {
+    assertExerciseRequestExtras(dto);
+    const request = {
+      action: dto.action,
+      securityId: dto.securityId,
+      accountId: dto.accountId,
+      settlementAccountId: dto.settlementAccountId,
+      transactionDate: dto.transactionDate,
+      quantity: dto.quantity,
+      price: dto.price,
+    };
+    // Read before the transaction for the stock leg's request (its security,
+    // action and price), and again inside it, under the lock, before any write.
+    const plan = await withScopedDb(this.dataSource, (m) =>
+      resolveExerciseWrite(m, userId, request),
+    );
+    this.assertExerciseTotal(plan, dto);
+
+    let optionLegId: string | null = null;
+    const stockLeg = await this.create(
+      userId,
+      {
+        accountId: plan.settlementAccountId,
+        action: plan.stockAction,
+        transactionDate: dto.transactionDate,
+        securityId: plan.underlyingSecurityId,
+        quantity: plan.quantity,
+        price: plan.strike,
+        commission: dto.commission,
+        charges: dto.charges,
+        fundingAccountId: dto.fundingAccountId,
+        exchangeRate: dto.exchangeRate,
+        description: dto.description,
+        status: dto.status,
+      },
+      {
+        deferBondRecompute: options.deferBondRecompute,
+        recordHistory: false,
+        lockAccountIds: [dto.accountId],
+        beforeWrite: async (manager) => {
+          await assertSecuritiesActiveIn(manager, userId, [dto.securityId]);
+          assertSameExercise(
+            plan,
+            await resolveExerciseWrite(manager, userId, request),
+          );
+          await options.beforeWrite?.(manager);
+        },
+        afterWrite: async (manager, stockId) => {
+          optionLegId = await this.writeExerciseOptionLeg(
+            manager,
+            userId,
+            plan,
+            {
+              action: dto.action,
+              accountId: dto.accountId,
+              transactionDate: dto.transactionDate,
+              description: dto.description ?? null,
+              status: dto.status ?? TransactionStatus.UNRECONCILED,
+            },
+            { accountId: plan.settlementAccountId, id: stockId },
+          );
+          await options.afterWrite?.(manager, optionLegId);
+        },
+      },
+    );
+
+    this.triggerRecalcWithCashAccount(dto.accountId, userId);
+    const result = await this.findOne(userId, optionLegId as unknown as string);
+    if (options.recordHistory === false) return result;
+
+    // The redo of this create feeds `afterData` into the delete's undo, so it
+    // carries the stock leg in the same `linkedTransferLeg` shape as a delete,
+    // with the cash row and the lines it owns.
+    const linkedLeg: Record<string, unknown> = { ...stockLeg };
+    if (stockLeg.transactionId) {
+      const cashTx = await withScopedDb(this.dataSource, (m) =>
+        m.getRepository(Transaction).findOne({
+          where: { id: stockLeg.transactionId!, userId },
+        }),
+      );
+      if (cashTx) linkedLeg.linkedCashTransaction = { ...cashTx };
+    }
+    this.actionHistoryService.record(userId, {
+      entityType: "investment_transaction",
+      entityId: result.id,
+      action: "create",
+      afterData: { ...result, linkedTransferLeg: linkedLeg },
+      description: `Created ${dto.action} transaction`,
+      descriptionKey: "createdInvestmentTransaction",
+      descriptionParams: { action: dto.action },
+    });
+    return result;
+  }
+
+  /**
+   * A stated total on an exercise is the stock trade's, at the strike: refused
+   * when it is anything else, since the strike is the fact here, not a
+   * quotient of the total. Pure.
+   */
+  private assertExerciseTotal(
+    plan: Pick<ExerciseWrite, "stockAction" | "quantity" | "strike">,
+    dto: Pick<
+      CreateInvestmentTransactionDto,
+      "totalAmount" | "commission" | "charges"
+    >,
+  ): void {
+    if (dto.totalAmount === undefined || dto.totalAmount === null) return;
+    const stated = Number(dto.totalAmount);
+    if (stated === 0) return;
+    const commission =
+      dto.commission !== undefined && dto.commission !== null
+        ? Number(dto.commission)
+        : sumMoney(
+            (dto.charges ?? []).map((line) => Number(line.amount) || 0),
+            FIAT_MONEY_DECIMALS,
+          );
+    const { totalAmount } = resolveInvestmentAmounts({
+      action: plan.stockAction,
+      quantity: plan.quantity,
+      price: plan.strike,
+      commission,
+    });
+    if (Math.abs(stated - Number(totalAmount)) > 0.00005) {
+      throw new BadRequestException(
+        tr(
+          "errors.securities.exerciseTotalIsDerived",
+          "An exercise or an assignment trades at the strike, so its total follows from the units, the strike and the fees. Leave the total empty.",
+        ),
+      );
+    }
+  }
+
+  /**
+   * The option leg of an exercise or assignment, in the stock leg's own
+   * transaction: the action, the units, the strike as its price, total 0, no
+   * cash, no funding account and no charges, linked both ways to the stock
+   * leg. The holdings of both positions are then re-derived, the option's
+   * exercises handing their stock legs what they relieved first (SO-6), and
+   * the option position is held to the oversell check.
+   */
+  private async writeExerciseOptionLeg(
+    manager: EntityManager,
+    userId: string,
+    plan: ExerciseWrite,
+    leg: {
+      action: InvestmentAction;
+      accountId: string;
+      transactionDate: string;
+      description: string | null;
+      status: TransactionStatus;
+    },
+    stock: { accountId: string; id: string },
+  ): Promise<string> {
+    const saved = await manager.save(
+      manager.create(InvestmentTransaction, {
+        userId,
+        accountId: leg.accountId,
+        securityId: plan.optionSecurityId,
+        fundingAccountId: null,
+        action: leg.action,
+        transactionDate: leg.transactionDate,
+        quantity: plan.quantity,
+        price: plan.strike,
+        commission: 0,
+        totalAmount: 0,
+        exchangeRate: 1,
+        description: leg.description,
+        status: leg.status,
+        linkedTransactionId: stock.id,
+      }),
+    );
+    await manager.update(
+      InvestmentTransaction,
+      { id: stock.id, userId },
+      { linkedTransactionId: saved.id },
+    );
+    await this.settleExercisePositions(
+      manager,
+      userId,
+      [{ accountId: leg.accountId, securityId: plan.optionSecurityId }],
+      { accountId: stock.accountId, securityId: plan.underlyingSecurityId },
+    );
+    return saved.id;
+  }
+
+  /**
+   * Rebuild the option positions an exercise pair touched and the stock leg's
+   * (whose link or adjustment just changed, so it is named even when the
+   * adjustment did not move), then hold the option positions to the oversell
+   * check: an EXERCISE never takes a long below zero, an ASSIGNMENT never
+   * takes a written position above it.
+   */
+  private async settleExercisePositions(
+    manager: EntityManager,
+    userId: string,
+    optionScopes: readonly HoldingScope[],
+    stockScope: HoldingScope,
+  ): Promise<void> {
+    await this.holdingsService.rebuildScopesFromTransactions(
+      userId,
+      [...optionScopes, stockScope],
+      manager,
+    );
+    await this.holdingsService.validateNoNegativeHoldingsHistory(
+      userId,
+      manager,
+      [...new Set(optionScopes.map((scope) => scope.accountId))],
+      [...new Set(optionScopes.map((scope) => scope.securityId))],
+    );
+  }
+
+  /**
+   * The two rows of an exercise or assignment `row` belongs to, or `null`
+   * when it belongs to none. An option leg whose stock leg is gone is
+   * refused: editing it alone would leave the pair's figures apart.
+   */
+  private async findExercisePair(
+    userId: string,
+    row: Pick<InvestmentTransaction, "action" | "linkedTransactionId">,
+  ): Promise<{
+    option: InvestmentTransaction;
+    stock: InvestmentTransaction;
+  } | null> {
+    const optionLeg = isExerciseOrAssignment(row.action);
+    if (!optionLeg && !isExerciseStockLeg(row)) return null;
+    const partner = row.linkedTransactionId
+      ? await this.findOne(userId, row.linkedTransactionId).catch((err) => {
+          if (err instanceof NotFoundException) return null;
+          throw err;
+        })
+      : null;
+    if (optionLeg) {
+      if (!partner) {
+        throw new ConflictException(
+          tr(
+            "errors.securities.exercisePairMissing",
+            "This exercise's stock trade is missing. Delete the exercise and record it again instead of editing it.",
+          ),
+        );
+      }
+      return { option: row as InvestmentTransaction, stock: partner };
+    }
+    if (!partner || !isExerciseOrAssignment(partner.action)) return null;
+    return { option: partner, stock: row as InvestmentTransaction };
+  }
+
+  /**
+   * An edit of either leg of an exercise or assignment re-writes both
+   * (docs/specs/stock-options.md section 6.3): the units, the date, the
+   * accounts and the description move on both, the commission, charges,
+   * funding account and rate are the stock trade's. The stock leg's security,
+   * price and action follow the option and are never edited on their own
+   * (`assertExercisePairEdit`). The stock leg goes through `update()`, the
+   * BUY/SELL edit path, and the option leg is written in its transaction,
+   * refused before the first write as a create is.
+   */
+  private async updateExercise(
+    userId: string,
+    edited: InvestmentTransaction,
+    pair: { option: InvestmentTransaction; stock: InvestmentTransaction },
+    dto: UpdateInvestmentTransactionDto,
+  ): Promise<InvestmentTransaction> {
+    const { option, stock } = pair;
+    const editingOption = edited.id === option.id;
+    assertExercisePairEdit(edited, dto, editingOption ? null : stock);
+
+    const optionAccountId = editingOption
+      ? (dto.accountId ?? option.accountId)
+      : option.accountId;
+    const stockAccountId = editingOption
+      ? dto.settlementAccountId || undefined
+      : dto.accountId;
+    const quantity =
+      dto.quantity !== undefined ? dto.quantity : Number(option.quantity);
+    const transactionDate = dto.transactionDate ?? option.transactionDate;
+    const statusChanged =
+      dto.status !== undefined && dto.status !== option.status;
+    // The stock leg's total is derived on an edit as on a create: a stated
+    // total is accepted only as the one the edit already stores or the one
+    // the new units, strike and fees come to.
+    if (
+      dto.totalAmount !== undefined &&
+      dto.totalAmount !== null &&
+      Math.abs(Number(dto.totalAmount) - Number(edited.totalAmount ?? 0)) >
+        0.00005
+    ) {
+      this.assertExerciseTotal(
+        {
+          stockAction: stock.action as ExerciseWrite["stockAction"],
+          quantity: Number(quantity),
+          strike: Number(stock.price),
+        },
+        {
+          totalAmount: dto.totalAmount,
+          commission:
+            dto.commission ??
+            (dto.charges === undefined
+              ? Number(stock.commission ?? 0)
+              : undefined),
+          charges: dto.charges,
+        },
+      );
+    }
+
+    const stockDto: UpdateInvestmentTransactionDto = {
+      ...(stockAccountId !== undefined ? { accountId: stockAccountId } : {}),
+      ...(dto.transactionDate !== undefined ? { transactionDate } : {}),
+      ...(dto.quantity !== undefined ? { quantity: dto.quantity } : {}),
+      ...(dto.commission !== undefined ? { commission: dto.commission } : {}),
+      ...(dto.charges !== undefined ? { charges: dto.charges } : {}),
+      ...(dto.fundingAccountId !== undefined
+        ? { fundingAccountId: dto.fundingAccountId }
+        : {}),
+      ...(dto.exchangeRate !== undefined
+        ? { exchangeRate: dto.exchangeRate }
+        : {}),
+      ...(dto.description !== undefined
+        ? { description: dto.description }
+        : {}),
+      ...(dto.status !== undefined ? { status: dto.status } : {}),
+    };
+
+    let resolved: ExerciseWrite | null = null;
+    await this.update(userId, stock.id, stockDto, {
+      exercisePair: {
+        lockAccountIds: [option.accountId, optionAccountId],
+        beforeWrite: async (manager) => {
+          await lockUnchangedInvestmentRow(manager, userId, option);
+          if (statusChanged) {
+            await assertStatusChangeAccountsOpen(manager, [option.accountId]);
+          }
+          await assertSecuritiesActiveIn(manager, userId, [option.securityId]);
+          resolved = await resolveExerciseWrite(manager, userId, {
+            action: option.action,
+            securityId: option.securityId,
+            accountId: optionAccountId,
+            settlementAccountId: stockAccountId ?? stock.accountId,
+            transactionDate,
+            quantity,
+            rowId: option.id,
+          });
+          // The stock leg follows the option: an option whose terms moved
+          // since the pair was written is re-entered, not edited.
+          if (
+            resolved.underlyingSecurityId !== stock.securityId ||
+            resolved.stockAction !== stock.action
+          ) {
+            throw new ConflictException(
+              tr(
+                "errors.securities.exerciseUnderlyingChanged",
+                "The option's underlying security or call/put changed after this exercise was recorded. Delete the exercise and record it again.",
+              ),
+            );
+          }
+        },
+        afterWrite: async (manager) => {
+          const next = resolved as unknown as ExerciseWrite;
+          await manager.update(
+            InvestmentTransaction,
+            { id: option.id, userId },
+            {
+              accountId: optionAccountId,
+              transactionDate,
+              quantity: next.quantity,
+              ...(dto.description !== undefined
+                ? { description: dto.description }
+                : {}),
+              ...(dto.status !== undefined ? { status: dto.status } : {}),
+            },
+          );
+          await this.settleExercisePositions(
+            manager,
+            userId,
+            [
+              {
+                accountId: option.accountId,
+                securityId: next.optionSecurityId,
+              },
+              { accountId: optionAccountId, securityId: next.optionSecurityId },
+            ],
+            {
+              accountId: stockAccountId ?? stock.accountId,
+              securityId: next.underlyingSecurityId,
+            },
+          );
+        },
+      },
+    });
+
+    this.triggerRecalcWithCashAccount(option.accountId, userId);
+    if (optionAccountId !== option.accountId) {
+      this.triggerRecalcWithCashAccount(optionAccountId, userId);
+    }
+    return this.findOne(userId, edited.id);
+  }
+
+  /**
+   * The preview of an exercise or assignment, through the commit's own
+   * resolution (`resolveExerciseWrite`) and the stock trade's own preview, so
+   * the card shows the cash, commission, charges and total the stock leg will
+   * store and is refused where the commit is. An edit starts from the pair as
+   * stored: the stock leg's account, funding account, lines and rate.
+   */
+  private async previewExercise(
+    userId: string,
+    input: Parameters<
+      InvestmentTransactionsService["previewCreateInvestmentTransaction"]
+    >[1],
+    account: Account,
+    security: Security,
+  ): Promise<CreateInvestmentTransactionPreview> {
+    assertExerciseRequestExtras({
+      accruedInterest: input.accruedInterest,
+      incomeCategoryId: input.incomeCategoryId,
+    });
+    const editingRow = input.editing
+      ? await this.findOne(userId, input.editing.transactionId)
+      : null;
+    const pair = editingRow
+      ? await this.findExercisePair(userId, editingRow)
+      : null;
+    const stored = pair?.stock ?? null;
+    const plan = await withScopedDb(this.dataSource, (m) =>
+      resolveExerciseWrite(m, userId, {
+        action: input.action,
+        securityId: security.id,
+        accountId: input.accountId,
+        settlementAccountId: input.settlementAccountId ?? stored?.accountId,
+        transactionDate: input.transactionDate,
+        quantity: input.quantity,
+        price: input.price,
+        rowId: pair?.option.id ?? null,
+      }),
+    );
+    this.assertExerciseTotal(plan, {
+      totalAmount: input.totalAmount,
+      commission: input.commission,
+      charges: input.charges as CreateInvestmentTransactionDto["charges"],
+    });
+    const stock = await this.previewCreateInvestmentTransaction(userId, {
+      accountId: plan.settlementAccountId,
+      action: plan.stockAction,
+      transactionDate: input.transactionDate,
+      securityId: plan.underlyingSecurityId,
+      quantity: plan.quantity,
+      price: plan.strike,
+      commission: input.commission,
+      charges: input.charges,
+      fundingAccountId:
+        input.fundingAccountId ?? stored?.fundingAccountId ?? undefined,
+      exchangeRate: input.exchangeRate,
+      description: input.description,
+      editing: stored
+        ? {
+            transactionId: stored.id,
+            securityId: stored.securityId,
+            action: stored.action,
+            transactionDate: stored.transactionDate,
+            bondInstrumentId: stored.bondInstrumentId,
+            exchangeRate: Number(stored.exchangeRate),
+            charges: (stored.charges ?? []).map((line) => ({
+              kind: line.kind,
+              amount: line.amount,
+              categoryId: line.categoryId,
+              memo: line.memo,
+              needsReview: line.needsReview,
+              categoryName: line.category?.name ?? null,
+            })),
+            commission: Number(stored.commission ?? 0),
+            incomeCategoryId: stored.incomeCategoryId,
+            stored: {
+              quantity:
+                stored.quantity === null ? null : Number(stored.quantity),
+              price: stored.price === null ? null : Number(stored.price),
+              totalAmount: Number(stored.totalAmount ?? 0),
+            },
+          }
+        : undefined,
+    });
+    const settlement =
+      plan.settlementAccountId === account.id
+        ? account
+        : await this.accountsService.findOne(userId, plan.settlementAccountId);
+    return {
+      ...stock,
+      accountId: account.id,
+      accountName: account.name,
+      accountCurrency: account.currencyCode,
+      action: input.action,
+      securityId: security.id,
+      symbol: security.symbol,
+      securityName: security.name,
+      securityCurrency: security.currencyCode,
+      quantity: plan.quantity,
+      price: plan.strike,
+      accruedInterest: 0,
+      bondInstrumentId: null,
+      bondSeriesCode: null,
+      redemptionSplit: null,
+      incomeCategoryId: null,
+      incomeCategoryName: null,
+      grossAmount: null,
+      settlementAccountId: plan.settlementAccountId,
+      settlementAccountName: settlement.name,
+    };
+  }
+
+  /**
    * Create many investment transactions in one go for the "paste a table" bulk
    * approval flow. Best-effort: each row is created through the single-row
    * `create()` (its own scoped transaction, holdings/cash effects, action
@@ -2121,6 +2687,14 @@ export class InvestmentTransactionsService {
       totalAmount?: number;
       accruedInterest?: number;
       fundingAccountId?: string;
+      /** EXERCISE and ASSIGNMENT: the account the stock settles in; see `create()`. */
+      settlementAccountId?: string;
+      /**
+       * A security already resolved, by id: an exercise's underlying, whose
+       * stock trade is previewed through this same path. Wins over
+       * `securityQuery`.
+       */
+      securityId?: string;
       exchangeRate?: number;
       description?: string;
       /** The bond series by code or id; wins over `bondInstrumentId`. */
@@ -2178,8 +2752,10 @@ export class InvestmentTransactionsService {
     }
 
     // Match the security by symbol or name when a reference was supplied.
-    let security: Security | null = null;
-    if (input.securityQuery && input.securityQuery.trim()) {
+    let security: Security | null = input.securityId
+      ? await this.securitiesService.findOne(userId, input.securityId)
+      : null;
+    if (!security && input.securityQuery && input.securityQuery.trim()) {
       const resolved = await this.securitiesService.resolveBySymbolOrName(
         userId,
         input.securityQuery,
@@ -2230,6 +2806,18 @@ export class InvestmentTransactionsService {
         tr(
           "errors.securities.splitRatioRequired",
           "Split ratio (quantity) must be greater than zero",
+        ),
+      );
+    }
+    // An exercise previews its stock trade at the strike (section 6.3).
+    if (security && isExerciseOrAssignment(input.action)) {
+      return this.previewExercise(userId, input, account, security);
+    }
+    if (input.settlementAccountId) {
+      throw new BadRequestException(
+        tr(
+          "errors.securities.settlementAccountOnlyForExercise",
+          "Only an exercise or an assignment settles in another account. Choose the account on the transaction itself instead.",
         ),
       );
     }
@@ -2611,27 +3199,50 @@ export class InvestmentTransactionsService {
       );
     }
 
+    // An exercise pair is edited as one (`update()` -> `updateExercise`), so
+    // its card is the exercise's, from the option leg, refused where the
+    // commit refuses an edit of either leg.
+    const pair = await this.findExercisePair(userId, existing);
+    if (pair) {
+      assertExercisePairEdit(
+        existing,
+        {
+          action: input.action,
+          price: input.price,
+          accruedInterest: input.accruedInterest,
+          incomeCategoryId: input.incomeCategoryId,
+          securityId:
+            input.securityQuery !== undefined &&
+            input.securityQuery !== existing.security?.symbol
+              ? input.securityQuery
+              : undefined,
+        },
+        existing.id === pair.stock.id ? pair.stock : null,
+      );
+    }
+    const base = pair?.option ?? existing;
+
     const preview = await this.previewCreateInvestmentTransaction(userId, {
-      accountId: existing.accountId,
-      action: input.action ?? existing.action,
-      transactionDate: input.transactionDate ?? existing.transactionDate,
-      securityQuery: input.securityQuery ?? existing.security?.symbol,
+      accountId: base.accountId,
+      action: input.action ?? base.action,
+      transactionDate: input.transactionDate ?? base.transactionDate,
+      securityQuery: input.securityQuery ?? base.security?.symbol,
       quantity:
         input.quantity ??
-        (existing.quantity !== null && existing.quantity !== undefined
-          ? Number(existing.quantity)
+        (base.quantity !== null && base.quantity !== undefined
+          ? Number(base.quantity)
           : undefined),
       // A row this edit turns into an Add Shares keeps no price the edit does
       // not state, as `update()` stores it.
       price:
         input.price ??
-        (existing.price !== null &&
-        existing.price !== undefined &&
+        (base.price !== null &&
+        base.price !== undefined &&
         !(
           input.action === InvestmentAction.ADD_SHARES &&
-          existing.action !== InvestmentAction.ADD_SHARES
+          base.action !== InvestmentAction.ADD_SHARES
         )
-          ? Number(existing.price)
+          ? Number(base.price)
           : undefined),
       // Only what the request states: an unstated commission is resolved
       // against the stored lines below, as `update()` resolves it.
@@ -2641,28 +3252,28 @@ export class InvestmentTransactionsService {
       // `findOne` reads it off the companion, so an edit that does not mention
       // the interest keeps it -- the same rule `update()` applies.
       accruedInterest:
-        input.accruedInterest ?? Number(existing.accruedInterest ?? 0),
-      fundingAccountId: existing.fundingAccountId ?? undefined,
+        input.accruedInterest ?? Number(base.accruedInterest ?? 0),
+      fundingAccountId: base.fundingAccountId ?? undefined,
       // Only an explicit override changes the rate; otherwise the row keeps
       // its own unless the security changes (`editing.exchangeRate` below),
       // matching update()'s precedence. The adapters commit what this
       // preview returns, so a re-resolved market rate here would be written
       // as if the person had asked for it.
       exchangeRate: input.exchangeRate,
-      description: input.description ?? existing.description ?? undefined,
+      description: input.description ?? base.description ?? undefined,
       bondSeriesCode: input.bondSeriesCode,
       // Kept as stored unless the edit names another (or no longer fits).
-      bondInstrumentId: existing.bondInstrumentId,
+      bondInstrumentId: base.bondInstrumentId,
       // With no series named, an edit that changes none of the security, the
       // action and the date keeps the stored series as it is, NULL included.
       editing: {
-        transactionId,
-        securityId: existing.securityId,
-        action: existing.action,
-        transactionDate: existing.transactionDate,
-        bondInstrumentId: existing.bondInstrumentId,
-        exchangeRate: Number(existing.exchangeRate),
-        charges: (existing.charges ?? []).map((line) => ({
+        transactionId: base.id,
+        securityId: base.securityId,
+        action: base.action,
+        transactionDate: base.transactionDate,
+        bondInstrumentId: base.bondInstrumentId,
+        exchangeRate: Number(base.exchangeRate),
+        charges: (base.charges ?? []).map((line) => ({
           kind: line.kind,
           amount: line.amount,
           categoryId: line.categoryId,
@@ -2670,23 +3281,26 @@ export class InvestmentTransactionsService {
           needsReview: line.needsReview,
           categoryName: line.category?.name ?? null,
         })),
-        commission: Number(existing.commission ?? 0),
-        incomeCategoryId: existing.incomeCategoryId,
+        commission: Number(base.commission ?? 0),
+        incomeCategoryId: base.incomeCategoryId,
         stored: {
           quantity:
-            existing.quantity !== null && existing.quantity !== undefined
-              ? Number(existing.quantity)
+            base.quantity !== null && base.quantity !== undefined
+              ? Number(base.quantity)
               : null,
           price:
-            existing.price !== null && existing.price !== undefined
-              ? Number(existing.price)
+            base.price !== null && base.price !== undefined
+              ? Number(base.price)
               : null,
-          totalAmount: Number(existing.totalAmount ?? 0),
+          totalAmount: Number(base.totalAmount ?? 0),
         },
       },
     });
 
-    return { ...preview, transactionId };
+    // An exercise pair's card edits the pair through its option leg, the row
+    // the preview was built from, so the commit's action, security and price
+    // are that leg's own.
+    return { ...preview, transactionId: base.id };
   }
 
   /**
@@ -2834,6 +3448,10 @@ export class InvestmentTransactionsService {
       }
       fundingAccountId = funding.id;
     }
+    const settlementAccountId = await this.resolveSettlementAccountName(
+      userId,
+      row.settlementAccountName,
+    );
     return this.previewCreateInvestmentTransaction(userId, {
       accountId: account.id,
       action: row.action,
@@ -2845,10 +3463,45 @@ export class InvestmentTransactionsService {
       ...(await this.resolveToolCharges(userId, row)),
       accruedInterest: row.accruedInterest,
       fundingAccountId,
+      settlementAccountId,
       exchangeRate: row.exchangeRate,
       description: row.description,
       bondSeriesCode: row.bondSeriesCode,
     });
+  }
+
+  /**
+   * The account an exercise's stock trade settles in, as a tool row names it:
+   * resolved as the row's own account is (a base pair name reaches its
+   * brokerage side), `undefined` when the row names none.
+   */
+  private async resolveSettlementAccountName(
+    userId: string,
+    name: string | undefined,
+  ): Promise<string | undefined> {
+    if (!name) return undefined;
+    const resolved = await this.accountsService.resolveBrokerageByName(
+      userId,
+      name,
+    );
+    if (resolved.match) return resolved.match.id;
+    if (resolved.candidates.length > 0) {
+      const list = resolved.candidates.map((c) => c.name).join(", ");
+      throw new BadRequestException(
+        tr(
+          "errors.accounts.ambiguousBrokerage",
+          `"${name}" matches multiple brokerage accounts: ${list}. Use the exact account name.`,
+          { query: name, list },
+        ),
+      );
+    }
+    throw new NotFoundException(
+      tr(
+        "errors.accounts.unknownInvestmentAccount",
+        `Unknown account: ${name}. Use an exact name from the user's account list.`,
+        { name },
+      ),
+    );
   }
 
   /**
@@ -2958,6 +3611,10 @@ export class InvestmentTransactionsService {
       }
 
       try {
+        const settlementAccountId = await this.resolveSettlementAccountName(
+          userId,
+          row.settlementAccountName,
+        );
         const preview = await this.previewCreateInvestmentTransaction(userId, {
           accountId: account.id,
           action: row.action,
@@ -2969,6 +3626,7 @@ export class InvestmentTransactionsService {
           ...(await this.resolveToolCharges(userId, row)),
           accruedInterest: row.accruedInterest,
           fundingAccountId,
+          settlementAccountId,
           exchangeRate: row.exchangeRate,
           description: row.description,
           bondSeriesCode: row.bondSeriesCode,
@@ -5522,8 +6180,49 @@ export class InvestmentTransactionsService {
     userId: string,
     id: string,
     updateDto: UpdateInvestmentTransactionDto,
+    options: {
+      /**
+       * Set only by `updateExercise`: this is the stock leg of an exercise or
+       * assignment, edited together with its option leg in this transaction.
+       * The option leg's accounts are locked with the stock leg's, its
+       * refusals run before the first write, and it is written last.
+       */
+      exercisePair?: {
+        lockAccountIds: readonly string[];
+        beforeWrite: (manager: EntityManager) => Promise<void>;
+        afterWrite: (manager: EntityManager) => Promise<void>;
+      };
+    } = {},
   ): Promise<InvestmentTransaction> {
     const transaction = await this.findOne(userId, id);
+    const exercisePair = options.exercisePair;
+
+    // Either leg of an exercise or assignment re-writes both
+    // (docs/specs/stock-options.md section 6.3).
+    if (!exercisePair) {
+      const pair = await this.findExercisePair(userId, transaction);
+      if (pair) {
+        const updated = await this.updateExercise(
+          userId,
+          transaction,
+          pair,
+          updateDto,
+        );
+        await this.securitiesService.recomputeBondPricesAfterWrite(userId, [
+          pair.option.securityId,
+          pair.stock.securityId,
+        ]);
+        return updated;
+      }
+      if (updateDto.settlementAccountId) {
+        throw new BadRequestException(
+          tr(
+            "errors.securities.settlementAccountOnlyForExercise",
+            "Only an exercise or an assignment settles in another account. Choose the account on the transaction itself instead.",
+          ),
+        );
+      }
+    }
 
     // A security transfer is two linked legs. Editing one keeps the pair in
     // sync (shared security/quantity/cost/date) so cost basis stays balanced.
@@ -5682,7 +6381,11 @@ export class InvestmentTransactionsService {
       // joins, because the rebuild at the end covers both.
       await lockHoldingScope(
         manager,
-        [accountId, updateDto.accountId].filter((id): id is string => !!id),
+        [
+          accountId,
+          updateDto.accountId,
+          ...(exercisePair?.lockAccountIds ?? []),
+        ].filter((id): id is string => !!id),
       );
       // The categories the request names are the caller's own and of the type
       // their holder takes (INV-CHARGE-004), under the category owner's shared
@@ -5830,6 +6533,10 @@ export class InvestmentTransactionsService {
             rowId: transaction.id,
           })
         : null;
+
+      // The option leg of an exercise pair is refused here too, before the
+      // reversal below writes anything.
+      await exercisePair?.beforeWrite(manager);
 
       const bondGuard = await beginBondWriteGuard(manager, userId, [
         oldSecurityId,
@@ -6211,6 +6918,9 @@ export class InvestmentTransactionsService {
         affectedSecurityIds.length > 0 ? affectedSecurityIds : undefined,
       );
 
+      // The option leg follows its stock leg, in this transaction.
+      await exercisePair?.afterWrite(manager);
+
       await bondGuard.verify([saved.id]);
 
       return saved.id;
@@ -6277,6 +6987,9 @@ export class InvestmentTransactionsService {
     ]);
 
     const result = await this.findOne(userId, savedId);
+    // An exercise pair's edit has no single-row undo: restoring the stock leg
+    // alone would leave the two legs apart.
+    if (exercisePair) return result;
 
     this.actionHistoryService.record(userId, {
       entityType: "investment_transaction",
@@ -6390,6 +7103,20 @@ export class InvestmentTransactionsService {
     }
     if (linkedLeg) {
       beforeData.linkedTransferLeg = { ...linkedLeg };
+      // An exercise's stock leg carries the cash row (and the lines) of the
+      // pair; the undo restores them with it.
+      if (linkedLeg.transactionId) {
+        const linkedCash = await withScopedDb(this.dataSource, (m) =>
+          m.getRepository(Transaction).findOne({
+            where: { id: linkedLeg.transactionId!, userId },
+          }),
+        );
+        if (linkedCash) {
+          (
+            beforeData.linkedTransferLeg as Record<string, unknown>
+          ).linkedCashTransaction = { ...linkedCash };
+        }
+      }
     }
 
     const legsToRemove = linkedLeg ? [transaction, linkedLeg] : [transaction];
@@ -6428,8 +7155,16 @@ export class InvestmentTransactionsService {
       // snapshot. A concurrent edit that replaced the lines with others of the
       // same sum changes no column of the row, so the check above cannot see
       // it; the lines read before this transaction could be stale.
-      await attachInvestmentCharges(manager, userId, [transaction]);
+      await attachInvestmentCharges(
+        manager,
+        userId,
+        linkedLeg ? [transaction, linkedLeg] : [transaction],
+      );
       beforeData.charges = transaction.charges;
+      if (linkedLeg) {
+        (beforeData.linkedTransferLeg as Record<string, unknown>).charges =
+          linkedLeg.charges;
+      }
       beforeData.incomeCategory = transaction.incomeCategory;
       beforeData.grossAmount = transaction.grossAmount;
 
@@ -6503,6 +7238,14 @@ export class InvestmentTransactionsService {
         accountId,
         userId,
         transaction.fundingAccountId,
+      );
+    }
+    // An exercise's stock leg may settle through a funding account of its own.
+    if (linkedLeg?.fundingAccountId) {
+      this.triggerRecalcWithCashAccount(
+        linkedLeg.accountId,
+        userId,
+        linkedLeg.fundingAccountId,
       );
     }
 

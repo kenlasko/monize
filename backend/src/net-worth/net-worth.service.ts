@@ -31,6 +31,7 @@ import {
 } from "../securities/investment-replay.util";
 import { Security } from "../securities/entities/security.entity";
 import { tradePriceInSecurityCurrencySql } from "../securities/trade-price-currency.util";
+import { notExerciseStockLegSql } from "../securities/option-exercise.util";
 import { invalidatePortfolioSummary } from "../securities/portfolio-summary-memo";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -3851,6 +3852,7 @@ export class NetWorthService {
             AND bt.status != 'VOID'
             AND bt.transaction_date < $3::DATE
             AND ${tradePriceInSecurityCurrencySql("bt")}
+            AND ${notExerciseStockLegSql("bt")}
           ORDER BY bt.security_id, bt.transaction_date DESC
        ),
        boundary AS (
@@ -3864,6 +3866,7 @@ export class NetWorthService {
             AND it.price IS NOT NULL
             AND it.status != 'VOID'
             AND ${tradePriceInSecurityCurrencySql("it")}
+            AND ${notExerciseStockLegSql("it")}
           GROUP BY it.security_id, it.transaction_date
        ),
        windowed AS (
@@ -3877,6 +3880,7 @@ export class NetWorthService {
             AND wt.transaction_date >= $3::DATE
             AND wt.transaction_date <= $4::DATE
             AND ${tradePriceInSecurityCurrencySql("wt")}
+            AND ${notExerciseStockLegSql("wt")}
           GROUP BY wt.security_id, wt.transaction_date
        )
        SELECT security_id, transaction_date, price FROM boundary

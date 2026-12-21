@@ -2330,6 +2330,168 @@ describe("InvestmentReportDataService", () => {
     expect(types).toContain("Custom Type"); // unknown -> title-cased
   });
 
+  // SO-3 (stock-options spec 6.3, tables B and C): the option leg realizes
+  // nothing; the stock leg's `basisAdjustment` moves the option's basis or
+  // credit into the stock's cost or the sale's proceeds.
+  describe("an option's exercise or assignment (stock-options spec 6.3)", () => {
+    const stock = {
+      id: "sec1",
+      symbol: "AAA",
+      name: "Alpha",
+      securityType: "STOCK",
+      currencyCode: "USD",
+    };
+    const option = {
+      ...stock,
+      symbol: "AAA 250117C00060000",
+      name: "Alpha Jan 60 call",
+      securityType: "OPTION",
+      expirationDate: "2999-12-31",
+    };
+    const leg = (
+      action: InvestmentAction,
+      quantity: number,
+      price: number,
+      basisAdjustment: number | null,
+    ) =>
+      makeTx({
+        action,
+        transactionDate: "2024-03-15",
+        quantity,
+        price,
+        totalAmount: quantity * price,
+        linkedTransactionId: "option-leg",
+        basisAdjustment,
+      });
+    // After the as-of date: the replayed state, not the holdings table,
+    // supplies the position.
+    const later = () =>
+      makeTx({
+        action: InvestmentAction.DIVIDEND,
+        transactionDate: "2024-07-01",
+        totalAmount: 1,
+      });
+    const compute = async (security: unknown, txs: unknown[]) => {
+      securitiesRepository.find.mockResolvedValue([security]);
+      holdingsRepository.find.mockResolvedValue([
+        holding({ quantity: 100, averageCost: 1 }),
+      ]);
+      txRepository.find.mockResolvedValue(txs);
+      manager.query.mockResolvedValue([
+        priceRow({ price_date: "2024-06-10", close_price: "1" }),
+      ]);
+      const { rows } = await service.computeHoldings(
+        "u1",
+        ["acc1"],
+        "2024-06-10",
+        "USD",
+      );
+      return rows[0].values;
+    };
+
+    it.each([
+      ["the call's basis (C)", 60, 350.65, 6350.65],
+      ["less the put's credit (B)", 50, -199.35, 4800.65],
+    ])(
+      "costs stock bought at the strike at the trade plus %s",
+      async (_label, strike, adjustment, basis) => {
+        const values = await compute(stock, [
+          leg(InvestmentAction.BUY, 100, strike, adjustment),
+          later(),
+        ]);
+        expect(values.quantity).toBe(100);
+        expect(values.costBasis).toBeCloseTo(basis, 4);
+      },
+    );
+
+    it.each([
+      ["a long put's exercise", 50, -300, 200],
+      ["a written call's assignment", 60, 199.35, 2199.35],
+    ])(
+      "realizes the sale at the strike on %s with the option's basis or credit",
+      async (_label, strike, adjustment, gain) => {
+        const values = await compute(stock, [
+          makeTx({
+            action: InvestmentAction.BUY,
+            transactionDate: "2024-01-10",
+            quantity: 200,
+            price: 40 + (strike === 50 ? 5 : 0),
+            totalAmount: strike === 50 ? 9000 : 8000,
+          }),
+          leg(InvestmentAction.SELL, 100, strike, adjustment),
+          later(),
+        ]);
+        expect(values.realizedGains).toBeCloseTo(gain, 4);
+      },
+    );
+
+    it("leaves the cost and the gain unknown when the option's basis is unknown", async () => {
+      const bought = await compute(stock, [
+        leg(InvestmentAction.BUY, 100, 60, null),
+        later(),
+      ]);
+      expect(bought.costBasis).toBeNull();
+
+      const sold = await compute(stock, [
+        makeTx({
+          action: InvestmentAction.BUY,
+          transactionDate: "2024-01-10",
+          quantity: 200,
+          price: 40,
+          totalAmount: 8000,
+        }),
+        leg(InvestmentAction.SELL, 100, 60, null),
+        later(),
+      ]);
+      expect(sold.realizedGains).toBeNull();
+    });
+
+    it.each([
+      [
+        "exercising a long call (C)",
+        InvestmentAction.BUY_TO_OPEN,
+        InvestmentAction.EXERCISE,
+        701.3,
+      ],
+      [
+        "assigning a written put (B)",
+        InvestmentAction.SELL_TO_OPEN,
+        InvestmentAction.ASSIGNMENT,
+        199.35,
+      ],
+    ])(
+      "realizes nothing on the option when %s",
+      async (_label, opening, closing, total) => {
+        const values = await compute(option, [
+          makeTx({
+            action: opening,
+            transactionDate: "2024-01-10",
+            quantity: 100,
+            price: total / 100,
+            totalAmount: total,
+          }),
+          makeTx({
+            action: closing,
+            transactionDate: "2024-03-15",
+            quantity: 100,
+            price: 60,
+            totalAmount: 0,
+          }),
+          // Reopened so the row is listed; its basis is the only one left.
+          makeTx({
+            action: InvestmentAction.BUY_TO_OPEN,
+            transactionDate: "2024-05-01",
+            quantity: 100,
+            price: 1,
+            totalAmount: 100,
+          }),
+        ]);
+        expect(values.realizedGains).toBe(0);
+        expect(values.costBasis).toBeCloseTo(100, 4);
+      },
+    );
+  });
+
   describe("getLatestMarketDay", () => {
     it("returns today when there are no accounts", async () => {
       expect(await service.getLatestMarketDay("u1", [])).toBe(todayYMD());

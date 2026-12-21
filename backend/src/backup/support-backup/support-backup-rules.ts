@@ -545,6 +545,9 @@ export const RULES: Record<string, TableRules> = {
     bond_instrument_id: drop,
     // A foreign key to the user's own (masked) category.
     income_category_id: keep,
+    // An exercise stock leg's share of the option's basis or credit: money
+    // derived from the option rows' totals, so it scales with them.
+    basis_adjustment: scale,
     created_at: keep,
     updated_at: keep,
   },

@@ -517,6 +517,10 @@ describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
       BUY_TO_CLOSE: "capitalIn",
       // An expiry closes a position at zero: no value crosses anything.
       EXPIRATION: "none",
+      // An exercise moves option units with no cash: the stock leg is the
+      // BUY or SELL that carries the flow.
+      EXERCISE: "none",
+      ASSIGNMENT: "none",
     });
   });
 });
@@ -568,6 +572,8 @@ describe("incomeKind", () => {
       SELL_TO_OPEN: null,
       BUY_TO_CLOSE: null,
       EXPIRATION: null,
+      EXERCISE: null,
+      ASSIGNMENT: null,
     });
   });
 

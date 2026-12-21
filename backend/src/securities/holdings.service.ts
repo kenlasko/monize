@@ -30,8 +30,11 @@ import {
   orderTransferOutBeforeIn,
   projectedHoldingRow,
   basisAfterReturnOfCapital,
+  isExerciseOrAssignment,
   SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
+import { exercisePosition } from "./option-exercise.util";
+import { syncExerciseBasisAdjustments } from "./option-exercise-basis";
 import { Holding } from "./entities/holding.entity";
 import {
   InvestmentTransaction,
@@ -93,6 +96,10 @@ function acquiredBasis(
       price: tx.price,
       commission: tx.commission,
       totalAmount: tx.totalAmount,
+      // An exercise's stock leg carries the option's basis (spec 6.3).
+      action: tx.action,
+      linkedTransactionId: tx.linkedTransactionId,
+      basisAdjustment: tx.basisAdjustment,
     })
   );
 }
@@ -148,6 +155,22 @@ function expiryNoLongerCloses(
   return (
     action === InvestmentAction.EXPIRATION &&
     Math.abs(Math.abs(quantityBefore) - quantity) > HOLDING_QUANTITY_EPSILON
+  );
+}
+
+/**
+ * Whether an `ASSIGNMENT` of `quantity` units takes the position of
+ * `quantityBefore` above zero: it may only close units of a written option
+ * (`docs/specs/stock-options.md` section 7). False for every other action.
+ */
+function assignmentCrossesZero(
+  quantityBefore: number,
+  action: InvestmentAction | string,
+  quantity: number,
+): boolean {
+  return (
+    action === InvestmentAction.ASSIGNMENT &&
+    quantityBefore + quantity > HOLDING_QUANTITY_EPSILON
   );
 }
 
@@ -313,12 +336,7 @@ export class HoldingsService {
           // This replay feeds the SPLIT form's "holdings as they were" preview,
           // so a different average cost here than computeHoldingsMap produces
           // shows the user one number and stores another.
-          const cost = acquisitionCost({
-            quantity: tx.quantity,
-            price: tx.price,
-            commission: tx.commission,
-            totalAmount: tx.totalAmount,
-          });
+          const cost = acquiredBasis(tx, undefined);
           if (cost !== null) {
             totalCost += costBeyondShort(cost, txQty, qtyBefore, short);
           }
@@ -360,6 +378,17 @@ export class HoldingsService {
         case InvestmentAction.EXPIRATION:
           // Same basis rule as the full rebuild (`expirePosition`).
           totalCost = expirePosition(qty, totalCost, txQty).costBasis;
+          qty = applyActionToQuantity(qty, tx.action, txQty);
+          break;
+        case InvestmentAction.EXERCISE:
+        case InvestmentAction.ASSIGNMENT:
+          // Same basis rule as the full rebuild (`exercisePosition`).
+          totalCost = exercisePosition(
+            qty,
+            totalCost,
+            txQty,
+            tx.action,
+          ).costBasis;
           qty = applyActionToQuantity(qty, tx.action, txQty);
           break;
         case InvestmentAction.ADD_SHARES:
@@ -621,6 +650,18 @@ export class HoldingsService {
           tr(
             "errors.securities.expirationNoLongerCloses",
             `This change would leave the expiry of ${symbol} on ${tx.transactionDate} closing a position it does not match. Delete or re-enter that expiry first.`,
+            { symbol, transactionDate: tx.transactionDate },
+          ),
+        );
+      }
+      // An assignment closes units of a written option and no more: it never
+      // takes the position above zero (`docs/specs/stock-options.md` 7).
+      if (assignmentCrossesZero(current, tx.action, quantity)) {
+        const symbol = tx.security?.symbol || "this security";
+        throw new BadRequestException(
+          tr(
+            "errors.securities.assignmentExceedsShort",
+            `This change would leave the assignment of ${symbol} on ${tx.transactionDate} closing more than the written position open on that date.`,
             { symbol, transactionDate: tx.transactionDate },
           ),
         );
@@ -954,6 +995,15 @@ export class HoldingsService {
           holding.totalCost,
           quantity,
         ).costBasis;
+      } else if (isExerciseOrAssignment(tx.action)) {
+        // Option units closed with nothing realized (`exercisePosition`): a
+        // long's basis goes to the linked stock leg.
+        holding.totalCost = exercisePosition(
+          holding.quantity,
+          holding.totalCost,
+          quantity,
+          tx.action,
+        ).costBasis;
       } else if (tx.action === InvestmentAction.SPLIT) {
         // Total cost basis is preserved across a split; the per-share cost
         // falls out of totalCost / quantity once the ratio is applied.
@@ -1045,6 +1095,19 @@ export class HoldingsService {
       requested.set(`${scope.accountId}:${scope.securityId}`, scope);
     }
     if (requested.size === 0) return;
+
+    // SO-6: an option position's rows decide what its exercises hand their
+    // stock legs, so those adjustments are re-derived first, under the lock,
+    // and a stock leg whose adjustment moved joins the positions rebuilt.
+    await lockHoldingScope(
+      manager,
+      Array.from(new Set(Array.from(requested.values(), (s) => s.accountId))),
+    );
+    for (const leg of await syncExerciseBasisAdjustments(manager, userId, {
+      pairs: Array.from(requested.values()),
+    })) {
+      requested.set(`${leg.accountId}:${leg.securityId}`, leg);
+    }
 
     const accountIds = Array.from(
       new Set(Array.from(requested.values()).map((s) => s.accountId)),
@@ -1174,6 +1237,13 @@ export class HoldingsService {
     // (audit P4-006).
     await lockHoldingScope(manager, accountIds);
 
+    // SO-6, before the ledger is read: the accounts' option exercises hand
+    // their stock legs what they relieved now. A stock leg settled in another
+    // account is rebuilt below, after these accounts.
+    const movedLegs = await syncExerciseBasisAdjustments(manager, userId, {
+      accountIds,
+    });
+
     // Only brokerage / standalone investment accounts track holdings; the cash
     // sleeve of an investment account is excluded everywhere else, so it must be
     // excluded here too or its rows would be deleted but never rebuilt.
@@ -1235,6 +1305,18 @@ export class HoldingsService {
     if (holdingsToCreate.length > 0) {
       await holdingsRepo.save(holdingsToCreate);
     }
+
+    const elsewhere = movedLegs.filter(
+      (leg) => !eligibleIds.includes(leg.accountId),
+    );
+    if (elsewhere.length > 0) {
+      await this.rebuildScopesFromTransactions(
+        userId,
+        elsewhere,
+        manager,
+        asOfDate,
+      );
+    }
   }
 
   /**
@@ -1284,6 +1366,12 @@ export class HoldingsService {
 
       const brokerageAccountIds = eligibleAccounts.map((a) => a.id);
       await lockHoldingScope(m, brokerageAccountIds);
+
+      // SO-6, before the ledger is read: every exercise's stock leg carries
+      // what its option leg relieves now.
+      await syncExerciseBasisAdjustments(m, userId, {
+        accountIds: brokerageAccountIds,
+      });
 
       // Get all investment transactions for these accounts up to the cutoff
       // date, ordered by date. Future-dated transactions are excluded so they

@@ -26,6 +26,11 @@ import {
   SHORT_OPENING_ACTIONS,
 } from "../securities/investment-replay.util";
 import {
+  exerciseProceedsAdjustment,
+  isExerciseOrAssignment,
+} from "../securities/investment-replay.util";
+import { exercisePosition } from "../securities/option-exercise.util";
+import {
   expirePosition,
   expiryRealizedGain,
   isOptionPastExpiry,
@@ -206,6 +211,10 @@ function securityCurrencyAcquisitionCost(
     price: tx.price,
     commission: tx.commission,
     totalAmount: tx.totalAmount,
+    // An exercise's stock leg carries the option's basis (stock-options 6.3).
+    action: tx.action,
+    linkedTransactionId: tx.linkedTransactionId,
+    basisAdjustment: tx.basisAdjustment,
   });
 }
 
@@ -830,8 +839,14 @@ export class InvestmentReportDataService {
         // Base-normalized: a REDEEM realizes its proceeds like the sale it is.
         if (baseInvestmentAction(tx.action) === InvestmentAction.SELL) {
           state.sales += totalAmount;
-          state.realizedGains += totalAmount - credit - costSold;
-          if (!state.basisKnown) state.realizedKnown = false;
+          // An exercise's stock leg realizes the option basis it carries as
+          // well as its cash (stock-options 6.3); unknown, the gain is.
+          const adjustment = exerciseProceedsAdjustment(tx);
+          state.realizedGains +=
+            totalAmount + (adjustment ?? 0) - credit - costSold;
+          if (!state.basisKnown || adjustment === null) {
+            state.realizedKnown = false;
+          }
         }
         break;
       }
@@ -868,6 +883,10 @@ export class InvestmentReportDataService {
       }
       case InvestmentAction.EXPIRATION:
         this.expireOption(state, tx, quantity);
+        break;
+      case InvestmentAction.EXERCISE:
+      case InvestmentAction.ASSIGNMENT:
+        this.exerciseOption(state, tx, quantity);
         break;
       case InvestmentAction.ADD_SHARES:
       case InvestmentAction.REMOVE_SHARES:
@@ -956,6 +975,29 @@ export class InvestmentReportDataService {
     if (!state.basisKnown || (effect.side === "short" && !state.short)) {
       state.realizedKnown = false;
     }
+  }
+
+  /**
+   * An exercised or assigned option (`docs/specs/stock-options.md` SO-3), as
+   * `replayPositionBasis` folds it: the units close, an exercise relieving a
+   * long's basis and an assignment a written position's credit, and nothing
+   * is realized here; the linked stock leg carries it.
+   */
+  private exerciseOption(
+    state: ReplayState,
+    tx: InvestmentTransaction,
+    quantity: number,
+  ): void {
+    if (!isExerciseOrAssignment(tx.action)) return;
+    const effect = exercisePosition(
+      state.quantity,
+      state.costBasis,
+      quantity,
+      tx.action,
+    );
+    state.costBasis = effect.costBasis;
+    state.quantity = applyActionToQuantity(state.quantity, tx.action, quantity);
+    if (!effect.complete) state.basisKnown = false;
   }
 
   /**

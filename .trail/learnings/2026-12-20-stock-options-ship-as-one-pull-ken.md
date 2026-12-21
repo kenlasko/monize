@@ -3,7 +3,7 @@ title: "Stock options ship as one pull request for every phase, not one per phas
 author: Ken
 date: 2026-12-20
 branch: feat/stock-options
-cost: { minutes: 55, tokens: 262117 }
+cost: { minutes: 106, tokens: 413942 }
 id: l-82eb3f7e
 scope: repo
 status: active
@@ -31,6 +31,9 @@ touches:
 - Monize's grant form (stock options phase 4) takes the same three vesting fields instead of a "cliff then monthly or quarterly" choice, so a Money user sees the shape they know.
 - On 2026-12-20 Ken approved raising the MCP tools/list caps by the measured 26 bytes for stock options phase 2 (issue #3166): list_investment_transactions 2,950 -> 2,963 and manage_investment_transactions 5,150 -> 5,163, +13 each for the EXPIRATION action name in the enum, no prose. TOTAL +26.
 - This sits on top of the phase 1 raise of 754 bytes, which was its own decision.
+Ken approved the phase 3 MCP cap raise on 2026-12-20: +106 bytes. EXERCISE and ASSIGNMENT joined the action enum of both investment tools (+24 each), and manage_investment_transactions items took settlementAccountName with no description (+58), so the assistant can settle an exercise in another account.
+
+In the code: backend/src/mcp/tools-list-budget.spec.ts, list_investment_transactions 2,963 -> 2,987, manage_investment_transactions 5,163 -> 5,245, total 82,134 -> 82,240.
 
 ## Tried and ruled out
 - One PR per phase off main (the retirement accounts precedent): Ken asked for a single PR this time.

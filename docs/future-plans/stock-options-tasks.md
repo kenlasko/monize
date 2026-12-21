@@ -103,10 +103,36 @@ task, check `git log --oneline --all` for work that shipped without its box.
 - [ ] 5a check: the maintainer's file previews with no skipped employee
       option row (`mny:inspect`), and the German Money 2000 fixture's
       integration import passes with the option columns.
-- [ ] 5b: the sample file recorded and measured (plan section "The Money
-      sample file"), committed as a fixture with its README entry; 36 to 42
-      and the option SEC fields mapped; holdings and cash equal to Money's
-      account list in `mny-parser.service.spec.ts` and the integration suite.
+- [x] 5b measure: the sample recorded (2026-12-20). Money Plus `act` 36 Buy
+      to Open, 37 Sell to Close, 38 Sell to Open, 39 Buy to Close, 41 Expire
+      (a held option), 42 Expire (a written one), 21 Short Sell, 22 Cover
+      Short, 34 / 35 Transfer In / Out Short, 19 employee "Exercise & Sell"
+      (the only employee exercise Money offers: `dPrice` the sale price, cash
+      in `qty x (dPrice - strike)` through `TRN_XFER`); 40 unseen. Units are
+      shares (2 contracts stored as 200). A traded option is `SEC.sct` 6 with
+      `hsecLink`, `dPriceStrike`, `fCall` (absent on a put), `dtExpire`;
+      `iBaseUnit` -1. A traded exercise has no code: an ordinary close (37 /
+      39) at the option's per-share basis plus an `act` 1 / 2 of the
+      underlying at strike +/- that price, same date and account, no
+      `TRN_XFER` or `LOT` link. A trade with no cash link moves no cash in
+      Money (Test Brokerage A (Cash) 19,798.05).
+- [ ] 5b map (maintainer decisions 2026-12-20): the codes above; option terms
+      from `sct` 6 (contract size 100); `act` 19 as the same-day-sale
+      employee exercise (phase 4) with its cash; an exercise pair recognised
+      by shape (not by the localized memo) and rebuilt as `EXERCISE` /
+      `ASSIGNMENT` with the linked stock leg at the strike and
+      `basis_adjustment`, one warning per rebuilt pair naming where it differs
+      from Money (Money adds a written put's premium to the stock's cost), a
+      pair that does not match falling back to the two rows as written.
+- [ ] 5b fix in this PR (maintainer, 2026-12-20): a Money trade with no cash
+      link (`hacctLink` empty, no `TRN_XFER`) writes no cash leg; today the
+      importer charges it to the brokerage sleeve. The maintainer's file has
+      26 such Buy / Sell rows (CIBC Self Directed RRSP 20, net 32.10; CIBC
+      Investment 6, net 0). Confirmed 2026-12-20: Money shows 0.00 for "CIBC
+      Self Directed RRSP (Contributions)", the balance the fix produces.
+- [ ] 5b fixture: the sample committed with its README entry; holdings and
+      cash equal to Money's account list in `mny-parser.service.spec.ts` and
+      the integration suite.
 - [ ] Spec sections 2 and 15 updated with what was measured.
 - [ ] Gates: as phase 3, plus `test:unit -- mny`.
 

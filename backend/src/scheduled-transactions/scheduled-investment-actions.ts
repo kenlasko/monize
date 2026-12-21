@@ -60,11 +60,14 @@ export const AMOUNT_ONLY_ACTIONS = actionsWithBase([
  * lines, which a schedule does not hold, and a stock option event is a record
  * of something that happened, not a payment that recurs. An option's expiry
  * (stock-options spec 7) closes whatever position is open on its own date, a
- * quantity only the ledger at that date knows. The schedule form offers none of
+ * quantity only the ledger at that date knows; an exercise or an assignment is
+ * two linked rows written together (section 6.3). The schedule form offers none of
  * them, and a Money bill template naming one is not imported.
  */
 export const UNSCHEDULABLE_ACTIONS: ReadonlySet<InvestmentAction> = new Set([
   InvestmentAction.MISC_EXPENSE,
   ...OPTION_EVENT_ACTIONS,
   InvestmentAction.EXPIRATION,
+  InvestmentAction.EXERCISE,
+  InvestmentAction.ASSIGNMENT,
 ]);
