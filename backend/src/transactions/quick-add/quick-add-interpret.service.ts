@@ -12,14 +12,21 @@ import {
 } from "./dto/quick-add-interpret.dto";
 import {
   QuickAddCandidates,
+  loadCategoryPayeeHistory,
   loadMostRecentAccountId,
   loadOwnedPayee,
   loadPayeeHistory,
   loadQuickAddCandidates,
   loadUsage,
 } from "./quick-add-candidates";
-import { fillQuickAdd } from "./quick-add-fill.util";
-import { resolveQuickAddPayee } from "./quick-add-fill-payee.util";
+import {
+  categoryForPayeeSuggestion,
+  fillQuickAdd,
+} from "./quick-add-fill.util";
+import {
+  resolveQuickAddPayee,
+  suggestPayeeFromCategory,
+} from "./quick-add-fill-payee.util";
 import {
   EMPTY_PAYEE_HISTORY,
   QuickAddPins,
@@ -42,9 +49,10 @@ function given<T>(value: T | null | undefined | ""): T | undefined {
  * the pins, the text is read by the pure reader outside any transaction (it
  * is CPU work, and a pooled connection held open across it is one nobody
  * else can use), and a second short scoped read loads the usage counts and
- * the payee's history for the ids the reading named. Then the fill and the
- * reader's rules are previewed. The save is the ordinary `POST /transactions`
- * or `POST /transactions/transfer`.
+ * the payee's history for the ids the reading named (with no payee typed,
+ * the typed or pinned category's recent payees first suggest one). Then the
+ * fill and the reader's rules are previewed. The save is the ordinary
+ * `POST /transactions` or `POST /transactions/transfer`.
  */
 @Injectable()
 export class QuickAddInterpretService {
@@ -72,6 +80,7 @@ export class QuickAddInterpretService {
       },
     );
     const accountsById = new Map(candidates.accounts.map((a) => [a.id, a]));
+    const payeesById = new Map(candidates.payees.map((p) => [p.id, p]));
 
     const reading = readQuickAddText({
       text: dto.text,
@@ -105,7 +114,19 @@ export class QuickAddInterpretService {
         "account_id",
         mentionedAccountIds(reading),
       );
-      const payee = resolveQuickAddPayee(reading, pins, payeeUsage);
+      const resolved = resolveQuickAddPayee(reading, pins, payeeUsage);
+      // No payee typed: the category's recent payees suggest one (#3192).
+      const suggestFrom =
+        !payeeDecided && resolved.field.value === null
+          ? categoryForPayeeSuggestion(reading, pins, categoryUsage)
+          : null;
+      const payee = suggestFrom
+        ? suggestPayeeFromCategory(
+            resolved,
+            await loadCategoryPayeeHistory(m, userId, suggestFrom),
+            payeesById,
+          )
+        : resolved;
       const history = payee.payee
         ? await loadPayeeHistory(m, userId, payee.payee.id)
         : EMPTY_PAYEE_HISTORY;

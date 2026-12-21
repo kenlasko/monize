@@ -9,7 +9,7 @@ import {
   categoryTypeOf,
   isTransferCategory,
 } from "../../categories/category-type.util";
-import { EntityManager, In, Not } from "typeorm";
+import { EntityManager, In, IsNull, Not } from "typeorm";
 import {
   Account,
   AccountSubType,
@@ -34,6 +34,13 @@ import type {
 
 /** How many of a payee's latest rows its history reads. */
 export const PAYEE_HISTORY_ROWS = 10;
+
+/**
+ * How many of a category's latest rows its recent payees are read from: a
+ * fixed window, so the read is bounded whatever the reader has stored, and a
+ * payee the reader stopped using drops out of it.
+ */
+export const CATEGORY_PAYEE_HISTORY_ROWS = 50;
 
 /**
  * The most ids one usage count asks about. A partial word can start
@@ -261,6 +268,38 @@ export async function loadPayeeHistory(
     })),
     categoryIds: unsplit.map((row) => row.categoryId ?? null),
   };
+}
+
+/**
+ * The payees of the category's latest non-void, unsplit, non-transfer rows
+ * (at most {@link CATEGORY_PAYEE_HISTORY_ROWS} of them), each once, the most
+ * recently used first. A row with no linked payee is not counted.
+ */
+export async function loadCategoryPayeeHistory(
+  m: EntityManager,
+  userId: string,
+  categoryId: string,
+): Promise<string[]> {
+  const rows = await m.getRepository(Transaction).find({
+    where: {
+      userId,
+      categoryId,
+      isTransfer: false,
+      isSplit: false,
+      payeeId: Not(IsNull()),
+      status: Not(TransactionStatus.VOID),
+    },
+    select: { id: true, payeeId: true },
+    order: HISTORY_ORDER,
+    take: CATEGORY_PAYEE_HISTORY_ROWS,
+  });
+  return [
+    ...new Set(
+      rows
+        .map((row) => row.payeeId)
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  ];
 }
 
 /** The account of the caller's most recently created row among `accountIds`. */

@@ -1,10 +1,14 @@
 /**
  * The payee of a Quick Add entry (`docs/specs/quick-add.md`, "Leftover
  * words"): resolved before the rest of the fill because its history fills
- * the account, the category and the kind.
+ * the account, the category and the kind. With no payee typed, the typed or
+ * pinned category's recent payees suggest one ("Filling what was not typed").
  */
 import type { QuickAddReading } from "./quick-add-parse.util";
-import type { QuickAddPayeeRef } from "./quick-add.types";
+import type {
+  QuickAddCandidatePayee,
+  QuickAddPayeeRef,
+} from "./quick-add.types";
 import {
   QUICK_ADD_PAYEE_NAME_MAX_LENGTH,
   QuickAddPayeeResolution,
@@ -113,5 +117,39 @@ export function resolveQuickAddPayee(
     field: field<QuickAddPayeeRef>(null, "none", collisions.map(payeeRef)),
     payee: null,
     memo: null,
+  };
+}
+
+/**
+ * A payee nothing typed decided, suggested from the category's recent rows
+ * (#3192): `84.37 groceries` names no payee, so the payee the reader last
+ * used for Groceries is the guess (`inferred`), and the category's other
+ * recent payees, most recent first, lead the alternatives the payee chip
+ * floats to the top. Only an unresolved payee (no payee read, no leftover
+ * name, nothing pinned or cleared) is suggested; any other resolution, and
+ * a category with no recent payee the reader still has active, is returned
+ * as it came.
+ */
+export function suggestPayeeFromCategory(
+  resolution: QuickAddPayeeResolution,
+  recentPayeeIds: readonly string[],
+  payees: ReadonlyMap<string, QuickAddCandidatePayee>,
+): QuickAddPayeeResolution {
+  if (resolution.field.value !== null || resolution.field.source !== "none") {
+    return resolution;
+  }
+  const recent = recentPayeeIds
+    .map((id) => payees.get(id))
+    .filter((p): p is QuickAddCandidatePayee => p !== undefined);
+  const top = recent[0];
+  if (!top) return resolution;
+  const alternatives = withoutIds(
+    [...recent.slice(1).map(payeeRef), ...resolution.field.alternatives],
+    [top.id],
+  );
+  return {
+    field: field(payeeRef(top), "inferred", alternatives),
+    payee: top,
+    memo: resolution.memo,
   };
 }
