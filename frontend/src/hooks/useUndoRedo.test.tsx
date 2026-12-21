@@ -226,6 +226,49 @@ describe('useUndoRedo', () => {
     expect(actionHistoryApi.redo).toHaveBeenCalled();
   });
 
+  it('should redo on Ctrl+Shift+Z when the browser reports an uppercase key (Windows)', async () => {
+    actionHistoryApi.redo.mockResolvedValue({
+      action: { id: 'action-1' },
+      description: 'Redone: test',
+    });
+
+    renderHook(() => useUndoRedo());
+
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Z',
+          ctrlKey: true,
+          shiftKey: true,
+          bubbles: true,
+        }),
+      );
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    expect(actionHistoryApi.redo).toHaveBeenCalled();
+    expect(actionHistoryApi.undo).not.toHaveBeenCalled();
+  });
+
+  it('should undo on Ctrl+Z with Caps Lock on (uppercase key, no Shift)', async () => {
+    actionHistoryApi.undo.mockResolvedValue({
+      action: { id: 'action-1' },
+      description: 'Undone: test',
+    });
+
+    renderHook(() => useUndoRedo());
+
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Z', ctrlKey: true, bubbles: true }),
+      );
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    expect(actionHistoryApi.undo).toHaveBeenCalled();
+    expect(actionHistoryApi.redo).not.toHaveBeenCalled();
+  });
+
   it('should not trigger when focus is in an input', async () => {
     renderHook(() => useUndoRedo());
 

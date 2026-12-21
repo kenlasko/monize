@@ -114,10 +114,13 @@ export function useUndoRedo() {
         return;
       }
 
-      if (e.key === 'z' && !e.shiftKey) {
+      // Shift uppercases e.key on Windows and Linux ('Z'), while macOS
+      // reports Cmd+Shift+Z as 'z'; Caps Lock does the same to Ctrl+Z.
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
         e.preventDefault();
         handleUndo();
-      } else if ((e.key === 'z' && e.shiftKey) || e.key === 'y') {
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
         e.preventDefault();
         handleRedo();
       }
