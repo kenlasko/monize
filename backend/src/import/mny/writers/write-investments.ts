@@ -18,8 +18,16 @@ import {
   resolveImportedSeriesMemo,
 } from "../../import-context";
 import { createBondWriteGuard } from "../../../bonds/bond-write-guard";
-import { EntityManager } from "typeorm";
+import { EntityManager, QueryFailedError } from "typeorm";
 import { Security } from "../../../securities/entities/security.entity";
+import {
+  EMPLOYEE_OPTION_TYPE,
+  typeImportedOptionEventSecurity,
+} from "../../../securities/employee-option-write";
+import {
+  assertNotAnUnderlying,
+  assertUnderlyingSecurity,
+} from "../../../securities/security-option-terms";
 import { assertSecurityCurrencyIsFiatIn } from "../../../securities/security-currency-kind.util";
 import { InvestmentTransaction } from "../../../securities/entities/investment-transaction.entity";
 import { Transaction } from "../../../transactions/entities/transaction.entity";
@@ -55,6 +63,13 @@ export interface WrittenSecurities {
   readonly created: number;
   /** Securities matched to a row this user already had. */
   readonly reused: number;
+  /**
+   * `SEC.hsec` of each option the import matched to a security of the
+   * user's whose type cannot take its rows (`adoptReusedOption`): its rows
+   * are skipped, each named in an `optionSecurityTypeConflict` warning.
+   * Absent: none (a writer of its own securities, the KMyMoney sync merge).
+   */
+  readonly optionRowsRefused?: ReadonlySet<number>;
 }
 
 /**
@@ -72,27 +87,40 @@ export async function writeSecurities(
 ): Promise<WrittenSecurities> {
   const repo = manager.getRepository(Security);
   const idByHandle = new Map<number, string>();
+  const optionRowsRefused = new Set<number>();
   let created = 0;
   let reused = 0;
 
   if (securities.length === 0) {
-    return { idByHandle, created, reused };
+    return { idByHandle, created, reused, optionRowsRefused };
   }
 
   const existing = await repo.find({
     where: { userId },
-    select: ["id", "symbol"],
+    select: ["id", "symbol", "securityType", ...STORED_TERM_KEYS],
   });
-  const existingIdBySymbol = new Map(
-    existing.map((security) => [security.symbol.toUpperCase(), security.id]),
+  // A security created by this import is matched as reused too, as before,
+  // with no stored row: the mapper made every symbol unique, so none is.
+  const existingBySymbol = new Map<
+    string,
+    { id: string; stored: Security | null }
+  >(
+    existing.map((security) => [
+      security.symbol.toUpperCase(),
+      { id: security.id, stored: security },
+    ]),
   );
 
   const pending: { row: Partial<Security>; security: MappedSecurity }[] = [];
+  const reusedOptions: { security: MappedSecurity; stored: Security }[] = [];
   for (const security of securities) {
-    const already = existingIdBySymbol.get(security.symbol.toUpperCase());
+    const already = existingBySymbol.get(security.symbol.toUpperCase());
     if (already) {
-      idByHandle.set(security.handle, already);
+      idByHandle.set(security.handle, already.id);
       reused += 1;
+      if (already.stored && isOptionType(security.securityType)) {
+        reusedOptions.push({ security, stored: already.stored });
+      }
       continue;
     }
 
@@ -102,7 +130,7 @@ export async function writeSecurities(
 
     const id = randomUUID();
     idByHandle.set(security.handle, id);
-    existingIdBySymbol.set(security.symbol.toUpperCase(), id);
+    existingBySymbol.set(security.symbol.toUpperCase(), { id, stored: null });
     pending.push({
       security,
       row: {
@@ -145,7 +173,120 @@ export async function writeSecurities(
     await repo.insert(batch);
   }
 
-  return { idByHandle, created, reused };
+  // After the inserts, so an underlying this import created is there to be
+  // checked.
+  for (const { security, stored } of reusedOptions) {
+    if (
+      !(await adoptReusedOption(manager, userId, security, stored, idByHandle))
+    ) {
+      optionRowsRefused.add(security.handle);
+    }
+  }
+
+  return { idByHandle, created, reused, optionRowsRefused };
+}
+
+/** The option columns read off a stored security, beside its type. */
+const STORED_TERM_KEYS = [
+  "underlyingSecurityId",
+  "optionRight",
+  "strikePrice",
+  "expirationDate",
+  "contractSize",
+  "grantDate",
+  "optionTaxKind",
+] as const;
+
+function isOptionType(type: string | null | undefined): boolean {
+  return type === "OPTION" || type === EMPLOYEE_OPTION_TYPE;
+}
+
+/**
+ * True when `check` refused (a thrown refusal); a database error is not a
+ * refusal and still fails the import.
+ */
+async function refuses(check: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await check();
+    return false;
+  } catch (error) {
+    if (error instanceof QueryFailedError) throw error;
+    return true;
+  }
+}
+
+/**
+ * Give a security the user already had, matched by symbol to an option this
+ * import maps, the option's type and the terms it lacks, or answer false when
+ * its type cannot take the option's rows.
+ *
+ * An employee option takes the rule every file importer applies to the
+ * security an employee option event lands on, `typeImportedOptionEventSecurity`
+ * (an untyped or `OPTION` security becomes `EMPLOYEE_OPTION`, any other type
+ * refuses); a traded option takes an untyped security as `OPTION` and refuses
+ * any type but `OPTION`. A security that becomes an option must not be the
+ * underlying of another (`assertNotAnUnderlying`). Only terms that are NULL on
+ * the stored row are filled, never a stored one overwritten, and an
+ * underlying only when `assertUnderlyingSecurity` accepts it.
+ */
+async function adoptReusedOption(
+  manager: EntityManager,
+  userId: string,
+  security: MappedSecurity,
+  stored: Security,
+  idByHandle: ReadonlyMap<number, string>,
+): Promise<boolean> {
+  const storedType = stored.securityType ?? null;
+  if (
+    storedType === null &&
+    (await refuses(() => assertNotAnUnderlying(manager, userId, stored.id)))
+  ) {
+    return false;
+  }
+  if (security.securityType === EMPLOYEE_OPTION_TYPE) {
+    if (
+      await refuses(() =>
+        typeImportedOptionEventSecurity(manager, userId, stored.id),
+      )
+    ) {
+      return false;
+    }
+  } else if (storedType === null) {
+    await manager.update(
+      Security,
+      { id: stored.id, userId },
+      { securityType: "OPTION" },
+    );
+  } else if (storedType !== "OPTION") {
+    return false;
+  }
+
+  const mapped = optionColumns(security, idByHandle);
+  const fill: Record<string, unknown> = {};
+  for (const key of STORED_TERM_KEYS) {
+    if (key === "underlyingSecurityId") continue;
+    if ((stored[key] ?? null) === null && (mapped[key] ?? null) !== null) {
+      fill[key] = mapped[key];
+    }
+  }
+  const underlyingId = mapped.underlyingSecurityId ?? null;
+  if (
+    (stored.underlyingSecurityId ?? null) === null &&
+    underlyingId !== null &&
+    !(await refuses(() =>
+      assertUnderlyingSecurity(manager, userId, stored.id, underlyingId),
+    ))
+  ) {
+    fill.underlyingSecurityId = underlyingId;
+  }
+  if (Object.keys(fill).length > 0) {
+    await manager.update(
+      Security,
+      { id: stored.id, userId },
+      fill as Partial<Security>,
+    );
+  }
+  return true;
 }
 
 /**
@@ -219,6 +360,12 @@ export interface WriteInvestmentsInput extends MnyCategoryInput {
   readonly onProgress?: (processed: number, total: number) => Promise<void>;
   /** Currency code -> the places a cash leg is written at; absent: four (Money). */
   readonly moneyPlaces?: ReadonlyMap<string, number>;
+  /**
+   * `SEC.hsec` of the options whose rows are not written
+   * (`WrittenSecurities.optionRowsRefused`); each skipped row is named in an
+   * `optionSecurityTypeConflict` warning.
+   */
+  readonly optionRowsRefused?: ReadonlySet<number>;
 }
 
 export interface WrittenInvestments {
@@ -248,10 +395,12 @@ export interface WrittenInvestments {
 function warningFor(
   transaction: MappedInvestmentTransaction,
   detail: string,
+  code: MnyWarning["code"] = "investmentCategoryNotHeld",
+  subject = `transaction ${transaction.handle ?? 0}`,
 ): MnyWarning {
   return {
-    code: "investmentCategoryNotHeld",
-    subject: `transaction ${transaction.handle ?? 0}`,
+    code,
+    subject,
     detail,
     row: {
       handle: transaction.handle ?? 0,
@@ -310,9 +459,24 @@ export async function writeInvestments(
   const affectedAccountIds = new Set<string>();
   const brokerageAccountIds = new Set<string>();
 
-  const writable = input.transactions.filter((transaction) =>
-    input.accountIdByKey.has(transaction.accountKey),
-  );
+  const warnings: MnyWarning[] = [];
+  // A row of an option matched to a security whose type cannot take it is
+  // skipped and named, never written onto that security. A row linked to it
+  // on another security (an exercise's stock leg) is written unlinked.
+  const writable = input.transactions.filter((transaction) => {
+    if (!input.accountIdByKey.has(transaction.accountKey)) return false;
+    if (!input.optionRowsRefused?.has(transaction.securityHandle)) return true;
+    warnings.push(
+      warningFor(
+        transaction,
+        transaction.action,
+        "optionSecurityTypeConflict",
+        input.symbolByHandle.get(transaction.securityHandle) ??
+          `hsec=${transaction.securityHandle}`,
+      ),
+    );
+    return false;
+  });
 
   // INV-BOND-007: a row of a security that is linked to a bond program carries
   // a series where one can be told: a BUY or REINVEST takes the series on sale
@@ -330,7 +494,6 @@ export async function writeInvestments(
   await bondGuard.track(input.securityIdByHandle.values());
   const insertedIds = new Set(writable.map((transaction) => transaction.id));
   let bondRowsWithoutSeries = 0;
-  const warnings: MnyWarning[] = [];
 
   let processed = 0;
   let cashTransactionsCreated = 0;

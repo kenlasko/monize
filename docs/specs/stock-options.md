@@ -507,7 +507,19 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   refuse the four actions outright. A file importer types the security it
   writes one on as `EMPLOYEE_OPTION` when it is untyped or `OPTION`
   (`typeImportedOptionEventSecurity`, the rule of the migration of section
-  6.5) and refuses the row on a security of any other type.
+  6.5) and refuses the row on a security of any other type. The Money
+  import applies the same rule without failing the file: it types a
+  security EMPLOYEE_OPTION from its events only when no row moves its
+  shares and Money's measured type is none or an option (a Money 2000
+  `sct` 7 that moves shares stays untyped); a grant matched by symbol to a
+  security the person already has goes through
+  `typeImportedOptionEventSecurity`, gets only the terms that are NULL on
+  the stored row (an underlying only when `assertUnderlyingSecurity`
+  accepts it), and on any other type its rows, and an event on a security
+  the mapper did not type so, are skipped and named in an
+  `optionSecurityTypeConflict` warning (`writeSecurities`,
+  `mapSecurities`). A traded option matched the same way takes an untyped
+  security as `OPTION` and is skipped on any type but `OPTION`.
 
 ## 9. Truth tables
 

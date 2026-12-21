@@ -20,7 +20,8 @@ import { mapInvestments } from "./map-investments";
 /**
  * Money Plus's traded options, shorts and employee exercise (issue #3166,
  * `docs/specs/stock-options.md` section 2), measured on the options sample.
- * `hacct` 10 is the brokerage, 11 its cash sleeve; security 1 is the stock,
+ * `hacct` 10 is the brokerage, 11 its cash sleeve (12 and 13 a second
+ * pair); security 1 is the stock,
  * 2 a call on it at 60, 3 a put on it at 50, 4 an employee grant at 20.
  */
 function accounts(): MappedAccounts {
@@ -48,6 +49,8 @@ function accounts(): MappedAccounts {
   const rows = [
     account(10, AccountSubType.INVESTMENT_BROKERAGE, 11),
     account(11, AccountSubType.INVESTMENT_CASH, 10),
+    account(12, AccountSubType.INVESTMENT_BROKERAGE, 13),
+    account(13, AccountSubType.INVESTMENT_CASH, 12),
   ];
   return {
     baseCurrency: "USD",
@@ -108,6 +111,8 @@ function securities(grant: MnyEmployeeOptionFacts = GRANT) {
 
 interface Row {
   readonly handle: number;
+  /** `TRN.hacct`; 10 when absent. */
+  readonly account?: number;
   readonly security: number;
   readonly action: number;
   readonly date?: string;
@@ -128,7 +133,7 @@ function map(
   const transactions: MnyTransaction[] = rows.map((row) =>
     mnyTransaction({
       handle: row.handle,
-      account: 10,
+      account: row.account ?? 10,
       security: row.security,
       action: row.action,
       date: row.date ?? "2025-03-10",
@@ -200,6 +205,40 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it("skips an employee option event on a security that is no employee option, and names it", () => {
+    // Security 1 is the stock: `mapSecurities` did not type it
+    // EMPLOYEE_OPTION, so its event lands on nothing that can hold it.
+    const result = map([
+      {
+        handle: 1,
+        security: 1,
+        action: MNY_ACTION.OPTION_VEST,
+        amount: 0,
+        quantity: 10,
+      },
+      {
+        handle: 2,
+        security: 4,
+        action: MNY_ACTION.OPTION_VEST,
+        amount: 0,
+        quantity: 10,
+      },
+    ]);
+
+    expect(result.transactions.map((row) => row.handle)).toEqual([2]);
+    expect(result.skipped).toBe(1);
+    expect(
+      result.warnings.map((warning) => [
+        warning.code,
+        warning.subject,
+        warning.detail,
+        warning.row?.handle,
+      ]),
+    ).toEqual([
+      ["optionSecurityTypeConflict", "TSTK", InvestmentAction.OPTION_VEST, 1],
+    ]);
+  });
+
   it("gives an expiration no value, whatever Money stored", () => {
     const result = map([
       {
@@ -215,6 +254,127 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
     expect(result.transactions[0]).toMatchObject({
       totalAmount: 0,
       cashAmount: 0,
+    });
+  });
+
+  describe("an expiration closes the position it finds (spec 7.1)", () => {
+    const expiry = (rows: readonly Row[]) =>
+      map(rows).transactions.filter(
+        (row) => row.action === InvestmentAction.EXPIRATION,
+      );
+
+    it("closes what is left of a long, not the units Money wrote", () => {
+      const [expired] = expiry([
+        {
+          handle: 1,
+          security: 2,
+          action: MNY_ACTION.BUY_TO_OPEN,
+          date: "2025-01-10",
+          amount: -350,
+          quantity: 100,
+          price: 3.5,
+        },
+        {
+          handle: 2,
+          security: 2,
+          action: MNY_ACTION.SELL_TO_CLOSE,
+          date: "2025-02-10",
+          amount: 160,
+          quantity: 40,
+          price: 4,
+        },
+        // A second account's units of the same option are not this one's.
+        {
+          handle: 3,
+          account: 12,
+          security: 2,
+          action: MNY_ACTION.BUY_TO_OPEN,
+          date: "2025-01-10",
+          amount: -35,
+          quantity: 10,
+          price: 3.5,
+        },
+        {
+          handle: 4,
+          security: 2,
+          action: MNY_ACTION.EXPIRE_LONG,
+          date: "2027-12-17",
+          amount: 0,
+          quantity: 100,
+        },
+      ]);
+
+      // Money's 100 would take the 60 left to -40 in the share count while
+      // the basis clamps at zero.
+      expect(expired.quantity).toBe(60);
+    });
+
+    it("closes a written position, and stores 0 on a flat one", () => {
+      const rows = expiry([
+        {
+          handle: 1,
+          security: 3,
+          action: MNY_ACTION.SELL_TO_OPEN,
+          date: "2025-06-10",
+          amount: 400,
+          quantity: 200,
+          price: 2,
+        },
+        {
+          handle: 2,
+          security: 3,
+          action: MNY_ACTION.EXPIRE_WRITTEN,
+          date: "2027-12-17",
+          amount: 0,
+          quantity: 300,
+        },
+        {
+          handle: 3,
+          security: 2,
+          action: MNY_ACTION.EXPIRE_LONG,
+          date: "2027-12-17",
+          amount: 0,
+          quantity: 5,
+        },
+      ]);
+
+      expect(rows.map((row) => [row.handle, row.quantity])).toEqual([
+        [2, 200],
+        [3, 0],
+      ]);
+    });
+
+    it("drops a commission Money stored on it, and names the amount", () => {
+      const result = map([
+        {
+          handle: 1,
+          security: 2,
+          action: MNY_ACTION.BUY_TO_OPEN,
+          date: "2025-01-10",
+          amount: -350,
+          quantity: 100,
+          price: 3.5,
+        },
+        {
+          handle: 2,
+          security: 2,
+          action: MNY_ACTION.EXPIRE_LONG,
+          date: "2027-12-17",
+          amount: 0,
+          quantity: 100,
+          commission: 1.5,
+        },
+      ]);
+      const expired = result.transactions.find((row) => row.handle === 2);
+
+      expect([expired?.quantity, expired?.commission]).toEqual([100, 0]);
+      expect(
+        result.warnings.map((warning) => [
+          warning.code,
+          warning.detail,
+          warning.row?.handle,
+        ]),
+      ).toEqual([["optionExpiryCommissionDropped", "1.50", 2]]);
     });
   });
 
@@ -302,10 +462,13 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
           warning.row?.handle,
         ]),
       ).toEqual([
+        // Every flagged row carries both figures, Money's then Monize's, as
+        // bare numbers: the detail is shown untranslated, while the
+        // subject is only one of five samples.
         [
           "optionExerciseRebuilt",
-          "TSTK Call 60 2025-03-10: Money 6350.70, Monize 6350.65",
-          "EXERCISE",
+          "TSTK Call 60 2025-03-10",
+          "6350.70 / 6350.65",
           3,
         ],
       ]);
@@ -350,9 +513,9 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
       expect([leg?.price, leg?.totalAmount, leg?.basisAdjustment]).toEqual([
         50, 5000, -199.35,
       ]);
-      expect(result.warnings.map((warning) => warning.subject)).toEqual([
-        "TSTK Put 50 2025-07-10: Money 5199.40, Monize 4800.65",
-      ]);
+      expect(
+        result.warnings.map((warning) => [warning.subject, warning.detail]),
+      ).toEqual([["TSTK Put 50 2025-07-10", "5199.40 / 4800.65"]]);
     });
 
     it("names only Money's figure when no open position says what was relieved", () => {
@@ -361,9 +524,50 @@ describe("mapInvestments: Money Plus options and shorts (issue #3166)", () => {
       expect(
         result.transactions.find((row) => row.handle === 3)?.basisAdjustment,
       ).toBeNull();
-      expect(result.warnings.map((warning) => warning.subject)).toEqual([
-        "TSTK Call 60 2025-03-10: Money 6350.70",
+      expect(
+        result.warnings.map((warning) => [warning.subject, warning.detail]),
+      ).toEqual([["TSTK Call 60 2025-03-10", "6350.70"]]);
+    });
+
+    it("reads the basis an option moved between accounts brought with it", () => {
+      // Bought in account 12, moved to 10 (Money's unlinked remove and add),
+      // and exercised there: the transfer hands 10 the 350.65 it cost.
+      const result = map([
+        { ...bought, account: 12 },
+        {
+          handle: 4,
+          account: 12,
+          security: 2,
+          action: MNY_ACTION.REMOVE_SHARES,
+          date: "2025-02-10",
+          amount: 0,
+          quantity: 100,
+        },
+        {
+          handle: 5,
+          security: 2,
+          action: MNY_ACTION.ADD_SHARES,
+          date: "2025-02-10",
+          amount: 0,
+          quantity: 100,
+        },
+        closed,
+        stock,
       ]);
+
+      expect(
+        result.transactions
+          .filter((row) => row.handle === 4 || row.handle === 5)
+          .map((row) => row.action),
+      ).toEqual([InvestmentAction.TRANSFER_OUT, InvestmentAction.TRANSFER_IN]);
+      expect(
+        result.transactions.find((row) => row.handle === 3)?.basisAdjustment,
+      ).toBe(350.65);
+      expect(
+        result.warnings
+          .filter((warning) => warning.code === "optionExerciseRebuilt")
+          .map((warning) => warning.detail),
+      ).toEqual(["6350.70 / 6350.65"]);
     });
 
     it("moves both rows' fees to the stock trade", () => {

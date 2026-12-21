@@ -10,7 +10,10 @@ import {
   MappedSecurity,
 } from "../model/mny-import-model";
 import { MnyActionCodes, mapInvestmentAction } from "../model/mny-actions";
-import { OPTION_EVENT_ACTIONS } from "../../../securities/investment-replay.util";
+import {
+  OPTION_EVENT_ACTIONS,
+  SHARE_MOVING_ACTIONS,
+} from "../../../securities/investment-replay.util";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import { isCurrencyPseudoSecurity } from "../model/mny-model";
 import { MnyWarning } from "../model/mny-warnings";
@@ -150,10 +153,18 @@ export interface MapSecuritiesInput {
   /**
    * The securities employee stock option events act on, with what the events
    * say about the grant (`employeeOptionFacts`). Each is imported as an
-   * EMPLOYEE_OPTION whatever its `sct`, and the security it links to
-   * (`SEC.hsecLink`) is imported with it as its underlying.
+   * EMPLOYEE_OPTION, with the security it links to (`SEC.hsecLink`) as its
+   * underlying, when it holds no share-moving row and its measured type is
+   * none or an option (`acceptedEmployeeOptions`); otherwise it keeps its
+   * type and `mapInvestments` skips its events.
    */
   readonly employeeOptions?: ReadonlyMap<number, MnyEmployeeOptionFacts>;
+  /**
+   * The securities some row moves shares of (`shareMovingSecurityHandles`).
+   * An employee option holds no position, and its type is never valued, so
+   * such a security is not typed EMPLOYEE_OPTION.
+   */
+  readonly shareMovingHandles?: ReadonlySet<number>;
   /**
    * Read Money Plus's traded options: a `SEC.sct` 6 row naming its underlying
    * (`hsecLink`) imports as an OPTION with its terms (`tradedOptionTerms`).
@@ -171,14 +182,75 @@ export const MNY_TRADED_OPTION_SCT = 6;
 const TRADED_OPTION_CONTRACT_SIZE = 100;
 
 /** True for a Money Plus traded option row: `sct` 6 naming its underlying. */
-function isTradedOption(row: MnySecurity, input: MapSecuritiesInput): boolean {
+function isTradedOption(
+  row: MnySecurity,
+  input: MapSecuritiesInput,
+  employeeOptions: ReadonlyMap<number, MnyEmployeeOptionFacts>,
+): boolean {
   return (
     input.tradedOptions === true &&
     row.securityType === MNY_TRADED_OPTION_SCT &&
     row.link !== null &&
     row.handle !== null &&
-    !(input.employeeOptions?.has(row.handle) ?? false)
+    !employeeOptions.has(row.handle)
   );
+}
+
+/** The measured types an employee option's events may retype from. */
+const EMPLOYEE_OPTION_SOURCE_TYPES: ReadonlySet<SecurityType | null> =
+  new Set<SecurityType | null>([null, "OPTION", "EMPLOYEE_OPTION"]);
+
+/** `SEC.sct` read through the file version's measured table; null if none. */
+function measuredType(
+  row: MnySecurity,
+  input: MapSecuritiesInput,
+): SecurityType | null {
+  return input.securityTypes?.get(row.securityType) ?? null;
+}
+
+/**
+ * The employee options this import writes as EMPLOYEE_OPTION: a security
+ * the file's employee option events act on that no row moves shares of and
+ * that Money typed as nothing, an option or an employee option. A security
+ * with a position, or one Money typed as a stock or a fund, keeps its type;
+ * an EMPLOYEE_OPTION holds no position and is never valued (spec decision
+ * 3), so typing it so would drop its shares from every total.
+ */
+function acceptedEmployeeOptions(
+  input: MapSecuritiesInput,
+): ReadonlyMap<number, MnyEmployeeOptionFacts> {
+  const accepted = new Map<number, MnyEmployeeOptionFacts>();
+  for (const row of input.securities) {
+    if (row.handle === null) continue;
+    const facts = input.employeeOptions?.get(row.handle);
+    if (
+      facts &&
+      !(input.shareMovingHandles?.has(row.handle) ?? false) &&
+      EMPLOYEE_OPTION_SOURCE_TYPES.has(measuredType(row, input))
+    ) {
+      accepted.set(row.handle, facts);
+    }
+  }
+  return accepted;
+}
+
+/**
+ * The securities some `TRN` row moves shares of (`SHARE_MOVING_ACTIONS`,
+ * through the file's own action codes).
+ */
+export function shareMovingSecurityHandles(
+  transactions: readonly MnyTransaction[],
+  codes: MnyActionCodes,
+): ReadonlySet<number> {
+  const handles = new Set<number>();
+  for (const row of transactions) {
+    if (row.security === null) continue;
+    const action = mapInvestmentAction(row.action, codes);
+    if (action !== null && SHARE_MOVING_ACTIONS.includes(action)) {
+      handles.add(row.security);
+    }
+  }
+  return handles;
 }
 
 /** What a file's employee stock option events say about one grant. */
@@ -284,7 +356,7 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
   const securities: MappedSecurity[] = [];
   const byHandle = new Map<number, MappedSecurity>();
   let skipped = 0;
-  const employeeOptions = input.employeeOptions ?? new Map();
+  const employeeOptions = acceptedEmployeeOptions(input);
   // A grant's company stock is imported with it even when the file holds no
   // trade of the stock itself (the maintainer's file: three grants on a
   // stock never bought in Money); so is a traded option's underlying.
@@ -293,7 +365,8 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
     if (
       row.handle !== null &&
       row.link !== null &&
-      (employeeOptions.has(row.handle) || isTradedOption(row, input)) &&
+      (employeeOptions.has(row.handle) ||
+        isTradedOption(row, input, employeeOptions)) &&
       input.activeHandles.has(row.handle)
     ) {
       activeHandles.add(row.link);
@@ -349,7 +422,7 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
     }
 
     const option = employeeOptions.get(row.handle);
-    const traded = !option && isTradedOption(row, input);
+    const traded = !option && isTradedOption(row, input, employeeOptions);
     const optionTerms = option
       ? employeeOptionTerms(option, row.link)
       : traded
@@ -365,7 +438,7 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
         ? "EMPLOYEE_OPTION"
         : traded
           ? "OPTION"
-          : (input.securityTypes?.get(row.securityType) ?? null),
+          : untradedType(row, input),
       skipPriceUpdates: generated,
       ...(optionTerms ? { optionTerms } : {}),
     };
@@ -375,6 +448,25 @@ export function mapSecurities(input: MapSecuritiesInput): MappedSecurities {
   }
 
   return withResolvedUnderlyings(securities, byHandle, skipped, warnings);
+}
+
+/**
+ * The measured type of a security that is neither an accepted employee
+ * option nor a traded one. Money 2000's employee option (`sct` 7) is typed
+ * EMPLOYEE_OPTION by its measured code alone, events or none, but not when a
+ * row moves its shares: that type is never valued, so the position would
+ * fall out of every total. It is then left untyped for the person to set.
+ */
+function untradedType(
+  row: MnySecurity,
+  input: MapSecuritiesInput,
+): SecurityType | null {
+  const type = measuredType(row, input);
+  return type === "EMPLOYEE_OPTION" &&
+    row.handle !== null &&
+    (input.shareMovingHandles?.has(row.handle) ?? false)
+    ? null
+    : type;
 }
 
 function employeeOptionTerms(

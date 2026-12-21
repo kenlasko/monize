@@ -93,6 +93,23 @@ function securitiesFixture(handles: number[] = [1]): MappedSecurities {
 }
 
 /**
+ * Handle 1 as the securities mapper types a security that only employee
+ * option events act on: an EMPLOYEE_OPTION, the one type those events may
+ * land on.
+ */
+function employeeOptionFixture(): MappedSecurities {
+  return mapSecurities({
+    securities: [mnySecurity({ handle: 1, symbol: "SEC1", name: "Grant" })],
+    currencyByHandle: new Map(),
+    baseCurrency: "USD",
+    activeHandles: new Set([1]),
+    employeeOptions: new Map([
+      [1, { grantDate: null, strike: null, expirationDate: null }],
+    ]),
+  });
+}
+
+/**
  * The mapper's input. Money moves an investment row's cash only through a
  * `TRN_XFER` pair with its cash row, so unless `cashLinked` is false every
  * security-carrying row the spec states is paired with a cash row of its own
@@ -1024,7 +1041,10 @@ describe("mapInvestments", () => {
       it("imports an option exercise as a record of it, with no cash", () => {
         const result = money2000(
           { action: MONEY2000_ACTION.OPTION_EXERCISE, amount: 0 },
-          { investments: detail({ quantity: 5, price: 29.5 }) },
+          {
+            investments: detail({ quantity: 5, price: 29.5 }),
+            securities: employeeOptionFixture(),
+          },
         );
 
         expect(result.transactions[0]).toMatchObject({
@@ -1147,7 +1167,10 @@ describe("mapInvestments", () => {
     });
 
     describe("a Money 97-99 file", () => {
-      const money99 = (row: Parameters<typeof invRow>[0]) =>
+      const money99 = (
+        row: Parameters<typeof invRow>[0],
+        overrides: Partial<MapInvestmentsInput> = {},
+      ) =>
         mapInvestments(
           input({
             transactions: transactionData({
@@ -1155,6 +1178,7 @@ describe("mapInvestments", () => {
               actionCodes: "money99",
               transactions: [invRow({ handle: 1, ...row })],
             }),
+            ...overrides,
           }),
         );
 
@@ -1282,7 +1306,10 @@ describe("mapInvestments", () => {
       });
 
       it("imports an employee stock option event as a record of it", () => {
-        const result = money99({ action: MONEY99_ACTION.OPTION_VEST });
+        const result = money99(
+          { action: MONEY99_ACTION.OPTION_VEST },
+          { securities: employeeOptionFixture() },
+        );
 
         expect(result.transactions[0]).toMatchObject({
           action: InvestmentAction.OPTION_VEST,
@@ -1304,6 +1331,7 @@ describe("mapInvestments", () => {
                 invRow({ handle: 1, action: MONEY99_ACTION.OPTION_GRANT }),
               ],
             }),
+            securities: employeeOptionFixture(),
           }),
         );
 

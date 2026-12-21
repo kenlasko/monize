@@ -28,6 +28,7 @@ import { mapTransactions } from "./map/map-transactions";
 import { mapClassificationTags } from "./map/map-classifications";
 import {
   employeeOptionFacts,
+  shareMovingSecurityHandles,
   mapSecurities,
   tradedSecurityHandles,
 } from "./map/map-securities";
@@ -509,6 +510,10 @@ export class MnyParserService {
       employeeOptions: employeeOptionFacts(
         tables.transactions.transactions,
         tables.investments.investmentDetails,
+        tables.transactions.actionCodes,
+      ),
+      shareMovingHandles: shareMovingSecurityHandles(
+        tables.transactions.transactions,
         tables.transactions.actionCodes,
       ),
     });

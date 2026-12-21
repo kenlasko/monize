@@ -54,6 +54,7 @@ import { ExchangeRateRow } from "../writers/write-prices";
 import { JournalIds, moneyJournalIds, orderForReplay } from "./replay-order";
 import { employeeExerciseRows } from "./employee-exercise";
 import { rebuildOptionExercisePairs } from "./option-exercise-pairs";
+import { closeExpiredPositions } from "./option-expiries";
 
 /**
  * `TRN` rows carrying a security, mapped onto Monize investment transactions.
@@ -1065,6 +1066,25 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
       });
     }
 
+    // An employee option event lives only on an EMPLOYEE_OPTION
+    // (`docs/specs/stock-options.md` 6.2). One on a security `mapSecurities`
+    // did not type so (it moves shares, or Money typed it a stock) is
+    // skipped and named, never written onto it.
+    const security = input.securities.byHandle.get(row.security);
+    if (
+      ZERO_CASH_OPTION_EVENTS.has(action) &&
+      security?.securityType !== "EMPLOYEE_OPTION"
+    ) {
+      skipped += 1;
+      warnings.push({
+        code: "optionSecurityTypeConflict",
+        subject: security?.symbol ?? `hsec=${row.security}`,
+        detail: action,
+        row: warningRow(row, input),
+      });
+      continue;
+    }
+
     rawByHandle.set(row.handle, row);
     const one = mapRow(row, accountKey, action, context);
     // Only a row mapOne refused maps to nothing; it named the reason.
@@ -1072,19 +1092,28 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     mapped.push(...one);
   }
 
+  const warningRowFor = (handle: number) => {
+    const row = rawByHandle.get(handle);
+    return row === undefined ? undefined : warningRow(row, input);
+  };
+  // Share transfers first: an option moved between accounts hands the
+  // exercise's replay the basis its source gave up, as the written rows do.
+  // The two passes touch disjoint actions (ADD / REMOVE_SHARES against the
+  // option closes and the stock trades).
+  const paired = pairShareTransfers(mapped);
   const exercises = rebuildOptionExercisePairs({
-    transactions: mapped,
+    transactions: paired.transactions,
     securities: input.securities,
     cashLinkedHandles: context.cashLinkedHandles,
-    warningRowFor: (handle) => {
-      const row = rawByHandle.get(handle);
-      return row === undefined ? undefined : warningRow(row, input);
-    },
+    warningRowFor,
   });
   warnings.push(...exercises.warnings);
-  const paired = pairShareTransfers(exercises.transactions);
+  // After the exercises, which close option units as the expiry's position
+  // is read.
+  const expiries = closeExpiredPositions(exercises.transactions, warningRowFor);
+  warnings.push(...expiries.warnings);
   reportUnappliedSplits(context);
-  const transactions = orderForReplay(paired.transactions);
+  const transactions = orderForReplay(expiries.transactions);
 
   return {
     transactions,

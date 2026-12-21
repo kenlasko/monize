@@ -1072,14 +1072,8 @@ describe("MnyParserService", () => {
       expect(
         rebuilt.map((warning) => [warning.subject, warning.detail]),
       ).toEqual([
-        [
-          "TSTK 12/17/2027 Call $60.00 2025-03-10: Money 6350.70, Monize 6350.65",
-          "EXERCISE",
-        ],
-        [
-          "TSTK 12/17/2027 Put $50.00 2025-07-10: Money 5199.40, Monize 4800.65",
-          "ASSIGNMENT",
-        ],
+        ["TSTK 12/17/2027 Call $60.00 2025-03-10", "6350.70 / 6350.65"],
+        ["TSTK 12/17/2027 Put $50.00 2025-07-10", "5199.40 / 4800.65"],
       ]);
     });
   });

@@ -39,8 +39,8 @@ import { orderForReplay } from "./replay-order";
  * option leg relieved, read by the one replay every fold shares
  * (`replayPositionBasis`, as `optionExerciseRelief` reads it after the write,
  * where `syncExerciseBasisAdjustments` re-derives it). Each rebuilt pair is
- * named in one `optionExerciseRebuilt` warning with Money's figure and
- * Monize's. A pair that does not match stays the two rows Money wrote.
+ * named in one `optionExerciseRebuilt` warning whose detail is Money's figure
+ * and Monize's. A pair that does not match stays the two rows Money wrote.
  */
 
 /** Money rounds both prices to the cent's tenth (3.507, 63.507 in the sample). */
@@ -148,18 +148,21 @@ function matchesStockHalf(
 
 /**
  * What `exercise` relieved from its option position, replayed over the mapped
- * rows of that position as the written rows will replay (one instant, journal
- * ids), in the option's own currency. Null when the replay does not know it.
+ * rows of the option as the written rows will replay (one instant, journal
+ * ids, share transfers already paired), in the option's own currency. Null
+ * when the replay does not know it.
  */
 function relievedBy(
   rows: readonly MappedInvestmentTransaction[],
   exercise: MappedInvestmentTransaction,
 ): number | null {
   const instant = new Date(0);
+  // Every account's rows of the option: a paired transfer hands the
+  // destination the basis its source gave up, so the source's rows must be
+  // replayed too (`pairShareTransfers` runs first).
   const position = orderForReplay(
     rows.filter(
       (row) =>
-        row.accountKey === exercise.accountKey &&
         row.securityHandle === exercise.securityHandle &&
         row.status !== TransactionStatus.VOID,
     ),
@@ -281,18 +284,22 @@ export function rebuildOptionExercisePairs(
       row.id === close.id ? exercise : row.id === stock.id ? stockLeg : row,
     );
 
-    // Money's cost of the stock (or its proceeds), and Monize's: the strike's
-    // total plus what the option relieved.
-    const monize =
-      basisAdjustment === null
-        ? ""
-        : `, Monize ${amountText(totalAmount + basisAdjustment)}`;
+    // Money's cost of the stock (or its proceeds), then Monize's: the
+    // strike's total plus what the option relieved. The detail is every
+    // flagged row's own and is shown untranslated, so it is the two bare
+    // figures; the summary samples (five at most) name the option and date.
+    const figures = [
+      amountText(stock.totalAmount),
+      ...(basisAdjustment === null
+        ? []
+        : [amountText(totalAmount + basisAdjustment)]),
+    ];
     const flagged =
       stock.handle === null ? undefined : input.warningRowFor(stock.handle);
     warnings.push({
       code: "optionExerciseRebuilt",
-      subject: `${option.security.name} ${close.transactionDate}: Money ${amountText(stock.totalAmount)}${monize}`,
-      detail: exerciseAction,
+      subject: `${option.security.name} ${close.transactionDate}`,
+      detail: figures.join(" / "),
       ...(flagged ? { row: flagged } : {}),
     });
   }

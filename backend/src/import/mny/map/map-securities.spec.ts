@@ -10,6 +10,7 @@ import {
   employeeOptionFacts,
   mapSecurities,
   placeholderSymbol,
+  shareMovingSecurityHandles,
   stripMarketPrefix,
 } from "./map-securities";
 
@@ -560,16 +561,85 @@ describe("employee stock options (issue #3166)", () => {
     });
   });
 
-  it("types it from the events whatever sct says", () => {
+  it.each([
+    ["an sct with no measured type", undefined],
+    ["a measured option", "OPTION"],
+    ["a measured employee option", "EMPLOYEE_OPTION"],
+  ] as const)("types it from the events over %s", (_label, measured) => {
     const result = mapSecurities({
       ...base,
       securities: [{ ...grant, securityType: 3 }, stock],
       activeHandles: new Set([139]),
-      securityTypes: new Map([[3, "BOND"]]),
+      ...(measured ? { securityTypes: new Map([[3, measured]]) } : {}),
       employeeOptions: employeeOptionFacts(events, details, "moneyPlus"),
     });
 
     expect(result.byHandle.get(139)?.securityType).toBe("EMPLOYEE_OPTION");
+  });
+
+  // An EMPLOYEE_OPTION holds no position and is never valued, so a security
+  // Money measured as a stock keeps that type and its events are skipped.
+  it("keeps a measured stock's type, terms and underlying unread", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [{ ...grant, securityType: 3 }, stock],
+      activeHandles: new Set([139]),
+      securityTypes: new Map([[3, "STOCK"]]),
+      employeeOptions: employeeOptionFacts(events, details, "moneyPlus"),
+    });
+
+    expect(result.byHandle.get(139)?.securityType).toBe("STOCK");
+    expect(result.byHandle.get(139)?.optionTerms).toBeUndefined();
+    // Its company stock is no longer pulled in as an underlying.
+    expect(result.byHandle.has(138)).toBe(false);
+  });
+
+  it("leaves a security some row moves shares of untyped, its events or not", () => {
+    const moved = [
+      ...events,
+      mnyTransaction({
+        handle: 7,
+        security: 139,
+        action: 1,
+        date: "2020-01-01",
+      }),
+    ];
+    const result = mapSecurities({
+      ...base,
+      securities: [{ ...grant, securityType: 7 }],
+      activeHandles: new Set([139]),
+      // Money 2000's measured employee option code.
+      securityTypes: new Map([[7, "EMPLOYEE_OPTION"]]),
+      employeeOptions: employeeOptionFacts(moved, details, "moneyPlus"),
+      shareMovingHandles: shareMovingSecurityHandles(moved, "moneyPlus"),
+    });
+
+    expect(result.byHandle.get(139)?.securityType).toBeNull();
+    expect(result.byHandle.get(139)?.optionTerms).toBeUndefined();
+  });
+
+  it("keeps Money 2000's measured employee option with no share movement", () => {
+    const result = mapSecurities({
+      ...base,
+      securities: [{ ...grant, securityType: 7 }],
+      activeHandles: new Set([139]),
+      securityTypes: new Map([[7, "EMPLOYEE_OPTION"]]),
+      shareMovingHandles: new Set(),
+    });
+
+    expect(result.byHandle.get(139)?.securityType).toBe("EMPLOYEE_OPTION");
+  });
+
+  it("reads the securities a row moves shares of through the file's codes", () => {
+    const rows = [
+      mnyTransaction({ handle: 1, security: 10, action: 1 }),
+      mnyTransaction({ handle: 2, security: 11, action: 17 }),
+      mnyTransaction({ handle: 3, security: 12, action: 3 }),
+      mnyTransaction({ handle: 4, security: null, action: 1 }),
+    ];
+
+    // Money Plus: 1 is a purchase, 17 a grant, 3 a dividend.
+    expect([...shareMovingSecurityHandles(rows, "moneyPlus")]).toEqual([10]);
   });
 
   it("drops a link to a security the import does not write", () => {
