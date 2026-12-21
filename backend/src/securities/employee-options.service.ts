@@ -6,6 +6,10 @@ import {
   Logger,
   forwardRef,
 } from "@nestjs/common";
+import {
+  BOUNDARY_LAG_DAYS,
+  withLeadDays,
+} from "../common/time-series/price-boundary.util";
 import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { lockHoldingScope } from "../common/db/locks";
@@ -274,7 +278,11 @@ export class EmployeeOptionsService {
     });
   }
 
-  /** The newest stored close of each security on or before `day`, above zero. */
+  /**
+   * The newest stored close of each security on or before `day`, above zero,
+   * struck within `BOUNDARY_LAG_DAYS` of it: an older close is no price for
+   * the day (`docs/time-series-contract.md`), and the summary asks for one.
+   */
   private async closesOnOrBefore(
     m: EntityManager,
     securityIds: readonly string[],
@@ -295,11 +303,12 @@ export class EmployeeOptionsService {
              FROM security_prices sp
             WHERE sp.security_id = s.security_id
               AND sp.price_date <= $2::date
+              AND sp.price_date >= $3::date
               AND sp.close_price > 0
             ORDER BY sp.price_date DESC
             LIMIT 1
          ) p`,
-      [[...securityIds], day],
+      [[...securityIds], day, withLeadDays(day, BOUNDARY_LAG_DAYS)],
     );
     return new Map(
       rows.map((row) => [

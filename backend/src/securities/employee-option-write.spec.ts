@@ -38,14 +38,19 @@ interface Fixture {
   rows?: Row[];
 }
 
+function matchesValue(value: unknown, condition: unknown): boolean {
+  if (condition && typeof condition === "object" && "_type" in condition) {
+    const operator = condition as { _type: string; _value: unknown };
+    // typeorm Not(...)
+    if (operator._type === "not") return !matchesValue(value, operator._value);
+    // typeorm In(...)
+    return ((operator._value as unknown[]) ?? []).includes(value);
+  }
+  return value === condition;
+}
+
 function matches(row: Row, where: Row): boolean {
-  return Object.entries(where).every(([k, v]) => {
-    if (v && typeof v === "object" && "_type" in (v as object)) {
-      // typeorm In(...)
-      return ((v as { _value: unknown[] })._value ?? []).includes(row[k]);
-    }
-    return row[k] === v;
-  });
+  return Object.entries(where).every(([k, v]) => matchesValue(row[k], v));
 }
 
 function makeManager(fx: Fixture) {
@@ -209,6 +214,32 @@ describe("employee option write rules", () => {
           "grant",
         ),
       ).resolves.toBeUndefined();
+    });
+
+    it("refuses an exercise dated after the grant's expiry, as Employee options does", async () => {
+      const { manager } = makeManager(fixture());
+      await expect(
+        assertOptionEventSecurity(
+          manager,
+          USER,
+          InvestmentAction.OPTION_EXERCISE,
+          "grant",
+          "2034-04-20",
+        ),
+      ).rejects.toThrow(
+        "ACME ESO expired on 2034-04-19, so it cannot be exercised on 2034-04-20.",
+      );
+      // On the expiry day, with no date to hold it to, and a vest after it
+      // (the summary reads that as expired) go through.
+      for (const [action, date] of [
+        [InvestmentAction.OPTION_EXERCISE, "2034-04-19"],
+        [InvestmentAction.OPTION_EXERCISE, null],
+        [InvestmentAction.OPTION_VEST, "2034-04-20"],
+      ] as const) {
+        await expect(
+          assertOptionEventSecurity(manager, USER, action, "grant", date),
+        ).resolves.toBeUndefined();
+      }
     });
 
     it.each([
@@ -516,6 +547,11 @@ describe("employee option write rules", () => {
         { form: "SELL_TO_COVER", sharesSold: 0 },
         /at least one share/,
       ],
+      [
+        "shares sold below one",
+        { form: "SELL_TO_COVER", sharesSold: 0.5 },
+        /at least one share/,
+      ],
     ] as const)("refuses %s", async (_label, over, message) => {
       expect(
         await refusal(
@@ -635,6 +671,66 @@ describe("employee option write rules", () => {
       await typeImportedOptionEventSecurity(manager, USER, "o");
       await typeImportedOptionEventSecurity(manager, USER, "grant");
       expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["a trade", InvestmentAction.BUY, "UNRECONCILED"],
+      ["a VOID trade", InvestmentAction.SELL, "VOID"],
+      ["an option exercise", InvestmentAction.EXERCISE, "UNRECONCILED"],
+      ["an option expiry", InvestmentAction.EXPIRATION, "UNRECONCILED"],
+    ])(
+      "refuses to type a security that already has %s, writing nothing",
+      async (_label, action, status) => {
+        const { manager, update } = makeManager({
+          securities: [
+            { id: "s", userId: USER, symbol: "X", securityType: null },
+          ],
+          rows: [
+            {
+              id: "r1",
+              userId: USER,
+              securityId: "s",
+              action: InvestmentAction.OPTION_GRANT,
+              status: "UNRECONCILED",
+            },
+            { id: "r2", userId: USER, securityId: "s", action, status },
+          ],
+        });
+        await expect(
+          typeImportedOptionEventSecurity(manager, USER, "s"),
+        ).rejects.toThrow(
+          "An employee option event needs a security of type Employee Stock Option, and X already has trades or other rows that are not grants, vests, exercises or expiries; the row was not imported.",
+        );
+        expect(update).not.toHaveBeenCalled();
+      },
+    );
+
+    it("types a security whose only rows are option events", async () => {
+      const { manager, update } = makeManager({
+        securities: [
+          { id: "s", userId: USER, symbol: "X", securityType: "OPTION" },
+        ],
+        rows: [
+          {
+            id: "r1",
+            userId: USER,
+            securityId: "s",
+            action: InvestmentAction.OPTION_GRANT,
+          },
+          {
+            id: "r2",
+            userId: USER,
+            securityId: "s",
+            action: InvestmentAction.OPTION_VEST,
+          },
+        ],
+      });
+      await typeImportedOptionEventSecurity(manager, USER, "s");
+      expect(update).toHaveBeenCalledWith(
+        Security,
+        { id: "s", userId: USER },
+        { securityType: "EMPLOYEE_OPTION" },
+      );
     });
 
     it("refuses a row with no security, and a security of another type", async () => {

@@ -134,6 +134,7 @@ import {
 } from "../common/db/locks";
 import { lockUnchangedInvestmentRow } from "../securities/investment-row-lock.util";
 import { findEmployeeExerciseGroup } from "../securities/employee-option-write";
+import { exerciseLegAccountIds } from "../securities/option-exercise-basis";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
 import {
   MONEY_SCALE,
@@ -2427,10 +2428,12 @@ export class ActionHistoryService {
     // then the investment rows, then the cash rows. A row another request
     // changed since the read (an account move included) is refused with the
     // changed-row error; the rest of the undo works from the locked rows.
-    await lockHoldingScope(
-      manager,
-      legs.map((leg) => leg.accountId),
-    );
+    // With the stock legs of an option's exercises, in any account, which
+    // the SO-6 sync in the rebuild may re-derive.
+    await lockHoldingScope(manager, [
+      ...legs.map((leg) => leg.accountId),
+      ...(await exerciseLegAccountIds(manager, action.userId, legs)),
+    ]);
     const lockedLegs = new Map<
       string,
       Awaited<ReturnType<typeof lockUnchangedInvestmentRow>>

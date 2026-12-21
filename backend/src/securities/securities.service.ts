@@ -31,9 +31,12 @@ import {
 } from "./entities/security.entity";
 import {
   assertExercisedTermsUnchanged,
+  assertExerciseStockCurrencyUnchanged,
   assertNotAnUnderlying,
+  assertRetypeKeepsExpirations,
   assertUnderlyingSecurity,
   isOptionSecurityType,
+  OptionTerms,
   optionTermsOf,
   OptionToolTerms,
   resolveOptionTerms,
@@ -1325,33 +1328,20 @@ export class SecuritiesService {
       ) {
         await assertNotAnUnderlying(m, userId, id);
       }
-      await assertExercisedTermsUnchanged(
+      await this.assertOptionHistoryKept(
         m,
         userId,
-        id,
+        { id, symbol: security.symbol },
         {
           securityType: current.security_type,
           currencyCode: current.currency_code,
-          underlyingSecurityId: storedTerms.underlyingSecurityId,
-          optionRight: storedTerms.optionRight,
-          strikePrice: storedTerms.strikePrice,
-          optionTaxKind: storedTerms.optionTaxKind,
+          terms: storedTerms,
         },
         {
           securityType: security.securityType,
           currencyCode: security.currencyCode,
-          underlyingSecurityId: optionTerms.terms.underlyingSecurityId,
-          optionRight: optionTerms.terms.optionRight,
-          strikePrice: optionTerms.terms.strikePrice,
-          optionTaxKind: optionTerms.terms.optionTaxKind,
+          terms: optionTerms.terms,
         },
-      );
-      await assertRetypeKeepsOptionEvents(
-        m,
-        userId,
-        { id, symbol: security.symbol },
-        current.security_type,
-        security.securityType,
       );
       Object.assign(security, optionTerms.terms);
       Object.assign(beforeData, storedTerms);
@@ -1897,17 +1887,81 @@ export class SecuritiesService {
   }
 
   /**
+   * The rules that keep a security's recorded option history readable
+   * through an edit of its type, currency or terms: what an option's
+   * exercises were written from (`assertExercisedTermsUnchanged`), the
+   * employee option's events (`assertRetypeKeepsOptionEvents`), an option's
+   * expiries (`assertRetypeKeepsExpirations`) and a stock holding an
+   * exercise's stock leg (`assertExerciseStockCurrencyUnchanged`). One door
+   * for the update and its AI / MCP preview. Reads only.
+   */
+  private async assertOptionHistoryKept(
+    m: EntityManager,
+    userId: string,
+    security: { readonly id: string; readonly symbol: string },
+    before: {
+      securityType: string | null;
+      currencyCode: string;
+      terms: OptionTerms;
+    },
+    after: {
+      securityType: string | null;
+      currencyCode: string;
+      terms: OptionTerms;
+    },
+  ): Promise<void> {
+    const shape = (side: typeof before) => ({
+      securityType: side.securityType,
+      currencyCode: side.currencyCode,
+      underlyingSecurityId: side.terms.underlyingSecurityId,
+      optionRight: side.terms.optionRight,
+      strikePrice: side.terms.strikePrice,
+      optionTaxKind: side.terms.optionTaxKind,
+    });
+    await assertExercisedTermsUnchanged(
+      m,
+      userId,
+      security.id,
+      shape(before),
+      shape(after),
+    );
+    await assertRetypeKeepsOptionEvents(
+      m,
+      userId,
+      security,
+      before.securityType,
+      after.securityType,
+    );
+    await assertRetypeKeepsExpirations(
+      m,
+      userId,
+      security,
+      before.securityType,
+      after.securityType,
+    );
+    await assertExerciseStockCurrencyUnchanged(
+      m,
+      userId,
+      security.id,
+      before.currencyCode,
+      after.currencyCode,
+    );
+  }
+
+  /**
    * The option terms an AI or MCP row states, the underlying resolved to an
-   * id and held to every rule the commit applies (`security-option-terms.ts`),
-   * so the person is never asked to confirm what the write refuses. `current`
-   * is the security an edit changes; absent on a create. `undefined` when the
-   * row states no term.
+   * id and held to every rule the commit applies (`security-option-terms.ts`
+   * and `assertOptionHistoryKept`), so the person is never asked to confirm
+   * what the write refuses. `current` is the security an edit changes, and
+   * `currencyCode` the currency the edit leaves it in; both absent on a
+   * create. `undefined` when the row states no term.
    */
   private async previewOptionTerms(
     userId: string,
     securityType: string | null,
     input: OptionToolTerms,
     current?: Security,
+    currencyCode?: string,
   ): Promise<StatedOptionTerms | undefined> {
     const storedType = current ? (current.securityType ?? null) : null;
     const becomesOption =
@@ -1915,28 +1969,23 @@ export class SecuritiesService {
       isOptionSecurityType(securityType) &&
       !isOptionSecurityType(storedType);
     const stated = statedOptionTerms(input);
-    if (!stated) {
-      if (becomesOption) {
-        await withScopedDb(this.dataSource, (m) =>
-          assertNotAnUnderlying(m, userId, current.id),
-        );
-      }
-      return undefined;
-    }
-    const terms: StatedOptionTerms = { ...stated };
-    if (input.underlying !== undefined) {
+    const terms: StatedOptionTerms | undefined = stated
+      ? { ...stated }
+      : undefined;
+    if (terms && input.underlying !== undefined) {
       terms.underlyingSecurityId = input.underlying
         ? (await this.resolveSecurityForManage(userId, input.underlying)).id
         : null;
     }
+    const storedTerms = current ? optionTermsOf(current) : undefined;
     const resolved = resolveOptionTerms(
       securityType,
-      terms,
-      current ? optionTermsOf(current) : undefined,
+      terms ?? {},
+      storedTerms,
       storedType,
     );
     await withScopedDb(this.dataSource, async (m) => {
-      if (resolved.newUnderlyingId) {
+      if (terms && resolved.newUnderlyingId) {
         await assertUnderlyingSecurity(
           m,
           userId,
@@ -1946,6 +1995,23 @@ export class SecuritiesService {
       }
       if (becomesOption) {
         await assertNotAnUnderlying(m, userId, current.id);
+      }
+      if (current && storedTerms) {
+        await this.assertOptionHistoryKept(
+          m,
+          userId,
+          { id: current.id, symbol: current.symbol },
+          {
+            securityType: storedType,
+            currencyCode: current.currencyCode,
+            terms: storedTerms,
+          },
+          {
+            securityType,
+            currencyCode: currencyCode ?? current.currencyCode,
+            terms: resolved.terms,
+          },
+        );
       }
     });
     return terms;
@@ -2056,6 +2122,7 @@ export class SecuritiesService {
       securityType,
       input.optionTerms ?? {},
       security,
+      currencyCode,
     );
 
     return {

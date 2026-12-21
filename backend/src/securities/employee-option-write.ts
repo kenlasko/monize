@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { EntityManager, In } from "typeorm";
+import { EntityManager, In, Not } from "typeorm";
 import { roundToDecimals } from "../common/round.util";
 import { tr } from "../i18n/translate";
 import {
@@ -48,24 +48,50 @@ export function isOptionEventAction(
  * caller's (spec 6.2), and any other action on one that is. Every entry point that writes an investment row
  * (form, bulk, the AI assistant, MCP) goes through
  * `InvestmentTransactionsService.create` / `update`, which call this inside
- * the write's transaction; a split and a schedule refuse the four actions
- * outright (`EMBEDDED_INVESTMENT_SPLIT_ACTIONS`, `UNSCHEDULABLE_ACTIONS`).
+ * the write's transaction; a split refuses the four actions outright
+ * (`EMBEDDED_INVESTMENT_SPLIT_ACTIONS`) and calls this for the converse, a
+ * schedule refuses them too (`UNSCHEDULABLE_ACTIONS`), and a file importer
+ * calls it on every row. Given `transactionDate`, an `OPTION_EXERCISE`
+ * dated after the grant's expiry is refused as well, as Employee options
+ * refuses one (`resolveEmployeeExercise`).
  */
 export async function assertOptionEventSecurity(
   manager: EntityManager,
   userId: string,
   action: InvestmentAction | string | null | undefined,
   securityId: string | null | undefined,
+  transactionDate?: string | null,
 ): Promise<void> {
   const event = isOptionEventAction(action);
   const security = securityId
     ? await manager.getRepository(Security).findOne({
         where: { id: securityId, userId },
-        select: ["id", "symbol", "securityType"],
+        select: ["id", "symbol", "securityType", "expirationDate"],
       })
     : null;
   const isGrant = security?.securityType === EMPLOYEE_OPTION_TYPE;
-  if (event === isGrant) return;
+  if (event === isGrant) {
+    const expirationDate = security?.expirationDate ?? null;
+    if (
+      security &&
+      isGrant &&
+      action === InvestmentAction.OPTION_EXERCISE &&
+      transactionDate &&
+      expirationDate !== null &&
+      transactionDate > expirationDate
+    ) {
+      throw refuse(
+        "errors.securities.employeeExerciseAfterExpiry",
+        `${security.symbol} expired on ${expirationDate}, so it cannot be exercised on ${transactionDate}.`,
+        {
+          symbol: security.symbol,
+          expirationDate,
+          transactionDate,
+        },
+      );
+    }
+    return;
+  }
   if (!event) {
     // The converse (SO-4): a grant holds no shares and no value, so a row
     // that moves shares or cash on one would leave net worth with nothing
@@ -483,7 +509,9 @@ export async function resolveEmployeeExercise(
         { quantity: formatted },
       );
     }
-    if (!(sharesSold > 0)) {
+    // At least one share, as the message says (spec 8: shares sold below
+    // one are refused).
+    if (!(sharesSold >= 1 - 1e-8)) {
       throw refuse(
         "errors.securities.employeeExerciseSharesSoldRequired",
         "A sell to cover sells at least one share.",
@@ -584,9 +612,12 @@ export function employeeExerciseEditLocked(): BadRequestException {
  * `EMPLOYEE_OPTION` (spec 6.2): an untyped security, or one typed `OPTION`,
  * becomes one, as the data migration of spec 6.5
  * (`20261220193029_employee_option_security_type.sql`) typed the rows already
- * stored, setting the type alone. A security of any other type, or no
- * security, refuses the row: the importer's savepoint rolls it back and the
- * file names it. Inside the import's transaction, before the row is written.
+ * stored, setting the type alone. A security of any other type, no security,
+ * or one that already has a row that is no grant, vest, exercise or expiry
+ * (a trade, an option exercise or expiry, VOID included) refuses the row, as
+ * `assertRetypeKeepsOptionEvents` refuses the same retype on the form: the
+ * importer's savepoint rolls it back and the file names it. Inside the
+ * import's transaction, before the row is written.
  */
 export async function typeImportedOptionEventSecurity(
   manager: EntityManager,
@@ -613,6 +644,24 @@ export async function typeImportedOptionEventSecurity(
       tr(
         "errors.securities.importOptionEventSecurityType",
         `An employee option event needs a security of type Employee Stock Option, and ${security.symbol} is of another type; the row was not imported.`,
+        { symbol: security.symbol },
+      ),
+    );
+  }
+  // includes VOID: what a row is does not depend on its status.
+  const other = await manager.getRepository(InvestmentTransaction).findOne({
+    where: {
+      userId,
+      securityId: security.id,
+      action: Not(In([...OPTION_EVENT_ACTIONS])),
+    },
+    select: ["id"],
+  });
+  if (other) {
+    throw new Error(
+      tr(
+        "errors.securities.importOptionEventSecurityHasTrades",
+        `An employee option event needs a security of type Employee Stock Option, and ${security.symbol} already has trades or other rows that are not grants, vests, exercises or expiries; the row was not imported.`,
         { symbol: security.symbol },
       ),
     );

@@ -1,4 +1,4 @@
-import { EntityManager, In } from "typeorm";
+import { EntityManager, In, Raw } from "typeorm";
 import { roundToDecimals } from "../common/round.util";
 import {
   InvestmentAction,
@@ -61,16 +61,16 @@ function rightOf(security: Security | null | undefined): OptionRight | null {
 
 /**
  * The option basis (long) or credit (written) each non-VOID EXERCISE or
- * ASSIGNMENT of one option position relieved, keyed by the row's id, as the
- * cost-basis replay reads the position just before the row
- * (`INVESTMENT_REPLAY_ORDER`), in the option's own currency. `null` where the
- * replay does not know it (an unpriced purchase, units the position did not
- * hold). Reads only.
+ * ASSIGNMENT of one option relieved, keyed by the row's id, as the cost-basis
+ * replay reads the position just before the row (`INVESTMENT_REPLAY_ORDER`),
+ * in the option's own currency: the exercises in `scope.accountId` only when
+ * it is given, else in every account. `null` where the replay does not know
+ * it (an unpriced purchase, units the position did not hold). Reads only.
  */
 export async function optionExerciseRelief(
   manager: EntityManager,
   userId: string,
-  scope: PositionScope,
+  scope: { accountId?: string | null; securityId: string },
   security: Pick<Security, "currencyCode">,
 ): Promise<Map<string, number | null>> {
   // Every account's rows of the option, as the main replay reads them: a
@@ -101,7 +101,7 @@ export async function optionExerciseRelief(
   });
   const relief = new Map<string, number | null>();
   for (const [row, step] of steps) {
-    if (row.accountId !== scope.accountId) continue;
+    if (scope.accountId && row.accountId !== scope.accountId) continue;
     if (!EXERCISE_ASSIGNMENT_ACTIONS.has(row.action)) continue;
     relief.set(row.id, step.exerciseRelieved ?? null);
   }
@@ -110,9 +110,16 @@ export async function optionExerciseRelief(
 
 /**
  * Re-derive the `basis_adjustment` of the stock leg of every EXERCISE and
- * ASSIGNMENT in the option positions `filter` names, writing only a value that
+ * ASSIGNMENT of the options `filter` names, writing only a value that
  * changed. Returns the stock legs' positions whose adjustment changed, for the
  * caller to rebuild. Runs in the caller's transaction, after its holdings lock.
+ *
+ * An option is picked by its security, never by the account of the position
+ * named: the relief is replayed across every account (a position moved
+ * between accounts carries its basis or credit with it), so a write to the
+ * option's rows in one account changes what an exercise in another relieved.
+ * `pairs` names the options by their securities; `accountIds` names every
+ * option with a row, of any status, in those accounts.
  */
 export async function syncExerciseBasisAdjustments(
   manager: EntityManager,
@@ -122,22 +129,34 @@ export async function syncExerciseBasisAdjustments(
   const pairs = filter.pairs?.filter((p) => p.accountId && p.securityId);
   if (pairs && pairs.length === 0) return [];
   const accountIds = pairs
-    ? [...new Set(pairs.map((p) => p.accountId))]
+    ? undefined
     : filter.accountIds
       ? [...filter.accountIds]
       : undefined;
   if (accountIds && accountIds.length === 0) return [];
-  const wanted = pairs
-    ? new Set(pairs.map((p) => `${p.accountId}:${p.securityId}`))
-    : null;
 
   // includes VOID: a VOID exercise is skipped below, its leg left as it is.
   const found = await manager.find(InvestmentTransaction, {
     where: {
       userId,
       action: In([InvestmentAction.EXERCISE, InvestmentAction.ASSIGNMENT]),
-      ...(accountIds ? { accountId: In(accountIds) } : {}),
-      ...(pairs ? { securityId: In(pairs.map((p) => p.securityId)) } : {}),
+      ...(pairs
+        ? { securityId: In([...new Set(pairs.map((p) => p.securityId))]) }
+        : {}),
+      ...(accountIds
+        ? {
+            // includes VOID: every option with a row in these accounts,
+            // whatever its status, as the account rebuild names its positions.
+            securityId: Raw(
+              (column) =>
+                `${column} IN (SELECT inner_it.security_id
+                                 FROM investment_transactions inner_it
+                                WHERE inner_it.user_id = :syncUserId
+                                  AND inner_it.account_id IN (:...syncAccountIds))`,
+              { syncUserId: userId, syncAccountIds: accountIds },
+            ),
+          }
+        : {}),
     },
     select: ["id", "action", "accountId", "securityId", "linkedTransactionId"],
   });
@@ -145,33 +164,26 @@ export async function syncExerciseBasisAdjustments(
     (row) =>
       EXERCISE_ASSIGNMENT_ACTIONS.has(row.action) &&
       !!row.securityId &&
-      !!row.linkedTransactionId &&
-      (wanted === null || wanted.has(`${row.accountId}:${row.securityId}`)),
+      !!row.linkedTransactionId,
   );
   if (exercises.length === 0) return [];
 
-  const byScope = new Map<string, InvestmentTransaction[]>();
+  const bySecurity = new Map<string, InvestmentTransaction[]>();
   for (const row of exercises) {
-    const key = `${row.accountId}:${row.securityId}`;
-    byScope.set(key, [...(byScope.get(key) ?? []), row]);
+    const key = row.securityId as string;
+    bySecurity.set(key, [...(bySecurity.get(key) ?? []), row]);
   }
 
   const changed = new Map<string, PositionScope>();
-  for (const rows of byScope.values()) {
-    const { accountId, securityId } = rows[0];
+  for (const [securityId, rows] of bySecurity) {
     const security = await manager.getRepository(Security).findOne({
-      where: { id: securityId as string, userId },
+      where: { id: securityId, userId },
       select: ["id", "currencyCode", "optionRight", "securityType"],
     });
     const right = rightOf(security);
     const relief =
       security && right
-        ? await optionExerciseRelief(
-            manager,
-            userId,
-            { accountId, securityId: securityId as string },
-            security,
-          )
+        ? await optionExerciseRelief(manager, userId, { securityId }, security)
         : new Map<string, number | null>();
 
     for (const exercise of rows) {
@@ -213,8 +225,9 @@ export async function syncExerciseBasisAdjustments(
 
 /**
  * The accounts holding the stock legs of the exercises and assignments of
- * these option positions: the accounts `syncExerciseBasisAdjustments` may
- * add to a rebuild. A write that can change an option position takes their
+ * these positions' options, in any account: the accounts
+ * `syncExerciseBasisAdjustments` may add to a rebuild, which picks an option
+ * by its security. A write that can change an option position takes their
  * holdings lock with its opening `lockHoldingScope`, before any row lock, so
  * the rebuild at its end never takes a new advisory lock behind a row lock
  * (`docs/concurrency-and-idempotency.md` section 5). Reads only.
@@ -222,15 +235,17 @@ export async function syncExerciseBasisAdjustments(
 export async function exerciseLegAccountIds(
   manager: EntityManager,
   userId: string,
-  pairs: ReadonlyArray<{
+  positions: ReadonlyArray<{
     accountId?: string | null;
     securityId?: string | null;
   }>,
 ): Promise<string[]> {
-  const scoped = pairs.filter(
-    (p): p is PositionScope => !!p.accountId && !!p.securityId,
-  );
-  if (scoped.length === 0) return [];
+  const securityIds = [
+    ...new Set(
+      positions.map((p) => p.securityId).filter((id): id is string => !!id),
+    ),
+  ];
+  if (securityIds.length === 0) return [];
   // includes VOID: the sync re-derives a VOID exercise's leg too.
   const rows: Array<{ account_id: string }> = await manager.query(
     `SELECT DISTINCT leg.account_id
@@ -239,9 +254,8 @@ export async function exerciseLegAccountIds(
          ON leg.id = ex.linked_transaction_id AND leg.user_id = ex.user_id
       WHERE ex.user_id = $1
         AND ex.action IN ('EXERCISE', 'ASSIGNMENT')
-        AND (ex.account_id, ex.security_id) IN (
-          SELECT * FROM UNNEST($2::uuid[], $3::uuid[]))`,
-    [userId, scoped.map((p) => p.accountId), scoped.map((p) => p.securityId)],
+        AND ex.security_id = ANY($2::uuid[])`,
+    [userId, securityIds],
   );
   return rows.map((row) => row.account_id);
 }

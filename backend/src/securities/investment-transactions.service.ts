@@ -1778,12 +1778,14 @@ export class InvestmentTransactionsService {
         : null;
 
       // The four employee option events live only on an EMPLOYEE_OPTION
-      // security (docs/specs/stock-options.md section 6.2).
+      // security (docs/specs/stock-options.md section 6.2), and no exercise
+      // is dated after the grant's expiry.
       await assertOptionEventSecurity(
         manager,
         userId,
         createDto.action,
         createDto.securityId,
+        createDto.transactionDate,
       );
 
       await options.beforeWrite?.(manager);
@@ -2043,8 +2045,18 @@ export class InvestmentTransactionsService {
     };
     // Read before the transaction for the stock leg's request (its security,
     // action and price), and again inside it, under the lock, before any write.
-    const plan = await withScopedDb(this.dataSource, (m) =>
-      resolveExerciseWrite(m, userId, request),
+    // The stock legs of the option's other exercises, in any account, are
+    // read here too: the SO-6 sync in the rebuild may re-derive them, so the
+    // create's opening lock takes their accounts (an unlocked read, as
+    // `remove()`'s pre-read is).
+    const { plan, legAccountIds } = await withScopedDb(
+      this.dataSource,
+      async (m) => ({
+        plan: await resolveExerciseWrite(m, userId, request),
+        legAccountIds: await exerciseLegAccountIds(m, userId, [
+          { securityId: dto.securityId },
+        ]),
+      }),
     );
     this.assertExerciseTotal(plan, dto);
 
@@ -2068,7 +2080,7 @@ export class InvestmentTransactionsService {
       {
         deferBondRecompute: options.deferBondRecompute,
         recordHistory: false,
-        lockAccountIds: [dto.accountId],
+        lockAccountIds: [dto.accountId, ...legAccountIds],
         beforeWrite: async (manager) => {
           await assertSecuritiesActiveIn(manager, userId, [dto.securityId]);
           assertSameExercise(
@@ -2352,10 +2364,17 @@ export class InvestmentTransactionsService {
       ...(dto.status !== undefined ? { status: dto.status } : {}),
     };
 
+    // The stock legs of the option's exercises, in any account, which the
+    // SO-6 sync in the rebuild may re-derive: locked with the pair's own
+    // accounts by the edit's opening lock (an unlocked read, as `remove()`'s
+    // pre-read is).
+    const legAccountIds = await withScopedDb(this.dataSource, (m) =>
+      exerciseLegAccountIds(m, userId, [option]),
+    );
     let resolved: ExerciseWrite | null = null;
     await this.update(userId, stock.id, stockDto, {
       exercisePair: {
-        lockAccountIds: [option.accountId, optionAccountId],
+        lockAccountIds: [option.accountId, optionAccountId, ...legAccountIds],
         beforeWrite: async (manager) => {
           await lockUnchangedInvestmentRow(manager, userId, option);
           if (statusChanged) {
@@ -3879,8 +3898,16 @@ export class InvestmentTransactionsService {
       this.dataSource,
       async (manager) => {
         // First statement of the transaction: advisory before row locks
-        // (`common/db/locks.ts`), both accounts, ascending inside the helper.
-        await lockHoldingScope(manager, [dto.fromAccountId, dto.toAccountId]);
+        // (`common/db/locks.ts`), both accounts, ascending inside the helper,
+        // with the stock legs of a moved option's exercises, which the SO-6
+        // sync in the rebuild may re-derive.
+        await lockHoldingScope(manager, [
+          dto.fromAccountId,
+          dto.toAccountId,
+          ...(await exerciseLegAccountIds(manager, userId, [
+            { securityId: dto.securityId },
+          ])),
+        ]);
 
         await assertSecuritiesActiveIn(manager, userId, [dto.securityId]);
 
@@ -4349,6 +4376,14 @@ export class InvestmentTransactionsService {
       // A split rebuild recreates its embedded rows: refused for a deactivated
       // security, as a standalone row's create is (#2323).
       await assertSecuritiesActiveIn(manager, userId, [dto.securityId]);
+      // An employee option takes only its four events, which a split refuses
+      // above, so no embedded row lands on one (SO-4, spec 6.2).
+      await assertOptionEventSecurity(
+        manager,
+        userId,
+        dto.action,
+        dto.securityId,
+      );
     }
 
     this.assertAcquisitionPriced(dto.action, dto.price);
@@ -4622,20 +4657,27 @@ export class InvestmentTransactionsService {
   ): Promise<void> {
     const ids = [...new Set(parentTransactionIds)];
     if (ids.length === 0) return;
-    const rows: { account_id: string }[] = await manager.query(
-      // includes VOID rows: records read -- a crossing in either direction
-      // re-derives the same position.
-      `SELECT DISTINCT it.account_id
-         FROM investment_transactions it
-         JOIN transaction_splits ts ON ts.id = it.transaction_split_id
-        WHERE it.user_id = $2
-          AND ts.transaction_id = ANY($1)`,
-      [ids, userId],
-    );
-    await lockHoldingScope(
-      manager,
-      rows.map((row) => row.account_id),
-    );
+    const rows: { account_id: string; security_id: string | null }[] =
+      await manager.query(
+        // includes VOID rows: records read -- a crossing in either direction
+        // re-derives the same position.
+        `SELECT DISTINCT it.account_id, it.security_id
+           FROM investment_transactions it
+           JOIN transaction_splits ts ON ts.id = it.transaction_split_id
+          WHERE it.user_id = $2
+            AND ts.transaction_id = ANY($1)`,
+        [ids, userId],
+      );
+    // With the stock legs of an embedded option trade's exercises, which the
+    // SO-6 sync in the rebuild may re-derive.
+    await lockHoldingScope(manager, [
+      ...rows.map((row) => row.account_id),
+      ...(await exerciseLegAccountIds(
+        manager,
+        userId,
+        rows.map((row) => ({ securityId: row.security_id })),
+      )),
+    ]);
   }
 
   async applyParentStatusToEmbeddedRows(
@@ -5650,6 +5692,12 @@ export class InvestmentTransactionsService {
           linkedLeg.accountId,
           updateDto.accountId,
           updateDto.destinationAccountId,
+          // The stock legs the SO-6 sync may re-derive, of the option the
+          // pair moves and the one it is moved to.
+          ...(await exerciseLegAccountIds(manager, userId, [
+            editedLeg,
+            { securityId: updateDto.securityId },
+          ])),
         ].filter((id): id is string => !!id),
       );
       for (const leg of [editedLeg, linkedLeg].sort((a, b) =>
@@ -5956,7 +6004,9 @@ export class InvestmentTransactionsService {
    */
   /**
    * The brokerage accounts a status change on this row can re-derive: the
-   * row's own and its linked transfer leg's.
+   * row's own and its linked transfer leg's, and the accounts of the stock
+   * legs of their options' exercises, which the SO-6 sync in the rebuild may
+   * re-derive (`exerciseLegAccountIds`).
    *
    * Read without a lock on purpose. The advisory lock has to be the
    * transaction's first lock, so the ids it is given cannot come from a row
@@ -5968,19 +6018,27 @@ export class InvestmentTransactionsService {
     userId: string,
     id: string,
   ): Promise<string[]> {
-    const rows: { account_id: string }[] = await manager.query(
-      // includes VOID rows: records read -- the scope of a crossing is the
-      // same whichever side of the boundary the row is on.
-      `SELECT DISTINCT account_id
-         FROM investment_transactions
-        WHERE user_id = $2
-          AND (id = $1
-               OR id = (SELECT linked_transaction_id
-                          FROM investment_transactions
-                         WHERE id = $1 AND user_id = $2))`,
-      [id, userId],
-    );
-    return rows.map((row) => row.account_id);
+    const rows: { account_id: string; security_id: string | null }[] =
+      await manager.query(
+        // includes VOID rows: records read -- the scope of a crossing is the
+        // same whichever side of the boundary the row is on.
+        `SELECT DISTINCT account_id, security_id
+           FROM investment_transactions
+          WHERE user_id = $2
+            AND (id = $1
+                 OR id = (SELECT linked_transaction_id
+                            FROM investment_transactions
+                           WHERE id = $1 AND user_id = $2))`,
+        [id, userId],
+      );
+    return [
+      ...rows.map((row) => row.account_id),
+      ...(await exerciseLegAccountIds(
+        manager,
+        userId,
+        rows.map((row) => ({ securityId: row.security_id })),
+      )),
+    ];
   }
 
   async updateStatus(
@@ -6195,6 +6253,19 @@ export class InvestmentTransactionsService {
         Array.from(affectedAccountIds),
         securityIds.size > 0 ? Array.from(securityIds) : undefined,
       );
+
+      // A crossing cannot leave a grant exercising more options than had
+      // vested by some day: voiding a vest under an exercise, or restoring a
+      // record-only exercise (docs/specs/stock-options.md 8). After the
+      // mutation, in this transaction, which the refusal rolls back.
+      for (const scope of scopes.values()) {
+        await assertGrantNotOverExercised(
+          manager,
+          userId,
+          scope.securityId,
+          scope.accountId,
+        );
+      }
 
       await bondGuard.verify(legs.map((leg) => leg.id));
 
@@ -6613,14 +6684,25 @@ export class InvestmentTransactionsService {
         : null;
 
       // The four employee option events live only on an EMPLOYEE_OPTION
-      // security (docs/specs/stock-options.md section 6.2).
+      // security (docs/specs/stock-options.md section 6.2), and no exercise
+      // is dated after the grant's expiry: checked when the date, the action
+      // or the security changes, so a stored row a form resends unchanged
+      // (an imported exercise after the expiry) is not a new decision.
+      const nextSecurityId =
+        updateDto.securityId !== undefined
+          ? updateDto.securityId
+          : transaction.securityId;
+      const nextDate = updateDto.transactionDate ?? transaction.transactionDate;
       await assertOptionEventSecurity(
         manager,
         userId,
         nextAction,
-        updateDto.securityId !== undefined
-          ? updateDto.securityId
-          : transaction.securityId,
+        nextSecurityId,
+        nextDate !== transaction.transactionDate ||
+          nextAction !== priorAction ||
+          nextSecurityId !== transaction.securityId
+          ? nextDate
+          : null,
       );
 
       // The option leg of an exercise pair is refused here too, before the

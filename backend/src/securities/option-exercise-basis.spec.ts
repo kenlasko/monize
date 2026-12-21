@@ -1,4 +1,4 @@
-import { EntityManager } from "typeorm";
+import { EntityManager, FindOperator, In } from "typeorm";
 import {
   InvestmentAction,
   InvestmentTransaction,
@@ -227,7 +227,7 @@ describe("syncExerciseBasisAdjustments (SO-6)", () => {
     );
   });
 
-  it("reads nothing for an empty filter, and skips positions it was not asked for", async () => {
+  it("reads nothing for an empty filter", async () => {
     const { manager, txRepo } = managerWith({ ledger: LONG_CALL_EXERCISED });
     await expect(
       syncExerciseBasisAdjustments(manager, USER, { pairs: [] }),
@@ -236,12 +236,57 @@ describe("syncExerciseBasisAdjustments (SO-6)", () => {
       syncExerciseBasisAdjustments(manager, USER, { accountIds: [] }),
     ).resolves.toEqual([]);
     expect(txRepo.find).not.toHaveBeenCalled();
+    expect(manager.update).not.toHaveBeenCalled();
+  });
 
+  it("re-derives an exercise in another account of the option a position names", async () => {
+    // The call was bought in acc-0 and moved to acc-1, where it was
+    // exercised: an edit of the purchase rebuilds (acc-0, sec-opt), and the
+    // exercise in acc-1 relieved what that purchase cost.
+    const { manager, txRepo } = managerWith({ ledger: LONG_CALL_EXERCISED });
+    const changed = await syncExerciseBasisAdjustments(manager, USER, {
+      pairs: [{ accountId: "acc-0", securityId: "sec-opt" }],
+    });
+    const lookup = txRepo.find.mock.calls[0][0].where;
+    expect(lookup).not.toHaveProperty("accountId");
+    expect(lookup.securityId).toEqual(In(["sec-opt"]));
+    expect(manager.update).toHaveBeenCalledWith(
+      InvestmentTransaction,
+      { id: "leg-1", userId: USER },
+      { basisAdjustment: 350.65 },
+    );
+    expect(changed).toEqual([{ accountId: "acc-2", securityId: "sec-stock" }]);
+  });
+
+  it("picks the options an account holds rows of, not only the exercises in it", async () => {
+    const { manager, txRepo } = managerWith({ ledger: LONG_CALL_EXERCISED });
+    await syncExerciseBasisAdjustments(manager, USER, {
+      accountIds: ["acc-0"],
+    });
+    const lookup = txRepo.find.mock.calls[0][0].where;
+    expect(lookup).not.toHaveProperty("accountId");
+    expect(lookup.securityId).toBeInstanceOf(FindOperator);
+    expect(lookup.securityId.getSql("sid")).toContain(
+      "sid IN (SELECT inner_it.security_id",
+    );
+    expect(lookup.securityId.objectLiteralParameters).toEqual({
+      syncUserId: USER,
+      syncAccountIds: ["acc-0"],
+    });
+  });
+
+  it("skips an option it was not asked for", async () => {
+    const { manager, txRepo } = managerWith({ ledger: LONG_CALL_EXERCISED });
+    // The lookup filters by security; nothing of sec-other is exercised.
+    txRepo.find.mockResolvedValue([]);
     await expect(
       syncExerciseBasisAdjustments(manager, USER, {
-        pairs: [{ accountId: "acc-9", securityId: "sec-opt" }],
+        pairs: [{ accountId: "acc-1", securityId: "sec-other" }],
       }),
     ).resolves.toEqual([]);
+    expect(txRepo.find.mock.calls[0][0].where.securityId).toEqual(
+      In(["sec-other"]),
+    );
     expect(manager.update).not.toHaveBeenCalled();
   });
 
@@ -262,20 +307,24 @@ describe("syncExerciseBasisAdjustments (SO-6)", () => {
 });
 
 describe("exerciseLegAccountIds", () => {
-  it("reads the stock-leg accounts of the given option positions, skipping a row with no security", async () => {
+  it("reads the stock-leg accounts of the given positions' options in any account, skipping a row with no security", async () => {
     const query = jest.fn().mockResolvedValue([{ account_id: "acc-b" }]);
     const manager = { query } as unknown as EntityManager;
 
     await expect(
       exerciseLegAccountIds(manager, "u1", [
         { accountId: "acc-a", securityId: "opt-1" },
+        { accountId: "acc-c", securityId: "opt-1" },
+        { securityId: "opt-2" },
         { accountId: "acc-a", securityId: null },
       ]),
     ).resolves.toEqual(["acc-b"]);
-    expect(query).toHaveBeenCalledWith(
-      expect.stringContaining("ex.action IN ('EXERCISE', 'ASSIGNMENT')"),
-      ["u1", ["acc-a"], ["opt-1"]],
-    );
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toContain("ex.action IN ('EXERCISE', 'ASSIGNMENT')");
+    // By the option, whatever account its exercises are in (SO-6).
+    expect(sql).toContain("ex.security_id = ANY($2::uuid[])");
+    expect(sql).not.toContain("ex.account_id");
+    expect(params).toEqual(["u1", ["opt-1", "opt-2"]]);
   });
 
   it("asks nothing when no position is named", async () => {

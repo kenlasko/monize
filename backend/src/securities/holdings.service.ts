@@ -34,7 +34,10 @@ import {
   SHORT_OPENING_ACTIONS,
 } from "./investment-replay.util";
 import { exercisePosition } from "./option-exercise.util";
-import { syncExerciseBasisAdjustments } from "./option-exercise-basis";
+import {
+  exerciseLegAccountIds,
+  syncExerciseBasisAdjustments,
+} from "./option-exercise-basis";
 import { Holding } from "./entities/holding.entity";
 import {
   InvestmentTransaction,
@@ -1100,13 +1103,21 @@ export class HoldingsService {
     }
     if (requested.size === 0) return;
 
-    // SO-6: an option position's rows decide what its exercises hand their
-    // stock legs, so those adjustments are re-derived first, under the lock,
-    // and a stock leg whose adjustment moved joins the positions rebuilt.
-    await lockHoldingScope(
-      manager,
-      Array.from(new Set(Array.from(requested.values(), (s) => s.accountId))),
-    );
+    // SO-6: an option's rows decide what its exercises hand their stock
+    // legs, so those adjustments are re-derived first, under the lock, and a
+    // stock leg whose adjustment moved joins the positions rebuilt. The stock
+    // legs' accounts are locked with the positions' own, before the sync
+    // row-locks a leg: a caller whose first statement is this rebuild (the
+    // Add Shares refresh) then takes no new advisory lock behind a row lock
+    // (`docs/concurrency-and-idempotency.md` section 5).
+    await lockHoldingScope(manager, [
+      ...new Set(Array.from(requested.values(), (s) => s.accountId)),
+      ...(await exerciseLegAccountIds(
+        manager,
+        userId,
+        Array.from(requested.values()),
+      )),
+    ]);
     for (const leg of await syncExerciseBasisAdjustments(manager, userId, {
       pairs: Array.from(requested.values()),
     })) {

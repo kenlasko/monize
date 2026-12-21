@@ -470,6 +470,57 @@ describe("InvestmentTransactionsService funding account changes (integration)", 
       expect((await holding(securityId))?.averageCost).toBeCloseTo(64.0065, 4);
     });
 
+    it("re-derives the stock leg of an exercise in another account when the moved call's opening trade changes (SO-6)", async () => {
+      // The call is bought here, moved to a second brokerage and exercised
+      // there, its stock settling back here. The opening trade's edit
+      // rebuilds (this account, the call); the exercise in the other account
+      // relieved what that trade cost, carried across by the move.
+      const other = await createTestAccount(dataSource, userId, {
+        name: "Brokerage B",
+        openingBalance: 0,
+        currentBalance: 0,
+      });
+      await dataSource.manager.update(Account, other.id, {
+        accountType: AccountType.INVESTMENT,
+        accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+      });
+      await withUserContext(userId, () =>
+        service.transferSecurity(userId, {
+          fromAccountId: brokerageAccountId,
+          toAccountId: other.id,
+          securityId: callId,
+          transactionDate: "2026-03-01",
+          quantity: 100,
+          costPerShare: 3.5065,
+        }),
+      );
+      const optionLeg = await withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: other.id,
+          settlementAccountId: brokerageAccountId,
+          securityId: callId,
+          action: InvestmentAction.EXERCISE,
+          transactionDate: "2026-03-20",
+          quantity: 100,
+        }),
+      );
+      const stockId = (await row(optionLeg.id)).linkedTransactionId!;
+      expect(Number((await row(stockId)).basisAdjustment)).toBeCloseTo(
+        350.65,
+        8,
+      );
+
+      await withUserContext(userId, () =>
+        service.update(userId, openId, { price: 4 }),
+      );
+
+      expect(Number((await row(stockId)).basisAdjustment)).toBeCloseTo(
+        400.65,
+        8,
+      );
+      expect((await holding(securityId))?.averageCost).toBeCloseTo(64.0065, 4);
+    });
+
     it("rewrites both legs when either leg's units change", async () => {
       const optionLeg = await exercise();
       const stockId = (await row(optionLeg.id)).linkedTransactionId!;

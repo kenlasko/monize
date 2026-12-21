@@ -1480,7 +1480,9 @@ Statement           An EXPIRATION row is allowed only on a security typed
                     but exactly the position before it. It is refused in a split
                     and on a schedule. Nothing records an expiry without a
                     person, and an open position past its expiration date is
-                    valued as missing a price on every valuation surface.
+                    valued as missing a price on every valuation surface. A
+                    security with an EXPIRATION row, VOID or not, cannot be
+                    retyped away from OPTION.
                     docs/specs/stock-options.md SO-2, SO-5, sections 7.1 and 11.
 Source of truth     investment_transactions rows in INVESTMENT_REPLAY_ORDER;
                     securities.security_type and expiration_date.
@@ -1496,6 +1498,9 @@ Enforcement         resolveExpirationWrite (securities/option-expiration-write.t
                     an EXPIRATION's quantity differs from the position before
                     it. isOptionPastExpiry decides "no current price" for every
                     valuation reader. No cron or read path writes an option row.
+                    assertRetypeKeepsExpirations (securities/
+                    security-option-terms.ts) refuses the retype in the
+                    security update and its AI / MCP preview.
 Concurrency scope   holding (the holdings advisory lock of the write)
 Retry semantics     as any investment write. A repeated create of the same
                     expiry is refused: resolveExpirationWrite finds the
@@ -1594,12 +1599,17 @@ Statement           The stock leg's basis_adjustment is plus the option basis
                     another currency than its stock): that leg's cost or
                     proceeds is unknown, never the strike trade alone; 0 means
                     known to be nothing. Any create, update, delete, status
-                    change, import or undo of a row of the option position
-                    re-derives it in the same transaction, before the holdings
-                    of both securities are rebuilt. The terms it is derived
-                    from (the option's type, right, currency, underlying and
-                    strike) cannot change while the option has an exercise or
-                    an assignment, VOID or not.
+                    change, transfer, import or undo of a row of the option,
+                    in any account, re-derives it in the same transaction,
+                    before the holdings of both securities are rebuilt: the
+                    relief is replayed across accounts (a position moved
+                    between accounts carries its basis or credit), so an
+                    exercise in one account relieves what a trade in another
+                    cost. The terms it is derived from (the option's type,
+                    right, currency, underlying and strike) cannot change while
+                    the option has an exercise or an assignment, VOID or not,
+                    and neither can the currency of a stock holding a stock
+                    leg.
                     docs/specs/stock-options.md SO-6, section 6.3.
 Source of truth     the option position's rows; the stored column is a cache
                     of them.
@@ -1608,22 +1618,43 @@ Enforcement         syncExerciseBasisAdjustments
                     HoldingsService.rebuildScopesFromTransactions,
                     rebuildAccountsFromTransactions and rebuildFromTransactions,
                     the one door every ledger write, import, delete and undo
-                    already shares; the changed stock positions join the
-                    rebuild. acquisitionCost, exerciseBasisAdjustment and
-                    exerciseProceedsAdjustment (securities/
-                    investment-replay.util.ts) are the one reading.
-                    assertExercisedTermsUnchanged (securities/
-                    security-option-terms.ts) refuses a term change in the
-                    security update's transaction, under its row lock.
+                    already shares; it picks the exercises by the option's
+                    security, whatever account the rebuilt position is in,
+                    and the changed stock positions join the rebuild.
+                    exerciseLegAccountIds (same file) names the stock legs'
+                    accounts, by the option, for the opening lockHoldingScope
+                    of create, update, remove, updateStatus, transferSecurity,
+                    the transfer-pair edit, createExercise, updateExercise,
+                    lockEmbeddedHoldingScopes, the create undo and the
+                    rebuild's own first lock, so the sync's leg write never
+                    precedes a new advisory lock. acquisitionCost,
+                    exerciseBasisAdjustment and exerciseProceedsAdjustment
+                    (securities/investment-replay.util.ts) are the one
+                    reading. assertExercisedTermsUnchanged and
+                    assertExerciseStockCurrencyUnchanged (securities/
+                    security-option-terms.ts) refuse the change in the
+                    security update's transaction, under its row lock, and in
+                    its AI / MCP preview (SecuritiesService
+                    .assertOptionHistoryKept). Not yet holding the leg
+                    accounts first: TransferPairLinkService.linkPair (row
+                    locks before any advisory lock) and the delete and edit
+                    undos, which take no opening holdings lock.
 Concurrency scope   holding (the rebuild's advisory lock)
 Retry semantics     idempotent: re-derived from the rows, written only when it
                     differs
 Crash semantics     inside the caller's transaction
 Failure response    none of its own
-Required tests      unit: option-exercise-basis.spec.ts. PG integration:
+Required tests      unit: option-exercise-basis.spec.ts (an exercise in
+                    another account of the option named),
+                    security-option-terms.spec.ts and securities.service
+                    .spec.ts (the refusals, update and preview), the lock
+                    cases in investment-transactions.service.spec.ts,
+                    holdings.service.spec.ts and action-history.service
+                    .spec.ts. PG integration:
                     investment-transactions.integration.spec.ts edits the
-                    opening BUY_TO_OPEN's price and reads the stock leg's
-                    adjustment and the stock's average cost back.
+                    opening BUY_TO_OPEN's price, once with the call moved to
+                    and exercised in another account, and reads the stock
+                    leg's adjustment and the stock's average cost back.
 Status              enforced
 ```
 
@@ -1649,10 +1680,17 @@ Enforcement         Write side: the four actions are outside
                     SHARE_MOVING_ACTIONS and move no cash in any fold;
                     assertOptionEventSecurity
                     (securities/employee-option-write.ts) refuses them on any
-                    other security in InvestmentTransactionsService create and
-                    update (form, bulk, AI, MCP); a split and a schedule refuse
-                    them outright; a file importer types the security
-                    (typeImportedOptionEventSecurity). Read side: one list,
+                    other security, and any other action on an
+                    EMPLOYEE_OPTION, in InvestmentTransactionsService create
+                    and update (form, bulk, AI, MCP) and in
+                    createEmbeddedForSplit; a split and a schedule refuse the
+                    four outright; the QIF importer types the security of an
+                    event (typeImportedOptionEventSecurity, refused when the
+                    security already has any other row, VOID included) and
+                    holds every other row to assertOptionEventSecurity.
+                    A status change re-checks the grant
+                    (assertGrantNotOverExercised) after the crossing. Read
+                    side: one list,
                     UNVALUED_SECURITY_TYPES / isUnvaluedSecurity
                     (securities/unvalued-security.util.ts), read by every
                     position-valuing loop: NetWorthService
@@ -1677,10 +1715,13 @@ Required tests      unit: unvalued-security.util.spec.ts, and one case per
                     account-balances-report.service.spec.ts,
                     investment-report-data.service.spec.ts,
                     monte-carlo.service.spec.ts and holdings.service.spec.ts;
-                    employee-option-write.spec.ts and
-                    investment-transactions.service.spec.ts (the refusal).
-                    PG integration: employee-options.integration.spec.ts
-                    (a grant moves no cash and stores no holding).
+                    employee-option-write.spec.ts,
+                    investment-transactions.service.spec.ts and
+                    import-investment-processor.service.spec.ts (the
+                    refusals). PG integration:
+                    employee-options.integration.spec.ts (a grant moves no
+                    cash and stores no holding; a VOID crossing that would
+                    over-exercise is refused).
 Status              enforced
 ```
 

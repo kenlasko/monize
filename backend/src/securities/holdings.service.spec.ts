@@ -996,6 +996,42 @@ describe("HoldingsService", () => {
       expect(call?.[1].order).toBe(INVESTMENT_REPLAY_ORDER);
     });
 
+    it("locks the stock legs' accounts of the named options' exercises before the SO-6 sync writes a leg", async () => {
+      stubLedger(buyBuySellOutOfOrder);
+      holdingsRepository.find.mockResolvedValue([]);
+      mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
+        String(sql).includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')")
+          ? [{ account_id: "leg-brokerage" }]
+          : [],
+      );
+
+      await service.rebuildScopesFromTransactions(
+        USER,
+        [{ accountId: "acc-1", securityId: "sec-1" }],
+        mockQueryRunner.manager as never,
+      );
+
+      const calls = mockQueryRunner.manager.query.mock.calls as unknown[][];
+      const legLookup = calls.findIndex(([sql]) =>
+        String(sql).includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')"),
+      );
+      expect(calls[legLookup][1]).toEqual([USER, ["sec-1"]]);
+      // The first advisory locks, taken before the sync's first statement,
+      // cover the leg's account: a caller whose first statement is this
+      // rebuild takes no new advisory lock behind the sync's row locks.
+      const firstSyncRead =
+        mockQueryRunner.manager.find.mock.invocationCallOrder[0];
+      const lockedBeforeSync = calls
+        .filter(
+          ([sql], index) =>
+            String(sql).includes("pg_advisory_xact_lock") &&
+            mockQueryRunner.manager.query.mock.invocationCallOrder[index] <
+              firstSyncRead,
+        )
+        .map(([, params]) => (params as unknown[])[1]);
+      expect(lockedBeforeSync).toEqual(["acc-1", "leg-brokerage"]);
+    });
+
     it("deletes the holding when the ledger no longer accounts for any shares", async () => {
       stubLedger([]);
       holdingsRepository.find.mockResolvedValue([mockHolding]);

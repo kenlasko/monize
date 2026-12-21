@@ -218,11 +218,16 @@ describe("EmployeeOptionsService", () => {
         valuationComplete: true,
         missingReason: null,
       });
-      // The close is read on or before the day, for the underlying only.
+      // The close is read on or before the day and no more than 14 days
+      // older (BOUNDARY_LAG_DAYS), for the underlying only.
       expect(h.manager.query.mock.calls[1][1]).toEqual([
         ["stock"],
         "2025-06-02",
+        "2025-05-19",
       ]);
+      expect(h.manager.query.mock.calls[1][0]).toContain(
+        "sp.price_date >= $3::date",
+      );
     });
 
     it("names a grant with no linked stock and reads no close", async () => {

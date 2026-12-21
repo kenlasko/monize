@@ -16,6 +16,9 @@ import {
 } from "@nestjs/common";
 import { InvestmentTransactionsService } from "./investment-transactions.service";
 import { INVESTMENT_REPLAY_ORDER } from "./investment-replay.util";
+import * as employeeOptionWrite from "./employee-option-write";
+import * as optionExerciseBasis from "./option-exercise-basis";
+import * as optionExerciseWrite from "./option-exercise-write";
 import { UpdateInvestmentTransactionDto } from "./dto/update-investment-transaction.dto";
 import { CreateInvestmentTransactionDto } from "./dto/create-investment-transaction.dto";
 import { plainToInstance } from "class-transformer";
@@ -2695,6 +2698,47 @@ describe("InvestmentTransactionsService", () => {
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });
 
+    it("locks the stock legs' accounts of the option's other exercises with the create's (SO-6)", async () => {
+      const resolve = jest
+        .spyOn(optionExerciseWrite, "resolveExerciseWrite")
+        .mockResolvedValue({
+          optionSecurityId: securityId,
+          underlyingSecurityId: "sec-stock",
+          settlementAccountId: accountId,
+          stockAction: InvestmentAction.BUY,
+          quantity: 100,
+          strike: 60,
+        } as never);
+      const legs = jest
+        .spyOn(optionExerciseBasis, "exerciseLegAccountIds")
+        .mockResolvedValue(["leg-brokerage"]);
+      // The outer call routes to createExercise through the original
+      // method; the spy then answers the stock leg's create.
+      const create = jest
+        .spyOn(service, "create")
+        .mockImplementationOnce(
+          InvestmentTransactionsService.prototype.create.bind(service),
+        )
+        .mockRejectedValueOnce(new Error("stop"));
+      try {
+        await expect(service.create(userId, exerciseDto)).rejects.toThrow(
+          "stop",
+        );
+        expect(legs).toHaveBeenCalledWith(expect.anything(), userId, [
+          { securityId },
+        ]);
+        const stockLegCall = create.mock.calls[1];
+        expect(stockLegCall[2]?.lockAccountIds).toEqual([
+          accountId,
+          "leg-brokerage",
+        ]);
+      } finally {
+        create.mockRestore();
+        legs.mockRestore();
+        resolve.mockRestore();
+      }
+    });
+
     it("refuses accrued interest or an income category on an exercise, before reading", async () => {
       await expect(
         service.create(userId, { ...exerciseDto, accruedInterest: 5 }),
@@ -2751,6 +2795,40 @@ describe("InvestmentTransactionsService", () => {
           /at its strike/,
         );
         expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("locks the stock legs' accounts of the option's exercises with the pair's (SO-6)", async () => {
+        const legs = jest
+          .spyOn(optionExerciseBasis, "exerciseLegAccountIds")
+          .mockResolvedValue(["leg-brokerage"]);
+        const original =
+          InvestmentTransactionsService.prototype.update.bind(service);
+        let locked: readonly string[] | undefined;
+        const update = jest
+          .spyOn(service, "update")
+          .mockImplementation(async (uid, id, dto, options) => {
+            if (options?.exercisePair) {
+              locked = options.exercisePair.lockAccountIds;
+              throw new Error("stop");
+            }
+            return original(uid, id, dto, options);
+          });
+        try {
+          await expect(
+            service.update(userId, optionLeg.id, { quantity: 50 }),
+          ).rejects.toThrow("stop");
+          expect(legs).toHaveBeenCalledWith(expect.anything(), userId, [
+            optionLeg,
+          ]);
+          expect(locked).toEqual([
+            optionLeg.accountId,
+            optionLeg.accountId,
+            "leg-brokerage",
+          ]);
+        } finally {
+          update.mockRestore();
+          legs.mockRestore();
+        }
       });
 
       it("refuses a stated total other than the one the new units come to", async () => {
@@ -2857,6 +2935,88 @@ describe("InvestmentTransactionsService", () => {
       ).rejects.toThrow(/Employee Stock Option/);
       expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
       expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    it("refuses an embedded BUY on an employee option, before writing (SO-4)", async () => {
+      securitiesService.findOne.mockResolvedValue(mockSecurity);
+      securityRepository.findOne.mockResolvedValue({
+        id: "sec-grant",
+        symbol: "ACME ESO",
+        securityType: "EMPLOYEE_OPTION",
+      });
+
+      await expect(
+        service.createEmbeddedForSplit(
+          mockQueryRunner.manager as never,
+          userId,
+          "2026-05-09",
+          "split-1",
+          accountId,
+          cashAccountId,
+          {
+            action: InvestmentAction.BUY,
+            securityId: "sec-grant",
+            quantity: 5,
+            price: 10,
+            commission: 0,
+          },
+        ),
+      ).rejects.toThrow(/records only grants, vests, exercises and expiries/);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    describe("an exercise dated after the grant's expiry", () => {
+      const expiringGrant = {
+        id: "sec-grant",
+        symbol: "ACME ESO",
+        securityType: "EMPLOYEE_OPTION",
+        expirationDate: "2025-03-01",
+      };
+
+      it("is refused by the generic create, before writing", async () => {
+        securityRepository.findOne.mockResolvedValue(expiringGrant);
+
+        await expect(
+          service.create(userId, {
+            accountId,
+            securityId: "sec-grant",
+            action: InvestmentAction.OPTION_EXERCISE,
+            transactionDate: "2025-03-21",
+            quantity: 5,
+          }),
+        ).rejects.toThrow(
+          "ACME ESO expired on 2025-03-01, so it cannot be exercised on 2025-03-21.",
+        );
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("is refused by an edit that moves a record-only exercise past it, and not by one that resends its stored date", async () => {
+        investmentTransactionsRepository.find.mockResolvedValue([]);
+        securityRepository.findOne.mockResolvedValue(expiringGrant);
+        findOneSpy.mockResolvedValue({
+          ...exerciseRow,
+          linkedTransactionId: null,
+          transactionDate: "2025-02-01",
+        });
+
+        await expect(
+          service.update(userId, "exo", { transactionDate: "2025-03-21" }),
+        ).rejects.toThrow(/expired on 2025-03-01/);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+
+        // An imported exercise already after the expiry keeps its edits.
+        findOneSpy.mockResolvedValue({
+          ...exerciseRow,
+          linkedTransactionId: null,
+          transactionDate: "2025-03-21",
+        });
+        await expect(
+          service.update(userId, "exo", {
+            transactionDate: "2025-03-21",
+            description: "imported",
+          }),
+        ).resolves.toBeDefined();
+      });
     });
 
     it("refuses an edit turning a row into a vest of a stock, before writing", async () => {
@@ -4845,6 +5005,88 @@ describe("InvestmentTransactionsService", () => {
       expect(advisoryIds).toEqual(
         [accountId, "other-brokerage"].sort((a, b) => (a < b ? -1 : 1)),
       );
+    });
+
+    /** Answers the stock-leg lookup of `exerciseLegAccountIds` with one account. */
+    const answerExerciseLegs = (legAccountId: string) => {
+      const staged = mockQueryRunner.manager.query.getMockImplementation()!;
+      mockQueryRunner.manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) => {
+          const text = String(sql);
+          if (text.includes("SELECT DISTINCT account_id, security_id")) {
+            return [{ account_id: accountId, security_id: securityId }];
+          }
+          if (text.includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')")) {
+            return [{ account_id: legAccountId }];
+          }
+          return staged(sql, params);
+        },
+      );
+    };
+
+    it("locks the stock legs' accounts of the crossed option's exercises with its own, before any row lock (SO-6)", async () => {
+      stageLocks(
+        [invLockRow({ action: InvestmentAction.BUY_TO_OPEN })],
+        [cashLockRow()],
+      );
+      answerExerciseLegs("leg-brokerage");
+
+      await service.updateStatus(userId, transactionId, TransactionStatus.VOID);
+
+      const calls = mockQueryRunner.manager.query.mock.calls as unknown[][];
+      const advisory = calls.filter(([sql]) =>
+        String(sql).includes("pg_advisory_xact_lock"),
+      );
+      expect(advisory.map(([, params]) => (params as unknown[])[1])).toEqual(
+        [accountId, "leg-brokerage"].sort((a, b) => (a < b ? -1 : 1)),
+      );
+      const lastAdvisory = calls.lastIndexOf(advisory[advisory.length - 1]);
+      const firstRowLock = calls.findIndex(([sql]) =>
+        String(sql).includes("FOR UPDATE"),
+      );
+      expect(lastAdvisory).toBeLessThan(firstRowLock);
+    });
+
+    it("holds each crossed position's grant to its vests after the crossing, inside the transaction (stock-options spec 8)", async () => {
+      stageLocks([
+        invLockRow({
+          action: InvestmentAction.OPTION_VEST,
+          security_id: "sec-grant",
+          transaction_id: null,
+          price: null,
+          commission: "0",
+          total_amount: "0",
+        }),
+      ]);
+      const guard = jest
+        .spyOn(employeeOptionWrite, "assertGrantNotOverExercised")
+        .mockRejectedValue(new BadRequestException("over-exercised"));
+      try {
+        await expect(
+          service.updateStatus(userId, transactionId, TransactionStatus.VOID),
+        ).rejects.toThrow("over-exercised");
+        expect(guard).toHaveBeenCalledWith(
+          expect.anything(),
+          userId,
+          "sec-grant",
+          accountId,
+        );
+        // After the mutation it judges, before the commit it refuses.
+        expect(
+          holdingsService.rebuildScopesFromTransactions.mock
+            .invocationCallOrder[0],
+        ).toBeLessThan(guard.mock.invocationCallOrder[0]);
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          InvestmentTransaction,
+          transactionId,
+          { status: TransactionStatus.VOID },
+        );
+        expect(
+          securitiesService.recomputeBondPricesAfterWrite,
+        ).not.toHaveBeenCalled();
+      } finally {
+        guard.mockRestore();
+      }
     });
 
     it("UNRECONCILED -> CLEARED updates only the column (presentational)", async () => {
@@ -8454,6 +8696,39 @@ describe("InvestmentTransactionsService", () => {
     });
   });
 
+  describe("lockEmbeddedHoldingScopes", () => {
+    it("locks the stock legs' accounts of an embedded option trade's exercises with the brokerage's (SO-6)", async () => {
+      mockQueryRunner.manager.query.mockImplementation(async (sql: string) => {
+        const text = String(sql);
+        if (text.includes("JOIN transaction_splits ts")) {
+          return [{ account_id: accountId, security_id: "opt-1" }];
+        }
+        if (text.includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')")) {
+          return [{ account_id: "leg-brokerage" }];
+        }
+        return [];
+      });
+
+      await service.lockEmbeddedHoldingScopes(
+        mockQueryRunner.manager as never,
+        userId,
+        ["parent-1"],
+      );
+
+      const calls = mockQueryRunner.manager.query.mock.calls as unknown[][];
+      expect(
+        calls.find(([sql]) =>
+          String(sql).includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')"),
+        )?.[1],
+      ).toEqual([userId, ["opt-1"]]);
+      expect(
+        calls
+          .filter(([sql]) => String(sql).includes("pg_advisory_xact_lock"))
+          .map(([, params]) => (params as unknown[])[1]),
+      ).toEqual([accountId, "leg-brokerage"].sort((a, b) => (a < b ? -1 : 1)));
+    });
+  });
+
   describe("createEmbeddedForSplit", () => {
     it("refuses an embedded row of a deactivated security, as create does (#2323)", async () => {
       accountsService.findOne.mockResolvedValue(mockInvestmentAccount);
@@ -9178,6 +9453,30 @@ describe("InvestmentTransactionsService", () => {
         service.transferSecurity(userId, transferDto),
       ).rejects.toThrow(deactivatedMessage);
       expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    it("locks the stock legs' accounts of a moved option's exercises in its opening lock (SO-6)", async () => {
+      const legs = jest
+        .spyOn(optionExerciseBasis, "exerciseLegAccountIds")
+        .mockResolvedValue(["leg-brokerage"]);
+      try {
+        await service.transferSecurity(userId, transferDto);
+        expect(legs).toHaveBeenCalledWith(expect.anything(), userId, [
+          { securityId },
+        ]);
+        const advisoryIds = (
+          mockQueryRunner.manager.query.mock.calls as unknown[][]
+        )
+          .filter(([sql]) => String(sql).includes("pg_advisory_xact_lock"))
+          .map(([, params]) => (params as unknown[])[1]);
+        expect(advisoryIds.slice(0, 3)).toEqual(
+          [accountId, toAccountId, "leg-brokerage"].sort((a, b) =>
+            a < b ? -1 : 1,
+          ),
+        );
+      } finally {
+        legs.mockRestore();
+      }
     });
 
     it("creates both legs and moves holdings at the supplied cost basis", async () => {

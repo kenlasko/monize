@@ -3139,6 +3139,95 @@ describe("SecuritiesService", () => {
       ).rejects.toThrow(/strikePrice can only be set on an option/);
     });
 
+    describe("previewUpdateSecurity holds the option history to the commit's rules", () => {
+      const answerHistory = (pattern: RegExp) =>
+        queryRunnerManager.query.mockImplementation(
+          async (sql: string, params: unknown[]) =>
+            currencyKindRows(sql, params) ??
+            (pattern.test(sql) ? [{ n: 1 }] : []),
+        );
+
+      it("refuses a new strike on an option already exercised", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({
+            getOne: {
+              ...sec,
+              id: "sec-c",
+              symbol: "AAPL C200",
+              securityType: "OPTION",
+              optionRight: "CALL",
+              strikePrice: 200,
+              contractSize: 100,
+            },
+          }),
+        );
+        answerHistory(/'EXERCISE', 'ASSIGNMENT'/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "AAPL C200",
+            optionTerms: { strikePrice: 210 },
+          }),
+        ).rejects.toThrow(/exercised or assigned/);
+      });
+
+      it("refuses retyping an employee option that has events, with no term stated", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({
+            getOne: {
+              ...sec,
+              id: "sec-g",
+              symbol: "ACME ESO",
+              securityType: "EMPLOYEE_OPTION",
+            },
+          }),
+        );
+        answerHistory(/action = ANY\(\$3::text\[\]\)/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "ACME ESO",
+            securityType: "STOCK",
+          }),
+        ).rejects.toThrow(/can only be recorded on a security of type/);
+      });
+
+      it("refuses retyping an option with an expiry", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({
+            getOne: {
+              ...sec,
+              id: "sec-c",
+              symbol: "AAPL C200",
+              securityType: "OPTION",
+            },
+          }),
+        );
+        answerHistory(/action = 'EXPIRATION'/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "AAPL C200",
+            securityType: "STOCK",
+          }),
+        ).rejects.toThrow(/has an expiry recorded/);
+      });
+
+      it("refuses a currency change on a stock holding an exercise's stock leg", async () => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({ getOne: sec }),
+        );
+        answerHistory(/ex\.action IN \('EXERCISE', 'ASSIGNMENT'\)/);
+
+        await expect(
+          service.previewUpdateSecurity("user-1", {
+            query: "AAPL",
+            currencyCode: "CAD",
+          }),
+        ).rejects.toThrow(/currency of this security cannot change/);
+      });
+    });
+
     it("previewUpdateSecurity carries a reactivation and asks no holdings question", async () => {
       securitiesRepository.createQueryBuilder.mockReturnValueOnce(
         qb({ getOne: { ...sec, isActive: false } }),
@@ -4116,6 +4205,38 @@ describe("SecuritiesService", () => {
         await expect(
           service.update("user-1", "sec-opt", { optionRight: "PUT" }),
         ).rejects.toThrow(/exercised or assigned/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses retyping an option with an expiry, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...storedCall });
+        lockOption();
+        queryRunnerManager.query.mockImplementation(
+          queryWith((sql: string) =>
+            /action = 'EXPIRATION'/.test(sql) ? [{ n: 1 }] : [],
+          ),
+        );
+
+        await expect(
+          service.update("user-1", "sec-opt", { securityType: "STOCK" }),
+        ).rejects.toThrow(/has an expiry recorded, and only an option expires/);
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses a currency change on a stock holding an exercise's stock leg, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+        lockStock();
+        queryRunnerManager.query.mockImplementation(
+          queryWith((sql: string) =>
+            /ex\.action IN \('EXERCISE', 'ASSIGNMENT'\)/.test(sql)
+              ? [{ n: 1 }]
+              : [],
+          ),
+        );
+
+        await expect(
+          service.update("user-1", "sec-1", { currencyCode: "CAD" }),
+        ).rejects.toThrow(/currency of this security cannot change/);
         expect(queryRunnerManager.save).not.toHaveBeenCalled();
       });
 

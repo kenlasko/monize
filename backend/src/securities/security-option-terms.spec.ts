@@ -3,7 +3,9 @@ import {
   NO_OPTION_TERMS,
   OptionTerms,
   assertExercisedTermsUnchanged,
+  assertExerciseStockCurrencyUnchanged,
   assertNotAnUnderlying,
+  assertRetypeKeepsExpirations,
   assertUnderlyingSecurity,
   isOptionSecurityType,
   optionTermsOf,
@@ -380,6 +382,109 @@ describe("security option terms", () => {
         "s-1",
         { ...call, securityType: "STOCK", optionRight: null },
         { ...call, securityType: "OPTION" },
+      );
+      expect(m.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("assertExerciseStockCurrencyUnchanged (SO-6)", () => {
+    const manager = (rows: unknown[]) => ({
+      query: jest.fn().mockResolvedValue(rows),
+    });
+
+    it("refuses a currency change on a stock holding an exercise's stock leg", async () => {
+      const m = manager([{ n: 1 }]);
+      await expect(
+        assertExerciseStockCurrencyUnchanged(
+          m as never,
+          "u1",
+          "stock-1",
+          "USD",
+          "CAD",
+        ),
+      ).rejects.toThrow(
+        "The currency of this security cannot change while it holds the stock trade of an option exercise or assignment",
+      );
+      const [sql, params] = m.query.mock.calls[0];
+      expect(sql).toContain("leg.action IN ('BUY', 'SELL')");
+      expect(sql).toContain("ex.action IN ('EXERCISE', 'ASSIGNMENT')");
+      expect(params).toEqual(["stock-1", "u1"]);
+    });
+
+    it("allows the change with no stock leg, and asks nothing when the currency stays", async () => {
+      await expect(
+        assertExerciseStockCurrencyUnchanged(
+          manager([]) as never,
+          "u1",
+          "stock-1",
+          "USD",
+          "CAD",
+        ),
+      ).resolves.toBeUndefined();
+      const m = manager([{ n: 1 }]);
+      await assertExerciseStockCurrencyUnchanged(
+        m as never,
+        "u1",
+        "stock-1",
+        "USD",
+        "USD",
+      );
+      expect(m.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("assertRetypeKeepsExpirations (spec 6.2, 7.1)", () => {
+    const manager = (rows: unknown[]) => ({
+      query: jest.fn().mockResolvedValue(rows),
+    });
+    const option = { id: "opt-1", symbol: "AAPL260116C00200000" };
+
+    it.each([["STOCK"], [null], ["EMPLOYEE_OPTION"]])(
+      "refuses retyping an option with an expiry to %s",
+      async (toType) => {
+        const m = manager([{ n: 1 }]);
+        await expect(
+          assertRetypeKeepsExpirations(
+            m as never,
+            "u1",
+            option,
+            "OPTION",
+            toType,
+          ),
+        ).rejects.toThrow(
+          "AAPL260116C00200000 has an expiry recorded, and only an option expires. Delete the expiry before changing the security's type.",
+        );
+        expect(m.query).toHaveBeenCalledWith(
+          expect.stringContaining("action = 'EXPIRATION'"),
+          ["opt-1", "u1"],
+        );
+      },
+    );
+
+    it("allows the retype with no expiry, and asks nothing unless an option stops being one", async () => {
+      await expect(
+        assertRetypeKeepsExpirations(
+          manager([]) as never,
+          "u1",
+          option,
+          "OPTION",
+          "STOCK",
+        ),
+      ).resolves.toBeUndefined();
+      const m = manager([{ n: 1 }]);
+      await assertRetypeKeepsExpirations(
+        m as never,
+        "u1",
+        option,
+        "OPTION",
+        "OPTION",
+      );
+      await assertRetypeKeepsExpirations(
+        m as never,
+        "u1",
+        option,
+        "STOCK",
+        "BOND",
       );
       expect(m.query).not.toHaveBeenCalled();
     });

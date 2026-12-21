@@ -97,7 +97,9 @@ imported as follows (`backend/src/import/mny/model/mny-actions.ts`):
   commission, whose total is Money's cash plus the purchase's, so the two
   cash legs net to exactly what Money moved. A grant with no strike or
   underlying in the file, or an underlying in another currency, leaves the
-  row the record-only `OPTION_EXERCISE`.
+  row the record-only `OPTION_EXERCISE`; the `TRN_XFER` partner of such a row
+  still imports, as an ordinary deposit or withdrawal in its own account, so
+  the cash Money moved is kept even though the exercise records none of it.
 - **No cash link, no cash.** Money moves an investment row's cash only
   through a `TRN_XFER` pair with a cash row; a row with none moves nothing
   (the sample's Test Brokerage A (Cash) 19,798.05 counts none of them). The
@@ -240,10 +242,18 @@ As built (phase 3, INV-OPTION-004), for `EXERCISE` and `ASSIGNMENT`:
   holdings rebuilds call it first, so every write that rebuilds an option
   position (form, bulk, assistant, MCP, import, delete, status change, undo)
   re-derives it in its own transaction, and the changed stock positions join
-  the rebuild (SO-6). Because the replay reads the option's own type, right
-  and currency, and the stock legs carry its underlying and strike, a change
-  to any of those five on an option with an exercise or assignment (VOID
-  included) is refused (400) by the security update, before it writes.
+  the rebuild (SO-6). The sync picks the exercises by the option's security,
+  in every account, whatever account the rebuilt position is in: the replay
+  reads the option across accounts (a position moved between accounts
+  carries its basis or credit), so a trade in one account changes what an
+  exercise in another relieved. Each write's opening holdings lock names the
+  stock legs' accounts the same way (`exerciseLegAccountIds`). Because the
+  replay reads the option's own type, right and currency, and the stock legs
+  carry its underlying and strike, a change to any of those five on an
+  option with an exercise or assignment (VOID included) is refused (400) by
+  the security update and its AI / MCP preview, before it writes; so is a
+  change of the currency of a stock that holds a stock leg, which would
+  leave the adjustment unknown (`assertExerciseStockCurrencyUnchanged`).
 - **NULL means unknown, 0 means nothing.** NULL is stored when the relieved
   basis or credit is unknown (an unpriced opening, a position the row closes
   more of than it held) or the stock is priced in another currency than the
@@ -284,7 +294,9 @@ account, and folds each with `foldEmployeeOption`
   reads the same. Vested outstanding is vested minus exercised minus
   expired, never below zero and never above outstanding.
 - The price is the underlying's newest stored close above zero on or before
-  `asOf`; nothing is fetched on the read. `missingReason` is the first of
+  `asOf` and no more than `BOUNDARY_LAG_DAYS` (14) older; an older close is
+  no price for the day (`docs/time-series-contract.md`), so the grant reads
+  `NO_PRICE`. Nothing is fetched on the read. `missingReason` is the first of
   `NO_UNDERLYING`, `NO_STRIKE`, `NO_PRICE` that applies, and
   `valuationComplete` is false whenever one does. An intrinsic value over
   zero units is 0, a known nothing; otherwise it is `null` when anything is
@@ -351,6 +363,9 @@ same service methods.
   names the security and the expiry's date.
 - **Splits and schedules.** Refused in a split (`EMBEDDED_INVESTMENT_SPLIT_ACTIONS`
   leaves it out) and on a schedule (`UNSCHEDULABLE_ACTIONS`).
+- **Type.** A security with an `EXPIRATION` row, VOID included, cannot be
+  retyped away from `OPTION` (`assertRetypeKeepsExpirations`, in the
+  security update and its AI / MCP preview); delete the expiry first.
 - **Flows.** It is no invested-capital flow (`investedFlowKind` is `none`) and
   no income: the value that disappears is a loss inside the period's result,
   not a withdrawal.
@@ -499,15 +514,24 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   a grant, vest or exercise row is refused when it leaves the grant, in that
   account, exercising more options by some date than had vested by then
   (`assertGrantNotOverExercised`, after the write and inside its
-  transaction, which the refusal rolls back). Expiry rows are not counted:
-  whether one forfeited vested or unvested options is not recorded.
+  transaction, which the refusal rolls back); so is a status change that
+  crosses VOID (voiding a vest an exercise stands on, restoring a
+  record-only exercise). Expiry rows are not counted: whether one forfeited
+  vested or unvested options is not recorded. A generic create of an
+  `OPTION_EXERCISE`, or an edit that changes its date, action or security,
+  is refused when dated after the grant's expiry, as the exercise above is.
 - **The four actions elsewhere.** `assertOptionEventSecurity` refuses an
   `OPTION_*` row on any security but an `EMPLOYEE_OPTION` of the caller's,
-  in `create` and `update` (form, bulk, AI, MCP); a split and a schedule
-  refuse the four actions outright. A file importer types the security it
-  writes one on as `EMPLOYEE_OPTION` when it is untyped or `OPTION`
-  (`typeImportedOptionEventSecurity`, the rule of the migration of section
-  6.5) and refuses the row on a security of any other type. The Money
+  and any other row on one, in `create` and `update` (form, bulk, AI, MCP);
+  a split and a schedule refuse the four actions outright, and a split
+  refuses any other line on an `EMPLOYEE_OPTION` (`createEmbeddedForSplit`).
+  A file importer types the security it writes one on as `EMPLOYEE_OPTION`
+  when it is untyped or `OPTION` and has no row but the four events, VOID
+  included (`typeImportedOptionEventSecurity`, the rule of the migration of
+  section 6.5), and refuses the row on a security of any other type or with
+  any other row; the QIF importer holds every other row to
+  `assertOptionEventSecurity`, so a Buy after a grant on one security is
+  refused rather than written on the grant. The Money
   import applies the same rule without failing the file: it types a
   security EMPLOYEE_OPTION from its events only when no row moves its
   shares and Money's measured type is none or an option (a Money 2000
@@ -519,7 +543,13 @@ As built (phase 4): `POST /securities/employee-options/grants` and
   the mapper did not type so, are skipped and named in an
   `optionSecurityTypeConflict` warning (`writeSecurities`,
   `mapSecurities`). A traded option matched the same way takes an untyped
-  security as `OPTION` and is skipped on any type but `OPTION`.
+  security as `OPTION` and is skipped on any type but `OPTION`. A row on
+  another security linked to a skipped one is no leg of a standing group:
+  a rebuilt exercise's stock leg is written as Money wrote it, unlinked
+  (`asMoneyWrote`), and an employee exercise's `BUY` and `SELL` are skipped
+  and named with it (`withoutRefusedOptionRows`). An employee option the
+  import creates has no price updates of its own, whatever symbol Money
+  gave it, as the grant above.
 
 ## 9. Truth tables
 

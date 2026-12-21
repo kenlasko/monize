@@ -57,6 +57,7 @@ import { qifCashOnlySign, qifInvestmentAction } from "./qif-investment-actions";
 import {
   isOptionEventAction,
   typeImportedOptionEventSecurity,
+  assertOptionEventSecurity,
 } from "../securities/employee-option-write";
 import { assertSecuritiesActiveIn } from "../securities/inactive-security.util";
 
@@ -203,12 +204,21 @@ export class ImportInvestmentProcessorService {
     // one is (#2323); the row's savepoint rolls it back and the file names it.
     await assertSecuritiesActiveIn(ctx.manager, ctx.userId, [securityId]);
     // An employee option event lives on an EMPLOYEE_OPTION security
-    // (docs/specs/stock-options.md section 6.2): an untyped or OPTION one is
-    // typed so, any other refuses the row.
+    // (docs/specs/stock-options.md section 6.2): an untyped or OPTION one
+    // with no other rows is typed so, any other refuses the row. Every other
+    // row is refused on an EMPLOYEE_OPTION, as the form refuses it (SO-4), so
+    // a Buy after a grant on one security does not land on the grant.
     if (isOptionEventAction(action)) {
       await typeImportedOptionEventSecurity(
         ctx.manager,
         ctx.userId,
+        securityId,
+      );
+    } else {
+      await assertOptionEventSecurity(
+        ctx.manager,
+        ctx.userId,
+        action,
         securityId,
       );
     }

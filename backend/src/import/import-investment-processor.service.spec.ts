@@ -1928,6 +1928,71 @@ describe("ImportInvestmentProcessorService", () => {
       ).toBe(false);
     });
 
+    it("imports a Buy, then refuses a grant on the same security, which now has a trade (stock-options spec 8)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Acme", "sec-9"]]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Buy",
+        security: "Acme",
+        quantity: 10,
+        price: 100,
+        date: "2025-01-15",
+      });
+      const savedRows = () =>
+        managerOf(ctx).save.mock.calls.filter(
+          ([e]: [unknown]) => e instanceof InvestmentTransaction,
+        ).length;
+      const afterBuy = savedRows();
+      expect(afterBuy).toBeGreaterThan(0);
+
+      // The Buy is now a row of the security, as the database would find it.
+      const repositories =
+        managerOf(ctx).getRepository.getMockImplementation()!;
+      managerOf(ctx).getRepository.mockImplementation((entity: unknown) =>
+        entity === InvestmentTransaction
+          ? { findOne: jest.fn().mockResolvedValue({ id: "buy-row" }) }
+          : repositories(entity),
+      );
+      await expect(
+        service.processTransaction(ctx, {
+          action: "Grant",
+          security: "Acme",
+          quantity: 10,
+          date: "2025-01-16",
+        }),
+      ).rejects.toThrow(
+        "already has trades or other rows that are not grants, vests, exercises or expiries",
+      );
+      expect(savedRows()).toBe(afterBuy);
+      expect(managerOf(ctx).update).not.toHaveBeenCalledWith(
+        Security,
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it("refuses a Buy on a security typed EMPLOYEE_OPTION, before the row is written (SO-4)", async () => {
+      optionSecurityType = "EMPLOYEE_OPTION";
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Grant Co", "sec-9"]]),
+      });
+      await expect(
+        service.processTransaction(ctx, {
+          action: "Buy",
+          security: "Grant Co",
+          quantity: 10,
+          price: 100,
+          date: "2025-01-15",
+        }),
+      ).rejects.toThrow(/records only grants, vests, exercises and expiries/);
+      expect(
+        managerOf(ctx).save.mock.calls.some(
+          ([e]: [unknown]) => e instanceof InvestmentTransaction,
+        ),
+      ).toBe(false);
+    });
+
     it("does not count a stock option event the file gave no amount", async () => {
       const ctx = makeContext();
       await service.processTransaction(ctx, {

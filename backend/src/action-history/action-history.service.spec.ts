@@ -3939,6 +3939,52 @@ describe("ActionHistoryService", () => {
       expect(mockQueryRunner.manager.remove).not.toHaveBeenCalled();
     });
 
+    it("locks the stock legs' accounts of an undone option row's exercises with its own, before the row lock (SO-6)", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "create",
+        entityId: "inv-1",
+        afterData: { id: "inv-1" },
+      });
+      mockQueryRunner.manager.findOne.mockResolvedValueOnce(
+        invEntity("inv-1", "acc-1", null, { securityId: "sec-1" }),
+      );
+      stageDeactivatedSecurity();
+      const staged = mockQueryRunner.query.getMockImplementation()!;
+      mockQueryRunner.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          String(sql).includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')")
+            ? [{ account_id: "leg-acc" }]
+            : staged(sql, params),
+      );
+
+      await expect(service.undo(userId)).rejects.toThrow(
+        /VFIAX is deactivated/,
+      );
+      const calls = mockQueryRunner.query.mock.calls as unknown[][];
+      const legLookup = calls.find(([sql]) =>
+        String(sql).includes("ex.action IN ('EXERCISE', 'ASSIGNMENT')"),
+      );
+      expect(legLookup?.[1]).toEqual([userId, ["sec-1"]]);
+      const holdingsLocks = calls
+        .map(([sql, params], index) => ({ sql: String(sql), params, index }))
+        .filter(
+          ({ sql, params }) =>
+            sql.includes("pg_advisory_xact_lock") &&
+            (params as unknown[])?.[0] === LockScope.Holdings,
+        );
+      expect(
+        holdingsLocks.map(({ params }) => (params as unknown[])[1]),
+      ).toEqual(["acc-1", "leg-acc"]);
+      const rowLock = calls.findIndex(([sql]) =>
+        /FROM investment_transactions[\s\S]*FOR UPDATE/.test(String(sql)),
+      );
+      expect(holdingsLocks[holdingsLocks.length - 1].index).toBeLessThan(
+        rowLock,
+      );
+    });
+
     it("refuses to undo the delete of a deactivated security's row (#2323)", async () => {
       mockRepository.findOne.mockResolvedValue({
         ...mockAction,

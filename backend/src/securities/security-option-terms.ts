@@ -422,6 +422,77 @@ export async function assertExercisedTermsUnchanged(
 }
 
 /**
+ * Refuse a currency change on a stock that holds the stock leg of an
+ * EXERCISE or ASSIGNMENT (a BUY or SELL linked to one, VOID included). Every
+ * holdings rebuild re-derives that leg's `basis_adjustment` from its option
+ * in the option's currency (SO-6, INV-OPTION-004), and stores unknown when
+ * the two currencies differ, so a changed stock currency would blank the
+ * shares' cost basis. Runs inside the update's transaction, under the
+ * security's row lock, before the write.
+ */
+export async function assertExerciseStockCurrencyUnchanged(
+  m: EntityManager,
+  userId: string,
+  securityId: string,
+  beforeCurrency: string,
+  afterCurrency: string,
+): Promise<void> {
+  if (beforeCurrency === afterCurrency) return;
+  // includes VOID: what a row is does not depend on its status.
+  const rows: Array<{ n: number }> = await m.query(
+    `SELECT 1 AS n FROM investment_transactions leg
+       JOIN investment_transactions ex
+         ON ex.id = leg.linked_transaction_id AND ex.user_id = leg.user_id
+      WHERE leg.security_id = $1 AND leg.user_id = $2
+        AND leg.action IN ('BUY', 'SELL')
+        AND ex.action IN ('EXERCISE', 'ASSIGNMENT')
+      LIMIT 1`,
+    [securityId, userId],
+  );
+  if (rows.length === 0) return;
+  throw new BadRequestException(
+    tr(
+      "errors.securities.exerciseStockCurrencyFixed",
+      "The currency of this security cannot change while it holds the stock trade of an option exercise or assignment, because that trade's cost basis is carried over from the option in its currency. Delete the exercises and assignments, change the currency, and record them again.",
+    ),
+  );
+}
+
+/**
+ * Refuse a type change away from `OPTION` while the security has an
+ * `EXPIRATION` row (VOID included: what a row is does not depend on its
+ * status), as `assertRetypeKeepsOptionEvents` refuses the employee option's
+ * retype: only an `OPTION` takes an expiry (spec 6.2, section 7.1), so the
+ * row would be left on a security that cannot carry it. Runs inside the
+ * update's transaction, under the security's row lock, before the write.
+ */
+export async function assertRetypeKeepsExpirations(
+  m: EntityManager,
+  userId: string,
+  security: { readonly id: string; readonly symbol: string },
+  fromType: string | null,
+  toType: string | null,
+): Promise<void> {
+  if (fromType !== "OPTION" || toType === "OPTION") return;
+  // includes VOID: what a row is does not depend on its status.
+  const rows: Array<{ n: number }> = await m.query(
+    `SELECT 1 AS n FROM investment_transactions
+      WHERE security_id = $1 AND user_id = $2
+        AND action = 'EXPIRATION'
+      LIMIT 1`,
+    [security.id, userId],
+  );
+  if (rows.length === 0) return;
+  throw new BadRequestException(
+    tr(
+      "errors.securities.expiredOptionTypeFixed",
+      `${security.symbol} has an expiry recorded, and only an option expires. Delete the expiry before changing the security's type.`,
+      { symbol: security.symbol },
+    ),
+  );
+}
+
+/**
  * Option terms as the AI assistant's and MCP's `manage_securities` state
  * them: the underlying by ticker or name, the rest as the API takes them.
  */

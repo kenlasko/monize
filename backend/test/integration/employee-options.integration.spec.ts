@@ -19,6 +19,7 @@ import {
   InvestmentAction,
   InvestmentTransaction,
 } from "@/securities/entities/investment-transaction.entity";
+import { TransactionStatus } from "@/transactions/entities/transaction.entity";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import {
@@ -660,6 +661,69 @@ describe("Employee stock options (integration)", () => {
         800,
       );
       expect((await holding(stockId))?.averageCost).toBeCloseTo(400, 6);
+    });
+
+    // A status change is a write of the grant's rows like any other: it
+    // cannot leave more exercised by some day than had vested by then
+    // (assertGrantNotOverExercised, after the crossing, rolled back with it).
+    it("refuses voiding a vest an exercise stands on, writing nothing", async () => {
+      const { securityId, vestTransactionIds } = await grant();
+      await as(() =>
+        employeeOptions.exercise(userId, securityId, {
+          accountId: brokerageId,
+          transactionDate: "2022-01-10",
+          quantity: 40,
+          form: "HOLD",
+          marketPrice: 400,
+        }),
+      );
+      const cashBefore = await cashBalance();
+
+      await expect(
+        as(() =>
+          investments.updateStatus(
+            userId,
+            vestTransactionIds[1],
+            TransactionStatus.VOID,
+          ),
+        ),
+      ).rejects.toThrow(
+        "By 2022-01-10, 40 options of ACME ESO would be exercised in this account, but only 25 had vested.",
+      );
+      expect((await row(vestTransactionIds[1])).status).toBe(
+        TransactionStatus.UNRECONCILED,
+      );
+      expect(await cashBalance()).toBe(cashBefore);
+    });
+
+    it("refuses restoring a record-only exercise that would spend options already spent, writing nothing", async () => {
+      const { securityId } = await grant();
+      const record = (transactionDate: string) =>
+        as(() =>
+          investments.create(userId, {
+            accountId: brokerageId,
+            securityId,
+            action: InvestmentAction.OPTION_EXERCISE,
+            transactionDate,
+            quantity: 30,
+          }),
+        );
+      const first = await record("2022-01-10");
+      await as(() =>
+        investments.updateStatus(userId, first.id, TransactionStatus.VOID),
+      );
+      await record("2022-02-10");
+
+      await expect(
+        as(() =>
+          investments.updateStatus(
+            userId,
+            first.id,
+            TransactionStatus.UNRECONCILED,
+          ),
+        ),
+      ).rejects.toThrow(/60 options of ACME ESO would be exercised/);
+      expect((await row(first.id)).status).toBe(TransactionStatus.VOID);
     });
 
     it("keeps a record-only OPTION_EXERCISE editable", async () => {
