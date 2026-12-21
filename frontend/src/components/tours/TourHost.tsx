@@ -10,6 +10,8 @@ import { toursApi } from '@/lib/tours-api';
 import { createLogger } from '@/lib/logger';
 import { helpTarget } from '@/lib/docs-links';
 import { findTourAnchor } from '@/lib/tours/anchors';
+import { getTourById } from '@/lib/tours/registry';
+import type { TourStepLink } from '@/lib/tours/types';
 import { backTargetIndex, isStepReachable } from '@/lib/tours/navigation';
 import {
   resolveTourRequirements,
@@ -74,6 +76,7 @@ export function TourHost() {
   const omit = useTourStore((s) => s.omit);
   const finish = useTourStore((s) => s.finish);
   const endTour = useTourStore((s) => s.endTour);
+  const startTour = useTourStore((s) => s.startTour);
 
   const showingOutro = active?.showSkippedOutro ?? false;
   const step = active && !showingOutro ? active.steps[active.stepIndex] : null;
@@ -376,6 +379,28 @@ export function TourHost() {
           standingIn ? 'fallbackBody' : 'body'
         }`,
       );
+  // Following a step's link ends the tour: completed from the last step,
+  // dismissed from any other. The overlay would cover the help panel, and only
+  // one tour runs at a time. Ended directly rather than through `finish`, which
+  // could put up the skipped-steps card over the destination.
+  const leaveForLink = () => endTour(isLast ? 'completed' : 'dismissed');
+  const followLink = (link: TourStepLink) => {
+    if (link.kind === 'guide') {
+      leaveForLink();
+      useHelpStore.getState().openAt(helpTarget(link.docs));
+      return;
+    }
+    const target = getTourById(link.tourId);
+    leaveForLink();
+    if (target) startTour(target);
+  };
+  const links = showingOutro
+    ? undefined
+    : step?.links?.map((link) => ({
+        id: link.id,
+        label: t(`${active.tour.i18nPrefix}.steps.${step.id}.links.${link.id}`),
+        onClick: () => followLink(link),
+      }));
   const stepLabel = showingOutro
     ? ''
     : t('controls.stepCounter', {
@@ -422,6 +447,7 @@ export function TourHost() {
               }
             : undefined
         }
+        links={links}
         labels={{
           next: t('controls.next'),
           back: t('controls.back'),

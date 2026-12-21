@@ -132,6 +132,84 @@
           "body": "Dat was de rondleiding. U kunt deze op elk moment opnieuw volgen via het gedeelte **Begeleide rondleidingen** in **Instellingen**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Haal meer uit Monize",
+      "steps": {
+        "welcome": {
+          "title": "Haal meer uit Monize",
+          "body": "Deze tips gaan over functies en sneltoetsen die u makkelijk mist, maar die veel tijd besparen. Heeft een tip meer te bieden, dan opent een link de handleiding of een eigen rondleiding. Als u een link volgt, stopt deze rondleiding. U kunt hem opnieuw volgen via **Instellingen > Begeleide rondleidingen**."
+        },
+        "payeeLookup": {
+          "title": "Laat de gegevens van begunstigden invullen",
+          "body": "**Begunstigde opzoeken** zoekt de website, het adres en het telefoonnummer van een begunstigde, zodat u ze niet hoeft te typen. Zet het aan in **Instellingen > Begunstigde opzoeken** met uw eigen Google Places API-sleutel. Het gratis niveau van Google staat **1.000 zoekopdrachten per maand** toe, en Monize stopt standaard bij die grens, zodat u binnen het gratis tegoed blijft. Ook een AI-provider kan zoekopdrachten beantwoorden en kan daarnaast een e-mailadres vinden.",
+          "links": {
+            "setup": "Google Places instellen"
+          }
+        },
+        "emailReceipts": {
+          "title": "Laat uw bonnen de details invullen",
+          "body": "Met **E-mailbonnen** leest Monize de orderbevestigingen in een mailbox die u koppelt. Het koppelt elke e-mail aan de transactie waarmee is betaald en stelt de regels voor, elk met een categorie. Dezelfde e-mails volgen ook uw **bezorgingen**, zodat u ziet wat nog onderweg is.",
+          "links": {
+            "receiptsTour": "Volg de rondleiding Bonnen uit e-mail",
+            "deliveriesTour": "Volg de rondleiding Pakketbezorging"
+          }
+        },
+        "abbreviations": {
+          "title": "Korte codes voor begunstigden en categorieën",
+          "body": "Geef een begunstigde of een categorie een **afkorting**, bijvoorbeeld **hd** voor Home Depot. Typ die in het veld Begunstigde of Categorie en dat item staat bovenaan, zodat **Enter** het kiest. In Snel toevoegen is **84.37 hd** $84.37 bij Home Depot. Voeg afkortingen toe op het formulier van de begunstigde of categorie.",
+          "links": {
+            "guide": "Lees meer over afkortingen"
+          }
+        },
+        "typedDates": {
+          "title": "Typ een datum zoals u hem zegt",
+          "body": "U hoeft een datum niet in uw datumnotatie te typen. Typ **4 feb** of **feb 4** in een datumveld en het wordt uw notatie zodra u het veld verlaat. Een ontbrekend jaar, of een ontbrekende maand als u alleen een dag typt, komt van de datum die al in het veld staat, of van vandaag als het veld leeg is."
+        },
+        "dateKeys": {
+          "title": "Eén toets voor veelgebruikte datums",
+          "body": "Druk in een datumveld op **T** voor vandaag, **M** of **H** voor de eerste of laatste dag van de maand, en **Y** of **R** voor de eerste of laatste dag van het jaar. **+** en **-** gaan één dag verder of terug, **Page Up** en **Page Down** één maand.",
+          "links": {
+            "guide": "Alle datumsneltoetsen bekijken"
+          }
+        },
+        "fasterEntry": {
+          "title": "Vul een transactie in vanuit uw geschiedenis",
+          "body": "In een nieuwe transactie toont de **klokknop** naast het veld Begunstigde uw recente transacties. Kies er een om de begunstigde, categorie, het bedrag en de labels over te nemen. Als u een begunstigde kiest, wordt de gebruikelijke categorie ingevuld. De **rekenmachineknop** naast het Bedrag rekent een totaal voor u uit, bijvoorbeeld **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Een transactie in één regel vastleggen",
+          "body": "**Snel toevoegen** maakt van een regel zoals **12.50 coffee yesterday** een transactie. Het raadt de rekening en categorie op basis van uw geschiedenis, en u controleert ze voordat u opslaat.",
+          "links": {
+            "tour": "Volg de rondleiding Snel toevoegen"
+          }
+        },
+        "rules": {
+          "title": "Laat regels het sorteren doen",
+          "body": "Een **regel** vult de categorie, begunstigde, omschrijving of labels in van elke transactie die u aanmaakt of importeert en aan de voorwaarden voldoet. Open **Hulpmiddelen > Regels** om er een te maken, test hem op uw bestaande transacties en pas hem erop toe.",
+          "links": {
+            "guide": "Lees meer over regels"
+          }
+        },
+        "undo": {
+          "title": "Een fout ongedaan maken",
+          "body": "Druk op **Ctrl+Z** (**Cmd+Z** op een Mac) om uw laatste wijziging ongedaan te maken, en op **Ctrl+Shift+Z** om hem opnieuw uit te voeren. De **klokknop** in de kopbalk toont uw recente wijzigingen, met **Ongedaan maken** en **Opnieuw**.",
+          "links": {
+            "guide": "Lees meer over ongedaan maken en opnieuw uitvoeren"
+          }
+        },
+        "search": {
+          "title": "Vind alles, overal vandaan",
+          "body": "Druk op **Ctrl+K** (**Cmd+K** op een Mac) om vanuit één vak uw rekeningen, begunstigden, categorieën, rekeningen om te betalen, rapporten, instellingen, transacties en deze handleiding te doorzoeken. Het menu **Help** toont alle sneltoetsen en biedt een rondleiding door de pagina waar u bent.",
+          "links": {
+            "guide": "Lees meer over het opdrachtenpalet"
+          }
+        },
+        "done": {
+          "title": "U bent klaar",
+          "body": "Dat was het. Meer rondleidingen vindt u in **Instellingen > Begeleide rondleidingen**, en het menu **Help** opent op elk moment de volledige handleiding."
+        }
+      }
     }
   },
   "release": {

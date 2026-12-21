@@ -132,6 +132,84 @@
           "body": "Itulah turnya. Anda dapat mengulanginya kapan saja dari bagian **Tur berpandu** di **Pengaturan**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Memaksimalkan Monize",
+      "steps": {
+        "welcome": {
+          "title": "Memaksimalkan Monize",
+          "body": "Tips ini membahas fitur dan pintasan yang mudah terlewat tetapi sangat menghemat waktu. Jika sebuah tip punya penjelasan lebih, tautan membuka panduannya atau turnya sendiri. Membuka tautan mengakhiri tur ini, dan Anda bisa mengikutinya lagi dari **Pengaturan > Tur Berpandu**."
+        },
+        "payeeLookup": {
+          "title": "Isi detail penerima untuk Anda",
+          "body": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Aktifkan di **Pengaturan > Pencarian penerima** dengan kunci API Google Places milik Anda. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
+          "links": {
+            "setup": "Siapkan Google Places"
+          }
+        },
+        "emailReceipts": {
+          "title": "Biarkan struk mengisi detailnya",
+          "body": "Dengan **Struk Surel**, Monize membaca surel konfirmasi pesanan di kotak surat yang Anda hubungkan. Monize mencocokkan setiap surel dengan transaksi yang membayarnya dan mengusulkan item barisnya, masing-masing dengan kategori. Surel yang sama juga melacak **pengiriman** Anda, sehingga Anda bisa melihat apa yang masih dalam perjalanan.",
+          "links": {
+            "receiptsTour": "Ikuti tur Struk dari surel",
+            "deliveriesTour": "Ikuti tur Pengiriman paket"
+          }
+        },
+        "abbreviations": {
+          "title": "Kode singkat untuk penerima dan kategori",
+          "body": "Beri penerima atau kategori sebuah **singkatan**, misalnya **hd** untuk Home Depot. Ketik singkatan itu di kolom Penerima atau Kategori dan entri tersebut muncul paling atas, sehingga **Enter** memilihnya. Di Tambah Cepat, **84.37 hd** berarti $84,37 di Home Depot. Tambahkan singkatan di formulir penerima atau kategori.",
+          "links": {
+            "guide": "Baca tentang singkatan"
+          }
+        },
+        "typedDates": {
+          "title": "Ketik tanggal seperti Anda mengucapkannya",
+          "body": "Anda tidak perlu mengetik tanggal dalam format tanggal Anda. Ketik **4 Feb** atau **Feb 4** di kolom tanggal mana pun, dan tanggal itu berubah ke format Anda saat Anda meninggalkan kolom. Tahun yang tidak diketik, atau bulan yang tidak diketik saat Anda hanya mengetik hari, diambil dari tanggal yang sudah ada di kolom, atau dari hari ini jika kolom kosong."
+        },
+        "dateKeys": {
+          "title": "Satu tombol untuk tanggal yang sering dipakai",
+          "body": "Di kolom tanggal, tekan **T** untuk hari ini, **M** atau **H** untuk hari pertama atau terakhir bulan, dan **Y** atau **R** untuk hari pertama atau terakhir tahun. **+** dan **-** menggeser satu hari, dan **Page Up** dan **Page Down** menggeser satu bulan.",
+          "links": {
+            "guide": "Lihat semua pintasan tanggal"
+          }
+        },
+        "fasterEntry": {
+          "title": "Isi transaksi dari riwayat Anda",
+          "body": "Di transaksi baru, **tombol jam** di samping kolom Penerima menampilkan transaksi terbaru Anda. Pilih salah satu untuk menyalin penerima, kategori, jumlah, dan tagnya. Saat Anda memilih penerima, kategori yang biasa dipakainya langsung terisi. **Tombol kalkulator** di samping Jumlah menghitung total untuk Anda, misalnya **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Catat transaksi dalam satu baris",
+          "body": "**Tambah Cepat** mengubah baris seperti **12.50 kopi kemarin** menjadi transaksi. Fitur ini menebak akun dan kategori dari riwayat Anda, dan Anda memeriksanya sebelum menyimpan.",
+          "links": {
+            "tour": "Ikuti tur Tambah Cepat"
+          }
+        },
+        "rules": {
+          "title": "Biarkan aturan yang memilah",
+          "body": "Sebuah **aturan** mengisi kategori, penerima, deskripsi, atau tag setiap transaksi yang Anda buat atau impor yang cocok dengan kondisinya. Buka **Alat > Aturan** untuk membuatnya, mengujinya pada transaksi yang sudah ada, dan menjalankannya pada transaksi tersebut.",
+          "links": {
+            "guide": "Baca tentang aturan"
+          }
+        },
+        "undo": {
+          "title": "Batalkan kesalahan",
+          "body": "Tekan **Ctrl+Z** (**Cmd+Z** di Mac) untuk membatalkan perubahan terakhir, dan **Ctrl+Shift+Z** untuk mengulanginya. **Tombol jam** di header menampilkan perubahan terbaru Anda, dengan **Batalkan** dan **Ulangi**.",
+          "links": {
+            "guide": "Baca tentang membatalkan dan mengulangi"
+          }
+        },
+        "search": {
+          "title": "Temukan apa saja dari mana saja",
+          "body": "Tekan **Ctrl+K** (**Cmd+K** di Mac) untuk mencari akun, penerima, kategori, tagihan, laporan, pengaturan, transaksi, dan panduan ini dari satu kotak. Menu **Bantuan** menampilkan semua pintasan keyboard dan menawarkan tur untuk halaman yang sedang Anda buka.",
+          "links": {
+            "guide": "Baca tentang palet perintah"
+          }
+        },
+        "done": {
+          "title": "Semua siap",
+          "body": "Selesai. Tur lainnya ada di **Pengaturan > Tur Berpandu**, dan menu **Bantuan** membuka panduan lengkap kapan saja."
+        }
+      }
     }
   },
   "release": {

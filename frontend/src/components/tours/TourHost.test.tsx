@@ -151,6 +151,101 @@ describe('TourHost', () => {
     expect(saveProgress).toHaveBeenCalledWith('test/with-docs', 'completed');
   });
 
+  describe('step links', () => {
+    const WITH_LINKS: TourDefinition = {
+      id: 'test/with-links',
+      area: 'intro',
+      i18nPrefix: 'intro.gettingTheMost',
+      steps: [
+        {
+          id: 'abbreviations',
+          anchorId: null,
+          links: [{ id: 'guide', kind: 'guide', docs: 'payeeAbbreviations' }],
+        },
+        {
+          id: 'emailReceipts',
+          anchorId: null,
+          links: [
+            { id: 'receiptsTour', kind: 'tour', tourId: 'email-receipts/basics' },
+          ],
+        },
+        {
+          id: 'search',
+          anchorId: null,
+          links: [{ id: 'guide', kind: 'guide', docs: 'commandPalette' }],
+        },
+      ],
+    };
+
+    it('opens the guide from a link and dismisses the tour mid-way', async () => {
+      await mountHost();
+      await start(WITH_LINKS);
+      await waitFor(() =>
+        expect(screen.getByText('Read about abbreviations')).toBeInTheDocument(),
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByText('Read about abbreviations'));
+      });
+      const help = useHelpStore.getState();
+      expect(help.open).toBe(true);
+      expect(help.history[help.cursor]).toEqual({
+        page: 'categories-and-payees',
+        section: 'payee-abbreviations',
+      });
+      expect(useTourStore.getState().active).toBeNull();
+      expect(saveProgress).toHaveBeenCalledWith('test/with-links', 'dismissed');
+    });
+
+    it('starts the linked tour in place of the running one', async () => {
+      await mountHost();
+      await start(WITH_LINKS);
+      await waitFor(() =>
+        expect(screen.getByText('Read about abbreviations')).toBeInTheDocument(),
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByText('Next'));
+      });
+      await waitFor(() =>
+        expect(screen.getByText('Take the Email Receipts tour')).toBeInTheDocument(),
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByText('Take the Email Receipts tour'));
+      });
+      expect(saveProgress).toHaveBeenCalledWith('test/with-links', 'dismissed');
+      expect(useTourStore.getState().active?.tour.id).toBe('email-receipts/basics');
+      await waitFor(() =>
+        expect(screen.getByText('Why read receipts from email')).toBeInTheDocument(),
+      );
+    });
+
+    it('completes the tour when a link is followed from the last step', async () => {
+      await mountHost();
+      await act(async () => {
+        useTourStore.getState().startTour(WITH_LINKS);
+        useTourStore.setState((s) => ({
+          active: s.active ? { ...s.active, stepIndex: 2 } : null,
+        }));
+      });
+      await waitFor(() =>
+        expect(screen.getByText('Read about the command palette')).toBeInTheDocument(),
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByText('Read about the command palette'));
+      });
+      expect(useTourStore.getState().active).toBeNull();
+      expect(saveProgress).toHaveBeenCalledWith('test/with-links', 'completed');
+    });
+
+    it('shows no links on a step without any', async () => {
+      await mountHost();
+      await start(CENTERED);
+      await waitFor(() =>
+        expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+      );
+      expect(screen.queryByRole('list')).toBeNull();
+    });
+  });
+
   it('dismisses on Escape (capture phase) and persists a dismissal', async () => {
     await mountHost();
     await start(CENTERED);

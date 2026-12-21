@@ -132,6 +132,84 @@
           "body": "Đó là toàn bộ hướng dẫn. Bạn có thể xem lại bất cứ lúc nào từ mục **Hướng dẫn sử dụng** trong **Cài đặt**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Khai thác tối đa Monize",
+      "steps": {
+        "welcome": {
+          "title": "Khai thác tối đa Monize",
+          "body": "Những mẹo này giới thiệu các tính năng và phím tắt dễ bị bỏ qua nhưng giúp tiết kiệm nhiều thời gian. Khi một mẹo có thêm nội dung, một liên kết sẽ mở hướng dẫn hoặc tour riêng của mẹo đó. Mở một liên kết sẽ kết thúc tour này, và bạn có thể xem lại trong **Cài đặt > Hướng dẫn sử dụng**."
+        },
+        "payeeLookup": {
+          "title": "Tự điền thông tin người nhận",
+          "body": "**Tra cứu người nhận** tìm trang web, địa chỉ và số điện thoại của người nhận, nên bạn không cần tự nhập. Bật tính năng này trong **Cài đặt > Tra cứu người nhận** bằng khóa Google Places API của riêng bạn. Gói miễn phí của Google cho phép **1.000 lượt tra cứu mỗi tháng**, và theo mặc định Monize dừng ở giới hạn đó, nên bạn luôn nằm trong mức miễn phí. Một nhà cung cấp AI cũng có thể trả lời tra cứu, và còn có thể tìm địa chỉ email.",
+          "links": {
+            "setup": "Thiết lập Google Places"
+          }
+        },
+        "emailReceipts": {
+          "title": "Để hóa đơn tự ghi chi tiết",
+          "body": "Với **Hóa đơn qua email**, Monize đọc các email xác nhận đơn hàng trong hộp thư bạn kết nối. Monize khớp mỗi email với giao dịch đã thanh toán cho đơn hàng đó và đề xuất các mục hàng, mỗi mục kèm một danh mục. Chính các email này cũng theo dõi **giao hàng** của bạn, để bạn thấy món nào vẫn đang trên đường đến.",
+          "links": {
+            "receiptsTour": "Xem tour Hóa đơn từ email",
+            "deliveriesTour": "Xem tour Giao hàng kiện hàng"
+          }
+        },
+        "abbreviations": {
+          "title": "Mã ngắn cho người nhận và danh mục",
+          "body": "Đặt cho người nhận hoặc danh mục một **chữ viết tắt**, ví dụ **hd** cho Home Depot. Nhập nó vào ô Người nhận hoặc Danh mục và mục đó sẽ được liệt kê đầu tiên, nên chỉ cần nhấn **Enter** để chọn. Trong Thêm nhanh, **84.37 hd** là 84,37 $ tại Home Depot. Thêm chữ viết tắt trong biểu mẫu người nhận hoặc danh mục.",
+          "links": {
+            "guide": "Đọc về chữ viết tắt"
+          }
+        },
+        "typedDates": {
+          "title": "Nhập ngày theo cách bạn nói",
+          "body": "Bạn không cần nhập ngày theo định dạng ngày của mình. Nhập **4 Feb** hoặc **Feb 4** (tên tháng bằng tiếng Anh) vào bất kỳ ô ngày nào và ngày sẽ chuyển sang định dạng của bạn khi bạn rời khỏi ô. Năm bị thiếu, hoặc tháng bị thiếu khi bạn chỉ nhập ngày, được lấy từ ngày đã có trong ô, hoặc từ hôm nay nếu ô trống."
+        },
+        "dateKeys": {
+          "title": "Một phím cho các ngày thường dùng",
+          "body": "Trong ô ngày, nhấn **T** cho hôm nay, **M** hoặc **H** cho ngày đầu hoặc ngày cuối tháng, và **Y** hoặc **R** cho ngày đầu hoặc ngày cuối năm. **+** và **-** chuyển một ngày, còn **Page Up** và **Page Down** chuyển một tháng.",
+          "links": {
+            "guide": "Xem tất cả phím tắt ngày"
+          }
+        },
+        "fasterEntry": {
+          "title": "Điền giao dịch từ lịch sử của bạn",
+          "body": "Trong giao dịch mới, **nút đồng hồ** cạnh ô Người nhận liệt kê các giao dịch gần đây của bạn. Chọn một giao dịch để sao chép người nhận, danh mục, số tiền và thẻ của nó. Khi bạn chọn người nhận, danh mục thường dùng của người đó sẽ được điền sẵn. **Nút máy tính** cạnh ô Số tiền tính tổng giúp bạn, ví dụ **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Ghi giao dịch trong một dòng",
+          "body": "**Thêm nhanh** biến một dòng như **12.50 coffee yesterday** thành giao dịch. Tính năng này đoán tài khoản và danh mục từ lịch sử của bạn, và bạn kiểm tra lại trước khi lưu.",
+          "links": {
+            "tour": "Xem tour Thêm nhanh"
+          }
+        },
+        "rules": {
+          "title": "Để quy tắc tự phân loại",
+          "body": "Một **quy tắc** điền danh mục, người nhận, mô tả hoặc thẻ cho mỗi giao dịch bạn tạo hoặc nhập khớp với điều kiện của nó. Mở **Công cụ > Quy tắc** để tạo quy tắc, thử nó trên các giao dịch hiện có, và áp dụng nó cho các giao dịch đó.",
+          "links": {
+            "guide": "Đọc về quy tắc"
+          }
+        },
+        "undo": {
+          "title": "Hoàn tác một lỗi",
+          "body": "Nhấn **Ctrl+Z** (**Cmd+Z** trên Mac) để hoàn tác thay đổi gần nhất, và **Ctrl+Shift+Z** để làm lại. **Nút đồng hồ** ở thanh tiêu đề liệt kê các thay đổi gần đây của bạn, kèm **Hoàn tác** và **Làm lại**.",
+          "links": {
+            "guide": "Đọc về hoàn tác và làm lại"
+          }
+        },
+        "search": {
+          "title": "Tìm mọi thứ từ bất cứ đâu",
+          "body": "Nhấn **Ctrl+K** (**Cmd+K** trên Mac) để tìm tài khoản, người nhận, danh mục, hóa đơn, báo cáo, cài đặt, giao dịch và hướng dẫn này từ một ô. Menu **Trợ giúp** liệt kê mọi phím tắt và cung cấp tour cho trang bạn đang xem.",
+          "links": {
+            "guide": "Đọc về bảng lệnh"
+          }
+        },
+        "done": {
+          "title": "Bạn đã sẵn sàng",
+          "body": "Vậy là xong. Có thêm các tour khác trong **Cài đặt > Hướng dẫn sử dụng**, và menu **Trợ giúp** mở toàn bộ hướng dẫn bất cứ lúc nào."
+        }
+      }
     }
   },
   "release": {

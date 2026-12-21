@@ -1,5 +1,6 @@
 import type { TourDefinition } from './types';
 import { INTRO_TOUR } from './definitions/intro';
+import { GETTING_THE_MOST_TOUR } from './definitions/getting-the-most';
 import { EMAIL_RECEIPTS_TOUR } from './definitions/email-receipts';
 import { DELETED_TRANSACTIONS_TOUR } from './definitions/deleted-transactions';
 import { QUICK_ADD_TOUR } from './definitions/quick-add';
@@ -14,9 +15,10 @@ import { RELEASE_1_24_TOURS } from './definitions/release-1.24.0';
 
 export { INTRO_TOUR } from './definitions/intro';
 
-/** Every tour known to the app: the evergreen intro plus all release tours. */
+/** Every tour known to the app: the evergreen tours plus all release tours. */
 export const ALL_TOURS: readonly TourDefinition[] = [
   INTRO_TOUR,
+  GETTING_THE_MOST_TOUR,
   EMAIL_RECEIPTS_TOUR,
   DELETED_TRANSACTIONS_TOUR,
   QUICK_ADD_TOUR,

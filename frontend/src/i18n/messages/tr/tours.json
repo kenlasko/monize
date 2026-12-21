@@ -132,6 +132,84 @@
           "body": "Tur burada bitiyor. **Ayarlar** içindeki **Rehberli turlar** bölümünden istediğiniz zaman yeniden yapabilirsiniz."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Monize'dan en iyi şekilde yararlanın",
+      "steps": {
+        "welcome": {
+          "title": "Monize'dan en iyi şekilde yararlanın",
+          "body": "Bu ipuçları, gözden kaçması kolay ama çok zaman kazandıran özellikleri ve kısayolları anlatır. Bir ipucunun devamı varsa, bir bağlantı onun kılavuzunu veya kendi turunu açar. Bir bağlantıya gitmek bu turu bitirir. Turu **Ayarlar > Rehberli Turlar** bölümünden yeniden başlatabilirsiniz."
+        },
+        "payeeLookup": {
+          "title": "Alacaklı bilgileri sizin için doldurulsun",
+          "body": "**Alacaklı arama**, bir alacaklının web sitesini, adresini ve telefon numarasını bulur, böylece bunları siz yazmazsınız. Kendi Google Places API anahtarınızla **Ayarlar > Alacaklı arama** bölümünden açın. Google'ın ücretsiz katmanı **ayda 1.000 aramaya** izin verir ve Monize varsayılan olarak bu sınırda durur, böylece ücretsiz kotanın içinde kalırsınız. Aramaları bir yapay zeka sağlayıcısı da yanıtlayabilir ve e-posta adresi de bulabilir.",
+          "links": {
+            "setup": "Google Places'i kurun"
+          }
+        },
+        "emailReceipts": {
+          "title": "Ayrıntıları makbuzlarınız yazsın",
+          "body": "**E-posta Makbuzları** ile Monize, bağladığınız bir posta kutusundaki sipariş onayı e-postalarını okur. Her e-postayı, ödemesini yapan işlemle eşleştirir ve her biri bir kategoriyle birlikte kalemleri önerir. Aynı e-postalar **teslimatlarınızı** da izler, böylece hâlâ yolda olanları görebilirsiniz.",
+          "links": {
+            "receiptsTour": "E-postadan makbuzlar turunu yapın",
+            "deliveriesTour": "Paket teslimatları turunu yapın"
+          }
+        },
+        "abbreviations": {
+          "title": "Alacaklılar ve kategoriler için kısa kodlar",
+          "body": "Bir alacaklıya veya kategoriye bir **kısaltma** verin, örneğin Home Depot için **hd**. Bunu Alacaklı veya Kategori alanına yazın, o kayıt ilk sırada listelenir ve **Enter** onu seçer. Hızlı Ekle'de **84.37 hd**, Home Depot'ta 84,37 $ demektir. Kısaltmaları alacaklı veya kategori formunda ekleyin.",
+          "links": {
+            "guide": "Kısaltmalar hakkında okuyun"
+          }
+        },
+        "typedDates": {
+          "title": "Tarihi söylediğiniz gibi yazın",
+          "body": "Bir tarihi kendi tarih biçiminizde yazmanız gerekmez. Herhangi bir tarih alanına **4 Feb** veya **Feb 4** (ay adı İngilizce) yazın, alandan çıktığınızda tarih sizin biçiminize dönüşür. Eksik yıl, ya da yalnızca gün yazdığınızda eksik ay, alanda zaten olan tarihten alınır. Alan boşsa bugünden alınır."
+        },
+        "dateKeys": {
+          "title": "Sık kullanılan tarihler için tek tuş",
+          "body": "Bir tarih alanında bugün için **T**, ayın ilk veya son günü için **M** veya **H**, yılın ilk veya son günü için **Y** veya **R** tuşuna basın. **+** ve **-** bir gün, **Page Up** ve **Page Down** bir ay ilerletir veya geri alır.",
+          "links": {
+            "guide": "Tüm tarih kısayollarını görün"
+          }
+        },
+        "fasterEntry": {
+          "title": "Bir işlemi geçmişinizden doldurun",
+          "body": "Yeni bir işlemde, Alacaklı alanının yanındaki **saat düğmesi** son işlemlerinizi listeler. Alacaklısını, kategorisini, tutarını ve etiketlerini kopyalamak için birini seçin. Bir alacaklı seçtiğinizde, onun her zamanki kategorisi doldurulur. Tutar alanının yanındaki **hesap makinesi düğmesi** sizin için bir toplam hesaplar, örneğin **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Bir işlemi tek satırda kaydedin",
+          "body": "**Hızlı Ekle**, **12.50 coffee yesterday** gibi bir satırı işleme dönüştürür. Hesabı ve kategoriyi geçmişinizden tahmin eder, siz de kaydetmeden önce bunları kontrol edersiniz.",
+          "links": {
+            "tour": "Hızlı Ekle turunu yapın"
+          }
+        },
+        "rules": {
+          "title": "Sıralamayı kurallar yapsın",
+          "body": "Bir **kural**, oluşturduğunuz veya içe aktardığınız ve koşullarına uyan her işlemin kategorisini, alacaklısını, açıklamasını veya etiketlerini doldurur. Bir kural oluşturmak, onu mevcut işlemlerinizde test etmek ve onlara uygulamak için **Araçlar > Kurallar** bölümünü açın.",
+          "links": {
+            "guide": "Kurallar hakkında okuyun"
+          }
+        },
+        "undo": {
+          "title": "Bir hatayı geri alın",
+          "body": "Son değişikliğinizi geri almak için **Ctrl+Z** (Mac'te **Cmd+Z**), yeniden yapmak için **Ctrl+Shift+Z** tuşlarına basın. Başlıktaki **saat düğmesi**, **Geri Al** ve **Yeniden Yap** seçenekleriyle son değişikliklerinizi listeler.",
+          "links": {
+            "guide": "Geri alma ve yineleme hakkında okuyun"
+          }
+        },
+        "search": {
+          "title": "Her şeyi her yerden bulun",
+          "body": "Hesaplarınızı, alacaklılarınızı, kategorilerinizi, faturalarınızı, raporlarınızı, ayarlarınızı, işlemlerinizi ve bu kılavuzu tek bir kutudan aramak için **Ctrl+K** (Mac'te **Cmd+K**) tuşlarına basın. **Yardım** menüsü tüm klavye kısayollarını listeler ve bulunduğunuz sayfanın turunu sunar.",
+          "links": {
+            "guide": "Komut paleti hakkında okuyun"
+          }
+        },
+        "done": {
+          "title": "Her şey hazır",
+          "body": "Hepsi bu kadar. Diğer turlar **Ayarlar > Rehberli Turlar** bölümündedir ve **Yardım** menüsü tam kılavuzu her zaman açar."
+        }
+      }
     }
   },
   "release": {

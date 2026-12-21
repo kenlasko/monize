@@ -132,6 +132,84 @@
           "body": "Il tour finisce qui. Puoi rifarlo in qualsiasi momento dalla sezione **Tour guidati** nelle **Impostazioni**."
         }
       }
+    },
+    "gettingTheMost": {
+      "title": "Sfrutta al meglio Monize",
+      "steps": {
+        "welcome": {
+          "title": "Sfrutta al meglio Monize",
+          "body": "Questi consigli mostrano funzioni e scorciatoie facili da perdere, ma che fanno risparmiare molto tempo. Quando un consiglio ha altro da dire, un link apre la sua guida o il suo tour. Seguire un link chiude questo tour, e puoi rifarlo da **Impostazioni > Tour guidati**."
+        },
+        "payeeLookup": {
+          "title": "Compila i dati dei beneficiari al posto tuo",
+          "body": "La **Ricerca beneficiari** trova il sito web, l'indirizzo e il numero di telefono di un beneficiario, così non devi scriverli tu. Attivala in **Impostazioni > Ricerca beneficiari** con la tua chiave API di Google Places. Il piano gratuito di Google consente **1.000 ricerche al mese**, e Monize si ferma a quel limite per impostazione predefinita, così resti nella quota gratuita. Anche un fornitore di IA può rispondere alle ricerche, e può trovare anche un indirizzo email.",
+          "links": {
+            "setup": "Configura Google Places"
+          }
+        },
+        "emailReceipts": {
+          "title": "Lascia che le ricevute scrivano i dettagli",
+          "body": "Con **Ricevute via email**, Monize legge le email di conferma d'ordine in una casella di posta che colleghi. Abbina ogni email alla transazione che l'ha pagata e propone le singole voci, ognuna con una categoria. Le stesse email tengono traccia anche delle tue **consegne**, così vedi cosa è ancora in arrivo.",
+          "links": {
+            "receiptsTour": "Fai il tour Ricevute dalle email",
+            "deliveriesTour": "Fai il tour Consegne dei pacchi"
+          }
+        },
+        "abbreviations": {
+          "title": "Codici brevi per beneficiari e categorie",
+          "body": "Assegna a un beneficiario o a una categoria un'**abbreviazione**, per esempio **hd** per Home Depot. Scrivila nel campo Beneficiario o Categoria e quella voce compare per prima, così **Enter** la sceglie. Nell'aggiunta rapida, **84.37 hd** significa 84,37 $ da Home Depot. Aggiungi le abbreviazioni nel modulo del beneficiario o della categoria.",
+          "links": {
+            "guide": "Leggi le abbreviazioni"
+          }
+        },
+        "typedDates": {
+          "title": "Scrivi una data come la diresti",
+          "body": "Non devi scrivere una data nel tuo formato di data. Scrivi **4 feb** o **feb 4** in qualsiasi campo data e quando esci dal campo diventa il tuo formato. Un anno mancante, o un mese mancante quando scrivi solo un giorno, viene preso dalla data già presente nel campo, o da oggi se il campo è vuoto."
+        },
+        "dateKeys": {
+          "title": "Un tasto per le date più comuni",
+          "body": "In un campo data, premi **T** per oggi, **M** o **H** per il primo o l'ultimo giorno del mese, e **Y** o **R** per il primo o l'ultimo giorno dell'anno. **+** e **-** spostano di un giorno, e **Page Up** e **Page Down** spostano di un mese.",
+          "links": {
+            "guide": "Vedi tutte le scorciatoie per le date"
+          }
+        },
+        "fasterEntry": {
+          "title": "Compila una transazione dalla tua cronologia",
+          "body": "In una nuova transazione, il **pulsante a forma di orologio** accanto al campo Beneficiario elenca le tue transazioni recenti. Scegline una per copiarne beneficiario, categoria, importo e tag. Quando scegli un beneficiario, viene compilata la sua categoria abituale. Il **pulsante calcolatrice** accanto all'Importo calcola un totale per te, per esempio **12.50+8.25**."
+        },
+        "quickAdd": {
+          "title": "Registra una transazione in una riga",
+          "body": "L'**aggiunta rapida** trasforma una riga come **12.50 caffè ieri** in una transazione. Deduce il conto e la categoria dalla tua cronologia, e tu li controlli prima di salvare.",
+          "links": {
+            "tour": "Fai il tour Aggiunta rapida"
+          }
+        },
+        "rules": {
+          "title": "Lascia che le regole facciano l'ordine",
+          "body": "Una **regola** compila la categoria, il beneficiario, la descrizione o i tag di ogni transazione che crei o importi e che soddisfa le sue condizioni. Apri **Strumenti > Regole** per crearne una, provarla sulle transazioni esistenti e applicarla a esse.",
+          "links": {
+            "guide": "Leggi le regole"
+          }
+        },
+        "undo": {
+          "title": "Annulla un errore",
+          "body": "Premi **Ctrl+Z** (**Cmd+Z** su un Mac) per annullare l'ultima modifica, e **Ctrl+Shift+Z** per ripristinarla. Il **pulsante a forma di orologio** nell'intestazione elenca le tue modifiche recenti, con **Annulla** e **Ripristina**.",
+          "links": {
+            "guide": "Leggi annulla e ripristina"
+          }
+        },
+        "search": {
+          "title": "Trova tutto da qualsiasi punto",
+          "body": "Premi **Ctrl+K** (**Cmd+K** su un Mac) per cercare tra conti, beneficiari, categorie, bollette, report, impostazioni, transazioni e questa guida da un'unica casella. Il menu **Aiuto** elenca tutte le scorciatoie da tastiera e offre un tour della pagina in cui ti trovi.",
+          "links": {
+            "guide": "Leggi il riquadro comandi"
+          }
+        },
+        "done": {
+          "title": "Tutto pronto",
+          "body": "È tutto. Altri tour sono in **Impostazioni > Tour guidati**, e il menu **Aiuto** apre la guida completa in qualsiasi momento."
+        }
+      }
     }
   },
   "release": {
