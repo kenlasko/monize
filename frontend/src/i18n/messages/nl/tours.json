@@ -137,12 +137,13 @@
       "title": "Haal meer uit Monize",
       "steps": {
         "welcome": {
-          "title": "Haal meer uit Monize",
-          "body": "Deze tips gaan over functies en sneltoetsen die u makkelijk mist, maar die veel tijd besparen. Heeft een tip meer te bieden, dan opent een link de handleiding of een eigen rondleiding. Als u een link volgt, stopt deze rondleiding. U kunt hem opnieuw volgen via **Instellingen > Begeleide rondleidingen**."
+          "title": "Haal het meeste uit Monize",
+          "body": "Deze rondleiding brengt u naar functies en sneltoetsen die u makkelijk over het hoofd ziet maar die veel tijd besparen, en laat u ze stuk voor stuk uitproberen. Niets wat u typt wordt opgeslagen, tenzij u het zelf opslaat. Als een tip meer te bieden heeft, opent een link de bijbehorende handleiding of een eigen rondleiding. Als u een link volgt, eindigt deze rondleiding, en u kunt hem opnieuw volgen via **Instellingen > Begeleide rondleidingen**."
         },
         "payeeLookup": {
           "title": "Laat de gegevens van begunstigden invullen",
-          "body": "**Begunstigde opzoeken** zoekt de website, het adres en het telefoonnummer van een begunstigde, zodat u ze niet hoeft te typen. Zet het aan in **Instellingen > Begunstigde opzoeken** met uw eigen Google Places API-sleutel. Het gratis niveau van Google staat **1.000 zoekopdrachten per maand** toe, en Monize stopt standaard bij die grens, zodat u binnen het gratis tegoed blijft. Ook een AI-provider kan zoekopdrachten beantwoorden en kan daarnaast een e-mailadres vinden.",
+          "body": "**Begunstigde opzoeken** zoekt de website, het adres en het telefoonnummer van een begunstigde, zodat u ze niet hoeft te typen. Hier zet u het aan: kies **Instellen** onder Google Places, voer uw eigen Google Places API-sleutel in en zet **Google Places gebruiken voor het opzoeken van begunstigden** aan. Het gratis niveau van Google staat **1.000 zoekopdrachten per maand** toe, en Monize stopt standaard bij die grens, zodat u binnen het gratis tegoed blijft. Ook een AI-provider kan zoekopdrachten beantwoorden en kan daarnaast een e-mailadres vinden.",
+          "fallbackBody": "**Begunstigde opzoeken** zoekt de website, het adres en het telefoonnummer van een begunstigde, zodat u ze niet hoeft te typen. Zet het aan in **Instellingen > Begunstigde opzoeken** met uw eigen Google Places API-sleutel. Het gratis niveau van Google staat **1.000 zoekopdrachten per maand** toe, en Monize stopt standaard bij die grens, zodat u binnen het gratis tegoed blijft. Ook een AI-provider kan zoekopdrachten beantwoorden en kan daarnaast een e-mailadres vinden.",
           "links": {
             "setup": "Google Places instellen"
           }
@@ -155,27 +156,58 @@
             "deliveriesTour": "Volg de rondleiding Pakketbezorging"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "Korte codes voor begunstigden en categorieën",
-          "body": "Geef een begunstigde of een categorie een **afkorting**, bijvoorbeeld **hd** voor Home Depot. Typ die in het veld Begunstigde of Categorie en dat item staat bovenaan, zodat **Enter** het kiest. In Snel toevoegen is **84.37 hd** $84.37 bij Home Depot. Voeg afkortingen toe op het formulier van de begunstigde of categorie.",
+          "body": "Een begunstigde of categorie kan een **afkorting** hebben, een korte code waarmee u hem tijdens het typen kiest. Klik op **Nieuwe begunstigde** om te zien waar de codes van een begunstigde komen."
+        },
+        "payeeAbbreviations": {
+          "title": "De afkortingen van een begunstigde",
+          "body": "Typ hier de korte codes van de begunstigde, maximaal tien, gescheiden door komma's: bijvoorbeeld **hd** voor Home Depot. Typ er een in het veld Begunstigde van een transactie en die begunstigde staat bovenaan de lijst, zodat **Enter** hem kiest. In Snel toevoegen is **84.37 hd** $84.37 bij Home Depot. Probeer er nu een; er wordt niets opgeslagen tenzij u de begunstigde opslaat.",
           "links": {
             "guide": "Lees meer over afkortingen"
           }
         },
+        "closePayee": {
+          "title": "Sluit het formulier om verder te gaan",
+          "body": "Sluit het formulier van de begunstigde met **Annuleren**, of sla de begunstigde op, en de rondleiding gaat verder. Als Monize vraagt naar niet-opgeslagen wijzigingen, kies dan **Verwerpen** om te sluiten zonder op te slaan."
+        },
+        "openCategory": {
+          "title": "Ook categorieën krijgen een code",
+          "body": "Klik op **Nieuwe categorie** om te zien waar de afkorting van een categorie komt."
+        },
+        "categoryAbbreviation": {
+          "title": "De afkorting van een categorie",
+          "body": "Een categorie krijgt één korte code, bijvoorbeeld **bo** voor Boodschappen. Typ die in het veld Categorie van een transactie en die categorie staat bovenaan de lijst. Elke code hoort bij één begunstigde of één categorie, nooit bij beide."
+        },
+        "closeCategory": {
+          "title": "Sluit het formulier om verder te gaan",
+          "body": "Sluit het formulier van de categorie met **Annuleren**, of sla de categorie op, en de rondleiding gaat verder. Als Monize vraagt naar niet-opgeslagen wijzigingen, kies dan **Verwerpen** om te sluiten zonder op te slaan."
+        },
+        "openTransaction": {
+          "title": "Probeer het in een transactie",
+          "body": "De volgende tips gaan over het invoeren van transacties. Klik op **Nieuwe transactie** om het formulier te openen. U kunt het sluiten zonder op te slaan."
+        },
         "typedDates": {
           "title": "Typ een datum zoals u hem zegt",
-          "body": "U hoeft een datum niet in uw datumnotatie te typen. Typ **4 feb** of **feb 4** in een datumveld en het wordt uw notatie zodra u het veld verlaat. Een ontbrekend jaar, of een ontbrekende maand als u alleen een dag typt, komt van de datum die al in het veld staat, of van vandaag als het veld leeg is."
+          "body": "U hoeft een datum niet in uw datumnotatie te typen. Selecteer het veld **Datum**, typ **Apr 5** en druk op **Tab**: de datum wordt uw notatie zodra u het veld verlaat. **5 apr** werkt ook. Een ontbrekend jaar komt van de datum die al in het veld staat, of van vandaag als het veld leeg is.",
+          "fallbackBody": "U hoeft een datum niet in uw datumnotatie te typen. Typ **5 apr** of **Apr 5** in een datumveld en het wordt uw notatie zodra u het veld verlaat. Een ontbrekend jaar, of een ontbrekende maand als u alleen een dag typt, komt van de datum die al in het veld staat, of van vandaag als het veld leeg is."
         },
         "dateKeys": {
           "title": "Eén toets voor veelgebruikte datums",
-          "body": "Druk in een datumveld op **T** voor vandaag, **M** of **H** voor de eerste of laatste dag van de maand, en **Y** of **R** voor de eerste of laatste dag van het jaar. **+** en **-** gaan één dag verder of terug, **Page Up** en **Page Down** één maand.",
+          "body": "Selecteer het veld **Datum** opnieuw en druk op **T** voor vandaag. Probeer dan **M** of **H** voor de eerste of laatste dag van de maand, en **Y** of **R** voor de eerste of laatste dag van het jaar. **+** en **-** gaan één dag verder of terug, **Page Up** en **Page Down** één maand.",
+          "fallbackBody": "Druk in een datumveld op **T** voor vandaag, **M** of **H** voor de eerste of laatste dag van de maand, en **Y** of **R** voor de eerste of laatste dag van het jaar. **+** en **-** gaan één dag verder of terug, **Page Up** en **Page Down** één maand.",
           "links": {
             "guide": "Alle datumsneltoetsen bekijken"
           }
         },
         "fasterEntry": {
           "title": "Vul een transactie in vanuit uw geschiedenis",
-          "body": "In een nieuwe transactie toont de **klokknop** naast het veld Begunstigde uw recente transacties. Kies er een om de begunstigde, categorie, het bedrag en de labels over te nemen. Als u een begunstigde kiest, wordt de gebruikelijke categorie ingevuld. De **rekenmachineknop** naast het Bedrag rekent een totaal voor u uit, bijvoorbeeld **12.50+8.25**."
+          "body": "De **klokknop** naast het veld Begunstigde toont uw recente transacties. Kies er een om de begunstigde, categorie, het bedrag en de labels over te nemen. Als u een begunstigde kiest, wordt de gebruikelijke categorie ingevuld. De **rekenmachineknop** naast het Bedrag, direct eronder, rekent een totaal voor u uit: probeer **12.50+8.25**.",
+          "fallbackBody": "In een nieuwe transactie toont de **klokknop** naast het veld Begunstigde uw recente transacties. Kies er een om de begunstigde, categorie, het bedrag en de labels over te nemen. Als u een begunstigde kiest, wordt de gebruikelijke categorie ingevuld. De **rekenmachineknop** naast het Bedrag rekent een totaal voor u uit, bijvoorbeeld **12.50+8.25**."
+        },
+        "closeTransaction": {
+          "title": "Sluit het formulier om verder te gaan",
+          "body": "Sluit het transactieformulier met **Annuleren**, of sla de transactie op, en de rondleiding gaat verder. Als Monize vraagt naar niet-opgeslagen wijzigingen, kies dan **Verwerpen** om te sluiten zonder op te slaan."
         },
         "quickAdd": {
           "title": "Een transactie in één regel vastleggen",
@@ -186,7 +218,7 @@
         },
         "rules": {
           "title": "Laat regels het sorteren doen",
-          "body": "Een **regel** vult de categorie, begunstigde, omschrijving of labels in van elke transactie die u aanmaakt of importeert en aan de voorwaarden voldoet. Open **Hulpmiddelen > Regels** om er een te maken, test hem op uw bestaande transacties en pas hem erop toe.",
+          "body": "Dit is **Hulpmiddelen > Regels**. Een **regel** vult de categorie, begunstigde, omschrijving of labels in van elke transactie die u aanmaakt of importeert en die aan de voorwaarden voldoet. Kies **Regel maken** om er een te maken, test hem op uw bestaande transacties en pas hem erop toe.",
           "links": {
             "guide": "Lees meer over regels"
           }

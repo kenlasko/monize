@@ -138,11 +138,12 @@
       "steps": {
         "welcome": {
           "title": "Khai thác tối đa Monize",
-          "body": "Những mẹo này giới thiệu các tính năng và phím tắt dễ bị bỏ qua nhưng giúp tiết kiệm nhiều thời gian. Khi một mẹo có thêm nội dung, một liên kết sẽ mở hướng dẫn hoặc tour riêng của mẹo đó. Mở một liên kết sẽ kết thúc tour này, và bạn có thể xem lại trong **Cài đặt > Hướng dẫn sử dụng**."
+          "body": "Tour này đưa bạn đến những tính năng và phím tắt dễ bỏ lỡ nhưng giúp tiết kiệm rất nhiều thời gian, và cho bạn thử từng cái. Những gì bạn nhập sẽ không được lưu trừ khi bạn tự lưu. Với những mẹo có thêm thông tin, một liên kết sẽ mở hướng dẫn hoặc tour riêng của mẹo đó. Mở một liên kết sẽ kết thúc tour này, và bạn có thể xem lại tour từ **Cài đặt > Hướng dẫn sử dụng**."
         },
         "payeeLookup": {
           "title": "Tự điền thông tin người nhận",
-          "body": "**Tra cứu người nhận** tìm trang web, địa chỉ và số điện thoại của người nhận, nên bạn không cần tự nhập. Bật tính năng này trong **Cài đặt > Tra cứu người nhận** bằng khóa Google Places API của riêng bạn. Gói miễn phí của Google cho phép **1.000 lượt tra cứu mỗi tháng**, và theo mặc định Monize dừng ở giới hạn đó, nên bạn luôn nằm trong mức miễn phí. Một nhà cung cấp AI cũng có thể trả lời tra cứu, và còn có thể tìm địa chỉ email.",
+          "body": "**Tra cứu người nhận** tìm trang web, địa chỉ và số điện thoại của người nhận, nên bạn không cần tự nhập. Đây là nơi bật tính năng này: chọn **Thiết lập** bên dưới Google Places, nhập khóa Google Places API của riêng bạn, rồi bật **Dùng Google Places để tra cứu người nhận**. Gói miễn phí của Google cho phép **1.000 lượt tra cứu mỗi tháng**, và theo mặc định Monize dừng ở giới hạn đó, nên bạn luôn nằm trong mức miễn phí. Một nhà cung cấp AI cũng có thể trả lời tra cứu, và còn có thể tìm địa chỉ email.",
+          "fallbackBody": "**Tra cứu người nhận** tìm trang web, địa chỉ và số điện thoại của người nhận, nên bạn không cần tự nhập. Bật tính năng này trong **Cài đặt > Tra cứu người nhận** bằng khóa Google Places API của riêng bạn. Gói miễn phí của Google cho phép **1.000 lượt tra cứu mỗi tháng**, và theo mặc định Monize dừng ở giới hạn đó, nên bạn luôn nằm trong mức miễn phí. Một nhà cung cấp AI cũng có thể trả lời tra cứu, và còn có thể tìm địa chỉ email.",
           "links": {
             "setup": "Thiết lập Google Places"
           }
@@ -155,27 +156,58 @@
             "deliveriesTour": "Xem tour Giao hàng kiện hàng"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "Mã ngắn cho người nhận và danh mục",
-          "body": "Đặt cho người nhận hoặc danh mục một **chữ viết tắt**, ví dụ **hd** cho Home Depot. Nhập nó vào ô Người nhận hoặc Danh mục và mục đó sẽ được liệt kê đầu tiên, nên chỉ cần nhấn **Enter** để chọn. Trong Thêm nhanh, **84.37 hd** là 84,37 $ tại Home Depot. Thêm chữ viết tắt trong biểu mẫu người nhận hoặc danh mục.",
+          "body": "Người nhận hoặc danh mục có thể có **chữ viết tắt**, một mã ngắn giúp chọn nhanh mục đó khi bạn gõ. Nhấn **Người nhận mới** để xem nơi nhập mã của người nhận."
+        },
+        "payeeAbbreviations": {
+          "title": "Chữ viết tắt của người nhận",
+          "body": "Nhập các mã ngắn của người nhận tại đây, tối đa mười mã, phân tách bằng dấu phẩy: ví dụ **hd** cho Home Depot. Gõ một mã vào ô Người nhận của giao dịch và người nhận đó sẽ được liệt kê đầu tiên, nên nhấn **Enter** là chọn được. Trong Thêm nhanh, **84.37 hd** là $84.37 tại Home Depot. Hãy thử một mã ngay bây giờ; không có gì được lưu trừ khi bạn lưu người nhận.",
           "links": {
             "guide": "Đọc về chữ viết tắt"
           }
         },
+        "closePayee": {
+          "title": "Đóng biểu mẫu để tiếp tục",
+          "body": "Đóng biểu mẫu người nhận bằng **Hủy**, hoặc lưu người nhận, và tour sẽ tiếp tục. Nếu Monize hỏi về các thay đổi chưa lưu, hãy chọn **Hủy bỏ** để rời đi mà không lưu."
+        },
+        "openCategory": {
+          "title": "Danh mục cũng có mã",
+          "body": "Nhấn **Danh mục mới** để xem nơi nhập chữ viết tắt của danh mục."
+        },
+        "categoryAbbreviation": {
+          "title": "Chữ viết tắt của danh mục",
+          "body": "Một danh mục có một mã ngắn, ví dụ **gr** cho Thực phẩm. Gõ mã đó vào ô Danh mục của giao dịch và danh mục đó sẽ được liệt kê đầu tiên. Mỗi mã chỉ dành cho một người nhận hoặc một danh mục, không bao giờ cho cả hai."
+        },
+        "closeCategory": {
+          "title": "Đóng biểu mẫu để tiếp tục",
+          "body": "Đóng biểu mẫu danh mục bằng **Hủy**, hoặc lưu danh mục, và tour sẽ tiếp tục. Nếu Monize hỏi về các thay đổi chưa lưu, hãy chọn **Hủy bỏ** để rời đi mà không lưu."
+        },
+        "openTransaction": {
+          "title": "Thử trong một giao dịch",
+          "body": "Các mẹo tiếp theo nói về việc nhập giao dịch. Nhấn **Giao tác mới** để mở biểu mẫu. Bạn có thể đóng mà không lưu."
+        },
         "typedDates": {
           "title": "Nhập ngày theo cách bạn nói",
-          "body": "Bạn không cần nhập ngày theo định dạng ngày của mình. Nhập **4 Feb** hoặc **Feb 4** (tên tháng bằng tiếng Anh) vào bất kỳ ô ngày nào và ngày sẽ chuyển sang định dạng của bạn khi bạn rời khỏi ô. Năm bị thiếu, hoặc tháng bị thiếu khi bạn chỉ nhập ngày, được lấy từ ngày đã có trong ô, hoặc từ hôm nay nếu ô trống."
+          "body": "Bạn không cần nhập ngày theo định dạng ngày của mình. Chọn ô **Ngày**, gõ **Apr 5** (tên tháng bằng tiếng Anh) rồi nhấn **Tab**: ngày sẽ chuyển sang định dạng của bạn khi bạn rời khỏi ô. **5 apr** cũng được. Năm bị thiếu được lấy từ ngày đã có trong ô, hoặc từ hôm nay nếu ô trống.",
+          "fallbackBody": "Bạn không cần nhập ngày theo định dạng ngày của mình. Nhập **5 apr** hoặc **Apr 5** (tên tháng bằng tiếng Anh) vào bất kỳ ô ngày nào và ngày sẽ chuyển sang định dạng của bạn khi bạn rời khỏi ô. Năm bị thiếu, hoặc tháng bị thiếu khi bạn chỉ nhập ngày, được lấy từ ngày đã có trong ô, hoặc từ hôm nay nếu ô trống."
         },
         "dateKeys": {
           "title": "Một phím cho các ngày thường dùng",
-          "body": "Trong ô ngày, nhấn **T** cho hôm nay, **M** hoặc **H** cho ngày đầu hoặc ngày cuối tháng, và **Y** hoặc **R** cho ngày đầu hoặc ngày cuối năm. **+** và **-** chuyển một ngày, còn **Page Up** và **Page Down** chuyển một tháng.",
+          "body": "Chọn lại ô **Ngày** và nhấn **T** cho hôm nay. Sau đó thử **M** hoặc **H** cho ngày đầu hoặc ngày cuối tháng, và **Y** hoặc **R** cho ngày đầu hoặc ngày cuối năm. **+** và **-** chuyển một ngày, còn **Page Up** và **Page Down** chuyển một tháng.",
+          "fallbackBody": "Trong ô ngày, nhấn **T** cho hôm nay, **M** hoặc **H** cho ngày đầu hoặc ngày cuối tháng, và **Y** hoặc **R** cho ngày đầu hoặc ngày cuối năm. **+** và **-** chuyển một ngày, còn **Page Up** và **Page Down** chuyển một tháng.",
           "links": {
             "guide": "Xem tất cả phím tắt ngày"
           }
         },
         "fasterEntry": {
           "title": "Điền giao dịch từ lịch sử của bạn",
-          "body": "Trong giao dịch mới, **nút đồng hồ** cạnh ô Người nhận liệt kê các giao dịch gần đây của bạn. Chọn một giao dịch để sao chép người nhận, danh mục, số tiền và thẻ của nó. Khi bạn chọn người nhận, danh mục thường dùng của người đó sẽ được điền sẵn. **Nút máy tính** cạnh ô Số tiền tính tổng giúp bạn, ví dụ **12.50+8.25**."
+          "body": "**Nút đồng hồ** cạnh ô Người nhận liệt kê các giao dịch gần đây của bạn. Chọn một giao dịch để sao chép người nhận, danh mục, số tiền và thẻ của nó. Khi bạn chọn người nhận, danh mục thường dùng của người đó sẽ được điền sẵn. **Nút máy tính** cạnh ô Số tiền, ngay bên dưới, tính tổng giúp bạn: hãy thử **12.50+8.25**.",
+          "fallbackBody": "Trong giao dịch mới, **nút đồng hồ** cạnh ô Người nhận liệt kê các giao dịch gần đây của bạn. Chọn một giao dịch để sao chép người nhận, danh mục, số tiền và thẻ của nó. Khi bạn chọn người nhận, danh mục thường dùng của người đó sẽ được điền sẵn. **Nút máy tính** cạnh ô Số tiền tính tổng giúp bạn, ví dụ **12.50+8.25**."
+        },
+        "closeTransaction": {
+          "title": "Đóng biểu mẫu để tiếp tục",
+          "body": "Đóng biểu mẫu giao dịch bằng **Hủy**, hoặc lưu giao dịch, và tour sẽ tiếp tục. Nếu Monize hỏi về các thay đổi chưa lưu, hãy chọn **Hủy bỏ** để rời đi mà không lưu."
         },
         "quickAdd": {
           "title": "Ghi giao dịch trong một dòng",
@@ -186,7 +218,7 @@
         },
         "rules": {
           "title": "Để quy tắc tự phân loại",
-          "body": "Một **quy tắc** điền danh mục, người nhận, mô tả hoặc thẻ cho mỗi giao dịch bạn tạo hoặc nhập khớp với điều kiện của nó. Mở **Công cụ > Quy tắc** để tạo quy tắc, thử nó trên các giao dịch hiện có, và áp dụng nó cho các giao dịch đó.",
+          "body": "Đây là **Công cụ > Quy tắc**. Một **quy tắc** điền danh mục, người nhận, mô tả hoặc thẻ cho mỗi giao dịch bạn tạo hoặc nhập khớp với điều kiện của nó. Chọn **Tạo quy tắc** để tạo một quy tắc, thử nó trên các giao dịch hiện có, rồi chạy nó trên các giao dịch đó.",
           "links": {
             "guide": "Đọc về quy tắc"
           }

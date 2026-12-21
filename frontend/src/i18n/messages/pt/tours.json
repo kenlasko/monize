@@ -138,11 +138,12 @@
       "steps": {
         "welcome": {
           "title": "Tirar o máximo partido do Monize",
-          "body": "Estas dicas mostram funcionalidades e atalhos fáceis de passar despercebidos, mas que poupam muito tempo. Quando uma dica tem mais para mostrar, uma ligação abre o respetivo guia ou a sua própria visita guiada. Seguir uma ligação termina esta visita, e pode fazê-la de novo em **Definições > Visitas guiadas**."
+          "body": "Esta visita guiada leva-o a funcionalidades e atalhos fáceis de passar despercebidos, mas que poupam muito tempo, e deixa-o experimentar cada um. Nada do que escrever é guardado, a não ser que o guarde. Quando uma dica tem mais para mostrar, uma ligação abre o respetivo guia ou a sua própria visita guiada. Seguir uma ligação termina esta visita guiada, e pode fazê-la novamente em **Definições > Visitas guiadas**."
         },
         "payeeLookup": {
           "title": "Preencha os dados dos beneficiários por si",
-          "body": "A **Pesquisa de beneficiários** encontra o site, a morada e o número de telefone de um beneficiário, para não ter de os escrever. Ative-a em **Definições > Pesquisa de beneficiários** com a sua própria chave da API do Google Places. O nível gratuito da Google permite **1000 pesquisas por mês**, e o Monize para nesse limite por predefinição, para se manter dentro da quota gratuita. Um fornecedor de IA também pode responder às pesquisas e pode ainda encontrar um endereço de e-mail.",
+          "body": "A **Pesquisa de beneficiários** encontra o site, a morada e o número de telefone de um beneficiário, para não ter de os escrever. É aqui que a ativa: escolha **Configurar** em Google Places, introduza a sua própria chave da API do Google Places e ative **Usar o Google Places na pesquisa de beneficiários**. O nível gratuito da Google permite **1000 pesquisas por mês**, e o Monize para nesse limite por predefinição, para se manter dentro da quota gratuita. Um fornecedor de IA também pode responder às pesquisas e pode ainda encontrar um endereço de e-mail.",
+          "fallbackBody": "A **Pesquisa de beneficiários** encontra o site, a morada e o número de telefone de um beneficiário, para não ter de os escrever. Ative-a em **Definições > Pesquisa de beneficiários** com a sua própria chave da API do Google Places. O nível gratuito da Google permite **1000 pesquisas por mês**, e o Monize para nesse limite por predefinição, para se manter dentro da quota gratuita. Um fornecedor de IA também pode responder às pesquisas e pode ainda encontrar um endereço de e-mail.",
           "links": {
             "setup": "Configurar o Google Places"
           }
@@ -155,27 +156,58 @@
             "deliveriesTour": "Fazer a visita guiada Entregas de encomendas"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "Códigos curtos para beneficiários e categorias",
-          "body": "Dê a um beneficiário ou a uma categoria uma **abreviatura**, por exemplo **hd** para Home Depot. Escreva-a no campo Beneficiário ou Categoria e essa entrada aparece em primeiro lugar, para que **Enter** a escolha. Na adição rápida, **84.37 hd** é $84.37 na Home Depot. Adicione abreviaturas no formulário do beneficiário ou da categoria.",
+          "body": "Um beneficiário ou uma categoria pode ter uma **abreviatura**, um código curto que o seleciona enquanto escreve. Clique em **Novo Beneficiário** para ver onde ficam os códigos de um beneficiário."
+        },
+        "payeeAbbreviations": {
+          "title": "As abreviaturas de um beneficiário",
+          "body": "Escreva aqui os códigos curtos do beneficiário, até dez, separados por vírgulas: por exemplo **hd** para Home Depot. Escreva um no campo Beneficiário de uma transação e esse beneficiário aparece em primeiro lugar, por isso **Enter** seleciona-o. Na Adição rápida, **84.37 hd** são $84.37 na Home Depot. Experimente um agora; nada é guardado a não ser que guarde o beneficiário.",
           "links": {
             "guide": "Ler sobre abreviaturas"
           }
         },
+        "closePayee": {
+          "title": "Feche o formulário para continuar",
+          "body": "Feche o formulário do beneficiário com **Cancelar**, ou guarde o beneficiário, e a visita guiada avança. Se o Monize perguntar sobre alterações não guardadas, escolha **Descartar** para sair sem guardar."
+        },
+        "openCategory": {
+          "title": "As categorias também levam um código",
+          "body": "Clique em **Nova categoria** para ver onde fica a abreviatura de uma categoria."
+        },
+        "categoryAbbreviation": {
+          "title": "A abreviatura de uma categoria",
+          "body": "Uma categoria leva um único código curto, por exemplo **sm** para Supermercado. Escreva-o no campo Categoria de uma transação e essa categoria aparece em primeiro lugar. Cada código identifica um beneficiário ou uma categoria, nunca ambos."
+        },
+        "closeCategory": {
+          "title": "Feche o formulário para continuar",
+          "body": "Feche o formulário da categoria com **Cancelar**, ou guarde a categoria, e a visita guiada avança. Se o Monize perguntar sobre alterações não guardadas, escolha **Descartar** para sair sem guardar."
+        },
+        "openTransaction": {
+          "title": "Experimente numa transação",
+          "body": "As próximas dicas são sobre a introdução de transações. Clique em **Nova Transação** para abrir o formulário. Pode fechá-lo sem guardar."
+        },
         "typedDates": {
           "title": "Escreva uma data como a diz",
-          "body": "Não tem de escrever uma data no seu formato de data. Escreva **4 Feb** ou **Feb 4** (o nome do mês em inglês) em qualquer campo de data e ela muda para o seu formato quando sair do campo. Um ano em falta, ou um mês em falta quando escreve só um dia, vem da data que já está no campo, ou de hoje quando o campo está vazio."
+          "body": "Não tem de escrever uma data no seu formato de data. Selecione o campo **Data**, escreva **Apr 5** (o nome do mês em inglês) e prima **Tab**: a data muda para o seu formato quando sair do campo. **5 apr** também funciona. Um ano em falta vem da data que já está no campo, ou de hoje quando o campo está vazio.",
+          "fallbackBody": "Não tem de escrever uma data no seu formato de data. Escreva **5 apr** ou **Apr 5** (o nome do mês em inglês) em qualquer campo de data e ela muda para o seu formato quando sair do campo. Um ano em falta, ou um mês em falta quando escreve só um dia, vem da data que já está no campo, ou de hoje quando o campo está vazio."
         },
         "dateKeys": {
           "title": "Uma tecla para as datas comuns",
-          "body": "Num campo de data, prima **T** para hoje, **M** ou **H** para o primeiro ou o último dia do mês, e **Y** ou **R** para o primeiro ou o último dia do ano. **+** e **-** avançam ou recuam um dia, e **Page Up** e **Page Down** um mês.",
+          "body": "Selecione novamente o campo **Data** e prima **T** para hoje. Depois experimente **M** ou **H** para o primeiro ou o último dia do mês, e **Y** ou **R** para o primeiro ou o último dia do ano. **+** e **-** avançam ou recuam um dia, e **Page Up** e **Page Down** um mês.",
+          "fallbackBody": "Num campo de data, prima **T** para hoje, **M** ou **H** para o primeiro ou o último dia do mês, e **Y** ou **R** para o primeiro ou o último dia do ano. **+** e **-** avançam ou recuam um dia, e **Page Up** e **Page Down** um mês.",
           "links": {
             "guide": "Ver todos os atalhos de data"
           }
         },
         "fasterEntry": {
           "title": "Preencha uma transação a partir do histórico",
-          "body": "Numa nova transação, o **botão do relógio** junto ao campo Beneficiário lista as suas transações recentes. Escolha uma para copiar o beneficiário, a categoria, o montante e as etiquetas. Quando escolhe um beneficiário, a categoria habitual é preenchida. O **botão da calculadora** junto ao Montante calcula um total por si, por exemplo **12.50+8.25**."
+          "body": "O **botão do relógio** junto ao campo Beneficiário lista as suas transações recentes. Escolha uma para copiar o beneficiário, a categoria, o montante e as etiquetas. Quando escolhe um beneficiário, a categoria habitual é preenchida. O **botão da calculadora** junto ao Montante, logo abaixo, calcula um total por si: experimente **12.50+8.25**.",
+          "fallbackBody": "Numa nova transação, o **botão do relógio** junto ao campo Beneficiário lista as suas transações recentes. Escolha uma para copiar o beneficiário, a categoria, o montante e as etiquetas. Quando escolhe um beneficiário, a categoria habitual é preenchida. O **botão da calculadora** junto ao Montante calcula um total por si, por exemplo **12.50+8.25**."
+        },
+        "closeTransaction": {
+          "title": "Feche o formulário para continuar",
+          "body": "Feche o formulário da transação com **Cancelar**, ou guarde-a, e a visita guiada avança. Se o Monize perguntar sobre alterações não guardadas, escolha **Descartar** para sair sem guardar."
         },
         "quickAdd": {
           "title": "Registe uma transação numa linha",
@@ -186,7 +218,7 @@
         },
         "rules": {
           "title": "Deixe as regras organizar",
-          "body": "Uma **regra** preenche a categoria, o beneficiário, a descrição ou as etiquetas de cada transação que cria ou importa e que cumpre as suas condições. Abra **Ferramentas > Regras** para criar uma, testá-la nas transações existentes e aplicá-la a elas.",
+          "body": "Esta é a página **Ferramentas > Regras**. Uma **regra** preenche a categoria, o beneficiário, a descrição ou as etiquetas de cada transação que cria ou importa e que cumpre as suas condições. Escolha **Criar regra** para criar uma, testá-la nas suas transações existentes e aplicá-la a elas.",
           "links": {
             "guide": "Ler sobre regras"
           }

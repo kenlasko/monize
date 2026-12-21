@@ -138,11 +138,12 @@
       "steps": {
         "welcome": {
           "title": "Memaksimalkan Monize",
-          "body": "Tips ini membahas fitur dan pintasan yang mudah terlewat tetapi sangat menghemat waktu. Jika sebuah tip punya penjelasan lebih, tautan membuka panduannya atau turnya sendiri. Membuka tautan mengakhiri tur ini, dan Anda bisa mengikutinya lagi dari **Pengaturan > Tur Berpandu**."
+          "body": "Tur ini membawa Anda ke fitur dan pintasan yang mudah terlewat tetapi sangat menghemat waktu, dan memungkinkan Anda mencoba masing-masing. Apa pun yang Anda ketik tidak disimpan kecuali Anda sendiri yang menyimpannya. Jika sebuah tips punya penjelasan lebih lanjut, sebuah tautan membuka panduannya atau turnya sendiri. Membuka tautan akan mengakhiri tur ini, dan Anda bisa mengikutinya lagi dari **Pengaturan > Tur Berpandu**."
         },
         "payeeLookup": {
           "title": "Isi detail penerima untuk Anda",
-          "body": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Aktifkan di **Pengaturan > Pencarian penerima** dengan kunci API Google Places milik Anda. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
+          "body": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Di sinilah Anda mengaktifkannya: pilih **Siapkan** di bawah Google Places, masukkan kunci API Google Places milik Anda, lalu aktifkan **Gunakan Google Places untuk pencarian penerima**. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
+          "fallbackBody": "**Pencarian penerima** menemukan situs web, alamat, dan nomor telepon penerima, sehingga Anda tidak perlu mengetiknya. Aktifkan di **Pengaturan > Pencarian penerima** dengan kunci API Google Places milik Anda. Paket gratis Google mengizinkan **1.000 pencarian setiap bulan**, dan secara bawaan Monize berhenti di batas itu, sehingga Anda tetap dalam jatah gratis. Penyedia AI juga bisa menjawab pencarian, dan juga bisa menemukan alamat surel.",
           "links": {
             "setup": "Siapkan Google Places"
           }
@@ -155,27 +156,58 @@
             "deliveriesTour": "Ikuti tur Pengiriman paket"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "Kode singkat untuk penerima dan kategori",
-          "body": "Beri penerima atau kategori sebuah **singkatan**, misalnya **hd** untuk Home Depot. Ketik singkatan itu di kolom Penerima atau Kategori dan entri tersebut muncul paling atas, sehingga **Enter** memilihnya. Di Tambah Cepat, **84.37 hd** berarti $84,37 di Home Depot. Tambahkan singkatan di formulir penerima atau kategori.",
+          "body": "Penerima atau kategori bisa punya **singkatan**, kode pendek yang memilihnya saat Anda mengetik. Klik **Penerima Baru** untuk melihat tempat kode penerima diisi."
+        },
+        "payeeAbbreviations": {
+          "title": "Singkatan penerima",
+          "body": "Ketik kode pendek penerima di sini, hingga sepuluh, dipisahkan dengan koma: misalnya **hd** untuk Home Depot. Ketik salah satunya di kolom Penerima pada transaksi dan penerima itu muncul paling atas, sehingga **Enter** memilihnya. Di Tambah Cepat, **84.37 hd** berarti $84.37 di Home Depot. Coba satu sekarang; tidak ada yang disimpan kecuali Anda menyimpan penerimanya.",
           "links": {
             "guide": "Baca tentang singkatan"
           }
         },
+        "closePayee": {
+          "title": "Tutup formulir untuk melanjutkan",
+          "body": "Tutup formulir penerima dengan **Batal**, atau simpan penerimanya, dan tur akan berlanjut. Jika Monize menanyakan perubahan yang belum disimpan, pilih **Buang** untuk keluar tanpa menyimpan."
+        },
+        "openCategory": {
+          "title": "Kategori juga bisa punya kode",
+          "body": "Klik **Kategori Baru** untuk melihat tempat singkatan kategori diisi."
+        },
+        "categoryAbbreviation": {
+          "title": "Singkatan kategori",
+          "body": "Kategori punya satu kode pendek, misalnya **gr** untuk Belanja Dapur. Ketik kode itu di kolom Kategori pada transaksi dan kategori itu muncul paling atas. Setiap kode hanya menunjuk satu penerima atau satu kategori, tidak pernah keduanya."
+        },
+        "closeCategory": {
+          "title": "Tutup formulir untuk melanjutkan",
+          "body": "Tutup formulir kategori dengan **Batal**, atau simpan kategorinya, dan tur akan berlanjut. Jika Monize menanyakan perubahan yang belum disimpan, pilih **Buang** untuk keluar tanpa menyimpan."
+        },
+        "openTransaction": {
+          "title": "Coba di transaksi",
+          "body": "Tips berikutnya tentang memasukkan transaksi. Klik **Transaksi Baru** untuk membuka formulir. Anda bisa menutupnya tanpa menyimpan."
+        },
         "typedDates": {
           "title": "Ketik tanggal seperti Anda mengucapkannya",
-          "body": "Anda tidak perlu mengetik tanggal dalam format tanggal Anda. Ketik **4 Feb** atau **Feb 4** di kolom tanggal mana pun, dan tanggal itu berubah ke format Anda saat Anda meninggalkan kolom. Tahun yang tidak diketik, atau bulan yang tidak diketik saat Anda hanya mengetik hari, diambil dari tanggal yang sudah ada di kolom, atau dari hari ini jika kolom kosong."
+          "body": "Anda tidak perlu mengetik tanggal dalam format tanggal Anda. Pilih kolom **Tanggal**, ketik **Apr 5**, lalu tekan **Tab**: tanggal berubah ke format Anda saat Anda meninggalkan kolom. **5 apr** juga bisa. Tahun yang tidak diketik diambil dari tanggal yang sudah ada di kolom, atau dari hari ini jika kolom kosong.",
+          "fallbackBody": "Anda tidak perlu mengetik tanggal dalam format tanggal Anda. Ketik **5 apr** atau **Apr 5** di kolom tanggal mana pun, dan tanggal itu berubah ke format Anda saat Anda meninggalkan kolom. Tahun yang tidak diketik, atau bulan yang tidak diketik saat Anda hanya mengetik hari, diambil dari tanggal yang sudah ada di kolom, atau dari hari ini jika kolom kosong."
         },
         "dateKeys": {
           "title": "Satu tombol untuk tanggal yang sering dipakai",
-          "body": "Di kolom tanggal, tekan **T** untuk hari ini, **M** atau **H** untuk hari pertama atau terakhir bulan, dan **Y** atau **R** untuk hari pertama atau terakhir tahun. **+** dan **-** menggeser satu hari, dan **Page Up** dan **Page Down** menggeser satu bulan.",
+          "body": "Pilih kolom **Tanggal** lagi dan tekan **T** untuk hari ini. Lalu coba **M** atau **H** untuk hari pertama atau terakhir bulan, dan **Y** atau **R** untuk hari pertama atau terakhir tahun. **+** dan **-** menggeser satu hari, dan **Page Up** dan **Page Down** menggeser satu bulan.",
+          "fallbackBody": "Di kolom tanggal, tekan **T** untuk hari ini, **M** atau **H** untuk hari pertama atau terakhir bulan, dan **Y** atau **R** untuk hari pertama atau terakhir tahun. **+** dan **-** menggeser satu hari, dan **Page Up** dan **Page Down** menggeser satu bulan.",
           "links": {
             "guide": "Lihat semua pintasan tanggal"
           }
         },
         "fasterEntry": {
           "title": "Isi transaksi dari riwayat Anda",
-          "body": "Di transaksi baru, **tombol jam** di samping kolom Penerima menampilkan transaksi terbaru Anda. Pilih salah satu untuk menyalin penerima, kategori, jumlah, dan tagnya. Saat Anda memilih penerima, kategori yang biasa dipakainya langsung terisi. **Tombol kalkulator** di samping Jumlah menghitung total untuk Anda, misalnya **12.50+8.25**."
+          "body": "**Tombol jam** di samping kolom Penerima menampilkan transaksi terbaru Anda. Pilih salah satu untuk menyalin penerima, kategori, jumlah, dan tagnya. Saat Anda memilih penerima, kategori yang biasa dipakainya langsung terisi. **Tombol kalkulator** di samping Jumlah, tepat di bawahnya, menghitung total untuk Anda: coba **12.50+8.25**.",
+          "fallbackBody": "Di transaksi baru, **tombol jam** di samping kolom Penerima menampilkan transaksi terbaru Anda. Pilih salah satu untuk menyalin penerima, kategori, jumlah, dan tagnya. Saat Anda memilih penerima, kategori yang biasa dipakainya langsung terisi. **Tombol kalkulator** di samping Jumlah menghitung total untuk Anda, misalnya **12.50+8.25**."
+        },
+        "closeTransaction": {
+          "title": "Tutup formulir untuk melanjutkan",
+          "body": "Tutup formulir transaksi dengan **Batal**, atau simpan transaksinya, dan tur akan berlanjut. Jika Monize menanyakan perubahan yang belum disimpan, pilih **Buang** untuk keluar tanpa menyimpan."
         },
         "quickAdd": {
           "title": "Catat transaksi dalam satu baris",
@@ -186,7 +218,7 @@
         },
         "rules": {
           "title": "Biarkan aturan yang memilah",
-          "body": "Sebuah **aturan** mengisi kategori, penerima, deskripsi, atau tag setiap transaksi yang Anda buat atau impor yang cocok dengan kondisinya. Buka **Alat > Aturan** untuk membuatnya, mengujinya pada transaksi yang sudah ada, dan menjalankannya pada transaksi tersebut.",
+          "body": "Ini adalah **Alat > Aturan**. Sebuah **aturan** mengisi kategori, penerima, deskripsi, atau tag setiap transaksi yang Anda buat atau impor yang cocok dengan kondisinya. Pilih **Buat aturan** untuk membuatnya, uji pada transaksi yang sudah ada, lalu jalankan pada transaksi tersebut.",
           "links": {
             "guide": "Baca tentang aturan"
           }

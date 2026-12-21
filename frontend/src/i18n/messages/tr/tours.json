@@ -138,11 +138,12 @@
       "steps": {
         "welcome": {
           "title": "Monize'dan en iyi şekilde yararlanın",
-          "body": "Bu ipuçları, gözden kaçması kolay ama çok zaman kazandıran özellikleri ve kısayolları anlatır. Bir ipucunun devamı varsa, bir bağlantı onun kılavuzunu veya kendi turunu açar. Bir bağlantıya gitmek bu turu bitirir. Turu **Ayarlar > Rehberli Turlar** bölümünden yeniden başlatabilirsiniz."
+          "body": "Bu tur sizi gözden kaçması kolay ama çok zaman kazandıran özelliklere ve kısayollara götürür ve her birini denemenizi sağlar. Yazdığınız hiçbir şey, siz kaydetmedikçe kaydedilmez. Bir ipucunun daha fazla ayrıntısı varsa, bir bağlantı onun kılavuzunu veya kendi turunu açar. Bir bağlantıya gitmek bu turu bitirir; turu **Ayarlar > Rehberli Turlar** bölümünden yeniden başlatabilirsiniz."
         },
         "payeeLookup": {
           "title": "Alacaklı bilgileri sizin için doldurulsun",
-          "body": "**Alacaklı arama**, bir alacaklının web sitesini, adresini ve telefon numarasını bulur, böylece bunları siz yazmazsınız. Kendi Google Places API anahtarınızla **Ayarlar > Alacaklı arama** bölümünden açın. Google'ın ücretsiz katmanı **ayda 1.000 aramaya** izin verir ve Monize varsayılan olarak bu sınırda durur, böylece ücretsiz kotanın içinde kalırsınız. Aramaları bir yapay zeka sağlayıcısı da yanıtlayabilir ve e-posta adresi de bulabilir.",
+          "body": "**Alacaklı arama**, bir alacaklının web sitesini, adresini ve telefon numarasını bulur, böylece bunları siz yazmazsınız. Onu burada açarsınız: Google Places altında **Kur** seçeneğini seçin, kendi Google Places API anahtarınızı girin ve **Alacaklı aramasında Google Places kullan** seçeneğini açın. Google'ın ücretsiz katmanı **ayda 1.000 aramaya** izin verir ve Monize varsayılan olarak bu sınırda durur, böylece ücretsiz kotanın içinde kalırsınız. Aramaları bir yapay zeka sağlayıcısı da yanıtlayabilir ve e-posta adresi de bulabilir.",
+          "fallbackBody": "**Alacaklı arama**, bir alacaklının web sitesini, adresini ve telefon numarasını bulur, böylece bunları siz yazmazsınız. Kendi Google Places API anahtarınızla **Ayarlar > Alacaklı arama** bölümünden açın. Google'ın ücretsiz katmanı **ayda 1.000 aramaya** izin verir ve Monize varsayılan olarak bu sınırda durur, böylece ücretsiz kotanın içinde kalırsınız. Aramaları bir yapay zeka sağlayıcısı da yanıtlayabilir ve e-posta adresi de bulabilir.",
           "links": {
             "setup": "Google Places'i kurun"
           }
@@ -155,27 +156,58 @@
             "deliveriesTour": "Paket teslimatları turunu yapın"
           }
         },
-        "abbreviations": {
+        "openPayee": {
           "title": "Alacaklılar ve kategoriler için kısa kodlar",
-          "body": "Bir alacaklıya veya kategoriye bir **kısaltma** verin, örneğin Home Depot için **hd**. Bunu Alacaklı veya Kategori alanına yazın, o kayıt ilk sırada listelenir ve **Enter** onu seçer. Hızlı Ekle'de **84.37 hd**, Home Depot'ta 84,37 $ demektir. Kısaltmaları alacaklı veya kategori formunda ekleyin.",
+          "body": "Bir alacaklının veya kategorinin bir **kısaltması** olabilir: siz yazarken onu seçen kısa bir kod. Bir alacaklının kodlarının nereye yazıldığını görmek için **Yeni Alacaklı** düğmesine tıklayın."
+        },
+        "payeeAbbreviations": {
+          "title": "Bir alacaklının kısaltmaları",
+          "body": "Alacaklının kısa kodlarını buraya, en fazla on tane ve virgülle ayırarak yazın: örneğin Home Depot için **hd**. Bir işlemin Alacaklı alanına birini yazdığınızda o alacaklı listede ilk sırada çıkar, böylece **Enter** onu seçer. Hızlı Ekle'de **84.37 hd**, Home Depot'ta $84.37 demektir. Şimdi birini deneyin; alacaklıyı kaydetmedikçe hiçbir şey kaydedilmez.",
           "links": {
             "guide": "Kısaltmalar hakkında okuyun"
           }
         },
+        "closePayee": {
+          "title": "Devam etmek için formu kapatın",
+          "body": "Alacaklı formunu **İptal** ile kapatın veya alacaklıyı kaydedin, tur devam eder. Monize kaydedilmemiş değişiklikleri sorarsa, kaydetmeden çıkmak için **Vazgeç** seçeneğini seçin."
+        },
+        "openCategory": {
+          "title": "Kategoriler de kod alır",
+          "body": "Bir kategorinin kısaltmasının nereye yazıldığını görmek için **Yeni Kategori** düğmesine tıklayın."
+        },
+        "categoryAbbreviation": {
+          "title": "Bir kategorinin kısaltması",
+          "body": "Bir kategori tek bir kısa kod alır, örneğin Market için **mk**. Bunu bir işlemin Kategori alanına yazdığınızda o kategori listede ilk sırada çıkar. Her kod ya bir alacaklıyı ya da bir kategoriyi belirtir, asla ikisini birden değil."
+        },
+        "closeCategory": {
+          "title": "Devam etmek için formu kapatın",
+          "body": "Kategori formunu **İptal** ile kapatın veya kategoriyi kaydedin, tur devam eder. Monize kaydedilmemiş değişiklikleri sorarsa, kaydetmeden çıkmak için **Vazgeç** seçeneğini seçin."
+        },
+        "openTransaction": {
+          "title": "Bir işlemde deneyin",
+          "body": "Sonraki ipuçları işlem girmeyle ilgilidir. Formu açmak için **Yeni İşlem** düğmesine tıklayın. Formu kaydetmeden kapatabilirsiniz."
+        },
         "typedDates": {
           "title": "Tarihi söylediğiniz gibi yazın",
-          "body": "Bir tarihi kendi tarih biçiminizde yazmanız gerekmez. Herhangi bir tarih alanına **4 Feb** veya **Feb 4** (ay adı İngilizce) yazın, alandan çıktığınızda tarih sizin biçiminize dönüşür. Eksik yıl, ya da yalnızca gün yazdığınızda eksik ay, alanda zaten olan tarihten alınır. Alan boşsa bugünden alınır."
+          "body": "Bir tarihi kendi tarih biçiminizde yazmanız gerekmez. **Tarih** alanını seçin, **Apr 5** (ay adı İngilizce) yazın ve **Tab** tuşuna basın: alandan çıktığınızda tarih sizin biçiminize dönüşür. **5 apr** de çalışır. Eksik yıl, alanda zaten olan tarihten alınır. Alan boşsa bugünden alınır.",
+          "fallbackBody": "Bir tarihi kendi tarih biçiminizde yazmanız gerekmez. Herhangi bir tarih alanına **5 apr** veya **Apr 5** (ay adı İngilizce) yazın, alandan çıktığınızda tarih sizin biçiminize dönüşür. Eksik yıl, ya da yalnızca gün yazdığınızda eksik ay, alanda zaten olan tarihten alınır. Alan boşsa bugünden alınır."
         },
         "dateKeys": {
           "title": "Sık kullanılan tarihler için tek tuş",
-          "body": "Bir tarih alanında bugün için **T**, ayın ilk veya son günü için **M** veya **H**, yılın ilk veya son günü için **Y** veya **R** tuşuna basın. **+** ve **-** bir gün, **Page Up** ve **Page Down** bir ay ilerletir veya geri alır.",
+          "body": "**Tarih** alanını yeniden seçin ve bugün için **T** tuşuna basın. Ardından ayın ilk veya son günü için **M** veya **H**, yılın ilk veya son günü için **Y** veya **R** tuşlarını deneyin. **+** ve **-** bir gün, **Page Up** ve **Page Down** bir ay ilerletir veya geri alır.",
+          "fallbackBody": "Bir tarih alanında bugün için **T**, ayın ilk veya son günü için **M** veya **H**, yılın ilk veya son günü için **Y** veya **R** tuşuna basın. **+** ve **-** bir gün, **Page Up** ve **Page Down** bir ay ilerletir veya geri alır.",
           "links": {
             "guide": "Tüm tarih kısayollarını görün"
           }
         },
         "fasterEntry": {
           "title": "Bir işlemi geçmişinizden doldurun",
-          "body": "Yeni bir işlemde, Alacaklı alanının yanındaki **saat düğmesi** son işlemlerinizi listeler. Alacaklısını, kategorisini, tutarını ve etiketlerini kopyalamak için birini seçin. Bir alacaklı seçtiğinizde, onun her zamanki kategorisi doldurulur. Tutar alanının yanındaki **hesap makinesi düğmesi** sizin için bir toplam hesaplar, örneğin **12.50+8.25**."
+          "body": "Alacaklı alanının yanındaki **saat düğmesi** son işlemlerinizi listeler. Alacaklısını, kategorisini, tutarını ve etiketlerini kopyalamak için birini seçin. Bir alacaklı seçtiğinizde, onun her zamanki kategorisi doldurulur. Hemen aşağıdaki Tutar alanının yanında bulunan **hesap makinesi düğmesi** sizin için bir toplam hesaplar: **12.50+8.25** deneyin.",
+          "fallbackBody": "Yeni bir işlemde, Alacaklı alanının yanındaki **saat düğmesi** son işlemlerinizi listeler. Alacaklısını, kategorisini, tutarını ve etiketlerini kopyalamak için birini seçin. Bir alacaklı seçtiğinizde, onun her zamanki kategorisi doldurulur. Tutar alanının yanındaki **hesap makinesi düğmesi** sizin için bir toplam hesaplar, örneğin **12.50+8.25**."
+        },
+        "closeTransaction": {
+          "title": "Devam etmek için formu kapatın",
+          "body": "İşlem formunu **İptal** ile kapatın veya işlemi kaydedin, tur devam eder. Monize kaydedilmemiş değişiklikleri sorarsa, kaydetmeden çıkmak için **Vazgeç** seçeneğini seçin."
         },
         "quickAdd": {
           "title": "Bir işlemi tek satırda kaydedin",
@@ -186,7 +218,7 @@
         },
         "rules": {
           "title": "Sıralamayı kurallar yapsın",
-          "body": "Bir **kural**, oluşturduğunuz veya içe aktardığınız ve koşullarına uyan her işlemin kategorisini, alacaklısını, açıklamasını veya etiketlerini doldurur. Bir kural oluşturmak, onu mevcut işlemlerinizde test etmek ve onlara uygulamak için **Araçlar > Kurallar** bölümünü açın.",
+          "body": "Burası **Araçlar > Kurallar**. Bir **kural**, oluşturduğunuz veya içe aktardığınız ve koşullarına uyan her işlemin kategorisini, alacaklısını, açıklamasını veya etiketlerini doldurur. Bir kural oluşturmak, onu mevcut işlemlerinizde test etmek ve bunlara uygulamak için **Kural oluştur** seçeneğini seçin.",
           "links": {
             "guide": "Kurallar hakkında okuyun"
           }

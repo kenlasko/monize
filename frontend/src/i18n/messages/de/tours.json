@@ -138,11 +138,12 @@
       "steps": {
         "welcome": {
           "title": "Mehr aus Monize herausholen",
-          "body": "Diese Tipps zeigen Funktionen und Tastenkürzel, die man leicht übersieht, die aber viel Zeit sparen. Wo ein Tipp mehr zu bieten hat, öffnet ein Link die passende Anleitung oder eine eigene Tour. Ein Link beendet diese Tour. Sie können sie unter **Einstellungen > Geführte Touren** erneut starten."
+          "body": "Diese Tour führt Sie zu Funktionen und Tastenkürzeln, die man leicht übersieht, die aber viel Zeit sparen, und Sie können jede davon ausprobieren. Nichts, was Sie eingeben, wird gespeichert, es sei denn, Sie speichern es selbst. Wo ein Tipp mehr zu bieten hat, öffnet ein Link die zugehörige Anleitung oder eine eigene Tour. Wenn Sie einem Link folgen, endet diese Tour, und Sie können sie unter **Einstellungen > Geführte Touren** erneut starten."
         },
         "payeeLookup": {
           "title": "Angaben zu Zahlungsempfängern automatisch ergänzen",
-          "body": "Die **Zahlungsempfänger-Suche** findet Website, Adresse und Telefonnummer eines Zahlungsempfängers, damit Sie diese nicht eintippen müssen. Schalten Sie sie unter **Einstellungen > Zahlungsempfänger-Suche** mit Ihrem eigenen Google Places API-Schlüssel ein. Die kostenlose Stufe von Google erlaubt **1.000 Abfragen pro Monat**, und Monize stoppt standardmäßig an dieser Grenze. So bleiben Sie im kostenlosen Rahmen. Auch ein KI-Anbieter kann Abfragen beantworten und dabei zusätzlich eine E-Mail-Adresse finden.",
+          "body": "Die **Zahlungsempfänger-Suche** findet Website, Adresse und Telefonnummer eines Zahlungsempfängers, damit Sie diese nicht eintippen müssen. Hier schalten Sie sie ein: Wählen Sie unter Google Places **Einrichten**, geben Sie Ihren eigenen Google Places API-Schlüssel ein und aktivieren Sie **Google Places für die Zahlungsempfänger-Suche verwenden**. Die kostenlose Stufe von Google erlaubt **1.000 Abfragen pro Monat**, und Monize stoppt standardmäßig an dieser Grenze. So bleiben Sie im kostenlosen Rahmen. Auch ein KI-Anbieter kann Abfragen beantworten und dabei zusätzlich eine E-Mail-Adresse finden.",
+          "fallbackBody": "Die **Zahlungsempfänger-Suche** findet Website, Adresse und Telefonnummer eines Zahlungsempfängers, damit Sie diese nicht eintippen müssen. Schalten Sie sie unter **Einstellungen > Zahlungsempfänger-Suche** mit Ihrem eigenen Google Places API-Schlüssel ein. Die kostenlose Stufe von Google erlaubt **1.000 Abfragen pro Monat**, und Monize stoppt standardmäßig an dieser Grenze. So bleiben Sie im kostenlosen Rahmen. Auch ein KI-Anbieter kann Abfragen beantworten und dabei zusätzlich eine E-Mail-Adresse finden.",
           "links": {
             "setup": "Google Places einrichten"
           }
@@ -155,27 +156,58 @@
             "deliveriesTour": "Tour „Paketlieferungen“ starten"
           }
         },
-        "abbreviations": {
-          "title": "Kürzel für Zahlungsempfänger und Kategorien",
-          "body": "Geben Sie einem Zahlungsempfänger oder einer Kategorie ein **Kürzel**, zum Beispiel **hd** für Home Depot. Tippen Sie es in das Feld Zahlungsempfänger oder Kategorie, dann steht dieser Eintrag ganz oben und **Enter** wählt ihn aus. In der Schnellerfassung bedeutet **84.37 hd** 84,37 $ bei Home Depot. Kürzel fügen Sie im Formular des Zahlungsempfängers oder der Kategorie hinzu.",
+        "openPayee": {
+          "title": "Kurzcodes für Zahlungsempfänger und Kategorien",
+          "body": "Ein Zahlungsempfänger oder eine Kategorie kann eine **Abkürzung** haben, einen Kurzcode, der den Eintrag beim Tippen auswählt. Klicken Sie auf **Neuer Zahlungsempfänger**, um zu sehen, wo die Codes eines Zahlungsempfängers eingetragen werden."
+        },
+        "payeeAbbreviations": {
+          "title": "Abkürzungen eines Zahlungsempfängers",
+          "body": "Geben Sie hier die Kurzcodes des Zahlungsempfängers ein, bis zu zehn, durch Kommas getrennt: zum Beispiel **hd** für Home Depot. Tippen Sie einen davon in das Feld Zahlungsempfänger einer Buchung, und dieser Zahlungsempfänger steht ganz oben in der Liste, sodass **Enter** ihn auswählt. In der Schnellerfassung bedeutet **84.37 hd** $84.37 bei Home Depot. Probieren Sie es jetzt aus; nichts wird gespeichert, solange Sie den Zahlungsempfänger nicht speichern.",
           "links": {
             "guide": "Mehr über Kürzel lesen"
           }
         },
+        "closePayee": {
+          "title": "Formular schließen, um fortzufahren",
+          "body": "Schließen Sie das Formular des Zahlungsempfängers mit **Abbrechen** oder speichern Sie den Zahlungsempfänger, dann geht die Tour weiter. Wenn Monize nach ungespeicherten Änderungen fragt, wählen Sie **Verwerfen**, um ohne Speichern zu schließen."
+        },
+        "openCategory": {
+          "title": "Auch Kategorien haben ein Kürzel",
+          "body": "Klicken Sie auf **Neue Kategorie**, um zu sehen, wo das Kürzel einer Kategorie eingetragen wird."
+        },
+        "categoryAbbreviation": {
+          "title": "Das Kürzel einer Kategorie",
+          "body": "Eine Kategorie hat ein einziges Kürzel, zum Beispiel **lm** für Lebensmittel. Tippen Sie es in das Feld Kategorie einer Buchung, und diese Kategorie steht ganz oben in der Liste. Jeder Code steht für einen Zahlungsempfänger oder eine Kategorie, nie für beide."
+        },
+        "closeCategory": {
+          "title": "Formular schließen, um fortzufahren",
+          "body": "Schließen Sie das Formular der Kategorie mit **Abbrechen** oder speichern Sie die Kategorie, dann geht die Tour weiter. Wenn Monize nach ungespeicherten Änderungen fragt, wählen Sie **Verwerfen**, um ohne Speichern zu schließen."
+        },
+        "openTransaction": {
+          "title": "In einer Buchung ausprobieren",
+          "body": "Die nächsten Tipps betreffen die Erfassung von Buchungen. Klicken Sie auf **Neue Buchung**, um das Formular zu öffnen. Sie können es ohne Speichern schließen."
+        },
         "typedDates": {
           "title": "Ein Datum so eingeben, wie Sie es sagen",
-          "body": "Sie müssen ein Datum nicht in Ihrem Datumsformat eingeben. Tippen Sie **4. Feb** oder **4 feb** in ein beliebiges Datumsfeld. Beim Verlassen des Felds wird es in Ihr Format umgewandelt. Ein fehlendes Jahr, oder ein fehlender Monat, wenn Sie nur einen Tag eingeben, wird aus dem Datum im Feld übernommen, oder vom heutigen Tag, wenn das Feld leer ist."
+          "body": "Sie müssen ein Datum nicht in Ihrem Datumsformat eingeben. Wählen Sie das Feld **Datum**, tippen Sie **Apr 5** und drücken Sie **Tab**: Beim Verlassen des Felds wird das Datum in Ihr Format umgewandelt. **5 apr** funktioniert auch. Ein fehlendes Jahr wird aus dem Datum im Feld übernommen, oder vom heutigen Tag, wenn das Feld leer ist.",
+          "fallbackBody": "Sie müssen ein Datum nicht in Ihrem Datumsformat eingeben. Tippen Sie **Apr 5** oder **5 apr** in ein beliebiges Datumsfeld. Beim Verlassen des Felds wird es in Ihr Format umgewandelt. Ein fehlendes Jahr, oder ein fehlender Monat, wenn Sie nur einen Tag eingeben, wird aus dem Datum im Feld übernommen, oder vom heutigen Tag, wenn das Feld leer ist."
         },
         "dateKeys": {
           "title": "Eine Taste für häufige Daten",
-          "body": "Drücken Sie in einem Datumsfeld **T** für heute, **M** oder **H** für den ersten oder letzten Tag des Monats und **Y** oder **R** für den ersten oder letzten Tag des Jahres. **+** und **-** gehen einen Tag weiter oder zurück, **Page Up** und **Page Down** einen Monat.",
+          "body": "Wählen Sie das Feld **Datum** erneut und drücken Sie **T** für heute. Probieren Sie dann **M** oder **H** für den ersten oder letzten Tag des Monats und **Y** oder **R** für den ersten oder letzten Tag des Jahres. **+** und **-** gehen einen Tag weiter oder zurück, **Page Up** und **Page Down** einen Monat.",
+          "fallbackBody": "Drücken Sie in einem Datumsfeld **T** für heute, **M** oder **H** für den ersten oder letzten Tag des Monats und **Y** oder **R** für den ersten oder letzten Tag des Jahres. **+** und **-** gehen einen Tag weiter oder zurück, **Page Up** und **Page Down** einen Monat.",
           "links": {
             "guide": "Alle Datumskürzel ansehen"
           }
         },
         "fasterEntry": {
           "title": "Eine Buchung aus Ihrem Verlauf füllen",
-          "body": "In einer neuen Buchung listet die **Uhr-Schaltfläche** neben dem Feld Zahlungsempfänger Ihre letzten Buchungen auf. Wählen Sie eine aus, um Zahlungsempfänger, Kategorie, Betrag und Tags zu übernehmen. Wenn Sie einen Zahlungsempfänger wählen, wird seine übliche Kategorie eingetragen. Die **Rechner-Schaltfläche** neben dem Betrag rechnet eine Summe für Sie aus, zum Beispiel **12.50+8.25**."
+          "body": "Die **Uhr-Schaltfläche** neben dem Feld Zahlungsempfänger listet Ihre letzten Buchungen auf. Wählen Sie eine aus, um Zahlungsempfänger, Kategorie, Betrag und Tags zu übernehmen. Wenn Sie einen Zahlungsempfänger wählen, wird seine übliche Kategorie eingetragen. Die **Rechner-Schaltfläche** neben dem Betrag, direkt darunter, rechnet eine Summe für Sie aus: Probieren Sie **12.50+8.25**.",
+          "fallbackBody": "In einer neuen Buchung listet die **Uhr-Schaltfläche** neben dem Feld Zahlungsempfänger Ihre letzten Buchungen auf. Wählen Sie eine aus, um Zahlungsempfänger, Kategorie, Betrag und Tags zu übernehmen. Wenn Sie einen Zahlungsempfänger wählen, wird seine übliche Kategorie eingetragen. Die **Rechner-Schaltfläche** neben dem Betrag rechnet eine Summe für Sie aus, zum Beispiel **12.50+8.25**."
+        },
+        "closeTransaction": {
+          "title": "Formular schließen, um fortzufahren",
+          "body": "Schließen Sie das Buchungsformular mit **Abbrechen** oder speichern Sie die Buchung, dann geht die Tour weiter. Wenn Monize nach ungespeicherten Änderungen fragt, wählen Sie **Verwerfen**, um ohne Speichern zu schließen."
         },
         "quickAdd": {
           "title": "Eine Buchung in einer Zeile erfassen",
@@ -186,7 +218,7 @@
         },
         "rules": {
           "title": "Regeln übernehmen das Sortieren",
-          "body": "Eine **Regel** trägt Kategorie, Zahlungsempfänger, Beschreibung oder Tags bei jeder Buchung ein, die Sie anlegen oder importieren und die ihre Bedingungen erfüllt. Öffnen Sie **Tools > Regeln**, um eine Regel zu erstellen, sie an Ihren vorhandenen Buchungen zu testen und auf diese anzuwenden.",
+          "body": "Das ist **Tools > Regeln**. Eine **Regel** füllt Kategorie, Zahlungsempfänger, Beschreibung oder Tags jeder Buchung aus, die Sie erstellen oder importieren und die ihre Bedingungen erfüllt. Wählen Sie **Regel erstellen**, um eine anzulegen, testen Sie sie an Ihren vorhandenen Buchungen und wenden Sie sie darauf an.",
           "links": {
             "guide": "Mehr über Regeln lesen"
           }
