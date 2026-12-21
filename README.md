@@ -33,15 +33,16 @@ A comprehensive personal finance management application built with NestJS and Ne
 
 </div>
 
-### Three looks: Standard, Folio and Pebble
+### Four looks: Standard, Folio, Pebble and MS Money
 
 Pick a UI style in **Settings -> Preferences** and the whole app changes shape, not just colour: the dashboard, the register and the forms are laid out anew, each style with its own palettes.
 
 <table>
 <tr>
-<td width="33%" align="center"><a href="docs/images/readme/dashboard.png"><img src="docs/images/readme/dashboard.png" alt="Dashboard in the Standard UI style"/></a><br/><sub><b>Standard</b>: the familiar Monize look</sub></td>
-<td width="33%" align="center"><a href="website/docs/images/ui-style-folio.png"><img src="website/docs/images/ui-style-folio.png" alt="Dashboard in the Folio UI style, set out like a financial statement"/></a><br/><sub><b>Folio</b>: a ledger book, with serif figures and ruled tables</sub></td>
-<td width="33%" align="center"><a href="website/docs/images/ui-style-pebble.png"><img src="website/docs/images/ui-style-pebble.png" alt="Dashboard in the Pebble UI style, built from blocks of colour"/></a><br/><sub><b>Pebble</b>: bold type, colour blocks and pill-shaped controls</sub></td>
+<td width="25%" align="center"><a href="docs/images/readme/dashboard.png"><img src="docs/images/readme/dashboard.png" alt="Dashboard in the Standard UI style"/></a><br/><sub><b>Standard</b>: the familiar Monize look</sub></td>
+<td width="25%" align="center"><a href="website/docs/images/ui-style-folio.png"><img src="website/docs/images/ui-style-folio.png" alt="Dashboard in the Folio UI style, set out like a financial statement"/></a><br/><sub><b>Folio</b>: a ledger book, with serif figures and ruled tables</sub></td>
+<td width="25%" align="center"><a href="website/docs/images/ui-style-pebble.png"><img src="website/docs/images/ui-style-pebble.png" alt="Dashboard in the Pebble UI style, built from blocks of colour"/></a><br/><sub><b>Pebble</b>: bold type, colour blocks and pill-shaped controls</sub></td>
+<td width="25%" align="center"><a href="website/docs/images/ui-style-money.png"><img src="website/docs/images/ui-style-money.png" alt="Dashboard in the MS Money UI style, in its light MS Money palette, with the Common tasks pane"/></a><br/><sub><b>MS Money</b> (light): tabbed navigation and a Common tasks pane, like Microsoft Money</sub></td>
 </tr>
 </table>
 
