@@ -95,6 +95,8 @@ interface TradeAccountRulesFieldsProps {
   /** The codes to offer, the base currency first (`tradeCurrencyChoices`). */
   currencies: readonly string[];
   baseCurrency: string;
+  /** Forwarder addresses already seen on stored emails, suggested in each rule's "Forwarded by" box. */
+  forwarders?: readonly string[];
   onChange: ParserFormChange;
 }
 
@@ -110,7 +112,7 @@ interface TradeAccountRulesFieldsProps {
  * email to the mailbox (an optional address), and may choose "Ignore this email"
  * instead of an account: the second person's copy of a trade is then dropped.
  */
-export function TradeAccountRulesFields({ form, accounts, currencies, baseCurrency, onChange }: TradeAccountRulesFieldsProps) {
+export function TradeAccountRulesFields({ form, accounts, currencies, baseCurrency, forwarders = [], onChange }: TradeAccountRulesFieldsProps) {
   const t = useTranslations('emailReceipts.editor.trade');
   const rules = form.tradeAccountRules;
   const atMax = rules.length >= RECEIPT_PARSER_LIMITS.maxTradeAccountRules;
@@ -208,6 +210,7 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
                   type="email"
                   inputMode="email"
                   autoComplete="off"
+                  list={forwarders.length > 0 ? 'parser-trade-forwarders' : undefined}
                   aria-label={t(rule.ignore ? 'ruleForwardedByRequiredLabel' : 'ruleForwardedByLabel', { rule: number })}
                   placeholder={t(rule.ignore ? 'ruleForwardedByRequiredPlaceholder' : 'ruleForwardedByPlaceholder')}
                   value={rule.forwardedBy}
@@ -227,6 +230,13 @@ export function TradeAccountRulesFields({ form, accounts, currencies, baseCurren
             );
           })}
         </ol>
+      )}
+      {forwarders.length > 0 && (
+        <datalist id="parser-trade-forwarders">
+          {forwarders.map((address) => (
+            <option key={address} value={address} />
+          ))}
+        </datalist>
       )}
 
       {rules.length > 0 && form.tradeAccount.trim() === '' && (

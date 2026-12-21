@@ -17,7 +17,15 @@ const ACCOUNTS: ReceiptParserAccountOption[] = [
   { value: 'acc-1', label: 'Dan RRSP', currencyCode: 'CAD', tradable: true },
 ];
 
-function Harness({ initial, onState }: { initial: ParserFormState; onState: (form: ParserFormState) => void }) {
+function Harness({
+  initial,
+  onState,
+  forwarders,
+}: {
+  initial: ParserFormState;
+  onState: (form: ParserFormState) => void;
+  forwarders?: string[];
+}) {
   const [form, setForm] = useState(initial);
   return (
     <TradeAccountRulesFields
@@ -25,6 +33,7 @@ function Harness({ initial, onState }: { initial: ParserFormState; onState: (for
       accounts={ACCOUNTS}
       currencies={['CAD']}
       baseCurrency="CAD"
+      forwarders={forwarders}
       onChange={(changes) =>
         setForm((current) => {
           const next = { ...current, ...(typeof changes === 'function' ? changes(current) : changes) };
@@ -57,6 +66,25 @@ describe('the account picker of a rule', () => {
 });
 
 describe('TradeAccountRulesFields', () => {
+  it('suggests the forwarder addresses already seen in stored emails', () => {
+    const { container } = render(
+      <Harness initial={withRule()} onState={() => {}} forwarders={['dan@example.com', 'sandi@example.com']} />,
+    );
+    const box = screen.getByLabelText('Forwarded by, rule 1 (optional)');
+    const list = container.querySelector(`datalist#${box.getAttribute('list')}`);
+    expect(list).not.toBeNull();
+    expect([...list!.querySelectorAll('option')].map((o) => o.getAttribute('value'))).toEqual([
+      'dan@example.com',
+      'sandi@example.com',
+    ]);
+  });
+
+  it('offers no suggestions when no stored email has a forwarder', () => {
+    const { container } = render(<Harness initial={withRule()} onState={() => {}} />);
+    expect(screen.getByLabelText('Forwarded by, rule 1 (optional)')).not.toHaveAttribute('list');
+    expect(container.querySelector('datalist')).toBeNull();
+  });
+
   it('has an optional Forwarded by email box on each rule, kept in the form as typed', () => {
     const states: ParserFormState[] = [];
     render(<Harness initial={withRule()} onState={(f) => states.push(f)} />);

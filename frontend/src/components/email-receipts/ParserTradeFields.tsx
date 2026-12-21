@@ -21,6 +21,8 @@ interface ParserTradeFieldsProps {
   accounts: readonly ReceiptParserAccountOption[];
   /** The user's active currency codes. */
   currencyCodes: readonly string[];
+  /** Forwarder addresses already seen on stored emails, offered as suggestions in a rule's "Forwarded by" box. */
+  forwarders?: readonly string[];
   onChange: ParserFormChange;
 }
 
@@ -50,7 +52,7 @@ const GUARD_IDS: Record<(typeof GUARD_FIELDS)[number], string> = {
  * the email becomes one investment transaction, not a purchase matched to a bank
  * transaction.
  */
-export function ParserTradeFields({ form, accounts, currencyCodes, onChange }: ParserTradeFieldsProps) {
+export function ParserTradeFields({ form, accounts, currencyCodes, forwarders = [], onChange }: ParserTradeFieldsProps) {
   const t = useTranslations('emailReceipts.editor.trade');
   const baseCurrency = preferredCurrency(usePreferencesStore((state) => state.preferences?.defaultCurrency));
   // A code a rule or a marker already holds stays offered, even when it is not an active currency.
@@ -123,6 +125,7 @@ export function ParserTradeFields({ form, accounts, currencyCodes, onChange }: P
         accounts={accounts}
         currencies={currencies}
         baseCurrency={baseCurrency}
+        forwarders={forwarders}
         onChange={onChange}
       />
       <TradeCurrencyMarkersFields form={form} currencies={currencies} baseCurrency={baseCurrency} onChange={onChange} />

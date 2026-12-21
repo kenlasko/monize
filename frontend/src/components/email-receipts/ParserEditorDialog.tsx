@@ -254,6 +254,10 @@ function ParserEditorForm({
       ? [loadedEmail, ...newest]
       : newest;
   const chosenReceipt = receipts?.find((receipt) => receipt.id === receiptId);
+  // The forwarder addresses already seen on stored emails, offered in a trade rule's "Forwarded by" box.
+  const seenForwarders = [
+    ...new Set((receipts ?? []).flatMap((receipt) => (receipt.autoForwardedBy ? [receipt.autoForwardedBy] : []))),
+  ].sort();
   // The field being edited, as the preview's marks name it; null while the focus is on an input that reads nothing.
   const [focusField, setFocusField] = useState<string | null>(null);
   // Below lg the email stacks above the form; it can be folded away to give the form the screen.
@@ -593,6 +597,7 @@ function ParserEditorForm({
           form={form}
           accounts={lookups.accounts}
           currencyCodes={lookups.currencyCodes}
+          forwarders={seenForwarders}
           onChange={change}
         />
       ) : mode === 'form' ? (
