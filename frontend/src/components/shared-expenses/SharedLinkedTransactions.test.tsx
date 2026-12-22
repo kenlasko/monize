@@ -301,6 +301,20 @@ describe("SharedLinkedTransactions", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["beside the payee", "Bistro"],
+    ["in place of a missing payee", null],
+  ])("makes an address in the description a link %s", async (_where, payeeName) => {
+    const row = sharedLinkTransactionFixture({
+      payeeName,
+      description: "Receipt https://example.com/r/1",
+    });
+    await show(linked({ items: [{ id: "link", ...row }] }));
+    expect(
+      screen.getByRole("link", { name: "https://example.com/r/1" }),
+    ).toHaveAttribute("href", "https://example.com/r/1");
+  });
+
   it("closes the unlink confirmation on Back while the page re-renders", async () => {
     vi.mocked(sharedExpensesApi.entryLinks).mockResolvedValue(
       linked({ items: [{ id: "link", ...sharedLinkTransactionFixture() }] }),

@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
+import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { withCurrencyCode } from "@/lib/format";
@@ -50,7 +51,11 @@ export function SharedLinkTransactionFacts({
     <div className="min-w-0 flex-1 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="min-w-0 break-words font-medium text-gray-900 dark:text-gray-100">
-          {name}
+          {!row.payeeName && row.description ? (
+            <LinkifiedText text={row.description} />
+          ) : (
+            name
+          )}
         </span>
         <span className="ml-auto tabular-nums whitespace-nowrap font-semibold">
           {amountText(row.amount, row.currencyCode)}
@@ -71,7 +76,7 @@ export function SharedLinkTransactionFacts({
       </div>
       {row.payeeName && row.description && (
         <p className="break-words text-gray-500 dark:text-gray-400">
-          {row.description}
+          <LinkifiedText text={row.description} />
         </p>
       )}
       {row.status === TransactionStatus.VOID && (
