@@ -25,6 +25,7 @@ const SCOPES: Record<string, Record<string, readonly string[]>> = {
     integration_id: ["user_id"],
   },
   shared_ledger_links: { posting_id: ["user_id"] },
+  shared_transaction_links: { entry_id: ["group_id"] },
   transactions: { shared_expense_posting_id: ["user_id"] },
 };
 

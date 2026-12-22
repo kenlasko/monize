@@ -437,6 +437,8 @@ export interface BackupData {
    */
   deliveries?: Record<string, unknown>[];
   delivery_events?: Record<string, unknown>[];
+  /** Absent from a backup taken before shared entries could be linked. */
+  shared_transaction_links?: Record<string, unknown>[];
   /**
    * Absent from a backup taken before an account could keep its statements;
    * such a backup restores with none.

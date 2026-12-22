@@ -42,5 +42,18 @@
   "financePaymentSum": "Teile deinen gesamten Beitrag in der Ausgabenwährung auf die ausgewählten Bankzahlungen auf. Jede Zahlung muss positiv sein; jede Kontobewegung darf einmal verwendet werden.",
   "ownershipConsent": "Das ausgewählte Mitglied muss der Eigentumsübernahme zuerst zustimmen. Aktualisiere die Gruppe, um die Antwort zu prüfen.",
   "financeSplit": "Wähle positive Teilbeträge aus den Kategorieaufteilungen. Ihre Summe muss dem gemeinsamen Bankbetrag entsprechen; Überweisungs- und Investmentaufteilungen sind ausgeschlossen.",
-  "financeDeferred": "Neue Verknüpfungen mit persönlichen Finanzen sind in dieser Version nicht verfügbar. Erfasse Ausgaben weiter in der Gruppe; bestehende persönliche Buchungen können weiterhin angezeigt oder getrennt werden."
+  "financeDeferred": "Neue Verknüpfungen mit persönlichen Finanzen sind in dieser Version nicht verfügbar. Erfasse Ausgaben weiter in der Gruppe; bestehende persönliche Buchungen können weiterhin angezeigt oder getrennt werden.",
+  "linkTransaction": "Diese Transaktion gehört nicht dir oder wurde gelöscht. Wähle eine Transaktion aus deinen eigenen Konten.",
+  "linkTransfer": "Eine Umbuchung zwischen Konten kann nicht mit einem Gruppeneintrag verknüpft werden. Wähle die eigentliche Zahlung oder Einzahlung.",
+  "linkVoid": "Eine stornierte Transaktion kann nicht mit einem Gruppeneintrag verknüpft werden. Ändere zuerst ihren Status oder wähle eine andere Transaktion.",
+  "linkInvestment": "Eine Anlagetransaktion kann nicht mit einem Gruppeneintrag verknüpft werden. Wähle eine normale Zahlung oder Einzahlung.",
+  "linkSplitLine": "Eine einzelne Zeile einer Aufteilung kann nicht mit einem Gruppeneintrag verknüpft werden. Verknüpfe stattdessen die gesamte aufgeteilte Transaktion.",
+  "linkZero": "Eine Transaktion über null kann nicht verknüpft werden, weil sie weder Zahlung noch Einzahlung ist. Wähle eine andere Transaktion.",
+  "linkBooked": "Diese Transaktion gehört noch zu einer älteren Buchung unter Gemeinsame Ausgaben. Löse zuerst diese Buchung.",
+  "linkTaken": "Diese Transaktion ist bereits mit „{{ title }}“ verknüpft. Löse dort zuerst die Verknüpfung.",
+  "linkTakenHidden": "Diese Transaktion ist bereits mit einem Gruppeneintrag verknüpft, den du nicht mehr öffnen kannst. Löse die Verknüpfung zuerst bei der Transaktion.",
+  "linkReversed": "Dieser Eintrag wurde storniert, daher kann nichts mit ihm verknüpft werden. Wähle einen aktiven Eintrag.",
+  "linkNoMoney": "Du hast bei diesem Eintrag weder Geld gezahlt noch erhalten, daher kann keine deiner Transaktionen mit ihm verknüpft werden. Wähle einen Eintrag, bei dem du Geld gezahlt oder erhalten hast.",
+  "linkNeedsPayment": "Bei diesem Eintrag hast du Geld gezahlt, die Transaktion ist aber ein Geldeingang. Wähle eine Zahlung.",
+  "linkNeedsDeposit": "Bei diesem Eintrag hast du Geld erhalten, die Transaktion ist aber eine Zahlung. Wähle eine Einzahlung."
 }

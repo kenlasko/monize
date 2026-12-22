@@ -42,5 +42,18 @@
   "financePaymentSum": "Répartissez toute votre contribution entre les paiements bancaires sélectionnés dans la devise de la dépense. Chaque paiement doit être positif et chaque mouvement bancaire ne peut être utilisé qu’une fois.",
   "ownershipConsent": "Le membre sélectionné doit d’abord accepter ce transfert de propriété. Actualisez le groupe pour vérifier sa réponse.",
   "financeSplit": "Choisissez des montants positifs parmi les lignes par catégorie. Leur somme doit égaler le montant bancaire partagé ; les lignes de virement et d’investissement sont exclues.",
-  "financeDeferred": "Les nouvelles connexions aux finances personnelles ne sont pas disponibles dans cette version. Continuez à saisir les dépenses dans le groupe ; les écritures personnelles existantes restent consultables et peuvent être dissociées."
+  "financeDeferred": "Les nouvelles connexions aux finances personnelles ne sont pas disponibles dans cette version. Continuez à saisir les dépenses dans le groupe ; les écritures personnelles existantes restent consultables et peuvent être dissociées.",
+  "linkTransaction": "Cette opération n’est pas à vous ou a été supprimée. Choisissez une opération de vos propres comptes.",
+  "linkTransfer": "Un virement entre comptes ne peut pas être lié à une écriture partagée. Choisissez le paiement ou l’encaissement lui-même.",
+  "linkVoid": "Une opération annulée ne peut pas être liée à une écriture partagée. Modifiez d’abord son statut ou choisissez une autre opération.",
+  "linkInvestment": "Une opération d’investissement ne peut pas être liée à une écriture partagée. Choisissez un paiement ou un encaissement ordinaire.",
+  "linkSplitLine": "Une seule ligne d’une ventilation ne peut pas être liée à une écriture partagée. Liez plutôt l’opération ventilée entière.",
+  "linkZero": "Une opération de zéro ne peut pas être liée, car elle n’est ni un paiement ni un encaissement. Choisissez une autre opération.",
+  "linkBooked": "Cette opération appartient encore à une ancienne comptabilisation de Dépenses partagées. Dissociez d’abord cette comptabilisation.",
+  "linkTaken": "Cette opération est déjà liée à « {{ title }} ». Dissociez-la d’abord à cet endroit.",
+  "linkTakenHidden": "Cette opération est déjà liée à une écriture partagée que vous ne pouvez plus ouvrir. Dissociez-la d’abord depuis l’opération.",
+  "linkReversed": "Cette écriture a été annulée, rien ne peut donc y être lié. Choisissez une écriture active.",
+  "linkNoMoney": "Vous n’avez ni payé ni reçu d’argent dans cette écriture ; aucune de vos opérations ne peut donc y être liée. Choisissez une écriture où vous avez payé ou reçu de l’argent.",
+  "linkNeedsPayment": "Vous avez payé dans cette écriture, mais l’opération est de l’argent reçu. Choisissez un paiement.",
+  "linkNeedsDeposit": "Vous avez reçu de l’argent dans cette écriture, mais l’opération est un paiement. Choisissez un encaissement."
 }

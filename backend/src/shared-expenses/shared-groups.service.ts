@@ -30,6 +30,7 @@ import {
   publicSharedEntry,
   readSharedJournal,
 } from "./shared-journal";
+import { readLinkedCounts } from "./shared-transaction-links";
 
 @Injectable()
 export class SharedGroupsService {
@@ -131,6 +132,12 @@ export class SharedGroupsService {
               entry.fromParticipantId === filters.participantId ||
               entry.toParticipantId === filters.participantId),
         );
+        const page = filtered.slice(offset, offset + 100);
+        const linked = await readLinkedCounts(
+          manager,
+          userId,
+          page.map((entry) => entry.id),
+        );
         return {
           ...group,
           participants,
@@ -143,16 +150,16 @@ export class SharedGroupsService {
               date: entry.date,
               currencyCode: entry.currencyCode,
             })),
-          entries: filtered
-            .slice(offset, offset + 100)
-            .map((entry) =>
-              publicSharedEntry(
-                entry,
-                userId,
-                group.role === "OWNER",
-                group.myParticipantId,
-              ),
+          // The reader's own count, beside the public shape and never in it.
+          entries: page.map((entry) => ({
+            ...publicSharedEntry(
+              entry,
+              userId,
+              group.role === "OWNER",
+              group.myParticipantId,
             ),
+            linkedTransactionCount: linked.get(entry.id) ?? 0,
+          })),
           entryCount: filtered.length,
           nextOffset: offset + 100 < filtered.length ? offset + 100 : null,
           activity,

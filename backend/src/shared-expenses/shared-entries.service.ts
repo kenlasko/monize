@@ -18,6 +18,7 @@ import { sharedError } from "./shared-errors";
 import { publicSharedEntry, readSharedJournal } from "./shared-journal";
 import { planSharedEntry, sharedFinancialShape } from "./shared-entry-plan";
 import { writeSharedEntry } from "./shared-entry-write";
+import { readLinkedCounts } from "./shared-transaction-links";
 import { todayYMD } from "../common/date-utils";
 import { currencyPlaces } from "./shared-db";
 
@@ -37,12 +38,16 @@ export class SharedEntriesService {
           (e) => e.id === entryId,
         );
         if (!entry) sharedError("notFound");
-        return publicSharedEntry(
-          entry,
-          userId,
-          group.role === "OWNER",
-          group.myParticipantId,
-        );
+        const linked = await readLinkedCounts(manager, userId, [entryId]);
+        return {
+          ...publicSharedEntry(
+            entry,
+            userId,
+            group.role === "OWNER",
+            group.myParticipantId,
+          ),
+          linkedTransactionCount: linked.get(entryId) ?? 0,
+        };
       },
       "REPEATABLE READ",
     );

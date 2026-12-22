@@ -1,4 +1,5 @@
 import {
+  originalCashFlow,
   personalEffect,
   personalFingerprint,
   sharedBankBreakdown,
@@ -125,6 +126,30 @@ describe("Private shared-expense projection (SE-003/004/006)", () => {
     expect(
       personalEffect({ ...entry(), state: "REVERSED" }, "me"),
     ).toMatchObject({ cash: "0.0000", personal: "0.0000", position: "0.0000" });
+  });
+  it("says which way the participant's own money moved, for a draft with no rate too", () => {
+    const flow = (
+      type: SharedJournalEntry["type"],
+      patch: Partial<SharedJournalEntry> = {},
+      participant = "me",
+    ) => originalCashFlow({ ...entry(type), ...patch }, participant);
+    expect(flow("EXPENSE")).toBe("-300.0000");
+    expect(flow("REFUND")).toBe("300.0000");
+    expect(flow("INCOME")).toBe("300.0000");
+    // Only a share, never a contribution: no money of theirs moved.
+    expect(flow("EXPENSE", {}, "anna")).toBe("0.0000");
+    const repayment = {
+      fromParticipantId: "anna",
+      toParticipantId: "me",
+      originalAmount: "100.0000",
+      allocations: [],
+    };
+    expect(flow("REPAYMENT", repayment)).toBe("100.0000");
+    expect(flow("REPAYMENT", repayment, "anna")).toBe("-100.0000");
+    expect(flow("REPAYMENT", repayment, "ben")).toBe("0.0000");
+    const draft = { state: "DRAFT", groupAmount: null } as const;
+    expect(personalEffect({ ...entry(), ...draft }, "me")).toBeNull();
+    expect(flow("EXPENSE", draft)).toBe("-300.0000");
   });
   it("preserves the imported 350 row and separates the private 50", () => {
     expect(sharedBankBreakdown("-350", "-300", "-300")).toMatchObject({

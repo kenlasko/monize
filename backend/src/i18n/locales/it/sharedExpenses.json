@@ -42,5 +42,18 @@
   "financePaymentSum": "Assegna tutto il contributo ai pagamenti scelti nella valuta della spesa. Ogni pagamento deve essere positivo e ogni movimento può essere usato una sola volta.",
   "ownershipConsent": "Il membro selezionato deve prima accettare la proprietà. Aggiorna il gruppo per verificare la risposta.",
   "financeSplit": "Scegli importi positivi dalle righe per categoria. La somma deve corrispondere all’importo bancario condiviso; sono escluse le righe di trasferimento e investimento.",
-  "financeDeferred": "I nuovi collegamenti alle finanze personali non sono disponibili in questa versione. Continua a registrare le spese nel gruppo; le registrazioni personali esistenti possono ancora essere consultate o scollegate."
+  "financeDeferred": "I nuovi collegamenti alle finanze personali non sono disponibili in questa versione. Continua a registrare le spese nel gruppo; le registrazioni personali esistenti possono ancora essere consultate o scollegate.",
+  "linkTransaction": "Questa transazione non è tua o è stata eliminata. Scegli una transazione dai tuoi conti.",
+  "linkTransfer": "Un trasferimento tra conti non può essere collegato a una voce condivisa. Scegli il pagamento o l’accredito vero e proprio.",
+  "linkVoid": "Una transazione annullata non può essere collegata a una voce condivisa. Cambia prima il suo stato o scegli un’altra transazione.",
+  "linkInvestment": "Una transazione di investimento non può essere collegata a una voce condivisa. Scegli un normale pagamento o accredito.",
+  "linkSplitLine": "Una singola riga di una suddivisione non può essere collegata a una voce condivisa. Collega l’intera transazione suddivisa.",
+  "linkZero": "Una transazione pari a zero non può essere collegata, perché non è né un pagamento né un accredito. Scegli un’altra transazione.",
+  "linkBooked": "Questa transazione appartiene ancora a una registrazione precedente di Spese condivise. Scollega prima quella registrazione.",
+  "linkTaken": "Questa transazione è già collegata a «{{ title }}». Scollegala prima da lì.",
+  "linkTakenHidden": "Questa transazione è già collegata a una voce condivisa che non puoi più aprire. Scollegala prima dalla transazione.",
+  "linkReversed": "Questa voce è stata stornata, quindi non le si può collegare nulla. Scegli una voce attiva.",
+  "linkNoMoney": "In questa voce non hai né pagato né ricevuto denaro, quindi nessuna delle tue transazioni può esserle collegata. Scegli una voce in cui hai pagato o ricevuto denaro.",
+  "linkNeedsPayment": "In questa voce hai pagato, ma la transazione è denaro ricevuto. Scegli un pagamento.",
+  "linkNeedsDeposit": "In questa voce hai ricevuto denaro, ma la transazione è un pagamento. Scegli un accredito."
 }

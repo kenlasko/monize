@@ -42,5 +42,18 @@
   "financePaymentSum": "Phân bổ toàn bộ khoản đóng góp của bạn cho các khoản thanh toán ngân hàng đã chọn bằng loại tiền chi phí. Mỗi khoản thanh toán phải dương và mỗi chuyển động ngân hàng có thể được sử dụng một lần.",
   "ownershipConsent": "Thành viên được chọn phải chấp nhận yêu cầu sở hữu này trước tiên. Làm mới nhóm để kiểm tra phản hồi của họ.",
   "financeSplit": "Chọn số tiền lớn hơn 0 từ các dòng danh mục của giao dịch. Tổng phải bằng phần dùng cho chi phí chung trong giao dịch ngân hàng. Không thể dùng dòng chuyển khoản hoặc đầu tư.",
-  "financeDeferred": "Phiên bản này chưa hỗ trợ tạo kết nối mới với tài chính cá nhân. Bạn vẫn có thể ghi chi tiêu trong nhóm; các bản ghi cá nhân hiện có vẫn có thể được xem hoặc hủy liên kết."
+  "financeDeferred": "Phiên bản này chưa hỗ trợ tạo kết nối mới với tài chính cá nhân. Bạn vẫn có thể ghi chi tiêu trong nhóm; các bản ghi cá nhân hiện có vẫn có thể được xem hoặc hủy liên kết.",
+  "linkTransaction": "Giao dịch này không phải của bạn hoặc đã bị xóa. Hãy chọn một giao dịch từ tài khoản của chính bạn.",
+  "linkTransfer": "Không thể liên kết giao dịch chuyển khoản giữa các tài khoản với mục chung. Hãy chọn chính khoản chi hoặc khoản thu đó.",
+  "linkVoid": "Không thể liên kết giao dịch đã hủy hiệu lực với mục chung. Hãy đổi trạng thái trước hoặc chọn giao dịch khác.",
+  "linkInvestment": "Không thể liên kết giao dịch đầu tư với mục chung. Hãy chọn một khoản chi hoặc khoản thu thông thường.",
+  "linkSplitLine": "Không thể liên kết riêng một dòng của giao dịch chia nhỏ với mục chung. Hãy liên kết toàn bộ giao dịch chia nhỏ.",
+  "linkZero": "Không thể liên kết giao dịch bằng 0 vì đó không phải khoản chi cũng không phải khoản thu. Hãy chọn giao dịch khác.",
+  "linkBooked": "Giao dịch này vẫn thuộc một bút toán cũ trong Chi phí chung. Hãy hủy liên kết bút toán đó trước.",
+  "linkTaken": "Giao dịch này đã được liên kết với \"{{ title }}\". Hãy hủy liên kết ở đó trước.",
+  "linkTakenHidden": "Giao dịch này đã được liên kết với một mục chung mà bạn không còn mở được. Hãy hủy liên kết từ giao dịch trước.",
+  "linkReversed": "Mục này đã bị đảo ngược nên không thể liên kết gì với nó. Hãy chọn một mục đang hoạt động.",
+  "linkNoMoney": "Bạn không trả hay nhận tiền trong mục này nên không thể liên kết giao dịch nào của bạn với nó. Hãy chọn một mục mà bạn đã trả hoặc nhận tiền.",
+  "linkNeedsPayment": "Bạn đã trả tiền trong mục này, nhưng giao dịch lại là tiền nhận được. Hãy chọn một khoản chi.",
+  "linkNeedsDeposit": "Bạn đã nhận tiền trong mục này, nhưng giao dịch lại là khoản chi. Hãy chọn một khoản thu."
 }

@@ -31,8 +31,8 @@
 
 | ID | Task | Depends on | Deploy class | Issue | Status |
 |----|------|-----------|--------------|-------|--------|
-| P0 | This plan, merged to `main` | -- | none | -- | [ ] |
-| L1 | Link storage, API, projections and backup | P0 | inert | #3214 | [ ] |
+| P0 | This plan, merged to `main` | -- | none | -- | [x] |
+| L1 | Link storage, API, projections and backup | P0 | inert | #3214 | [x] |
 | L2 | Transaction and entry write paths: create with a link, replace, joint move | L1 | neutral | #3215 | [ ] |
 | L3 | Shared Expenses screens | L2 | visible | #3216 | [ ] |
 | L4 | Transactions screens | L3 | visible | #3217 | [ ] |
@@ -53,13 +53,13 @@ Files:
 
 Work:
 
-- [ ] The table, its policy and `ENABLE ROW LEVEL SECURITY` in one migration (design 4). Every statement is a no-op on a second run.
-- [ ] A cash-direction helper beside `personalEffect` that reads original amounts, so it answers for a draft too. `personalEffect` itself does not change.
-- [ ] One eligibility function and its SQL twin for the candidate queries. The transaction half extends `linkableTransactionSql` instead of restating it. A spec holds the two to the same answer over one set of fixtures.
-- [ ] The six routes of design 6. Candidates are filtered, ordered and paged in SQL. Each refusal is a translated message that names the rule and the next step.
-- [ ] `sharedLink` on register rows and the transaction detail, one query per page; `linkedTransactionCount` on entry lists and the entry detail. Both filter on the reader in the query, not only through RLS.
-- [ ] Export, restore, wipe, demo reset and support-backup exclusion. On restore the table comes after `transactions` and `shared_entries`.
-- [ ] SE-013, SE-014 and SE-015 in `docs/system-invariants.md`, each naming its mechanism and test.
+- [x] The table, its policy and `ENABLE ROW LEVEL SECURITY` in one migration (design 4). Every statement is a no-op on a second run.
+- [x] A cash-direction helper beside `personalEffect` that reads original amounts, so it answers for a draft too. `personalEffect` itself does not change.
+- [x] One eligibility function and its SQL twin for the candidate queries. The transaction half extends `linkableTransactionSql` instead of restating it. A spec holds the two to the same answer over one set of fixtures.
+- [x] The six routes of design 6. Candidates are filtered, ordered and paged in SQL. Each refusal is a translated message that names the rule and the next step.
+- [x] `sharedLink` on register rows and the transaction detail, one query per page; `linkedTransactionCount` on entry lists and the entry detail. Both filter on the reader in the query, not only through RLS.
+- [x] Export, restore, wipe, demo reset and support-backup exclusion. On restore the table comes after `transactions` and `shared_entries`.
+- [x] SE-013, SE-014 and SE-015 in `docs/system-invariants.md`, each naming its mechanism and test.
 
 Acceptance:
 

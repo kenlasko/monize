@@ -76,6 +76,32 @@ const messages = {
     "The {from}/{to} rate for {date} is unavailable. Enter the agreed bank exchange rate under Advanced, or retry the preview to fetch it.",
   financeConnected:
     "Only your own claimed participant can be included in your finances.",
+  linkTransaction:
+    "This transaction is not one of your own, or it was deleted. Choose a transaction from your own accounts.",
+  linkTransfer:
+    "A transfer between accounts cannot be linked to a shared entry. Choose the payment or deposit itself.",
+  linkVoid:
+    "A void transaction cannot be linked to a shared entry. Change its status first, or choose another transaction.",
+  linkInvestment:
+    "An investment transaction cannot be linked to a shared entry. Choose an ordinary payment or deposit.",
+  linkSplitLine:
+    "One line of a split cannot be linked to a shared entry. Link the whole split transaction instead.",
+  linkZero:
+    "A transaction of zero cannot be linked, because it is neither a payment nor a deposit. Choose another transaction.",
+  linkBooked:
+    "This transaction still belongs to an older Shared expenses booking. Unlink that booking first.",
+  linkTaken:
+    'This transaction is already linked to "{title}". Unlink it there first.',
+  linkTakenHidden:
+    "This transaction is already linked to a shared entry you can no longer open. Unlink it from the transaction first.",
+  linkReversed:
+    "This entry was reversed, so nothing can be linked to it. Choose an active entry.",
+  linkNoMoney:
+    "You neither paid nor received money in this entry, so none of your transactions can be linked to it. Choose an entry you paid or received money in.",
+  linkNeedsPayment:
+    "You paid money in this entry, but the transaction is money received. Choose a payment.",
+  linkNeedsDeposit:
+    "You received money in this entry, but the transaction is a payment. Choose a deposit.",
 } as const;
 export type SharedError = keyof typeof messages;
 export function sharedError(
@@ -87,10 +113,18 @@ export function sharedError(
     (placeholder, name: string) => String(args?.[name] ?? placeholder),
   );
   const message = tr(`sharedExpenses.${key}`, fallback, args);
-  if (key === "notFound") throw new NotFoundException(message);
+  if (key === "notFound" || key === "linkTransaction")
+    throw new NotFoundException(message);
   if (key === "readOnly") throw new ForbiddenException(message);
   if (
-    ["stale", "retryChanged", "repaymentChanged", "alreadyMember"].includes(key)
+    [
+      "stale",
+      "retryChanged",
+      "repaymentChanged",
+      "alreadyMember",
+      "linkTaken",
+      "linkTakenHidden",
+    ].includes(key)
   )
     throw new ConflictException(message);
   throw new BadRequestException(message);

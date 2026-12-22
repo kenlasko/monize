@@ -21,6 +21,8 @@ import { NetWorthModule } from "../net-worth/net-worth.module";
 import { AttachmentsModule } from "../attachments/attachments.module";
 import { SharedDocumentsController } from "./shared-documents.controller";
 import { SharedDocumentsService } from "./shared-documents.service";
+import { SharedTransactionLinksController } from "./shared-transaction-links.controller";
+import { SharedTransactionLinksService } from "./shared-transaction-links.service";
 
 @Module({
   imports: [
@@ -37,6 +39,7 @@ import { SharedDocumentsService } from "./shared-documents.service";
     SharedExpensesController,
     SharedFinanceController,
     SharedDocumentsController,
+    SharedTransactionLinksController,
   ],
   providers: [
     SharedEntryFinanceService,
@@ -50,6 +53,7 @@ import { SharedDocumentsService } from "./shared-documents.service";
     SharedPeopleService,
     SharedFinanceService,
     SharedDocumentsService,
+    SharedTransactionLinksService,
   ],
   exports: [
     SharedGroupsService,

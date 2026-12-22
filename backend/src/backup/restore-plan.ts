@@ -232,6 +232,13 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     scopeToUser: true,
   },
   {
+    // After `shared_entries` and `transactions`, both of which it references
+    // (NOT NULL, ON DELETE CASCADE).
+    table: "shared_transaction_links",
+    countKey: "sharedTransactionLinks",
+    scopeToUser: true,
+  },
+  {
     // After `transactions`, the latest of the three tables it references
     // (`scheduled_transactions`, `transaction_rules`, and the transaction that
     // paid the occurrence). No user_id column of its own -- ownership comes

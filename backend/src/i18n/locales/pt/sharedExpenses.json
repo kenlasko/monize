@@ -42,5 +42,18 @@
   "financePaymentSum": "Distribua toda a sua contribuição pelos pagamentos selecionados na moeda da despesa. Cada pagamento deve ser positivo e cada movimento só pode ser usado uma vez.",
   "ownershipConsent": "O membro selecionado deve aceitar primeiro o pedido de propriedade. Atualize o grupo para verificar a resposta.",
   "financeSplit": "Escolha valores positivos nas linhas por categoria. A soma deve corresponder ao valor bancário partilhado; linhas de transferência e investimento não são permitidas.",
-  "financeDeferred": "As novas ligações às finanças pessoais não estão disponíveis nesta versão. Continue a registar despesas no grupo; os registos pessoais existentes podem ser consultados ou desligados."
+  "financeDeferred": "As novas ligações às finanças pessoais não estão disponíveis nesta versão. Continue a registar despesas no grupo; os registos pessoais existentes podem ser consultados ou desligados.",
+  "linkTransaction": "Esta transação não é sua ou foi eliminada. Escolha uma transação das suas próprias contas.",
+  "linkTransfer": "Uma transferência entre contas não pode ser ligada a um registo partilhado. Escolha o próprio pagamento ou depósito.",
+  "linkVoid": "Uma transação anulada não pode ser ligada a um registo partilhado. Altere primeiro o estado ou escolha outra transação.",
+  "linkInvestment": "Uma transação de investimento não pode ser ligada a um registo partilhado. Escolha um pagamento ou depósito normal.",
+  "linkSplitLine": "Uma só linha de uma divisão não pode ser ligada a um registo partilhado. Ligue antes a transação dividida completa.",
+  "linkZero": "Uma transação de zero não pode ser ligada, porque não é um pagamento nem um depósito. Escolha outra transação.",
+  "linkBooked": "Esta transação ainda pertence a um lançamento anterior de Despesas partilhadas. Desligue primeiro esse lançamento.",
+  "linkTaken": "Esta transação já está ligada a \"{{ title }}\". Desligue-a primeiro nesse registo.",
+  "linkTakenHidden": "Esta transação já está ligada a um registo partilhado que já não pode abrir. Desligue-o primeiro na transação.",
+  "linkReversed": "Este registo foi anulado, por isso nada lhe pode ser ligado. Escolha um registo ativo.",
+  "linkNoMoney": "Não pagou nem recebeu dinheiro neste registo, por isso nenhuma das suas transações lhe pode ser ligada. Escolha um registo em que tenha pago ou recebido dinheiro.",
+  "linkNeedsPayment": "Neste registo pagou dinheiro, mas a transação é dinheiro recebido. Escolha um pagamento.",
+  "linkNeedsDeposit": "Neste registo recebeu dinheiro, mas a transação é um pagamento. Escolha um depósito."
 }

@@ -320,6 +320,9 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | SE-010 detached restore | required | **required** | **required** | -- | -- | supporting | -- | optional |
 | SE-011 published documents and current access | required | required | **required** | supporting | -- | supporting | -- | required |
 | SE-012 preserved accepted pennies | **required** | -- | required | -- | -- | -- | -- | supporting |
+| SE-013 a link changes neither record | required | -- | **required** | -- | -- | -- | -- | optional |
+| SE-014 one shared entry per transaction | required | required | **required** | **required** | -- | -- | -- | optional |
+| SE-015 a link is private to its maker | required | **required** | **required** | -- | -- | -- | -- | optional |
 
 Bold marks the kind that is load-bearing -- the one whose absence means the
 invariant is unverified no matter how many others pass. `INV-PROFILE-001`'s is a

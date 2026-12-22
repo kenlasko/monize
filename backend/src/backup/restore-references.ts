@@ -81,6 +81,11 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     posting_id: "shared_postings",
     transaction_id: "transactions",
   },
+  shared_transaction_links: {
+    group_id: "shared_groups",
+    entry_id: "shared_entries",
+    transaction_id: "transactions",
+  },
   tax_form_lines: { tax_form_id: "tax_forms" },
   categories: {
     parent_id: "categories",

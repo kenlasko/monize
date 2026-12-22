@@ -42,5 +42,18 @@
   "financePaymentSum": "Reparte toda tu aportación entre los pagos bancarios elegidos en la moneda del gasto. Cada pago debe ser positivo y cada movimiento solo puede usarse una vez.",
   "ownershipConsent": "El miembro elegido debe aceptar primero la solicitud de propiedad. Actualiza el grupo para ver su respuesta.",
   "financeSplit": "Elige importes positivos de las líneas por categoría. Su suma debe coincidir con el importe bancario compartido; se excluyen las líneas de transferencia e inversión.",
-  "financeDeferred": "Las nuevas conexiones con las finanzas personales no están disponibles en esta versión. Sigue registrando gastos en el grupo; los registros personales existentes se pueden consultar o desvincular."
+  "financeDeferred": "Las nuevas conexiones con las finanzas personales no están disponibles en esta versión. Sigue registrando gastos en el grupo; los registros personales existentes se pueden consultar o desvincular.",
+  "linkTransaction": "Esta transacción no es tuya o se eliminó. Elige una transacción de tus propias cuentas.",
+  "linkTransfer": "Una transferencia entre cuentas no se puede vincular a un registro compartido. Elige el propio pago o ingreso.",
+  "linkVoid": "Una transacción anulada no se puede vincular a un registro compartido. Cambia primero su estado o elige otra transacción.",
+  "linkInvestment": "Una transacción de inversión no se puede vincular a un registro compartido. Elige un pago o ingreso normal.",
+  "linkSplitLine": "Una sola línea de una división no se puede vincular a un registro compartido. Vincula la transacción dividida completa.",
+  "linkZero": "Una transacción de cero no se puede vincular porque no es ni un pago ni un ingreso. Elige otra transacción.",
+  "linkBooked": "Esta transacción todavía pertenece a una contabilización anterior de Gastos compartidos. Desvincula primero esa contabilización.",
+  "linkTaken": "Esta transacción ya está vinculada a «{{ title }}». Desvincúlala allí primero.",
+  "linkTakenHidden": "Esta transacción ya está vinculada a un registro compartido que ya no puedes abrir. Desvincúlalo primero desde la transacción.",
+  "linkReversed": "Este registro se anuló, así que no se le puede vincular nada. Elige un registro activo.",
+  "linkNoMoney": "No pagaste ni recibiste dinero en este registro, así que ninguna de tus transacciones se puede vincular a él. Elige un registro en el que hayas pagado o recibido dinero.",
+  "linkNeedsPayment": "En este registro pagaste dinero, pero la transacción es dinero recibido. Elige un pago.",
+  "linkNeedsDeposit": "En este registro recibiste dinero, pero la transacción es un pago. Elige un ingreso."
 }
