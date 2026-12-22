@@ -204,6 +204,8 @@ export function linearResidueBound(count: number): number {
  *
  * Past the term end (`remaining <= 0`, an overdue schedule) every method
  * prices the whole debt: nothing is left to spread it over.
+ *
+ * Throws `RangeError` on a negative `constantPrincipal`, for every method.
  */
 export function methodPrincipal(input: {
   method: Exclude<MortgageAmortizationMethod, "ANNUITY">;
@@ -213,6 +215,11 @@ export function methodPrincipal(input: {
   remaining: number;
   count: number;
 }): number {
+  if (input.constantPrincipal < 0) {
+    throw new RangeError(
+      `methodPrincipal: constantPrincipal must not be negative, got ${input.constantPrincipal}`,
+    );
+  }
   const debt = roundMoney(input.debt);
   if (debt <= 0) return 0;
   if (input.remaining <= 0) return debt;

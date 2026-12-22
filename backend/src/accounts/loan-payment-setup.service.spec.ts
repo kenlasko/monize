@@ -873,6 +873,31 @@ describe("LoanPaymentSetupService", () => {
       }
     });
 
+    it("bills exactly the payment when the interest lands on a rounding midpoint", async () => {
+      accountsRepository.findOne
+        .mockResolvedValueOnce({
+          ...mockLoanAccount,
+          accountType: AccountType.MORTGAGE,
+          currentBalance: -10000.01,
+        })
+        .mockResolvedValueOnce(mockSourceAccount);
+
+      await service.setupLoanPayments("user-1", "loan-1", {
+        paymentAmount: 1000,
+        paymentFrequency: "MONTHLY",
+        sourceAccountId: "source-1",
+        nextDueDate: "2026-04-01",
+        interestRate: 6,
+        interestCategoryId: "cat-1",
+      });
+
+      const created = scheduledTransactionsService.create.mock.calls[0][1];
+      expect(created.amount).toBe(-1000);
+      expect(
+        created.splits.map((line: { amount: number }) => line.amount),
+      ).toEqual([-949.9999, -50.0001]);
+    });
+
     it("splits a CANADIAN_FIXED mortgage at the semi-annual conversion", async () => {
       accountsRepository.findOne
         .mockResolvedValueOnce({

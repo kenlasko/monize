@@ -86,10 +86,23 @@ export interface LoanPaymentAllocation {
  * - The parts only ever shrink from the configured figures, and the total is
  *   the sum of the parts by construction, so the split validator's exact-4dp
  *   equality between parent and children cannot be reached with a mismatch.
+ *
+ * Throws `RangeError` on a negative `paymentAmount` or `currentBalance`, and
+ * when the parts would total more than `paymentAmount`.
  */
 export function allocateLoanPayment(
   input: LoanPaymentWaterfallInput,
 ): LoanPaymentAllocation {
+  if (input.paymentAmount < 0) {
+    throw new RangeError(
+      `allocateLoanPayment: paymentAmount must not be negative, got ${input.paymentAmount}`,
+    );
+  }
+  if (input.currentBalance != null && input.currentBalance < 0) {
+    throw new RangeError(
+      `allocateLoanPayment: currentBalance must not be negative, got ${input.currentBalance}`,
+    );
+  }
   const paymentAmount = roundMoney(input.paymentAmount);
   const configuredExtra = Math.max(0, roundMoney(input.extraPrincipal));
   const basePayment = roundMoney(paymentAmount - configuredExtra);
@@ -106,13 +119,13 @@ export function allocateLoanPayment(
       // A zero or negative installment has nothing to capitalize against:
       // there is no bill whose lines could carry the shortfall.
       if (input.capitalizeUnpaidInterest && paymentAmount > 0) {
-        return {
+        return withinPayment(paymentAmount, {
           principal: roundMoney(paymentAmount - interest),
           interest,
           extraPrincipal: 0,
           total: paymentAmount,
           unpaidInterest,
-        };
+        });
       }
     }
     interest = Math.min(interest, paymentAmount);
@@ -135,13 +148,28 @@ export function allocateLoanPayment(
     extraPrincipal = Math.max(0, roundMoney(balance - principal));
   }
 
-  return {
+  return withinPayment(paymentAmount, {
     principal,
     interest,
     extraPrincipal,
     total: roundMoney(principal + interest + extraPrincipal),
     unpaidInterest,
-  };
+  });
+}
+
+/** The waterfall's postcondition: it never allocates more than was paid. */
+function withinPayment(
+  paymentAmount: number,
+  allocation: LoanPaymentAllocation,
+): LoanPaymentAllocation {
+  // Past about 1e11 a double cannot hold four places; only that error is allowed.
+  const unrepresentable = paymentAmount * 4 * Number.EPSILON;
+  if (allocation.total - paymentAmount > unrepresentable) {
+    throw new RangeError(
+      `allocateLoanPayment: total ${allocation.total} exceeds paymentAmount ${paymentAmount}`,
+    );
+  }
+  return allocation;
 }
 
 /**

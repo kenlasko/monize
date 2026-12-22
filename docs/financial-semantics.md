@@ -1395,6 +1395,11 @@ projection agree (INV-LOAN-006). It is one transaction rather than a separate
 interest-accrual row on the loan, so deleting or undoing the payment removes
 the capitalization with it and a re-post cannot book it twice.
 
+`allocateLoanPayment` throws a `RangeError` on a negative `paymentAmount` or a
+negative known `currentBalance`, and when the parts it returns would total more
+than `paymentAmount`; `methodPrincipal` throws one on a negative
+`constantPrincipal`. They refuse rather than clamp.
+
 The cap it replaces booked interest equal to the installment and principal
 zero: the debt stayed flat while 500.00 a month of interest was recorded
 nowhere, and every payoff date read from the ledger was optimistic (audit
