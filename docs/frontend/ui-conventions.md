@@ -547,8 +547,8 @@ What the shared row encodes, for the two places that still compose by hand:
 
 - **The export's box is not always its button.** `ExportDropdown` draws three
   shapes from the handlers it is given: a dropdown for CSV and PDF together,
-  and a single button for either alone (a view that is a matrix of figures
-  exports CSV and nothing else; its type refuses both handlers missing). The
+  and a single button for either alone (a custom investment report's rows
+  export CSV and nothing else; its type refuses both handlers missing). The
   dropdown wraps its button in a `relative inline-block` box, the single-button
   forms are the box. So sizing the export for a phone (`w-full sm:w-auto`)
   means sizing the wrapper through `containerClassName` and the button through

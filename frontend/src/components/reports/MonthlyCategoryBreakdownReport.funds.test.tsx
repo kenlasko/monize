@@ -79,6 +79,11 @@ vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));
 
+const mockExportToPdf = vi.fn();
+vi.mock('@/lib/pdf-export', () => ({
+  exportToPdf: (...args: unknown[]) => mockExportToPdf(...args),
+}));
+
 const ACCOUNT = '11111111-1111-4111-8111-111111111111';
 
 const MONTHLY = {
@@ -465,5 +470,47 @@ describe('MonthlyCategoryBreakdownReport funding view', () => {
       tagKey: 'scope',
       accountIds: [ACCOUNT],
     });
+  });
+
+  const pdfSubtitle = async () => {
+    fireEvent.click(screen.getByTitle('Export report'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('PDF'));
+    });
+    return mockExportToPdf.mock.calls.at(-1)![0].subtitle;
+  };
+
+  it('names no filter in the PDF subtitle while none is set', async () => {
+    mockGetAllAccounts.mockResolvedValue([
+      { id: ACCOUNT, name: 'Checking', accountType: 'CHEQUING', isClosed: false },
+    ]);
+    await renderReport();
+    expect(await pdfSubtitle()).toBe('01/2025 - 02/2025');
+  });
+
+  it('names the selected accounts and the tag filter in the PDF subtitle', async () => {
+    mockGetAllAccounts.mockResolvedValue([
+      { id: ACCOUNT, name: 'Checking', accountType: 'CHEQUING', isClosed: false },
+      { id: 'other', name: 'Savings', accountType: 'SAVINGS', isClosed: false },
+    ]);
+    window.localStorage.setItem(
+      'monize-reports-monthly-category-breakdown-accounts',
+      JSON.stringify([ACCOUNT]),
+    );
+    await renderReport();
+    expect(await pdfSubtitle()).toBe('01/2025 - 02/2025 | Checking');
+    await chooseScopeHousehold();
+    await waitFor(() => expect(screen.getByTitle('Export report')).toBeEnabled());
+    expect(await pdfSubtitle()).toBe('01/2025 - 02/2025 | Checking | scope:household');
+  });
+
+  it('still says the PDF is filtered when the account list did not load', async () => {
+    mockGetAllAccounts.mockRejectedValue(new Error('500'));
+    window.localStorage.setItem(
+      'monize-reports-monthly-category-breakdown-accounts',
+      JSON.stringify([ACCOUNT]),
+    );
+    await renderReport();
+    expect(await pdfSubtitle()).toBe('01/2025 - 02/2025 | 1 account');
   });
 });

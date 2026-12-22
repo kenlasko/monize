@@ -106,4 +106,40 @@ describe('addTableToPdf', () => {
     const callArgs = mockAutoTable.mock.calls[0][1];
     expect(callArgs.body).toHaveLength(1);
   });
+
+  it('lays a matrix out with figures right-aligned and the name column repeated', () => {
+    const mockDoc = { lastAutoTable: { finalY: 80 } };
+
+    addTableToPdf(
+      mockDoc as any,
+      ['Catégorie', 'janv. 2025', 'Total'],
+      [[{ text: 'Courses', indent: 1, bold: true }, '-5', '-5']],
+      { matrix: true },
+    );
+
+    const callArgs = mockAutoTable.mock.calls[0][1];
+    expect(callArgs.head[0].map((c: any) => c.styles.halign)).toEqual(['left', 'right', 'right']);
+    expect(callArgs.body[0][1].styles.halign).toBe('right');
+    expect(callArgs.body[0][0].styles.fontStyle).toBe('bold');
+    expect(callArgs.body[0][0].styles.cellPadding.left).toBeGreaterThan(
+      callArgs.body[0][0].styles.cellPadding.right,
+    );
+    expect(callArgs).toMatchObject({
+      horizontalPageBreak: true,
+      horizontalPageBreakRepeat: 0,
+      // A split row would lose its name's last line on the later column pages.
+      rowPageBreak: 'avoid',
+    });
+  });
+
+  it('shrinks the type of a matrix with a year of columns', () => {
+    const mockDoc = { lastAutoTable: { finalY: 80 } };
+    const headers = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`);
+
+    addTableToPdf(mockDoc as any, headers(9), [], { matrix: true });
+    addTableToPdf(mockDoc as any, headers(15), [], { matrix: true });
+
+    const [few, many] = mockAutoTable.mock.calls.map((call) => call[1].styles.fontSize);
+    expect(many).toBeLessThan(few);
+  });
 });

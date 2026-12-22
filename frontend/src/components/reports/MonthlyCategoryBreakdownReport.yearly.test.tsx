@@ -94,6 +94,11 @@ vi.mock('@/lib/csv-export', () => ({
   exportToCsv: (...args: unknown[]) => mockExportToCsv(...args),
 }));
 
+const mockExportToPdf = vi.fn();
+vi.mock('@/lib/pdf-export', () => ({
+  exportToPdf: (...args: unknown[]) => mockExportToPdf(...args),
+}));
+
 const PERIOD_KEY = 'monize-reports-monthly-category-breakdown-period';
 const SORT_COLUMN_KEY = 'monize-reports-monthly-category-breakdown-sort-column';
 
@@ -350,12 +355,26 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
   it('exports the yearly columns under a yearly file name', async () => {
     window.localStorage.setItem(PERIOD_KEY, '"year"');
     await renderReport();
+    fireEvent.click(screen.getByTitle('Export report'));
     await act(async () => {
-      fireEvent.click(screen.getByText('Export CSV'));
+      fireEvent.click(screen.getByText('CSV'));
     });
     const [filename, headers, rows] = mockExportToCsv.mock.calls[0];
     expect(filename).toBe('yearly-category-breakdown');
     expect(headers).toEqual(['Parent category', 'Category', '2024', '2025', 'Total', 'Avg/year']);
     expect(rows[0]).toEqual(['Food & Dining', 'Groceries', -300, -700, -1000, -500]);
+  });
+
+  it('prints the yearly columns in a PDF under a yearly file name', async () => {
+    window.localStorage.setItem(PERIOD_KEY, '"year"');
+    await renderReport();
+    fireEvent.click(screen.getByTitle('Export report'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('PDF'));
+    });
+    const { filename, subtitle, tableData } = mockExportToPdf.mock.calls[0][0];
+    expect(filename).toBe('yearly-category-breakdown');
+    expect(subtitle).toBe('2024 - 2025');
+    expect(tableData.headers).toEqual(['Category', '2024', '2025', 'Total', 'Avg/year']);
   });
 });
