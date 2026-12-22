@@ -92,6 +92,7 @@ const buildProviderConfigSchema = (
     t,
     AI_QUERY_BUDGETS.queryMaxToolResultChars,
   ),
+  queryMaxOutputTokens: budgetField(t, AI_QUERY_BUDGETS.queryMaxOutputTokens),
 });
 
 type ProviderConfigFormData = z.infer<ReturnType<typeof buildProviderConfigSchema>>;
@@ -157,6 +158,7 @@ export function ProviderConfigForm({ isOpen, onClose, onSubmit, editConfig }: Pr
       queryTimeoutMinutes: budgetDefaultValue(editConfig, 'queryTimeoutMinutes'),
       queryMaxInputTokens: budgetDefaultValue(editConfig, 'queryMaxInputTokens'),
       queryMaxToolResultChars: budgetDefaultValue(editConfig, 'queryMaxToolResultChars'),
+      queryMaxOutputTokens: budgetDefaultValue(editConfig, 'queryMaxOutputTokens'),
     },
   });
 
@@ -505,9 +507,13 @@ export function ProviderConfigForm({ isOpen, onClose, onSubmit, editConfig }: Pr
                         decimalPlaces={0}
                         max={budget.max}
                         error={errors[budget.name]?.message}
-                        placeholder={t('queryBudgets.defaultPlaceholder', {
-                          value: budget.default,
-                        })}
+                        placeholder={
+                          budget.noLimitWhenBlank?.includes(provider)
+                            ? t('queryBudgets.noLimitPlaceholder')
+                            : t('queryBudgets.defaultPlaceholder', {
+                                value: budget.default,
+                              })
+                        }
                         value={field.value === '' ? undefined : Number(field.value)}
                         onChange={(value) => field.onChange(value === undefined ? '' : String(value))}
                         name={field.name}

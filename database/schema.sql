@@ -2698,6 +2698,7 @@ CREATE TABLE ai_provider_configs (
     query_timeout_minutes INTEGER,       -- Wall-clock minutes before a query is cut short
     query_max_input_tokens INTEGER,      -- Cumulative input tokens per query
     query_max_tool_result_chars INTEGER, -- Characters kept from a single tool result
+    query_max_output_tokens INTEGER,     -- Tokens per model response, thinking included; also insights, forecast, trivia
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(user_id, provider, priority)

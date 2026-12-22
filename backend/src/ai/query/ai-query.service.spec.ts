@@ -518,6 +518,7 @@ describe("AiQueryService", () => {
             { role: "user", content: expect.stringContaining("REMINDER") },
           ],
           maxTokens: 4096,
+          maxTokensIsProviderLimit: false,
           temperature: 0.1,
         },
         expect.any(Array), // FINANCIAL_TOOLS
@@ -955,6 +956,55 @@ describe("AiQueryService", () => {
         const toolMessage = secondCall.messages.find((m) => m.role === "tool");
         expect(toolMessage!.content).toContain("[truncated, data too large]");
         expect((toolMessage!.content as string).length).toBeLessThan(chars * 3);
+      });
+
+      it("sends the provider's own output limit on every call, synthesis included", async () => {
+        alwaysCallsTools();
+        useUserProvider({
+          queryMaxOutputTokens: 16_000,
+          queryMaxIterations: 2,
+        });
+
+        await collectEvents(userId, "Long answer please");
+
+        const requests = (
+          mockProvider.completeWithTools as jest.Mock
+        ).mock.calls.map(([request]) => request);
+        // Two gathering calls, then the tool-free synthesis pass.
+        expect(requests).toHaveLength(3);
+        for (const request of requests) {
+          expect(request).toMatchObject({
+            maxTokens: 16_000,
+            maxTokensIsProviderLimit: true,
+          });
+        }
+      });
+
+      it("sends the output limit on the streaming path too", async () => {
+        const streamWithTools = jest.fn(async function* () {
+          yield {
+            type: "done" as const,
+            content: "All done.",
+            toolCalls: [],
+            usage: { inputTokens: 1, outputTokens: 1 },
+            model: "m",
+            stopReason: "end_turn" as const,
+          };
+        });
+        mockAiService.resolveToolUseProvider.mockResolvedValue({
+          provider: { ...mockProvider, streamWithTools },
+          config: userProviderConfig({ queryMaxOutputTokens: 16_000 }),
+        });
+
+        await collectEvents(userId, "Long answer please");
+
+        expect(streamWithTools).toHaveBeenCalledWith(
+          expect.objectContaining({
+            maxTokens: 16_000,
+            maxTokensIsProviderLimit: true,
+          }),
+          expect.any(Array),
+        );
       });
 
       it("falls back to the default when a stored budget is out of range", async () => {
@@ -1400,6 +1450,17 @@ describe("AiQueryService", () => {
     });
 
     describe("more env-configured budgets", () => {
+      it("sends AI_QUERY_MAX_OUTPUT_TOKENS to the centrally managed provider", async () => {
+        const svc = await serviceWithEnv({
+          AI_QUERY_MAX_OUTPUT_TOKENS: "16000",
+        });
+        await collectEventsFrom(svc, userId, "Long answer please");
+
+        expect(
+          (mockProvider.completeWithTools as jest.Mock).mock.calls[0][0],
+        ).toMatchObject({ maxTokens: 16_000, maxTokensIsProviderLimit: true });
+      });
+
       it("truncates a tool result at AI_QUERY_MAX_TOOL_RESULT_CHARS", async () => {
         alwaysCallsTools();
 

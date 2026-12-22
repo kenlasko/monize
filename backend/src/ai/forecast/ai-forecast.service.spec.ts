@@ -577,9 +577,12 @@ describe("AiForecastService", () => {
         userId,
         expect.objectContaining({
           temperature: 0.3,
-          maxTokens: 4096,
         }),
         "forecast",
+      );
+      // Unset, so AiService applies the answering provider's output budget.
+      expect(mockAiService.complete!.mock.calls[0][1]).not.toHaveProperty(
+        "maxTokens",
       );
     });
 

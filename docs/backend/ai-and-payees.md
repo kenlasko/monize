@@ -22,6 +22,15 @@ Both take `AiCompletionRequest`, but `complete()` maps messages through `toSimpl
 
 A tool-free turn over a tool-use transcript goes through `completeWithTools`/`streamWithTools` with an empty tool list, and every provider builds the field with `toolsField` (`src/ai/providers/tools-field.util.ts`) so it is **omitted** rather than sent as `[]` (OpenAI rejects `tools: []`). `tools-field.util.spec.ts` scans every `*.provider.ts` for a bare `tools:` key; per-provider specs assert the request body both ways. The one caller is `AiQueryService.streamFinalSynthesis`, the pass that turns an unfinished investigation into an answer.
 
+## A completion names `maxTokens` only when its answer has a fixed size
+
+`AiService.complete()` fills in a missing `maxTokens` with the output budget of the provider about to answer (`queryMaxOutputTokens` on the user's row, `AI_QUERY_MAX_OUTPUT_TOKENS` for the centrally managed one), once per attempt, so a fallback provider runs on its own limit. Insights, forecast and trivia leave it out for that reason. A caller that names one keeps it exactly: a 256-token status answer is not raised by a large budget, nor cut by a small one. The assistant resolves its budgets itself and spreads `outputLimitFields(budgets)`.
+
+The number alone is not enough for every provider:
+
+- **Ollama sends `num_predict` only for a limit somebody set** (`maxTokensIsProviderLimit`, `ollama-options.util.ts`). It has no cap of its own, and the built-in 4096 or a caller's small fixed size would cut off a local model that thinks first. Never send the value without that check.
+- **An Anthropic or OpenAI request over 4096 tokens takes `longOutputOptions`** (`provider-call-budget.ts`): one abort at `PROVIDER_CALL_BUDGET_MS`, from which job leases are sized. A stream read under it checks the signal once the loop ends: OpenAI's SDK stops quietly on an abort, and the partial text would pass for the whole answer (`long-output-abort.spec.ts` runs the real SDKs). The SDKs otherwise allow ten minutes per attempt and retry twice, which a long answer can outlast. `AnthropicProvider.createMessage` also streams it and reassembles the message, because that SDK refuses more than 21,333 tokens without streaming.
+
 ## A turn that ends on a promise is not an answer
 
 Nothing runs between turns, so a tool-free turn saying "One moment, I'm gathering..." ends the query (the loop exits on `stopReason !== "tool_use"`) and reads as a hang. The loop therefore does not treat every tool-free turn as an answer: `isDeferredContinuation` (`src/ai/query/continuation.ts`) recognises the promise, and the loop replies with `CONTINUATION_NUDGE` in the user's place for at most `MAX_CONTINUATION_NUDGES` passes, then breaks to the tool-free synthesis pass with `cutoff = "stalled"`. The stalled text stays in the thinking buffer and never becomes the answer bubble.

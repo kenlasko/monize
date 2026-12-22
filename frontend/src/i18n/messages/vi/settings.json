@@ -1511,6 +1511,7 @@
         "heading": "Giới hạn truy vấn (tùy chọn)",
         "help": "Mức công việc nhà cung cấp này được phép thực hiện để trả lời một câu hỏi. Để trống một trường để dùng giá trị mặc định được hiển thị. Hãy tăng số bước phân tích trước nếu trợ lý thường dừng lại trước khi tra cứu xong.",
         "defaultPlaceholder": "Mặc định: {value}",
+        "noLimitPlaceholder": "Không giới hạn",
         "maxIterationsLabel": "Bước phân tích",
         "maxIterationsHelp": "Số vòng lặp gọi công cụ. Mô hình cục bộ nhỏ thường dùng một bước cho mỗi lần tra cứu.",
         "maxToolCallsLabel": "Lượt tra cứu dữ liệu",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Token đầu vào",
         "maxInputTokensHelp": "Tổng số token đầu vào qua tất cả các bước. Cách kiểm soát chi phí chính với nhà cung cấp trả phí.",
         "maxToolResultCharsLabel": "Kích thước kết quả (ký tự)",
-        "maxToolResultCharsHelp": "Phần kết quả của một lượt tra cứu mà mô hình đọc được trước khi bị cắt bớt."
+        "maxToolResultCharsHelp": "Phần kết quả của một lượt tra cứu mà mô hình đọc được trước khi bị cắt bớt.",
+        "maxOutputTokensLabel": "Token đầu ra tối đa",
+        "maxOutputTokensHelp": "Câu trả lời dài nhất mà mô hình được phép viết, kể cả phần suy nghĩ. Hãy tăng lên với các mô hình suy nghĩ trước khi trả lời. Cũng áp dụng cho thông tin chi tiết, dự báo và thông tin thú vị. Nếu để trống, các mô hình Ollama không bị giới hạn."
       }
     },
     "testButton": {

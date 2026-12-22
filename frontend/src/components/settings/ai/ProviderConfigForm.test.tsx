@@ -57,6 +57,7 @@ const existingConfig: AiProviderConfig = {
   queryTimeoutMinutes: null,
   queryMaxInputTokens: null,
   queryMaxToolResultChars: null,
+  queryMaxOutputTokens: null,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 };
@@ -623,6 +624,7 @@ describe('ProviderConfigForm — form submission', () => {
       queryTimeoutMinutes: null,
       queryMaxInputTokens: null,
       queryMaxToolResultChars: null,
+      queryMaxOutputTokens: null,
     };
     const onSubmit = vi.fn().mockResolvedValueOnce(undefined);
     const { container } = render(
@@ -726,6 +728,58 @@ describe('ProviderConfigForm — per-query budgets', () => {
         `Default: ${field.default}`,
       );
     }
+  });
+
+  it.each(['ollama', 'ollama-cloud'] as const)(
+    'says a blank output limit means no limit for %s, not the default',
+    (provider) => {
+      const { container } = render(
+        <ProviderConfigForm
+          isOpen={true}
+          onClose={noop}
+          onSubmit={noop}
+          editConfig={{ ...existingConfig, provider }}
+        />,
+      );
+
+      expect(budgetInput(container, 'queryMaxOutputTokens').placeholder).toBe('No limit');
+      expect(budgetInput(container, 'queryMaxIterations').placeholder).toBe('Default: 10');
+    },
+  );
+
+  it('sends null when a stored output limit is cleared', async () => {
+    const onSubmit = vi.fn().mockResolvedValueOnce(undefined);
+    const { container } = render(
+      <ProviderConfigForm
+        isOpen={true}
+        onClose={noop}
+        onSubmit={onSubmit}
+        editConfig={{ ...existingConfig, queryMaxOutputTokens: 16000 }}
+      />,
+    );
+    const input = budgetInput(container, 'queryMaxOutputTokens');
+    expect(input.value).toBe('16000');
+
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toHaveProperty('queryMaxOutputTokens', null);
+  });
+
+  it('refuses an output limit outside its range', async () => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <ProviderConfigForm isOpen={true} onClose={noop} onSubmit={onSubmit} />,
+    );
+
+    fireEvent.change(budgetInput(container, 'queryMaxOutputTokens'), {
+      target: { value: '100' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add provider/i }));
+
+    expect(await screen.findByText('Must be between 256 and 64000')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('leaves the fields blank when the provider carries no overrides', () => {

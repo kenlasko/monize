@@ -1,4 +1,5 @@
 import { AnthropicProvider } from "./anthropic.provider";
+import { PROVIDER_CALL_BUDGET_MS } from "./provider-call-budget";
 import type { AiToolStreamChunk, AiMessage } from "./ai-provider.interface";
 
 const mockCreate = jest.fn().mockResolvedValue({
@@ -364,6 +365,65 @@ describe("AnthropicProvider", () => {
     });
   });
 
+  // The SDK throws "Streaming is required for operations that may take longer
+  // than 10 minutes" for a larger max_tokens on a plain create.
+  describe("a large output limit", () => {
+    const message = {
+      content: [{ type: "text", text: "A long answer" }],
+      usage: { input_tokens: 3, output_tokens: 30_000 },
+      model: "claude-sonnet-5-6",
+      stop_reason: "end_turn",
+    };
+    const request = {
+      systemPrompt: "sys",
+      messages: [{ role: "user" as const, content: "hi" }],
+    };
+
+    beforeEach(() => {
+      mockStream.mockReturnValueOnce({
+        finalMessage: jest.fn().mockResolvedValue(message),
+      });
+    });
+    afterEach(() => {
+      // Drops an unused mockReturnValueOnce, keeping the default stream.
+      const streaming = mockStream.getMockImplementation();
+      mockStream.mockReset();
+      if (streaming) mockStream.mockImplementation(streaming);
+    });
+
+    it.each([
+      ["complete", () => provider.complete({ ...request, maxTokens: 64_000 })],
+      [
+        "completeWithTools",
+        () => provider.completeWithTools({ ...request, maxTokens: 64_000 }, []),
+      ],
+    ])("streams %s and returns the whole message", async (_name, call) => {
+      const result = await call();
+
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockStream).toHaveBeenCalledWith(
+        expect.objectContaining({ max_tokens: 64_000 }),
+        // Bounded: job leases assume no provider call outlasts the budget.
+        {
+          timeout: PROVIDER_CALL_BUDGET_MS,
+          signal: expect.any(AbortSignal),
+        },
+      );
+      expect(result.content).toBe("A long answer");
+      expect(result.usage.outputTokens).toBe(30_000);
+    });
+
+    it("keeps to a plain request at the default budget", async () => {
+      await provider.complete({ ...request, maxTokens: 4_096 });
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+      expect(mockStream).not.toHaveBeenCalled();
+
+      await provider.complete({ ...request, maxTokens: 4_097 });
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+      expect(mockStream).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("streamWithTools()", () => {
     type AnthropicEvent = Record<string, unknown>;
     type FinalMessage = Record<string, unknown>;
@@ -396,6 +456,36 @@ describe("AnthropicProvider", () => {
         inputSchema: { type: "object", properties: {} },
       },
     ];
+
+    it("bounds a stream with a large output limit by the call budget", async () => {
+      for (const maxTokens of [4_096, 64_000]) {
+        mockStream.mockReturnValueOnce(
+          buildStream([], {
+            content: [],
+            usage: { input_tokens: 1, output_tokens: 1 },
+            model: "m",
+            stop_reason: "end_turn",
+          }),
+        );
+        const chunks = provider.streamWithTools(
+          {
+            systemPrompt: "s",
+            messages: [{ role: "user", content: "hi" }],
+            maxTokens,
+          },
+          tools,
+        );
+        for await (const chunk of chunks) expect(chunk.type).toBe("done");
+      }
+
+      expect(mockStream.mock.calls.map(([, options]) => options)).toEqual([
+        undefined,
+        {
+          timeout: PROVIDER_CALL_BUDGET_MS,
+          signal: expect.any(AbortSignal),
+        },
+      ]);
+    });
 
     it("yields text deltas as text chunks then a done chunk with end_turn", async () => {
       mockStream.mockReturnValueOnce(

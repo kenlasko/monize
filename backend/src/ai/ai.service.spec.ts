@@ -184,6 +184,7 @@ describe("AiService", () => {
       expect(result[0].queryTimeoutMinutes).toBeNull();
       expect(result[0].queryMaxInputTokens).toBeNull();
       expect(result[0].queryMaxToolResultChars).toBeNull();
+      expect(result[0].queryMaxOutputTokens).toBeNull();
     });
 
     it("returns **** when decryption fails", async () => {
@@ -308,6 +309,7 @@ describe("AiService", () => {
         queryTimeoutMinutes: 45,
         queryMaxInputTokens: 90_000,
         queryMaxToolResultChars: 20_000,
+        queryMaxOutputTokens: 16_000,
       });
 
       expect(mockConfigRepository.create).toHaveBeenCalledWith(
@@ -317,6 +319,7 @@ describe("AiService", () => {
           queryTimeoutMinutes: 45,
           queryMaxInputTokens: 90_000,
           queryMaxToolResultChars: 20_000,
+          queryMaxOutputTokens: 16_000,
         }),
       );
     });
@@ -331,6 +334,7 @@ describe("AiService", () => {
           queryTimeoutMinutes: null,
           queryMaxInputTokens: null,
           queryMaxToolResultChars: null,
+          queryMaxOutputTokens: null,
         }),
       );
     });
@@ -710,6 +714,109 @@ describe("AiService", () => {
 
       expect(result.content).toBe("Fallback response");
       expect(mockUsageService.logUsage).toHaveBeenCalledTimes(2);
+    });
+
+    describe("output limit", () => {
+      const request = {
+        systemPrompt: "test",
+        messages: [{ role: "user" as const, content: "hi" }],
+      };
+      const reply = {
+        content: "ok",
+        usage: { inputTokens: 1, outputTokens: 1 },
+        model: "m",
+        provider: "p",
+      };
+      let complete: jest.Mock;
+
+      beforeEach(() => {
+        complete = jest.fn().mockResolvedValue(reply);
+        mockProviderFactory.createProvider!.mockReturnValue({ complete });
+      });
+
+      it("gives a request without maxTokens the limit of its provider", async () => {
+        mockConfigRepository.find.mockResolvedValue([
+          makeConfig({ queryMaxOutputTokens: 16_000 }),
+        ]);
+
+        await service.complete(userId, request, "insight");
+
+        expect(complete).toHaveBeenCalledWith({
+          ...request,
+          maxTokens: 16_000,
+          maxTokensIsProviderLimit: true,
+        });
+      });
+
+      it("runs on 4096 when the provider has no limit of its own", async () => {
+        mockConfigRepository.find.mockResolvedValue([makeConfig()]);
+
+        await service.complete(userId, request, "insight");
+
+        expect(complete).toHaveBeenCalledWith({
+          ...request,
+          maxTokens: 4096,
+          maxTokensIsProviderLimit: false,
+        });
+      });
+
+      it("gives the fallback provider its own limit, not the failed one's", async () => {
+        mockConfigRepository.find.mockResolvedValue([
+          makeConfig({ id: "c1", queryMaxOutputTokens: 16_000 }),
+          makeConfig({ id: "c2", queryMaxOutputTokens: 1_000 }),
+        ]);
+        complete.mockRejectedValueOnce(new Error("Rate limited"));
+
+        await service.complete(userId, request, "insight");
+
+        expect(complete.mock.calls.map(([sent]) => sent.maxTokens)).toEqual([
+          16_000, 1_000,
+        ]);
+      });
+
+      it.each([
+        ["above", 16_000],
+        ["below", 256],
+      ])(
+        "keeps the size a caller names when the limit is %s it",
+        async (_label, limit) => {
+          mockConfigRepository.find.mockResolvedValue([
+            makeConfig({ queryMaxOutputTokens: limit }),
+          ]);
+          const small = { ...request, maxTokens: 600 };
+
+          await service.complete(userId, small, "payee_lookup");
+
+          expect(complete).toHaveBeenCalledWith(small);
+        },
+      );
+
+      it("takes the centrally managed provider's limit from the environment", async () => {
+        const env: Record<string, string> = {
+          AI_DEFAULT_PROVIDER: "anthropic",
+          AI_QUERY_MAX_OUTPUT_TOKENS: "20000",
+        };
+        const central = new AiService(
+          createScopedDbMocks([
+            [AiProviderConfig, mockConfigRepository],
+            [User, mockUserRepository],
+          ]).dataSource as unknown as DataSource,
+          mockEncryptionService as unknown as EncryptionService,
+          mockProviderFactory as unknown as AiProviderFactory,
+          mockUsageService as unknown as AiUsageService,
+          { get: (key: string) => env[key] } as unknown as ConfigService,
+          mockRelayService as unknown as AiRelayService,
+        );
+
+        await central.complete(userId, request, "insight");
+
+        expect(complete).toHaveBeenCalledWith(
+          expect.objectContaining({
+            maxTokens: 20_000,
+            maxTokensIsProviderLimit: true,
+          }),
+        );
+      });
     });
 
     it("throws when no providers configured", async () => {

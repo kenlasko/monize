@@ -1511,6 +1511,7 @@
         "heading": "Limiti delle richieste (facoltativo)",
         "help": "Quanto lavoro può svolgere questo provider per rispondere a una domanda. Lascia un campo vuoto per usare il valore predefinito mostrato. Aumenta prima i passaggi di analisi se l'assistente si ferma spesso prima di aver finito di cercare.",
         "defaultPlaceholder": "Predefinito: {value}",
+        "noLimitPlaceholder": "Nessun limite",
         "maxIterationsLabel": "Passaggi di analisi",
         "maxIterationsHelp": "Giri nel ciclo di chiamata degli strumenti. Un modello locale piccolo di solito usa un passaggio per ricerca.",
         "maxToolCallsLabel": "Ricerche di dati",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Token di input",
         "maxInputTokensHelp": "Totale dei token di input su tutti i passaggi. Il principale controllo dei costi per un provider a pagamento.",
         "maxToolResultCharsLabel": "Dimensione del risultato (caratteri)",
-        "maxToolResultCharsHelp": "Quanta parte del risultato di una singola ricerca vede il modello prima del troncamento."
+        "maxToolResultCharsHelp": "Quanta parte del risultato di una singola ricerca vede il modello prima del troncamento.",
+        "maxOutputTokensLabel": "Token di output max",
+        "maxOutputTokensHelp": "La risposta più lunga che il modello può scrivere, ragionamento compreso. Aumentalo per i modelli che ragionano prima di rispondere. Vale anche per analisi, previsioni e curiosità. Se il campo è vuoto, i modelli Ollama non hanno limiti."
       }
     },
     "testButton": {

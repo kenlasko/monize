@@ -13,6 +13,7 @@ import {
   UpdateAiConfigDto,
   TestAiConfigDto,
 } from "./ai-config.dto";
+import { QUERY_BUDGET_SPECS } from "../query/query-budgets";
 
 describe("CreateAiConfigDto", () => {
   function createDto(data: Record<string, unknown>): CreateAiConfigDto {
@@ -200,6 +201,22 @@ describe("CreateAiConfigDto", () => {
     const errors = await validate(dto);
     const configErrors = errors.find((e) => e.property === "config");
     expect(configErrors).toBeUndefined();
+  });
+
+  it.each([
+    [QUERY_BUDGET_SPECS.maxOutputTokens.min, true],
+    [QUERY_BUDGET_SPECS.maxOutputTokens.max, true],
+    [null, true],
+    [QUERY_BUDGET_SPECS.maxOutputTokens.min - 1, false],
+    [QUERY_BUDGET_SPECS.maxOutputTokens.max + 1, false],
+    [4096.5, false],
+  ])("validates queryMaxOutputTokens=%s as %s", async (value, valid) => {
+    const errors = await validate(
+      createDto({ provider: "anthropic", queryMaxOutputTokens: value }),
+    );
+    expect(errors.some((e) => e.property === "queryMaxOutputTokens")).toBe(
+      !valid,
+    );
   });
 
   it("strips HTML from displayName via SanitizeHtml", () => {

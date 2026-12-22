@@ -32,6 +32,7 @@ import { validateAttachments } from "./attachment-validation";
 import { tr } from "../../i18n/translate";
 import { PendingAiAction } from "../actions/ai-action.types";
 import {
+  outputLimitFields,
   QueryBudgets,
   resolveQueryBudgets,
   resolveQueryBudgetsForConfig,
@@ -351,7 +352,8 @@ export class AiQueryService {
         `Provider selected user=${userId} provider=${provider.name} streaming=${!!provider.streamWithTools} ` +
           `systemDefault=${!!resolved.config.isSystemDefault} maxIterations=${budgets.maxIterations} ` +
           `maxToolCalls=${budgets.maxToolCalls} maxInputTokens=${budgets.maxInputTokens} ` +
-          `timeoutMs=${budgets.queryTimeoutMs} maxToolResultChars=${budgets.maxToolResultChars}`,
+          `timeoutMs=${budgets.queryTimeoutMs} maxToolResultChars=${budgets.maxToolResultChars} ` +
+          `maxOutputTokens=${budgets.maxOutputTokens}`,
       );
     } catch (error) {
       const message =
@@ -472,7 +474,7 @@ export class AiQueryService {
             {
               systemPrompt,
               messages,
-              maxTokens: 4096,
+              ...outputLimitFields(budgets),
               temperature: 0.1,
             },
             offeredTools,
@@ -502,7 +504,7 @@ export class AiQueryService {
             {
               systemPrompt,
               messages,
-              maxTokens: 4096,
+              ...outputLimitFields(budgets),
               temperature: 0.1,
             },
             offeredTools,
@@ -798,6 +800,7 @@ export class AiQueryService {
       provider,
       systemPrompt,
       messages,
+      budgets,
     );
     if (synthesis) {
       totalInputTokens += synthesis.inputTokens;
@@ -864,6 +867,7 @@ export class AiQueryService {
     provider: AiProvider,
     systemPrompt: string,
     messages: AiMessage[],
+    budgets: QueryBudgets,
   ): AsyncGenerator<StreamEvent, FinalSynthesis | null> {
     const request = {
       systemPrompt,
@@ -871,7 +875,7 @@ export class AiQueryService {
         ...messages,
         { role: "user" as const, content: FINAL_SYNTHESIS_INSTRUCTION },
       ],
-      maxTokens: 4096,
+      ...outputLimitFields(budgets),
       temperature: 0.1,
     };
     const noTools: AiToolDefinition[] = [];

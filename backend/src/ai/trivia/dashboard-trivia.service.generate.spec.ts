@@ -138,9 +138,9 @@ describe("DashboardTriviaService", () => {
       });
     });
 
-    it("gives the model room for every fact", async () => {
+    it("leaves the answer's length to the provider's output budget", async () => {
       await service.generateForUser(userId, "UTC");
-      expect(ai.complete.mock.calls[0][1].maxTokens).toBe(4096);
+      expect(ai.complete.mock.calls[0][1]).not.toHaveProperty("maxTokens");
     });
 
     it("builds nothing and calls no provider without the Trivia widget on the dashboard", async () => {

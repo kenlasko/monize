@@ -1,4 +1,7 @@
-import type { AiToolStreamChunk } from "./ai-provider.interface";
+import type {
+  AiCompletionRequest,
+  AiToolStreamChunk,
+} from "./ai-provider.interface";
 import {
   OllamaModelDoesNotSupportToolsError,
   OllamaModelDoesNotSupportImagesError,
@@ -588,6 +591,28 @@ describe("OllamaProvider", () => {
       expect(bodyArg).toContain('"get_account_balances"');
     });
 
+    it("sends the owner's output limit and reports an answer it cut short", async () => {
+      global.fetch = mockStreamingFetch([
+        '{"message":{"content":"half an ans"},"done":true,"done_reason":"length"}\n',
+      ]);
+
+      const result = await provider.completeWithTools(
+        {
+          systemPrompt: "test",
+          messages: [{ role: "user", content: "hi" }],
+          maxTokens: 300,
+          maxTokensIsProviderLimit: true,
+        },
+        tools,
+      );
+
+      const body = JSON.parse(
+        (global.fetch as jest.Mock).mock.calls[0][1].body as string,
+      ) as Record<string, unknown>;
+      expect(body.options).toEqual({ num_predict: 300 });
+      expect(result.stopReason).toBe("max_tokens");
+    });
+
     it("omits the tools field entirely when handed no tools", async () => {
       // The AI Assistant's final synthesis pass asks for an answer with the
       // tools withdrawn. `"tools":[]` is a different request from no tools.
@@ -944,6 +969,43 @@ describe("OllamaProvider", () => {
       });
       expect(bodyJson.format).toBe("json");
       expect(bodyJson.options).toEqual({ temperature: 0.7 });
+    });
+
+    describe("num_predict", () => {
+      const body = async (extra: Partial<AiCompletionRequest>) => {
+        global.fetch = jest
+          .fn()
+          .mockImplementation(() =>
+            Promise.resolve(
+              new Response('{"message":{"content":"hi"},"done":true}\n'),
+            ),
+          );
+        await provider.complete({
+          systemPrompt: "sys",
+          messages: [{ role: "user", content: "hello" }],
+          ...extra,
+        });
+        return JSON.parse(
+          (global.fetch as jest.Mock).mock.calls[0][1].body as string,
+        ) as Record<string, unknown>;
+      };
+
+      it("sends a limit the provider's owner set", async () => {
+        const sent = await body({
+          maxTokens: 16_000,
+          maxTokensIsProviderLimit: true,
+          temperature: 0.3,
+        });
+        expect(sent.options).toEqual({ temperature: 0.3, num_predict: 16_000 });
+      });
+
+      it.each([
+        ["the built-in default", { maxTokensIsProviderLimit: false }],
+        ["a caller's fixed size", {}],
+      ])("leaves the model uncapped for %s", async (_label, extra) => {
+        const sent = await body({ maxTokens: 256, ...extra });
+        expect(sent).not.toHaveProperty("options");
+      });
     });
 
     it("complete throws and logs when fetch rejects (Error)", async () => {

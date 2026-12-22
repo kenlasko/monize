@@ -17,6 +17,7 @@ import {
 import { anthropicTemperatureField } from "./anthropic-sampling.util";
 import { contentToPlainText, isContentBlocks } from "./content-blocks.util";
 import { providerFetch } from "./long-running-fetch";
+import { longOutputOptions } from "./provider-call-budget";
 import { unverifiedModelReason } from "./model-verification.util";
 import { toolsField } from "./tools-field.util";
 import {
@@ -186,8 +187,23 @@ export class AnthropicProvider implements AiProvider {
     ];
   }
 
+  /**
+   * Send a request and return the whole message. One with a large output budget
+   * is streamed and reassembled: the SDK refuses to send more than 21,333 tokens
+   * any other way. The whole call, retries included, is aborted at
+   * `PROVIDER_CALL_BUDGET_MS`, which job leases are sized from.
+   */
+  private createMessage(
+    params: Anthropic.MessageCreateParamsNonStreaming,
+  ): Promise<Anthropic.Message> {
+    const long = longOutputOptions(params.max_tokens);
+    return long
+      ? this.client.messages.stream(params, long).finalMessage()
+      : this.client.messages.create(params);
+  }
+
   async complete(request: AiCompletionRequest): Promise<AiCompletionResponse> {
-    const response = await this.client.messages.create({
+    const response = await this.createMessage({
       model: this.modelId,
       max_tokens: request.maxTokens || 1024,
       system: this.toCachedSystem(request.systemPrompt),
@@ -329,7 +345,7 @@ export class AnthropicProvider implements AiProvider {
     request: AiCompletionRequest,
     tools: AiToolDefinition[],
   ): Promise<AiToolResponse> {
-    const response = await this.client.messages.create({
+    const response = await this.createMessage({
       model: this.modelId,
       max_tokens: request.maxTokens || 4096,
       system: this.toCachedSystem(request.systemPrompt),
@@ -389,18 +405,21 @@ export class AnthropicProvider implements AiProvider {
 
     let stream: ReturnType<Anthropic["messages"]["stream"]>;
     try {
-      stream = this.client.messages.stream({
-        model: this.modelId,
-        max_tokens: request.maxTokens || 4096,
-        system: this.toCachedSystem(request.systemPrompt),
-        messages: this.toAnthropicMessages(request.messages),
-        ...toolsField(tools, (tool) => ({
-          name: tool.name,
-          description: tool.description,
-          input_schema: tool.inputSchema as Anthropic.Tool.InputSchema,
-        })),
-        ...anthropicTemperatureField(this.modelId, request.temperature),
-      });
+      stream = this.client.messages.stream(
+        {
+          model: this.modelId,
+          max_tokens: request.maxTokens || 4096,
+          system: this.toCachedSystem(request.systemPrompt),
+          messages: this.toAnthropicMessages(request.messages),
+          ...toolsField(tools, (tool) => ({
+            name: tool.name,
+            description: tool.description,
+            input_schema: tool.inputSchema as Anthropic.Tool.InputSchema,
+          })),
+          ...anthropicTemperatureField(this.modelId, request.temperature),
+        },
+        longOutputOptions(request.maxTokens),
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(

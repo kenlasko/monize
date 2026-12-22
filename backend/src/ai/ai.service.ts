@@ -49,6 +49,12 @@ import {
   assertBaseUrlAllowed,
   egressPolicyForConfig,
 } from "./ai-base-url-policy";
+import {
+  outputLimitFields,
+  QueryBudgets,
+  resolveQueryBudgets,
+  resolveQueryBudgetsForConfig,
+} from "./query/query-budgets";
 
 const DEFAULT_MAX_AI_PROVIDERS_PER_USER = 10;
 
@@ -81,6 +87,8 @@ export class AiService {
   private cachedDefaultApiKeyEnc: string | null = null;
   private validatedDefaultBaseUrl: string | null = null;
   private defaultBaseUrlValidated = false;
+  /** Budgets of the centrally managed provider; see `resolveQueryBudgets`. */
+  private readonly centralBudgets: QueryBudgets;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -102,6 +110,8 @@ export class AiService {
       );
     }
     this.maxProvidersPerUser = maxProviders.value;
+    // No logger: AiQueryService reports the same variables at startup.
+    this.centralBudgets = resolveQueryBudgets(this.configService);
 
     // An entry that cannot be read allows nothing; say so once, at boot.
     const allowlist = privateBaseUrlAllowlist();
@@ -231,6 +241,7 @@ export class AiService {
         queryTimeoutMinutes: dto.queryTimeoutMinutes ?? null,
         queryMaxInputTokens: dto.queryMaxInputTokens ?? null,
         queryMaxToolResultChars: dto.queryMaxToolResultChars ?? null,
+        queryMaxOutputTokens: dto.queryMaxOutputTokens ?? null,
         isActive: true,
       });
 
@@ -289,6 +300,8 @@ export class AiService {
       config.queryMaxInputTokens = dto.queryMaxInputTokens;
     if (dto.queryMaxToolResultChars !== undefined)
       config.queryMaxToolResultChars = dto.queryMaxToolResultChars;
+    if (dto.queryMaxOutputTokens !== undefined)
+      config.queryMaxOutputTokens = dto.queryMaxOutputTokens;
 
     if (dto.apiKey !== undefined) {
       if (dto.apiKey) {
@@ -497,7 +510,9 @@ export class AiService {
       async (config, isRelay) =>
         isRelay
           ? this.completeViaRelay(userId, request)
-          : (await this.buildProvider(config)).complete(request),
+          : (await this.buildProvider(config)).complete(
+              this.withOutputLimit(request, config),
+            ),
       undefined,
       options.skipRelay,
     );
@@ -565,6 +580,26 @@ export class AiService {
       },
       onlyConfigId,
     );
+  }
+
+  /**
+   * Give a request that names no `maxTokens` the output budget of the provider
+   * about to answer it. Applied per attempt, so a fallback provider runs on its
+   * own limit rather than on that of the one that failed. A request that does
+   * name one keeps it: those are small fixed-size answers, and a provider's
+   * budget must not turn them into large ones.
+   */
+  private withOutputLimit(
+    request: AiCompletionRequest,
+    config: AiProviderConfig,
+  ): AiCompletionRequest {
+    if (request.maxTokens !== undefined) return request;
+    const budgets = resolveQueryBudgetsForConfig(
+      config,
+      this.centralBudgets,
+      this.logger,
+    );
+    return { ...request, ...outputLimitFields(budgets) };
   }
 
   /**
@@ -920,6 +955,7 @@ export class AiService {
     config.queryTimeoutMinutes = null;
     config.queryMaxInputTokens = null;
     config.queryMaxToolResultChars = null;
+    config.queryMaxOutputTokens = null;
 
     const defaultApiKey = this.configService.get<string>("AI_DEFAULT_API_KEY");
     if (defaultApiKey && this.encryptionService.isConfigured()) {
@@ -994,6 +1030,7 @@ export class AiService {
       queryTimeoutMinutes: config.queryTimeoutMinutes ?? null,
       queryMaxInputTokens: config.queryMaxInputTokens ?? null,
       queryMaxToolResultChars: config.queryMaxToolResultChars ?? null,
+      queryMaxOutputTokens: config.queryMaxOutputTokens ?? null,
       createdAt: config.createdAt.toISOString(),
       updatedAt: config.updatedAt.toISOString(),
     };

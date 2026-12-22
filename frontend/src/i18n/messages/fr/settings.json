@@ -1511,6 +1511,7 @@
         "heading": "Limites de requête (facultatif)",
         "help": "Quantité de travail que ce fournisseur peut effectuer pour répondre à une question. Laissez un champ vide pour utiliser la valeur par défaut affichée. Augmentez d'abord les étapes d'analyse si l'assistant s'arrête souvent avant d'avoir terminé ses recherches.",
         "defaultPlaceholder": "Par défaut : {value}",
+        "noLimitPlaceholder": "Aucune limite",
         "maxIterationsLabel": "Étapes d'analyse",
         "maxIterationsHelp": "Passages dans la boucle d'appel d'outils. Un petit modèle local utilise généralement une étape par recherche.",
         "maxToolCallsLabel": "Recherches de données",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Jetons d'entrée",
         "maxInputTokensHelp": "Total des jetons d'entrée sur toutes les étapes. Le principal contrôle des coûts pour un fournisseur payant.",
         "maxToolResultCharsLabel": "Taille du résultat (caractères)",
-        "maxToolResultCharsHelp": "Quelle part du résultat d'une seule recherche le modèle voit avant troncature."
+        "maxToolResultCharsHelp": "Quelle part du résultat d'une seule recherche le modèle voit avant troncature.",
+        "maxOutputTokensLabel": "Jetons de sortie max.",
+        "maxOutputTokensHelp": "Réponse la plus longue que le modèle peut écrire, réflexion comprise. Augmentez cette valeur pour les modèles qui réfléchissent avant de répondre. S'applique aussi aux analyses, aux prévisions et aux anecdotes. Si le champ est vide, les modèles Ollama n'ont pas de limite."
       }
     },
     "testButton": {

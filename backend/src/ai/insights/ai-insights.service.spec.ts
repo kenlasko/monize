@@ -375,6 +375,10 @@ describe("AiInsightsService", () => {
         "USD",
       );
       expect(mockAiService.complete).toHaveBeenCalled();
+      // Unset, so AiService applies the answering provider's output budget.
+      expect(mockAiService.complete!.mock.calls[0][1]).not.toHaveProperty(
+        "maxTokens",
+      );
       expect(mockInsightRepo.save).toHaveBeenCalled();
     });
 
@@ -414,6 +418,10 @@ describe("AiInsightsService", () => {
       await service.generateInsights(userId);
 
       expect(mockAiService.complete).toHaveBeenCalled();
+      // Unset, so AiService applies the answering provider's output budget.
+      expect(mockAiService.complete!.mock.calls[0][1]).not.toHaveProperty(
+        "maxTokens",
+      );
       expect(jobClaims.holdsLease).toHaveBeenCalledWith(
         expect.anything(),
         "ai_insight_generation",

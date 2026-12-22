@@ -20,6 +20,10 @@ import {
 } from "./content-blocks.util";
 import { providerFetch } from "./long-running-fetch";
 import { unverifiedModelReason } from "./model-verification.util";
+import {
+  longOutputOptions,
+  PROVIDER_CALL_BUDGET_MS,
+} from "./provider-call-budget";
 import { toolsField } from "./tools-field.util";
 import { serverToolsField } from "./web-search-tool.util";
 
@@ -147,17 +151,20 @@ export class OpenAiProvider implements AiProvider {
       request.systemPrompt,
     );
 
-    const response = await this.client.chat.completions.create({
-      model: this.modelId,
-      messages,
-      max_tokens: request.maxTokens || 1024,
-      ...(request.temperature !== undefined && {
-        temperature: request.temperature,
-      }),
-      ...(request.responseFormat === "json" && {
-        response_format: { type: "json_object" as const },
-      }),
-    });
+    const response = await this.client.chat.completions.create(
+      {
+        model: this.modelId,
+        messages,
+        max_tokens: request.maxTokens || 1024,
+        ...(request.temperature !== undefined && {
+          temperature: request.temperature,
+        }),
+        ...(request.responseFormat === "json" && {
+          response_format: { type: "json_object" as const },
+        }),
+      },
+      longOutputOptions(request.maxTokens),
+    );
 
     const choice = response.choices[0];
 
@@ -304,22 +311,25 @@ export class OpenAiProvider implements AiProvider {
       request.systemPrompt,
     );
 
-    const response = await this.client.chat.completions.create({
-      model: this.modelId,
-      messages,
-      max_tokens: request.maxTokens || 4096,
-      ...toolsField(tools, (tool) => ({
-        type: "function" as const,
-        function: {
-          name: tool.name,
-          description: tool.description,
-          parameters: tool.inputSchema,
-        },
-      })),
-      ...(request.temperature !== undefined && {
-        temperature: request.temperature,
-      }),
-    });
+    const response = await this.client.chat.completions.create(
+      {
+        model: this.modelId,
+        messages,
+        max_tokens: request.maxTokens || 4096,
+        ...toolsField(tools, (tool) => ({
+          type: "function" as const,
+          function: {
+            name: tool.name,
+            description: tool.description,
+            parameters: tool.inputSchema,
+          },
+        })),
+        ...(request.temperature !== undefined && {
+          temperature: request.temperature,
+        }),
+      },
+      longOutputOptions(request.maxTokens),
+    );
 
     const choice = response.choices[0];
     const toolCalls = (choice?.message?.tool_calls || [])
@@ -369,24 +379,28 @@ export class OpenAiProvider implements AiProvider {
       request.systemPrompt,
     );
 
-    const stream = await this.client.chat.completions.create({
-      model: this.modelId,
-      messages,
-      max_tokens: request.maxTokens || 4096,
-      stream: true,
-      stream_options: { include_usage: true },
-      ...toolsField(tools, (tool) => ({
-        type: "function" as const,
-        function: {
-          name: tool.name,
-          description: tool.description,
-          parameters: tool.inputSchema,
-        },
-      })),
-      ...(request.temperature !== undefined && {
-        temperature: request.temperature,
-      }),
-    });
+    const longOutput = longOutputOptions(request.maxTokens);
+    const stream = await this.client.chat.completions.create(
+      {
+        model: this.modelId,
+        messages,
+        max_tokens: request.maxTokens || 4096,
+        stream: true,
+        stream_options: { include_usage: true },
+        ...toolsField(tools, (tool) => ({
+          type: "function" as const,
+          function: {
+            name: tool.name,
+            description: tool.description,
+            parameters: tool.inputSchema,
+          },
+        })),
+        ...(request.temperature !== undefined && {
+          temperature: request.temperature,
+        }),
+      },
+      longOutput,
+    );
 
     let accumulatedContent = "";
     // Per choice index → per tool-call index → accumulator
@@ -434,6 +448,15 @@ export class OpenAiProvider implements AiProvider {
       if (choice.finish_reason) {
         finishReason = choice.finish_reason;
       }
+    }
+
+    // The SDK ends the loop without an error when its signal fires mid-stream,
+    // so a cut-off answer would otherwise be returned as a finished one, with
+    // no usage and any half-written tool arguments replaced by `{}`.
+    if (longOutput?.signal.aborted) {
+      throw new Error(
+        `${this.name} response exceeded the provider call budget of ${PROVIDER_CALL_BUDGET_MS / 60_000} minutes`,
+      );
     }
 
     const toolCalls = Array.from(toolBuffers.values()).map((buf) => {

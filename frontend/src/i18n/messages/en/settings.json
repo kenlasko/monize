@@ -1511,6 +1511,7 @@
         "heading": "Query limits (optional)",
         "help": "How much work this provider may do to answer one question. Leave a field blank to use the default shown. Raise the analysis steps first if the assistant often stops before it has finished looking.",
         "defaultPlaceholder": "Default: {value}",
+        "noLimitPlaceholder": "No limit",
         "maxIterationsLabel": "Analysis steps",
         "maxIterationsHelp": "Trips through the tool-calling loop. A smaller local model usually spends one step per lookup.",
         "maxToolCallsLabel": "Data lookups",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Input tokens",
         "maxInputTokensHelp": "Total input tokens across all steps. The main cost control for a paid provider.",
         "maxToolResultCharsLabel": "Result size (characters)",
-        "maxToolResultCharsHelp": "How much of a single lookup's result the model sees before it is truncated."
+        "maxToolResultCharsHelp": "How much of a single lookup's result the model sees before it is truncated.",
+        "maxOutputTokensLabel": "Max output tokens",
+        "maxOutputTokensHelp": "Longest answer the model may write, including any thinking. Raise it for models that think before answering. Also applies to insights, forecasts and trivia. Left blank, Ollama models have no limit."
       }
     },
     "testButton": {

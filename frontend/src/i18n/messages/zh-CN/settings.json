@@ -1511,6 +1511,7 @@
         "heading": "查询限制（可选）",
         "help": "此提供商回答一个问题时可以做多少工作。留空则使用显示的默认值。如果助手经常在查完之前就停止，请先提高分析步数。",
         "defaultPlaceholder": "默认：{value}",
+        "noLimitPlaceholder": "无限制",
         "maxIterationsLabel": "分析步数",
         "maxIterationsHelp": "工具调用循环的轮次。较小的本地模型通常每次查询消耗一步。",
         "maxToolCallsLabel": "数据查询次数",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "输入 Token",
         "maxInputTokensHelp": "所有步骤的输入 Token 总数。付费提供商的主要成本控制项。",
         "maxToolResultCharsLabel": "结果大小（字符）",
-        "maxToolResultCharsHelp": "单次查询结果中，模型在被截断前能看到的部分。"
+        "maxToolResultCharsHelp": "单次查询结果中，模型在被截断前能看到的部分。",
+        "maxOutputTokensLabel": "最大输出 Token",
+        "maxOutputTokensHelp": "模型可以写出的最长回答，包括思考内容。对于先思考再回答的模型，请调高。同样适用于洞察、预测和趣闻。留空时，Ollama 模型没有限制。"
       }
     },
     "testButton": {

@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
 import { resolvePositiveInt } from "../../common/env-number.util";
+import type { AiCompletionRequest } from "../providers/ai-provider.interface";
 
 /**
  * Per-query resource budgets for the AI Assistant's tool-calling loop.
@@ -116,6 +117,21 @@ export const QUERY_BUDGET_SPECS = {
     max: 500_000,
     description: "characters kept from a single tool result",
   },
+  /**
+   * Longest single response the model may write, in tokens, including any
+   * thinking it does first. Unlike its neighbours this one is not the
+   * assistant's alone: insights, forecast and trivia run on it too, through
+   * `outputLimitFields`.
+   */
+  maxOutputTokens: {
+    envVar: "AI_QUERY_MAX_OUTPUT_TOKENS",
+    field: "queryMaxOutputTokens",
+    column: "query_max_output_tokens",
+    default: 4_096,
+    min: 256,
+    max: 64_000,
+    description: "output tokens per model response, including thinking",
+  },
 } as const satisfies Record<string, QueryBudgetSpec>;
 
 export type QueryBudgetKey = keyof typeof QUERY_BUDGET_SPECS;
@@ -128,6 +144,13 @@ export interface QueryBudgets {
   queryTimeoutMs: number;
   maxInputTokens: number;
   maxToolResultChars: number;
+  maxOutputTokens: number;
+  /**
+   * Whether the owner chose `maxOutputTokens`, as opposed to it being the
+   * built-in default. Ollama is uncapped unless somebody asked for a cap, so
+   * the default alone must not become one there.
+   */
+  maxOutputTokensSet: boolean;
 }
 
 /**
@@ -140,6 +163,7 @@ export interface ProviderQueryBudgetOverrides {
   queryTimeoutMinutes?: number | null;
   queryMaxInputTokens?: number | null;
   queryMaxToolResultChars?: number | null;
+  queryMaxOutputTokens?: number | null;
 }
 
 // Compile-time proof that every spec names a field this interface declares --
@@ -172,13 +196,38 @@ const budgetSpecEntries = (): Array<[QueryBudgetKey, QueryBudgetSpec]> =>
   >;
 
 /** Assemble the loop's units from one resolved value per budget. */
-const toBudgets = (resolved: Record<QueryBudgetKey, number>): QueryBudgets => ({
+const toBudgets = (
+  resolved: Record<QueryBudgetKey, number>,
+  maxOutputTokensSet: boolean,
+): QueryBudgets => ({
   maxIterations: resolved.maxIterations,
   maxToolCalls: resolved.maxToolCalls,
   queryTimeoutMs: resolved.timeoutMinutes * 60 * 1000,
   maxInputTokens: resolved.maxInputTokens,
   maxToolResultChars: resolved.maxToolResultChars,
+  maxOutputTokens: resolved.maxOutputTokens,
+  maxOutputTokensSet,
 });
+
+/** Whether `raw` holds a usable value, rather than being blank or refused. */
+const isPositiveIntSet = (raw: unknown): boolean =>
+  resolvePositiveInt(raw, 0).value > 0;
+
+/**
+ * The output-limit fields of a completion request, for a call that runs on the
+ * provider's own budget. The two travel together: a request that carried the
+ * number without saying whether anybody chose it would cap Ollama at a default.
+ */
+export function outputLimitFields(
+  budgets: QueryBudgets,
+): Required<
+  Pick<AiCompletionRequest, "maxTokens" | "maxTokensIsProviderLimit">
+> {
+  return {
+    maxTokens: budgets.maxOutputTokens,
+    maxTokensIsProviderLimit: budgets.maxOutputTokensSet,
+  };
+}
 
 /**
  * Resolve every budget for the **centrally managed provider** from the
@@ -215,7 +264,10 @@ export function resolveQueryBudgets(
     resolved[key] = value;
   }
 
-  return toBudgets(resolved);
+  return toBudgets(
+    resolved,
+    isPositiveIntSet(config?.get(QUERY_BUDGET_SPECS.maxOutputTokens.envVar)),
+  );
 }
 
 /**
@@ -242,6 +294,7 @@ export function resolveQueryBudgetsForConfig(
 
   const overrides = source as Record<string, unknown>;
   const resolved = {} as Record<QueryBudgetKey, number>;
+  let maxOutputTokensSet = false;
 
   for (const [key, spec] of budgetSpecEntries()) {
     const raw = overrides[spec.field];
@@ -255,7 +308,8 @@ export function resolveQueryBudgetsForConfig(
       continue;
     }
     resolved[key] = value;
+    if (key === "maxOutputTokens") maxOutputTokensSet = isPositiveIntSet(raw);
   }
 
-  return toBudgets(resolved);
+  return toBudgets(resolved, maxOutputTokensSet);
 }

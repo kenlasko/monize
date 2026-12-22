@@ -1511,6 +1511,7 @@
         "heading": "Limity zapytań (opcjonalnie)",
         "help": "Ile pracy ten dostawca może wykonać, aby odpowiedzieć na jedno pytanie. Pozostaw pole puste, aby użyć pokazanej wartości domyślnej. Najpierw zwiększ liczbę kroków analizy, jeśli asystent często kończy przed zakończeniem wyszukiwania.",
         "defaultPlaceholder": "Domyślnie: {value}",
+        "noLimitPlaceholder": "Bez limitu",
         "maxIterationsLabel": "Kroki analizy",
         "maxIterationsHelp": "Przebiegi pętli wywołań narzędzi. Mniejszy model lokalny zwykle zużywa jeden krok na wyszukanie.",
         "maxToolCallsLabel": "Wyszukiwania danych",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Tokeny wejściowe",
         "maxInputTokensHelp": "Łączna liczba tokenów wejściowych we wszystkich krokach. Główna kontrola kosztów u płatnego dostawcy.",
         "maxToolResultCharsLabel": "Rozmiar wyniku (znaki)",
-        "maxToolResultCharsHelp": "Jaka część wyniku pojedynczego wyszukiwania trafia do modelu, zanim zostanie skrócona."
+        "maxToolResultCharsHelp": "Jaka część wyniku pojedynczego wyszukiwania trafia do modelu, zanim zostanie skrócona.",
+        "maxOutputTokensLabel": "Maks. tokenów wyjściowych",
+        "maxOutputTokensHelp": "Najdłuższa odpowiedź, jaką może napisać model, łącznie z jego rozumowaniem. Zwiększ tę wartość dla modeli, które rozumują przed udzieleniem odpowiedzi. Dotyczy też analiz, prognoz i ciekawostek. Gdy pole jest puste, modele Ollama nie mają limitu."
       }
     },
     "testButton": {

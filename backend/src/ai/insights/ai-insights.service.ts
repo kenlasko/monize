@@ -313,7 +313,6 @@ export class AiInsightsService {
             INSIGHT_SYSTEM_PROMPT +
             aiLanguageInstruction(preferences?.language),
           messages: [{ role: "user", content: prompt }],
-          maxTokens: 4096,
           temperature: 0.3,
           responseFormat: "json",
         },

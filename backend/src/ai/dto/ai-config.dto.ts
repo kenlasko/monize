@@ -94,6 +94,18 @@ export class QueryBudgetFieldsDto {
   @Min(BUDGETS.maxToolResultChars.min)
   @Max(BUDGETS.maxToolResultChars.max)
   queryMaxToolResultChars?: number | null;
+
+  @ApiPropertyOptional({
+    example: BUDGETS.maxOutputTokens.default,
+    description: `Maximum ${BUDGETS.maxOutputTokens.description}. Null uses the default (${BUDGETS.maxOutputTokens.default}), or no limit for Ollama and Ollama Cloud.`,
+    minimum: BUDGETS.maxOutputTokens.min,
+    maximum: BUDGETS.maxOutputTokens.max,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(BUDGETS.maxOutputTokens.min)
+  @Max(BUDGETS.maxOutputTokens.max)
+  queryMaxOutputTokens?: number | null;
 }
 
 export class CreateAiConfigDto extends QueryBudgetFieldsDto {

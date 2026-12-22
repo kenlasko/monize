@@ -1511,6 +1511,7 @@
         "heading": "Limites de consulta (opcional)",
         "help": "Quanto trabalho este fornecedor pode fazer para responder a uma pergunta. Deixe um campo em branco para usar o valor predefinido apresentado. Aumente primeiro os passos de análise se o assistente parar muitas vezes antes de terminar a pesquisa.",
         "defaultPlaceholder": "Predefinição: {value}",
+        "noLimitPlaceholder": "Sem limite",
         "maxIterationsLabel": "Passos de análise",
         "maxIterationsHelp": "Voltas ao ciclo de chamada de ferramentas. Um modelo local pequeno gasta normalmente um passo por consulta.",
         "maxToolCallsLabel": "Consultas de dados",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Tokens de entrada",
         "maxInputTokensHelp": "Total de tokens de entrada em todos os passos. O principal controlo de custos num fornecedor pago.",
         "maxToolResultCharsLabel": "Tamanho do resultado (caracteres)",
-        "maxToolResultCharsHelp": "Que parte do resultado de uma única consulta o modelo vê antes de ser truncada."
+        "maxToolResultCharsHelp": "Que parte do resultado de uma única consulta o modelo vê antes de ser truncada.",
+        "maxOutputTokensLabel": "Máx. de tokens de saída",
+        "maxOutputTokensHelp": "Resposta mais longa que o modelo pode escrever, incluindo o raciocínio. Aumente-o para modelos que raciocinam antes de responder. Também se aplica às análises, às previsões e às curiosidades. Se ficar em branco, os modelos Ollama não têm limite."
       }
     },
     "testButton": {

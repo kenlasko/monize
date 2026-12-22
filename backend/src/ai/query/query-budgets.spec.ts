@@ -5,6 +5,7 @@ import {
   QUERY_BUDGET_SPECS,
   QueryBudgetKey,
   QueryBudgetSource,
+  outputLimitFields,
   resolveQueryBudgets,
   resolveQueryBudgetsForConfig,
 } from "./query-budgets";
@@ -31,6 +32,8 @@ describe("resolveQueryBudgets", () => {
       queryTimeoutMs: 20 * 60 * 1000,
       maxInputTokens: 200_000,
       maxToolResultChars: 50_000,
+      maxOutputTokens: 4_096,
+      maxOutputTokensSet: false,
     });
   });
 
@@ -46,6 +49,7 @@ describe("resolveQueryBudgets", () => {
         AI_QUERY_TIMEOUT_MINUTES: "3",
         AI_QUERY_MAX_INPUT_TOKENS: "50000",
         AI_QUERY_MAX_TOOL_RESULT_CHARS: "10000",
+        AI_QUERY_MAX_OUTPUT_TOKENS: "16000",
       }),
     );
 
@@ -55,6 +59,8 @@ describe("resolveQueryBudgets", () => {
       queryTimeoutMs: 3 * 60 * 1000,
       maxInputTokens: 50_000,
       maxToolResultChars: 10_000,
+      maxOutputTokens: 16_000,
+      maxOutputTokensSet: true,
     });
   });
 
@@ -188,6 +194,8 @@ describe("resolveQueryBudgetsForConfig", () => {
     queryTimeoutMs: 43 * 60 * 1000,
     maxInputTokens: 44_000,
     maxToolResultChars: 45_000,
+    maxOutputTokens: 46_000,
+    maxOutputTokensSet: true,
   };
 
   const defaults = resolveQueryBudgets();
@@ -208,10 +216,8 @@ describe("resolveQueryBudgetsForConfig", () => {
     const resolved = resolveQueryBudgetsForConfig(
       {},
       CENTRAL,
-    ) as unknown as Record<string, number>;
-    for (const [key, value] of Object.entries(
-      CENTRAL as unknown as Record<string, number>,
-    )) {
+    ) as unknown as Record<string, unknown>;
+    for (const [key, value] of Object.entries(CENTRAL)) {
       expect({ key, value: resolved[key] }).not.toEqual({ key, value });
     }
   });
@@ -223,6 +229,7 @@ describe("resolveQueryBudgetsForConfig", () => {
       queryTimeoutMinutes: 7,
       queryMaxInputTokens: 90_000,
       queryMaxToolResultChars: 20_000,
+      queryMaxOutputTokens: 32_000,
     };
 
     expect(resolveQueryBudgetsForConfig(source, CENTRAL)).toEqual({
@@ -231,6 +238,8 @@ describe("resolveQueryBudgetsForConfig", () => {
       queryTimeoutMs: 7 * 60 * 1000,
       maxInputTokens: 90_000,
       maxToolResultChars: 20_000,
+      maxOutputTokens: 32_000,
+      maxOutputTokensSet: true,
     });
   });
 
@@ -352,6 +361,63 @@ describe("resolveQueryBudgetsForConfig", () => {
         CENTRAL,
       ),
     ).toEqual(CENTRAL);
+  });
+});
+
+describe("outputLimitFields", () => {
+  const SPEC = QUERY_BUDGET_SPECS.maxOutputTokens;
+
+  /** The request fields a provider the user configured ends up with. */
+  const forStored = (stored: number | null | undefined) =>
+    outputLimitFields(
+      resolveQueryBudgetsForConfig(
+        { queryMaxOutputTokens: stored },
+        resolveQueryBudgets(),
+      ),
+    );
+
+  it("does not call the built-in default a limit somebody set", () => {
+    // Ollama has no output cap unless somebody asked for one. Reporting the
+    // default as a choice would cut off every local model at 4096 tokens.
+    const unset = { maxTokens: SPEC.default, maxTokensIsProviderLimit: false };
+    expect(forStored(null)).toEqual(unset);
+    expect(forStored(undefined)).toEqual(unset);
+    expect(outputLimitFields(resolveQueryBudgets())).toEqual(unset);
+    expect(
+      outputLimitFields(
+        resolveQueryBudgets(readerFor({ AI_QUERY_MAX_OUTPUT_TOKENS: "" })),
+      ),
+    ).toEqual(unset);
+  });
+
+  it("reports a chosen value as a limit, even one equal to the default", () => {
+    const set = { maxTokens: SPEC.default, maxTokensIsProviderLimit: true };
+    expect(forStored(SPEC.default)).toEqual(set);
+    expect(
+      outputLimitFields(
+        resolveQueryBudgets(
+          readerFor({ AI_QUERY_MAX_OUTPUT_TOKENS: String(SPEC.default) }),
+        ),
+      ),
+    ).toEqual(set);
+  });
+
+  it.each([
+    ["below the minimum", SPEC.min - 1],
+    ["above the maximum", SPEC.max + 1],
+  ])("treats a stored value %s as unset", (_label, stored) => {
+    expect(forStored(stored)).toEqual({
+      maxTokens: SPEC.default,
+      maxTokensIsProviderLimit: false,
+    });
+  });
+
+  it("treats a refused environment value as unset", () => {
+    expect(
+      outputLimitFields(
+        resolveQueryBudgets(readerFor({ AI_QUERY_MAX_OUTPUT_TOKENS: "lots" })),
+      ),
+    ).toEqual({ maxTokens: SPEC.default, maxTokensIsProviderLimit: false });
   });
 });
 

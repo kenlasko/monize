@@ -1511,6 +1511,7 @@
         "heading": "Batas kueri (opsional)",
         "help": "Seberapa banyak pekerjaan yang boleh dilakukan penyedia ini untuk menjawab satu pertanyaan. Biarkan kosong untuk memakai nilai bawaan yang ditampilkan. Naikkan langkah analisis terlebih dahulu jika asisten sering berhenti sebelum selesai mencari.",
         "defaultPlaceholder": "Bawaan: {value}",
+        "noLimitPlaceholder": "Tanpa batas",
         "maxIterationsLabel": "Langkah analisis",
         "maxIterationsHelp": "Putaran melalui loop pemanggilan alat. Model lokal yang kecil biasanya memakai satu langkah per pencarian.",
         "maxToolCallsLabel": "Pencarian data",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Token masukan",
         "maxInputTokensHelp": "Total token masukan di seluruh langkah. Kendali biaya utama untuk penyedia berbayar.",
         "maxToolResultCharsLabel": "Ukuran hasil (karakter)",
-        "maxToolResultCharsHelp": "Seberapa banyak hasil satu pencarian yang dilihat model sebelum dipotong."
+        "maxToolResultCharsHelp": "Seberapa banyak hasil satu pencarian yang dilihat model sebelum dipotong.",
+        "maxOutputTokensLabel": "Maks. token keluaran",
+        "maxOutputTokensHelp": "Jawaban terpanjang yang boleh ditulis model, termasuk proses berpikirnya. Naikkan untuk model yang berpikir sebelum menjawab. Berlaku juga untuk wawasan, prakiraan, dan trivia. Jika dikosongkan, model Ollama tidak dibatasi."
       }
     },
     "testButton": {
