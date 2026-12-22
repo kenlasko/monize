@@ -2002,7 +2002,7 @@ describe("BankSyncWriterService", () => {
       expect(ledgerClaims()[0][4]).toBeUndefined();
     });
 
-    it("replaces: carries the deleted row's deliveries, read under its delete's lock, to the bank's row", async () => {
+    it("replaces: carries the deleted row's deliveries and shared-expense link, read under its delete's lock, to the bank's row", async () => {
       accountHolding();
       const held = { deliveries: [] };
       const hold = jest
@@ -2011,7 +2011,16 @@ describe("BankSyncWriterService", () => {
       const carry = jest
         .spyOn(deliveryCarryOver, "carryHeldDeliveries")
         .mockResolvedValue(undefined);
-      const lockedManager = { marker: "delete's manager" };
+      const link = {
+        id: "link",
+        groupId: "group",
+        entryId: "entry",
+        createdAt: "2026-03-10 10:00:00+00",
+      };
+      const lockedManager = {
+        marker: "delete's manager",
+        query: jest.fn().mockResolvedValue([link]),
+      };
       transactionsService.remove.mockImplementation(
         async (
           _user: string,
@@ -2041,6 +2050,13 @@ describe("BankSyncWriterService", () => {
           "tx-bank",
         );
         expect(carry).toHaveBeenCalledTimes(1);
+        // The person's link to a shared expense goes the same way.
+        const linkWrites = (
+          manager.query.mock.calls as [string, unknown[]][]
+        ).filter(([sql]) => sql.includes("INTO shared_transaction_links"));
+        expect(linkWrites.map(([, params]) => params)).toEqual([
+          ["tx-bank", USER_ID, "link", "group", "entry", link.createdAt],
+        ]);
       } finally {
         hold.mockRestore();
         carry.mockRestore();

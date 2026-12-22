@@ -11,6 +11,7 @@ jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
 import * as deliveryCarryOver from "../deliveries/delivery-carry-over";
+import type { ImportContext } from "./import-context";
 import { ImportService } from "./import.service";
 import * as qifCategoryTax from "./qif-category-tax";
 import {
@@ -1013,13 +1014,56 @@ describe("ImportService", () => {
         expect(result.duplicatesReplaced).toBe(1);
       });
 
+      it("replaces: hands the deleted row's shared-expense link to the processor, and only for that row", async () => {
+        accountHolding();
+        const link = {
+          id: "link",
+          group_id: "g",
+          entry_id: "e",
+        };
+        const query = jest.fn(async (sql: string) =>
+          sql.includes("FROM shared_transaction_links") ? [link] : [],
+        );
+        const hold = jest
+          .spyOn(deliveryCarryOver, "holdDeliveriesOf")
+          .mockResolvedValue({ deliveries: [] });
+        mockTransactionsService.remove.mockImplementationOnce(
+          async (
+            _user: string,
+            _id: string,
+            options: { beforeWrite: (m: unknown) => Promise<void> },
+          ) => {
+            await options.beforeWrite({ query });
+            return [];
+          },
+        );
+        const contexts: ImportContext[] = [];
+        const seen: unknown[] = [];
+        jest
+          .spyOn(ImportRegularProcessorService.prototype, "processTransaction")
+          .mockImplementationOnce(async (ctx) => {
+            contexts.push(ctx);
+            seen.push(ctx.supersededSharedLink);
+          });
+        try {
+          await service.importQifFile(userId, decide("replace"));
+          expect(seen).toEqual([link]);
+          expect(contexts[0].supersededSharedLink).toBeUndefined();
+        } finally {
+          hold.mockRestore();
+        }
+      });
+
       it("replaces: reads the deleted row's deliveries under its delete's lock and hands them to the processor for the row replacing it", async () => {
         accountHolding();
         const held = { deliveries: [] };
         const hold = jest
           .spyOn(deliveryCarryOver, "holdDeliveriesOf")
           .mockResolvedValue(held);
-        const lockedManager = { marker: "delete's manager" };
+        const lockedManager = {
+          marker: "delete's manager",
+          query: jest.fn().mockResolvedValue([]),
+        };
         mockTransactionsService.remove.mockImplementationOnce(
           async (
             _user: string,

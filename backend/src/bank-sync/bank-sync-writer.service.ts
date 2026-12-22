@@ -25,6 +25,11 @@ import {
   holdDeliveriesOf,
   type HeldDeliveries,
 } from "../deliveries/delivery-carry-over";
+import {
+  carryHeldSharedLink,
+  holdSharedLinkOf,
+  type HeldSharedLink,
+} from "../shared-expenses/shared-transaction-links";
 import { assertTransactionCurrencyMatchesAccount } from "../common/fx-entry.util";
 import { emailTranslator } from "../i18n/email-translator";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
@@ -537,20 +542,27 @@ export class BankSyncWriterService {
         }
         let replacedId: string | null = null;
         let heldDeliveries = null as HeldDeliveries | null;
+        let heldSharedLink = null as HeldSharedLink | null;
         if (pair !== undefined && decision === "replace") {
           // Only once the key is this write's: a key a concurrent sync
           // claimed writes nothing, so it must delete nothing either. Through
           // the one delete path, which reverses what the row contributed and
           // cleans up what hangs off it, in this transaction. A sync records
           // no history entry, so neither does its delete. The row's tracked
-          // deliveries are read under the delete's row lock and carried to
-          // the bank's row below (`delivery-carry-over.ts`).
+          // deliveries and its link to a shared expense are read under the
+          // delete's row lock and carried to the bank's row below
+          // (`delivery-carry-over.ts`, `holdSharedLinkOf`).
           const replacedPairId = pair.id;
           await this.transactionsService.remove(userId, replacedPairId, {
             recordHistory: false,
             deferDerivedRecompute: deferred,
             beforeWrite: async (locked) => {
               heldDeliveries = await holdDeliveriesOf(
+                locked,
+                userId,
+                replacedPairId,
+              );
+              heldSharedLink = await holdSharedLinkOf(
                 locked,
                 userId,
                 replacedPairId,
@@ -592,7 +604,8 @@ export class BankSyncWriterService {
           }),
         );
         // The bank's row replaces the one it matched: not a deletion, and
-        // the deliveries it tracked are now the bank row's.
+        // the deliveries and the shared-expense link it had are now the bank
+        // row's.
         if (replacedId !== null) {
           await markSuperseded(m, userId, [
             { oldId: replacedId, newId: saved.id },
@@ -600,6 +613,9 @@ export class BankSyncWriterService {
         }
         if (heldDeliveries !== null) {
           await carryHeldDeliveries(m, userId, heldDeliveries, saved.id);
+        }
+        if (heldSharedLink !== null) {
+          await carryHeldSharedLink(m, userId, heldSharedLink, saved.id);
         }
         await m.query(
           `UPDATE bank_sync_imported_transactions
