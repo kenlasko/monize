@@ -57,4 +57,15 @@ describe('SecurityLookupPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();
   });
+
+  it('paints each sticky header cell itself, so a style with a transparent thead stays opaque', () => {
+    render(
+      <SecurityLookupPicker isOpen={true} query="x" candidates={candidates} onPick={vi.fn()} onCancel={vi.fn()} />,
+    );
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers).toHaveLength(7);
+    for (const th of headers) {
+      expect(th).toHaveClass('sticky', 'top-0', 'z-10', 'bg-gray-50', 'dark:bg-gray-800');
+    }
+  });
 });

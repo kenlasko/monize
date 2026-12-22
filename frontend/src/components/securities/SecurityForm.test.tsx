@@ -1841,4 +1841,21 @@ describe('SecurityForm page address on save', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('quoteUrl');
   });
+
+  it('pairs the price alert with its chart switch, and the two websites, on one row each', async () => {
+    render(<SecurityForm onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    const alert = await screen.findByLabelText('Price change alert (%)');
+    const alertRow = alert.closest('.grid');
+    expect(alertRow).toHaveClass('sm:grid-cols-2');
+    expect(alertRow).toContainElement(
+      screen.getByRole('switch', { name: 'Include a chart in price alerts' }),
+    );
+    const help = document.getElementById('price-alert-help');
+    expect(help?.parentElement).toBe(alertRow);
+    expect(help).toHaveClass('sm:col-span-2');
+
+    const siteRow = screen.getByLabelText('Website').closest('.grid');
+    expect(siteRow).toHaveClass('sm:grid-cols-2');
+    expect(siteRow).toContainElement(screen.getByLabelText('Investor relations website'));
+  });
 });
