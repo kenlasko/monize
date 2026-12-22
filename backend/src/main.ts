@@ -27,7 +27,7 @@ import {
   buildAllowedOrigins,
   createCorsDelegate,
 } from "./common/http/cors-policy";
-import { isOidcProviderPath } from "./oauth/oidc-provider-paths";
+import { createOidcProviderMiddleware } from "./oauth/oidc-provider-request";
 import { installOidcProviderLogBridge } from "./oauth/oidc-provider-log-bridge";
 import { createOAuthEndpointThrottle } from "./oauth/oauth-endpoint-throttle";
 import { ThrottlerStorage } from "@nestjs/throttler";
@@ -551,19 +551,7 @@ async function bootstrap() {
   app.use(
     createOAuthEndpointThrottle(app.get<ThrottlerStorage>(ThrottlerStorage)),
   );
-  app.use(
-    (
-      req: express.Request,
-      res: express.Response,
-      next: express.NextFunction,
-    ) => {
-      if (isOidcProviderPath(req.path)) {
-        oidcHandler(req, res);
-        return;
-      }
-      next();
-    },
-  );
+  app.use(createOidcProviderMiddleware(oidcHandler, oauthProvider.issuer));
 
   // Swagger documentation (disabled in production)
   if (process.env.NODE_ENV !== "production") {
