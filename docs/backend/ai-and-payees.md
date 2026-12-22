@@ -26,10 +26,10 @@ A tool-free turn over a tool-use transcript goes through `completeWithTools`/`st
 
 `AiService.complete()` fills in a missing `maxTokens` with the output budget of the provider about to answer (`queryMaxOutputTokens` on the user's row, `AI_QUERY_MAX_OUTPUT_TOKENS` for the centrally managed one), once per attempt, so a fallback provider runs on its own limit. Insights, forecast and trivia leave it out for that reason. A caller that names one keeps it exactly: a 256-token status answer is not raised by a large budget, nor cut by a small one. The assistant resolves its budgets itself and spreads `outputLimitFields(budgets)`.
 
-Two providers need more than the number:
+The number alone is not enough for every provider:
 
 - **Ollama sends `num_predict` only for a limit somebody set** (`maxTokensIsProviderLimit`, `ollama-options.util.ts`). It has no cap of its own, and the built-in 4096 or a caller's small fixed size would cut off a local model that thinks first. Never send the value without that check.
-- **Anthropic's SDK refuses a request that does not stream above 21,333 tokens.** `AnthropicProvider.createMessage` streams a larger one and reassembles it, aborting at `PROVIDER_CALL_BUDGET_MS`, from which job leases are sized.
+- **A request over `MAX_SHORT_OUTPUT_TOKENS` runs under one abort at `PROVIDER_CALL_BUDGET_MS`**, from which job leases are sized. The Anthropic and OpenAI SDKs otherwise allow ten minutes per attempt and retry twice, which a long answer can outlast. `AnthropicProvider.createMessage` also streams it and reassembles the message, because that SDK refuses more than 21,333 tokens without streaming; OpenAI's raises the per-attempt timeout (`longOutputOptions`).
 
 ## A turn that ends on a promise is not an answer
 

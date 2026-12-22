@@ -1,4 +1,5 @@
 import { OpenAiProvider } from "./openai.provider";
+import { PROVIDER_CALL_BUDGET_MS } from "./provider-call-budget";
 import type { AiToolStreamChunk, AiMessage } from "./ai-provider.interface";
 
 const mockCreate = jest.fn();
@@ -40,6 +41,37 @@ describe("OpenAiProvider", () => {
       ],
       usage: { prompt_tokens: 15, completion_tokens: 25 },
       model: "gpt-4o",
+    });
+  });
+
+  describe("a large output limit", () => {
+    const request = {
+      systemPrompt: "sys",
+      messages: [{ role: "user" as const, content: "hi" }],
+    };
+
+    // The SDK's own ten minutes per attempt, retried twice, would cut off a
+    // long answer and still outlast the budget job leases are sized from.
+    it.each([
+      ["complete", () => provider.complete({ ...request, maxTokens: 64_000 })],
+      [
+        "completeWithTools",
+        () => provider.completeWithTools({ ...request, maxTokens: 64_000 }, []),
+      ],
+    ])("runs %s under one abort at the call budget", async (_name, call) => {
+      await call();
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ max_tokens: 64_000 }),
+        {
+          timeout: PROVIDER_CALL_BUDGET_MS,
+          signal: expect.any(AbortSignal),
+        },
+      );
+    });
+
+    it("leaves the SDK's timeout alone at the default budget", async () => {
+      await provider.complete({ ...request, maxTokens: 4_096 });
+      expect(mockCreate.mock.calls[0][1]).toBeUndefined();
     });
   });
 

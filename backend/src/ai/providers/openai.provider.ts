@@ -20,8 +20,27 @@ import {
 } from "./content-blocks.util";
 import { providerFetch } from "./long-running-fetch";
 import { unverifiedModelReason } from "./model-verification.util";
+import {
+  MAX_SHORT_OUTPUT_TOKENS,
+  PROVIDER_CALL_BUDGET_MS,
+} from "./provider-call-budget";
 import { toolsField } from "./tools-field.util";
 import { serverToolsField } from "./web-search-tool.util";
+
+/**
+ * Request options for an answer that may be long: one attempt may use the whole
+ * call budget, and the abort holds any retry inside it. Nothing for an ordinary
+ * answer, which keeps the SDK's own timeout.
+ */
+function longOutputOptions(
+  maxTokens: number | undefined,
+): OpenAI.RequestOptions | undefined {
+  if (!maxTokens || maxTokens <= MAX_SHORT_OUTPUT_TOKENS) return undefined;
+  return {
+    timeout: PROVIDER_CALL_BUDGET_MS,
+    signal: AbortSignal.timeout(PROVIDER_CALL_BUDGET_MS),
+  };
+}
 
 export class OpenAiProvider implements AiProvider {
   readonly name: string = "openai";
@@ -147,17 +166,20 @@ export class OpenAiProvider implements AiProvider {
       request.systemPrompt,
     );
 
-    const response = await this.client.chat.completions.create({
-      model: this.modelId,
-      messages,
-      max_tokens: request.maxTokens || 1024,
-      ...(request.temperature !== undefined && {
-        temperature: request.temperature,
-      }),
-      ...(request.responseFormat === "json" && {
-        response_format: { type: "json_object" as const },
-      }),
-    });
+    const response = await this.client.chat.completions.create(
+      {
+        model: this.modelId,
+        messages,
+        max_tokens: request.maxTokens || 1024,
+        ...(request.temperature !== undefined && {
+          temperature: request.temperature,
+        }),
+        ...(request.responseFormat === "json" && {
+          response_format: { type: "json_object" as const },
+        }),
+      },
+      longOutputOptions(request.maxTokens),
+    );
 
     const choice = response.choices[0];
 
@@ -304,22 +326,25 @@ export class OpenAiProvider implements AiProvider {
       request.systemPrompt,
     );
 
-    const response = await this.client.chat.completions.create({
-      model: this.modelId,
-      messages,
-      max_tokens: request.maxTokens || 4096,
-      ...toolsField(tools, (tool) => ({
-        type: "function" as const,
-        function: {
-          name: tool.name,
-          description: tool.description,
-          parameters: tool.inputSchema,
-        },
-      })),
-      ...(request.temperature !== undefined && {
-        temperature: request.temperature,
-      }),
-    });
+    const response = await this.client.chat.completions.create(
+      {
+        model: this.modelId,
+        messages,
+        max_tokens: request.maxTokens || 4096,
+        ...toolsField(tools, (tool) => ({
+          type: "function" as const,
+          function: {
+            name: tool.name,
+            description: tool.description,
+            parameters: tool.inputSchema,
+          },
+        })),
+        ...(request.temperature !== undefined && {
+          temperature: request.temperature,
+        }),
+      },
+      longOutputOptions(request.maxTokens),
+    );
 
     const choice = response.choices[0];
     const toolCalls = (choice?.message?.tool_calls || [])

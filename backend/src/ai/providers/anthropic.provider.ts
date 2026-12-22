@@ -17,7 +17,10 @@ import {
 import { anthropicTemperatureField } from "./anthropic-sampling.util";
 import { contentToPlainText, isContentBlocks } from "./content-blocks.util";
 import { providerFetch } from "./long-running-fetch";
-import { PROVIDER_CALL_BUDGET_MS } from "./provider-call-budget";
+import {
+  MAX_SHORT_OUTPUT_TOKENS,
+  PROVIDER_CALL_BUDGET_MS,
+} from "./provider-call-budget";
 import { unverifiedModelReason } from "./model-verification.util";
 import { toolsField } from "./tools-field.util";
 import {
@@ -34,13 +37,6 @@ import {
  * before it is done) is resumed before the turn is treated as unanswered.
  */
 const MAX_WEB_SEARCH_CONTINUATIONS = 1;
-
-/**
- * Largest `max_tokens` the SDK accepts on a request that does not stream. It
- * estimates an hour per 128,000 tokens and refuses anything it expects to run
- * past ten minutes.
- */
-const MAX_NONSTREAMING_TOKENS = Math.floor(128_000 / 6);
 
 export class AnthropicProvider implements AiProvider {
   readonly name = "anthropic";
@@ -195,16 +191,15 @@ export class AnthropicProvider implements AiProvider {
   }
 
   /**
-   * Send a request and return the whole message. One whose `max_tokens` is
-   * beyond what the SDK allows without streaming is streamed and reassembled,
-   * so an output budget the settings accept is never refused here. The stream
-   * is aborted at `PROVIDER_CALL_BUDGET_MS`: job leases are sized from that, and
-   * a stream has no overall time limit of its own.
+   * Send a request and return the whole message. One with a large output budget
+   * is streamed and reassembled: the SDK refuses to send more than 21,333 tokens
+   * any other way. The whole call, retries included, is aborted at
+   * `PROVIDER_CALL_BUDGET_MS`, which job leases are sized from.
    */
   private createMessage(
     params: Anthropic.MessageCreateParamsNonStreaming,
   ): Promise<Anthropic.Message> {
-    if (params.max_tokens <= MAX_NONSTREAMING_TOKENS) {
+    if (params.max_tokens <= MAX_SHORT_OUTPUT_TOKENS) {
       return this.client.messages.create(params);
     }
     return this.client.messages
