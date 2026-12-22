@@ -395,7 +395,6 @@
   "linkNoMoney": "You did not pay or receive money in this entry, so none of your transactions can be linked to it.",
   "linkEntryReversed": "This entry is cancelled, so no more transactions can be linked to it.",
   "linkDateAccount": "{date} · {account}",
-  "linkVoid": "Void",
   "linkOpen": "Open",
   "linkOpenNamed": "Open {name}",
   "linkRemove": "Unlink",
@@ -413,11 +412,13 @@
   "linkAccountsFailed": "Your accounts could not be loaded, so the list cannot be narrowed to one of them.",
   "linkButton": "Link",
   "linkThis": "Link {name}, {date}, {amount}",
-  "linkRangeReversed": "The From date is after the To date.",
+  "linkRangeReversed": "The start date is after the end date.",
   "linkNoCandidates": "No matching transactions from {from} to {to}",
   "linkNoCandidatesHelp": "Clear the search or the account, change the dates, or search a wider period.",
   "linkWiden": "Search a Wider Period",
   "linkPayeeFailed": "The payee for this person could not be loaded. Choose it in the form.",
   "linkNoTransfer": "A transfer cannot be linked to a shared expense.",
-  "entryOpenFailed": "This entry could not be opened. It may not exist in this group, or the request failed."
+  "entryOpenFailed": "This entry could not be opened. It may not exist in this group, or the request failed.",
+  "linkFromDate": "From Date",
+  "linkToDate": "To Date"
 }

@@ -42,6 +42,7 @@ export function SharedLinkTransactionFacts({
   row: SharedLinkTransaction;
 }) {
   const t = useTranslations("sharedExpenses");
+  const tt = useTranslations("transactions");
   const { formatDate } = useDateFormat();
   const amountText = useLinkAmountText();
   const name = useLinkTransactionName()(row);
@@ -74,7 +75,7 @@ export function SharedLinkTransactionFacts({
         </p>
       )}
       {row.status === TransactionStatus.VOID && (
-        <Badge>{t("linkVoid")}</Badge>
+        <Badge>{tt("form.statusOptions.void")}</Badge>
       )}
     </div>
   );

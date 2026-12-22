@@ -219,12 +219,12 @@ export function SharedLinkTransactionDialog({
             onChange={(event) => narrow({ accountId: event.target.value })}
           />
           <DateInput
-            label={t("startDate")}
+            label={t("linkFromDate")}
             value={from}
             onDateChange={(startDate) => narrow({ startDate })}
           />
           <DateInput
-            label={t("endDate")}
+            label={t("linkToDate")}
             value={to}
             onDateChange={(endDate) => narrow({ endDate })}
           />
