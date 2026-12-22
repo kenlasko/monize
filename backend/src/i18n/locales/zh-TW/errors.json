@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "帳戶擁有者未授予您建立類別的權限。請從其現有類別中選擇。",
     "jointTagsNotAllowed": "標籤是個人資料，無法設定在共享帳戶的交易上。",
     "jointSplitsNotAllowed": "共享帳戶中的分割交易只能由擁有者管理。",
+    "jointSharedEntryNotAllowed": "共享費用的連結是個人資料，因此共享帳戶中的交易無法連結到共享費用。請在不連結的情況下儲存。",
     "jointTransferRowLocked": "這是一筆轉帳。請使用轉帳編輯器。"
   },
   "emailReceipts": {

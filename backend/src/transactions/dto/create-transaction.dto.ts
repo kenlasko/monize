@@ -176,4 +176,12 @@ export class CreateTransactionDto {
   @IsNotEmpty()
   @MaxLength(EXTERNAL_ID_MAX_LENGTH)
   externalId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "A shared expense entry to link the new transaction to, privately. The transaction and the link are saved together: when the entry cannot be linked, nothing is created. Refused in an account someone else owns, and ignored when externalId names an existing row.",
+  })
+  @IsOptional()
+  @IsUUID()
+  sharedEntryId?: string;
 }

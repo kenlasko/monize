@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Właściciel konta nie przyznał Ci uprawnień do tworzenia kategorii. Wybierz jedną z istniejących kategorii.",
     "jointTagsNotAllowed": "Tagi są osobiste, więc nie można ich ustawiać na transakcjach wspólnego konta.",
     "jointSplitsNotAllowed": "Transakcjami podzielonymi na wspólnym koncie może zarządzać tylko właściciel.",
+    "jointSharedEntryNotAllowed": "Powiązania ze wspólnymi wydatkami są osobiste, więc transakcji na wspólnym koncie nie można powiązać ze wspólnym wydatkiem. Zapisz ją bez powiązania.",
     "jointTransferRowLocked": "To jest przelew. Użyj edytora przelewów."
   },
   "emailReceipts": {

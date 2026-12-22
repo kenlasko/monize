@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Hesap sahibi size kategori oluşturma izni vermedi. Bunun yerine mevcut kategorilerden birini seçin.",
     "jointTagsNotAllowed": "Etiketler kişiseldir, bu yüzden paylaşılan hesabın işlemlerine eklenemez.",
     "jointSplitsNotAllowed": "Paylaşılan bir hesaptaki bölünmüş işlemleri yalnızca sahibi yönetebilir.",
+    "jointSharedEntryNotAllowed": "Paylaşılan gider bağlantıları kişiseldir, bu yüzden paylaşılan hesaptaki bir işlem paylaşılan bir gidere bağlanamaz. İşlemi bağlantı olmadan kaydedin.",
     "jointTransferRowLocked": "Bu bir transferdir. Bunun yerine transfer düzenleyicisini kullanın."
   },
   "emailReceipts": {

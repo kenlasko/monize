@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Le propriétaire du compte ne vous a pas autorisé à créer des catégories. Choisissez plutôt une de ses catégories existantes.",
     "jointTagsNotAllowed": "Les étiquettes sont personnelles ; elles ne peuvent pas être définies sur les transactions d'un compte partagé.",
     "jointSplitsNotAllowed": "Seul le propriétaire peut gérer les transactions ventilées d'un compte partagé.",
+    "jointSharedEntryNotAllowed": "Les liens vers les dépenses partagées sont personnels ; une transaction d'un compte partagé ne peut donc pas être liée à une dépense partagée. Enregistrez-la sans le lien.",
     "jointTransferRowLocked": "Ceci est un virement. Utilisez plutôt l'éditeur de virements."
   },
   "emailReceipts": {

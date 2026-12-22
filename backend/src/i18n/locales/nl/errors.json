@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "De eigenaar van de rekening heeft u geen toestemming gegeven om categorieën aan te maken. Kies in plaats daarvan een bestaande categorie.",
     "jointTagsNotAllowed": "Tags zijn persoonlijk en kunnen niet worden ingesteld op transacties van een gedeelde rekening.",
     "jointSplitsNotAllowed": "Gesplitste transacties in een gedeelde rekening kunnen alleen door de eigenaar worden beheerd.",
+    "jointSharedEntryNotAllowed": "Koppelingen met gedeelde uitgaven zijn persoonlijk, dus een transactie op een gedeelde rekening kan niet aan een gedeelde uitgave worden gekoppeld. Sla haar op zonder de koppeling.",
     "jointTransferRowLocked": "Dit is een overboeking. Gebruik de overboekingseditor."
   },
   "emailReceipts": {

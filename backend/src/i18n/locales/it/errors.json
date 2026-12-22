@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Il proprietario del conto non ti ha concesso il permesso di creare categorie. Scegli una delle sue categorie esistenti.",
     "jointTagsNotAllowed": "I tag sono personali, quindi non possono essere impostati sulle transazioni di un conto condiviso.",
     "jointSplitsNotAllowed": "Le transazioni suddivise in un conto condiviso possono essere gestite solo dal proprietario.",
+    "jointSharedEntryNotAllowed": "I collegamenti alle spese condivise sono personali, quindi una transazione di un conto condiviso non può essere collegata a una spesa condivisa. Salvala senza il collegamento.",
     "jointTransferRowLocked": "Questo è un trasferimento. Usa l'editor dei trasferimenti."
   },
   "emailReceipts": {

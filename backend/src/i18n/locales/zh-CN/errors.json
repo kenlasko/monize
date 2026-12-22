@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "账户所有者未授予您创建分类的权限。请从其现有分类中选择。",
     "jointTagsNotAllowed": "标签是个人数据，无法设置在共享账户的交易上。",
     "jointSplitsNotAllowed": "共享账户中的拆分交易只能由所有者管理。",
+    "jointSharedEntryNotAllowed": "共享费用的关联是个人数据，因此共享账户中的交易无法关联到共享费用。请在不关联的情况下保存。",
     "jointTransferRowLocked": "这是一笔转账。请使用转账编辑器。"
   },
   "emailReceipts": {

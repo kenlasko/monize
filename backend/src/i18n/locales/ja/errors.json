@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "口座の所有者からカテゴリを作成する権限が付与されていません。既存のカテゴリから選択してください。",
     "jointTagsNotAllowed": "タグは個人のものなので、共有口座の取引には設定できません。",
     "jointSplitsNotAllowed": "共有口座の分割取引を管理できるのは所有者のみです。",
+    "jointSharedEntryNotAllowed": "共有経費へのリンクは個人のものなので、共有口座の取引を共有経費にリンクすることはできません。リンクなしで保存してください。",
     "jointTransferRowLocked": "これは振替です。振替エディターを使用してください。"
   },
   "emailReceipts": {

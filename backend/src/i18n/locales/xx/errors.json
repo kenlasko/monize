@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "[XX-The account owner has not granted you permission to create categories. Pick one of their existing categories instead.-XX]",
     "jointTagsNotAllowed": "[XX-Tags are personal, so they cannot be set on a shared account's transactions.-XX]",
     "jointSplitsNotAllowed": "[XX-Split transactions in a shared account can only be managed by the owner.-XX]",
+    "jointSharedEntryNotAllowed": "[XX-Shared expense links are personal, so a transaction in a shared account cannot be linked to a shared expense. Save it without the link.-XX]",
     "jointTransferRowLocked": "[XX-This is a transfer. Use the transfer editor instead.-XX]"
   },
   "emailReceipts": {

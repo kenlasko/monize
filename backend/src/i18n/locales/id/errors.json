@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Pemilik akun belum memberi Anda izin membuat kategori. Pilih salah satu kategori yang sudah ada.",
     "jointTagsNotAllowed": "Tag bersifat pribadi, jadi tidak dapat dipasang pada transaksi akun bersama.",
     "jointSplitsNotAllowed": "Transaksi split di akun bersama hanya dapat dikelola oleh pemilik.",
+    "jointSharedEntryNotAllowed": "Tautan pengeluaran bersama bersifat pribadi, jadi transaksi di akun bersama tidak dapat ditautkan ke pengeluaran bersama. Simpan tanpa tautan.",
     "jointTransferRowLocked": "Ini adalah transfer. Gunakan editor transfer."
   },
   "emailReceipts": {

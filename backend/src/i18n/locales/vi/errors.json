@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Chủ tài khoản chưa cấp cho bạn quyền tạo danh mục. Hãy chọn một danh mục hiện có.",
     "jointTagsNotAllowed": "Thẻ là của cá nhân nên không thể gắn vào giao dịch của tài khoản được chia sẻ.",
     "jointSplitsNotAllowed": "Chỉ chủ sở hữu mới có thể quản lý giao dịch tách trong tài khoản được chia sẻ.",
+    "jointSharedEntryNotAllowed": "Liên kết với chi phí chung là của cá nhân nên giao dịch trong tài khoản được chia sẻ không thể liên kết với chi phí chung. Hãy lưu giao dịch mà không có liên kết.",
     "jointTransferRowLocked": "Đây là một giao dịch chuyển khoản. Hãy dùng trình chỉnh sửa chuyển khoản."
   },
   "emailReceipts": {

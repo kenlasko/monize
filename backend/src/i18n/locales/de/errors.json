@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Der Kontoinhaber hat Ihnen nicht erlaubt, Kategorien zu erstellen. Wählen Sie stattdessen eine vorhandene Kategorie.",
     "jointTagsNotAllowed": "Tags sind persönlich und können nicht für Buchungen eines geteilten Kontos gesetzt werden.",
     "jointSplitsNotAllowed": "Splitbuchungen in einem geteilten Konto kann nur der Eigentümer verwalten.",
+    "jointSharedEntryNotAllowed": "Verknüpfungen mit gemeinsamen Ausgaben sind persönlich, daher kann eine Buchung in einem geteilten Konto nicht mit einer gemeinsamen Ausgabe verknüpft werden. Speichere sie ohne die Verknüpfung.",
     "jointTransferRowLocked": "Dies ist eine Überweisung. Verwenden Sie stattdessen den Überweisungseditor."
   },
   "emailReceipts": {

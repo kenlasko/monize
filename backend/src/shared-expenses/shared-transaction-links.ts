@@ -308,6 +308,27 @@ export async function linkSharedTransaction(
   return winner ? settle(winner) : sharedError("stale");
 }
 
+/**
+ * `linkSharedTransaction` for a caller that knows only the entry: a transaction
+ * created from a shared entry (design section 6). An entry in a group the
+ * reader cannot open reads as not found, as any other group read does.
+ */
+export async function linkTransactionToEntry(
+  m: EntityManager,
+  userId: string,
+  entryId: string,
+  transactionId: string,
+): Promise<SharedTransactionLink> {
+  const rows = returnedRows<{ groupId: string }>(
+    await m.query(
+      `SELECT group_id AS "groupId" FROM shared_entries WHERE id = $1`,
+      [entryId],
+    ),
+  );
+  const { groupId } = rows[0] ?? sharedError("notFound");
+  return linkSharedTransaction(m, userId, { groupId, entryId }, transactionId);
+}
+
 /** Removes the reader's own link; one that is already gone is a success. */
 export async function unlinkSharedTransaction(
   m: EntityManager,
@@ -317,6 +338,76 @@ export async function unlinkSharedTransaction(
   await m.query(
     "DELETE FROM shared_transaction_links WHERE id = $1 AND user_id = $2",
     [linkId, userId],
+  );
+}
+
+// --- Carrying a link to a replacing row ------------------------------------
+
+/** What `holdSharedLinkOf` read of the replaced row's link. */
+export interface HeldSharedLink {
+  id: string;
+  groupId: string;
+  entryId: string;
+  /** As PostgreSQL prints it: a `Date` would drop its microseconds. */
+  createdAt: string;
+}
+
+/**
+ * The link of a transaction the caller is about to delete because another row
+ * replaces it (a file import's "replace", a bank sync's "delete and import"),
+ * or null. Call under the delete's row lock (`TransactionsService.remove`'s
+ * `beforeWrite`), beside `holdDeliveriesOf`: that lock keeps a new link out,
+ * and this one an unlink, so what is written back is what was there.
+ */
+export async function holdSharedLinkOf(
+  m: EntityManager,
+  userId: string,
+  transactionId: string,
+): Promise<HeldSharedLink | null> {
+  const rows = returnedRows<HeldSharedLink>(
+    await m.query(
+      `SELECT id, group_id AS "groupId", entry_id AS "entryId",
+              created_at::text AS "createdAt"
+         FROM shared_transaction_links
+        WHERE transaction_id = $1 AND user_id = $2
+          FOR UPDATE`,
+      [transactionId, userId],
+    ),
+  );
+  return rows[0] ?? null;
+}
+
+/**
+ * Writes a held link back, under its own id, on the row that replaced the one
+ * it was read from. Call after the delete, whose cascade removed the old link:
+ * the unique index holds one per transaction and the primary key one per id.
+ *
+ * The pair is not checked again (design D9): a replacement corrects the record
+ * of the same payment. A link to a group the reader has since left is not
+ * written back, because the policy lets nobody make a link into a group they
+ * are not in; the reader could no longer open that entry anyway.
+ */
+export async function carryHeldSharedLink(
+  m: EntityManager,
+  userId: string,
+  held: HeldSharedLink,
+  toTransactionId: string,
+): Promise<void> {
+  await m.query(
+    `INSERT INTO shared_transaction_links
+       (id, user_id, group_id, entry_id, transaction_id, created_at)
+     SELECT $3, t.user_id, g.id, $5, t.id, $6::timestamptz
+       FROM transactions t
+       JOIN shared_groups g ON g.id = $4 AND ${readableGroupSql("g", "$2")}
+      WHERE t.id = $1 AND t.user_id = $2`,
+    [
+      toTransactionId,
+      userId,
+      held.id,
+      held.groupId,
+      held.entryId,
+      held.createdAt,
+    ],
   );
 }
 

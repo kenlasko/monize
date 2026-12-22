@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "El propietario de la cuenta no le ha concedido permiso para crear categorías. Elija una de sus categorías existentes.",
     "jointTagsNotAllowed": "Las etiquetas son personales, por lo que no se pueden asignar a transacciones de una cuenta compartida.",
     "jointSplitsNotAllowed": "Solo el propietario puede gestionar transacciones divididas en una cuenta compartida.",
+    "jointSharedEntryNotAllowed": "Los vínculos con gastos compartidos son personales, por lo que una transacción de una cuenta compartida no se puede vincular a un gasto compartido. Guárdala sin el vínculo.",
     "jointTransferRowLocked": "Esto es una transferencia. Use el editor de transferencias."
   },
   "emailReceipts": {
