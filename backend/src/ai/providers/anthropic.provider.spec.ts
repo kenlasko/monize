@@ -67,6 +67,15 @@ describe("AnthropicProvider", () => {
     expect(provider.supportsToolUse).toBe(true);
   });
 
+  it("defaults to the current Sonnet when no model is configured", async () => {
+    mockRetrieve.mockResolvedValueOnce({ id: "claude-sonnet-5-6" });
+
+    const result = await new AnthropicProvider("k").verifyModel();
+
+    expect(result).toEqual({ ok: true, model: "claude-sonnet-5-6" });
+    expect(mockRetrieve.mock.calls[0][0]).toBe("claude-sonnet-5-6");
+  });
+
   it("maps multimodal user content to image/document/text blocks", async () => {
     const messages: AiMessage[] = [
       {

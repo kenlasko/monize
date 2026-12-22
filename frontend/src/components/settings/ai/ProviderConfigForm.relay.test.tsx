@@ -65,7 +65,7 @@ describe('ProviderConfigForm — MCP Relay provider type', () => {
 
     // The anthropic model suggestion chip is gone once relay is selected.
     expect(
-      screen.queryByText('claude-sonnet-4-20250514'),
+      screen.queryByText('claude-sonnet-5-6'),
     ).not.toBeInTheDocument();
 
     // Live status reflects the polled relay state.
