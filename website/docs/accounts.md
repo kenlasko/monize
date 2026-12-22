@@ -319,6 +319,8 @@ Finishing a [reconciliation](#account-reconciliation) records the statement for 
 
 An investment account's detail page is the [Investments](investments.md) view for that one account: its **Portfolio Summary**, **Asset Allocation**, **Portfolio Value Over Time**, holdings, its **Investment Income** this year (dividends and interest, and realized gains), and the brokerage and cash registers of the pair behind a toggle. The header has **Refresh** to fetch the latest prices, **Open in Investments**, and **Edit Account**.
 
+In the Pebble [UI style](settings-and-security.md#theme-and-colour-theme), the **Total Portfolio Value** block also has a chart of the account's value over its whole history, drawn like the portfolio chart in the [dashboard hero](dashboard.md#dashboard-hero), with the highest and lowest points marked. It plots your securities without the cash beside them, in the account's currency, one point a month up to today, so it can end below the **Total Portfolio Value** when the account holds cash. A month that could not be valued, because a price or an exchange rate is missing, is left as a gap.
+
 ![The detail page of an investment account](images/account-investment-detail.png)
 
 ---
