@@ -7,6 +7,6 @@
  * that mocks the form still gets the real width.
  */
 export const securityFormModalProps = {
-  maxWidth: '3xl',
+  maxWidth: '4xl',
   className: 'p-6',
 } as const;

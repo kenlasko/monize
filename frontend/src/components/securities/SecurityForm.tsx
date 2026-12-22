@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { LabelSpacer } from '@/components/ui/LabelSpacer';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -993,37 +994,51 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         locale text the user sees: `onSubmit` does `Number(...)` on this field,
         and "0,13" would arrive as NaN for a comma-decimal reader.
       */}
-      <NumericInput
-        label={t('priceAlert.label')}
-        value={
-          watchedPriceAlertPercent?.trim()
-            ? Number(watchedPriceAlertPercent)
-            : undefined
-        }
-        onChange={(value) =>
-          setValue(
-            'priceAlertPercent',
-            value === undefined ? '' : String(value),
-            { shouldDirty: true, shouldValidate: true },
-          )
-        }
-        decimalPlaces={4}
-        min={0.1}
-        max={1000}
-        error={errors.priceAlertPercent?.message}
-        aria-describedby="price-alert-help"
-      />
-
-      <p id="price-alert-help" className="text-sm text-gray-500 dark:text-gray-400">{t('priceAlert.help')}</p>
-
-      <label className="flex items-center gap-2 text-sm cursor-pointer w-fit">
-        <ToggleSwitch
-          checked={!!watchedPriceChartEnabled}
-          onChange={(next) => setValue('priceChartEnabled', next, { shouldDirty: true })}
-          label={t('priceAlert.chartLabel')}
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+        <NumericInput
+          label={t('priceAlert.label')}
+          value={
+            watchedPriceAlertPercent?.trim()
+              ? Number(watchedPriceAlertPercent)
+              : undefined
+          }
+          onChange={(value) =>
+            setValue(
+              'priceAlertPercent',
+              value === undefined ? '' : String(value),
+              { shouldDirty: true, shouldValidate: true },
+            )
+          }
+          decimalPlaces={4}
+          min={0.1}
+          max={1000}
+          error={errors.priceAlertPercent?.message}
+          aria-describedby="price-alert-help"
         />
-        {t('priceAlert.chartLabel')}
-      </label>
+
+        {/* Under the field it explains on a phone; across the row, under both
+            controls, from `sm`. */}
+        <p
+          id="price-alert-help"
+          className="text-sm text-gray-500 dark:text-gray-400 sm:order-last sm:col-span-2"
+        >
+          {t('priceAlert.help')}
+        </p>
+
+        <div className="flex flex-col">
+          <div className="hidden sm:block">
+            <LabelSpacer />
+          </div>
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm sm:min-h-10">
+            <ToggleSwitch
+              checked={!!watchedPriceChartEnabled}
+              onChange={(next) => setValue('priceChartEnabled', next, { shouldDirty: true })}
+              label={t('priceAlert.chartLabel')}
+            />
+            {t('priceAlert.chartLabel')}
+          </label>
+        </div>
+      </div>
 
       {/* Favourite star toggle */}
       <button
@@ -1074,23 +1089,25 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       {/* Both are rendered as links on the detail page, so the backend only
           stores an http(s) address and normalises a bare domain to https. There
           is no provider field for an IR page, hence the hint. */}
-      <Input
-        label={t('form.websiteLabel')}
-        placeholder="apple.com"
-        error={errors.website?.message}
-        {...register('website')}
-      />
-
-      <div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
-          label={t('form.irWebsiteLabel')}
-          placeholder="investor.apple.com"
-          error={errors.irWebsite?.message}
-          {...register('irWebsite')}
+          label={t('form.websiteLabel')}
+          placeholder="apple.com"
+          error={errors.website?.message}
+          {...register('website')}
         />
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {t('form.irWebsiteHint')}
-        </p>
+
+        <div>
+          <Input
+            label={t('form.irWebsiteLabel')}
+            placeholder="investor.apple.com"
+            error={errors.irWebsite?.message}
+            {...register('irWebsite')}
+          />
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {t('form.irWebsiteHint')}
+          </p>
+        </div>
       </div>
 
       {/* Tags */}
