@@ -33,7 +33,7 @@
 |----|------|-----------|--------------|-------|--------|
 | P0 | This plan, merged to `main` | -- | none | -- | [x] |
 | L1 | Link storage, API, projections and backup | P0 | inert | #3214 | [x] |
-| L2 | Transaction and entry write paths: create with a link, replace, joint move | L1 | neutral | #3215 | [ ] |
+| L2 | Transaction and entry write paths: create with a link, replace, joint move | L1 | neutral | #3215 | [x] |
 | L3 | Shared Expenses screens | L2 | visible | #3216 | [ ] |
 | L4 | Transactions screens | L3 | visible | #3217 | [ ] |
 | L5 | End-to-end tests, screenshots, release note, plan retired to a spec | L4 | none | #3218 | [ ] |
@@ -77,11 +77,11 @@ Files: `backend/src/transactions/transactions.service.ts`, `backend/src/transact
 
 Work:
 
-- [ ] Transaction creation takes an optional `sharedEntryId`; the link is written by L1's function after the row, its splits and its rules, inside the create's own transaction. A create answered from an existing `externalId` row links nothing. A transfer, a delegate and the joint register refuse the field.
-- [ ] Entry creation takes an optional `linkTransactionId`, on a create-only DTO, written inside `sharedCommand` so the receipt covers it. Edit and preview do not accept it, and `previewFingerprint` ignores it.
-- [ ] A replacing import and a replacing bank sync carry the link to the new row, held under the delete's row lock and written after the insert, beside `holdDeliveriesOf` and `carryHeldDeliveries`. The unique index means the old link is gone before the new one is written. Grep for every other caller of those two functions and give it the same treatment.
-- [ ] `assertNothingLeftBehind` refuses a linked transaction and says to unlink it first.
-- [ ] A duplicate, a scheduled posting and an undone deletion start without a link: tests, no code expected.
+- [x] Transaction creation takes an optional `sharedEntryId`; the link is written by L1's function after the row, its splits and its rules, inside the create's own transaction. A create answered from an existing `externalId` row links nothing. A transfer, a delegate and the joint register refuse the field.
+- [x] Entry creation takes an optional `linkTransactionId`, on a create-only DTO, written inside `sharedCommand` so the receipt covers it. Edit and preview do not accept it, and `previewFingerprint` ignores it.
+- [x] A replacing import and a replacing bank sync carry the link to the new row, held under the delete's row lock and written after the insert, beside `holdDeliveriesOf` and `carryHeldDeliveries`. The unique index means the old link is gone before the new one is written. Grep for every other caller of those two functions and give it the same treatment.
+- [x] `assertNothingLeftBehind` refuses a linked transaction and says to unlink it first.
+- [x] A duplicate, a scheduled posting and an undone deletion start without a link: tests, no code expected.
 
 Acceptance:
 

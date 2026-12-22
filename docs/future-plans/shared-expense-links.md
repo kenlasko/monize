@@ -283,7 +283,7 @@ A group in USD: the reader, Alice and Bob, equal shares.
 | The group is deleted | removed; the transaction is untouched |
 | The person leaves the group or is removed | kept, shown as "no longer available", can be removed |
 | The transaction is duplicated or posted from a schedule | the new row has no link |
-| A file import or bank sync **replaces** the row | carried to the replacing row in the same transaction, beside `holdDeliveriesOf` and `carryHeldDeliveries` |
+| A file import or bank sync **replaces** the row | carried to the replacing row in the same transaction, beside `holdDeliveriesOf` and `carryHeldDeliveries`; not when the person has left the group, because the policy lets nobody link into a group they are not in |
 | The transaction is moved into a joint account | refused until it is unlinked (`assertNothingLeftBehind`): the move writes a row owned by someone else |
 | Backup and restore | restored between the restored transaction and the restored group copy; a link whose group is not in the backup is not exported |
 | Support backup | excluded, like the other private shared tables |
