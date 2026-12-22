@@ -881,6 +881,8 @@
     "transferPairQuantity": "兩筆記錄移動的單位數必須相同",
     "transferPairOutsidePortfolio": "兩筆記錄都必須位於本投資組合的投資帳戶中",
     "providerCurrencyMismatch": "拒絕更新 {{ symbol }} 的價格：{{ provider }} 以 {{ reported }} 報價，但該證券登記的貨幣為 {{ configured }}。請更正該證券的貨幣、代碼或交易所，然後重新整理。",
+    "pairCurrencyUnconfirmed": "拒絕更新 {{ symbol }} 的價格：{{ provider }} 沒有說明其報價貨幣，因此無法將價格換算為 {{ configured }}。請稍後再試，或選擇 Yahoo Finance 作為該證券的報價提供者。",
+    "conversionRateMissing": "{{ symbol }} 的價格以 {{ from }} 報價，而 {{ first }} 至 {{ last }} 沒有 {{ from }}/{{ to }} 匯率，因此這些日期沒有價格。請在「貨幣」頁面新增匯率，然後重新更新價格。",
     "securityIdRequired": "{{ action }} 交易需要證券 ID",
     "exchangeRateUnavailable": "無法確定交易日 {{ from }} -> {{ to }} 的匯率。請提供明確的 exchangeRate，以便現金帳戶的記帳正確。",
     "splitRatioRequired": "分割比例（數量）必須大於零",

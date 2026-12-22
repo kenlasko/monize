@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "Fiyatlar güncellendi: {updated} başarılı, {failed} başarısız{symbols}\n{reasons}",
     "failed": "Fiyatlar yenilenemedi"
   },
+  "priceSourceConverted": "{provider} (çevrildi)",
   "page": {
     "title": "Menkul Kıymetler",
     "subtitle": "Hisselerinizi, ETF'lerinizi, yatırım fonlarınızı ve diğer menkul kıymetlerinizi yönetin",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — para birimlerinizde yok",
     "currencyPlaceholder": "Para birimi seçin...",
     "currencyNotReported": "Sağlayıcı bu kripto paranın para birimini bildirmedi. Kotasyonunun yapıldığı fiat para birimini seçin.",
+    "priceConversionNote": "{symbol} fiyatları {from} cinsindendir ve {to} para birimine çevrilecektir.",
+    "priceConversionUpdatesOff": "Bu menkul kıymet için otomatik fiyat güncellemeleri devre dışı; yeniden açana kadar fiyat alınmaz.",
     "quoteProviderLabel": "Fiyat Teklifi Sağlayıcısı",
     "skipPriceUpdatesLabel": "Otomatik fiyat güncellemelerini devre dışı bırak",
     "skipPriceUpdatesHelp": "Monize bu menkul kıymet için fiyat almayacak. Hiçbir sağlayıcının fiyatlayamadığı bir menkul kıymet için bunu kullanın; kendi girdiğiniz fiyatlar yine de sayılır. Farklı bir fiyat sağlayıcısı veya MSN Enstrüman Kimliği seçmek güncellemeleri yeniden açar.",

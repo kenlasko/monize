@@ -881,6 +881,8 @@
     "transferPairQuantity": "Kedua sisi harus memindahkan jumlah unit yang sama",
     "transferPairOutsidePortfolio": "Kedua sisi harus berada pada akun investasi portofolio ini",
     "providerCurrencyMismatch": "Pembaruan harga ditolak untuk {{ symbol }}: {{ provider }} mengutipnya dalam {{ reported }}, tetapi sekuritas ini tercatat dalam {{ configured }}. Perbaiki mata uang, simbol, atau bursa sekuritas ini, lalu segarkan kembali.",
+    "pairCurrencyUnconfirmed": "Pembaruan harga ditolak untuk {{ symbol }}: {{ provider }} tidak menyebutkan mata uang kutipannya, sehingga harga tidak dapat dikonversi ke {{ configured }}. Coba lagi nanti, atau pilih Yahoo Finance sebagai penyedia kutipan sekuritas ini.",
+    "conversionRateMissing": "Harga {{ symbol }} dikutip dalam {{ from }}, dan tidak ada nilai tukar {{ from }}/{{ to }} untuk {{ first }} hingga {{ last }}, sehingga hari-hari tersebut tidak memiliki harga. Tambahkan nilai tukar di halaman Mata Uang, lalu perbarui harga lagi.",
     "securityIdRequired": "ID sekuritas diperlukan untuk transaksi {{ action }}",
     "exchangeRateUnavailable": "Tidak dapat menentukan nilai tukar untuk {{ from }} -> {{ to }} pada tanggal transaksi. Berikan exchangeRate eksplisit agar pencatatan ke akun kas benar.",
     "splitRatioRequired": "Rasio pemecahan (kuantitas) harus lebih dari nol",

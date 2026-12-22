@@ -881,6 +881,8 @@
     "transferPairQuantity": "Obie strony muszą przenosić tę samą liczbę jednostek",
     "transferPairOutsidePortfolio": "Obie strony muszą znajdować się na rachunkach inwestycyjnych tego portfela",
     "providerCurrencyMismatch": "Odrzucono aktualizację ceny dla {{ symbol }}: {{ provider }} notuje ją w {{ reported }}, ale papier wartościowy jest zapisany w {{ configured }}. Popraw walutę, symbol lub giełdę papieru wartościowego, a następnie odśwież ponownie.",
+    "pairCurrencyUnconfirmed": "Odrzucono aktualizację ceny dla {{ symbol }}: {{ provider }} nie podał, w jakiej walucie ją notuje, więc ceny nie można przeliczyć na {{ configured }}. Spróbuj ponownie później lub wybierz Yahoo Finance jako dostawcę notowań papieru wartościowego.",
+    "conversionRateMissing": "Ceny {{ symbol }} są notowane w {{ from }}, a dla okresu od {{ first }} do {{ last }} nie ma kursu wymiany {{ from }}/{{ to }}, więc te dni nie mają ceny. Dodaj kurs na stronie Waluty, a następnie ponownie zaktualizuj ceny.",
     "securityIdRequired": "Identyfikator papieru wartościowego jest wymagany dla transakcji {{ action }}",
     "exchangeRateUnavailable": "Nie można ustalić kursu wymiany dla {{ from }} -> {{ to }} na dzień transakcji. Podaj jawny exchangeRate, aby księgowanie na koncie gotówkowym było poprawne.",
     "splitRatioRequired": "Współczynnik splitu (ilość) musi być większy od zera",
