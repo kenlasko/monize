@@ -124,7 +124,12 @@ describe('addTableToPdf', () => {
     expect(callArgs.body[0][0].styles.cellPadding.left).toBeGreaterThan(
       callArgs.body[0][0].styles.cellPadding.right,
     );
-    expect(callArgs).toMatchObject({ horizontalPageBreak: true, horizontalPageBreakRepeat: 0 });
+    expect(callArgs).toMatchObject({
+      horizontalPageBreak: true,
+      horizontalPageBreakRepeat: 0,
+      // A split row would lose its name's last line on the later column pages.
+      rowPageBreak: 'avoid',
+    });
   });
 
   it('shrinks the type of a matrix with a year of columns', () => {

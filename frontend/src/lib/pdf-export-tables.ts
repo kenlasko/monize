@@ -141,6 +141,9 @@ export function addTableToPdf(
       ? {
           horizontalPageBreak: true,
           horizontalPageBreakRepeat: 0,
+          // A row split over two pages loses the rest of its name on the
+          // column pages that follow: autoTable cuts the row in place.
+          rowPageBreak: 'avoid' as const,
           columnStyles: { 0: { cellWidth: MATRIX_NAME_WIDTH } },
         }
       : {}),
