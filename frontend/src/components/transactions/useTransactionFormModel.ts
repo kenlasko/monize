@@ -1349,6 +1349,12 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     recomputeFx(foreignAmount, newRate, base);
   };
 
+  // The entry currency is the account's own (or, with no account, the default),
+  // so the figure is in the Amount field. Not `!isForeign`: that is also true of
+  // a transfer, whose Amount holds the converted figure, never the typed one.
+  const entryShownInAmount =
+    !!entryCurrency && entryCurrency.toUpperCase() === accountCurrency.toUpperCase();
+
   // Currency picker selection. '' (or the account currency) resets to an
   // ordinary account-currency transaction, clearing the FX fields.
   const handleEntryCurrencyChange = (code: string) => {
@@ -1365,9 +1371,9 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     setEntryCurrency(code);
     // Seed the foreign amount from whatever is currently in the amount field so
     // the converted base has something to compute from before the user types.
-    // While the entry is not foreign that field is the one being edited, so it
-    // also wins over the figure a draft arrived with.
-    if ((foreignAmount === undefined || !isForeign) && watchedAmount) {
+    // A draft's figure shown in that field is the one being edited, so what
+    // the field holds wins over what the draft arrived with.
+    if ((foreignAmount === undefined || entryShownInAmount) && watchedAmount) {
       setForeignAmount(watchedAmount);
     }
     // The rate-fetch effect fires on the entryCurrency change.
@@ -1395,7 +1401,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
       return;
     }
     if (!account || !entryCurrency || foreignAmount === undefined) return;
-    const typedAmount = isForeign ? foreignAmount : (watchedAmount ?? foreignAmount);
+    const typedAmount = entryShownInAmount ? (watchedAmount ?? foreignAmount) : foreignAmount;
     if (account.currencyCode.toUpperCase() !== entryCurrency.toUpperCase()) {
       setForeignAmount(typedAmount);
       return;

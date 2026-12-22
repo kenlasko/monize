@@ -986,6 +986,25 @@ describe('TransactionForm, Money inline line', () => {
     );
   });
 
+  it('keeps a figure typed in another currency through a transfer and back', async () => {
+    sessionStorage.setItem(LAST_TRANSACTION_CURRENCY_KEY, JSON.stringify({ value: 'USD', savedAt: Date.now() }));
+    try {
+      await renderLine();
+      await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('USD', 'CAD', expect.any(String)));
+      await act(async () => {});
+      await type('Deposit', '100');
+      await pickCategory('Transfer : Savings');
+      await pickCategory('Groceries');
+      await enter();
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+      const sent = mockCreate.mock.calls[0][0];
+      expect(Math.abs(sent.originalAmount)).toBe(100);
+      expect(sent.originalCurrencyCode).toBe('USD');
+    } finally {
+      sessionStorage.removeItem(LAST_TRANSACTION_CURRENCY_KEY);
+    }
+  });
+
   it('offers only accounts in the line\'s own currency as transfers', async () => {
     await renderLine();
     await categoryOffered('Transfer : Savings');
