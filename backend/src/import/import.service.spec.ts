@@ -11,6 +11,7 @@ jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
 import * as deliveryCarryOver from "../deliveries/delivery-carry-over";
+import type { HeldSharedLink } from "../shared-expenses/shared-transaction-links";
 import type { ImportContext } from "./import-context";
 import { ImportService } from "./import.service";
 import * as qifCategoryTax from "./qif-category-tax";
@@ -1016,10 +1017,11 @@ describe("ImportService", () => {
 
       it("replaces: hands the deleted row's shared-expense link to the processor, and only for that row", async () => {
         accountHolding();
-        const link = {
+        const link: HeldSharedLink = {
           id: "link",
-          group_id: "g",
-          entry_id: "e",
+          groupId: "g",
+          entryId: "e",
+          createdAt: "2026-03-10 10:00:00+00",
         };
         const query = jest.fn(async (sql: string) =>
           sql.includes("FROM shared_transaction_links") ? [link] : [],

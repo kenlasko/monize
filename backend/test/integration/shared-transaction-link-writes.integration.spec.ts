@@ -413,11 +413,31 @@ describe("Creating with a shared-expense link (integration)", () => {
     });
 
     it("a duplicate of a linked row", async () => {
-      const { transaction: copy } = await newRow();
-      const shown = await as(() =>
-        transactions.findOneForDisplay(reader, copy.id),
+      const show = (id: string) =>
+        as(() => transactions.findOneForDisplay(reader, id));
+      const original = await show(linked);
+      expect(original.sharedLink).toMatchObject({ entryId, title: "Dinner" });
+
+      // What the duplicate form does: a new create from the row's own fields.
+      const { transaction } = await as(() =>
+        transactions.createWithOutcome(reader, {
+          accountId: original.accountId,
+          transactionDate: original.transactionDate,
+          amount: Number(original.amount),
+          currencyCode: original.currencyCode,
+          payeeId: original.payeeId ?? undefined,
+          payeeName: original.payeeName ?? undefined,
+        }),
       );
-      expect(shown).not.toHaveProperty("sharedLink");
+      const copy = await show(transaction.id);
+      expect(copy.id).not.toBe(linked);
+      expect(copy).toMatchObject({
+        accountId: original.accountId,
+        transactionDate: original.transactionDate,
+        amount: original.amount,
+        payeeName: "Bistro",
+      });
+      expect(copy).not.toHaveProperty("sharedLink");
       expect(await links()).toMatchObject([{ transaction_id: linked }]);
     });
 
