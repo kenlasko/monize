@@ -1,5 +1,15 @@
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@/test/render";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@/test/render";
+import { Modal } from "@/components/ui/Modal";
 import { useAuthStore } from "@/store/authStore";
 import { sharedExpensesApi } from "@/lib/shared-expenses";
 import { TransactionStatus, type Transaction } from "@/types/transaction";
@@ -86,6 +96,80 @@ describe("SharedExpenseSection", () => {
     fireEvent.click(screen.getByRole("link", { name: "Open" }));
     expect(onNavigate).toHaveBeenCalledWith(
       "/shared-expenses/group?entry=entry",
+    );
+  });
+
+  // The hosts that pass no `onNavigate` show the form in a `pushHistory`
+  // Modal, whose close pops history: a link followed under it is undone.
+  it.each([
+    ["Open", "/shared-expenses/group?entry=entry", { link }],
+    [
+      "Create A Shared Expense",
+      "/shared-expenses/from-transaction/row",
+      { link: null },
+    ],
+  ])(
+    "closes a modal host before following %s",
+    async (name, href, response) => {
+      vi.mocked(sharedExpensesApi.transactionLink).mockResolvedValue(response);
+      const push = vi.mocked(useRouter().push);
+      let openAtPush: boolean | undefined;
+      push.mockImplementation(() => {
+        openAtPush = screen.queryByRole("region") !== null;
+      });
+      function Host() {
+        const [open, setOpen] = useState(true);
+        return (
+          <Modal isOpen={open} onClose={() => setOpen(false)} pushHistory>
+            {open && (
+              <SharedExpenseSection
+                transaction={transaction()}
+                onClose={() => setOpen(false)}
+              />
+            )}
+          </Modal>
+        );
+      }
+      await act(async () => {
+        render(<Host />);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("link", { name }));
+      });
+      await waitFor(() => expect(push).toHaveBeenCalledWith(href));
+      expect(openAtPush).toBe(false);
+      expect(window.history.state?.modal).not.toBe(true);
+    },
+  );
+
+  it("asks before leaving a form with unsaved changes", async () => {
+    const push = vi.mocked(useRouter().push);
+    const onClose = vi.fn();
+    await show({ onClose, hasUnsavedChanges: true });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("link", { name: "Open" }));
+    });
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Unsaved Changes");
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("link", { name: "Open" }));
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Discard",
+        }),
+      );
+    });
+    expect(onClose).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/shared-expenses/group?entry=entry"),
     );
   });
 

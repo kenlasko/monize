@@ -341,6 +341,8 @@ export function TransactionFormMoney({
             transaction={transaction}
             onChanged={onDeliveriesChanged}
             onNavigate={onOpenSharedExpense}
+            onClose={onCancel}
+            hasUnsavedChanges={model.hasUnsavedChanges}
           />
         )}
 

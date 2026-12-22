@@ -210,8 +210,18 @@ vi.mock('@/components/deliveries/DeliveryProgress', () => ({
 
 // The Shared expense section has its own suite; here it only matters where it renders.
 vi.mock('@/components/shared-expenses/SharedExpenseSection', () => ({
-  SharedExpenseSection: ({ transaction }: { transaction: { id: string } }) => (
-    <section data-testid="shared-expense-stub" data-transaction={transaction.id} />
+  SharedExpenseSection: ({
+    transaction,
+    onClose,
+  }: {
+    transaction: { id: string };
+    onClose?: () => void;
+  }) => (
+    <section data-testid="shared-expense-stub" data-transaction={transaction.id}>
+      <button type="button" onClick={onClose}>
+        shared-expense-close
+      </button>
+    </section>
   ),
 }));
 
@@ -1838,6 +1848,10 @@ describe('TransactionForm', () => {
         'data-transaction',
         createExistingTransaction().id,
       );
+      // A host that takes over no link gets its form closed by the section.
+      mockOnCancel.mockClear();
+      fireEvent.click(screen.getByText('shared-expense-close'));
+      expect(mockOnCancel).toHaveBeenCalledTimes(1);
       saved.unmount();
 
       const fresh = show();

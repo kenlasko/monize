@@ -3,6 +3,7 @@ import { render, screen, within, fireEvent, act, cleanup } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { useDensityStore } from '@/store/densityStore';
 import { useAuthStore } from '@/store/authStore';
+import { transactionsApi } from '@/lib/transactions';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 
 /**
@@ -139,6 +140,33 @@ describe.each(layouts)('the shared expense link in $name', (layout) => {
   it("shows no badge on another owner's joint row", () => {
     show([makeTx({ id: 'j', userId: 'other', sharedLink: link })]);
     expect(badges()).toHaveLength(0);
+  });
+});
+
+describe('a status click on a linked row', () => {
+  beforeEach(() => {
+    style.value = 'standard';
+    phone.value = false;
+    useAuthStore.setState({ user: { id: 'me' } as never, actingAsUserId: null });
+  });
+  afterEach(() => {
+    cleanup();
+    useAuthStore.setState({ user: null, actingAsUserId: null });
+  });
+
+  it('keeps the link the status endpoint does not return', async () => {
+    // The endpoint answers with a plain transaction, with no `sharedLink`.
+    vi.mocked(transactionsApi.updateStatus).mockResolvedValue(
+      makeTx({ id: 'a', status: TransactionStatus.CLEARED, isCleared: true }),
+    );
+    const onTransactionUpdate = vi.fn();
+    show([linked], { onTransactionUpdate });
+    await act(async () => {
+      fireEvent.click(screen.getByTitle('Click to cycle status'));
+    });
+    expect(onTransactionUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ status: TransactionStatus.CLEARED, sharedLink: link }),
+    );
   });
 });
 

@@ -372,7 +372,7 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
 
       {/* The shared expense this saved transaction is linked to, private to the
           reader. */}
-      {transaction && !selectedIsJoint && !actingAsDelegate && <SharedExpenseSection key={`shared-${transaction.id}`} transaction={transaction} onChanged={onDeliveriesChanged} onNavigate={onOpenSharedExpense} />}
+      {transaction && !selectedIsJoint && !actingAsDelegate && <SharedExpenseSection key={`shared-${transaction.id}`} transaction={transaction} onChanged={onDeliveriesChanged} onNavigate={onOpenSharedExpense} onClose={onCancel} hasUnsavedChanges={model.hasUnsavedChanges} />}
 
       {mode === 'normal' && (
         <NormalTransactionFields

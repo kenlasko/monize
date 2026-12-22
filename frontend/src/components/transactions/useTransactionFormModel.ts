@@ -614,7 +614,8 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   });
 
   // An entry handed over from elsewhere is unsaved work from the first render.
-  useFormDirtyNotify(isDirty || !!newEntryDraft, onDirtyChange);
+  const hasUnsavedChanges = isDirty || !!newEntryDraft;
+  useFormDirtyNotify(hasUnsavedChanges, onDirtyChange);
 
   const watchedAccountId = useWatch({ control, name: 'accountId' });
   const watchedAmount = useWatch({ control, name: 'amount' });
@@ -2079,6 +2080,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     shareAfterCreate,
     setShareAfterCreate,
     actingAsDelegate,
+    hasUnsavedChanges,
     defaultCurrency,
     formatCurrency,
     formatNumber,
