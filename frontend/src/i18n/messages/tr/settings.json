@@ -1644,6 +1644,19 @@
       "title": "Banka senkronizasyonu yüklenemedi",
       "retry": "Tekrar dene"
     },
+    "all": {
+      "title": "Tüm bankalar",
+      "description": "Bağlı tüm banka hesaplarının yeni işlemlerini tek seferde alın.",
+      "syncAll": "Tüm bankaları senkronize et",
+      "syncing": "Senkronize ediliyor...",
+      "syncFailed": "Bankalarınız senkronize edilemedi.",
+      "needsPreview": "Tümünü senkronize etmeden önce bağlı her hesabı bir kez önizleyip içe aktarın.",
+      "timeLabel": "Günlük senkronizasyon saati ({timezone})",
+      "timeHelp": "Otomatik senkronizasyonu açık bankalar günde bir kez bu saatte senkronize edilir. O sırada Monize çalışmıyorsa senkronizasyon, bir sonraki başlatmadan kısa süre sonra yapılır.",
+      "timeSaved": "Günlük senkronizasyon saati kaydedildi",
+      "timeFailed": "Günlük senkronizasyon saati kaydedilemedi.",
+      "timeLoadFailed": "Günlük senkronizasyon saati yüklenemedi."
+    },
     "credentials": {
       "title": "Enable Banking uygulaması",
       "subtitle": "Monize, banka hesaplarınızı kendi Enable Banking uygulamanız üzerinden okur. Enable Banking kontrol panelinde bir uygulama kaydedin, ardından uygulama kimliğini ve özel anahtarını buraya girin.",

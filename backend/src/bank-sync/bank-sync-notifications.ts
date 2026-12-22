@@ -264,9 +264,16 @@ export function transactionsAccountQuery(
     : EVERY_ACCOUNT_QUERY;
 }
 
+/**
+ * What the daily sync of one connection did. `day` is the calendar date of the
+ * run; `runKey` names the run in the dedupe key of this and the two builders
+ * below (`DailySyncOccurrence.key`), which is that date unless the user chose
+ * their own sync time.
+ */
 export function buildSyncImportedNotification(
   facts: BankSyncImportedFacts,
   day: string,
+  runKey: string = day,
 ): CreateNotificationInput {
   const { institutionName, imported } = facts;
   const accountQuery = transactionsAccountQuery(facts.accountIds);
@@ -290,7 +297,7 @@ export function buildSyncImportedNotification(
     },
     target: `/transactions?${accountQuery}`,
     periodStart: day,
-    dedupeKey: `bsc:imp:${facts.connectionId}:${day}`,
+    dedupeKey: `bsc:imp:${facts.connectionId}:${runKey}`,
   };
 }
 
@@ -311,6 +318,7 @@ export interface BankSyncDuplicatesHeldFacts extends BankConnectionFacts {
 export function buildDuplicatesHeldNotification(
   facts: BankSyncDuplicatesHeldFacts,
   day: string,
+  runKey: string = day,
 ): CreateNotificationInput {
   const { institutionName, held } = facts;
   return {
@@ -326,7 +334,7 @@ export function buildDuplicatesHeldNotification(
     },
     target: "/settings/bank-sync",
     periodStart: day,
-    dedupeKey: `bsc:dup:${facts.connectionId}:${day}`,
+    dedupeKey: `bsc:dup:${facts.connectionId}:${runKey}`,
   };
 }
 
@@ -377,6 +385,7 @@ export function buildSyncFailedNotification(
   connection: BankConnectionFacts,
   failures: readonly BankSyncFailureFact[],
   day: string,
+  runKey: string = day,
 ): CreateNotificationInput {
   const { institutionName } = connection;
   const labels = failures
@@ -401,6 +410,6 @@ export function buildSyncFailedNotification(
     },
     target: "/settings/bank-sync",
     periodStart: day,
-    dedupeKey: `bsc:fail:${connection.connectionId}:${day}`,
+    dedupeKey: `bsc:fail:${connection.connectionId}:${runKey}`,
   };
 }

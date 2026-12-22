@@ -258,6 +258,12 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     expect(await count("transactions")).toBe(0);
   });
 
+  /** The last success is a day old, so the daily sync is owed again. */
+  const dayPasses = () =>
+    harness.owner.query(
+      "UPDATE bank_sync_accounts SET last_success_at = last_success_at - INTERVAL '1 day 1 hour'",
+    );
+
   it("shares a single daily read across checking and card accounts after their first previews", async () => {
     const found = await scope(() => discovery.discover(userId));
     const card = found.connections[0].accounts.find((a) => a.name === "card")!;
@@ -279,6 +285,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       "UPDATE bank_sync_connections SET auto_sync=true WHERE id=$1",
       [connectionId],
     );
+    await dayPasses();
     jest.mocked(client.accounts).mockClear();
     await harness.module.get(BankSyncCronService).handleDailySync();
     expect(client.accounts).toHaveBeenCalledTimes(1);
@@ -288,6 +295,15 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     );
     expect(Number(row.current_balance)).toBe(-60);
     expect(await count("bank_sync_imported_transactions")).toBe(2);
+
+    // "Sync all banks" by hand shares one read the same way (issue #3207).
+    jest.mocked(client.accounts).mockClear();
+    const entries = await scope(() => sync.syncAll(userId, null));
+    expect(entries.map((entry) => entry.bankAccountId).sort()).toEqual(
+      [bankId, card.id].sort(),
+    );
+    expect(entries.every((entry) => "imported" in entry)).toBe(true);
+    expect(client.accounts).toHaveBeenCalledTimes(1);
   });
 
   it("does not import any partial backfill or advance success when a later window fails", async () => {
@@ -652,6 +668,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
         "UPDATE bank_sync_connections SET auto_sync=$1 WHERE id=$2",
         [desired, connectionId],
       );
+      await dayPasses();
       const failed = payload();
       failed.errlist = [
         { code: "act.failed", conn_id: "bank", account_id: "checking" },
@@ -691,6 +708,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       "UPDATE bank_sync_connections SET auto_sync=true WHERE id=$1",
       [connectionId],
     );
+    await dayPasses();
     await harness.module.get(BankSyncCronService).handleDailySync();
     // The preview and the daily sync download; the confirmation reads the
     // preview's download, mapped again in the same time zone.

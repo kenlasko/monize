@@ -1644,6 +1644,19 @@
       "title": "Bank-Synchronisierung konnte nicht geladen werden",
       "retry": "Erneut versuchen"
     },
+    "all": {
+      "title": "Alle Banken",
+      "description": "Neue Transaktionen für alle verknüpften Bankkonten auf einmal abrufen.",
+      "syncAll": "Alle Banken synchronisieren",
+      "syncing": "Wird synchronisiert...",
+      "syncFailed": "Ihre Banken konnten nicht synchronisiert werden.",
+      "needsPreview": "Öffnen Sie für jedes verknüpfte Konto einmal die Vorschau und importieren Sie es, bevor Sie alle synchronisieren.",
+      "timeLabel": "Uhrzeit der täglichen Synchronisierung ({timezone})",
+      "timeHelp": "Banken mit automatischer Synchronisierung werden einmal täglich um diese Uhrzeit synchronisiert. Läuft Monize dann nicht, startet die Synchronisierung kurz nach dem nächsten Start.",
+      "timeSaved": "Uhrzeit der täglichen Synchronisierung gespeichert",
+      "timeFailed": "Die Uhrzeit der täglichen Synchronisierung konnte nicht gespeichert werden.",
+      "timeLoadFailed": "Die Uhrzeit der täglichen Synchronisierung konnte nicht geladen werden."
+    },
     "credentials": {
       "title": "Enable-Banking-Anwendung",
       "subtitle": "Monize liest deine Bankkonten über deine eigene Enable-Banking-Anwendung. Registriere eine im Enable-Banking-Kontrollzentrum und gib hier ihre Anwendungs-ID und ihren privaten Schlüssel ein.",

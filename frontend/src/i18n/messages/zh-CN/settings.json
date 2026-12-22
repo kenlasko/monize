@@ -1644,6 +1644,19 @@
       "title": "无法加载银行同步",
       "retry": "重试"
     },
+    "all": {
+      "title": "所有银行",
+      "description": "一次获取所有已关联银行账户的新交易。",
+      "syncAll": "同步所有银行",
+      "syncing": "正在同步...",
+      "syncFailed": "无法同步您的银行。",
+      "needsPreview": "同步全部之前，请先预览并导入每个已关联账户一次。",
+      "timeLabel": "每日同步时间 ({timezone})",
+      "timeHelp": "已开启自动同步的银行每天在此时间同步一次。如果届时 Monize 未运行，将在下次启动后不久同步。",
+      "timeSaved": "每日同步时间已保存",
+      "timeFailed": "无法保存每日同步时间。",
+      "timeLoadFailed": "无法加载每日同步时间。"
+    },
     "credentials": {
       "title": "Enable Banking 应用",
       "subtitle": "Monize 通过您自己的 Enable Banking 应用读取您的银行账户。请在 Enable Banking 控制面板中注册一个应用，然后在此输入其应用 ID 和私钥。",

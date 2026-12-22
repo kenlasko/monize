@@ -14,6 +14,7 @@ import type {
   BankSyncPreview,
   BankSyncRemovedExceptions,
   BankSyncResult,
+  BankSyncSchedule,
   BankSyncSelection,
   BankSyncStatus,
   CreateBankSyncConnection,
@@ -28,6 +29,9 @@ import type {
  * sync can still be running when this gives up: see `isUnknownSyncOutcome`.
  */
 const SYNC_TIMEOUT_MS = 120_000;
+
+/** Every bank in turn, so it outlasts a sync of one. */
+const SYNC_ALL_TIMEOUT_MS = 300_000;
 
 /** True when any account of the answer wrote a transaction row. */
 function wroteRows(entries: readonly BankSyncConnectionEntry[]): boolean {
@@ -297,6 +301,42 @@ export const bankSyncApi = {
         { keys: [...keys] },
       );
       return response.data;
+    } finally {
+      invalidateCache('bank-sync:');
+    }
+  },
+
+  /** When the daily sync runs, on the clock of the time zone it names. */
+  getSchedule: async (): Promise<BankSyncSchedule> =>
+    dedupe(
+      'bank-sync:schedule',
+      async () => (await apiClient.get<BankSyncSchedule>('/bank-sync/schedule')).data,
+      30_000,
+    ),
+
+  /** `time` is 24-hour `HH:MM`. Answers with the schedule now stored. */
+  updateSchedule: async (time: string): Promise<BankSyncSchedule> => {
+    const response = await apiClient.put<BankSyncSchedule>('/bank-sync/schedule', { time });
+    invalidateCache('bank-sync:');
+    return response.data;
+  },
+
+  /**
+   * Sync every linked account of every active connection. Same entries as
+   * `syncConnection`; the SimpleFIN banks share one download.
+   */
+  syncAll: async (): Promise<BankSyncConnectionEntry[]> => {
+    try {
+      const response = await apiClient.post<BankSyncConnectionEntry[]>(
+        '/bank-sync/sync',
+        undefined,
+        { timeout: SYNC_ALL_TIMEOUT_MS },
+      );
+      if (wroteRows(response.data)) invalidateBalanceCaches();
+      return response.data;
+    } catch (error) {
+      if (isUnknownSyncOutcome(error)) invalidateBalanceCaches();
+      throw error;
     } finally {
       invalidateCache('bank-sync:');
     }

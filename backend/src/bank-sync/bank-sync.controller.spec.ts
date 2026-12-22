@@ -14,7 +14,9 @@ import { ALLOW_DELEGATE_KEY } from "../delegation/decorators/delegate-access.dec
 import { BankSyncConnectionsService } from "./bank-sync-connections.service";
 import { BankSyncCredentialsService } from "./bank-sync-credentials.service";
 import { BankSyncController } from "./bank-sync.controller";
+import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { BankSyncService } from "./bank-sync.service";
+import { UpdateBankSyncScheduleDto } from "./dto/update-bank-sync-schedule.dto";
 import type { BankSyncResult } from "./bank-sync.types";
 import { BankSyncCallbackDto } from "./dto/bank-sync-callback.dto";
 import { CreateBankSyncConnectionDto } from "./dto/create-bank-sync-connection.dto";
@@ -79,6 +81,7 @@ describe("BankSyncController", () => {
       | "previewAccount"
       | "syncAccount"
       | "syncConnection"
+      | "syncAll"
       | "removeExceptions"
     >
   > = {
@@ -87,8 +90,13 @@ describe("BankSyncController", () => {
     previewAccount: jest.fn(),
     syncAccount: jest.fn(),
     syncConnection: jest.fn(),
+    syncAll: jest.fn(),
     removeExceptions: jest.fn(),
   };
+
+  const schedule: jest.Mocked<
+    Pick<BankSyncScheduleService, "get" | "setTime">
+  > = { get: jest.fn(), setTime: jest.fn() };
 
   let controller: BankSyncController;
   const req = (ip: string | null = "203.0.113.4") =>
@@ -147,6 +155,7 @@ describe("BankSyncController", () => {
         },
         { provide: BankSyncConnectionsService, useValue: connections },
         { provide: BankSyncService, useValue: bankSync },
+        { provide: BankSyncScheduleService, useValue: schedule },
       ],
     }).compile();
     controller = module.get(BankSyncController);
@@ -176,6 +185,9 @@ describe("BankSyncController", () => {
         "accounts/:id/exceptions/remove",
       ],
       ["syncConnection", RequestMethod.POST, "connections/:id/sync"],
+      ["getSchedule", RequestMethod.GET, "schedule"],
+      ["updateSchedule", RequestMethod.PUT, "schedule"],
+      ["syncAll", RequestMethod.POST, "sync"],
     ];
 
     it.each(routes)("%s is %s /bank-sync/%s", (handler, method, path) => {
@@ -228,6 +240,7 @@ describe("BankSyncController", () => {
         "previewAccount",
         "syncAccount",
         "syncConnection",
+        "syncAll",
       ];
       for (const handler of throttled) {
         const limit = Reflect.getMetadata(
@@ -267,6 +280,26 @@ describe("BankSyncController", () => {
     it("status", async () => {
       await controller.getStatus(req());
       expect(credentials.getStatus).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it("syncs every bank as the person at the keyboard", async () => {
+      await controller.syncAll(req(), "Mozilla/5.0");
+      expect(bankSync.syncAll).toHaveBeenCalledWith(
+        USER_ID,
+        expect.objectContaining({ userAgent: "Mozilla/5.0" }),
+      );
+    });
+
+    it("reads and sets the daily sync time, refusing anything but HH:MM", async () => {
+      await controller.getSchedule(req());
+      expect(schedule.get).toHaveBeenCalledWith(USER_ID);
+      await controller.updateSchedule(req(), { time: "20:00" });
+      expect(schedule.setTime).toHaveBeenCalledWith(USER_ID, "20:00");
+      const errorsOf = (time: unknown) =>
+        validate(plainToInstance(UpdateBankSyncScheduleDto, { time }));
+      expect(await errorsOf("20:00")).toHaveLength(0);
+      for (const bad of ["8:00 PM", "24:00", "", null, undefined, ["20:00"]])
+        expect(await errorsOf(bad)).not.toHaveLength(0);
     });
 
     it("saves and deletes credentials", async () => {

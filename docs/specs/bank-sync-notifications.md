@@ -115,13 +115,15 @@ Written by the daily cron after each user's run, once per connection:
 - `BANK_SYNC_IMPORTED` per the success mode, written only when at least one
   account synced, with `data` = `{ connectionId, institutionName, imported,
   skipped, accounts }` (`accounts` is the number of accounts that synced). Dedupe key
-  `bsc:imp:<connection id>:<UTC date>`.
+  `bsc:imp:<connection id>:<run>`, `<run>` being the key of the daily sync's
+  occurrence (`docs/specs/bank-sync.md` section 8): the UTC date for the
+  built-in time, `<local date>T<HH:MM>` for a time the user chose.
 - `BANK_SYNC_FAILED` when one or more accounts failed for a reason other than
   an ended consent, with `data.failures` = `[{ bankAccountId, label, code }]`
   (the bank's label, else the masked identifier; a label shaped like an
   account number, eight or more digits, is replaced by the masked
   identifier).
-  Dedupe key `bsc:fail:<connection id>:<UTC date>`.
+  Dedupe key `bsc:fail:<connection id>:<run>`.
 - A `session_expired` failure writes `BANK_SYNC_CONSENT_EXPIRED` with the
   expired key of section 4, so the user gets one expiry notice, whichever
   path saw it first, and the cron stops reading that connection's other
@@ -130,7 +132,7 @@ Written by the daily cron after each user's run, once per connection:
   one or more accounts of the connection held possible duplicates back for a
   decision, whatever the success mode, with `data` = `{ connectionId,
   institutionName, held, accounts }`, target `/settings/bank-sync`. Dedupe key
-  `bsc:dup:<connection id>:<UTC date>`
+  `bsc:dup:<connection id>:<run>`
   ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4).
 - An account that needs its preview (`docs/specs/bank-sync.md` section 7a) is
   skipped and logged, with no notification: its card already says so.

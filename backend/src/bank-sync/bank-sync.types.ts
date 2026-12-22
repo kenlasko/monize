@@ -188,6 +188,14 @@ export interface BankSyncAccountFailure {
   error: { code: string; message: string };
 }
 
+/** `GET` and `PUT /bank-sync/schedule`: when the daily sync runs (spec section 8). */
+export interface BankSyncScheduleView {
+  /** Time of day in `timezone`, 24-hour `HH:MM`. */
+  time: string;
+  /** The IANA zone the daily sync is scheduled in: the user's stored one. */
+  timezone: string;
+}
+
 /** One entry per linked account: its result, or why it has none. */
 export type BankSyncConnectionSyncEntry =
   BankSyncResult | BankSyncAccountFailure;

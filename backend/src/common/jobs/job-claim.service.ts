@@ -68,7 +68,7 @@ export const JobClaimType = {
   BudgetWeeklyDigest: "budget_weekly_digest",
   /** One bank account's sync, held as a lease (spec docs/specs/bank-sync.md section 7). */
   BankSyncAccount: "bank_sync_account",
-  /** One user's daily bank sync, claimed once per UTC day (spec section 8). */
+  /** One user's daily bank sync, claimed once per occurrence (docs/specs/bank-sync.md section 8). */
   BankSyncDaily: "bank_sync_daily",
   /** Serializes setup and records hashed one-time SimpleFIN token attempts. */
   SimplefinSetup: "simplefin_setup",
