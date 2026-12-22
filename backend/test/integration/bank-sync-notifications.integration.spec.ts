@@ -876,6 +876,22 @@ describe("Bank sync notifications (integration)", () => {
         );
       });
 
+      it("still catches up a missed one after the time is changed and changed back", async () => {
+        const time = newYorkTime(-2);
+        await setTime(time);
+        await db.query(`DELETE FROM job_claims`);
+        await succeeded(25);
+        // Two hours late, and not yet looked at.
+        await setTime(newYorkTime(-1));
+        await setTime(newYorkTime(3));
+        await setTime(time);
+
+        const fetch = bankReturns([...BANK_ROWS, NEW_ROW]);
+        fetch.mockClear();
+        await cron.handleDailySync();
+        expect(fetch).toHaveBeenCalledTimes(1);
+      });
+
       it("is the database's to refuse: a time the schedule cannot read is never stored", async () => {
         await expect(setTime("25:00")).rejects.toThrow(/bank_sync_time/);
         expect(await count("job_claims")).toBe(0);

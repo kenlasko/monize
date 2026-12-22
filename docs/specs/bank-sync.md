@@ -576,16 +576,24 @@ under `withUserContext`:
 
 Choosing a time starts with its **next** occurrence: `BankSyncScheduleService`
 claims the one already past in the transaction that stores the setting, so
-moving the time to earlier today does not sync at once. When the old schedule
-still owes a sync the past occurrence is left unclaimed instead, so the missed
-sync is not lost to the change. Moving the time to later today, after today's
-sync already ran, does sync again tonight.
+moving the time to earlier today does not sync at once. When the old time's own
+newest occurrence never ran, nothing is left claimed instead and the next look
+decides account by account, so a missed sync is not lost to the change, nor to
+several changes in a row that end on the first time again. (The question is
+asked by claiming that occurrence and handing it back in the same transaction.)
+The price is at most one extra read: where the old occurrence never ran because
+every account was synced by hand first, a new time between that sync and now
+syncs at once. Moving the time to later today, after today's sync already ran,
+does sync again tonight.
 
-Two limits, both accepted. A chosen time runs once per local **date**: someone
+Three limits, all accepted. A chosen time runs once per local **date**: someone
 who travels west and meets the same date and time again is not synced twice. And
 the claim is one per run, not per account: a run cut off part-way (Monize closed
 within its few seconds) leaves the accounts it had not reached until the next
-occurrence or a sync by hand, and that sync's window still covers them.
+occurrence or a sync by hand, and that sync's window still covers them. And
+changing the time and back while a sync is owed loses that sync in one case:
+the time chosen in between was the schedule before, and its newest occurrence
+already ran then. "Sync all banks" covers it.
 
 It skips a bank account that needs its preview (section 7a) and, after each
 user's run, writes the outcome notifications of
