@@ -23,6 +23,7 @@ export interface AiProviderQueryBudgets {
   queryTimeoutMinutes?: number | null;
   queryMaxInputTokens?: number | null;
   queryMaxToolResultChars?: number | null;
+  queryMaxOutputTokens?: number | null;
 }
 
 export interface AiProviderConfig {
@@ -49,6 +50,7 @@ export interface AiProviderConfig {
   queryTimeoutMinutes: number | null;
   queryMaxInputTokens: number | null;
   queryMaxToolResultChars: number | null;
+  queryMaxOutputTokens: number | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -27,7 +27,7 @@ AI_DEFAULT_API_KEY=sk-ant-...
 
 When a central provider is configured, all users can use the AI assistant and financial insights immediately, and **AI Settings** says *"System Default AI Provider Available"*. Users who configure their own provider use their personal provider instead of the central one.
 
-How much work the central provider may do to answer one question is set with `AI_QUERY_MAX_ITERATIONS` (default 5), `AI_QUERY_MAX_TOOL_CALLS` (15), `AI_QUERY_TIMEOUT_MINUTES` (20), `AI_QUERY_MAX_INPUT_TOKENS` (200,000) and `AI_QUERY_MAX_TOOL_RESULT_CHARS` (50,000). A personal provider sets its own limits in its form (see [Query Limits](#query-limits)).
+How much work the central provider may do to answer one question is set with `AI_QUERY_MAX_ITERATIONS` (default 10), `AI_QUERY_MAX_TOOL_CALLS` (20), `AI_QUERY_TIMEOUT_MINUTES` (20), `AI_QUERY_MAX_INPUT_TOKENS` (200,000) and `AI_QUERY_MAX_TOOL_RESULT_CHARS` (50,000). `AI_QUERY_MAX_OUTPUT_TOKENS` (4,096; no limit for Ollama) sets the longest response its model may write, for insights, forecasts and trivia as well as the assistant. A personal provider sets its own limits in its form (see [Query Limits](#query-limits)).
 
 ### Adding a Provider
 
@@ -77,11 +77,12 @@ Under **Query limits (optional)** you decide how much work this provider may do 
 
 | Limit | Default | What it bounds |
 |-------|---------|----------------|
-| **Analysis steps** | 5 | Trips through the tool-calling loop. A smaller local model usually spends one step per lookup, so raise this first if the assistant often stops early. |
-| **Data lookups** | 15 | Total lookups the assistant may make while answering one question |
+| **Analysis steps** | 10 | Trips through the tool-calling loop. A smaller local model usually spends one step per lookup, so raise this first if the assistant often stops early. |
+| **Data lookups** | 20 | Total lookups the assistant may make while answering one question |
 | **Time limit (minutes)** | 20 | Wall-clock budget for one question. Raise it for slow local inference. |
 | **Input tokens** | 200,000 | Total input tokens across all steps -- the main cost control for a paid provider |
 | **Result size (characters)** | 50,000 | How much of a single lookup's result the model sees before it is truncated |
+| **Max output tokens** | 4,096 (no limit for Ollama and Ollama Cloud) | The longest response the model may write, including any thinking. Raise it for models that think before answering. It also applies to insights, forecasts and trivia. |
 
 ### Floating Chat Bubble
 

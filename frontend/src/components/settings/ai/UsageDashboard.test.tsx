@@ -35,6 +35,7 @@ function makeConfig(overrides: Partial<AiProviderConfig> = {}): AiProviderConfig
     queryTimeoutMinutes: null,
     queryMaxInputTokens: null,
     queryMaxToolResultChars: null,
+    queryMaxOutputTokens: null,
     createdAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',
     ...overrides,

@@ -1,4 +1,4 @@
-import type { AiProviderQueryBudgets } from '@/types/ai';
+import type { AiProviderQueryBudgets, AiProviderType } from '@/types/ai';
 
 /**
  * The AI Assistant's per-query budgets, as a user editing their own provider
@@ -23,6 +23,11 @@ export interface AiQueryBudgetField {
   readonly default: number;
   readonly min: number;
   readonly max: number;
+  /**
+   * Providers that run without this limit, rather than on `default`, when the
+   * field is blank. The backend's `ollamaOptionsField` is what makes it so.
+   */
+  readonly noLimitWhenBlank?: readonly AiProviderType[];
 }
 
 export const AI_QUERY_BUDGET_FIELDS: readonly AiQueryBudgetField[] = ([
@@ -60,6 +65,14 @@ export const AI_QUERY_BUDGET_FIELDS: readonly AiQueryBudgetField[] = ([
     default: 50000,
     min: 1000,
     max: 500000,
+  },
+  {
+    name: 'queryMaxOutputTokens',
+    labelKey: 'maxOutputTokens',
+    default: 4096,
+    min: 256,
+    max: 64000,
+    noLimitWhenBlank: ['ollama', 'ollama-cloud'],
   },
 ] as const satisfies readonly AiQueryBudgetField[]);
 
