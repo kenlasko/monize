@@ -32,6 +32,28 @@ describe("Shared expense table and filter interactions", () => {
     expect(onOpen).not.toHaveBeenCalled();
     expect(row).toHaveAttribute("aria-disabled", "true");
   });
+  it("marks only the entries the reader has linked, by name", async () => {
+    const group = sharedGroupFixture({
+      entries: [
+        sharedEntryFixture({
+          id: "linked",
+          title: "Dinner",
+          linkedTransactionCount: 2,
+        }),
+        sharedEntryFixture({
+          id: "plain",
+          title: "Taxi",
+          linkedTransactionCount: 0,
+        }),
+      ],
+    });
+    await act(async () =>
+      render(<SharedEntryTable group={group} fresh onOpen={vi.fn()} />),
+    );
+    const mark = screen.getByRole("img", { name: "2 linked transactions" });
+    expect(mark.closest("tr")).toHaveTextContent("Dinner");
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+  });
   it("opens a group from the row and preserves known zero versus unknown positions", async () => {
     const onOpen = vi.fn();
     const group = sharedGroupFixture();

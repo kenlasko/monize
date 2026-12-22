@@ -20,6 +20,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import type { SharedEntry, SharedGroupDetail } from "@/types/shared-expense";
 import { SharedAmount } from "./SharedPrimitives";
 import { SharedEntryContext } from "./SharedEntryContext";
+import { SharedLinkMarker } from "./SharedLinkMarker";
 
 export function SharedEntryTable({
   group,
@@ -89,6 +90,7 @@ export function SharedEntryTable({
                   className="col-start-1 col-span-2 row-start-1 min-w-0 break-words sm:break-normal"
                 >
                   <span className="font-medium">{entry.title}</span>
+                  <SharedLinkMarker count={entry.linkedTransactionCount} />
                   <SharedEntryContext entry={entry} group={group} />
                 </Td>
                 <Td

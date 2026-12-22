@@ -211,9 +211,11 @@ export interface CreateTransactionData {
   parentTransactionId?: string;
   splits?: CreateSplitData[];
   tagIds?: string[];
+  /** Links the new transaction to this shared expense entry in the same save. */
+  sharedEntryId?: string;
 }
 
-export interface UpdateTransactionData extends Partial<CreateTransactionData> {
+export interface UpdateTransactionData extends Partial<Omit<CreateTransactionData, 'sharedEntryId'>> {
   createdAt?: string;
 }
 

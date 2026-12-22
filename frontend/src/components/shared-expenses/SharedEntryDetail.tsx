@@ -12,6 +12,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { sharedCommand, sharedExpensesApi } from "@/lib/shared-expenses";
 import type { SharedEntry, SharedGroupDetail } from "@/types/shared-expense";
 import { SharedEntryPreview } from "./SharedEntryPreview";
+import { SharedLinkedTransactions } from "./SharedLinkedTransactions";
 import { SharedAmount, SharedError, SharedNotice } from "./SharedPrimitives";
 const SharedDocuments = dynamic(
   () => import("./SharedDocuments").then((m) => m.SharedDocuments),
@@ -25,6 +26,8 @@ export function SharedEntryDetail({
   onEdit,
   onRefund,
   onChanged,
+  onLinksChanged,
+  onOpenTransaction,
 }: {
   entry: SharedEntry;
   group: SharedGroupDetail;
@@ -32,6 +35,9 @@ export function SharedEntryDetail({
   onEdit: () => void;
   onRefund: () => void;
   onChanged: () => void;
+  /** The reader's own links changed; the group itself did not. */
+  onLinksChanged: () => void;
+  onOpenTransaction: (transactionId: string) => void;
 }) {
   const t = useTranslations("sharedExpenses");
   const { formatDate } = useDateFormat();
@@ -113,6 +119,12 @@ export function SharedEntryDetail({
             <p className="whitespace-pre-wrap break-words">{entry.note}</p>
           )}
           <SharedEntryPreview entry={entry} group={group} />
+          <SharedLinkedTransactions
+            entry={entry}
+            group={group}
+            onOpen={(id) => leave(() => onOpenTransaction(id))}
+            onChanged={onLinksChanged}
+          />
           <div className="pt-4">
             <SharedDocuments
               group={group}

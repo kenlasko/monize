@@ -368,6 +368,10 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
       (initSource ? '' : newEntryDraft ? draftCategoryId || '' : payeeCategoryId || defaultCategoryId || ''),
   );
   const [, setCategoryName] = useState<string>('');
+  // Created from a shared expense: the save links the two, which a transfer
+  // cannot be, so the form refuses that mode rather than saving it unlinked.
+  const sharedEntryId = newEntryDraft?.sharedEntryId;
+  const transferDisabledReason = sharedEntryId ? sharedT('linkNoTransfer') : undefined;
   // Tracks whether the current categoryId was set by the asset-account auto-fill
   // (so we can clear it when switching away to a non-asset account). A payee's
   // category is the reader's choice of payee, as when one is picked in the form.
@@ -508,6 +512,14 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     newEntryDraft.originalAmount !== undefined
       ? { currencyCode: newEntryDraft.originalCurrencyCode, amount: newEntryDraft.originalAmount }
       : undefined;
+  // With no account yet the form stands in the default currency, so a figure
+  // typed in that one is not foreign and shows in the Amount field itself.
+  // `handleAccountChange` settles what it is once an account is chosen.
+  const draftForeignShownAsAmount =
+    !!draftForeign &&
+    !newEntryDraft?.accountId &&
+    !defaultAccountId &&
+    draftForeign.currencyCode.toUpperCase() === defaultCurrency.toUpperCase();
   const [entryCurrency, setEntryCurrency] = useState<string>(
     initSource?.originalCurrencyCode ||
       (initSource ? '' : newEntryDraft ? draftForeign?.currencyCode ?? '' : getRememberedTransactionCurrency()),
@@ -575,6 +587,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
             // A foreign figure's account-currency amount is derived from it once
             // the rate arrives, so the draft's own is not seeded beside it.
             ...(newEntryDraft.amount !== undefined && !draftForeign ? { amount: newEntryDraft.amount } : {}),
+            ...(draftForeignShownAsAmount ? { amount: draftForeign?.amount } : {}),
             currencyCode: defaultCurrency,
             description: newEntryDraft.description || '',
             referenceNumber: newEntryDraft.referenceNumber || '',
@@ -762,6 +775,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
 
   // Handle mode changes
   const handleModeChange = (newMode: TransactionMode) => {
+    if (newMode === 'transfer' && sharedEntryId) return;
     setMode(newMode);
 
     // An existing transfer leg loads the PAIR into the form: the account field
@@ -1355,22 +1369,23 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   // An account whose currency is the one the amount was typed in (a draft that
   // arrived with a foreign figure and no account yet) makes it an ordinary
   // entry: the typed figure becomes the amount, not a foreign entry that
-  // would leave the amount empty.
+  // would leave the amount empty. Until now such a figure may have been shown,
+  // and edited, in the Amount field (the default currency is its own), so what
+  // that field holds is the figure, whichever currency the account turns out
+  // to be in.
   const handleAccountChange = (accountId: string) => {
     const account = accounts.find((a) => a.id === accountId);
-    if (
-      !account ||
-      !entryCurrency ||
-      foreignAmount === undefined ||
-      account.currencyCode.toUpperCase() !== entryCurrency.toUpperCase()
-    ) {
+    if (!account || !entryCurrency || foreignAmount === undefined) return;
+    const typedAmount = isForeign ? foreignAmount : (watchedAmount ?? foreignAmount);
+    if (account.currencyCode.toUpperCase() !== entryCurrency.toUpperCase()) {
+      setForeignAmount(typedAmount);
       return;
     }
     rateOverriddenRef.current = false;
     setEntryCurrency('');
     setFxRate(null);
     setFxRateLookupFailed(false);
-    setValue('amount', foreignAmount, { shouldDirty: true, shouldValidate: true });
+    setValue('amount', typedAmount, { shouldDirty: true, shouldValidate: true });
     setForeignAmount(undefined);
   };
 
@@ -1873,7 +1888,10 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
         }
         onSuccess?.();
       } else {
-        const created = await transactionsApi.create(payload);
+        const created = await transactionsApi.create({
+          ...payload,
+          ...(sharedEntryId ? { sharedEntryId } : {}),
+        });
         toast.success(t('form.toasts.transactionCreated'));
         rememberTransactionDate(LAST_TRANSACTION_DATE_KEY, data.transactionDate);
         // Remember the entry currency so the next new transaction pre-selects it
@@ -2044,6 +2062,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     mode,
     isConversionLocked,
     splitDisabled,
+    transferDisabledReason,
     isSplitMode,
     splits,
     setSplits,

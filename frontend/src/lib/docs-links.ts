@@ -106,6 +106,7 @@ export const DOCS_LINKS = {
   sharedExpenses: { page: 'shared-expenses' },
   sharedExpenseGroups: { page: 'shared-expenses', section: 'creating-a-group' },
   sharedExpenseRecording: { page: 'shared-expenses', section: 'recording-an-expense' },
+  sharedExpenseLinks: { page: 'shared-expenses', section: 'linking-your-own-transactions' },
   taxes: { page: 'taxes' },
   taxForms: { page: 'taxes', section: 'tax-forms-and-lines' },
   payrollDeductions: { page: 'taxes', section: 'payroll-deductions' },

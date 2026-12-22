@@ -7,12 +7,14 @@ import type {
   SharedEntryFinanceInput,
   SharedEntry,
   SharedEntryInput,
+  SharedEntryLinks,
   SharedFinanceInput,
   SharedFinanceOverview,
   SharedFinancePreview,
   SharedGroup,
   SharedGroupDetail,
   SharedPerson,
+  SharedTransactionCandidates,
 } from "@/types/shared-expense";
 import { newClientId } from "@/lib/client-id";
 
@@ -165,6 +167,39 @@ export const sharedExpensesApi = {
         data: input,
       })
     ).data,
+  /** The reader's own side of an entry and the transactions they linked to it. */
+  entryLinks: async (id: string, entryId: string) =>
+    (
+      await apiClient.get<SharedEntryLinks>(
+        `${groupPath(id)}/entries/${entryId}/transaction-links`,
+      )
+    ).data,
+  transactionCandidates: async (
+    id: string,
+    entryId: string,
+    query: {
+      search?: string;
+      accountId?: string;
+      startDate?: string;
+      endDate?: string;
+      offset?: number;
+    },
+  ) =>
+    (
+      await apiClient.get<SharedTransactionCandidates>(
+        `${groupPath(id)}/entries/${entryId}/transaction-candidates`,
+        { params: query },
+      )
+    ).data,
+  linkTransaction: async (id: string, entryId: string, transactionId: string) =>
+    (
+      await apiClient.post<{ id: string }>(
+        `${groupPath(id)}/entries/${entryId}/transaction-links`,
+        { transactionId },
+      )
+    ).data,
+  unlinkTransaction: async (linkId: string) =>
+    apiClient.delete(`${root}/transaction-links/${linkId}`),
   reverse: async (
     id: string,
     entry: SharedEntry,

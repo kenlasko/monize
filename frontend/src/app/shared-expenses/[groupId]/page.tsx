@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -26,7 +26,10 @@ import { useReportData } from "@/hooks/useReportData";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { sharedExpensesApi } from "@/lib/shared-expenses";
+import { afterModalHistoryPop } from "@/lib/after-modal-history-pop";
 import { exportCsvSections } from "@/lib/csv-export";
+import { buildTransactionsHref } from "@/lib/transactions-href";
+import { isUuid } from "@/lib/uuid";
 import type {
   SharedEntry,
   SharedEntryType,
@@ -170,6 +173,33 @@ function GroupContent({ groupId }: { groupId: string }) {
       setEntryLoading(false);
     }
   };
+  // `?entry=<id>` opens that entry: a linked transaction and a shared URL lead
+  // here. The failure keeps the request it answers, so it is never shown for
+  // another entry.
+  const linkedEntryId = searchParams.get("entry");
+  const [entryAttempt, setEntryAttempt] = useState(0);
+  const entryRequest = `${linkedEntryId}:${entryAttempt}`;
+  const [failedEntryRequest, setFailedEntryRequest] = useState<string | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!linkedEntryId || !isUuid(linkedEntryId)) return;
+    let cancelled = false;
+    sharedExpensesApi
+      .entry(groupId, linkedEntryId)
+      .then((entry) => {
+        if (!cancelled) setDetail(entry);
+      })
+      .catch(() => {
+        if (!cancelled) setFailedEntryRequest(entryRequest);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId, linkedEntryId, entryRequest]);
+  const malformedEntryId = !!linkedEntryId && !isUuid(linkedEntryId);
+  const linkedEntryFailed =
+    malformedEntryId || failedEntryRequest === entryRequest;
   const [form, setForm] = useState<{
     kind: SharedEntryType;
     entry?: SharedEntry;
@@ -279,6 +309,17 @@ function GroupContent({ groupId }: { groupId: string }) {
         <SharedError error={data.error} retry={data.reload} />
         <SharedError error={exportError || entryError} />
         {!group && data.isLoading && <LoadingSpinner />}
+        {group && linkedEntryFailed && (
+          <SharedError
+            error
+            title={t("entryOpenFailed")}
+            retry={
+              malformedEntryId
+                ? undefined
+                : () => setEntryAttempt((attempt) => attempt + 1)
+            }
+          />
+        )}
         {group && (
           <>
             <PageHeader
@@ -643,6 +684,15 @@ function GroupContent({ groupId }: { groupId: string }) {
                 group={group}
                 onClose={() => setDetail(null)}
                 onChanged={changed}
+                onLinksChanged={data.reload}
+                onOpenTransaction={(targetTransactionId) => {
+                  // The closing dialog pops its own history entry, which would
+                  // undo a navigation started before it lands.
+                  setDetail(null);
+                  afterModalHistoryPop(() =>
+                    router.push(buildTransactionsHref({ targetTransactionId })),
+                  );
+                }}
                 onEdit={() => {
                   setForm({ kind: detail.type, entry: detail });
                   setDetail(null);

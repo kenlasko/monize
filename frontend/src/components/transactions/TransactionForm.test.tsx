@@ -6955,6 +6955,96 @@ describe('TransactionForm', () => {
       expect(sent.originalCurrencyCode).toBeUndefined();
     });
 
+    // The shared expense screens open the form with the reader's own part and
+    // the entry to link (docs/future-plans/shared-expense-links.md, section 7).
+    describe('from a shared expense', () => {
+      const sharedDraft = {
+        mode: 'normal' as const,
+        originalCurrencyCode: 'CAD',
+        originalAmount: -120,
+        date: '2026-11-19',
+        description: 'Dinner',
+        sharedEntryId: 'entry-1',
+      };
+      const amountField = () => screen.getAllByPlaceholderText('0.00')[0] as HTMLInputElement;
+      const open = async () => {
+        render(<TransactionForm draft={sharedDraft} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+        await waitFor(() =>
+          expect(getSelectByLabel('Account').querySelector('option[value="acc-1"]')).not.toBeNull(),
+        );
+      };
+      const chooseAccount = (id: string) =>
+        act(async () => {
+          fireEvent.change(getSelectByLabel('Account'), { target: { value: id } });
+        });
+      const submit = () =>
+        act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+        });
+
+      it('shows the amount before an account is chosen, and sends the entry to link', async () => {
+        await open();
+        expect(amountField().value).toBe('-120.00');
+        await chooseAccount('acc-1');
+        expect(amountField().value).toBe('-120.00');
+        await submit();
+        await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+        const sent = mockCreate.mock.calls[0][0];
+        expect(sent).toEqual(
+          expect.objectContaining({ amount: -120, currencyCode: 'CAD', sharedEntryId: 'entry-1' }),
+        );
+        expect(sent.originalCurrencyCode).toBeUndefined();
+      });
+
+      it('keeps an amount changed before the account was chosen, in the entry currency', async () => {
+        mockAccountsGetAll.mockResolvedValue([
+          ...mockAccounts,
+          { ...mockAccounts[1], id: 'acc-eur', name: 'Euro Account', currencyCode: 'EUR' },
+        ]);
+        await open();
+        await act(async () => {
+          fireEvent.change(amountField(), { target: { value: '-80' } });
+          fireEvent.blur(amountField());
+        });
+        await chooseAccount('acc-eur');
+        await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('CAD', 'EUR', '2026-11-19'));
+        expect(amountField().value).toBe('-80.00');
+        await waitFor(() => expect(screen.getByText(/1 CAD = 1\.500000 EUR/)).toBeInTheDocument());
+        await submit();
+        await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+        expect(mockCreate.mock.calls[0][0]).toEqual(
+          expect.objectContaining({
+            originalAmount: -80,
+            originalCurrencyCode: 'CAD',
+            amount: -120,
+            currencyCode: 'EUR',
+            sharedEntryId: 'entry-1',
+          }),
+        );
+      });
+
+      it('shows a refused link and keeps what was typed', async () => {
+        mockCreate.mockRejectedValueOnce({
+          response: { data: { message: 'This entry needs a payment.' } },
+        });
+        await open();
+        await chooseAccount('acc-1');
+        await submit();
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This entry needs a payment.'));
+        expect(mockOnSuccess).not.toHaveBeenCalled();
+        expect(getSelectByLabel('Account').value).toBe('acc-1');
+        expect(amountField().value).toBe('-120.00');
+        expect((document.querySelector('textarea') as HTMLTextAreaElement).value).toBe('Dinner');
+      });
+
+      it('offers no transfer, which could not be linked', async () => {
+        await open();
+        const transfer = screen.getByRole('button', { name: 'Transfer' });
+        expect(transfer).toBeDisabled();
+        expect(transfer).toHaveAttribute('title', 'A transfer cannot be linked to a shared expense.');
+      });
+    });
+
     it('keeps an account-currency draft in the account currency, whatever was entered last', async () => {
       rememberTransactionCurrency('EUR');
       try {

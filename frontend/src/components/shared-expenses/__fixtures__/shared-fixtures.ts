@@ -1,4 +1,9 @@
-import type { SharedEntry, SharedGroupDetail } from "@/types/shared-expense";
+import type {
+  SharedEntry,
+  SharedGroupDetail,
+  SharedLinkTransaction,
+} from "@/types/shared-expense";
+import { TransactionStatus } from "@/types/transaction";
 
 export const sharedGroupFixture = (
   patch: Partial<SharedGroupDetail> = {},
@@ -89,5 +94,23 @@ export const sharedEntryFixture = (
       instructionValue: null,
     })),
   ],
+  ...patch,
+});
+
+export const sharedLinkTransactionFixture = (
+  patch: Partial<SharedLinkTransaction> = {},
+): SharedLinkTransaction => ({
+  transactionId: "tx",
+  date: "2026-10-26",
+  payeeName: "Bistro",
+  description: null,
+  accountId: "card",
+  accountName: "Visa",
+  amount: -120,
+  currencyCode: "USD",
+  originalAmount: null,
+  originalCurrencyCode: null,
+  status: TransactionStatus.UNRECONCILED,
+  isSplit: false,
   ...patch,
 });
