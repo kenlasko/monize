@@ -627,6 +627,20 @@ describe('TransactionForm, Money layout', () => {
     expect(screen.queryByRole('group', { name: 'Transaction mode' })).not.toBeInTheDocument();
   });
 
+  it('offers no transfer for a shared expense, and says why', async () => {
+    await act(async () => {
+      render(
+        <TransactionForm
+          layout="money"
+          draft={{ mode: 'normal', originalAmount: -120, originalCurrencyCode: 'CAD', sharedEntryId: 'entry-1' }}
+        />,
+      );
+    });
+    const transfer = screen.getByRole('button', { name: 'Transfer' });
+    expect(transfer).toBeDisabled();
+    expect(transfer).toHaveAttribute('title', 'A transfer cannot be linked to a shared expense.');
+  });
+
   it('posts a Withdrawal as a negative amount', async () => {
     await renderMoney();
     await typeAmount('25');

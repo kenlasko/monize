@@ -7045,6 +7045,21 @@ describe('TransactionForm', () => {
         );
       });
 
+      it('converts the figure when the account is changed in split mode', async () => {
+        mockAccountsGetAll.mockResolvedValue([
+          ...mockAccounts,
+          { ...mockAccounts[1], id: 'acc-eur', name: 'Euro Account', currencyCode: 'EUR' },
+        ]);
+        await open();
+        await chooseAccount('acc-1');
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Split' }));
+        });
+        await chooseAccount('acc-eur');
+        await waitFor(() => expect(screen.getByText(/1 CAD = 1\.500000 EUR/)).toBeInTheDocument());
+        expect(amountField().value).toBe('-120.00');
+      });
+
       it('takes an edited amount into another entry currency', async () => {
         await open();
         await act(async () => {

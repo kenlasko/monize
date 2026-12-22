@@ -145,6 +145,7 @@ export function TransactionFormMoney({
     setSelectedTagIds,
     setShowTagForm,
     handleModeChange,
+    transferDisabledReason,
     handleAmountChange,
     handleSplitTotalChange,
     handleForeignAmountChange,
@@ -293,7 +294,9 @@ export function TransactionFormMoney({
               type="button"
               aria-pressed={tab === id}
               onClick={() => chooseTab(id)}
-              className="ui-money-entry-tab"
+              disabled={id === 'transfer' && !!transferDisabledReason}
+              title={id === 'transfer' ? transferDisabledReason : undefined}
+              className="ui-money-entry-tab disabled:cursor-not-allowed disabled:opacity-50"
             >
               {label}
             </button>

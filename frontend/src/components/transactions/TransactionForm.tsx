@@ -409,6 +409,7 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
           setValue={setValue}
           errors={errors}
           watchedAccountId={watchedAccountId}
+          onAccountChange={handleAccountChange}
           watchedAmount={watchedAmount}
           watchedCurrencyCode={watchedCurrencyCode}
           watchedPayeeName={watchedPayeeName}
