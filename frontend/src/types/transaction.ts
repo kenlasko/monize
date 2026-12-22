@@ -145,6 +145,18 @@ export interface Transaction {
   deliveryCount?: number;
   /** How many of those are delivered (populated by the list endpoint). */
   deliveryDeliveredCount?: number;
+  /**
+   * The shared expense this row is linked to (private to the reader). Absent
+   * when there is no link, and for a delegate or a joint reader who does not
+   * own it; `title: null` is a link to an expense the reader can no longer
+   * open, never "not linked".
+   */
+  sharedLink?: {
+    id: string;
+    groupId: string;
+    entryId: string;
+    title: string | null;
+  };
   /** The reader's reporting currency `reportingRate` converts into (populated by the list endpoint). */
   reportingCurrencyCode?: string;
   /** Amount of the visible split lines when opened from an Income vs Expenses bar. */
