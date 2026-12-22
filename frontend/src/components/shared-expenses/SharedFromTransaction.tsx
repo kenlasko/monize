@@ -95,7 +95,11 @@ function OwnTransaction({ transactionId }: { transactionId: string }) {
         />
       </Card>
     );
-  } else if (!canLinkSharedExpense(row, userId, null)) {
+  } else if (
+    // The row was read before an unlink made here: the link just answered is
+    // the one that says whether it is linked now.
+    !canLinkSharedExpense({ ...row, sharedLink: undefined }, userId, null)
+  ) {
     body = <SharedNotice>{t("linkIneligible")}</SharedNotice>;
   } else {
     body = <LinkChoices transaction={row} onLinked={link.reload} />;

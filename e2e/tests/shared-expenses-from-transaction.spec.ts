@@ -1,95 +1,115 @@
 import { test, expect } from "../fixtures";
 import {
   createAccount,
-  createCategory,
   createPayee,
+  createTransaction,
 } from "../helpers/factories";
 import {
+  createSharedExpense,
   createSharedGroup,
   type SharedGroupFixture,
 } from "../helpers/shared-expenses";
 import { dismissNotificationPrompt } from "../readme/session";
 import { VIDEO_VIEWPORT } from "../readme/settings";
-import { chooseIconSelectOption } from '../helpers/select';
 
 test.use({ viewport: VIDEO_VIEWPORT });
 
-test("keeps ordinary transaction creation separate and explains an old sharing URL", async ({
+test("splits a saved payment with people and links another to the same expense", async ({
   authedPage: page,
   api,
-}, info) => {
+}) => {
   const group = await createSharedGroup(api, "Dinner with friends");
   const bank = await createAccount(api, {
     name: "Everyday card",
     currencyCode: "USD",
     openingBalance: 1000,
   });
-  const category = await createCategory(api, { name: "Meals with friends" });
-  const payee = await createPayee(api, {
-    name: "Harbour restaurant",
-    defaultCategoryId: category.id,
+  const payee = await createPayee(api, { name: "Harbour restaurant" });
+  await createTransaction(api, {
+    accountId: bank.id,
+    amount: -120,
+    payeeId: payee.id,
+    payeeName: payee.name,
+    description: "Private memo",
   });
-  await dismissNotificationPrompt(page);
-  await page.goto("/transactions");
-  await page
-    .getByRole("button", { name: "+ New Transaction", exact: true })
-    .click();
-  const form = page.getByRole("dialog");
-  await expect(
-    form.getByRole("heading", { name: "New Transaction", exact: true }),
-  ).toBeVisible();
-  await chooseIconSelectOption(form.getByLabel("Account", { exact: true }), { value: bank.id });
-  await form
-    .getByRole("textbox", { name: "Select or type payee name...", exact: true })
-    .click();
-  await page.getByText(payee.name, { exact: true }).click();
-  await form.getByLabel("Amount", { exact: true }).fill("-120");
-  await form
-    .getByRole("button", { name: "Choose what happens after creating" })
-    .click();
-  await expect(
-    page.getByRole("menuitemradio", { name: /Save & Share/ }),
-  ).toHaveCount(0);
-  await form
-    .getByRole("button", { name: "Choose what happens after creating" })
-    .click();
-  await form
-    .getByRole("button", { name: "Create Transaction", exact: true })
-    .click();
-  await expect(form).toHaveCount(0);
-  await page.reload();
-  const payments = await api.get<{ data: { id: string; amount: string }[] }>(
-    `/transactions?accountId=${bank.id}`,
-  );
-  expect(payments.data).toHaveLength(1);
-  expect(Number(payments.data[0].amount)).toBe(-120);
-  const sourceId = payments.data[0].id;
-  expect(
-    (await api.get<SharedGroupFixture>(`/shared-expenses/groups/${group.id}`))
-      .entries,
-  ).toHaveLength(0);
-  await page.goto(`/shared-expenses/from-transaction/${sourceId}`);
-  await expect(
-    page
-      .getByRole("main")
-      .getByText(/New personal-finance connections are unavailable/),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Create A Shared Expense" }),
-  ).toHaveCount(0);
-  await page.getByRole("link", { name: "Groups", exact: true }).click();
-  await expect(
-    page.getByRole("table", { name: "Groups", exact: true }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: info.outputPath("shared-groups-table.png"),
-    fullPage: true,
-    animations: "disabled",
-  });
-  expect(
+  const balance = async () =>
     Number(
       (await api.get<{ currentBalance: string }>(`/accounts/${bank.id}`))
         .currentBalance,
-    ),
-  ).toBe(880);
+    );
+  const entries = async () =>
+    (await api.get<SharedGroupFixture>(`/shared-expenses/groups/${group.id}`))
+      .entries;
+
+  await dismissNotificationPrompt(page);
+  await page.goto("/transactions");
+  const row = page.getByRole("row").filter({ hasText: payee.name });
+  await row.getByRole("button", { name: "Copy", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Split With People", exact: true })
+    .click();
+
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { name: "Split With People", exact: true }),
+  ).toBeVisible();
+  await main.getByLabel("Group", { exact: true }).selectOption(group.id);
+  await main.getByRole("button", { name: "Continue", exact: true }).click();
+
+  const editor = page.getByRole("dialog", { name: "Add Expense" });
+  await expect(editor.getByLabel("Description", { exact: true })).toHaveValue(
+    payee.name,
+  );
+  await expect(editor.getByLabel("Amount", { exact: true })).toHaveValue(
+    "120.00",
+  );
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: "Unlink", exact: true }),
+  ).toBeVisible();
+  expect(await entries()).toEqual([
+    expect.objectContaining({ title: payee.name }),
+  ]);
+  expect(await balance()).toBe(880);
+
+  // The register marks the row, and the mark opens the entry.
+  await page.goto("/transactions");
+  await page
+    .getByRole("link", { name: `Shared expense: ${payee.name}`, exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("region", { name: "Linked Transactions" }),
+  ).toContainText("Everyday card");
+
+  // A second payment joins an entry that is already recorded.
+  await createSharedExpense(api, group, "Weekend groceries");
+  const second = await createTransaction(api, {
+    accountId: bank.id,
+    amount: -300,
+    payeeName: "Corner market",
+  });
+  await page.goto(`/shared-expenses/from-transaction/${second.id}`);
+  await main
+    .getByRole("button", { name: "Link to an Expense", exact: true })
+    .click();
+  const picker = page.getByRole("dialog", { name: "Link to an Expense" });
+  await picker.getByRole("button", { name: /^Link Weekend groceries,/ }).click();
+  await expect(picker).toHaveCount(0);
+  await page.reload();
+  await expect(main.getByText("Weekend groceries")).toBeVisible();
+
+  await main.getByRole("button", { name: "Unlink", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Unlink", exact: true })
+    .click();
+  await expect(
+    main.getByRole("button", { name: "Link to an Expense", exact: true }),
+  ).toBeVisible();
+  // Unlinking keeps both records, and no link ever moved money.
+  expect(await entries()).toHaveLength(2);
+  expect(await balance()).toBe(580);
 });

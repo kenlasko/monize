@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@/test/render";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test/render";
 import { useAuthStore } from "@/store/authStore";
 import { transactionsApi } from "@/lib/transactions";
 import { sharedExpensesApi } from "@/lib/shared-expenses";
@@ -275,6 +275,37 @@ describe("Split With People from a transaction", () => {
     fireEvent.click(screen.getByRole("link", { name: "Open" }));
     expect(push).toHaveBeenCalledWith("/shared-expenses/group?entry=entry");
     expect(sharedExpensesApi.groups).not.toHaveBeenCalled();
+  });
+
+  it("offers both choices again after unlinking a row loaded as linked", async () => {
+    const link = {
+      id: "link",
+      groupId: "group",
+      entryId: "entry",
+      title: "Dinner",
+      entry: null,
+    };
+    vi.mocked(transactionsApi.getById).mockResolvedValue(
+      bankRow({ sharedLink: link }),
+    );
+    vi.mocked(sharedExpensesApi.transactionLink)
+      .mockResolvedValueOnce({ link })
+      .mockResolvedValue({ link: null });
+    vi.mocked(sharedExpensesApi.unlinkTransaction).mockResolvedValue(
+      {} as never,
+    );
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Unlink" }));
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Unlink",
+        }),
+      );
+    });
+    expect(
+      screen.getByRole("button", { name: "Link to an Expense" }),
+    ).toBeInTheDocument();
   });
 
   it.each([
