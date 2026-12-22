@@ -21,6 +21,7 @@ import { conversionOfRowAmount, rowAmountCurrency } from '@/lib/investment-row-c
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ReportError } from '@/components/reports/ReportError';
 import { PortfolioSummaryCard } from '@/components/investments/PortfolioSummaryCard';
+import { PortfolioHistoryChart } from '@/components/investments/PortfolioHistoryChart';
 import { AssetAllocationChart } from '@/components/investments/AssetAllocationChart';
 import { portfolioValueForShare, summaryAllocation } from '@/lib/portfolio-headline';
 import { InvestmentValueChart } from '@/components/investments/InvestmentValueChart';
@@ -255,7 +256,20 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
           <ReportError inline onRetry={retryLoad} />
         </div>
       ) : (
-        <PortfolioSummaryCard summary={summary} isLoading={isLoading} singleAccountCurrency={currency} />
+        <PortfolioSummaryCard
+          summary={summary}
+          isLoading={isLoading}
+          singleAccountCurrency={currency}
+          // The account's whole history, beside the headline in Pebble; asked
+          // again after a write or a price refresh, as the headline is.
+          valueChart={
+            <PortfolioHistoryChart
+              accountIds={accountIds}
+              currency={currency}
+              refreshKey={writeKey + refreshKey}
+            />
+          }
+        />
       )}
 
       <div className={showSummaryError ? 'grid gap-6' : 'grid gap-6 lg:grid-cols-2'}>

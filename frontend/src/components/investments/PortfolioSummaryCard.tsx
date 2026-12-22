@@ -42,6 +42,12 @@ interface PortfolioSummaryCardProps {
    * headline where the style sets it as a block (`PortfolioValueBackdrop`).
    */
   valueBackdrop?: ReactNode;
+  /**
+   * The value chart set beside the Total Portfolio Value in the Pebble block,
+   * as the dashboard hero sets it (`PortfolioHistoryChart`). A screen passes
+   * this or `valueBackdrop`, never both.
+   */
+  valueChart?: ReactNode;
 }
 
 export function PortfolioSummaryCard({
@@ -51,6 +57,7 @@ export function PortfolioSummaryCard({
   titleSuffix,
   hasAccountFilter = false,
   valueBackdrop,
+  valueChart,
 }: PortfolioSummaryCardProps) {
   const t = useTranslations('investments');
   const { formatCurrency, formatSignedPercent } = useNumberFormat();
@@ -440,6 +447,7 @@ export function PortfolioSummaryCard({
           foreignCurrency={foreignCurrency}
           valueText={fmtVal(headline.value)}
           backdrop={valueBackdrop}
+          chart={valueChart}
           approx={
             foreignCurrency && defaultTotal !== null && !headlinePartial
               ? `\u2248 ${formatCurrency(defaultTotal, defaultCurrency)} ${defaultCurrency}`
