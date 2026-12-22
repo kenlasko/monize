@@ -1,15 +1,14 @@
 # Shared expense links
 
-Design for linking a shared expense to the person's own bank transaction, and a
-transaction to a shared expense, as asked in
+Specification of linking a shared expense to the person's own bank transaction,
+and a transaction to a shared expense, as asked in
 [discussion #3081](https://github.com/kenlasko/monize/discussions/3081).
+Status: **shipped** ([tracker #3213](https://github.com/kenlasko/monize/issues/3213)).
+The plan and task list are retired; this document is the specification the code
+is held to. The maintainer answered the four product questions on 2026-12-22
+(D1 to D4 below) and approved the rest by merging the plan.
 
-The task list is [`shared-expense-links-tasks.md`](./shared-expense-links-tasks.md).
-
-Status: **proposed**. The maintainer answered the four product questions on
-2026-12-22 (D1 to D4 below). Merging this plan approves the rest.
-
-## 1. What is wanted
+## 1. What was wanted
 
 - Link an existing shared entry to an existing transaction, starting from
   either one.
@@ -22,7 +21,7 @@ A link is **a private reference and nothing else**. The transaction stays the
 record of what moved in an account; the shared entry stays the record of who
 owes what.
 
-## 2. What is true today
+## 2. What was true before it was built
 
 - Shared entries and personal transactions are separate. Earlier code booked a
   shared entry into the ledger through a managed settlement account. That is
@@ -70,7 +69,7 @@ owes what.
 - **D4: plan first.** The work runs as sub-issues of one tracker, started by the
   maintainer after this plan is on `main`.
 
-### Proposed here, approved by merging
+### Proposed by the plan, approved by merging
 
 - **D5: a link is private to the person who made it.** Other members never see
   that it exists, and nothing about it enters the group's journal, revision,
@@ -221,7 +220,9 @@ Both creations are **one transaction**: a refused link leaves no new record.
   result. The field is on creation only, not on edit or preview.
 - **Transaction from an entry:** transaction creation takes an optional
   `sharedEntryId`, linked after the row is written and before the commit. A
-  create answered from an existing `externalId` row links nothing. The joint
+  create answered from an existing `externalId` row links nothing. The link is written after the rules
+  have run: a rule that turns the new row into a transfer makes the create
+  refuse whole rather than save it unlinked. The joint
   register, imports, the assistant and MCP do not send the field, and the joint
   register refuses it.
 

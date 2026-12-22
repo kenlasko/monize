@@ -39,7 +39,7 @@ import { createTestAccount } from "../helpers/test-factories";
 
 /**
  * Creating one side of a shared-expense link from the other
- * (docs/future-plans/shared-expense-links.md section 6): the new record and
+ * (docs/specs/shared-expense-links.md section 6): the new record and
  * the link commit together or not at all, and a retry makes neither twice.
  */
 describe("Creating with a shared-expense link (integration)", () => {

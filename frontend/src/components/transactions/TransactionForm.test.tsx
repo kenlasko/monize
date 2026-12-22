@@ -7019,7 +7019,7 @@ describe('TransactionForm', () => {
     });
 
     // The shared expense screens open the form with the reader's own part and
-    // the entry to link (docs/future-plans/shared-expense-links.md, section 7).
+    // the entry to link (docs/specs/shared-expense-links.md, section 7).
     describe('from a shared expense', () => {
       const sharedDraft = {
         mode: 'normal' as const,

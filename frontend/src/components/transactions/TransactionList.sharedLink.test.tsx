@@ -8,7 +8,7 @@ import { Transaction, TransactionStatus } from '@/types/transaction';
 
 /**
  * The shared expense link in every register style and the phone layout
- * (docs/future-plans/shared-expense-links.md section 10): the badge beside the
+ * (docs/specs/shared-expense-links.md section 10): the badge beside the
  * payee, and "Split With People" on the rows a link can be made for. A link is
  * private to the reader, so a delegate and another owner's row show neither.
  */
