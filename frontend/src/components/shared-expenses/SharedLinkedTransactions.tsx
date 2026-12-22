@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
@@ -74,6 +74,11 @@ export function SharedLinkedTransactions({
   const [busy, setBusy] = useState<"unlink" | "create" | null>(null);
   const [draft, setDraft] = useState<TransactionFormDraft | null>(null);
   const formModal = useFormModal<never>();
+  // Stable, because Back re-renders this page while the event is still being
+  // dispatched: a new `onClose` would swap the dialog's popstate listener out
+  // from under it, and Back would close nothing.
+  const closePicker = useCallback(() => setPicking(false), []);
+  const cancelUnlink = useCallback(() => setUnlinking(null), []);
 
   const refresh = () => {
     links.reload();
@@ -212,7 +217,7 @@ export function SharedLinkedTransactions({
         <SharedLinkTransactionDialog
           groupId={group.id}
           entry={entry}
-          onClose={() => setPicking(false)}
+          onClose={closePicker}
           onLinked={() => {
             setPicking(false);
             toast.success(t("linkAdded"));
@@ -227,7 +232,7 @@ export function SharedLinkedTransactions({
         title={t("linkRemoveTitle")}
         message={t("linkRemoveConfirm")}
         confirmLabel={t("linkRemove")}
-        onCancel={() => setUnlinking(null)}
+        onCancel={cancelUnlink}
         onConfirm={() => {
           if (unlinking) void unlink(unlinking.id);
         }}

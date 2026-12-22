@@ -1,6 +1,8 @@
+import { flushSync } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@/test/render";
 import type { TransactionFormDraft } from "@/components/transactions/transaction-form-draft";
+import { __resetModalStateForTesting } from "@/components/ui/Modal";
 import { payeesApi } from "@/lib/payees";
 import { sharedExpensesApi } from "@/lib/shared-expenses";
 import type { SharedEntry, SharedEntryLinks } from "@/types/shared-expense";
@@ -76,6 +78,8 @@ const createdDraft = async () => {
 describe("SharedLinkedTransactions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // A dialog closed by an earlier test leaves its history pop outstanding.
+    __resetModalStateForTesting();
     forms.draft = null;
   });
 
@@ -295,5 +299,40 @@ describe("SharedLinkedTransactions", () => {
     expect(
       screen.queryByRole("button", { name: "Link a Transaction" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("closes the unlink confirmation on Back while the page re-renders", async () => {
+    vi.mocked(sharedExpensesApi.entryLinks).mockResolvedValue(
+      linked({ items: [{ id: "link", ...sharedLinkTransactionFixture() }] }),
+    );
+    // A new tree each time, as the router makes one.
+    const section = () => (
+      <SharedLinkedTransactions
+        entry={sharedEntryFixture({ currencyCode: "USD" })}
+        group={group}
+        onOpen={() => {}}
+        onChanged={() => {}}
+      />
+    );
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(section());
+    });
+    // The router listens before any dialog does, and what it re-renders is
+    // committed before the next listener of the same event runs.
+    const router = () => flushSync(() => view.rerender(section()));
+    window.addEventListener("popstate", router);
+    try {
+      await act(async () =>
+        fireEvent.click(screen.getByRole("button", { name: /^Unlink / })),
+      );
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      await act(async () => {
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    } finally {
+      window.removeEventListener("popstate", router);
+    }
   });
 });

@@ -52,7 +52,7 @@ export function SharedLinkTransactionFacts({
         <span className="min-w-0 break-words font-medium text-gray-900 dark:text-gray-100">
           {name}
         </span>
-        <span className="tabular-nums whitespace-nowrap font-semibold">
+        <span className="ml-auto tabular-nums whitespace-nowrap font-semibold">
           {amountText(row.amount, row.currencyCode)}
         </span>
       </div>
@@ -64,7 +64,7 @@ export function SharedLinkTransactionFacts({
           })}
         </span>
         {row.originalAmount !== null && row.originalCurrencyCode !== null && (
-          <span className="tabular-nums whitespace-nowrap">
+          <span className="ml-auto tabular-nums whitespace-nowrap">
             {amountText(row.originalAmount, row.originalCurrencyCode)}
           </span>
         )}
