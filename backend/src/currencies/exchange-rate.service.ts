@@ -634,8 +634,8 @@ export class ExchangeRateService implements OnModuleInit {
   }
 
   /**
-   * The pair currency of every held coin whose prices are converted. Whether
-   * one is, and from what, is `priceConversionOf`'s answer, never this query's.
+   * The pair currency of every coin whose prices are converted, held or not:
+   * the price refresh covers a watched coin too. Whether one is, and from what, is `priceConversionOf`'s answer, never this query's.
    */
   private async convertedPairCurrencies(
     manager: EntityManager,
@@ -650,10 +650,7 @@ export class ExchangeRateService implements OnModuleInit {
               s.currency_code AS "currencyCode",
               s.quote_provider AS "quoteProvider"
          FROM securities s
-         INNER JOIN holdings h ON h.security_id = s.id
-         INNER JOIN accounts a ON a.id = h.account_id AND a.is_closed = false
-        WHERE s.is_active = true AND h.quantity > 0
-          AND s.security_type = 'CRYPTO'`,
+        WHERE s.is_active = true AND s.security_type = 'CRYPTO'`,
     );
     return [
       ...new Set(

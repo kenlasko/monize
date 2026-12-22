@@ -4527,7 +4527,7 @@ describe("SecurityPriceService", () => {
 
       expect(result.failed).toBe(1);
       expect(result.results[0].error).toContain("USD/ZAR");
-      expect(result.results[0].error).toContain("Currencies page");
+      expect(result.results[0].error).toContain("enter prices");
       expect(upsertedPrices).toHaveLength(0);
     });
 

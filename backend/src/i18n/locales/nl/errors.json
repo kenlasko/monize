@@ -883,7 +883,7 @@
     "transferPairOutsidePortfolio": "Beide zijden moeten op beleggingsrekeningen van deze portefeuille staan",
     "providerCurrencyMismatch": "Prijsupdate geweigerd voor {{ symbol }}: {{ provider }} noteert het in {{ reported }}, maar het waardepapier staat geregistreerd in {{ configured }}. Corrigeer de valuta, het symbool of de beurs van het waardepapier en ververs opnieuw.",
     "pairCurrencyUnconfirmed": "Prijsupdate geweigerd voor {{ symbol }}: {{ provider }} heeft niet aangegeven in welke valuta het wordt genoteerd, dus de prijs kan niet worden omgerekend naar {{ configured }}. Probeer het later opnieuw of kies Yahoo Finance als koersprovider van het waardepapier.",
-    "conversionRateMissing": "Prijzen voor {{ symbol }} worden genoteerd in {{ from }} en er is geen wisselkoers {{ from }}/{{ to }} voor {{ first }} tot en met {{ last }}, dus die dagen hebben geen prijs. Voeg de koers toe op de pagina Valuta's en werk de prijzen daarna opnieuw bij.",
+    "conversionRateMissing": "Prijzen voor {{ symbol }} worden genoteerd in {{ from }} en er is geen wisselkoers {{ from }}/{{ to }} voor {{ first }} tot en met {{ last }}, dus die dagen hebben geen prijs. Werk de prijzen later opnieuw bij of voer de prijzen voor die dagen zelf in.",
     "securityIdRequired": "Waardepapier-ID is vereist voor {{ action }}-transacties",
     "exchangeRateUnavailable": "Kon geen wisselkoers bepalen voor {{ from }} -> {{ to }} op de transactiedatum. Geef een expliciete exchangeRate op zodat de boeking op de geldrekening correct is.",
     "splitRatioRequired": "Splitsingsverhouding (hoeveelheid) moet groter zijn dan nul",

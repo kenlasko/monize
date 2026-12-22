@@ -3731,12 +3731,13 @@ Enforcement         securities/price-currency.util.ts: priceConversionOf says
                     storeQuote and storeSeries are the only callers of the price
                     upserts (price-write.guard.spec.ts). Volume is stored NULL.
                     currenciesInUse keeps the pair's currency refreshed while the
-                    coin is held. The intraday chart values live bars in the
+                    coin is active, held or not. The intraday chart values live bars in the
                     pair's currency (IntradayHolding.barCurrencyCode).
                     An edit that changes the conversion, and its undo or redo,
                     deletes the provider's prices in the old currency in its own
-                    transaction (clearPricesAfterEdit) and loads the holding
-                    period again after the commit (repriceAfterEdit).
+                    transaction (clearPricesAfterEdit), then derives the trade
+                    prices and loads the holding period again after the commit
+                    (repriceAfterEdit). Typed and imported prices stay.
 Concurrency scope   security. Both upserts read the security FOR KEY SHARE and
                     write only while its symbol, currency and type are the ones
                     converted from, so a job that loaded it before an edit
@@ -3750,8 +3751,8 @@ Crash semantics     Rates commit before the prices they convert, so a crash
                     edit committed leaves the old prices deleted and the new ones
                     to the next settlement or a manual price update.
 Failure response    The security is reported failed (a series: loaded, with a
-                    warning) with a tr() message naming the pair and the dates
-                    and pointing to the Currencies page.
+                    warning) with a tr() message naming the pair and the dates,
+                    and saying to update again later or enter a price.
 Required tests      Present: price-currency.util.spec.ts (the truth table),
                     price-conversion.service.spec.ts (the specified figures, no
                     look-ahead, rates filled first), security-price.service.spec.ts

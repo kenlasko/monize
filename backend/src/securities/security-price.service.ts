@@ -59,6 +59,7 @@ import { tradePriceInSecurityCurrencySql } from "./trade-price-currency.util";
 import { notExerciseStockLegSql } from "./option-exercise.util";
 import { TRANSACTION_SOURCES } from "./latest-price.util";
 import type { PriceRepair } from "./price-edit-repair.util";
+import { sourceFor } from "./provider-price-source.util";
 import {
   invalidateAllPortfolioSummaries,
   invalidatePortfolioSummary,
@@ -208,21 +209,6 @@ function trackPriceWrite<T>(work: Promise<T>): Promise<T> {
   // `finally` keeps the returned promise's own settlement untouched, so a
   // caller that does await this still sees the original result or rejection.
   return work.finally(() => pendingPriceWrites.delete(work));
-}
-
-function sourceFor(provider: QuoteProviderName | undefined): string {
-  switch (provider) {
-    case "msn":
-      return "msn_finance";
-    case "lse":
-      return "lse";
-    case "deutsche_boerse":
-      return "deutsche_boerse";
-    case "html_table":
-      return "html_table";
-    default:
-      return "yahoo_finance";
-  }
 }
 
 /**
@@ -754,7 +740,7 @@ export class SecurityPriceService {
     );
     return tr(
       "errors.securities.conversionRateMissing",
-      `Prices for ${security.symbol} are quoted in ${from}, and there is no ${from}/${to} exchange rate for ${first} to ${last}, so those days have no price. Add the rate on the Currencies page, then update the prices again.`,
+      `Prices for ${security.symbol} are quoted in ${from}, and there is no ${from}/${to} exchange rate for ${first} to ${last}, so those days have no price. Update the prices again later, or enter prices for those days yourself.`,
       args,
     );
   }
@@ -2145,9 +2131,10 @@ export class SecurityPriceService {
 
   /**
    * After the commit of an edit, or of its undo or redo, that changed how a
-   * coin's prices are converted: load its holding period again, then recompute
-   * the accounts holding it (INV-CACHE-001). In the background and best
-   * effort, like the backfill of a new security.
+   * coin's prices are converted: price its trade days from the trades again,
+   * load its holding period, then recompute the accounts holding it
+   * (INV-CACHE-001). In the background and best effort, like the backfill of a
+   * new security.
    */
   repriceAfterEdit(userId: string, repair: PriceRepair): void {
     this.scheduleSnapshotRecalc([...repair.clearedAccountIds], userId);
@@ -2166,10 +2153,48 @@ export class SecurityPriceService {
     const security = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Security).findOne({ where: { id: securityId, userId } }),
     );
-    if (!security || security.skipPriceUpdates) return;
-    const result = await this.backfillSecurityHoldingPeriod(userId, securityId);
-    if (!result.success) throw new Error(result.error);
-    if (!result.pricesLoaded) return;
+    if (!security) return;
+    try {
+      // Before the provider is asked, and whether or not it is: a provider row
+      // deleted from a trade day was in the place of the trade's own price, and
+      // a trade price in the old currency is not one in the new.
+      await this.rederiveTradePrices(securityId);
+      if (security.skipPriceUpdates) return;
+      const result = await this.backfillSecurityHoldingPeriod(
+        userId,
+        securityId,
+      );
+      if (!result.success) throw new Error(result.error);
+    } finally {
+      await this.recalculateHolders(userId, securityId);
+    }
+  }
+
+  private async rederiveTradePrices(securityId: string): Promise<void> {
+    const days: Array<{ date: string }> = await withScopedDb(
+      this.dataSource,
+      (m) =>
+        m.query(
+          `SELECT TO_CHAR(day, 'YYYY-MM-DD') AS date FROM (
+             SELECT transaction_date AS day FROM investment_transactions
+              WHERE security_id = $1 AND action = ANY($2)
+                AND status != 'VOID'
+             UNION
+             SELECT price_date FROM security_prices
+              WHERE security_id = $1 AND source = ANY($3)) days
+            ORDER BY day`,
+          [securityId, MARKET_PRICED_TRADE_ACTIONS, TRANSACTION_SOURCES],
+        ),
+    );
+    for (const { date } of days) {
+      await this.upsertTransactionPriceInner(securityId, date);
+    }
+  }
+
+  private async recalculateHolders(
+    userId: string,
+    securityId: string,
+  ): Promise<void> {
     const accountIds = await withScopedDb(this.dataSource, (m) =>
       this.markHoldingAccountsDirty(m, securityId, userId),
     );

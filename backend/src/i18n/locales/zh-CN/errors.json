@@ -883,7 +883,7 @@
     "transferPairOutsidePortfolio": "两条记录都必须位于本投资组合的投资账户中",
     "providerCurrencyMismatch": "拒绝更新 {{ symbol }} 的价格：{{ provider }} 以 {{ reported }} 报价，但该证券登记的货币是 {{ configured }}。请更正该证券的货币、代码或交易所，然后重新刷新。",
     "pairCurrencyUnconfirmed": "拒绝更新 {{ symbol }} 的价格：{{ provider }} 没有说明其报价货币，因此无法将价格换算为 {{ configured }}。请稍后重试，或选择 Yahoo Finance 作为该证券的行情提供商。",
-    "conversionRateMissing": "{{ symbol }} 的价格以 {{ from }} 报价，而 {{ first }} 至 {{ last }} 没有 {{ from }}/{{ to }} 汇率，因此这些日期没有价格。请在“货币”页面添加汇率，然后重新更新价格。",
+    "conversionRateMissing": "{{ symbol }} 的价格以 {{ from }} 报价，而 {{ first }} 至 {{ last }} 没有 {{ from }}/{{ to }} 汇率，因此这些日期没有价格。请稍后重新更新价格，或自行输入这些日期的价格。",
     "securityIdRequired": "{{ action }} 交易需要证券 ID",
     "exchangeRateUnavailable": "无法确定交易日 {{ from }} -> {{ to }} 的汇率。请提供明确的 exchangeRate，以便现金账户的记账正确。",
     "splitRatioRequired": "拆股比例（数量）必须大于零",

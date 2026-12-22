@@ -2444,7 +2444,7 @@ describe("ExchangeRateService", () => {
       expect(sql).toContain('c.quote_symbol AS "quoteSymbol"');
     });
 
-    it("refreshes the pair currency of a held coin whose prices are converted", async () => {
+    it("refreshes the pair currency of a coin whose prices are converted", async () => {
       routeKindedQueries([
         { code: "BTC", kind: "CRYPTO", quoteSymbol: "BTC-USD" },
         { code: "ZAR", kind: "FIAT" },

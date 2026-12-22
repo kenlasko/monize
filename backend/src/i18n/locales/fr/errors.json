@@ -883,7 +883,7 @@
     "transferPairOutsidePortfolio": "Les deux volets doivent être sur des comptes de placement de ce portefeuille",
     "providerCurrencyMismatch": "Mise à jour du prix refusée pour {{ symbol }} : {{ provider }} le cote en {{ reported }}, mais le titre est enregistré en {{ configured }}. Corrigez la devise, le symbole ou la place boursière du titre, puis actualisez.",
     "pairCurrencyUnconfirmed": "Mise à jour du prix refusée pour {{ symbol }} : {{ provider }} n'a pas indiqué dans quelle devise il le cote, le prix ne peut donc pas être converti en {{ configured }}. Réessayez plus tard ou choisissez Yahoo Finance comme fournisseur de cours du titre.",
-    "conversionRateMissing": "Les prix de {{ symbol }} sont cotés en {{ from }}, et il n'existe aucun taux de change {{ from }}/{{ to }} du {{ first }} au {{ last }} ; ces jours n'ont donc pas de prix. Ajoutez le taux sur la page Devises, puis actualisez de nouveau les prix.",
+    "conversionRateMissing": "Les prix de {{ symbol }} sont cotés en {{ from }}, et il n'existe aucun taux de change {{ from }}/{{ to }} du {{ first }} au {{ last }} ; ces jours n'ont donc pas de prix. Actualisez de nouveau les prix plus tard ou saisissez vous-même les prix de ces jours.",
     "securityIdRequired": "L'ID de titre est requis pour les transactions {{ action }}",
     "exchangeRateUnavailable": "Impossible de déterminer un taux de change pour {{ from }} -> {{ to }} à la date de la transaction. Fournissez un exchangeRate explicite afin que l'écriture sur le compte d'espèces soit correcte.",
     "splitRatioRequired": "Le ratio de fractionnement (quantité) doit être supérieur à zéro",

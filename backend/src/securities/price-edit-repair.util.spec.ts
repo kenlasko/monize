@@ -32,12 +32,15 @@ describe("clearPricesAfterEdit", () => {
         securityId: "sec-1",
         clearedAccountIds: [],
       });
-      const [sql, [id, kept]] = query.mock.calls[0];
+      const [sql, [id, deleted]] = query.mock.calls[0];
       expect(sql).toContain("DELETE FROM security_prices");
       expect(id).toBe("sec-1");
-      expect(kept).toEqual(
-        expect.arrayContaining(["manual", "bond_engine", "buy", "sell"]),
+      expect(deleted).toEqual(
+        expect.arrayContaining(["yahoo_finance", "yahoo_finance_fx"]),
       );
+      for (const kept of ["manual", "bond_engine", "buy", "mny_import"]) {
+        expect(deleted).not.toContain(kept);
+      }
     },
   );
 

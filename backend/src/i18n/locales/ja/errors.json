@@ -883,7 +883,7 @@
     "transferPairOutsidePortfolio": "両方の明細がこのポートフォリオの投資口座にある必要があります",
     "providerCurrencyMismatch": "{{ symbol }} の価格更新を拒否しました。{{ provider }} は {{ reported }} 建てで提供していますが、この有価証券は {{ configured }} で登録されています。有価証券の通貨、シンボル、取引所を修正してから再度更新してください。",
     "pairCurrencyUnconfirmed": "{{ symbol }} の価格更新を拒否しました。{{ provider }} がどの通貨建てかを示さなかったため、価格を {{ configured }} に換算できません。後でもう一度お試しになるか、有価証券の株価プロバイダーに Yahoo Finance を選択してください。",
-    "conversionRateMissing": "{{ symbol }} の価格は {{ from }} 建てですが、{{ first }} から {{ last }} までの {{ from }}/{{ to }} の為替レートがないため、その期間の価格はありません。通貨ページでレートを追加してから、価格を再度更新してください。",
+    "conversionRateMissing": "{{ symbol }} の価格は {{ from }} 建てですが、{{ first }} から {{ last }} までの {{ from }}/{{ to }} の為替レートがないため、その期間の価格はありません。後で価格を再度更新するか、その期間の価格をご自身で入力してください。",
     "securityIdRequired": "{{ action }} 取引には有価証券IDが必要です",
     "exchangeRateUnavailable": "取引日における {{ from }} -> {{ to }} の為替レートを特定できませんでした。現金口座への計上が正しくなるよう、明示的な exchangeRate を指定してください。",
     "splitRatioRequired": "株式分割比率（数量）はゼロより大きくなければなりません",

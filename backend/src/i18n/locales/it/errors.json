@@ -883,7 +883,7 @@
     "transferPairOutsidePortfolio": "Entrambe le gambe devono essere su conti di investimento di questo portafoglio",
     "providerCurrencyMismatch": "Aggiornamento del prezzo rifiutato per {{ symbol }}: {{ provider }} lo quota in {{ reported }}, ma il titolo è registrato in {{ configured }}. Correggi la valuta, il simbolo o la borsa del titolo, quindi aggiorna di nuovo.",
     "pairCurrencyUnconfirmed": "Aggiornamento del prezzo rifiutato per {{ symbol }}: {{ provider }} non ha indicato in quale valuta lo quota, quindi il prezzo non può essere convertito in {{ configured }}. Riprova più tardi oppure scegli Yahoo Finance come fornitore di quotazioni del titolo.",
-    "conversionRateMissing": "I prezzi di {{ symbol }} sono quotati in {{ from }} e non esiste un tasso di cambio {{ from }}/{{ to }} dal {{ first }} al {{ last }}, quindi quei giorni non hanno un prezzo. Aggiungi il tasso nella pagina Valute, poi aggiorna di nuovo i prezzi.",
+    "conversionRateMissing": "I prezzi di {{ symbol }} sono quotati in {{ from }} e non esiste un tasso di cambio {{ from }}/{{ to }} dal {{ first }} al {{ last }}, quindi quei giorni non hanno un prezzo. Aggiorna di nuovo i prezzi più tardi oppure inserisci tu i prezzi di quei giorni.",
     "securityIdRequired": "L'ID titolo è obbligatorio per le transazioni {{ action }}",
     "exchangeRateUnavailable": "Impossibile determinare un tasso di cambio per {{ from }} -> {{ to }} alla data della transazione. Fornisci un exchangeRate esplicito affinché la registrazione sul conto di liquidità sia corretta.",
     "splitRatioRequired": "Il rapporto di suddivisione (quantità) deve essere maggiore di zero",

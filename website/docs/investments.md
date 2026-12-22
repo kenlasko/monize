@@ -546,7 +546,7 @@ Your trades stay as you recorded them. Converted prices show as **Yahoo (convert
 - **If you change the currency later**, the fetched prices are replaced with ones in the new currency. Prices you entered yourself stay as you typed them
 - **Weekends** use Friday's exchange rate, because currency markets are closed
 - **The daily change** includes the exchange rate's own movement that day
-- **If a day has no exchange rate**, it gets no price, and Monize tells you which days. Add the missing rate on the [Currencies page](currency-management.md), then update the prices again
+- **If a day has no exchange rate**, it gets no price, and Monize tells you which days. Update the prices again later, or [enter a price yourself](#historical-prices)
 - **If nothing is fetched**, check that **Disable automatic price updates** is off for the security. Imports often turn it on
 
 ---

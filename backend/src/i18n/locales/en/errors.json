@@ -883,7 +883,7 @@
     "transferPairOutsidePortfolio": "Both legs must be on investment accounts of this portfolio",
     "providerCurrencyMismatch": "Price update refused for {{ symbol }}: {{ provider }} quotes it in {{ reported }}, but the security is recorded in {{ configured }}. Correct the security's currency, symbol or exchange, then refresh.",
     "pairCurrencyUnconfirmed": "Price update refused for {{ symbol }}: {{ provider }} did not say which currency it quotes it in, so the price cannot be converted to {{ configured }}. Try again later, or choose Yahoo Finance as the security's quote provider.",
-    "conversionRateMissing": "Prices for {{ symbol }} are quoted in {{ from }}, and there is no {{ from }}/{{ to }} exchange rate for {{ first }} to {{ last }}, so those days have no price. Add the rate on the Currencies page, then update the prices again.",
+    "conversionRateMissing": "Prices for {{ symbol }} are quoted in {{ from }}, and there is no {{ from }}/{{ to }} exchange rate for {{ first }} to {{ last }}, so those days have no price. Update the prices again later, or enter prices for those days yourself.",
     "securityIdRequired": "Security ID is required for {{ action }} transactions",
     "exchangeRateUnavailable": "Could not determine an exchange rate for {{ from }} -> {{ to }} on the transaction date. Supply an explicit exchangeRate so the cash posting is correct.",
     "splitRatioRequired": "Split ratio (quantity) must be greater than zero",

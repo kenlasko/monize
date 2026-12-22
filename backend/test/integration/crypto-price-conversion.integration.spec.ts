@@ -41,6 +41,7 @@ describe("a coin's prices are converted from its pair's currency (integration)",
   let prices: SecurityPriceService;
   let userId: string;
   let security: Security;
+  let accountId: string;
   let dailySeries: jest.SpyInstance;
 
   const today = formatDateYMD(new Date());
@@ -114,6 +115,7 @@ describe("a coin's prices are converted from its pair's currency (integration)",
       name: "Coins",
       currencyCode: "ZAR",
     });
+    accountId = account.id;
     await dataSource.manager.update(Account, account.id, {
       accountType: AccountType.INVESTMENT,
       accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
@@ -132,7 +134,7 @@ describe("a coin's prices are converted from its pair's currency (integration)",
     });
   });
 
-  async function stored(): Promise<unknown[]> {
+  async function stored(): Promise<Array<{ source: string }>> {
     return dataSource.query(
       `SELECT TO_CHAR(price_date, 'YYYY-MM-DD') AS date,
               close_price::FLOAT AS close, volume, source
@@ -191,7 +193,7 @@ describe("a coin's prices are converted from its pair's currency (integration)",
   });
 
   describe("after an edit of the coin", () => {
-    /** Prices of a coin recorded in euros: a provider's old one and a typed one. */
+    /** A coin recorded in euros: a provider's old price, a typed and an imported one. */
     async function recordedInEuros(): Promise<void> {
       await dataSource.query(
         `INSERT INTO currencies (code, name, symbol, decimal_places)
@@ -203,8 +205,9 @@ describe("a coin's prices are converted from its pair's currency (integration)",
       );
       await dataSource.query(
         `INSERT INTO security_prices (security_id, price_date, close_price, source)
-         VALUES ($1, $2, 50, 'yahoo_finance'), ($1, $3, 60, 'manual')`,
-        [security.id, day(900), day(800)],
+         VALUES ($1, $2, 50, 'yahoo_finance'), ($1, $3, 60, 'manual'),
+                ($1, $4, 70, 'mny_import')`,
+        [security.id, day(900), day(800), day(700)],
       );
     }
     const setCurrency = (currencyCode: string) =>
@@ -214,18 +217,21 @@ describe("a coin's prices are converted from its pair's currency (integration)",
           .update(userId, security.id, { currencyCode });
         await settlePendingPriceWrites();
       });
-    const TYPED = { date: day(800), close: 60, volume: null, source: "manual" };
+    const OWN = [
+      { date: day(800), close: 60, volume: null, source: "manual" },
+      { date: day(700), close: 70, volume: null, source: "mny_import" },
+    ];
     const IN_EUROS = [
       { date: day(3), close: 100, volume: "1000", source: "yahoo_finance" },
       { date: day(2), close: 200, volume: "1000", source: "yahoo_finance" },
     ];
 
-    it("replaces every provider price, however old, and keeps a typed one", async () => {
+    it("replaces every provider price, however old, and keeps the typed and imported ones", async () => {
       await recordedInEuros();
       await setCurrency("ZAR");
-      expect(await stored()).toEqual([TYPED, ...BACKFILLED]);
+      expect(await stored()).toEqual([...OWN, ...BACKFILLED]);
       await setCurrency("EUR");
-      expect(await stored()).toEqual([TYPED, ...IN_EUROS]);
+      expect(await stored()).toEqual([...OWN, ...IN_EUROS]);
     });
 
     it("does the same when the edit is undone and redone", async () => {
@@ -236,11 +242,39 @@ describe("a coin's prices are converted from its pair's currency (integration)",
 
       await withUserContext(userId, () => history.undo(userId));
       await settlePendingPriceWrites();
-      expect(await stored()).toEqual([TYPED, ...IN_EUROS]);
+      expect(await stored()).toEqual([...OWN, ...IN_EUROS]);
 
       await withUserContext(userId, () => history.redo(userId));
       await settlePendingPriceWrites();
-      expect(await stored()).toEqual([TYPED, ...BACKFILLED]);
+      expect(await stored()).toEqual([...OWN, ...BACKFILLED]);
+    });
+
+    it("prices the trade days from the trades when nothing is fetched", async () => {
+      await recordedInEuros();
+      // Bought in the rand account; the euro row had taken the trade's place.
+      await dataSource.query(
+        `INSERT INTO investment_transactions
+           (user_id, account_id, security_id, action, transaction_date,
+            quantity, price, total_amount, exchange_rate)
+         VALUES ($1, $2, $3, 'BUY', $4, 1, 1000, 1000, 1)`,
+        [userId, accountId, security.id, day(900)],
+      );
+      await dataSource.query(
+        `UPDATE securities SET skip_price_updates = true WHERE id = $1`,
+        [security.id],
+      );
+      await setCurrency("ZAR");
+      const bought = {
+        date: day(900),
+        close: 1000,
+        volume: null,
+        source: "buy",
+      };
+      expect(await stored()).toEqual([bought, ...OWN]);
+
+      // The rand trade is no euro price.
+      await setCurrency("EUR");
+      expect(await stored()).toEqual(OWN);
     });
 
     it("writes nothing from a job that waited for the edit", async () => {
@@ -268,7 +302,11 @@ describe("a coin's prices are converted from its pair's currency (integration)",
       } finally {
         await edit.release();
       }
-      expect(await stored()).toHaveLength(2);
+      expect((await stored()).map((row) => row.source)).toEqual([
+        "yahoo_finance",
+        "manual",
+        "mny_import",
+      ]);
     });
 
     /** Until the job's insert is blocked on the edit's row lock. */
@@ -285,7 +323,8 @@ describe("a coin's prices are converted from its pair's currency (integration)",
     }
   });
 
-  it("counts the pair's currency among those the refresh asks for", async () => {
+  it("counts a watched coin's pair currency among those the refresh asks for", async () => {
+    await dataSource.query(`DELETE FROM holdings`);
     await withUserContext(userId, () => prices.backfillSecurity(security));
     const chain = module.get(FxProviderChain, { strict: false });
     const latest = jest.spyOn(chain, "latest").mockResolvedValue({

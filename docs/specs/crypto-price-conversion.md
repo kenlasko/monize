@@ -87,7 +87,8 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
 6. **No rate, no price.** Without an admissible rate nothing is stored for that
    day, never the unconverted price and never a rate of 1 (INV-FX-001). A series
    keeps the days that have a rate and drops the others. The per-security result
-   names the pair and the dates, and points to the Currencies page. The refresh
+   names the pair and the dates, and says to update the prices again later or to
+   enter them by hand (there is no page where a reader adds a rate). The refresh
    already shows such reasons to the reader (`usePriceRefresh`).
 
 7. **Rates are fetched before a series is converted.** A stored price is not
@@ -100,7 +101,7 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
 
 8. **The pair's currency counts as in use.** `currenciesInUse` reads accounts,
    held securities and reporting currencies. A reader with only ZAR accounts
-   would never have USD/ZAR refreshed. The pair currency of each held converted
+   would never have USD/ZAR refreshed. The pair currency of each active converted
    pair is added.
 
 9. **What is converted.** Open, high, low, close and adjusted close are all
@@ -134,7 +135,8 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
     year) are loaded after the commit. If the security's currency changed, the
     provider's prices in the old currency are deleted in the edit's own
     transaction, since they would read wrong by the exchange rate. Prices the user
-    typed and prices taken from trades stay. Undo and redo do the same. Loading
+    typed or imported stay, since nothing can fetch them again, and prices taken
+    from trades are derived again. Undo and redo do the same. Loading
     respects "disable price updates", which imports often set. The form tells the
     reader when that switch is on, and does not turn it off for them.
 

@@ -1,12 +1,11 @@
 import { EntityManager } from "typeorm";
-import { BOND_ENGINE_PRICE_SOURCE } from "../bonds/bond-price-source";
 import { markHoldingAccountsDirty } from "./holding-accounts-dirty.util";
-import { TRANSACTION_SOURCES } from "./latest-price.util";
 import {
   conversionChanged,
   leavesPricesInOldCurrency,
   PricedSecurity,
 } from "./price-currency.util";
+import { FETCHED_PRICE_SOURCES } from "./provider-price-source.util";
 
 /** Prices to load again once the edit that made them wrong has committed. */
 export interface PriceRepair {
@@ -37,8 +36,8 @@ export async function lockPricedSecurity(
  * the security's row lock. When the edit changes how a coin's prices are
  * converted, the provider's prices stored in the currency it had before are
  * deleted: read in the new one they would be wrong by the exchange rate
- * (INV-PRICE-002). Manual, trade and bond-engine prices are not the provider's
- * and stay.
+ * (INV-PRICE-002). Only those: a typed or an imported price cannot be fetched
+ * again, so it stays, and trade prices are derived again after the commit.
  *
  * @returns what to load after the commit
  *   (`SecurityPriceService.repriceAfterEdit`), or null when nothing changed.
@@ -57,8 +56,8 @@ export async function clearPricesAfterEdit(
   await m.query(
     `DELETE FROM security_prices
       WHERE security_id = $1
-        AND (source IS NULL OR source <> ALL($2::VARCHAR[]))`,
-    [securityId, ["manual", BOND_ENGINE_PRICE_SOURCE, ...TRANSACTION_SOURCES]],
+        AND source = ANY($2::VARCHAR[])`,
+    [securityId, FETCHED_PRICE_SOURCES],
   );
   return {
     securityId,
