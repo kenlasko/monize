@@ -13,13 +13,31 @@ export interface PdfTableOptions {
   fontSize?: number;
   showTotalRow?: boolean;
   totalRow?: (string | number)[];
+  /**
+   * A matrix: the first column names the row and every other one is a figure.
+   * Figures align right and never wrap, the type shrinks as columns are added,
+   * and the columns that still do not fit continue on further pages with the
+   * name column repeated.
+   */
+  matrix?: boolean;
 }
 
 export type CellValue = string | number | null | undefined | {
   text: string;
   bgColor?: [number, number, number];
   textColor?: [number, number, number];
+  bold?: boolean;
+  /** Steps the text sits in from the cell's left edge. */
+  indent?: number;
 };
+
+const CELL_PADDING = 3;
+const MATRIX_CELL_PADDING = 1.2;
+const MATRIX_NAME_WIDTH = 42;
+const INDENT_STEP = 3;
+
+/** Seven months and their total fit A4 landscape at 8pt; a year needs 6pt. */
+const matrixFontSize = (columnCount: number): number => (columnCount > 10 ? 6 : 8);
 
 /**
  * Adds a formatted table to a jsPDF document.
@@ -31,15 +49,19 @@ export function addTableToPdf(
   rows: CellValue[][],
   options: PdfTableOptions = {},
 ): number {
-  const { startY = 60, fontSize = 9, showTotalRow = false, totalRow } = options;
+  const { startY = 60, showTotalRow = false, totalRow, matrix = false } = options;
+  const fontSize = options.fontSize ?? (matrix ? matrixFontSize(headers.length) : 9);
+  const cellPadding = matrix ? MATRIX_CELL_PADDING : CELL_PADDING;
+  const halignOf = (colIndex: number) =>
+    (matrix ? colIndex > 0 : isNumericHeader(headers[colIndex])) ? 'right' as const : 'left' as const;
 
-  const headerRow: CellDef[] = headers.map((h) => ({
+  const headerRow: CellDef[] = headers.map((h, colIndex) => ({
     content: h,
     styles: {
       fillColor: [30, 58, 95] as [number, number, number],
       textColor: [255, 255, 255] as [number, number, number],
       fontStyle: 'bold' as const,
-      halign: isNumericHeader(h) ? 'right' as const : 'left' as const,
+      halign: halignOf(colIndex),
     },
   }));
 
@@ -48,13 +70,24 @@ export function addTableToPdf(
       const isObj = cell != null && typeof cell === 'object' && 'text' in cell;
       const content = isObj ? cell.text : (cell != null ? cell : '');
       const styles: Record<string, unknown> = {
-        halign: isNumericHeader(headers[colIndex]) ? 'right' as const : 'left' as const,
+        halign: halignOf(colIndex),
       };
       if (isObj && cell.bgColor) {
         styles.fillColor = cell.bgColor;
       }
       if (isObj && cell.textColor) {
         styles.textColor = cell.textColor;
+      }
+      if (isObj && cell.bold) {
+        styles.fontStyle = 'bold';
+      }
+      if (isObj && cell.indent) {
+        styles.cellPadding = {
+          top: cellPadding,
+          right: cellPadding,
+          bottom: cellPadding,
+          left: cellPadding + cell.indent * INDENT_STEP,
+        };
       }
       return { content, styles };
     }),
@@ -65,7 +98,7 @@ export function addTableToPdf(
       content: cell != null ? cell : '',
       styles: {
         fontStyle: 'bold' as const,
-        halign: isNumericHeader(headers[colIndex]) ? 'right' as const : 'left' as const,
+        halign: halignOf(colIndex),
         fillColor: [240, 240, 240] as [number, number, number],
       },
     }));
@@ -83,7 +116,7 @@ export function addTableToPdf(
       // headers and summary cards (which use the same font).
       font: PDF_FONT,
       fontSize,
-      cellPadding: 3,
+      cellPadding,
       lineColor: [220, 220, 220],
       lineWidth: 0.25,
       // Wrap long cell content onto multiple lines (Excel-style) instead of
@@ -104,6 +137,13 @@ export function addTableToPdf(
       fillColor: [248, 249, 250],
     },
     margin: { left: 14, right: 14 },
+    ...(matrix
+      ? {
+          horizontalPageBreak: true,
+          horizontalPageBreakRepeat: 0,
+          columnStyles: { 0: { cellWidth: MATRIX_NAME_WIDTH } },
+        }
+      : {}),
   });
 
   // Return the final Y position after the table

@@ -84,10 +84,9 @@ describe('ExportDropdown', () => {
   });
 
   /**
-   * A report whose view is a matrix of figures (the monthly category
-   * breakdown) or a custom report's rows has nothing to render as a picture,
-   * so it exports CSV and nothing else. Both used to hand-roll this button --
-   * a third copy of the styling, and one that missed the phone layout.
+   * A custom report's rows have nothing to render as a picture, so it exports
+   * CSV and nothing else. It used to hand-roll this button -- a third copy of
+   * the styling, and one that missed the phone layout.
    */
   describe('CSV-only variant', () => {
     it('renders one CSV button, not a dropdown', () => {

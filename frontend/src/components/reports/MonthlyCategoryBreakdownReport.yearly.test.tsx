@@ -350,8 +350,9 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
   it('exports the yearly columns under a yearly file name', async () => {
     window.localStorage.setItem(PERIOD_KEY, '"year"');
     await renderReport();
+    fireEvent.click(screen.getByTitle('Export report'));
     await act(async () => {
-      fireEvent.click(screen.getByText('Export CSV'));
+      fireEvent.click(screen.getByText('CSV'));
     });
     const [filename, headers, rows] = mockExportToCsv.mock.calls[0];
     expect(filename).toBe('yearly-category-breakdown');

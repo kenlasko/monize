@@ -82,8 +82,7 @@ export function ExportDropdown({
   /**
    * CSV-only mode: one button, the same shape the PDF-only one has.
    *
-   * A report whose current view has nothing to draw (a matrix of figures, a
-   * custom report's rows) exports CSV and nothing else, and used to hand-roll
+   * A report whose current view has nothing to draw (a custom report's rows) exports CSV and nothing else, and used to hand-roll
    * this button -- a third copy of the styling, and one that missed the phone
    * layout `ReportToolbarActions` gives the other two. Writing to a file is
    * synchronous here, so there is no `isExporting` state to show: the PDF path

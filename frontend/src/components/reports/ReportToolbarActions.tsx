@@ -19,8 +19,7 @@ interface ReportToolbarActionsBaseProps {
 
 /**
  * The formats, in the three shapes `ExportDropdown` draws: both, PDF alone, or
- * CSV alone (a report whose view is a matrix of figures with nothing to render
- * as a picture). At least one is required -- the row exists to export.
+ * CSV alone (a custom investment report's rows). At least one is required -- the row exists to export.
  */
 type ReportToolbarActionsProps = ReportToolbarActionsBaseProps &
   (

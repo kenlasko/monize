@@ -103,6 +103,11 @@ vi.mock('@/lib/csv-export', () => ({
   exportToCsv: (...args: unknown[]) => mockExportToCsv(...args),
 }));
 
+const mockExportToPdf = vi.fn();
+vi.mock('@/lib/pdf-export', () => ({
+  exportToPdf: (...args: unknown[]) => mockExportToPdf(...args),
+}));
+
 const sampleResponse = {
   currency: 'USD',
   months: ['2025-01', '2025-02', '2025-03'],
@@ -443,7 +448,8 @@ describe('MonthlyCategoryBreakdownReport', () => {
         depositTotal: 0, withdrawalTotal: total }],
     });
     await act(async () => { render(<MonthlyCategoryBreakdownReport />); });
-    fireEvent.click(screen.getByText('Export CSV'));
+    fireEvent.click(screen.getByTitle('Export report'));
+    fireEvent.click(screen.getByText('CSV'));
     const rows = mockExportToCsv.mock.calls[0][2] as (string | number)[][];
     expect(rows.find(row => row[1] === 'Total expenses')?.at(-2)).toBe(-total);
     const note = screen.queryByTestId('partial-data-notice');
@@ -464,8 +470,9 @@ describe('MonthlyCategoryBreakdownReport', () => {
       expect(screen.getByText('Groceries')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByTitle('Export report'));
     await act(async () => {
-      fireEvent.click(screen.getByText('Export CSV'));
+      fireEvent.click(screen.getByText('CSV'));
     });
 
     expect(mockExportToCsv).toHaveBeenCalledTimes(1);
@@ -486,6 +493,111 @@ describe('MonthlyCategoryBreakdownReport', () => {
     expect(rows.some((r: unknown[]) => r[1] === 'Total expenses')).toBe(true);
     expect(rows.some((r: unknown[]) => r[1] === 'Total income')).toBe(true);
     expect(rows.some((r: unknown[]) => r[1] === 'Balance')).toBe(true);
+  });
+
+  describe('PDF export', () => {
+    type PdfCell = { text: string; bold?: boolean; bgColor?: number[] };
+    const exportPdf = async (fixture: unknown = sampleResponse) => {
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(fixture);
+      render(<MonthlyCategoryBreakdownReport />);
+      await waitFor(() => expect(screen.getByTitle('Export report')).toBeEnabled());
+      fireEvent.click(screen.getByTitle('Export report'));
+      await act(async () => {
+        fireEvent.click(screen.getByText('PDF'));
+      });
+      expect(mockExportToPdf).toHaveBeenCalledTimes(1);
+      const options = mockExportToPdf.mock.calls[0][0];
+      const rows = options.tableData.rows as PdfCell[][];
+      return {
+        options,
+        rows,
+        texts: rows.map((row) => row.map((cell) => cell.text)),
+      };
+    };
+
+    it('prints the table with the text of the screen, on landscape pages', async () => {
+      const { options, texts } = await exportPdf();
+      expect(options).toMatchObject({
+        title: 'Monthly & Yearly Breakdown',
+        subtitle: '01/2025 - 03/2025',
+        orientation: 'landscape',
+        filename: 'monthly-category-breakdown',
+        description: undefined,
+      });
+      expect(options.tableData.matrix).toBe(true);
+      expect(options.tableData.headers).toEqual([
+        'Category', '01/2025', '02/2025', '03/2025', 'Total', 'Avg/month',
+      ]);
+      expect(texts).toContainEqual([
+        'Groceries', '- $100.00', '- $200.00', '- $300.00', '- $600.00', '- $200.00',
+      ]);
+      // Every printed line is a line of the screen, in its order.
+      const onScreen = screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent))
+        .filter((cells) => cells.some((text) => text));
+      expect(texts.map((row) => row.filter((text) => text !== ''))).toEqual(onScreen);
+    });
+
+    it('shades the deviations the screen highlights, and none when they are off', async () => {
+      const { rows } = await exportPdf();
+      const groceries = rows.find((row) => row[0].text === 'Groceries')!;
+      // 100, 200, 300 around 200: under, usual, over.
+      expect(groceries.slice(1, 4).map((cell) => cell.bgColor)).toEqual([
+        [187, 247, 208], undefined, [254, 202, 202],
+      ]);
+      cleanup();
+      mockExportToPdf.mockClear();
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-deviations', 'false',
+      );
+      const plain = await exportPdf();
+      expect(
+        plain.rows.find((row) => row[0].text === 'Groceries')!.every((cell) => !cell.bgColor),
+      ).toBe(true);
+    });
+
+    it('follows Summary only, folded groups and percentages', async () => {
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-collapsed-groups', '["expense"]',
+      );
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-percentages', 'true',
+      );
+      const folded = await exportPdf();
+      const names = folded.texts.map((row) => row[0]);
+      expect(names).not.toContain('Groceries');
+      expect(names.slice(0, 5)).toEqual([
+        'Income', 'Salary', 'Total income', 'Expenses', 'Total expenses',
+      ]);
+      expect(folded.texts[1][1]).toMatch(/^\+100/);
+
+      cleanup();
+      mockExportToPdf.mockClear();
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-summary-only', 'true',
+      );
+      const summary = await exportPdf();
+      expect(summary.texts[0][0]).toBe('Summary');
+    });
+
+    it('carries the notes the page shows above the figures', async () => {
+      const { options } = await exportPdf({
+        ...sampleResponse,
+        missingCurrencies: ['XTS'],
+        excludedCount: 2,
+        provisionalCount: 1,
+        tradingCharges: 12.5,
+      });
+      const notes = options.description.split('\n');
+      expect(notes).toHaveLength(3);
+      expect(notes).toEqual([
+        screen.getByTestId('partial-data-notice').textContent,
+        screen.getByTestId('provisional-data-notice').textContent,
+        screen.getByTestId('trading-charges-note').textContent,
+      ]);
+    });
   });
 
   // Three months of 0.005 groceries read 0.01 each: the page added them into
@@ -539,8 +651,9 @@ describe('MonthlyCategoryBreakdownReport', () => {
     expect(screen.getByText('Groceries').closest('tr')).toHaveTextContent('- $0.02');
     expect(document.body).not.toHaveTextContent('$0.03');
 
+    fireEvent.click(screen.getByTitle('Export report'));
     await act(async () => {
-      fireEvent.click(screen.getByText('Export CSV'));
+      fireEvent.click(screen.getByText('CSV'));
     });
     const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
     expect(rows.find((r) => r[1] === 'Groceries')).toEqual(['Food & Dining', 'Groceries', -0.01, -0.01, -0.01, -0.02, -0.01]);
@@ -828,8 +941,9 @@ describe('MonthlyCategoryBreakdownReport', () => {
       await waitFor(() => {
         expect(screen.getByText('Savings contributions, outgoing')).toBeInTheDocument();
       });
+      fireEvent.click(screen.getByTitle('Export report'));
       await act(async () => {
-        fireEvent.click(screen.getByText('Export CSV'));
+        fireEvent.click(screen.getByText('CSV'));
       });
       const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
       const names = rows.filter((r) => r[0] === 'Transfers').map((r) => r[1]);
@@ -1309,7 +1423,7 @@ describe('MonthlyCategoryBreakdownReport: a reload is not the previous answer', 
       view = render(<MonthlyCategoryBreakdownReport />);
     });
     await screen.findByText('Groceries');
-    expect(screen.getByTitle('Export CSV')).toBeEnabled();
+    expect(screen.getByTitle('Export report')).toBeEnabled();
 
     mockGetMonthlyCategoryBreakdown.mockImplementation(next);
     mockResolvedRange.end = '2025-07-31';
@@ -1325,11 +1439,11 @@ describe('MonthlyCategoryBreakdownReport: a reload is not the previous answer', 
 
   it('disables the export while the next request has failed', async () => {
     await loadThenChangeRange(() => Promise.reject(new Error('500')));
-    expect(screen.getByTitle('Export CSV')).toBeDisabled();
+    expect(screen.getByTitle('Export report')).toBeDisabled();
   });
 
   it('disables the export while the next request is pending', async () => {
     await loadThenChangeRange(() => new Promise(() => {}));
-    expect(screen.getByTitle('Export CSV')).toBeDisabled();
+    expect(screen.getByTitle('Export report')).toBeDisabled();
   });
 });
