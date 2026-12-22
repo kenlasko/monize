@@ -20,7 +20,10 @@ import {
 } from "./content-blocks.util";
 import { providerFetch } from "./long-running-fetch";
 import { unverifiedModelReason } from "./model-verification.util";
-import { longOutputOptions } from "./provider-call-budget";
+import {
+  longOutputOptions,
+  PROVIDER_CALL_BUDGET_MS,
+} from "./provider-call-budget";
 import { toolsField } from "./tools-field.util";
 import { serverToolsField } from "./web-search-tool.util";
 
@@ -376,6 +379,7 @@ export class OpenAiProvider implements AiProvider {
       request.systemPrompt,
     );
 
+    const longOutput = longOutputOptions(request.maxTokens);
     const stream = await this.client.chat.completions.create(
       {
         model: this.modelId,
@@ -395,7 +399,7 @@ export class OpenAiProvider implements AiProvider {
           temperature: request.temperature,
         }),
       },
-      longOutputOptions(request.maxTokens),
+      longOutput,
     );
 
     let accumulatedContent = "";
@@ -444,6 +448,15 @@ export class OpenAiProvider implements AiProvider {
       if (choice.finish_reason) {
         finishReason = choice.finish_reason;
       }
+    }
+
+    // The SDK ends the loop without an error when its signal fires mid-stream,
+    // so a cut-off answer would otherwise be returned as a finished one, with
+    // no usage and any half-written tool arguments replaced by `{}`.
+    if (longOutput?.signal.aborted) {
+      throw new Error(
+        `${this.name} response exceeded the provider call budget of ${PROVIDER_CALL_BUDGET_MS / 60_000} minutes`,
+      );
     }
 
     const toolCalls = Array.from(toolBuffers.values()).map((buf) => {

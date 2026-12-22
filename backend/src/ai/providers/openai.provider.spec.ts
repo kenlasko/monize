@@ -87,6 +87,38 @@ describe("OpenAiProvider", () => {
       });
     });
 
+    it("rejects a stream the abort cut off, and never reports it done", async () => {
+      // How the SDK behaves: its loop ends quietly when the signal fires.
+      const budget = new AbortController();
+      const timeout = jest
+        .spyOn(AbortSignal, "timeout")
+        .mockReturnValue(budget.signal);
+      mockCreate.mockResolvedValueOnce(
+        (async function* () {
+          yield { model: "m", choices: [{ delta: { content: "Half an" } }] };
+          budget.abort();
+        })(),
+      );
+
+      const seen: string[] = [];
+      const consume = async () => {
+        const chunks = provider.streamWithTools(
+          { ...request, maxTokens: 64_000 },
+          [],
+        );
+        for await (const chunk of chunks) seen.push(chunk.type);
+      };
+
+      try {
+        await expect(consume()).rejects.toThrow(
+          "openai response exceeded the provider call budget of 20 minutes",
+        );
+        expect(seen).toEqual(["text"]);
+      } finally {
+        timeout.mockRestore();
+      }
+    });
+
     it("leaves the SDK's timeout alone at the default budget", async () => {
       await provider.complete({ ...request, maxTokens: 4_096 });
       expect(mockCreate.mock.calls[0][1]).toBeUndefined();

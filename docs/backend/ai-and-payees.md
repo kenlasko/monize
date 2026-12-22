@@ -29,7 +29,7 @@ A tool-free turn over a tool-use transcript goes through `completeWithTools`/`st
 The number alone is not enough for every provider:
 
 - **Ollama sends `num_predict` only for a limit somebody set** (`maxTokensIsProviderLimit`, `ollama-options.util.ts`). It has no cap of its own, and the built-in 4096 or a caller's small fixed size would cut off a local model that thinks first. Never send the value without that check.
-- **An Anthropic or OpenAI request over 4096 tokens takes `longOutputOptions`** (`provider-call-budget.ts`): one abort at `PROVIDER_CALL_BUDGET_MS`, from which job leases are sized. The SDKs otherwise allow ten minutes per attempt and retry twice, which a long answer can outlast. `AnthropicProvider.createMessage` also streams it and reassembles the message, because that SDK refuses more than 21,333 tokens without streaming.
+- **An Anthropic or OpenAI request over 4096 tokens takes `longOutputOptions`** (`provider-call-budget.ts`): one abort at `PROVIDER_CALL_BUDGET_MS`, from which job leases are sized. A stream read under it checks the signal once the loop ends: OpenAI's SDK stops quietly on an abort, and the partial text would pass for the whole answer (`long-output-abort.spec.ts` runs the real SDKs). The SDKs otherwise allow ten minutes per attempt and retry twice, which a long answer can outlast. `AnthropicProvider.createMessage` also streams it and reassembles the message, because that SDK refuses more than 21,333 tokens without streaming.
 
 ## A turn that ends on a promise is not an answer
 
