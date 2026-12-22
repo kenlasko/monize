@@ -54,6 +54,17 @@ describe("transactionEntryPrefill", () => {
     expect(values).not.toHaveProperty("categoryLabel");
   });
 
+  it("never cuts the title through the middle of a character", () => {
+    const description = `${"b".repeat(119)}\u{1F600}`;
+    expect(
+      transactionEntryPrefill(
+        row({ payeeName: null, description }),
+        "EXPENSE",
+        group,
+      ).values.title,
+    ).toBe("b".repeat(119));
+  });
+
   it("titles from the payee record, then the description, cut to 120", () => {
     expect(
       transactionEntryPrefill(

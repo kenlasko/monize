@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { useRouter } from 'next/navigation';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { render, screen, waitFor, fireEvent, within, act, cleanup } from '@/test/render';
 import ReconcilePage from './page';
@@ -147,6 +148,12 @@ vi.mock('next/dynamic', () => ({
         <span data-testid="form-default-account">{props.defaultAccountId}</span>
         <button data-testid="form-succeed" onClick={() => props.onSuccess?.()}>
           Saved
+        </button>
+        <button
+          data-testid="form-leave"
+          onClick={() => props.onOpenSharedExpense?.('/shared-expenses/from-transaction/tx-2')}
+        >
+          Split
         </button>
       </div>
     );
@@ -921,6 +928,33 @@ describe('ReconcilePage', () => {
       await advanceToReconcileStep();
       openRowAction('tx-2', 'Edit');
       expect(screen.getByTestId('form-mode')).toHaveTextContent('tx-2');
+    });
+
+    it('asks before the edit form leaves for a shared expense', async () => {
+      await advanceToReconcileStep();
+      const push = vi.mocked(useRouter().push);
+      push.mockClear();
+      openRowAction('tx-2', 'Edit');
+
+      const confirmation = () =>
+        screen.getByText('Unsaved Changes').closest<HTMLElement>('[role="dialog"]')!;
+      fireEvent.click(screen.getByTestId('form-leave'));
+      expect(confirmation()).toBeInTheDocument();
+      // Cancel the leave: the reconciliation and the form stay.
+      await act(async () => {
+        fireEvent.click(within(confirmation()).getByRole('button', { name: 'Cancel' }));
+      });
+      expect(screen.getByTestId('form-mode')).toHaveTextContent('tx-2');
+      expect(push).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByTestId('form-leave'));
+      await act(async () => {
+        fireEvent.click(within(confirmation()).getByRole('button', { name: 'Discard' }));
+      });
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith('/shared-expenses/from-transaction/tx-2'),
+      );
+      expect(screen.queryByTestId('reconcile-transaction-form')).not.toBeInTheDocument();
     });
 
     it('reloads the list after a save', async () => {

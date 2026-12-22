@@ -111,6 +111,10 @@ function OwnSharedExpense({
   };
   const createHref = shareTransactionHref(transaction.id);
 
+  // A row no link can be made for draws nothing until it has one, whether the
+  // lookup is still running or failed.
+  if (!current && !linkable && !transaction.sharedLink) return null;
+
   let body;
   if (data.error) {
     body = (
@@ -121,7 +125,6 @@ function OwnSharedExpense({
       />
     );
   } else if (!current) {
-    if (!linkable && !transaction.sharedLink) return null;
     body = <LoadingSpinner />;
   } else if (current.link) {
     body = (

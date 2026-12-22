@@ -291,6 +291,14 @@ describe("SharedExpenseSection", () => {
     expect(screen.getByRole("link", { name: "Open" })).toBeInTheDocument();
   });
 
+  it("draws no error box on a row that can never be linked", async () => {
+    vi.mocked(sharedExpensesApi.transactionLink).mockRejectedValue(
+      new Error("offline"),
+    );
+    await show({ transaction: transaction({ isTransfer: true }) });
+    expect(screen.queryByTestId("shared-expense-section")).toBeNull();
+  });
+
   it("says a failed load is one, never that nothing is linked", async () => {
     vi.mocked(sharedExpensesApi.transactionLink).mockRejectedValueOnce(
       new Error("offline"),

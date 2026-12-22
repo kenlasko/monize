@@ -140,6 +140,8 @@ export function transactionEntryPrefill(
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, TITLE_LIMIT)
+    // The cut counts UTF-16 units: drop half a character it left behind.
+    .replace(/[\uD800-\uDBFF]$/, "")
     .trim();
   const me = group.myParticipantId ?? "";
   const paid = Number(transaction.amount) < 0;
