@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { UsersController } from "./users.controller";
 import { UsersService } from "./users.service";
+import { DemoAppearanceService } from "./demo-appearance.service";
 import {
   fullyPopulatedUser,
   nonProfileUserFields,
@@ -30,6 +31,15 @@ describe("UsersController", () => {
         {
           provide: UsersService,
           useValue: mockUsersService,
+        },
+        {
+          // Outside demo mode both are pass-throughs; the demo behaviour is
+          // driven over HTTP in demo-appearance.http.spec.ts.
+          provide: DemoAppearanceService,
+          useValue: {
+            apply: (preferences: unknown) => preferences,
+            remember: () => ({}),
+          },
         },
       ],
     }).compile();
@@ -169,7 +179,11 @@ describe("UsersController", () => {
       const expected = { currency: "EUR", dateFormat: "MM/DD/YYYY" };
       mockUsersService.updatePreferences.mockResolvedValue(expected);
 
-      const result = await controller.updatePreferences(mockReq, dto as any);
+      const result = await controller.updatePreferences(
+        mockReq,
+        dto as any,
+        {} as any,
+      );
 
       expect(result).toEqual(expected);
       expect(mockUsersService.updatePreferences).toHaveBeenCalledWith(

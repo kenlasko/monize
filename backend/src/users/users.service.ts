@@ -49,6 +49,7 @@ import { CurrenciesService } from "../currencies/currencies.service";
 import { BackupEncryptionService } from "../backup/backup-encryption.service";
 import { AutoBackupService } from "../backup/auto-backup.service";
 import { DemoModeService } from "../common/demo-mode.service";
+import { withoutDemoAppearance } from "./demo-appearance.service";
 import {
   OidcReauthService,
   type OidcReauthPurpose,
@@ -252,8 +253,16 @@ export class UsersService {
 
   async updatePreferences(
     userId: string,
-    dto: UpdatePreferencesDto,
+    request: UpdatePreferencesDto,
   ): Promise<UserPreference> {
+    // In demo mode the account is shared across all visitors, so appearance and
+    // language must not be persisted to it -- otherwise one visitor's choice
+    // would reach everybody else until the nightly reset. They are kept in the
+    // visitor's own browser instead (`DemoAppearanceService`).
+    const dto = this.demoModeService.isDemo
+      ? withoutDemoAppearance(request)
+      : request;
+
     // Build a patch of exactly the fields the request supplied, and write only
     // those. The previous shape mutated a loaded entity and `repo.save`d it,
     // which writes back every column that differs from what the entity holds --
@@ -348,11 +357,7 @@ export class UsersService {
     if (dto.recentTransactionsLimit !== undefined) {
       patch.recentTransactionsLimit = dto.recentTransactionsLimit;
     }
-    // In demo mode the account is shared across all visitors, so the UI
-    // language must not be persisted to it -- otherwise one visitor's choice
-    // would follow the next person until the nightly reset. The locale cookie
-    // (set client-side) still applies the language for the current visit.
-    if (dto.language !== undefined && !this.demoModeService.isDemo) {
+    if (dto.language !== undefined) {
       patch.language = dto.language;
     }
 

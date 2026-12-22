@@ -35,7 +35,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 
 > **Delegates:** While you are acting as a delegate for someone else, the Settings page shows only the **Security** section, which manages *your own* password and 2FA. Every other section would reflect or alter the account owner's settings, so it is hidden. See [Shared Access](shared-access.md).
 
-> **Demo mode:** On a demo instance, profile editing, password changes, two-factor authentication and account deletion are disabled, and the sections for them are hidden.
+> **Demo mode:** On a demo instance, profile editing, password changes, two-factor authentication and account deletion are disabled, and the sections for them are hidden. The language, theme, UI style and colour theme you pick apply only to your own browser; other changes are shared with everyone using the demo until its daily reset.
 
 ### Profile
 

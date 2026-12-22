@@ -22,6 +22,7 @@ import { OidcReauthService } from "./oidc/oidc-reauth.service";
 import { SELF_ONLY_PROFILE_FIELDS } from "../users/user-profile";
 import { fullyPopulatedUser } from "../users/user-profile.test-util";
 import { UsersController } from "../users/users.controller";
+import { DemoAppearanceService } from "../users/demo-appearance.service";
 import { UsersService } from "../users/users.service";
 import { DEMO_RESTRICTED_KEY } from "../common/guards/demo-mode.guard";
 import { SKIP_CSRF_KEY } from "../common/decorators/skip-csrf.decorator";
@@ -801,9 +802,12 @@ describe("AuthController", () => {
         user: { id: "owner-1", realUserId: "delegate-1", isActing: true },
       };
       authService.getUserById.mockResolvedValue(owner);
-      const usersController = new UsersController({
-        findById: jest.fn().mockResolvedValue(owner),
-      } as unknown as UsersService);
+      const usersController = new UsersController(
+        {
+          findById: jest.fn().mockResolvedValue(owner),
+        } as unknown as UsersService,
+        {} as DemoAppearanceService,
+      );
 
       const authProfile = await controller.getProfile(actingReq);
       const usersProfile = await usersController.getProfile(actingReq);
