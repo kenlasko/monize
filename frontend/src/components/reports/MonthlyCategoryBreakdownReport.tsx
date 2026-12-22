@@ -27,6 +27,7 @@ import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useReportData } from '@/hooks/useReportData';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -59,7 +60,7 @@ import {
 } from '@/lib/breakdown-period';
 import { rangeAnchor } from '@/lib/date-range';
 import { CARD_CLASS } from '@/components/ui/Card';
-import { breakdownPdfRows } from '@/lib/category-breakdown-pdf';
+import { breakdownPdfRows, breakdownPdfSubtitle } from '@/lib/category-breakdown-pdf';
 import {
   deviationLevel,
   type BreakdownGroupId,
@@ -440,6 +441,8 @@ export function MonthlyCategoryBreakdownReport() {
   const router = useReportRouter();
   const t = useTranslations('reports');
   const tc = useTranslations('common');
+  const ta = useTranslations('accounts');
+  const mainAccountName = useMainAccountName();
   const { formatCurrency, formatPercent } = useNumberFormat();
   const { formatMonth } = useDateFormat();
   const otherExpensesLabel = t('monthlyCategoryBreakdown.otherExpenses');
@@ -1119,9 +1122,17 @@ export function MonthlyCategoryBreakdownReport() {
       shown.length > 1 ? `${shown[0]} - ${shown[shown.length - 1]}` : shown[0];
     await exportToPdf({
       title: t('page.names.monthly-category-breakdown'),
-      subtitle: tagFilter
-        ? `${windowLabel} | ${tagFilter.tagKey}:${tagFilter.tagValue}`
-        : windowLabel,
+      subtitle: breakdownPdfSubtitle(
+        windowLabel,
+        {
+          names: funds.scope.offeredAccounts
+            .filter((a) => selectedAccountIds.includes(a.id))
+            .map((a) => mainAccountName(a.name)),
+          count: selectedAccountIds.length,
+          countLabel: ta('list.groupCount', { count: selectedAccountIds.length }),
+        },
+        tagFilter,
+      ),
       description: notes.length > 0 ? notes.join('\n') : undefined,
       tableData: {
         headers: [

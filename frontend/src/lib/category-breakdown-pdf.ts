@@ -34,6 +34,39 @@ const DEVIATION_FILL: Record<DeviationLevel, Rgb> = {
   'low-3': [187, 247, 208],
 };
 
+/** What fits the one line the PDF header draws, beside the period. */
+const MAX_ACCOUNT_CHARS = 60;
+const MAX_TAG_CHARS = 40;
+
+const clip = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+
+/**
+ * The PDF's subtitle: the period, then the filters that narrow its figures,
+ * since a reader of the file has no toolbar to check. A long account selection
+ * names the accounts that fit and how many there are; `count` is the number
+ * selected, which can exceed the names while the account list is unavailable.
+ */
+export function breakdownPdfSubtitle(
+  window: string,
+  accounts: { names: string[]; count: number; countLabel: string },
+  tag: { tagKey: string; tagValue: string } | null,
+): string {
+  const parts = [window];
+  if (accounts.count > 0) {
+    const all = accounts.names.join(', ');
+    if (accounts.names.length === accounts.count && all.length <= MAX_ACCOUNT_CHARS) {
+      parts.push(all);
+    } else if (accounts.names.length === 0) {
+      parts.push(accounts.countLabel);
+    } else {
+      parts.push(`${clip(all, MAX_ACCOUNT_CHARS)} (${accounts.countLabel})`);
+    }
+  }
+  if (tag) parts.push(clip(`${tag.tagKey}:${tag.tagValue}`, MAX_TAG_CHARS));
+  return parts.join(' | ');
+}
+
 export interface BreakdownPdfLabels {
   income: string;
   expenses: string;

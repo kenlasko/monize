@@ -495,8 +495,76 @@ describe('MonthlyCategoryBreakdownReport', () => {
     expect(rows.some((r: unknown[]) => r[1] === 'Balance')).toBe(true);
   });
 
+  const transfersResponse = {
+    currency: 'USD',
+    months: ['2025-01'],
+    data: [
+      {
+        categoryId: 'cat-salary',
+        categoryName: 'Salary',
+        parentId: null,
+        parentName: null,
+        parentIsIncome: null,
+        isIncome: true,
+        valuesByMonth: { '2025-01': 1000 },
+        depositTotal: 1000,
+        withdrawalTotal: 0,
+      },
+    ],
+    transfers: [
+      {
+        accountId: 'acc-chequing',
+        accountName: 'Chequing',
+        direction: 'from',
+        valuesByMonth: { '2025-01': 500 },
+      },
+      {
+        accountId: 'acc-savings',
+        accountName: 'Savings',
+        direction: 'to',
+        valuesByMonth: { '2025-01': -200 },
+      },
+    ],
+  };
+
+  const transferCategory = (
+    id: string,
+    name: string,
+    direction: 'from' | 'to',
+    value: number,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    kind: 'category' as const,
+    accountId: null,
+    accountName: null,
+    categoryId: id,
+    categoryName: name,
+    parentId: 'cat-transfers',
+    parentName: 'Transfers',
+    isSubtotal: false,
+    direction,
+    valuesByMonth: { '2025-01': value },
+    ...extra,
+  });
+  const rollUp = (direction: 'from' | 'to', value: number) =>
+    transferCategory('cat-transfers', 'Transfers', direction, value, {
+      parentId: null,
+      parentName: null,
+      isSubtotal: true,
+    });
+  const transferCategoriesResponse = {
+    ...transfersResponse,
+    transfers: [
+      transferCategory('cat-savings', 'Savings contributions', 'from', 700),
+      transferCategory('cat-savings', 'Savings contributions', 'to', -700),
+      rollUp('from', 700),
+      rollUp('to', -700),
+      { ...transfersResponse.transfers[0], kind: 'account' as const },
+    ],
+  };
+
   describe('PDF export', () => {
-    type PdfCell = { text: string; bold?: boolean; bgColor?: number[] };
+    type PdfCell = { text: string; bold?: boolean; indent?: number; bgColor?: number[] };
     const exportPdf = async (fixture: unknown = sampleResponse) => {
       mockGetMonthlyCategoryBreakdown.mockResolvedValue(fixture);
       render(<MonthlyCategoryBreakdownReport />);
@@ -515,6 +583,16 @@ describe('MonthlyCategoryBreakdownReport', () => {
       };
     };
 
+    // Every printed line is a line of the screen, in its order.
+    const printedLines = (texts: string[][]) =>
+      texts.map((row) => row.filter((text) => text !== ''));
+    const screenLines = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent))
+        .filter((cells) => cells.some((text) => text));
+
     it('prints the table with the text of the screen, on landscape pages', async () => {
       const { options, texts } = await exportPdf();
       expect(options).toMatchObject({
@@ -531,13 +609,32 @@ describe('MonthlyCategoryBreakdownReport', () => {
       expect(texts).toContainEqual([
         'Groceries', '- $100.00', '- $200.00', '- $300.00', '- $600.00', '- $200.00',
       ]);
-      // Every printed line is a line of the screen, in its order.
-      const onScreen = screen
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent))
-        .filter((cells) => cells.some((text) => text));
-      expect(texts.map((row) => row.filter((text) => text !== ''))).toEqual(onScreen);
+      expect(printedLines(texts)).toEqual(screenLines());
+    });
+
+    it('prints the Transfers group as the screen does, open and folded', async () => {
+      const open = await exportPdf(transferCategoriesResponse);
+      expect(printedLines(open.texts)).toEqual(screenLines());
+      const names = open.texts.map((row) => row[0]);
+      expect(names).toEqual(
+        expect.arrayContaining(['From Chequing', 'Total transfers', 'Overall total']),
+      );
+      expect(names.at(-1)).toBe('Transfers');
+      const cellOf = (name: string) => open.rows.find((row) => row[0].text === name)![0];
+      const rollUpCell = cellOf('Transfers, outgoing');
+      const childCell = cellOf('Savings contributions, outgoing');
+      expect(rollUpCell.bold).toBe(true);
+      expect(childCell.bold).toBe(false);
+      expect(childCell.indent).toBeGreaterThan(rollUpCell.indent!);
+
+      cleanup();
+      mockExportToPdf.mockClear();
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-collapsed-groups', '["transfer"]',
+      );
+      const folded = await exportPdf(transferCategoriesResponse);
+      expect(printedLines(folded.texts)).toEqual(screenLines());
+      expect(folded.texts.map((row) => row[0])).not.toContain('From Chequing');
     });
 
     it('shades the deviations the screen highlights, and none when they are off', async () => {
@@ -823,38 +920,6 @@ describe('MonthlyCategoryBreakdownReport', () => {
     });
   });
 
-  const transfersResponse = {
-    currency: 'USD',
-    months: ['2025-01'],
-    data: [
-      {
-        categoryId: 'cat-salary',
-        categoryName: 'Salary',
-        parentId: null,
-        parentName: null,
-        parentIsIncome: null,
-        isIncome: true,
-        valuesByMonth: { '2025-01': 1000 },
-        depositTotal: 1000,
-        withdrawalTotal: 0,
-      },
-    ],
-    transfers: [
-      {
-        accountId: 'acc-chequing',
-        accountName: 'Chequing',
-        direction: 'from',
-        valuesByMonth: { '2025-01': 500 },
-      },
-      {
-        accountId: 'acc-savings',
-        accountName: 'Savings',
-        direction: 'to',
-        valuesByMonth: { '2025-01': -200 },
-      },
-    ],
-  };
-
   it('renders a transfers section with from/to rows and an overall total', async () => {
     mockGetMonthlyCategoryBreakdown.mockResolvedValue(transfersResponse);
     render(<MonthlyCategoryBreakdownReport />);
@@ -877,44 +942,8 @@ describe('MonthlyCategoryBreakdownReport', () => {
   // docs/specs/transfer-categories.md section 7: Transfer categories with
   // their tree first, then every other leg by account, under one group total.
   describe('Transfer categories in the Transfers group', () => {
-    const category = (
-      id: string,
-      name: string,
-      direction: 'from' | 'to',
-      value: number,
-      extra: Record<string, unknown> = {},
-    ) => ({
-      kind: 'category' as const,
-      accountId: null,
-      accountName: null,
-      categoryId: id,
-      categoryName: name,
-      parentId: 'cat-transfers',
-      parentName: 'Transfers',
-      isSubtotal: false,
-      direction,
-      valuesByMonth: { '2025-01': value },
-      ...extra,
-    });
-    const rollUp = (direction: 'from' | 'to', value: number) =>
-      category('cat-transfers', 'Transfers', direction, value, {
-        parentId: null,
-        parentName: null,
-        isSubtotal: true,
-      });
-    const response = {
-      ...transfersResponse,
-      transfers: [
-        category('cat-savings', 'Savings contributions', 'from', 700),
-        category('cat-savings', 'Savings contributions', 'to', -700),
-        rollUp('from', 700),
-        rollUp('to', -700),
-        { ...transfersResponse.transfers[0], kind: 'account' as const },
-      ],
-    };
-
     it('lists the category rows before the account rows, the roll-up outside the total', async () => {
-      mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(transferCategoriesResponse);
       render(<MonthlyCategoryBreakdownReport />);
       await waitFor(() => {
         expect(screen.getByText('Savings contributions, outgoing')).toBeInTheDocument();
@@ -936,7 +965,7 @@ describe('MonthlyCategoryBreakdownReport', () => {
     });
 
     it('exports the category rows without the roll-ups, so they add up to Total transfers', async () => {
-      mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(transferCategoriesResponse);
       render(<MonthlyCategoryBreakdownReport />);
       await waitFor(() => {
         expect(screen.getByText('Savings contributions, outgoing')).toBeInTheDocument();
@@ -955,7 +984,7 @@ describe('MonthlyCategoryBreakdownReport', () => {
     });
 
     it("drills a category row into its Transfer category, a roll-up into its tree's", async () => {
-      mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(transferCategoriesResponse);
       render(<MonthlyCategoryBreakdownReport />);
       await waitFor(() => {
         expect(screen.getByText('Savings contributions, outgoing')).toBeInTheDocument();
