@@ -17,10 +17,7 @@ import {
 import { anthropicTemperatureField } from "./anthropic-sampling.util";
 import { contentToPlainText, isContentBlocks } from "./content-blocks.util";
 import { providerFetch } from "./long-running-fetch";
-import {
-  MAX_SHORT_OUTPUT_TOKENS,
-  PROVIDER_CALL_BUDGET_MS,
-} from "./provider-call-budget";
+import { longOutputOptions } from "./provider-call-budget";
 import { unverifiedModelReason } from "./model-verification.util";
 import { toolsField } from "./tools-field.util";
 import {
@@ -199,12 +196,10 @@ export class AnthropicProvider implements AiProvider {
   private createMessage(
     params: Anthropic.MessageCreateParamsNonStreaming,
   ): Promise<Anthropic.Message> {
-    if (params.max_tokens <= MAX_SHORT_OUTPUT_TOKENS) {
-      return this.client.messages.create(params);
-    }
-    return this.client.messages
-      .stream(params, { signal: AbortSignal.timeout(PROVIDER_CALL_BUDGET_MS) })
-      .finalMessage();
+    const long = longOutputOptions(params.max_tokens);
+    return long
+      ? this.client.messages.stream(params, long).finalMessage()
+      : this.client.messages.create(params);
   }
 
   async complete(request: AiCompletionRequest): Promise<AiCompletionResponse> {
@@ -410,18 +405,21 @@ export class AnthropicProvider implements AiProvider {
 
     let stream: ReturnType<Anthropic["messages"]["stream"]>;
     try {
-      stream = this.client.messages.stream({
-        model: this.modelId,
-        max_tokens: request.maxTokens || 4096,
-        system: this.toCachedSystem(request.systemPrompt),
-        messages: this.toAnthropicMessages(request.messages),
-        ...toolsField(tools, (tool) => ({
-          name: tool.name,
-          description: tool.description,
-          input_schema: tool.inputSchema as Anthropic.Tool.InputSchema,
-        })),
-        ...anthropicTemperatureField(this.modelId, request.temperature),
-      });
+      stream = this.client.messages.stream(
+        {
+          model: this.modelId,
+          max_tokens: request.maxTokens || 4096,
+          system: this.toCachedSystem(request.systemPrompt),
+          messages: this.toAnthropicMessages(request.messages),
+          ...toolsField(tools, (tool) => ({
+            name: tool.name,
+            description: tool.description,
+            input_schema: tool.inputSchema as Anthropic.Tool.InputSchema,
+          })),
+          ...anthropicTemperatureField(this.modelId, request.temperature),
+        },
+        longOutputOptions(request.maxTokens),
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(

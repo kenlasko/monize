@@ -23,4 +23,19 @@ export const PROVIDER_CALL_BUDGET_MS = OLLAMA_CALL_TIMEOUT_MS;
  * allows, and the retries would then outlast `PROVIDER_CALL_BUDGET_MS`, so such
  * a request runs under a single abort at that value instead.
  */
-export const MAX_SHORT_OUTPUT_TOKENS = 4_096;
+const MAX_SHORT_OUTPUT_TOKENS = 4_096;
+
+/**
+ * SDK request options for an answer that may be long: one attempt may use the
+ * whole call budget, and the abort holds any retry, and the stream itself,
+ * inside it. Undefined for an ordinary answer, which keeps the SDK's timeout.
+ */
+export function longOutputOptions(
+  maxTokens: number | undefined,
+): { timeout: number; signal: AbortSignal } | undefined {
+  if (!maxTokens || maxTokens <= MAX_SHORT_OUTPUT_TOKENS) return undefined;
+  return {
+    timeout: PROVIDER_CALL_BUDGET_MS,
+    signal: AbortSignal.timeout(PROVIDER_CALL_BUDGET_MS),
+  };
+}

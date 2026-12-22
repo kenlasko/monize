@@ -1,4 +1,5 @@
 import { AnthropicProvider } from "./anthropic.provider";
+import { PROVIDER_CALL_BUDGET_MS } from "./provider-call-budget";
 import type { AiToolStreamChunk, AiMessage } from "./ai-provider.interface";
 
 const mockCreate = jest.fn().mockResolvedValue({
@@ -394,7 +395,10 @@ describe("AnthropicProvider", () => {
       expect(mockStream).toHaveBeenCalledWith(
         expect.objectContaining({ max_tokens: 64_000 }),
         // Bounded: job leases assume no provider call outlasts the budget.
-        { signal: expect.any(AbortSignal) },
+        {
+          timeout: PROVIDER_CALL_BUDGET_MS,
+          signal: expect.any(AbortSignal),
+        },
       );
       expect(result.content).toBe("A long answer");
       expect(result.usage.outputTokens).toBe(30_000);
@@ -443,6 +447,36 @@ describe("AnthropicProvider", () => {
         inputSchema: { type: "object", properties: {} },
       },
     ];
+
+    it("bounds a stream with a large output limit by the call budget", async () => {
+      for (const maxTokens of [4_096, 64_000]) {
+        mockStream.mockReturnValueOnce(
+          buildStream([], {
+            content: [],
+            usage: { input_tokens: 1, output_tokens: 1 },
+            model: "m",
+            stop_reason: "end_turn",
+          }),
+        );
+        const chunks = provider.streamWithTools(
+          {
+            systemPrompt: "s",
+            messages: [{ role: "user", content: "hi" }],
+            maxTokens,
+          },
+          tools,
+        );
+        for await (const chunk of chunks) expect(chunk.type).toBe("done");
+      }
+
+      expect(mockStream.mock.calls.map(([, options]) => options)).toEqual([
+        undefined,
+        {
+          timeout: PROVIDER_CALL_BUDGET_MS,
+          signal: expect.any(AbortSignal),
+        },
+      ]);
+    });
 
     it("yields text deltas as text chunks then a done chunk with end_turn", async () => {
       mockStream.mockReturnValueOnce(

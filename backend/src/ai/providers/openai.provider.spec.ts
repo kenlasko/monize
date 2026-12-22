@@ -69,6 +69,24 @@ describe("OpenAiProvider", () => {
       );
     });
 
+    it("bounds the assistant's stream the same way", async () => {
+      mockCreate.mockResolvedValueOnce(
+        (async function* () {
+          yield { model: "m", choices: [{ delta: {}, finish_reason: "stop" }] };
+        })(),
+      );
+      const chunks = provider.streamWithTools(
+        { ...request, maxTokens: 64_000 },
+        [],
+      );
+      for await (const chunk of chunks) expect(chunk.type).toBe("done");
+
+      expect(mockCreate.mock.calls[0][1]).toEqual({
+        timeout: PROVIDER_CALL_BUDGET_MS,
+        signal: expect.any(AbortSignal),
+      });
+    });
+
     it("leaves the SDK's timeout alone at the default budget", async () => {
       await provider.complete({ ...request, maxTokens: 4_096 });
       expect(mockCreate.mock.calls[0][1]).toBeUndefined();
