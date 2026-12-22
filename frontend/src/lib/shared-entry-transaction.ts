@@ -93,9 +93,10 @@ export interface SharedTransactionPrefill {
 
 /**
  * What the shared entry editor opens with when an entry is created from a
- * transaction (design section 7). The reader reviews and saves; the payee or
- * description becomes the title, which the group will see. The transaction's
- * note, tags, category and attachments are never read.
+ * transaction (design section 7). The reader reviews and saves; the payee, or
+ * the description when there is none, becomes the title, which the group will
+ * see. The description is never the entry's note, and tags, category and
+ * attachments are never read.
  */
 export function transactionEntryPrefill(
   transaction: Pick<

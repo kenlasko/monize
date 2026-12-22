@@ -126,7 +126,7 @@ An entry can hold several of your transactions, for example a deposit in March a
 
 ### From a Transaction
 
-In the transaction list, a **Shared** mark beside the payee (a link icon on a phone) shows that a transaction is linked; click it to open the entry. If you can no longer open that entry, for example because you left the group, the mark reads **Expense unavailable**.
+In the transaction list, a **Shared** mark beside the payee (a link icon on a phone) shows that a transaction is linked; click it to open the entry. If you can no longer open that entry, for example because you left the group, the mark reads **Expense unavailable** (a crossed-out link icon on a phone).
 
 Open a saved transaction and its **Shared Expense** section shows the group, the entry's title, date and state, and what you paid or received in it, with **Open** and **Unlink**. A transaction with no link offers two choices there:
 
@@ -138,7 +138,7 @@ On **Split With People** you choose a group and what the money was: for a paymen
 - the transaction's date, and your payee (or the description, if there is no payee) as the title. The group sees the title, so check it before you save;
 - the amount, in the currency you entered it in if that differs from the account's, paid or received in full by you. An amount with more than four decimal places is left empty, for you to type; a refund is recorded in the original expense's currency, so enter the amount in that currency.
 
-Your note, tags, category and attachments are never copied. Change the split, then save; the entry is linked to the transaction as it is saved. If it cannot be linked, nothing is saved and your values stay in the form.
+Tags, category and attachments are never copied, and the description is used only as that fallback title, never as the entry's note. Change the split, then save; the entry is linked to the transaction as it is saved. If it cannot be linked, nothing is saved and your values stay in the form.
 
 Transactions you can link are your own, so someone acting on your behalf, and the other people on a joint account, see neither the mark nor the section.
 

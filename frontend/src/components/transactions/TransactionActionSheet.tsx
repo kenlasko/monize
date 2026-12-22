@@ -7,7 +7,7 @@ import { Category } from '@/types/category';
 import { Modal } from '@/components/ui/Modal';
 import { usePayeeDisplay } from '@/hooks/usePayeeDisplay';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
-import { CheckCircleIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, UsersIcon } from '@heroicons/react/24/outline';
 
 interface TransactionActionSheetProps {
   isOpen: boolean;
@@ -253,8 +253,9 @@ export function TransactionActionSheet({
         {onShareExpense && transaction && (
           <button
             onClick={() => { onClose(); onShareExpense(transaction); }}
-            className="w-full px-4 py-3 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+            className="w-full px-4 py-3 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3"
           >
+            <UsersIcon className="w-4 h-4 text-gray-400" aria-hidden="true" />
             {ts('splitWithPeople')}
           </button>
         )}

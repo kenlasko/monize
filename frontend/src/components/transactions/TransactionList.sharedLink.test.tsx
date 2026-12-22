@@ -115,8 +115,12 @@ describe.each(layouts)('the shared expense link in $name', (layout) => {
     for (const badge of open) {
       expect(badge).toHaveAttribute('href', '/shared-expenses/g1?entry=e1');
     }
-    const unavailable = screen.getAllByLabelText('Linked to a shared expense that is no longer available');
+    const unavailable = screen.getAllByRole('img', { name: 'Linked to a shared expense that is no longer available' });
     expect(unavailable[0]).toHaveTextContent('Expense unavailable');
+    // On a phone both marks are an icon: the words are hidden below `sm`.
+    expect(within(unavailable[0]).getByText('Expense unavailable')).toHaveClass('max-sm:hidden');
+    expect(unavailable[0].querySelector('svg')).toHaveClass('sm:hidden');
+    expect(within(open[0]).getByText('Shared')).toHaveClass('max-sm:hidden');
     expect(unavailable[0]).not.toHaveAttribute('href');
     // Neither the unlinked row nor anything else carries one.
     expect(badges()).toHaveLength(open.length + unavailable.length);
@@ -206,6 +210,14 @@ describe('Split With People', () => {
       expect(onShareExpense).toHaveBeenCalledWith(row);
     },
   );
+
+  it('lines its long-press item up with the others, under an icon', async () => {
+    show([makeTx({ id: 'i', payeeName: 'Bakery' })], { onShareExpense: vi.fn(), onEdit: vi.fn() });
+    const sheet = await openSheet('Bakery');
+    const item = within(sheet).getByRole('button', { name: 'Split With People' });
+    expect(item).toHaveClass('flex', 'items-center', 'gap-3');
+    expect(item.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
 
   it.each([
     ['a linked row', { sharedLink: link }],

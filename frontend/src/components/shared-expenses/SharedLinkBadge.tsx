@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { LinkIcon } from "@heroicons/react/24/outline";
+import { LinkIcon, LinkSlashIcon } from "@heroicons/react/24/outline";
 import { Badge } from "@/components/ui/Badge";
 import { STOP_ROW_PRESS } from "@/components/transactions/RegisterRowActions";
 import { isOwnTransaction, sharedEntryHref } from "@/lib/shared-link";
@@ -31,16 +31,21 @@ export function SharedLinkBadge({
   if (!link || !isOwnTransaction(transaction, userId, actingAsUserId))
     return null;
 
+  // A phone row has no width to spare for a word: the payee would be cut to a
+  // few letters, so both marks are an icon below `sm`.
   if (link.title === null) {
     return (
       <Badge
         variant="gray"
+        // A name on a plain span is ignored, and below `sm` it is all there is.
+        role="img"
         data-testid="shared-link-badge"
         aria-label={t("linkBadgeUnavailableLabel")}
         title={t("linkBadgeUnavailableLabel")}
         className={cn("shrink-0", className)}
       >
-        {t("linkBadgeUnavailable")}
+        <LinkSlashIcon className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
+        <span className="max-sm:hidden">{t("linkBadgeUnavailable")}</span>
       </Badge>
     );
   }
@@ -61,8 +66,6 @@ export function SharedLinkBadge({
       onClick={(event: React.MouseEvent) => event.stopPropagation()}
       {...STOP_ROW_PRESS}
     >
-      {/* A phone row has no width to spare for a word: the payee would be
-          cut to a few letters. */}
       <LinkIcon className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
       <span className="max-sm:hidden">{t("linkBadge")}</span>
     </Badge>
