@@ -34,7 +34,7 @@
 | P0 | This plan, merged to `main` | -- | none | -- | [x] |
 | L1 | Link storage, API, projections and backup | P0 | inert | #3214 | [x] |
 | L2 | Transaction and entry write paths: create with a link, replace, joint move | L1 | neutral | #3215 | [x] |
-| L3 | Shared Expenses screens | L2 | visible | #3216 | [ ] |
+| L3 | Shared Expenses screens | L2 | visible | #3216 | [x] |
 | L4 | Transactions screens | L3 | visible | #3217 | [ ] |
 | L5 | End-to-end tests, screenshots, release note, plan retired to a spec | L4 | none | #3218 | [ ] |
 
@@ -98,12 +98,12 @@ Files: `frontend/src/lib/shared-expenses.ts`, `frontend/src/types/shared-expense
 
 Work:
 
-- [ ] The **Linked transactions** section in the entry detail: list, open, unlink with confirmation, link through the picker, create.
-- [ ] The picker on the candidate endpoint: closest matches first, account and date filters, search, paging, and the date window named in its empty state. It never filters on the client. `SharedTransactionPicker` is not reused and not changed.
-- [ ] **Create a transaction** opens the normal transaction form with a `draft` (design 7) and sends `sharedEntryId`. The amount is the reader's own signed amount, never the entry's total.
-- [ ] A link marker in the entry table, with an accessible name.
-- [ ] `?entry=<id>` opens that entry, and says so when it cannot be opened.
-- [ ] The guide explains links: what they do, what they do not change, how to unlink, and that other members cannot see them. The page's opening statement that shared entries stay separate from accounts remains true and stays.
+- [x] The **Linked transactions** section in the entry detail: list, open, unlink with confirmation, link through the picker, create.
+- [x] The picker on the candidate endpoint: closest matches first, account and date filters, search, paging, and the date window named in its empty state. It never filters on the client. `SharedTransactionPicker` is not reused and not changed.
+- [x] **Create a transaction** opens the normal transaction form with a `draft` (design 7) and sends `sharedEntryId`. The amount is the reader's own signed amount, never the entry's total.
+- [x] A link marker in the entry table, with an accessible name.
+- [x] `?entry=<id>` opens that entry, and says so when it cannot be opened.
+- [x] The guide explains links: what they do, what they do not change, how to unlink, and that other members cannot see them. The page's opening statement that shared entries stay separate from accounts remains true and stays.
 
 Acceptance:
 

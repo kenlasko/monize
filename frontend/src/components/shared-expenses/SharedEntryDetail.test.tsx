@@ -9,7 +9,14 @@ import {
 
 vi.mock("@/lib/shared-expenses", async (original) => ({
   ...(await original<typeof import("@/lib/shared-expenses")>()),
-  sharedExpensesApi: { reverse: vi.fn() },
+  sharedExpensesApi: {
+    reverse: vi.fn(),
+    entryLinks: vi.fn().mockResolvedValue({
+      ownAmount: "-300.0000",
+      currencyCode: "PLN",
+      items: [],
+    }),
+  },
 }));
 vi.mock("next/dynamic", () => ({
   default: () =>
@@ -39,6 +46,8 @@ describe("Cancelling a shared entry", () => {
           onEdit={vi.fn()}
           onRefund={vi.fn()}
           onChanged={vi.fn()}
+          onLinksChanged={vi.fn()}
+          onOpenTransaction={vi.fn()}
         />,
       ),
     );

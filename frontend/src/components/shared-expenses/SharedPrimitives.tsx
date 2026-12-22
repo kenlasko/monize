@@ -23,9 +23,12 @@ import { withCurrencyCode } from "@/lib/format";
 export function SharedError({
   error,
   retry,
+  title,
 }: {
   error: unknown;
   retry?: () => void;
+  /** Says what failed, in place of the server's message or the general one. */
+  title?: string;
 }) {
   const t = useTranslations("sharedExpenses");
   if (!error) return null;
@@ -34,7 +37,7 @@ export function SharedError({
       <EmptyState
         className="py-4"
         icon={<ExclamationTriangleIcon />}
-        title={getErrorMessage(error, t("loadFailed"))}
+        title={title ?? getErrorMessage(error, t("loadFailed"))}
         action={
           retry ? (
             <Button size="sm" variant="outline" type="button" onClick={retry}>

@@ -627,6 +627,20 @@ describe('TransactionForm, Money layout', () => {
     expect(screen.queryByRole('group', { name: 'Transaction mode' })).not.toBeInTheDocument();
   });
 
+  it('offers no transfer for a shared expense, and says why', async () => {
+    await act(async () => {
+      render(
+        <TransactionForm
+          layout="money"
+          draft={{ mode: 'normal', originalAmount: -120, originalCurrencyCode: 'CAD', sharedEntryId: 'entry-1' }}
+        />,
+      );
+    });
+    const transfer = screen.getByRole('button', { name: 'Transfer' });
+    expect(transfer).toBeDisabled();
+    expect(transfer).toHaveAttribute('title', 'A transfer cannot be linked to a shared expense.');
+  });
+
   it('posts a Withdrawal as a negative amount', async () => {
     await renderMoney();
     await typeAmount('25');
@@ -970,6 +984,25 @@ describe('TransactionForm, Money inline line', () => {
     expect(mockCreateTransfer.mock.calls[0][0]).toEqual(
       expect.objectContaining({ fromAccountId: 'acc-2', toAccountId: 'acc-1', amount: 80 }),
     );
+  });
+
+  it('keeps a figure typed in another currency through a transfer and back', async () => {
+    sessionStorage.setItem(LAST_TRANSACTION_CURRENCY_KEY, JSON.stringify({ value: 'USD', savedAt: Date.now() }));
+    try {
+      await renderLine();
+      await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('USD', 'CAD', expect.any(String)));
+      await act(async () => {});
+      await type('Deposit', '100');
+      await pickCategory('Transfer : Savings');
+      await pickCategory('Groceries');
+      await enter();
+      await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+      const sent = mockCreate.mock.calls[0][0];
+      expect(Math.abs(sent.originalAmount)).toBe(100);
+      expect(sent.originalCurrencyCode).toBe('USD');
+    } finally {
+      sessionStorage.removeItem(LAST_TRANSACTION_CURRENCY_KEY);
+    }
   });
 
   it('offers only accounts in the line\'s own currency as transfers', async () => {

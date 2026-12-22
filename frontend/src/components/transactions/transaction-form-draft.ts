@@ -47,4 +47,10 @@ export interface TransactionFormDraft {
    * Transfer mode.
    */
   splits?: SplitRow[];
+  /**
+   * The shared expense entry this transaction is created from: the save sends
+   * it, and the server links the two in one step or creates nothing. A transfer
+   * cannot be linked, so the form offers no Transfer mode with it.
+   */
+  sharedEntryId?: string;
 }

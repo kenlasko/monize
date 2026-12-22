@@ -25,6 +25,8 @@ interface SplitTransactionFieldsProps {
   setValue: UseFormSetValue<any>;
   errors: FieldErrors;
   watchedAccountId: string;
+  /** The reader picked another account. */
+  onAccountChange?: (accountId: string) => void;
   watchedAmount: number;
   watchedCurrencyCode: string;
   watchedPayeeName?: string;
@@ -61,6 +63,7 @@ export function SplitTransactionFields({
   setValue,
   errors,
   watchedAccountId,
+  onAccountChange,
   watchedAmount,
   watchedCurrencyCode,
   watchedPayeeName,
@@ -108,7 +111,7 @@ export function SplitTransactionFields({
               accountOptionLabel,
             ),
           ]}
-          {...register('accountId')}
+          {...register('accountId', { onChange: (event) => onAccountChange?.(event.target.value) })}
         />
         <DateInput
           label={t('form.fields.date')}

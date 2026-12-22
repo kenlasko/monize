@@ -109,6 +109,36 @@ Entries are never deleted, so everyone in the group can see what changed.
 
 ---
 
+## Linking Your Own Transactions
+
+When you paid for a shared expense from one of your own accounts, you can link the two, so that each payment is easy to find from the entry it belongs to. Open the entry; **Linked Transactions** shows the transactions you have linked, with the date, account and amount of each.
+
+- **Link a Transaction** lists your own transactions that fit your part of the entry, closest match first. It starts with the 60 days either side of the entry; use the search, the **Account** list and the dates to find another one, or **Search a Wider Period** when nothing matches. Choose **Link** beside the right one.
+- **Create a Transaction** opens the New Transaction form with the date, the description and the amount **you** paid or received, not the entry's total. If you paid 120.00 of a 300.00 dinner, the form opens with -120.00. An amount in another currency is converted at the rate for that date, as for any [foreign transaction](currency-management.md). For a repayment, the payee is the one you linked to that person under **People**. Choose the account and category, check the rest and save; the new transaction is linked as it is saved.
+- **Open** goes to the transaction in your register.
+- **Unlink** removes the link after you confirm. Both the entry and the transaction stay.
+
+An entry can hold several of your transactions, for example a deposit in March and the balance in June. A transaction can be linked to one entry only. In the list, a link icon marks the entries you have linked.
+
+**A link changes nothing else.** Your balances, budgets and reports stay the same, and so do the group's balances: a 300.00 dinner is still 300.00 of your spending. Editing one side does not change the other, so the two amounts can differ, for example because of a tip or a bank fee.
+
+**Only you can see your links.** Nobody else in the group sees that a link exists, and it is not in the group's activity or CSV export. You can link in a group you can only view, and in an archived one.
+
+What can be linked:
+
+| Entry | Your transaction |
+|-------|------------------|
+| An expense you paid, fully or in part | A payment |
+| A refund or income you received | A deposit |
+| A repayment you sent | A payment |
+| A repayment you received | A deposit |
+
+When you did not pay or receive money in an entry, it says so instead of offering a link. Transfers, void and investment transactions cannot be linked, and nothing new can be linked to a cancelled entry.
+
+Deleting a transaction removes its link and leaves the entry as it is. Undoing that deletion brings the transaction back without the link; link it again if you want it.
+
+---
+
 ## Balances and Repayments
 
 The **Balances** tab shows where everyone stands.

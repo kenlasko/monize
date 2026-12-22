@@ -1,5 +1,6 @@
 {
   "REVERSED": "Canceled",
   "reverseReason": "Reason for canceling",
-  "ENTRY_REVERSED": "Canceled an entry"
+  "ENTRY_REVERSED": "Canceled an entry",
+  "linkEntryReversed": "This entry is canceled, so no more transactions can be linked to it."
 }

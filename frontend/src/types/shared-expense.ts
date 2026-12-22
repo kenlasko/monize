@@ -1,3 +1,5 @@
+import type { TransactionStatus } from "./transaction";
+
 /** Decimal strings preserve the journal's accepted allocations across edits. */
 export type SharedRole = "OWNER" | "EDITOR" | "VIEWER";
 export type SharedEntryType = "EXPENSE" | "REFUND" | "INCOME" | "REPAYMENT";
@@ -85,6 +87,36 @@ export interface SharedEntry {
   allocations: SharedAllocation[];
   canEdit: boolean;
   previewFingerprint?: string;
+  /** The reader's own linked transactions; absent from shapes that do not count them. */
+  linkedTransactionCount?: number;
+}
+/** One of the reader's own transactions, as the entry side of a link lists it. */
+export interface SharedLinkTransaction {
+  transactionId: string;
+  date: string;
+  payeeName: string | null;
+  description: string | null;
+  accountId: string;
+  accountName: string;
+  amount: number;
+  currencyCode: string;
+  originalAmount: number | null;
+  originalCurrencyCode: string | null;
+  status: TransactionStatus;
+  isSplit: boolean;
+}
+export interface SharedEntryLinks {
+  /** The reader's own signed amount in the entry: negative paid, positive received. */
+  ownAmount: string;
+  currencyCode: string;
+  items: (SharedLinkTransaction & { id: string })[];
+}
+export interface SharedTransactionCandidates {
+  items: SharedLinkTransaction[];
+  nextOffset: number | null;
+  /** The dates the server searched. */
+  startDate: string;
+  endDate: string;
 }
 export interface SharedGroupDetail extends SharedGroup {
   unresolvedEntries?: {

@@ -6955,6 +6955,225 @@ describe('TransactionForm', () => {
       expect(sent.originalCurrencyCode).toBeUndefined();
     });
 
+    // The shared expense screens open the form with the reader's own part and
+    // the entry to link (docs/future-plans/shared-expense-links.md, section 7).
+    describe('from a shared expense', () => {
+      const sharedDraft = {
+        mode: 'normal' as const,
+        originalCurrencyCode: 'CAD',
+        originalAmount: -120,
+        date: '2026-11-19',
+        description: 'Dinner',
+        sharedEntryId: 'entry-1',
+      };
+      const amountField = () => screen.getAllByPlaceholderText('0.00')[0] as HTMLInputElement;
+      const open = async () => {
+        render(<TransactionForm draft={sharedDraft} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+        await waitFor(() =>
+          expect(getSelectByLabel('Account').querySelector('option[value="acc-1"]')).not.toBeNull(),
+        );
+      };
+      const chooseAccount = (id: string) =>
+        act(async () => {
+          fireEvent.change(getSelectByLabel('Account'), { target: { value: id } });
+        });
+      const submit = () =>
+        act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+        });
+
+      it('shows the amount before an account is chosen, and sends the entry to link', async () => {
+        await open();
+        expect(amountField().value).toBe('-120.00');
+        await chooseAccount('acc-1');
+        expect(amountField().value).toBe('-120.00');
+        await submit();
+        await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+        const sent = mockCreate.mock.calls[0][0];
+        expect(sent).toEqual(
+          expect.objectContaining({ amount: -120, currencyCode: 'CAD', sharedEntryId: 'entry-1' }),
+        );
+        expect(sent.originalCurrencyCode).toBeUndefined();
+      });
+
+      it('keeps an amount changed before the account was chosen, in the entry currency', async () => {
+        mockAccountsGetAll.mockResolvedValue([
+          ...mockAccounts,
+          { ...mockAccounts[1], id: 'acc-eur', name: 'Euro Account', currencyCode: 'EUR' },
+        ]);
+        await open();
+        await act(async () => {
+          fireEvent.change(amountField(), { target: { value: '-80' } });
+          fireEvent.blur(amountField());
+        });
+        await chooseAccount('acc-eur');
+        await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('CAD', 'EUR', '2026-11-19'));
+        expect(amountField().value).toBe('-80.00');
+        await waitFor(() => expect(screen.getByText(/1 CAD = 1\.500000 EUR/)).toBeInTheDocument());
+        await submit();
+        await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+        expect(mockCreate.mock.calls[0][0]).toEqual(
+          expect.objectContaining({
+            originalAmount: -80,
+            originalCurrencyCode: 'CAD',
+            amount: -120,
+            currencyCode: 'EUR',
+            sharedEntryId: 'entry-1',
+          }),
+        );
+      });
+
+      it('converts the figure when the account is changed again to one in another currency', async () => {
+        mockAccountsGetAll.mockResolvedValue([
+          ...mockAccounts,
+          { ...mockAccounts[1], id: 'acc-eur', name: 'Euro Account', currencyCode: 'EUR' },
+        ]);
+        await open();
+        await chooseAccount('acc-1');
+        await chooseAccount('acc-eur');
+        await waitFor(() => expect(screen.getByText(/1 CAD = 1\.500000 EUR/)).toBeInTheDocument());
+        expect(amountField().value).toBe('-120.00');
+        await submit();
+        await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+        expect(mockCreate.mock.calls[0][0]).toEqual(
+          expect.objectContaining({
+            originalAmount: -120,
+            originalCurrencyCode: 'CAD',
+            amount: -180,
+            currencyCode: 'EUR',
+          }),
+        );
+      });
+
+      it('converts the figure when the account is changed in split mode', async () => {
+        mockAccountsGetAll.mockResolvedValue([
+          ...mockAccounts,
+          { ...mockAccounts[1], id: 'acc-eur', name: 'Euro Account', currencyCode: 'EUR' },
+        ]);
+        await open();
+        await chooseAccount('acc-1');
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Split' }));
+        });
+        await chooseAccount('acc-eur');
+        await waitFor(() => expect(screen.getByText(/1 CAD = 1\.500000 EUR/)).toBeInTheDocument());
+        expect(amountField().value).toBe('-120.00');
+      });
+
+      it('takes an edited amount into another entry currency', async () => {
+        await open();
+        await act(async () => {
+          fireEvent.change(amountField(), { target: { value: '-80' } });
+          fireEvent.blur(amountField());
+        });
+        await act(async () => {
+          fireEvent.click(screen.getByLabelText('Change entry currency'));
+        });
+        await act(async () => {
+          fireEvent.click(await screen.findByRole('button', { name: /EUR/ }));
+        });
+        await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('EUR', 'CAD', '2026-11-19'));
+        expect(amountField().value).toBe('-80.00');
+      });
+
+      it('keeps a cleared amount cleared when another entry currency is picked', async () => {
+        await open();
+        await act(async () => {
+          fireEvent.change(amountField(), { target: { value: '' } });
+          fireEvent.blur(amountField());
+        });
+        await act(async () => {
+          fireEvent.click(screen.getByLabelText('Change entry currency'));
+        });
+        await act(async () => {
+          fireEvent.click(await screen.findByRole('button', { name: /EUR/ }));
+        });
+        await waitFor(() => expect(screen.getByText('Total in EUR')).toBeInTheDocument());
+        expect(Number(amountField().value)).toBe(0);
+      });
+
+      describe('changing between two foreign accounts', () => {
+        const eurDraft = { ...sharedDraft, originalCurrencyCode: 'EUR', originalAmount: -90 };
+        const totalField = () => screen.getAllByPlaceholderText('0.00')[1] as HTMLInputElement;
+        /** On a CAD account with the converted total corrected to the bank's -100. */
+        const correctTotal = async () => {
+          mockAccountsGetAll.mockResolvedValue([
+            ...mockAccounts,
+            { ...mockAccounts[0], id: 'acc-cad', name: 'Other CAD Account' },
+            { ...mockAccounts[1], id: 'acc-gbp', name: 'Pound Account', currencyCode: 'GBP' },
+          ]);
+          render(<TransactionForm draft={eurDraft} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+          await waitFor(() =>
+            expect(getSelectByLabel('Account').querySelector('option[value="acc-gbp"]')).not.toBeNull(),
+          );
+          await chooseAccount('acc-1');
+          await waitFor(() => expect(totalField().value).toBe('-135.00'));
+          await act(async () => {
+            fireEvent.change(totalField(), { target: { value: '-100' } });
+            fireEvent.blur(totalField());
+          });
+          mockGetRateForDate.mockClear();
+          mockGetRateForDate.mockResolvedValue(0.8);
+        };
+
+        it('looks up the new pair, and saves nothing at the old rate meanwhile', async () => {
+          await correctTotal();
+          await chooseAccount('acc-gbp');
+          await submit();
+          await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Enter an exchange rate')),
+          );
+          expect(mockCreate).not.toHaveBeenCalled();
+          await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('EUR', 'GBP', '2026-11-19'));
+          await waitFor(() => expect(totalField().value).toBe('-72.00'));
+          await submit();
+          await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+          expect(mockCreate.mock.calls[0][0]).toEqual(
+            expect.objectContaining({
+              accountId: 'acc-gbp',
+              currencyCode: 'GBP',
+              amount: -72,
+              originalAmount: -90,
+              originalCurrencyCode: 'EUR',
+              exchangeRate: 0.8,
+            }),
+          );
+        });
+
+        it('keeps the corrected total for another account in the same currency', async () => {
+          await correctTotal();
+          await chooseAccount('acc-cad');
+          await submit();
+          await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+          expect(mockCreate.mock.calls[0][0]).toEqual(
+            expect.objectContaining({ accountId: 'acc-cad', amount: -100, originalAmount: -90 }),
+          );
+          expect(mockGetRateForDate).not.toHaveBeenCalled();
+        });
+      });
+
+      it('shows a refused link and keeps what was typed', async () => {
+        mockCreate.mockRejectedValueOnce({
+          response: { data: { message: 'This entry needs a payment.' } },
+        });
+        await open();
+        await chooseAccount('acc-1');
+        await submit();
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This entry needs a payment.'));
+        expect(mockOnSuccess).not.toHaveBeenCalled();
+        expect(getSelectByLabel('Account').value).toBe('acc-1');
+        expect(amountField().value).toBe('-120.00');
+        expect((document.querySelector('textarea') as HTMLTextAreaElement).value).toBe('Dinner');
+      });
+
+      it('offers no transfer, which could not be linked', async () => {
+        await open();
+        const transfer = screen.getByRole('button', { name: 'Transfer' });
+        expect(transfer).toBeDisabled();
+        expect(transfer).toHaveAttribute('title', 'A transfer cannot be linked to a shared expense.');
+      });
+    });
+
     it('keeps an account-currency draft in the account currency, whatever was entered last', async () => {
       rememberTransactionCurrency('EUR');
       try {
