@@ -21,6 +21,7 @@ import { InvestmentAction } from "@/securities/entities/investment-transaction.e
 import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
+import { Security } from "@/securities/entities/security.entity";
 import { SecurityPriceService } from "@/securities/security-price.service";
 import {
   cleanTables,
@@ -822,6 +823,9 @@ describe("bond engine prices (integration, INV-BOND-005)", () => {
       savePriceData: (s: unknown, d: string, q: unknown) => Promise<unknown>;
     };
     const writers = () => priceService as unknown as Writers;
+    /** As a job loads it: the writers check it is still that security. */
+    const stored = (id: string) =>
+      dataSource.manager.findOneByOrFail(Security, { id });
 
     it("a history write for a security linked since its list was loaded writes nothing, and does not replace the engine's rows", async () => {
       await ledger("BUY", "2026-10-15", 10);
@@ -830,9 +834,9 @@ describe("bond engine prices (integration, INV-BOND-005)", () => {
       expect(before).toHaveLength(3);
 
       // The job loaded this security while it was unlinked; it is linked now.
-      await withUserContext(userId, () =>
+      await withUserContext(userId, async () =>
         writers().bulkUpsertPrices(
-          { id: securityId, userId },
+          await stored(securityId),
           bars,
           "yahoo_finance",
         ),
@@ -845,8 +849,8 @@ describe("bond engine prices (integration, INV-BOND-005)", () => {
       await recompute("2026-10-17");
       const before = await priceRows();
       await expect(
-        withUserContext(userId, () =>
-          writers().savePriceData({ id: securityId, userId }, "2026-10-17", {
+        withUserContext(userId, async () =>
+          writers().savePriceData(await stored(securityId), "2026-10-17", {
             symbol: "TOS1029",
             regularMarketPrice: 77,
           }),
@@ -862,17 +866,17 @@ describe("bond engine prices (integration, INV-BOND-005)", () => {
       await recompute("2026-10-17");
       const before = await priceRows();
 
-      await withUserContext(userId, () =>
+      await withUserContext(userId, async () =>
         writers().bulkUpsertPrices(
-          { id: securityId, userId },
+          await stored(securityId),
           [{ ...bars[0], date: new Date("2026-10-14T00:00:00.000Z") }],
           "yahoo_finance",
         ),
       );
       // The quote write has nothing to return for a linked security.
       await expect(
-        withUserContext(userId, () =>
-          writers().savePriceData({ id: securityId, userId }, "2026-10-14", {
+        withUserContext(userId, async () =>
+          writers().savePriceData(await stored(securityId), "2026-10-14", {
             symbol: "TOS1029",
             regularMarketPrice: 77,
           }),
@@ -891,15 +895,15 @@ describe("bond engine prices (integration, INV-BOND-005)", () => {
       );
       const before = await priceRows(racing);
 
-      await withUserContext(userId, () =>
+      await withUserContext(userId, async () =>
         writers().bulkUpsertPrices(
-          { id: racing, userId },
+          await stored(racing),
           [bars[0]],
           "yahoo_finance",
         ),
       );
-      await withUserContext(userId, () =>
-        writers().savePriceData({ id: racing, userId }, "2026-10-16", {
+      await withUserContext(userId, async () =>
+        writers().savePriceData(await stored(racing), "2026-10-16", {
           symbol: "RACING",
           regularMarketPrice: 77,
         }),
@@ -915,12 +919,8 @@ describe("bond engine prices (integration, INV-BOND-005)", () => {
          VALUES ($1, '2026-10-17', 999, 'manual')`,
         [plain],
       );
-      await withUserContext(userId, () =>
-        writers().bulkUpsertPrices(
-          { id: plain, userId },
-          bars,
-          "yahoo_finance",
-        ),
+      await withUserContext(userId, async () =>
+        writers().bulkUpsertPrices(await stored(plain), bars, "yahoo_finance"),
       );
       expect(await priceRows(plain)).toEqual([
         expect.objectContaining({

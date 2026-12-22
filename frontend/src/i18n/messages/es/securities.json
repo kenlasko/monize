@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "Precios actualizados: {updated} correctos, {failed} fallidos{symbols}\n{reasons}",
     "failed": "Error al actualizar los precios"
   },
+  "priceSourceConverted": "{provider} (convertido)",
   "page": {
     "title": "Valores",
     "subtitle": "Gestiona tus acciones, ETFs, fondos mutuos y otros valores",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — no está en tus divisas",
     "currencyPlaceholder": "Seleccionar divisa...",
     "currencyNotReported": "El proveedor no indicó la divisa de esta criptomoneda. Elige la divisa fiat en la que cotiza.",
+    "priceConversionNote": "Los precios de {symbol} están en {from} y se convertirán a {to}.",
+    "priceConversionUpdatesOff": "Las actualizaciones automáticas de precios están desactivadas para este valor, así que no se obtendrán precios hasta que las vuelvas a activar.",
     "quoteProviderLabel": "Proveedor de cotizaciones",
     "skipPriceUpdatesLabel": "Desactivar las actualizaciones automáticas de precios",
     "skipPriceUpdatesHelp": "Monize no obtendrá precios para este valor. Úselo para un valor que ningún proveedor pueda cotizar; los precios que introduzca usted mismo siguen contando. Elegir otro proveedor de cotizaciones u otro ID de instrumento de MSN vuelve a activar las actualizaciones.",

@@ -976,6 +976,8 @@ export const investmentsApi = {
     success: boolean;
     pricesLoaded?: number;
     error?: string;
+    /** Prices were loaded, but some days have none, and why. */
+    warning?: string;
     provider?: string;
   }> => {
     // Hits the quote provider for the security's full history, so give it the

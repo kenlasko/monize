@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "价格已更新：{updated} 个成功，{failed} 个失败{symbols}\n{reasons}",
     "failed": "刷新价格失败"
   },
+  "priceSourceConverted": "{provider}（已换算）",
   "page": {
     "title": "证券",
     "subtitle": "管理您的股票、ETF、共同基金及其他证券",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — 不在你的货币列表中",
     "currencyPlaceholder": "选择货币...",
     "currencyNotReported": "数据提供方没有给出该加密货币的计价货币。请选择它所用的法定货币。",
+    "priceConversionNote": "{symbol} 的价格以 {from} 计价，将换算为 {to}。",
+    "priceConversionUpdatesOff": "该证券已停用自动价格更新，在您重新启用之前不会获取价格。",
     "quoteProviderLabel": "行情提供商",
     "skipPriceUpdatesLabel": "停用自动价格更新",
     "skipPriceUpdatesHelp": "Monize 将不会为此证券获取价格。适用于没有提供商能够报价的证券；您自行输入的价格仍然有效。选择其他报价提供商或 MSN 金融工具 ID 会重新启用更新。",

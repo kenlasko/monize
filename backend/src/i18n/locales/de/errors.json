@@ -882,6 +882,8 @@
     "transferPairQuantity": "Beide Seiten müssen dieselbe Anzahl Anteile bewegen",
     "transferPairOutsidePortfolio": "Beide Seiten müssen auf Anlagekonten dieses Portfolios liegen",
     "providerCurrencyMismatch": "Preisaktualisierung für {{ symbol }} abgelehnt: {{ provider }} notiert es in {{ reported }}, aber das Wertpapier ist in {{ configured }} erfasst. Korrigieren Sie die Währung, das Symbol oder die Börse des Wertpapiers und aktualisieren Sie dann erneut.",
+    "pairCurrencyUnconfirmed": "Preisaktualisierung für {{ symbol }} abgelehnt: {{ provider }} hat nicht angegeben, in welcher Währung notiert wird, daher kann der Preis nicht in {{ configured }} umgerechnet werden. Versuchen Sie es später erneut oder wählen Sie Yahoo Finance als Kursanbieter des Wertpapiers.",
+    "conversionRateMissing": "Die Preise für {{ symbol }} werden in {{ from }} notiert, und für {{ first }} bis {{ last }} gibt es keinen Wechselkurs {{ from }}/{{ to }}, daher haben diese Tage keinen Preis. Aktualisieren Sie die Preise später erneut oder geben Sie die Preise für diese Tage selbst ein.",
     "securityIdRequired": "Wertpapier-ID ist für {{ action }}-Buchungen erforderlich",
     "exchangeRateUnavailable": "Wechselkurs für {{ from }} -> {{ to }} zum Transaktionsdatum konnte nicht ermittelt werden. Geben Sie einen expliziten exchangeRate an, damit die Buchung auf dem Geldkonto korrekt ist.",
     "splitRatioRequired": "Teilungsverhältnis (Menge) muss größer als null sein",

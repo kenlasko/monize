@@ -882,6 +882,8 @@
     "transferPairQuantity": "Her iki bacak da aynı sayıda payı hareket ettirmelidir",
     "transferPairOutsidePortfolio": "Her iki bacak da bu portföyün yatırım hesaplarında olmalıdır",
     "providerCurrencyMismatch": "{{ symbol }} için fiyat güncellemesi reddedildi: {{ provider }} bunu {{ reported }} cinsinden bildiriyor, ancak menkul kıymet {{ configured }} cinsinden kayıtlı. Menkul kıymetin para birimini, sembolünü veya borsasını düzeltip yeniden yenileyin.",
+    "pairCurrencyUnconfirmed": "{{ symbol }} için fiyat güncellemesi reddedildi: {{ provider }} hangi para biriminde fiyat verdiğini bildirmedi, bu nedenle fiyat {{ configured }} para birimine çevrilemiyor. Daha sonra yeniden deneyin veya menkul kıymetin fiyat teklifi sağlayıcısı olarak Yahoo Finance'i seçin.",
+    "conversionRateMissing": "{{ symbol }} fiyatları {{ from }} cinsinden veriliyor ve {{ first }} ile {{ last }} arasında {{ from }}/{{ to }} döviz kuru yok, bu nedenle o günlerin fiyatı yok. Fiyatları daha sonra yeniden güncelleyin veya o günlerin fiyatlarını kendiniz girin.",
     "securityIdRequired": "{{ action }} işlemleri için menkul kıymet kimliği gereklidir",
     "exchangeRateUnavailable": "İşlem tarihinde {{ from }} -> {{ to }} için bir döviz kuru belirlenemedi. Nakit hesabına kaydın doğru olması için açık bir exchangeRate girin.",
     "splitRatioRequired": "Bölünme oranı (miktar) sıfırdan büyük olmalıdır",

@@ -29,7 +29,12 @@ series to show it. The exchange is not the answer either: a USD-denominated ETF
 on the LSE is exactly the case an exchange guess gets wrong, which is why
 `QuoteResult.currencyCode` exists and is read from the instrument.
 
-**The comparison is one function.** `verifyProviderCurrency`
+**The decision is one function.** `decidePriceCurrency`
+(`securities/price-currency.util.ts`) answers store, convert or refuse for one
+security and the currency the provider reported. Converting is for a coin priced
+from a pair in another currency (see "A coin priced from a pair in another
+currency" below); for every other security it is the bare comparison:
+`verifyProviderCurrency`
 (`providers/quote-currency.util.ts`) normalizes both sides with
 `normalizeQuoteCurrency` -- trim, upper-case, a minor quote unit to its major
 currency (GBX/GBp to GBP, ZAc to ZAR, ILA to ILS) -- and returns
@@ -61,10 +66,12 @@ neither, so it is an acceptance point of its own. And the group paths --
 `refreshAllPricesGlobally`, `backfillHistoricalPrices`, `settleDailyBarsGlobally`
 -- fetch once for a representative and write for every security sharing its
 symbol and exchange, while `groupKey` holds no currency: a second user's row for
-the same ticker can be recorded in a different currency and only one of them can
-be right about the answer. So the check runs again per security immediately
-before each `savePriceData` and `bulkUpsertPrices`, quietly (the fetch path has
-already logged what it had to say).
+the same ticker can be recorded in a different currency. So the check runs again
+per security immediately before the write, quietly (the fetch path has already
+logged what it had to say). There is one writer of a quote, `storeQuote`, and one
+of a series, `storeSeries`: each decides, converts where it must, and is the only
+caller of the upsert behind it (`savePriceData`, `bulkUpsertPrices`).
+`price-write.guard.spec.ts` fails a new path that calls an upsert itself.
 
 **A group fetch is judged on the group, never on its representative.** The three
 group paths pass the whole group into `fetchQuoteWithFallback` /
@@ -115,7 +122,21 @@ Among the Latin American rows, Buenos Aires and Santiago have no benchmark: `^ME
 
 ## A cryptocurrency is a Yahoo pair whose currency is its fiat leg, priced every day
 
-A coin is a security with `security_type = 'CRYPTO'` whose symbol is Yahoo's `<COIN>-<FIAT>` pair, stored whole (`BTC-EUR`); its currency is the fiat leg (`EUR`), because that is the currency every price Yahoo answers for the symbol is quoted in. Every provider's lookup gives a result it typed `CRYPTO` its exchange and currency from one helper, `cryptoLookupFields` (`securities/providers/crypto-pair.util.ts`): the currency the provider reported, else the fiat leg (`cryptoPairFiat`), else `null` (unknown), never an exchange or country guess; the exchange guess it replaces read every dotless symbol as USD, so a EUR pair was saved as USD and every one of its prices was refused by `verifyProviderCurrency` (INV-PRICE-001, issue #379). The exchange is the canonical `CRYPTO` (`SECURITY_EXCHANGES`), not Yahoo's `CCC`; it has no `EXCHANGE_TO_COUNTRY` entry, so a holding falls in the geographic rollup's Other bucket, and `getAlternateSymbols` tries no `.TO` / `.V` / `.CN` listing for a security whose exchange is `CRYPTO` or the legacy `CCC` (`isCryptoExchange`), keyed on the exchange rather than the symbol's shape, because `BTC-USDT` has no ISO last leg and a hyphenated listing can have one. A coin trades every day and its Yahoo session is the UTC day, still open at 17:00 New York, so each closing run settles the previous UTC day's bar and stores the current day's quote as provisional; besides the weekday closing job a weekend run (`scheduledWeekendCryptoRefresh`, `docs/cron-jobs.md`) refreshes and settles the securities of that type only, so Saturday's run settles Friday, Sunday's settles Saturday and Monday's settles Sunday; it selects on `security_type` rather than the exchange, because a coin created before the lookup named `CRYPTO` still carries `CCC`.
+A coin is a security with `security_type = 'CRYPTO'` whose symbol is Yahoo's `<COIN>-<FIAT>` pair, stored whole (`BTC-EUR`); a new one's currency is the fiat leg (`EUR`), because that is the currency every price Yahoo answers for the symbol is quoted in; one recorded in another fiat has its prices converted (next section). Every provider's lookup gives a result it typed `CRYPTO` its exchange and currency from one helper, `cryptoLookupFields` (`securities/providers/crypto-pair.util.ts`): the currency the provider reported, else the fiat leg (`cryptoPairFiat`), else `null` (unknown), never an exchange or country guess; the exchange guess it replaces read every dotless symbol as USD, so a EUR pair was saved as USD and every one of its prices was refused by `verifyProviderCurrency` (INV-PRICE-001, issue #379). The exchange is the canonical `CRYPTO` (`SECURITY_EXCHANGES`), not Yahoo's `CCC`; it has no `EXCHANGE_TO_COUNTRY` entry, so a holding falls in the geographic rollup's Other bucket, and `getAlternateSymbols` tries no `.TO` / `.V` / `.CN` listing for a security whose exchange is `CRYPTO` or the legacy `CCC` (`isCryptoExchange`), keyed on the exchange rather than the symbol's shape, because `BTC-USDT` has no ISO last leg and a hyphenated listing can have one. A coin trades every day and its Yahoo session is the UTC day, still open at 17:00 New York, so each closing run settles the previous UTC day's bar and stores the current day's quote as provisional; besides the weekday closing job a weekend run (`scheduledWeekendCryptoRefresh`, `docs/cron-jobs.md`) refreshes and settles the securities of that type only, so Saturday's run settles Friday, Sunday's settles Saturday and Monday's settles Sunday; it selects on `security_type` rather than the exchange, because a coin created before the lookup named `CRYPTO` still carries `CCC`.
+
+## A coin priced from a pair in another currency
+
+A `CRYPTO` security whose symbol names a fiat other than its own currency (`BTC-USD` recorded in ZAR, because Yahoo has no `BTC-ZAR`) is a *converted pair*: `priceConversionOf` (`securities/price-currency.util.ts`) is the one test of it, there is no column, and the client's copy in `frontend/src/lib/price-conversion.ts` only words the form's note. A security priced from a web page is never one, because the page, not the symbol, names the currency. `docs/specs/crypto-price-conversion.md`; INV-PRICE-002.
+
+- **The provider must name the pair's currency.** Silence, stored unverified for every other security, is refused here: the symbol itself says the number is not in the security's currency.
+- **The rate is the one for the price's own date.** `PriceConversionService` (`securities/price-conversion.service.ts`) converts a bar through the stored rate history and a quote dated today at `getLiveRate`. With no admissible rate the day is not stored, and the result names the pair and the dates (`errors.securities.conversionRateMissing`).
+- **Rates are fetched before a series is converted.** A stored price is not recomputed when a better rate arrives, so a series with a date whose newest rate is older than a long weekend (`MARKET_CLOSURE_DAYS`) fills the pair's window first. The pair's currency gets its inactive reference row (`ensureCatalogCurrency`) before that, because a rate row references `currencies`.
+- **The daily rate refresh carries the pair.** `ExchangeRateService.currenciesInUse` adds the pair currency of every active converted pair, held or not, or a reader with only ZAR accounts would never have USD/ZAR refreshed.
+- **The row says it was converted**: `source` is the provider's with `_fx` appended, and `volume` is NULL, because a provider states a coin's volume as an amount in the pair's currency.
+- **Live intraday bars are still in the pair's currency.** `IntradayHolding.barCurrencyCode` carries it into the chart's own rate series; the stored closes the chart falls back to are in the security's.
+- **An edit that changes the conversion replaces the prices** (`conversionChanged`): `clearPricesAfterEdit` deletes the provider's prices in the old currency, or of another coin, inside the edit's transaction, and after the commit `repriceAfterEdit` derives the trade prices again, loads the holding period unless price updates are disabled, and recomputes the holding accounts. Only `FETCHED_PRICE_SOURCES` (`provider-price-source.util.ts`) are deleted: a typed or imported price cannot be fetched again. Undo and redo do the same (`ActionHistoryService.restoreSecurity`).
+- **A price is written only for the security it was fetched for.** Both provider upserts lock the security `FOR KEY SHARE` and write nothing when its symbol, currency or type is no longer the one the caller loaded.
+- **A converted and an unconverted holder of one pair are two fetch groups** (`groupKey`), because an answer that names no currency satisfies only the second.
 
 ## A bond-linked security is priced by the bond engine, never by a provider
 

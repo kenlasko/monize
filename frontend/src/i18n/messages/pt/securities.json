@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "Cotações atualizadas: {updated} com sucesso, {failed} com falha{symbols}\n{reasons}",
     "failed": "Falha ao atualizar cotações"
   },
+  "priceSourceConverted": "{provider} (convertido)",
   "page": {
     "title": "Títulos",
     "subtitle": "Gerir as suas ações, ETFs, fundos de investimento e outros títulos",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — não está nas suas moedas",
     "currencyPlaceholder": "Selecionar moeda...",
     "currencyNotReported": "O fornecedor não indicou a moeda desta criptomoeda. Escolha a moeda fiduciária em que é cotada.",
+    "priceConversionNote": "Os preços de {symbol} estão em {from} e serão convertidos para {to}.",
+    "priceConversionUpdatesOff": "As atualizações automáticas de preços estão desativadas para este título, pelo que não serão obtidos preços até as reativar.",
     "quoteProviderLabel": "Fornecedor de Cotações",
     "skipPriceUpdatesLabel": "Desativar as atualizações automáticas de preços",
     "skipPriceUpdatesHelp": "O Monize não irá obter preços para este título. Utilize esta opção para um título que nenhum fornecedor consiga cotar; os preços que introduzir continuam a contar. Escolher outro fornecedor de cotações ou outro ID de instrumento MSN volta a ativar as atualizações.",

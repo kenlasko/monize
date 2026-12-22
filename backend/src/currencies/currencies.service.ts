@@ -422,8 +422,10 @@ export class CurrenciesService implements OnApplicationBootstrap {
    * Ensure the currency a reference catalog row is priced in exists, without
    * offering it to anyone: a deployment's users did not choose it, so it is
    * created inactive (`findAll` lists only what a user has activated or what is
-   * active globally) and stays selectable by code through `create`. Used only
-   * by the bond catalog (its seed and a series fetch); an existing row, active or not, is left as is.
+   * active globally) and stays selectable by code through `create`. Used by
+   * the bond catalog (its seed and a series fetch) and by the conversion of a
+   * coin's prices from its pair's currency; an existing row, active or not, is
+   * left as is.
    */
   async ensureCatalogCurrency(code: string): Promise<void> {
     // The default-preference currency is created exactly as bootstrap creates

@@ -525,10 +525,29 @@ Then record buys and sells in the account like any other security, with quantiti
 
 - **Prices** are refreshed daily, weekends included, because crypto markets do not close, and every 15 minutes while Monize is open (see [Automatic Updates](#automatic-updates)). The last year of prices is fetched when you add the security; to value a past date further back, use **Add Another Year of History** on its Price history tab (see [Historical Prices](#historical-prices)). Bitcoin's history reaches back to 2014 at most, and most other coins have less
 - **Value in your reporting currency** is converted through your normal [exchange rates](currency-management.md), like any other holding. A `BTC-EUR` holding in a EUR account shows in your reporting currency, say CAD, at the EUR rate
+- **No price in your currency?** Some coins have no pair in some currencies: there is no `BTC-ZAR`, for example. See [Coins Priced in Another Currency](#coins-priced-in-another-currency)
 - **A coin per currency**: if you buy the same coin in two currencies, add a security for each (`BTC-EUR` and `BTC-USD`) and keep each in an account in that currency
 
 > [!NOTE]
 > **Which one fits?** Choose a security for coin you buy and hold: quantities take eight decimal places, and the Investments page shows what the coin has earned. Choose a [wallet account](accounts.md#cryptocurrency-wallets) for coin you pay with or move between wallets: its register reads like a bank account's, and amounts in the coin keep up to eight decimal places. A wallet needs the coin added as a [cryptocurrency](currency-management.md#cryptocurrencies) on the Currencies page; a security does not. You can use both, for example a security for long-term holdings and a wallet for the coin you spend.
+
+### Coins Priced in Another Currency
+
+If you buy a coin in a currency that has no pair of its own, Monize can convert its prices. Record the security in the currency you trade in, and give it a symbol that does have prices. To hold Bitcoin bought in South African rand:
+
+1. Add or edit the security in **Tools > Securities**
+2. Set the **Symbol** to a pair with prices, such as `BTC-USD`, and the **Type** to **Cryptocurrency**. If you click **Lookup** while adding a security, it fills in the pair's currency, so do the next step after it
+3. Set the **Currency** to the one you trade in (`ZAR`). The form then says that prices for `BTC-USD` are in USD and will be converted to ZAR
+4. Save. Monize fetches prices for as long as you have held the coin, and for at least the last year, and converts each at the exchange rate for its own date
+
+Your trades stay as you recorded them. Converted prices show as **Yahoo (converted)** in the price history.
+
+- **A converted price is an estimate.** The price on your local exchange can differ by a percent or so. You can still [enter a price yourself](#historical-prices), and it is never overwritten
+- **If you change the currency later**, the fetched prices are replaced with ones in the new currency. Prices you entered yourself stay as you typed them
+- **Weekends** use Friday's exchange rate, because currency markets are closed
+- **The daily change** includes the exchange rate's own movement that day
+- **If a day has no exchange rate**, it gets no price, and Monize tells you which days. Update the prices again later, or [enter a price yourself](#historical-prices)
+- **If nothing is fetched**, check that **Disable automatic price updates** is off for the security. Imports often turn it on. If the price provider was unavailable when you saved, open the security's price history and click **Force Update Prices**
 
 ---
 

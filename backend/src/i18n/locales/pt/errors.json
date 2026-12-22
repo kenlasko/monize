@@ -882,6 +882,8 @@
     "transferPairQuantity": "Ambas as pernas têm de movimentar o mesmo número de unidades",
     "transferPairOutsidePortfolio": "Ambas as pernas têm de estar em contas de investimento desta carteira",
     "providerCurrencyMismatch": "Atualização de preço recusada para {{ symbol }}: o {{ provider }} cota-o em {{ reported }}, mas o título está registado em {{ configured }}. Corrija a moeda, o símbolo ou a bolsa do título e atualize novamente.",
+    "pairCurrencyUnconfirmed": "Atualização de preço recusada para {{ symbol }}: o {{ provider }} não indicou em que moeda o cota, pelo que o preço não pode ser convertido para {{ configured }}. Tente novamente mais tarde ou escolha o Yahoo Finance como fornecedor de cotações do título.",
+    "conversionRateMissing": "Os preços de {{ symbol }} são cotados em {{ from }} e não existe taxa de câmbio {{ from }}/{{ to }} de {{ first }} a {{ last }}, pelo que esses dias não têm preço. Atualize novamente os preços mais tarde ou introduza os preços desses dias manualmente.",
     "securityIdRequired": "O ID do título é obrigatório para transações de {{ action }}",
     "exchangeRateUnavailable": "Não foi possível determinar uma taxa de câmbio para {{ from }} -> {{ to }} na data da transação. Forneça um exchangeRate explícito para que o lançamento na conta de caixa fique correto.",
     "splitRatioRequired": "O rácio de desdobramento (quantidade) deve ser maior que zero",

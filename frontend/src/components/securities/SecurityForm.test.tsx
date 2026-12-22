@@ -389,6 +389,46 @@ describe('SecurityForm', () => {
     });
   });
 
+  describe('a coin priced from a pair in another currency', () => {
+    const note = /Prices for BTC-USD are in USD and will be converted to ZAR\./;
+    const updatesOff = /Automatic price updates are disabled for this security/;
+    const coin = {
+      symbol: 'BTC',
+      name: 'Bitcoin',
+      securityType: 'CRYPTO',
+      exchange: 'CRYPTO',
+      currencyCode: 'ZAR',
+    };
+
+    it('keeps the security currency when a lookup finds the pair, and says so', async () => {
+      (investmentsApi.lookupSecurityCandidates as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+        { ...coin, symbol: 'BTC-USD', name: 'Bitcoin USD', currencyCode: 'USD' },
+      ]);
+      render(
+        <SecurityForm security={createSecurity(coin)} onSubmit={onSubmit} onCancel={onCancel} />,
+      );
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByText('Lookup'));
+      });
+
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect((screen.getByLabelText('Currency') as HTMLSelectElement).value).toBe('ZAR');
+      expect(screen.queryByText(updatesOff)).not.toBeInTheDocument();
+    });
+
+    it('says when price updates are switched off', async () => {
+      render(
+        <SecurityForm
+          security={createSecurity({ ...coin, symbol: 'BTC-USD', skipPriceUpdates: true })}
+          onSubmit={onSubmit}
+          onCancel={onCancel}
+        />,
+      );
+      expect(await screen.findByText(updatesOff)).toBeInTheDocument();
+    });
+  });
+
   it('shows Lookup button for new security form', async () => {
     render(<SecurityForm onSubmit={onSubmit} onCancel={onCancel} />);
     await waitFor(() => {

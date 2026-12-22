@@ -228,6 +228,7 @@ export function SecurityPriceHistory({
             ? t('priceHistory.toasts.updatedCount', { count: result.pricesLoaded, symbol: result.symbol })
             : t('priceHistory.toasts.noPricesFound', { symbol: result.symbol }),
         );
+        if (result.warning) toast.error(result.warning);
         await loadPrices();
         // The series changed even when zero *new* rows were reported (an
         // existing row can still have been overwritten), so this only skips
@@ -287,6 +288,7 @@ export function SecurityPriceHistory({
               })
             : t('priceHistory.toasts.noPricesFound', { symbol: result.symbol }),
         );
+        if (result.warning) toast.error(result.warning);
         await loadPrices();
         await onPricesChanged?.();
       } else {

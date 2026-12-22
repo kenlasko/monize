@@ -77,7 +77,7 @@ Each module holds `{feature}.module.ts`, controller, service, their specs, `enti
 | A log line, including pre-boot scripts | NestJS `Logger` | `console.*` |
 | A reply from a handler that took `@Res()` | `res.json(payload); return;`, the handler typed `Promise<void>` | `return res.json(payload)`, which hands the live response to the global `ClassSerializerInterceptor` |
 | A third-party `fetch` | `ProviderHealthService` gates and `describeFetchFailure` | a bare `fetch` or logging `error.stack` from a `catch` |
-| Storing a provider price | `refuseForeignCurrency` / `verifyProviderCurrency` (`src/securities/providers/quote-currency.util.ts`) before the write | writing a quote or a historical series whose currency was never compared with the security's |
+| Storing a provider price | `storeQuote` / `storeSeries` in `SecurityPriceService`, which refuse or convert it first (`price-currency.util.ts`) | `savePriceData` / `bulkUpsertPrices` called with what a provider answered |
 | A literal inside a regular expression | `escapeRegExp` | a hand-written character class |
 | A text filter offered to a person or a model | `ILike` or a case-insensitive comparison | `Like` |
 | A transaction search string | `applyTransactionSearch` (`src/transactions/apply-transaction-search.ts`), raw | escaping it or wrapping it in `%...%` yourself |

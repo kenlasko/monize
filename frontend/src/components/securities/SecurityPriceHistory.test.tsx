@@ -672,6 +672,23 @@ describe('SecurityPriceHistory', () => {
       expect(investmentsApi.getSecurityPrices).toHaveBeenCalledTimes(2);
     });
 
+    it('says why some days have no price', async () => {
+      const toast = (await import('react-hot-toast')).default;
+      (investmentsApi.backfillSecurityPrices as ReturnType<typeof vi.fn>).mockResolvedValue({
+        symbol: 'BTC-USD',
+        success: true,
+        pricesLoaded: 3,
+        warning: 'There is no USD/ZAR exchange rate',
+      });
+      await renderComponent();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Force Update Prices' }));
+      });
+
+      expect(toast.error).toHaveBeenCalledWith('There is no USD/ZAR exchange rate');
+    });
+
     it('uses singular wording when exactly one price is loaded', async () => {
       const toast = (await import('react-hot-toast')).default;
       (investmentsApi.backfillSecurityPrices as ReturnType<typeof vi.fn>).mockResolvedValue({

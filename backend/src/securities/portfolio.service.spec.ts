@@ -4938,6 +4938,34 @@ describe("PortfolioService", () => {
       expect(result.points[0].value).toBeCloseTo(10336, 4);
     });
 
+    it("values a converted coin's live bars in its pair's currency (INV-PRICE-002)", async () => {
+      accountsRepository.find.mockResolvedValue([mockBrokerageAccount]);
+      holdingsRepository.find.mockResolvedValue([
+        {
+          ...mockHoldingAAPL,
+          security: {
+            ...mockSecurityAAPL,
+            symbol: "BTC-USD",
+            securityType: "CRYPTO",
+            currencyCode: "ZAR",
+          } as any,
+        },
+      ]);
+      yahooFinanceService.fetchIntradaySeries.mockResolvedValue([
+        { timestamp: new Date("2026-05-06T13:30:00.000Z"), close: 100 },
+      ]);
+      exchangeRateService.getLatestRate.mockImplementation(
+        async (from: string) => ({ USD: 1.4, ZAR: 0.08 })[from] ?? null,
+      );
+
+      const result = await service.getIntradayValueSeries(userId, {
+        range: "1d",
+      });
+
+      // 10 coins at 100 USD: 1,400 CAD, not 100 rand's 80.
+      expect(result.points[0].value).toBeCloseTo(1400, 4);
+    });
+
     it("never asks a quote provider for a bond-linked holding's intraday bars (INV-BOND-005)", async () => {
       accountsRepository.find.mockResolvedValue([mockBrokerageAccount]);
       holdingsRepository.find.mockResolvedValue([

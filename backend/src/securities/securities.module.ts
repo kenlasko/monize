@@ -15,6 +15,7 @@ import { UserPreference } from "../users/entities/user-preference.entity";
 import { SecuritiesService } from "./securities.service";
 import { SecurityToolPrepService } from "./security-tool-prep.service";
 import { SecurityPriceService } from "./security-price.service";
+import { PriceConversionService } from "./price-conversion.service";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { MsnFinanceService } from "./msn-finance.service";
 import { LseFinanceService } from "./lse-finance.service";
@@ -85,6 +86,7 @@ import { BondsModule } from "../bonds/bonds.module";
     TransferPairLinkService,
     SecurityToolPrepService,
     SecurityPriceService,
+    PriceConversionService,
     YahooFinanceService,
     MsnFinanceService,
     LseFinanceService,

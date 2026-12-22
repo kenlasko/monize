@@ -80,6 +80,7 @@ describe("securities module RLS context smoke (real withScopedDb)", () => {
       { recalculateAllInvestmentSnapshots: jest.fn() } as never,
       {} as never,
       createFetchSyncMock() as never,
+      {} as never,
     );
     const errorSpy = jest
       .spyOn(service["logger"], "error")
@@ -105,6 +106,7 @@ describe("securities module RLS context smoke (real withScopedDb)", () => {
       { recalculateAllInvestmentSnapshots: jest.fn() } as never,
       {} as never,
       createFetchSyncMock() as never,
+      {} as never,
     );
     const errorSpy = jest
       .spyOn(service["logger"], "error")
@@ -132,6 +134,7 @@ describe("securities module RLS context smoke (real withScopedDb)", () => {
       {} as never,
       {} as never,
       createFetchSyncMock() as never,
+      {} as never,
     );
 
     await expect(service.refreshAllPrices()).resolves.toMatchObject({
@@ -211,6 +214,7 @@ describe("securities module RLS context smoke (real withScopedDb)", () => {
       {} as never,
       {} as never,
       createFetchSyncMock() as never,
+      {} as never,
     );
 
     await expect(

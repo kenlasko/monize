@@ -35,10 +35,17 @@ import {
   HistoricalSeries,
   SecurityLookupResult,
 } from "./providers/quote-provider.interface";
+import { normalizeQuoteCurrency } from "./providers/quote-currency.util";
 import {
-  normalizeQuoteCurrency,
-  verifyProviderCurrency,
-} from "./providers/quote-currency.util";
+  convertedPriceSource,
+  decidePriceCurrency,
+  priceConversionOf,
+  type PriceConversion,
+} from "./price-currency.util";
+import {
+  type LiveRateMemo,
+  PriceConversionService,
+} from "./price-conversion.service";
 import {
   DEFAULT_QUOTE_PROVIDER,
   QuoteProviderRegistry,
@@ -51,6 +58,8 @@ import { MARKET_PRICED_TRADE_ACTIONS } from "./investment-replay.util";
 import { tradePriceInSecurityCurrencySql } from "./trade-price-currency.util";
 import { notExerciseStockLegSql } from "./option-exercise.util";
 import { TRANSACTION_SOURCES } from "./latest-price.util";
+import type { PriceRepair } from "./price-edit-repair.util";
+import { sourceFor } from "./provider-price-source.util";
 import {
   invalidateAllPortfolioSummaries,
   invalidatePortfolioSummary,
@@ -84,6 +93,30 @@ export { SecurityLookupResult } from "./providers/quote-provider.interface";
  */
 const BOND_LINKED_SQL = `SELECT 1 FROM securities bl
    WHERE bl.id = $1::UUID AND bl.bond_program_id IS NOT NULL`;
+
+/**
+ * The security, still as it was when its prices were fetched and converted: an
+ * edit that commits meanwhile makes them prices of another symbol or currency,
+ * so nothing is written (INV-PRICE-002). `FOR KEY SHARE` conflicts with the
+ * edit's `FOR UPDATE`: this statement waits for an edit in flight and reads the
+ * row again, and an edit that waits for it deletes what it wrote.
+ * `$1` is the security id; the three parameters from `first` are
+ * `pricedAs(security)`.
+ */
+const pricedSecurityCte = (first: number) =>
+  `WITH priced AS MATERIALIZED (
+         SELECT ps.id FROM securities ps
+          WHERE ps.id = $1::UUID
+            AND ps.symbol = $${first}::VARCHAR
+            AND ps.currency_code = $${first + 1}::VARCHAR
+            AND ps.security_type IS NOT DISTINCT FROM $${first + 2}::VARCHAR
+            FOR KEY SHARE)`;
+
+const pricedAs = (security: Security) => [
+  security.symbol,
+  security.currencyCode,
+  security.securityType ?? null,
+];
 
 /** The existing rows a provider may replace: neither a manual nor a bond-engine price. */
 const PROVIDER_MAY_REPLACE_SQL = `security_prices.source IS DISTINCT FROM 'manual'
@@ -178,21 +211,6 @@ function trackPriceWrite<T>(work: Promise<T>): Promise<T> {
   return work.finally(() => pendingPriceWrites.delete(work));
 }
 
-function sourceFor(provider: QuoteProviderName | undefined): string {
-  switch (provider) {
-    case "msn":
-      return "msn_finance";
-    case "lse":
-      return "lse";
-    case "deutsche_boerse":
-      return "deutsche_boerse";
-    case "html_table":
-      return "html_table";
-    default:
-      return "yahoo_finance";
-  }
-}
-
 /**
  * The providers ordered with the user's default first, the rest in registry
  * order. Used where every provider is consulted -- lookup aggregation and the
@@ -258,6 +276,8 @@ export interface HistoricalBackfillResult {
   success: boolean;
   pricesLoaded?: number;
   error?: string;
+  /** Prices were loaded, but some days were left out, and why. */
+  warning?: string;
   provider?: QuoteProviderName;
 }
 
@@ -301,6 +321,20 @@ interface HistoricalAcceptance {
   refusal?: string;
 }
 
+/** What `storeQuote` did with one security's quote. */
+type QuoteStoreOutcome =
+  | { readonly price: number; readonly error?: undefined }
+  | { readonly error: string };
+
+/** What `storeSeries` did with one security's bars. */
+interface SeriesStoreOutcome {
+  readonly stored: number;
+  /** Nothing was stored, and why. */
+  readonly error?: string;
+  /** Some days were stored and some left out, and why. */
+  readonly warning?: string;
+}
+
 @Injectable()
 export class SecurityPriceService {
   private readonly logger = new Logger(SecurityPriceService.name);
@@ -316,6 +350,7 @@ export class SecurityPriceService {
     private netWorthService: NetWorthService,
     private providers: QuoteProviderRegistry,
     private readonly fetchSync: FetchSyncService,
+    private readonly priceConversion: PriceConversionService,
     @Optional() private readonly wakeSettle?: WakeSettleService,
   ) {}
 
@@ -485,8 +520,8 @@ export class SecurityPriceService {
   }
 
   /**
-   * The one comparison every price acceptance point makes: does the currency
-   * the provider reported match the one the security is recorded in.
+   * The one comparison every price acceptance point makes: may this answer be
+   * stored for the security, as it is or converted (`decidePriceCurrency`).
    *
    * Returns the message to report when it does not, and `null` when the answer
    * may be stored. A provider that reports no currency at all (MSN's chart
@@ -500,38 +535,50 @@ export class SecurityPriceService {
    * `acceptedBySomeMember` asks it of the whole group instead.
    */
   private refuseForeignCurrency(
-    security: Pick<Security, "symbol" | "currencyCode">,
+    security: Security,
     reported: string | null | undefined,
     provider: QuoteProviderName,
     opts: { warnUnverified?: boolean } = {},
   ): string | null {
-    const verdict = verifyProviderCurrency(security.currencyCode, reported);
-    if (verdict.accepted) {
-      if (!verdict.verified && opts.warnUnverified !== false) {
+    const decision = decidePriceCurrency(security, reported);
+    if (decision.action === "convert") return null;
+    if (decision.action === "store") {
+      if (decision.unverified && opts.warnUnverified !== false) {
         this.logger.warn(
           `Storing ${provider} prices for ${security.symbol} unverified: ` +
-            (verdict.reason === "provider-silent"
+            (decision.unverified === "provider-silent"
               ? "the provider reported no trading currency"
               : "the security has no recorded currency"),
         );
       }
       return null;
     }
+    const { configured, reported: quoted } = decision;
+    if (quoted === null) {
+      this.logger.warn(
+        `Price update refused for ${security.symbol}: ${provider} named no currency, so its price cannot be converted to ${configured}`,
+      );
+      return tr(
+        "errors.securities.pairCurrencyUnconfirmed",
+        `Price update refused for ${security.symbol}: ${provider} did not say which currency it quotes it in, so the price cannot be converted to ${configured}. Try again later, or choose Yahoo Finance as the security's quote provider.`,
+        { symbol: security.symbol, provider, configured },
+      );
+    }
     const message = tr(
       "errors.securities.providerCurrencyMismatch",
-      `Price update refused for ${security.symbol}: ${provider} quotes it in ${verdict.reported}, but the security is recorded in ${verdict.configured}. Correct the security's currency, symbol or exchange, then refresh.`,
+      `Price update refused for ${security.symbol}: ${provider} quotes it in ${quoted}, but the security is recorded in ${configured}. Correct the security's currency, symbol or exchange, then refresh.`,
       {
         symbol: security.symbol,
         provider,
-        reported: verdict.reported,
-        configured: verdict.configured,
+        reported: quoted,
+        configured,
       },
     );
     // The log is the operator's, in English; `message` is the reader's, in
     // the request's locale, and a translated line among English ones made the
     // server log read in whichever language the last caller used.
     this.logger.warn(
-      `Price update refused for ${security.symbol}: ${provider} quotes it in ${verdict.reported}, but the security is recorded in ${verdict.configured}`,
+      `Price update refused for ${security.symbol}: ${provider} quotes it in ${quoted}, but the security is recorded in ${configured}`,
     );
     return message;
   }
@@ -556,8 +603,7 @@ export class SecurityPriceService {
     provider: QuoteProviderName,
   ): string | null {
     const accepting = group.find(
-      (member) =>
-        verifyProviderCurrency(member.currencyCode, reported).accepted,
+      (member) => decidePriceCurrency(member, reported).action !== "refuse",
     );
     // Either way this delegates, so the unverified-storage warning and the
     // refusal message are written in exactly one place.
@@ -578,13 +624,125 @@ export class SecurityPriceService {
         provider.name === "msn"
           ? (security.msnInstrumentId ?? undefined)
           : undefined,
-      currencyCode: security.currencyCode,
+      currencyCode: priceConversionOf(security)?.from ?? security.currencyCode,
       preferredExchanges: ctx.preferredExchanges,
       quoteUrl:
         provider.name === "html_table"
           ? (security.quoteUrl ?? undefined)
           : undefined,
     };
+  }
+
+  // ─── The two price writes ────────────────────────────────────────────────
+
+  /**
+   * Store one security's quote: refused, converted or as it is, decided for
+   * this security although the quote may have been fetched for a group. The
+   * only caller of `savePriceData`.
+   */
+  private async storeQuote(
+    security: Security,
+    priceDate: string,
+    quote: QuoteResult,
+    memo: LiveRateMemo,
+  ): Promise<QuoteStoreOutcome> {
+    const provider = quote.provider ?? DEFAULT_QUOTE_PROVIDER;
+    const refusal = this.refuseForeignCurrency(
+      security,
+      quote.currencyCode,
+      provider,
+      { warnUnverified: false },
+    );
+    if (refusal) return { error: refusal };
+
+    const conversion = priceConversionOf(security);
+    const stored = conversion
+      ? await this.priceConversion.convertQuote(
+          conversion,
+          quote,
+          priceDate,
+          memo,
+        )
+      : quote;
+    if (conversion && stored === null) {
+      return { error: this.missingRate(security, conversion, [priceDate]) };
+    }
+    const source = sourceFor(quote.provider);
+    await this.savePriceData(
+      security,
+      priceDate,
+      stored!,
+      conversion ? convertedPriceSource(source) : source,
+    );
+    return { price: stored!.regularMarketPrice! };
+  }
+
+  /**
+   * Store one security's daily bars, under the same rule as `storeQuote`. The
+   * only caller of `bulkUpsertPrices`.
+   *
+   * `reported` is the currency of every answer the bars came from: a merged
+   * series is stored only when each part could be on its own.
+   */
+  private async storeSeries(
+    security: Security,
+    prices: HistoricalPrice[],
+    provider: QuoteProviderName,
+    reported: ReadonlyArray<string | null>,
+  ): Promise<SeriesStoreOutcome> {
+    for (const currency of reported) {
+      const refusal = this.refuseForeignCurrency(security, currency, provider, {
+        warnUnverified: false,
+      });
+      if (refusal) return { stored: 0, error: refusal };
+    }
+
+    const source = sourceFor(provider);
+    const conversion = priceConversionOf(security);
+    if (!conversion) {
+      await this.bulkUpsertPrices(security, prices, source);
+      return { stored: prices.length };
+    }
+    const converted = await this.priceConversion.convertSeries(
+      conversion,
+      prices,
+    );
+    if (converted.prices.length > 0) {
+      await this.bulkUpsertPrices(
+        security,
+        converted.prices,
+        convertedPriceSource(source),
+      );
+    }
+    const stored = converted.prices.length;
+    if (converted.missingDates.length === 0) return { stored };
+    const reason = this.missingRate(
+      security,
+      conversion,
+      converted.missingDates,
+    );
+    return stored === 0
+      ? { stored, error: reason }
+      : { stored, warning: reason };
+  }
+
+  /** Why days of a converted price were not stored, for the reader. */
+  private missingRate(
+    security: Security,
+    { from, to }: PriceConversion,
+    dates: readonly string[],
+  ): string {
+    const first = dates[0];
+    const last = dates[dates.length - 1];
+    const args = { symbol: security.symbol, from, to, first, last };
+    this.logger.warn(
+      `No ${from}/${to} rate for ${security.symbol} on ${dates.length} day(s), ${first} to ${last}; not stored`,
+    );
+    return tr(
+      "errors.securities.conversionRateMissing",
+      `Prices for ${security.symbol} are quoted in ${from}, and there is no ${from}/${to} exchange rate for ${first} to ${last}, so those days have no price. Update the prices again later, or enter prices for those days yourself.`,
+      args,
+    );
   }
 
   /**
@@ -694,6 +852,10 @@ export class SecurityPriceService {
    * same question. A web page's address is part of that question: the symbol of
    * an `html_table` security is whatever its owner typed, so two users' "ACME"
    * on different pages must never be priced from one of the pages.
+   *
+   * A coin to convert needs an answer that names its currency, which the same
+   * pair recorded in its own currency does not: together, a silent provider the
+   * second accepts would end the search the first still needs (INV-PRICE-002).
    */
   private groupKey(security: Security): string {
     return [
@@ -702,6 +864,7 @@ export class SecurityPriceService {
       security.quoteProvider || "",
       security.msnInstrumentId || "",
       security.quoteProvider === "html_table" ? (security.quoteUrl ?? "") : "",
+      priceConversionOf(security) ? "converted" : "",
     ].join("|");
   }
 
@@ -808,6 +971,7 @@ export class SecurityPriceService {
       },
     );
 
+    const liveRates: LiveRateMemo = new Map();
     for (let i = 0; i < groups.length; i++) {
       const group = groups[i];
       const { quote, refusal } = quotes[i];
@@ -853,28 +1017,27 @@ export class SecurityPriceService {
         // group is keyed on symbol and exchange, not on currency, so two users
         // holding the same ticker can have recorded it differently and only one
         // of them may be right about this answer.
-        const mismatch = this.refuseForeignCurrency(
-          security,
-          quote.currencyCode,
-          quote.provider ?? DEFAULT_QUOTE_PROVIDER,
-          { warnUnverified: false },
-        );
-        if (mismatch) {
-          results.push({
-            symbol: security.symbol,
-            success: false,
-            error: mismatch,
-          });
-          failed++;
-          continue;
-        }
         try {
-          await this.savePriceData(security, tradingDate, quote);
+          const outcome = await this.storeQuote(
+            security,
+            tradingDate,
+            quote,
+            liveRates,
+          );
+          if (outcome.error !== undefined) {
+            results.push({
+              symbol: security.symbol,
+              success: false,
+              error: outcome.error,
+            });
+            failed++;
+            continue;
+          }
           await this.persistMarketSession(security, quote);
           results.push({
             symbol: security.symbol,
             success: true,
-            price: quote.regularMarketPrice,
+            price: outcome.price,
             provider: quote.provider,
           });
           updated++;
@@ -957,6 +1120,7 @@ export class SecurityPriceService {
       },
     );
 
+    const liveRates: LiveRateMemo = new Map();
     for (let i = 0; i < securities.length; i++) {
       const security = securities[i];
       const { quote, refusal } = quotes[i];
@@ -992,12 +1156,26 @@ export class SecurityPriceService {
         const tradingDate = formatDateYMD(
           getTradingDateFromQuote(quote, security.exchange),
         );
-        await this.savePriceData(security, tradingDate, quote);
+        const outcome = await this.storeQuote(
+          security,
+          tradingDate,
+          quote,
+          liveRates,
+        );
+        if (outcome.error !== undefined) {
+          results.push({
+            symbol: security.symbol,
+            success: false,
+            error: outcome.error,
+          });
+          failed++;
+          continue;
+        }
         await this.persistMarketSession(security, quote);
         results.push({
           symbol: security.symbol,
           success: true,
-          price: quote.regularMarketPrice,
+          price: outcome.price,
           provider: quote.provider,
         });
         updated++;
@@ -1022,16 +1200,16 @@ export class SecurityPriceService {
   }
 
   /**
-   * Save price data to the database. Source is derived from the quote's
-   * provider tag, defaulting to yahoo_finance for back-compat.
+   * Save price data to the database, in the security's own currency. Reached
+   * through `storeQuote` only, which decides that currency and the source.
    */
   private async savePriceData(
     security: Security,
     priceDate: string,
     quote: QuoteResult,
+    source: string,
   ): Promise<SecurityPrice> {
     const securityId = security.id;
-    const source = sourceFor(quote.provider);
     // The instant the quote was struck, which `priceDate` cannot carry and
     // `createdAt` does not track: a same-day refresh updates the row in place,
     // leaving createdAt at whatever time the row was first written today.
@@ -1073,7 +1251,8 @@ export class SecurityPriceService {
     // the session ends, so an inferred value survives at most until 5 PM.
     return withScopedDb(this.dataSource, async (m) => {
       const rows: unknown = await m.query(
-        `INSERT INTO security_prices
+        `${pricedSecurityCte(10)}
+         INSERT INTO security_prices
            (security_id, price_date, open_price, high_price, low_price,
             close_price, adjusted_close, volume, source, quoted_at,
             refreshed_at)
@@ -1085,6 +1264,7 @@ export class SecurityPriceService {
                           AND adj.adjusted_close IS NOT NULL
                      ) THEN $6::NUMERIC ELSE NULL END,
                 $7::BIGINT, $8::VARCHAR, $9::TIMESTAMPTZ, NOW()
+           FROM priced
           WHERE NOT EXISTS (${BOND_LINKED_SQL})
          ON CONFLICT (security_id, price_date) DO UPDATE SET
            close_price    = EXCLUDED.close_price,
@@ -1108,6 +1288,7 @@ export class SecurityPriceService {
           quote.regularMarketVolume ?? null,
           source,
           quotedAt,
+          ...pricedAs(security),
         ],
       );
 
@@ -1539,7 +1720,9 @@ export class SecurityPriceService {
         return true;
       });
 
-      const source = sourceFor(winner.provider);
+      const reported = [daily, maxBundle].flatMap((part) =>
+        part ? [part.currencyCode] : [],
+      );
 
       for (const security of group) {
         const secEarliest = earliestTxDate.get(security.id);
@@ -1571,37 +1754,36 @@ export class SecurityPriceService {
 
         // The series was fetched for the representative; this security only
         // shares its symbol and exchange, not necessarily its currency.
-        const mismatch = this.refuseForeignCurrency(
-          security,
-          winner.currencyCode,
-          winner.provider,
-          { warnUnverified: false },
-        );
-        if (mismatch) {
-          results.push({
-            symbol: security.symbol,
-            success: false,
-            error: mismatch,
-          });
-          failed++;
-          continue;
-        }
-
         try {
-          await this.bulkUpsertPrices(security, prices, source);
+          const outcome = await this.storeSeries(
+            security,
+            prices,
+            winner.provider,
+            reported,
+          );
+          if (outcome.error !== undefined) {
+            results.push({
+              symbol: security.symbol,
+              success: false,
+              error: outcome.error,
+            });
+            failed++;
+            continue;
+          }
 
           this.logger.log(
-            `Backfilled ${prices.length} prices for ${security.symbol} via ${winner.provider} ` +
+            `Backfilled ${outcome.stored} prices for ${security.symbol} via ${winner.provider} ` +
               `(${secCutoffStr ? `from ${secCutoffStr}` : `full ${range} range`})`,
           );
           results.push({
             symbol: security.symbol,
             success: true,
-            pricesLoaded: prices.length,
+            pricesLoaded: outcome.stored,
             provider: winner.provider,
+            ...(outcome.warning ? { warning: outcome.warning } : {}),
           });
           successful++;
-          totalPricesLoaded += prices.length;
+          totalPricesLoaded += outcome.stored;
         } catch (error) {
           this.logger.error(
             `Failed to save historical prices for ${security.symbol}: ${error.message}`,
@@ -1633,8 +1815,9 @@ export class SecurityPriceService {
   }
 
   /**
-   * Bulk upsert historical prices via raw SQL. Accepts the source tag so
-   * MSN-sourced data can be stored with source='msn_finance'.
+   * Bulk upsert historical prices via raw SQL, in the security's own currency.
+   * Reached through `storeSeries` only, which decides that currency and the
+   * source.
    */
   private async bulkUpsertPrices(
     security: Security,
@@ -1707,8 +1890,9 @@ export class SecurityPriceService {
       // and a security linked since the list was loaded gets no row at all.
       await withScopedDb(this.dataSource, (m) =>
         m.query(
-          `INSERT INTO security_prices (security_id, price_date, open_price, high_price, low_price, close_price, adjusted_close, volume, source)
-         SELECT v.* FROM (VALUES ${values}) AS v
+          `${pricedSecurityCte(params.length + 1)}
+         INSERT INTO security_prices (security_id, price_date, open_price, high_price, low_price, close_price, adjusted_close, volume, source)
+         SELECT v.* FROM (VALUES ${values}) AS v CROSS JOIN priced
           WHERE NOT EXISTS (${BOND_LINKED_SQL})
          ON CONFLICT (security_id, price_date) DO UPDATE SET
            close_price = EXCLUDED.close_price,
@@ -1720,7 +1904,7 @@ export class SecurityPriceService {
            source = EXCLUDED.source,
            quoted_at = NULL
          WHERE ${PROVIDER_MAY_REPLACE_SQL}`,
-          params,
+          [...params, ...pricedAs(security)],
         ),
       );
     }
@@ -1813,23 +1997,7 @@ export class SecurityPriceService {
         failed += group.length;
         continue;
       }
-      const source = sourceFor(bundle.provider);
-
       for (const security of group) {
-        // Settlement writes the official bars over the day's quotes, so it is
-        // a price write like any other and faces the same check -- per
-        // security, because the group shares a symbol rather than a currency.
-        if (
-          this.refuseForeignCurrency(
-            security,
-            bundle.currencyCode,
-            bundle.provider,
-            { warnUnverified: false },
-          )
-        ) {
-          failed++;
-          continue;
-        }
         // Per security rather than per group: the session lives on the row, and
         // a symbol nothing has quoted yet has none, which is a different answer
         // from a symbol whose exchange is known.
@@ -1839,9 +2007,21 @@ export class SecurityPriceService {
         if (settled.length === 0) continue;
 
         try {
-          await this.bulkUpsertPrices(security, settled, source);
+          // Settlement writes the official bars over the day's quotes, so it is
+          // a price write like any other and faces the same check -- per
+          // security, because the group shares a symbol, not a currency.
+          const outcome = await this.storeSeries(
+            security,
+            settled,
+            bundle.provider,
+            [bundle.currencyCode],
+          );
+          if (outcome.error !== undefined) {
+            failed++;
+            continue;
+          }
           securitiesSettled++;
-          barsSettled += settled.length;
+          barsSettled += outcome.stored;
         } catch (error) {
           this.logger.error(
             `Failed to settle daily bars for ${security.symbol}: ${
@@ -1950,6 +2130,87 @@ export class SecurityPriceService {
   }
 
   /**
+   * After the commit of an edit, or of its undo or redo, that changed how a
+   * coin's prices are converted: price its trade days from the trades again,
+   * load its holding period and whatever was deleted before it, then recompute the accounts holding it
+   * (INV-CACHE-001). In the background and best effort, like the backfill of a
+   * new security.
+   */
+  repriceAfterEdit(userId: string, repair: PriceRepair): void {
+    invalidatePortfolioSummary(userId);
+    trackPriceWrite(this.reloadPrices(userId, repair)).catch((error) =>
+      this.logger.warn(
+        `Repricing security ${repair.securityId} after an edit failed: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
+  }
+
+  private async reloadPrices(
+    userId: string,
+    { securityId, cleared }: PriceRepair,
+  ): Promise<void> {
+    const security = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Security).findOne({ where: { id: securityId, userId } }),
+    );
+    if (!security) return;
+    try {
+      // Whether or not a provider is asked: a price deleted from a trade day
+      // may have stood in the place of the trade's own.
+      if (cleared) {
+        await this.rederiveTradePrices(securityId, cleared.currencyChanged);
+      }
+      if (security.skipPriceUpdates) return;
+      const result = await this.backfillSecurityHoldingPeriod(
+        userId,
+        securityId,
+        undefined,
+        cleared?.from ?? undefined,
+      );
+      if (!result.success) throw new Error(result.error);
+    } finally {
+      await this.recalculateHolders(userId, securityId);
+    }
+  }
+
+  /**
+   * After prices were deleted. When the security's currency changed, only days
+   * whose every trade is at rate 1: a trade carrying its own rate was priced in the currency the
+   * security had then, and nothing on the row says which that was.
+   */
+  private async rederiveTradePrices(
+    securityId: string,
+    currencyChanged: boolean,
+  ): Promise<void> {
+    const days: Array<{ date: string }> = await withScopedDb(
+      this.dataSource,
+      (m) =>
+        m.query(
+          `SELECT TO_CHAR(transaction_date, 'YYYY-MM-DD') AS date
+             FROM investment_transactions
+            WHERE security_id = $1 AND action = ANY($2)
+              AND status != 'VOID'
+            GROUP BY transaction_date
+           HAVING NOT $3::BOOLEAN OR bool_and(COALESCE(exchange_rate, 1) = 1)
+            ORDER BY transaction_date`,
+          [securityId, MARKET_PRICED_TRADE_ACTIONS, currencyChanged],
+        ),
+    );
+    for (const { date } of days) {
+      await this.upsertTransactionPriceInner(securityId, date);
+    }
+  }
+
+  private async recalculateHolders(
+    userId: string,
+    securityId: string,
+  ): Promise<void> {
+    const accountIds = await withScopedDb(this.dataSource, (m) =>
+      this.markHoldingAccountsDirty(m, securityId, userId),
+    );
+    this.scheduleSnapshotRecalc(accountIds, userId);
+  }
+
+  /**
    * Backfill historical prices for a single security over a configurable
    * range ("1y", "5y", "10y", "max", etc.). Returns the number of price rows
    * upserted. Used by callers that need deeper history than the daily-1y
@@ -1961,7 +2222,7 @@ export class SecurityPriceService {
     opts: { force?: boolean } = {},
   ): Promise<number> {
     try {
-      return await this.fetchAndStoreRange(security, range, opts);
+      return (await this.fetchAndStoreRange(security, range, opts)).stored;
     } catch (error) {
       this.logger.error(
         `Failed to upsert backfilled prices for ${security.symbol}: ${error instanceof Error ? error.message : String(error)}`,
@@ -1990,10 +2251,10 @@ export class SecurityPriceService {
     security: Security,
     range: string,
     opts: { force?: boolean } = {},
-  ): Promise<number> {
+  ): Promise<SeriesStoreOutcome> {
     // A forced backfill ignores skipPriceUpdates, never the bond link.
-    if (!isPricedByQuoteProvider(security)) return 0;
-    if (security.skipPriceUpdates && !opts.force) return 0;
+    if (!isPricedByQuoteProvider(security)) return { stored: 0 };
+    if (security.skipPriceUpdates && !opts.force) return { stored: 0 };
 
     const [ctx] =
       (await this.loadUserContexts([security.userId])).values() || [];
@@ -2014,22 +2275,24 @@ export class SecurityPriceService {
     if (refusal) throw new Error(refusal);
     if (!bundle || bundle.prices.length === 0) {
       this.logger.warn(`No historical prices available for ${security.symbol}`);
-      return 0;
+      return { stored: 0 };
     }
 
     if (bundle.provider === "msn") {
       await this.persistMsnInstrumentIdIfResolved(security, "msn", userCtx);
     }
 
-    await this.bulkUpsertPrices(
+    const outcome = await this.storeSeries(
       security,
       bundle.prices,
-      sourceFor(bundle.provider),
+      bundle.provider,
+      [bundle.currencyCode],
     );
+    if (outcome.error !== undefined) throw new Error(outcome.error);
     this.logger.log(
-      `Backfilled ${bundle.prices.length} ${range} prices for ${security.symbol} via ${bundle.provider}`,
+      `Backfilled ${outcome.stored} ${range} prices for ${security.symbol} via ${bundle.provider}`,
     );
-    return bundle.prices.length;
+    return outcome;
   }
 
   /**
@@ -2219,27 +2482,29 @@ export class SecurityPriceService {
       else allAnswered = false;
       if (!series || series.prices.length === 0) continue;
 
-      // This path reaches `bulkUpsertPrices` without going through either
-      // fallback helper, so it is an acceptance point of its own and makes the
-      // same comparison. A refused provider gives this security's next one its
-      // turn; the fill stays best-effort and stores nothing it cannot vouch for.
-      if (
-        this.refuseForeignCurrency(security, series.currencyCode, provider.name)
-      ) {
-        // Bars about another listing are not "no bars": not an empty month.
+      // This path goes through neither fallback helper, so it is an acceptance
+      // point of its own and makes the same comparison. A refused provider
+      // gives this security's next one its turn; the fill stays best-effort and
+      // stores nothing it cannot vouch for.
+      const outcome = this.refuseForeignCurrency(
+        security,
+        series.currencyCode,
+        provider.name,
+      )
+        ? null
+        : await this.storeSeries(security, series.prices, provider.name, [
+            series.currencyCode,
+          ]);
+      if (outcome === null || outcome.error !== undefined) {
+        // Bars about another listing, or bars no rate could convert, are not
+        // "no bars": not an empty month.
         allAnswered = false;
         continue;
       }
-
-      await this.bulkUpsertPrices(
-        security,
-        series.prices,
-        sourceFor(provider.name),
-      );
       this.logger.log(
-        `Filled ${series.prices.length} prices for ${security.symbol} around ${date} via ${provider.name}`,
+        `Filled ${outcome.stored} prices for ${security.symbol} around ${date} via ${provider.name}`,
       );
-      return { stored: series.prices.length, answered: true };
+      return { stored: outcome.stored, answered: true };
     }
 
     return { stored: 0, answered: answered && allAnswered };
@@ -2258,6 +2523,8 @@ export class SecurityPriceService {
     userId: string,
     securityId: string,
     range?: BackfillRange,
+    /** Load at least from this day, when it is before the holding period. */
+    coverFrom?: string,
   ): Promise<HistoricalBackfillResult> {
     const security = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Security).findOne({
@@ -2298,10 +2565,17 @@ export class SecurityPriceService {
     // that needs a return series longer than the holding.
     if (range) {
       try {
-        const loaded = await this.fetchAndStoreRange(security, range, {
-          force: true,
-        });
-        return { symbol: security.symbol, success: true, pricesLoaded: loaded };
+        const { stored, warning } = await this.fetchAndStoreRange(
+          security,
+          range,
+          { force: true },
+        );
+        return {
+          symbol: security.symbol,
+          success: true,
+          pricesLoaded: stored,
+          ...(warning ? { warning } : {}),
+        };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         this.logger.error(
@@ -2324,7 +2598,11 @@ export class SecurityPriceService {
           [securityId],
         ),
     );
-    const earliestTx = earliestRows[0]?.earliest ?? null;
+    const firstTrade = earliestRows[0]?.earliest ?? null;
+    const earliestTx =
+      coverFrom && (!firstTrade || coverFrom < firstTrade)
+        ? coverFrom
+        : firstTrade;
 
     const oneYearAgo = new Date();
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
@@ -2397,9 +2675,14 @@ export class SecurityPriceService {
       };
     }
 
-    const source = sourceFor(winner.provider);
+    let outcome: SeriesStoreOutcome;
     try {
-      await this.bulkUpsertPrices(security, prices, source);
+      outcome = await this.storeSeries(
+        security,
+        prices,
+        winner.provider,
+        [daily, maxBundle].flatMap((part) => (part ? [part.currencyCode] : [])),
+      );
     } catch (error) {
       this.logger.error(
         `Failed to force-backfill prices for ${security.symbol}: ${error instanceof Error ? error.message : String(error)}`,
@@ -2411,15 +2694,19 @@ export class SecurityPriceService {
       };
     }
 
+    if (outcome.error !== undefined) {
+      return { symbol: security.symbol, success: false, error: outcome.error };
+    }
     this.logger.log(
-      `Force-backfilled ${prices.length} prices for ${security.symbol} via ${winner.provider} (from ${cutoffStr})`,
+      `Force-backfilled ${outcome.stored} prices for ${security.symbol} via ${winner.provider} (from ${cutoffStr})`,
     );
 
     return {
       symbol: security.symbol,
       success: true,
-      pricesLoaded: prices.length,
+      pricesLoaded: outcome.stored,
       provider: winner.provider,
+      ...(outcome.warning ? { warning: outcome.warning } : {}),
     };
   }
 

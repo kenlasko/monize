@@ -64,6 +64,8 @@ import {
   findBondLinkProblem,
   hasQuantitiesThatAreNotBonds,
 } from "./bond-link.util";
+import { priceConversionOf } from "./price-currency.util";
+import { clearPricesAfterEdit, PriceRepair } from "./price-edit-repair.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { SecurityLookupResult } from "./providers/quote-provider.interface";
@@ -1203,6 +1205,7 @@ export class SecuritiesService {
     // Accounts whose derived state must be refreshed after the commit because the
     // engine's price rows were deleted by an unlink (INV-CACHE-001).
     let clearedEngineAccounts: string[] = [];
+    let priceRepair: PriceRepair | null = null;
     // Decided inside the transaction, from the row as locked there.
     let linkChanged = false;
 
@@ -1223,6 +1226,8 @@ export class SecuritiesService {
       const locked: Array<{
         bond_program_id: string | null;
         bond_auto_fetch: boolean;
+        symbol: string;
+        quote_provider: string | null;
         security_type: string | null;
         currency_code: string;
         is_active: boolean;
@@ -1234,7 +1239,8 @@ export class SecuritiesService {
         grant_date: string | null;
         option_tax_kind: OptionTaxKind | null;
       }> = await m.query(
-        `SELECT bond_program_id, bond_auto_fetch, security_type, currency_code,
+        `SELECT bond_program_id, bond_auto_fetch, symbol, quote_provider,
+                security_type, currency_code,
                 is_active, underlying_security_id, option_right, strike_price,
                 TO_CHAR(expiration_date, 'YYYY-MM-DD') AS expiration_date,
                 contract_size,
@@ -1388,6 +1394,20 @@ export class SecuritiesService {
         await clearForeignSeries(m, userId, id, security.bondProgramId);
       }
 
+      // A coin whose prices are converted differently from now on loses the
+      // ones the edit makes wrong here, and is priced again after the commit.
+      priceRepair = await clearPricesAfterEdit(
+        m,
+        id,
+        {
+          symbol: current.symbol,
+          quoteProvider: current.quote_provider,
+          securityType: current.security_type,
+          currencyCode: current.currency_code,
+        },
+        security,
+      );
+
       // The relation is loaded onto `security`; strip it before save so
       // TypeORM does not try to cascade-write the join table itself.
       const { tags: _tags, ...scalars } = security;
@@ -1422,7 +1442,21 @@ export class SecuritiesService {
 
     // Updates were just turned back on: fetch history now, as create does,
     // rather than leave the security unpriced until the next scheduled run.
-    if (beforeData.skipPriceUpdates && !saved.skipPriceUpdates) {
+    // An edit that changed a coin's price conversion loads its whole holding
+    // period again: nothing stored so far was priced that way.
+    if (priceRepair) {
+      this.securityPriceService.repriceAfterEdit(userId, priceRepair);
+    } else if (
+      !saved.skipPriceUpdates &&
+      beforeData.skipPriceUpdates &&
+      priceConversionOf(saved)
+    ) {
+      // A coin set up while updates were off has had no converted price yet.
+      this.securityPriceService.repriceAfterEdit(userId, {
+        securityId: id,
+        cleared: null,
+      });
+    } else if (!saved.skipPriceUpdates && beforeData.skipPriceUpdates) {
       this.securityPriceService.backfillSecurity(saved).catch((err) => {
         this.logger.warn(
           `Background price backfill failed for ${saved.symbol}: ${err.message}`,

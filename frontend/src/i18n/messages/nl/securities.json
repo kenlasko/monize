@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "Koersen bijgewerkt: {updated} geslaagd, {failed} mislukt{symbols}\n{reasons}",
     "failed": "Koersen vernieuwen mislukt"
   },
+  "priceSourceConverted": "{provider} (omgerekend)",
   "page": {
     "title": "Waardepapieren",
     "subtitle": "Beheer je aandelen, ETF's, beleggingsfondsen en andere waardepapieren",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — niet in uw valuta's",
     "currencyPlaceholder": "Selecteer valuta...",
     "currencyNotReported": "De aanbieder heeft de valuta van deze coin niet doorgegeven. Kies de fiatvaluta waarin deze wordt genoteerd.",
+    "priceConversionNote": "Prijzen voor {symbol} zijn in {from} en worden omgerekend naar {to}.",
+    "priceConversionUpdatesOff": "Automatische koersupdates zijn uitgeschakeld voor dit waardepapier, dus er worden geen prijzen opgehaald totdat u ze weer inschakelt.",
     "quoteProviderLabel": "Koersprovider",
     "skipPriceUpdatesLabel": "Automatische koersupdates uitschakelen",
     "skipPriceUpdatesHelp": "Monize haalt geen koersen op voor dit effect. Gebruik dit voor een effect dat geen enkele aanbieder kan noteren; koersen die u zelf invoert tellen nog steeds mee. Een andere koersaanbieder of MSN-instrument-ID kiezen zet de updates weer aan.",

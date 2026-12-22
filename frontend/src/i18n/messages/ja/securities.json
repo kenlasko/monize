@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "株価の更新: {updated} 件成功、{failed} 件失敗{symbols}\n{reasons}",
     "failed": "株価の更新に失敗しました"
   },
+  "priceSourceConverted": "{provider}（換算）",
   "page": {
     "title": "有価証券",
     "subtitle": "株式、ETF、投資信託などの有価証券を管理する",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — 登録した通貨にありません",
     "currencyPlaceholder": "通貨を選択...",
     "currencyNotReported": "プロバイダーがこの暗号資産の通貨を報告しませんでした。この銘柄が建値されている法定通貨を選択してください。",
+    "priceConversionNote": "{symbol} の価格は {from} 建てで、{to} に換算されます。",
+    "priceConversionUpdatesOff": "この有価証券では価格の自動更新が無効になっているため、再び有効にするまで価格は取得されません。",
     "quoteProviderLabel": "株価プロバイダー",
     "skipPriceUpdatesLabel": "価格の自動更新を無効にする",
     "skipPriceUpdatesHelp": "Monize はこの銘柄の価格を取得しません。どのプロバイダーも価格を提供できない銘柄に使用してください。自分で入力した価格は引き続き反映されます。別の相場プロバイダーまたは MSN 銘柄 ID を選択すると、更新が再び有効になります。",

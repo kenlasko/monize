@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "Aktualizacja cen — udane: {updated}, nieudane: {failed}{symbols}\n{reasons}",
     "failed": "Nie udało się odświeżyć cen"
   },
+  "priceSourceConverted": "{provider} (przeliczone)",
   "page": {
     "title": "Papiery wartościowe",
     "subtitle": "Zarządzaj swoimi akcjami, ETF-ami, funduszami inwestycyjnymi i innymi papierami wartościowymi",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — brak w Twoich walutach",
     "currencyPlaceholder": "Wybierz walutę...",
     "currencyNotReported": "Dostawca nie podał waluty tej kryptowaluty. Wybierz walutę fiducjarną, w której jest notowana.",
+    "priceConversionNote": "Ceny {symbol} są podane w {from} i zostaną przeliczone na {to}.",
+    "priceConversionUpdatesOff": "Automatyczne aktualizacje cen są wyłączone dla tego papieru wartościowego, więc ceny nie będą pobierane, dopóki ich nie włączysz.",
     "quoteProviderLabel": "Dostawca notowań",
     "skipPriceUpdatesLabel": "Wyłącz automatyczne aktualizacje cen",
     "skipPriceUpdatesHelp": "Monize nie będzie pobierać cen dla tego papieru wartościowego. Użyj tej opcji dla papieru, którego żaden dostawca nie wycenia; ceny wprowadzone samodzielnie nadal się liczą. Wybranie innego dostawcy notowań lub identyfikatora instrumentu MSN ponownie włącza aktualizacje.",

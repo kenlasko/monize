@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "Quotazioni aggiornate: {updated} riuscite, {failed} fallite{symbols}\n{reasons}",
     "failed": "Aggiornamento quotazioni non riuscito"
   },
+  "priceSourceConverted": "{provider} (convertito)",
   "page": {
     "title": "Titoli",
     "subtitle": "Gestisci azioni, ETF, fondi comuni e altri titoli",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — non è tra le tue valute",
     "currencyPlaceholder": "Seleziona valuta...",
     "currencyNotReported": "Il fornitore non ha indicato la valuta di questa criptovaluta. Scegli la valuta fiat in cui è quotata.",
+    "priceConversionNote": "I prezzi di {symbol} sono in {from} e saranno convertiti in {to}.",
+    "priceConversionUpdatesOff": "Gli aggiornamenti automatici dei prezzi sono disattivati per questo titolo, quindi non verrà recuperato alcun prezzo finché non li riattivi.",
     "quoteProviderLabel": "Fornitore quotazioni",
     "skipPriceUpdatesLabel": "Disattiva gli aggiornamenti automatici dei prezzi",
     "skipPriceUpdatesHelp": "Monize non recupererà i prezzi per questo titolo. Usalo per un titolo che nessun fornitore può quotare; i prezzi inseriti da te continuano a contare. Scegliere un altro fornitore di quotazioni o un altro ID strumento MSN riattiva gli aggiornamenti.",

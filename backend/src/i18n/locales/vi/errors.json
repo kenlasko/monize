@@ -882,6 +882,8 @@
     "transferPairQuantity": "Cả hai vế phải chuyển cùng số lượng cổ phần",
     "transferPairOutsidePortfolio": "Cả hai vế phải thuộc tài khoản đầu tư của danh mục này",
     "providerCurrencyMismatch": "Từ chối cập nhật giá cho {{ symbol }}: {{ provider }} báo giá bằng {{ reported }}, nhưng chứng khoán này được ghi nhận bằng {{ configured }}. Hãy sửa đơn vị tiền tệ, mã hoặc sàn giao dịch của chứng khoán rồi làm mới lại.",
+    "pairCurrencyUnconfirmed": "Từ chối cập nhật giá cho {{ symbol }}: {{ provider }} không cho biết báo giá bằng loại tiền nào, nên không thể quy đổi giá sang {{ configured }}. Hãy thử lại sau hoặc chọn Yahoo Finance làm nhà cung cấp báo giá của chứng khoán.",
+    "conversionRateMissing": "Giá của {{ symbol }} được báo bằng {{ from }} và không có tỷ giá {{ from }}/{{ to }} từ {{ first }} đến {{ last }}, nên những ngày đó không có giá. Hãy cập nhật lại giá sau, hoặc tự nhập giá cho những ngày đó.",
     "securityIdRequired": "ID chứng khoán là bắt buộc cho giao tác {{ action }}",
     "exchangeRateUnavailable": "Không thể xác định tỷ giá hối đoái cho {{ from }} -> {{ to }} vào ngày giao dịch. Hãy cung cấp exchangeRate rõ ràng để bút toán vào tài khoản tiền mặt được chính xác.",
     "splitRatioRequired": "Tỷ lệ chia (số lượng) phải lớn hơn không",

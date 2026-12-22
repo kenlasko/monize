@@ -20,6 +20,12 @@ import { assertSecuritiesActiveIn } from "../securities/inactive-security.util";
 import { findBondLinkProblem } from "../securities/bond-link.util";
 import { ActionHistory } from "./entities/action-history.entity";
 import { assertUndoCurrencyKind } from "./undo-currency-kind";
+import {
+  clearPricesAfterEdit,
+  lockPricedSecurity,
+  type PriceRepair,
+} from "../securities/price-edit-repair.util";
+import type { SecurityPriceService } from "../securities/security-price.service";
 import { assertNoReferencesBeforeDelete } from "./undo-references";
 import {
   BUDGET_BUCKET_COLUMNS,
@@ -673,6 +679,11 @@ interface UndoAfterCommit {
    */
   readonly bondRecomputeSecurityIds?: readonly string[];
   /**
+   * A coin whose restored currency or symbol changes how its prices are
+   * converted: loaded again after the commit (INV-PRICE-002).
+   */
+  readonly priceRepair?: PriceRepair;
+  /**
    * Accounts whose balance or holdings the undo or redo moved: every handler
    * that recomputes a balance or rebuilds holdings reports the accounts it
    * touched (a transaction's, a transfer's two legs', an investment row's
@@ -1006,6 +1017,15 @@ export class ActionHistoryService {
     return this.moduleRef.get(loaded.HoldingsService, { strict: false });
   }
 
+  /** Resolved lazily and loaded at the call, for the reason `holdings` is. */
+  private securityPrices(): SecurityPriceService {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const loaded = require("../securities/security-price.service") as {
+      SecurityPriceService: typeof SecurityPriceService;
+    };
+    return this.moduleRef.get(loaded.SecurityPriceService, { strict: false });
+  }
+
   /**
    * Record an undo entry. Most callers do not await this -- see
    * `pendingHistoryWrites` above -- so the promise is registered before it is
@@ -1183,6 +1203,7 @@ export class ActionHistoryService {
     );
     this.recomputeMovedAccounts(userId, afterCommit);
     await this.publishBondEffects(userId, afterCommit);
+    this.publishPriceRepair(userId, afterCommit);
 
     return { action, description: `Undone: ${action.description}` };
   }
@@ -1219,6 +1240,7 @@ export class ActionHistoryService {
     invalidatePortfolioSummary(userId);
     this.recomputeMovedAccounts(userId, afterCommit);
     await this.publishBondEffects(userId, afterCommit);
+    this.publishPriceRepair(userId, afterCommit);
 
     return { action, description: `Redone: ${action.description}` };
   }
@@ -1274,10 +1296,11 @@ export class ActionHistoryService {
       case "security": {
         await assertUndoCurrencyKind(action, manager, "security");
         const bond = await this.guardSecurityLinkRestore(action, manager);
-        await this.undoSimpleEntity(action, manager, Security, "securities");
+        const priceRepair = await this.restoreSecurity(action, manager);
         return {
           ...NOTHING_AFTER_COMMIT,
           ...bond,
+          ...(priceRepair ? { priceRepair } : {}),
           movedAccountIds: NO_ACCOUNT_MOVED,
         };
       }
@@ -3268,6 +3291,42 @@ export class ActionHistoryService {
       bondClearedAccountIds: accountIds,
       bondRecomputeSecurityIds: link ? [action.entityId] : [],
     };
+  }
+
+  /**
+   * Write a security back from its snapshot. An edit's undo or redo repairs the
+   * coin's prices as the edit itself does (`clearPricesAfterEdit`).
+   */
+  private async restoreSecurity(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<PriceRepair | null> {
+    const { entityId, userId } = action;
+    const restore = () =>
+      this.undoSimpleEntity(action, manager, Security, "securities");
+    if (action.action !== "update" || !entityId) {
+      await restore();
+      return null;
+    }
+    const before = await lockPricedSecurity(manager, userId, entityId);
+    await restore();
+    const after = await lockPricedSecurity(manager, userId, entityId);
+    if (!before || !after) return null;
+    return clearPricesAfterEdit(manager, entityId, before, after);
+  }
+
+  /** After the commit of an undo or redo (INV-CACHE-001): never inside it. */
+  private publishPriceRepair(userId: string, effects: UndoAfterCommit): void {
+    if (!effects.priceRepair) return;
+    try {
+      this.securityPrices().repriceAfterEdit(userId, effects.priceRepair);
+    } catch (error) {
+      this.logger.warn(
+        `Repricing a security after an undo failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async assertRestorableLink(

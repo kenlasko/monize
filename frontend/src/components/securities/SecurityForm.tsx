@@ -38,6 +38,7 @@ import { exchangeRatesApi, CurrencyInfo } from '@/lib/exchange-rates';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { createLogger } from '@/lib/logger';
+import { priceConversionOf } from '@/lib/price-conversion';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
@@ -357,8 +358,15 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
     setValue,
   ]);
   const watchedSecurityType = useWatch({ control, name: 'securityType' });
+  const watchedSymbol = useWatch({ control, name: 'symbol' });
   const watchedExchange = useWatch({ control, name: 'exchange' });
   const watchedSkipPriceUpdates = useWatch({ control, name: 'skipPriceUpdates' });
+  const conversion = priceConversionOf({
+    symbol: watchedSymbol,
+    securityType: watchedSecurityType,
+    currencyCode: selectedCurrency,
+    quoteProvider: watchedQuoteProvider,
+  });
   const watchedPriceAlertPercent = useWatch({ control, name: 'priceAlertPercent' });
   const watchedPriceChartEnabled = useWatch({ control, name: 'priceChartEnabled' });
   const isBond = watchedSecurityType === 'BOND';
@@ -447,7 +455,18 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       setValue('name', result.name, setOpts);
       if (result.exchange) setValue('exchange', result.exchange, setOpts);
       if (result.securityType) setValue('securityType', result.securityType, setOpts);
-      if (result.currencyCode) {
+      // An existing coin's trades and prices are recorded in its own currency,
+      // so a pair in another one is a price to convert, not a new currency.
+      const keepsCurrency =
+        !!security &&
+        priceConversionOf({
+          symbol: result.symbol,
+          securityType: result.securityType,
+          currencyCode: getValues('currencyCode'),
+        })?.from === result.currencyCode;
+      if (result.currencyCode && keepsCurrency) {
+        setCurrencyNotReported(false);
+      } else if (result.currencyCode) {
         setValue('currencyCode', result.currencyCode, setOpts);
         setCurrencyNotReported(false);
       } else if (result.securityType === 'CRYPTO') {
@@ -500,7 +519,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       if (result.provider) details.push(`Provider: ${t(`form.providers.${result.provider}`)}`);
       toast.success(t('form.toasts.found', { details: details.join(', ') }));
     },
-    [setValue, lookupProvider, userDefaultProvider, t, setCurrencyNotReported],
+    [setValue, getValues, security, lookupProvider, userDefaultProvider, t, setCurrencyNotReported],
   );
 
   const handleLookup = useCallback(async () => {
@@ -816,6 +835,17 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       {currencyNotReported && !selectedCurrency && (
         <p className="-mt-2 text-sm text-gray-500 dark:text-gray-400">
           {t('form.currencyNotReported')}
+        </p>
+      )}
+
+      {conversion && (
+        <p className="-mt-2 text-sm text-gray-500 dark:text-gray-400">
+          {t('form.priceConversionNote', {
+            symbol: watchedSymbol.trim().toUpperCase(),
+            from: conversion.from,
+            to: conversion.to,
+          })}
+          {watchedSkipPriceUpdates && ` ${t('form.priceConversionUpdatesOff')}`}
         </p>
       )}
 
