@@ -17,6 +17,7 @@ import { MultiSelect } from '@/components/ui/MultiSelect';
 import { formatDatetimeLocal, parseDatetimeFromFormat } from '@/lib/utils';
 import { TransactionStatus } from '@/types/transaction';
 import { DeliveryProgress } from '@/components/deliveries/DeliveryProgress';
+import { SharedExpenseSection } from '@/components/shared-expenses/SharedExpenseSection';
 import { FormActions } from '@/components/ui/FormActions';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { NoteLinks } from '@/components/ui/LinkifiedText';
@@ -31,7 +32,7 @@ import {
 } from './useTransactionFormModel';
 
 function TransactionFormFields(props: TransactionFormFieldsProps) {
-  const { layout, inlineColumns, onMore, onDismiss, transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged } = props;
+  const { layout, inlineColumns, onMore, onDismiss, transaction, duplicateFrom, onCancel, onOpenWarranty, onWarrantyLinked, onDeliveriesChanged, onOpenSharedExpense } = props;
   const model = useTransactionFormModel(props);
   const {
     t,
@@ -279,6 +280,7 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
         onOpenWarranty={onOpenWarranty}
         onWarrantyLinked={onWarrantyLinked}
         onDeliveriesChanged={onDeliveriesChanged}
+        onOpenSharedExpense={onOpenSharedExpense}
       />
     );
   }
@@ -367,6 +369,10 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
           of the slip with a negative margin, which would lay them over anything
           drawn first. */}
       {transaction && !selectedIsJoint && !actingAsDelegate && <DeliveryProgress key={transaction.id} transactionId={transaction.id} onChanged={onDeliveriesChanged} />}
+
+      {/* The shared expense this saved transaction is linked to, private to the
+          reader. */}
+      {transaction && !selectedIsJoint && !actingAsDelegate && <SharedExpenseSection key={`shared-${transaction.id}`} transaction={transaction} onChanged={onDeliveriesChanged} onNavigate={onOpenSharedExpense} />}
 
       {mode === 'normal' && (
         <NormalTransactionFields

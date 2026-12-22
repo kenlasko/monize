@@ -13,6 +13,7 @@ import { buttonClassName } from '@/components/ui/Button';
 import { NoteLinks } from '@/components/ui/LinkifiedText';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { DeliveryProgress } from '@/components/deliveries/DeliveryProgress';
+import { SharedExpenseSection } from '@/components/shared-expenses/SharedExpenseSection';
 import { payeePickerOptions } from '@/components/payees/withPayeeIcons';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
@@ -77,6 +78,7 @@ interface TransactionFormMoneyProps {
   onOpenWarranty?: (warrantyId: string) => void;
   onWarrantyLinked?: () => void;
   onDeliveriesChanged?: () => void;
+  onOpenSharedExpense?: (href: string) => void;
 }
 
 /**
@@ -101,6 +103,7 @@ export function TransactionFormMoney({
   onOpenWarranty,
   onWarrantyLinked,
   onDeliveriesChanged,
+  onOpenSharedExpense,
 }: TransactionFormMoneyProps) {
   const {
     t,
@@ -329,6 +332,15 @@ export function TransactionFormMoney({
             key={transaction.id}
             transactionId={transaction.id}
             onChanged={onDeliveriesChanged}
+          />
+        )}
+
+        {transaction && !selectedIsJoint && !actingAsDelegate && (
+          <SharedExpenseSection
+            key={`shared-${transaction.id}`}
+            transaction={transaction}
+            onChanged={onDeliveriesChanged}
+            onNavigate={onOpenSharedExpense}
           />
         )}
 

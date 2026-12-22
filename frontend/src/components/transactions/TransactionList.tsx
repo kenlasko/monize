@@ -80,6 +80,7 @@ import { useHeadColumnWidths } from './variants/useHeadColumnWidths';
 import { CompactDatesToggle, RegisterHeader } from './register-header';
 import { DayClosingBalance } from './variants/DayClosingBalance';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
+import { canLinkSharedExpense } from '@/lib/shared-link';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { FolioDayRow } from './variants/FolioDayRow';
@@ -115,6 +116,11 @@ interface TransactionListProps {
   onScheduledRowClick?: (row: ScheduledRegisterRow) => void;
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
+  /**
+   * "Split With People": offered on the rows a shared expense can be linked
+   * to (`canLinkSharedExpense`). Leave it off and no row offers it.
+   */
+  onShareExpense?: (transaction: Transaction) => void;
   onScheduleRecurring?: (transaction: Transaction) => void;
   /**
    * Confirm a provisional (estimated) amount as it stands. The caller owns
@@ -268,6 +274,7 @@ export function TransactionList({
   onScheduledRowClick,
   onEdit,
   onDuplicate,
+  onShareExpense,
   onScheduleRecurring,
   onConfirmAmount,
   onDeleted,
@@ -508,6 +515,16 @@ export function TransactionList({
       !jointPermissionsByAccount?.has(tx.accountId) &&
       (signedInUserId === null || !tx.userId || tx.userId === signedInUserId),
     [actingAsDelegate, jointPermissionsByAccount, signedInUserId],
+  );
+  // "Split With People" follows the link rules, not the older bank sharing
+  // ones: a reconciled row may be linked. A projected occurrence is no row yet.
+  const actingAsUserId = useAuthStore((s) => s.actingAsUserId);
+  const canShareRow = useCallback(
+    (tx: Transaction) =>
+      !scheduledById.has(tx.id) &&
+      !jointPermissionsByAccount?.has(tx.accountId) &&
+      canLinkSharedExpense(tx, signedInUserId, actingAsUserId),
+    [scheduledById, jointPermissionsByAccount, signedInUserId, actingAsUserId],
   );
   const canDeleteRow = useCallback(
     (tx: Transaction) =>
@@ -1092,6 +1109,8 @@ export function TransactionList({
           onEdit={onEdit}
           onDuplicate={onDuplicate}
           onScheduleRecurring={onScheduleRecurring}
+          onShareExpense={onShareExpense}
+          canShareExpense={canShareRow}
           onDeleteClick={handleDeleteClick}
           onConfirmAmount={onConfirmAmount}
           canEdit={canEditRow}
@@ -1496,6 +1515,7 @@ export function TransactionList({
                       onEdit={rowOnEdit}
                       onDuplicate={onDuplicate}
                       onScheduleRecurring={onScheduleRecurring}
+                      onShareExpense={canShareRow(transaction) ? onShareExpense : undefined}
                       onConfirmAmount={canConfirmAmountRow(transaction) ? onConfirmAmount : undefined}
                       onDeleteClick={handleDeleteClick}
                       hideDelete={rowHideDelete}
@@ -1541,6 +1561,7 @@ export function TransactionList({
                       onEdit={rowOnEdit}
                       onDuplicate={onDuplicate}
                       onScheduleRecurring={onScheduleRecurring}
+                      onShareExpense={canShareRow(transaction) ? onShareExpense : undefined}
                       onConfirmAmount={canConfirmAmountRow(transaction) ? onConfirmAmount : undefined}
                       onDeleteClick={handleDeleteClick}
                       hideDelete={rowHideDelete}
@@ -1598,6 +1619,11 @@ export function TransactionList({
         onEdit={onEdit}
         onDuplicate={onDuplicate}
         onScheduleRecurring={onScheduleRecurring}
+        onShareExpense={
+          actionSheet.transaction && canShareRow(actionSheet.transaction)
+            ? onShareExpense
+            : undefined
+        }
         onConfirmAmount={
           actionSheet.transaction && canConfirmAmountRow(actionSheet.transaction)
             ? onConfirmAmount

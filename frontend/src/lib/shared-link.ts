@@ -53,3 +53,13 @@ export function canLinkSharedExpense(
     Number(transaction.amount) !== 0
   );
 }
+
+/** The shared entry a link points at: the group page, with the entry open. */
+export function sharedEntryHref(groupId: string, entryId: string): string {
+  return `/shared-expenses/${groupId}?entry=${entryId}`;
+}
+
+/** Where a transaction is split with people: create an entry, or link to one. */
+export function shareTransactionHref(transactionId: string): string {
+  return `/shared-expenses/from-transaction/${transactionId}`;
+}

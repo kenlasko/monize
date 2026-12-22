@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/Badge";
+import { STOP_ROW_PRESS } from "@/components/transactions/RegisterRowActions";
+import { isOwnTransaction, sharedEntryHref } from "@/lib/shared-link";
+import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store/authStore";
+import type { Transaction } from "@/types/transaction";
+
+/**
+ * The mark a register row carries while its transaction is linked to a shared
+ * expense, beside the delivery pill. It opens the entry; a link whose entry can
+ * no longer be opened says so rather than reading as not linked. The link is
+ * private to the reader (SE-015), so a delegate and another owner's row draw
+ * nothing. The caller renders it only when `transaction.sharedLink` is there.
+ */
+export function SharedLinkBadge({
+  transaction,
+  className,
+}: {
+  transaction: Pick<Transaction, "userId" | "sharedLink">;
+  className?: string;
+}) {
+  const t = useTranslations("sharedExpenses");
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const actingAsUserId = useAuthStore((s) => s.actingAsUserId);
+  const link = transaction.sharedLink;
+  if (!link || !isOwnTransaction(transaction, userId, actingAsUserId))
+    return null;
+
+  if (link.title === null) {
+    return (
+      <Badge
+        variant="gray"
+        data-testid="shared-link-badge"
+        aria-label={t("linkBadgeUnavailableLabel")}
+        title={t("linkBadgeUnavailableLabel")}
+        className={cn("shrink-0", className)}
+      >
+        {t("linkBadgeUnavailable")}
+      </Badge>
+    );
+  }
+
+  const label = t("linkBadgeNamed", { title: link.title });
+  return (
+    <Badge
+      as={Link}
+      href={sharedEntryHref(link.groupId, link.entryId)}
+      variant="purple"
+      data-testid="shared-link-badge"
+      aria-label={label}
+      title={label}
+      className={cn(
+        "shrink-0 not-italic hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none",
+        className,
+      )}
+      onClick={(event: React.MouseEvent) => event.stopPropagation()}
+      {...STOP_ROW_PRESS}
+    >
+      {t("linkBadge")}
+    </Badge>
+  );
+}

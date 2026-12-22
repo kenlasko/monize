@@ -3,7 +3,7 @@ import {
   transactionEntryChoices,
   transactionEntryPrefill,
 } from "./shared-entry-transaction";
-import { canLinkSharedExpense, isOwnTransaction } from "./shared-link-eligibility";
+import { canLinkSharedExpense, isOwnTransaction } from "./shared-link";
 import { TransactionStatus, type Transaction } from "@/types/transaction";
 
 const row = (patch: Partial<Transaction> = {}): Transaction =>
