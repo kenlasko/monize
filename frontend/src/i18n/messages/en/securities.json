@@ -6,6 +6,7 @@
     "partialFailureWithReasons": "Prices updated: {updated} succeeded, {failed} failed{symbols}\n{reasons}",
     "failed": "Failed to refresh prices"
   },
+  "priceSourceConverted": "{provider} (converted)",
   "page": {
     "title": "Securities",
     "subtitle": "Manage your stocks, ETFs, mutual funds, and other securities",
@@ -118,6 +119,8 @@
     "currencyNotConfigured": "{code} — not in your currencies",
     "currencyPlaceholder": "Select currency...",
     "currencyNotReported": "The provider did not report this coin's currency. Choose the fiat currency it is quoted in.",
+    "priceConversionNote": "Prices for {symbol} are in {from} and will be converted to {to}.",
+    "priceConversionUpdatesOff": "Automatic price updates are disabled for this security, so no prices will be fetched until you turn them back on.",
     "quoteProviderLabel": "Quote Provider",
     "skipPriceUpdatesLabel": "Disable automatic price updates",
     "skipPriceUpdatesHelp": "Monize will not fetch prices for this security. Use this for a security no provider can price; prices you enter yourself still count. Choosing a different quote provider or MSN Instrument ID turns updates back on.",

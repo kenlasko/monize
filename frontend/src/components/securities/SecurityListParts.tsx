@@ -136,6 +136,19 @@ export const SORT_FIELDS: readonly SecuritySortField[] = (
   Object.keys(SORT_FIELD_ORDER) as SecuritySortField[]
 ).sort((a, b) => SORT_FIELD_ORDER[a] - SORT_FIELD_ORDER[b]);
 
+type PriceSourceTranslator = {
+  (key: 'form.providers.bond_engine'): string;
+  (key: 'priceSourceConverted', values: { provider: string }): string;
+};
+
+/**
+ * The provider behind a price the server converted from another currency: it
+ * stores those as the provider's own source with an `_fx` suffix.
+ */
+function convertedSourceProvider(source: string | null | undefined): string | null {
+  return source?.endsWith('_fx') ? source.slice(0, -'_fx'.length) : null;
+}
+
 /**
  * Format a security_prices.source value into a short human label. The bond
  * engine's accrual rows have a translated name, so the 'securities' translator
@@ -144,9 +157,11 @@ export const SORT_FIELDS: readonly SecuritySortField[] = (
  */
 export function formatPriceSource(
   source: string | null | undefined,
-  t: (key: 'form.providers.bond_engine') => string,
+  t: PriceSourceTranslator,
 ): string {
   if (!source) return '';
+  const provider = convertedSourceProvider(source);
+  if (provider) return t('priceSourceConverted', { provider: formatPriceSource(provider, t) });
   switch (source) {
     case 'bond_engine': return t('form.providers.bond_engine');
     case 'yahoo_finance': return 'Yahoo';
@@ -173,6 +188,8 @@ export function isTransactionPriceSource(source: string | null | undefined): boo
 }
 
 export function priceSourceBadgeClass(source: string | null | undefined): string {
+  const provider = convertedSourceProvider(source);
+  if (provider) return priceSourceBadgeClass(provider);
   switch (source) {
     case 'yahoo_finance':
       return 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300';

@@ -26,6 +26,13 @@ describe('a price derived from a trade', () => {
     expect(priceSourceBadgeClass(source)).toContain('amber');
   });
 
+  it('names a converted price after its provider, in the provider colour', () => {
+    const translate = (key: string, values?: { provider: string }) =>
+      key === 'priceSourceConverted' ? `${values?.provider} (converted)` : key;
+    expect(formatPriceSource('yahoo_finance_fx', translate)).toBe('Yahoo (converted)');
+    expect(priceSourceBadgeClass('yahoo_finance_fx')).toBe(priceSourceBadgeClass('yahoo_finance'));
+  });
+
   it('leaves a provider or an unknown source as it was', () => {
     expect(isTransactionPriceSource('yahoo_finance')).toBe(false);
     expect(isTransactionPriceSource(null)).toBe(false);
