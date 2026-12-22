@@ -5451,7 +5451,9 @@ Required tests      Present: "final payment and lifetime interest" in
                     debt of exactly 0.01 posts 0.01 and retires the loan
                     (audit A26-L23; scheduled-loan-one-cent.integration.spec.ts,
                     price-installment.spec.ts, plan-loan-settlement.spec.ts,
-                    loan-schedule.test.ts 1,000 / 999.99 -> two rows).
+                    loan-schedule.test.ts 1,000 / 999.99 -> two rows). Generated LINEAR
+                    SHORTEN_TERM schedules and bullets in
+                    loan-math.property.spec.ts.
 Status              enforced
 ```
 
@@ -5781,7 +5783,8 @@ Required tests      Present: mortgage-type.util.spec.ts, the CHECK and parity
                     held to the client's wording
                     (mortgage-type-detection.contract.test.ts). Each truth-table
                     row of docs/specs/mortgage-types.md names the spec that
-                    asserts it.
+                    asserts it. methodPrincipal's bounds over generated
+                    terms: loan-math.property.spec.ts.
 Status              enforced
 ```
 
