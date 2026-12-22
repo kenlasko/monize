@@ -31,6 +31,7 @@ describe("clearPricesAfterEdit", () => {
       await expect(clear(before, after)).resolves.toEqual({
         securityId: "sec-1",
         clearedAccountIds: [],
+        cleared: { from: null },
       });
       const [sql, [id, deleted]] = query.mock.calls[0];
       expect(sql).toContain("DELETE FROM security_prices");
@@ -47,7 +48,11 @@ describe("clearPricesAfterEdit", () => {
   it("keeps prices that stay in the security's currency, and asks for new ones", async () => {
     await expect(
       clear(coin("BTC-EUR", "ZAR"), coin("BTC-USD", "ZAR")),
-    ).resolves.toEqual({ securityId: "sec-1", clearedAccountIds: [] });
+    ).resolves.toEqual({
+      securityId: "sec-1",
+      clearedAccountIds: [],
+      cleared: null,
+    });
     expect(query).not.toHaveBeenCalled();
   });
 

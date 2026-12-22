@@ -64,6 +64,7 @@ import {
   findBondLinkProblem,
   hasQuantitiesThatAreNotBonds,
 } from "./bond-link.util";
+import { priceConversionOf } from "./price-currency.util";
 import { clearPricesAfterEdit, PriceRepair } from "./price-edit-repair.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
@@ -1225,6 +1226,8 @@ export class SecuritiesService {
       const locked: Array<{
         bond_program_id: string | null;
         bond_auto_fetch: boolean;
+        symbol: string;
+        quote_provider: string | null;
         security_type: string | null;
         currency_code: string;
         is_active: boolean;
@@ -1236,7 +1239,8 @@ export class SecuritiesService {
         grant_date: string | null;
         option_tax_kind: OptionTaxKind | null;
       }> = await m.query(
-        `SELECT bond_program_id, bond_auto_fetch, security_type, currency_code,
+        `SELECT bond_program_id, bond_auto_fetch, symbol, quote_provider,
+                security_type, currency_code,
                 is_active, underlying_security_id, option_right, strike_price,
                 TO_CHAR(expiration_date, 'YYYY-MM-DD') AS expiration_date,
                 contract_size,
@@ -1397,8 +1401,8 @@ export class SecuritiesService {
         userId,
         id,
         {
-          symbol: beforeData.symbol,
-          quoteProvider: beforeData.quoteProvider,
+          symbol: current.symbol,
+          quoteProvider: current.quote_provider,
           securityType: current.security_type,
           currencyCode: current.currency_code,
         },
@@ -1443,6 +1447,17 @@ export class SecuritiesService {
     // period again: nothing stored so far was priced that way.
     if (priceRepair) {
       this.securityPriceService.repriceAfterEdit(userId, priceRepair);
+    } else if (
+      !saved.skipPriceUpdates &&
+      beforeData.skipPriceUpdates &&
+      priceConversionOf(saved)
+    ) {
+      // A coin set up while updates were off has had no converted price yet.
+      this.securityPriceService.repriceAfterEdit(userId, {
+        securityId: id,
+        clearedAccountIds: [],
+        cleared: null,
+      });
     } else if (!saved.skipPriceUpdates && beforeData.skipPriceUpdates) {
       this.securityPriceService.backfillSecurity(saved).catch((err) => {
         this.logger.warn(

@@ -138,6 +138,15 @@ describe("PriceConversionService", () => {
     );
   });
 
+  it.each([
+    ["asks for a gap longer than a market closure", "2026-12-08", 1],
+    ["asks for nothing over a long weekend", "2026-12-14", 0],
+  ])("%s", async (_name, newest, asked) => {
+    exchangeRates.getRateIndex.mockResolvedValue(rates([newest, 18]));
+    await service.convertSeries(PAIR, [bar("2026-12-18", 100)]);
+    expect(exchangeRates.ensureRatesForSpan).toHaveBeenCalledTimes(asked);
+  });
+
   it("drops only the days without a rate, and names them", async () => {
     exchangeRates.getRateIndex.mockResolvedValue(rates(["2026-12-18", 18]));
     const { prices, missingDates } = await service.convertSeries(PAIR, [

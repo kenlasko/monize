@@ -213,6 +213,8 @@ describe("SecuritiesService", () => {
               bond_program_id: security.bondProgramId ?? null,
               security_type: security.securityType ?? null,
               currency_code: security.currencyCode,
+              symbol: security.symbol,
+              quote_provider: security.quoteProvider ?? null,
               is_active: security.isActive,
             },
           ]
@@ -943,6 +945,8 @@ describe("SecuritiesService", () => {
           bond_auto_fetch: security.bondAutoFetch ?? false,
           security_type: security.securityType ?? null,
           currency_code: security.currencyCode,
+          symbol: security.symbol,
+          quote_provider: security.quoteProvider ?? null,
         };
         lockedRowOf = async () => [snapshot];
       };
@@ -1768,11 +1772,42 @@ describe("SecuritiesService", () => {
           .mockResolvedValueOnce(null)
           .mockResolvedValueOnce({ ...coin, symbol: "BTC-USD" });
 
+        lockedRowOf = async () => [
+          {
+            symbol: "BTC",
+            quote_provider: null,
+            security_type: "CRYPTO",
+            currency_code: "ZAR",
+          },
+        ];
+
         await service.update("user-1", "sec-1", { symbol: "BTC-USD" });
 
         expect(mockSecurityPriceService.repriceAfterEdit).toHaveBeenCalledWith(
           "user-1",
-          { securityId: "sec-1", clearedAccountIds: [] },
+          { securityId: "sec-1", clearedAccountIds: [], cleared: null },
+        );
+        expect(
+          mockSecurityPriceService.backfillSecurity,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("loads a converted coin's whole holding period when updates are turned back on", async () => {
+        const coin = {
+          ...mockSecurity,
+          symbol: "BTC-USD",
+          securityType: "CRYPTO",
+          currencyCode: "ZAR",
+        };
+        securitiesRepository.findOne
+          .mockResolvedValueOnce({ ...coin, skipPriceUpdates: true })
+          .mockResolvedValueOnce({ ...coin, skipPriceUpdates: false });
+
+        await service.update("user-1", "sec-1", { skipPriceUpdates: false });
+
+        expect(mockSecurityPriceService.repriceAfterEdit).toHaveBeenCalledWith(
+          "user-1",
+          { securityId: "sec-1", clearedAccountIds: [], cleared: null },
         );
         expect(
           mockSecurityPriceService.backfillSecurity,

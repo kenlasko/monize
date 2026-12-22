@@ -96,7 +96,8 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
    backfill first fills the pair's history over the span of the bars, through
    `ExchangeRateService.ensureRatesForSpan`, creating the pair currency's inactive
    reference row if the server has none. It does so when any bar's date has no
-   observation within `BOUNDARY_LAG_DAYS` (14). Days still short after that fall
+   observation within four days, a long weekend's closure: an older rate is a
+   gap in what was stored (a server that was off), not in what the market struck. Days still short after that fall
    under the ordinary 45-day bound and decision 6.
 
 8. **The pair's currency counts as in use.** `currenciesInUse` reads accounts,
@@ -132,11 +133,14 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
 13. **An edit that changes the conversion replaces the prices.** When an edit
     turns a security into a converted pair, stops it being one, or changes the
     pair's coin or currency, the prices of its whole holding period (at least one
-    year) are loaded after the commit. If the security's currency changed, the
+    year) are loaded after the commit, back to the oldest price
+    deleted when that is earlier. If the security's currency changed, the
     provider's prices in the old currency are deleted in the edit's own
     transaction, since they would read wrong by the exchange rate. Prices the user
     typed or imported stay, since nothing can fetch them again, and prices taken
-    from trades are derived again. Undo and redo do the same. Loading
+    from trades are derived again, except for a trade that carries its own rate,
+    which was priced in the currency the security had then. A converted coin whose
+    price updates are turned back on loads its holding period too. Undo and redo do the same. Loading
     respects "disable price updates", which imports often set. The form tells the
     reader when that switch is on, and does not turn it off for them.
 

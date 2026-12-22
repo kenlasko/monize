@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { TRANSACTION_SOURCES } from "./latest-price.util";
 import { markHoldingAccountsDirty } from "./holding-accounts-dirty.util";
 import {
   conversionChanged,
@@ -12,6 +13,11 @@ export interface PriceRepair {
   readonly securityId: string;
   /** Accounts holding the security, when its old prices were deleted. */
   readonly clearedAccountIds: readonly string[];
+  /**
+   * Set when the security's currency changed and its old prices were deleted;
+   * `from` is the oldest day a provider's price was deleted from, if any.
+   */
+  readonly cleared: { readonly from: string | null } | null;
 }
 
 /** What the conversion depends on, read under the lock an edit writes under. */
@@ -36,8 +42,9 @@ export async function lockPricedSecurity(
  * the security's row lock. When the edit changes how a coin's prices are
  * converted, the provider's prices stored in the currency it had before are
  * deleted: read in the new one they would be wrong by the exchange rate
- * (INV-PRICE-002). Only those: a typed or an imported price cannot be fetched
- * again, so it stays, and trade prices are derived again after the commit.
+ * (INV-PRICE-002). So are the prices derived from trades, which are derived
+ * again after the commit. A typed or an imported price stays: nothing can
+ * supply it again.
  *
  * @returns what to load after the commit
  *   (`SecurityPriceService.repriceAfterEdit`), or null when nothing changed.
@@ -51,16 +58,21 @@ export async function clearPricesAfterEdit(
 ): Promise<PriceRepair | null> {
   if (!conversionChanged(before, after)) return null;
   if (!leavesPricesInOldCurrency(before, after)) {
-    return { securityId, clearedAccountIds: [] };
+    return { securityId, clearedAccountIds: [], cleared: null };
   }
-  await m.query(
-    `DELETE FROM security_prices
-      WHERE security_id = $1
-        AND source = ANY($2::VARCHAR[])`,
-    [securityId, FETCHED_PRICE_SOURCES],
+  const [oldest]: Array<{ from: string | null }> = await m.query(
+    `WITH gone AS (
+       DELETE FROM security_prices
+        WHERE security_id = $1
+          AND (source = ANY($2::VARCHAR[]) OR source = ANY($3::VARCHAR[]))
+        RETURNING price_date, source)
+     SELECT TO_CHAR(MIN(price_date), 'YYYY-MM-DD') AS "from"
+       FROM gone WHERE source = ANY($2::VARCHAR[])`,
+    [securityId, FETCHED_PRICE_SOURCES, TRANSACTION_SOURCES],
   );
   return {
     securityId,
     clearedAccountIds: await markHoldingAccountsDirty(m, securityId, userId),
+    cleared: { from: oldest?.from ?? null },
   };
 }

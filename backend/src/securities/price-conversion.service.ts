@@ -44,6 +44,13 @@ function storedPrice(conversion: FxConversion): number {
  * Volume is dropped: a provider states a coin's volume as an amount in the
  * pair's currency, which is not a number of coins in any currency.
  */
+/**
+ * How old a day's newest stored rate may be before the pair's rates are asked
+ * for: a long weekend's closure. An older one is a gap in what was stored, not
+ * in what the market struck.
+ */
+const MARKET_CLOSURE_DAYS = 4;
+
 @Injectable()
 export class PriceConversionService {
   private readonly logger = new Logger(PriceConversionService.name);
@@ -120,7 +127,7 @@ export class PriceConversionService {
     let index = await load();
     const thin = dates.filter((date) => {
       const { ageDays } = resolveIndexedRate(index, from, to, date);
-      return ageDays === null || ageDays > BOUNDARY_LAG_DAYS;
+      return ageDays === null || ageDays > MARKET_CLOSURE_DAYS;
     });
     if (thin.length > 0 && (await this.fillRates(conversion, thin))) {
       index = await load();

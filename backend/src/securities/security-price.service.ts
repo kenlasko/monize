@@ -2132,37 +2132,37 @@ export class SecurityPriceService {
   /**
    * After the commit of an edit, or of its undo or redo, that changed how a
    * coin's prices are converted: price its trade days from the trades again,
-   * load its holding period, then recompute the accounts holding it
+   * load its holding period and whatever was deleted before it, then recompute the accounts holding it
    * (INV-CACHE-001). In the background and best effort, like the backfill of a
    * new security.
    */
   repriceAfterEdit(userId: string, repair: PriceRepair): void {
     this.scheduleSnapshotRecalc([...repair.clearedAccountIds], userId);
-    trackPriceWrite(this.reloadPrices(userId, repair.securityId)).catch(
-      (error) =>
-        this.logger.warn(
-          `Repricing security ${repair.securityId} after an edit failed: ${error instanceof Error ? error.message : String(error)}`,
-        ),
+    trackPriceWrite(this.reloadPrices(userId, repair)).catch((error) =>
+      this.logger.warn(
+        `Repricing security ${repair.securityId} after an edit failed: ${error instanceof Error ? error.message : String(error)}`,
+      ),
     );
   }
 
   private async reloadPrices(
     userId: string,
-    securityId: string,
+    { securityId, cleared }: PriceRepair,
   ): Promise<void> {
     const security = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Security).findOne({ where: { id: securityId, userId } }),
     );
     if (!security) return;
     try {
-      // Before the provider is asked, and whether or not it is: a provider row
-      // deleted from a trade day was in the place of the trade's own price, and
-      // a trade price in the old currency is not one in the new.
-      await this.rederiveTradePrices(securityId);
+      // Whether or not a provider is asked: a price deleted from a trade day
+      // may have stood in the place of the trade's own.
+      if (cleared) await this.rederiveTradePrices(securityId);
       if (security.skipPriceUpdates) return;
       const result = await this.backfillSecurityHoldingPeriod(
         userId,
         securityId,
+        undefined,
+        cleared?.from ?? undefined,
       );
       if (!result.success) throw new Error(result.error);
     } finally {
@@ -2170,20 +2170,24 @@ export class SecurityPriceService {
     }
   }
 
+  /**
+   * After the security's currency changed. Only days whose every trade is at
+   * rate 1: a trade carrying its own rate was priced in the currency the
+   * security had then, and nothing on the row says which that was.
+   */
   private async rederiveTradePrices(securityId: string): Promise<void> {
     const days: Array<{ date: string }> = await withScopedDb(
       this.dataSource,
       (m) =>
         m.query(
-          `SELECT TO_CHAR(day, 'YYYY-MM-DD') AS date FROM (
-             SELECT transaction_date AS day FROM investment_transactions
-              WHERE security_id = $1 AND action = ANY($2)
-                AND status != 'VOID'
-             UNION
-             SELECT price_date FROM security_prices
-              WHERE security_id = $1 AND source = ANY($3)) days
-            ORDER BY day`,
-          [securityId, MARKET_PRICED_TRADE_ACTIONS, TRANSACTION_SOURCES],
+          `SELECT TO_CHAR(transaction_date, 'YYYY-MM-DD') AS date
+             FROM investment_transactions
+            WHERE security_id = $1 AND action = ANY($2)
+              AND status != 'VOID'
+            GROUP BY transaction_date
+           HAVING bool_and(COALESCE(exchange_rate, 1) = 1)
+            ORDER BY transaction_date`,
+          [securityId, MARKET_PRICED_TRADE_ACTIONS],
         ),
     );
     for (const { date } of days) {
@@ -2514,6 +2518,8 @@ export class SecurityPriceService {
     userId: string,
     securityId: string,
     range?: BackfillRange,
+    /** Load at least from this day, when it is before the holding period. */
+    coverFrom?: string,
   ): Promise<HistoricalBackfillResult> {
     const security = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Security).findOne({
@@ -2587,7 +2593,11 @@ export class SecurityPriceService {
           [securityId],
         ),
     );
-    const earliestTx = earliestRows[0]?.earliest ?? null;
+    const firstTrade = earliestRows[0]?.earliest ?? null;
+    const earliestTx =
+      coverFrom && (!firstTrade || coverFrom < firstTrade)
+        ? coverFrom
+        : firstTrade;
 
     const oneYearAgo = new Date();
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);

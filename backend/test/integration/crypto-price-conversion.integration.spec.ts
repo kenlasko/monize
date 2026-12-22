@@ -43,6 +43,7 @@ describe("a coin's prices are converted from its pair's currency (integration)",
   let security: Security;
   let accountId: string;
   let dailySeries: jest.SpyInstance;
+  let bars: jest.SpyInstance;
 
   const today = formatDateYMD(new Date());
   const day = (ago: number) => addDaysYMD(today, -ago);
@@ -61,7 +62,7 @@ describe("a coin's prices are converted from its pair's currency (integration)",
     dataSource = module.get(DataSource);
     prices = module.get(SecurityPriceService);
     const yahoo = module.get(YahooFinanceService, { strict: false });
-    jest.spyOn(yahoo, "fetchHistoricalSeries").mockResolvedValue({
+    bars = jest.spyOn(yahoo, "fetchHistoricalSeries").mockResolvedValue({
       prices: [bar(day(3), 100), bar(day(2), 200)],
       currencyCode: "EUR",
     } as never);
@@ -228,8 +229,11 @@ describe("a coin's prices are converted from its pair's currency (integration)",
 
     it("replaces every provider price, however old, and keeps the typed and imported ones", async () => {
       await recordedInEuros();
+      bars.mockClear();
       await setCurrency("ZAR");
       expect(await stored()).toEqual([...OWN, ...BACKFILLED]);
+      // Back to the oldest price deleted, though the coin was never traded.
+      expect(bars.mock.calls.flat()).toContain("max");
       await setCurrency("EUR");
       expect(await stored()).toEqual([...OWN, ...IN_EUROS]);
     });
@@ -256,8 +260,10 @@ describe("a coin's prices are converted from its pair's currency (integration)",
         `INSERT INTO investment_transactions
            (user_id, account_id, security_id, action, transaction_date,
             quantity, price, total_amount, exchange_rate)
-         VALUES ($1, $2, $3, 'BUY', $4, 1, 1000, 1000, 1)`,
-        [userId, accountId, security.id, day(900)],
+         VALUES ($1, $2, $3, 'BUY', $4, 1, 1000, 1000, 1),
+                ($1, $2, $3, 'BUY', $5, 1, 50, 900, 18)`,
+        // The second was priced in euros and settled in rand: no rand price.
+        [userId, accountId, security.id, day(900), day(850)],
       );
       await dataSource.query(
         `UPDATE securities SET skip_price_updates = true WHERE id = $1`,
