@@ -108,6 +108,11 @@ vi.mock('next/dynamic', () => ({
                 Form open warranty
               </button>
             )}
+            {props.onOpenSharedExpense && (
+              <button data-testid="form-open-shared" onClick={() => props.onOpenSharedExpense('/shared-expenses/from-transaction/tx-1')}>
+                Form open shared expense
+              </button>
+            )}
             {props.onDirtyChange && (
               <button data-testid="form-make-dirty" onClick={() => props.onDirtyChange(true)}>
                 Make dirty
@@ -433,6 +438,9 @@ vi.mock('@/components/transactions/TransactionList', () => ({
       )}
       {props.onDuplicate && props.transactions?.[0] && (
         <button data-testid="duplicate-first" onClick={() => props.onDuplicate(props.transactions[0])}>Duplicate</button>
+      )}
+      {props.onShareExpense && props.transactions?.[1] && (
+        <button data-testid="share-second" onClick={() => props.onShareExpense(props.transactions[1])}>Split With People</button>
       )}
       {props.activeTransactionId && <span data-testid="active-row" data-row={props.activeTransactionId} />}
       {props.inlineEntry && (
@@ -5556,6 +5564,62 @@ describe('TransactionsPage, Money transaction entry', () => {
     expect(within(modal).getByTestId('dynamic-transaction-form')).toHaveAttribute('data-layout', 'money');
     // A dialog covers the register, so no row is drawn as the dock's.
     expect(screen.queryByTestId('active-row')).toBeNull();
+  });
+
+  describe('leaving for a shared expense', () => {
+    const shareHref = () => `/shared-expenses/from-transaction/${mockTransactions[1].id}`;
+    const share = async () => {
+      await act(async () => { fireEvent.click(screen.getByTestId('share-second')); });
+    };
+
+    beforeEach(() => withWindow('wide'));
+
+    it('opens the from-transaction page from a row', async () => {
+      await act(async () => { render(<TransactionsPage />); });
+      await share();
+      expect(screen.queryByTestId('unsaved-dialog')).not.toBeInTheDocument();
+      expect(mockPush).toHaveBeenCalledWith(shareHref());
+    });
+
+    it('asks before Split With People drops a half-typed docked entry', async () => {
+      await act(async () => { render(<TransactionsPage />); });
+      fireEvent.click(within(docked()!).getByTestId('form-make-dirty'));
+
+      await share();
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-cancel')); });
+      expect(mockPush).not.toHaveBeenCalled();
+
+      await share();
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith(shareHref()));
+    });
+
+    it('asks before Split With People drops a half-typed entry line', async () => {
+      useTransactionEntryStore.setState({ mode: 'inline' });
+      await act(async () => { render(<TransactionsPage />); });
+      await act(async () => { fireEvent.click(screen.getByText('+ New Transaction')); });
+      fireEvent.click(within(screen.getByTestId('inline-entry')).getByTestId('form-make-dirty'));
+
+      await share();
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith(shareHref()));
+    });
+
+    it("asks before the form's own link drops its changes", async () => {
+      await act(async () => { render(<TransactionsPage />); });
+      fireEvent.click(within(docked()!).getByTestId('form-make-dirty'));
+
+      await act(async () => { fireEvent.click(within(docked()!).getByTestId('form-open-shared')); });
+      expect(screen.getByTestId('unsaved-dialog')).toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.click(screen.getByTestId('unsaved-discard')); });
+      await waitFor(() =>
+        expect(mockPush).toHaveBeenCalledWith('/shared-expenses/from-transaction/tx-1'),
+      );
+    });
   });
 
   describe('Inline mode', () => {

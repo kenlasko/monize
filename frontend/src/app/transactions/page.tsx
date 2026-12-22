@@ -1266,9 +1266,10 @@ function TransactionsContent() {
   };
 
   // "Split With People": the page that offers creating an entry or linking one.
-  const handleShareExpense = (transaction: Transaction) => {
-    router.push(shareTransactionHref(transaction.id));
-  };
+  // The row may be another than the one a docked form or entry line holds, so
+  // leaving asks about unsaved changes first, as New and Edit do.
+  const handleShareExpense = (transaction: Transaction) =>
+    whenEntryFormFree(() => router.push(shareTransactionHref(transaction.id)));
 
   /** The navigation a dirty form's dialog was holding, now that it may go. */
   const releaseFormNavigation = () => {
