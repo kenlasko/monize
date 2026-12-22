@@ -417,9 +417,9 @@ back for a decision ([`import-duplicate-review.md`](./import-duplicate-review.md
 section 4). The view
 carries this as `needsPreview`. Then "Sync now" opens the preview, and the
 import runs only when the user confirms it. **Nothing imports a bank account
-that needs its preview without that confirmation:** the daily sync and
-`POST /bank-sync/connections/:id/sync` skip it and report it as
-`needs_preview`. Later, "Sync now" imports directly and offers the preview as
+that needs its preview without that confirmation:** the daily sync skips it,
+and `POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it
+and report it as `needs_preview`. Later, "Sync now" imports directly and offers the preview as
 a second button; the daily sync never previews.
 
 The fingerprint is the SHA-256 of `JSON([[key, amount to 4 decimals], ...])`
@@ -540,13 +540,42 @@ unified import preview (`docs/future-plans/unified-import-preview.md`).
 
 ## 8. The daily sync
 
-`BankSyncCronService` runs once a day (`17 5 * * *`, UTC). The fan-out lists
-the users with at least one `active`, `auto_sync` connection that has a linked
-bank account (`withSystemContext`). Per user, under `withUserContext`:
-`claimOnce(JobClaimType.BankSyncDaily, userId, <UTC date>)`, then every linked
-bank account of that user in turn; one account's failure is recorded on that
-account and the loop continues. Two replicas therefore sync each user once a
-day.
+Each user is synced once a day at the time they chose
+(`user_preferences.bank_sync_time`, `HH:MM` in their effective time zone), or
+at 05:17 UTC when they never chose one. `daily-sync-schedule.ts` is the one
+place that turns the setting into an instant; the cron, `GET` and
+`PUT /bank-sync/schedule` all read it.
+
+**A missed sync is caught up (issue #3207).** Monize for Windows is not a
+server that is always on, so the job does not depend on the process being up at
+the chosen minute. `BankSyncCronService` looks every five minutes
+(`2-59/5 * * * *`, UTC) and once 60 seconds after a start, and syncs a user
+whose **newest occurrence** (the latest instant their time came round, at most
+about a day ago) has not been synced yet. A PC that was off for a week
+therefore syncs once, not seven times. A look waits for the network after a
+start and after a wake from sleep (`docs/backend/cron-and-background-work.md`),
+because a sync that fails has still spent its day.
+
+Per look, the fan-out lists the users with at least one `active`, `auto_sync`
+connection that has a linked bank account (`withSystemContext`). Per user,
+under `withUserContext`:
+
+1. The accounts owed are the linked ones that do not need their preview and
+   whose `last_success_at` is before the occurrence. An account synced since,
+   by hand or by its confirmed first import, is not read again. With none owed
+   nothing is claimed.
+2. `claimOnce(JobClaimType.BankSyncDaily, userId, <occurrence key>)`: the UTC
+   date for the built-in time, `<local date>T<HH:MM>` for a chosen one. Two
+   replicas therefore sync each user once per occurrence. The claim is not
+   handed back when the sync fails: a retry the same day would spend the bank's
+   unattended reads and SimpleFIN's requests.
+3. Every account owed in turn, sharing one SimpleFIN read; one account's
+   failure is recorded on that account and the loop continues.
+
+Choosing a time starts with its **next** occurrence: `BankSyncScheduleService`
+claims the one already past in the transaction that stores the setting, so
+moving the time to earlier today does not sync at once. Moving it to later
+today, after today's sync already ran, does sync again tonight.
 
 It skips a bank account that needs its preview (section 7a) and, after each
 user's run, writes the outcome notifications of
@@ -578,6 +607,9 @@ fields.
 | `POST /bank-sync/accounts/:id/preview` | | the preview (section 7a) |
 | `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
 | `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | the bank account; deletes only excepted ledger rows |
+| `GET /bank-sync/schedule` | | `{ time, timezone }`: when the daily sync runs, on the user's clock (section 8) |
+| `PUT /bank-sync/schedule` | `{ time }` (`HH:MM`, 24-hour) | the same |
+| `POST /bank-sync/sync` | | "Sync all banks": one entry per linked account of every `active` connection, whichever the provider, as the row below answers for one. One SimpleFIN read serves every account whose window it covers. A connection that cannot be read fails its own accounts only |
 | `POST /bank-sync/connections/:id/sync` | | one entry per linked account: a result, or `{ bankAccountId, error: { code, message } }` for an account that failed |
 
 Linking refuses (400) an account the user does not own, a closed account, an
@@ -613,4 +645,6 @@ currency.
 | Balance moved once by the created sum (INV-BALANCE-001) | integration |
 | Matcher: IBAN vs NRB, separators, several matches, currency, closed and linked accounts | unit, `bank-account-matcher.spec.ts` |
 | Preview writes nothing; preview then sync imports exactly the new rows; a changed provider answer refuses the sync | unit and integration |
+| Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
+| A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |
 | Cron: once per user per day, failure of one user isolated | unit with the real `withScopedDb` over a mock `DataSource` (`rls-context-smoke` pattern) |

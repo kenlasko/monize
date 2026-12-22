@@ -57,11 +57,15 @@ export class BankSyncOutcomeNotifier {
 
   constructor(private readonly dispatch: NotificationDispatchService) {}
 
-  /** `day` is the UTC date of the run, the date half of every dedupe key. */
+  /**
+   * `day` is the calendar date of the run; `runKey` names the run in the dedupe
+   * keys (`DailySyncOccurrence.key`), so a repeat of it writes nothing twice.
+   */
   async report(
     userId: string,
     outcome: BankSyncConnectionOutcome,
     day: string,
+    runKey: string = day,
   ): Promise<void> {
     const facts = {
       connectionId: outcome.connectionId,
@@ -87,7 +91,7 @@ export class BankSyncOutcomeNotifier {
       (failure) => failure.code !== CONSENT_GONE_CODE,
     );
     if (failed.length > 0) {
-      toNotify.push(buildSyncFailedNotification(facts, failed, day));
+      toNotify.push(buildSyncFailedNotification(facts, failed, day, runKey));
     }
 
     // Possible duplicates held back ask for a decision: said whatever the
@@ -107,6 +111,7 @@ export class BankSyncOutcomeNotifier {
             accounts: holding.length,
           },
           day,
+          runKey,
         ),
       );
     }
@@ -132,6 +137,7 @@ export class BankSyncOutcomeNotifier {
               accountIds: importedAccountIds(outcome.synced),
             },
             day,
+            runKey,
           ),
         );
       }

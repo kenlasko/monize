@@ -10,7 +10,9 @@ import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.se
 import { BankSyncCronService } from "@/bank-sync/bank-sync-cron.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncOutcomeNotifier } from "@/bank-sync/bank-sync-outcome-notifier.service";
+import { BankSyncScheduleService } from "@/bank-sync/bank-sync-schedule.service";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
+import { lastDailySyncOccurrence } from "@/bank-sync/daily-sync-schedule";
 import { BankSyncProviderError } from "@/bank-sync/providers/bank-sync-provider.errors";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
 import { EnableBankingProvider } from "@/bank-sync/providers/enable-banking/enable-banking.client";
@@ -504,7 +506,16 @@ describe("Bank sync notifications (integration)", () => {
     let bankAccountId: string;
     let monizeAccountId: string;
 
-    const claimAgain = () => db.query(`DELETE FROM job_claims`);
+    /** The day passes: the next daily sync is unclaimed, and owed again. */
+    const claimAgain = async () => {
+      await db.query(`DELETE FROM job_claims`);
+      await db.query(
+        `UPDATE bank_sync_accounts
+            SET last_success_at = last_success_at - INTERVAL '1 day 1 hour'`,
+      );
+    };
+    /** The date the newest daily sync belongs to: yesterday before 05:17 UTC. */
+    const syncDay = () => lastDailySyncOccurrence(null, "UTC", new Date()).day;
     const bankReturns = (rows: BankTransaction[]) =>
       jest.spyOn(provider, "fetchTransactions").mockResolvedValue(rows);
 
@@ -644,7 +655,7 @@ describe("Bank sync notifications (integration)", () => {
         expect(rows[0]).toMatchObject({
           user_id: aliceId,
           severity: "success",
-          dedupe_key: `bsc:imp:${connectionId}:${utcDay()}`,
+          dedupe_key: `bsc:imp:${connectionId}:${syncDay()}`,
           // Opens the register on the one account the rows went into.
           target: `/transactions?accountId=${monizeAccountId}`,
         });
@@ -702,7 +713,7 @@ describe("Bank sync notifications (integration)", () => {
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({
           severity: "warning",
-          dedupe_key: `bsc:fail:${connectionId}:${utcDay()}`,
+          dedupe_key: `bsc:fail:${connectionId}:${syncDay()}`,
         });
         expect(rows[0].data).toMatchObject({
           failures: [
@@ -778,6 +789,88 @@ describe("Bank sync notifications (integration)", () => {
         expect(await notifications("BANK_SYNC_CONSENT_EXPIRED")).toHaveLength(
           1,
         );
+      });
+    });
+
+    describe("when it is owed (issue #3207)", () => {
+      const HOUR = 3_600_000;
+      /** The wall clock in New York `hours` from now, as the setting stores it. */
+      const newYorkTime = (hours: number) =>
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: "America/New_York",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        }).format(new Date(Date.now() + hours * HOUR));
+      const succeeded = (hoursAgo: number) =>
+        db.query(`UPDATE bank_sync_accounts SET last_success_at = $1`, [
+          new Date(Date.now() - hoursAgo * HOUR),
+        ]);
+      const setTime = (time: string) =>
+        withUserContext(aliceId, () =>
+          module.get(BankSyncScheduleService).setTime(aliceId, time),
+        );
+
+      beforeEach(async () => {
+        await withUserContext(aliceId, () =>
+          bankSync.syncAccount(aliceId, bankAccountId, null),
+        );
+        await db.query(`DELETE FROM job_claims`);
+        await db.query(
+          `INSERT INTO user_preferences (user_id, timezone)
+           VALUES ($1, 'America/New_York')
+           ON CONFLICT (user_id) DO UPDATE SET timezone = EXCLUDED.timezone`,
+          [aliceId],
+        );
+      });
+
+      it("catches up a missed one once, and not after a sync by hand", async () => {
+        const fetch = bankReturns([...BANK_ROWS, NEW_ROW]);
+        fetch.mockClear();
+        // Synced a moment ago, by hand: nothing is owed.
+        await cron.handleDailySync();
+        expect(fetch).not.toHaveBeenCalled();
+
+        await succeeded(25);
+        await cron.handleDailySync();
+        expect(fetch).toHaveBeenCalledTimes(1);
+        await succeeded(25);
+        await cron.handleDailySync();
+        expect(fetch).toHaveBeenCalledTimes(1);
+      });
+
+      it("follows the chosen time in the user's zone, starting with its next occurrence", async () => {
+        const fetch = bankReturns([...BANK_ROWS, NEW_ROW]);
+        await succeeded(25);
+        // Moved to two hours ago: not taken for a miss.
+        const time = newYorkTime(-2);
+        await expect(setTime(time)).resolves.toEqual({
+          time,
+          timezone: "America/New_York",
+        });
+        fetch.mockClear();
+        await cron.handleDailySync();
+        expect(fetch).not.toHaveBeenCalled();
+
+        // The same schedule a day on (its claim is another day's).
+        await db.query(`DELETE FROM job_claims`);
+        await cron.handleDailySync();
+        expect(fetch).toHaveBeenCalledTimes(1);
+        const [claim] = await query<{ claim_key: string }>(
+          `SELECT claim_key FROM job_claims WHERE claim_type = 'bank_sync_daily'`,
+        );
+        expect(claim.claim_key).toMatch(
+          new RegExp(`^\\d{4}-\\d{2}-\\d{2}T${time}$`),
+        );
+        const [notice] = await notifications("BANK_SYNC_IMPORTED");
+        expect(notice.dedupe_key).toBe(
+          `bsc:imp:${connectionId}:${claim.claim_key}`,
+        );
+      });
+
+      it("is the database's to refuse: a time the schedule cannot read is never stored", async () => {
+        await expect(setTime("25:00")).rejects.toThrow(/bank_sync_time/);
+        expect(await count("job_claims")).toBe(0);
       });
     });
 

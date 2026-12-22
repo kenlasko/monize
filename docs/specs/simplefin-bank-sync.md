@@ -157,7 +157,7 @@ Token replacement with identical provider identities preserves mappings and keys
 
 ## 9. Windows, quota, and freshness
 
-Use one scheduled SimpleFIN batch per user per day, within the existing daily job-claim framework. Share reads across all that user's SimpleFIN institution connections; preserve current per-user job-claim semantics and user-context isolation. No polling, browser heartbeat requests, or webhooks.
+Use one scheduled SimpleFIN batch per user per day, within the existing daily job-claim framework. Share reads across all that user's SimpleFIN institution connections; preserve current per-user job-claim semantics and user-context isolation. A batch missed while Monize was not running is caught up once, and **Sync all banks** (`POST /bank-sync/sync`) shares one read the same way (issue #3207, `docs/specs/bank-sync.md` section 8). No polling, browser heartbeat requests, or webhooks.
 
 Each manual or scheduled operation takes the earliest required linked-account cutoff for its batch. Incremental windows overlap the last successful date by seven days, bounded by each account's cutoff. Convert inclusive financial-local day ranges to epoch intervals `[start midnight, midnight after end day)`. Use conservative UTC bounds padded to cover financial-local days, filter rows by their local booking date, and split into intervals no longer than 45 × 86,400 seconds. Process longer histories in separately reviewed complete batches, retaining committed progress when quota is exhausted. Default first preview is at most the latest 89 days, with an explicit older-history option.
 

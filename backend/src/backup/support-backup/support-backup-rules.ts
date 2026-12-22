@@ -117,6 +117,7 @@ export const RULES: Record<string, TableRules> = {
     default_map_provider: keep,
     tax_year_start_month: keep,
     tax_year_start_day: keep,
+    bank_sync_time: keep,
     created_at: keep,
     updated_at: keep,
   },

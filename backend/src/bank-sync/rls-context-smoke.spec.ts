@@ -72,8 +72,13 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
       // The audit's source GUC is not a statement this spec is about.
       if (text.includes("app.request_source")) return [];
       record(text);
-      if (text.includes("SELECT DISTINCT c.user_id")) {
-        return [{ user_id: USER_ID }];
+      if (text.includes("AS oldest_success_at")) {
+        return [
+          {
+            user_id: USER_ID,
+            oldest_success_at: new Date("2026-09-20T05:00:00.000Z"),
+          },
+        ];
       }
       if (text.includes("INSERT INTO job_claims")) return [{ id: "c1" }];
       if (text.includes("SELECT a.id, a.connection_id")) {
@@ -190,7 +195,7 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
       ["read", false, USER_ID],
       ["notify BANK_SYNC_IMPORTED", false, USER_ID],
     ]);
-    expect(seen[0].what).toContain("SELECT DISTINCT c.user_id");
+    expect(seen[0].what).toContain("AS oldest_success_at");
     expect(bankSync.syncAccountEntry).toHaveBeenCalledWith(
       USER_ID,
       BANK_ACCOUNT_ID,
@@ -237,12 +242,16 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
     await expect(storedReads.purgeExpired()).rejects.toThrow(
       /outside request\/user\/system context/,
     );
-    await expect(cron["usersToSync"]()).rejects.toThrow(
+    await expect(cron["dueUsers"](new Date())).rejects.toThrow(
       /outside request\/user\/system context/,
     );
-    await expect(cron["syncUser"](USER_ID, "2026-09-30")).rejects.toThrow(
-      /outside request\/user\/system context/,
-    );
+    await expect(
+      cron["syncUser"](USER_ID, {
+        at: new Date("2026-09-30T05:17:00.000Z"),
+        day: "2026-09-30",
+        key: "2026-09-30",
+      }),
+    ).rejects.toThrow(/outside request\/user\/system context/);
     await expect(reminders["candidates"](new Date())).rejects.toThrow(
       /outside request\/user\/system context/,
     );

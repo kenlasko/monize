@@ -1,7 +1,16 @@
-import { Injectable, Logger, Optional } from "@nestjs/common";
+import {
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+  Optional,
+} from "@nestjs/common";
 import { I18nService } from "nestjs-i18n";
 import { withTranslationLocale } from "../i18n/translate";
-import { getEffectiveTimezoneOfUser } from "../common/users-by-timezone.util";
+import {
+  getEffectiveTimezoneOfUser,
+  resolveStoredTimezone,
+} from "../common/users-by-timezone.util";
 import {
   requestContextStorage,
   getRequestContext,
@@ -21,6 +30,10 @@ import {
   JobClaimService,
   JobClaimType,
 } from "../common/jobs/job-claim.service";
+import {
+  WakeSettleService,
+  afterWakeSettles,
+} from "../common/jobs/wake-settle.service";
 import type { BankSyncNotifySuccessMode } from "./bank-sync.constants";
 import { BankSyncService } from "./bank-sync.service";
 import { SimplefinReadStoreService } from "./simplefin-read-store.service";
@@ -36,18 +49,35 @@ import {
 import type { BankSyncConnectionOutcome } from "./bank-sync-outcome-notifier.service";
 import { notificationAccountLabel } from "./bank-sync-notifications";
 import { bankAccountNeedsPreview } from "./bank-sync-views";
+import { lastDailySyncOccurrence } from "./daily-sync-schedule";
+import type { DailySyncOccurrence } from "./daily-sync-schedule";
 
 /**
- * The daily bank sync (docs/specs/bank-sync.md section 8), once a day at 05:17
- * UTC.
+ * How long after a start the first look waits. Monize for Windows starts with
+ * the PC, before its network is up, and a sync that fails has still spent the
+ * day's claim.
+ */
+export const STARTUP_SETTLE_MS = 60_000;
+
+/**
+ * The daily bank sync (docs/specs/bank-sync.md section 8), once a day at the
+ * time each user chose, or 05:17 UTC (`daily-sync-schedule.ts`).
+ *
+ * **A sync missed while Monize was not running is caught up.** Nothing here
+ * depends on the process being up at the chosen minute: every five minutes, and
+ * a minute after a start, the job asks which users' newest occurrence has not
+ * been synced yet. That occurrence is at most a day old, so a PC that was off
+ * for a week syncs once. An account that already synced since its occurrence
+ * fell due (by hand, or by its first import) is not read again, so opening
+ * Monize and pressing "Sync all banks" does not spend a second read.
  *
  * Every replica fires every cron, so what stops a second replica syncing the
- * same user is the claim: `claimOnce(BankSyncDaily, userId, <UTC date>)`, a
+ * same user is the claim: `claimOnce(BankSyncDaily, userId, <occurrence>)`, a
  * permanent `INSERT ... ON CONFLICT DO NOTHING RETURNING` row that one replica
- * wins per user per day. It is deliberately not handed back on failure: a
+ * wins per user per occurrence. It is deliberately not handed back on failure: a
  * retry the same day would spend the bank's unattended-access allowance
  * (PSD2 allows about four reads a day), and the next day's window re-reads a
- * week, so a missed day is caught up.
+ * week, so a failed day is caught up.
  *
  * The shape is the ordinary out-of-request one: `withSystemContext` for the
  * cross-user fan-out, `withUserContext(userId)` around each user's whole body
@@ -55,7 +85,7 @@ import { bankAccountNeedsPreview } from "./bank-sync-views";
  * failure of one account or one user is logged and the loop continues.
  *
  * **Nothing imports a bank account that still needs its preview** (spec section
- * 7a): such an account is skipped and logged, never read from the bank, until
+ * 7a): such an account is left out, never read from the bank, until
  * the person has confirmed its first import. Each connection's outcome is then
  * reported through `BankSyncOutcomeNotifier` (docs/specs/bank-sync-
  * notifications.md section 5): the day's result is written after the connection's
@@ -63,8 +93,13 @@ import { bankAccountNeedsPreview } from "./bank-sync-views";
  * stops being read for the rest of the run.
  */
 @Injectable()
-export class BankSyncCronService {
+export class BankSyncCronService
+  implements OnApplicationBootstrap, OnModuleDestroy
+{
   private readonly logger = new Logger(BankSyncCronService.name);
+  private running = false;
+  private settledAt = 0;
+  private startupTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -73,6 +108,7 @@ export class BankSyncCronService {
     private readonly notifier: BankSyncOutcomeNotifier,
     private readonly storedReads: SimplefinReadStoreService,
     @Optional() private readonly i18n?: I18nService,
+    @Optional() private readonly wakeSettle?: WakeSettleService,
   ) {}
 
   /**
@@ -97,14 +133,44 @@ export class BankSyncCronService {
     }
   }
 
-  @Cron("17 5 * * *", { timeZone: "UTC" })
-  async handleDailySync(): Promise<void> {
-    // The UTC day, read once: a run that crosses midnight keys every user alike.
-    const day = new Date().toISOString().slice(0, 10);
+  onApplicationBootstrap(): void {
+    this.settledAt = Date.now() + STARTUP_SETTLE_MS;
+    this.startupTimer = setTimeout(
+      () => void this.runDueSyncs(),
+      STARTUP_SETTLE_MS,
+    );
+    // Never what keeps the process alive.
+    this.startupTimer.unref();
+  }
 
-    let userIds: string[];
+  onModuleDestroy(): void {
+    if (this.startupTimer) clearTimeout(this.startupTimer);
+    this.startupTimer = null;
+  }
+
+  /**
+   * One look for due syncs. It stands down until the start has settled, and
+   * while an earlier look is still working through its users (the claims would
+   * keep the two apart; there is only nothing to gain from both).
+   */
+  @Cron("2-59/5 * * * *", { timeZone: "UTC" })
+  async runDueSyncs(): Promise<void> {
+    if (this.running || Date.now() < this.settledAt) return;
+    this.running = true;
     try {
-      userIds = await withSystemContext(() => this.usersToSync());
+      await afterWakeSettles(this.wakeSettle, "Daily bank sync", () =>
+        this.handleDailySync(),
+      );
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** Sync every user whose newest occurrence has not been synced yet. */
+  async handleDailySync(): Promise<void> {
+    let due: DueUser[];
+    try {
+      due = await withSystemContext(() => this.dueUsers(new Date()));
     } catch (error) {
       this.logger.error(
         `Daily bank sync could not list its users: ${describeSyncFailure(error)}`,
@@ -113,11 +179,11 @@ export class BankSyncCronService {
     }
 
     let synced = 0;
-    for (const userId of userIds) {
+    for (const { userId, occurrence } of due) {
       try {
         const ran = await withUserContext(userId, () =>
           withRequestSource("bank_sync", () =>
-            this.withUserFormats(userId, () => this.syncUser(userId, day)),
+            this.syncUser(userId, occurrence),
           ),
         );
         if (ran) synced += 1;
@@ -127,9 +193,10 @@ export class BankSyncCronService {
         );
       }
     }
-    if (userIds.length > 0) {
+    // Every five minutes most looks find nothing to do; only a sync is news.
+    if (synced > 0) {
       this.logger.log(
-        `Daily bank sync: ${synced} of ${userIds.length} user(s) synced by this replica`,
+        `Daily bank sync: ${synced} user(s) synced by this replica`,
       );
     }
   }
@@ -152,41 +219,88 @@ export class BankSyncCronService {
   }
 
   /**
-   * The users with at least one `active`, `auto_sync` connection that has a
-   * linked bank account. Cross-user by construction, so it runs under the
-   * system context and returns ids only.
+   * The users with at least one `active`, `auto_sync` connection whose linked
+   * bank account last succeeded before their newest occurrence fell due, with
+   * that occurrence. Cross-user by construction, so it runs under the system
+   * context and returns ids and schedules only. A cheap first pass: `syncUser`
+   * decides account by account.
    */
-  private async usersToSync(): Promise<string[]> {
-    return withScopedDb(this.dataSource, async (m) => {
-      const rows = returnedRows<{ user_id: string }>(
+  private async dueUsers(now: Date): Promise<DueUser[]> {
+    const rows = await withScopedDb(this.dataSource, async (m) =>
+      returnedRows<{
+        user_id: string;
+        bank_sync_time: string | null;
+        timezone: string | null;
+        last_client_timezone: string | null;
+        oldest_success_at: Date | null;
+      }>(
         await m.query(
-          `SELECT DISTINCT c.user_id
+          `SELECT c.user_id, p.bank_sync_time, p.timezone, p.last_client_timezone,
+                  MIN(a.last_success_at) AS oldest_success_at
              FROM bank_sync_connections c
              JOIN bank_sync_accounts a ON a.connection_id = c.id
+             LEFT JOIN user_preferences p ON p.user_id = c.user_id
             WHERE c.status = 'active'
               AND c.auto_sync = true
               AND a.account_id IS NOT NULL
+            GROUP BY c.user_id, p.bank_sync_time, p.timezone, p.last_client_timezone
             ORDER BY c.user_id`,
         ),
+      ),
+    );
+    return rows
+      .map((row) => ({
+        userId: row.user_id,
+        oldestSuccessAt: row.oldest_success_at,
+        occurrence: lastDailySyncOccurrence(
+          row.bank_sync_time,
+          resolveStoredTimezone(row.timezone, row.last_client_timezone) ??
+            "UTC",
+          now,
+        ),
+      }))
+      .filter((user) =>
+        missedOccurrence(user.oldestSuccessAt, user.occurrence),
       );
-      return rows.map((row) => row.user_id);
-    });
   }
 
-  /** One user's day: claim it, then every linked account in turn. */
-  private async syncUser(userId: string, day: string): Promise<boolean> {
+  /** One user's occurrence: claim it, then every account it owes, in turn. */
+  private async syncUser(
+    userId: string,
+    occurrence: DailySyncOccurrence,
+  ): Promise<boolean> {
+    // Before the claim: with nothing owed the occurrence stays unclaimed.
+    const accounts = (await this.linkedAccounts(userId)).filter(
+      (account) =>
+        !bankAccountNeedsPreview(account) &&
+        missedOccurrence(account.lastSuccessAt, occurrence),
+    );
+    if (accounts.length === 0) return false;
+
     const won = await this.jobClaims.claimOnce(
       JobClaimType.BankSyncDaily,
       userId,
-      day,
+      occurrence.key,
     );
     if (!won) return false;
 
-    const accounts = await this.linkedAccounts(userId);
+    return this.withUserFormats(userId, () =>
+      this.syncAccounts(userId, accounts, occurrence),
+    );
+  }
 
+  /**
+   * Read each account, then report each connection. An account that needs its
+   * preview never gets here (spec section 7a): `syncUser` leaves it out.
+   */
+  private async syncAccounts(
+    userId: string,
+    accounts: readonly LinkedBankAccount[],
+    occurrence: DailySyncOccurrence,
+  ): Promise<boolean> {
     return this.bankSync.withReadContext(
       userId,
-      accounts.filter((a) => !bankAccountNeedsPreview(a)).map((a) => a.id),
+      accounts.map((a) => a.id),
       async () => {
         // One outcome per connection, in the order the connections first appear.
         const outcomes = new Map<string, BankSyncConnectionOutcome>();
@@ -208,13 +322,6 @@ export class BankSyncCronService {
           // refused for the same reason, and the expiry notice already says it.
           if (outcome.failures.some((f) => f.code === CONSENT_GONE_CODE))
             continue;
-
-          if (bankAccountNeedsPreview(account)) {
-            this.logger.log(
-              `Daily sync skipped bank account ${account.id}: its first import is not confirmed yet`,
-            );
-            continue;
-          }
 
           // No PSU context: nobody is at the keyboard, so the bank counts it as an
           // unattended read. The sync records its own failure on the bank account.
@@ -255,7 +362,12 @@ export class BankSyncCronService {
         }
 
         for (const outcome of outcomes.values()) {
-          await this.notifier.report(userId, outcome, day);
+          await this.notifier.report(
+            userId,
+            outcome,
+            occurrence.day,
+            occurrence.key,
+          );
         }
         return true;
       },
@@ -307,6 +419,26 @@ export class BankSyncCronService {
       }));
     });
   }
+}
+
+/** A user the job may owe a sync, and the occurrence it would be for. */
+interface DueUser {
+  userId: string;
+  occurrence: DailySyncOccurrence;
+}
+
+/**
+ * True when a confirmed account's last success predates the occurrence. Never
+ * succeeded (null) is an account waiting for its preview, which the daily sync
+ * owes nothing.
+ */
+function missedOccurrence(
+  lastSuccessAt: Date | null,
+  occurrence: DailySyncOccurrence,
+): boolean {
+  return (
+    lastSuccessAt !== null && lastSuccessAt.getTime() < occurrence.at.getTime()
+  );
 }
 
 /** A linked bank account with the connection facts its notification needs. */

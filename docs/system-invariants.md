@@ -745,19 +745,20 @@ Statement           A bank account that needs its preview (linked, and
                     last_success_at NULL after a link or cut-off change, or
                     possible duplicates held back by the last write) is
                     imported only by the single-account sync the user confirms
-                    from the preview; the daily sync and the sync-all route skip
+                    from the preview; the daily sync and the sync-all routes skip
                     it.
 Source of truth     bank_sync_accounts.account_id, sync_from_date,
                     last_success_at, held_duplicate_count
 Enforcement         One predicate, bankAccountNeedsPreview, read by the account
-                    view, BankSyncService.syncConnection and the daily cron;
+                    view, BankSyncService.syncConnection and syncAll, and
+                    the daily cron;
                     linkAccount clears last_success_at on every link or cut-off
                     change.
 Concurrency scope   bank account
 Retry semantics     A skipped account stays skipped until the user confirms.
 Crash semantics     --
-Failure response    needs_preview entry in the sync-all answer; a log line in
-                    the cron
+Failure response    needs_preview entry in the sync-all answers; the cron
+                    leaves the account out
 Required tests      Unit (predicate, sync-all) and integration (the cron does not
                     import a needs-preview account).
 Status              enforced

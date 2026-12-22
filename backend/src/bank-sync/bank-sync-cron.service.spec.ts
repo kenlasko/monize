@@ -10,7 +10,11 @@ import {
   JobClaimMock,
 } from "../test-helpers/job-claim-testing";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
-import { BankSyncCronService } from "./bank-sync-cron.service";
+import { WakeSettleService } from "../common/jobs/wake-settle.service";
+import {
+  BankSyncCronService,
+  STARTUP_SETTLE_MS,
+} from "./bank-sync-cron.service";
 import { BankSyncOutcomeNotifier } from "./bank-sync-outcome-notifier.service";
 import type { BankSyncConnectionOutcome } from "./bank-sync-outcome-notifier.service";
 import { BankSyncService } from "./bank-sync.service";
@@ -90,6 +94,15 @@ const accountRow = (
   ...over,
 });
 
+/** One row of the fan-out query. */
+interface UserRow {
+  user_id: string;
+  bank_sync_time: string | null;
+  timezone: string | null;
+  last_client_timezone: string | null;
+  oldest_success_at: Date | null;
+}
+
 describe("BankSyncCronService", () => {
   const storedReads: jest.Mocked<
     Pick<SimplefinReadStoreService, "purgeExpired">
@@ -108,6 +121,15 @@ describe("BankSyncCronService", () => {
 
   /** The users the fan-out finds, and each user's linked bank accounts. */
   let users: string[];
+  let userRows: Record<string, Partial<UserRow>>;
+  const userRow = (user_id: string): UserRow => ({
+    user_id,
+    bank_sync_time: null,
+    timezone: null,
+    last_client_timezone: null,
+    oldest_success_at: CONFIRMED,
+    ...userRows[user_id],
+  });
   let accountsByUser: Record<string, AccountRow[]>;
 
   beforeEach(async () => {
@@ -129,14 +151,15 @@ describe("BankSyncCronService", () => {
     jest.clearAllMocks();
     jobClaims = createJobClaimMock();
     users = [USER_ID, OTHER_USER_ID];
+    userRows = {};
     accountsByUser = {
       [USER_ID]: [accountRow(ID_A), accountRow(ID_B)],
       [OTHER_USER_ID]: [accountRow(ID_C, { connection_id: CONNECTION_2 })],
     };
     manager.query.mockImplementation(
       async (sql: string, params?: unknown[]) => {
-        if (String(sql).includes("SELECT DISTINCT c.user_id")) {
-          return users.map((user_id) => ({ user_id }));
+        if (String(sql).includes("AS oldest_success_at")) {
+          return users.map((user_id) => userRow(user_id));
         }
         if (String(sql).includes("SELECT a.id, a.connection_id")) {
           return accountsByUser[params![0] as string] ?? [];
@@ -176,13 +199,13 @@ describe("BankSyncCronService", () => {
   it("lists users with an active, auto-sync connection that has a linked bank account", async () => {
     await service.handleDailySync();
     const sql = String(manager.query.mock.calls[0][0]);
-    expect(sql).toContain("SELECT DISTINCT c.user_id");
+    expect(sql).toContain("SELECT c.user_id");
     expect(sql).toContain("c.status = 'active'");
     expect(sql).toContain("c.auto_sync = true");
     expect(sql).toContain("a.account_id IS NOT NULL");
   });
 
-  it("claims each user once for the UTC day, then syncs their linked accounts unattended, in order", async () => {
+  it("claims each user once for the day, then syncs their linked accounts unattended, in order", async () => {
     await service.handleDailySync();
 
     expect(jobClaims.claimOnce.mock.calls).toEqual([
@@ -287,8 +310,8 @@ describe("BankSyncCronService", () => {
   it("isolates a user whose account list cannot be read", async () => {
     manager.query.mockImplementation(
       async (sql: string, params?: unknown[]) => {
-        if (String(sql).includes("SELECT DISTINCT c.user_id")) {
-          return users.map((user_id) => ({ user_id }));
+        if (String(sql).includes("AS oldest_success_at")) {
+          return users.map((user_id) => userRow(user_id));
         }
         if (params![0] === USER_ID) throw new Error("db hiccup");
         return [accountRow(ID_C, { connection_id: CONNECTION_2 })];
@@ -312,6 +335,160 @@ describe("BankSyncCronService", () => {
     await service.handleDailySync();
     expect(jobClaims.claimOnce).not.toHaveBeenCalled();
     expect(service["logger"].log).not.toHaveBeenCalled();
+  });
+
+  describe("a sync missed while Monize was not running (issue #3207)", () => {
+    beforeEach(() => {
+      users = [USER_ID];
+    });
+    const synced = () =>
+      bankSync.syncAccountEntry.mock.calls.map((call) => call[1]);
+
+    it("runs when Monize starts later the same day", async () => {
+      jest.setSystemTime(new Date("2026-09-30T13:40:00.000Z"));
+      await service.handleDailySync();
+      expect(jobClaims.claimOnce.mock.calls).toEqual([
+        ["bank_sync_daily", USER_ID, "2026-09-30"],
+      ]);
+      expect(synced()).toEqual([ID_A, ID_B]);
+    });
+
+    it("runs once, for the newest day only, after days off", async () => {
+      // Before today's 05:17, so yesterday's is the newest that fell due.
+      jest.setSystemTime(new Date("2026-10-04T03:00:00.000Z"));
+      await service.handleDailySync();
+      expect(jobClaims.claimOnce.mock.calls).toEqual([
+        ["bank_sync_daily", USER_ID, "2026-10-03"],
+      ]);
+      expect(synced()).toEqual([ID_A, ID_B]);
+    });
+
+    it("owes nothing to accounts that synced since it fell due, and spends no claim on them", async () => {
+      jest.setSystemTime(new Date("2026-09-30T13:40:00.000Z"));
+      const byHand = new Date("2026-09-30T13:10:00.000Z");
+      accountsByUser[USER_ID] = [accountRow(ID_A, { last_success_at: byHand })];
+      await service.handleDailySync();
+      expect(jobClaims.claimOnce).not.toHaveBeenCalled();
+      expect(synced()).toEqual([]);
+
+      // One of two synced by hand: only the other is read.
+      accountsByUser[USER_ID].push(accountRow(ID_B));
+      await service.handleDailySync();
+      expect(synced()).toEqual([ID_B]);
+    });
+
+    it("does not even open a user whose every account synced since", async () => {
+      userRows[USER_ID] = {
+        oldest_success_at: new Date("2026-09-30T05:20:00.000Z"),
+      };
+      jest.setSystemTime(new Date("2026-09-30T13:40:00.000Z"));
+      await service.handleDailySync();
+      expect(manager.query).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("the time the user chose (issue #3207)", () => {
+    beforeEach(() => {
+      users = [USER_ID];
+      userRows[USER_ID] = {
+        bank_sync_time: "20:00",
+        timezone: "browser",
+        last_client_timezone: "America/New_York",
+        oldest_success_at: new Date("2026-09-30T00:02:00.000Z"),
+      };
+      accountsByUser[USER_ID] = [
+        accountRow(ID_A, {
+          last_success_at: new Date("2026-09-30T00:02:00.000Z"),
+        }),
+      ];
+    });
+
+    it("waits for it in the user's own time zone, then runs under a key naming day and time", async () => {
+      // 19:57 in New York: the default 05:17 UTC has long passed.
+      jest.setSystemTime(new Date("2026-09-30T23:57:00.000Z"));
+      await service.handleDailySync();
+      expect(jobClaims.claimOnce).not.toHaveBeenCalled();
+
+      jest.setSystemTime(new Date("2026-10-01T00:02:00.000Z"));
+      await service.handleDailySync();
+      expect(jobClaims.claimOnce.mock.calls).toEqual([
+        ["bank_sync_daily", USER_ID, "2026-09-30T20:00"],
+      ]);
+      expect(notifier.report.mock.calls.map((c) => [c[2], c[3]])).toEqual([
+        ["2026-09-30", "2026-09-30T20:00"],
+      ]);
+    });
+  });
+
+  describe("when it looks", () => {
+    afterEach(() => service.onModuleDestroy());
+
+    it("ticks every five minutes, 05:17 UTC among them", () => {
+      const source = readFileSync(
+        join(__dirname, "bank-sync-cron.service.ts"),
+        "utf8",
+      );
+      expect(source).toContain('@Cron("2-59/5 * * * *", { timeZone: "UTC" })');
+    });
+
+    it("stands down until a start has settled, then looks on its own", async () => {
+      const timer = jest.spyOn(global, "setTimeout");
+      service.onApplicationBootstrap();
+      const [look, delay] = timer.mock.calls[0] as unknown as [
+        () => void,
+        number,
+      ];
+      timer.mockRestore();
+      expect(delay).toBe(STARTUP_SETTLE_MS);
+
+      await service.runDueSyncs();
+      expect(manager.query).not.toHaveBeenCalled();
+
+      jest.setSystemTime(Date.now() + STARTUP_SETTLE_MS);
+      const ran = jest.spyOn(service, "handleDailySync");
+      look();
+      expect(ran).toHaveBeenCalledTimes(1);
+      await ran.mock.results[0].value;
+      expect(bankSync.syncAccountEntry).toHaveBeenCalledTimes(3);
+    });
+
+    it("does not start a second look while one is running, and looks again after it, even a failed one", async () => {
+      let finish = (): void => undefined;
+      const run = jest
+        .spyOn(service, "handleDailySync")
+        .mockImplementationOnce(
+          () => new Promise<void>((resolve) => (finish = resolve)),
+        )
+        .mockRejectedValueOnce(new Error("down"))
+        .mockResolvedValue(undefined);
+      const first = service.runDueSyncs();
+      await service.runDueSyncs();
+      expect(run).toHaveBeenCalledTimes(1);
+      finish();
+      await first;
+      await expect(service.runDueSyncs()).rejects.toThrow("down");
+      await service.runDueSyncs();
+      expect(run).toHaveBeenCalledTimes(3);
+    });
+
+    it("waits for the network after a wake from sleep, before it reads or claims anything", async () => {
+      const afterWakeSettles = jest.fn().mockResolvedValue(undefined);
+      const waking = new BankSyncCronService(
+        dataSource as unknown as DataSource,
+        jobClaims as unknown as JobClaimService,
+        bankSync as unknown as BankSyncService,
+        notifier as unknown as BankSyncOutcomeNotifier,
+        storedReads as unknown as SimplefinReadStoreService,
+        undefined,
+        { afterWakeSettles } as unknown as WakeSettleService,
+      );
+      await waking.runDueSyncs();
+      expect(afterWakeSettles).toHaveBeenCalledWith(
+        "Daily bank sync",
+        expect.any(Function),
+      );
+      expect(manager.query).not.toHaveBeenCalled();
+    });
   });
 
   describe("the hourly purge of stored SimpleFIN downloads (issue #3134)", () => {
@@ -366,7 +543,7 @@ describe("BankSyncCronService", () => {
       ).toEqual([ID_A, ID_C]);
     });
 
-    it("syncs nothing for a user whose every account is unconfirmed, and says nothing about it", async () => {
+    it("syncs and claims nothing for a user whose every account is unconfirmed, and says nothing about it", async () => {
       accountsByUser[USER_ID] = [
         accountRow(ID_A, { last_success_at: null }),
         accountRow(ID_B, { last_success_at: null }),
@@ -374,8 +551,8 @@ describe("BankSyncCronService", () => {
       accountsByUser[OTHER_USER_ID] = [];
       await service.handleDailySync();
       expect(bankSync.syncAccountEntry).not.toHaveBeenCalled();
-      expect(reported().every((o) => o.synced.length === 0)).toBe(true);
-      expect(reported().every((o) => o.failures.length === 0)).toBe(true);
+      expect(jobClaims.claimOnce).not.toHaveBeenCalled();
+      expect(notifier.report).not.toHaveBeenCalled();
     });
   });
 
@@ -405,6 +582,11 @@ describe("BankSyncCronService", () => {
       expect(notifier.report.mock.calls.map((c) => [c[0], c[2]])).toEqual([
         [USER_ID, "2026-09-30"],
         [OTHER_USER_ID, "2026-09-30"],
+      ]);
+      // The run's key: the bare day for the built-in time.
+      expect(notifier.report.mock.calls.map((c) => c[3])).toEqual([
+        "2026-09-30",
+        "2026-09-30",
       ]);
       expect(reported()[0]).toEqual({
         connectionId: CONNECTION_1,
