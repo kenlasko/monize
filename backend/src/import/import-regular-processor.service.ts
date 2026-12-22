@@ -1,6 +1,7 @@
 import { statusFromQifFlags } from "./qif-status.util";
 import { markSuperseded } from "../common/db/delete-audit";
 import { carryHeldDeliveries } from "../deliveries/delivery-carry-over";
+import { carryHeldSharedLink } from "../shared-expenses/shared-transaction-links";
 import {
   categoryIdForCategoryRow,
   categoryRowFit,
@@ -198,6 +199,14 @@ export class ImportRegularProcessorService {
           ctx.manager,
           ctx.userId,
           ctx.supersededDeliveries,
+          savedTx.id,
+        );
+      }
+      if (ctx.supersededSharedLink) {
+        await carryHeldSharedLink(
+          ctx.manager,
+          ctx.userId,
+          ctx.supersededSharedLink,
           savedTx.id,
         );
       }

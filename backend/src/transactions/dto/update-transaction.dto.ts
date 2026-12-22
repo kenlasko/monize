@@ -12,8 +12,10 @@ import { CreateTransactionSplitDto } from "./create-transaction-split.dto";
 
 // `externalId` is set once, by the create that the key makes idempotent; an
 // edit that could change it would let a retry of that create miss its row.
+// `sharedEntryId` links a new row; an existing one is linked and unlinked
+// through the shared-expenses routes.
 export class UpdateTransactionDto extends PartialType(
-  OmitType(CreateTransactionDto, ["externalId"] as const),
+  OmitType(CreateTransactionDto, ["externalId", "sharedEntryId"] as const),
 ) {
   @ApiPropertyOptional({
     description: "Splits for split transactions",

@@ -35,6 +35,7 @@ import {
   UpdateSharedGroupDto,
 } from "./dto/shared-group.dto";
 import {
+  CreateSharedEntryDto,
   ReverseSharedEntryDto,
   SharedEntryDto,
   SharedListDto,
@@ -193,7 +194,7 @@ export class SharedExpensesController {
   createEntry(
     @Request() req: SharedRequest,
     @Param("groupId", ParseUUIDPipe) groupId: string,
-    @Body() dto: SharedEntryDto,
+    @Body() dto: CreateSharedEntryDto,
   ) {
     return this.entries.save(req.user.id, groupId, dto);
   }

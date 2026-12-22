@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import { withUserContext } from "@/common/db/with-context";
 import { ImportModule } from "@/import/import.module";
 import { ImportService } from "@/import/import.service";
+import { ImportRegularProcessorService } from "@/import/import-regular-processor.service";
 
 import {
   cleanTables,
@@ -11,6 +12,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
+import { seedSharedLink, sharedLinkRows } from "../helpers/shared-link";
 import { createTestAccount } from "../helpers/test-factories";
 
 /**
@@ -264,6 +266,67 @@ describe("file import possible duplicates (integration)", () => {
     expect(
       await db.query(`SELECT delivery_id, source FROM delivery_events`),
     ).toEqual([{ delivery_id: delivery.id, source: "manual" }]);
+  });
+
+  describe("a replaced row linked to a shared expense (SE-014)", () => {
+    const replace = () =>
+      asAlice(() =>
+        importer.importOfxFile(
+          aliceId,
+          body(ofx(HYDRO), [
+            { row: 0, transactionId: manualId, action: "replace" },
+          ]),
+        ),
+      );
+
+    it("carries the link, with its id and moment, to the statement's row", async () => {
+      await seedSharedLink(db, aliceId, manualId);
+      const [before] = await sharedLinkRows(db);
+      await replace();
+      const [replacement] = await stored();
+      expect(replacement.id).not.toBe(manualId);
+      expect(await sharedLinkRows(db)).toEqual([
+        { ...before, transaction_id: replacement.id },
+      ]);
+      expect(await balance()).toBe(920);
+    });
+
+    it("leaves the link on the old row when the replace rolls back", async () => {
+      await seedSharedLink(db, aliceId, manualId);
+      const before = await sharedLinkRows(db);
+      // The last step of the row, after the link was written on the new one.
+      jest
+        .spyOn(
+          ImportRegularProcessorService.prototype as unknown as {
+            applyImportRules: () => Promise<void>;
+          },
+          "applyImportRules",
+        )
+        .mockImplementationOnce(async () => {
+          throw new Error("row failed");
+        });
+      const result = await replace();
+      expect(result).toMatchObject({ imported: 0, errors: 1 });
+      expect((await stored()).map((r) => r.id)).toEqual([manualId]);
+      expect(await sharedLinkRows(db)).toEqual(before);
+      expect(await balance()).toBe(920);
+    });
+
+    it("imports the row without a link to a group the person has left", async () => {
+      const { groupId } = await seedSharedLink(db, aliceId, manualId);
+      const newOwner = (await createTestUserDirect(db)).id;
+      await db.query(
+        `UPDATE shared_memberships SET revoked_at = now(), role = 'EDITOR' WHERE group_id = $1`,
+        [groupId],
+      );
+      await db.query(
+        `UPDATE shared_groups SET owner_user_id = $2 WHERE id = $1`,
+        [groupId, newOwner],
+      );
+      expect(await replace()).toMatchObject({ imported: 1, errors: 0 });
+      expect((await stored()).map((r) => r.payee_name)).toEqual(["HYDRO ONE"]);
+      expect(await sharedLinkRows(db)).toEqual([]);
+    });
   });
 
   it("refuses a decision about a pair that changed, with nothing written", async () => {

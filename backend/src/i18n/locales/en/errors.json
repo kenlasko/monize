@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "The account owner has not granted you permission to create categories. Pick one of their existing categories instead.",
     "jointTagsNotAllowed": "Tags are personal, so they cannot be set on a shared account's transactions.",
     "jointSplitsNotAllowed": "Split transactions in a shared account can only be managed by the owner.",
+    "jointSharedEntryNotAllowed": "Shared expense links are personal, so a transaction in a shared account cannot be linked to a shared expense. Save it without the link.",
     "jointTransferRowLocked": "This is a transfer. Use the transfer editor instead."
   },
   "emailReceipts": {
@@ -1148,6 +1149,7 @@
     "jointMoveHasOpenReview": "An AI review of this transaction is still open, so it cannot be moved into a shared account. Apply or reject the review first, then move it.",
     "jointMoveHasEmailReceipt": "This transaction was booked from an email receipt, so moving it would lose the receipt's link. Enter it in the shared account instead.",
     "jointMoveHasSharedExpense": "This transaction is part of a shared expense, so it cannot be moved into a shared account. Unlink it in Shared expenses first, then move it.",
+    "sharedEntryNotForTokens": "A personal access token cannot link a transaction to a shared expense. Leave out sharedEntryId, or sign in to link it.",
     "jointMoveHasDeliveries": "This transaction has deliveries being tracked, so moving it into a shared account would lose them. Stop tracking them first, then move it.",
     "currencyMustMatchAccount": "Transaction currency {{ supplied }} must match the account currency {{ account }}. Use originalAmount and originalCurrencyCode for a foreign-currency entry.",
     "transferSameCurrencyMustConserve": "A transfer between two {{ currency }} accounts must move the same amount on both sides",

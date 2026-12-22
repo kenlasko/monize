@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "O proprietário da conta não lhe concedeu permissão para criar categorias. Escolha uma das categorias existentes.",
     "jointTagsNotAllowed": "As etiquetas são pessoais, pelo que não podem ser definidas em transações de uma conta partilhada.",
     "jointSplitsNotAllowed": "As transações divididas numa conta partilhada só podem ser geridas pelo proprietário.",
+    "jointSharedEntryNotAllowed": "As ligações a despesas partilhadas são pessoais, pelo que uma transação de uma conta partilhada não pode ser ligada a uma despesa partilhada. Guarde-a sem a ligação.",
     "jointTransferRowLocked": "Isto é uma transferência. Use o editor de transferências."
   },
   "emailReceipts": {
@@ -1148,6 +1149,7 @@
     "jointMoveHasOpenReview": "Ainda há uma revisão de IA desta transação em aberto, pelo que não pode ser movida para uma conta partilhada. Aplique ou rejeite primeiro a revisão e depois mova-a.",
     "jointMoveHasEmailReceipt": "Esta transação foi registada a partir de um recibo por email, pelo que movê-la faria perder a ligação ao recibo. Registe-a antes na conta partilhada.",
     "jointMoveHasSharedExpense": "Esta transação faz parte de uma despesa partilhada, pelo que não pode ser movida para uma conta partilhada. Desligue-a primeiro em Despesas partilhadas e depois mova-a.",
+    "sharedEntryNotForTokens": "Um token de acesso pessoal não pode ligar uma transação a uma despesa partilhada. Omita sharedEntryId ou inicie sessão para a ligar.",
     "jointMoveHasDeliveries": "Esta transação tem entregas em acompanhamento, pelo que movê-la para uma conta partilhada faria perdê-las. Pare primeiro o acompanhamento e depois mova-a.",
     "currencyMustMatchAccount": "A moeda da transação {{ supplied }} deve corresponder à moeda da conta {{ account }}. Utilize originalAmount e originalCurrencyCode para um lançamento em moeda estrangeira.",
     "transferSameCurrencyMustConserve": "Uma transferência entre duas contas em {{ currency }} deve movimentar o mesmo valor em ambos os lados",

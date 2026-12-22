@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "O proprietário da conta não concedeu a você permissão para criar categorias. Escolha uma das categorias existentes.",
     "jointTagsNotAllowed": "As tags são pessoais, então não podem ser definidas em transações de uma conta compartilhada.",
     "jointSplitsNotAllowed": "Transações divididas em uma conta compartilhada só podem ser gerenciadas pelo proprietário.",
+    "jointSharedEntryNotAllowed": "Os vínculos com despesas compartilhadas são pessoais, então uma transação de uma conta compartilhada não pode ser vinculada a uma despesa compartilhada. Salve-a sem o vínculo.",
     "jointTransferRowLocked": "Isto é uma transferência. Use o editor de transferências."
   },
   "emailReceipts": {
@@ -1148,6 +1149,7 @@
     "jointMoveHasOpenReview": "Ainda há uma revisão de IA desta transação em aberto, então ela não pode ser movida para uma conta compartilhada. Aplique ou rejeite a revisão primeiro e depois mova a transação.",
     "jointMoveHasEmailReceipt": "Esta transação foi registrada a partir de um recibo por e-mail, então movê-la faria perder o vínculo com o recibo. Registre-a na conta compartilhada.",
     "jointMoveHasSharedExpense": "Esta transação faz parte de uma despesa compartilhada, então não pode ser movida para uma conta compartilhada. Desvincule-a primeiro em Despesas compartilhadas e depois mova a transação.",
+    "sharedEntryNotForTokens": "Um token de acesso pessoal não pode vincular uma transação a uma despesa compartilhada. Omita sharedEntryId ou entre na sua conta para vinculá-la.",
     "jointMoveHasDeliveries": "Esta transação tem entregas sendo rastreadas, então movê-la para uma conta compartilhada faria perdê-las. Pare o rastreamento primeiro e depois mova a transação.",
     "currencyMustMatchAccount": "A moeda da transação {{ supplied }} deve corresponder à moeda da conta {{ account }}. Use originalAmount e originalCurrencyCode para um lançamento em moeda estrangeira.",
     "transferSameCurrencyMustConserve": "Uma transferência entre duas contas em {{ currency }} deve movimentar o mesmo valor em ambos os lados",

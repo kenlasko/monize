@@ -4,7 +4,11 @@ import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
-import { SharedEntryDto, ReverseSharedEntryDto } from "./dto/shared-entry.dto";
+import {
+  CreateSharedEntryDto,
+  ReverseSharedEntryDto,
+  SharedEntryDto,
+} from "./dto/shared-entry.dto";
 import {
   advanceSharedRevision,
   lockSharedGroup,
@@ -18,7 +22,10 @@ import { sharedError } from "./shared-errors";
 import { publicSharedEntry, readSharedJournal } from "./shared-journal";
 import { planSharedEntry, sharedFinancialShape } from "./shared-entry-plan";
 import { writeSharedEntry } from "./shared-entry-write";
-import { readLinkedCounts } from "./shared-transaction-links";
+import {
+  linkSharedTransaction,
+  readLinkedCounts,
+} from "./shared-transaction-links";
 import { todayYMD } from "../common/date-utils";
 import { currencyPlaces } from "./shared-db";
 
@@ -63,10 +70,11 @@ export class SharedEntriesService {
     return this.resolve(userId, groupId, dto, entryId, true, ratesPrepared);
   }
 
+  /** `dto.linkTransactionId` is read when the entry is created, never on an edit. */
   async save(
     userId: string,
     groupId: string,
-    dto: SharedEntryDto,
+    dto: CreateSharedEntryDto,
     entryId?: string,
     ratesPrepared = false,
   ) {
@@ -110,7 +118,7 @@ export class SharedEntriesService {
   private async resolve(
     userId: string,
     groupId: string,
-    dto: SharedEntryDto,
+    dto: CreateSharedEntryDto,
     entryId: string | undefined,
     preview: boolean,
     ratesPrepared = false,
@@ -212,6 +220,16 @@ export class SharedEntriesService {
             },
             plan.entry.id,
           );
+          // Inside the command, so the receipt covers the link and a refused
+          // one takes the entry with it. Nothing about it enters the journal,
+          // the activity above or the preview fingerprint (SE-013, SE-015).
+          if (!previous && dto.linkTransactionId)
+            await linkSharedTransaction(
+              manager,
+              userId,
+              { groupId, entryId: plan.entry.id },
+              dto.linkTransactionId,
+            );
         }
         return {
           ...plan.entry,

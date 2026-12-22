@@ -15,6 +15,7 @@ import { writeSharedEntry } from "./shared-entry-write";
 import { sharedGroupFixture } from "./__fixtures__/shared-group";
 import { sharedEntryFixture } from "./__fixtures__/shared-entry";
 import type { SharedEntryDto } from "./dto/shared-entry.dto";
+import { linkSharedTransaction } from "./shared-transaction-links";
 
 jest.mock("../common/db/scoped-db", () => ({ withScopedDb: jest.fn() }));
 jest.mock("../common/date-utils", () => ({
@@ -37,6 +38,10 @@ jest.mock("./shared-journal", () => ({
 jest.mock("./shared-entry-plan", () => ({
   ...jest.requireActual("./shared-entry-plan"),
   planSharedEntry: jest.fn(),
+}));
+jest.mock("./shared-transaction-links", () => ({
+  ...jest.requireActual("./shared-transaction-links"),
+  linkSharedTransaction: jest.fn(),
 }));
 jest.mock("./shared-entry-write", () => ({ writeSharedEntry: jest.fn() }));
 
@@ -156,6 +161,59 @@ describe("Shared journal review and financial revision boundaries", () => {
       }),
       "entry",
     );
+  });
+  it("links the named transaction inside the creation's command, and leaves the fingerprint alone", async () => {
+    const plain = await service.preview("owner", "group", dto());
+    let insideCommand = false;
+    let linkedInside = false;
+    jest
+      .mocked(sharedCommand)
+      .mockImplementationOnce(async (_m, _u, _g, _id, _dto, work) => {
+        insideCommand = true;
+        const result = await work();
+        insideCommand = false;
+        return result;
+      });
+    jest.mocked(linkSharedTransaction).mockImplementationOnce(async () => {
+      linkedInside = insideCommand;
+      return {
+        id: "l",
+        groupId: "group",
+        entryId: "entry",
+        transactionId: "t",
+      };
+    });
+    const saved = await service.save("owner", "group", {
+      ...dto({ previewFingerprint: plain.previewFingerprint }),
+      linkTransactionId: "row",
+    });
+    expect(linkSharedTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      "owner",
+      { groupId: "group", entryId: "entry" },
+      "row",
+    );
+    expect(linkedInside).toBe(true);
+    // The receipt covers the field, so a retry naming another row is refused.
+    expect(jest.mocked(sharedCommand).mock.calls[0][4]).toMatchObject({
+      linkTransactionId: "row",
+    });
+    // Nothing private reaches the answer or the group's activity (SE-015).
+    expect(JSON.stringify(saved)).not.toContain("linkTransactionId");
+    expect(
+      JSON.stringify(jest.mocked(sharedActivity).mock.calls[0].slice(1)),
+    ).not.toContain("row");
+  });
+  it("links nothing on an edit or without the field", async () => {
+    await service.save("owner", "group", dto());
+    jest.mocked(readSharedJournal).mockResolvedValue([sharedEntryFixture()]);
+    await service.save(
+      "owner",
+      "group",
+      { ...dto({ expectedRevision: 1 }), linkTransactionId: "row" },
+      "entry",
+    );
+    expect(linkSharedTransaction).not.toHaveBeenCalled();
   });
   it("rejects a changed preview before writing", async () => {
     await expect(

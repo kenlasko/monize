@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Il proprietario del conto non ti ha concesso il permesso di creare categorie. Scegli una delle sue categorie esistenti.",
     "jointTagsNotAllowed": "I tag sono personali, quindi non possono essere impostati sulle transazioni di un conto condiviso.",
     "jointSplitsNotAllowed": "Le transazioni suddivise in un conto condiviso possono essere gestite solo dal proprietario.",
+    "jointSharedEntryNotAllowed": "I collegamenti alle spese condivise sono personali, quindi una transazione di un conto condiviso non può essere collegata a una spesa condivisa. Salvala senza il collegamento.",
     "jointTransferRowLocked": "Questo è un trasferimento. Usa l'editor dei trasferimenti."
   },
   "emailReceipts": {
@@ -1148,6 +1149,7 @@
     "jointMoveHasOpenReview": "Una revisione IA di questa transazione è ancora aperta, quindi non può essere spostata in un conto condiviso. Applica o rifiuta prima la revisione, poi spostala.",
     "jointMoveHasEmailReceipt": "Questa transazione è stata registrata da una ricevuta via email, quindi spostarla farebbe perdere il collegamento della ricevuta. Registrala invece nel conto condiviso.",
     "jointMoveHasSharedExpense": "Questa transazione fa parte di una spesa condivisa, quindi non può essere spostata in un conto condiviso. Scollegala prima in Spese condivise, poi spostala.",
+    "sharedEntryNotForTokens": "Un token di accesso personale non può collegare una transazione a una spesa condivisa. Ometti sharedEntryId oppure accedi per collegarla.",
     "jointMoveHasDeliveries": "Questa transazione ha consegne monitorate, quindi spostarla in un conto condiviso le farebbe perdere. Interrompi prima il monitoraggio, poi spostala.",
     "currencyMustMatchAccount": "La valuta della transazione {{ supplied }} deve corrispondere alla valuta del conto {{ account }}. Usa originalAmount e originalCurrencyCode per una registrazione in valuta estera.",
     "transferSameCurrencyMustConserve": "Un trasferimento tra due conti in {{ currency }} deve muovere lo stesso importo su entrambi i lati",

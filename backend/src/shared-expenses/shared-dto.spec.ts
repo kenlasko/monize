@@ -1,7 +1,7 @@
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { randomUUID } from "crypto";
-import { SharedEntryDto } from "./dto/shared-entry.dto";
+import { CreateSharedEntryDto, SharedEntryDto } from "./dto/shared-entry.dto";
 import {
   SharedInvitationDto,
   UpdateSharedGroupDto,
@@ -69,6 +69,22 @@ describe("Shared command admission", () => {
         )
       ).length,
     ).toBeGreaterThan(0);
+  });
+  it("takes a transaction to link on creation only", async () => {
+    const errors = (
+      dto: new () => object,
+      linkTransactionId: string | null | undefined,
+    ) =>
+      validate(
+        plainToInstance(dto, { ...validEntry(), linkTransactionId }),
+        options,
+      );
+    expect(await errors(CreateSharedEntryDto, randomUUID())).toEqual([]);
+    expect(await errors(CreateSharedEntryDto, undefined)).toEqual([]);
+    expect(await errors(CreateSharedEntryDto, "row")).toHaveLength(1);
+    expect(await errors(CreateSharedEntryDto, null)).toHaveLength(1);
+    // An edit and a preview are validated by the plain body.
+    expect(await errors(SharedEntryDto, randomUUID())).toHaveLength(1);
   });
   it("distinguishes clearing a saved template from an invalid exact-amount template", async () => {
     const command = { operationId: randomUUID(), expectedRevision: 1 };

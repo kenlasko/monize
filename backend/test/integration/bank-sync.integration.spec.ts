@@ -31,6 +31,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
+import { seedSharedLink, sharedLinkRows } from "../helpers/shared-link";
 import {
   createTestAccount,
   createTestCategory,
@@ -3347,6 +3348,38 @@ describe("Bank sync (integration)", () => {
       expect(
         await query(`SELECT DISTINCT delivery_id FROM delivery_events`),
       ).toEqual([{ delivery_id: delivery.id }]);
+    });
+
+    it("delete-and-import carries the deleted row's link to a shared expense to the bank's row, and a failed sync leaves it", async () => {
+      await seedSharedLink(db, aliceId, manualId, "PLN");
+      const [before] = await sharedLinkRows(db);
+      const view = await preview();
+      const replace = () =>
+        syncWith(view.planFingerprint, {
+          importKeys: [KEY.r2, KEY.r3, KEY.r4],
+          replaceKeys: [KEY.r1],
+        });
+
+      // The balance is the write's last step, after the link was carried.
+      const failing = jest
+        .spyOn(
+          module.get(AccountsService, { strict: false }),
+          "recalculateCurrentBalance",
+        )
+        .mockRejectedValueOnce(new Error("lost the connection"));
+      await expect(replace()).rejects.toThrow();
+      expect(failing).toHaveBeenCalled();
+      failing.mockRestore();
+      expect(await manual()).toBeDefined();
+      expect(await sharedLinkRows(db)).toEqual([before]);
+
+      expect(await replace()).toMatchObject({ imported: 4, replaced: 1 });
+      expect(await sharedLinkRows(db)).toEqual([
+        {
+          ...before,
+          transaction_id: (await ledgerOf(KEY.r1))?.transaction_id,
+        },
+      ]);
     });
 
     it("refuses a merge once the pair is not the one the preview showed, and writes nothing", async () => {
