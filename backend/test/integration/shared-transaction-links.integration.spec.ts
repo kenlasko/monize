@@ -181,6 +181,7 @@ describe.each(["enforce", "off"] as const)(
     async function bankRow(
       amount: number,
       columns: Record<string, unknown> = {},
+      runner: Pick<DataSource, "query"> = db,
     ): Promise<string> {
       const row: Record<string, unknown> = {
         user_id: reader,
@@ -192,7 +193,7 @@ describe.each(["enforce", "off"] as const)(
         ...columns,
       };
       const names = Object.keys(row);
-      const [{ id }] = await db.query(
+      const [{ id }] = await runner.query(
         `INSERT INTO transactions (${names.join(", ")})
          VALUES (${names.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING id`,
         Object.values(row),
@@ -231,6 +232,7 @@ describe.each(["enforce", "off"] as const)(
            VALUES ($1, $2, $3, 'INTEREST', '2026-03-10', 25)`,
           [reader, account, investment],
         );
+        const posting = await oldPosting();
         return {
           payment: { id: await bankRow(-300), refusal: null, way: -1 },
           deposit: { id: await bankRow(120), refusal: null, way: 1 },
@@ -270,17 +272,22 @@ describe.each(["enforce", "off"] as const)(
             way: -1,
           },
           zero: { id: await bankRow(0), refusal: /of zero/, way: 0 },
-          booked: {
-            id: await bookedRow(),
+          // An older booking marks its bank row in either of two places.
+          bookedByLedgerLink: {
+            id: await rowOnLedger(posting),
+            refusal: /older Shared expenses booking/,
+            way: -1,
+          },
+          bookedByPostingId: {
+            id: await rowOfPosting(posting),
             refusal: /older Shared expenses booking/,
             way: -1,
           },
         };
       }
 
-      /** A row an earlier version booked through a settlement account. */
-      async function bookedRow(): Promise<string> {
-        const id = await bankRow(-45);
+      /** A booking an earlier version made through a settlement account. */
+      async function oldPosting(): Promise<string> {
         const bookedEntry = await entry({
           title: "Booked",
           amount: "45",
@@ -298,12 +305,30 @@ describe.each(["enforce", "off"] as const)(
            VALUES ($1, $2, $3, $4, 1, 'fingerprint', '{}') RETURNING id`,
           [reader, groupId, bookedEntry, integration],
         );
+        return posting;
+      }
+
+      /** A bank row the booking only references, through its ledger link. */
+      async function rowOnLedger(posting: string): Promise<string> {
+        const id = await bankRow(-45);
         await db.query(
           `INSERT INTO shared_ledger_links (user_id, posting_id, transaction_id, kind, allocated_amount)
            VALUES ($1, $2, $3, 'BANK', -45)`,
           [reader, posting, id],
         );
         return id;
+      }
+
+      /** A bank row that carries the booking's id and has no ledger link. */
+      async function rowOfPosting(posting: string): Promise<string> {
+        return db.transaction(async (m) => {
+          // The ledger trigger lets only the booking's own writer set the column.
+          await m.query(
+            "SELECT set_config('app.shared_posting_id', $1, true)",
+            [posting],
+          );
+          return bankRow(-45, { shared_expense_posting_id: posting }, m);
+        });
       }
 
       /** Every row of the entry table, by the direction it takes. */
@@ -477,6 +502,82 @@ describe.each(["enforce", "off"] as const)(
           }
         // 4 payments x 4 paying entries + 1 deposit x 3 receiving entries.
         expect(accepted).toBe(19);
+      });
+
+      /** Links through both pickers, then unlinks: reading the group is enough. */
+      async function linksAndUnlinks(
+        user: string,
+        entryId: string,
+        row: string,
+      ) {
+        await as(user, async () => {
+          const rows = await links.transactionCandidates(
+            user,
+            groupId,
+            entryId,
+            {},
+          );
+          expect(rows.items.map((item) => item.transactionId)).toEqual([row]);
+          const targets = await links.entryCandidates(user, row, {});
+          expect(targets.items.map((item) => item.entryId)).toEqual([entryId]);
+        });
+        const made = await link(entryId, row, user);
+        expect(await linkRows()).toEqual([
+          {
+            id: made.id,
+            user_id: user,
+            group_id: groupId,
+            entry_id: entryId,
+            transaction_id: row,
+          },
+        ]);
+        await as(user, () => links.unlink(user, made.id));
+        expect(await linkRows()).toEqual([]);
+      }
+
+      it("lets a viewer link their own transaction to an entry they paid", async () => {
+        const { revision } = await as(reader, () =>
+          groups.detail(reader, groupId),
+        );
+        const invitations = module.get(SharedInvitationsService);
+        const invite = await as(reader, () =>
+          invitations.create(reader, groupId, {
+            operationId: randomUUID(),
+            expectedRevision: revision,
+            participantId: bobSeat,
+            role: "VIEWER",
+          }),
+        );
+        await as(outsider, () => invitations.claim(outsider, invite.token));
+        const dinner = await entry({
+          contributions: [{ participantId: bobSeat, value: "300" }],
+        });
+        const row = await bankRow(-300, {
+          user_id: outsider,
+          account_id: (await createTestAccount(db, outsider)).id,
+        });
+        await linksAndUnlinks(outsider, dinner, row);
+      });
+
+      it("links and unlinks in an archived group", async () => {
+        const dinner = await entry();
+        const row = await bankRow(-300);
+        const { revision } = await as(reader, () =>
+          groups.detail(reader, groupId),
+        );
+        await as(reader, () =>
+          groups.update(reader, groupId, {
+            operationId: randomUUID(),
+            expectedRevision: revision,
+            archived: true,
+          }),
+        );
+        const [group] = await db.query(
+          "SELECT archived_at FROM shared_groups WHERE id = $1",
+          [groupId],
+        );
+        expect(group.archived_at).not.toBeNull();
+        await linksAndUnlinks(reader, dinner, row);
       });
 
       it("refuses another person's transaction, an entry outside the reader's groups, and an entry of another group", async () => {
@@ -804,7 +905,6 @@ describe.each(["enforce", "off"] as const)(
         const dinner = await entry({
           contributions: [{ participantId: aliceSeat, value: "300" }],
         });
-        const taxi = await entry({ title: "Taxi" });
         const row = await bankRow(-300, {
           user_id: alice,
           account_id: aliceAccount,
@@ -843,7 +943,6 @@ describe.each(["enforce", "off"] as const)(
           ).rejects.toBeInstanceOf(NotFoundException);
         });
         expect(await linkRows()).toEqual([]);
-        expect(taxi).toBeDefined();
       });
     });
 
