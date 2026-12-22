@@ -282,11 +282,17 @@ export interface TransactionFormProps {
    */
   onWarrantyLinked?: () => void;
   /**
-   * The delivery panel at the top of the form changed this transaction's
-   * deliveries; the host refreshes what shows its delivery pill (the
-   * register's row).
+   * A panel at the top of the form changed what this transaction's register
+   * row shows (its deliveries, or its shared expense link); the host
+   * refreshes the row and its pills.
    */
   onDeliveriesChanged?: () => void;
+  /**
+   * The Shared expense section is leaving for the shared entry or the
+   * from-transaction page: the host asks about unsaved changes first. Without
+   * it the section's link is followed as written.
+   */
+  onOpenSharedExpense?: (href: string) => void;
 }
 
 export interface TransactionFormFieldsProps extends TransactionFormProps {
@@ -608,7 +614,8 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   });
 
   // An entry handed over from elsewhere is unsaved work from the first render.
-  useFormDirtyNotify(isDirty || !!newEntryDraft, onDirtyChange);
+  const hasUnsavedChanges = isDirty || !!newEntryDraft;
+  useFormDirtyNotify(hasUnsavedChanges, onDirtyChange);
 
   const watchedAccountId = useWatch({ control, name: 'accountId' });
   const watchedAmount = useWatch({ control, name: 'amount' });
@@ -2073,6 +2080,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     shareAfterCreate,
     setShareAfterCreate,
     actingAsDelegate,
+    hasUnsavedChanges,
     defaultCurrency,
     formatCurrency,
     formatNumber,

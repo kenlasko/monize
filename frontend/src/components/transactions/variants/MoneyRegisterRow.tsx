@@ -3,6 +3,7 @@
 import { memo, type JSX } from 'react';
 import { useTranslations } from 'next-intl';
 import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
+import { SharedLinkBadge } from '@/components/shared-expenses/SharedLinkBadge';
 import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { HIGHLIGHT_FLASH, HIGHLIGHT_FLASH_CELL, useScrollIntoViewWhen } from '@/hooks/useHighlightTarget';
@@ -208,6 +209,7 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
           )}
           {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
           {rowHasDeliveries(transaction) && <DeliveryStatusBadge transaction={transaction} />}
+          {transaction.sharedLink && <SharedLinkBadge transaction={transaction} />}
         </div>
         {allDetails && showCategory && (
           <div className="ui-money-register-detail flex items-center gap-2 min-w-0 overflow-hidden">

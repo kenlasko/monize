@@ -53,6 +53,8 @@ export function SharedEntryEditor({
   refundSource,
   sourceDocument,
   initialValues,
+  linkTransactionId,
+  prefillNotice,
   onClose,
   onSaved,
 }: {
@@ -64,7 +66,12 @@ export function SharedEntryEditor({
   sourceDocument?: SharedDocument;
   onClose: () => void;
   onSaved: (entry: SharedEntry) => void;
+  /** Laid over a new entry of any kind; never applied to an edit. */
   initialValues?: Partial<SharedEntryInput>;
+  /** The reader's transaction a new entry is linked to as it is created. */
+  linkTransactionId?: string;
+  /** Says what the prefill could not fill in, and why. */
+  prefillNotice?: string;
 }) {
   const t = useTranslations("sharedExpenses");
   const common = useTranslations("common");
@@ -72,38 +79,40 @@ export function SharedEntryEditor({
   const [initial] = useState<SharedEntryInput>(() => {
     const base = initialSharedEntry(group, today, entry);
     if (entry) return base;
-    if (kind === "REPAYMENT")
-      return {
-        ...base,
-        type: kind,
-        title: t("REPAYMENT"),
-        amount: suggestion?.amount ?? "",
-        shares: [],
-        contributions: [],
-        fromParticipantId:
-          suggestion?.fromParticipantId ?? group.myParticipantId ?? "",
-        toParticipantId: suggestion?.toParticipantId ?? "",
-        expectedGroupRevision: group.financialRevision,
-      };
-    if (refundSource)
-      return {
-        ...base,
-        type: "REFUND",
-        title: refundSource.title,
-        amount: "",
-        currencyCode: refundSource.currencyCode,
-        sourceEntryId: refundSource.id,
-        splitMode: "WEIGHT",
-        shares: refundSource.allocations
-          .filter((a) => a.kind === "SHARE" && Number(a.originalAmount) > 0)
-          .map((a) => ({
-            participantId: a.participantId,
-            value: a.originalAmount,
-          })),
-      };
+    const forKind = (): SharedEntryInput => {
+      if (kind === "REPAYMENT")
+        return {
+          ...base,
+          type: kind,
+          title: t("REPAYMENT"),
+          amount: suggestion?.amount ?? "",
+          shares: [],
+          contributions: [],
+          fromParticipantId:
+            suggestion?.fromParticipantId ?? group.myParticipantId ?? "",
+          toParticipantId: suggestion?.toParticipantId ?? "",
+          expectedGroupRevision: group.financialRevision,
+        };
+      if (refundSource)
+        return {
+          ...base,
+          type: "REFUND",
+          title: refundSource.title,
+          amount: "",
+          currencyCode: refundSource.currencyCode,
+          sourceEntryId: refundSource.id,
+          splitMode: "WEIGHT",
+          shares: refundSource.allocations
+            .filter((a) => a.kind === "SHARE" && Number(a.originalAmount) > 0)
+            .map((a) => ({
+              participantId: a.participantId,
+              value: a.originalAmount,
+            })),
+        };
+      return { ...base, type: kind };
+    };
     return {
-      ...base,
-      type: kind,
+      ...forKind(),
       ...initialValues,
       ...(sourceDocument
         ? { title: sourceDocument.filename.replace(/\.[^.]+$/, "") }
@@ -122,6 +131,7 @@ export function SharedEntryEditor({
   const saving = useSharedEntrySave({
     groupId: group.id,
     entryId: entry?.id,
+    linkTransactionId,
     sourceDocument,
     onSaved,
     onClose,
@@ -202,6 +212,9 @@ export function SharedEntryEditor({
           }}
         >
           <SharedError error={error} />
+          {prefillNotice && !saved && (
+            <SharedNotice>{prefillNotice}</SharedNotice>
+          )}
           {input.type === "REPAYMENT" && (
             <InfoTooltip text={t("repaymentHelp")} usePortal />
           )}

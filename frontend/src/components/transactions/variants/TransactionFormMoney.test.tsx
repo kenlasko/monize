@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
 import { TransactionForm } from '../TransactionForm';
+import { useAuthStore } from '@/store/authStore';
 import { TransactionStatus } from '@/types/transaction';
 import { LAST_TRANSACTION_CURRENCY_KEY } from '@/lib/lastTransactionCurrency';
 
@@ -201,6 +202,23 @@ vi.mock('@/lib/attachments', async (importOriginal) => ({
 vi.mock('@/components/deliveries/DeliveryProgress', () => ({
   DeliveryProgress: ({ transactionId }: { transactionId: string }) => (
     <section data-testid="delivery-progress-stub" data-transaction={transactionId} />
+  ),
+}));
+
+// The Shared expense section has its own suite; here it only matters where it renders.
+vi.mock('@/components/shared-expenses/SharedExpenseSection', () => ({
+  SharedExpenseSection: ({
+    transaction,
+    onClose,
+  }: {
+    transaction: { id: string };
+    onClose?: () => void;
+  }) => (
+    <section data-testid="shared-expense-stub" data-transaction={transaction.id}>
+      <button type="button" onClick={onClose}>
+        shared-expense-close
+      </button>
+    </section>
   ),
 }));
 
@@ -779,6 +797,59 @@ describe('TransactionForm, Money layout', () => {
     await renderMoney({ transaction: createExistingTransaction() as any });
     expect(screen.getByText('Edit Transaction')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'New' })).toBeNull();
+  });
+
+  it('draws the shared expense section for a saved row, and not for a new one', async () => {
+    const saved = render(
+      <TransactionForm
+        layout="money"
+        transaction={createExistingTransaction() as any}
+        onSuccess={mockOnSuccess}
+        onCancel={mockOnCancel}
+      />,
+    );
+    expect(await screen.findByTestId('shared-expense-stub')).toHaveAttribute(
+      'data-transaction',
+      createExistingTransaction().id,
+    );
+    // A host that takes over no link gets its form closed by the section.
+    mockOnCancel.mockClear();
+    fireEvent.click(screen.getByText('shared-expense-close'));
+    expect(mockOnCancel).toHaveBeenCalledTimes(1);
+    saved.unmount();
+    await renderMoney();
+    expect(screen.queryByTestId('shared-expense-stub')).not.toBeInTheDocument();
+  });
+
+  it('draws no shared expense section for a delegate or on a joint account', async () => {
+    useAuthStore.setState({ actingAsUserId: 'owner-1' });
+    try {
+      const delegated = render(
+        <TransactionForm
+          layout="money"
+          transaction={createExistingTransaction() as any}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await act(async () => {});
+      expect(screen.queryByTestId('shared-expense-stub')).not.toBeInTheDocument();
+      delegated.unmount();
+    } finally {
+      act(() => useAuthStore.setState({ actingAsUserId: null }));
+    }
+
+    mockAccountsGetAll.mockResolvedValue([...mockAccounts, { ...mockAccounts[0], id: 'acc-j', name: 'Joint', isJoint: true }]);
+    render(
+      <TransactionForm
+        layout="money"
+        transaction={createExistingTransaction({ accountId: 'acc-j' }) as any}
+        onSuccess={mockOnSuccess}
+        onCancel={mockOnCancel}
+      />,
+    );
+    await waitFor(() => expect(mockGetJointReferenceData).toHaveBeenCalledWith('acc-j'));
+    expect(screen.queryByTestId('shared-expense-stub')).not.toBeInTheDocument();
   });
 
   describe('the split dialog', () => {

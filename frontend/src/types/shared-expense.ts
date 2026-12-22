@@ -118,6 +118,41 @@ export interface SharedTransactionCandidates {
   startDate: string;
   endDate: string;
 }
+/** A transaction's own link, with the entry's facts while the reader can open it. */
+export interface SharedTransactionLink {
+  id: string;
+  groupId: string;
+  entryId: string;
+  title: string | null;
+  entry: {
+    groupName: string;
+    type: SharedEntryType;
+    state: SharedEntry["state"];
+    date: string;
+    /** The reader's own signed amount in the entry, in `currencyCode`. */
+    ownAmount: string;
+    currencyCode: string;
+  } | null;
+}
+/** An entry a transaction could be linked to. */
+export interface SharedEntryCandidate {
+  groupId: string;
+  groupName: string;
+  entryId: string;
+  title: string;
+  type: SharedEntryType;
+  state: SharedEntry["state"];
+  date: string;
+  ownAmount: string;
+  currencyCode: string;
+}
+export interface SharedEntryCandidates {
+  items: SharedEntryCandidate[];
+  nextOffset: number | null;
+  /** The dates the server searched. */
+  startDate: string;
+  endDate: string;
+}
 export interface SharedGroupDetail extends SharedGroup {
   unresolvedEntries?: {
     id: string;

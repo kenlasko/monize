@@ -16,12 +16,15 @@ type PendingFile = StagedAttachment & { operationId: string };
 export function useSharedEntrySave({
   groupId,
   entryId,
+  linkTransactionId,
   sourceDocument,
   onSaved,
   onClose,
 }: {
   groupId: string;
   entryId?: string;
+  /** Sent only when the entry is created; the server refuses it on an edit. */
+  linkTransactionId?: string;
   sourceDocument?: SharedDocument;
   onSaved: (entry: SharedEntry) => void;
   onClose: () => void;
@@ -60,6 +63,7 @@ export function useSharedEntrySave({
           {
             ...input,
             previewFingerprint: preview!.previewFingerprint,
+            ...(!entryId && linkTransactionId ? { linkTransactionId } : {}),
           },
           entryId,
         );

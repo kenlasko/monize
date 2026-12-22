@@ -6,6 +6,7 @@ import type {
   SharedReviewSummary,
   SharedEntryFinanceInput,
   SharedEntry,
+  SharedEntryCandidates,
   SharedEntryInput,
   SharedEntryLinks,
   SharedFinanceInput,
@@ -15,6 +16,7 @@ import type {
   SharedGroupDetail,
   SharedPerson,
   SharedTransactionCandidates,
+  SharedTransactionLink,
 } from "@/types/shared-expense";
 import { newClientId } from "@/lib/client-id";
 
@@ -159,7 +161,11 @@ export const sharedExpensesApi = {
         input,
       )
     ).data,
-  saveEntry: async (id: string, input: SharedEntryInput, entryId?: string) =>
+  saveEntry: async (
+    id: string,
+    input: SharedEntryInput & { linkTransactionId?: string },
+    entryId?: string,
+  ) =>
     (
       await apiClient.request<SharedEntry>({
         method: entryId ? "PATCH" : "POST",
@@ -196,6 +202,29 @@ export const sharedExpensesApi = {
       await apiClient.post<{ id: string }>(
         `${groupPath(id)}/entries/${entryId}/transaction-links`,
         { transactionId },
+      )
+    ).data,
+  /** `link` is null when the transaction is linked to nothing. */
+  transactionLink: async (transactionId: string) =>
+    (
+      await apiClient.get<{ link: SharedTransactionLink | null }>(
+        `${root}/transactions/${transactionId}/link`,
+      )
+    ).data,
+  entryCandidates: async (
+    transactionId: string,
+    query: {
+      search?: string;
+      groupId?: string;
+      startDate?: string;
+      endDate?: string;
+      offset?: number;
+    },
+  ) =>
+    (
+      await apiClient.get<SharedEntryCandidates>(
+        `${root}/transactions/${transactionId}/entry-candidates`,
+        { params: query },
       )
     ).data,
   unlinkTransaction: async (linkId: string) =>

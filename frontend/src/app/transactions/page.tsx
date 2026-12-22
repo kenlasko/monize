@@ -48,6 +48,7 @@ import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { tagsApi } from '@/lib/tags';
 import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation } from '@/types/transaction';
+import { shareTransactionHref } from '@/lib/shared-link';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
 import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
@@ -1264,6 +1265,12 @@ function TransactionsContent() {
     navigateFromForm(`/warranties/${warrantyId}`);
   };
 
+  // "Split With People": the page that offers creating an entry or linking one.
+  // The row may be another than the one a docked form or entry line holds, so
+  // leaving asks about unsaved changes first, as New and Edit do.
+  const handleShareExpense = (transaction: Transaction) =>
+    whenEntryFormFree(() => router.push(shareTransactionHref(transaction.id)));
+
   /** The navigation a dirty form's dialog was holding, now that it may go. */
   const releaseFormNavigation = () => {
     const href = pendingFormNavigation.current;
@@ -2099,6 +2106,7 @@ function TransactionsContent() {
       onOpenWarranty={handleOpenWarrantyFromForm}
       onWarrantyLinked={() => void loadData()}
       onDeliveriesChanged={() => void loadData()}
+      onOpenSharedExpense={navigateFromForm}
     />
   );
   const transactionForm = renderTransactionForm();
@@ -2668,6 +2676,7 @@ function TransactionsContent() {
               onEdit={handleEdit}
               onDuplicate={handleDuplicate}
               onScheduleRecurring={handleScheduleRecurring}
+              onShareExpense={handleShareExpense}
               onConfirmAmount={handleConfirmAmount}
               onRefresh={loadAllData}
               onTransactionUpdate={handleTransactionUpdate}

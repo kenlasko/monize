@@ -14,6 +14,7 @@ import {
 } from '@/components/transactions/register-columns';
 import { PayeeLogo } from '@/components/payees/PayeeLogo';
 import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
+import { SharedLinkBadge } from '@/components/shared-expenses/SharedLinkBadge';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { CategoryBudgetStatus } from '@/types/budget';
@@ -341,6 +342,7 @@ export const TransactionRow = memo(function TransactionRow({
                 )}
                 {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
                 {rowHasDeliveries(transaction) && <DeliveryStatusBadge transaction={transaction} />}
+                {transaction.sharedLink && <SharedLinkBadge transaction={transaction} />}
               </div>
             </div>
             <div
@@ -615,6 +617,9 @@ export const TransactionRow = memo(function TransactionRow({
               width (the Normal card above keeps it, on a line with room). */}
           {rowHasDeliveries(transaction) && (
             <DeliveryStatusBadge transaction={transaction} className="max-sm:hidden" />
+          )}
+          {transaction.sharedLink && (
+            <SharedLinkBadge transaction={transaction} className="max-sm:hidden" />
           )}
           {splitAmount && !hideMemo && transaction.description && (
             <span className="ui-register-memo truncate text-sm" title={transaction.description}>

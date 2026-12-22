@@ -42,6 +42,7 @@ import { splitTransferParent } from '@/lib/split-transfer-leg';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useFormModal } from '@/hooks/useFormModal';
+import { afterModalHistoryPop } from '@/lib/after-modal-history-pop';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { nextCycleStatus } from '@/lib/transaction-status-cycle';
 import {
@@ -164,6 +165,16 @@ function ReconcileContent() {
 
   const transactionModal = useFormModal<Transaction>();
   const { close: closeTransactionModal } = transactionModal;
+  // Where the edit form asked to go. The ticked rows live only on this page,
+  // so leaving for a shared expense is asked about first.
+  const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  const handleLeaveConfirmed = () => {
+    const href = leavingTo;
+    setLeavingTo(null);
+    closeTransactionModal();
+    // The dialog's close pops a history entry, which would undo an earlier push.
+    if (href !== null) afterModalHistoryPop(() => router.push(href));
+  };
 
   // The key the payload on screen was loaded under. A reload adopts its
   // response only while this still matches, so a response for the account the
@@ -859,9 +870,21 @@ function ReconcileContent() {
             onCancel={transactionModal.close}
             onDirtyChange={transactionModal.setFormDirty}
             submitRef={transactionModal.formSubmitRef}
+            onOpenSharedExpense={setLeavingTo}
           />
         </Modal>
         <UnsavedChangesDialog {...transactionModal.unsavedChangesDialog} />
+
+        <ConfirmDialog
+          isOpen={leavingTo !== null}
+          title={tc('unsavedChanges.title')}
+          message={tc('unsavedChanges.message')}
+          confirmLabel={tc('unsavedChanges.discard')}
+          cancelLabel={tc('cancel')}
+          variant="warning"
+          onConfirm={handleLeaveConfirmed}
+          onCancel={() => setLeavingTo(null)}
+        />
 
         <ConfirmDialog
           isOpen={deleteTarget !== null}

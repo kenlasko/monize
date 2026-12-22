@@ -40,6 +40,7 @@ import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { PebbleRowTags, PebbleTagPill } from './PebbleRowTags';
 import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
+import { SharedLinkBadge } from '@/components/shared-expenses/SharedLinkBadge';
 
 /**
  * The transactions register in the Pebble UI style: rows grouped by day in
@@ -98,6 +99,9 @@ export interface PebbleRegisterProps {
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
   onScheduleRecurring?: (transaction: Transaction) => void;
+  /** "Split With People", offered only where `canShareExpense` allows. */
+  onShareExpense?: (transaction: Transaction) => void;
+  canShareExpense?: (transaction: Transaction) => boolean;
   onDeleteClick: (transaction: Transaction) => void;
   /** Confirm a provisional amount as it stands; offered only where `canConfirmAmount` allows. */
   onConfirmAmount?: (transaction: Transaction) => void;
@@ -367,6 +371,7 @@ const PebbleRow = React.memo(function PebbleRow({
           {/* The badge carries its own fill and ink, so it reads on the inked
               (inspected) row in both modes without an onInk variant. */}
           {rowHasDeliveries(tx) && <DeliveryStatusBadge transaction={tx} className="not-italic" />}
+          {tx.sharedLink && <SharedLinkBadge transaction={tx} />}
           {tx.description && showDescription && (
             <span
               className={`min-w-0 flex-1 basis-0 truncate font-normal ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'} max-sm:hidden ${isVoid ? 'line-through' : ''}`}
@@ -426,6 +431,7 @@ const PebbleRow = React.memo(function PebbleRow({
 function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
   const t = useTranslations('transactions');
   const td = useTranslations('deliveries');
+  const ts = useTranslations('sharedExpenses');
   const tc = useTranslations('common');
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
@@ -441,6 +447,7 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
   const showEdit = !!p.onEdit && p.canEdit(tx);
   const showCopy = !linked && !!p.onDuplicate;
   const showSchedule = !linked && !!p.onScheduleRecurring;
+  const showShare = !!p.onShareExpense && (p.canShareExpense?.(tx) ?? false);
   // A linked row's Delete removes the investment transaction it belongs to
   // (`TransactionList` routes it), so the row offers it like any other.
   const showDelete = p.canDelete(tx);
@@ -480,6 +487,11 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
             <DeliveryStatusBadge transaction={tx} />
           </PebbleInspectorRow>
         )}
+        {tx.sharedLink && (
+          <PebbleInspectorRow label={ts('linkSection')}>
+            <SharedLinkBadge transaction={tx} />
+          </PebbleInspectorRow>
+        )}
         {p.showRunningBalance && balance !== undefined && (
           <PebbleInspectorRow label={t('list.pebble.balanceAfter')}>
             {formatCurrency(balance, tx.currencyCode)}
@@ -516,7 +528,7 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
       />
       <InspectorAttachments tx={tx} />
       <InspectorWarranties tx={tx} />
-      {(showEdit || showCopy || showSchedule || showDelete || showConfirm) && (
+      {(showEdit || showCopy || showSchedule || showShare || showDelete || showConfirm) && (
         <div className="flex flex-wrap gap-2">
           {showConfirm && (
             <button
@@ -541,6 +553,11 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
           {showSchedule && (
             <button type="button" className={PEBBLE_INSPECTOR_PILL} onClick={() => p.onScheduleRecurring?.(tx)}>
               {t('row.copyOptions.scheduleRecurring')}
+            </button>
+          )}
+          {showShare && (
+            <button type="button" className={PEBBLE_INSPECTOR_PILL} onClick={() => p.onShareExpense?.(tx)}>
+              {ts('splitWithPeople')}
             </button>
           )}
           {showDelete && (

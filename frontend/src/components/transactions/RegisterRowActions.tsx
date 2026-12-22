@@ -25,8 +25,8 @@ function registerActionIconClass(density: DensityLevel): string {
   return density === 'dense' ? 'w-3.5 h-3.5' : 'w-4 h-4';
 }
 
-/** Keep the portalled share action from opening the row's editor or action sheet. */
-const STOP_ROW_PRESS = {
+/** Keep a control drawn over a row from opening the row's editor or action sheet. */
+export const STOP_ROW_PRESS = {
   onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
   onTouchStart: (e: React.TouchEvent) => e.stopPropagation(),
   onContextMenu: (e: React.MouseEvent) => e.stopPropagation(),
