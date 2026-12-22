@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "帳戶擁有者未授予您建立類別的權限。請從其現有類別中選擇。",
     "jointTagsNotAllowed": "標籤是個人資料，無法設定在共享帳戶的交易上。",
     "jointSplitsNotAllowed": "共享帳戶中的分割交易只能由擁有者管理。",
+    "jointSharedEntryNotAllowed": "共享費用的連結是個人資料，因此共享帳戶中的交易無法連結到共享費用。請在不連結的情況下儲存。",
     "jointTransferRowLocked": "這是一筆轉帳。請使用轉帳編輯器。"
   },
   "emailReceipts": {
@@ -1150,6 +1151,7 @@
     "jointMoveHasOpenReview": "此交易的 AI 審核尚未完成，因此無法移動到共享帳戶。請先套用或拒絕該審核，再進行移動。",
     "jointMoveHasEmailReceipt": "此交易是根據電子郵件收據記錄的，移動它會遺失與收據的連結。請改為在共享帳戶中輸入。",
     "jointMoveHasSharedExpense": "此交易屬於一筆共享費用，因此無法移動到共享帳戶。請先在共享費用中取消連結，再進行移動。",
+    "sharedEntryNotForTokens": "個人存取權杖無法將交易連結到共享費用。請移除 sharedEntryId，或登入後再連結。",
     "jointMoveHasDeliveries": "此交易有正在追蹤的配送，移動到共享帳戶會遺失它們。請先停止追蹤，再進行移動。",
     "currencyMustMatchAccount": "交易貨幣 {{ supplied }} 必須與帳戶貨幣 {{ account }} 一致。外幣記帳請使用 originalAmount 與 originalCurrencyCode。",
     "transferSameCurrencyMustConserve": "兩個 {{ currency }} 帳戶之間的轉帳，兩側金額必須相同",

@@ -94,11 +94,10 @@ export function movedRowCreateDto(
  * would be cleared by the delete), or a scheduled occurrence it paid (the
  * delete would drop the claim and reopen the occurrence), an open AI review
  * request (deleted with it), an email receipt booked to it (unlinked by it),
- * a shared-expense link (which refuses the delete outright) or a tracked
- * delivery (deleted with it by the cascade). Read inside
- * the
- * move's transaction, under the original's row lock, so a tag added meanwhile
- * is seen.
+ * a shared-expense booking (which refuses the delete outright), a private link
+ * to a shared expense or a tracked delivery (each deleted with it by the
+ * cascade). Read inside the move's transaction, under the original's row lock,
+ * so a tag added meanwhile is seen.
  */
 export async function assertNothingLeftBehind(
   m: EntityManager,
@@ -129,8 +128,10 @@ export async function assertNothingLeftBehind(
               AS has_open_review,
             EXISTS (SELECT 1 FROM email_receipts
                      WHERE transaction_id = $1) AS has_email_receipt,
-            EXISTS (SELECT 1 FROM shared_ledger_links
-                     WHERE transaction_id = $1) AS has_shared_expense,
+            (EXISTS (SELECT 1 FROM shared_ledger_links
+                      WHERE transaction_id = $1)
+             OR EXISTS (SELECT 1 FROM shared_transaction_links
+                         WHERE transaction_id = $1)) AS has_shared_expense,
             EXISTS (SELECT 1 FROM deliveries
                      WHERE transaction_id = $1) AS has_delivery`,
     [transactionId],

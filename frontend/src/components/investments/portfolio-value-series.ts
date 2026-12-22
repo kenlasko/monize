@@ -40,7 +40,17 @@ export interface PortfolioValuePoint {
   at: string;
   /** `null` where a price or a rate was missing: drawn as a gap, never a dip. */
   value: number | null;
+  /** Which of the two was missing, on a `null` value only. */
+  unknownReason?: 'noPrice' | 'displayFx';
   intraday: boolean;
+}
+
+/** A point's invested value, or why there is none. */
+function investedPointValue(
+  point: Parameters<typeof investedValue>[0] & Parameters<typeof isInvestedPointComplete>[0],
+): Pick<PortfolioValuePoint, 'value' | 'unknownReason'> {
+  if (isInvestedPointComplete(point)) return { value: investedValue(point) };
+  return { value: null, unknownReason: point.pricesComplete === false ? 'noPrice' : 'displayFx' };
 }
 
 export interface PortfolioValueSeries {
@@ -77,7 +87,7 @@ export async function loadPortfolioValueSeries(params: {
     return {
       points: rows.map((r) => ({
         at: r.date,
-        value: isInvestedPointComplete(r) ? investedValue(r) : null,
+        ...investedPointValue(r),
         intraday: false,
       })),
       intradayUnavailable: false,
@@ -104,7 +114,7 @@ export async function loadPortfolioValueSeries(params: {
     return {
       points: response.points.map((p) => ({
         at: p.timestamp,
-        value: isInvestedPointComplete(p) ? investedValue(p) : null,
+        ...investedPointValue(p),
         intraday: true,
       })),
       intradayUnavailable: false,

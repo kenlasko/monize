@@ -299,6 +299,35 @@ describe("methodPrincipal (spec table 4.3)", () => {
       }),
     ).toBe(0);
   });
+
+  it.each(["LINEAR", "INTEREST_ONLY"] as const)(
+    "%s: refuses a negative constant principal, even on a retired debt",
+    (method) => {
+      expect(() =>
+        methodPrincipal({
+          ...base,
+          constantPrincipal: -1,
+          method,
+          mode: "SHORTEN_TERM",
+          debt: 0,
+          remaining: 10,
+        }),
+      ).toThrow(/constantPrincipal must not be negative, got -1/);
+    },
+  );
+
+  it("accepts a zero constant principal", () => {
+    expect(
+      methodPrincipal({
+        ...base,
+        constantPrincipal: 0,
+        method: "LINEAR",
+        mode: "SHORTEN_TERM",
+        debt: 1000,
+        remaining: 10,
+      }),
+    ).toBe(0);
+  });
 });
 
 describe("the worked example, row by row (spec section 7)", () => {

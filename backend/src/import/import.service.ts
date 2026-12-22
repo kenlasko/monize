@@ -14,6 +14,7 @@ import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { lockCategoryOwnerShared, lockHoldingScope } from "../common/db/locks";
 import { holdDeliveriesOf } from "../deliveries/delivery-carry-over";
+import { holdSharedLinkOf } from "../shared-expenses/shared-transaction-links";
 import {
   Account,
   AccountType,
@@ -1808,6 +1809,7 @@ export class ImportService {
                 } finally {
                   ctx.supersedes = undefined;
                   ctx.supersededDeliveries = undefined;
+                  ctx.supersededSharedLink = undefined;
                 }
                 if (duplicate?.action === "replace") {
                   importResult.duplicatesReplaced =
@@ -1930,9 +1932,11 @@ export class ImportService {
       case "replace":
         // An import records no history entry per row, so neither does the
         // delete; what it moved is dispatched after the commit. Its tracked
-        // deliveries are read under the delete's row lock, and the processor
-        // carries them to the row replacing it (`delivery-carry-over.ts`).
+        // deliveries and its link to a shared expense are read under the
+        // delete's row lock, and the processor carries them to the row
+        // replacing it (`delivery-carry-over.ts`, `holdSharedLinkOf`).
         ctx.supersededDeliveries = undefined;
+        ctx.supersededSharedLink = undefined;
         await this.transactionsService.remove(ctx.userId, plan.existing.id, {
           recordHistory: false,
           deferDerivedRecompute: deferredRecompute,
@@ -1942,6 +1946,9 @@ export class ImportService {
               ctx.userId,
               plan.existing.id,
             );
+            ctx.supersededSharedLink =
+              (await holdSharedLinkOf(m, ctx.userId, plan.existing.id)) ??
+              undefined;
           },
         });
         // The deleted row no longer holds its bank id, so the row replacing

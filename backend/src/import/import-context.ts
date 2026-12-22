@@ -14,6 +14,7 @@ import {
 } from "../common/round.util";
 import { returnedRows } from "../common/db/query-result";
 import type { HeldDeliveries } from "../deliveries/delivery-carry-over";
+import type { HeldSharedLink } from "../shared-expenses/shared-transaction-links";
 import { tr } from "../i18n/translate";
 import { TransactionRule } from "../transaction-rules/transaction-rule.entity";
 import {
@@ -104,6 +105,11 @@ export interface ImportContext {
    * (`holdDeliveriesOf`); the processor carries them to the replacing row.
    */
   supersededDeliveries?: HeldDeliveries;
+  /**
+   * The person's link from `supersedes` to a shared expense, read under the
+   * same lock (`holdSharedLinkOf`) and carried to the replacing row likewise.
+   */
+  supersededSharedLink?: HeldSharedLink;
   /**
    * The money precision of `account`'s currency (`moneyDecimalsFor` of its
    * `decimal_places`), loaded once per file by the import service. Absent

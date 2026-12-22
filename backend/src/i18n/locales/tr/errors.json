@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Hesap sahibi size kategori oluşturma izni vermedi. Bunun yerine mevcut kategorilerden birini seçin.",
     "jointTagsNotAllowed": "Etiketler kişiseldir, bu yüzden paylaşılan hesabın işlemlerine eklenemez.",
     "jointSplitsNotAllowed": "Paylaşılan bir hesaptaki bölünmüş işlemleri yalnızca sahibi yönetebilir.",
+    "jointSharedEntryNotAllowed": "Paylaşılan gider bağlantıları kişiseldir, bu yüzden paylaşılan hesaptaki bir işlem paylaşılan bir gidere bağlanamaz. İşlemi bağlantı olmadan kaydedin.",
     "jointTransferRowLocked": "Bu bir transferdir. Bunun yerine transfer düzenleyicisini kullanın."
   },
   "emailReceipts": {
@@ -1150,6 +1151,7 @@
     "jointMoveHasOpenReview": "Bu işlemin yapay zekâ incelemesi hâlâ açık olduğundan paylaşılan hesaba taşınamaz. Önce incelemeyi uygulayın veya reddedin, sonra taşıyın.",
     "jointMoveHasEmailReceipt": "Bu işlem bir e-posta makbuzundan kaydedildi; taşınırsa makbuz bağlantısı kaybolur. Bunun yerine paylaşılan hesaba girin.",
     "jointMoveHasSharedExpense": "Bu işlem paylaşılan bir giderin parçası olduğundan paylaşılan hesaba taşınamaz. Önce Paylaşılan giderler bölümünde bağlantısını kaldırın, sonra taşıyın.",
+    "sharedEntryNotForTokens": "Kişisel erişim belirteci bir işlemi paylaşılan bir gidere bağlayamaz. sharedEntryId alanını çıkarın ya da bağlamak için oturum açın.",
     "jointMoveHasDeliveries": "Bu işlemin takip edilen teslimatları var; paylaşılan hesaba taşınırsa kaybolurlar. Önce takibi durdurun, sonra taşıyın.",
     "currencyMustMatchAccount": "İşlem para birimi {{ supplied }}, hesap para birimi {{ account }} ile aynı olmalıdır. Yabancı para girişi için originalAmount ve originalCurrencyCode kullanın.",
     "transferSameCurrencyMustConserve": "İki {{ currency }} hesabı arasındaki transfer her iki tarafta da aynı tutarı hareket ettirmelidir",

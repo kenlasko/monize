@@ -5511,7 +5511,9 @@ Required tests      Present: "final payment and lifetime interest" in
                     debt of exactly 0.01 posts 0.01 and retires the loan
                     (audit A26-L23; scheduled-loan-one-cent.integration.spec.ts,
                     price-installment.spec.ts, plan-loan-settlement.spec.ts,
-                    loan-schedule.test.ts 1,000 / 999.99 -> two rows).
+                    loan-schedule.test.ts 1,000 / 999.99 -> two rows). Generated LINEAR
+                    SHORTEN_TERM schedules and bullets in
+                    loan-math.property.spec.ts.
 Status              enforced
 ```
 
@@ -5841,7 +5843,8 @@ Required tests      Present: mortgage-type.util.spec.ts, the CHECK and parity
                     held to the client's wording
                     (mortgage-type-detection.contract.test.ts). Each truth-table
                     row of docs/specs/mortgage-types.md names the spec that
-                    asserts it.
+                    asserts it. methodPrincipal's bounds over generated
+                    terms: loan-math.property.spec.ts.
 Status              enforced
 ```
 
@@ -14315,12 +14318,22 @@ Enforcement         linkSharedTransaction and unlinkSharedTransaction
 Concurrency scope   the transaction row, FOR KEY SHARE, so a delete in progress
                     reads as not found.
 Retry semantics     the same pair returns the existing link; unlinking a removed
-                    link succeeds.
-Crash semantics     one transaction; a refusal is decided before the insert.
+                    link succeeds. An unlink that waited for a replacing import
+                    or bank sync deletes again in a second statement, which sees
+                    the link the replace wrote back under the same id.
+                    Creating with a link (sharedEntryId on a transaction,
+                    linkTransactionId on an entry) repeats as its creation does:
+                    an externalId's existing row is linked to nothing, and the
+                    entry's operation receipt covers the link.
+Crash semantics     one transaction; a refusal is decided before the insert. A
+                    creation links inside its own transaction, so a refused link
+                    leaves no record and an unmoved balance.
 Failure response    a translated refusal naming the rule and the next step
 Required tests      shared-transaction-links.integration.spec.ts compares the
                     ledger, group, activity, notification and export rows before
-                    and after, and reads no link after each refused pair
+                    and after, and reads no link after each refused pair;
+                    shared-transaction-link-writes.integration.spec.ts creates
+                    each side with a link, refused and repeated
 Status              enforced
 ```
 
@@ -14333,7 +14346,13 @@ Source of truth     shared_transaction_links
 Enforcement         uq_shared_transaction_links_transaction, with INSERT ... SELECT
                     from transactions filtered by id and user_id, ON CONFLICT DO
                     NOTHING. linkRefusal decides eligibility; the pickers select
-                    with its SQL twins.
+                    with its SQL twins. A file import or bank sync that replaces
+                    a linked row reads the link under the delete's row lock
+                    (holdSharedLinkOf) and writes it on the new row after the
+                    delete (carryHeldSharedLink), unless the person has left the
+                    group. A move into a joint account is refused while a link
+                    exists (assertNothingLeftBehind): the new row is the account
+                    owner's.
 Concurrency scope   the unique index: the loser waits for the winner's commit,
                     writes nothing and is told which entry holds the row.
 Retry semantics     idempotent for one pair
@@ -14341,7 +14360,11 @@ Crash semantics     the insert commits or rolls back with its caller.
 Failure response    409 naming the entry, or saying it can no longer be opened
 Required tests      two-connection race in
                     shared-transaction-links.integration.spec.ts; every
-                    transaction and entry kind against both pickers
+                    transaction and entry kind against both pickers; the carried
+                    link, committed and rolled back, in
+                    import-duplicates.integration.spec.ts and
+                    bank-sync.integration.spec.ts; the refused move in
+                    delegated-write-recheck.integration.spec.ts
 Status              enforced
 ```
 
@@ -14355,7 +14378,10 @@ Enforcement         a policy on the effective AND the real user, whose insert
                     check also needs shared_group_role; the reader filter in
                     every query, because RLS_MODE can be off;
                     assertSharedPrincipal on the routes and
-                    isActingForAnotherUser on the register rows. No link field
+                    isActingForAnotherUser on the register rows. A personal
+                    access token cannot write a link: those routes admit none,
+                    and assertLinkNotByToken refuses sharedEntryId on both
+                    create routes. No link field
                     enters publicSharedEntry, from which activity, export and
                     notifications are built.
 Concurrency scope   none; access is read per request

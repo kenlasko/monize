@@ -121,6 +121,14 @@ describe("JointRegisterService", () => {
       );
     });
 
+    it("refuses a link to a shared expense before anything is decided or written", async () => {
+      await expect(
+        service.create(GRANTEE, { ...dto, sharedEntryId: TX_ID } as never),
+      ).rejects.toThrow(/Shared expense links are personal/);
+      expect(jointAccounts.jointAccessFor).not.toHaveBeenCalled();
+      expect(transactionsService.createWithOutcome).not.toHaveBeenCalled();
+    });
+
     it("re-asserts the joint create grant inside the write's transaction (A26-M04)", async () => {
       await service.create(GRANTEE, dto as never);
       const [, , options] = transactionsService.createWithOutcome.mock.calls[0];

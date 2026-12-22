@@ -82,6 +82,15 @@ export class SharedEntryDto extends SharedCommandDto {
   @IsBoolean()
   acknowledgeOverpayment?: boolean;
 }
+/**
+ * Creation only: an edit or a preview that names a transaction is refused by
+ * the whitelist, because a link is made once and moved by unlinking.
+ */
+export class CreateSharedEntryDto extends SharedEntryDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsUUID()
+  linkTransactionId?: string;
+}
 export class ReverseSharedEntryDto extends SharedCommandDto {
   @IsString() @Length(1, 750) @SanitizeHtml() reason: string;
 }

@@ -694,7 +694,9 @@ export function calculateMortgagePaymentSplit(
     mortgageType,
   );
 
-  const interest = remainingBalance * periodicRate;
+  // Principal is what the ROUNDED interest leaves, so the two lines never sum
+  // past the payment (rounding each apart can add 0.0001).
+  const interest = roundMoney(remainingBalance * periodicRate);
   let principal = paymentAmount - interest;
 
   if (principal < 0) {
@@ -707,6 +709,6 @@ export function calculateMortgagePaymentSplit(
 
   return {
     principal: roundMoney(principal),
-    interest: roundMoney(interest),
+    interest,
   };
 }

@@ -50,6 +50,8 @@ import {
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { EXTERNAL_ID_INDEX } from "./transaction-external-id";
 import { getActiveScopedManager } from "../common/db/scoped-db";
+import { requestContextStorage } from "../common/request-context";
+import * as sharedLinks from "../shared-expenses/shared-transaction-links";
 import { isTransactionInFuture } from "../common/date-utils";
 import { buildTransactionSearchWhere } from "./transaction-search.util";
 import {
@@ -1258,6 +1260,82 @@ describe("TransactionsService", () => {
         expect.any(Function),
         { recordHistory: false },
       );
+    });
+
+    describe("with a shared entry to link (SE-013, SE-014)", () => {
+      const dto = {
+        accountId: "account-1",
+        transactionDate: "2026-01-15",
+        amount: -50,
+        currencyCode: "USD",
+        sharedEntryId: "entry-1",
+      } as any;
+      let linkEntry: jest.SpyInstance;
+
+      beforeEach(() => {
+        transactionsRepository.findOne.mockResolvedValue({
+          id: "tx-1",
+          userId: "user-1",
+          accountId: "account-1",
+          amount: -50,
+          status: TransactionStatus.UNRECONCILED,
+          splits: [],
+        });
+        linkEntry = jest
+          .spyOn(sharedLinks, "linkTransactionToEntry")
+          .mockResolvedValue({
+            id: "link",
+            groupId: "group",
+            entryId: "entry-1",
+            transactionId: "tx-1",
+          });
+      });
+      afterEach(() => linkEntry.mockRestore());
+
+      it("links the saved row before the balance moves, and stores no field of it", async () => {
+        linkEntry.mockImplementation(async () => {
+          expect(transactionsRepository.save).toHaveBeenCalled();
+          expect(accountsService.updateBalance).not.toHaveBeenCalled();
+        });
+        await service.create("user-1", dto);
+        expect(linkEntry).toHaveBeenCalledTimes(1);
+        expect(linkEntry.mock.calls[0].slice(1, 3)).toEqual([
+          "user-1",
+          "entry-1",
+        ]);
+        expect(
+          transactionsRepository.create.mock.calls[0][0],
+        ).not.toHaveProperty("sharedEntryId");
+        expect(accountsService.updateBalance).toHaveBeenCalledTimes(1);
+      });
+
+      it("moves no balance when the link is refused", async () => {
+        linkEntry.mockRejectedValue(new BadRequestException("refused"));
+        await expect(service.create("user-1", dto)).rejects.toThrow("refused");
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      });
+
+      it("links nothing when an externalId answers with an existing row, or without the field", async () => {
+        const outcome = await service.createWithOutcome("user-1", {
+          ...dto,
+          externalId: "bank-1",
+        });
+        expect(outcome.created).toBe(false);
+        await service.create("user-1", { ...dto, sharedEntryId: undefined });
+        expect(linkEntry).not.toHaveBeenCalled();
+      });
+
+      it("refuses a delegate before reading anything", async () => {
+        await requestContextStorage.run(
+          { userId: "user-1", realUserId: "delegate" },
+          () =>
+            expect(service.create("user-1", dto)).rejects.toMatchObject({
+              status: 403,
+            }),
+        );
+        expect(accountsService.findOne).not.toHaveBeenCalled();
+        expect(transactionsRepository.save).not.toHaveBeenCalled();
+      });
     });
 
     it("refuses a future-dated transaction on a closed account", async () => {

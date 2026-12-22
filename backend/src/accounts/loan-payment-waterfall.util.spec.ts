@@ -2,6 +2,7 @@ import {
   allocateLoanPayment,
   bookLoanAllocation,
 } from "./loan-payment-waterfall.util";
+import { roundMoney } from "../common/round.util";
 
 describe("allocateLoanPayment", () => {
   it("passes an ordinary installment through unchanged", () => {
@@ -251,6 +252,72 @@ describe("allocateLoanPayment", () => {
     expect(result.interest).toBe(33.3333);
     expect(result.principal).toBe(66.6667);
     expect(result.total).toBe(100);
+  });
+
+  describe("preconditions and postcondition", () => {
+    const input = {
+      paymentAmount: 100,
+      extraPrincipal: 0,
+      interest: 10,
+      principal: 90,
+      currentBalance: 1000,
+    };
+
+    it("refuses a negative payment amount", () => {
+      expect(() =>
+        allocateLoanPayment({
+          ...input,
+          paymentAmount: -1,
+          interest: 0,
+          principal: 0,
+        }),
+      ).toThrow(/paymentAmount must not be negative, got -1/);
+    });
+
+    it("refuses a negative balance", () => {
+      expect(() =>
+        allocateLoanPayment({ ...input, currentBalance: -1 }),
+      ).toThrow(/currentBalance must not be negative, got -1/);
+    });
+
+    it("refuses to allocate more than the payment", () => {
+      expect(() =>
+        allocateLoanPayment({
+          ...input,
+          principal: 500,
+          currentBalance: null,
+        }),
+      ).toThrow(/total 510 exceeds paymentAmount 100/);
+    });
+
+    it("refuses an excess of one storage unit", () => {
+      expect(() =>
+        allocateLoanPayment({ ...input, principal: 90.0001 }),
+      ).toThrow(/total 100.0001 exceeds paymentAmount 100/);
+    });
+
+    it("accepts a payment too large for a double to hold four places", () => {
+      const paymentAmount = 477000010671.47;
+      const interest = roundMoney(735121480025.9531 * (0.114 / 12));
+      expect(() =>
+        allocateLoanPayment({
+          paymentAmount,
+          extraPrincipal: 0,
+          interest,
+          principal: roundMoney(paymentAmount - interest),
+          currentBalance: 735121480025.9531,
+        }),
+      ).not.toThrow();
+    });
+
+    it.each([
+      ["a zero payment", { paymentAmount: 0, interest: 0, principal: 0 }, 0],
+      ["a zero balance", { currentBalance: 0 }, 10],
+      ["an unknown balance", { currentBalance: null }, 100],
+      ["a total equal to the payment", {}, 100],
+    ])("accepts %s", (_name, override, total) => {
+      expect(allocateLoanPayment({ ...input, ...override }).total).toBe(total);
+    });
   });
 });
 

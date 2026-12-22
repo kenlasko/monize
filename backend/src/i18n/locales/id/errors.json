@@ -560,6 +560,7 @@
     "jointCategoryCreateNotGranted": "Pemilik akun belum memberi Anda izin membuat kategori. Pilih salah satu kategori yang sudah ada.",
     "jointTagsNotAllowed": "Tag bersifat pribadi, jadi tidak dapat dipasang pada transaksi akun bersama.",
     "jointSplitsNotAllowed": "Transaksi split di akun bersama hanya dapat dikelola oleh pemilik.",
+    "jointSharedEntryNotAllowed": "Tautan pengeluaran bersama bersifat pribadi, jadi transaksi di akun bersama tidak dapat ditautkan ke pengeluaran bersama. Simpan tanpa tautan.",
     "jointTransferRowLocked": "Ini adalah transfer. Gunakan editor transfer."
   },
   "emailReceipts": {
@@ -1150,6 +1151,7 @@
     "jointMoveHasOpenReview": "Tinjauan AI untuk transaksi ini masih terbuka, jadi transaksi tidak dapat dipindahkan ke akun bersama. Terapkan atau tolak dulu tinjauannya, lalu pindahkan.",
     "jointMoveHasEmailReceipt": "Transaksi ini dicatat dari tanda terima email, jadi memindahkannya akan menghilangkan tautan tanda terima. Catat di akun bersama saja.",
     "jointMoveHasSharedExpense": "Transaksi ini bagian dari pengeluaran bersama, jadi tidak dapat dipindahkan ke akun bersama. Lepaskan dulu di Pengeluaran bersama, lalu pindahkan.",
+    "sharedEntryNotForTokens": "Token akses pribadi tidak dapat menautkan transaksi ke pengeluaran bersama. Hilangkan sharedEntryId, atau masuk untuk menautkannya.",
     "jointMoveHasDeliveries": "Transaksi ini memiliki pengiriman yang sedang dilacak, jadi memindahkannya ke akun bersama akan menghilangkannya. Hentikan dulu pelacakannya, lalu pindahkan.",
     "currencyMustMatchAccount": "Mata uang transaksi {{ supplied }} harus sama dengan mata uang akun {{ account }}. Gunakan originalAmount dan originalCurrencyCode untuk entri mata uang asing.",
     "transferSameCurrencyMustConserve": "Transfer antara dua akun {{ currency }} harus memindahkan jumlah yang sama di kedua sisi",

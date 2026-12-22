@@ -67,8 +67,8 @@ type TransactionUpdateOptions = Parameters<TransactionsService["update"]>[3];
  *    operation does this by construction, since it runs as the owner);
  *  - free-text payee entry is allowed only when the delegation grants
  *    payees_can_create (it auto-creates on the owner's ledger);
- *  - no grantee tags, no splits, no account moves, no transfer rows -- each
- *    rejected before anything is written.
+ *  - no grantee tags, no splits, no shared-expense link, no account moves, no
+ *    transfer rows -- each rejected before anything is written.
  *
  * One move is supported: the caller's OWN row into a joint account
  * (`moveIntoJoint`, issue #2954). It is the joint create of a new owner row
@@ -736,7 +736,19 @@ export class JointRegisterService {
   }
 
   /** DTO shapes a grantee may not write to an owner's row (R1 policy). */
-  private assertPlainDto(dto: { tagIds?: string[]; splits?: unknown[] }): void {
+  private assertPlainDto(dto: {
+    tagIds?: string[];
+    splits?: unknown[];
+    sharedEntryId?: string;
+  }): void {
+    if (dto.sharedEntryId) {
+      throw new BadRequestException(
+        tr(
+          "errors.delegation.jointSharedEntryNotAllowed",
+          "Shared expense links are personal, so a transaction in a shared account cannot be linked to a shared expense. Save it without the link.",
+        ),
+      );
+    }
     if (dto.tagIds && dto.tagIds.length > 0) {
       throw new BadRequestException(
         tr(

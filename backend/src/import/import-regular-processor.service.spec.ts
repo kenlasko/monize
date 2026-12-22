@@ -173,6 +173,33 @@ describe("ImportRegularProcessorService", () => {
       }
     });
 
+    it("writes the replaced row's shared-expense link on the row it writes", async () => {
+      const ctx = makeContext({
+        supersedes: "old-tx",
+        supersededSharedLink: {
+          id: "link",
+          groupId: "group",
+          entryId: "entry",
+          createdAt: "2026-03-10 10:00:00+00",
+        },
+      });
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -10,
+        payee: "Shop",
+      });
+      const created = managerOf(ctx).create.mock;
+      const at = (created.calls as unknown[][]).findIndex(
+        ([entity]) => entity === Transaction,
+      );
+      const { id } = created.results[at].value as { id: string };
+      const linkWrites = (
+        managerOf(ctx).query.mock.calls as [string, unknown[]][]
+      ).filter(([sql]) => sql.includes("INTO shared_transaction_links"));
+      expect(linkWrites).toHaveLength(1);
+      expect(linkWrites[0][1].slice(0, 3)).toEqual([id, userId, "link"]);
+    });
+
     it("carries nothing for a row that replaces nothing", async () => {
       const carry = jest
         .spyOn(deliveryCarryOver, "carryHeldDeliveries")

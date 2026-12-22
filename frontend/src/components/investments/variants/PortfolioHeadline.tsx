@@ -33,6 +33,12 @@ export interface PortfolioHeadlineViewProps {
    * figure and leaves it out, so its request is never made there.
    */
   backdrop?: ReactNode;
+  /**
+   * The value chart, set beside the figures by Pebble alone, as the dashboard
+   * hero's Pebble block sets it. The other styles leave it out, so its request
+   * is never made there.
+   */
+  chart?: ReactNode;
 }
 
 export function PortfolioHeadlineStandard({ label, valueText, approx }: PortfolioHeadlineViewProps) {
@@ -76,7 +82,8 @@ export function PortfolioHeadlineFolio({
 
 /**
  * The ink block: the value set huge, the gain over the holdings as a pill
- * whose caption is said to a screen reader only.
+ * whose caption is said to a screen reader only, and the value chart beside
+ * them where the screen passes one.
  */
 export function PortfolioHeadlinePebble({
   label,
@@ -85,6 +92,7 @@ export function PortfolioHeadlinePebble({
   approx,
   gain,
   backdrop,
+  chart,
 }: PortfolioHeadlineViewProps) {
   const tone =
     gain.direction === 'up'
@@ -92,43 +100,60 @@ export function PortfolioHeadlinePebble({
       : gain.direction === 'down'
         ? 'bg-red-400/15 text-red-400'
         : 'bg-gray-400/15 text-gray-400';
+  // The words keep a halo of the block where the backdrop's line runs through them.
+  const figures = (
+    <div className="ui-backdrop-legible relative">
+      <div className="ui-figure-label">{label}</div>
+      <div className="mt-1.5 text-5xl font-bold text-gray-900 dark:text-gray-50 sm:text-6xl">
+        <MoneyFigure amount={amount} currencyCode={foreignCurrency ?? undefined} display />
+        {foreignCurrency && (
+          <span className="ml-2 text-lg font-semibold text-gray-500 dark:text-gray-400">
+            {foreignCurrency}
+          </span>
+        )}
+      </div>
+      {/* The pill's tint is laid on the block's own surface, so the line
+          behind never shows through it. Its caption is for a screen reader
+          only: the pill says what it is by its sign and colour. */}
+      <div className="mt-3.5">
+        <span className="inline-flex rounded-full bg-(--ui-backdrop-surface)">
+          <span
+            data-testid="portfolio-headline-pill"
+            className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold ${tone}`}
+          >
+            <span className="sr-only">{gain.label} </span>
+            {gain.direction === 'up' && <ArrowUpIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+            {gain.direction === 'down' && <ArrowDownIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+            {gain.text}
+          </span>
+        </span>
+      </div>
+      {approx !== null && (
+        <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">{approx}</div>
+      )}
+    </div>
+  );
   return (
     <div
       className="ui-invert ui-ink-block ui-backdrop-host ui-sum-headline relative isolate mb-1"
       data-testid="portfolio-headline"
     >
       {backdrop}
-      {/* The words keep a halo of the block where the backdrop's line runs through them. */}
-      <div className="ui-backdrop-legible relative">
-        <div className="ui-figure-label">{label}</div>
-        <div className="mt-1.5 text-5xl font-bold text-gray-900 dark:text-gray-50 sm:text-6xl">
-          <MoneyFigure amount={amount} currencyCode={foreignCurrency ?? undefined} display />
-          {foreignCurrency && (
-            <span className="ml-2 text-lg font-semibold text-gray-500 dark:text-gray-400">
-              {foreignCurrency}
-            </span>
-          )}
+      {chart ? (
+        // The dashboard hero's own split (`PortfolioHeroPebble`): the chart
+        // fills a column as tall as the figures, never under its minimum, and
+        // wraps below them where the two do not fit side by side.
+        <div className="flex flex-wrap gap-x-10 gap-y-7">
+          <div className="min-w-0 flex-[1_1_22rem]">{figures}</div>
+          <div className="flex min-w-0 flex-[1_1_18rem] flex-col" data-testid="portfolio-headline-chart">
+            <div className="relative min-h-64 w-full flex-1">
+              <div className="absolute inset-0">{chart}</div>
+            </div>
+          </div>
         </div>
-        {/* The pill's tint is laid on the block's own surface, so the line
-            behind never shows through it. Its caption is for a screen reader
-            only: the pill says what it is by its sign and colour. */}
-        <div className="mt-3.5">
-          <span className="inline-flex rounded-full bg-(--ui-backdrop-surface)">
-            <span
-              data-testid="portfolio-headline-pill"
-              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold ${tone}`}
-            >
-              <span className="sr-only">{gain.label} </span>
-              {gain.direction === 'up' && <ArrowUpIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-              {gain.direction === 'down' && <ArrowDownIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-              {gain.text}
-            </span>
-          </span>
-        </div>
-        {approx !== null && (
-          <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">{approx}</div>
-        )}
-      </div>
+      ) : (
+        figures
+      )}
     </div>
   );
 }

@@ -108,6 +108,7 @@ import {
   TransactionExportRow,
 } from "./register-export";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
+import { admittedPatOf } from "../auth/pat-access/pat-bearer";
 
 const ALL_TRANSACTION_STATUSES = new Set<string>(
   Object.values(TransactionStatus),
@@ -510,6 +511,23 @@ export class TransactionsController {
     }
   }
 
+  /**
+   * The shared-expenses routes admit no personal access token, so a token may
+   * not write a link through a create either: it could not remove it again.
+   */
+  private assertLinkNotByToken(
+    req: object,
+    rows: readonly (CreateTransactionDto | undefined)[],
+  ): void {
+    if (!admittedPatOf(req) || !rows.some((row) => row?.sharedEntryId)) return;
+    throw new ForbiddenException(
+      tr(
+        "errors.transactions.sharedEntryNotForTokens",
+        "A personal access token cannot link a transaction to a shared expense. Leave out sharedEntryId, or sign in to link it.",
+      ),
+    );
+  }
+
   @Post()
   @ApiOperation({ summary: "Create a new transaction" })
   @ApiResponse({ status: 201, description: "Transaction created successfully" })
@@ -529,6 +547,7 @@ export class TransactionsController {
     @Body() createTransactionDto: CreateTransactionDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    this.assertLinkNotByToken(req, [createTransactionDto]);
     // Own context targeting an account the caller does not own: the joint
     // register path (authorizes the joint grant, then writes as the owner).
     const outcome =
@@ -1916,6 +1935,10 @@ export class TransactionsController {
   @ApiResponse({ status: 400, description: "Bad request" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   bulkCreate(@Request() req, @Body() dto: BulkCreateTransactionsDto) {
+    this.assertLinkNotByToken(
+      req,
+      dto.items.map((item) => item.transaction),
+    );
     return this.bulkCreateService.createMany(transferActorFrom(req), dto);
   }
 

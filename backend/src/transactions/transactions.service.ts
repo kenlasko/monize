@@ -56,7 +56,9 @@ import {
 } from "../attachments/attachment-parent";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { Delivery } from "../deliveries/entities/delivery.entity";
+import { assertSharedPrincipal } from "../shared-expenses/shared-db";
 import {
+  linkTransactionToEntry,
   readRegisterLinks,
   type RegisterSharedLink,
 } from "../shared-expenses/shared-transaction-links";
@@ -771,6 +773,9 @@ export class TransactionsService {
     createTransactionDto: CreateTransactionDto,
     options?: CreateTransactionOptions,
   ): Promise<CreateTransactionOutcome> {
+    // A link to a shared entry is private to the person (SE-015): a delegate
+    // is refused, whatever the create would otherwise answer.
+    if (createTransactionDto.sharedEntryId) assertSharedPrincipal(userId);
     const account = await this.accountsService.findOne(
       userId,
       createTransactionDto.accountId,
@@ -815,7 +820,8 @@ export class TransactionsService {
     account: Account,
     options?: CreateTransactionOptions,
   ): Promise<CreateTransactionOutcome> {
-    const { splits, tagIds, ...transactionData } = createTransactionDto;
+    const { splits, tagIds, sharedEntryId, ...transactionData } =
+      createTransactionDto;
     const hasSplits = splits && splits.length > 0;
 
     // The stored primary currency is the account's; a mismatched request is
@@ -1040,6 +1046,18 @@ export class TransactionsService {
           for (const scheduleId of rule.settledScheduleIds) {
             settledScheduleIds.add(scheduleId);
           }
+        }
+
+        // After the rules, which can make the row a transfer, and before the
+        // balance: a refused link rolls the row, its splits and the rule
+        // effects back with it (SE-013).
+        if (sharedEntryId) {
+          await linkTransactionToEntry(
+            m,
+            userId,
+            sharedEntryId,
+            savedTransaction.id,
+          );
         }
 
         if (savedTransaction.status !== TransactionStatus.VOID) {

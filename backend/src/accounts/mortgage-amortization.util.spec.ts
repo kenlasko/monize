@@ -858,4 +858,11 @@ describe("the annuity-only helpers refuse the other methods", () => {
       calculateMortgagePaymentSplit(300000, 2, 1108.8584, 12, "ANNUITY"),
     ).toEqual({ principal: 608.8584, interest: 500 });
   });
+
+  it("sums to the payment when the interest lands on a rounding midpoint", () => {
+    // 10000.01 * 0.5% = 50.00005: both parts used to round up, to 1000.0001.
+    expect(
+      calculateMortgagePaymentSplit(10000.01, 6, 1000, 12, "ANNUITY"),
+    ).toEqual({ principal: 949.9999, interest: 50.0001 });
+  });
 });

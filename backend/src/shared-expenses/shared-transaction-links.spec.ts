@@ -5,9 +5,12 @@ import { sharedEntryFixture } from "./__fixtures__/shared-entry";
 import { sharedGroupFixture } from "./__fixtures__/shared-group";
 import { requireSharedGroup } from "./shared-db";
 import {
+  carryHeldSharedLink,
   type CashDirection,
+  holdSharedLinkOf,
   linkRefusal,
   linkSharedTransaction,
+  linkTransactionToEntry,
   type LinkTransactionFacts,
   readLinkedCounts,
   readRegisterLinks,
@@ -153,6 +156,59 @@ describe("linkSharedTransaction", () => {
     await expect(
       requireLinkEntry(manager([]), "owner", "group", "entry"),
     ).resolves.toMatchObject({ ownAmount: "0.0000", direction: 0 });
+  });
+});
+
+describe("linkTransactionToEntry", () => {
+  it("reads an entry the reader cannot see as not found, and writes nothing", async () => {
+    const query = jest.fn().mockResolvedValue([]);
+    await expect(
+      linkTransactionToEntry(
+        { query } as unknown as EntityManager,
+        "owner",
+        "entry",
+        "row",
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("carrying a link to a replacing row", () => {
+  const held = {
+    id: "link",
+    groupId: "group",
+    entryId: "entry",
+    createdAt: "2026-03-10 10:00:00.123456+00",
+  };
+
+  it("holds the reader's own link, locked, and null when there is none", async () => {
+    const query = jest.fn().mockResolvedValueOnce([held]).mockResolvedValue([]);
+    const m = { query } as unknown as EntityManager;
+    expect(await holdSharedLinkOf(m, "owner", "old")).toEqual(held);
+    expect(await holdSharedLinkOf(m, "owner", "old")).toBeNull();
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toContain("FOR UPDATE");
+    expect(params).toEqual(["old", "owner"]);
+  });
+
+  it("writes the link back under its own id and moment", async () => {
+    const query = jest.fn().mockResolvedValue([]);
+    await carryHeldSharedLink(
+      { query } as unknown as EntityManager,
+      "owner",
+      held,
+      "new",
+    );
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query.mock.calls[0][1]).toEqual([
+      "new",
+      "owner",
+      "link",
+      "group",
+      "entry",
+      held.createdAt,
+    ]);
   });
 });
 

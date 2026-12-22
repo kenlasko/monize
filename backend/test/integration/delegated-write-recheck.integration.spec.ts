@@ -16,6 +16,7 @@ import {
 import { withUserContext } from "@/common/db/with-context";
 import { createTestAccount } from "../helpers/test-factories";
 import { waitForLockWaiters } from "../helpers/race";
+import { seedSharedLink, sharedLinkRows } from "../helpers/shared-link";
 
 /**
  * A26-M04 (A26-S04-01) and A26-M05 (A26-S04-02), under the unprivileged role
@@ -405,6 +406,46 @@ describe("Delegated writes re-check authority inside the write (integration)", (
         [ownRowId],
       );
       expect(audit.superseded_by).toBe(moved.id);
+    });
+
+    it("refuses a row linked to a shared expense until it is unlinked", async () => {
+      const { linkId } = await seedSharedLink(owner, bobId, ownRowId);
+      const move = () =>
+        withUserContext(bobId, () =>
+          jointRegister.moveIntoJoint(bobId, ownRowId, {
+            accountId: aliceChequingId,
+          } as never),
+        );
+      await expect(move()).rejects.toThrow(/Unlink it in Shared expenses/);
+      expect(await sharedLinkRows(owner)).toMatchObject([
+        { id: linkId, transaction_id: ownRowId },
+      ]);
+      expect(await rowsIn(bobSavingsId)).toBe(1);
+      expect(await balanceOf(bobSavingsId)).toBe(1960);
+      expect(await balanceOf(aliceChequingId)).toBe(5000);
+
+      await owner.query("DELETE FROM shared_transaction_links WHERE id = $1", [
+        linkId,
+      ]);
+      await move();
+      expect(await balanceOf(aliceChequingId)).toBe(4960);
+    });
+
+    it("refuses a link to a shared expense on a joint create, with nothing written", async () => {
+      const { entryId } = await seedSharedLink(owner, bobId, ownRowId);
+      await expect(
+        withUserContext(bobId, () =>
+          jointRegister.create(bobId, {
+            accountId: aliceChequingId,
+            transactionDate: "2026-01-16",
+            amount: -10,
+            currencyCode: "USD",
+            sharedEntryId: entryId,
+          }),
+        ),
+      ).rejects.toThrow(/Shared expense links are personal/);
+      expect(await rowsIn(aliceChequingId)).toBe(0);
+      expect(await balanceOf(aliceChequingId)).toBe(5000);
     });
 
     it("a revoke after the original was removed moves nothing", async () => {
