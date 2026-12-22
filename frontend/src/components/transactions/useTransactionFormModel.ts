@@ -1372,8 +1372,9 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     // Seed the foreign amount from whatever is currently in the amount field so
     // the converted base has something to compute from before the user types.
     // A draft's figure shown in that field is the one being edited, so what
-    // the field holds wins over what the draft arrived with.
-    if ((foreignAmount === undefined || entryShownInAmount) && watchedAmount) {
+    // the field holds, a cleared one included, wins over what the draft arrived
+    // with.
+    if (entryShownInAmount || (foreignAmount === undefined && watchedAmount)) {
       setForeignAmount(watchedAmount);
     }
     // The rate-fetch effect fires on the entryCurrency change.
@@ -1399,6 +1400,18 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
       setEntryCurrency(figureCurrency);
       setForeignAmount(watchedAmount);
       return;
+    }
+    // A rate, fetched or typed, belongs to its pair of currencies: kept for an
+    // account in another one it would save this account's amount at that rate.
+    // Without it the effect below looks the new pair up, and a save waits.
+    if (
+      account &&
+      entryCurrency &&
+      account.currencyCode.toUpperCase() !== accountCurrency.toUpperCase()
+    ) {
+      rateOverriddenRef.current = false;
+      setFxRate(null);
+      setFxRateLookupFailed(false);
     }
     if (!account || !entryCurrency || foreignAmount === undefined) return;
     const typedAmount = entryShownInAmount ? (watchedAmount ?? foreignAmount) : foreignAmount;
