@@ -221,6 +221,64 @@ describe("the daily sync time", () => {
     expect(time()).toHaveValue("00:17");
   });
 
+  describe("with a second time picked while the first is still being saved", () => {
+    /** Pick each time in turn; the answers are given later, in order. */
+    const pickAll = async (times: string[]) => {
+      const answers: { resolve: () => void; reject: () => void }[] = [];
+      updateSchedule.mockImplementation(
+        () =>
+          new Promise((resolve, reject) =>
+            answers.push({
+              resolve: () => resolve({}),
+              reject: () => reject(new Error("no")),
+            }),
+          ),
+      );
+      await renderCard();
+      for (const value of times) await pick(value);
+      return async (index: number, how: "resolve" | "reject") => {
+        await act(async () => answers[index][how]());
+      };
+    };
+    const pick = async (value: string) => {
+      fireEvent.change(time(), { target: { value } });
+      await act(async () => {
+        fireEvent.blur(time());
+      });
+    };
+
+    it("goes back to the time the server holds when both are refused, and can save the first again", async () => {
+      const answer = await pickAll(["20:00", "21:00"]);
+      await answer(0, "reject");
+      expect(time()).toHaveValue("21:00");
+      await answer(1, "reject");
+      expect(time()).toHaveValue("00:17");
+
+      await pick("20:00");
+      expect(updateSchedule.mock.calls).toEqual([
+        ["20:00"],
+        ["21:00"],
+        ["20:00"],
+      ]);
+    });
+
+    it("goes back to the first when only the second is refused", async () => {
+      const answer = await pickAll(["20:00", "21:00"]);
+      await answer(0, "resolve");
+      await answer(1, "reject");
+      expect(time()).toHaveValue("20:00");
+    });
+
+    it("keeps a time picked twice when only its first save is refused", async () => {
+      const answer = await pickAll(["20:00", "21:00", "20:00"]);
+      await answer(0, "reject");
+      expect(time()).toHaveValue("20:00");
+      await answer(1, "resolve");
+      await answer(2, "resolve");
+      expect(time()).toHaveValue("20:00");
+    });
+  });
+
   it("says a time that could not be read was not read, and offers a retry", async () => {
     getSchedule.mockRejectedValueOnce(new Error("down"));
     await renderCard();

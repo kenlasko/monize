@@ -117,8 +117,12 @@ function DailySyncTime({ disabled }: { disabled: boolean }) {
   const tFailed = useTranslations("settings.bankSync.loadFailed");
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [draft, setDraft] = useState("");
-  /** The time the server holds, or is being sent. */
-  const stored = useRef("");
+  /** The time the server last said it holds: what a refused save goes back to. */
+  const confirmed = useRef("");
+  /** The time last sent, or the confirmed one when that save was refused. */
+  const sent = useRef("");
+  /** Numbers the saves, so a refused one knows whether a later one stands. */
+  const saves = useRef(0);
   /** A change not sent yet. */
   const pending = useRef<{
     time: string;
@@ -132,7 +136,8 @@ function DailySyncTime({ disabled }: { disabled: boolean }) {
       bankSyncApi
         .getSchedule()
         .then((schedule) => {
-          stored.current = schedule.time;
+          confirmed.current = schedule.time;
+          sent.current = schedule.time;
           setLoaded({ state: "ready", schedule });
           setDraft(schedule.time);
         })
@@ -148,18 +153,20 @@ function DailySyncTime({ disabled }: { disabled: boolean }) {
     const { time, timer } = pending.current;
     clearTimeout(timer);
     pending.current = null;
-    if (time === "" || time === stored.current) return;
-    const previous = stored.current;
-    stored.current = time;
+    if (time === "" || time === sent.current) return;
+    sent.current = time;
+    saves.current += 1;
+    const save = saves.current;
     queue.current = queue.current.then(async () => {
       try {
         await bankSyncApi.updateSchedule(time);
+        confirmed.current = time;
         toast.success(t("timeSaved"));
       } catch (error) {
-        // Back to the value this change replaced, unless a later one stands.
-        if (stored.current === time) {
-          stored.current = previous;
-          if (!pending.current) setDraft(previous);
+        // Back to what the server holds, unless a later save is on its way.
+        if (saves.current === save) {
+          sent.current = confirmed.current;
+          if (!pending.current) setDraft(confirmed.current);
         }
         toast.error(getErrorMessage(error, t("timeFailed")));
       }
@@ -201,7 +208,7 @@ function DailySyncTime({ disabled }: { disabled: boolean }) {
   };
   const handleLeave = () => {
     savePending();
-    if (draft === "") setDraft(stored.current);
+    if (draft === "") setDraft(sent.current);
   };
 
   return (
