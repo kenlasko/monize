@@ -64,6 +64,7 @@ import {
   findBondLinkProblem,
   hasQuantitiesThatAreNotBonds,
 } from "./bond-link.util";
+import { startsConversion } from "./price-currency.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { SecurityLookupResult } from "./providers/quote-provider.interface";
@@ -1422,7 +1423,12 @@ export class SecuritiesService {
 
     // Updates were just turned back on: fetch history now, as create does,
     // rather than leave the security unpriced until the next scheduled run.
-    if (beforeData.skipPriceUpdates && !saved.skipPriceUpdates) {
+    // The same when the edit made it a coin converted from its pair's currency,
+    // or changed the pair: nothing stored so far was priced that way.
+    if (
+      !saved.skipPriceUpdates &&
+      (beforeData.skipPriceUpdates || startsConversion(beforeData, saved))
+    ) {
       this.securityPriceService.backfillSecurity(saved).catch((err) => {
         this.logger.warn(
           `Background price backfill failed for ${saved.symbol}: ${err.message}`,

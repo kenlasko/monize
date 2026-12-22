@@ -63,6 +63,7 @@ describe("manual-price crash recovery (integration, MZ-1242-R5/R9)", () => {
       netWorth,
       {} as never,
       createFetchSyncMock() as never,
+      {} as never,
     );
   });
 

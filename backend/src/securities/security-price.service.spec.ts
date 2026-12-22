@@ -11,6 +11,8 @@ import {
 } from "./dto/price-history-query.dto";
 import { Security } from "./entities/security.entity";
 import { tradePriceInSecurityCurrencySql } from "./trade-price-currency.util";
+import { PriceConversionService } from "./price-conversion.service";
+import { indexRateRows } from "../common/time-series/rate-index.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { createTestProviderHealth } from "../test-helpers/provider-health-testing";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
@@ -101,6 +103,8 @@ describe("SecurityPriceService", () => {
     quotedAt: Date | null;
   }>;
   let netWorthService: Record<string, jest.Mock>;
+  /** The rate door a converted coin's prices go through. */
+  let exchangeRates: Record<string, jest.Mock>;
   let msnFinanceService: Record<string, jest.Mock>;
   /** The real Yahoo provider the registry is built with, so tests can spy on it. */
   let yahoo: YahooFinanceService;
@@ -416,6 +420,12 @@ describe("SecurityPriceService", () => {
       htmlTableProvider as never,
     );
 
+    exchangeRates = {
+      getLiveRate: jest.fn().mockResolvedValue(null),
+      getRateForDate: jest.fn().mockResolvedValue(null),
+      getRateIndex: jest.fn().mockResolvedValue(new Map()),
+      ensureRatesForSpan: jest.fn().mockResolvedValue(0),
+    };
     fetchSync = createFetchSyncMock();
     scopedDataSource = dataSource;
     service = new SecurityPriceService(
@@ -423,6 +433,10 @@ describe("SecurityPriceService", () => {
       netWorthService as never,
       providers,
       fetchSync as never,
+      new PriceConversionService(
+        exchangeRates as never,
+        { ensureCatalogCurrency: jest.fn() } as never,
+      ),
     );
   });
 
@@ -2584,6 +2598,7 @@ describe("SecurityPriceService", () => {
           netWorthService as never,
           {} as never,
           fetchSync as never,
+          {} as never,
           justWoke(),
         );
 
@@ -4348,6 +4363,228 @@ describe("SecurityPriceService", () => {
       securitiesRepository.find.mockClear();
       await service.ensurePricesForDate(["sec-1"], "2026-03-16");
       expect(securitiesRepository.find).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a coin priced from a pair in another currency", () => {
+    const btcInRand = {
+      ...mockSecurity,
+      id: "sec-zar",
+      symbol: "BTC-USD",
+      securityType: "CRYPTO",
+      exchange: "CRYPTO",
+      currencyCode: "ZAR",
+    } as Security;
+    const btcInDollars = {
+      ...btcInRand,
+      id: "sec-usd",
+      userId: "user-2",
+      currencyCode: "USD",
+    } as Security;
+    const DAY = 24 * 60 * 60;
+    const now = Math.floor(Date.now() / 1000);
+    const day = (ago: number) =>
+      new Date((now - ago * DAY) * 1000).toISOString().slice(0, 10);
+
+    const answer = (body: unknown) => {
+      global.fetch = jest
+        .fn()
+        .mockImplementation(() => createMockFetchResponse(body)) as jest.Mock;
+    };
+    const quoteAnswer = (currency?: string) =>
+      answer(
+        makeYahooChartResponse({
+          symbol: "BTC-USD",
+          currency,
+          regularMarketPrice: 45179.61,
+          regularMarketDayHigh: 46000,
+          regularMarketDayLow: 45000,
+          regularMarketTime: now,
+        }),
+      );
+    const barsAnswer = (currency?: string) =>
+      answer(
+        makeYahooHistoricalResponse({
+          currency,
+          exchangeTimezone: "UTC",
+          timestamps: [now - 3 * DAY, now - 2 * DAY],
+          opens: [100, 200],
+          highs: [100, 200],
+          lows: [100, 200],
+          closes: [100, 200],
+          volumes: [5, 6],
+          adjcloses: [100, 200],
+        }),
+      );
+    const storedRates = (ago: number, rate = 18) =>
+      exchangeRates.getRateIndex.mockResolvedValue(
+        indexRateRows([
+          {
+            from_currency: "USD",
+            to_currency: "ZAR",
+            rate,
+            rate_date: day(ago),
+          },
+        ]),
+      );
+    /** The bars `bulkUpsertPrices` was asked to write, one tuple per bar. */
+    const barWrites = (): unknown[][] =>
+      [...dataSourceMock.query.mock.calls]
+        .filter(([sql]) => String(sql).includes("INSERT INTO security_prices"))
+        .flatMap(([, params]) => {
+          const flat = params as unknown[];
+          return Array.from({ length: flat.length / 9 }, (_, i) =>
+            flat.slice(i * 9, i * 9 + 9),
+          );
+        });
+    const expectConvertedBars = () => {
+      const bars = barWrites();
+      expect(bars.length).toBeGreaterThan(0);
+      for (const bar of bars) {
+        const [id, date, open, high, low, close, adjusted, volume, source] =
+          bar;
+        const expected = date === day(3) ? 1800 : 3600;
+        expect(id).toBe("sec-zar");
+        expect([open, high, low, close, adjusted]).toEqual(
+          Array(5).fill(expected),
+        );
+        expect(volume).toBeNull();
+        expect(source).toBe("yahoo_finance_fx");
+      }
+    };
+
+    beforeEach(() => {
+      securitiesRepository.find.mockResolvedValue([btcInRand]);
+      securitiesRepository.findOne.mockResolvedValue(btcInRand);
+      dataSourceMock.query.mockResolvedValue([]);
+      exchangeRates.getLiveRate.mockResolvedValue(17.8243);
+      storedRates(3);
+    });
+
+    it.each([
+      ["the full refresh", () => service.refreshAllPrices()],
+      [
+        "the selected refresh",
+        () => service.refreshPricesForSecurities(["sec-zar"]),
+      ],
+    ])("converts today's quote at the live rate in %s", async (_n, run) => {
+      quoteAnswer("USD");
+
+      const result = await run();
+
+      expect(result.results[0]).toMatchObject({
+        success: true,
+        price: 805294.922523,
+      });
+      expect(upsertedPrices).toHaveLength(1);
+      expect(upsertedPrices[0]).toMatchObject({
+        securityId: "sec-zar",
+        closePrice: 805294.922523,
+        volume: null,
+        source: "yahoo_finance_fx",
+      });
+      expect(exchangeRates.getLiveRate).toHaveBeenCalledWith("USD", "ZAR");
+    });
+
+    it("stores one group's quote in each holder's own currency", async () => {
+      securitiesRepository.find.mockResolvedValue([btcInRand, btcInDollars]);
+      quoteAnswer("USD");
+
+      const result = await service.refreshAllPrices();
+
+      expect(result.updated).toBe(2);
+      expect(
+        upsertedPrices.map((r) => [r.securityId, r.closePrice, r.source]),
+      ).toEqual([
+        ["sec-zar", 805294.922523, "yahoo_finance_fx"],
+        ["sec-usd", 45179.61, "yahoo_finance"],
+      ]);
+    });
+
+    it("asks for a pair's live rate once per pass", async () => {
+      securitiesRepository.find.mockResolvedValue([
+        btcInRand,
+        { ...btcInRand, id: "sec-eth", symbol: "ETH-USD" },
+      ]);
+      quoteAnswer("USD");
+
+      await service.refreshAllPrices();
+
+      expect(upsertedPrices).toHaveLength(2);
+      expect(exchangeRates.getLiveRate).toHaveBeenCalledTimes(1);
+    });
+
+    it("stores nothing and names the pair when there is no rate", async () => {
+      exchangeRates.getLiveRate.mockResolvedValue(null);
+      quoteAnswer("USD");
+
+      const result = await service.refreshAllPrices();
+
+      expect(result.failed).toBe(1);
+      expect(result.results[0].error).toContain("USD/ZAR");
+      expect(result.results[0].error).toContain("Currencies page");
+      expect(upsertedPrices).toHaveLength(0);
+    });
+
+    it("refuses MSN's answer without a currency when Yahoo fails", async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+      }) as jest.Mock;
+      msnFinanceService.fetchQuote.mockResolvedValue({
+        symbol: "BTC-USD",
+        regularMarketPrice: 45179.61,
+        regularMarketTime: now,
+        provider: "msn",
+      });
+
+      const result = await service.refreshAllPrices();
+
+      expect(result.failed).toBe(1);
+      expect(result.results[0].error).toContain("did not say which currency");
+      expect(upsertedPrices).toHaveLength(0);
+    });
+
+    it.each([
+      ["the catalog backfill", () => service.backfillHistoricalPrices()],
+      ["the single backfill", () => service.backfillSecurity(btcInRand)],
+      ["the settlement", () => service.settleDailyBars()],
+      [
+        "the holding-period backfill",
+        () => service.backfillSecurityHoldingPeriod(TEST_USER_ID, "sec-zar"),
+      ],
+      [
+        "the month fill",
+        () => service.ensurePricesForDate(["sec-zar"], day(2)),
+      ],
+    ])("converts every bar in %s", async (_name, run) => {
+      barsAnswer("USD");
+      await run();
+      expectConvertedBars();
+    });
+
+    it("keeps the days that have a rate and says which do not", async () => {
+      // The only observation is after the first bar: never read backwards.
+      storedRates(2);
+      barsAnswer("USD");
+
+      const result = await service.backfillSecurityHoldingPeriod(
+        TEST_USER_ID,
+        "sec-zar",
+        "1y",
+      );
+
+      expect(barWrites().map((bar) => bar[1])).toEqual([day(2)]);
+      expect(result).toMatchObject({ success: true, pricesLoaded: 1 });
+      expect(result.warning).toContain("USD/ZAR");
+      expect(result.warning).toContain(day(3));
+    });
+
+    it("refuses bars that are not in the pair's currency", async () => {
+      barsAnswer("ZAR");
+      await service.backfillSecurity(btcInRand);
+      expect(barWrites()).toHaveLength(0);
     });
   });
 

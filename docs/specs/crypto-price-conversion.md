@@ -1,7 +1,7 @@
 # Spec: a crypto security priced from a pair in another currency
 
-Status: proposed, not yet approved (issue kenlasko/monize#3202). Nothing here is
-implemented. Section 8 lists the decisions that need the maintainer's answer.
+Status: approved and implemented (issue kenlasko/monize#3202). Section 8 records
+the maintainer's decisions.
 
 Governs: how a `CRYPTO` security recorded in one fiat currency is priced from a
 `<COIN>-<FIAT>` symbol quoted in another.
@@ -48,7 +48,9 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
    security is a *converted pair* when all of these hold:
    - its `security_type` is `CRYPTO`;
    - `cryptoPairFiat(symbol)` returns a currency (the pair's currency);
-   - that currency differs from the security's `currency_code`.
+   - that currency differs from the security's `currency_code`;
+   - its quote provider is not a web page table, where the page and not the
+     symbol says which currency is listed.
 
    No column, no migration and no new quote provider. `BTC-ZAR` keeps meaning
    Yahoo's own `BTC-ZAR`, which has no data; it is never silently replaced by a
@@ -91,7 +93,8 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
 7. **Rates are fetched before a series is converted.** A stored price is not
    recomputed when a better rate arrives outside the settlement window, so a
    backfill first fills the pair's history over the span of the bars, through
-   `ExchangeRateService.fillRateWindow`. It does so when any bar's date has no
+   `ExchangeRateService.ensureRatesForSpan`, creating the pair currency's inactive
+   reference row if the server has none. It does so when any bar's date has no
    observation within `BOUNDARY_LAG_DAYS` (14). Days still short after that fall
    under the ordinary 45-day bound and decision 6.
 
@@ -135,7 +138,7 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
 
 `Sec` is the security's currency. "Refuse" stores nothing and reports why.
 
-| Type | Symbol | Sec | Provider reports | Today | Proposed |
+| Type | Symbol | Sec | Provider reports | Before | Now |
 |---|---|---|---|---|---|
 | CRYPTO | `BTC-USD` | USD | USD | store | store |
 | CRYPTO | `BTC-USD` | USD | nothing | store, unverified | store, unverified |
@@ -167,7 +170,7 @@ is what the holding did for a reader who counts in rand.
 - **Nothing stored is rewritten.** Existing trades and prices stay as they are.
 - **Some securities refused today will start being priced.** A coin whose currency
   was recorded wrongly (`BTC-EUR` saved as USD) currently gets a refusal telling
-  the reader to correct it. It would now get converted prices. The price is right
+  the reader to correct it. It now gets converted prices. The price is right
   for the recorded currency, but the prompt disappears. The form note and the
   "(converted)" source are what remain to reveal the mistake.
 - **One symbol per reader still holds.** A symbol is unique per user, so one
@@ -199,18 +202,18 @@ is what the holding did for a reader who counts in rand.
 | No path writes a provider price without the deciding function | source-scanning guard |
 
 The implementation also updates `docs/backend/securities-and-providers.md`, the
-Cryptocurrency section of `website/docs/investments.md` with its screenshots, and
-every locale.
+Cryptocurrency section of `website/docs/investments.md` (it has no screenshots),
+and every locale.
 
-## 8. Decisions to confirm
+## 8. Decisions confirmed
 
-1. **Mis-recorded coins (section 6).** Recommended: accept it. The alternative is
-   an explicit "convert prices" switch on the security, which keeps today's
-   refusal for anyone who has not turned it on but needs a column, a migration
-   and one more setting to explain.
-2. **History on save (decision 13).** Recommended: load a year automatically. The
-   alternative is leaving the reader to press **Add Another Year of History**.
-3. **Label.** "Yahoo (converted)" is proposed.
+1. **Mis-recorded coins (section 6): accepted.** The alternative was an explicit
+   "convert prices" switch on the security, which keeps the old refusal for anyone
+   who has not turned it on but needs a column, a migration and one more setting
+   to explain.
+2. **History on save (decision 13): a year is loaded automatically.** The
+   alternative was leaving the reader to press **Add Another Year of History**.
+3. **Label: "Yahoo (converted)".**
 
 ## 9. Out of scope
 

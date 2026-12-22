@@ -49,6 +49,7 @@ import {
   resolveFxRate,
 } from "../common/time-series/fx-rate-resolver";
 import { preferredCurrency } from "../common/default-currency.util";
+import { priceConversionOf } from "../securities/price-currency.util";
 import {
   IsCoin,
   NO_COINS,
@@ -578,20 +579,22 @@ export class ExchangeRateService implements OnModuleInit {
   /**
    * Every currency in use across the deployment, with the kind and price
    * symbol the refresh reports a coin's missing symbol by: account currencies,
-   * security currencies for active holdings, and every user's preferred
-   * default currency. Including defaults ensures we fetch (CAD, GBP) even when
+   * security currencies for active holdings, the currency a held coin's pair is
+   * quoted in where its prices are converted from it (`priceConversionOf`), and
+   * every user's preferred default currency. Including defaults ensures we fetch (CAD, GBP) even when
    * the user has no GBP-denominated accounts -- otherwise their GBP totals
    * would silently fall back to unconverted CAD values. Sorted, so the pair set
    * and the order the chain is asked in are the same on every replica and
    * every run rather than whatever order the query returned.
    */
   private async currenciesInUse(): Promise<CurrencyInUse[]> {
-    const rows: Array<{
+    type Row = {
       code: string;
       kind?: string | null;
       quoteSymbol?: string | null;
-    }> = await withScopedDb(this.dataSource, (manager) =>
-      manager.query(
+    };
+    const rows = await withScopedDb(this.dataSource, async (manager) => {
+      const used: Row[] = await manager.query(
         `SELECT DISTINCT code, c.kind, c.quote_symbol AS "quoteSymbol" FROM (
          SELECT currency_code AS code FROM accounts WHERE ${accountCarriesBalanceSql()}
          UNION
@@ -605,8 +608,17 @@ export class ExchangeRateService implements OnModuleInit {
          WHERE default_currency IS NOT NULL
        ) sub
        LEFT JOIN currencies c USING (code)`,
-      ),
-    );
+      );
+      const pairCodes = await this.convertedPairCurrencies(manager);
+      if (pairCodes.length === 0) return used;
+      // Joined to `currencies`, because a rate row references it.
+      const pairs: Row[] = await manager.query(
+        `SELECT code, kind, quote_symbol AS "quoteSymbol"
+           FROM currencies WHERE code = ANY($1::TEXT[])`,
+        [pairCodes],
+      );
+      return [...used, ...pairs];
+    });
     const byCode = new Map<string, CurrencyInUse>();
     for (const row of rows) {
       if (byCode.has(row.code)) continue;
@@ -619,6 +631,38 @@ export class ExchangeRateService implements OnModuleInit {
     return [...byCode.values()].sort((a, b) =>
       a.code < b.code ? -1 : a.code > b.code ? 1 : 0,
     );
+  }
+
+  /**
+   * The pair currency of every held coin whose prices are converted. Whether
+   * one is, and from what, is `priceConversionOf`'s answer, never this query's.
+   */
+  private async convertedPairCurrencies(
+    manager: EntityManager,
+  ): Promise<string[]> {
+    const coins: Array<{
+      symbol: string;
+      securityType: string;
+      currencyCode: string;
+      quoteProvider: string | null;
+    }> = await manager.query(
+      `SELECT DISTINCT s.symbol, s.security_type AS "securityType",
+              s.currency_code AS "currencyCode",
+              s.quote_provider AS "quoteProvider"
+         FROM securities s
+         INNER JOIN holdings h ON h.security_id = s.id
+         INNER JOIN accounts a ON a.id = h.account_id AND a.is_closed = false
+        WHERE s.is_active = true AND h.quantity > 0
+          AND s.security_type = 'CRYPTO'`,
+    );
+    return [
+      ...new Set(
+        coins.flatMap((coin) => {
+          const conversion = priceConversionOf(coin);
+          return conversion ? [conversion.from] : [];
+        }),
+      ),
+    ];
   }
 
   private async refreshRatesGlobally(
@@ -1038,6 +1082,36 @@ export class ExchangeRateService implements OnModuleInit {
     );
 
     return loaded.reduce((sum, count) => sum + count, 0);
+  }
+
+  /**
+   * Fetch one pair's rates over a span, unless its providers answered the same
+   * span with nothing in the last half hour. For a caller about to convert a
+   * series whose dates the stored history does not cover.
+   *
+   * @returns the number of observations persisted.
+   */
+  async ensureRatesForSpan(
+    from: string,
+    to: string,
+    start: string,
+    end: string,
+  ): Promise<number> {
+    const key = directionlessPairKey(from, to);
+    const span = `${start}:${end}`;
+    if (this.emptyRateWindows.has(key, span)) return 0;
+    const { stored, answered, carried } = await this.fillRateWindow(
+      from,
+      to,
+      start,
+      end,
+    );
+    // As in `ensureRatesForDate`: an outage or an uncarried pair is not an
+    // empty window.
+    if (stored === 0 && answered && carried !== false) {
+      this.emptyRateWindows.remember(key, span);
+    }
+    return stored;
   }
 
   /**

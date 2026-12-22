@@ -1756,6 +1756,28 @@ describe("SecuritiesService", () => {
       });
 
       it.each([
+        ["a coin's symbol becomes a pair in another currency", false, true],
+        ["price updates are disabled", true, false],
+      ])("backfills or not when %s", async (_name, skipPriceUpdates, runs) => {
+        const coin = {
+          ...mockSecurity,
+          securityType: "CRYPTO",
+          currencyCode: "ZAR",
+          skipPriceUpdates,
+        };
+        securitiesRepository.findOne
+          .mockResolvedValueOnce({ ...coin, symbol: "BTC" })
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ ...coin, symbol: "BTC-USD" });
+
+        await service.update("user-1", "sec-1", { symbol: "BTC-USD" });
+
+        expect(mockSecurityPriceService.backfillSecurity).toHaveBeenCalledTimes(
+          runs ? 1 : 0,
+        );
+      });
+
+      it.each([
         [false, false],
         [false, true],
         [true, true],

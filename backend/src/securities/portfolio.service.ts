@@ -85,6 +85,7 @@ import {
   IntradayBreakdownPoint,
 } from "./dto/intraday-value.dto";
 import { isUnvaluedSecurity } from "./unvalued-security.util";
+import { priceConversionOf } from "./price-currency.util";
 
 // Intraday charts run on an interactive request; cap concurrent Yahoo fetches
 // so a portfolio with many holdings does not open one connection per symbol.
@@ -719,7 +720,10 @@ interface IntradayLoaded {
   failedSymbols: string[];
   fallbackToDaily: boolean;
   timestamps: number[];
-  /** Holdings with live intraday bars, in the security's native currency. */
+  /**
+   * Holdings with live intraday bars; `currencyCode` is the currency the BARS
+   * are in, which for a converted coin is its pair's (INV-PRICE-002).
+   */
   sources: Array<{
     securityId: string;
     symbol: string;
@@ -789,6 +793,11 @@ interface IntradayHolding {
   name: string;
   exchange: string | null;
   currencyCode: string;
+  /**
+   * The currency its live bars are in: the pair's for a coin whose prices are
+   * converted, else the security's own. Its stored closes are always the latter.
+   */
+  barCurrencyCode: string;
   /** Today's share count; only the legacy (no-ledger) path values bars by it. */
   quantity: number;
   /** Its quote provider can serve intraday bars (false for MSN Money). */
@@ -3118,6 +3127,8 @@ export class PortfolioService {
         name: security.name,
         exchange: security.exchange,
         currencyCode: security.currencyCode,
+        barCurrencyCode:
+          priceConversionOf(security)?.from ?? security.currencyCode,
         quantity,
         hasIntraday: typeof primaryProvider.fetchIntradaySeries === "function",
         fetchIntraday: fetchIntraday && providerEligible,
@@ -3446,7 +3457,9 @@ export class PortfolioService {
     // for when the FX series fetch fails (rate limited, unsupported pair).
     const rateCache: FxRateCache = new Map();
     const fxCurrencies = new Set<string>([
-      ...intradayHoldings.map((h) => h.currencyCode),
+      ...intradayHoldings.map((h) =>
+        seriesBySecurity.has(h.securityId) ? h.barCurrencyCode : h.currencyCode,
+      ),
       ...closeValued.map((h) => h.currencyCode),
       ...cashByCurrency.keys(),
     ]);
@@ -3528,7 +3541,7 @@ export class PortfolioService {
           symbol: h.symbol,
           name: h.name,
           quantity: h.quantity,
-          currencyCode: h.currencyCode,
+          currencyCode: h.barCurrencyCode,
           times: points.map((p) => p.timestamp.getTime()),
           opens: points.map((p) => p.open),
           closes: points.map((p) => p.close),

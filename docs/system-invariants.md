@@ -106,6 +106,7 @@ implied.
 | INV-MONEY-001 | An amount in an account's currency is stored and rounded at that currency's money precision: never more places than it carries, never fewer | enforced |
 | INV-TRADE-001 | The executed total is the fact; the per-share price is derived from it | enforced |
 | INV-PRICE-001 | A stored price is in the currency the security is recorded in | partial |
+| INV-PRICE-002 | A converted price uses the rate for its own date and says it was converted | enforced |
 | INV-PORTRESULT-001 | A period change is not a return: value change, external flows and investment result are three figures | enforced |
 | INV-PORTRESULT-002 | Cash is not an investment: the invested part's P&L and TWR exclude deposits, withdrawals and idle cash | enforced |
 | INV-PORTCHART-001 | A portfolio chart opens and closes on the closes its figures are measured between | enforced |
@@ -3547,22 +3548,25 @@ Statement           A row in security_prices is a bare number, and the currency 
                     may be stored against a security only when the currency the
                     provider reports for that answer is the security's own, after
                     one normalization of both sides (a minor quote unit is its
-                    major currency: GBX/GBp is GBP, ZAc is ZAR, ILA is ILS).
+                    major currency: GBX/GBp is GBP, ZAc is ZAR, ILA is ILS), or
+                    when it was first converted into it under INV-PRICE-002.
 Source of truth     The provider's own metadata: Yahoo's chart `meta.currency`,
                     MSN's chart `currency`. It, not the exchange, is what says
                     which listing answered -- a USD-denominated ETF on the LSE is
                     the case an exchange guess gets wrong.
-Enforcement         securities/providers/quote-currency.util.ts decides it once:
-                    normalizeQuoteCurrency on both sides, verifyProviderCurrency
+Enforcement         securities/price-currency.util.ts decides it once:
+                    decidePriceCurrency answers store, convert or refuse, from
+                    normalizeQuoteCurrency on both sides and verifyProviderCurrency
                     returning accepted/verified, accepted/unverified or refused.
                     SecurityPriceService.refuseForeignCurrency is the single call
                     site wrapper: it runs inside fetchQuoteWithFallback and
                     fetchHistoricalWithFallback (where a refused provider is
                     passed over and the next one faces the same check), inside
-                    fillPriceWindow, which reaches bulkUpsertPrices through
-                    neither, and again per security immediately before every
-                    savePriceData and bulkUpsertPrices on the group paths
-                    (refreshAllPricesGlobally, backfillHistoricalPrices,
+                    fillPriceWindow, which goes through neither, and again per
+                    security in storeQuote and storeSeries, the only callers of
+                    savePriceData and bulkUpsertPrices
+                    (price-write.guard.spec.ts). The group paths need the second
+                    check (refreshAllPricesGlobally, backfillHistoricalPrices,
                     settleDailyBarsGlobally), because those fetch once for a
                     representative and write for every security sharing its
                     symbol and exchange -- and the group key holds no currency.
@@ -3677,6 +3681,51 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
                     Owed: an integration test that a refused refresh leaves the
                     previous row intact.
 Status              partial
+```
+
+### INV-PRICE-002 -- a converted price uses the rate for its own date and says it was converted
+
+```text
+Statement           A CRYPTO security whose <COIN>-<FIAT> symbol names a fiat
+                    other than its own currency is stored in its own currency:
+                    each price converted at the rate for that price's date, never
+                    a later one, under a source ending in _fx. With no admissible
+                    rate, or a provider that does not name the pair's currency,
+                    nothing is stored.
+Source of truth     securities.security_type, symbol, currency_code and
+                    quote_provider, read by priceConversionOf; the provider's
+                    reported currency; exchange_rates.
+Enforcement         securities/price-currency.util.ts: priceConversionOf says
+                    whether and between what, decidePriceCurrency refuses silence
+                    and any currency but the pair's. PriceConversionService
+                    converts a bar through resolveIndexedRate (INV-FX-001: on or
+                    before the date, inside FX_MAX_RATE_AGE_DAYS) and a quote
+                    dated today through getLiveRate, and answers null or drops
+                    the day when there is no rate. It fills the pair's rate
+                    history before converting a series that is thin in it.
+                    storeQuote and storeSeries are the only callers of the price
+                    upserts (price-write.guard.spec.ts). Volume is stored NULL.
+                    currenciesInUse keeps the pair's currency refreshed while the
+                    coin is held. The intraday chart values live bars in the
+                    pair's currency (IntradayHolding.barCurrencyCode).
+Concurrency scope   security
+Retry semantics     Idempotent: a repeated refresh or backfill overwrites the
+                    day's row with the same conversion. Settlement re-reads a
+                    month, so a rate that arrived late corrects those days; an
+                    older day is corrected by updating the prices again.
+Crash semantics     Rates commit before the prices they convert, so a crash
+                    between them leaves rates and no price.
+Failure response    The security is reported failed (a series: loaded, with a
+                    warning) with a tr() message naming the pair and the dates
+                    and pointing to the Currencies page.
+Required tests      Present: price-currency.util.spec.ts (the truth table),
+                    price-conversion.service.spec.ts (the specified figures, no
+                    look-ahead, rates filled first), security-price.service.spec.ts
+                    (one case per write path, a mixed-currency group, a silent
+                    fallback provider), portfolio.service.spec.ts (the intraday
+                    bar) and backend/test/integration/
+                    crypto-price-conversion.integration.spec.ts.
+Status              enforced
 ```
 
 A GBP listing stored against a USD-configured security understates every close

@@ -2444,6 +2444,39 @@ describe("ExchangeRateService", () => {
       expect(sql).toContain('c.quote_symbol AS "quoteSymbol"');
     });
 
+    it("refreshes the pair currency of a held coin whose prices are converted", async () => {
+      routeKindedQueries([
+        { code: "BTC", kind: "CRYPTO", quoteSymbol: "BTC-USD" },
+        { code: "ZAR", kind: "FIAT" },
+      ]);
+      const base = dataSource.query.getMockImplementation()!;
+      const coin = { securityType: "CRYPTO", quoteProvider: null };
+      dataSource.query.mockImplementation(
+        async (sql: string, params?: unknown[]) => {
+          if (String(sql).includes('AS "securityType"')) {
+            return [
+              { ...coin, symbol: "BTC-USD", currencyCode: "ZAR" },
+              { ...coin, symbol: "ETH-USD", currencyCode: "ZAR" },
+              { ...coin, symbol: "SOL-EUR", currencyCode: "EUR" },
+            ];
+          }
+          if (String(sql).includes("FROM currencies WHERE code = ANY")) {
+            expect(params).toEqual([["USD"]]);
+            return [{ code: "USD", kind: "FIAT", quoteSymbol: null }];
+          }
+          return base(sql, params);
+        },
+      );
+      chain.latest.mockImplementation(async (b) => latestAnswer(b, []));
+
+      await service.refreshAllRates();
+
+      const asked = chain.latest.mock.calls.flatMap(([b, quotes]) =>
+        quotes.map((quote: string) => [b, quote].sort().join("/")),
+      );
+      expect(asked).toContain("USD/ZAR");
+    });
+
     it("refreshes the currency of a closed account that still holds a balance", async () => {
       routeKindedQueries(IN_USE);
       chain.latest.mockImplementation(async (base) => latestAnswer(base, []));
@@ -3032,6 +3065,33 @@ describe("ExchangeRateService", () => {
    * (`docs/specs/provider-outage-alerts.md`): the chain reports whether the
    * window was answered, and only an answered window may be remembered.
    */
+  describe("ensureRatesForSpan", () => {
+    const ask = () =>
+      service.ensureRatesForSpan("USD", "ZAR", "2025-12-08", "2026-12-18");
+
+    it("fetches and stores the span in one question", async () => {
+      chain.dailySeries.mockResolvedValue(
+        seriesAnswer([point("USD", "ZAR", "2026-12-18", 17.6622)]),
+      );
+      await expect(ask()).resolves.toBe(1);
+      expect(chain.dailySeries).toHaveBeenCalledWith(
+        "USD",
+        "ZAR",
+        "2025-12-08",
+        "2026-12-18",
+      );
+    });
+
+    it("asks once for a span answered with nothing, and again after an outage", async () => {
+      chain.dailySeries.mockResolvedValue(NO_ANSWER);
+      await ask();
+      chain.dailySeries.mockResolvedValue(seriesAnswer([]));
+      await ask();
+      await ask();
+      expect(chain.dailySeries).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe("ensureRatesForDate and the empty-window memory", () => {
     it("does not remember a window no carrying provider answered", async () => {
       // A refusal and a transport failure both persist zero rates, and this
