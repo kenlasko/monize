@@ -349,6 +349,12 @@ export function buildExportTableQueries(
         (SELECT id FROM shared_postings WHERE user_id = $1 AND group_id IN (${SHARED_EXPORT_GROUPS}))`,
     },
     {
+      // A link the user kept after leaving its group stays out: the group is
+      // not in the backup, so there would be no entry to restore it onto.
+      key: "shared_transaction_links",
+      sql: `SELECT * FROM shared_transaction_links WHERE user_id = $1 AND group_id IN (${SHARED_EXPORT_GROUPS})`,
+    },
+    {
       // Every currency this user's data depends on, not just the ones they
       // created. Currencies are shared: any user may activate a code another
       // user defined, so `created_by_user_id = $1` exported the references

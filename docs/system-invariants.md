@@ -195,6 +195,9 @@ implied.
 | SE-010 | A restored shared snapshot is separate from the live group | enforced |
 | SE-011 | Group documents expose only explicitly published files | enforced |
 | SE-012 | Reopening or cancelling a split preserves accepted allocations | enforced |
+| SE-013 | Linking or unlinking a transaction changes neither record | enforced |
+| SE-014 | A transaction is linked to at most one shared entry, always its owner's | enforced |
+| SE-015 | A link is visible only to the person who made it | enforced |
 | INV-ATTACHMENT-001 | Available metadata resolves to committed bytes | enforced |
 | INV-ATTACHMENT-002 | A scanned document and its original are one attachment | enforced |
 | INV-ATTACHMENT-003 | An attachment's bytes are read from the backend that holds them, and a provider switch moves them | enforced |
@@ -315,6 +318,9 @@ implied.
 | SE-010 | A user's restore creates an independent group snapshot | enforced |
 | SE-011 | Shared documents require explicit publication and current access | enforced |
 | SE-012 | Editing preserves accepted pennies until redistribution | enforced |
+| SE-013 | A link to a shared entry is a reference and changes neither record | enforced |
+| SE-014 | A transaction is linked to at most one shared entry, its owner's | enforced |
+| SE-015 | A link is private to the person who made it | enforced |
 
 ## Imports
 
@@ -14231,6 +14237,73 @@ Crash semantics     cancelled/unsaved drafts have no journal write.
 Failure response    remainder/over-allocation shown; invalid save refused
 Required tests      split-draft, split editor and entry-plan fixtures; lifecycle
                     defaults test compares exact rows by participant and kind.
+Status              enforced
+```
+
+### SE-013 — A link changes neither record
+
+```text
+Statement           Linking or unlinking a transaction and a shared entry changes
+                    no transaction, balance, entry, group revision, activity,
+                    notification or group export.
+Source of truth     shared_transaction_links
+Enforcement         linkSharedTransaction and unlinkSharedTransaction
+                    (backend/src/shared-expenses/shared-transaction-links.ts)
+                    write that one table and take no group lock; its foreign
+                    keys cascade into the link and nothing cascades out of it.
+Concurrency scope   the transaction row, FOR KEY SHARE, so a delete in progress
+                    reads as not found.
+Retry semantics     the same pair returns the existing link; unlinking a removed
+                    link succeeds.
+Crash semantics     one transaction; a refusal is decided before the insert.
+Failure response    a translated refusal naming the rule and the next step
+Required tests      shared-transaction-links.integration.spec.ts compares the
+                    ledger, group, activity, notification and export rows before
+                    and after, and reads no link after each refused pair
+Status              enforced
+```
+
+### SE-014 — One shared entry per transaction, its owner's
+
+```text
+Statement           A transaction is linked to at most one shared entry, and the
+                    link belongs to the transaction's owner.
+Source of truth     shared_transaction_links
+Enforcement         uq_shared_transaction_links_transaction, with INSERT ... SELECT
+                    from transactions filtered by id and user_id, ON CONFLICT DO
+                    NOTHING. linkRefusal decides eligibility; the pickers select
+                    with its SQL twins.
+Concurrency scope   the unique index: the loser waits for the winner's commit,
+                    writes nothing and is told which entry holds the row.
+Retry semantics     idempotent for one pair
+Crash semantics     the insert commits or rolls back with its caller.
+Failure response    409 naming the entry, or saying it can no longer be opened
+Required tests      two-connection race in
+                    shared-transaction-links.integration.spec.ts; every
+                    transaction and entry kind against both pickers
+Status              enforced
+```
+
+### SE-015 — A link is private to the person who made it
+
+```text
+Statement           Another member, a delegate, a removed member's group and a
+                    joint-account reader never learn that a link exists.
+Source of truth     shared_transaction_links.user_id
+Enforcement         a policy on the effective AND the real user, whose insert
+                    check also needs shared_group_role; the reader filter in
+                    every query, because RLS_MODE can be off;
+                    assertSharedPrincipal on the routes and
+                    isActingForAnotherUser on the register rows. No link field
+                    enters publicSharedEntry, from which activity, export and
+                    notifications are built.
+Concurrency scope   none; access is read per request
+Retry semantics     not applicable
+Crash semantics     not applicable
+Failure response    the field is absent; the routes answer read-only or not found.
+                    A person who left the group sees title null and can unlink.
+Required tests      shared-transaction-links.integration.spec.ts, run with
+                    row-level security enforced and off; rls-enforcement
 Status              enforced
 ```
 

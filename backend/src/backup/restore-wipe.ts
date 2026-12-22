@@ -21,6 +21,10 @@ export async function deleteAllUserData(
     userId,
   ]);
   await manager.query(
+    "DELETE FROM shared_transaction_links WHERE user_id = $1",
+    [userId],
+  );
+  await manager.query(
     "UPDATE transactions SET shared_expense_posting_id = NULL WHERE user_id = $1 AND shared_expense_posting_id IS NOT NULL",
     [userId],
   );

@@ -63,6 +63,38 @@ export function personalEffect(
   };
 }
 
+/**
+ * What actually moved for this participant in an entry, signed like a bank row
+ * (negative paid out, positive received), in the entry's own currency. It reads
+ * the original amounts only, so unlike `personalEffect` it answers for a draft
+ * with no rate, and for a reversed entry it says what the entry recorded.
+ * `ownCashSql` (`shared-transaction-links.ts`) is the same rule in SQL.
+ */
+export function originalCashFlow(
+  entry: Pick<
+    SharedJournalEntry,
+    | "type"
+    | "originalAmount"
+    | "fromParticipantId"
+    | "toParticipantId"
+    | "allocations"
+  >,
+  participantId: string,
+): string {
+  if (entry.type === "REPAYMENT") {
+    const amount = fixedUnits(entry.originalAmount, 4);
+    if (entry.fromParticipantId === participantId) return moneyText(-amount);
+    return moneyText(entry.toParticipantId === participantId ? amount : 0n);
+  }
+  const contributed = entry.allocations
+    .filter(
+      (row) =>
+        row.kind === "CONTRIBUTION" && row.participantId === participantId,
+    )
+    .reduce((sum, row) => sum + fixedUnits(row.originalAmount, 4), 0n);
+  return moneyText(entry.type === "EXPENSE" ? -contributed : contributed);
+}
+
 export function personalFingerprint(effect: SharedPersonalEffect): string {
   return sharedFingerprint(effect);
 }

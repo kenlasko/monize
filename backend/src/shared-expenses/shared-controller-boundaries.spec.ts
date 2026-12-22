@@ -6,6 +6,7 @@ import { SharedFinanceController } from "./shared-finance.controller";
 import { SharedEntryFinanceController } from "./shared-entry-finance.controller";
 import { SharedDocumentsController } from "./shared-documents.controller";
 import { SharedReviewController } from "./shared-review.controller";
+import { SharedTransactionLinksController } from "./shared-transaction-links.controller";
 import { SharedGroupsService } from "./shared-groups.service";
 import { SharedEntriesService } from "./shared-entries.service";
 import { SharedInvitationsService } from "./shared-invitations.service";
@@ -32,6 +33,7 @@ describe("Shared controller identity and command boundary", () => {
     SharedEntryFinanceController,
     SharedDocumentsController,
     SharedReviewController,
+    SharedTransactionLinksController,
   ];
   it.each(controllers)(
     "requires JWT and UUID parameter pipes on %p",

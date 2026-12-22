@@ -14,6 +14,7 @@ export const ALWAYS_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "shared_integrations", // Private pre-link snapshots are not suitable for a support artifact.
   "shared_postings",
   "shared_ledger_links",
+  "shared_transaction_links", // Private: says which bank row belongs to which shared entry.
   "ai_provider_configs",
   "payee_lookup_settings",
   "transaction_attachments",

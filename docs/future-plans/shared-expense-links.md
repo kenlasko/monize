@@ -100,7 +100,7 @@ One new table, in `database/schema.sql` and one migration:
 CREATE TABLE IF NOT EXISTS shared_transaction_links (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    group_id UUID NOT NULL,
+    group_id UUID NOT NULL REFERENCES shared_groups(id) ON DELETE CASCADE,
     entry_id UUID NOT NULL,
     transaction_id UUID NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

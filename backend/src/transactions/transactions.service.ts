@@ -57,6 +57,10 @@ import {
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { Delivery } from "../deliveries/entities/delivery.entity";
 import {
+  readRegisterLinks,
+  type RegisterSharedLink,
+} from "../shared-expenses/shared-transaction-links";
+import {
   DELIVERY_STATUSES,
   DeliveryStatus,
 } from "../deliveries/delivery-status";
@@ -317,6 +321,8 @@ export interface TransactionWithInvestmentLink
   deliveryCount?: number;
   /** How many of them are `delivered` ("1 of 2 delivered"). */
   deliveryDeliveredCount?: number;
+  /** The reader's own link to a shared entry; absent when there is none. */
+  sharedLink?: RegisterSharedLink;
 }
 
 /**
@@ -2610,7 +2616,7 @@ export class TransactionsService {
 
       const enrichedData = ownSplitCounterpartsOnly(
         userId,
-        await this.enrichWithInvestmentLinks(m, data),
+        await this.enrichWithInvestmentLinks(m, userId, data),
       );
       // A split opened from a listed row (the payee and category pages, the
       // reconcile list) edits its investment lines' fees and taxes too.
@@ -2874,7 +2880,7 @@ export class TransactionsService {
       const ordered = ids
         .map((id) => byId.get(id))
         .filter((row): row is Transaction => row !== undefined);
-      const enriched = await this.enrichWithInvestmentLinks(m, ordered);
+      const enriched = await this.enrichWithInvestmentLinks(m, userId, ordered);
       await this.attachSplitInvestmentCharges(m, userId, enriched);
       await attachRegisterReportingRates(m, userId, enriched);
       return enriched;
@@ -3807,6 +3813,7 @@ export class TransactionsService {
 
   private async enrichWithInvestmentLinks(
     m: EntityManager,
+    userId: string,
     data: Transaction[],
   ): Promise<TransactionWithInvestmentLink[]> {
     const transactionIds = data.map((tx) => tx.id);
@@ -3914,6 +3921,10 @@ export class TransactionsService {
       }
     }
 
+    // The reader's own links only: absent for a delegate, and for a joint row
+    // whose link belongs to its owner (SE-015).
+    const sharedLinkMap = await readRegisterLinks(m, userId, transactionIds);
+
     return data.map((tx) => ({
       ...tx,
       isCleared: tx.isCleared,
@@ -3925,6 +3936,9 @@ export class TransactionsService {
       deliveryStatus: deliverySummaryMap.get(tx.id)?.status ?? null,
       deliveryCount: deliverySummaryMap.get(tx.id)?.count ?? 0,
       deliveryDeliveredCount: deliverySummaryMap.get(tx.id)?.delivered ?? 0,
+      ...(sharedLinkMap.has(tx.id) && {
+        sharedLink: sharedLinkMap.get(tx.id),
+      }),
     }));
   }
 
@@ -4100,7 +4114,7 @@ export class TransactionsService {
   ): Promise<TransactionWithInvestmentLink> {
     const transaction = await this.findOne(userId, id, jointAccountIds);
     const [enriched] = await withScopedDb(this.dataSource, (m) =>
-      this.enrichWithInvestmentLinks(m, [transaction]),
+      this.enrichWithInvestmentLinks(m, userId, [transaction]),
     );
     return enriched;
   }
