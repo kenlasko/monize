@@ -19,7 +19,7 @@ import {
 
 /**
  * Private links between a shared entry and one of the reader's own transactions
- * (docs/future-plans/shared-expense-links.md).
+ * (docs/specs/shared-expense-links.md).
  *
  * A link is a reference: nothing here writes any table but
  * `shared_transaction_links` (SE-013). Every read filters on the reader in the

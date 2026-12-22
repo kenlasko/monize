@@ -81,6 +81,7 @@ Notes for past releases live alongside this file, one Markdown file per version
 matching [GitHub Release](https://github.com/kenlasko/monize/releases), newest
 first:
 
+- [v1.25.0](1.25.0.md)
 - [v1.24.0](1.24.0.md)
 - [v1.23.0](1.23.0.md)
 - [v1.22.0](1.22.0.md)

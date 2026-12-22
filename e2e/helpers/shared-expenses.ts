@@ -53,6 +53,67 @@ export async function createSharedExpense(
   );
 }
 
+/**
+ * A dated 300 USD expense split equally, paid by the named people. `paid` maps a
+ * participant's name to what they paid and must add up to 300.
+ */
+export function createPaidExpense(
+  api: ApiClient,
+  group: SharedGroupFixture,
+  title: string,
+  paid: Record<string, string>,
+) {
+  const idOf = (name: string) => {
+    const person = group.participants.find((p) => p.name === name);
+    if (!person) throw new Error(`No participant ${name} in the group.`);
+    return person.id;
+  };
+  return api.post<{ id: string }>(
+    `/shared-expenses/groups/${group.id}/entries`,
+    {
+      operationId: randomUUID(),
+      expectedRevision: 0,
+      type: "EXPENSE",
+      title,
+      amount: "300",
+      currencyCode: "USD",
+      date: new Date().toISOString().slice(0, 10),
+      splitMode: "EQUAL",
+      shares: group.participants.map((person) => ({
+        participantId: person.id,
+      })),
+      contributions: Object.entries(paid).map(([name, value]) => ({
+        participantId: idOf(name),
+        value,
+      })),
+    },
+  );
+}
+
+/** Invite `participantName` and have the signed-in `member` claim the place. */
+export async function joinSharedGroup(
+  owner: ApiClient,
+  member: ApiClient,
+  groupId: string,
+  participantName: string,
+) {
+  const group = await owner.get<SharedGroupFixture>(
+    `/shared-expenses/groups/${groupId}`,
+  );
+  const person = group.participants.find((p) => p.name === participantName);
+  if (!person) throw new Error(`No participant ${participantName}.`);
+  const { token } = await owner.post<{ token: string }>(
+    `/shared-expenses/groups/${groupId}/invitations`,
+    {
+      operationId: randomUUID(),
+      expectedRevision: group.revision,
+      participantId: person.id,
+      role: "EDITOR",
+    },
+  );
+  await member.post("/shared-expenses/invitations/claim", { token });
+}
+
 /** A split bank fact, with distinguishable residual categories and notes. */
 export function createSharedSplitSource(
   api: ApiClient,

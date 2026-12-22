@@ -117,12 +117,16 @@ When you paid for a shared expense from one of your own accounts, you can link t
 
 Open the entry; **Linked Transactions** shows the transactions you have linked, with the date, account and amount of each.
 
+![Linked Transactions on a cabin rental: the amount you paid, the linked payment with Open and Unlink, and the two ways to add one](images/shared-expenses-linked-transactions.png)
+
 - **Link a Transaction** lists your own transactions that fit your part of the entry, closest match first. It starts with the 60 days either side of the entry; use the search, the **Account** list and the dates to find another one, or **Search a Wider Period** when nothing matches. Choose **Link** beside the right one.
 - **Create a Transaction** opens the New Transaction form with the date, the description and the amount **you** paid or received, not the entry's total. If you paid 120.00 of a 300.00 dinner, the form opens with -120.00. An amount in another currency is converted at the rate for that date, as for any [foreign transaction](currency-management.md). For a repayment, the payee is the one you linked to that person under **People**. Choose the account and category, check the rest and save; the new transaction is linked as it is saved.
 - **Open** goes to the transaction in your register.
 - **Unlink** removes the link after you confirm. Both the entry and the transaction stay.
 
 An entry can hold several of your transactions, for example a deposit in March and the balance in June. A transaction can be linked to one entry only. In the list, a link icon marks the entries you have linked.
+
+![The Link a Transaction picker: a search, account and date filters, and your payments with the closest match first](images/shared-expenses-link-picker.png)
 
 ### From a Transaction
 
@@ -132,6 +136,10 @@ Open a saved transaction and its **Shared Expense** section shows the group, the
 
 - **Link to an Expense** lists the entries in your groups that fit the transaction, closest match first, with the same search, date and group filters.
 - **Create A Shared Expense** opens **Split With People**. **Split With People** in the row's **Copy** menu (on a phone, in the long-press actions) does the same.
+
+![The Shared Expense section of a linked transaction: the group, the entry, what you paid in it, and Open and Unlink](images/shared-expenses-transaction-section.png)
+
+![Split With People for a payment: choose a group to create a shared expense, or link to one already recorded](images/shared-expenses-from-transaction.png)
 
 On **Split With People** you choose a group and what the money was: for a payment, an expense or a repayment you made; for a deposit, a repayment you received, income, or a refund of an expense you pick. **Continue** opens the entry form with:
 

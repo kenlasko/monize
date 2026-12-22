@@ -33,7 +33,7 @@ import { createTestAccount } from "../helpers/test-factories";
 
 /**
  * Links between a shared entry and one of the reader's own transactions
- * (docs/future-plans/shared-expense-links.md; SE-013, SE-014, SE-015).
+ * (docs/specs/shared-expense-links.md; SE-013, SE-014, SE-015).
  *
  * The whole suite runs twice: with row-level security enforced, and with it off
  * on the table owner's connection, where only the queries' own reader filters

@@ -18,7 +18,7 @@ export interface SharedEntryPayee {
 
 /**
  * What the New Transaction form opens with when it is created from a shared
- * entry (`docs/future-plans/shared-expense-links.md`, section 7).
+ * entry (`docs/specs/shared-expense-links.md`, section 7).
  *
  * The amount is the reader's own signed amount as the server answered it, never
  * the entry's total: somebody who paid 120 of a 300 dinner moved 120. It is

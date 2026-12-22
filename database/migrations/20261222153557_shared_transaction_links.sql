@@ -1,5 +1,5 @@
 -- Private links between a shared entry and one of the reader's own transactions
--- (docs/future-plans/shared-expense-links.md section 4).
+-- (docs/specs/shared-expense-links.md section 4).
 --
 -- A link is a reference and nothing else: it moves no balance and changes
 -- neither record. Deleting either one deletes only the link.

@@ -1,15 +1,14 @@
 # Shared expense links
 
-Design for linking a shared expense to the person's own bank transaction, and a
-transaction to a shared expense, as asked in
+Specification of linking a shared expense to the person's own bank transaction,
+and a transaction to a shared expense, as asked in
 [discussion #3081](https://github.com/kenlasko/monize/discussions/3081).
+Status: **shipped** ([tracker #3213](https://github.com/kenlasko/monize/issues/3213)).
+The plan and task list are retired; this document is the specification the code
+is held to. The maintainer answered the four product questions on 2026-12-22
+(D1 to D4 below) and approved the rest by merging the plan.
 
-The task list is [`shared-expense-links-tasks.md`](./shared-expense-links-tasks.md).
-
-Status: **proposed**. The maintainer answered the four product questions on
-2026-12-22 (D1 to D4 below). Merging this plan approves the rest.
-
-## 1. What is wanted
+## 1. What was wanted
 
 - Link an existing shared entry to an existing transaction, starting from
   either one.
@@ -22,36 +21,34 @@ A link is **a private reference and nothing else**. The transaction stays the
 record of what moved in an account; the shared entry stays the record of who
 owes what.
 
-## 2. What is true today
+## 2. What was true before it was built
+
+The facts the design started from. The first two and the picker still hold.
 
 - Shared entries and personal transactions are separate. Earlier code booked a
   shared entry into the ledger through a managed settlement account. That is
   deferred: `SharedFinanceDeferredGuard`
   (`backend/src/shared-expenses/shared-finance-deferred.guard.ts`) refuses new
   bookings, and section 0 of `docs/specs/shared-expenses-ui-polish.md` records
-  why. **This plan does not reopen it.** It creates no account, no posting and
-  no reclassification.
+  why. **Links do not reopen it.** They create no account, no posting and no
+  reclassification.
 - `shared_ledger_links`, `shared_postings` and
   `transactions.shared_expense_posting_id` belong to that deferred booking.
-  Existing rows can still be read and unlinked. They are not reused here:
-  their triggers lock the transaction against edits, which a reference must not
-  do.
-- `frontend/src/app/shared-expenses/from-transaction/[transactionId]/page.tsx`
-  is a stub that shows the `financeDeferred` notice, and
-  `e2e/tests/shared-expenses-from-transaction.spec.ts` asserts that text.
-- An `onShareExpense` prop runs through `RegisterRowActions`, `TransactionRow`,
-  `MoneyRegisterRow` and `TransactionActionSheet`, but no page passes it.
-- `SharedTransactionPicker` filters for eligibility in the browser, after the
-  server has paged, so a page can come back empty while later pages hold
-  matches.
-- Entries are never deleted one by one, only reversed. They go away with their
-  group. A transaction can be deleted, and two paths replace one row by another
-  in one operation: the file import's duplicate "replace" and the bank sync's
-  "delete and import".
-- `TransactionForm` already takes a `draft`
+  Existing rows can still be read and unlinked. Links do not reuse them: their
+  triggers lock the transaction against edits, which a reference must not do.
+- `SharedTransactionPicker`, which belongs to the deferred booking, filters for
+  eligibility in the browser, after the server has paged, so a page can come
+  back empty while later pages hold matches.
+- The from-transaction page showed only a notice that the feature was deferred,
+  and the register's `onShareExpense` action was passed by no page.
+- Entries were never deleted one by one, only reversed, and went away with their
+  group. A transaction could be deleted, and two paths replaced one row by
+  another in one operation: the file import's duplicate "replace" and the bank
+  sync's "delete and import".
+- `TransactionForm` already took a `draft`
   (`frontend/src/components/transactions/transaction-form-draft.ts`), including
-  an amount typed in another currency. `SharedEntryEditor` already takes
-  `initialValues`. Neither prefill needs a new mechanism.
+  an amount typed in another currency, and `SharedEntryEditor` already took
+  `initialValues`. Neither prefill needed a new mechanism.
 
 ## 3. Decisions
 
@@ -68,9 +65,9 @@ owes what.
 - **D3: all four entry types can be linked:** `EXPENSE`, `REFUND`, `INCOME` and
   `REPAYMENT`.
 - **D4: plan first.** The work runs as sub-issues of one tracker, started by the
-  maintainer after this plan is on `main`.
+  maintainer after the plan was on `main`.
 
-### Proposed here, approved by merging
+### Proposed by the plan, approved by merging
 
 - **D5: a link is private to the person who made it.** Other members never see
   that it exists, and nothing about it enters the group's journal, revision,
@@ -221,9 +218,11 @@ Both creations are **one transaction**: a refused link leaves no new record.
   result. The field is on creation only, not on edit or preview.
 - **Transaction from an entry:** transaction creation takes an optional
   `sharedEntryId`, linked after the row is written and before the commit. A
-  create answered from an existing `externalId` row links nothing. The joint
-  register, imports, the assistant and MCP do not send the field, and the joint
-  register refuses it.
+  create answered from an existing `externalId` row links nothing. The link is
+  written after the rules have run: a rule that turns the new row into a
+  transfer makes the create refuse whole rather than save it unlinked. The
+  joint register, imports, the assistant and MCP do not send the field, and the
+  joint register refuses it.
 
 ## 7. Prefill
 
@@ -322,7 +321,7 @@ is translated, and amounts go through the existing money formatter.
 
 ## 11. Invariants
 
-Added to `docs/system-invariants.md` by the task that enforces each:
+Listed in `docs/system-invariants.md`:
 
 | ID | Rule | Mechanism |
 |---|---|---|

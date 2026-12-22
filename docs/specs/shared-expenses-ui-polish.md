@@ -17,6 +17,10 @@ was built.
 
 ## 0. Reassessment after the edited review
 
+Since this section was written, links between a shared expense and the reader's
+own transactions have shipped ([shared-expense-links.md](./shared-expense-links.md));
+settlement accounts are still deferred.
+
 Ken added a first point after the original review was read: do not create new
 accounts for this feature until its basic functionality has settled. He suggests
 that other connections to core Monize functionality should probably wait too.

@@ -20,7 +20,7 @@ export function isOwnTransaction(
 }
 
 /**
- * Whether a saved row may be offered a link (docs/future-plans/shared-expense-links.md
+ * Whether a saved row may be offered a link (docs/specs/shared-expense-links.md
  * section 5): an affordance only, the server checks the same rules again. A
  * reconciled, cleared, split or foreign-currency row is allowed; a link changes
  * nothing on it. A row already linked is not offered a second one.
