@@ -43,9 +43,9 @@ interface PortfolioSummaryCardProps {
    */
   valueBackdrop?: ReactNode;
   /**
-   * The value chart set beside the Total Portfolio Value in the Pebble block,
-   * as the dashboard hero sets it (`PortfolioHistoryChart`). A screen passes
-   * this or `valueBackdrop`, never both.
+   * The value chart that fills the Pebble block under the Total Portfolio
+   * Value (`PortfolioHistoryChart`). A screen passes this or `valueBackdrop`,
+   * never both.
    */
   valueChart?: ReactNode;
 }

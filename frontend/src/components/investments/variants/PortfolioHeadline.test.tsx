@@ -74,7 +74,23 @@ describe('PortfolioHeadline', () => {
     expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument();
   });
 
-  it('Pebble keeps no column for a chart the screen did not pass', () => {
+  it('Pebble fills the block with the chart and lays the figures over it', () => {
+    render(<PortfolioHeadlinePebble {...props} chart={<div data-testid="chart" />} />);
+    const headline = screen.getByTestId('portfolio-headline');
+    const slot = screen.getByTestId('portfolio-headline-chart');
+    // Placed against the block itself, not in a column beside the figures.
+    expect(slot.parentElement).toBe(headline);
+    expect(slot).toHaveClass('absolute', 'inset-x-3', 'top-0');
+    expect(slot).toContainElement(screen.getByTestId('chart'));
+    // After the chart in the block, so painted over it, and transparent to the
+    // pointer so the chart under the words still answers it.
+    const figures = slot.nextElementSibling;
+    expect(figures).toHaveClass('relative', 'pointer-events-none');
+    expect(figures).toHaveTextContent('$160,433.56');
+    expect(figures).toContainElement(screen.getByTestId('portfolio-headline-pill'));
+  });
+
+  it('Pebble keeps no place for a chart the screen did not pass', () => {
     render(<PortfolioHeadlinePebble {...props} />);
     expect(screen.queryByTestId('portfolio-headline-chart')).not.toBeInTheDocument();
   });
