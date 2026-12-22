@@ -254,6 +254,67 @@ describe("Split With People from a transaction", () => {
     expect(screen.getByLabelText("Amount")).toHaveValue("30.00");
   });
 
+  const deposit = () =>
+    bankRow({
+      amount: 30,
+      originalAmount: null,
+      originalCurrencyCode: null,
+      currencyCode: "PLN",
+    });
+
+  it.each([
+    ["received", deposit(), "30.00", "", "me"],
+    [
+      "made",
+      bankRow({ amount: -30, originalAmount: null, originalCurrencyCode: null, currencyCode: "PLN" }),
+      "30.00",
+      "me",
+      "",
+    ],
+  ])(
+    "opens a repayment %s with the amount, date and the reader's side filled in",
+    async (direction, row, amount, from, to) => {
+      vi.mocked(transactionsApi.getById).mockResolvedValue(row);
+      await open();
+      await choose("Group", "group");
+      if (direction === "made") await choose("What Was This?", "REPAYMENT");
+      await continueToEditor();
+      expect(screen.getByLabelText("Amount")).toHaveValue(amount);
+      expect(screen.getByLabelText("Date")).toHaveValue("10/25/2026");
+      expect(screen.getByLabelText("From")).toHaveValue(from);
+      expect(screen.getByLabelText("To")).toHaveValue(to);
+    },
+  );
+
+  it("reads the group again after an unsaved close, so a retried repayment is current", async () => {
+    vi.mocked(transactionsApi.getById).mockResolvedValue(deposit());
+    vi.mocked(sharedExpensesApi.group)
+      .mockResolvedValueOnce(sharedGroupFixture({ financialRevision: 1 }))
+      .mockResolvedValue(sharedGroupFixture({ financialRevision: 2 }));
+    const revisionSent = () =>
+      vi.mocked(sharedExpensesApi.preview).mock.calls.at(-1)?.[1]
+        .expectedGroupRevision;
+    await open();
+    await choose("Group", "group");
+    await continueToEditor();
+    await choose("From", "anna");
+    await waitFor(() => expect(revisionSent()).toBe(1));
+    // Closed without saving: the reader discards what was changed.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    });
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Discard Changes" }),
+      );
+    });
+    expect(sharedExpensesApi.group).toHaveBeenCalledTimes(2);
+
+    await continueToEditor();
+    await choose("From", "anna");
+    await waitFor(() => expect(revisionSent()).toBe(2));
+  });
+
   it("shows the link instead of the choices on a linked transaction", async () => {
     vi.mocked(sharedExpensesApi.transactionLink).mockResolvedValue({
       link: {

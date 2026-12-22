@@ -175,8 +175,8 @@ export function SharedCreateFromTransaction({
         )}
         <Button
           type="button"
-          disabled={!group || needsSource}
-          isLoading={!!groupId && !group && !detail.error}
+          disabled={!group || needsSource || detail.isLoading || !!detail.error}
+          isLoading={!!groupId && !detail.error && (!group || detail.isLoading)}
           onClick={() => setEditing(true)}
         >
           {t("linkContinue")}
@@ -207,6 +207,9 @@ export function SharedCreateFromTransaction({
           onClose={() => {
             setEditing(false);
             if (saved.current) onLinked();
+            // Closed unsaved, perhaps over a refusal: a repayment is sent with
+            // the group revision it opened on, which may have moved on.
+            else detail.reload();
           }}
         />
       )}
