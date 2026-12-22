@@ -7,7 +7,8 @@ export const OLLAMA_CALL_TIMEOUT_MS = 20 * 60 * 1000;
 
 /**
  * The slowest single provider call any caller can start: the largest of the
- * providers' own aborts (Ollama's; Anthropic aborts at two minutes).
+ * providers' own aborts (Ollama's; Anthropic aborts a plain stream at two
+ * minutes, and one reassembled for a large output budget at this value).
  *
  * A job lease guarding a provider call must outlast it, or the call runs on
  * after the lease expired and a second holder starts the same work beside it

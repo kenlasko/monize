@@ -57,7 +57,19 @@ export type AiMessage =
 export interface AiCompletionRequest {
   systemPrompt: string;
   messages: AiMessage[];
+  /**
+   * Longest response the model may write. Left out of `AiService.complete`, it
+   * is filled in with the output budget of whichever provider answers; a caller
+   * that names one keeps exactly what it asked for.
+   */
   maxTokens?: number;
+  /**
+   * True when `maxTokens` is a limit the provider's owner set, rather than the
+   * built-in default or a caller's own fixed size. Ollama applies only the
+   * former: it has no output cap unless somebody asked for one, and a small
+   * fixed size can be spent entirely on a local model's thinking.
+   */
+  maxTokensIsProviderLimit?: boolean;
   temperature?: number;
   responseFormat?: "text" | "json";
 }

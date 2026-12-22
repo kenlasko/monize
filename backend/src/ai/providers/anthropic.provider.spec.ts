@@ -355,6 +355,62 @@ describe("AnthropicProvider", () => {
     });
   });
 
+  // The SDK throws "Streaming is required for operations that may take longer
+  // than 10 minutes" for a larger max_tokens on a plain create.
+  describe("an output limit too large for a request that does not stream", () => {
+    const message = {
+      content: [{ type: "text", text: "A long answer" }],
+      usage: { input_tokens: 3, output_tokens: 30_000 },
+      model: "claude-sonnet-5-6",
+      stop_reason: "end_turn",
+    };
+    const request = {
+      systemPrompt: "sys",
+      messages: [{ role: "user" as const, content: "hi" }],
+    };
+
+    beforeEach(() => {
+      mockStream.mockReturnValueOnce({
+        finalMessage: jest.fn().mockResolvedValue(message),
+      });
+    });
+    afterEach(() => {
+      // Drops an unused mockReturnValueOnce, keeping the default stream.
+      const streaming = mockStream.getMockImplementation();
+      mockStream.mockReset();
+      if (streaming) mockStream.mockImplementation(streaming);
+    });
+
+    it.each([
+      ["complete", () => provider.complete({ ...request, maxTokens: 64_000 })],
+      [
+        "completeWithTools",
+        () => provider.completeWithTools({ ...request, maxTokens: 64_000 }, []),
+      ],
+    ])("streams %s and returns the whole message", async (_name, call) => {
+      const result = await call();
+
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockStream).toHaveBeenCalledWith(
+        expect.objectContaining({ max_tokens: 64_000 }),
+        // Bounded: job leases assume no provider call outlasts the budget.
+        { signal: expect.any(AbortSignal) },
+      );
+      expect(result.content).toBe("A long answer");
+      expect(result.usage.outputTokens).toBe(30_000);
+    });
+
+    it("keeps to a plain request up to the SDK's own ceiling", async () => {
+      await provider.complete({ ...request, maxTokens: 21_333 });
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+      expect(mockStream).not.toHaveBeenCalled();
+
+      await provider.complete({ ...request, maxTokens: 21_334 });
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+      expect(mockStream).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("streamWithTools()", () => {
     type AnthropicEvent = Record<string, unknown>;
     type FinalMessage = Record<string, unknown>;

@@ -18,6 +18,7 @@ import {
 import { randomUUID } from "crypto";
 import { providerFetch } from "./long-running-fetch";
 import { unverifiedModelReason } from "./model-verification.util";
+import { ollamaOptionsField } from "./ollama-options.util";
 
 /** Where a self-hosted Ollama provider with no base URL sends its requests. */
 export const OLLAMA_DEFAULT_BASE_URL = "http://localhost:11434";
@@ -88,6 +89,8 @@ interface OllamaChatResponse {
     tool_calls?: OllamaToolCall[];
   };
   done: boolean;
+  /** "length" when `num_predict` cut the answer short. */
+  done_reason?: string;
   prompt_eval_count?: number;
   eval_count?: number;
 }
@@ -170,9 +173,7 @@ export class OllamaProvider implements AiProvider {
       messages,
       stream: true,
       ...(request.responseFormat === "json" && { format: "json" }),
-      ...(request.temperature !== undefined && {
-        options: { temperature: request.temperature },
-      }),
+      ...ollamaOptionsField(request),
     });
     this.logger.log(
       `complete request url=${url} model=${this.modelId} messages=${messages.length} bodyBytes=${requestBody.length} format=${request.responseFormat ?? "text"} temperature=${request.temperature ?? "default"}`,
@@ -323,9 +324,7 @@ export class OllamaProvider implements AiProvider {
           model: this.modelId,
           messages,
           stream: true,
-          ...(request.temperature !== undefined && {
-            options: { temperature: request.temperature },
-          }),
+          ...ollamaOptionsField(request),
         }),
       });
 
@@ -444,9 +443,7 @@ export class OllamaProvider implements AiProvider {
       messages,
       ...ollamaTools,
       stream: true,
-      ...(request.temperature !== undefined && {
-        options: { temperature: request.temperature },
-      }),
+      ...ollamaOptionsField(request),
     });
     this.logger.log(
       `streamWithTools request url=${url} model=${this.modelId} messages=${messages.length} tools=${ollamaTools.tools?.length ?? 0} bodyBytes=${requestBody.length} temperature=${request.temperature ?? "default"}`,
@@ -507,6 +504,7 @@ export class OllamaProvider implements AiProvider {
       }[] = [];
       let promptTokens = 0;
       let outputTokens = 0;
+      let cutShort = false;
       let chunkCount = 0;
       let firstTokenAt: number | null = null;
       let lastProgressLogAt = Date.now();
@@ -556,6 +554,7 @@ export class OllamaProvider implements AiProvider {
             if (chunk.done) {
               promptTokens = chunk.prompt_eval_count || 0;
               outputTokens = chunk.eval_count || 0;
+              cutShort = chunk.done_reason === "length";
             }
           }
 
@@ -582,7 +581,12 @@ export class OllamaProvider implements AiProvider {
         toolCalls: accumulatedToolCalls,
         usage: { inputTokens: promptTokens, outputTokens },
         model: this.modelId,
-        stopReason: accumulatedToolCalls.length > 0 ? "tool_use" : "end_turn",
+        stopReason:
+          accumulatedToolCalls.length > 0
+            ? "tool_use"
+            : cutShort
+              ? "max_tokens"
+              : "end_turn",
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

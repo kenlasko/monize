@@ -353,7 +353,6 @@ export class DashboardTriviaService {
           messages: [
             { role: "user", content: buildTriviaPrompt(facts, prompt) },
           ],
-          maxTokens: 4096,
           temperature: 0.7,
           responseFormat: "json",
         },

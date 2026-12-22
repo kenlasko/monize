@@ -21,6 +21,7 @@ export interface AiProviderConfigResponse {
   queryTimeoutMinutes: number | null;
   queryMaxInputTokens: number | null;
   queryMaxToolResultChars: number | null;
+  queryMaxOutputTokens: number | null;
   createdAt: string;
   updatedAt: string;
 }

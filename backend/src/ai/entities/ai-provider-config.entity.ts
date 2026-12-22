@@ -96,6 +96,10 @@ export class AiProviderConfig {
   @Column({ type: "int", name: "query_max_tool_result_chars", nullable: true })
   queryMaxToolResultChars: number | null;
 
+  // Not the assistant's alone: insights, forecast and trivia use it too.
+  @Column({ type: "int", name: "query_max_output_tokens", nullable: true })
+  queryMaxOutputTokens: number | null;
+
   @Column({
     type: "numeric",
     precision: 12,
