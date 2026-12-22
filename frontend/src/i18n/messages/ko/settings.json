@@ -1511,6 +1511,7 @@
         "heading": "쿼리 제한 (선택사항)",
         "help": "이 제공자가 질문 하나에 답하기 위해 사용할 수 있는 작업량입니다. 표시된 기본값을 사용하려면 비워 두세요. 어시스턴트가 조사를 마치기 전에 자주 멈춘다면 분석 단계를 먼저 늘리세요.",
         "defaultPlaceholder": "기본값: {value}",
+        "noLimitPlaceholder": "제한 없음",
         "maxIterationsLabel": "분석 단계",
         "maxIterationsHelp": "도구 호출 루프 반복 횟수. 작은 로컬 모델은 보통 조회 한 번에 한 단계를 사용합니다.",
         "maxToolCallsLabel": "데이터 조회",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "입력 토큰",
         "maxInputTokensHelp": "모든 단계의 입력 토큰 합계입니다. 유료 제공자의 주요 비용 관리 항목입니다.",
         "maxToolResultCharsLabel": "결과 크기 (문자)",
-        "maxToolResultCharsHelp": "조회 결과 하나에서 잘리기 전에 모델이 볼 수 있는 분량입니다."
+        "maxToolResultCharsHelp": "조회 결과 하나에서 잘리기 전에 모델이 볼 수 있는 분량입니다.",
+        "maxOutputTokensLabel": "최대 출력 토큰",
+        "maxOutputTokensHelp": "모델이 작성할 수 있는 가장 긴 답변의 길이이며, 사고 과정도 포함됩니다. 답변하기 전에 사고하는 모델이라면 늘리세요. 인사이트, 예측, 트리비아에도 적용됩니다. 비워 두면 Ollama 모델에는 제한이 없습니다."
       }
     },
     "testButton": {

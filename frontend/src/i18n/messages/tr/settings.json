@@ -1511,6 +1511,7 @@
         "heading": "Sorgu sınırları (isteğe bağlı)",
         "help": "Bu sağlayıcının tek bir soruyu yanıtlamak için ne kadar çalışabileceği. Gösterilen varsayılan değeri kullanmak için alanı boş bırakın. Asistan aramasını bitirmeden sık sık duruyorsa önce analiz adımlarını artırın.",
         "defaultPlaceholder": "Varsayılan: {value}",
+        "noLimitPlaceholder": "Sınır yok",
         "maxIterationsLabel": "Analiz adımları",
         "maxIterationsHelp": "Araç çağırma döngüsündeki tur sayısı. Küçük bir yerel model genellikle her sorgu için bir adım harcar.",
         "maxToolCallsLabel": "Veri sorguları",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Giriş token'ları",
         "maxInputTokensHelp": "Tüm adımlardaki toplam giriş token'ı. Ücretli bir sağlayıcıda başlıca maliyet denetimi.",
         "maxToolResultCharsLabel": "Sonuç boyutu (karakter)",
-        "maxToolResultCharsHelp": "Tek bir sorgunun sonucunun ne kadarını modelin kısaltılmadan önce gördüğü."
+        "maxToolResultCharsHelp": "Tek bir sorgunun sonucunun ne kadarını modelin kısaltılmadan önce gördüğü.",
+        "maxOutputTokensLabel": "En fazla çıkış token'ı",
+        "maxOutputTokensHelp": "Modelin yazabileceği en uzun yanıt; düşünme süreci de dahildir. Yanıtlamadan önce düşünen modeller için artırın. İçgörüler, tahminler ve bilgi notları için de geçerlidir. Boş bırakılırsa Ollama modellerinde sınır yoktur."
       }
     },
     "testButton": {

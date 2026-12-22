@@ -1511,6 +1511,7 @@
         "heading": "Querylimieten (optioneel)",
         "help": "Hoeveel werk deze provider mag doen om één vraag te beantwoorden. Laat een veld leeg om de getoonde standaardwaarde te gebruiken. Verhoog eerst de analysestappen als de assistent vaak stopt voordat hij klaar is met zoeken.",
         "defaultPlaceholder": "Standaard: {value}",
+        "noLimitPlaceholder": "Geen limiet",
         "maxIterationsLabel": "Analysestappen",
         "maxIterationsHelp": "Rondes door de tool-aanroeplus. Een klein lokaal model gebruikt meestal één stap per opzoeking.",
         "maxToolCallsLabel": "Gegevensopzoekingen",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Invoertokens",
         "maxInputTokensHelp": "Totaal aantal invoertokens over alle stappen. De belangrijkste kostenbeheersing bij een betaalde provider.",
         "maxToolResultCharsLabel": "Resultaatgrootte (tekens)",
-        "maxToolResultCharsHelp": "Hoeveel van het resultaat van één opzoeking het model ziet voordat het wordt ingekort."
+        "maxToolResultCharsHelp": "Hoeveel van het resultaat van één opzoeking het model ziet voordat het wordt ingekort.",
+        "maxOutputTokensLabel": "Max. uitvoertokens",
+        "maxOutputTokensHelp": "Langste antwoord dat het model mag schrijven, inclusief het nadenken. Verhoog dit voor modellen die nadenken voordat ze antwoorden. Geldt ook voor inzichten, prognoses en weetjes. Als het veld leeg is, hebben Ollama-modellen geen limiet."
       }
     },
     "testButton": {

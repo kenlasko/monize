@@ -1511,6 +1511,7 @@
         "heading": "Abfragelimits (optional)",
         "help": "Wie viel Arbeit dieser Anbieter für die Beantwortung einer Frage aufwenden darf. Lassen Sie ein Feld leer, um den angezeigten Standardwert zu verwenden. Erhöhen Sie zuerst die Analyseschritte, wenn der Assistent häufig aufhört, bevor er fertig gesucht hat.",
         "defaultPlaceholder": "Standard: {value}",
+        "noLimitPlaceholder": "Kein Limit",
         "maxIterationsLabel": "Analyseschritte",
         "maxIterationsHelp": "Durchläufe der Werkzeugaufruf-Schleife. Ein kleineres lokales Modell benötigt meist einen Schritt pro Abfrage.",
         "maxToolCallsLabel": "Datenabfragen",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "Eingabe-Token",
         "maxInputTokensHelp": "Gesamtzahl der Eingabe-Token über alle Schritte. Die wichtigste Kostenkontrolle für einen kostenpflichtigen Anbieter.",
         "maxToolResultCharsLabel": "Ergebnisgröße (Zeichen)",
-        "maxToolResultCharsHelp": "Wie viel vom Ergebnis einer einzelnen Abfrage das Modell sieht, bevor es gekürzt wird."
+        "maxToolResultCharsHelp": "Wie viel vom Ergebnis einer einzelnen Abfrage das Modell sieht, bevor es gekürzt wird.",
+        "maxOutputTokensLabel": "Max. Ausgabe-Token",
+        "maxOutputTokensHelp": "Längste Antwort, die das Modell schreiben darf, einschließlich seiner Denkschritte. Erhöhen Sie den Wert für Modelle, die vor dem Antworten nachdenken. Gilt auch für Einblicke, Prognosen und Wissenswertes. Bleibt das Feld leer, haben Ollama-Modelle kein Limit."
       }
     },
     "testButton": {

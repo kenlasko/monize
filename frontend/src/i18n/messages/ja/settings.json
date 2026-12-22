@@ -1511,6 +1511,7 @@
         "heading": "クエリ制限（任意）",
         "help": "このプロバイダーが1つの質問に答えるために費やせる作業量です。表示されているデフォルト値を使う場合は空欄のままにしてください。アシスタントが調査を終える前に頻繁に停止する場合は、まず分析ステップを増やしてください。",
         "defaultPlaceholder": "デフォルト: {value}",
+        "noLimitPlaceholder": "上限なし",
         "maxIterationsLabel": "分析ステップ",
         "maxIterationsHelp": "ツール呼び出しループの反復回数。小さなローカルモデルは通常、1回の照会につき1ステップを使います。",
         "maxToolCallsLabel": "データ照会",
@@ -1520,7 +1521,9 @@
         "maxInputTokensLabel": "入力トークン",
         "maxInputTokensHelp": "全ステップ合計の入力トークン数。有料プロバイダーでの主要なコスト管理項目です。",
         "maxToolResultCharsLabel": "結果サイズ（文字数）",
-        "maxToolResultCharsHelp": "1回の照会結果のうち、切り詰められる前にモデルが読める分量。"
+        "maxToolResultCharsHelp": "1回の照会結果のうち、切り詰められる前にモデルが読める分量。",
+        "maxOutputTokensLabel": "最大出力トークン",
+        "maxOutputTokensHelp": "モデルが書ける最も長い回答の長さで、思考の分も含みます。回答前に思考するモデルでは増やしてください。インサイト、予測、トリビアにも適用されます。空欄の場合、Ollama のモデルには上限がありません。"
       }
     },
     "testButton": {
