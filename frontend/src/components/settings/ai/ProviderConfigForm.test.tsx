@@ -45,7 +45,7 @@ const existingConfig: AiProviderConfig = {
   displayName: 'My Claude',
   isActive: true,
   priority: 0,
-  model: 'claude-sonnet-4-20250514',
+  model: 'claude-sonnet-5-6',
   apiKeyMasked: '****abcd',
   baseUrl: null,
   config: {},
@@ -79,7 +79,7 @@ describe('ProviderConfigForm — inline Test button', () => {
     mockTestDraft.mockResolvedValueOnce({
       available: true,
       modelAvailable: true,
-      model: 'claude-sonnet-4-20250514',
+      model: 'claude-sonnet-5-6',
     });
 
     const { container } = render(
@@ -90,7 +90,7 @@ describe('ProviderConfigForm — inline Test button', () => {
     // user typed (anthropic is the default provider).
     const modelInput = container.querySelector('input[name="model"]') as HTMLInputElement;
     const apiKeyInput = container.querySelector('input[name="apiKey"]') as HTMLInputElement;
-    fireEvent.change(modelInput, { target: { value: 'claude-sonnet-4-20250514' } });
+    fireEvent.change(modelInput, { target: { value: 'claude-sonnet-5-6' } });
     fireEvent.change(apiKeyInput, { target: { value: 'sk-ant-test' } });
 
     fireEvent.click(screen.getByRole('button', { name: /test model/i }));
@@ -98,13 +98,13 @@ describe('ProviderConfigForm — inline Test button', () => {
     await waitFor(() => {
       expect(mockTestDraft).toHaveBeenCalledWith({
         provider: 'anthropic',
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-5-6',
         apiKey: 'sk-ant-test',
       });
     });
     await waitFor(() => {
       expect(mockToastSuccess).toHaveBeenCalledWith(
-        'Model "claude-sonnet-4-20250514" is ready.',
+        'Model "claude-sonnet-5-6" is ready.',
       );
     });
   });
@@ -166,7 +166,7 @@ describe('ProviderConfigForm — inline Test button', () => {
       expect(mockTestDraft).toHaveBeenCalledWith(
         expect.objectContaining({
           provider: 'anthropic',
-          model: 'claude-sonnet-4-20250514',
+          model: 'claude-sonnet-5-6',
           configId: 'existing-1',
         }),
       );
@@ -356,8 +356,15 @@ describe('ProviderConfigForm — provider-specific field rendering', () => {
 
   it('shows model suggestion chips for anthropic', () => {
     render(<ProviderConfigForm isOpen={true} onClose={noop} onSubmit={noop} />);
-    // anthropic has suggestions like claude-sonnet-4-20250514
-    expect(screen.getByText('claude-sonnet-4-20250514')).toBeInTheDocument();
+    for (const model of [
+      'claude-sonnet-5-6',
+      'claude-haiku-5-5',
+      'claude-opus-5-6',
+      'claude-fable-5-2',
+    ]) {
+      expect(screen.getByRole('button', { name: model })).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/^claude-[a-z]+-4-/)).not.toBeInTheDocument();
   });
 
   it('shows no model suggestion chips for openai-compatible (empty suggestions array)', async () => {
@@ -371,8 +378,8 @@ describe('ProviderConfigForm — provider-specific field rendering', () => {
   it('clicking a model chip sets the model input value', async () => {
     const { container } = render(<ProviderConfigForm isOpen={true} onClose={noop} onSubmit={noop} />);
     const modelInput = container.querySelector('input[name="model"]') as HTMLInputElement;
-    fireEvent.click(screen.getByText('claude-sonnet-4-20250514'));
-    expect(modelInput.value).toBe('claude-sonnet-4-20250514');
+    fireEvent.click(screen.getByText('claude-sonnet-5-6'));
+    expect(modelInput.value).toBe('claude-sonnet-5-6');
   });
 
   it('uses the masked API key as placeholder when editing', () => {
@@ -433,7 +440,7 @@ describe('ProviderConfigForm — form submission', () => {
 
     const modelInput = container.querySelector('input[name="model"]') as HTMLInputElement;
     const apiKeyInput = container.querySelector('input[name="apiKey"]') as HTMLInputElement;
-    fireEvent.change(modelInput, { target: { value: 'claude-sonnet-4-20250514' } });
+    fireEvent.change(modelInput, { target: { value: 'claude-sonnet-5-6' } });
     fireEvent.change(apiKeyInput, { target: { value: 'sk-ant-123' } });
 
     fireEvent.click(screen.getByRole('button', { name: /add provider/i }));
@@ -442,7 +449,7 @@ describe('ProviderConfigForm — form submission', () => {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
           provider: 'anthropic',
-          model: 'claude-sonnet-4-20250514',
+          model: 'claude-sonnet-5-6',
           apiKey: 'sk-ant-123',
         }),
       );
