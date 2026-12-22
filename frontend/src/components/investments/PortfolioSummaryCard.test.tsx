@@ -1131,4 +1131,21 @@ describe('PortfolioSummaryCard', () => {
       expect(screen.queryByTestId('value-backdrop')).not.toBeInTheDocument();
     });
   });
+
+  describe('value chart beside the headline', () => {
+    const chart = <div data-testid="value-chart" />;
+
+    it('Pebble sets it inside the Total Portfolio Value block', () => {
+      style.value = 'pebble';
+      render(<PortfolioSummaryCard summary={makeSummary()} isLoading={false} valueChart={chart} />);
+      expect(screen.getByTestId('portfolio-headline-chart')).toContainElement(screen.getByTestId('value-chart'));
+      expect(screen.getByTestId('portfolio-headline')).toContainElement(screen.getByTestId('value-chart'));
+    });
+
+    it.each<UiStyle>(['standard', 'folio', 'money'])('%s leaves it out, so its request is never made', (ui) => {
+      style.value = ui;
+      render(<PortfolioSummaryCard summary={makeSummary()} isLoading={false} valueChart={chart} />);
+      expect(screen.queryByTestId('value-chart')).not.toBeInTheDocument();
+    });
+  });
 });

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { render, screen, act, waitFor, fireEvent, cleanup } from '@/test/render';
@@ -13,8 +14,27 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 
 // Stub the heavy portfolio components -- they have their own tests.
 vi.mock('@/components/investments/PortfolioSummaryCard', () => ({
-  PortfolioSummaryCard: ({ summary }: { summary: { totalPortfolioValue: number } | null }) => (
-    <div data-testid="portfolio-summary">{summary ? summary.totalPortfolioValue : 'no summary'}</div>
+  PortfolioSummaryCard: ({
+    summary,
+    valueChart,
+  }: {
+    summary: { totalPortfolioValue: number } | null;
+    valueChart?: ReactNode;
+  }) => (
+    <>
+      <div data-testid="portfolio-summary">{summary ? summary.totalPortfolioValue : 'no summary'}</div>
+      {valueChart}
+    </>
+  ),
+}));
+vi.mock('@/components/investments/PortfolioHistoryChart', () => ({
+  PortfolioHistoryChart: (props: { accountIds: string[]; currency: string; refreshKey?: number }) => (
+    <div
+      data-testid="history-chart"
+      data-accounts={props.accountIds.join(',')}
+      data-currency={props.currency}
+      data-key={props.refreshKey}
+    />
   ),
 }));
 vi.mock('@/components/investments/AssetAllocationChart', () => ({
@@ -165,6 +185,28 @@ describe('InvestmentDetailView', () => {
     expect(mockGetPortfolioSummary).toHaveBeenCalledWith(['br-1', 'cash-1']);
     expect(screen.getByTestId('portfolio-summary')).toBeInTheDocument();
     expect(screen.getByTestId('holdings')).toBeInTheDocument();
+  });
+
+  it('gives the summary card the pair\'s value history, asked again after a write or a price refresh', async () => {
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<InvestmentDetailView account={brokerage} refreshKey={0} />);
+    });
+    const key = () => screen.getByTestId('history-chart').getAttribute('data-key');
+    expect(screen.getByTestId('history-chart')).toHaveAttribute('data-accounts', 'br-1,cash-1');
+    expect(screen.getByTestId('history-chart')).toHaveAttribute('data-currency', 'CAD');
+    const initial = key();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('register wrote'));
+    });
+    const afterWrite = key();
+    expect(afterWrite).not.toBe(initial);
+
+    await act(async () => {
+      view.rerender(<InvestmentDetailView account={brokerage} refreshKey={1} />);
+    });
+    expect(key()).not.toBe(afterWrite);
   });
 
   it('hands the employee options panel the brokerage account, not the cash half', async () => {

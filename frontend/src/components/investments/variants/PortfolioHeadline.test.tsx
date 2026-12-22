@@ -74,6 +74,11 @@ describe('PortfolioHeadline', () => {
     expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument();
   });
 
+  it('Pebble keeps no column for a chart the screen did not pass', () => {
+    render(<PortfolioHeadlinePebble {...props} />);
+    expect(screen.queryByTestId('portfolio-headline-chart')).not.toBeInTheDocument();
+  });
+
   it('names a foreign currency beside the figure and keeps the approximation', () => {
     render(
       <PortfolioHeadlinePebble {...props} foreignCurrency="EUR" approx={'≈ $1.00 USD'} />,
