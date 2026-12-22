@@ -138,7 +138,8 @@
       "chokidar": "^4.0.3"
     },
     "glob": "^14.0.6",
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "domutils": "^4.1.2"
   },
   "jest": {
     "workerIdleMemoryLimit": "1GB",
