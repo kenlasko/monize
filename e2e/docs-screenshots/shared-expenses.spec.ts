@@ -8,10 +8,12 @@ import { docShot, openDocsSession } from "./capture";
 
 // website/docs/shared-expenses.md. The demo data has no shared groups, so this
 // file adds two through the API: a cabin weekend with four people, four
-// purchases and one repayment, and a two-person household. Each is looked up by
-// name first and created only when missing, so the second theme's run and every
-// later run change nothing and the overview never lists a duplicate. No dialog
-// is saved.
+// purchases and one repayment, and a two-person household. For the pictures of
+// shared expense links it also adds a US dollar account, links one of its
+// payments to the cabin rental and leaves another unlinked. Each record is
+// looked up by name first and created only when missing, so the second theme's
+// run and every later run change nothing and no list shows a duplicate. No
+// dialog is saved.
 
 // A first visit to a route compiles it on the development server: minutes, not seconds.
 test.describe.configure({ timeout: 360_000 });
@@ -22,6 +24,11 @@ const HOUSEHOLD = "Apartment bills";
 let context: BrowserContext;
 let page: Page;
 let cabin: SharedGroupFixture;
+let household: SharedGroupFixture;
+/** The reader's own payment linked to the cabin rental. */
+let rentalPaymentId: string;
+/** A payment that fits the hardware store entry and is not linked. */
+let hardwarePaymentId: string;
 
 test.beforeAll(async ({ browser }) => {
   context = await openDocsSession(browser);
@@ -29,7 +36,8 @@ test.beforeAll(async ({ browser }) => {
   await page.goto("/shared-expenses");
   const api = apiFor(page);
   cabin = await seedCabin(api);
-  await seedHousehold(api);
+  household = await seedHousehold(api);
+  await seedLinks(api);
 });
 
 /** Keep the shared session file current; see warranties.spec.ts. */
@@ -170,9 +178,9 @@ async function seedCabin(api: ApiClient): Promise<SharedGroupFixture> {
 }
 
 /** Robert owes Sam $12.00, so the overview shows both directions. */
-async function seedHousehold(api: ApiClient): Promise<void> {
+async function seedHousehold(api: ApiClient): Promise<SharedGroupFixture> {
   const { group, created } = await findOrCreateGroup(api, HOUSEHOLD, ["Sam"]);
-  if (!created) return;
+  if (!created) return group;
   await addPurchase(api, group, {
     title: "Internet bill",
     amount: "70",
@@ -185,6 +193,82 @@ async function seedHousehold(api: ApiClient): Promise<void> {
     daysAgo: 2,
     paidBy: "Robert",
   });
+  return api.get<SharedGroupFixture>(`/shared-expenses/groups/${group.id}`);
+}
+
+const LINK_ACCOUNT = "US Dollar Chequing";
+
+async function findOrCreatePayment(
+  api: ApiClient,
+  accountId: string,
+  payeeName: string,
+  amount: number,
+  daysAgo: number,
+): Promise<string> {
+  const found = await api.get<{ data: { id: string; payeeName: string }[] }>(
+    `/transactions?accountId=${accountId}&limit=50`,
+  );
+  const existing = found.data.find((row) => row.payeeName === payeeName);
+  if (existing) return existing.id;
+  const created = await api.post<{ id: string }>("/transactions", {
+    accountId,
+    amount,
+    currencyCode: "USD",
+    transactionDate: addDays(todayYmd(), -daysAgo),
+    payeeName,
+  });
+  return created.id;
+}
+
+function entryId(group: SharedGroupFixture, title: string): string {
+  const found = group.entries.find((entry) => entry.title === title);
+  if (!found) throw new Error(`${group.id} has no entry ${title}.`);
+  return found.id;
+}
+
+async function seedLinks(api: ApiClient): Promise<void> {
+  const accounts = await api.get<{ id: string; name: string }[]>("/accounts");
+  const accountId =
+    accounts.find((account) => account.name === LINK_ACCOUNT)?.id ??
+    (
+      await api.post<{ id: string }>("/accounts", {
+        name: LINK_ACCOUNT,
+        accountType: "CHEQUING",
+        currencyCode: "USD",
+        openingBalance: 2500,
+      })
+    ).id;
+  rentalPaymentId = await findOrCreatePayment(
+    api,
+    accountId,
+    "Lakeside Cabins",
+    -600,
+    6,
+  );
+  hardwarePaymentId = await findOrCreatePayment(
+    api,
+    accountId,
+    "Home Depot",
+    -46,
+    2,
+  );
+  // Linking the same pair again answers with the existing link.
+  await api.post(
+    `/shared-expenses/groups/${cabin.id}/entries/${entryId(cabin, "Cabin rental")}/transaction-links`,
+    { transactionId: rentalPaymentId },
+  );
+}
+
+/** The entry's dialog, once its linked transactions have loaded. */
+async function openEntry(group: SharedGroupFixture, title: string) {
+  await page.goto(
+    `/shared-expenses/${group.id}?entry=${entryId(group, title)}`,
+  );
+  const detail = page.getByRole("dialog", { name: title, exact: true });
+  await expect(
+    detail.getByRole("button", { name: "Link a Transaction", exact: true }),
+  ).toBeVisible();
+  return detail;
 }
 
 async function openCabin(): Promise<void> {
@@ -287,6 +371,53 @@ test("shared-expenses-entry", async () => {
     detail.getByRole("button", { name: "Record Refund", exact: true }),
   ).toBeVisible();
   await docShot(page, "shared-expenses-entry", detail);
+});
+
+test("shared-expenses-linked-transactions", async () => {
+  const detail = await openEntry(cabin, "Cabin rental");
+  const linked = detail.getByRole("region", { name: "Linked Transactions" });
+  await expect(linked.getByText("Lakeside Cabins")).toBeVisible();
+  await linked.scrollIntoViewIfNeeded();
+  await docShot(page, "shared-expenses-linked-transactions", linked);
+});
+
+test("shared-expenses-link-picker", async () => {
+  const detail = await openEntry(household, "Hardware store");
+  await detail
+    .getByRole("button", { name: "Link a Transaction", exact: true })
+    .click();
+  const picker = page.getByRole("dialog", { name: "Link a Transaction" });
+  await expect(
+    picker.getByRole("button", { name: /^Link Home Depot,/ }),
+  ).toBeVisible();
+  await docShot(page, "shared-expenses-link-picker", picker);
+});
+
+test("shared-expenses-transaction-section", async () => {
+  await page.goto(`/transactions?targetTransactionId=${rentalPaymentId}`);
+  const row = page.locator("tr", { hasText: "Lakeside Cabins" }).first();
+  const form = page.getByRole("dialog", { name: "Edit Transaction" });
+  await expect(async () => {
+    await row.getByText("600.00").first().click();
+    await expect(form).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 60_000 });
+  const section = form.getByRole("region", { name: "Shared Expense" });
+  await expect(section.getByText("Cabin rental")).toBeVisible();
+  await section.scrollIntoViewIfNeeded();
+  await docShot(page, "shared-expenses-transaction-section", section);
+  await page.keyboard.press("Escape");
+});
+
+test("shared-expenses-from-transaction", async () => {
+  await page.goto(`/shared-expenses/from-transaction/${hardwarePaymentId}`);
+  await expect(
+    page.getByRole("button", { name: "Link to an Expense", exact: true }),
+  ).toBeVisible();
+  await docShot(
+    page,
+    "shared-expenses-from-transaction",
+    page.getByRole("main"),
+  );
 });
 
 test("shared-expenses-balances", async () => {
