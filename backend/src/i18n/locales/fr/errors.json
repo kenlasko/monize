@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "Une revue IA de cette transaction est encore ouverte ; elle ne peut donc pas être déplacée vers un compte partagé. Appliquez ou rejetez d'abord la revue, puis déplacez-la.",
     "jointMoveHasEmailReceipt": "Cette transaction a été enregistrée à partir d'un reçu reçu par e-mail ; la déplacer ferait perdre le lien du reçu. Saisissez-la plutôt dans le compte partagé.",
     "jointMoveHasSharedExpense": "Cette transaction fait partie d'une dépense partagée ; elle ne peut donc pas être déplacée vers un compte partagé. Dissociez-la d'abord dans Dépenses partagées, puis déplacez-la.",
+    "sharedEntryNotForTokens": "Un jeton d'accès personnel ne peut pas lier une transaction à une dépense partagée. Omettez sharedEntryId ou connectez-vous pour la lier.",
     "jointMoveHasDeliveries": "Cette transaction a des livraisons suivies ; la déplacer vers un compte partagé les ferait perdre. Arrêtez d'abord leur suivi, puis déplacez-la.",
     "currencyMustMatchAccount": "La devise de la transaction {{ supplied }} doit correspondre à la devise du compte {{ account }}. Utilisez originalAmount et originalCurrencyCode pour une saisie en devise étrangère.",
     "transferSameCurrencyMustConserve": "Un transfert entre deux comptes en {{ currency }} doit déplacer le même montant des deux côtés",

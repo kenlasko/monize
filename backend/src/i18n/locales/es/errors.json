@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "Hay una revisión de IA de esta transacción todavía abierta, por lo que no se puede mover a una cuenta compartida. Aplica o rechaza primero la revisión y luego muévela.",
     "jointMoveHasEmailReceipt": "Esta transacción se registró desde un recibo por correo electrónico, así que moverla haría perder el vínculo del recibo. Regístrala en la cuenta compartida.",
     "jointMoveHasSharedExpense": "Esta transacción forma parte de un gasto compartido, por lo que no se puede mover a una cuenta compartida. Desvincúlala primero en Gastos compartidos y luego muévela.",
+    "sharedEntryNotForTokens": "Un token de acceso personal no puede vincular una transacción a un gasto compartido. Omite sharedEntryId o inicia sesión para vincularla.",
     "jointMoveHasDeliveries": "Esta transacción tiene envíos en seguimiento, por lo que moverla a una cuenta compartida los haría perder. Detén primero el seguimiento y luego muévela.",
     "currencyMustMatchAccount": "La moneda de la transacción {{ supplied }} debe coincidir con la moneda de la cuenta {{ account }}. Use originalAmount y originalCurrencyCode para un asiento en moneda extranjera.",
     "transferSameCurrencyMustConserve": "Una transferencia entre dos cuentas en {{ currency }} debe mover el mismo importe en ambos lados",

@@ -329,16 +329,27 @@ export async function linkTransactionToEntry(
   return linkSharedTransaction(m, userId, { groupId, entryId }, transactionId);
 }
 
-/** Removes the reader's own link; one that is already gone is a success. */
+/**
+ * Removes the reader's own link; one that is already gone is a success.
+ *
+ * A second statement runs when the first removed nothing. A replacing import or
+ * bank sync deletes the link and writes it back under the same id in one
+ * transaction (`carryHeldSharedLink`): a delete that waited for it finds the old
+ * row gone and cannot see the new one, which only a later snapshot does.
+ */
 export async function unlinkSharedTransaction(
   m: EntityManager,
   userId: string,
   linkId: string,
 ): Promise<void> {
-  await m.query(
-    "DELETE FROM shared_transaction_links WHERE id = $1 AND user_id = $2",
-    [linkId, userId],
-  );
+  const remove = async () =>
+    returnedRows<{ id: string }>(
+      await m.query(
+        "DELETE FROM shared_transaction_links WHERE id = $1 AND user_id = $2 RETURNING id",
+        [linkId, userId],
+      ),
+    );
+  if ((await remove()).length === 0) await remove();
 }
 
 // --- Carrying a link to a replacing row ------------------------------------

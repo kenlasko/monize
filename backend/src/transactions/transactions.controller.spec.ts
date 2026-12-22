@@ -6,6 +6,7 @@ import {
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import type { Response } from "express";
+import { admitPat } from "../auth/pat-access/pat-bearer";
 import { TransactionsController } from "./transactions.controller";
 import { TransactionsService } from "./transactions.service";
 import {
@@ -1744,6 +1745,38 @@ describe("TransactionsController", () => {
         "tx-1",
         "split-1",
       );
+    });
+  });
+
+  describe("a link to a shared entry with a personal access token (SE-015)", () => {
+    const row = { accountId: uuid1, sharedEntryId: uuid2 } as never;
+    const byToken = () => {
+      const req = { user: { id: "user-1" } };
+      admitPat(req, {} as never);
+      return req;
+    };
+
+    it("is refused on both create routes, before anything is written", async () => {
+      await expect(
+        controller.create(byToken(), row, mockRes()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(() =>
+        controller.bulkCreate(byToken(), {
+          items: [{ transfer: {} }, { transaction: row }],
+        } as never),
+      ).toThrow(ForbiddenException);
+      expect(mockService.createWithOutcome).not.toHaveBeenCalled();
+      expect(mockBulkCreate.createMany).not.toHaveBeenCalled();
+    });
+
+    it("leaves a token's plain create and a session's link alone", () => {
+      controller.bulkCreate(byToken(), {
+        items: [{ transaction: { accountId: uuid1 } }],
+      } as never);
+      controller.bulkCreate(mockReq, {
+        items: [{ transaction: row }],
+      } as never);
+      expect(mockBulkCreate.createMany).toHaveBeenCalledTimes(2);
     });
   });
 

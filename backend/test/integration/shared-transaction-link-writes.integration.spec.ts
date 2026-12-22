@@ -10,6 +10,7 @@ import {
   ActionHistoryService,
   settlePendingHistoryWrites,
 } from "@/action-history/action-history.service";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { withDelegateContext, withUserContext } from "@/common/db/with-context";
 import { ScheduledTransactionsModule } from "@/scheduled-transactions/scheduled-transactions.module";
 import { ScheduledTransactionsService } from "@/scheduled-transactions/scheduled-transactions.service";
@@ -17,7 +18,13 @@ import { CreateSharedEntryDto } from "@/shared-expenses/dto/shared-entry.dto";
 import { SharedEntriesService } from "@/shared-expenses/shared-entries.service";
 import { SharedExpensesModule } from "@/shared-expenses/shared-expenses.module";
 import { SharedGroupsService } from "@/shared-expenses/shared-groups.service";
+import {
+  carryHeldSharedLink,
+  holdSharedLinkOf,
+} from "@/shared-expenses/shared-transaction-links";
+import { SharedTransactionLinksService } from "@/shared-expenses/shared-transaction-links.service";
 import { CreateTransactionDto } from "@/transactions/dto/create-transaction.dto";
+import { Transaction } from "@/transactions/entities/transaction.entity";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
 import {
@@ -26,7 +33,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
-import { raceTwo } from "../helpers/race";
+import { raceTwo, waitForLockWaiters } from "../helpers/race";
 import { sharedLinkRows } from "../helpers/shared-link";
 import { createTestAccount } from "../helpers/test-factories";
 
@@ -352,6 +359,48 @@ describe("Creating with a shared-expense link (integration)", () => {
       expect(await count("shared_entries")).toBe(1);
       expect(await links()).toHaveLength(1);
     });
+  });
+
+  it("removes a link that a replacing import carried while the unlink waited", async () => {
+    const { id: entryId } = await newEntry();
+    const { transaction } = await newRow({ sharedEntryId: entryId });
+    const [{ id: linkId }] = await links();
+    const service = harness.module.get(SharedTransactionLinksService);
+    let carried!: () => void;
+    let commit!: () => void;
+    const isCarried = new Promise<void>((resolve) => (carried = resolve));
+    const mayCommit = new Promise<void>((resolve) => (commit = resolve));
+    const replacing = as(() =>
+      withScopedDb(harness.app, async (m) => {
+        const held = await holdSharedLinkOf(m, reader, transaction.id);
+        await m.query("DELETE FROM transactions WHERE id = $1", [
+          transaction.id,
+        ]);
+        const replacement = await m.save(
+          m.create(Transaction, {
+            userId: reader,
+            accountId: account,
+            transactionDate: "2026-03-10",
+            amount: -300,
+            currencyCode: "USD",
+          }),
+        );
+        await carryHeldSharedLink(m, reader, held!, replacement.id);
+        carried();
+        await mayCommit;
+      }),
+    );
+    await Promise.race([isCarried, replacing]);
+    const unlinking = as(() => service.unlink(reader, linkId));
+    try {
+      await waitForLockWaiters(db, 1);
+    } finally {
+      commit();
+    }
+    await replacing;
+    await unlinking;
+    expect(await count("transactions")).toBe(1);
+    expect(await links()).toEqual([]);
   });
 
   describe("a row that starts without a link (design section 9)", () => {

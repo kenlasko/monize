@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "Er staat nog een AI-beoordeling van deze transactie open, dus ze kan niet naar een gedeelde rekening worden verplaatst. Pas de beoordeling eerst toe of wijs ze af en verplaats de transactie daarna.",
     "jointMoveHasEmailReceipt": "Deze transactie is geboekt vanuit een e-mailbon; verplaatsen zou de koppeling met de bon verbreken. Voer haar in plaats daarvan in de gedeelde rekening in.",
     "jointMoveHasSharedExpense": "Deze transactie hoort bij een gedeelde uitgave en kan daarom niet naar een gedeelde rekening worden verplaatst. Koppel haar eerst los bij Gedeelde uitgaven en verplaats haar daarna.",
+    "sharedEntryNotForTokens": "Een persoonlijk toegangstoken kan een transactie niet aan een gedeelde uitgave koppelen. Laat sharedEntryId weg of meld je aan om haar te koppelen.",
     "jointMoveHasDeliveries": "Deze transactie heeft zendingen die worden gevolgd; verplaatsen naar een gedeelde rekening zou ze kwijtraken. Stop eerst met volgen en verplaats haar daarna.",
     "currencyMustMatchAccount": "Transactievaluta {{ supplied }} moet overeenkomen met de rekeningvaluta {{ account }}. Gebruik originalAmount en originalCurrencyCode voor een invoer in vreemde valuta.",
     "transferSameCurrencyMustConserve": "Een overboeking tussen twee {{ currency }}-rekeningen moet aan beide zijden hetzelfde bedrag verplaatsen",

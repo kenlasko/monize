@@ -179,7 +179,7 @@ export class CreateTransactionDto {
 
   @ApiPropertyOptional({
     description:
-      "A shared expense entry to link the new transaction to, privately. The transaction and the link are saved together: when the entry cannot be linked, nothing is created. Refused in an account someone else owns, and ignored when externalId names an existing row.",
+      "A shared expense entry to link the new transaction to, privately. The transaction and the link are saved together: when the entry cannot be linked, nothing is created. Refused in an account someone else owns and with a personal access token, and ignored when externalId names an existing row.",
   })
   @IsOptional()
   @IsUUID()

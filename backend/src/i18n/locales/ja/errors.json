@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "この取引の AI レビューがまだ未完了のため、共有口座に移動できません。先にレビューを適用または却下してから移動してください。",
     "jointMoveHasEmailReceipt": "この取引はメールの領収書から登録されたため、移動すると領収書とのリンクが失われます。代わりに共有口座で入力してください。",
     "jointMoveHasSharedExpense": "この取引は共有経費の一部のため、共有口座に移動できません。先に共有経費でリンクを解除してから移動してください。",
+    "sharedEntryNotForTokens": "個人用アクセストークンでは取引を共有経費にリンクできません。sharedEntryId を省略するか、サインインしてリンクしてください。",
     "jointMoveHasDeliveries": "この取引には追跡中の配送があるため、共有口座に移動するとそれらが失われます。先に追跡を停止してから移動してください。",
     "currencyMustMatchAccount": "取引通貨 {{ supplied }} は口座通貨 {{ account }} と一致する必要があります。外貨での入力には originalAmount と originalCurrencyCode を使用してください。",
     "transferSameCurrencyMustConserve": "{{ currency }} 口座間の振替は両側で同じ金額でなければなりません",

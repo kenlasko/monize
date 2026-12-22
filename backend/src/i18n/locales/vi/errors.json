@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "Một đánh giá AI cho giao dịch này vẫn đang mở nên không thể chuyển sang tài khoản được chia sẻ. Hãy áp dụng hoặc từ chối đánh giá trước, rồi chuyển.",
     "jointMoveHasEmailReceipt": "Giao dịch này được ghi từ một biên lai email, nên chuyển nó sẽ làm mất liên kết với biên lai. Thay vào đó, hãy nhập nó trong tài khoản được chia sẻ.",
     "jointMoveHasSharedExpense": "Giao dịch này thuộc một chi phí chung nên không thể chuyển sang tài khoản được chia sẻ. Hãy hủy liên kết trong Chi phí chung trước, rồi chuyển.",
+    "sharedEntryNotForTokens": "Mã truy cập cá nhân không thể liên kết giao dịch với chi phí chung. Hãy bỏ sharedEntryId hoặc đăng nhập để liên kết.",
     "jointMoveHasDeliveries": "Giao dịch này có các đơn giao hàng đang được theo dõi nên chuyển sang tài khoản được chia sẻ sẽ làm mất chúng. Hãy dừng theo dõi trước, rồi chuyển.",
     "currencyMustMatchAccount": "Tiền tệ giao dịch {{ supplied }} phải khớp với tiền tệ của tài khoản {{ account }}. Hãy dùng originalAmount và originalCurrencyCode cho bút toán ngoại tệ.",
     "transferSameCurrencyMustConserve": "Giao dịch chuyển khoản giữa hai tài khoản {{ currency }} phải chuyển cùng một số tiền ở cả hai bên",

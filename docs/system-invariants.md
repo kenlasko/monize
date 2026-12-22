@@ -14255,7 +14255,9 @@ Enforcement         linkSharedTransaction and unlinkSharedTransaction
 Concurrency scope   the transaction row, FOR KEY SHARE, so a delete in progress
                     reads as not found.
 Retry semantics     the same pair returns the existing link; unlinking a removed
-                    link succeeds.
+                    link succeeds. An unlink that waited for a replacing import
+                    or bank sync deletes again in a second statement, which sees
+                    the link the replace wrote back under the same id.
                     Creating with a link (sharedEntryId on a transaction,
                     linkTransactionId on an entry) repeats as its creation does:
                     an externalId's existing row is linked to nothing, and the
@@ -14313,7 +14315,10 @@ Enforcement         a policy on the effective AND the real user, whose insert
                     check also needs shared_group_role; the reader filter in
                     every query, because RLS_MODE can be off;
                     assertSharedPrincipal on the routes and
-                    isActingForAnotherUser on the register rows. No link field
+                    isActingForAnotherUser on the register rows. A personal
+                    access token cannot write a link: those routes admit none,
+                    and assertLinkNotByToken refuses sharedEntryId on both
+                    create routes. No link field
                     enters publicSharedEntry, from which activity, export and
                     notifications are built.
 Concurrency scope   none; access is read per request

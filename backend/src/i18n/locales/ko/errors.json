@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "이 거래에 대한 AI 검토가 아직 진행 중이므로 공유 계좌로 이동할 수 없습니다. 먼저 검토를 적용하거나 거부한 다음 이동하세요.",
     "jointMoveHasEmailReceipt": "이 거래는 이메일 영수증으로 기록되었으므로 이동하면 영수증 연결이 사라집니다. 대신 공유 계좌에 입력하세요.",
     "jointMoveHasSharedExpense": "이 거래는 공유 비용의 일부이므로 공유 계좌로 이동할 수 없습니다. 먼저 공유 비용에서 연결을 해제한 다음 이동하세요.",
+    "sharedEntryNotForTokens": "개인 액세스 토큰으로는 거래를 공유 비용에 연결할 수 없습니다. sharedEntryId를 빼거나 로그인하여 연결하세요.",
     "jointMoveHasDeliveries": "이 거래에는 추적 중인 배송이 있어 공유 계좌로 이동하면 사라집니다. 먼저 추적을 중지한 다음 이동하세요.",
     "currencyMustMatchAccount": "거래 통화 {{ supplied }}은(는) 계좌 통화 {{ account }}와 일치해야 합니다. 외화 입력에는 originalAmount와 originalCurrencyCode를 사용하세요.",
     "transferSameCurrencyMustConserve": "{{ currency }} 계좌 간 이체는 양쪽 금액이 같아야 합니다",

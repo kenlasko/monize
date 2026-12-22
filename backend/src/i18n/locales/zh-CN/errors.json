@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "此交易的 AI 审核尚未完成，因此无法移动到共享账户。请先应用或拒绝该审核，再进行移动。",
     "jointMoveHasEmailReceipt": "此交易是根据电子邮件收据记录的，移动它会丢失与收据的关联。请改为在共享账户中录入。",
     "jointMoveHasSharedExpense": "此交易属于一笔共享费用，因此无法移动到共享账户。请先在共享费用中取消关联，再进行移动。",
+    "sharedEntryNotForTokens": "个人访问令牌无法将交易关联到共享费用。请去掉 sharedEntryId，或登录后再关联。",
     "jointMoveHasDeliveries": "此交易有正在跟踪的配送，移动到共享账户会丢失它们。请先停止跟踪，再进行移动。",
     "currencyMustMatchAccount": "交易货币 {{ supplied }} 必须与账户货币 {{ account }} 一致。外币记账请使用 originalAmount 和 originalCurrencyCode。",
     "transferSameCurrencyMustConserve": "两个 {{ currency }} 账户之间的转账，两侧金额必须相同",

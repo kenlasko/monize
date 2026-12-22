@@ -1149,6 +1149,7 @@
     "jointMoveHasOpenReview": "Przegląd AI tej transakcji jest nadal otwarty, więc nie można jej przenieść na wspólne konto. Najpierw zastosuj lub odrzuć przegląd, a potem ją przenieś.",
     "jointMoveHasEmailReceipt": "Ta transakcja została zaksięgowana z paragonu e-mail, więc jej przeniesienie zerwałoby powiązanie z paragonem. Zamiast tego wprowadź ją na wspólnym koncie.",
     "jointMoveHasSharedExpense": "Ta transakcja jest częścią wspólnego wydatku, więc nie można jej przenieść na wspólne konto. Najpierw odłącz ją w Rozliczeniach, a potem ją przenieś.",
+    "sharedEntryNotForTokens": "Osobisty token dostępu nie może powiązać transakcji ze wspólnym wydatkiem. Pomiń sharedEntryId albo zaloguj się, aby ją powiązać.",
     "jointMoveHasDeliveries": "Ta transakcja ma śledzone przesyłki, więc jej przeniesienie na wspólne konto spowodowałoby ich utratę. Najpierw przestań je śledzić, a potem przenieś transakcję.",
     "currencyMustMatchAccount": "Waluta transakcji {{ supplied }} musi być zgodna z walutą konta {{ account }}. Do wpisu w walucie obcej użyj originalAmount i originalCurrencyCode.",
     "transferSameCurrencyMustConserve": "Przelew między dwoma kontami w {{ currency }} musi przenosić tę samą kwotę po obu stronach",
