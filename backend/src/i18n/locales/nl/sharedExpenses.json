@@ -42,5 +42,18 @@
   "financePaymentSum": "Verdeel je volledige bijdrage over de geselecteerde bankbetalingen in de valuta van de uitgave. Elke betaling moet positief zijn en elke bankmutatie kan eenmaal worden gebruikt.",
   "ownershipConsent": "Het geselecteerde lid moet dit eigendomsverzoek eerst accepteren. Vernieuw de groep om de reactie te controleren.",
   "financeSplit": "Kies positieve delen uit de categorieverdelingen van deze transactie. Het totaal moet gelijk zijn aan het gedeelde bankbedrag; overboekings- en beleggingsregels kunnen niet worden gedeeld.",
-  "financeDeferred": "Nieuwe koppelingen met persoonlijke financiën zijn in deze versie niet beschikbaar. Blijf uitgaven in de groep vastleggen; bestaande persoonlijke boekingen kunnen nog worden bekeken of ontkoppeld."
+  "financeDeferred": "Nieuwe koppelingen met persoonlijke financiën zijn in deze versie niet beschikbaar. Blijf uitgaven in de groep vastleggen; bestaande persoonlijke boekingen kunnen nog worden bekeken of ontkoppeld.",
+  "linkTransaction": "Deze transactie is niet van jou of is verwijderd. Kies een transactie uit je eigen rekeningen.",
+  "linkTransfer": "Een overboeking tussen rekeningen kan niet aan een gedeelde boeking worden gekoppeld. Kies de betaling of ontvangst zelf.",
+  "linkVoid": "Een ongeldig gemaakte transactie kan niet aan een gedeelde boeking worden gekoppeld. Wijzig eerst de status of kies een andere transactie.",
+  "linkInvestment": "Een beleggingstransactie kan niet aan een gedeelde boeking worden gekoppeld. Kies een gewone betaling of ontvangst.",
+  "linkSplitLine": "Eén regel van een splitsing kan niet aan een gedeelde boeking worden gekoppeld. Koppel in plaats daarvan de hele gesplitste transactie.",
+  "linkZero": "Een transactie van nul kan niet worden gekoppeld, omdat het geen betaling en geen ontvangst is. Kies een andere transactie.",
+  "linkBooked": "Deze transactie hoort nog bij een oudere verwerking van Gedeelde uitgaven. Koppel die eerst los.",
+  "linkTaken": "Deze transactie is al gekoppeld aan \"{{ title }}\". Koppel deze daar eerst los.",
+  "linkTakenHidden": "Deze transactie is al gekoppeld aan een gedeelde boeking die je niet meer kunt openen. Koppel deze eerst los bij de transactie.",
+  "linkReversed": "Deze boeking is teruggedraaid, dus er kan niets aan worden gekoppeld. Kies een actieve boeking.",
+  "linkNoMoney": "Je hebt bij deze boeking geen geld betaald of ontvangen, dus geen van je transacties kan eraan worden gekoppeld. Kies een boeking waarbij je geld hebt betaald of ontvangen.",
+  "linkNeedsPayment": "Je hebt bij deze boeking geld betaald, maar de transactie is ontvangen geld. Kies een betaling.",
+  "linkNeedsDeposit": "Je hebt bij deze boeking geld ontvangen, maar de transactie is een betaling. Kies een ontvangst."
 }

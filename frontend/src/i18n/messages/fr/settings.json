@@ -955,6 +955,7 @@
         "sharedIntegrations": "Connexions aux finances personnelles",
         "sharedPostings": "Écritures personnelles des dépenses partagées",
         "sharedLedgerLinks": "Transactions personnelles liées",
+        "sharedTransactionLinks": "Liens avec les dépenses partagées",
         "retirementPlans": "Plans de retraite",
         "retirementPlanAccounts": "Comptes des plans de retraite",
         "retirementPlanLimits": "Plafonds des plans de retraite",

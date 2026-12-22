@@ -42,5 +42,18 @@
   "financePaymentSum": "Alokasikan seluruh kontribusi Anda ke pembayaran bank yang dipilih dalam mata uang pengeluaran. Setiap pembayaran harus positif dan setiap mutasi bank hanya dapat digunakan sekali.",
   "ownershipConsent": "Anggota yang dipilih harus menyetujui permintaan kepemilikan ini terlebih dahulu. Muat ulang grup untuk memeriksa tanggapannya.",
   "financeSplit": "Pilih bagian positif dari pembagian kategori transaksi ini. Jumlahnya harus sama dengan bagian bank bersama; pembagian transfer dan investasi tidak dapat dibagikan.",
-  "financeDeferred": "Koneksi baru ke keuangan pribadi belum tersedia dalam versi ini. Tetap catat pengeluaran dalam grup; catatan pribadi yang sudah ada masih dapat dilihat atau dilepas tautannya."
+  "financeDeferred": "Koneksi baru ke keuangan pribadi belum tersedia dalam versi ini. Tetap catat pengeluaran dalam grup; catatan pribadi yang sudah ada masih dapat dilihat atau dilepas tautannya.",
+  "linkTransaction": "Transaksi ini bukan milik Anda atau sudah dihapus. Pilih transaksi dari rekening Anda sendiri.",
+  "linkTransfer": "Transfer antarrekening tidak dapat ditautkan ke catatan bersama. Pilih pembayaran atau setorannya sendiri.",
+  "linkVoid": "Transaksi yang dibatalkan tidak dapat ditautkan ke catatan bersama. Ubah statusnya dahulu atau pilih transaksi lain.",
+  "linkInvestment": "Transaksi investasi tidak dapat ditautkan ke catatan bersama. Pilih pembayaran atau setoran biasa.",
+  "linkSplitLine": "Satu baris dari transaksi terbagi tidak dapat ditautkan ke catatan bersama. Tautkan seluruh transaksi terbaginya.",
+  "linkZero": "Transaksi bernilai nol tidak dapat ditautkan karena bukan pembayaran maupun setoran. Pilih transaksi lain.",
+  "linkBooked": "Transaksi ini masih milik pembukuan lama di Pengeluaran bersama. Lepaskan pembukuan itu dahulu.",
+  "linkTaken": "Transaksi ini sudah tertaut ke \"{{ title }}\". Lepaskan tautannya di sana dahulu.",
+  "linkTakenHidden": "Transaksi ini sudah tertaut ke catatan bersama yang tidak dapat Anda buka lagi. Lepaskan tautannya dari transaksi dahulu.",
+  "linkReversed": "Catatan ini telah dibatalkan sehingga tidak dapat ditautkan. Pilih catatan yang aktif.",
+  "linkNoMoney": "Anda tidak membayar atau menerima uang dalam catatan ini, jadi tidak ada transaksi Anda yang dapat ditautkan. Pilih catatan tempat Anda membayar atau menerima uang.",
+  "linkNeedsPayment": "Anda membayar uang dalam catatan ini, tetapi transaksinya adalah uang masuk. Pilih pembayaran.",
+  "linkNeedsDeposit": "Anda menerima uang dalam catatan ini, tetapi transaksinya adalah pembayaran. Pilih setoran."
 }

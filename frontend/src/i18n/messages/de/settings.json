@@ -955,6 +955,7 @@
         "sharedIntegrations": "Verbindungen zu persönlichen Finanzen",
         "sharedPostings": "Persönliche Buchungen gemeinsamer Ausgaben",
         "sharedLedgerLinks": "Verknüpfte persönliche Transaktionen",
+        "sharedTransactionLinks": "Verknüpfungen mit gemeinsamen Ausgaben",
         "retirementPlans": "Altersvorsorgepläne",
         "retirementPlanAccounts": "Konten von Altersvorsorgeplänen",
         "retirementPlanLimits": "Limits von Altersvorsorgeplänen",

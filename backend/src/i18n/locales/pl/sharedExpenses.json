@@ -42,5 +42,18 @@
   "financePaymentSum": "Rozdziel całą swoją wpłatę między wybrane płatności bankowe w walucie wydatku. Każda część musi być dodatnia, a każdej transakcji można użyć raz.",
   "ownershipConsent": "Wybrany uczestnik musi najpierw zaakceptować prośbę o przejęcie własności. Odśwież grupę, aby sprawdzić odpowiedź.",
   "financeSplit": "Wybierz dodatnie kwoty z pozycji podziału na kategorie. Ich suma musi odpowiadać wspólnej kwocie płatności; pozycji przelewów i inwestycji nie można dzielić.",
-  "financeDeferred": "Nowe powiązania z finansami osobistymi są niedostępne w tej wersji. Nadal możesz zapisywać wydatki w grupie; istniejące zapisy osobiste można przeglądać lub odłączyć."
+  "financeDeferred": "Nowe powiązania z finansami osobistymi są niedostępne w tej wersji. Nadal możesz zapisywać wydatki w grupie; istniejące zapisy osobiste można przeglądać lub odłączyć.",
+  "linkTransaction": "Ta transakcja nie należy do Ciebie lub została usunięta. Wybierz transakcję z własnych kont.",
+  "linkTransfer": "Przelewu między kontami nie można połączyć ze wspólnym wpisem. Wybierz samą płatność lub wpłatę.",
+  "linkVoid": "Unieważnionej transakcji nie można połączyć ze wspólnym wpisem. Najpierw zmień jej status lub wybierz inną transakcję.",
+  "linkInvestment": "Transakcji inwestycyjnej nie można połączyć ze wspólnym wpisem. Wybierz zwykłą płatność lub wpłatę.",
+  "linkSplitLine": "Pojedynczej pozycji podziału nie można połączyć ze wspólnym wpisem. Połącz całą podzieloną transakcję.",
+  "linkZero": "Transakcji o kwocie zero nie można połączyć, bo nie jest ani płatnością, ani wpłatą. Wybierz inną transakcję.",
+  "linkBooked": "Ta transakcja nadal należy do starszego księgowania w Rozliczeniach. Najpierw odłącz to księgowanie.",
+  "linkTaken": "Ta transakcja jest już połączona z „{{ title }}”. Najpierw odłącz ją tam.",
+  "linkTakenHidden": "Ta transakcja jest już połączona ze wspólnym wpisem, którego nie możesz już otworzyć. Najpierw odłącz go od transakcji.",
+  "linkReversed": "Ten wpis został wycofany, więc nie można z nim niczego połączyć. Wybierz aktywny wpis.",
+  "linkNoMoney": "W tym wpisie nic nie zapłacono z Twojej strony ani nic Ci nie wypłacono, więc żadnej z Twoich transakcji nie można z nim połączyć. Wybierz wpis, w którym Twoje pieniądze zostały zapłacone lub otrzymane.",
+  "linkNeedsPayment": "Ten wpis to pieniądze zapłacone przez Ciebie, a transakcja jest wpływem. Wybierz płatność.",
+  "linkNeedsDeposit": "Ten wpis to pieniądze otrzymane przez Ciebie, a transakcja jest płatnością. Wybierz wpłatę."
 }

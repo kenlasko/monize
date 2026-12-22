@@ -42,5 +42,18 @@
   "financePaymentSum": "Katkı payınızın tamamını gider para birimi cinsinden seçilen banka ödemelerine dağıtın. Her ödeme pozitif olmalı ve her banka hareketi bir kez kullanılabilir.",
   "ownershipConsent": "Seçilen üyenin önce bu sahiplik isteğini kabul etmesi gerekir. Yanıtlarını kontrol etmek için grubu yenileyin.",
   "financeSplit": "Bu işlemin kategori satırlarından pozitif tutarlar seçin. Toplamları banka hareketinin paylaşılan kısmına eşit olmalıdır; transfer ve yatırım satırları kullanılamaz.",
-  "financeDeferred": "Bu sürümde kişisel finanslarla yeni bağlantılar kullanılamıyor. Grup içinde gider kaydetmeye devam edebilirsiniz; mevcut kişisel kayıtlar görüntülenebilir veya bağlantıları kaldırılabilir."
+  "financeDeferred": "Bu sürümde kişisel finanslarla yeni bağlantılar kullanılamıyor. Grup içinde gider kaydetmeye devam edebilirsiniz; mevcut kişisel kayıtlar görüntülenebilir veya bağlantıları kaldırılabilir.",
+  "linkTransaction": "Bu işlem size ait değil veya silinmiş. Kendi hesaplarınızdan bir işlem seçin.",
+  "linkTransfer": "Hesaplar arası transfer, paylaşılan bir kayda bağlanamaz. Ödemenin veya tahsilatın kendisini seçin.",
+  "linkVoid": "Geçersiz kılınmış bir işlem, paylaşılan bir kayda bağlanamaz. Önce durumunu değiştirin veya başka bir işlem seçin.",
+  "linkInvestment": "Yatırım işlemi, paylaşılan bir kayda bağlanamaz. Sıradan bir ödeme veya tahsilat seçin.",
+  "linkSplitLine": "Bölünmüş bir işlemin tek satırı, paylaşılan bir kayda bağlanamaz. Bunun yerine bölünmüş işlemin tamamını bağlayın.",
+  "linkZero": "Tutarı sıfır olan bir işlem bağlanamaz, çünkü ne ödeme ne de tahsilattır. Başka bir işlem seçin.",
+  "linkBooked": "Bu işlem hâlâ Paylaşılan giderler bölümündeki eski bir muhasebe kaydına ait. Önce o kaydın bağlantısını kaldırın.",
+  "linkTaken": "Bu işlem zaten \"{{ title }}\" kaydına bağlı. Önce oradaki bağlantıyı kaldırın.",
+  "linkTakenHidden": "Bu işlem, artık açamadığınız paylaşılan bir kayda zaten bağlı. Önce bağlantıyı işlemden kaldırın.",
+  "linkReversed": "Bu kayıt geri alındı, bu yüzden ona hiçbir şey bağlanamaz. Etkin bir kayıt seçin.",
+  "linkNoMoney": "Bu kayıtta para ödemediniz veya almadınız, bu yüzden hiçbir işleminiz ona bağlanamaz. Para ödediğiniz veya aldığınız bir kayıt seçin.",
+  "linkNeedsPayment": "Bu kayıtta para ödediniz, ancak işlem gelen paradır. Bir ödeme seçin.",
+  "linkNeedsDeposit": "Bu kayıtta para aldınız, ancak işlem bir ödemedir. Bir tahsilat seçin."
 }

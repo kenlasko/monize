@@ -955,6 +955,7 @@
         "sharedIntegrations": "Koneksi ke keuangan pribadi",
         "sharedPostings": "Pencatatan pribadi pengeluaran bersama",
         "sharedLedgerLinks": "Transaksi pribadi tertaut",
+        "sharedTransactionLinks": "Tautan pengeluaran bersama",
         "retirementPlans": "Rencana pensiun",
         "retirementPlanAccounts": "Akun rencana pensiun",
         "retirementPlanLimits": "Batas rencana pensiun",
