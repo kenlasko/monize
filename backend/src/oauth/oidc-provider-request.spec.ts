@@ -1,6 +1,10 @@
 import { IncomingMessage } from "http";
 import { Socket } from "net";
-import { createProviderHostPin } from "./oidc-provider-request";
+import type { Request, Response } from "express";
+import {
+  createOidcProviderMiddleware,
+  createProviderHostPin,
+} from "./oidc-provider-request";
 
 // The Koa that oidc-provider runs on, so the assertions are about the getters
 // that build the provider's URLs and not about a stand-in for them.
@@ -35,7 +39,7 @@ describe("createProviderHostPin", () => {
   const PINNED = {
     host: "money.example.com:8443",
     hostname: "money.example.com",
-    href: "http://money.example.com:8443/oauth/auth?x=1",
+    href: "https://money.example.com:8443/oauth/auth?x=1",
   };
 
   it.each([
@@ -57,6 +61,14 @@ describe("createProviderHostPin", () => {
       host: "money.example.com:8443",
       "x-forwarded-host": "evil.example#money.example.com",
     });
+
+    pin(req);
+
+    expect(koaView(req)).toEqual(PINNED);
+  });
+
+  it("replaces X-Forwarded-Proto with the public URL's scheme", () => {
+    const req = request("/oauth/auth?x=1", { "x-forwarded-proto": "http" });
 
     pin(req);
 
@@ -91,5 +103,36 @@ describe("createProviderHostPin", () => {
     pin(req);
 
     expect(req.url).toBe(target);
+  });
+});
+
+describe("createOidcProviderMiddleware", () => {
+  function run(path: string) {
+    const req = Object.assign(request(path, { host: "evil.example" }), {
+      path,
+    }) as unknown as Request;
+    const handler = jest.fn((seen: IncomingMessage) => seen.headers.host);
+    const next = jest.fn();
+    createOidcProviderMiddleware(handler, PUBLIC_URL)(
+      req,
+      {} as Response,
+      next,
+    );
+    return { req, handler, next };
+  }
+
+  it("hands a provider path to the handler with the host already pinned", () => {
+    const { handler, next } = run("/oauth/token");
+
+    expect(handler).toHaveReturnedWith("money.example.com:8443");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("leaves any other request alone", () => {
+    const { req, handler, next } = run("/api/v1/accounts");
+
+    expect(handler).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
+    expect(req.headers.host).toBe("evil.example");
   });
 });

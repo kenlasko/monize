@@ -1,10 +1,12 @@
-import type { IncomingMessage } from "http";
+import type { IncomingMessage, ServerResponse } from "http";
+import type { NextFunction, Request, Response } from "express";
+import { isOidcProviderPath } from "./oidc-provider-paths";
 
 /** Scheme and authority of an absolute-form request target. */
 const ABSOLUTE_FORM_ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i;
 
 /**
- * Makes `PUBLIC_APP_URL` the only host node-oidc-provider can see.
+ * Makes `PUBLIC_APP_URL` the only origin node-oidc-provider can see.
  *
  * The provider builds its endpoint, redirect and form-action URLs from Koa's
  * `ctx.href`, which is assembled from `X-Forwarded-Host` / `Host` (the provider
@@ -20,7 +22,8 @@ const ABSOLUTE_FORM_ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i;
 export function createProviderHostPin(
   publicUrl: string,
 ): (req: IncomingMessage & { originalUrl?: string }) => void {
-  const { host } = new URL(publicUrl);
+  const { host, protocol } = new URL(publicUrl);
+  const scheme = protocol.slice(0, -1);
   const toOriginForm = (target: string): string => {
     if (!ABSOLUTE_FORM_ORIGIN.test(target)) return target;
     const rest = target.replace(ABSOLUTE_FORM_ORIGIN, "");
@@ -30,9 +33,29 @@ export function createProviderHostPin(
   return (req) => {
     req.headers.host = host;
     req.headers["x-forwarded-host"] = host;
+    req.headers["x-forwarded-proto"] = scheme;
     if (req.url !== undefined) req.url = toOriginForm(req.url);
     if (req.originalUrl !== undefined) {
       req.originalUrl = toOriginForm(req.originalUrl);
     }
+  };
+}
+
+/**
+ * The root mount of the provider: its own paths go to `handler` with the origin
+ * pinned, every other request falls through. The one way to mount the callback.
+ */
+export function createOidcProviderMiddleware(
+  handler: (req: IncomingMessage, res: ServerResponse) => unknown,
+  publicUrl: string,
+): (req: Request, res: Response, next: NextFunction) => void {
+  const pinHost = createProviderHostPin(publicUrl);
+  return (req, res, next) => {
+    if (!isOidcProviderPath(req.path)) {
+      next();
+      return;
+    }
+    pinHost(req);
+    handler(req, res);
   };
 }

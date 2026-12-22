@@ -27,8 +27,7 @@ import {
   buildAllowedOrigins,
   createCorsDelegate,
 } from "./common/http/cors-policy";
-import { isOidcProviderPath } from "./oauth/oidc-provider-paths";
-import { createProviderHostPin } from "./oauth/oidc-provider-request";
+import { createOidcProviderMiddleware } from "./oauth/oidc-provider-request";
 import { installOidcProviderLogBridge } from "./oauth/oidc-provider-log-bridge";
 import { createOAuthEndpointThrottle } from "./oauth/oauth-endpoint-throttle";
 import { ThrottlerStorage } from "@nestjs/throttler";
@@ -542,8 +541,6 @@ async function bootstrap() {
   const oauthProviderService = app.get(OAuthProviderService);
   const oauthProvider = await oauthProviderService.ensureInitialized();
   const oidcHandler = oauthProvider.callback();
-  // The provider builds URLs from the request host; hand it only the public one.
-  const pinProviderHost = createProviderHostPin(oauthProvider.issuer);
   // The debug-logger and permissive-CORS middlewares for /oauth/* etc. are
   // mounted earlier (before the global cookie/helmet/CORS chain) so that
   // requests from MCP clients with an off-allowlist Origin still appear in the
@@ -554,20 +551,7 @@ async function bootstrap() {
   app.use(
     createOAuthEndpointThrottle(app.get<ThrottlerStorage>(ThrottlerStorage)),
   );
-  app.use(
-    (
-      req: express.Request,
-      res: express.Response,
-      next: express.NextFunction,
-    ) => {
-      if (isOidcProviderPath(req.path)) {
-        pinProviderHost(req);
-        oidcHandler(req, res);
-        return;
-      }
-      next();
-    },
-  );
+  app.use(createOidcProviderMiddleware(oidcHandler, oauthProvider.issuer));
 
   // Swagger documentation (disabled in production)
   if (process.env.NODE_ENV !== "production") {
