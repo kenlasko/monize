@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { DateInput } from "@/components/ui/DateInput";
@@ -91,6 +91,9 @@ export function SharedLinkTransactionDialog({
     !!filters.endDate &&
     filters.startDate > filters.endDate;
   const busy = linkingId !== null;
+  // Refused here rather than by withholding `onClose`: a refused Back puts its
+  // history entry back, which an absent `onClose` does not.
+  const stayWhileLinking = useCallback(() => !busy, [busy]);
   const narrow = (patch: Partial<typeof filters>) =>
     setFilters((previous) => ({ ...previous, offsets: [0], ...patch }));
 
@@ -186,7 +189,8 @@ export function SharedLinkTransactionDialog({
       descriptionLearnMore="sharedExpenseLinks"
       padding="md"
       maxWidth="2xl"
-      onClose={busy ? undefined : onClose}
+      onBeforeClose={stayWhileLinking}
+      onClose={onClose}
       footer={
         <Button variant="outline" disabled={busy} onClick={onClose}>
           {t("cancel")}

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@/test/render";
+import { __resetModalStateForTesting } from "@/components/ui/Modal";
 import { accountsApi } from "@/lib/accounts";
 import { sharedExpensesApi } from "@/lib/shared-expenses";
 import type { SharedTransactionCandidates } from "@/types/shared-expense";
@@ -141,6 +142,25 @@ describe("SharedLinkTransactionDialog", () => {
     expect(screen.queryByText(/No matching transactions/)).not.toBeInTheDocument();
     await press("Try Again");
     expect(screen.getByRole("listitem")).toBeInTheDocument();
+  });
+
+  it("stays open on Back while a link is saving, and keeps its history entry", async () => {
+    __resetModalStateForTesting();
+    vi.mocked(sharedExpensesApi.linkTransaction).mockReturnValue(
+      new Promise(() => {}),
+    );
+    const { onClose } = await show();
+    await press(/^Link Bistro/);
+    const pushed = vi.spyOn(window.history, "pushState");
+    try {
+      await act(async () => {
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(pushed).toHaveBeenCalledOnce();
+    } finally {
+      pushed.mockRestore();
+    }
   });
 
   it("shows the server's refusal and stays open", async () => {

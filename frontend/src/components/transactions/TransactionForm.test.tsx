@@ -7023,6 +7023,44 @@ describe('TransactionForm', () => {
         );
       });
 
+      it('converts the figure when the account is changed again to one in another currency', async () => {
+        mockAccountsGetAll.mockResolvedValue([
+          ...mockAccounts,
+          { ...mockAccounts[1], id: 'acc-eur', name: 'Euro Account', currencyCode: 'EUR' },
+        ]);
+        await open();
+        await chooseAccount('acc-1');
+        await chooseAccount('acc-eur');
+        await waitFor(() => expect(screen.getByText(/1 CAD = 1\.500000 EUR/)).toBeInTheDocument());
+        expect(amountField().value).toBe('-120.00');
+        await submit();
+        await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+        expect(mockCreate.mock.calls[0][0]).toEqual(
+          expect.objectContaining({
+            originalAmount: -120,
+            originalCurrencyCode: 'CAD',
+            amount: -180,
+            currencyCode: 'EUR',
+          }),
+        );
+      });
+
+      it('takes an edited amount into another entry currency', async () => {
+        await open();
+        await act(async () => {
+          fireEvent.change(amountField(), { target: { value: '-80' } });
+          fireEvent.blur(amountField());
+        });
+        await act(async () => {
+          fireEvent.click(screen.getByLabelText('Change entry currency'));
+        });
+        await act(async () => {
+          fireEvent.click(await screen.findByRole('button', { name: /EUR/ }));
+        });
+        await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('EUR', 'CAD', '2026-11-19'));
+        expect(amountField().value).toBe('-80.00');
+      });
+
       it('shows a refused link and keeps what was typed', async () => {
         mockCreate.mockRejectedValueOnce({
           response: { data: { message: 'This entry needs a payment.' } },

@@ -68,9 +68,36 @@ describe("Opening one entry from the address", () => {
     );
     await waitFor(() =>
       expect(nav.push).toHaveBeenCalledWith(
-        "/transactions?targetTransactionId=tx",
+        "/transactions?accountStatus=all&targetTransactionId=tx",
       ),
     );
+    expect(
+      screen.queryByRole("button", { name: "Detail of Old dinner" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves the entry the reader opened while the address's was loading", async () => {
+    const other = sharedEntryFixture({ id: "other", title: "New lunch" });
+    vi.mocked(sharedExpensesApi.group).mockResolvedValue({
+      ...sharedGroupFixture({ id: "group" }),
+      entries: [other],
+    });
+    let answer!: (entry: SharedEntry) => void;
+    vi.mocked(sharedExpensesApi.entry).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await act(async () => render(<SharedGroupPage />));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("row", { name: /New lunch/ })),
+    );
+    await act(async () =>
+      answer(sharedEntryFixture({ id: ENTRY_ID, title: "Old dinner" })),
+    );
+    expect(
+      screen.getByRole("button", { name: "Detail of New lunch" }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Detail of Old dinner" }),
     ).not.toBeInTheDocument();

@@ -532,6 +532,9 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
       ? Number(initSource.exchangeRate)
       : null,
   );
+  // The currency a shared expense's figure is in while the entry is ordinary, so
+  // a later account in another currency converts it instead of relabelling it.
+  const sharedFigureCurrencyRef = useRef('');
   // Starts true when editing an existing foreign transaction so a later date fix
   // does not clobber the bank's stored rate.
   const rateOverriddenRef = useRef<boolean>(!!initSource?.originalCurrencyCode);
@@ -1351,7 +1354,9 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   const handleEntryCurrencyChange = (code: string) => {
     rateOverriddenRef.current = false;
     setFxRateLookupFailed(false);
+    sharedFigureCurrencyRef.current = '';
     if (!code || code.toUpperCase() === accountCurrency.toUpperCase()) {
+      if (sharedEntryId) sharedFigureCurrencyRef.current = accountCurrency;
       setEntryCurrency('');
       setForeignAmount(undefined);
       setFxRate(null);
@@ -1360,7 +1365,9 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     setEntryCurrency(code);
     // Seed the foreign amount from whatever is currently in the amount field so
     // the converted base has something to compute from before the user types.
-    if (foreignAmount === undefined && watchedAmount) {
+    // While the entry is not foreign that field is the one being edited, so it
+    // also wins over the figure a draft arrived with.
+    if ((foreignAmount === undefined || !isForeign) && watchedAmount) {
       setForeignAmount(watchedAmount);
     }
     // The rate-fetch effect fires on the entryCurrency change.
@@ -1375,6 +1382,18 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   // to be in.
   const handleAccountChange = (accountId: string) => {
     const account = accounts.find((a) => a.id === accountId);
+    const figureCurrency = sharedFigureCurrencyRef.current;
+    if (
+      account &&
+      !entryCurrency &&
+      figureCurrency &&
+      account.currencyCode.toUpperCase() !== figureCurrency.toUpperCase()
+    ) {
+      sharedFigureCurrencyRef.current = '';
+      setEntryCurrency(figureCurrency);
+      setForeignAmount(watchedAmount);
+      return;
+    }
     if (!account || !entryCurrency || foreignAmount === undefined) return;
     const typedAmount = isForeign ? foreignAmount : (watchedAmount ?? foreignAmount);
     if (account.currencyCode.toUpperCase() !== entryCurrency.toUpperCase()) {
@@ -1382,6 +1401,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
       return;
     }
     rateOverriddenRef.current = false;
+    if (sharedEntryId) sharedFigureCurrencyRef.current = entryCurrency;
     setEntryCurrency('');
     setFxRate(null);
     setFxRateLookupFailed(false);

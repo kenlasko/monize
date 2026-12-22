@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -182,13 +182,18 @@ function GroupContent({ groupId }: { groupId: string }) {
   const [failedEntryRequest, setFailedEntryRequest] = useState<string | null>(
     null,
   );
+  // Counts the dialogs opened: an answer that arrives after the reader opened
+  // something else must not replace it.
+  const dialogsOpened = useRef(0);
   useEffect(() => {
     if (!linkedEntryId || !isUuid(linkedEntryId)) return;
     let cancelled = false;
+    const openedBefore = dialogsOpened.current;
     sharedExpensesApi
       .entry(groupId, linkedEntryId)
       .then((entry) => {
-        if (!cancelled) setDetail(entry);
+        if (!cancelled && dialogsOpened.current === openedBefore)
+          setDetail(entry);
       })
       .catch(() => {
         if (!cancelled) setFailedEntryRequest(entryRequest);
@@ -207,6 +212,9 @@ function GroupContent({ groupId }: { groupId: string }) {
     refundSource?: SharedEntry;
     sourceDocument?: SharedDocument;
   } | null>(null);
+  useEffect(() => {
+    if (detail || form) dialogsOpened.current += 1;
+  }, [detail, form]);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<unknown>(null);
   const changed = () => {
@@ -690,7 +698,14 @@ function GroupContent({ groupId }: { groupId: string }) {
                   // undo a navigation started before it lands.
                   setDetail(null);
                   afterModalHistoryPop(() =>
-                    router.push(buildTransactionsHref({ targetTransactionId })),
+                    router.push(
+                      // The linked account may be closed, which the reader's
+                      // stored Show Accounts filter would leave out.
+                      buildTransactionsHref({
+                        targetTransactionId,
+                        accountStatus: "all",
+                      }),
+                    ),
                   );
                 }}
                 onEdit={() => {
