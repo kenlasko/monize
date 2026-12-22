@@ -812,6 +812,21 @@ responses and partial uploads.
 The group-only delivery offers no personal booking controls; compatibility reads
 and unlink remain in `SharedPrivateFinances`.
 
+A picker over a link candidate endpoint is `SharedLinkTransactionDialog`: the
+server filters, orders and pages, and the dialog never does any of it again, or a
+page would come back short while a later one holds matches. It shows the dates the
+server answered with, names them when nothing matches and offers a wider period,
+and walks pages by the offsets the server returned. A failed read is an error with
+a retry. `components/shared-expenses/SharedLinkTransactionDialog.test.tsx` holds
+each of these.
+
+A transaction created from a shared entry is the ordinary `TransactionForm` with a
+`draft` from `sharedEntryDraft` (`lib/shared-entry-transaction.ts`). The draft's
+amount is the reader's own signed amount as the server answered it, never the
+entry's total, and its `sharedEntryId` makes the server link the two in the same
+save. Leaving the entry's dialog for the register goes through
+`afterModalHistoryPop`, or the closing dialog's history entry undoes it.
+
 Shared overview and entry rows use `SharedGroupTable` and `SharedEntryTable`,
 with `Th`/`Td`, `CellLabel` with `CAPTION_CLASS`, CSS-wrapped phone rows and
 `useLongPress` plus `activateOnKey` and `INTERACTIVE_ROW_FOCUS_CLASS` from
