@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -56,7 +56,8 @@ export function SharedCreateFromTransaction({
   const [type, setType] = useState<SharedEntryType>(choices[0]);
   const [refundSource, setRefundSource] = useState<SharedEntry | null>(null);
   const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
+  // A ref: the editor saves and closes within one call, before a re-render.
+  const saved = useRef(false);
   const detail = useReportData(
     async () => (groupId ? sharedExpensesApi.group(groupId) : null),
     [groupId],
@@ -200,10 +201,12 @@ export function SharedCreateFromTransaction({
           prefillNotice={notice}
           // The page changes only once the editor has closed: files staged
           // with the entry are still uploading when it is saved.
-          onSaved={() => setSaved(true)}
+          onSaved={() => {
+            saved.current = true;
+          }}
           onClose={() => {
             setEditing(false);
-            if (saved) onLinked();
+            if (saved.current) onLinked();
           }}
         />
       )}

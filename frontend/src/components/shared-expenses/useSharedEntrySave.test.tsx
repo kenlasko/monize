@@ -52,6 +52,23 @@ describe("Shared entry save and document recovery", () => {
     );
     return { ...hook, onSaved, onClose };
   }
+  it.each([
+    ["on create", undefined, true],
+    ["never on an edit", "entry", false],
+  ])("sends the transaction link %s", async (_name, entryId, sent) => {
+    const { result } = renderHook(() =>
+      useSharedEntrySave({
+        groupId: "group",
+        entryId,
+        linkTransactionId: "bank-row",
+        onSaved: vi.fn(),
+        onClose: vi.fn(),
+      }),
+    );
+    await act(async () => result.current.save(draft, sharedEntryFixture()));
+    const payload = vi.mocked(sharedExpensesApi.saveEntry).mock.calls.at(-1)![1];
+    expect("linkTransactionId" in payload).toBe(sent);
+  });
   it("closes a successful save without opening an attachments step", async () => {
     const { result, onSaved, onClose } = setup();
     await act(async () => result.current.save(draft, sharedEntryFixture()));
