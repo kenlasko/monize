@@ -521,6 +521,15 @@ After that, **Sync now** on an account, or **Sync all** for the connection, fetc
 
 A row arrives once: a transaction you delete in Monize is not imported again by a later sync.
 
+#### Every Bank at Once
+
+Once a bank account is linked, an **All banks** card at the top of the page works on all your banks together:
+
+- **Sync all banks** fetches new rows for every linked account. With SimpleFIN this shares one download between your banks, so it uses fewer of the day's requests than **Sync all** on each card.
+- **Daily sync time** is when banks with **Sync automatically once a day** turned on are synced, on the clock of the time zone it names. Pick a time your computer is usually on.
+
+If Monize is not running at that time -- Monize for Windows on a PC that is switched off or asleep -- the daily sync runs shortly after Monize next starts or wakes. However many days were missed, it runs once, and it skips accounts you already synced yourself since then.
+
 #### Possible Duplicates
 
 A bank row with exactly the same amount as a transaction already in the account, dated up to 3 days before or after it, is a **possible duplicate**: typically a bill you entered by hand, or posted from its schedule, before the bank booked it. Transactions bank sync brought in itself are not compared. The preview lists these rows under **Possible duplicates**, each beside the transaction it looks like, and opens on that tab. For each one choose:

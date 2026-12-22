@@ -32,6 +32,9 @@ vi.mock("@/lib/bank-sync", () => ({
     getStatus: (...args: unknown[]) => mockGetStatus(...args),
     listConnections: (...args: unknown[]) => mockListConnections(...args),
     listInstitutions: vi.fn().mockResolvedValue([]),
+    getSchedule: vi
+      .fn()
+      .mockResolvedValue({ time: "20:00", timezone: "America/New_York" }),
     deleteConnection: (...args: unknown[]) => mockDeleteConnection(...args),
   },
 }));

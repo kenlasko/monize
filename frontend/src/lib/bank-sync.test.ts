@@ -465,6 +465,49 @@ describe('bankSyncApi', () => {
     });
   });
 
+  describe('syncAll', () => {
+    it('POSTs the sync-all route, and drops the balance caches only for written rows', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: [result(0, 'ba-1'), result(0, 'ba-2')] });
+      seedCaches();
+      await expect(bankSyncApi.syncAll()).resolves.toHaveLength(2);
+      expect(apiClient.post).toHaveBeenCalledWith('/bank-sync/sync', undefined, {
+        timeout: 300_000,
+      });
+      expect(getCached('accounts:all:false')).toBeDefined();
+      expect(getCached('bank-sync:connections')).toBeUndefined();
+
+      vi.mocked(apiClient.post).mockResolvedValue({ data: [failure('ba-1'), result(2, 'ba-2')] });
+      await bankSyncApi.syncAll();
+      expect(getCached('accounts:all:false')).toBeUndefined();
+    });
+
+    it.each([
+      [504, false],
+      [409, true],
+    ])('drops the balance caches when the outcome is unknown (%s)', async (status, kept) => {
+      vi.mocked(apiClient.post).mockRejectedValue(axiosFailure(status));
+      seedCaches();
+      await expect(bankSyncApi.syncAll()).rejects.toBeDefined();
+      expect(getCached('accounts:all:false') !== undefined).toBe(kept);
+      expect(getCached('bank-sync:connections')).toBeUndefined();
+    });
+  });
+
+  describe('the daily sync schedule', () => {
+    it('reads it, and reads it again after a change', async () => {
+      const schedule = { time: '00:17', timezone: 'America/New_York' };
+      vi.mocked(apiClient.get).mockResolvedValue({ data: schedule });
+      await expect(bankSyncApi.getSchedule()).resolves.toEqual(schedule);
+      expect(apiClient.get).toHaveBeenCalledWith('/bank-sync/schedule');
+
+      const saved = { ...schedule, time: '20:00' };
+      vi.mocked(apiClient.put).mockResolvedValue({ data: saved });
+      await expect(bankSyncApi.updateSchedule('20:00')).resolves.toEqual(saved);
+      expect(apiClient.put).toHaveBeenCalledWith('/bank-sync/schedule', { time: '20:00' });
+      expect(getCached('bank-sync:schedule')).toBeUndefined();
+    });
+  });
+
   describe('syncConnection', () => {
     it('POSTs the connection sync route and returns one result per account', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({
