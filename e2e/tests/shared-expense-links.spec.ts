@@ -91,6 +91,7 @@ test("links an existing transaction from the expense, opens it and unlinks it", 
   expect(await linksOf(api, group.id, entry.id)).toEqual([
     expect.objectContaining({ transactionId: payment.id }),
   ]);
+  expect(await balanceOf(api, card.id)).toBe(700);
 
   await linked
     .getByRole("button", { name: "Open Harbour restaurant", exact: true })
@@ -167,6 +168,64 @@ test("creates a shared expense from a saved transaction and follows its badge", 
   await expect(linked.getByText("Everyday card")).toBeVisible();
   expect(await entriesOf(api, group.id)).toHaveLength(1);
   expect(await balanceOf(api, card.id)).toBe(880);
+});
+
+test("links a saved transaction to an expense from its form and unlinks it", async ({
+  authedPage: page,
+  api,
+}) => {
+  const group = await createSharedGroup(api, "Dinner with friends");
+  const entry = await createPaidExpense(api, group, "Friday dinner", {
+    Robert: "300",
+  });
+  const card = await createCard(api);
+  const payment = await createTransaction(api, {
+    accountId: card.id,
+    amount: -300,
+    payeeName: "Harbour restaurant",
+  });
+
+  const openSection = async () => {
+    await page.goto(`/transactions?targetTransactionId=${payment.id}`);
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Harbour restaurant" })
+      .getByText("$300.00")
+      .first()
+      .click();
+    return page
+      .getByRole("dialog", { name: "Edit Transaction" })
+      .getByRole("region", { name: "Shared Expense" });
+  };
+
+  const section = await openSection();
+  await section
+    .getByRole("button", { name: "Link to an Expense", exact: true })
+    .click();
+  const picker = page.getByRole("dialog", { name: "Link to an Expense" });
+  await picker.getByRole("button", { name: /^Link Friday dinner,/ }).click();
+  await expect(picker).toHaveCount(0);
+  await expect(section.getByText("Friday dinner")).toBeVisible();
+  expect(await linksOf(api, group.id, entry.id)).toEqual([
+    expect.objectContaining({ transactionId: payment.id }),
+  ]);
+  expect(await balanceOf(api, card.id)).toBe(700);
+
+  const reopened = await openSection();
+  await reopened.getByRole("button", { name: "Unlink", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .filter({ hasText: "Unlink Transaction" })
+    .getByRole("button", { name: "Unlink", exact: true })
+    .click();
+  await expect(
+    reopened.getByRole("button", { name: "Link to an Expense", exact: true }),
+  ).toBeVisible();
+  expect(await linksOf(api, group.id, entry.id)).toEqual([]);
+  // Both records survive, and linking and unlinking moved nothing.
+  expect(await entriesOf(api, group.id)).toHaveLength(1);
+  await api.get(`/transactions/${payment.id}`);
+  expect(await balanceOf(api, card.id)).toBe(700);
 });
 
 test("creates a transaction from an expense the reader paid part of", async ({
