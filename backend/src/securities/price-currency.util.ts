@@ -55,16 +55,28 @@ export function conversionChanged(
   );
 }
 
-/** Whether such an edit also changed the currency its stored prices are in. */
-export function leavesPricesInOldCurrency(
+/** Whether an edit changed the currency a security's stored prices are in. */
+export function currencyChanged(
   before: PricedSecurity,
   after: PricedSecurity,
 ): boolean {
   return (
-    conversionChanged(before, after) &&
     normalizeQuoteCurrency(before.currencyCode) !==
-      normalizeQuoteCurrency(after.currencyCode)
+    normalizeQuoteCurrency(after.currencyCode)
   );
+}
+
+/** Whether an edit made the symbol another coin's, not another pair of it. */
+export function coinChanged(
+  before: PricedSecurity,
+  after: PricedSecurity,
+): boolean {
+  const coin = ({ symbol }: PricedSecurity) =>
+    (cryptoPairFiat(symbol)
+      ? symbol.slice(0, symbol.lastIndexOf("-"))
+      : symbol
+    ).toUpperCase();
+  return coin(before) !== coin(after);
 }
 
 /** What may be done with a provider's price for one security. */

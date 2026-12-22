@@ -3312,7 +3312,7 @@ export class ActionHistoryService {
     await restore();
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
-    return clearPricesAfterEdit(manager, userId, entityId, before, after);
+    return clearPricesAfterEdit(manager, entityId, before, after);
   }
 
   /** After the commit of an undo or redo (INV-CACHE-001): never inside it. */

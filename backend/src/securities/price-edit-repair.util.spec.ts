@@ -14,7 +14,6 @@ describe("clearPricesAfterEdit", () => {
   const clear = (before: PricedSecurity, after: PricedSecurity) =>
     clearPricesAfterEdit(
       { query } as unknown as EntityManager,
-      "user-1",
       "sec-1",
       before,
       after,
@@ -30,8 +29,7 @@ describe("clearPricesAfterEdit", () => {
     async (_name, before, after) => {
       await expect(clear(before, after)).resolves.toEqual({
         securityId: "sec-1",
-        clearedAccountIds: [],
-        cleared: { from: null },
+        cleared: { from: null, currencyChanged: true },
       });
       const [sql, [id, deleted]] = query.mock.calls[0];
       expect(sql).toContain("DELETE FROM security_prices");
@@ -50,10 +48,20 @@ describe("clearPricesAfterEdit", () => {
       clear(coin("BTC-EUR", "ZAR"), coin("BTC-USD", "ZAR")),
     ).resolves.toEqual({
       securityId: "sec-1",
-      clearedAccountIds: [],
       cleared: null,
     });
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it("deletes another coin's prices, and keeps the trades'", async () => {
+    query.mockResolvedValue([{ from: "2020-01-02" }]);
+    await expect(
+      clear(coin("BTC-USD", "ZAR"), coin("ETH-USD", "ZAR")),
+    ).resolves.toEqual({
+      securityId: "sec-1",
+      cleared: { from: "2020-01-02", currencyChanged: false },
+    });
+    expect(query.mock.calls[0][1][2]).toEqual([]);
   });
 
   it("does nothing for an edit that changes no conversion", async () => {

@@ -1785,7 +1785,7 @@ describe("SecuritiesService", () => {
 
         expect(mockSecurityPriceService.repriceAfterEdit).toHaveBeenCalledWith(
           "user-1",
-          { securityId: "sec-1", clearedAccountIds: [], cleared: null },
+          { securityId: "sec-1", cleared: null },
         );
         expect(
           mockSecurityPriceService.backfillSecurity,
@@ -1807,7 +1807,7 @@ describe("SecuritiesService", () => {
 
         expect(mockSecurityPriceService.repriceAfterEdit).toHaveBeenCalledWith(
           "user-1",
-          { securityId: "sec-1", clearedAccountIds: [], cleared: null },
+          { securityId: "sec-1", cleared: null },
         );
         expect(
           mockSecurityPriceService.backfillSecurity,

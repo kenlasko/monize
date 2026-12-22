@@ -3734,8 +3734,8 @@ Enforcement         securities/price-currency.util.ts: priceConversionOf says
                     coin is active, held or not. The intraday chart values live bars in the
                     pair's currency (IntradayHolding.barCurrencyCode).
                     An edit that changes the conversion, and its undo or redo,
-                    deletes the provider's prices in the old currency in its own
-                    transaction (clearPricesAfterEdit), then derives the trade
+                    deletes the provider's prices in the old currency or of
+                    another coin in its own transaction (clearPricesAfterEdit), then derives the trade
                     prices and loads the holding period again after the commit
                     (repriceAfterEdit). Typed and imported prices stay.
 Concurrency scope   security. Both upserts read the security FOR KEY SHARE and
@@ -3749,7 +3749,9 @@ Retry semantics     Idempotent: a repeated refresh or backfill overwrites the
 Crash semantics     Rates commit before the prices they convert, so a crash
                     between them leaves rates and no price. A crash after an
                     edit committed leaves the old prices deleted and the new ones
-                    to the next settlement or a manual price update.
+                    to the next settlement (a month) or Force Update Prices
+                    (the holding period); so does a reload the provider failed,
+                    which is logged, as a new security's first load is.
 Failure response    The security is reported failed (a series: loaded, with a
                     warning) with a tr() message naming the pair and the dates,
                     and saying to update again later or enter a price.

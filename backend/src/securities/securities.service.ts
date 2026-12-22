@@ -1395,10 +1395,9 @@ export class SecuritiesService {
       }
 
       // A coin whose prices are converted differently from now on loses the
-      // ones in its old currency here, and is priced again after the commit.
+      // ones the edit makes wrong here, and is priced again after the commit.
       priceRepair = await clearPricesAfterEdit(
         m,
-        userId,
         id,
         {
           symbol: current.symbol,
@@ -1455,7 +1454,6 @@ export class SecuritiesService {
       // A coin set up while updates were off has had no converted price yet.
       this.securityPriceService.repriceAfterEdit(userId, {
         securityId: id,
-        clearedAccountIds: [],
         cleared: null,
       });
     } else if (!saved.skipPriceUpdates && beforeData.skipPriceUpdates) {

@@ -1,8 +1,9 @@
 import {
+  coinChanged,
   conversionChanged,
   convertedPriceSource,
+  currencyChanged,
   decidePriceCurrency,
-  leavesPricesInOldCurrency,
   priceConversionOf,
 } from "./price-currency.util";
 
@@ -129,11 +130,16 @@ describe("conversionChanged", () => {
 });
 
 it.each([
-  ["another security currency", security("CRYPTO", "BTC-USD", "USD"), true],
-  ["another pair", security("CRYPTO", "BTC-EUR", "ZAR"), false],
-])("leaves prices in the old currency: %s", (_name, after, expected) => {
+  ["another security currency", "BTC-USD", "USD", true, false],
+  ["another pair of the coin", "BTC-EUR", "ZAR", false, false],
+  ["the bare coin", "BTC", "ZAR", false, false],
+  ["another coin", "ETH-USD", "ZAR", false, true],
+  ["another listing of the ticker", "BTC123-USD", "ZAR", false, true],
+])("%s", (_name, symbol, currency, newCurrency, newCoin) => {
   const before = security("CRYPTO", "BTC-USD", "ZAR");
-  expect(leavesPricesInOldCurrency(before, after)).toBe(expected);
+  const after = security("CRYPTO", symbol, currency);
+  expect(currencyChanged(before, after)).toBe(newCurrency);
+  expect(coinChanged(before, after)).toBe(newCoin);
 });
 
 it("names a converted price after its provider", () => {

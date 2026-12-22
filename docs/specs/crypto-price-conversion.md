@@ -134,9 +134,9 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
     turns a security into a converted pair, stops it being one, or changes the
     pair's coin or currency, the prices of its whole holding period (at least one
     year) are loaded after the commit, back to the oldest price
-    deleted when that is earlier. If the security's currency changed, the
-    provider's prices in the old currency are deleted in the edit's own
-    transaction, since they would read wrong by the exchange rate. Prices the user
+    deleted when that is earlier. If the security's currency or its coin changed, the
+    provider's prices from before are deleted in the edit's own
+    transaction, since they would be in the wrong currency or of the wrong coin. Prices the user
     typed or imported stay, since nothing can fetch them again, and prices taken
     from trades are derived again, except for a trade that carries its own rate,
     which was priced in the currency the security had then. A converted coin whose

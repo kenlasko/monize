@@ -547,7 +547,7 @@ Your trades stay as you recorded them. Converted prices show as **Yahoo (convert
 - **Weekends** use Friday's exchange rate, because currency markets are closed
 - **The daily change** includes the exchange rate's own movement that day
 - **If a day has no exchange rate**, it gets no price, and Monize tells you which days. Update the prices again later, or [enter a price yourself](#historical-prices)
-- **If nothing is fetched**, check that **Disable automatic price updates** is off for the security. Imports often turn it on
+- **If nothing is fetched**, check that **Disable automatic price updates** is off for the security. Imports often turn it on. If the price provider was unavailable when you saved, open the security's price history and click **Force Update Prices**
 
 ---
 
