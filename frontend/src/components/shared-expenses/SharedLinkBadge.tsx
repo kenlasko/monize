@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { LinkIcon } from "@heroicons/react/24/outline";
 import { Badge } from "@/components/ui/Badge";
 import { STOP_ROW_PRESS } from "@/components/transactions/RegisterRowActions";
 import { isOwnTransaction, sharedEntryHref } from "@/lib/shared-link";
@@ -60,7 +61,10 @@ export function SharedLinkBadge({
       onClick={(event: React.MouseEvent) => event.stopPropagation()}
       {...STOP_ROW_PRESS}
     >
-      {t("linkBadge")}
+      {/* A phone row has no width to spare for a word: the payee would be
+          cut to a few letters. */}
+      <LinkIcon className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
+      <span className="max-sm:hidden">{t("linkBadge")}</span>
     </Badge>
   );
 }
