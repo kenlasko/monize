@@ -1,6 +1,6 @@
 # Shared expense links: task list
 
-> Companion to [`shared-expense-links.md`](./shared-expense-links.md) (the design). Five tasks, one sub-issue and one PR each, in order. Do not start a task whose dependencies are not merged. Mark a task done by checking its box and noting the PR.
+> Companion to [`shared-expense-links.md`](./shared-expense-links.md) (the design). Five tasks, one sub-issue and one PR each, in order. Do not start a task whose dependencies are not merged. Mark a task done by checking its box and noting the PR. Tracker: [#3213](https://github.com/kenlasko/monize/issues/3213).
 
 ## How to use this list (read first, every session)
 
@@ -32,11 +32,11 @@
 | ID | Task | Depends on | Deploy class | Issue | Status |
 |----|------|-----------|--------------|-------|--------|
 | P0 | This plan, merged to `main` | -- | none | -- | [ ] |
-| L1 | Link storage, API, projections and backup | P0 | inert | TBD | [ ] |
-| L2 | Transaction and entry write paths: create with a link, replace, joint move | L1 | neutral | TBD | [ ] |
-| L3 | Shared Expenses screens | L2 | visible | TBD | [ ] |
-| L4 | Transactions screens | L3 | visible | TBD | [ ] |
-| L5 | End-to-end tests, screenshots, release note, plan retired to a spec | L4 | none | TBD | [ ] |
+| L1 | Link storage, API, projections and backup | P0 | inert | #3214 | [ ] |
+| L2 | Transaction and entry write paths: create with a link, replace, joint move | L1 | neutral | #3215 | [ ] |
+| L3 | Shared Expenses screens | L2 | visible | #3216 | [ ] |
+| L4 | Transactions screens | L3 | visible | #3217 | [ ] |
+| L5 | End-to-end tests, screenshots, release note, plan retired to a spec | L4 | none | #3218 | [ ] |
 
 L3 is useful alone: a release cut after it can link, open and unlink from the shared expense. L4 adds the same from the transaction.
 
