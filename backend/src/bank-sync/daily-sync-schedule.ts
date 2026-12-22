@@ -30,9 +30,25 @@ export interface DailySyncOccurrence {
    * What names it in the job claim and the notification dedupe keys. The bare
    * date for the built-in time (the key every release before the setting
    * used), date and time for a chosen one, so a user who moves tonight's sync
-   * after today's already ran still gets it.
+   * after today's already ran still gets it. The zone is not in it: someone who
+   * travels west the same day meets the same local date and time again, and one
+   * sync per date is what they asked for.
    */
   key: string;
+}
+
+/**
+ * True when a confirmed account's last success predates the occurrence. Never
+ * succeeded (null) is an account waiting for its preview, which the daily sync
+ * owes nothing.
+ */
+export function missedOccurrence(
+  lastSuccessAt: Date | null,
+  occurrence: DailySyncOccurrence,
+): boolean {
+  return (
+    lastSuccessAt !== null && lastSuccessAt.getTime() < occurrence.at.getTime()
+  );
 }
 
 /** The instant whose wall clock in `timezone` reads `day` `time`. */

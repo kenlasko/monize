@@ -842,7 +842,10 @@ describe("Bank sync notifications (integration)", () => {
       it("follows the chosen time in the user's zone, starting with its next occurrence", async () => {
         const fetch = bankReturns([...BANK_ROWS, NEW_ROW]);
         await succeeded(25);
-        // Moved to two hours ago: not taken for a miss.
+        // Today's sync ran, and the time then moves to two hours ago: that is
+        // not taken for a miss.
+        await cron.handleDailySync();
+        await succeeded(25);
         const time = newYorkTime(-2);
         await expect(setTime(time)).resolves.toEqual({
           time,
@@ -862,9 +865,14 @@ describe("Bank sync notifications (integration)", () => {
         expect(claim.claim_key).toMatch(
           new RegExp(`^\\d{4}-\\d{2}-\\d{2}T${time}$`),
         );
-        const [notice] = await notifications("BANK_SYNC_IMPORTED");
-        expect(notice.dedupe_key).toBe(
-          `bsc:imp:${connectionId}:${claim.claim_key}`,
+        // Its own notice, beside the one of this morning's run.
+        expect(
+          (await notifications("BANK_SYNC_IMPORTED")).map((r) => r.dedupe_key),
+        ).toEqual(
+          expect.arrayContaining([
+            `bsc:imp:${connectionId}:${syncDay()}`,
+            `bsc:imp:${connectionId}:${claim.claim_key}`,
+          ]),
         );
       });
 

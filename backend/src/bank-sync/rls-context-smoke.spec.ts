@@ -81,6 +81,9 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
         ];
       }
       if (text.includes("INSERT INTO job_claims")) return [{ id: "c1" }];
+      if (text.includes("SELECT last_success_at")) {
+        return [{ last_success_at: new Date("2026-09-20T05:00:00.000Z") }];
+      }
       if (text.includes("SELECT a.id, a.connection_id")) {
         return [
           {
@@ -190,9 +193,10 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
       ]),
     ).toEqual([
       ["read", true, undefined],
+      ["read", false, USER_ID], // The accounts owed.
       ["read", false, USER_ID], // Resolve financial timezone under the same owner.
       ["claim", false, USER_ID],
-      ["read", false, USER_ID],
+      ["read", false, USER_ID], // Still owed, just before the bank is read.
       ["notify BANK_SYNC_IMPORTED", false, USER_ID],
     ]);
     expect(seen[0].what).toContain("AS oldest_success_at");

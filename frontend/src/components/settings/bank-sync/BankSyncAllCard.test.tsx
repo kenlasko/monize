@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@/test/render";
 import toast from "react-hot-toast";
 import messages from "@/i18n/messages/en/settings.json";
 import type { BankSyncAccount, BankSyncConnection } from "@/types/bank-sync";
-import { BankSyncAllCard } from "./BankSyncAllCard";
+import { BankSyncAllCard, TIME_SAVE_DELAY_MS } from "./BankSyncAllCard";
 
 vi.mock("react-hot-toast", () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -52,8 +52,9 @@ async function renderCard(
   ],
   disabled = false,
 ) {
+  let view!: ReturnType<typeof render>;
   await act(async () => {
-    render(
+    view = render(
       <BankSyncAllCard
         connections={connections}
         disabled={disabled}
@@ -61,6 +62,7 @@ async function renderCard(
       />,
     );
   });
+  return view;
 }
 const button = () => screen.getByRole("button", { name: "Sync all banks" });
 const time = () => screen.getByLabelText("Daily sync time (America/New_York)");
@@ -165,6 +167,39 @@ describe("the daily sync time", () => {
       fireEvent.blur(time());
     });
     expect(updateSchedule).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves a picked time after a pause, though the box never loses focus", async () => {
+    updateSchedule.mockResolvedValue({});
+    await renderCard();
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(time(), { target: { value: "20:17" } });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(TIME_SAVE_DELAY_MS - 1);
+      });
+      fireEvent.change(time(), { target: { value: "20:00" } });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(TIME_SAVE_DELAY_MS - 1);
+      });
+      expect(updateSchedule).not.toHaveBeenCalled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(updateSchedule.mock.calls).toEqual([["20:00"]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("saves a change still waiting when the reader leaves the page", async () => {
+    updateSchedule.mockResolvedValue({});
+    const view = await renderCard();
+    fireEvent.change(time(), { target: { value: "20:00" } });
+    await act(async () => {
+      view.unmount();
+    });
+    expect(updateSchedule.mock.calls).toEqual([["20:00"]]);
   });
 
   it("goes back to the stored time when the save is refused or the box is emptied", async () => {

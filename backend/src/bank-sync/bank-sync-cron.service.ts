@@ -49,7 +49,10 @@ import {
 import type { BankSyncConnectionOutcome } from "./bank-sync-outcome-notifier.service";
 import { notificationAccountLabel } from "./bank-sync-notifications";
 import { bankAccountNeedsPreview } from "./bank-sync-views";
-import { lastDailySyncOccurrence } from "./daily-sync-schedule";
+import {
+  lastDailySyncOccurrence,
+  missedOccurrence,
+} from "./daily-sync-schedule";
 import type { DailySyncOccurrence } from "./daily-sync-schedule";
 
 /**
@@ -98,7 +101,7 @@ export class BankSyncCronService
 {
   private readonly logger = new Logger(BankSyncCronService.name);
   private running = false;
-  private settledAt = 0;
+  private settling = false;
   private startupTimer: NodeJS.Timeout | null = null;
 
   constructor(
@@ -134,11 +137,13 @@ export class BankSyncCronService
   }
 
   onApplicationBootstrap(): void {
-    this.settledAt = Date.now() + STARTUP_SETTLE_MS;
-    this.startupTimer = setTimeout(
-      () => void this.runDueSyncs(),
-      STARTUP_SETTLE_MS,
-    );
+    // A flag the timer clears, never a comparison with the wall clock: a timer
+    // may fire a little early by that clock, and a PC corrects it after boot.
+    this.settling = true;
+    this.startupTimer = setTimeout(() => {
+      this.settling = false;
+      void this.runDueSyncs();
+    }, STARTUP_SETTLE_MS);
     // Never what keeps the process alive.
     this.startupTimer.unref();
   }
@@ -155,7 +160,7 @@ export class BankSyncCronService
    */
   @Cron("2-59/5 * * * *", { timeZone: "UTC" })
   async runDueSyncs(): Promise<void> {
-    if (this.running || Date.now() < this.settledAt) return;
+    if (this.running || this.settling) return;
     this.running = true;
     try {
       await afterWakeSettles(this.wakeSettle, "Daily bank sync", () =>
@@ -277,16 +282,16 @@ export class BankSyncCronService
     );
     if (accounts.length === 0) return false;
 
-    const won = await this.jobClaims.claimOnce(
-      JobClaimType.BankSyncDaily,
-      userId,
-      occurrence.key,
-    );
-    if (!won) return false;
-
-    return this.withUserFormats(userId, () =>
-      this.syncAccounts(userId, accounts, occurrence),
-    );
+    // The formats are read first: the claim is permanent, so nothing that can
+    // fail may stand between it and the banks.
+    return this.withUserFormats(userId, async () => {
+      const won = await this.jobClaims.claimOnce(
+        JobClaimType.BankSyncDaily,
+        userId,
+        occurrence.key,
+      );
+      return won ? this.syncAccounts(userId, accounts, occurrence) : false;
+    });
   }
 
   /**
@@ -322,6 +327,10 @@ export class BankSyncCronService
           // refused for the same reason, and the expiry notice already says it.
           if (outcome.failures.some((f) => f.code === CONSENT_GONE_CODE))
             continue;
+
+          // The list is as old as the accounts before this one took. The person
+          // may have pressed "Sync all banks" meanwhile.
+          if (!(await this.stillOwed(userId, account.id, occurrence))) continue;
 
           // No PSU context: nobody is at the keyboard, so the bank counts it as an
           // unattended read. The sync records its own failure on the bank account.
@@ -372,6 +381,24 @@ export class BankSyncCronService
         return true;
       },
     );
+  }
+
+  /** Whether the account's last success still predates the occurrence. */
+  private async stillOwed(
+    userId: string,
+    bankAccountId: string,
+    occurrence: DailySyncOccurrence,
+  ): Promise<boolean> {
+    const rows = await withScopedDb(this.dataSource, async (m) =>
+      returnedRows<{ last_success_at: Date | null }>(
+        await m.query(
+          `SELECT last_success_at FROM bank_sync_accounts
+            WHERE id = $1 AND user_id = $2`,
+          [bankAccountId, userId],
+        ),
+      ),
+    );
+    return missedOccurrence(rows[0]?.last_success_at ?? null, occurrence);
   }
 
   /** The user's linked bank accounts of active auto-sync connections, oldest first. */
@@ -425,20 +452,6 @@ export class BankSyncCronService
 interface DueUser {
   userId: string;
   occurrence: DailySyncOccurrence;
-}
-
-/**
- * True when a confirmed account's last success predates the occurrence. Never
- * succeeded (null) is an account waiting for its preview, which the daily sync
- * owes nothing.
- */
-function missedOccurrence(
-  lastSuccessAt: Date | null,
-  occurrence: DailySyncOccurrence,
-): boolean {
-  return (
-    lastSuccessAt !== null && lastSuccessAt.getTime() < occurrence.at.getTime()
-  );
 }
 
 /** A linked bank account with the connection facts its notification needs. */

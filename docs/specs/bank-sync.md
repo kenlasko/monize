@@ -571,11 +571,21 @@ under `withUserContext`:
    unattended reads and SimpleFIN's requests.
 3. Every account owed in turn, sharing one SimpleFIN read; one account's
    failure is recorded on that account and the loop continues.
+   Each account is checked again just before its read, so one the person syncs
+   while the run is on another bank is not read twice.
 
 Choosing a time starts with its **next** occurrence: `BankSyncScheduleService`
 claims the one already past in the transaction that stores the setting, so
-moving the time to earlier today does not sync at once. Moving it to later
-today, after today's sync already ran, does sync again tonight.
+moving the time to earlier today does not sync at once. When the old schedule
+still owes a sync the past occurrence is left unclaimed instead, so the missed
+sync is not lost to the change. Moving the time to later today, after today's
+sync already ran, does sync again tonight.
+
+Two limits, both accepted. A chosen time runs once per local **date**: someone
+who travels west and meets the same date and time again is not synced twice. And
+the claim is one per run, not per account: a run cut off part-way (Monize closed
+within its few seconds) leaves the accounts it had not reached until the next
+occurrence or a sync by hand, and that sync's window still covers them.
 
 It skips a bank account that needs its preview (section 7a) and, after each
 user's run, writes the outcome notifications of

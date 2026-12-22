@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
@@ -102,23 +102,37 @@ type Loaded =
   | { state: "failed" }
   | { state: "ready"; schedule: BankSyncSchedule };
 
+/** How long the time box rests before a change to it is saved. */
+export const TIME_SAVE_DELAY_MS = 1500;
+
 /**
- * The daily sync time. A time box changes with every part typed ("2", then
- * "20"), so it saves when the reader leaves it or presses Enter rather than on
- * each change, and goes back to the stored time when it is emptied or refused.
+ * The daily sync time, saved as it changes. A time box also changes with every
+ * part typed ("2", then "20"), so a change waits for a pause; leaving the box,
+ * Enter and leaving the page save it at once. A phone's picker can close
+ * without the box ever losing focus, so waiting for that alone would lose the
+ * choice. A refused or emptied time goes back to the stored one.
  */
 function DailySyncTime({ disabled }: { disabled: boolean }) {
   const t = useTranslations("settings.bankSync.all");
   const tFailed = useTranslations("settings.bankSync.loadFailed");
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
+  /** The time the server holds, or is being sent. */
+  const stored = useRef("");
+  /** A change not sent yet. */
+  const pending = useRef<{
+    time: string;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  /** Saves go out one at a time, so the last choice is the last written. */
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
   const load = useCallback(
     () =>
       bankSyncApi
         .getSchedule()
         .then((schedule) => {
+          stored.current = schedule.time;
           setLoaded({ state: "ready", schedule });
           setDraft(schedule.time);
         })
@@ -128,6 +142,35 @@ function DailySyncTime({ disabled }: { disabled: boolean }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const savePending = useCallback(() => {
+    if (!pending.current) return;
+    const { time, timer } = pending.current;
+    clearTimeout(timer);
+    pending.current = null;
+    if (time === "" || time === stored.current) return;
+    const previous = stored.current;
+    stored.current = time;
+    queue.current = queue.current.then(async () => {
+      try {
+        await bankSyncApi.updateSchedule(time);
+        toast.success(t("timeSaved"));
+      } catch (error) {
+        // Back to the value this change replaced, unless a later one stands.
+        if (stored.current === time) {
+          stored.current = previous;
+          if (!pending.current) setDraft(previous);
+        }
+        toast.error(getErrorMessage(error, t("timeFailed")));
+      }
+    });
+  }, [t]);
+
+  const latestSave = useRef(savePending);
+  useEffect(() => {
+    latestSave.current = savePending;
+  }, [savePending]);
+  useEffect(() => () => latestSave.current(), []);
 
   if (loaded.state === "loading") return null;
   if (loaded.state === "failed") {
@@ -148,25 +191,17 @@ function DailySyncTime({ disabled }: { disabled: boolean }) {
     );
   }
 
-  const { schedule } = loaded;
-  const commit = async () => {
-    if (saving || draft === schedule.time) return;
-    if (draft === "") {
-      setDraft(schedule.time);
-      return;
-    }
-    setSaving(true);
-    try {
-      const saved = await bankSyncApi.updateSchedule(draft);
-      setLoaded({ state: "ready", schedule: saved });
-      setDraft(saved.time);
-      toast.success(t("timeSaved"));
-    } catch (error) {
-      setDraft(schedule.time);
-      toast.error(getErrorMessage(error, t("timeFailed")));
-    } finally {
-      setSaving(false);
-    }
+  const handleChange = (time: string) => {
+    setDraft(time);
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = {
+      time,
+      timer: setTimeout(() => latestSave.current(), TIME_SAVE_DELAY_MS),
+    };
+  };
+  const handleLeave = () => {
+    savePending();
+    if (draft === "") setDraft(stored.current);
   };
 
   return (
@@ -174,14 +209,14 @@ function DailySyncTime({ disabled }: { disabled: boolean }) {
       <Input
         id="bank-sync-time"
         type="time"
-        label={t("timeLabel", { timezone: schedule.timezone })}
+        label={t("timeLabel", { timezone: loaded.schedule.timezone })}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={() => void commit()}
+        onChange={(event) => handleChange(event.target.value)}
+        onBlur={handleLeave}
         onKeyDown={(event) => {
-          if (event.key === "Enter") void commit();
+          if (event.key === "Enter") savePending();
         }}
-        disabled={disabled || saving}
+        disabled={disabled}
       />
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
         {t("timeHelp")}

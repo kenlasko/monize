@@ -121,6 +121,8 @@ describe("BankSyncCronService", () => {
 
   /** The users the fan-out finds, and each user's linked bank accounts. */
   let users: string[];
+  /** Each bank account's last success as a re-read finds it. */
+  let currentSuccess: Record<string, Date | null>;
   let userRows: Record<string, Partial<UserRow>>;
   const userRow = (user_id: string): UserRow => ({
     user_id,
@@ -152,6 +154,11 @@ describe("BankSyncCronService", () => {
     jobClaims = createJobClaimMock();
     users = [USER_ID, OTHER_USER_ID];
     userRows = {};
+    currentSuccess = {
+      [ID_A]: CONFIRMED,
+      [ID_B]: CONFIRMED,
+      [ID_C]: CONFIRMED,
+    };
     accountsByUser = {
       [USER_ID]: [accountRow(ID_A), accountRow(ID_B)],
       [OTHER_USER_ID]: [accountRow(ID_C, { connection_id: CONNECTION_2 })],
@@ -163,6 +170,9 @@ describe("BankSyncCronService", () => {
         }
         if (String(sql).includes("SELECT a.id, a.connection_id")) {
           return accountsByUser[params![0] as string] ?? [];
+        }
+        if (String(sql).includes("SELECT last_success_at")) {
+          return [{ last_success_at: currentSuccess[params![0] as string] }];
         }
         return [];
       },
@@ -313,6 +323,8 @@ describe("BankSyncCronService", () => {
         if (String(sql).includes("AS oldest_success_at")) {
           return users.map((user_id) => userRow(user_id));
         }
+        if (String(sql).includes("SELECT last_success_at"))
+          return [{ last_success_at: CONFIRMED }];
         if (params![0] === USER_ID) throw new Error("db hiccup");
         return [accountRow(ID_C, { connection_id: CONNECTION_2 })];
       },
@@ -375,6 +387,33 @@ describe("BankSyncCronService", () => {
       accountsByUser[USER_ID].push(accountRow(ID_B));
       await service.handleDailySync();
       expect(synced()).toEqual([ID_B]);
+    });
+
+    it("does not read again an account the person synced while the run was on another", async () => {
+      jest.setSystemTime(new Date("2026-09-30T13:40:00.000Z"));
+      bankSync.syncAccountEntry.mockImplementation(async (_user, id) => {
+        currentSuccess[ID_B] = new Date("2026-09-30T13:40:01.000Z");
+        return result(id);
+      });
+      await service.handleDailySync();
+      expect(synced()).toEqual([ID_A]);
+    });
+
+    it("keeps the day when the user's formats cannot be read: the claim comes after them", async () => {
+      const answer = manager.query.getMockImplementation()!;
+      manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) => {
+          if (String(sql).includes("FROM user_preferences"))
+            throw new Error("connection lost");
+          return answer(sql, params);
+        },
+      );
+      await service.handleDailySync();
+      expect(jobClaims.claimOnce).not.toHaveBeenCalled();
+
+      manager.query.mockImplementation(answer);
+      await service.handleDailySync();
+      expect(synced()).toEqual([ID_A, ID_B]);
     });
 
     it("does not even open a user whose every account synced since", async () => {
@@ -444,7 +483,9 @@ describe("BankSyncCronService", () => {
       await service.runDueSyncs();
       expect(manager.query).not.toHaveBeenCalled();
 
-      jest.setSystemTime(Date.now() + STARTUP_SETTLE_MS);
+      // The timer may fire early by the wall clock, and the clock may have been
+      // set back since: the look runs regardless.
+      jest.setSystemTime(Date.now() - 3_600_000);
       const ran = jest.spyOn(service, "handleDailySync");
       look();
       expect(ran).toHaveBeenCalledTimes(1);

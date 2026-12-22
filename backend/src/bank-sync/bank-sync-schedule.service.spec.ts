@@ -5,6 +5,7 @@ import {
   JobClaimMock,
 } from "../test-helpers/job-claim-testing";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
+import { BankSyncAccount } from "./entities/bank-sync-account.entity";
 import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { USER_ID } from "./bank-sync-testing";
 
@@ -13,11 +14,14 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 describe("BankSyncScheduleService", () => {
-  const { manager, dataSource } = createScopedDbMocks();
+  const accountRepo = { find: jest.fn() };
+  const { manager, dataSource } = createScopedDbMocks([
+    [BankSyncAccount, accountRepo],
+  ]);
   let jobClaims: JobClaimMock;
   let service: BankSyncScheduleService;
   let stored: string | null;
-  let changed: boolean;
+  let accounts: Partial<BankSyncAccount>[];
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -26,11 +30,11 @@ describe("BankSyncScheduleService", () => {
       doNotFake: ["nextTick", "queueMicrotask", "setImmediate"],
     });
     stored = null;
-    changed = true;
+    accounts = [];
+    accountRepo.find.mockImplementation(async () => accounts);
     jobClaims = createJobClaimMock();
     manager.query.mockImplementation(async (sql: string) => {
-      if (sql.includes("INSERT INTO user_preferences"))
-        return changed ? [{ user_id: USER_ID }] : [];
+      if (sql.includes("INSERT INTO user_preferences")) return [];
       if (sql.includes("SELECT bank_sync_time"))
         return [{ bank_sync_time: stored }];
       return [
@@ -43,6 +47,8 @@ describe("BankSyncScheduleService", () => {
     );
   });
   afterEach(() => jest.useRealTimers());
+
+  const claimed = () => jobClaims.claimOnce.mock.calls.map((call) => call[2]);
 
   it("answers the time in the zone the cron schedules by", async () => {
     await expect(service.get(USER_ID)).resolves.toEqual({
@@ -62,20 +68,49 @@ describe("BankSyncScheduleService", () => {
       time: "08:00",
       timezone: "America/New_York",
     });
-    expect(jobClaims.claimOnce.mock.calls).toEqual([
-      ["bank_sync_daily", USER_ID, "2026-12-22T08:00"],
-    ]);
+    // The built-in time's occurrence, then the new one's.
+    expect(claimed()).toEqual(["2026-12-22", "2026-12-22T08:00"]);
   });
 
   it("leaves tonight's sync owed when the time is moved to later today", async () => {
     await service.setTime(USER_ID, "20:00");
-    expect(jobClaims.claimOnce.mock.calls).toEqual([
-      ["bank_sync_daily", USER_ID, "2026-12-21T20:00"],
-    ]);
+    expect(claimed()).toEqual(["2026-12-22", "2026-12-21T20:00"]);
+  });
+
+  describe("while the old schedule still owes today's sync", () => {
+    const behind = (over: Partial<BankSyncAccount> = {}) => ({
+      accountId: "m1",
+      lastSuccessAt: new Date("2026-12-20T05:17:00.000Z"),
+      heldDuplicateCount: 0,
+      backfillThrough: null,
+      ...over,
+    });
+
+    it("leaves the new time's past occurrence unclaimed, so the missed sync still runs", async () => {
+      accounts = [behind()];
+      await service.setTime(USER_ID, "20:00");
+      expect(claimed()).toEqual(["2026-12-22"]);
+    });
+
+    it.each([
+      ["synced since", { lastSuccessAt: new Date("2026-12-22T09:00:00Z") }],
+      ["waiting for a preview", { heldDuplicateCount: 1 }],
+    ])("does not count an account %s", async (_what, over) => {
+      accounts = [behind(over)];
+      await service.setTime(USER_ID, "08:00");
+      expect(claimed()).toEqual(["2026-12-22", "2026-12-22T08:00"]);
+    });
+
+    it("owes nothing once that occurrence has run, even where an account failed", async () => {
+      accounts = [behind()];
+      jobClaims.claimOnce.mockResolvedValueOnce(false);
+      await service.setTime(USER_ID, "08:00");
+      expect(claimed()).toEqual(["2026-12-22", "2026-12-22T08:00"]);
+    });
   });
 
   it("claims nothing when the stored time did not change", async () => {
-    changed = false;
+    stored = "20:00";
     await service.setTime(USER_ID, "20:00");
     expect(jobClaims.claimOnce).not.toHaveBeenCalled();
   });
