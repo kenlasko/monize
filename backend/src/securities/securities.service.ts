@@ -64,7 +64,7 @@ import {
   findBondLinkProblem,
   hasQuantitiesThatAreNotBonds,
 } from "./bond-link.util";
-import { startsConversion } from "./price-currency.util";
+import { clearPricesAfterEdit, PriceRepair } from "./price-edit-repair.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { SecurityLookupResult } from "./providers/quote-provider.interface";
@@ -1204,6 +1204,7 @@ export class SecuritiesService {
     // Accounts whose derived state must be refreshed after the commit because the
     // engine's price rows were deleted by an unlink (INV-CACHE-001).
     let clearedEngineAccounts: string[] = [];
+    let priceRepair: PriceRepair | null = null;
     // Decided inside the transaction, from the row as locked there.
     let linkChanged = false;
 
@@ -1389,6 +1390,21 @@ export class SecuritiesService {
         await clearForeignSeries(m, userId, id, security.bondProgramId);
       }
 
+      // A coin whose prices are converted differently from now on loses the
+      // ones in its old currency here, and is priced again after the commit.
+      priceRepair = await clearPricesAfterEdit(
+        m,
+        userId,
+        id,
+        {
+          symbol: beforeData.symbol,
+          quoteProvider: beforeData.quoteProvider,
+          securityType: current.security_type,
+          currencyCode: current.currency_code,
+        },
+        security,
+      );
+
       // The relation is loaded onto `security`; strip it before save so
       // TypeORM does not try to cascade-write the join table itself.
       const { tags: _tags, ...scalars } = security;
@@ -1423,12 +1439,11 @@ export class SecuritiesService {
 
     // Updates were just turned back on: fetch history now, as create does,
     // rather than leave the security unpriced until the next scheduled run.
-    // The same when the edit made it a coin converted from its pair's currency,
-    // or changed the pair: nothing stored so far was priced that way.
-    if (
-      !saved.skipPriceUpdates &&
-      (beforeData.skipPriceUpdates || startsConversion(beforeData, saved))
-    ) {
+    // An edit that changed a coin's price conversion loads its whole holding
+    // period again: nothing stored so far was priced that way.
+    if (priceRepair) {
+      this.securityPriceService.repriceAfterEdit(userId, priceRepair);
+    } else if (!saved.skipPriceUpdates && beforeData.skipPriceUpdates) {
       this.securityPriceService.backfillSecurity(saved).catch((err) => {
         this.logger.warn(
           `Background price backfill failed for ${saved.symbol}: ${err.message}`,

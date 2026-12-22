@@ -2195,7 +2195,8 @@ describe("SecurityPriceService", () => {
 
       expect(result.barsSettled).toBe(1);
       const params = bulkUpsertCall()![1];
-      expect(params).toHaveLength(9);
+      // One bar, and what the security was priced as.
+      expect(params).toHaveLength(9 + 3);
       expect(params[5]).toBe(193.0);
     });
 
@@ -4100,7 +4101,8 @@ describe("SecurityPriceService", () => {
         ) {
           continue;
         }
-        for (let i = 0; i < params.length; i += 9) {
+        // The last three say what the security was priced as.
+        for (let i = 0; i < params.length - 3; i += 9) {
           rows.push({
             securityId: params[i] as string,
             date: params[i + 1] as string,
@@ -4433,7 +4435,7 @@ describe("SecurityPriceService", () => {
         .filter(([sql]) => String(sql).includes("INSERT INTO security_prices"))
         .flatMap(([, params]) => {
           const flat = params as unknown[];
-          return Array.from({ length: flat.length / 9 }, (_, i) =>
+          return Array.from({ length: (flat.length - 3) / 9 }, (_, i) =>
             flat.slice(i * 9, i * 9 + 9),
           );
         });
@@ -4486,7 +4488,7 @@ describe("SecurityPriceService", () => {
       expect(exchangeRates.getLiveRate).toHaveBeenCalledWith("USD", "ZAR");
     });
 
-    it("stores one group's quote in each holder's own currency", async () => {
+    it("asks for a converted holder and an unconverted one separately", async () => {
       securitiesRepository.find.mockResolvedValue([btcInRand, btcInDollars]);
       quoteAnswer("USD");
 
@@ -4499,6 +4501,9 @@ describe("SecurityPriceService", () => {
         ["sec-zar", 805294.922523, "yahoo_finance_fx"],
         ["sec-usd", 45179.61, "yahoo_finance"],
       ]);
+      // One question each: an answer that names no currency satisfies only the
+      // second, and must not end the search for the first.
+      expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
     it("asks for a pair's live rate once per pass", async () => {

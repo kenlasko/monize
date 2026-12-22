@@ -538,11 +538,12 @@ If you buy a coin in a currency that has no pair of its own, Monize can convert 
 1. Add or edit the security in **Tools > Securities**
 2. Set the **Symbol** to a pair with prices, such as `BTC-USD`, and the **Type** to **Cryptocurrency**. If you click **Lookup** while adding a security, it fills in the pair's currency, so do the next step after it
 3. Set the **Currency** to the one you trade in (`ZAR`). The form then says that prices for `BTC-USD` are in USD and will be converted to ZAR
-4. Save. Monize fetches the last year of prices and converts each at the exchange rate for its own date
+4. Save. Monize fetches prices for as long as you have held the coin, and for at least the last year, and converts each at the exchange rate for its own date
 
 Your trades stay as you recorded them. Converted prices show as **Yahoo (converted)** in the price history.
 
 - **A converted price is an estimate.** The price on your local exchange can differ by a percent or so. You can still [enter a price yourself](#historical-prices), and it is never overwritten
+- **If you change the currency later**, the fetched prices are replaced with ones in the new currency. Prices you entered yourself stay as you typed them
 - **Weekends** use Friday's exchange rate, because currency markets are closed
 - **The daily change** includes the exchange rate's own movement that day
 - **If a day has no exchange rate**, it gets no price, and Monize tells you which days. Add the missing rate on the [Currencies page](currency-management.md), then update the prices again

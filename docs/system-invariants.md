@@ -3683,6 +3683,31 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
 Status              partial
 ```
 
+A GBP listing stored against a USD-configured security understates every close
+by the GBP/USD rate -- 23 to 35 per cent over the range in issue #1393 -- and
+nothing in the stored series says so, because the series is numbers and the
+currency is on another table's row.
+
+The transaction-derived writer (`upsertTransactionPrice` /
+`backfillTransactionPrices`) copies an investment row's average trade price into
+`security_prices`, so a trade price stored in another currency is the same defect
+by another path. The Money import stored a foreign-quoted trade's price and total
+in the account's currency at rate 1 until the 2026-10 audit (A26-M24): `mapInvestments`
+now converts them into the security's currency with the file's own rate for that
+date (`resolveFxRate` over the file's `CRNC_EXCHG` rows) and carries the rate as
+`exchange_rate`. Where the file has no rate near the date, the market rate for
+that date is used (`MnyMarketRateService`: stored history, then the rate provider)
+with a `crossCurrencyTradeMarketRate` warning; with neither, the row is still
+stored in the account's currency at rate 1, with a `crossCurrencyTradeUnconverted`
+warning. Such a row is now kept out of `security_prices`: the transaction-derived
+writers average only rows whose own rate converts them or whose settlement
+currency is the security's (`tradePriceInSecurityCurrencySql`), and use the price
+as stored rather than converting it again; the backfill also removes a row it
+stored for such a day before the filter. The entry stays partial for the
+unverifiable-provider gap, for a trade price's currency being inferred rather than
+recorded (the conservative exclusions and the third-currency funding case named
+under Known gap), and for the owed refused-refresh integration test above.
+
 ### INV-PRICE-002 -- a converted price uses the rate for its own date and says it was converted
 
 ```text
@@ -3708,13 +3733,22 @@ Enforcement         securities/price-currency.util.ts: priceConversionOf says
                     currenciesInUse keeps the pair's currency refreshed while the
                     coin is held. The intraday chart values live bars in the
                     pair's currency (IntradayHolding.barCurrencyCode).
-Concurrency scope   security
+                    An edit that changes the conversion, and its undo or redo,
+                    deletes the provider's prices in the old currency in its own
+                    transaction (clearPricesAfterEdit) and loads the holding
+                    period again after the commit (repriceAfterEdit).
+Concurrency scope   security. Both upserts read the security FOR KEY SHARE and
+                    write only while its symbol, currency and type are the ones
+                    converted from, so a job that loaded it before an edit
+                    writes nothing after it.
 Retry semantics     Idempotent: a repeated refresh or backfill overwrites the
                     day's row with the same conversion. Settlement re-reads a
                     month, so a rate that arrived late corrects those days; an
                     older day is corrected by updating the prices again.
 Crash semantics     Rates commit before the prices they convert, so a crash
-                    between them leaves rates and no price.
+                    between them leaves rates and no price. A crash after an
+                    edit committed leaves the old prices deleted and the new ones
+                    to the next settlement or a manual price update.
 Failure response    The security is reported failed (a series: loaded, with a
                     warning) with a tr() message naming the pair and the dates
                     and pointing to the Currencies page.
@@ -3723,35 +3757,12 @@ Required tests      Present: price-currency.util.spec.ts (the truth table),
                     look-ahead, rates filled first), security-price.service.spec.ts
                     (one case per write path, a mixed-currency group, a silent
                     fallback provider), portfolio.service.spec.ts (the intraday
-                    bar) and backend/test/integration/
-                    crypto-price-conversion.integration.spec.ts.
+                    bar) price-edit-repair.util.spec.ts and
+                    backend/test/integration/
+                    crypto-price-conversion.integration.spec.ts (edit, undo,
+                    redo, and a job that waits on a concurrent edit).
 Status              enforced
 ```
-
-A GBP listing stored against a USD-configured security understates every close
-by the GBP/USD rate -- 23 to 35 per cent over the range in issue #1393 -- and
-nothing in the stored series says so, because the series is numbers and the
-currency is on another table's row.
-
-The transaction-derived writer (`upsertTransactionPrice` /
-`backfillTransactionPrices`) copies an investment row's average trade price into
-`security_prices`, so a trade price stored in another currency is the same defect
-by another path. The Money import stored a foreign-quoted trade's price and total
-in the account's currency at rate 1 until the 2026-10 audit (A26-M24): `mapInvestments`
-now converts them into the security's currency with the file's own rate for that
-date (`resolveFxRate` over the file's `CRNC_EXCHG` rows) and carries the rate as
-`exchange_rate`. Where the file has no rate near the date, the market rate for
-that date is used (`MnyMarketRateService`: stored history, then the rate provider)
-with a `crossCurrencyTradeMarketRate` warning; with neither, the row is still
-stored in the account's currency at rate 1, with a `crossCurrencyTradeUnconverted`
-warning. Such a row is now kept out of `security_prices`: the transaction-derived
-writers average only rows whose own rate converts them or whose settlement
-currency is the security's (`tradePriceInSecurityCurrencySql`), and use the price
-as stored rather than converting it again; the backfill also removes a row it
-stored for such a day before the filter. The entry stays partial for the
-unverifiable-provider gap, for a trade price's currency being inferred rather than
-recorded (the conservative exclusions and the third-currency funding case named
-under Known gap), and for the owed refused-refresh integration test above.
 
 ### INV-PORTRESULT-001 -- a period change is not a return
 

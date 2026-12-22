@@ -29,6 +29,7 @@ import { Security } from "../securities/entities/security.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { LockScope } from "../common/db/locks";
 import { BondPriceService } from "../bonds/bond-price.service";
+import { SecurityPriceService } from "../securities/security-price.service";
 import { HoldingsService } from "../securities/holdings.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { requestContextStorage } from "../common/request-context";
@@ -140,6 +141,7 @@ describe("ActionHistoryService", () => {
   let mockDataSource: Record<string, any>;
   let holdings: { rebuildAccountsFromTransactions: jest.Mock };
   let netWorth: { triggerDebouncedRecalc: jest.Mock };
+  let securityPrices: { repriceAfterEdit: jest.Mock };
   let bondPrices: {
     clearEnginePrices: jest.Mock;
     publishClearedPrices: jest.Mock;
@@ -271,6 +273,7 @@ describe("ActionHistoryService", () => {
       rebuildAccountsFromTransactions: jest.fn().mockResolvedValue(undefined),
     };
     netWorth = { triggerDebouncedRecalc: jest.fn() };
+    securityPrices = { repriceAfterEdit: jest.fn() };
     bondPrices = {
       clearEnginePrices: jest
         .fn()
@@ -289,6 +292,7 @@ describe("ActionHistoryService", () => {
         { provide: BondPriceService, useValue: bondPrices },
         { provide: HoldingsService, useValue: holdings },
         { provide: NetWorthService, useValue: netWorth },
+        { provide: SecurityPriceService, useValue: securityPrices },
       ],
     }).compile();
 
@@ -6691,6 +6695,13 @@ describe("ActionHistoryService", () => {
         },
       };
       mockRepository.findOne.mockResolvedValue(action);
+      const unchanged = {
+        symbol: "AAPL",
+        securityType: "STOCK",
+        currencyCode: "USD",
+        quoteProvider: null,
+      };
+      mockQueryRunner.manager.query.mockResolvedValue([unchanged]);
       mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
 
       const result = await service.undo(userId);
@@ -6701,6 +6712,7 @@ describe("ActionHistoryService", () => {
         "sec-1",
         expect.objectContaining({ symbol: "AAPL", name: "Apple Inc." }),
       );
+      expect(securityPrices.repriceAfterEdit).not.toHaveBeenCalled();
     });
 
     describe("a security edit that touches the bond link (R4)", () => {

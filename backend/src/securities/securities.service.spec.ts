@@ -124,6 +124,7 @@ describe("SecuritiesService", () => {
 
     mockSecurityPriceService = {
       backfillSecurity: jest.fn().mockResolvedValue(undefined),
+      repriceAfterEdit: jest.fn(),
       lookupSecurityCandidates: jest.fn().mockResolvedValue([]),
       // Default: provider reports no currency, so previewCreateSecurity keeps
       // the lookup's exchange-derived currency. Tests that exercise the
@@ -1755,15 +1756,12 @@ describe("SecuritiesService", () => {
         );
       });
 
-      it.each([
-        ["a coin's symbol becomes a pair in another currency", false, true],
-        ["price updates are disabled", true, false],
-      ])("backfills or not when %s", async (_name, skipPriceUpdates, runs) => {
+      it("reprices a coin whose symbol becomes a pair in another currency", async () => {
         const coin = {
           ...mockSecurity,
           securityType: "CRYPTO",
           currencyCode: "ZAR",
-          skipPriceUpdates,
+          skipPriceUpdates: false,
         };
         securitiesRepository.findOne
           .mockResolvedValueOnce({ ...coin, symbol: "BTC" })
@@ -1772,9 +1770,13 @@ describe("SecuritiesService", () => {
 
         await service.update("user-1", "sec-1", { symbol: "BTC-USD" });
 
-        expect(mockSecurityPriceService.backfillSecurity).toHaveBeenCalledTimes(
-          runs ? 1 : 0,
+        expect(mockSecurityPriceService.repriceAfterEdit).toHaveBeenCalledWith(
+          "user-1",
+          { securityId: "sec-1", clearedAccountIds: [] },
         );
+        expect(
+          mockSecurityPriceService.backfillSecurity,
+        ).not.toHaveBeenCalled();
       });
 
       it.each([

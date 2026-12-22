@@ -39,22 +39,31 @@ export function priceConversionOf(
 }
 
 /**
- * Whether an edit leaves the security a coin whose prices are converted in a
- * way they were not before it: newly a pair to convert, or another coin, pair
- * currency or security currency.
+ * Whether an edit changes how the security's prices are converted: it starts
+ * or stops being a pair to convert, or becomes another coin, pair currency or
+ * security currency.
  */
-export function startsConversion(
+export function conversionChanged(
   before: PricedSecurity,
   after: PricedSecurity,
 ): boolean {
-  const now = priceConversionOf(after);
-  if (!now) return false;
   const was = priceConversionOf(before);
+  const now = priceConversionOf(after);
+  if (!was || !now) return was !== now;
   return (
-    was === null ||
-    was.from !== now.from ||
-    was.to !== now.to ||
-    before.symbol !== after.symbol
+    was.from !== now.from || was.to !== now.to || before.symbol !== after.symbol
+  );
+}
+
+/** Whether such an edit also changed the currency its stored prices are in. */
+export function leavesPricesInOldCurrency(
+  before: PricedSecurity,
+  after: PricedSecurity,
+): boolean {
+  return (
+    conversionChanged(before, after) &&
+    normalizeQuoteCurrency(before.currencyCode) !==
+      normalizeQuoteCurrency(after.currencyCode)
   );
 }
 

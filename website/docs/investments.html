@@ -250,11 +250,12 @@
 <li>Add or edit the security in <strong>Tools &gt; Securities</strong></li>
 <li>Set the <strong>Symbol</strong> to a pair with prices, such as <code>BTC-USD</code>, and the <strong>Type</strong> to <strong>Cryptocurrency</strong>. If you click <strong>Lookup</strong> while adding a security, it fills in the pair&#x27;s currency, so do the next step after it</li>
 <li>Set the <strong>Currency</strong> to the one you trade in (<code>ZAR</code>). The form then says that prices for <code>BTC-USD</code> are in USD and will be converted to ZAR</li>
-<li>Save. Monize fetches the last year of prices and converts each at the exchange rate for its own date</li>
+<li>Save. Monize fetches prices for as long as you have held the coin, and for at least the last year, and converts each at the exchange rate for its own date</li>
 </ol>
 <p>Your trades stay as you recorded them. Converted prices show as <strong>Yahoo (converted)</strong> in the price history.</p>
 <ul>
 <li><strong>A converted price is an estimate.</strong> The price on your local exchange can differ by a percent or so. You can still <a href="#historical-prices">enter a price yourself</a>, and it is never overwritten</li>
+<li><strong>If you change the currency later</strong>, the fetched prices are replaced with ones in the new currency. Prices you entered yourself stay as you typed them</li>
 <li><strong>Weekends</strong> use Friday&#x27;s exchange rate, because currency markets are closed</li>
 <li><strong>The daily change</strong> includes the exchange rate&#x27;s own movement that day</li>
 <li><strong>If a day has no exchange rate</strong>, it gets no price, and Monize tells you which days. Add the missing rate on the <a href="/docs/currency-management">Currencies page</a>, then update the prices again</li>

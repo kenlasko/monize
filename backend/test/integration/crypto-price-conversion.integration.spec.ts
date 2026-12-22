@@ -5,11 +5,16 @@ import {
   AccountSubType,
   AccountType,
 } from "@/accounts/entities/account.entity";
+import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
 import { addDaysYMD, formatDateYMD } from "@/common/date-utils";
 import { withUserContext } from "@/common/db/with-context";
 import { ExchangeRateService } from "@/currencies/exchange-rate.service";
 import { FxProviderChain } from "@/currencies/providers/fx-provider-chain";
 import { Security } from "@/securities/entities/security.entity";
+import { SecuritiesService } from "@/securities/securities.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import {
   SecurityPriceService,
@@ -183,6 +188,101 @@ describe("a coin's prices are converted from its pair's currency (integration)",
       BACKFILLED[0],
       { date: day(2), close: 4321, volume: null, source: "manual" },
     ]);
+  });
+
+  describe("after an edit of the coin", () => {
+    /** Prices of a coin recorded in euros: a provider's old one and a typed one. */
+    async function recordedInEuros(): Promise<void> {
+      await dataSource.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places)
+         VALUES ('EUR', 'Euro', '€', 2) ON CONFLICT DO NOTHING`,
+      );
+      await dataSource.query(
+        `UPDATE securities SET currency_code = 'EUR' WHERE id = $1`,
+        [security.id],
+      );
+      await dataSource.query(
+        `INSERT INTO security_prices (security_id, price_date, close_price, source)
+         VALUES ($1, $2, 50, 'yahoo_finance'), ($1, $3, 60, 'manual')`,
+        [security.id, day(900), day(800)],
+      );
+    }
+    const setCurrency = (currencyCode: string) =>
+      withUserContext(userId, async () => {
+        await module
+          .get(SecuritiesService)
+          .update(userId, security.id, { currencyCode });
+        await settlePendingPriceWrites();
+      });
+    const TYPED = { date: day(800), close: 60, volume: null, source: "manual" };
+    const IN_EUROS = [
+      { date: day(3), close: 100, volume: "1000", source: "yahoo_finance" },
+      { date: day(2), close: 200, volume: "1000", source: "yahoo_finance" },
+    ];
+
+    it("replaces every provider price, however old, and keeps a typed one", async () => {
+      await recordedInEuros();
+      await setCurrency("ZAR");
+      expect(await stored()).toEqual([TYPED, ...BACKFILLED]);
+      await setCurrency("EUR");
+      expect(await stored()).toEqual([TYPED, ...IN_EUROS]);
+    });
+
+    it("does the same when the edit is undone and redone", async () => {
+      await recordedInEuros();
+      await setCurrency("ZAR");
+      await settlePendingHistoryWrites();
+      const history = module.get(ActionHistoryService, { strict: false });
+
+      await withUserContext(userId, () => history.undo(userId));
+      await settlePendingPriceWrites();
+      expect(await stored()).toEqual([TYPED, ...IN_EUROS]);
+
+      await withUserContext(userId, () => history.redo(userId));
+      await settlePendingPriceWrites();
+      expect(await stored()).toEqual([TYPED, ...BACKFILLED]);
+    });
+
+    it("writes nothing from a job that waited for the edit", async () => {
+      await recordedInEuros();
+      const loadedBefore = await dataSource.manager.findOneByOrFail(Security, {
+        id: security.id,
+      });
+      const edit = dataSource.createQueryRunner();
+      await edit.connect();
+      try {
+        await edit.startTransaction();
+        await edit.query(`SELECT 1 FROM securities WHERE id = $1 FOR UPDATE`, [
+          security.id,
+        ]);
+        await edit.query(
+          `UPDATE securities SET currency_code = 'ZAR' WHERE id = $1`,
+          [security.id],
+        );
+        const job = withUserContext(userId, () =>
+          prices.backfillSecurity(loadedBefore),
+        );
+        await waitForLockWait();
+        await edit.commitTransaction();
+        await job;
+      } finally {
+        await edit.release();
+      }
+      expect(await stored()).toHaveLength(2);
+    });
+
+    /** Until the job's insert is blocked on the edit's row lock. */
+    async function waitForLockWait(): Promise<void> {
+      for (let i = 0; i < 100; i++) {
+        const [{ n }] = await dataSource.query(
+          `SELECT COUNT(*)::INT AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        if (n > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      throw new Error("the job never waited for the edit");
+    }
   });
 
   it("counts the pair's currency among those the refresh asks for", async () => {

@@ -128,11 +128,15 @@ Luno's last trade for BTC and 0.7% below for SOL, sampled minutes apart.
     The note appears whenever the form describes a converted pair, including when
     creating one. Creating a security still fills in the pair's currency.
 
-13. **Saving a new converted pair loads its history.** When an edit turns a
-    security into a converted pair, or changes the pair's coin or currency, the
-    one-year backfill a new security gets runs after the commit. It respects "disable
-    price updates", which imports often set. The form tells the reader when that
-    switch is on, and does not turn it off for them.
+13. **An edit that changes the conversion replaces the prices.** When an edit
+    turns a security into a converted pair, stops it being one, or changes the
+    pair's coin or currency, the prices of its whole holding period (at least one
+    year) are loaded after the commit. If the security's currency changed, the
+    provider's prices in the old currency are deleted in the edit's own
+    transaction, since they would read wrong by the exchange rate. Prices the user
+    typed and prices taken from trades stay. Undo and redo do the same. Loading
+    respects "disable price updates", which imports often set. The form tells the
+    reader when that switch is on, and does not turn it off for them.
 
 ## 4. Truth table
 

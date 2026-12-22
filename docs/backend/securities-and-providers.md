@@ -134,7 +134,9 @@ A `CRYPTO` security whose symbol names a fiat other than its own currency (`BTC-
 - **The daily rate refresh carries the pair.** `ExchangeRateService.currenciesInUse` adds the pair currency of every held converted pair, or a reader with only ZAR accounts would never have USD/ZAR refreshed.
 - **The row says it was converted**: `source` is the provider's with `_fx` appended, and `volume` is NULL, because a provider states a coin's volume as an amount in the pair's currency.
 - **Live intraday bars are still in the pair's currency.** `IntradayHolding.barCurrencyCode` carries it into the chart's own rate series; the stored closes the chart falls back to are in the security's.
-- **An edit that starts a conversion loads a year of prices** (`startsConversion`, in `SecuritiesService.update` after the commit), unless price updates are disabled.
+- **An edit that changes the conversion replaces the prices** (`conversionChanged`): `clearPricesAfterEdit` deletes the provider's prices in the old currency inside the edit's transaction, and `repriceAfterEdit` loads the holding period after the commit unless price updates are disabled, then recomputes the holding accounts. Undo and redo do the same (`ActionHistoryService.restoreSecurity`).
+- **A price is written only for the security it was fetched for.** Both provider upserts lock the security `FOR KEY SHARE` and write nothing when its symbol, currency or type is no longer the one the caller loaded.
+- **A converted and an unconverted holder of one pair are two fetch groups** (`groupKey`), because an answer that names no currency satisfies only the second.
 
 ## A bond-linked security is priced by the bond engine, never by a provider
 

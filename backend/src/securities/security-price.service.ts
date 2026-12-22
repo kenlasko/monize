@@ -58,6 +58,7 @@ import { MARKET_PRICED_TRADE_ACTIONS } from "./investment-replay.util";
 import { tradePriceInSecurityCurrencySql } from "./trade-price-currency.util";
 import { notExerciseStockLegSql } from "./option-exercise.util";
 import { TRANSACTION_SOURCES } from "./latest-price.util";
+import type { PriceRepair } from "./price-edit-repair.util";
 import {
   invalidateAllPortfolioSummaries,
   invalidatePortfolioSummary,
@@ -91,6 +92,30 @@ export { SecurityLookupResult } from "./providers/quote-provider.interface";
  */
 const BOND_LINKED_SQL = `SELECT 1 FROM securities bl
    WHERE bl.id = $1::UUID AND bl.bond_program_id IS NOT NULL`;
+
+/**
+ * The security, still as it was when its prices were fetched and converted: an
+ * edit that commits meanwhile makes them prices of another symbol or currency,
+ * so nothing is written (INV-PRICE-002). `FOR KEY SHARE` conflicts with the
+ * edit's `FOR UPDATE`: this statement waits for an edit in flight and reads the
+ * row again, and an edit that waits for it deletes what it wrote.
+ * `$1` is the security id; the three parameters from `first` are
+ * `pricedAs(security)`.
+ */
+const pricedSecurityCte = (first: number) =>
+  `WITH priced AS MATERIALIZED (
+         SELECT ps.id FROM securities ps
+          WHERE ps.id = $1::UUID
+            AND ps.symbol = $${first}::VARCHAR
+            AND ps.currency_code = $${first + 1}::VARCHAR
+            AND ps.security_type IS NOT DISTINCT FROM $${first + 2}::VARCHAR
+            FOR KEY SHARE)`;
+
+const pricedAs = (security: Security) => [
+  security.symbol,
+  security.currencyCode,
+  security.securityType ?? null,
+];
 
 /** The existing rows a provider may replace: neither a manual nor a bond-engine price. */
 const PROVIDER_MAY_REPLACE_SQL = `security_prices.source IS DISTINCT FROM 'manual'
@@ -841,6 +866,10 @@ export class SecurityPriceService {
    * same question. A web page's address is part of that question: the symbol of
    * an `html_table` security is whatever its owner typed, so two users' "ACME"
    * on different pages must never be priced from one of the pages.
+   *
+   * A coin to convert needs an answer that names its currency, which the same
+   * pair recorded in its own currency does not: together, a silent provider the
+   * second accepts would end the search the first still needs (INV-PRICE-002).
    */
   private groupKey(security: Security): string {
     return [
@@ -849,6 +878,7 @@ export class SecurityPriceService {
       security.quoteProvider || "",
       security.msnInstrumentId || "",
       security.quoteProvider === "html_table" ? (security.quoteUrl ?? "") : "",
+      priceConversionOf(security) ? "converted" : "",
     ].join("|");
   }
 
@@ -1235,7 +1265,8 @@ export class SecurityPriceService {
     // the session ends, so an inferred value survives at most until 5 PM.
     return withScopedDb(this.dataSource, async (m) => {
       const rows: unknown = await m.query(
-        `INSERT INTO security_prices
+        `${pricedSecurityCte(10)}
+         INSERT INTO security_prices
            (security_id, price_date, open_price, high_price, low_price,
             close_price, adjusted_close, volume, source, quoted_at,
             refreshed_at)
@@ -1247,6 +1278,7 @@ export class SecurityPriceService {
                           AND adj.adjusted_close IS NOT NULL
                      ) THEN $6::NUMERIC ELSE NULL END,
                 $7::BIGINT, $8::VARCHAR, $9::TIMESTAMPTZ, NOW()
+           FROM priced
           WHERE NOT EXISTS (${BOND_LINKED_SQL})
          ON CONFLICT (security_id, price_date) DO UPDATE SET
            close_price    = EXCLUDED.close_price,
@@ -1270,6 +1302,7 @@ export class SecurityPriceService {
           quote.regularMarketVolume ?? null,
           source,
           quotedAt,
+          ...pricedAs(security),
         ],
       );
 
@@ -1871,8 +1904,9 @@ export class SecurityPriceService {
       // and a security linked since the list was loaded gets no row at all.
       await withScopedDb(this.dataSource, (m) =>
         m.query(
-          `INSERT INTO security_prices (security_id, price_date, open_price, high_price, low_price, close_price, adjusted_close, volume, source)
-         SELECT v.* FROM (VALUES ${values}) AS v
+          `${pricedSecurityCte(params.length + 1)}
+         INSERT INTO security_prices (security_id, price_date, open_price, high_price, low_price, close_price, adjusted_close, volume, source)
+         SELECT v.* FROM (VALUES ${values}) AS v CROSS JOIN priced
           WHERE NOT EXISTS (${BOND_LINKED_SQL})
          ON CONFLICT (security_id, price_date) DO UPDATE SET
            close_price = EXCLUDED.close_price,
@@ -1884,7 +1918,7 @@ export class SecurityPriceService {
            source = EXCLUDED.source,
            quoted_at = NULL
          WHERE ${PROVIDER_MAY_REPLACE_SQL}`,
-          params,
+          [...params, ...pricedAs(security)],
         ),
       );
     }
@@ -2107,6 +2141,39 @@ export class SecurityPriceService {
     // not await this, so without a record of it the write is invisible to
     // anything that needs the database to be quiet.
     await trackPriceWrite(this.backfillSecurityRange(security, "1y"));
+  }
+
+  /**
+   * After the commit of an edit, or of its undo or redo, that changed how a
+   * coin's prices are converted: load its holding period again, then recompute
+   * the accounts holding it (INV-CACHE-001). In the background and best
+   * effort, like the backfill of a new security.
+   */
+  repriceAfterEdit(userId: string, repair: PriceRepair): void {
+    this.scheduleSnapshotRecalc([...repair.clearedAccountIds], userId);
+    trackPriceWrite(this.reloadPrices(userId, repair.securityId)).catch(
+      (error) =>
+        this.logger.warn(
+          `Repricing security ${repair.securityId} after an edit failed: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+    );
+  }
+
+  private async reloadPrices(
+    userId: string,
+    securityId: string,
+  ): Promise<void> {
+    const security = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Security).findOne({ where: { id: securityId, userId } }),
+    );
+    if (!security || security.skipPriceUpdates) return;
+    const result = await this.backfillSecurityHoldingPeriod(userId, securityId);
+    if (!result.success) throw new Error(result.error);
+    if (!result.pricesLoaded) return;
+    const accountIds = await withScopedDb(this.dataSource, (m) =>
+      this.markHoldingAccountsDirty(m, securityId, userId),
+    );
+    this.scheduleSnapshotRecalc(accountIds, userId);
   }
 
   /**
