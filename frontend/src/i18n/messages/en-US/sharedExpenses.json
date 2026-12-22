@@ -2,5 +2,6 @@
   "REVERSED": "Canceled",
   "reverseReason": "Reason for canceling",
   "ENTRY_REVERSED": "Canceled an entry",
-  "linkEntryReversed": "This entry is canceled, so no more transactions can be linked to it."
+  "linkEntryReversed": "This entry is canceled, so no more transactions can be linked to it.",
+  "linkEntryPickerHelp": "These are the expenses, refunds, income and repayments in your groups that fit this transaction, closest match first. Canceled entries are left out."
 }
