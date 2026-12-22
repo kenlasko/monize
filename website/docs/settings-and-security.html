@@ -268,6 +268,13 @@ GOOGLE_PLACES_MONTHLY_CAP=1000   # optional, default 1000
 <li><strong>Tag transactions with the bank&#x27;s operation type</strong>, such as <em>Card payment</em> or <em>Incoming transfer</em>, so rules and reports can use it</li>
 </ul>
 <p>A row arrives once: a transaction you delete in Monize is not imported again by a later sync.</p>
+<h4 id="every-bank-at-once">Every Bank at Once<a class="hlink" href="#every-bank-at-once" aria-label="Link to this section">#</a></h4>
+<p>Once a bank account is linked, an <strong>All banks</strong> card at the top of the page works on all your banks together:</p>
+<ul>
+<li><strong>Sync all banks</strong> fetches new rows for every linked account. With SimpleFIN this shares one download between your banks, so it uses fewer of the day&#x27;s requests than <strong>Sync all</strong> on each card.</li>
+<li><strong>Daily sync time</strong> is when banks with <strong>Sync automatically once a day</strong> turned on are synced, on the clock of the time zone it names. Pick a time your computer is usually on.</li>
+</ul>
+<p>If Monize is not running at that time -- Monize for Windows on a PC that is switched off or asleep -- the daily sync runs shortly after Monize next starts or wakes. However many days were missed, it runs once, and it skips accounts you already synced yourself since then.</p>
 <h4 id="possible-duplicates">Possible Duplicates<a class="hlink" href="#possible-duplicates" aria-label="Link to this section">#</a></h4>
 <p>A bank row with exactly the same amount as a transaction already in the account, dated up to 3 days before or after it, is a <strong>possible duplicate</strong>: typically a bill you entered by hand, or posted from its schedule, before the bank booked it. Transactions bank sync brought in itself are not compared. The preview lists these rows under <strong>Possible duplicates</strong>, each beside the transaction it looks like, and opens on that tab. For each one choose:</p>
 <ul>

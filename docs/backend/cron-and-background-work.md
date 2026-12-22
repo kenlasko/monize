@@ -20,7 +20,20 @@ A unit spec that substitutes a `FetchSyncService` double cannot see this -- the 
 
 ## A provider cron waits out a wake from sleep, outside its lease
 
-A cron that fell due while the machine slept fires the moment the process resumes, in the same second the network adapter comes back: Monize for Windows ran the 17:00 price refresh and the 17:05 FX refresh together at 19:54 on wake, and every lookup failed with `getaddrinfo ENOTFOUND`. The price and FX crons therefore go through `afterWakeSettles` (`src/common/jobs/wake-settle.service.ts`), which waits `WAKE_SETTLE_MS` after `WakeSettleService` sees the clock jump. The wait goes outside `withLease`, so a deferred replica holds nothing. The service is an `@Optional()` last constructor parameter so hand-built specs need no double; `JobClaimModule` is global, so the app always supplies it.
+A cron that fell due while the machine slept fires the moment the process resumes, in the same second the network adapter comes back: Monize for Windows ran the 17:00 price refresh and the 17:05 FX refresh together at 19:54 on wake, and every lookup failed with `getaddrinfo ENOTFOUND`. The price and FX crons therefore go through `afterWakeSettles` (`src/common/jobs/wake-settle.service.ts`), which waits `WAKE_SETTLE_MS` after `WakeSettleService` sees the clock jump. The wait goes outside `withLease`, so a deferred replica holds nothing. The daily bank sync (`BankSyncCronService`) waits the same way. The service is an `@Optional()` last constructor parameter so hand-built specs need no double; `JobClaimModule` is global, so the app always supplies it.
+
+## A daily job on a PC that is switched off runs when the PC is next on
+
+Monize for Windows runs only while the PC does, so a `@Cron` at one fixed minute
+never fires for a person who shuts down at night (issue #3207: the 05:17 UTC
+bank sync). `BankSyncCronService` is the shape to copy for daily work a person
+would miss: a frequent tick asks for each user's **newest occurrence** at or
+before now (`lastDailySyncOccurrence`, a pure function of the setting, the zone
+and the clock) and runs it if it is still owed, under a permanent claim keyed by
+that occurrence. Only the newest is ever considered, so days off cost one run
+and never a burst. The tick is not enough on its own at a start: the first look
+is a timer 60 seconds after `OnApplicationBootstrap`, which also holds back a
+tick landing before the network is up.
 
 ## A boot-time diagnostic reports; it does not repair
 

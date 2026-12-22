@@ -9,7 +9,7 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
-import { DataSource, EntityManager } from "typeorm";
+import { DataSource, EntityManager, In } from "typeorm";
 import {
   Account,
   AccountSubType,
@@ -123,6 +123,18 @@ function isUniqueViolation(error: unknown): boolean {
   const candidate = error as
     { code?: unknown; driverError?: { code?: unknown } } | null | undefined;
   return (candidate?.driverError?.code ?? candidate?.code) === "23505";
+}
+
+/** A linked bank account a sync of several goes through. */
+interface LinkedAccount {
+  id: string;
+  needsPreview: boolean;
+}
+
+function linkedAccountsOf(rows: readonly BankSyncAccount[]): LinkedAccount[] {
+  return rows
+    .filter((row) => row.accountId !== null)
+    .map((row) => ({ id: row.id, needsPreview: bankAccountNeedsPreview(row) }));
 }
 
 /** Everything step 1 of a sync reads (spec section 7). */
@@ -784,12 +796,7 @@ export class BankSyncService {
         return {
           connection: found,
           usable,
-          linked: rows
-            .filter((row) => row.accountId !== null)
-            .map((row) => ({
-              id: row.id,
-              needsPreview: bankAccountNeedsPreview(row),
-            })),
+          linked: linkedAccountsOf(rows),
         };
       },
     );
@@ -802,6 +809,41 @@ export class BankSyncService {
       await this.credentials.resolveCredentials(userId, connection.provider);
     }
 
+    return this.syncLinkedAccounts(userId, linked, psu);
+  }
+
+  /**
+   * Sync every linked bank account of every active connection, whichever
+   * provider it came through, sharing one SimpleFIN read across them as the
+   * daily sync does. Entries are those of `syncConnection`, an account that
+   * needs its preview included. A connection that cannot be read (a lapsed
+   * consent, unreadable credentials) fails its own accounts' entries and not the
+   * other banks'; with nothing to sync the answer is `[]`.
+   */
+  async syncAll(
+    userId: string,
+    psu: PsuContext | null,
+  ): Promise<BankSyncConnectionSyncEntry[]> {
+    const linked = await withScopedDb(this.dataSource, async (m) => {
+      const active = await m
+        .getRepository(BankSyncConnection)
+        .find({ where: { userId, status: "active" }, select: { id: true } });
+      if (active.length === 0) return [];
+      const rows = await m.getRepository(BankSyncAccount).find({
+        where: { userId, connectionId: In(active.map((row) => row.id)) },
+        order: { createdAt: "ASC", id: "ASC" },
+      });
+      return linkedAccountsOf(rows);
+    });
+    return this.syncLinkedAccounts(userId, linked, psu);
+  }
+
+  /** Every account in turn, one entry each, over one shared SimpleFIN read. */
+  private syncLinkedAccounts(
+    userId: string,
+    linked: readonly LinkedAccount[],
+    psu: PsuContext | null,
+  ): Promise<BankSyncConnectionSyncEntry[]> {
     return this.withReadContext(
       userId,
       linked.filter((a) => !a.needsPreview).map((a) => a.id),

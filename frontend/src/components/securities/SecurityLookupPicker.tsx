@@ -23,6 +23,13 @@ interface SecurityLookupPickerProps {
   onCancel: () => void;
 }
 
+/**
+ * A header cell that stays put, and opaque, while the rows scroll under it. The
+ * background is the cell's, not the `<thead>`'s: the Folio and Pebble styles
+ * make every table's `<thead>` transparent (`ui-styles-kit.css`).
+ */
+const STICKY_TH_CLASS = 'sticky top-0 z-10 bg-gray-50 dark:bg-gray-800';
+
 const PROVIDER_BADGE_LABELS: Record<string, string> = {
   yahoo: 'Yahoo',
   msn: 'MSN',
@@ -78,15 +85,15 @@ export function SecurityLookupPicker({
     >
       <div className="max-h-[60vh] overflow-y-auto">
         <table className={TABLE_CLASS}>
-          <thead className="bg-gray-50 dark:bg-gray-800 sticky top-0">
+          <thead>
             <tr>
-              <Th>{t('lookupPicker.columns.symbol')}</Th>
-              <Th>{t('lookupPicker.columns.name')}</Th>
-              <Th>{t('lookupPicker.columns.exchange')}</Th>
-              <Th>{t('lookupPicker.columns.currency')}</Th>
-              <Th>{t('lookupPicker.columns.type')}</Th>
-              <Th>{t('lookupPicker.columns.source')}</Th>
-              <Th>
+              <Th className={STICKY_TH_CLASS}>{t('lookupPicker.columns.symbol')}</Th>
+              <Th className={STICKY_TH_CLASS}>{t('lookupPicker.columns.name')}</Th>
+              <Th className={STICKY_TH_CLASS}>{t('lookupPicker.columns.exchange')}</Th>
+              <Th className={STICKY_TH_CLASS}>{t('lookupPicker.columns.currency')}</Th>
+              <Th className={STICKY_TH_CLASS}>{t('lookupPicker.columns.type')}</Th>
+              <Th className={STICKY_TH_CLASS}>{t('lookupPicker.columns.source')}</Th>
+              <Th className={STICKY_TH_CLASS}>
                 <span className="sr-only">{t('lookupPicker.selectButton')}</span>
               </Th>
             </tr>

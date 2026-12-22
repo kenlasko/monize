@@ -1647,6 +1647,19 @@
       "title": "Không thể tải đồng bộ ngân hàng",
       "retry": "Thử lại"
     },
+    "all": {
+      "title": "Tất cả ngân hàng",
+      "description": "Lấy giao dịch mới cho mọi tài khoản ngân hàng đã liên kết cùng một lúc.",
+      "syncAll": "Đồng bộ tất cả ngân hàng",
+      "syncing": "Đang đồng bộ...",
+      "syncFailed": "Không thể đồng bộ các ngân hàng của bạn.",
+      "needsPreview": "Hãy xem trước và nhập từng tài khoản đã liên kết một lần trước khi đồng bộ tất cả.",
+      "timeLabel": "Giờ đồng bộ hằng ngày ({timezone})",
+      "timeHelp": "Các ngân hàng bật đồng bộ tự động được đồng bộ mỗi ngày một lần vào giờ này. Nếu lúc đó Monize không chạy, việc đồng bộ sẽ diễn ra ngay sau lần khởi động tiếp theo.",
+      "timeSaved": "Đã lưu giờ đồng bộ hằng ngày",
+      "timeFailed": "Không thể lưu giờ đồng bộ hằng ngày.",
+      "timeLoadFailed": "Không thể tải giờ đồng bộ hằng ngày."
+    },
     "credentials": {
       "title": "Ứng dụng Enable Banking",
       "subtitle": "Monize đọc các tài khoản ngân hàng của bạn thông qua ứng dụng Enable Banking của chính bạn. Hãy đăng ký một ứng dụng trong bảng điều khiển Enable Banking, sau đó nhập ID ứng dụng và khóa riêng của nó tại đây.",

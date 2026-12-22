@@ -220,6 +220,17 @@ export class UserPreference {
   @Column({ name: "tax_year_start_day", type: "smallint", default: 1 })
   taxYearStartDay: number;
 
+  // HH:MM the daily bank sync runs at, in the user's own time zone. Null means
+  // the built-in time (`DEFAULT_DAILY_SYNC_UTC_TIME`). Written only by
+  // `BankSyncScheduleService`.
+  @Column({
+    name: "bank_sync_time",
+    type: "varchar",
+    length: 5,
+    nullable: true,
+  })
+  bankSyncTime: string | null;
+
   // Opt-in: show the app-wide floating AI chat bubble. Default off so the
   // bubble only appears for users who enable it in AI Settings.
   @Column({ name: "ai_bubble_enabled", default: false })

@@ -42,7 +42,7 @@ Both are resolved server-side in one walk up the ancestry: read `category.effect
 
 A warranty's status pill is `WarrantyStatusBadge` (`components/warranties/WarrantyStatusBadge.tsx`), fed by the server's `status` and `daysLeft`; no surface compares a warranty's expiry with today, or reads today itself, to decide a status (WTY-002, `components/warranties/warranty-status.guard.test.ts`).
 
-`components/ui/Table.tsx` is constants (`TABLE_CLASS`, `TH_CLASS`, `TD_CLASS`) plus thin `Th`/`Td` cells, not a `<Table>` wrapper -- these tables are hand-laid with colspans and sticky cells. `SortableHeader` deliberately stays off `TH_CLASS` (about twenty-five report tables draw a lighter header, and folding it in would restyle every report).
+`components/ui/Table.tsx` is constants (`TABLE_CLASS`, `TH_CLASS`, `TD_CLASS`) plus thin `Th`/`Td` cells, not a `<Table>` wrapper -- these tables are hand-laid with colspans and sticky cells. `SortableHeader` deliberately stays off `TH_CLASS` (about twenty-five report tables draw a lighter header, and folding it in would restyle every report). A header that stays put while its rows scroll carries `sticky top-0 z-10` and its background on each `Th`, never on the `<thead>`: Folio and Pebble make every `<thead>` transparent (`src/app/ui-styles-kit.css`), so the rows showed through the security lookup picker's header (issue #3206).
 
 **A list's header cell is `Th` / `TH_CLASS`**, never a hand-copied `text-xs font-medium text-gray-500 uppercase tracking-wider` string or a local `HEADER_CLASS`. A sortable one is a `<th aria-sort>` in `TH_CLASS` holding a `<button>` with `SortIcon`: a `<th onClick>` is not reachable from the keyboard. `SortableHeader` reaches the same result the other way, a focusable `<th>` (`tabIndex={0}`, Enter and Space through `onKeyDown`) carrying `aria-sort`, and stays the report header. `SortableTh` (`components/ui/Table.tsx`) is that list cell, written once. Lists that still hand-copy the string are listed debt in `screens-and-dialogs.md`, not a pattern.
 
@@ -547,8 +547,8 @@ What the shared row encodes, for the two places that still compose by hand:
 
 - **The export's box is not always its button.** `ExportDropdown` draws three
   shapes from the handlers it is given: a dropdown for CSV and PDF together,
-  and a single button for either alone (a view that is a matrix of figures
-  exports CSV and nothing else; its type refuses both handlers missing). The
+  and a single button for either alone (a custom investment report's rows
+  export CSV and nothing else; its type refuses both handlers missing). The
   dropdown wraps its button in a `relative inline-block` box, the single-button
   forms are the box. So sizing the export for a phone (`w-full sm:w-auto`)
   means sizing the wrapper through `containerClassName` and the button through

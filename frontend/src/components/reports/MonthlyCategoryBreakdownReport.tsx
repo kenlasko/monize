@@ -27,6 +27,7 @@ import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useReportData } from '@/hooks/useReportData';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -59,6 +60,16 @@ import {
 } from '@/lib/breakdown-period';
 import { rangeAnchor } from '@/lib/date-range';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { breakdownPdfRows, breakdownPdfSubtitle } from '@/lib/category-breakdown-pdf';
+import {
+  deviationLevel,
+  type BreakdownGroupId,
+  type BreakdownRow,
+  type BreakdownSection,
+  type BreakdownTransferRow,
+  type DeviationLevel,
+} from '@/lib/category-breakdown-table';
+import { provisionalCountOf } from '@/lib/provisional-amount';
 
 // The storage keys keep the report's original id so a reader's choices survive
 // the rename to Monthly & Yearly Breakdown.
@@ -92,9 +103,6 @@ const COLLAPSED_GROUPS_STORAGE_KEY =
  */
 const MONTHLY_RANGES = ['3m', '6m', '1y', 'ytd'] as const;
 const YEARLY_RANGES = ['2y', '5y', '10y', 'all'] as const;
-
-/** The three top-level groups a reader can fold down to their total row. */
-type GroupId = 'income' | 'expense' | 'transfer';
 
 /**
  * Phone-only collapse of the category column.
@@ -135,14 +143,6 @@ const NAME_HEAD_CLIP_CLASS =
 const NAME_INNER_CLASS =
   'w-[var(--mcb-name-full)] ml-[calc(-1*var(--mcb-name-off))] break-words sm:w-auto sm:ml-0 sm:break-normal';
 
-// Deviation thresholds (fraction of the non-zero average) mirroring yaffa.
-const DEVIATION_LEVEL_1 = 0.05;
-const DEVIATION_LEVEL_2 = 0.1;
-const DEVIATION_LEVEL_3 = 0.15;
-
-// Minimum non-zero months before deviation highlighting kicks in.
-const MIN_NON_ZERO_FOR_DEVIATION = 3;
-
 /**
  * Rotating palette for section headers and subtotal rows. Each entry pairs a
  * header background/text class set with a subtotal accent border so adjacent
@@ -181,7 +181,7 @@ const isOtherKey = (key: string): boolean =>
   key === OTHER_INCOME_KEY || key === OTHER_EXPENSE_KEY;
 
 // Deviation cell background classes. "high" = above average, "low" = below.
-const DEVIATION_CLASS: Record<string, string> = {
+const DEVIATION_CLASS: Record<DeviationLevel, string> = {
   'high-1': 'bg-red-50 dark:bg-red-900/20',
   'high-2': 'bg-red-100 dark:bg-red-900/40',
   'high-3': 'bg-red-200 dark:bg-red-900/60',
@@ -189,52 +189,6 @@ const DEVIATION_CLASS: Record<string, string> = {
   'low-2': 'bg-green-100 dark:bg-green-900/40',
   'low-3': 'bg-green-200 dark:bg-green-900/60',
 };
-
-interface ProcessedRow {
-  categoryId: string | null;
-  displayName: string;
-  isIncome: boolean;
-  values: Record<string, number>;
-  total: number;
-  avg: number;
-  nonZeroAvg: number;
-  nonZeroCount: number;
-}
-
-interface Section {
-  title: string;
-  paletteClass: string;
-  rows: ProcessedRow[];
-  subtotals: Record<string, number>;
-  subtotalSum: number;
-  subtotalAvg: number;
-  allCategoryIds: string[];
-  isIncome: boolean;
-  isOther: boolean;
-  /**
-   * A top-level category with no subcategories in the report: drawn as one
-   * line beside the parent sections rather than as a header, a row and a
-   * subtotal that would all repeat the same name and figures.
-   */
-  isStandalone: boolean;
-}
-
-interface TransferRow {
-  /** Unique within the group. */
-  key: string;
-  /** The account a per-account row drills into; null on a category row. */
-  accountId: string | null;
-  /** The Transfer categories a category row drills into; null on an account row. */
-  categoryIds: string[] | null;
-  direction: 'from' | 'to';
-  displayName: string;
-  /** How far a category row sits under its parent's roll-up. */
-  depth: number;
-  isSubtotal: boolean;
-  values: Record<string, number>;
-  total: number;
-  avg: number;
-}
 
 type TransferLabel = (name: string) => string;
 
@@ -249,7 +203,7 @@ function transferCategoryRows(
   months: string[],
   outLabel: TransferLabel,
   inLabel: TransferLabel,
-): TransferRow[] {
+): BreakdownTransferRow[] {
   const rows = transfers.filter((tr) => tr.kind === 'category' && tr.categoryId);
   const names = new Map<string, { name: string; parentId: string | null }>();
   for (const tr of rows) {
@@ -309,7 +263,7 @@ function transferCategoryRows(
         values,
         total: tr.total,
         avg: tr.average,
-      } satisfies TransferRow,
+      } satisfies BreakdownTransferRow,
     };
   });
   type Key = { direction: number; path: string[]; rank: number };
@@ -331,14 +285,14 @@ const CATEGORY_COLUMN = 'category';
 const TOTAL_COLUMN = 'total';
 const AVG_COLUMN = 'avg';
 
-function rowSortKey(row: ProcessedRow, column: string): number | string {
+function rowSortKey(row: BreakdownRow, column: string): number | string {
   if (column === CATEGORY_COLUMN) return row.displayName;
   if (column === TOTAL_COLUMN) return row.total;
   if (column === AVG_COLUMN) return row.avg;
   return row.values[column] || 0;
 }
 
-function sectionSortKey(section: Section, column: string): number | string {
+function sectionSortKey(section: BreakdownSection, column: string): number | string {
   if (column === CATEGORY_COLUMN) return section.title;
   if (column === TOTAL_COLUMN) return section.subtotalSum;
   if (column === AVG_COLUMN) return section.subtotalAvg;
@@ -372,10 +326,10 @@ function processGroup(
   sortColumn: string,
   sortDir: SortDir,
 ): Omit<
-  Section,
+  BreakdownSection,
   'title' | 'paletteClass' | 'isIncome' | 'isOther' | 'isStandalone'
 > {
-  const processed: ProcessedRow[] = rows
+  const processed: BreakdownRow[] = rows
     .map((row) => {
       const against = row.isIncome !== section.isIncome;
       const inSection = (own: number) => (against && own !== 0 ? -own : own);
@@ -420,7 +374,7 @@ function processGroup(
   };
 }
 
-function transferSortKey(row: TransferRow, column: string): number | string {
+function transferSortKey(row: BreakdownTransferRow, column: string): number | string {
   if (column === CATEGORY_COLUMN) return row.displayName;
   if (column === TOTAL_COLUMN) return row.total;
   if (column === AVG_COLUMN) return row.avg;
@@ -437,10 +391,10 @@ function processTransfers(
   toLabel: (name: string) => string,
   sortColumn: string,
   sortDir: SortDir,
-): TransferRow[] {
+): BreakdownTransferRow[] {
   return transfers
     .filter((tr) => tr.kind !== 'category')
-    .map((tr): TransferRow => {
+    .map((tr): BreakdownTransferRow => {
       const values: Record<string, number> = {};
       for (const m of months) values[m] = tr.valuesByMonth[m] || 0;
       const name = tr.accountName ?? '';
@@ -467,29 +421,6 @@ function processTransfers(
     });
 }
 
-function deviationClass(
-  value: number,
-  avg: number,
-  nonZeroCount: number,
-  isIncome: boolean,
-): string {
-  if (nonZeroCount < MIN_NON_ZERO_FOR_DEVIATION || value === 0 || avg === 0) {
-    return '';
-  }
-  const deviation = (value - avg) / avg;
-  // For expenses, above average is bad (red); for income, above is good (green).
-  const above = isIncome ? 'low' : 'high';
-  const below = isIncome ? 'high' : 'low';
-
-  if (deviation > DEVIATION_LEVEL_3) return DEVIATION_CLASS[`${above}-3`];
-  if (deviation > DEVIATION_LEVEL_2) return DEVIATION_CLASS[`${above}-2`];
-  if (deviation > DEVIATION_LEVEL_1) return DEVIATION_CLASS[`${above}-1`];
-  if (deviation < -DEVIATION_LEVEL_3) return DEVIATION_CLASS[`${below}-3`];
-  if (deviation < -DEVIATION_LEVEL_2) return DEVIATION_CLASS[`${below}-2`];
-  if (deviation < -DEVIATION_LEVEL_1) return DEVIATION_CLASS[`${below}-1`];
-  return '';
-}
-
 /** The answer for a window holding only the column in progress, left out: no columns. */
 function emptyBreakdown(period: BreakdownPeriod): MonthlyCategoryBreakdownResponse {
   const none = { valuesByMonth: {}, total: 0, average: 0 };
@@ -509,6 +440,9 @@ function emptyBreakdown(period: BreakdownPeriod): MonthlyCategoryBreakdownRespon
 export function MonthlyCategoryBreakdownReport() {
   const router = useReportRouter();
   const t = useTranslations('reports');
+  const tc = useTranslations('common');
+  const ta = useTranslations('accounts');
+  const mainAccountName = useMainAccountName();
   const { formatCurrency, formatPercent } = useNumberFormat();
   const { formatMonth } = useDateFormat();
   const otherExpensesLabel = t('monthlyCategoryBreakdown.otherExpenses');
@@ -558,13 +492,13 @@ export function MonthlyCategoryBreakdownReport() {
   // Groups folded down to their total row. A stored value that is not a list
   // (a corrupted entry) folds nothing rather than hiding a group.
   const [storedCollapsedGroups, setCollapsedGroups] = useLocalStorage<
-    GroupId[]
+    BreakdownGroupId[]
   >(COLLAPSED_GROUPS_STORAGE_KEY, []);
   const collapsedGroups = Array.isArray(storedCollapsedGroups)
     ? storedCollapsedGroups
     : [];
-  const isCollapsed = (group: GroupId) => collapsedGroups.includes(group);
-  const toggleGroup = (group: GroupId) =>
+  const isCollapsed = (group: BreakdownGroupId) => collapsedGroups.includes(group);
+  const toggleGroup = (group: BreakdownGroupId) =>
     setCollapsedGroups((prev) => {
       const current = Array.isArray(prev) ? prev : [];
       return current.includes(group)
@@ -821,7 +755,7 @@ export function MonthlyCategoryBreakdownReport() {
 
     // Build a Section from a raw group; palette is assigned later in display
     // order. Rows are sorted inside processGroup by the active column.
-    const buildSection = (g: RawGroup): Section => {
+    const buildSection = (g: RawGroup): BreakdownSection => {
       const group = processGroup(g.list, months, g.section, sortColumn, sortDir);
       return {
         title: g.title,
@@ -836,7 +770,7 @@ export function MonthlyCategoryBreakdownReport() {
     };
 
     // Sort sections within a group by the active column, "Other" pinned last.
-    const sortSections = (secs: Section[]): Section[] =>
+    const sortSections = (secs: BreakdownSection[]): BreakdownSection[] =>
       [...secs].sort((a, b) => {
         if (a.isOther !== b.isOther) return a.isOther ? 1 : -1;
         const primary = compareKeys(
@@ -860,7 +794,7 @@ export function MonthlyCategoryBreakdownReport() {
     // first, then expenses); "Other" buckets keep the neutral palette and a
     // standalone line has no header to colour, so neither takes a slot.
     let paletteCount = 0;
-    const assignPalette = (s: Section): Section => {
+    const assignPalette = (s: BreakdownSection): BreakdownSection => {
       if (s.isStandalone) return s;
       const paletteClass = s.isOther
         ? OTHER_PALETTE
@@ -1018,7 +952,7 @@ export function MonthlyCategoryBreakdownReport() {
   // "uncategorized" pseudo-filter (categoryId IS NULL) the transactions list
   // already understands -- mirroring the transfer-section drilldown. No extra
   // backend/DB work: the report already aggregates the uncategorized bucket.
-  const rowDrillIds = (row: ProcessedRow): string[] =>
+  const rowDrillIds = (row: BreakdownRow): string[] =>
     row.categoryId ? [row.categoryId] : ['uncategorized'];
 
   // Drill into transfers (optionally for specific accounts) over the full
@@ -1037,7 +971,7 @@ export function MonthlyCategoryBreakdownReport() {
   };
   // A Transfers group row: its account's transfers, or its Transfer
   // categories' within the report's accounts.
-  const drillTransferRow = (row: TransferRow, month?: string) => {
+  const drillTransferRow = (row: BreakdownTransferRow, month?: string) => {
     if (!row.categoryIds) {
       if (month) drillTransfersMonth(month, [row.accountId!]);
       else drillTransfersRange([row.accountId!]);
@@ -1055,6 +989,16 @@ export function MonthlyCategoryBreakdownReport() {
   const avgLabel = isYearly
     ? t('monthlyCategoryBreakdown.avgPerYear')
     : t('monthlyCategoryBreakdown.avgPerMonth');
+
+  const exportFilename = isYearly ? 'yearly-category-breakdown' : 'monthly-category-breakdown';
+  const partialNote = (): string | null =>
+    data
+      ? partialDataNoticeText(t, {
+          missingCurrencies: data.missingCurrencies ?? [],
+          excludedCount: data.excludedCount ?? 0,
+          displayCurrency: data.currency ?? '',
+        })
+      : null;
 
   // Export the breakdown as a CSV matrix: one row per category (with its parent
   // group), then the income/expense/balance summary rows. Amounts carry the same
@@ -1135,19 +1079,9 @@ export function MonthlyCategoryBreakdownReport() {
         model.overallAvg,
       ]);
     }
-    if (data) {
-      const note = partialDataNoticeText(t, {
-        missingCurrencies: data.missingCurrencies ?? [],
-        excludedCount: data.excludedCount ?? 0,
-        displayCurrency: data.currency ?? '',
-      });
-      if (note) rows.push([], [note]);
-    }
-    exportToCsv(
-      isYearly ? 'yearly-category-breakdown' : 'monthly-category-breakdown',
-      headers,
-      rows,
-    );
+    const note = partialNote();
+    if (note) rows.push([], [note]);
+    exportToCsv(exportFilename, headers, rows);
   };
 
   // Render a single signed amount cell value (or a percentage in percent mode).
@@ -1168,6 +1102,73 @@ export function MonthlyCategoryBreakdownReport() {
       return `${sign}${formatPercent(pct, 1)}`;
     }
     return `${sign} ${formatCurrency(Math.abs(normalized), currency)}`;
+  };
+
+  // Export the table as it is on screen: the same order, folds, switches and
+  // cell text, under the notes the page shows above it.
+  const handleExportPdf = async () => {
+    if (!model || !data) return;
+    const { exportToPdf } = await import('@/lib/pdf-export');
+    const provisionalCount = provisionalCountOf(data.provisionalCount);
+    const notes = [
+      partialNote(),
+      provisionalCount > 0 ? t('provisionalData.notice', { count: provisionalCount }) : null,
+      data.tradingCharges
+        ? tc('tradingCharges.categoryNote', { amount: formatCurrency(data.tradingCharges, currency) })
+        : null,
+    ].filter((note): note is string => note !== null);
+    const shown = model.months.map(columnLabel);
+    const windowLabel =
+      shown.length > 1 ? `${shown[0]} - ${shown[shown.length - 1]}` : shown[0];
+    await exportToPdf({
+      title: t('page.names.monthly-category-breakdown'),
+      subtitle: breakdownPdfSubtitle(
+        windowLabel,
+        {
+          names: funds.scope.offeredAccounts
+            .filter((a) => selectedAccountIds.includes(a.id))
+            .map((a) => mainAccountName(a.name)),
+          count: selectedAccountIds.length,
+          countLabel: ta('list.groupCount', { count: selectedAccountIds.length }),
+        },
+        tagFilter,
+      ),
+      description: notes.length > 0 ? notes.join('\n') : undefined,
+      tableData: {
+        headers: [
+          t('monthlyCategoryBreakdown.category'),
+          ...shown,
+          t('monthlyCategoryBreakdown.total'),
+          avgLabel,
+        ],
+        rows: breakdownPdfRows(
+          model,
+          {
+            summaryOnly,
+            isCollapsed,
+            showDeviations,
+            formatCell,
+            formatTotal: (value, isIncome) =>
+              formatGrand(value, isIncome, formatCurrency, currency),
+          },
+          {
+            income: t('monthlyCategoryBreakdown.income'),
+            expenses: t('monthlyCategoryBreakdown.expenses'),
+            transfers: t('monthlyCategoryBreakdown.transfers'),
+            subtotal: t('monthlyCategoryBreakdown.subtotal'),
+            summary: t('monthlyCategoryBreakdown.summary'),
+            totalIncome: t('monthlyCategoryBreakdown.totalIncome'),
+            totalExpenses: t('monthlyCategoryBreakdown.totalExpenses'),
+            totalTransfers: t('monthlyCategoryBreakdown.totalTransfers'),
+            balance: t('monthlyCategoryBreakdown.balance'),
+            overallTotal: t('monthlyCategoryBreakdown.overallTotal'),
+          },
+        ),
+        matrix: true,
+      },
+      orientation: 'landscape',
+      filename: exportFilename,
+    });
   };
 
   /**
@@ -1208,8 +1209,8 @@ export function MonthlyCategoryBreakdownReport() {
   // its average. A subcategory is indented under its section header; a
   // standalone category is a line of its own at the level of the headers.
   const renderCategoryRow = (
-    row: ProcessedRow,
-    section: Section,
+    row: BreakdownRow,
+    section: BreakdownSection,
     standalone: boolean,
   ) => {
     const sectionMonthTotal = (m: string) =>
@@ -1240,9 +1241,10 @@ export function MonthlyCategoryBreakdownReport() {
         )}
         {months.map((m) => {
           const value = row.values[m] || 0;
-          const cls = showDeviations
-            ? deviationClass(value, row.nonZeroAvg, row.nonZeroCount, row.isIncome)
-            : '';
+          const level = showDeviations
+            ? deviationLevel(value, row.nonZeroAvg, row.nonZeroCount, row.isIncome)
+            : null;
+          const cls = level ? DEVIATION_CLASS[level] : '';
           return (
             <td key={m} className={`px-2 py-1 text-right ${cls}`}>
               {Object.hasOwn(row.values, m) ? (
@@ -1278,7 +1280,7 @@ export function MonthlyCategoryBreakdownReport() {
   // Render one parent section: its colored header, the alphabetically sorted
   // subcategory rows, and the section subtotal. A standalone category is its
   // single row alone.
-  const renderSection = (section: Section, si: number) => {
+  const renderSection = (section: BreakdownSection, si: number) => {
     if (section.isStandalone) {
       return (
         <Fragment key={`section-${si}`}>
@@ -1415,7 +1417,7 @@ export function MonthlyCategoryBreakdownReport() {
 
   // Full-width group header bar ("Income" / "Expenses" / "Transfers"). The
   // label folds the group down to its total row and back.
-  const renderGroupHeader = (group: GroupId, label: string, barClass: string) => {
+  const renderGroupHeader = (group: BreakdownGroupId, label: string, barClass: string) => {
     const collapsed = isCollapsed(group);
     return (
       <tr>
@@ -1668,10 +1670,8 @@ export function MonthlyCategoryBreakdownReport() {
               onCustomEndDateChange={setEndDate}
             />
           }
-          // CSV only: this view is a matrix of figures, with nothing to render
-          // as a picture.
           actions={
-            <ReportToolbarActions onExportCsv={handleExportCsv} disabled={isLoading || !!error || !hasData} />
+            <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} disabled={isLoading || !!error || !hasData} />
           }
         >
           <TaggedFundsControls filter={funds.filter} />

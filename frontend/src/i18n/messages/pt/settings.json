@@ -1647,6 +1647,19 @@
       "title": "Não foi possível carregar a sincronização bancária",
       "retry": "Tentar novamente"
     },
+    "all": {
+      "title": "Todos os bancos",
+      "description": "Obtenha de uma só vez as novas transações de todas as contas bancárias associadas.",
+      "syncAll": "Sincronizar todos os bancos",
+      "syncing": "A sincronizar...",
+      "syncFailed": "Não foi possível sincronizar os seus bancos.",
+      "needsPreview": "Pré-visualize e importe cada conta associada uma vez antes de as sincronizar todas.",
+      "timeLabel": "Hora da sincronização diária ({timezone})",
+      "timeHelp": "Os bancos com sincronização automática são sincronizados uma vez por dia a esta hora. Se o Monize não estiver em execução nesse momento, a sincronização é feita pouco depois do arranque seguinte.",
+      "timeSaved": "Hora da sincronização diária guardada",
+      "timeFailed": "Não foi possível guardar a hora da sincronização diária.",
+      "timeLoadFailed": "Não foi possível carregar a hora da sincronização diária."
+    },
     "credentials": {
       "title": "Aplicação Enable Banking",
       "subtitle": "O Monize lê as suas contas bancárias através da sua própria aplicação Enable Banking. Registe uma no painel de controlo do Enable Banking e introduza aqui o ID da aplicação e a chave privada.",

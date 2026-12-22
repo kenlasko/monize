@@ -230,7 +230,7 @@ describe("BankSyncService", () => {
     withReadContext: jest.fn(),
   };
   const linkRepo = { findOne: jest.fn(), find: jest.fn(), save: jest.fn() };
-  const connectionRepo = { findOne: jest.fn() };
+  const connectionRepo = { findOne: jest.fn(), find: jest.fn() };
   const accountRepo = { findOne: jest.fn() };
   const { manager, dataSource } = createScopedDbMocks([
     [BankSyncAccount, linkRepo],
@@ -1952,6 +1952,63 @@ describe("BankSyncService", () => {
           undefined,
           undefined,
         );
+      });
+    });
+
+    describe("syncAll", () => {
+      const OTHER_CONNECTION_ID = "c0c0c0c0-0000-4000-8000-0000000000ff";
+
+      it("reads the linked accounts of every active connection in one shared read context", async () => {
+        connectionRepo.find.mockResolvedValue([
+          connectionRow(),
+          connectionRow({ id: OTHER_CONNECTION_ID }),
+        ]);
+        linkRepo.find.mockResolvedValue([
+          linked(ID_A),
+          unconfirmed(ID_B),
+          bankAccountRow({ accountId: null }),
+          bankAccountRow({
+            ...linked(ID_C),
+            connectionId: OTHER_CONNECTION_ID,
+          }),
+        ]);
+        const shared = jest.spyOn(service, "withReadContext");
+        const spy = attempt().mockImplementation(async (_u, id) => {
+          if (id === ID_A) throw new ConflictException("consent expired");
+          return resultOf(id);
+        });
+
+        await expect(service.syncAll(USER_ID, null)).resolves.toEqual([
+          {
+            bankAccountId: ID_A,
+            error: { code: "refused", message: "consent expired" },
+          },
+          {
+            bankAccountId: ID_B,
+            error: expect.objectContaining({ code: "needs_preview" }),
+          },
+          resultOf(ID_C),
+        ]);
+
+        expect(connectionRepo.find).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { userId: USER_ID, status: "active" },
+          }),
+        );
+        expect(shared).toHaveBeenCalledTimes(1);
+        expect(shared).toHaveBeenCalledWith(
+          USER_ID,
+          [ID_A, ID_C],
+          expect.any(Function),
+        );
+        expect(spy.mock.calls.map((call) => call[1])).toEqual([ID_A, ID_C]);
+      });
+
+      it("answers an empty list with no active connection, and reads no accounts", async () => {
+        connectionRepo.find.mockResolvedValue([]);
+        linkRepo.find.mockClear();
+        await expect(service.syncAll(USER_ID, null)).resolves.toEqual([]);
+        expect(linkRepo.find).not.toHaveBeenCalled();
       });
     });
 

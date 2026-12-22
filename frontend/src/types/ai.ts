@@ -181,7 +181,7 @@ export const AI_PROVIDER_LABELS: Record<AiProviderType, string> = {
 };
 
 export const AI_PROVIDER_DEFAULT_MODELS: Record<AiProviderType, string[]> = {
-  anthropic: ['claude-sonnet-4-20250514', 'claude-haiku-4-20250414', 'claude-opus-4-20250514'],
+  anthropic: ['claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-opus-5-6', 'claude-fable-5-2'],
   openai: ['gpt-4o', 'gpt-4o-mini', 'o3-mini'],
   ollama: [
     'ministral-3:latest',

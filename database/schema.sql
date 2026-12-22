@@ -2181,6 +2181,7 @@ CREATE TABLE user_preferences (
     default_map_provider VARCHAR(20) NOT NULL DEFAULT 'device', -- which map service an address link opens; 'device' means decide from the platform
     tax_year_start_month SMALLINT NOT NULL DEFAULT 1, -- the tax year starts on this month and day (category-tax-groups section 4)
     tax_year_start_day SMALLINT NOT NULL DEFAULT 1, -- clamped to the month's length by the reader
+    bank_sync_time VARCHAR(5), -- HH:MM in the owner's time zone the daily bank sync runs at; NULL = 05:17 UTC
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT user_preferences_default_quote_provider_check
@@ -2192,7 +2193,9 @@ CREATE TABLE user_preferences (
     CONSTRAINT user_preferences_tax_year_start_month_check
       CHECK (tax_year_start_month BETWEEN 1 AND 12),
     CONSTRAINT user_preferences_tax_year_start_day_check
-      CHECK (tax_year_start_day BETWEEN 1 AND 31)
+      CHECK (tax_year_start_day BETWEEN 1 AND 31),
+    CONSTRAINT user_preferences_bank_sync_time_check
+      CHECK (bank_sync_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')
 );
 
 -- Auto Backup Settings (per-user configuration for automatic backups to a folder)

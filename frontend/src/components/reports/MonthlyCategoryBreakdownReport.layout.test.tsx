@@ -228,8 +228,9 @@ describe('MonthlyCategoryBreakdownReport: standalone categories', () => {
   it('exports a standalone category with no parent column', async () => {
     await renderReport();
 
+    fireEvent.click(screen.getByTitle('Export report'));
     await act(async () => {
-      fireEvent.click(screen.getByText('Export CSV'));
+      fireEvent.click(screen.getByText('CSV'));
     });
 
     const rows = mockExportToCsv.mock.calls[0][2] as (string | number)[][];

@@ -1647,6 +1647,19 @@
       "title": "Kan banksynchronisatie niet laden",
       "retry": "Opnieuw proberen"
     },
+    "all": {
+      "title": "Alle banken",
+      "description": "Haal in één keer nieuwe transacties op voor alle gekoppelde bankrekeningen.",
+      "syncAll": "Alle banken synchroniseren",
+      "syncing": "Synchroniseren...",
+      "syncFailed": "Je banken konden niet worden gesynchroniseerd.",
+      "needsPreview": "Bekijk en importeer elke gekoppelde rekening één keer via het voorbeeld voordat je ze allemaal synchroniseert.",
+      "timeLabel": "Tijd van de dagelijkse synchronisatie ({timezone})",
+      "timeHelp": "Banken met automatische synchronisatie worden één keer per dag op dit tijdstip gesynchroniseerd. Als Monize dan niet actief is, volgt de synchronisatie kort nadat Monize weer is gestart.",
+      "timeSaved": "Tijd van de dagelijkse synchronisatie opgeslagen",
+      "timeFailed": "De tijd van de dagelijkse synchronisatie kon niet worden opgeslagen.",
+      "timeLoadFailed": "De tijd van de dagelijkse synchronisatie kon niet worden geladen."
+    },
     "credentials": {
       "title": "Enable Banking-applicatie",
       "subtitle": "Monize leest je bankrekeningen via je eigen Enable Banking-applicatie. Registreer er een in het Enable Banking-controlepaneel en voer hier de applicatie-ID en de privésleutel ervan in.",

@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { BankSyncAllCard } from "@/components/settings/bank-sync/BankSyncAllCard";
 import { BankSyncConnectDialog } from "@/components/settings/bank-sync/BankSyncConnectDialog";
 import { BankSyncConnectionCard } from "@/components/settings/bank-sync/BankSyncConnectionCard";
 import { BankSyncCredentialsCard } from "@/components/settings/bank-sync/BankSyncCredentialsCard";
@@ -156,6 +157,14 @@ function BankSyncSettingsContent() {
               {t("demoRestricted.body")}
             </p>
           </div>
+        )}
+
+        {connections.state === "ready" && (
+          <BankSyncAllCard
+            connections={connections.data.connections}
+            disabled={isDemoMode}
+            onChanged={reloadConnections}
+          />
         )}
 
         <div className="mb-6">

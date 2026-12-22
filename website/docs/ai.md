@@ -51,7 +51,7 @@ Each provider card shows its status (**Active** or **Inactive**), priority, mode
 
 | Provider | Default Model | Description |
 |----------|---------------|-------------|
-| **Anthropic (Claude)** | claude-sonnet-4-20250514 | Claude models via the Anthropic API |
+| **Anthropic (Claude)** | claude-sonnet-5-6 | Claude models via the Anthropic API |
 | **OpenAI (GPT)** | gpt-4o | GPT models via the OpenAI API |
 | **Ollama (Local)** | (user-configured) | Local, self-hosted models -- your data never leaves your machine. Point its **Base URL** at your Ollama server, such as `http://localhost:11434` (see the note below). |
 | **Ollama Cloud** | (user-configured) | Models hosted by Ollama, with an API key. Model names must include the `-cloud` suffix (for example `gpt-oss:20b-cloud`). |

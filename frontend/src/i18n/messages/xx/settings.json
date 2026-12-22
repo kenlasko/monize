@@ -1647,6 +1647,19 @@
       "title": "[XX-Could not load bank sync-XX]",
       "retry": "[XX-Try again-XX]"
     },
+    "all": {
+      "title": "[XX-All banks-XX]",
+      "description": "[XX-Fetch new transactions for every linked bank account at once.-XX]",
+      "syncAll": "[XX-Sync all banks-XX]",
+      "syncing": "[XX-Syncing...-XX]",
+      "syncFailed": "[XX-Could not sync your banks.-XX]",
+      "needsPreview": "[XX-Preview and import each linked account once before syncing them all.-XX]",
+      "timeLabel": "[XX-Daily sync time ({timezone})-XX]",
+      "timeHelp": "[XX-Banks set to sync automatically are synced once a day at this time. If Monize is not running then, the sync runs shortly after it next starts.-XX]",
+      "timeSaved": "[XX-Daily sync time saved-XX]",
+      "timeFailed": "[XX-Could not save the daily sync time.-XX]",
+      "timeLoadFailed": "[XX-Could not load the daily sync time.-XX]"
+    },
     "credentials": {
       "title": "[XX-Enable Banking application-XX]",
       "subtitle": "[XX-Monize reads your bank accounts through your own Enable Banking application. Register one in the Enable Banking control panel, then enter its application ID and private key here.-XX]",

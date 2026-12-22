@@ -43,6 +43,8 @@ export interface PdfExportOptions {
     headers: string[];
     rows: CellValue[][];
     totalRow?: (string | number)[];
+    /** One name column and the rest figures; see `PdfTableOptions.matrix`. */
+    matrix?: boolean;
   };
   additionalTables?: PdfTableSection[];
   /**
@@ -233,6 +235,7 @@ export async function exportToPdf(options: PdfExportOptions): Promise<void> {
       startY: currentY,
       showTotalRow: !!tableData.totalRow,
       totalRow: tableData.totalRow,
+      ...(tableData.matrix ? { matrix: true } : {}),
     });
   }
 

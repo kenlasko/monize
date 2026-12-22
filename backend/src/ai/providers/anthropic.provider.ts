@@ -57,7 +57,7 @@ export class AnthropicProvider implements AiProvider {
       // disabled bodyTimeout/headersTimeout. See long-running-fetch.ts.
       fetch: fetchImpl,
     });
-    this.modelId = model || "claude-sonnet-4-20250514";
+    this.modelId = model || "claude-sonnet-5-6";
   }
 
   private toAnthropicMessages(messages: AiMessage[]): Anthropic.MessageParam[] {
@@ -541,7 +541,7 @@ export class AnthropicProvider implements AiProvider {
         return {
           ok: false,
           model: this.modelId,
-          reason: `Model "${this.modelId}" was not found. Check the model id for typos (e.g. claude-sonnet-4-20250514).`,
+          reason: `Model "${this.modelId}" was not found. Check the model id for typos (e.g. claude-sonnet-5-6).`,
         };
       }
       if (status === 401 || status === 403) {

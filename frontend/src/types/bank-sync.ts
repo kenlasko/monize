@@ -390,3 +390,11 @@ export interface BankSyncFailure {
  * failure carries `error`.
  */
 export type BankSyncConnectionEntry = BankSyncResult | BankSyncFailure;
+
+/** `GET` / `PUT /bank-sync/schedule`: when the daily sync runs. */
+export interface BankSyncSchedule {
+  /** Time of day in `timezone`, 24-hour `HH:MM`. */
+  time: string;
+  /** The IANA zone the daily sync is scheduled in. */
+  timezone: string;
+}

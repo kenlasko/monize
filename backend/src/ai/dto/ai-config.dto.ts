@@ -129,7 +129,7 @@ export class CreateAiConfigDto extends QueryBudgetFieldsDto {
   displayName?: string;
 
   @ApiPropertyOptional({
-    example: "claude-sonnet-4-20250514",
+    example: "claude-sonnet-5-6",
     description: "Model identifier for the provider",
   })
   @IsOptional()
@@ -223,7 +223,7 @@ export class UpdateAiConfigDto extends QueryBudgetFieldsDto {
   displayName?: string;
 
   @ApiPropertyOptional({
-    example: "claude-sonnet-4-20250514",
+    example: "claude-sonnet-5-6",
     description: "Model identifier",
   })
   @IsOptional()
@@ -332,7 +332,7 @@ export class TestAiConfigDto {
   provider: AiProviderType;
 
   @ApiPropertyOptional({
-    example: "claude-sonnet-4-20250514",
+    example: "claude-sonnet-5-6",
     description: "Model identifier to verify",
   })
   @IsOptional()

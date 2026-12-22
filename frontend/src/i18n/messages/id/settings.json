@@ -1647,6 +1647,19 @@
       "title": "Tidak dapat memuat sinkronisasi bank",
       "retry": "Coba lagi"
     },
+    "all": {
+      "title": "Semua bank",
+      "description": "Ambil transaksi baru untuk semua rekening bank yang tertaut sekaligus.",
+      "syncAll": "Sinkronkan semua bank",
+      "syncing": "Menyinkronkan...",
+      "syncFailed": "Tidak dapat menyinkronkan bank Anda.",
+      "needsPreview": "Pratinjau dan impor setiap rekening yang tertaut satu kali sebelum menyinkronkan semuanya.",
+      "timeLabel": "Waktu sinkronisasi harian ({timezone})",
+      "timeHelp": "Bank dengan sinkronisasi otomatis disinkronkan sekali sehari pada waktu ini. Jika Monize tidak berjalan saat itu, sinkronisasi dijalankan tidak lama setelah Monize dimulai kembali.",
+      "timeSaved": "Waktu sinkronisasi harian disimpan",
+      "timeFailed": "Tidak dapat menyimpan waktu sinkronisasi harian.",
+      "timeLoadFailed": "Tidak dapat memuat waktu sinkronisasi harian."
+    },
     "credentials": {
       "title": "Aplikasi Enable Banking",
       "subtitle": "Monize membaca rekening bank Anda melalui aplikasi Enable Banking milik Anda sendiri. Daftarkan satu di panel kontrol Enable Banking, lalu masukkan ID aplikasi dan kunci privatnya di sini.",

@@ -103,6 +103,11 @@ vi.mock('@/lib/csv-export', () => ({
   exportToCsv: (...args: unknown[]) => mockExportToCsv(...args),
 }));
 
+const mockExportToPdf = vi.fn();
+vi.mock('@/lib/pdf-export', () => ({
+  exportToPdf: (...args: unknown[]) => mockExportToPdf(...args),
+}));
+
 const sampleResponse = {
   currency: 'USD',
   months: ['2025-01', '2025-02', '2025-03'],
@@ -443,7 +448,8 @@ describe('MonthlyCategoryBreakdownReport', () => {
         depositTotal: 0, withdrawalTotal: total }],
     });
     await act(async () => { render(<MonthlyCategoryBreakdownReport />); });
-    fireEvent.click(screen.getByText('Export CSV'));
+    fireEvent.click(screen.getByTitle('Export report'));
+    fireEvent.click(screen.getByText('CSV'));
     const rows = mockExportToCsv.mock.calls[0][2] as (string | number)[][];
     expect(rows.find(row => row[1] === 'Total expenses')?.at(-2)).toBe(-total);
     const note = screen.queryByTestId('partial-data-notice');
@@ -464,8 +470,9 @@ describe('MonthlyCategoryBreakdownReport', () => {
       expect(screen.getByText('Groceries')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByTitle('Export report'));
     await act(async () => {
-      fireEvent.click(screen.getByText('Export CSV'));
+      fireEvent.click(screen.getByText('CSV'));
     });
 
     expect(mockExportToCsv).toHaveBeenCalledTimes(1);
@@ -486,6 +493,208 @@ describe('MonthlyCategoryBreakdownReport', () => {
     expect(rows.some((r: unknown[]) => r[1] === 'Total expenses')).toBe(true);
     expect(rows.some((r: unknown[]) => r[1] === 'Total income')).toBe(true);
     expect(rows.some((r: unknown[]) => r[1] === 'Balance')).toBe(true);
+  });
+
+  const transfersResponse = {
+    currency: 'USD',
+    months: ['2025-01'],
+    data: [
+      {
+        categoryId: 'cat-salary',
+        categoryName: 'Salary',
+        parentId: null,
+        parentName: null,
+        parentIsIncome: null,
+        isIncome: true,
+        valuesByMonth: { '2025-01': 1000 },
+        depositTotal: 1000,
+        withdrawalTotal: 0,
+      },
+    ],
+    transfers: [
+      {
+        accountId: 'acc-chequing',
+        accountName: 'Chequing',
+        direction: 'from',
+        valuesByMonth: { '2025-01': 500 },
+      },
+      {
+        accountId: 'acc-savings',
+        accountName: 'Savings',
+        direction: 'to',
+        valuesByMonth: { '2025-01': -200 },
+      },
+    ],
+  };
+
+  const transferCategory = (
+    id: string,
+    name: string,
+    direction: 'from' | 'to',
+    value: number,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    kind: 'category' as const,
+    accountId: null,
+    accountName: null,
+    categoryId: id,
+    categoryName: name,
+    parentId: 'cat-transfers',
+    parentName: 'Transfers',
+    isSubtotal: false,
+    direction,
+    valuesByMonth: { '2025-01': value },
+    ...extra,
+  });
+  const rollUp = (direction: 'from' | 'to', value: number) =>
+    transferCategory('cat-transfers', 'Transfers', direction, value, {
+      parentId: null,
+      parentName: null,
+      isSubtotal: true,
+    });
+  const transferCategoriesResponse = {
+    ...transfersResponse,
+    transfers: [
+      transferCategory('cat-savings', 'Savings contributions', 'from', 700),
+      transferCategory('cat-savings', 'Savings contributions', 'to', -700),
+      rollUp('from', 700),
+      rollUp('to', -700),
+      { ...transfersResponse.transfers[0], kind: 'account' as const },
+    ],
+  };
+
+  describe('PDF export', () => {
+    type PdfCell = { text: string; bold?: boolean; indent?: number; bgColor?: number[] };
+    const exportPdf = async (fixture: unknown = sampleResponse) => {
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(fixture);
+      render(<MonthlyCategoryBreakdownReport />);
+      await waitFor(() => expect(screen.getByTitle('Export report')).toBeEnabled());
+      fireEvent.click(screen.getByTitle('Export report'));
+      await act(async () => {
+        fireEvent.click(screen.getByText('PDF'));
+      });
+      expect(mockExportToPdf).toHaveBeenCalledTimes(1);
+      const options = mockExportToPdf.mock.calls[0][0];
+      const rows = options.tableData.rows as PdfCell[][];
+      return {
+        options,
+        rows,
+        texts: rows.map((row) => row.map((cell) => cell.text)),
+      };
+    };
+
+    // Every printed line is a line of the screen, in its order.
+    const printedLines = (texts: string[][]) =>
+      texts.map((row) => row.filter((text) => text !== ''));
+    const screenLines = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent))
+        .filter((cells) => cells.some((text) => text));
+
+    it('prints the table with the text of the screen, on landscape pages', async () => {
+      const { options, texts } = await exportPdf();
+      expect(options).toMatchObject({
+        title: 'Monthly & Yearly Breakdown',
+        subtitle: '01/2025 - 03/2025',
+        orientation: 'landscape',
+        filename: 'monthly-category-breakdown',
+        description: undefined,
+      });
+      expect(options.tableData.matrix).toBe(true);
+      expect(options.tableData.headers).toEqual([
+        'Category', '01/2025', '02/2025', '03/2025', 'Total', 'Avg/month',
+      ]);
+      expect(texts).toContainEqual([
+        'Groceries', '- $100.00', '- $200.00', '- $300.00', '- $600.00', '- $200.00',
+      ]);
+      expect(printedLines(texts)).toEqual(screenLines());
+    });
+
+    it('prints the Transfers group as the screen does, open and folded', async () => {
+      const open = await exportPdf(transferCategoriesResponse);
+      expect(printedLines(open.texts)).toEqual(screenLines());
+      const names = open.texts.map((row) => row[0]);
+      expect(names).toEqual(
+        expect.arrayContaining(['From Chequing', 'Total transfers', 'Overall total']),
+      );
+      expect(names.at(-1)).toBe('Transfers');
+      const cellOf = (name: string) => open.rows.find((row) => row[0].text === name)![0];
+      const rollUpCell = cellOf('Transfers, outgoing');
+      const childCell = cellOf('Savings contributions, outgoing');
+      expect(rollUpCell.bold).toBe(true);
+      expect(childCell.bold).toBe(false);
+      expect(childCell.indent).toBeGreaterThan(rollUpCell.indent!);
+
+      cleanup();
+      mockExportToPdf.mockClear();
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-collapsed-groups', '["transfer"]',
+      );
+      const folded = await exportPdf(transferCategoriesResponse);
+      expect(printedLines(folded.texts)).toEqual(screenLines());
+      expect(folded.texts.map((row) => row[0])).not.toContain('From Chequing');
+    });
+
+    it('shades the deviations the screen highlights, and none when they are off', async () => {
+      const { rows } = await exportPdf();
+      const groceries = rows.find((row) => row[0].text === 'Groceries')!;
+      // 100, 200, 300 around 200: under, usual, over.
+      expect(groceries.slice(1, 4).map((cell) => cell.bgColor)).toEqual([
+        [187, 247, 208], undefined, [254, 202, 202],
+      ]);
+      cleanup();
+      mockExportToPdf.mockClear();
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-deviations', 'false',
+      );
+      const plain = await exportPdf();
+      expect(
+        plain.rows.find((row) => row[0].text === 'Groceries')!.every((cell) => !cell.bgColor),
+      ).toBe(true);
+    });
+
+    it('follows Summary only, folded groups and percentages', async () => {
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-collapsed-groups', '["expense"]',
+      );
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-percentages', 'true',
+      );
+      const folded = await exportPdf();
+      const names = folded.texts.map((row) => row[0]);
+      expect(names).not.toContain('Groceries');
+      expect(names.slice(0, 5)).toEqual([
+        'Income', 'Salary', 'Total income', 'Expenses', 'Total expenses',
+      ]);
+      expect(folded.texts[1][1]).toMatch(/^\+100/);
+
+      cleanup();
+      mockExportToPdf.mockClear();
+      window.localStorage.setItem(
+        'monize-reports-monthly-category-breakdown-summary-only', 'true',
+      );
+      const summary = await exportPdf();
+      expect(summary.texts[0][0]).toBe('Summary');
+    });
+
+    it('carries the notes the page shows above the figures', async () => {
+      const { options } = await exportPdf({
+        ...sampleResponse,
+        missingCurrencies: ['XTS'],
+        excludedCount: 2,
+        provisionalCount: 1,
+        tradingCharges: 12.5,
+      });
+      const notes = options.description.split('\n');
+      expect(notes).toHaveLength(3);
+      expect(notes).toEqual([
+        screen.getByTestId('partial-data-notice').textContent,
+        screen.getByTestId('provisional-data-notice').textContent,
+        screen.getByTestId('trading-charges-note').textContent,
+      ]);
+    });
   });
 
   // Three months of 0.005 groceries read 0.01 each: the page added them into
@@ -539,8 +748,9 @@ describe('MonthlyCategoryBreakdownReport', () => {
     expect(screen.getByText('Groceries').closest('tr')).toHaveTextContent('- $0.02');
     expect(document.body).not.toHaveTextContent('$0.03');
 
+    fireEvent.click(screen.getByTitle('Export report'));
     await act(async () => {
-      fireEvent.click(screen.getByText('Export CSV'));
+      fireEvent.click(screen.getByText('CSV'));
     });
     const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
     expect(rows.find((r) => r[1] === 'Groceries')).toEqual(['Food & Dining', 'Groceries', -0.01, -0.01, -0.01, -0.02, -0.01]);
@@ -710,38 +920,6 @@ describe('MonthlyCategoryBreakdownReport', () => {
     });
   });
 
-  const transfersResponse = {
-    currency: 'USD',
-    months: ['2025-01'],
-    data: [
-      {
-        categoryId: 'cat-salary',
-        categoryName: 'Salary',
-        parentId: null,
-        parentName: null,
-        parentIsIncome: null,
-        isIncome: true,
-        valuesByMonth: { '2025-01': 1000 },
-        depositTotal: 1000,
-        withdrawalTotal: 0,
-      },
-    ],
-    transfers: [
-      {
-        accountId: 'acc-chequing',
-        accountName: 'Chequing',
-        direction: 'from',
-        valuesByMonth: { '2025-01': 500 },
-      },
-      {
-        accountId: 'acc-savings',
-        accountName: 'Savings',
-        direction: 'to',
-        valuesByMonth: { '2025-01': -200 },
-      },
-    ],
-  };
-
   it('renders a transfers section with from/to rows and an overall total', async () => {
     mockGetMonthlyCategoryBreakdown.mockResolvedValue(transfersResponse);
     render(<MonthlyCategoryBreakdownReport />);
@@ -764,44 +942,8 @@ describe('MonthlyCategoryBreakdownReport', () => {
   // docs/specs/transfer-categories.md section 7: Transfer categories with
   // their tree first, then every other leg by account, under one group total.
   describe('Transfer categories in the Transfers group', () => {
-    const category = (
-      id: string,
-      name: string,
-      direction: 'from' | 'to',
-      value: number,
-      extra: Record<string, unknown> = {},
-    ) => ({
-      kind: 'category' as const,
-      accountId: null,
-      accountName: null,
-      categoryId: id,
-      categoryName: name,
-      parentId: 'cat-transfers',
-      parentName: 'Transfers',
-      isSubtotal: false,
-      direction,
-      valuesByMonth: { '2025-01': value },
-      ...extra,
-    });
-    const rollUp = (direction: 'from' | 'to', value: number) =>
-      category('cat-transfers', 'Transfers', direction, value, {
-        parentId: null,
-        parentName: null,
-        isSubtotal: true,
-      });
-    const response = {
-      ...transfersResponse,
-      transfers: [
-        category('cat-savings', 'Savings contributions', 'from', 700),
-        category('cat-savings', 'Savings contributions', 'to', -700),
-        rollUp('from', 700),
-        rollUp('to', -700),
-        { ...transfersResponse.transfers[0], kind: 'account' as const },
-      ],
-    };
-
     it('lists the category rows before the account rows, the roll-up outside the total', async () => {
-      mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(transferCategoriesResponse);
       render(<MonthlyCategoryBreakdownReport />);
       await waitFor(() => {
         expect(screen.getByText('Savings contributions, outgoing')).toBeInTheDocument();
@@ -823,13 +965,14 @@ describe('MonthlyCategoryBreakdownReport', () => {
     });
 
     it('exports the category rows without the roll-ups, so they add up to Total transfers', async () => {
-      mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(transferCategoriesResponse);
       render(<MonthlyCategoryBreakdownReport />);
       await waitFor(() => {
         expect(screen.getByText('Savings contributions, outgoing')).toBeInTheDocument();
       });
+      fireEvent.click(screen.getByTitle('Export report'));
       await act(async () => {
-        fireEvent.click(screen.getByText('Export CSV'));
+        fireEvent.click(screen.getByText('CSV'));
       });
       const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
       const names = rows.filter((r) => r[0] === 'Transfers').map((r) => r[1]);
@@ -841,7 +984,7 @@ describe('MonthlyCategoryBreakdownReport', () => {
     });
 
     it("drills a category row into its Transfer category, a roll-up into its tree's", async () => {
-      mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(transferCategoriesResponse);
       render(<MonthlyCategoryBreakdownReport />);
       await waitFor(() => {
         expect(screen.getByText('Savings contributions, outgoing')).toBeInTheDocument();
@@ -1309,7 +1452,7 @@ describe('MonthlyCategoryBreakdownReport: a reload is not the previous answer', 
       view = render(<MonthlyCategoryBreakdownReport />);
     });
     await screen.findByText('Groceries');
-    expect(screen.getByTitle('Export CSV')).toBeEnabled();
+    expect(screen.getByTitle('Export report')).toBeEnabled();
 
     mockGetMonthlyCategoryBreakdown.mockImplementation(next);
     mockResolvedRange.end = '2025-07-31';
@@ -1325,11 +1468,11 @@ describe('MonthlyCategoryBreakdownReport: a reload is not the previous answer', 
 
   it('disables the export while the next request has failed', async () => {
     await loadThenChangeRange(() => Promise.reject(new Error('500')));
-    expect(screen.getByTitle('Export CSV')).toBeDisabled();
+    expect(screen.getByTitle('Export report')).toBeDisabled();
   });
 
   it('disables the export while the next request is pending', async () => {
     await loadThenChangeRange(() => new Promise(() => {}));
-    expect(screen.getByTitle('Export CSV')).toBeDisabled();
+    expect(screen.getByTitle('Export report')).toBeDisabled();
   });
 });

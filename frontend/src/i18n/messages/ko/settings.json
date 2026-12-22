@@ -1647,6 +1647,19 @@
       "title": "은행 동기화를 불러오지 못했습니다",
       "retry": "다시 시도"
     },
+    "all": {
+      "title": "모든 은행",
+      "description": "연결된 모든 은행 계좌의 새 거래를 한 번에 가져옵니다.",
+      "syncAll": "모든 은행 동기화",
+      "syncing": "동기화 중...",
+      "syncFailed": "은행을 동기화할 수 없습니다.",
+      "needsPreview": "모두 동기화하기 전에 연결된 각 계좌를 한 번씩 미리 보고 가져오세요.",
+      "timeLabel": "일일 동기화 시간 ({timezone})",
+      "timeHelp": "자동 동기화로 설정된 은행은 하루에 한 번 이 시간에 동기화됩니다. 그때 Monize가 실행 중이 아니면 다음에 시작된 직후 동기화됩니다.",
+      "timeSaved": "일일 동기화 시간을 저장했습니다",
+      "timeFailed": "일일 동기화 시간을 저장할 수 없습니다.",
+      "timeLoadFailed": "일일 동기화 시간을 불러올 수 없습니다."
+    },
     "credentials": {
       "title": "Enable Banking 애플리케이션",
       "subtitle": "Monize는 회원님의 Enable Banking 애플리케이션을 통해 은행 계정을 읽습니다. Enable Banking 관리 패널에서 애플리케이션을 등록한 다음, 애플리케이션 ID와 개인 키를 여기에 입력하세요.",

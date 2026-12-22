@@ -27,6 +27,7 @@ import type { Request as ExpressRequest } from "express";
 import { DemoRestricted } from "../common/decorators/demo-restricted.decorator";
 import { BankSyncConnectionsService } from "./bank-sync-connections.service";
 import { BankSyncCredentialsService } from "./bank-sync-credentials.service";
+import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { BankSyncService } from "./bank-sync.service";
 import type {
   BankInstitutionView,
@@ -40,6 +41,7 @@ import type {
   BankSyncPreviewView,
   BankSyncRemovedExceptionsView,
   BankSyncResult,
+  BankSyncScheduleView,
   BankSyncStatusView,
 } from "./bank-sync.types";
 import { BankSyncCallbackDto } from "./dto/bank-sync-callback.dto";
@@ -52,6 +54,7 @@ import { SaveBankSyncCredentialsDto } from "./dto/save-bank-sync-credentials.dto
 import { PreviewBankSyncAccountDto } from "./dto/preview-bank-sync-account.dto";
 import { SyncBankSyncAccountDto } from "./dto/sync-bank-sync-account.dto";
 import { UpdateBankSyncConnectionDto } from "./dto/update-bank-sync-connection.dto";
+import { UpdateBankSyncScheduleDto } from "./dto/update-bank-sync-schedule.dto";
 import {
   SimplefinCredentialsService,
   type SimplefinCredentialStatus,
@@ -69,7 +72,7 @@ type AuthedRequest = ExpressRequest & { user: { id: string } };
  * `ParseUUIDPipe`, and every write is demo-restricted.
  *
  * The routes that reach the provider or the bank (`connections`, `callback`,
- * `test`, `match`, `preview`, both syncs) are throttled: each spends the user's provider quota.
+ * `test`, `match`, `preview`, every sync) are throttled: each spends the user's provider quota.
  */
 @ApiTags("Bank sync")
 @Controller("bank-sync")
@@ -81,6 +84,7 @@ export class BankSyncController {
     private readonly connections: BankSyncConnectionsService,
     private readonly bankSync: BankSyncService,
     private readonly simplefinCredentials: SimplefinCredentialsService,
+    private readonly schedule: BankSyncScheduleService,
   ) {}
 
   @Get("status")
@@ -125,6 +129,36 @@ export class BankSyncController {
     @Request() req: AuthedRequest,
   ): Promise<BankSyncCredentialsTestView> {
     return this.credentials.test(req.user.id);
+  }
+
+  @Get("schedule")
+  @ApiOperation({ summary: "The time of day the daily sync runs" })
+  getSchedule(@Request() req: AuthedRequest): Promise<BankSyncScheduleView> {
+    return this.schedule.get(req.user.id);
+  }
+
+  @Put("schedule")
+  @DemoRestricted()
+  @ApiOperation({ summary: "Choose the time of day the daily sync runs" })
+  updateSchedule(
+    @Request() req: AuthedRequest,
+    @Body() dto: UpdateBankSyncScheduleDto,
+  ): Promise<BankSyncScheduleView> {
+    return this.schedule.setTime(req.user.id, dto.time);
+  }
+
+  @Post("sync")
+  @DemoRestricted()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @ApiOperation({
+    summary: "Sync every linked bank account of every active connection",
+  })
+  syncAll(
+    @Request() req: AuthedRequest,
+    @Headers("user-agent") userAgent?: string,
+  ): Promise<BankSyncConnectionSyncEntry[]> {
+    return this.bankSync.syncAll(req.user.id, psuContextOf(req, userAgent));
   }
 
   @Get("institutions")
