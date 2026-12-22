@@ -7488,7 +7488,6 @@ CREATE TRIGGER shared_attachment_parent_identity BEFORE UPDATE ON transaction_at
 WHEN (OLD.shared_group_id IS NOT NULL OR OLD.shared_entry_id IS NOT NULL OR NEW.shared_group_id IS NOT NULL OR NEW.shared_entry_id IS NOT NULL)
 EXECUTE FUNCTION shared_protect_document_parent();
 
--- Shared notification delivery.
 -- A private reference between a shared entry and one of the reader's own
 -- transactions (SE-013 to SE-015). Deleting either record deletes only the link;
 -- the insert check needs a role in the group, reading and deleting do not.
@@ -7514,6 +7513,7 @@ CREATE POLICY shared_transaction_links_isolation ON shared_transaction_links USI
         AND shared_group_role(group_id) IS NOT NULL)
 );
 
+-- Shared notification delivery.
 -- Activity is the durable notification source. Delivery receipts survive a
 -- user's dismissal/deletion of the bell row, so reading does not recreate it.
 CREATE TABLE IF NOT EXISTS shared_delivery_receipts (
