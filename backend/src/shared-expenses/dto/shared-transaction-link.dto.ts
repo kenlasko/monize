@@ -19,11 +19,11 @@ class SharedLinkCandidatesDto {
   @IsString()
   @MaxLength(200)
   search?: string;
-  /** Defaults to 60 days before the record being linked. */
+  /** Defaults to 60 days before the record, or before an earlier `endDate`. */
   @ValidateIf((_object, value) => value !== undefined)
   @IsCalendarDate()
   startDate?: string;
-  /** Defaults to 60 days after the record being linked. */
+  /** Defaults to 60 days after the record, or after a later `startDate`. */
   @ValidateIf((_object, value) => value !== undefined)
   @IsCalendarDate()
   endDate?: string;

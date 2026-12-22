@@ -55,14 +55,21 @@ export interface LinkEntryRow {
   currencyCode: string;
 }
 
-/** A bound the reader did not give is 60 days from the record being linked. */
-function candidateWindow(
+/**
+ * A bound the reader did not give is 60 days beyond the record being linked, or
+ * beyond the bound they did give when that is further out, so one bound alone
+ * never makes a window that ends before it starts.
+ */
+export function candidateWindow(
   date: string,
   query: { startDate?: string; endDate?: string },
-) {
+): { startDate: string; endDate: string } {
+  const { startDate, endDate } = query;
+  const earliest = endDate && endDate < date ? endDate : date;
+  const latest = startDate && startDate > date ? startDate : date;
   return {
-    startDate: query.startDate ?? addDaysYMD(date, -LINK_CANDIDATE_DAYS),
-    endDate: query.endDate ?? addDaysYMD(date, LINK_CANDIDATE_DAYS),
+    startDate: startDate ?? addDaysYMD(earliest, -LINK_CANDIDATE_DAYS),
+    endDate: endDate ?? addDaysYMD(latest, LINK_CANDIDATE_DAYS),
   };
 }
 

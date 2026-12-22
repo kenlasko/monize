@@ -875,6 +875,7 @@ describe.each(["enforce", "off"] as const)(
         expect(await find({ search: "near" })).toEqual([near]);
         expect(await find({ endDate: "2026-06-30" })).toContain(outside);
         expect(await find({ startDate: "2026-03-20" })).toEqual([exact, far]);
+        expect(await find({ startDate: "2026-05-20" })).toEqual([outside]);
         const page = await as(reader, () =>
           links.transactionCandidates(reader, groupId, dinner, {}),
         );
