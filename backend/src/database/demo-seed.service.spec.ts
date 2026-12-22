@@ -1,3 +1,4 @@
+import { SUPPORTED_LOCALE_CODES } from "../i18n/config";
 import { DEMO_CLEAR_TABLES } from "./demo-clear";
 import { Logger } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -694,6 +695,10 @@ describe("DemoSeedService", () => {
       );
 
       expect(prefCalls.length).toBe(1);
+      const [sql, params] = prefCalls[0];
+      expect(sql).toMatch(/dashboard_widget_config, language\s*\)/);
+      expect(params[params.length - 1]).toBe("en-CA");
+      expect(SUPPORTED_LOCALE_CODES).toContain("en-CA");
     });
 
     it("creates each account on the ledger's first day, the 1st of the month 12 months ago", async () => {

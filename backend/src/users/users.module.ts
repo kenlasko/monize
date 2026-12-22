@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { UsersService } from "./users.service";
+import { DemoAppearanceService } from "./demo-appearance.service";
 import { EmailChangeService } from "./email-change.service";
 import { UsersController } from "./users.controller";
 import { PasswordBreachService } from "../auth/password-breach.service";
@@ -36,6 +37,7 @@ import { JobClaimModule } from "../common/jobs/job-claim.module";
   // Nest instance is not a second set of state.
   providers: [
     UsersService,
+    DemoAppearanceService,
     EmailChangeService,
     PasswordBreachService,
     OidcReauthService,

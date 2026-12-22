@@ -6,6 +6,7 @@ import {
   Body,
   UseGuards,
   Request,
+  Res,
   HttpCode,
   HttpStatus,
 } from "@nestjs/common";
@@ -16,7 +17,9 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from "@nestjs/swagger";
+import type { Response } from "express";
 import { UsersService } from "./users.service";
+import { DemoAppearanceService } from "./demo-appearance.service";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { UpdatePreferencesDto } from "./dto/update-preferences.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
@@ -32,7 +35,10 @@ import { toDelegatedUserProfile, toUserProfile } from "./user-profile";
 @UseGuards(AuthGuard("jwt"))
 @ApiBearerAuth()
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly demoAppearance: DemoAppearanceService,
+  ) {}
 
   @Get("me")
   @SkipPasswordCheck()
@@ -64,15 +70,23 @@ export class UsersController {
   @Get("preferences")
   @AllowDelegate()
   @ApiOperation({ summary: "Get current user preferences" })
-  getPreferences(@Request() req) {
-    return this.usersService.getPreferences(req.user.id);
+  async getPreferences(@Request() req) {
+    const preferences = await this.usersService.getPreferences(req.user.id);
+    return this.demoAppearance.apply(preferences, req.cookies);
   }
 
   @Patch("preferences")
   @ApiOperation({ summary: "Update current user preferences" })
   @ApiResponse({ status: 200, description: "Preferences updated successfully" })
-  updatePreferences(@Request() req, @Body() dto: UpdatePreferencesDto) {
-    return this.usersService.updatePreferences(req.user.id, dto);
+  async updatePreferences(
+    @Request() req,
+    @Body() dto: UpdatePreferencesDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const saved = await this.usersService.updatePreferences(req.user.id, dto);
+    // After the save, so a refused request leaves the browser as it was.
+    const cookies = this.demoAppearance.remember(dto, req.cookies, res);
+    return this.demoAppearance.apply(saved, cookies);
   }
 
   @Post("change-password")

@@ -747,16 +747,21 @@ describe("UsersService", () => {
       expect(preferencesRepository.save).not.toHaveBeenCalled();
     });
 
-    it("omits the language in demo mode without dropping the rest", async () => {
+    it("omits appearance and language in demo mode without dropping the rest", async () => {
       demoModeService.isDemo = true;
       preferencesRow.seed({ ...mockPreferences, language: "en" });
 
       await service.updatePreferences("user-1", {
         language: "pl",
         theme: "dark",
+        colorTheme: "nord",
+        uiStyle: "folio",
+        weekStartsOn: 0,
       });
 
-      expect(Object.keys(preferencesRow.patches()[0])).toEqual(["theme"]);
+      expect(Object.keys(preferencesRow.patches()[0])).toEqual([
+        "weekStartsOn",
+      ]);
       expect(preferencesRow.row()!.language).toBe("en");
     });
   });
@@ -782,23 +787,26 @@ describe("UsersService", () => {
       expect(savedData.language).toBe("pl");
     });
 
-    it("does not persist the language in demo mode (shared account)", async () => {
-      demoModeService.isDemo = true;
-      preferencesRow.seed({
-        ...mockPreferences,
-        language: "en",
-      });
+    it.each([
+      ["theme", "system", "dark"],
+      ["colorTheme", "default", "nord"],
+      ["uiStyle", "standard", "folio"],
+      ["language", "en", "pl"],
+    ])(
+      "does not persist %s in demo mode (shared account)",
+      async (key, stored, chosen) => {
+        demoModeService.isDemo = true;
+        preferencesRow.seed({ ...mockPreferences, [key]: stored });
 
-      await service.updatePreferences("user-1", {
-        language: "pl",
-        theme: "dark",
-      });
+        const saved = await service.updatePreferences("user-1", {
+          [key]: chosen,
+        });
 
-      const savedData = preferencesRow.row()!;
-      // Language stays as the shared account had it; other fields still apply.
-      expect(savedData.language).toBe("en");
-      expect(savedData.theme).toBe("dark");
-    });
+        expect(preferencesRow.patches()).toHaveLength(0);
+        expect(preferencesRow.row()).toMatchObject({ [key]: stored });
+        expect(saved).toMatchObject({ [key]: stored });
+      },
+    );
 
     it("creates defaults first if preferences do not exist", async () => {
       preferencesRow.seed(null);

@@ -162,6 +162,10 @@ One `JWT_SECRET` signs every token the server mints: access tokens, `2fa_pending
 
 `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD` live in `src/database/demo-credentials.ts`; the seed, the nightly reset, `db-demo-check` and the demo seeder import them. They are public by design (`.env.example` prints them, the login page pre-fills them), so the Bearer hard-coded-secret finding on that file is an accepted exception in `.github/workflows/ci.yml` -- one, not one per copy. `demo-credentials.spec.ts` fails a second spelling under `src/`, and the client's mirror (`frontend/src/lib/demo-credentials.ts`) is contract-tested against this file from its side.
 
+## A demo visitor's appearance lives in their browser, not on the shared account
+
+Every visitor to a `DEMO_MODE` deployment signs in as the same user, so a preference saved on that user's row reaches everybody else on their next load. `DEMO_BROWSER_PREFERENCES` (`src/users/demo-appearance.service.ts`: `theme`, `colorTheme`, `uiStyle`, `language`) lists the ones that are kept out of it. In demo mode `UsersService.updatePreferences` drops them from the patch, `UsersController` stores them in one httpOnly cookie each (`demo_pref_<field>`), and both preference routes answer with the cookies laid over the row, so the client needs no demo branch and a reload keeps the choice. One cookie per field, because two saves in flight would each write back the other's old value in a combined one. A cookie is client input: a value the DTO would refuse is ignored. Everything else on the row (dashboard layout, currency, date and number formats) is still shared until the nightly reset. `demo-appearance.http.spec.ts` drives two browsers against one account.
+
 ## `.dockerignore` is not `.gitignore`: a filename glob needs an explicit `**/`
 
 A slashless pattern matches only against the path relative to the build context, so `*.spec.ts` excludes nothing under `src/`. Give every filename glob a leading globstar, including its negation (`!**/.env.example`); `frontend/src/test/dockerignore.test.ts` scans all three files and fails on a bare one.

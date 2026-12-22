@@ -42,6 +42,7 @@ export const demoPreferences = {
   dateFormat: "YYYY-MM-DD",
   numberFormat: "en-CA",
   theme: "system",
+  language: "en-CA",
   timezone: "America/Toronto",
   notificationEmail: false,
   twoFactorEnabled: false,
