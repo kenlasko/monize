@@ -34,9 +34,9 @@ export interface PortfolioHeadlineViewProps {
    */
   backdrop?: ReactNode;
   /**
-   * The value chart, set beside the figures by Pebble alone, as the dashboard
-   * hero's Pebble block sets it. The other styles leave it out, so its request
-   * is never made there.
+   * The value chart, drawn by Pebble alone across the whole block with the
+   * figures laid over it. The other styles leave it out, so its request is
+   * never made there.
    */
   chart?: ReactNode;
 }
@@ -82,8 +82,8 @@ export function PortfolioHeadlineFolio({
 
 /**
  * The ink block: the value set huge, the gain over the holdings as a pill
- * whose caption is said to a screen reader only, and the value chart beside
- * them where the screen passes one.
+ * whose caption is said to a screen reader only, and the value chart filling
+ * the block under them where the screen passes one.
  */
 export function PortfolioHeadlinePebble({
   label,
@@ -100,7 +100,7 @@ export function PortfolioHeadlinePebble({
       : gain.direction === 'down'
         ? 'bg-red-400/15 text-red-400'
         : 'bg-gray-400/15 text-gray-400';
-  // The words keep a halo of the block where the backdrop's line runs through them.
+  // The words keep a halo of the block where the line behind runs through them.
   const figures = (
     <div className="ui-backdrop-legible relative">
       <div className="ui-figure-label">{label}</div>
@@ -140,17 +140,20 @@ export function PortfolioHeadlinePebble({
     >
       {backdrop}
       {chart ? (
-        // The dashboard hero's own split (`PortfolioHeroPebble`): the chart
-        // fills a column as tall as the figures, never under its minimum, and
-        // wraps below them where the two do not fit side by side.
-        <div className="flex flex-wrap gap-x-10 gap-y-7">
-          <div className="min-w-0 flex-[1_1_22rem]">{figures}</div>
-          <div className="flex min-w-0 flex-[1_1_18rem] flex-col" data-testid="portfolio-headline-chart">
-            <div className="relative min-h-64 w-full flex-1">
-              <div className="absolute inset-0">{chart}</div>
-            </div>
+        // The chart fills the block, inset only enough to keep its end dates
+        // off the rounded corners, and the figures lie over it. They let the pointer through to it (its tooltip, the
+        // bubbles' dismiss), all but their own controls, and its tooltip is
+        // lifted above them. The room kept under them is where the plot stays
+        // clear of the words and where the chart's messages stand.
+        <>
+          <div
+            className="absolute inset-x-3 bottom-3 top-0 [&_.recharts-tooltip-wrapper]:z-10"
+            data-testid="portfolio-headline-chart"
+          >
+            {chart}
           </div>
-        </div>
+          <div className="pointer-events-none relative pb-28 [&_button]:pointer-events-auto">{figures}</div>
+        </>
       ) : (
         figures
       )}

@@ -260,7 +260,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
           summary={summary}
           isLoading={isLoading}
           singleAccountCurrency={currency}
-          // The account's whole history, beside the headline in Pebble; asked
+          // The account's whole history, under the headline in Pebble; asked
           // again after a write or a price refresh, as the headline is.
           valueChart={
             <PortfolioHistoryChart
