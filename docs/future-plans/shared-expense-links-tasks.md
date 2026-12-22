@@ -35,7 +35,7 @@
 | L1 | Link storage, API, projections and backup | P0 | inert | #3214 | [x] |
 | L2 | Transaction and entry write paths: create with a link, replace, joint move | L1 | neutral | #3215 | [x] |
 | L3 | Shared Expenses screens | L2 | visible | #3216 | [x] |
-| L4 | Transactions screens | L3 | visible | #3217 | [ ] |
+| L4 | Transactions screens | L3 | visible | #3217 | [x] |
 | L5 | End-to-end tests, screenshots, release note, plan retired to a spec | L4 | none | #3218 | [ ] |
 
 L3 is useful alone: a release cut after it can link, open and unlink from the shared expense. L4 adds the same from the transaction.
@@ -119,12 +119,12 @@ Files: `frontend/src/types/transaction.ts`, a new badge and a new form section u
 
 Work:
 
-- [ ] The badge wherever `DeliveryStatusBadge` is shown on a register row, so no style is missed. It opens the entry. With `title: null` it says the expense is no longer available.
-- [ ] The **Shared expense** section wherever `DeliveryProgress` is shown in a transaction form, under the same conditions (saved, own row, not a delegate).
-- [ ] The existing `onShareExpense` prop is passed from the transactions page. Its availability follows design 5, not `canShareBankTransaction`, which hides reconciled rows.
-- [ ] The from-transaction page: choose a group and create an entry prefilled by design 7, or pick an existing entry from the candidate endpoint. The `financeDeferred` stub goes; its string stays while other code uses it.
-- [ ] An inflow asks what it is: a repayment, income, or a refund of an expense the reader picks (through the editor's existing `refundSource`).
-- [ ] The existing Playwright spec that asserts the stub is rewritten for the new page.
+- [x] The badge wherever `DeliveryStatusBadge` is shown on a register row, so no style is missed. It opens the entry. With `title: null` it says the expense is no longer available.
+- [x] The **Shared expense** section wherever `DeliveryProgress` is shown in a transaction form, under the same conditions (saved, own row, not a delegate).
+- [x] The existing `onShareExpense` prop is passed from the transactions page. Its availability follows design 5, not `canShareBankTransaction`, which hides reconciled rows.
+- [x] The from-transaction page: choose a group and create an entry prefilled by design 7, or pick an existing entry from the candidate endpoint. The `financeDeferred` stub goes; its string stays while other code uses it.
+- [x] An inflow asks what it is: a repayment, income, or a refund of an expense the reader picks (through the editor's existing `refundSource`).
+- [x] The existing Playwright spec that asserts the stub is rewritten for the new page.
 
 Acceptance:
 

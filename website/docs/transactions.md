@@ -239,6 +239,8 @@ The transaction list displays your transactions in a table with the following co
 
 Click a row to open it in the edit form. Click a payee, category, account, date, or tag in a row to filter the list by it. On a phone, each transaction is a card, and a long press opens its actions.
 
+A transaction you have linked to a [shared expense](shared-expenses.md#linking-your-own-transactions) carries a **Shared** mark beside its payee (a link icon on a phone), which opens the entry. The edit form's **Shared Expense** section links or unlinks it, and **Split With People** in the row's **Copy** menu (on a phone, in the long-press actions) creates an entry from it.
+
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme) the list is grouped by day. On a phone, the figure beside each day is the balance at the end of that day while the running balance is shown, and the day's net amount otherwise. When a day's later transactions are on another page, its heading names that page instead, because the day's end-of-day balance is shown there; on a wider screen Pebble shows the day's net amount beside the day and the balance on each row.
 
 On a wide screen, Pebble shows the selected transaction in a side panel: its date, category, account, status, delivery status (see [Delivery tracking](deliveries.md)), balance, description and tags, then the lines of a split transaction with each line's category, memo, tags and amount, its attachments (click one to preview it) and its warranties (click one to open it). On a split transaction, the tags on the transaction itself are captioned **Transaction tags**, and each line's own tags show under that line, so a tag the transaction carried before it was split is not mistaken for the lines' tags. In the list, a paperclip marks a transaction with attachments and a shield one with warranties, each with how many; hiding the **Attachments** column hides both. Where the row has room, a transaction's tags show to the right of its category; click one to filter the list by that tag. A tag that does not fit is left off the row but still listed in the side panel, and hiding the **Tags** column hides them.
@@ -601,11 +603,15 @@ Click the status in the list to cycle it, or set it in the transaction form or d
 
 ## Copying Transactions
 
-The **Copy** icon (two pages) on each transaction row opens a menu with two actions:
+The **Copy** icon (two pages) on each transaction row opens a menu:
 
 ### Duplicate
 
 Opens a copy of the transaction with the same account, payee, amount, category, tags, and description in the **Duplicate Transaction** form, so you can adjust any fields (such as the date) before saving.
+
+### Split With People
+
+Opens the page that creates a [shared expense](shared-expenses.md#linking-your-own-transactions) from the transaction, or links it to one already recorded. It is offered on your own payments and deposits that are not yet linked; transfers, void and investment transactions cannot be linked.
 
 ### Schedule as Recurring
 
