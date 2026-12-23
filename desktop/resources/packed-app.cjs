@@ -33,7 +33,6 @@
 const fs = require("fs");
 const Module = require("module");
 const path = require("path");
-const { pathToFileURL } = require("url");
 
 /**
  * What staging packs, relative to this file in `<resources>/shell/`: the
@@ -44,14 +43,19 @@ const PACKED = [
   {
     dir: path.join(__dirname, "..", "backend", "dist"),
     archive: path.join(__dirname, "..", "backend", "dist.asar"),
+    present: fs.existsSync(path.join(__dirname, "..", "backend", "dist.asar")),
   },
   {
     dir: path.join(__dirname, "..", "frontend"),
     archive: path.join(__dirname, "..", "frontend", "app.asar"),
+    present: fs.existsSync(path.join(__dirname, "..", "frontend", "app.asar")),
   },
-].filter(({ archive }) => fs.existsSync(archive));
+].filter(({ present }) => present);
 
-/** `file`'s path relative to `dir`, or null when it is `dir` or outside it. */
+/**
+ * `file`'s path relative to `dir`, or null when it is `dir` or outside it.
+ * A relative `file` is taken from the working directory, as `fs` takes it.
+ */
 function inside(dir, file) {
   const rel = path.relative(dir, file);
   const outside =
@@ -62,14 +66,11 @@ function inside(dir, file) {
   return outside ? null : rel;
 }
 
-/** Where a file of a packed directory is in its archive, or null. */
+/** Where a file of a packed directory would be in its archive, or null. */
 function archived(file) {
   for (const { dir, archive } of PACKED) {
     const rel = inside(dir, file);
-    if (rel !== null) {
-      const candidate = path.join(archive, rel);
-      if (fs.existsSync(candidate)) return candidate;
-    }
+    if (rel !== null) return `${archive}${path.sep}${rel}`;
   }
   return null;
 }
@@ -83,9 +84,13 @@ function installResolver() {
         const named =
           context.parentURL === undefined &&
           (path.isAbsolute(specifier) || specifier.startsWith("."));
-        const file = named ? archived(path.resolve(specifier)) : null;
+        const file = named ? archived(specifier) : null;
         if (file === null) throw error;
-        return { url: pathToFileURL(file).href, shortCircuit: true };
+        try {
+          return nextResolve(file, context);
+        } catch {
+          throw error;
+        }
       }
     },
   });
@@ -94,9 +99,10 @@ function installResolver() {
 function keepWorkingDirectory() {
   const chdir = process.chdir.bind(process);
   process.chdir = (directory) => {
-    const target = path.resolve(String(directory));
     const packed = PACKED.some(
-      ({ archive }) => target === archive || inside(archive, target) !== null,
+      ({ archive }) =>
+        path.relative(archive, directory) === "" ||
+        inside(archive, directory) !== null,
     );
     if (!packed) chdir(directory);
   };
@@ -111,9 +117,7 @@ function findPackedDirectories() {
       const packed =
         error.code === "ENOENT" &&
         typeof target === "string" &&
-        PACKED.some(
-          ({ archive }) => inside(archive, path.resolve(target)) !== null,
-        );
+        PACKED.some(({ archive }) => inside(archive, target) !== null);
       const readable = ((mode ?? 0) & fs.constants.W_OK) === 0;
       if (!packed || !readable) throw error;
       if (!(await fs.promises.stat(target)).isDirectory()) throw error;
