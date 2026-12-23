@@ -156,14 +156,74 @@ import of the file writes the new actions.
 | Income surfaces | `CASH_INCOME_ACTIONS` and `incomeKind` include the medium-term pair and `MISC_INCOME` |
 | Category reports | `investmentCategoryPostingsSql`: income actions post `+gross`; `MISC_EXPENSE`'s charge lines post `-amount`, as every charge line does |
 | Net invested, per-position returns | `MISC_EXPENSE` counts with the purchases (`computeInvestmentFlows`), a cost of holding and no withdrawal, and comes off a position's return (`incomeBetween`) |
-| Split transactions | the refinements of a split-allowed base, plus `MISC_INCOME`; a short sale and its cover name their security; `MISC_EXPENSE` and the option events are not offered in a split |
+| Split transactions | the refinements of a split-allowed base, plus `MISC_INCOME` and `MISC_EXPENSE`; a short sale and its cover name their security; the option events are not offered in a split. Section 6 |
 | Oversell check | section 2, invariant 2; `SELL_TO_OPEN` may go below zero as `SHORT_SELL` does (`mayGoShort` reads `SHORT_OPENING_ACTIONS`) |
 | Money (`.mny`) import | Money 99 and Money 2000 / 2001 codes map one to one (`mny-money99.ts`, `mny-money2000.ts`); Money Plus's short, short-transfer, traded-option and employee option codes are in `docs/specs/stock-options.md` section 2.1 |
 | QIF import | `ShtSell`, `CvrShrt`, `CGMid`, `ReinvMd`, `Grant`, `Vest`, `Exercise`, `Expire` map to them; `MiscInc` / `MiscExp` naming a security are `MISC_INCOME` / `MISC_EXPENSE`, and without one stay plain cash rows; an option event the file gave an amount is still recorded with none, and the import result counts it (`optionEventsWithAmount`) so the person checks the cash |
 | Transaction form, AI assistant, MCP | each action offered with the fields in section 1 |
-| Scheduled transactions | the five refinements; an other expense and the option events are refused (`UNSCHEDULABLE_ACTIONS`), and a Money bill template naming one is skipped as an unusable bill |
+| Scheduled transactions | the five refinements; a scheduled trade refuses an other expense and the option events (`UNSCHEDULABLE_ACTIONS`), while a Brokerage line of a scheduled split takes what a transaction's split line does (section 6); and a Money bill template naming one is skipped as an unusable bill |
 
-## 6. Tests
+## 6. Brokerage lines of a split
+
+A split's **Brokerage** line (`transaction_splits.kind = 'investment'`, API
+`splitKind: "investment"`) is an investment transaction paid out of, or into,
+the split's own account. The split's cash row is its cash side; the trade is a
+row of its own in a brokerage account, joined by
+`investment_transactions.transaction_split_id`. Issue #3243: one monthly debit
+order from a bank account that buys four funds.
+
+**Where it may be entered.** On any account that pays for a trade: every
+account that takes a split, except a brokerage account (its cash half pays) and
+a cryptocurrency account (a trade settles in a fiat currency). The rule is
+`resolveLineBrokerages` (`backend/src/transactions/split-line-brokerage.ts`) on
+the server, for the transaction split, the scheduled split, an occurrence's
+override and the posting, and `accountTakesBrokerageLines`
+(`frontend/src/lib/brokerage-split.ts`) in the editor.
+
+**Which brokerage account.** Each line names one in
+`investment.brokerageAccountId`, so the lines of one split may trade in
+different accounts. A line that names none trades in the brokerage half linked
+to the split's own investment cash account; on any other account there is none
+to fall back to and the line is refused. The linked account is stored as "none
+named" on a schedule (`investment_brokerage_account_id` is null), so the two
+ways of saying it are one line. A closed brokerage account takes no new line; an
+old split that already traded in it stays editable.
+
+**Currency.** The line's figures are in its security's currency, or without a
+security in its brokerage account's, and its rate converts them into the
+currency of the split's account: the funding rule a standalone trade follows.
+
+**Actions.** `EMBEDDED_INVESTMENT_SPLIT_ACTIONS`. An other expense is its
+charge lines and names no quantity, price or gross. Share-only actions,
+transfers and option events move no cash, or not on one side, so no split line
+holds one.
+
+**Amount and shares.** The server requires the line's amount to equal the cash
+of its figures at four decimal places. The editor works in either direction
+(`frontend/src/components/transactions/investment-line-amount.ts`):
+
+| The person enters | What follows |
+| --- | --- |
+| shares, on a buy or a sale | the amount |
+| the amount, on a buy or a sale | the shares: (amount / rate, less a buy's charges or plus a sale's) / price, at eight places |
+| the gross, on a distribution | the amount, less its charges |
+| the amount, on a distribution | the gross |
+| the price, a charge or the rate, after an entered amount | the shares; the amount stays |
+| the price, a charge or the rate, after entered shares | the amount; the shares stay |
+
+When no eight-place quantity reaches the entered amount at the entered price,
+the price moves in its last places, because the money is the fact
+(INV-TRADE-001). 500.00 at 712,345.67 a share is 0.00070191 shares at
+712,342.038153. While the shares cannot be worked out (no price, no rate, or
+charges that use the whole amount) the line keeps its amount with no shares and
+the save names the line and what it lacks (`brokerageLineProblem`).
+
+The dialogs of one occurrence (**Post Transaction**, **Edit Occurrence**) open
+each line as if its amount had been entered, so a month needs only its price.
+Which of the two a line holds is not stored: an automatic posting posts the
+schedule's stored shares at its stored price.
+
+## 7. Tests
 
 `investment-replay.util.spec.ts` (classification tables and the same-instant
 order), `position-basis-replay.spec.ts` (sections 2.1 and 2.2, the four rows
@@ -171,4 +231,7 @@ on one instant), `investment-amount.util.spec.ts` and
 `cash-impact.util.spec.ts` (an other expense is its charges),
 `holdings.service.spec.ts` (oversell check), the Money and QIF import specs,
 `mny-import.integration.spec.ts` (the German fixture end to end), and the
-frontend form and helper tests.
+frontend form and helper tests. Section 6: `brokerage-split-lines.integration.spec.ts`,
+`transaction-split.service.spec.ts`, `scheduled-transactions.service.spec.ts`,
+and in the frontend `investment-line-amount.test.ts`, `brokerage-split.test.ts`,
+`SplitEditor.brokerage.test.tsx` and `occurrence-brokerage-lines.test.tsx`.

@@ -177,6 +177,8 @@ The **Table** and **Calendar** buttons switch between the list and a month calen
 
 ---
 
+A **Brokerage** row schedules an investment transaction as part of the payment, as on [a split transaction](transactions.md#brokerage-rows): a debit order that buys the same amount of several funds every month is one schedule with a **Brokerage** row per fund. When you post an occurrence, or change it with **Edit Occurrence**, each of these rows keeps its amount: enter the month's price and Monize works out the shares. A schedule that posts automatically posts the shares and prices saved in it, so post it yourself, or change the occurrence first, when the price moves.
+
 ## Posting a Transaction
 
 To record an occurrence yourself, click **Post Transaction** on its row. The **Post Transaction** dialog lets you change the **Transaction Date**, the **Amount**, the **Category**, the **Description**, and the **Reference Number** for this posting only, or split it with **Split this transaction**. It shows what the posting does to the account's balance, and warns you when posting on that date would take an account below zero or over its credit limit. When the schedule has a **Payment Website**, the dialog shows it as a link (**Payment website**) that opens the site in a new tab, so you can pay the bill before you post it.

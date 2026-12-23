@@ -300,6 +300,18 @@ count labels. `components/settings/BackupRestoreSection.tsx` translates these in
 the settings namespace; the restore-label contract checks every backend count
 key, and the component regression checks a shared-group label and its count.
 
+### Brokerage lines of a split
+
+An investment line's amount and its shares each follow from the other, and which
+one the person entered decides what a later edit moves. `SplitEditor` writes an
+amount on a row only through `rowWithAmount`, and a field of the line only
+through `afterInvestmentEdit` (`components/transactions/investment-line-amount.ts`);
+setting `amount` on an investment row by hand leaves shares that no longer make
+it, which the server refuses. `SplitRow.amountHeld` is the editor's own and is
+never sent. A form that saves split rows asks `firstBrokerageLineProblem`
+(`lib/brokerage-split.ts`) first, so the message names the line and what it
+lacks. `docs/specs/money-investment-activities.md` section 6.
+
 ### Shared split editor
 
 `SharedSplitEditor` presents amount, percentage and relative shares together.

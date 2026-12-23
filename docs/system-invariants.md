@@ -1880,17 +1880,19 @@ Enforcement         AccountsService.delete runs one transaction: the account's
                     uncategorized plain transaction), an investment funded from it
                     (no action: the delete failed on the FK), a split line
                     transferring into it (ON DELETE CASCADE, which left the other
-                    schedule's lines short of its amount), or a pending split
-                    override's line transferring into it
-                    (scheduled_transaction_overrides.splits[].transferAccountId,
+                    schedule's lines short of its amount), a split line trading in
+                    it (investment_brokerage_account_id, no action), or a pending
+                    split override's line transferring into it or trading in it
+                    (scheduled_transaction_overrides.splits[].transferAccountId
+                    and .investment.brokerageAccountId,
                     matched case-insensitively; an override of a slot before
                     next_due_date, or with is_split false, never posts those lines
                     and is not counted, while a NULL is_split follows the
                     schedule's and counts) (#2028). That JSONB has no foreign
                     key, so an override write share-locks every account its lines
-                    transfer into, owned by the schedule's user, and refuses a
+                    transfer into or trade in, owned by the schedule's user, and refuses a
                     missing one, over the lines the saved override will post
-                    (lockOverrideTransferAccounts in
+                    (lockOverrideLineAccounts in
                     backend/src/scheduled-transactions/scheduled-transaction-override.service.ts):
                     it either commits before the delete's count or waits and finds
                     the account gone.
@@ -2082,7 +2084,7 @@ Statement           An override line's transferTargetAmount is stored beside
                     prefilled from a rate (transferTargetDerived).
 Source of truth     scheduled_transaction_overrides.splits (JSONB).
 Enforcement         stampOverrideReceivedAmounts inside the override's write
-                    transaction, after lockOverrideTransferAccounts, on the
+                    transaction, after lockOverrideLineAccounts, on the
                     lines a request sends (stored lines keep their pair);
                     applicableReceivedAmount on every read
                     (scheduled-transactions/scheduled-split-received-amount.ts).

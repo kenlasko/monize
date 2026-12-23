@@ -2110,18 +2110,21 @@ describe('TransactionForm', () => {
     });
 
     it('names the Brokerage line that says no brokerage account instead of saving', async () => {
-      const splitTransaction = createSplitTransaction();
-      splitTransaction.splits = splitTransaction.splits!.map((split, index) =>
-        index === 1
-          ? ({
-              ...split,
-              editorRow: {
-                splitType: 'investment',
-                investment: { action: 'BUY', securityId: 'sec-1', quantity: 1, price: 1 },
-              },
-            } as never)
-          : split,
-      );
+      const base = createSplitTransaction() as unknown as { splits: object[] };
+      const splitTransaction = {
+        ...base,
+        splits: base.splits.map((split, index) =>
+          index === 1
+            ? {
+                ...split,
+                editorRow: {
+                  splitType: 'investment',
+                  investment: { action: 'BUY', securityId: 'sec-1', quantity: 1, price: 1 },
+                },
+              }
+            : split,
+        ),
+      } as never;
       render(
         <TransactionForm transaction={splitTransaction} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />
       );

@@ -64,8 +64,6 @@ export async function readEmbeddedSeriesCarry(
   userId: string,
   parentTransactionId: string,
 ): Promise<EmbeddedSeriesCarry[]> {
-  // includes VOID: a record read -- a VOID parent's embedded rows are rebuilt
-  // VOID with the parent, and keep their series too.
   const rows: Array<{
     id: string;
     account_id: string;
@@ -77,6 +75,8 @@ export async function readEmbeddedSeriesCarry(
     commission: string | null;
     income_category_id: string | null;
   }> = await m.query(
+    // includes VOID: a record read -- a VOID parent's embedded rows are rebuilt
+    // VOID with the parent, and keep their series too.
     `SELECT it.id,
             it.account_id,
             it.security_id,

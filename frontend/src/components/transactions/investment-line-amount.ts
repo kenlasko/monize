@@ -1,6 +1,6 @@
 import { computeInvestmentCashImpact } from '@/lib/investmentCashImpact';
 import { baseInvestmentAction } from '@/lib/investment-actions';
-import { roundPrice } from '@/lib/investmentFold';
+import { priceFromTotal, quantityFromTotal } from '@/lib/investmentFold';
 import { roundToDecimals } from '@/lib/format';
 import type { InvestmentAction } from '@/types/investment';
 import type { InvestmentSplitDetails } from '@/types/transaction';
@@ -16,7 +16,8 @@ import type { SplitRow } from './split-rows';
 
 /** Every fiat amount is stored, and checked by the server, at four places. */
 const AMOUNT_DECIMALS = 4;
-const SHARE_UNITS = 100_000_000;
+const SHARE_DECIMALS = 8;
+const SHARE_UNIT = 10 ** -SHARE_DECIMALS;
 /** How many share units either side are tried to reach an amount exactly. */
 const SHARE_UNIT_SEARCH = 50;
 
@@ -86,29 +87,30 @@ export function figuresForAmount(
   const target = direction * Math.abs(Number(amount) || 0);
   if (target === 0 || !(rate > 0)) return null;
   const commission = Number(line.commission ?? 0);
-  // What the shares, or the distribution before its charges, come to.
-  const gross = (Math.abs(target) + direction * commission * rate) / rate;
-  if (!(gross > 0)) return null;
+  // The line's cash in the currency of its price; a purchase's holds its
+  // charges, everything else is short of them.
+  const total = Math.abs(target) / rate;
+  const sign = -direction;
+  if (!(total - sign * commission > 0)) return null;
   const reaches = (figures: InvestmentSplitDetails) => investmentLineAmount(figures) === target;
 
   if (!lineTradesShares(line.action)) {
-    return { ...line, price: roundPrice(gross / (Number(line.quantity) || 1)) };
+    const units = Number(line.quantity) || 1;
+    return { ...line, price: priceFromTotal(total, units, sign, commission) };
   }
-  const price = Number(line.price);
-  if (!(price > 0)) return null;
-  const units = Math.round((gross / price) * SHARE_UNITS);
-  if (units <= 0) return null;
-  const nearest = { ...line, quantity: units / SHARE_UNITS };
-  if (reaches(nearest)) return nearest;
+  const nearest = quantityFromTotal(total, Number(line.price), sign, commission);
+  if (nearest <= 0) return null;
+  if (reaches({ ...line, quantity: nearest })) return { ...line, quantity: nearest };
   for (let step = 0; step <= SHARE_UNIT_SEARCH; step += 1) {
-    for (const near of step === 0 ? [units] : [units - step, units + step]) {
-      if (near <= 0) continue;
-      const quantity = near / SHARE_UNITS;
-      const candidate = { ...line, quantity, price: roundPrice(gross / quantity) };
+    for (const units of step === 0 ? [0] : [-step, step]) {
+      const quantity = roundToDecimals(nearest + units * SHARE_UNIT, SHARE_DECIMALS);
+      if (quantity <= 0) continue;
+      const price = priceFromTotal(total, quantity, sign, commission);
+      const candidate = { ...line, quantity, price };
       if (reaches(candidate)) return candidate;
     }
   }
-  return nearest;
+  return { ...line, quantity: nearest };
 }
 
 /** The line without the figure its amount decides, until it can be worked out. */
