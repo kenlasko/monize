@@ -21,6 +21,7 @@ import {
   carryProvisionalSplitLegs,
   readProvisionalSplitLegs,
 } from "./provisional-split-legs";
+import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { SplitKind } from "./entities/split-kind.enum";
 import {
@@ -155,10 +156,28 @@ async function withCurrencyPlaces(
   );
 }
 
-/** The brokerage position an embedded row a replacement removes traded in. */
+/** The brokerage position a removed embedded row traded in. */
 export interface RemovedPosition {
   accountId: string;
   securityId: string;
+}
+
+/**
+ * The position an embedded row leaves short when it goes, or null for a row
+ * that added no shares: only one that did can uncover a later sale.
+ */
+function positionLosingShares(
+  row: Pick<
+    InvestmentTransaction,
+    "accountId" | "securityId" | "status" | "action" | "quantity"
+  >,
+): RemovedPosition | null {
+  const { accountId, securityId, status, action, quantity } = row;
+  return securityId &&
+    status !== TransactionStatus.VOID &&
+    applyActionToQuantity(0, action, Number(quantity) || 0) > 0
+    ? { accountId, securityId }
+    : null;
 }
 
 @Injectable()
@@ -1108,8 +1127,11 @@ export class TransactionSplitService {
        */
       bondGuard?: BondWriteGuard;
       /**
-       * Collects the position of each removed embedded row that added shares,
-       * for `assertRemovedLinesCovered` once the replacement is written.
+       * The caller has more to write that can cover a sale these rows leave
+       * short (a replacement's successors, a batch's other splits): the
+       * position of each removed row that added shares is collected here, and
+       * the caller runs `assertRemovedLinesCovered` once it is done. Without
+       * it the check runs here, after the last removal.
        */
       removedPositions?: RemovedPosition[];
     },
@@ -1152,6 +1174,7 @@ export class TransactionSplitService {
 
       // Reverse investment splits' holdings effects before the split rows are
       // deleted.
+      const removedPositions = bond?.removedPositions ?? [];
       for (const s of splits) {
         if (s.kind === SplitKind.INVESTMENT && s.investmentTransaction) {
           if (s.investmentTransaction.accountId) {
@@ -1163,19 +1186,14 @@ export class TransactionSplitService {
             s.investmentTransaction,
             { touchedSecurityIds: bond?.touchedSecurityIds, bondGuard },
           );
-          const { accountId, securityId, status, action, quantity } =
-            s.investmentTransaction;
-          // Only a row that added shares can leave a sale short by going.
-          if (
-            securityId &&
-            status !== TransactionStatus.VOID &&
-            applyActionToQuantity(0, action, Number(quantity) || 0) > 0
-          ) {
-            bond?.removedPositions?.push({ accountId, securityId });
-          }
+          const position = positionLosingShares(s.investmentTransaction);
+          if (position) removedPositions.push(position);
         }
       }
       if (!bond?.bondGuard) await bondGuard.verify();
+      if (!bond?.removedPositions) {
+        await this.assertRemovedLinesCovered(m, userId, removedPositions);
+      }
 
       // Each locked leg's account is collected so the caller can invalidate its
       // net-worth state after commit -- the counterpart lives in an account the
@@ -1190,11 +1208,12 @@ export class TransactionSplitService {
   }
 
   /**
-   * Refuse a replacement that leaves a position it took shares from oversold:
-   * a purchase line moved to another brokerage, or dropped, after its shares
-   * were sold. Each successor checks the position it lands in, which is not
-   * the one it left. Runs after the last successor is written, inside the
-   * replacement's transaction, so a refusal writes nothing.
+   * Refuse a write that leaves a position it took shares from oversold: a
+   * purchase line removed, moved to another brokerage, or deleted with its
+   * split after its shares were sold, as deleting a standalone purchase is
+   * refused. A replacement's successors check the positions they land in,
+   * which are not the ones the old lines left. Runs after the write's last
+   * change to a position, inside its transaction, so a refusal writes nothing.
    */
   async assertRemovedLinesCovered(
     m: EntityManager,
@@ -1918,6 +1937,10 @@ export class TransactionSplitService {
           split.investmentTransaction,
           { touchedSecurityIds },
         );
+        const position = positionLosingShares(split.investmentTransaction);
+        if (position) {
+          await this.assertRemovedLinesCovered(m, userId, [position]);
+        }
       } else if (removedLegId) {
         // Absent when another request already removed the leg: nothing is
         // reversed for it here (audit FV4-002).

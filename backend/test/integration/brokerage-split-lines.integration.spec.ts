@@ -19,6 +19,7 @@ import { PortfolioCalculationService } from "@/securities/portfolio-calculation.
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import { settlePendingPriceWrites } from "@/securities/security-price.service";
+import { TransactionConversionService } from "@/transactions/transaction-conversion.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
 import {
@@ -461,6 +462,228 @@ describe("Brokerage lines of a split (integration)", () => {
       brokerA,
       brokerB,
     ]);
+  });
+
+  describe("removing a purchase whose shares were sold", () => {
+    /** The ledger as the debit order and the later sale left it. */
+    const expectNothingWritten = async () => {
+      expect(
+        (await trades()).map((row) => [row.account, row.quantity]),
+      ).toEqual([
+        [brokerA, 6],
+        [brokerB, 8],
+      ]);
+      expect(await shares(brokerA, etf)).toBe(0);
+      expect(await shares(brokerB, fund)).toBe(8);
+      expect(await balance(chequingId)).toBe(4000);
+    };
+
+    const soldDebitOrder = async () => {
+      const created = await createSplit(chequingId, -1000, debitOrder());
+      await asUser(() =>
+        investments.create(userId, {
+          accountId: brokerA,
+          action: InvestmentAction.SELL,
+          transactionDate: DAY,
+          securityId: etf,
+          quantity: 6,
+          price: 110,
+        } as never),
+      );
+      return created.id;
+    };
+
+    const lineIn = async (accountId: string): Promise<string> =>
+      (
+        await db.query(
+          `SELECT transaction_split_id AS id FROM investment_transactions
+            WHERE account_id = $1 AND transaction_split_id IS NOT NULL`,
+          [accountId],
+        )
+      )[0].id;
+
+    const removals: [string, (id: string) => Promise<unknown>][] = [
+      [
+        "turning the split back into a regular transaction",
+        (id) => transactions.update(userId, id, { splits: [] } as never),
+      ],
+      ["deleting the split", (id) => transactions.remove(userId, id)],
+      [
+        "deleting it from the generic route",
+        (id) => transactions.removeAny(userId, id),
+      ],
+      [
+        "a bulk delete",
+        (id) =>
+          transactions.bulkDelete(userId, {
+            mode: "ids",
+            transactionIds: [id],
+          } as never),
+      ],
+      [
+        "removing the line",
+        async (id) =>
+          transactions.removeSplit(userId, id, await lineIn(brokerA)),
+      ],
+      [
+        "converting the split to a transfer",
+        (id) =>
+          module
+            .get(TransactionConversionService, { strict: false })
+            .convertToTransfer(userId, id, {
+              fromAccountId: chequingId,
+              toAccountId: cashA,
+              transactionDate: DAY,
+              amount: 1000,
+              fromCurrencyCode: "USD",
+            } as never),
+      ],
+    ];
+
+    it.each(removals)("is refused by %s", async (_name, remove) => {
+      const id = await soldDebitOrder();
+      await expect(asUser(() => remove(id))).rejects.toThrow(/to go negative/);
+      await expectNothingWritten();
+    });
+
+    it.each(removals)(
+      "is not what stops %s while the shares are still held",
+      async (_name, remove) => {
+        const { id } = await createSplit(chequingId, -1000, debitOrder());
+        await asUser(() => remove(id));
+        expect(await shares(brokerA, etf)).toBe(0);
+      },
+    );
+
+    it("removes a line whose own brokerage sold nothing", async () => {
+      const id = await soldDebitOrder();
+      const line = await lineIn(brokerB);
+      await asUser(() => transactions.removeSplit(userId, id, line));
+      expect(await shares(brokerB, fund)).toBe(0);
+      expect(await balance(chequingId)).toBe(4400);
+    });
+
+    it("lets a bulk delete take a purchase together with its sale", async () => {
+      // Several pairs, so that whatever order the ids sort in, some purchase
+      // goes before the sale it covers.
+      const ids: string[] = [];
+      for (const securityId of [etf, fund, await security("ETF2")]) {
+        const bought = await createSplit(chequingId, -600, [
+          buy(brokerA, securityId, 6, 100),
+        ]);
+        const sold = await createSplit(chequingId, 660, [
+          {
+            amount: 660,
+            investment: {
+              action: InvestmentAction.SELL,
+              securityId,
+              quantity: 6,
+              price: 110,
+              brokerageAccountId: brokerA,
+            },
+          },
+        ]);
+        ids.push(bought.id, sold.id);
+        // Alone, the purchase is refused.
+        await expect(
+          asUser(() =>
+            transactions.bulkDelete(userId, {
+              mode: "ids",
+              transactionIds: [bought.id],
+            } as never),
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      }
+
+      const result = await asUser(() =>
+        transactions.bulkDelete(userId, {
+          mode: "ids",
+          transactionIds: ids,
+        } as never),
+      );
+
+      expect(result.deleted).toBe(6);
+      expect(await trades()).toEqual([]);
+      expect(await balance(chequingId)).toBe(5000);
+    });
+  });
+
+  describe("a schedule whose brokerage has closed", () => {
+    const close = (id: string) =>
+      db.manager.update(Account, id, { isClosed: true });
+
+    it("is still renamed and deactivated with its lines sent again", async () => {
+      const bill = await schedule(debitOrder(), -1000);
+      await close(brokerA);
+
+      const saved = await asUser(() =>
+        scheduled.update(userId, bill.id, {
+          name: "Old debit order",
+          isActive: false,
+          amount: -1000,
+          splits: debitOrder(),
+        } as never),
+      );
+
+      expect(saved.name).toBe("Old debit order");
+      expect(saved.isActive).toBe(false);
+      expect(
+        saved.splits!.map((line) => line.investmentBrokerageAccountId).sort(),
+      ).toEqual([brokerA, brokerB].sort());
+      await expect(
+        asUser(() => scheduled.post(userId, bill.id)),
+      ).rejects.toThrow(/is closed/);
+    });
+
+    it("is still deactivated when its line meant the linked brokerage", async () => {
+      const bill = await asUser(() =>
+        scheduled.create(userId, {
+          accountId: cashA,
+          name: "Linked",
+          amount: -600,
+          currencyCode: "USD",
+          frequency: "MONTHLY" as never,
+          nextDueDate: DAY,
+          splits: [buy(undefined, etf, 6, 100)],
+        } as never),
+      );
+      await close(brokerA);
+      const saved = await asUser(() =>
+        scheduled.update(userId, bill.id, {
+          isActive: false,
+          amount: -600,
+          splits: [buy(undefined, etf, 6, 100)],
+        } as never),
+      );
+      expect(saved.isActive).toBe(false);
+    });
+
+    it("moves to another account with its lines left as they are", async () => {
+      const bill = await schedule(debitOrder(), -1000);
+      await close(brokerB);
+      const saved = await asUser(() =>
+        scheduled.update(userId, bill.id, { accountId: cashA } as never),
+      );
+      expect(saved.accountId).toBe(cashA);
+    });
+
+    it("takes no new line in it", async () => {
+      const bill = await schedule([buy(brokerA, etf, 6, 100)], -600);
+      await close(brokerB);
+      await expect(
+        asUser(() =>
+          scheduled.update(userId, bill.id, {
+            amount: -1000,
+            splits: debitOrder(),
+          } as never),
+        ),
+      ).rejects.toThrow(/Broker B is closed/);
+      const [line, ...rest] = (
+        await asUser(() => scheduled.findOne(userId, bill.id))
+      ).splits!;
+      expect(rest).toEqual([]);
+      expect(line.investmentBrokerageAccountId).toBe(brokerA);
+    });
   });
 
   it("voids a split without judging a position none of its lines hold", async () => {

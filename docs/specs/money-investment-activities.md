@@ -187,9 +187,17 @@ to the split's own investment cash account; on any other account there is none
 to fall back to and the line is refused. The linked account is stored as "none
 named" on a schedule (`investment_brokerage_account_id` is null), so the two
 ways of saying it are one line. A closed brokerage account takes no new line; an
-old split that already traded in it stays editable. A replacement that takes a
-purchase out of a brokerage account that has since sold its shares is refused,
-as deleting the trade there would be.
+old split, or a schedule, that already traded in it stays editable, and posting
+the schedule is refused.
+
+**Taking a purchase out.** A write that takes a purchase out of a brokerage
+account that has since sold its shares is refused, as deleting a standalone
+trade there is. `assertRemovedLinesCovered` runs inside the write's
+transaction, on every path that removes an embedded trade: replacing the lines,
+turning the split back into a regular transaction, removing one line,
+converting to a transfer, and a single or bulk delete. It runs after the write's
+last change to a position, so a replacement may put the shares back and a bulk
+delete may take a purchase together with its sale.
 
 **A schedule moved to another account.** Its lines are judged against the new
 account, and so are those of its pending occurrences

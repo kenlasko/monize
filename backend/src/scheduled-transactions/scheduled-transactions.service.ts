@@ -2,6 +2,7 @@ import { assertActionAllowedInSplit } from "../transactions/investment-split-lin
 import { moveOverrideLineBrokerages } from "./override-line-brokerages";
 import {
   lineSettlementAccounts,
+  linkedBrokerageOf,
   resolveLineBrokerages,
   storedLineBrokerageId,
 } from "../transactions/split-line-brokerage";
@@ -2103,6 +2104,10 @@ export class ScheduledTransactionsService {
    * that is no investment, and for one trading in the brokerage linked to the
    * schedule's own account. Refuses a line whose posting could not say where
    * it trades, and an action no split holds.
+   *
+   * `historyAccountIds` are the brokerages the schedule's stored lines trade
+   * in (`storedLineBrokerages`): closing one must not stop the person renaming
+   * or deactivating the schedule. The posting still refuses a closed account.
    */
   private async resolveScheduledLineBrokerages(
     m: EntityManager,
@@ -2112,6 +2117,7 @@ export class ScheduledTransactionsService {
       readonly action: InvestmentAction;
       readonly brokerageAccountId?: string | null;
     } | null)[],
+    historyAccountIds?: ReadonlySet<string>,
   ): Promise<(string | null)[]> {
     const investments = lines.flatMap((line) => (line ? [line] : []));
     if (investments.length === 0) return lines.map(() => null);
@@ -2122,10 +2128,38 @@ export class ScheduledTransactionsService {
       userId,
       parent,
       investments.map((line) => line.brokerageAccountId),
+      { historyAccountIds },
     );
     return lines.map((line) =>
       line ? storedLineBrokerageId(parent, line.brokerageAccountId) : null,
     );
+  }
+
+  /**
+   * The brokerages a schedule's stored lines trade in: the one each names, or
+   * the one linked to the schedule's stored account for a line naming none.
+   */
+  private async storedLineBrokerages(
+    m: EntityManager,
+    userId: string,
+    storedAccountId: string,
+    storedLines: readonly ScheduledTransactionSplit[],
+  ): Promise<ReadonlySet<string>> {
+    const investments = storedLines.filter(
+      (line) => line.kind === SplitKind.INVESTMENT,
+    );
+    if (investments.length === 0) return new Set();
+    const ids = investments.flatMap((line) =>
+      line.investmentBrokerageAccountId
+        ? [line.investmentBrokerageAccountId]
+        : [],
+    );
+    if (ids.length === investments.length) return new Set(ids);
+    const account = await m.getRepository(Account).findOne({
+      where: { id: storedAccountId, userId },
+    });
+    const linked = account ? linkedBrokerageOf(account) : null;
+    return new Set(linked ? [...ids, linked] : ids);
   }
 
   private async createSplits(
@@ -2162,6 +2196,8 @@ export class ScheduledTransactionsService {
     // The investment lines' templates the split lines being replaced held
     // (docs/specs/investment-charges.md 2.4); none for a new schedule.
     templates: readonly ScheduledSplitTemplate[] = [],
+    // The brokerages those lines traded in (`storedLineBrokerages`).
+    historyBrokerageIds?: ReadonlySet<string>,
   ): Promise<ScheduledTransactionSplit[]> {
     const savedSplits: ScheduledTransactionSplit[] = [];
 
@@ -2184,6 +2220,7 @@ export class ScheduledTransactionsService {
       userId,
       accountId,
       splits.map((split) => investmentLine(split)),
+      historyBrokerageIds,
     );
     const matched = matchSplitTemplates(
       templates,
@@ -3969,6 +4006,12 @@ export class ScheduledTransactionsService {
             updateData.accountId ?? current.accountId,
             oldProvenanceBySecurityId,
             oldTemplates,
+            await this.storedLineBrokerages(
+              m,
+              userId,
+              current.accountId,
+              oldSplits,
+            ),
           );
           // The overrides that name the rewritten rows follow them, so an
           // occurrence keeps posting its line's template.
@@ -4022,6 +4065,12 @@ export class ScheduledTransactionsService {
                   brokerageAccountId: line.investmentBrokerageAccountId,
                 }
               : null,
+          ),
+          await this.storedLineBrokerages(
+            m,
+            userId,
+            current.accountId,
+            storedLines ?? [],
           ),
         );
       }
