@@ -71,6 +71,20 @@ export class ScheduledTransactionSplit {
   @JoinColumn({ name: "investment_security_id" })
   investmentSecurity: Security | null;
 
+  // The brokerage account the line trades in; null means the brokerage half
+  // linked to the schedule's own investment cash account
+  // (`split-line-brokerage.ts`).
+  @Column({
+    type: "uuid",
+    name: "investment_brokerage_account_id",
+    nullable: true,
+  })
+  investmentBrokerageAccountId: string | null;
+
+  @ManyToOne(() => Account, { nullable: true })
+  @JoinColumn({ name: "investment_brokerage_account_id" })
+  investmentBrokerageAccount?: Account | null;
+
   @Column({
     type: "decimal",
     precision: 20,

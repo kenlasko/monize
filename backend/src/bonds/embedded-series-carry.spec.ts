@@ -1,6 +1,7 @@
 import { EntityManager } from "typeorm";
 import {
   EmbeddedSeriesCarry,
+  matchCarriedRows,
   readEmbeddedSeriesCarry,
   takeCarriedCharges,
   takeCarriedSeries,
@@ -35,6 +36,7 @@ describe("readEmbeddedSeriesCarry", () => {
       .mockResolvedValueOnce([
         {
           id: "it-1",
+          account_id: "brk-1",
           security_id: "sec-1",
           action: "BUY",
           quantity: "10.00000000",
@@ -45,6 +47,7 @@ describe("readEmbeddedSeriesCarry", () => {
         },
         {
           id: "it-2",
+          account_id: "brk-2",
           security_id: "sec-1",
           action: "DIVIDEND",
           quantity: null,
@@ -81,6 +84,7 @@ describe("readEmbeddedSeriesCarry", () => {
     );
     expect(rows).toEqual([
       {
+        accountId: "brk-1",
         securityId: "sec-1",
         action: "BUY",
         quantity: 10,
@@ -109,6 +113,7 @@ describe("readEmbeddedSeriesCarry", () => {
         ],
       },
       {
+        accountId: "brk-2",
         securityId: "sec-1",
         action: "DIVIDEND",
         quantity: 0,
@@ -217,5 +222,43 @@ describe("takeCarriedCharges (the same security and action, whatever the date an
     // A row with no security matches one with none.
     const cashOnly = [carry({ securityId: null, action: "INTEREST" })];
     expect(takeCarriedCharges(cashOnly, { action: "INTEREST" })).not.toBeNull();
+  });
+});
+
+describe("matchCarriedRows", () => {
+  const line = (accountId: string, over: Record<string, unknown> = {}) => ({
+    accountId,
+    ...incoming(over),
+  });
+
+  it("pairs lines alike but for their brokerage with the row in their own account", () => {
+    const inA = carry({ accountId: "brk-a", bondInstrumentId: "series-a" });
+    const inB = carry({ accountId: "brk-b", bondInstrumentId: "series-b" });
+    const { series } = matchCarriedRows(
+      [inA, inB],
+      [line("brk-b"), line("brk-a")],
+    );
+    expect(series).toEqual([inB, inA]);
+  });
+
+  it("lets a line moved to another brokerage continue its row, after the lines that stayed", () => {
+    const inA = carry({ accountId: "brk-a", bondInstrumentId: "series-a" });
+    const inB = carry({ accountId: "brk-b", bondInstrumentId: "series-b" });
+    const { series } = matchCarriedRows(
+      [inA, inB],
+      [line("brk-c"), line("brk-a")],
+    );
+    expect(series).toEqual([inB, inA]);
+  });
+
+  it("hands the charge lines of a changed quantity from the row in the same account", () => {
+    const inA = carry({ accountId: "brk-a", commission: 1 });
+    const inB = carry({ accountId: "brk-b", commission: 2 });
+    const { series, charges } = matchCarriedRows(
+      [inA, inB],
+      [line("brk-b", { quantity: 11 }), line("brk-a", { quantity: 12 })],
+    );
+    expect(series).toEqual([null, null]);
+    expect(charges).toEqual([inB, inA]);
   });
 });

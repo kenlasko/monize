@@ -326,7 +326,7 @@ describe("DelegationService", () => {
     // A delegate write on a schedule posts into every account it names; gating
     // only the primary account let a delegate post an owner-created split or
     // funded schedule through an account they were never granted.
-    it("includes the funding, split and override-split transfer accounts", async () => {
+    it("includes the funding account and the split and override-split transfer and brokerage accounts", async () => {
       scheduledTxRepo.findOne.mockResolvedValue({
         accountId: "a1",
         isTransfer: false,
@@ -334,19 +334,27 @@ describe("DelegationService", () => {
         investmentFundingAccountId: "fund",
         splits: [
           { transferAccountId: "split-b" },
-          { transferAccountId: null },
+          { transferAccountId: null, investmentBrokerageAccountId: "brk-d" },
           { transferAccountId: "a1" },
         ],
       });
       scheduledOverrideRepo.find.mockResolvedValue([
-        { splits: [{ transferAccountId: "ovr-c" }, { categoryId: "cat" }] },
+        {
+          splits: [
+            { transferAccountId: "ovr-c" },
+            { categoryId: "cat" },
+            { investment: { action: "BUY", brokerageAccountId: "brk-e" } },
+          ],
+        },
         { splits: null },
       ]);
       await expect(service.accountIdsForScheduled("s1")).resolves.toEqual([
         "a1",
         "fund",
         "split-b",
+        "brk-d",
         "ovr-c",
+        "brk-e",
       ]);
       expect(scheduledOverrideRepo.find).toHaveBeenCalledWith(
         expect.objectContaining({

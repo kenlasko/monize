@@ -29,6 +29,8 @@ export const EMBEDDED_INVESTMENT_SPLIT_ACTIONS: ReadonlySet<InvestmentAction> =
     InvestmentAction.BUY_TO_CLOSE,
     // Cash in like a dividend; the basis reduction is the replay's, not the split's.
     InvestmentAction.RETURN_OF_CAPITAL,
+    // Cash out, and all of it the line's charges (`computeInvestmentCashImpact`).
+    InvestmentAction.MISC_EXPENSE,
   ]);
 
 export function isInvestmentActionAllowedInSplit(

@@ -15,12 +15,18 @@ import { Category } from "../categories/entities/category.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { AccountsService } from "../accounts/accounts.service";
+import { Account } from "../accounts/entities/account.entity";
+import { brokerageAccountsFindMock } from "../test-helpers/line-brokerage-testing";
 import { isTransactionInFuture } from "../common/date-utils";
 import {
   createScopedDbMocks,
   DataSourceMock,
 } from "../test-helpers/scoped-db-testing";
-import { lockTransactionRow, lockTransactionRows } from "../common/db/locks";
+import {
+  lockHoldingScope,
+  lockTransactionRow,
+  lockTransactionRows,
+} from "../common/db/locks";
 import type { LockedTransactionRow } from "../common/db/locks";
 import {
   lockedTransactionRow,
@@ -49,6 +55,7 @@ describe("TransactionSplitService", () => {
   let transactionsRepository: Record<string, jest.Mock>;
   let splitsRepository: Record<string, jest.Mock>;
   let categoriesRepository: Record<string, jest.Mock>;
+  let accountsRepository: Record<string, jest.Mock>;
   let userPreferencesRepository: Record<string, jest.Mock>;
   let accountsService: Record<string, jest.Mock>;
   let exchangeRateService: Record<string, jest.Mock>;
@@ -207,7 +214,19 @@ describe("TransactionSplitService", () => {
       findOne: jest.fn().mockResolvedValue(null),
     };
 
+    accountsRepository = {
+      find: brokerageAccountsFindMock({
+        "account-2": { accountSubType: null },
+        "closed-brokerage": { name: "Old Broker", isClosed: true },
+        "someone-elses": null,
+      }),
+      findOne: jest.fn().mockResolvedValue({
+        accountSubType: "INVESTMENT_CASH",
+        linkedAccountId: "brokerage-1",
+      }),
+    };
     const tenantMocks = createScopedDbMocks([
+      [Account, accountsRepository],
       [Transaction, transactionsRepository],
       [TransactionSplit, splitsRepository],
       [Category, categoriesRepository],
@@ -1472,9 +1491,12 @@ describe("TransactionSplitService", () => {
         "user-1",
       );
 
-      expect(lockScopes).toHaveBeenCalledWith(expect.anything(), "user-1", [
-        "tx-1",
-      ]);
+      expect(lockScopes).toHaveBeenCalledWith(
+        expect.anything(),
+        "user-1",
+        ["tx-1"],
+        expect.objectContaining({ accountId: "account-1" }),
+      );
       expect(lockTransactionRow).toHaveBeenCalled();
       expect(lockScopes.mock.invocationCallOrder[0]).toBeLessThan(
         (lockTransactionRow as jest.Mock).mock.invocationCallOrder[0],
@@ -3510,7 +3532,7 @@ describe("TransactionSplitService", () => {
       );
     });
 
-    it("requires the parent account to be INVESTMENT_CASH", async () => {
+    it("refuses a line that names no brokerage on an account with none linked", async () => {
       accountsService.findOne.mockResolvedValueOnce({
         id: "account-1",
         accountSubType: "CHECKING",
@@ -3539,7 +3561,173 @@ describe("TransactionSplitService", () => {
           "account-1",
           new Date("2026-05-09"),
         ),
-      ).rejects.toThrow(/INVESTMENT_CASH/);
+      ).rejects.toThrow(/Choose the brokerage account/);
+    });
+
+    describe("a brokerage account named by the line", () => {
+      const buyIn = (
+        brokerageAccountId: string | undefined,
+        securityId = "sec-1",
+      ) => ({
+        amount: -300,
+        investment: {
+          action: "BUY" as any,
+          securityId,
+          quantity: 30,
+          price: 10,
+          brokerageAccountId,
+        },
+      });
+      const parentIs = (account: Record<string, unknown>) =>
+        accountsService.findOne.mockResolvedValueOnce({
+          id: "account-1",
+          accountType: "CHEQUING",
+          accountSubType: null,
+          linkedAccountId: null,
+          ...account,
+        });
+      const create = (
+        splits: any[],
+        options?: any,
+        affected?: Set<string>,
+      ): Promise<TransactionSplit[]> =>
+        service.createSplits(
+          "tx-1",
+          splits,
+          "user-1",
+          "account-1",
+          new Date("2026-05-09"),
+          undefined,
+          undefined,
+          options,
+          affected,
+        );
+      const writtenTo = () =>
+        (
+          service as any
+        ).investmentTransactionsService.createEmbeddedForSplit.mock.calls.map(
+          (call: unknown[]) => [call[4], call[5]],
+        );
+
+      it("trades each line in its own account, paid by a chequing parent, and invalidates every one", async () => {
+        parentIs({});
+        const affected = new Set<string>();
+        await create(
+          [buyIn("brokerage-b"), buyIn("BROKERAGE-A", "sec-2")],
+          undefined,
+          affected,
+        );
+
+        expect(writtenTo()).toEqual([
+          ["brokerage-b", "account-1"],
+          ["brokerage-a", "account-1"],
+        ]);
+        expect([...affected].sort()).toEqual(["brokerage-a", "brokerage-b"]);
+        // One call for the set: two locks taken line by line could meet
+        // another split taking them the other way round.
+        expect(lockHoldingScope).toHaveBeenCalledWith(expect.anything(), [
+          "brokerage-b",
+          "brokerage-a",
+        ]);
+      });
+
+      it("on an investment cash account, a line may trade elsewhere while its neighbour follows the linked one", async () => {
+        parentIs({
+          accountSubType: "INVESTMENT_CASH",
+          linkedAccountId: "brokerage-1",
+        });
+        await create([buyIn("brokerage-b"), buyIn(undefined, "sec-2")]);
+        expect(writtenTo().map(([account]: string[]) => account)).toEqual([
+          "brokerage-b",
+          "brokerage-1",
+        ]);
+      });
+
+      it.each([
+        ["another person's account", "someone-elses", /not found/],
+        ["an account that is no brokerage", "account-2", /BROKERAGE account/],
+        ["a closed brokerage", "closed-brokerage", /Old Broker is closed/],
+      ])("refuses %s before a line is written", async (_what, id, message) => {
+        parentIs({});
+        await expect(
+          create([{ amount: -10, categoryId: "cat-1" }, buyIn(id)]),
+        ).rejects.toThrow(message);
+        expect(splitsRepository.save).not.toHaveBeenCalled();
+      });
+
+      it("keeps an old split in a since-closed brokerage editable", async () => {
+        parentIs({});
+        await create([buyIn("closed-brokerage")], {
+          carriedSeries: [
+            {
+              accountId: "closed-brokerage",
+              securityId: "sec-1",
+              action: "BUY",
+              quantity: 30,
+              transactionDate: "2026-05-09",
+              bondInstrumentId: null,
+              commission: 0,
+              incomeCategoryId: null,
+              charges: [],
+            },
+          ],
+        });
+        expect(writtenTo()).toEqual([["closed-brokerage", "account-1"]]);
+      });
+
+      it.each([
+        [
+          "a brokerage",
+          { accountSubType: "INVESTMENT_BROKERAGE" },
+          /brokerage account cannot/,
+        ],
+        [
+          "a cryptocurrency",
+          { accountType: "CRYPTO" },
+          /cryptocurrency account cannot/,
+        ],
+      ])("refuses a line on %s account", async (_what, account, message) => {
+        parentIs(account);
+        await expect(create([buyIn("brokerage-b")])).rejects.toThrow(message);
+      });
+
+      it("locks the brokerages the incoming lines name, the linked one for a line that names none, with the stored ones", async () => {
+        await service.lockEmbeddedInvestmentScopes(
+          mockQueryRunner.manager as any,
+          "user-1",
+          ["tx-1"],
+          {
+            accountId: "account-1",
+            splits: [buyIn("brokerage-b"), buyIn(undefined)] as any,
+          },
+        );
+        expect(
+          (service as any).investmentTransactionsService
+            .lockEmbeddedHoldingScopes,
+        ).toHaveBeenCalledWith(
+          expect.anything(),
+          "user-1",
+          ["tx-1"],
+          ["brokerage-b", "brokerage-1"],
+        );
+      });
+    });
+
+    it("accepts an other expense, whose amount is its charges", () => {
+      const line = (amount: number) => [
+        {
+          amount,
+          investment: {
+            action: "MISC_EXPENSE" as any,
+            commission: 12.5,
+            exchangeRate: 1,
+          },
+        },
+      ];
+      expect(() => service.validateSplits(line(-12.5), -12.5)).not.toThrow();
+      expect(() => service.validateSplits(line(-10), -10)).toThrow(
+        /does not match the cash impact/,
+      );
     });
 
     it("creates investment split via embedded path on INVESTMENT_CASH parent", async () => {
@@ -3706,7 +3894,7 @@ describe("TransactionSplitService", () => {
           "account-1",
           new Date("2026-05-09"),
         ),
-      ).rejects.toThrow(/not linked to a brokerage account/);
+      ).rejects.toThrow(/Choose the brokerage account/);
     });
 
     it("rejects adding an investment split via addSplit", async () => {

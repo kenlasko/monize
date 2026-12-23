@@ -923,6 +923,13 @@ export class TransactionsService {
         // create rules below may set one even when the request names none,
         // and the split lines' balance writes lock rows before they run.
         await lockCategoryOwnerShared(m, userId);
+        // The brokerages the investment lines trade in, before any row lock.
+        if (hasSplits && splits.some((split) => split.investment)) {
+          await this.splitService.lockEmbeddedInvestmentScopes(m, userId, [], {
+            accountId: createTransactionDto.accountId,
+            splits,
+          });
+        }
         // Precision refusals first, inside the write's transaction and before
         // anything (the caller's hook included) is written: the amount and
         // every split line are in the account's currency and carry at most its
@@ -4339,10 +4346,15 @@ export class TransactionsService {
       // parent cannot be known without locking it, and the ids come from an
       // unlocked `SELECT` inside the helper, which takes no lock and so may
       // precede the advisory one. A row with no embedded investment legs locks
-      // nothing. A brokerage account named only by the incoming splits needs no
-      // lock here: no committed embedded row of this parent sits in it, so
-      // nothing can be holding it while waiting for this parent's row.
-      await this.splitService.lockEmbeddedInvestmentScopes(m, userId, [id]);
+      // nothing. The brokerages the incoming lines name are taken with them.
+      await this.splitService.lockEmbeddedInvestmentScopes(
+        m,
+        userId,
+        [id],
+        splits?.some((split) => split.investment)
+          ? { accountId: updateData.accountId ?? transaction.accountId, splits }
+          : undefined,
+      );
 
       // The values a balance delta reverses are read HERE, under a row lock,
       // not from the snapshot `findOne` above returned.

@@ -4667,23 +4667,28 @@ export class InvestmentTransactionsService {
     manager: EntityManager,
     userId: string,
     parentTransactionIds: readonly string[],
+    /** Brokerages the caller is about to write rows in, locked in one order. */
+    alsoAccountIds: readonly string[] = [],
   ): Promise<void> {
     const ids = [...new Set(parentTransactionIds)];
-    if (ids.length === 0) return;
+    if (ids.length === 0 && alsoAccountIds.length === 0) return;
     const rows: { account_id: string; security_id: string | null }[] =
-      await manager.query(
-        // includes VOID rows: records read -- a crossing in either direction
-        // re-derives the same position.
-        `SELECT DISTINCT it.account_id, it.security_id
+      ids.length === 0
+        ? []
+        : await manager.query(
+            // includes VOID rows: records read -- a crossing in either direction
+            // re-derives the same position.
+            `SELECT DISTINCT it.account_id, it.security_id
            FROM investment_transactions it
            JOIN transaction_splits ts ON ts.id = it.transaction_split_id
           WHERE it.user_id = $2
             AND ts.transaction_id = ANY($1)`,
-        [ids, userId],
-      );
+            [ids, userId],
+          );
     // With the stock legs of an embedded option trade's exercises, which the
     // SO-6 sync in the rebuild may re-derive.
     await lockHoldingScope(manager, [
+      ...alsoAccountIds,
       ...rows.map((row) => row.account_id),
       ...(await exerciseLegAccountIds(
         manager,
@@ -4832,7 +4837,7 @@ export class InvestmentTransactionsService {
     userId: string,
     saved: InvestmentTransaction,
     splitId: string,
-  ): Promise<void> {
+  ): Promise<string> {
     const cashImpactInSecurity = computeInvestmentCashImpact(
       saved.action,
       Number(saved.quantity ?? 0),
@@ -4922,6 +4927,27 @@ export class InvestmentTransactionsService {
         );
       }
     }
+    return parentTransaction.accountId;
+  }
+
+  /**
+   * The account an embedded row's cash moves in: its parent split
+   * transaction's, which may be any account, not only the cash half linked to
+   * the row's brokerage.
+   */
+  private async embeddedParentAccountId(
+    manager: EntityManager,
+    userId: string,
+    splitId: string,
+  ): Promise<string | null> {
+    const rows: { account_id: string }[] = await manager.query(
+      `SELECT t.account_id
+         FROM transaction_splits ts
+         JOIN transactions t ON t.id = ts.transaction_id
+        WHERE ts.id = $1 AND t.user_id = $2`,
+      [splitId, userId],
+    );
+    return rows[0]?.account_id ?? null;
   }
 
   /**
@@ -6521,6 +6547,7 @@ export class InvestmentTransactionsService {
     const priorCommission = transaction.commission;
     const priorTotalAmount = transaction.totalAmount;
 
+    let embeddedParentAccountId: string | null = null;
     const savedId = await withScopedDb(this.dataSource, async (manager) => {
       // First statement of the transaction: advisory before row locks
       // (`common/db/locks.ts`). Both the account the row leaves and the one it
@@ -7016,7 +7043,13 @@ export class InvestmentTransactionsService {
           transaction.exchangeRate = await this.resolveCashExchangeRate(
             userId,
             transaction.accountId,
-            transaction.fundingAccountId,
+            isEmbedded
+              ? await this.embeddedParentAccountId(
+                  manager,
+                  userId,
+                  transaction.transactionSplitId!,
+                )
+              : transaction.fundingAccountId,
             transaction.securityId,
             undefined,
             transaction.transactionDate,
@@ -7056,7 +7089,7 @@ export class InvestmentTransactionsService {
       );
 
       if (isEmbedded) {
-        await this.updateEmbeddedSplitParent(
+        embeddedParentAccountId = await this.updateEmbeddedSplitParent(
           manager,
           userId,
           saved,
@@ -7139,6 +7172,14 @@ export class InvestmentTransactionsService {
     }
 
     this.triggerRecalcWithCashAccount(updateDto.accountId ?? accountId, userId);
+    // The split's own account, when the trade is embedded: its balance moved,
+    // and it need not be the brokerage's linked cash half (INV-CACHE-001).
+    if (embeddedParentAccountId) {
+      this.netWorthService.triggerDebouncedRecalc(
+        embeddedParentAccountId,
+        userId,
+      );
+    }
 
     // Update transaction-derived prices for the new security/date
     const newSecurityId = transaction.securityId;

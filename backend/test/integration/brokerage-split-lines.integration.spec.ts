@@ -1,0 +1,421 @@
+import { ConflictException } from "@nestjs/common";
+import { TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
+import { AccountsModule } from "@/accounts/accounts.module";
+import { AccountsService } from "@/accounts/accounts.service";
+import {
+  Account,
+  AccountSubType,
+  AccountType,
+} from "@/accounts/entities/account.entity";
+import { settlePendingHistoryWrites } from "@/action-history/action-history.service";
+import { withUserContext } from "@/common/db/with-context";
+import { DelegationService } from "@/delegation/delegation.service";
+import { ScheduledTransactionsModule } from "@/scheduled-transactions/scheduled-transactions.module";
+import { ScheduledTransactionsService } from "@/scheduled-transactions/scheduled-transactions.service";
+import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
+import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
+import { SecuritiesModule } from "@/securities/securities.module";
+import { SecuritiesService } from "@/securities/securities.service";
+import { settlePendingPriceWrites } from "@/securities/security-price.service";
+import { TransactionsModule } from "@/transactions/transactions.module";
+import { TransactionsService } from "@/transactions/transactions.service";
+import {
+  cleanTables,
+  createIntegrationModule,
+  createTestUserDirect,
+} from "../helpers/integration-setup";
+import { createTestAccount } from "../helpers/test-factories";
+
+/**
+ * Issue #3243: a Brokerage line names the brokerage account it trades in, so a
+ * split on any account (a bank debit order) can buy in one or several of them,
+ * and a scheduled split posts the same thing
+ * (docs/specs/money-investment-activities.md section 6).
+ */
+describe("Brokerage lines of a split (integration)", () => {
+  jest.setTimeout(90000);
+
+  const DAY = "2026-03-16";
+
+  let module: TestingModule;
+  let db: DataSource;
+  let accounts: AccountsService;
+  let transactions: TransactionsService;
+  let scheduled: ScheduledTransactionsService;
+  let investments: InvestmentTransactionsService;
+  let userId: string;
+  let chequingId: string;
+  let brokerA: string;
+  let brokerB: string;
+  let cashA: string;
+  let etf: string;
+  let fund: string;
+
+  const asUser = <T>(fn: () => Promise<T>) => withUserContext(userId, fn);
+
+  const brokeragePair = async (name: string) => {
+    const cash = await createTestAccount(db, userId, {
+      name: `${name} Cash`,
+      openingBalance: 0,
+      currentBalance: 0,
+    });
+    await db.manager.update(Account, cash.id, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_CASH,
+    });
+    const brokerage = await createTestAccount(db, userId, {
+      name,
+      openingBalance: 0,
+      currentBalance: 0,
+    });
+    await db.manager.update(Account, brokerage.id, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+      linkedAccountId: cash.id,
+    });
+    await db.manager.update(Account, cash.id, {
+      linkedAccountId: brokerage.id,
+    });
+    return { cash: cash.id, brokerage: brokerage.id };
+  };
+
+  const security = async (symbol: string) =>
+    (
+      await asUser(() =>
+        module.get(SecuritiesService).create(userId, {
+          symbol,
+          name: symbol,
+          securityType: "ETF" as never,
+          currencyCode: "USD",
+        } as never),
+      )
+    ).id;
+
+  const balance = async (id: string): Promise<number> =>
+    Number(
+      (await db.manager.findOneOrFail(Account, { where: { id } }))
+        .currentBalance,
+    );
+
+  /** Every embedded trade, as the ledger holds it. */
+  const trades = () =>
+    db.query(
+      `SELECT it.account_id AS account, it.security_id AS security,
+              it.action::text AS action, it.quantity::float AS quantity,
+              it.total_amount::float AS total, ts.amount::float AS line,
+              it.transaction_id AS "cashRow"
+         FROM investment_transactions it
+         JOIN transaction_splits ts ON ts.id = it.transaction_split_id
+        WHERE it.user_id = $1 ORDER BY ts.amount`,
+      [userId],
+    ) as Promise<Record<string, unknown>[]>;
+
+  const shares = async (accountId: string, securityId: string) => {
+    const [row] = await db.query(
+      `SELECT quantity::float AS quantity FROM holdings
+        WHERE account_id = $1 AND security_id = $2`,
+      [accountId, securityId],
+    );
+    return row?.quantity ?? 0;
+  };
+
+  const buy = (
+    brokerageAccountId: string | undefined,
+    securityId: string,
+    quantity: number,
+    price: number,
+  ) => ({
+    amount: -quantity * price,
+    investment: {
+      action: InvestmentAction.BUY,
+      securityId,
+      quantity,
+      price,
+      brokerageAccountId,
+    },
+  });
+
+  const debitOrder = () => [
+    buy(brokerA, etf, 6, 100),
+    buy(brokerB, fund, 8, 50),
+  ];
+
+  const createSplit = (
+    accountId: string,
+    amount: number,
+    splits: unknown[],
+    extra: Record<string, unknown> = {},
+  ) =>
+    asUser(() =>
+      transactions.create(userId, {
+        accountId,
+        transactionDate: DAY,
+        amount,
+        currencyCode: "USD",
+        payeeName: "Debit order",
+        splits,
+        ...extra,
+      } as never),
+    );
+
+  const schedule = (splits: unknown[], amount: number) =>
+    asUser(() =>
+      scheduled.create(userId, {
+        accountId: chequingId,
+        name: "Monthly debit order",
+        amount,
+        currencyCode: "USD",
+        frequency: "MONTHLY" as never,
+        nextDueDate: DAY,
+        splits,
+      } as never),
+    );
+
+  beforeAll(async () => {
+    module = await createIntegrationModule([
+      AccountsModule,
+      TransactionsModule,
+      SecuritiesModule,
+      ScheduledTransactionsModule,
+    ]);
+    db = module.get(DataSource);
+    accounts = module.get(AccountsService);
+    transactions = module.get(TransactionsService);
+    scheduled = module.get(ScheduledTransactionsService);
+    investments = module.get(InvestmentTransactionsService);
+  });
+
+  afterAll(async () => {
+    await settlePendingPriceWrites();
+    await settlePendingHistoryWrites();
+    await module.close();
+  });
+
+  beforeEach(async () => {
+    await cleanTables(db, [
+      "action_history",
+      "scheduled_investment_charges",
+      "scheduled_transaction_postings",
+      "scheduled_transaction_overrides",
+      "scheduled_transaction_split_tags",
+      "scheduled_transaction_splits",
+      "scheduled_transactions",
+      "holdings",
+      "investment_transaction_charges",
+      "investment_transactions",
+      "securities",
+      "transaction_splits",
+      "transactions",
+      "accounts",
+      "categories",
+      "payees",
+      "monthly_account_balances",
+      "users",
+    ]);
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    userId = (await createTestUserDirect(db)).id;
+    chequingId = (
+      await createTestAccount(db, userId, {
+        name: "Chequing",
+        openingBalance: 5000,
+        currentBalance: 5000,
+      })
+    ).id;
+    const a = await brokeragePair("Broker A");
+    const b = await brokeragePair("Broker B");
+    brokerA = a.brokerage;
+    cashA = a.cash;
+    brokerB = b.brokerage;
+    etf = await security("ETF1");
+    fund = await security("FUND");
+  });
+
+  it("buys in two brokerages from one bank debit, moving only the bank's balance", async () => {
+    await createSplit(chequingId, -1000, debitOrder());
+
+    expect(await trades()).toEqual([
+      {
+        account: brokerA,
+        security: etf,
+        action: "BUY",
+        quantity: 6,
+        total: 600,
+        line: -600,
+        cashRow: null,
+      },
+      {
+        account: brokerB,
+        security: fund,
+        action: "BUY",
+        quantity: 8,
+        total: 400,
+        line: -400,
+        cashRow: null,
+      },
+    ]);
+    expect(await balance(chequingId)).toBe(4000);
+    expect(await balance(cashA)).toBe(0);
+    expect(await shares(brokerA, etf)).toBe(6);
+    expect(await shares(brokerB, fund)).toBe(8);
+  });
+
+  it("moves a line to another brokerage on an edit, taking the shares with it", async () => {
+    const created = await createSplit(chequingId, -1000, debitOrder());
+
+    await asUser(() =>
+      transactions.update(userId, created.id, {
+        splits: [buy(brokerB, etf, 6, 100), buy(brokerB, fund, 8, 50)],
+      } as never),
+    );
+
+    expect(await shares(brokerA, etf)).toBe(0);
+    expect(await shares(brokerB, etf)).toBe(6);
+    expect(await shares(brokerB, fund)).toBe(8);
+    expect(await balance(chequingId)).toBe(4000);
+  });
+
+  it("follows an edit of the trade itself into the bank account that paid", async () => {
+    await createSplit(chequingId, -1000, debitOrder());
+    const [{ id }] = await db.query(
+      `SELECT id FROM investment_transactions WHERE account_id = $1`,
+      [brokerA],
+    );
+
+    await asUser(() => investments.update(userId, id, { price: 110 } as never));
+
+    expect(await balance(chequingId)).toBe(3940);
+    expect(await balance(cashA)).toBe(0);
+  });
+
+  it("keeps the linked brokerage for a line that names none on an investment cash account", async () => {
+    await createSplit(cashA, -600, [buy(undefined, etf, 6, 100)]);
+    expect((await trades()).map((row) => row.account)).toEqual([brokerA]);
+  });
+
+  it("writes nothing when a line names no brokerage, or one that is another person's", async () => {
+    const strangerId = (await createTestUserDirect(db)).id;
+    const foreign = await createTestAccount(db, strangerId, { name: "Theirs" });
+    await db.manager.update(Account, foreign.id, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+    });
+
+    for (const named of [undefined, foreign.id]) {
+      await expect(
+        createSplit(chequingId, -600, [buy(named, etf, 6, 100)]),
+      ).rejects.toThrow();
+      await expect(schedule([buy(named, etf, 6, 100)], -600)).rejects.toThrow();
+    }
+    const [{ n }] = await db.query(
+      `SELECT (SELECT count(*) FROM transactions)::int
+            + (SELECT count(*) FROM scheduled_transactions)::int AS n`,
+    );
+    expect(n).toBe(0);
+    expect(await balance(chequingId)).toBe(5000);
+  });
+
+  it("records an other expense of a brokerage as a line for its charges", async () => {
+    await createSplit(chequingId, -12.5, [
+      {
+        amount: -12.5,
+        investment: {
+          action: InvestmentAction.MISC_EXPENSE,
+          brokerageAccountId: brokerA,
+          charges: [{ kind: "FEE", amount: 12.5 }],
+        },
+      },
+    ]);
+    expect(await trades()).toEqual([
+      expect.objectContaining({
+        account: brokerA,
+        action: "MISC_EXPENSE",
+        total: 12.5,
+        line: -12.5,
+      }),
+    ]);
+    expect(await balance(chequingId)).toBe(4987.5);
+  });
+
+  it("does not deadlock two splits naming the same brokerages in opposite orders", async () => {
+    const forward = debitOrder();
+    const backward = [buy(brokerB, etf, 1, 100), buy(brokerA, fund, 2, 50)];
+    await Promise.all([
+      ...[1, 2, 3].map(() => createSplit(chequingId, -1000, forward)),
+      ...[1, 2, 3].map(() => createSplit(chequingId, -200, backward)),
+    ]);
+    expect(await balance(chequingId)).toBe(5000 - 3 * 1000 - 3 * 200);
+    expect(await shares(brokerA, etf)).toBe(18);
+    expect(await shares(brokerB, etf)).toBe(3);
+  });
+
+  it("posts a scheduled debit order into each line's brokerage", async () => {
+    const bill = await schedule(debitOrder(), -1000);
+    expect(
+      bill.splits!.map((line) => line.investmentBrokerageAccountId).sort(),
+    ).toEqual([brokerA, brokerB].sort());
+
+    await asUser(() => scheduled.post(userId, bill.id));
+
+    expect((await trades()).map((row) => [row.account, row.quantity])).toEqual([
+      [brokerA, 6],
+      [brokerB, 8],
+    ]);
+    expect(await balance(chequingId)).toBe(4000);
+  });
+
+  it("posts an occurrence's own lines in the brokerages the override names", async () => {
+    const bill = await schedule(debitOrder(), -1000);
+    await asUser(() =>
+      scheduled.createOverride(userId, bill.id, {
+        originalDate: DAY,
+        overrideDate: DAY,
+        isSplit: true,
+        amount: -1000,
+        splits: [buy(brokerB, etf, 5, 120), buy(brokerB, fund, 8, 50)],
+      } as never),
+    );
+
+    await asUser(() => scheduled.post(userId, bill.id));
+
+    expect((await trades()).map((row) => [row.account, row.quantity])).toEqual([
+      [brokerB, 5],
+      [brokerB, 8],
+    ]);
+    expect(await balance(chequingId)).toBe(4000);
+  });
+
+  it("refuses to delete a brokerage a scheduled line or a pending override trades in", async () => {
+    const refused = (id: string) =>
+      expect(asUser(() => accounts.delete(userId, id))).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+
+    const bill = await schedule([buy(brokerA, etf, 6, 100)], -600);
+    await refused(brokerA);
+
+    await asUser(() =>
+      scheduled.createOverride(userId, bill.id, {
+        originalDate: DAY,
+        overrideDate: DAY,
+        isSplit: true,
+        amount: -600,
+        splits: [buy(brokerB, etf, 3, 100), buy(brokerB, fund, 6, 50)],
+      } as never),
+    );
+    await refused(brokerB);
+  });
+
+  it("asks a delegate for access to every brokerage a schedule trades in", async () => {
+    const bill = await schedule(debitOrder(), -1000);
+    const ids = await asUser(() =>
+      module
+        .get(DelegationService, { strict: false })
+        .accountIdsForScheduled(bill.id),
+    );
+    expect([...ids].sort()).toEqual([chequingId, brokerA, brokerB].sort());
+  });
+});

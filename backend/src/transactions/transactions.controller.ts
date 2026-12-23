@@ -626,7 +626,10 @@ export class TransactionsController {
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @AllowDelegate()
   @DelegatedAccountParam("accountId")
-  @DelegatedBodyAccounts("splits[].transferAccountId")
+  @DelegatedBodyAccounts(
+    "splits[].transferAccountId",
+    "splits[].investment.brokerageAccountId",
+  )
   @DelegateRequires("create")
   async create(
     @Request() req,
@@ -2180,7 +2183,11 @@ export class TransactionsController {
   @ApiResponse({ status: 404, description: "Transaction not found" })
   @AllowDelegate()
   @DelegatedTransactionParam("id")
-  @DelegatedBodyAccounts("accountId", "splits[].transferAccountId")
+  @DelegatedBodyAccounts(
+    "accountId",
+    "splits[].transferAccountId",
+    "splits[].investment.brokerageAccountId",
+  )
   @DelegateRequires("edit")
   async update(
     @Request() req,

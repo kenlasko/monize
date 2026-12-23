@@ -40,7 +40,9 @@ describe("countSchedulesReferencingAccounts", () => {
     expect(sql).toContain("st.investment_funding_account_id = ids.id");
     expect(sql).toContain("sts.transfer_account_id = ids.id");
     expect(sql).toContain("scheduled_transaction_overrides sto");
-    expect(sql).toContain("lower(line->>'transferAccountId') = ids.id::text");
+    expect(sql).toContain("sts.investment_brokerage_account_id = ids.id");
+    expect(sql).toContain("lower(line->>'transferAccountId')");
+    expect(sql).toContain("lower(line->'investment'->>'brokerageAccountId')");
     expect(sql).toContain("sto.is_split IS NOT FALSE");
     expect(sql).toContain("COUNT(DISTINCT refs.schedule_id)");
     expect(sql).toContain("a.scheduled_transaction_id");

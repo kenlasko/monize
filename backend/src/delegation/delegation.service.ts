@@ -359,7 +359,7 @@ export class DelegationService {
    * Every account a scheduled transaction moves money in, primary account
    * first. Posting (manually or by the auto-post cron) writes into all of
    * them -- the transfer counterpart, the investment funding account, each
-   * split's transfer account and any per-occurrence override split's -- so a
+   * split's transfer or brokerage account and any per-occurrence override split's -- so a
    * delegate write gated on only the primary account could move money
    * through an account it was never granted.
    */
@@ -383,9 +383,15 @@ export class DelegationService {
     };
     if (st.isTransfer) add(st.transferAccountId);
     add(st.investmentFundingAccountId);
-    for (const split of st.splits ?? []) add(split.transferAccountId);
+    for (const split of st.splits ?? []) {
+      add(split.transferAccountId);
+      add(split.investmentBrokerageAccountId);
+    }
     for (const override of overrides) {
-      for (const split of override.splits ?? []) add(split.transferAccountId);
+      for (const split of override.splits ?? []) {
+        add(split.transferAccountId);
+        add(split.investment?.brokerageAccountId);
+      }
     }
     return [...ids];
   }

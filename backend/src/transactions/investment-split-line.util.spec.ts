@@ -50,6 +50,7 @@ describe("splitLineReadsCategory", () => {
 describe("investmentLineSnapshot", () => {
   const row = {
     action: "DIVIDEND",
+    accountId: "brk-1",
     securityId: "sec-1",
     quantity: "0.00000000",
     price: "10.0000000000",
@@ -68,6 +69,7 @@ describe("investmentLineSnapshot", () => {
       } as never),
     ).toEqual({
       action: "DIVIDEND",
+      accountId: "brk-1",
       securityId: "sec-1",
       quantity: 0,
       commission: 1.5,
