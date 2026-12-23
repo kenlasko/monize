@@ -33,7 +33,7 @@ import {
 } from '@/lib/investment-actions';
 import { chargeTotals, type ChargeLineDraft } from '@/lib/investment-charges';
 import { investmentLineCommission, type LoadedInvestmentLine } from './split-rows';
-import { investmentLineAmount, type InvestmentLineEdit } from './investment-line-amount';
+import { grossQuantity, investmentLineAmount, type InvestmentLineEdit } from './investment-line-amount';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import type { CategoryHolder } from '@/lib/category-type';
 
@@ -221,7 +221,14 @@ export function InvestmentSplitFields({
    * answer when the two currencies match.
    */
   const statedRate = value?.exchangeRate;
-  const effectiveRate = crossCurrency ? (statedRate ?? undefined) : 1;
+  // While the security is not in the list yet the pair is not known, so the
+  // line keeps the rate it states instead of claiming 1.
+  const pairKnown = value?.securityId
+    ? securities.some((s) => s.id === value.securityId)
+    : !ACTIONS_NEEDING_SECURITY.has(baseInvestmentAction(action)) &&
+      accounts.some((a) => a.id === (value?.brokerageAccountId ?? linkedBrokerageId));
+  const effectiveRate =
+    crossCurrency || (value?.securityId && !pairKnown) ? (statedRate ?? undefined) : 1;
   const rateUnresolved = crossCurrency && !(Number(effectiveRate) > 0);
 
   const needsQtyPrice = ACTIONS_NEEDING_QUANTITY_PRICE.has(baseInvestmentAction(action));
@@ -231,7 +238,8 @@ export function InvestmentSplitFields({
     fieldValue: InvestmentSplitDetails[K],
     // A prefilled rate is not the person's edit: it must not latch. `lines`
     // are the fees and taxes this edit sets, on a host that edits them.
-    intent: { prefill?: boolean; lines?: ChargeLineDraft[] } = {},
+    // `pairMoved`: the split's own currency changed under the line.
+    intent: { prefill?: boolean; lines?: ChargeLineDraft[]; pairMoved?: boolean } = {},
   ) => {
     const securityChanged =
       field === 'securityId' && fieldValue !== value?.securityId;
@@ -276,6 +284,7 @@ export function InvestmentSplitFields({
         next.quantity = 0;
       }
     }
+    if (field === 'price' && !needsQtyPrice) next.quantity = grossQuantity(quantity);
 
     // With charge lines the commission is their sum, on a distribution too:
     // the editor shows them on every action that takes them. An action that
@@ -301,7 +310,8 @@ export function InvestmentSplitFields({
     // Another action or brokerage moves the pair the same way on a line that
     // takes its brokerage's currency.
     const nextCurrency = currencyOf(next);
-    const pairChanged = securityChanged || nextCurrency !== securityCurrency;
+    const pairChanged =
+      securityChanged || nextCurrency !== securityCurrency || intent.pairMoved === true;
     if (pairChanged) {
       next.exchangeRate = nextCurrency !== currencyCode ? undefined : 1;
       next.exchangeRateFromCurrency = undefined;
@@ -331,6 +341,37 @@ export function InvestmentSplitFields({
     latest.current = { updateField, statedRate };
   });
   const keptRateKeyRef = useRef<string | null | undefined>(undefined);
+  // Moving the split to an account in another currency moves every line's pair:
+  // the rate in force, typed or looked up, answered the old one, so the line
+  // starts over at 1 (one currency) or unresolved, for the lookup below to
+  // fill. A same-currency line stored without a rate is stated at 1 here too,
+  // or an amount entered on it could not be turned into shares.
+  const pairRef = useRef<{ from: string | null; to: string }>({ from: null, to: currencyCode });
+  const recordedPair = value?.exchangeRateFromCurrency;
+  useEffect(() => {
+    if (!pairKnown) return;
+    const was = pairRef.current;
+    const moved =
+      was.to !== currencyCode || (was.from !== null && was.from !== securityCurrency);
+    pairRef.current = { from: securityCurrency, to: currencyCode };
+    if (moved) keptRateKeyRef.current = null;
+    const stale = crossCurrency
+      ? moved && (statedRate !== undefined || rateEdited || !!recordedPair)
+      : Number(statedRate) !== 1;
+    if (!stale) return;
+    latest.current.updateField('exchangeRate', crossCurrency ? undefined : 1, {
+      prefill: true,
+      pairMoved: moved,
+    });
+  }, [
+    pairKnown,
+    crossCurrency,
+    securityCurrency,
+    currencyCode,
+    statedRate,
+    rateEdited,
+    recordedPair,
+  ]);
   useEffect(() => {
     if (!crossCurrency || rateEdited) return;
     if (!transactionDate || !/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)) return;

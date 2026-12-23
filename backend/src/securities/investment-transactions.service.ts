@@ -92,6 +92,7 @@ import { NetWorthService } from "../net-worth/net-worth.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { roundFxRate } from "../common/fx-entry.util";
+import { attachSplitParentAccounts } from "./split-parent-account.util";
 import { attachInvestmentRowReportingRates } from "./investment-row-reporting-rates";
 import { CurrenciesService } from "../currencies/currencies.service";
 import {
@@ -4622,6 +4623,29 @@ export class InvestmentTransactionsService {
   }
 
   /**
+   * Refuse, inside the caller's transaction, a write that left any of these
+   * positions oversold. Each is replayed on its own: one brokerage's holdings
+   * say nothing about another's.
+   */
+  async assertPositionsNotOversold(
+    manager: EntityManager,
+    userId: string,
+    positions: readonly { accountId: string; securityId: string }[],
+  ): Promise<void> {
+    const distinct = new Map(
+      positions.map((p) => [`${p.accountId}:${p.securityId}`, p]),
+    );
+    for (const { accountId, securityId } of distinct.values()) {
+      await this.holdingsService.validateNoNegativeHoldingsHistory(
+        userId,
+        manager,
+        [accountId],
+        [securityId],
+      );
+    }
+  }
+
+  /**
    * Recompute the engine prices of the bond-linked securities among these, after
    * the commit of a split write whose embedded investment rows changed their
    * lots (INV-BOND-005, INV-CACHE-001: never inside the transaction).
@@ -5179,6 +5203,7 @@ export class InvestmentTransactionsService {
       // security's currency, never the account's for a trade (issue #1394),
       // and the investment account's for a row that names no security, which
       // is where the write path denominated it.
+      await attachSplitParentAccounts(m, userId, data);
       attachInvestmentRowCurrencies(data);
       // Each amount's factor into the reporting and the account's currency, at
       // the row's own rate or its own date's, for a surface that converts.
@@ -5658,6 +5683,7 @@ export class InvestmentTransactionsService {
       if (row) {
         await this.attachAccruedInterest(m, userId, [row]);
         await attachInvestmentCharges(m, userId, [row]);
+        await attachSplitParentAccounts(m, userId, [row]);
       }
       return row;
     });
@@ -7026,8 +7052,28 @@ export class InvestmentTransactionsService {
       //      against the latest market rate so the rate matches the new
       //      currency pair.
       //   3. Otherwise keep the rate that was already stored.
-      if (updateDto.exchangeRate !== undefined) {
-        transaction.exchangeRate = updateDto.exchangeRate;
+      // An embedded row settles in its split's account. A client that reads
+      // the brokerage's linked cash instead sends 1 for a pair that is not
+      // one currency; 1 is never a rate across two, so it states nothing.
+      const splitAccountId = isEmbedded
+        ? await this.embeddedParentAccountId(
+            manager,
+            userId,
+            transaction.transactionSplitId!,
+          )
+        : null;
+      let statedRate = updateDto.exchangeRate;
+      if (splitAccountId && Number(statedRate) === 1) {
+        const { from, to } = await this.resolveSettlementCurrencyPair(
+          userId,
+          transaction.accountId,
+          splitAccountId,
+          transaction.securityId,
+        );
+        if (from !== to) statedRate = undefined;
+      }
+      if (statedRate !== undefined) {
+        transaction.exchangeRate = statedRate;
       } else {
         const accountChanged =
           updateDto.accountId !== undefined &&
@@ -7043,13 +7089,7 @@ export class InvestmentTransactionsService {
           transaction.exchangeRate = await this.resolveCashExchangeRate(
             userId,
             transaction.accountId,
-            isEmbedded
-              ? await this.embeddedParentAccountId(
-                  manager,
-                  userId,
-                  transaction.transactionSplitId!,
-                )
-              : transaction.fundingAccountId,
+            splitAccountId ?? transaction.fundingAccountId,
             transaction.securityId,
             undefined,
             transaction.transactionDate,

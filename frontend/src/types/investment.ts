@@ -759,6 +759,11 @@ export interface InvestmentTransaction {
   // split transaction owns the row's status; the form disables the status
   // field and the backend refuses a direct change.
   transactionSplitId?: string | null;
+  /**
+   * The account an embedded row's cash settles in: its split's own. Absent on
+   * a row in no split, and on a server that predates it.
+   */
+  splitParentAccount?: { id: string; currencyCode: string } | null;
   security: Security | null;
   /**
    * The row's own account, joined by the list endpoint. `isClosed` disables

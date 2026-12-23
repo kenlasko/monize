@@ -1,7 +1,8 @@
 import { computeInvestmentCashImpact } from '@/lib/investmentCashImpact';
 import { baseInvestmentAction } from '@/lib/investment-actions';
-import { priceFromTotal, quantityFromTotal } from '@/lib/investmentFold';
-import { roundToDecimals } from '@/lib/format';
+import { priceFromTotal, quantityFromTotal, roundPrice } from '@/lib/investmentFold';
+import { roundMoney, roundToDecimals, sumMoney } from '@/lib/format';
+import { allocateEvenly } from '@/lib/split-distribution';
 import type { InvestmentAction } from '@/types/investment';
 import type { InvestmentSplitDetails } from '@/types/transaction';
 import { distributeRemainderProportionally } from './split-remainder';
@@ -18,8 +19,15 @@ import type { SplitRow } from './split-rows';
 const AMOUNT_DECIMALS = 4;
 const SHARE_DECIMALS = 8;
 const SHARE_UNIT = 10 ** -SHARE_DECIMALS;
-/** How many share units either side are tried to reach an amount exactly. */
-const SHARE_UNIT_SEARCH = 50;
+const PRICE_UNIT = 10 ** -6;
+/**
+ * How many share and price units either side are tried to reach an amount
+ * exactly. A currency of large rates needs the most: at 16,000 to one, a
+ * figure of the line's own currency is one part in 10^10 of the amount.
+ */
+const UNIT_SEARCH = 4000;
+/** How far from 1 the search can take the quantity of a line that has none. */
+const LONE_UNIT_SPREAD = 0.001;
 
 type LineFigures = Pick<
   InvestmentSplitDetails,
@@ -74,9 +82,9 @@ export function investmentLineAmount(line: LineFigures): number {
  * The figures that make the line come to `amount` (its sign is the action's,
  * so only the magnitude is read), or null while they cannot be worked out: no
  * price, no rate, or fees that leave nothing to buy with. A trade keeps its
- * price and takes the shares; when no whole share unit reaches the amount at
- * that price, the price gives way in its last places, because the money is
- * the fact (INV-TRADE-001). The rest take the gross.
+ * price and takes the shares, and the rest take the gross; when no whole unit
+ * of that figure reaches the amount, the two give way together in their last
+ * places, because the money is the fact (INV-TRADE-001).
  */
 export function figuresForAmount(
   line: InvestmentSplitDetails,
@@ -93,24 +101,42 @@ export function figuresForAmount(
   const sign = -direction;
   if (!(total - sign * commission > 0)) return null;
   const reaches = (figures: InvestmentSplitDetails) => investmentLineAmount(figures) === target;
+  const sharesAt = (price: number) => quantityFromTotal(total, price, sign, commission);
+  const priceOf = (quantity: number) => priceFromTotal(total, quantity, sign, commission);
 
-  if (!lineTradesShares(line.action)) {
-    const units = Number(line.quantity) || 1;
-    return { ...line, price: priceFromTotal(total, units, sign, commission) };
-  }
-  const nearest = quantityFromTotal(total, Number(line.price), sign, commission);
-  if (nearest <= 0) return null;
-  if (reaches({ ...line, quantity: nearest })) return { ...line, quantity: nearest };
-  for (let step = 0; step <= SHARE_UNIT_SEARCH; step += 1) {
+  const trades = lineTradesShares(line.action);
+  const exact: InvestmentSplitDetails = trades
+    ? { ...line, quantity: sharesAt(Number(line.price)) }
+    : { ...line, price: priceOf(Number(line.quantity) || 1) };
+  if (trades && !exact.quantity) return null;
+  if (reaches(exact)) return exact;
+
+  const quantity = Number(exact.quantity) || 1;
+  const price = Number(exact.price);
+  for (let step = 0; step <= UNIT_SEARCH; step += 1) {
     for (const units of step === 0 ? [0] : [-step, step]) {
-      const quantity = roundToDecimals(nearest + units * SHARE_UNIT, SHARE_DECIMALS);
-      if (quantity <= 0) continue;
-      const price = priceFromTotal(total, quantity, sign, commission);
-      const candidate = { ...line, quantity, price };
-      if (reaches(candidate)) return candidate;
+      const shares = roundToDecimals(quantity + units * SHARE_UNIT, SHARE_DECIMALS);
+      const each = roundPrice(price + units * PRICE_UNIT);
+      const candidates = [
+        { ...line, quantity: shares, price: shares > 0 ? priceOf(shares) : 0 },
+        { ...line, quantity: each > 0 ? sharesAt(each) : 0, price: each },
+      ];
+      const found = candidates.find(
+        (figures) => figures.quantity > 0 && figures.price > 0 && reaches(figures),
+      );
+      if (found) return found;
     }
   }
-  return { ...line, quantity: nearest };
+  return exact;
+}
+
+/**
+ * The quantity of a distribution whose gross was just entered: none where the
+ * stored one is the 1 it stands for, moved in its last places to reach an
+ * amount (`figuresForAmount`), so the entered gross is the whole gross.
+ */
+export function grossQuantity(quantity: number): number {
+  return Math.abs(quantity - 1) < LONE_UNIT_SPREAD ? 0 : quantity;
 }
 
 /** The line without the figure its amount decides, until it can be worked out. */
@@ -214,33 +240,56 @@ export function rowWithAmount(row: SplitRow, amount: number): SplitRow {
 }
 
 /**
- * `distributeRemainderProportionally` over a split that may hold investment
- * lines: a line that cannot take its share (`rowTakesAmount`) keeps its amount
- * and the rest take it between them.
+ * `share` spread over the lines that can take what it gives them: a line it
+ * would turn round, or whose action takes no entered amount, keeps its own
+ * (`rowTakesAmount`), and the rest are shared out again without it.
  */
+function spreadOver(rows: SplitRow[], share: (open: SplitRow[]) => number[]): SplitRow[] {
+  let open = rows.filter((row) => rowTakesAmount(row, 0));
+  while (open.length > 0) {
+    const amounts = share(open);
+    const taking = open.filter((row, index) => rowTakesAmount(row, amounts[index]));
+    if (taking.length === open.length) {
+      const shares = new Map(open.map((row, index) => [row.id, amounts[index]]));
+      return rows.map((row) =>
+        shares.has(row.id) ? rowWithAmount(row, shares.get(row.id)!) : row,
+      );
+    }
+    open = taking;
+  }
+  return rows;
+}
+
+/** `distributeRemainderProportionally` over a split that may hold investment lines. */
 export function spreadRemainder(
   rows: SplitRow[],
   remaining: number,
   places: number,
   money: number,
 ): SplitRow[] {
-  let open = rows.filter((row) => rowTakesAmount(row, 0));
-  while (open.length > 0) {
-    const shares = new Map(
-      distributeRemainderProportionally(open, remaining, places, money).map((row) => [
-        row.id,
-        row.amount,
-      ]),
+  return spreadOver(rows, (open) =>
+    distributeRemainderProportionally(open, remaining, places, money).map((row) => row.amount),
+  );
+}
+
+/**
+ * `total` divided evenly, whole units each and the lines within one unit of
+ * each other, over a split that may hold investment lines: what a line keeps
+ * comes off what the rest share.
+ */
+export function spreadEvenly(
+  rows: SplitRow[],
+  total: number,
+  places: number,
+  money: number,
+): SplitRow[] {
+  return spreadOver(rows, (open) => {
+    const kept = rows.filter((row) => !open.includes(row)).map((row) => Number(row.amount) || 0);
+    return allocateEvenly(
+      roundMoney(roundMoney(total, money) - sumMoney(kept, money), money),
+      open.length,
+      places,
+      money,
     );
-    const refused = new Set(
-      open.filter((row) => !rowTakesAmount(row, shares.get(row.id)!)).map((row) => row.id),
-    );
-    if (refused.size === 0) {
-      return rows.map((row) =>
-        shares.has(row.id) ? rowWithAmount(row, shares.get(row.id)!) : row,
-      );
-    }
-    open = open.filter((row) => !refused.has(row.id));
-  }
-  return rows;
+  });
 }

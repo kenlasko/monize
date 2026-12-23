@@ -412,10 +412,12 @@ way:
   `lockEmbeddedInvestmentScopes` as the first statement of its transaction for
   the same reason, and `createEmbeddedForSplit`'s own call is then the re-entrant
   one. `addSplit` refuses an investment split outright and reaches no advisory
-  lock, so it needs none. A brokerage account only the incoming splits name is
-  not locked up front: no committed embedded row of that parent sits in it, so
-  no transaction can hold that account's advisory lock while waiting for this
-  parent's row.
+  lock, so it needs none. The brokerage accounts the incoming lines name are
+  locked in the same call: a line may name any brokerage (issue #3243), so two
+  splits naming the same two in opposite orders would otherwise take their
+  locks in opposite orders. `TransactionConversionService.convertToTransaction`
+  takes the same call before it row-locks the two legs, for the split a
+  transfer is converted into.
 - **An import.** `ImportService` takes `lockHoldingScope` over every investment
   account the user already has as the first statement of both import
   transactions, because the accounts the file turns out to touch are discovered

@@ -1,4 +1,4 @@
-import { ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException } from "@nestjs/common";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { AccountsModule } from "@/accounts/accounts.module";
@@ -15,6 +15,7 @@ import { ScheduledTransactionsModule } from "@/scheduled-transactions/scheduled-
 import { ScheduledTransactionsService } from "@/scheduled-transactions/scheduled-transactions.service";
 import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
 import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
+import { PortfolioCalculationService } from "@/securities/portfolio-calculation.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import { settlePendingPriceWrites } from "@/securities/security-price.service";
@@ -417,5 +418,245 @@ describe("Brokerage lines of a split (integration)", () => {
         .accountIdsForScheduled(bill.id),
     );
     expect([...ids].sort()).toEqual([chequingId, brokerA, brokerB].sort());
+  });
+
+  it("asks a delegate for the brokerages an existing split trades in", async () => {
+    const created = await createSplit(chequingId, -1000, debitOrder());
+    const ids = await asUser(() =>
+      module
+        .get(DelegationService, { strict: false })
+        .embeddedBrokerageAccountIds(created.id),
+    );
+    expect([...ids].sort()).toEqual([brokerA, brokerB].sort());
+  });
+
+  it("refuses to move a purchase out of a brokerage that has sold its shares", async () => {
+    const created = await createSplit(chequingId, -1000, debitOrder());
+    await asUser(() =>
+      investments.create(userId, {
+        accountId: brokerA,
+        action: InvestmentAction.SELL,
+        transactionDate: DAY,
+        securityId: etf,
+        quantity: 6,
+        price: 110,
+      } as never),
+    );
+    const move = [buy(brokerB, etf, 6, 100), buy(brokerB, fund, 8, 50)];
+
+    await expect(
+      asUser(() =>
+        transactions.update(userId, created.id, { splits: move } as never),
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      asUser(() =>
+        transactions.updateSplits(userId, created.id, move as never),
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(await shares(brokerA, etf)).toBe(0);
+    expect(await shares(brokerB, etf)).toBe(0);
+    expect((await trades()).map((row) => row.account)).toEqual([
+      brokerA,
+      brokerB,
+    ]);
+  });
+
+  describe("moving a schedule to another account", () => {
+    const overrideLines = async (scheduleId: string) => {
+      const [row] = await db.query(
+        `SELECT splits FROM scheduled_transaction_overrides
+          WHERE scheduled_transaction_id = $1`,
+        [scheduleId],
+      );
+      return (
+        row.splits as { investment?: { brokerageAccountId?: string } }[]
+      ).map((line) => line.investment?.brokerageAccountId ?? null);
+    };
+    const override = (scheduleId: string, splits: unknown[]) =>
+      asUser(() =>
+        scheduled.createOverride(userId, scheduleId, {
+          originalDate: DAY,
+          overrideDate: DAY,
+          isSplit: true,
+          amount: -600,
+          splits,
+        } as never),
+      );
+    const move = (scheduleId: string, accountId: string) =>
+      asUser(() =>
+        scheduled.update(userId, scheduleId, { accountId } as never),
+      );
+
+    it("keeps an occurrence's line in the linked brokerage it meant", async () => {
+      const bill = await asUser(() =>
+        scheduled.create(userId, {
+          accountId: cashA,
+          name: "Monthly debit order",
+          amount: -600,
+          currencyCode: "USD",
+          frequency: "MONTHLY" as never,
+          nextDueDate: DAY,
+          splits: [buy(brokerB, etf, 6, 100)],
+        } as never),
+      );
+      await override(bill.id, [
+        buy(undefined, etf, 4, 100),
+        buy(brokerB, fund, 4, 50),
+      ]);
+      expect(await overrideLines(bill.id)).toEqual([null, brokerB]);
+
+      await move(bill.id, chequingId);
+      expect(await overrideLines(bill.id)).toEqual([brokerA, brokerB]);
+
+      await asUser(() => scheduled.post(userId, bill.id));
+      expect((await trades()).map((row) => row.account)).toEqual([
+        brokerA,
+        brokerB,
+      ]);
+      expect(await balance(chequingId)).toBe(4400);
+    });
+
+    it("refuses an account that cannot pay for an occurrence's lines", async () => {
+      const bill = await asUser(() =>
+        scheduled.create(userId, {
+          accountId: chequingId,
+          name: "Monthly debit order",
+          amount: -600,
+          currencyCode: "USD",
+          frequency: "MONTHLY" as never,
+          nextDueDate: DAY,
+        } as never),
+      );
+      await override(bill.id, [
+        buy(brokerA, etf, 4, 100),
+        buy(brokerA, fund, 4, 50),
+      ]);
+      await expect(move(bill.id, brokerB)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(await overrideLines(bill.id)).toEqual([brokerA, brokerA]);
+    });
+  });
+
+  describe("paid from an account in another currency", () => {
+    let cadId: string;
+
+    beforeEach(async () => {
+      await db.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places)
+         VALUES ('CAD', 'Canadian Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+      );
+      cadId = (
+        await createTestAccount(db, userId, {
+          name: "CAD Chequing",
+          openingBalance: 5000,
+          currentBalance: 5000,
+          currencyCode: "CAD",
+        })
+      ).id;
+    });
+
+    const cadLine = (rate: number, investment: Record<string, unknown>) => ({
+      investment: {
+        brokerageAccountId: brokerA,
+        exchangeRate: rate,
+        ...investment,
+      },
+    });
+    const purchase = () =>
+      createSplit(
+        cadId,
+        -1350,
+        [
+          {
+            amount: -1350,
+            ...cadLine(1.35, {
+              action: InvestmentAction.BUY,
+              securityId: etf,
+              quantity: 10,
+              price: 100,
+            }),
+          },
+        ],
+        { currencyCode: "CAD" },
+      );
+
+    it("holds the cost in the currency that was paid", async () => {
+      await purchase();
+      const lots = await asUser(() =>
+        module
+          .get(PortfolioCalculationService, { strict: false })
+          .calculateCostBasisLotsInAccountCurrency(userId, [brokerA]),
+      );
+      expect(lots.get(`${brokerA}:${etf}`)).toMatchObject({
+        quantity: 10,
+        costBasis: 1350,
+        currencyCode: "CAD",
+      });
+    });
+
+    it("keeps the rate and the payment when the trade is edited with the 1 of another pair", async () => {
+      await purchase();
+      const [{ id }] = await db.query(`SELECT id FROM investment_transactions`);
+      const row = await asUser(() => investments.findOne(userId, id));
+      expect(row.splitParentAccount).toEqual({
+        id: cadId,
+        currencyCode: "CAD",
+      });
+
+      await asUser(() =>
+        investments.update(userId, id, {
+          description: "Monthly",
+          exchangeRate: 1,
+        } as never),
+      );
+
+      const [stored] = await db.query(
+        `SELECT exchange_rate::float AS rate, description
+           FROM investment_transactions`,
+      );
+      expect(stored).toEqual({ rate: 1.35, description: "Monthly" });
+      expect(await balance(cadId)).toBe(3650);
+    });
+
+    it("posts interest, which names no security, at the rate the schedule states", async () => {
+      // No market rate is stored: one looked up instead would refuse the post.
+      const line = (rate: number) => ({
+        amount: 100 * rate,
+        ...cadLine(rate, { action: InvestmentAction.INTEREST, price: 100 }),
+      });
+      const bill = await asUser(() =>
+        scheduled.create(userId, {
+          accountId: cadId,
+          name: "Interest",
+          amount: 140,
+          currencyCode: "CAD",
+          frequency: "MONTHLY" as never,
+          nextDueDate: DAY,
+          splits: [line(1.4)],
+        } as never),
+      );
+      await asUser(() => scheduled.post(userId, bill.id));
+      expect(await balance(cadId)).toBe(5140);
+
+      // And at one entered while posting.
+      await asUser(() =>
+        scheduled.post(userId, bill.id, {
+          isSplit: true,
+          amount: 150,
+          splits: [
+            {
+              ...line(1.5),
+              splitKind: "investment",
+              sourceSplitId: bill.splits![0].id,
+              rateExplicit: true,
+            },
+          ],
+        } as never),
+      );
+      expect(await balance(cadId)).toBe(5290);
+    });
   });
 });

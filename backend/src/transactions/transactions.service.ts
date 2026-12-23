@@ -105,7 +105,10 @@ import { AccountsService } from "../accounts/accounts.service";
 import { Account } from "../accounts/entities/account.entity";
 import { PayeesService } from "../payees/payees.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
-import { TransactionSplitService } from "./transaction-split.service";
+import {
+  type RemovedPosition,
+  TransactionSplitService,
+} from "./transaction-split.service";
 import { readTransactionRevision } from "./transaction-revision";
 import { ownRowIds, removedBetween } from "./remove-transaction-leg";
 import {
@@ -4627,10 +4630,15 @@ export class TransactionsService {
           // The old transfer legs are recorded as deletions, then marked
           // superseded once their successors exist (a dropped line stays one).
           const legsBefore = await readSplitLegs(m, id);
+          const removedPositions: RemovedPosition[] = [];
           for (const acc of await this.splitService.deleteSplitSideEffects(
             id,
             userId,
-            { touchedSecurityIds, bondGuard: replacementGuard },
+            {
+              touchedSecurityIds,
+              bondGuard: replacementGuard,
+              removedPositions,
+            },
           )) {
             counterpartAccountIds.add(acc);
           }
@@ -4667,6 +4675,11 @@ export class TransactionsService {
           await carryProvisionalSplitLegs(m, id, provisionalLegs);
           await supersedeReplacedSplitLegs(m, userId, legsBefore, id);
           await replacementGuard.verify();
+          await this.splitService.assertRemovedLinesCovered(
+            m,
+            userId,
+            removedPositions,
+          );
 
           // Set split-level tags (and mirror them onto any transfer counterpart)
           if (savedSplits) {

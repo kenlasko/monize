@@ -1,4 +1,5 @@
 import { assertActionAllowedInSplit } from "../transactions/investment-split-line.util";
+import { moveOverrideLineBrokerages } from "./override-line-brokerages";
 import {
   lineSettlementAccounts,
   resolveLineBrokerages,
@@ -2253,32 +2254,32 @@ export class ScheduledTransactionsService {
       } = { from: null, to: null };
       if (splitHasRate) {
         const incomingRate = Number(split.investment!.exchangeRate);
-        const securityId = split.investment!.securityId;
-        if (securityId) {
-          const stampCurrent = () =>
-            this.effectiveAmounts.resolveInvestmentRateProvenance(
-              userId,
-              incomingRate,
-              {
-                ...lineSettlementAccounts(accountId, brokerageIds[splitIndex]),
-                securityId,
-              },
-            );
-          investmentRateProvenance =
-            provenanceSource === "fresh"
-              ? // A brand-new schedule: every line's rate is for the current pair.
-                await stampCurrent()
-              : await this.decideSplitProvenance(
-                  {
-                    sourceSplitId: split.sourceSplitId,
-                    rateExplicit: split.rateExplicit,
-                    securityId,
-                    rate: incomingRate,
-                  },
-                  provenanceSource,
-                  stampCurrent,
-                );
-        }
+        // A line without a security (interest, an other expense) converts
+        // from its brokerage's own currency, so its rate has a pair as well.
+        const securityId = split.investment!.securityId ?? null;
+        const stampCurrent = () =>
+          this.effectiveAmounts.resolveInvestmentRateProvenance(
+            userId,
+            incomingRate,
+            {
+              ...lineSettlementAccounts(accountId, brokerageIds[splitIndex]),
+              securityId,
+            },
+          );
+        investmentRateProvenance =
+          provenanceSource === "fresh"
+            ? // A brand-new schedule: every line's rate is for the current pair.
+              await stampCurrent()
+            : await this.decideSplitProvenance(
+                {
+                  sourceSplitId: split.sourceSplitId,
+                  rateExplicit: split.rateExplicit,
+                  securityId,
+                  rate: incomingRate,
+                },
+                provenanceSource,
+                stampCurrent,
+              );
       }
 
       // A security id the FK would accept from another user; the one writer of
@@ -4029,6 +4030,18 @@ export class ScheduledTransactionsService {
         );
       }
 
+      // The pending overrides' own lines follow the same rule, whatever the
+      // schedule's lines did: an occurrence nobody can post is refused here.
+      if (
+        updateData.accountId !== undefined &&
+        updateData.accountId !== current.accountId
+      ) {
+        await moveOverrideLineBrokerages(m, userId, id, {
+          fromAccountId: current.accountId,
+          toAccountId: updateData.accountId,
+        });
+      }
+
       if (clearSplitsForModeSwitch) {
         await m.delete(ScheduledTransactionSplit, {
           scheduledTransactionId: id,
@@ -4907,7 +4920,7 @@ export class ScheduledTransactionsService {
                 // fresh even when the client sent no explicit flag.
                 (split.rateExplicit === true ||
                   (srcRate !== undefined && incomingRate !== srcRate));
-              if (userEdited && split.investment.securityId) {
+              if (userEdited) {
                 // A rate the user changed from the source is a fresh rate for the
                 // current settlement pair, so stamp that pair -- reused (honoured),
                 // not re-resolved.
@@ -4920,7 +4933,7 @@ export class ScheduledTransactionsService {
                     userId,
                     settlement.accountId,
                     settlement.fundingAccountId,
-                    split.investment.securityId,
+                    split.investment.securityId ?? null,
                   );
                 fromCur = pair.from;
                 toCur = pair.to;

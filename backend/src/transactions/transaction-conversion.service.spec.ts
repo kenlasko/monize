@@ -661,6 +661,31 @@ describe("TransactionConversionService", () => {
       expect(result.isTransfer).toBe(false);
     });
 
+    it("locks the incoming lines' brokerages before either leg", async () => {
+      // The holdings lock is advisory: taken after a row lock it closes a cycle
+      // with a trade's own edit (`common/db/locks.ts`).
+      arrangeLeg();
+      const splits = [
+        { amount: -50, investment: { action: "BUY", brokerageAccountId: "b" } },
+      ];
+      await service.convertToTransaction(USER, ROW, {
+        accountId: SAVINGS,
+        splits,
+      } as never);
+
+      expect(splitService.lockEmbeddedInvestmentScopes).toHaveBeenCalledWith(
+        expect.anything(),
+        USER,
+        [ROW],
+        { accountId: SAVINGS, splits },
+      );
+      expect(
+        splitService.lockEmbeddedInvestmentScopes.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        Math.max(...locks.lockTransactionRows.mock.invocationCallOrder),
+      );
+    });
+
     it("dispatches what the nested update moved only after its own transaction", async () => {
       arrangeLeg();
       let dispatchedInsideTransaction = false;

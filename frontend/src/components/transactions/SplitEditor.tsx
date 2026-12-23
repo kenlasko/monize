@@ -21,14 +21,12 @@ import { categoryFitsHolder, type CategoryHolder } from '@/lib/category-type';
 import { FALLBACK_DEFAULT_CURRENCY } from '@/lib/default-currency';
 import {
   roundMoney,
-  sumMoney,
   roundToDecimals,
   roundToEntryPlaces,
   getCurrencySymbol,
   getDecimalPlacesForCurrency,
   moneyDecimalsForCurrency,
 } from '@/lib/format';
-import { allocateEvenly } from '@/lib/split-distribution';
 import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
@@ -56,6 +54,7 @@ import {
   newInvestmentLine,
   rowTakesAmount,
   rowWithAmount,
+  spreadEvenly,
   spreadRemainder,
   type InvestmentLineEdit,
 } from './investment-line-amount';
@@ -277,10 +276,12 @@ export function SplitEditor({
   );
 
   // The splits as last committed, for a rate that arrives between renders.
+  // Followed only when they change: a parent's effect runs after its lines',
+  // so on any other render it would undo what a line just committed.
   const splitsRef = useRef(localSplits);
   useEffect(() => {
     splitsRef.current = localSplits;
-  });
+  }, [localSplits]);
 
   const defaultSign: 1 | -1 = Number(transactionAmount) > 0 ? 1 : -1;
   const transferPairOf = (split: SplitRow) =>
@@ -338,7 +339,9 @@ export function SplitEditor({
   const displayTransactionAmount = toDisplayAmount(Number(transactionAmount));
 
   const handleSplitChange = (index: number, field: keyof SplitRow, value: any) => {
-    const newSplits = [...localSplits];
+    // From the last commit, not this render's lines: several lines' looked-up
+    // rates arrive together, and each would otherwise undo the one before it.
+    const newSplits = [...splitsRef.current];
 
     // If changing split type, clear the other-kind fields
     if (field === 'splitType') {
@@ -443,8 +446,10 @@ export function SplitEditor({
             onTransactionAmountChange(newTotal);
             // Flip uncategorized splits to keep them consistent with the new
             // sign, and every transfer line: its category, of any type, says
-            // what the transfer is for, never which way it runs.
+            // what the transfer is for, never which way it runs. A Brokerage
+            // line's sign is its action's, whatever the total becomes.
             for (let i = 0; i < newSplits.length; i++) {
+              if (newSplits[i].splitType === 'investment') continue;
               if (i !== index && (newSplits[i].splitType === 'transfer' || !newSplits[i].categoryId)) {
                 const amt = Number(newSplits[i].amount) || 0;
                 if (amt !== 0) {
@@ -592,30 +597,11 @@ export function SplitEditor({
     onConvertToRegular?.(remaining?.categoryId);
   };
 
+  // An investment line that cannot take its share keeps its own amount, and
+  // the rest share what it leaves.
   const distributeEvenly = () => {
     if (localSplits.length === 0) return;
-
-    const totalAmount = roundMoney(Number(transactionAmount), money);
-    // An investment line whose cash runs the other way, or that takes no
-    // entered amount, keeps its own; the rest share what it leaves.
-    const taking = localSplits.filter((split) => rowTakesAmount(split, totalAmount));
-    const kept = sumMoney(
-      localSplits.filter((split) => !taking.includes(split)).map((split) => Number(split.amount) || 0),
-      money,
-    );
-    // Whole units each, the lines within one unit of each other.
-    const shares = allocateEvenly(
-      roundMoney(totalAmount - kept, money),
-      taking.length,
-      decimals,
-      money,
-    );
-    commitSplits(
-      localSplits.map((split) => {
-        const position = taking.indexOf(split);
-        return position === -1 ? split : rowWithAmount(split, shares[position]);
-      }),
-    );
+    commitSplits(spreadEvenly(localSplits, Number(transactionAmount), decimals, money));
   };
 
   // Add unassigned amount to a specific split

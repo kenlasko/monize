@@ -154,6 +154,12 @@ async function withCurrencyPlaces(
   );
 }
 
+/** The brokerage position an embedded row a replacement removes traded in. */
+export interface RemovedPosition {
+  accountId: string;
+  securityId: string;
+}
+
 @Injectable()
 export class TransactionSplitService {
   constructor(
@@ -1100,6 +1106,11 @@ export class TransactionSplitService {
        * (a split replacement): it is tracked here, before the first removal.
        */
       bondGuard?: BondWriteGuard;
+      /**
+       * Collects the position of each removed embedded row that moved shares,
+       * for `assertRemovedLinesCovered` once the replacement is written.
+       */
+      removedPositions?: RemovedPosition[];
     },
   ): Promise<Set<string>> {
     return withScopedDb(this.dataSource, async (m) => {
@@ -1151,6 +1162,10 @@ export class TransactionSplitService {
             s.investmentTransaction,
             { touchedSecurityIds: bond?.touchedSecurityIds, bondGuard },
           );
+          const { accountId, securityId, status } = s.investmentTransaction;
+          if (securityId && status !== TransactionStatus.VOID) {
+            bond?.removedPositions?.push({ accountId, securityId });
+          }
         }
       }
       if (!bond?.bondGuard) await bondGuard.verify();
@@ -1165,6 +1180,25 @@ export class TransactionSplitService {
 
       return affectedAccountIds;
     });
+  }
+
+  /**
+   * Refuse a replacement that leaves a position it took shares from oversold:
+   * a purchase line moved to another brokerage, or dropped, after its shares
+   * were sold. Each successor checks the position it lands in, which is not
+   * the one it left. Runs after the last successor is written, inside the
+   * replacement's transaction, so a refusal writes nothing.
+   */
+  async assertRemovedLinesCovered(
+    m: EntityManager,
+    userId: string,
+    removed: readonly RemovedPosition[],
+  ): Promise<void> {
+    await this.investmentTransactionsService.assertPositionsNotOversold(
+      m,
+      userId,
+      removed,
+    );
   }
 
   /**
@@ -1302,10 +1336,11 @@ export class TransactionSplitService {
       // The old transfer legs are recorded as deletions, then marked superseded
       // once their successors exist (a dropped line stays one).
       const legsBefore = await readSplitLegs(m, transaction.id);
+      const removedPositions: RemovedPosition[] = [];
       for (const acc of await this.deleteSplitSideEffects(
         transaction.id,
         userId,
-        { touchedSecurityIds, bondGuard },
+        { touchedSecurityIds, bondGuard, removedPositions },
       )) {
         affectedAccountIds.add(acc);
       }
@@ -1350,6 +1385,7 @@ export class TransactionSplitService {
       await carryProvisionalSplitLegs(m, parent.id, provisionalLegs);
       await supersedeReplacedSplitLegs(m, userId, legsBefore, parent.id);
       await bondGuard.verify();
+      await this.assertRemovedLinesCovered(m, userId, removedPositions);
 
       await m.update(Transaction, transaction.id, {
         isSplit: true,

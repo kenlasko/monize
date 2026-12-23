@@ -178,6 +178,7 @@ export class AccountDelegateGuard implements CanActivate {
             accountId,
             operation,
           );
+          await this.assertEmbeddedTradesPermission(payload, txId, operation);
         }
       }
     }
@@ -227,6 +228,9 @@ export class AccountDelegateGuard implements CanActivate {
         // Unknown transfer: let the owner-scoped service return 404.
         for (const accountId of accountIds) {
           await this.assertTransferPermission(payload, accountId, operation);
+        }
+        if (accountIds.length > 0) {
+          await this.assertEmbeddedTradesPermission(payload, txId, operation);
         }
       }
     }
@@ -358,6 +362,24 @@ export class AccountDelegateGuard implements CanActivate {
       return;
     }
     await this.assertPermission(payload.delegationId, accountId, operation);
+  }
+
+  /**
+   * A write to a split carries every trade embedded in it along, so it needs
+   * the operation on each of their brokerage accounts too, as a schedule's
+   * does. A read shows only what the paying account's register shows.
+   */
+  private async assertEmbeddedTradesPermission(
+    payload: any,
+    transactionId: string,
+    operation: DelegateOperation,
+  ): Promise<void> {
+    if (operation === "read") return;
+    for (const accountId of await this.delegationService.embeddedBrokerageAccountIds(
+      transactionId,
+    )) {
+      await this.assertPermission(payload.delegationId, accountId, operation);
+    }
   }
 
   private async assertPermission(

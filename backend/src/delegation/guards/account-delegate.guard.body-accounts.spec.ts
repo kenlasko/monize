@@ -46,6 +46,25 @@ const routes: RouteCase[] = [
     }),
   },
   {
+    route: "POST /transactions splits[].investment.brokerageAccountId",
+    controller: TransactionsController,
+    handler: "create",
+    params: {},
+    body: (id) => ({
+      accountId: GRANTED,
+      splits: [{ amount: -5, investment: { brokerageAccountId: id } }],
+    }),
+  },
+  {
+    route: "PATCH /transactions/:id splits[].investment.brokerageAccountId",
+    controller: TransactionsController,
+    handler: "update",
+    params: { id: ROW_ID },
+    body: (id) => ({
+      splits: [{ amount: -5, investment: { brokerageAccountId: id } }],
+    }),
+  },
+  {
     route: "PATCH /transactions/:id accountId",
     controller: TransactionsController,
     handler: "update",
@@ -203,6 +222,7 @@ describe("AccountDelegateGuard: accounts named in a write's body", () => {
         .fn()
         .mockResolvedValue([GRANTED, EXISTING_LEG]),
       accountIdsForScheduled: jest.fn().mockResolvedValue([GRANTED]),
+      embeddedBrokerageAccountIds: jest.fn().mockResolvedValue([]),
       hasCapability: jest.fn().mockResolvedValue(true),
       hasSection: jest.fn().mockResolvedValue(true),
     };

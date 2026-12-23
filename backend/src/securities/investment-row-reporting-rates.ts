@@ -45,6 +45,8 @@ export interface InvestmentRowRateSource {
     linkedAccountId?: string | null;
   } | null;
   fundingAccount?: { currencyCode?: string | null } | null;
+  /** The split's account, for an embedded row (`attachSplitParentAccounts`). */
+  splitParentAccount?: { currencyCode?: string | null } | null;
 }
 
 /**
@@ -52,8 +54,8 @@ export interface InvestmentRowRateSource {
  * `attachInvestmentRowCurrencies` has named each amount's currency. Mutates in
  * place, as that does: these are the entity instances the controller serialises.
  *
- * The cash leg settles where `findCashAccount` resolves it -- the funding
- * account, else the brokerage's linked cash account, else the account itself
+ * The cash leg settles in the split's account for an embedded row, and
+ * otherwise where `findCashAccount` resolves it -- the funding account, else the brokerage's linked cash account, else the account itself
  * -- the same order the transaction-history summary reads. The history is
  * loaded once per target currency for the page's span, inside `m`.
  */
@@ -84,6 +86,7 @@ export async function attachInvestmentRowReportingRates<
   const sources = rows.map((row) => ({
     amountCurrency: row.amountCurrencyCode ?? null,
     settlementCurrency:
+      row.splitParentAccount?.currencyCode ||
       row.fundingAccount?.currencyCode ||
       // Only a brokerage settles in its linked cash account (the replay's
       // `settlementCurrencies`); a cash account linked back to its brokerage

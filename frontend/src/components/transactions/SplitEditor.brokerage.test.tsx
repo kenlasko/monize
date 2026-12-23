@@ -6,6 +6,7 @@ import { nativeSelectOf } from '@/test/icon-select';
 import { SplitEditor, toCreateSplitData, type SplitRow } from './SplitEditor';
 import { investmentsApi } from '@/lib/investments';
 import type { Security } from '@/types/investment';
+import type { Category } from '@/types/category';
 
 vi.mock('@/lib/investments', () => ({ investmentsApi: { getSecurities: vi.fn() } }));
 
@@ -45,7 +46,18 @@ const rows = (first: Partial<SplitRow>): SplitRow[] => [
 
 let held: SplitRow[];
 
-function Host({ initial, sourceAccountId }: { initial: SplitRow[]; sourceAccountId: string }) {
+function Host({
+  initial,
+  sourceAccountId,
+  currencyCode = 'CAD',
+  categories = [],
+}: {
+  initial: SplitRow[];
+  sourceAccountId: string;
+  currencyCode?: string;
+  categories?: Category[];
+}) {
+  const [total, setTotal] = useState(-500);
   const [splits, setSplits] = useState(initial);
   return (
     <SplitEditor
@@ -54,11 +66,12 @@ function Host({ initial, sourceAccountId }: { initial: SplitRow[]; sourceAccount
         held = next;
         setSplits(next);
       }}
-      categories={[]}
+      categories={categories}
       accounts={accounts}
       sourceAccountId={sourceAccountId}
-      transactionAmount={-500}
-      currencyCode="CAD"
+      transactionAmount={total}
+      onTransactionAmountChange={setTotal}
+      currencyCode={currencyCode}
       transactionDate="2026-03-02"
     />
   );
@@ -77,11 +90,28 @@ const amountField = () => {
   const cells = screen.getAllByRole('row')[1].querySelectorAll('td');
   return cells[2].querySelector('input') as HTMLInputElement;
 };
-const renderHost = async (initial: SplitRow[], sourceAccountId = 'acc-bank') => {
+const renderHost = async (
+  initial: SplitRow[],
+  sourceAccountId = 'acc-bank',
+  categories: Category[] = [],
+) => {
   held = initial;
+  const host = (currencyCode?: string) => (
+    <Host
+      initial={initial}
+      sourceAccountId={sourceAccountId}
+      categories={categories}
+      currencyCode={currencyCode}
+    />
+  );
+  let view: ReturnType<typeof render>;
   await act(async () => {
-    render(<Host initial={initial} sourceAccountId={sourceAccountId} />);
+    view = render(host());
   });
+  /** What picking an account in another currency does to the split. */
+  return {
+    moveTo: (currencyCode: string) => act(async () => view.rerender(host(currencyCode))),
+  };
 };
 
 beforeEach(() => {
@@ -199,5 +229,126 @@ describe('SplitEditor: a Brokerage line', () => {
     });
     expect(held.map((row) => row.amount)).toEqual([-250, -250]);
     expect(held[0].investment?.quantity).toBe(6.25);
+  });
+
+  describe('moved to an account in another currency', () => {
+    const purchase = (id: string, over: Partial<SplitRow> = {}): SplitRow => ({
+      id,
+      splitType: 'investment',
+      amount: -120,
+      memo: '',
+      investment: {
+        action: 'BUY',
+        brokerageAccountId: 'brk-1',
+        securityId: 'sec-1',
+        quantity: 3,
+        price: 40,
+        exchangeRate: 1,
+      },
+      ...over,
+    });
+
+    it('looks up the rate of the new pair on every line, never keeping the 1 of one currency', async () => {
+      mockGetRateForDate.mockResolvedValue(0.75);
+      const { moveTo } = await renderHost([purchase('a'), purchase('b')]);
+      expect(mockGetRateForDate).not.toHaveBeenCalled();
+      await moveTo('USD');
+      expect(mockGetRateForDate).toHaveBeenCalledWith('CAD', 'USD', '2026-03-02');
+      for (const line of held) {
+        expect(line).toMatchObject({ amount: -90, investment: { quantity: 3, exchangeRate: 0.75 } });
+      }
+    });
+
+    it('leaves the lines unresolved when the new pair has no rate', async () => {
+      const { moveTo } = await renderHost([purchase('a'), purchase('b')]);
+      await moveTo('USD');
+      for (const line of held) {
+        expect(line.amount).toBe(0);
+        expect(line.investment?.exchangeRate).toBeUndefined();
+      }
+    });
+
+    it('drops a typed rate, and its pair, when the two currencies become one', async () => {
+      const { moveTo } = await renderHost([
+        purchase('a', {
+          amount: -162,
+          exchangeRateEdited: true,
+          investment: {
+            ...purchase('a').investment!,
+            securityId: 'sec-usd',
+            exchangeRate: 1.35,
+            exchangeRateFromCurrency: 'USD',
+            exchangeRateToCurrency: 'CAD',
+          },
+        }),
+        rows({})[1],
+      ]);
+      await moveTo('USD');
+      expect(held[0]).toMatchObject({
+        amount: -120,
+        exchangeRateEdited: false,
+        investment: { quantity: 3, exchangeRate: 1 },
+      });
+      expect(held[0].investment?.exchangeRateFromCurrency).toBeUndefined();
+    });
+  });
+
+  it('works out shares on a one-currency line stored without a rate', async () => {
+    await renderHost(
+      rows({
+        splitType: 'investment',
+        amount: -120,
+        investment: {
+          action: 'BUY',
+          brokerageAccountId: 'brk-1',
+          securityId: 'sec-1',
+          quantity: 3,
+          price: 40,
+        },
+      }),
+    );
+    await change(amountField(), '-200');
+    expect(held[0]).toMatchObject({ amount: -200, investment: { quantity: 5, price: 40 } });
+  });
+
+  it('keeps a purchase paying out when the first category turns the total round', async () => {
+    const salary = {
+      id: 'cat-in',
+      name: 'Salary',
+      parentId: null,
+      isIncome: true,
+      categoryType: 'income',
+      effectiveAutoSign: true,
+    } as unknown as Category;
+    await renderHost(
+      [
+        { id: 'a', splitType: 'category', amount: -300, memo: '' },
+        {
+          id: 'b',
+          splitType: 'investment',
+          amount: -120,
+          memo: '',
+          investment: {
+            action: 'BUY',
+            brokerageAccountId: 'brk-1',
+            securityId: 'sec-1',
+            quantity: 3,
+            price: 40,
+            exchangeRate: 1,
+          },
+        },
+        { id: 'c', splitType: 'category', amount: -80, memo: '' },
+      ],
+      'acc-bank',
+      [salary],
+    );
+    const picker = firstLine().getByPlaceholderText('Select category...');
+    await act(async () => {
+      fireEvent.focus(picker);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByText('Salary')[0]);
+    });
+    expect(held.map((line) => line.amount)).toEqual([300, -120, 80]);
   });
 });

@@ -275,6 +275,7 @@ describe("TransactionSplitService", () => {
 
     const investmentTransactionsService = {
       createEmbeddedForSplit: jest.fn().mockResolvedValue({}),
+      assertPositionsNotOversold: jest.fn().mockResolvedValue(undefined),
       reverseAndRemoveEmbedded: jest.fn().mockResolvedValue(undefined),
       // The post-commit bond price recompute of the securities the embedded
       // rows touched (INV-BOND-005).

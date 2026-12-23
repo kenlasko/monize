@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   afterInvestmentEdit,
   figuresForAmount,
+  grossQuantity,
   investmentLineAmount,
   newInvestmentLine,
   rowTakesAmount,
   rowWithAmount,
+  spreadEvenly,
   spreadRemainder,
   withEnteredAmount,
 } from './investment-line-amount';
@@ -78,11 +80,33 @@ describe('figuresForAmount', () => {
     [10000, 512.33, 151.234567, 0],
     [0.01, 3.17, 1, 0],
     [999999.99, 0.0371, 1.0831, 9.99],
+    [500000, 41.27, 16234.56789, 0],
+    [2500000, 118.4, 26315.4321, 3.5],
   ])('comes to exactly %d at a price of %d and a rate of %d less %d', (amount, price, exchangeRate, commission) => {
     const figures = figuresForAmount(buy({ price, exchangeRate, commission }), -amount)!;
     expect(investmentLineAmount(figures)).toBe(-amount);
     // The price gives way only as far as one share unit is worth of it.
     expect(Math.abs(figures.price! - price) / price).toBeLessThan(1e-4);
+  });
+});
+
+// One place of a stored price is worth more than the amount's last place at a
+// large rate, so the gross alone cannot reach it.
+describe('a distribution at a large rate', () => {
+  it.each([
+    [10000, 151.234567, 0],
+    [500000, 16234.56789, 0],
+    [2500000, 26315.4321, 1.25],
+  ])('comes to exactly %d at a rate of %d less %d', (amount, exchangeRate, commission) => {
+    const line = buy({ action: 'DIVIDEND', price: 0, exchangeRate, commission });
+    const figures = figuresForAmount(line, amount)!;
+    expect(investmentLineAmount(figures)).toBe(amount);
+    expect(figures.price).toBeCloseTo(amount / exchangeRate + commission, 2);
+    expect(grossQuantity(figures.quantity!)).toBe(0);
+  });
+
+  it('keeps a share count a distribution really has', () => {
+    expect(grossQuantity(10)).toBe(10);
   });
 });
 
@@ -241,5 +265,16 @@ describe('spreading an amount over lines', () => {
     const purchase = row({ id: 'p', amount: -40, investment: buy({ quantity: 1 }) });
     const rows = spreadRemainder([purchase, category('c', 40)], 100, 2, 4);
     expect(rows.map((r) => r.amount)).toEqual([-40, 140]);
+  });
+
+  it('divides evenly, passing over a line its share would turn round', () => {
+    // An even share of 100 is money in, which the purchase cannot take, so the
+    // other two share the 140 it leaves.
+    const sale = row({ id: 's', amount: 900, investment: buy({ action: 'SELL', quantity: 22.5 }) });
+    const purchase = row({ id: 'p', amount: -40, investment: buy({ quantity: 1 }) });
+    const rows = spreadEvenly([sale, purchase, category('c', 0)], 100, 2, 4);
+    expect(rows.map((r) => r.amount)).toEqual([70, -40, 70]);
+    const out = spreadEvenly([purchase, category('c', 0), category('d', 0)], -100, 2, 4);
+    expect(out.map((r) => r.amount)).toEqual([-33.34, -33.33, -33.33]);
   });
 });

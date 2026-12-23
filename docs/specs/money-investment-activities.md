@@ -187,11 +187,30 @@ to the split's own investment cash account; on any other account there is none
 to fall back to and the line is refused. The linked account is stored as "none
 named" on a schedule (`investment_brokerage_account_id` is null), so the two
 ways of saying it are one line. A closed brokerage account takes no new line; an
-old split that already traded in it stays editable.
+old split that already traded in it stays editable. A replacement that takes a
+purchase out of a brokerage account that has since sold its shares is refused,
+as deleting the trade there would be.
+
+**A schedule moved to another account.** Its lines are judged against the new
+account, and so are those of its pending occurrences
+(`moveOverrideLineBrokerages`): an occurrence's line that named no brokerage
+follows the new account's linked one, or, where that account has none, names
+the one it meant.
+
+**A delegate.** Editing or deleting a split needs the operation on every
+brokerage account its stored lines trade in, besides the ones the request names
+(`DelegationService.embeddedBrokerageAccountIds`).
 
 **Currency.** The line's figures are in its security's currency, or without a
 security in its brokerage account's, and its rate converts them into the
 currency of the split's account: the funding rule a standalone trade follows.
+That account is read through the split, since `funding_account_id` stays null
+on an embedded row: every reader of the currency a row settled in (cost basis,
+net invested, the activity summary, the reporting rates, the investment form)
+takes it from `backend/src/securities/split-parent-account.util.ts` before it
+looks at the brokerage's linked cash account. Moving a split to an account in
+another currency drops the rate of every line, typed or looked up, and asks for
+the new pair's.
 
 **Actions.** `EMBEDDED_INVESTMENT_SPLIT_ACTIONS`. An other expense is its
 charge lines and names no quantity, price or gross. Share-only actions,
@@ -212,9 +231,10 @@ of its figures at four decimal places. The editor works in either direction
 | the price, a charge or the rate, after entered shares | the amount; the shares stay |
 
 When no eight-place quantity reaches the entered amount at the entered price,
-the price moves in its last places, because the money is the fact
+the two move together in their last places, because the money is the fact
 (INV-TRADE-001). 500.00 at 712,345.67 a share is 0.00070191 shares at
-712,342.038153. While the shares cannot be worked out (no price, no rate, or
+712,342.038153. A distribution at a large rate does the same with the one unit
+its gross stands for. While the shares cannot be worked out (no price, no rate, or
 charges that use the whole amount) the line keeps its amount with no shares and
 the save names the line and what it lacks (`brokerageLineProblem`).
 
