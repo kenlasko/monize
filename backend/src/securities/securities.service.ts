@@ -43,7 +43,10 @@ import {
   StatedOptionTerms,
   statedOptionTerms,
 } from "./security-option-terms";
-import { SecurityActiveFilter } from "./security-enums";
+import {
+  acceptsManualAssetWeightings,
+  SecurityActiveFilter,
+} from "./security-enums";
 import { assertRetypeKeepsOptionEvents } from "./employee-option-write";
 import { SecurityTag } from "./entities/security-tag.entity";
 import { Holding } from "./entities/holding.entity";
@@ -1292,6 +1295,11 @@ export class SecuritiesService {
       linkChanged = security.bondProgramId !== current.bond_program_id;
       const currencyChanged = security.currencyCode !== current.currency_code;
       const typeChanged = security.securityType !== current.security_type;
+      // A split saved under the old type cannot be seen or cleared on a type
+      // that takes none, so a retype drops it, whatever the request carried.
+      if (typeChanged && !acceptsManualAssetWeightings(security.securityType)) {
+        security.assetWeightings = null;
+      }
 
       // The option terms, resolved against the locked row and refused before
       // anything below writes (`security-option-terms.ts`): a term on a type
@@ -2175,10 +2183,14 @@ export class SecuritiesService {
         input.countryWeightings !== undefined
           ? this.normalizeAllocationWeightings(input.countryWeightings)
           : (security.countryWeightings ?? null),
+      // As the commit does: a retype to a type that takes no split drops it.
       assetWeightings:
-        input.assetWeightings !== undefined
-          ? this.normalizeAssetWeightings(input.assetWeightings)
-          : (security.assetWeightings ?? null),
+        securityType !== (security.securityType ?? null) &&
+        !acceptsManualAssetWeightings(securityType)
+          ? null
+          : input.assetWeightings !== undefined
+            ? this.normalizeAssetWeightings(input.assetWeightings)
+            : (security.assetWeightings ?? null),
       ...(optionTerms ? { optionTerms } : {}),
     };
   }
