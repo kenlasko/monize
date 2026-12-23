@@ -1,9 +1,11 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { useIsBelowDesktop } from '@/hooks/useIsMobile';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 interface DashboardEditBarProps {
@@ -23,6 +25,11 @@ interface DashboardEditBarProps {
  * app's status bar, as the reconcile page's sticky bar does. On a phone it
  * wraps by the toolbar rule: the actions take the first line and Cancel and
  * Done share the next one.
+ *
+ * Below `lg` the hero stacks above the bar and can fill the screen (Pebble's
+ * does), so the gear would seem to do nothing: the bar scrolls itself to its
+ * place under the header as it opens. It does so on mount, not from the gear's
+ * click, because the page loads the bar on demand.
  */
 export function DashboardEditBar({
   onAddWidget,
@@ -35,13 +42,23 @@ export function DashboardEditBar({
 }: DashboardEditBarProps) {
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
+  const barRef = useRef<HTMLDivElement>(null);
+  const isBelowDesktop = useIsBelowDesktop();
+  // Decided as the bar opens: turning the device later must not move the page.
+  const [revealOnOpen] = useState(isBelowDesktop);
+  useEffect(() => {
+    if (!revealOnOpen) return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    barRef.current?.scrollIntoView?.({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [revealOnOpen]);
   return (
     <div
+      ref={barRef}
       role="region"
       aria-label={t('edit.barLabel')}
       data-testid="dashboard-edit-bar"
       {...tourAnchor(TOUR_ANCHORS.dashboardEditBar)}
-      className={`${CARD_CLASS} sticky top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] z-20 mb-6 p-3`}
+      className={`${CARD_CLASS} sticky top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] z-20 mb-6 scroll-mt-[calc(4rem+env(safe-area-inset-top))] p-3`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">

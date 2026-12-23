@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@/test/render';
 import { DashboardEditBar } from './DashboardEditBar';
 
@@ -69,5 +69,45 @@ describe('DashboardEditBar', () => {
     for (const name of ['Add Widget', 'Hero Settings', 'Reset to default', 'Cancel', 'Done']) {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
+  });
+
+  describe('bringing itself into view as it opens', () => {
+    const originalMatchMedia = window.matchMedia;
+    const originalScroll = Element.prototype.scrollIntoView;
+    afterEach(() => {
+      window.matchMedia = originalMatchMedia;
+      Element.prototype.scrollIntoView = originalScroll;
+    });
+
+    function openWith(...matching: string[]) {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: matching.includes(query),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      renderBar();
+      return scroll;
+    }
+
+    it('scrolls to its place under the header on a phone, where the hero can fill the screen', () => {
+      const scroll = openWith('(max-width: 1023px)');
+      const bar = screen.getByTestId('dashboard-edit-bar');
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+      expect(scroll.mock.contexts[0]).toBe(bar);
+      expect(bar).toHaveClass('scroll-mt-[calc(4rem+env(safe-area-inset-top))]');
+    });
+
+    it('jumps there without animation for a reader who asked for less motion', () => {
+      const scroll = openWith('(max-width: 1023px)', '(prefers-reduced-motion: reduce)');
+      expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' });
+    });
+
+    it('leaves the page where it is on a desktop', () => {
+      expect(openWith()).not.toHaveBeenCalled();
+    });
   });
 });
