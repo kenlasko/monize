@@ -131,14 +131,15 @@ describe('CashFlowSankeyWidget', () => {
     expect(screen.getByText('MTD')).toBeInTheDocument();
   });
 
-  it('draws the report diagram, with the totals in its accessible name and the residual below', async () => {
+  it('draws the report diagram, with the totals in its accessible name and no figures below', async () => {
     await renderWidget();
 
     expect(screen.getByText('Cash Flow Sankey')).toBeInTheDocument();
     const names = JSON.parse(screen.getByTestId('sankey').getAttribute('data-nodes') ?? '[]');
     expect(names).toEqual(expect.arrayContaining(['Salary', 'Groceries', 'Debt payments', 'Unspent']));
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain('Income $5,000');
-    expect(screen.getByText('$3,500')).toBeInTheDocument();
+    // Each amount is on the diagram, beside its node; nothing repeats it below.
+    expect(screen.queryByText('$3,500')).not.toBeInTheDocument();
   });
 
   it('lists every node, unmerged, in the table view', async () => {
@@ -149,6 +150,7 @@ describe('CashFlowSankeyWidget', () => {
     expect(table.querySelectorAll('li')).toHaveLength(RESPONSE.nodes.length - 1);
     expect(table).toHaveTextContent('Groceries');
     expect(table).toHaveTextContent('$600');
+    expect(screen.getAllByText('$3,500')).toHaveLength(2);
     expect(screen.queryByTestId('sankey')).not.toBeInTheDocument();
   });
 

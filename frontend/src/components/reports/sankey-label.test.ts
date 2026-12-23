@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estimateTextWidth, fitSankeyLabel, type TextMeasure } from './sankey-label';
+import { estimateTextWidth, fitSankeyLabel, fitSankeyNodeLabel, type TextMeasure } from './sankey-label';
 
 /** Ten pixels a character, so widths are easy to reason about. */
 const tenPx: TextMeasure = (text) => Array.from(text).length * 10;
@@ -39,5 +39,19 @@ describe('fitSankeyLabel', () => {
     expect(fitSankeyLabel('Home maintenance and improvements', 88, 11)).toBe(
       fitSankeyLabel('Home maintenance and improvements', 88, 11, estimateTextWidth),
     );
+  });
+});
+
+describe('fitSankeyNodeLabel', () => {
+  it('leaves a name and amount that fit whole', () => {
+    expect(fitSankeyNodeLabel('Rent', '$600', 100, 11, tenPx)).toEqual({ name: 'Rent', amount: '$600' });
+  });
+
+  it('cuts the name to make room and never the amount', () => {
+    expect(fitSankeyNodeLabel('Groceries', '$600', 100, 11, tenPx)).toEqual({ name: 'Gro\u2026', amount: '$600' });
+  });
+
+  it('keeps the amount alone where no part of the name fits', () => {
+    expect(fitSankeyNodeLabel('Groceries', '$1,234,567', 100, 11, tenPx)).toEqual({ name: '', amount: '$1,234,567' });
   });
 });

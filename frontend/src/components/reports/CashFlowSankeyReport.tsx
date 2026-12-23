@@ -19,7 +19,6 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ChartViewToggle } from '@/components/ui/ChartViewToggle';
-import { ChartLegend } from '@/components/ui/ChartLegend';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
@@ -90,7 +89,7 @@ export function CashFlowSankeyReport() {
   const router = useReportRouter();
   const chartRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
-  const { formatCurrency, formatCurrencyCompact } = useNumberFormat();
+  const { formatCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const { defaultCurrency } = useExchangeRates();
 
@@ -147,7 +146,7 @@ export function CashFlowSankeyReport() {
 
   /** A figure, its known part marked partial, or "unknown" when nothing is known. */
   // Full precision wherever a figure is read against another (cards, table,
-  // PDF); only the legend, which sits beside the drawing, is compact.
+  // PDF); only the amounts on the drawing itself are compact.
   const figure = (total: number | null, known: number | null) => {
     if (total !== null) return formatCurrency(total);
     if (known === null) return t('sankey.unknown');
@@ -370,34 +369,17 @@ export function CashFlowSankeyReport() {
             description={rangeLabel || undefined}
           />
         ) : view === 'sankey' ? (
-          <>
-            <CashFlowSankeyDiagram
-              data={data}
-              categories={categories}
-              ariaLabel={ariaLabel}
-              onOpen={open}
-              heightClass="h-[32rem]"
-              // A phone has no room for desktop label gutters either side; the
-              // dashboard widget's sizes are the ones that read on one.
-              labelMargin={isMobile ? 96 : 160}
-              fontSize={isMobile ? 11 : 12}
-            />
-            <ChartLegend
-              className="mt-6"
-              phoneColumns={2}
-              columnsClassName="sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-              items={tableRows
-                .filter((row) => row.side !== 'detail')
-                .map((row) => ({
-                  key: row.node.id,
-                  name: labelFor(row.node),
-                  color: colorOfNode(row.node),
-                  detail: row.node.total === null ? t('sankey.unknown') : formatCurrencyCompact(row.node.total),
-                  onClick: () => open(row.node),
-                  disabled: sankeyNodeHref(row.node, data) === null,
-                }))}
-            />
-          </>
+          <CashFlowSankeyDiagram
+            data={data}
+            categories={categories}
+            ariaLabel={ariaLabel}
+            onOpen={open}
+            heightClass="h-[32rem]"
+            // A phone has no room for desktop label gutters either side; the
+            // dashboard widget's sizes are the ones that read on one.
+            labelMargin={isMobile ? 112 : 220}
+            fontSize={isMobile ? 11 : 12}
+          />
         ) : (
           <div className="overflow-x-auto">
             {/* The table twin is the screen-reader rendering of the diagram,

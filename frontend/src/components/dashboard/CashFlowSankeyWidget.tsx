@@ -192,7 +192,7 @@ export function CashFlowSankeyWidget({ widgetId = WIDGET_ID, accounts, isLoading
               ariaLabel={ariaLabel}
               onOpen={open}
               heightClass="flex-1 min-h-[300px]"
-              labelMargin={96}
+              labelMargin={112}
               fontSize={11}
             />
           ) : (
@@ -209,10 +209,13 @@ export function CashFlowSankeyWidget({ widgetId = WIDGET_ID, accounts, isLoading
               ))}
             </ul>
           )}
-          <div className="mt-3 flex items-center justify-between text-sm flex-shrink-0">
-            <span className="text-gray-500 dark:text-gray-400">{residual.label}</span>
-            <span className="font-medium text-gray-900 dark:text-gray-100">{plain(residual.total)}</span>
-          </div>
+          {/* The diagram prints every amount beside its node, the residual's included. */}
+          {view === 'table' && (
+            <div className="mt-3 flex items-center justify-between text-sm flex-shrink-0">
+              <span className="text-gray-500 dark:text-gray-400">{residual.label}</span>
+              <span className="font-medium text-gray-900 dark:text-gray-100">{plain(residual.total)}</span>
+            </div>
+          )}
           {incomplete && (
             <p className="mt-1 text-xs text-amber-700 dark:text-amber-300" data-testid="cash-flow-sankey-widget-incomplete">
               {tr('sankey.excludedCount', { count: data.excludedCount })}

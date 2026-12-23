@@ -4,7 +4,8 @@
  * A label beside the outermost columns sits in the chart's side margin, and
  * SVG text does not wrap or clip to anything but the chart's own edge, so a
  * long category name ran off the card. Each label is cut to the gutter's width
- * with an ellipsis instead; the node's tooltip still names it in full.
+ * with an ellipsis instead; the node's tooltip still names it in full. The
+ * amount beside the name is never cut: half a figure reads as another figure.
  */
 
 const ELLIPSIS = '…';
@@ -63,4 +64,30 @@ export function fitSankeyLabel(
     else high = mid - 1;
   }
   return `${chars.slice(0, low).join('').trimEnd()}${ELLIPSIS}`;
+}
+
+/** Between a node's name and its amount; non-breaking so SVG keeps it. */
+export const LABEL_SPACE = '\u00a0';
+
+/** The amount is drawn semibold, a little wider than the regular weight measured. */
+const AMOUNT_WEIGHT_ALLOWANCE = 1.08;
+
+export interface SankeyNodeLabel {
+  name: string;
+  amount: string;
+}
+
+/**
+ * A node's name and amount as they fit side by side in `maxWidth` pixels. The
+ * amount is always whole and the name gives way, down to nothing.
+ */
+export function fitSankeyNodeLabel(
+  name: string,
+  amount: string,
+  maxWidth: number,
+  fontSize: number,
+  measure: TextMeasure = measureTextWidth,
+): SankeyNodeLabel {
+  const amountWidth = measure(`${LABEL_SPACE}${amount}`, fontSize) * AMOUNT_WEIGHT_ALLOWANCE;
+  return { name: fitSankeyLabel(name, maxWidth - amountWidth, fontSize, measure), amount };
 }

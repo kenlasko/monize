@@ -397,7 +397,7 @@ The Weekend vs Weekday Spending widget (opt-in) splits your spending between wee
 
 ## Cash Flow Sankey
 
-The Cash Flow Sankey widget (opt-in) is a flow diagram of the chosen period (default: MTD): income categories flow into your income, and out to expense categories, savings and investments, debt payments, and other accounts, with any leftover shown as unspent. In the gear settings, choose **Categories** or **Subcategories** for the level of **Detail**, and the **Diagram** or **Table** view. Click a node to open its transactions. The full version is the Cash Flow Sankey report in [Reports](reports.md).
+The Cash Flow Sankey widget (opt-in) is a flow diagram of the chosen period (default: MTD): income categories flow into your income, and out to expense categories, savings and investments, debt payments, and other accounts, with any leftover shown as unspent. Each part shows its amount beside its name. In the gear settings, choose **Categories** or **Subcategories** for the level of **Detail**, and the **Diagram** or **Table** view. Click a node to open its transactions. The full version is the Cash Flow Sankey report in [Reports](reports.md).
 
 ![The Cash Flow Sankey widget](images/dashboard-cash-flow-sankey.png)
 
