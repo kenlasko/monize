@@ -32,6 +32,8 @@ describe("relationOf", () => {
       "apart",
     );
     expect(relationOf("/a/Monize", "/a/monize", "linux")).toBe("apart");
+    // A Mac's disk ignores case too, unless someone formatted it otherwise.
+    expect(relationOf("/a/Monize", "/a/monize", "darwin")).toBe("same");
     expect(relationOf("D:\\x", "D:\\", "win32")).toBe("inside");
   });
 });

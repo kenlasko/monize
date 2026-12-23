@@ -12,6 +12,7 @@ import { join, resolve } from "path";
 import { AppPaths } from "./app-paths";
 import {
   confirmLanEnable,
+  confirmMoveToApplications,
   openFolder,
   showAddressChanged,
   showFatalDialog,
@@ -42,6 +43,7 @@ import { APP_ID } from "./shell/app-id";
 import { createShellController } from "./shell/controller";
 import { DEEP_LINK_SCHEME } from "./shell/deep-link";
 import { iconPathFor } from "./shell/icon";
+import { runsFromTemporaryPlace } from "./shell/mac-app";
 import {
   loginItemOffered,
   loginItemSettings,
@@ -59,7 +61,7 @@ import { quitExitCode, waitForOtherShellToExit } from "./shell/quit-wait";
 import { effectiveSafeStorage } from "./shell/safe-storage";
 import { moveProgressView } from "./shell/move-view";
 import { isPresentableError } from "./shell/splash-view";
-import { TEXT } from "./shell/strings";
+import { APP_NAME, TEXT } from "./shell/strings";
 import { createSplash } from "./splash";
 import { UpdatePolicy } from "./shell/update-policy";
 import { createTray, TrayHandle, TrayHandlers } from "./tray";
@@ -159,6 +161,45 @@ function stopLeftoverThenExit(paths: AppPaths): void {
     });
 }
 
+/**
+ * What runs the backend and the frontend. On macOS that is the bundle's helper
+ * program, the one Electron uses for its own child processes: the main
+ * executable would put a second and a third Monize in the Dock.
+ */
+function childExecPath(): string {
+  if (process.platform !== "darwin") return process.execPath;
+  // Electron sets it and its own fork() uses it, but its types leave it out.
+  const { helperExecPath } = process as { helperExecPath?: string };
+  return helperExecPath ?? process.execPath;
+}
+
+/**
+ * macOS, opened from the disk image: offers to move the application to the
+ * Applications folder, which also replaces an older version there. Resolves
+ * true when it has moved and Electron is about to open it from its new place.
+ */
+async function movedToApplications(): Promise<boolean> {
+  if (
+    process.platform !== "darwin" ||
+    !app.isPackaged ||
+    !runsFromTemporaryPlace(process.execPath) ||
+    !(await confirmMoveToApplications())
+  ) {
+    return false;
+  }
+  try {
+    return app.moveToApplicationsFolder();
+  } catch (error) {
+    dialog.showErrorBox(
+      TEXT.moveToApplicationsFailed,
+      TEXT.moveToApplicationsFailedMessage(
+        error instanceof Error ? error.message : String(error),
+      ),
+    );
+    return false;
+  }
+}
+
 function main(): void {
   let located: LaunchPaths;
   try {
@@ -179,6 +220,12 @@ function main(): void {
   // data, and Electron keys the single-instance lock on this folder, so one
   // data folder is one running shell.
   app.setPath("userData", join(paths.data.dataDir, "shell"));
+  if (process.platform === "darwin") {
+    // Names the keychain item safeStorage keeps its key in, which macOS shows
+    // the person when it asks whether Monize may use it. Set before the
+    // application is ready, when that item is opened.
+    app.setName(APP_NAME);
+  }
   if (process.platform === "win32") {
     // The id the installer's shortcuts carry, so Windows groups this window
     // under them and attributes its notifications to Monize.
@@ -220,7 +267,7 @@ function run(located: LaunchPaths): void {
         paths,
         safeStorage: effectiveSafeStorage(safeStorage, process.platform),
         baseEnv: process.env,
-        execPath: process.execPath,
+        execPath: childExecPath(),
       }),
     reportStartupError: (error) => {
       // createRuntime closed its own logger; this one says why it gave up.
@@ -502,6 +549,12 @@ function run(located: LaunchPaths): void {
       else showWindow(mainWindow);
     }
   });
+  // macOS: the Dock icon, or the application opened again while it runs.
+  app.on("activate", () => {
+    if (gate.quitting) return;
+    if (mainWindow === null) splash.focus();
+    else showWindow(mainWindow);
+  });
   app.on("open-url", (event, url) => {
     event.preventDefault();
     controller.deepLink(url);
@@ -515,6 +568,7 @@ function run(located: LaunchPaths): void {
   if (launch.deepLink !== null) controller.deepLink(launch.deepLink);
 
   void app.whenReady().then(async () => {
+    if (await movedToApplications()) return;
     // On Windows nothing else registers the scheme (the uninstaller removes
     // it). From a development run it would point the operating system at a
     // checkout, so only a packaged app registers.

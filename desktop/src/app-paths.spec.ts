@@ -79,7 +79,19 @@ describe("resolveDataDir", () => {
     );
   });
 
-  it("uses XDG_DATA_HOME off Windows, ignoring a relative one", () => {
+  it("uses Application Support on macOS, whatever XDG_DATA_HOME says", () => {
+    expect(
+      resolveDataDir(
+        input({
+          platform: "darwin",
+          homeDir: "/Users/a",
+          env: { XDG_DATA_HOME: "/Users/a/.data" },
+        }),
+      ),
+    ).toBe("/Users/a/Library/Application Support/Monize");
+  });
+
+  it("uses XDG_DATA_HOME on Linux, ignoring a relative one", () => {
     expect(
       resolveDataDir(input({ env: { XDG_DATA_HOME: "/home/user/.data" } })),
     ).toBe("/home/user/.data/Monize");

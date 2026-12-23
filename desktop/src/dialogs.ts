@@ -166,6 +166,39 @@ export async function confirmInstallUpdate(
 }
 
 /** Local-network access (L1): what turning it on means. True to go ahead. */
+/** An update the person installs by hand (`shell/mac-app.ts`). */
+export async function confirmDownloadUpdate(
+  version: string,
+  parent: BrowserWindow | null,
+): Promise<boolean> {
+  const response = await ask(parent, {
+    type: "question",
+    title: APP_NAME,
+    message: TEXT.updateAvailableTitle(version),
+    detail: TEXT.updateAvailableMessage,
+    buttons: [TEXT.updateDownload, TEXT.updateLater],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  });
+  return response === 0;
+}
+
+/** macOS: opened from the disk image rather than the Applications folder. */
+export async function confirmMoveToApplications(): Promise<boolean> {
+  const response = await ask(null, {
+    type: "question",
+    title: APP_NAME,
+    message: TEXT.moveToApplicationsTitle,
+    detail: TEXT.moveToApplicationsMessage,
+    buttons: [TEXT.moveToApplications, TEXT.moveToApplicationsLater],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  });
+  return response === 0;
+}
+
 export async function confirmLanEnable(
   parent: BrowserWindow | null,
 ): Promise<boolean> {

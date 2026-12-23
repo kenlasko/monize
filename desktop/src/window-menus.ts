@@ -9,7 +9,7 @@ import {
 import { Logger } from "./logger";
 import { isFromAppPage } from "./shell/ipc-sender";
 import { SHELL_MENU_CHANNEL } from "./shell/shell-menu";
-import { TEXT } from "./shell/strings";
+import { APP_NAME, TEXT } from "./shell/strings";
 import { TrayState, windowMenuModel } from "./shell/tray-model";
 import { menuTemplate, TrayHandlers } from "./tray";
 
@@ -49,10 +49,39 @@ export interface WindowMenusHandle {
  * Electron's own Edit, View and Window menus, which carry the clipboard, zoom
  * and reload shortcuts. Electron's Help menu links to electronjs.org and is
  * left out.
+ *
+ * On macOS the first menu is the application's, whatever its label says, and
+ * holds what every Mac application has there: About, Hide and a Quit with
+ * Command-Q, which takes the place of the shell's own Quit. The File menu stays
+ * as well, for Close and its Command-W.
  */
 export function applicationMenuTemplate(
   shellItems: MenuItemConstructorOptions[] | null,
+  platform: NodeJS.Platform = process.platform,
 ): MenuItemConstructorOptions[] {
+  if (platform === "darwin") {
+    return [
+      shellItems === null
+        ? { role: "appMenu" }
+        : {
+            label: APP_NAME,
+            submenu: [
+              { role: "about" },
+              { type: "separator" },
+              ...shellItems.filter((item) => item.id !== "quit"),
+              { role: "hide" },
+              { role: "hideOthers" },
+              { role: "unhide" },
+              { type: "separator" },
+              { role: "quit" },
+            ],
+          },
+      { role: "fileMenu" },
+      { role: "editMenu" },
+      { role: "viewMenu" },
+      { role: "windowMenu" },
+    ];
+  }
   return [
     shellItems === null
       ? { role: "fileMenu" }

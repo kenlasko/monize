@@ -3,21 +3,23 @@
  * calls (`app.getLoginItemSettings`, `app.setLoginItemSettings`) are in
  * `electron-main.ts`.
  *
- * Offered only for a packaged app on Windows. That is how it is decided: the
- * login item registers `process.execPath` with the system, and in development
- * that is a development Electron binary, which must never be registered; and
- * the plan's login item is a Windows feature (the other platforms are not a
- * shipped target). Default off: nothing registers until the person ticks it.
+ * Offered only for a packaged app on a shipped platform: the login item
+ * registers the running application with the system, and in development that is
+ * a development Electron binary, which must never be registered. Default off:
+ * nothing registers until the person ticks it.
  */
 
-/** The argument a login launch carries, so it can tell itself from a double-click. */
+/**
+ * The argument a login launch carries, so it can tell itself from a
+ * double-click. macOS passes none and reports `wasOpenedAtLogin` instead.
+ */
 export const LOGIN_LAUNCH_ARG = "--monize-login";
 
 export function loginItemOffered(input: {
   readonly platform: string;
   readonly isPackaged: boolean;
 }): boolean {
-  return input.platform === "win32" && input.isPackaged;
+  return ["win32", "darwin"].includes(input.platform) && input.isPackaged;
 }
 
 /** The settings to register: the item on or off, the launch always marked. */

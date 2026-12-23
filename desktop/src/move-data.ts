@@ -23,6 +23,7 @@ import {
   unattendedUi,
   withoutTestFlags,
 } from "./move/unattended";
+import { installDirOf } from "./shell/mac-app";
 import { TEXT } from "./shell/strings";
 import { pathFor } from "./supervisor/postgres-args";
 
@@ -197,7 +198,9 @@ export function createMoveFeature(context: MoveFeatureContext): MoveFeature {
     launch,
     platform: process.platform,
     fs,
-    installDir: app.isPackaged ? dirname(process.execPath) : null,
+    installDir: app.isPackaged
+      ? installDirOf(process.execPath, dirname, process.platform)
+      : null,
     ui:
       unattended === null
         ? ui

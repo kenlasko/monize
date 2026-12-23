@@ -89,7 +89,7 @@ export function createNotificationBridge(
       clicked(identity, notificationUrl(row.target, origin));
     });
     notification.on("failed", (_event, error) =>
-      logger.warn(`Notifications: Windows refused one: ${error}`),
+      logger.warn(`Notifications: the system refused one: ${error}`),
     );
     shown.set(row.id, notification);
     notification.show();

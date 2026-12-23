@@ -122,6 +122,48 @@ describe("createUpdatePolicy", () => {
     expect(policy.state).toEqual({ kind: "installing", version: "1.22.0" });
   });
 
+  describe("where the application cannot replace itself", () => {
+    const byHand = () => policyHarness({ installsUpdates: false });
+    const state = { kind: "available", version: "1.22.0" };
+
+    it("says so after an automatic check, and downloads nothing itself", async () => {
+      const { policy, updater, events } = byHand();
+      policy.stackReady();
+      await updater.settleCheck(available("1.22.0"));
+      expect(events).toEqual(["check", "ui:available:1.22.0"]);
+      expect(policy.state).toEqual(state);
+      policy.menuAction();
+      await tick();
+      expect(events.slice(2)).toEqual(["ui:offer:1.22.0"]);
+      await policy.requestInstall();
+      expect(policy.state).toEqual(state);
+      expect(events).toHaveLength(3);
+    });
+
+    it("offers the download at once when the person asked", async () => {
+      const { policy, updater, events } = byHand();
+      policy.menuAction();
+      await updater.settleCheck(available("1.22.0"));
+      expect(events).toEqual(["check", "ui:offer:1.22.0"]);
+    });
+
+    it("still refuses an older version", async () => {
+      const { policy, updater, events } = byHand();
+      policy.menuAction();
+      await updater.settleCheck(available("1.20.0"));
+      expect(events).toEqual(["check", "ui:up-to-date"]);
+    });
+
+    it("logs an offer that could not be shown, and can make it again", async () => {
+      const { policy, updater, ui, logs } = byHand();
+      ui.offerDownload = () => Promise.reject(new Error("no window"));
+      policy.menuAction();
+      await updater.settleCheck(available("1.22.0"));
+      expect(logs.join("\n")).toContain("could not offer the download");
+      expect(policy.state).toEqual(state);
+    });
+  });
+
   it("asks only once when the notification and the tray both ask", async () => {
     const { policy, updater, events } = policyHarness();
     policy.stackReady();

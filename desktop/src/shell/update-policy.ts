@@ -11,6 +11,9 @@ import { decideOffer } from "./version-policy";
  * - The download runs in the background (`autoDownload` is off and this module
  *   starts it, after `decideOffer` has accepted the version).
  * - Nothing installs without the person's confirmation.
+ * - Where the application cannot replace itself (`installsUpdates` false: an
+ *   unsigned macOS build, `mac-app.ts`), nothing is downloaded or installed
+ *   here. The person is told, and a yes opens the download in their browser.
  * - A failed check or download is logged; it is shown only when the person
  *   asked, and the app keeps running.
  *
@@ -48,6 +51,8 @@ export type UpdateState =
       /** 0 to 100, whole numbers. */
       readonly percent: number;
     }
+  /** Newer, and the person's to download and install. */
+  | { readonly kind: "available"; readonly version: string }
   /** Waiting for the person to say "restart now". */
   | { readonly kind: "downloaded"; readonly version: string }
   /** Terminal: the stack is stopping or stopped and the app is leaving. */
@@ -71,6 +76,10 @@ export interface UpdateUi {
   failed(): void;
   /** An automatic check downloaded `version`: say so without interrupting. */
   notifyDownloaded(version: string): void;
+  /** An automatic check found `version`, which the person installs by hand. */
+  notifyAvailable(version: string): void;
+  /** Ask whether to download it, and open the download on a yes. */
+  offerDownload(version: string): Promise<void>;
   /** Ask "restart now?"; resolves true only on an explicit yes. */
   confirmInstall(version: string): Promise<boolean>;
 }
@@ -79,6 +88,8 @@ export interface UpdatePolicyDeps {
   /** Null when updates are off (development without a dev update config). */
   readonly updater: UpdaterPort | null;
   readonly currentVersion: string;
+  /** False where an update is offered as a download (`mac-app.ts`). */
+  readonly installsUpdates: boolean;
   readonly ui: UpdateUi;
   /** The controller's `shutdown()`: memoized, never rejects. */
   readonly stopStack: () => Promise<void>;
@@ -162,6 +173,14 @@ export function createUpdatePolicy(deps: UpdatePolicyDeps): UpdatePolicy {
     }
   }
 
+  async function offerDownload(version: string): Promise<void> {
+    try {
+      await ui.offerDownload(version);
+    } catch (error) {
+      log.warn(`Updates: could not offer the download: ${describe(error)}`);
+    }
+  }
+
   async function install(port: UpdaterPort, version: string): Promise<void> {
     set({ kind: "installing", version });
     deps.beginInstall();
@@ -189,6 +208,8 @@ export function createUpdatePolicy(deps: UpdatePolicyDeps): UpdatePolicy {
     menuAction() {
       if (state.kind === "downloaded") {
         void policy.requestInstall();
+      } else if (state.kind === "available") {
+        void offerDownload(state.version);
       } else {
         void policy.check(true);
       }
@@ -223,6 +244,13 @@ export function createUpdatePolicy(deps: UpdatePolicyDeps): UpdatePolicy {
         }
         set({ kind: "up-to-date" });
         if (asked) ui.upToDate();
+        return;
+      }
+      if (!deps.installsUpdates) {
+        log.info(`Updates: version ${offered} is available to download.`);
+        set({ kind: "available", version: offered });
+        if (asked) await offerDownload(offered);
+        else ui.notifyAvailable(offered);
         return;
       }
       log.info(`Updates: version ${offered} is available; downloading.`);
