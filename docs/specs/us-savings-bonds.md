@@ -125,9 +125,13 @@ benchmark, the fixed rate as its addend, and attributes the period's interest
 to a fixed part (`interest x fixedRate / CR`, all of it when `CR <= fixedRate`)
 and a benchmark part (the rest: inflation, the cross term and the rounding of
 the rate). The rounding of the period end's value is shared in that proportion,
-so with no inflation nothing is said to come from inflation. A scenario's figures over a lot take the same rest: the
-lot's interest rounded once, less its rounded fixed part; the chart's running
-figures do too (`buildBondInterestSeries`).
+so with no inflation nothing is said to come from inflation.
+
+A scenario's figures over a lot share the lot's interest rounded once: the
+rounded fixed part, then the rounded announced part up to what is left (both may
+round up), then the benchmark part as the rest. No part is negative and they add
+up to the maturity value less the price to the cent. The chart's running figures
+do the same (`buildBondInterestSeries`).
 
 ### 3.4 `FIXED` with `validPeriods`
 

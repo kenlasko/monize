@@ -135,6 +135,20 @@ describe("scenarioOf (spec 13.3)", () => {
         ),
       );
 
+    /** The benchmark observed for the first period alone. */
+    const observedOnce = (value: string) =>
+      new Map<string, BenchmarkData>([
+        [
+          MONTHLY_BENCHMARK,
+          {
+            kind: "STEP",
+            publisher: "Test publisher",
+            changes: [{ effectiveFrom: "2024-11-01", value }],
+            coveredThrough: "2025-04-30",
+          },
+        ],
+      ]);
+
     it.each([
       // 1,000.00: the unrounded accruals would add to 2064.52, 5006.22, 21606.51.
       [100_000, "0.0125", "3065.20", "2065.20", "661.36", "1403.84"],
@@ -182,17 +196,7 @@ describe("scenarioOf (spec 13.3)", () => {
             1_000_000,
             "2025-01-20",
             {
-              benchmarks: new Map([
-                [
-                  MONTHLY_BENCHMARK,
-                  {
-                    kind: "STEP",
-                    publisher: "Test publisher",
-                    changes: [{ effectiveFrom: "2024-11-01", value }],
-                    coveredThrough: "2025-04-30",
-                  },
-                ],
-              ]),
+              benchmarks: observedOnce(value),
               projection: new Map([[MONTHLY_BENCHMARK, value]]),
             },
           ),
@@ -206,8 +210,8 @@ describe("scenarioOf (spec 13.3)", () => {
       },
     );
 
-    it("never says inflation took a cent when the other parts both round up", () => {
-      // 0.335 fixed and 0.335 announced of 0.67: 0.34 each, and no rest.
+    it("caps the announced part when it and the fixed part both round up", () => {
+      // 0.335 fixed and 0.335 announced of 0.67: 0.34 each would add to 0.68.
       const known = savingsLot(1, "0.0250");
       const entry = {
         ...known.rateSchedule[0],
@@ -232,8 +236,34 @@ describe("scenarioOf (spec 13.3)", () => {
         ],
       };
       expect(scenarioOf("0", [lot], 2)).toMatchObject({
+        totalInterest: "0.67",
         fixedInterest: "0.34",
-        announcedInterest: "0.34",
+        announcedInterest: "0.33",
+        benchmarkInterest: "0.00",
+      });
+    });
+
+    it("holds with an announced period, the engine's own figures", () => {
+      // 25.34 at no inflation, period 2 announced at 3.00%: 10.875928 fixed and
+      // 0.385168 announced, which rounded alone would add to 11.27.
+      const lot = valueBondLot(
+        monthlyInput(
+          compositeTerms("0.0120"),
+          "2025-01-20",
+          2_534,
+          "2025-01-20",
+          {
+            announcedRates: new Map([[2, "0.0300"]]),
+            benchmarks: observedOnce("0"),
+            projection: new Map([[MONTHLY_BENCHMARK, "0"]]),
+          },
+        ),
+      );
+      expect(scenarioOf("0", [lot], 2)).toMatchObject({
+        maturityValue: "36.60",
+        totalInterest: "11.26",
+        fixedInterest: "10.88",
+        announcedInterest: "0.38",
         benchmarkInterest: "0.00",
       });
     });

@@ -49,9 +49,10 @@ function holdingFigure(units: bigint, quantity: number, places: number): number 
  * subtotal under a total's name, and `null` is not zero.
  *
  * `restDecimals` is given for a composite rule only, whose benchmark part is the
- * rest of the interest: the figures are rounded to those decimals and the
- * inflation part is the rounded total less the others (never below zero), the server's rule for
- * the scenario table (`scenarioOf`), so the last bar and the table agree.
+ * rest of the interest: the figures are rounded to those decimals and share the
+ * rounded total as the scenario table's do on the server (`compositeParts` in
+ * `bond-scenarios.ts`): the fixed part, the announced part up to what is left,
+ * then inflation as the rest. The last bar and the table therefore agree.
  */
 export function buildBondInterestSeries(
   schedule: readonly BondRateScheduleEntry[],
@@ -83,18 +84,23 @@ export function buildBondInterestSeries(
     total += partUnits(entry.interest);
     if (Number(entry.announcedPart) !== 0) hasAnnounced = true;
     const figure = (units: bigint) => holdingFigure(units, quantity, places);
-    const others = figure(fixed) + figure(margin) + figure(announced);
+    const fixedFigure = figure(fixed);
+    const left = roundToDecimals(figure(total) - fixedFigure, places);
+    const announcedFigure =
+      restDecimals === undefined
+        ? figure(announced)
+        : Math.min(figure(announced), left);
     points.push({
       index: entry.index,
       end: entry.end,
       projected: entry.rateSource === 'PROJECTED',
-      fixed: figure(fixed),
+      fixed: fixedFigure,
       margin: figure(margin),
       inflation:
         restDecimals === undefined
           ? figure(inflation)
-          : Math.max(0, roundToDecimals(figure(total) - others, places)),
-      announced: figure(announced),
+          : roundToDecimals(left - announcedFigure, places),
+      announced: announcedFigure,
     });
   }
   return { points, unknownFromPeriod: null, hasAnnounced };

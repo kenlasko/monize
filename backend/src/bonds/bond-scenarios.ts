@@ -43,10 +43,10 @@ function perBondSum(
  * The sum over the lots of a per-lot figure, each lot rounded to `places` only
  * at the end of its own sum; null when any lot has no figure. No lots is zero.
  */
-function overLots(
-  lots: readonly BondValuation[],
+function overLots<T>(
+  lots: readonly T[],
   places: number,
-  figure: (lot: BondValuation) => ExactDecimal | null,
+  figure: (lot: T) => ExactDecimal | null,
 ): string | null {
   let total = ExactDecimal.ZERO;
   for (const lot of lots) {
@@ -57,6 +57,52 @@ function overLots(
   return total.toFixed(places);
 }
 
+/** One lot's interest by what earned it, each rounded; null when a period is unknown. */
+interface LotParts {
+  readonly fixed: ExactDecimal | null;
+  readonly benchmark: ExactDecimal | null;
+  readonly addend: ExactDecimal | null;
+  readonly announced: ExactDecimal | null;
+}
+
+const least = (a: ExactDecimal, b: ExactDecimal) => (a.cmp(b) < 0 ? a : b);
+
+/**
+ * The parts of a composite rule's lot, which add up to its interest rounded
+ * once: the fixed part, then the announced part up to what is left (both may
+ * round up), then the benchmark's as the rest, as it is of every period's. No
+ * part is negative. The chart does the same (`buildBondInterestSeries`).
+ */
+function compositeParts(
+  whole: ExactDecimal,
+  fixed: ExactDecimal,
+  announced: ExactDecimal,
+): Pick<LotParts, "benchmark" | "announced"> {
+  const left = whole.sub(fixed);
+  const capped = least(announced, left);
+  return { announced: capped, benchmark: left.sub(capped) };
+}
+
+function lotParts(lot: BondValuation, places: number): LotParts {
+  const rounded = (part: PartOf) => {
+    const perBond = perBondSum(lot, part);
+    return perBond === null
+      ? null
+      : perBond.mul(ExactDecimal.fromInt(lot.quantity)).roundHalfUp(places);
+  };
+  const parts: LotParts = {
+    fixed: rounded((e) => e.fixedPart),
+    benchmark: rounded((e) => e.benchmarkPart),
+    addend: rounded((e) => e.addendPart),
+    announced: rounded((e) => e.announcedPart),
+  };
+  if (lot.rateRule.type !== "FIXED_PLUS_INFLATION_COMPOSITE") return parts;
+  const whole = rounded((e) => e.interest);
+  return whole === null || parts.fixed === null || parts.announced === null
+    ? parts
+    : { ...parts, ...compositeParts(whole, parts.fixed, parts.announced) };
+}
+
 /**
  * The figures of one scenario from the lots valued under it (spec 13.3).
  *
@@ -64,38 +110,22 @@ function overLots(
  * periods are the coupons as paid, rounded per bond; a compounding bond's are the
  * exact accrual, and a savings bond's what its rounded value rises by) times the
  * quantity, rounded once per lot. `totalInterest` is the sum of the four rounded
- * parts, so the parts always add up to it. A composite rule's benchmark part is
- * the rest of the lot's rounded interest, as it is of every period's, so the
- * total is the maturity value less the price to the cent. The rest is never
- * below zero: with an announced period too, both other parts may round up.
+ * parts, so the parts always add up to it. A composite rule's parts share the
+ * lot's rounded interest (`compositeParts`), so its total is the maturity value
+ * less the price to the cent.
  */
 export function scenarioOf(
   value: string,
   lots: readonly BondValuation[],
   places: number,
 ): BondScenario {
-  const ofLot = (lot: BondValuation, part: PartOf) => {
-    const perBond = perBondSum(lot, part);
-    return perBond === null
-      ? null
-      : perBond.mul(ExactDecimal.fromInt(lot.quantity)).roundHalfUp(places);
-  };
-  const interest = (part: PartOf) =>
-    overLots(lots, places, (lot) => ofLot(lot, part));
-  const fixedInterest = interest((e) => e.fixedPart);
-  const benchmarkInterest = overLots(lots, places, (lot) => {
-    if (lot.rateRule.type !== "FIXED_PLUS_INFLATION_COMPOSITE") {
-      return ofLot(lot, (e) => e.benchmarkPart);
-    }
-    const whole = ofLot(lot, (e) => e.interest);
-    const fixed = ofLot(lot, (e) => e.fixedPart);
-    const announced = ofLot(lot, (e) => e.announcedPart);
-    return whole === null || fixed === null || announced === null
-      ? null
-      : ExactDecimal.max(ExactDecimal.ZERO, whole.sub(fixed).sub(announced));
-  });
-  const addendInterest = interest((e) => e.addendPart);
-  const announcedInterest = interest((e) => e.announcedPart);
+  const partsOfLots = lots.map((lot) => lotParts(lot, places));
+  const interest = (name: keyof LotParts) =>
+    overLots(partsOfLots, places, (lot) => lot[name]);
+  const fixedInterest = interest("fixed");
+  const benchmarkInterest = interest("benchmark");
+  const addendInterest = interest("addend");
+  const announcedInterest = interest("announced");
   const parts = [
     fixedInterest,
     benchmarkInterest,

@@ -919,6 +919,11 @@ display; the money figures of section 2.4 keep their own rounding), each
 `null` when the period's rate is unknown. Lot figures are per bond times the
 quantity.
 
+Exception: a `WHOLE_MONTHS_COMPOUND` bond (a US savings bond) has its value
+rounded at every period end, so its `interest_k` is the rise in that rounded
+value, not `base_k * r_k / F`, and a composite rule's `benchmark_k` is the
+remainder after its fixed part (`docs/specs/us-savings-bonds.md` 3.2 and 3.3).
+
 A fixed-rate rule's interest is labelled "Fixed-rate interest"; "(1st period)"
 is added only to the first period of a benchmark rule.
 
@@ -960,7 +965,10 @@ as section 2.4 says; for a compounding period, the exact accrual. The parts
 assigned to the addend part, so the parts sum to the period's interest. A lot's
 figures are the per-bond sum times the quantity, rounded once per lot, for every
 figure; `totalInterest` is the sum of the rounded parts. The chart (13.4) ends
-at `totalInterest`.
+at `totalInterest`. Exception: a `WHOLE_MONTHS_COMPOUND` period's interest is the
+rise in the rounded value, and the remainder of a composite rule goes to the
+benchmark part, per period and per lot (`docs/specs/us-savings-bonds.md` 3.2 and
+3.3).
 
 **Total interest versus maturity value.** For a compounding bond,
 `maturityValue` is the per-bond maturity value rounded as section 2.4 says (each

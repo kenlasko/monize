@@ -94,14 +94,14 @@ describe('buildBondInterestSeries', () => {
     expect(buildBondInterestSeries(many, 2538, 2).points[59].inflation).toBe(23.76);
   });
 
-  it("never takes a composite's inflation below zero", () => {
+  it("caps a composite's announced part at what the fixed part leaves of the total", () => {
     const both = [
       entry(1, { interest: '0.335', fixedPart: '0.335' }),
       entry(2, { interest: '0.335', announcedPart: '0.335' }),
     ];
     expect(buildBondInterestSeries(both, 1, 2).points[1]).toMatchObject({
       fixed: 0.34,
-      announced: 0.34,
+      announced: 0.33,
       inflation: 0,
     });
   });
