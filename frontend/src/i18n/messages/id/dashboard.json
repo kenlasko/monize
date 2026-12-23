@@ -436,8 +436,8 @@
         "description": "Buat rekening bank untuk mulai melacak"
       },
       "import": {
-        "title": "Impor dari QIF",
-        "description": "Impor akun dan transaksi dari file QIF"
+        "title": "Impor transaksi",
+        "description": "{count} format file didukung, termasuk CSV, OFX, QIF, Microsoft Money, dan KMyMoney"
       }
     }
   },

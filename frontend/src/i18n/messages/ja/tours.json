@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "ツアーを始める",
-    "retakeTour": "ツアーをやり直す"
+    "retakeTour": "ツアーをやり直す",
+    "takeGettingStartedTour": "「はじめに」ツアーを始める",
+    "retakeGettingStartedTour": "「はじめに」ツアーをやり直す",
+    "allTours": "設定ですべてのツアーを見る"
   },
   "settings": {
     "title": "ガイド付きツアー",

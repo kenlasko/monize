@@ -436,8 +436,8 @@
         "description": "Создайте банковский счёт для начала отслеживания"
       },
       "import": {
-        "title": "Импорт из QIF",
-        "description": "Импортируйте счета и проводки из файлов QIF"
+        "title": "Импорт проводок",
+        "description": "Поддерживаемые форматы файлов: {count}, включая CSV, OFX, QIF, Microsoft Money и KMyMoney"
       }
     }
   },

@@ -218,10 +218,10 @@ describe("WHOLE_MONTHS_COMPOUND: a composite-rate lot", () => {
       monthlyInput(january2025, "2025-01-20", 2500, "2026-12-07"),
     );
     const first = v.rateSchedule[0];
-    // One unit of 0.01: 0.01 x 0.0311 / 2 and 0.01 x 0.0120 / 2.
-    expect(first.interest).toBe("0.0001555000");
-    expect(first.fixedPart).toBe("0.0000600000");
-    expect(first.benchmarkPart).toBe("0.0000955000");
+    // One unit of 0.01: (25.39 - 25.00) / 2,500, of which 0.0120 / 0.0311 is fixed.
+    expect(first.interest).toBe("0.0001560000");
+    expect(first.fixedPart).toBe("0.0000601929");
+    expect(first.benchmarkPart).toBe("0.0000958071");
     expect(first.addendPart).toBe("0.0000000000");
   });
 });
@@ -509,5 +509,42 @@ describe("WHOLE_MONTHS_COMPOUND: maturity", () => {
       payout: "2601.00",
       principalReturned: "2500.00",
     });
+  });
+});
+
+describe("WHOLE_MONTHS_COMPOUND: the interest of a period (spec 3.2)", () => {
+  it("is what the rounded value rises by, split into the fixed rate and the rest", () => {
+    // PV 25.00, 25.39, 25.91, 26.47, 27.07 per 2,500 units (S4): 0.39, 0.52,
+    // 0.56 and 0.60; the fixed part is 0.012 over the period's rate of it.
+    const { rateSchedule } = valueBondLot(
+      monthlyInput(compositeTerms("0.0120"), "2025-01-20", 2500, "2026-12-07"),
+    );
+    expect(
+      rateSchedule
+        .slice(0, 4)
+        .map((e) => [e.interest, e.fixedPart, e.benchmarkPart]),
+    ).toEqual([
+      ["0.0001560000", "0.0000601929", "0.0000958071"],
+      ["0.0002080000", "0.0000611765", "0.0001468235"],
+      ["0.0002240000", "0.0000619355", "0.0001620645"],
+      ["0.0002400000", "0.0000631579", "0.0001768421"],
+    ]);
+  });
+
+  it("includes the value floor's top-up in the period that reaches it", () => {
+    // S12: 24.52 after 40 periods at 3.40 % is raised to 25.00, so the 40
+    // periods earn 12.50 per 1,250 units.
+    const { rateSchedule } = valueBondLot(
+      monthlyInput(fixedTerms("0.0340"), "2007-05-01", 1250, "2027-04-15"),
+    );
+    const total = rateSchedule
+      .slice(0, 40)
+      .reduce(
+        (sum, e) => sum.add(ExactDecimal.parse(e.interest as string)),
+        ExactDecimal.ZERO,
+      );
+    expect(total.mul(ExactDecimal.fromInt(1250)).toFixed(2)).toBe("12.50");
+    expect(rateSchedule[39].fixedPart).toBe(rateSchedule[39].interest);
+    expect(rateSchedule[40].interest).toBeNull();
   });
 });

@@ -436,8 +436,8 @@
         "description": "추적을 시작할 은행 계정을 만드세요"
       },
       "import": {
-        "title": "QIF에서 가져오기",
-        "description": "QIF 파일에서 계정과 거래를 가져오세요"
+        "title": "거래 가져오기",
+        "description": "CSV, OFX, QIF, Microsoft Money, KMyMoney 등 {count}가지 파일 형식을 지원합니다"
       }
     }
   },

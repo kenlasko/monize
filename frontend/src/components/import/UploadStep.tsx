@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Account } from '@/types/account';
+import { IMPORT_ACCEPT } from '@/lib/import-formats';
 import { formatAccountType } from '@/lib/account-utils';
 import { HelpLink } from '@/components/help/HelpLink';
 import type { DocsLink } from '@/lib/docs-links';
@@ -206,7 +207,7 @@ export function UploadStep({
           <input
             ref={inputRef}
             type="file"
-            accept=".qif,.qmtf,.ofx,.qfx,.csv,.mny,.kmy,.xml"
+            accept={IMPORT_ACCEPT}
             multiple
             onChange={onFileSelect}
             className="hidden"

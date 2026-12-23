@@ -229,9 +229,9 @@ For new users, a **Getting Started** card above the widgets links to the first s
 - **Review your settings** -- currency, date format, and theme
 - **Set up categories** -- create categories or import a default set
 - **Add your first account**
-- **Import from QIF** -- bring in accounts and transactions from QIF files
+- **Import transactions** -- bring in accounts and transactions from any of the [seven supported file formats](importing-transactions.md#supported-formats): CSV, OFX, QFX, QIF, QMTF, Microsoft Money and KMyMoney
 
-It also offers to start the guided introduction tour (**Retake** it once you have finished it). Click **Dismiss** (the X) to hide the card for good.
+**Take the Getting Started tour** starts the guided introduction to the app (**Retake** it once you have finished it), and **See all tours in Settings** opens [Guided Tours](settings-and-security.md#guided-tours), the list of every tour. Click **Dismiss** (the X) to hide the card for good.
 
 ---
 

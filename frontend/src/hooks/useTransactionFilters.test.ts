@@ -327,6 +327,21 @@ describe('useTransactionFilters - URL/localStorage initialization', () => {
     expect(result.current.budgetFloat).toBeUndefined();
   });
 
+  it('keeps a Sankey transfer node when paging, counts it, and clears it with the filters (issue #3251)', () => {
+    const flowAccountIds = '11111111-2222-4333-8444-555555555555,66666666-7777-4888-8999-aaaaaaaaaaaa';
+    mockSearchParams = new URLSearchParams({ flowNode: 'class:savings', flowAccountIds });
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    expect(result.current.sankeyFlow).toEqual({ node: 'class:savings', accountIds: flowAccountIds.split(',') });
+    expect(result.current.filterCategoryIds).toEqual([]);
+    expect(result.current.activeFilterCount).toBe(1);
+    act(() => result.current.updateUrl(2, FILTERS));
+    const url = new URL(mockReplace.mock.calls.at(-1)?.[0], 'http://localhost');
+    expect(url.searchParams.get('flowNode')).toBe('class:savings');
+    expect(url.searchParams.get('flowAccountIds')).toBe(flowAccountIds);
+    act(() => result.current.clearFilters());
+    expect(result.current.sankeyFlow).toBeUndefined();
+  });
+
   it.each([
     [{ floatBudgetId: 'not-a-uuid' }, undefined],
     [{ floatCategoryId: '66666666-7777-4888-8999-aaaaaaaaaaaa' }, undefined],
@@ -1098,6 +1113,20 @@ describe('useTransactionFilters - filter handlers', () => {
     });
     expect(result.current.filterAccountIds).toEqual(['linked-acc']);
     expect(result.current.targetTransactionIdRef.current).toBe('tx-1');
+  });
+
+  it('handleTransferClick drops the Sankey node filter, which never lists the other leg', () => {
+    mockSearchParams = new URLSearchParams({
+      flowNode: 'class:savings',
+      flowAccountIds: '11111111-1111-4111-8111-111111111111',
+    });
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    expect(result.current.sankeyFlow).toBeDefined();
+    act(() => {
+      result.current.handleTransferClick('linked-acc', 'tx-1');
+    });
+    expect(result.current.sankeyFlow).toBeUndefined();
+    expect(result.current.filterAccountIds).toEqual(['linked-acc']);
   });
 
   it('clearFilters resets all filter state and removes localStorage entries', () => {

@@ -7,6 +7,7 @@ describe("registerRangeReadsLines (INV-REPORT-006)", () => {
     [{ categoryIds: ["uncategorized"] }, true],
     [{ tagIds: ["t"] }, true],
     [{ reportSide: "expense" }, true],
+    [{ sankeyFlow: { node: "class:savings" } }, true],
     [{}, false],
     [{ categoryIds: [], tagIds: [] }, false],
     [{ search: "is:transfer" }, true],

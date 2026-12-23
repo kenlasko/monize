@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "开始导览",
-    "retakeTour": "重新开始导览"
+    "retakeTour": "重新开始导览",
+    "takeGettingStartedTour": "开始快速入门导览",
+    "retakeGettingStartedTour": "重新开始快速入门导览",
+    "allTours": "在设置中查看所有导览"
   },
   "settings": {
     "title": "引导式导览",

@@ -436,8 +436,8 @@
         "description": "Utwórz konto bankowe, aby rozpocząć śledzenie"
       },
       "import": {
-        "title": "Importuj z QIF",
-        "description": "Importuj konta i transakcje z plików QIF"
+        "title": "Importuj transakcje",
+        "description": "Obsługiwane formaty plików: {count}, w tym CSV, OFX, QIF, Microsoft Money i KMyMoney"
       }
     }
   },

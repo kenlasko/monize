@@ -120,8 +120,23 @@ export interface SankeyAssemblyInput {
 export type SankeyFlowClass =
   "savings" | "debt" | "other_accounts" | "shared_settlements";
 
-const SAVINGS_TYPES = new Set(["SAVINGS", "INVESTMENT", "ASSET", "OTHER"]);
-const DEBT_TYPES = new Set(["LOAN", "MORTGAGE", "LINE_OF_CREDIT"]);
+/**
+ * The counterpart types of each class, and the purpose that overrides them.
+ * `counterpartClassSql` (sankey-flow-register.ts) reads the same constants, so
+ * the register a node opens classifies a leg exactly as the figure did.
+ */
+export const SAVINGS_TYPES: ReadonlySet<string> = new Set([
+  "SAVINGS",
+  "INVESTMENT",
+  "ASSET",
+  "OTHER",
+]);
+export const DEBT_TYPES: ReadonlySet<string> = new Set([
+  "LOAN",
+  "MORTGAGE",
+  "LINE_OF_CREDIT",
+]);
+export const SHARED_SETTLEMENT_PURPOSE = "SHARED_SETTLEMENT";
 
 /**
  * The class a counterpart's type decides. A credit card is "other accounts",
@@ -134,13 +149,14 @@ export function classifyCounterpart(
   type: string | null,
   managedPurpose?: string | null,
 ): SankeyFlowClass {
-  if (managedPurpose === "SHARED_SETTLEMENT") return "shared_settlements";
+  if (managedPurpose === SHARED_SETTLEMENT_PURPOSE) return "shared_settlements";
   if (type && SAVINGS_TYPES.has(type)) return "savings";
   if (type && DEBT_TYPES.has(type)) return "debt";
   return "other_accounts";
 }
 
-const INFLOW_ID: Record<SankeyFlowClass, string> = {
+/** The node an inflow of each class is drawn as. */
+export const INFLOW_ID: Record<SankeyFlowClass, string> = {
   shared_settlements: "inflow:shared_settlements",
   savings: "inflow:savings",
   debt: "inflow:borrowed",

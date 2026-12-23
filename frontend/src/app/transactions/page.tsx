@@ -12,6 +12,7 @@ import { useReportReturnStore } from '@/store/reportReturnStore';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { buildCategoryLabelMap, isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { budgetFloatParams } from '@/lib/budget-float-filter';
+import { SANKEY_NODE_LABEL_KEYS, sankeyFlowAccountId, sankeyFlowFields } from '@/lib/sankey-flow-filter';
 import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
@@ -377,6 +378,18 @@ function TransactionsContent() {
     // whole float.
     return name ? t('filter.budgetFloat.row', { name }) : t('filter.budgetFloat.oneRow');
   }, [filters.budgetFloat, categories, t, tb]);
+  // The Sankey filter's banner, in the report's own words: the report and the
+  // node the register was opened on. An account not loaded yet (or gone)
+  // leaves the report's name alone.
+  const sankeyFlowLabel = useMemo(() => {
+    if (!filters.sankeyFlow) return '';
+    const { node } = filters.sankeyFlow;
+    const accountId = sankeyFlowAccountId(node);
+    const name = accountId
+      ? accounts.find((account) => account.id === accountId)?.name
+      : tr(`sankey.nodes.${SANKEY_NODE_LABEL_KEYS[node]}`);
+    return [tr('page.names.cash-flow-sankey'), name].filter(Boolean).join(' · ');
+  }, [filters.sankeyFlow, accounts, tr]);
   // The hook's refs under local names, so they are written as refs rather than
   // as fields of the hook's return value, which must not be modified.
   const {
@@ -418,6 +431,7 @@ function TransactionsContent() {
       accountIds: accountIdsForQuery,
       reportSide: filters.reportSide,
       budgetFloat: filters.budgetFloat,
+      sankeyFlow: filters.sankeyFlow,
       categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
       ...payeeQuery,
       tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
@@ -441,6 +455,7 @@ function TransactionsContent() {
       accountIdsForQuery,
       filters.reportSide,
       filters.budgetFloat,
+      filters.sankeyFlow,
       filters.filterCategoryIds,
       payeeQuery,
       filters.filterTagIds,
@@ -682,7 +697,7 @@ function TransactionsContent() {
           setSort(effectiveSort);
         }
 
-        const hasCategoryOrPayeeFilter = !!filters.reportSide || !!filters.budgetFloat || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0;
+        const hasCategoryOrPayeeFilter = !!filters.reportSide || !!filters.budgetFloat || !!filters.sankeyFlow || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0;
 
         const chartParams: { startDate?: string; endDate?: string; accountIds?: string; allTime?: boolean } = {};
         if (filters.filterStartDate) chartParams.startDate = filters.filterStartDate;
@@ -706,6 +721,7 @@ function TransactionsContent() {
           ? transactionsApi.getMonthlyTotals({
               reportSide: filters.reportSide,
               budgetFloat: filters.budgetFloat,
+              sankeyFlow: filters.sankeyFlow,
               accountIds: accountIdsForQuery,
               startDate: filters.filterStartDate || undefined,
               endDate: filters.filterEndDate || undefined,
@@ -1139,7 +1155,7 @@ function TransactionsContent() {
     openCreate();
   };
 
-  // A bar, or a row of a budget's float, lists just the contributing split
+  // A bar, a row of a budget's float, or a Sankey transfer node lists just the contributing split
   // lines. Forms need the whole split.
   const transactionForForm = async (row: Transaction): Promise<Transaction | null> => {
     if (!row.isSplit && !row.isTransfer) return row;
@@ -1147,7 +1163,7 @@ function TransactionsContent() {
       return await transactionsApi.getById(row.id);
     } catch (error) {
       logger.error('Failed to load transaction details:', error);
-      if ((filters.reportSide || filters.budgetFloat) && row.isSplit) {
+      if ((filters.reportSide || filters.budgetFloat || filters.sankeyFlow) && row.isSplit) {
         showErrorToast(error, t('toasts.loadFormDataFailed'));
         return null;
       }
@@ -1674,12 +1690,14 @@ function TransactionsContent() {
   // Selecting from the widget's caret is the same command as picking one
   // account in the Accounts filter, never `handleAccountFilterClick`, which
   // resets the Show Accounts toggle to All.
-  const { handleArrayFilterChange, setFilterAccountIds } = filters;
+  const { handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow } = filters;
   const handleWidgetAccountSwitch = useCallback(
     (accountId: string) => {
+      // A Sankey node lists only its report's accounts: another one shows nothing.
+      if (sankeyFlow && !sankeyFlow.accountIds.includes(accountId)) setSankeyFlow(undefined);
       handleArrayFilterChange(setFilterAccountIds, [accountId]);
     },
-    [handleArrayFilterChange, setFilterAccountIds],
+    [handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow],
   );
 
   // Below `xl`, once the page title scrolls behind the app header, the header
@@ -1909,9 +1927,14 @@ function TransactionsContent() {
     const floatFilter = filters.budgetFloat
       ? { floatFilter: budgetFloatParams(filters.budgetFloat) }
       : {};
+    // Under a Sankey transfer node a split shows only the node's transfer
+    // lines, and only those take a Transfer category.
+    const flowFilter = filters.sankeyFlow
+      ? { flowFilter: sankeyFlowFields(filters.sankeyFlow) }
+      : {};
     const scope = reportCategoryScope
       ? { reportCategoryScope, filters: bulkUpdateFilters }
-      : { ...categoryFilterIds, ...searchFilter, ...amountFilter, ...floatFilter };
+      : { ...categoryFilterIds, ...searchFilter, ...amountFilter, ...floatFilter, ...flowFilter };
     const data = { ...payload, ...scope, ...updateFields };
     if (reportCategoryScope && Object.keys(updateFields).some(key => key !== 'categoryId')) {
       setShowBulkUpdate(false);
@@ -2195,7 +2218,7 @@ function TransactionsContent() {
           // the strip in the chart's place.
           if (chartCollapsed && retainedWidget?.kind !== 'account') return strip;
           const chartKind =
-            filters.reportSide || filters.budgetFloat || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0
+            filters.reportSide || filters.budgetFloat || filters.sankeyFlow || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0
               ? 'monthlyTotals'
               : accountBalances.length > 1
                 ? 'accountBalances'
@@ -2476,6 +2499,14 @@ function TransactionsContent() {
           <div className="mb-2 flex items-center gap-2 text-sm">
             <span>{budgetFloatLabel}</span>
             <button type="button" className="underline" onClick={() => { filters.setCurrentPage(1); filters.setBudgetFloat(undefined); }}>
+              {tc('multiSelect.clear')}
+            </button>
+          </div>
+        )}
+        {filters.sankeyFlow && (
+          <div className="mb-2 flex items-center gap-2 text-sm">
+            <span>{sankeyFlowLabel}</span>
+            <button type="button" className="underline" onClick={() => { filters.setCurrentPage(1); filters.setSankeyFlow(undefined); }}>
               {tc('multiSelect.clear')}
             </button>
           </div>

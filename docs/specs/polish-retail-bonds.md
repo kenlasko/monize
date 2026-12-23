@@ -919,6 +919,11 @@ display; the money figures of section 2.4 keep their own rounding), each
 `null` when the period's rate is unknown. Lot figures are per bond times the
 quantity.
 
+Exception: a `WHOLE_MONTHS_COMPOUND` bond (a US savings bond) has its value
+rounded at every period end, so its `interest_k` is the rise in that rounded
+value, not `base_k * r_k / F`, and a composite rule's `benchmark_k` is the
+remainder after its fixed part (`docs/specs/us-savings-bonds.md` 3.2 and 3.3).
+
 A fixed-rate rule's interest is labelled "Fixed-rate interest"; "(1st period)"
 is added only to the first period of a benchmark rule.
 
@@ -946,8 +951,9 @@ value, total interest and its attribution (13.2) summed over the lots, each
 benchmark the instrument's rate rule does not read is refused with a 400, here
 and on `assume`, because it would return unchanged figures that look like a
 scenario. The detail view shows a table for the
-presets 0%, 2.5%, 5% and 8% and one value the reader types, and labels every
-scenario figure as a projection under that assumption.
+presets 0%, 2.5%, 5% and 8% (a benchmark stated for six months has its own,
+`docs/specs/us-savings-bonds.md` section 9) and one value the reader types, and
+labels every scenario figure as a projection under that assumption.
 
 The bounds -0.5 and 1.0 are inclusive and so is the limit of 6 values (a 7th
 value, or a value outside the bounds, is refused with a 400).
@@ -959,13 +965,17 @@ as section 2.4 says; for a compounding period, the exact accrual. The parts
 assigned to the addend part, so the parts sum to the period's interest. A lot's
 figures are the per-bond sum times the quantity, rounded once per lot, for every
 figure; `totalInterest` is the sum of the rounded parts. The chart (13.4) ends
-at `totalInterest`.
+at `totalInterest`. Exception: a `WHOLE_MONTHS_COMPOUND` period's interest is the
+rise in the rounded value, and the remainder of a composite rule goes to the
+benchmark part, per period and per lot (`docs/specs/us-savings-bonds.md` 3.2 and
+3.3).
 
 **Total interest versus maturity value.** For a compounding bond,
 `maturityValue` is the per-bond maturity value rounded as section 2.4 says (each
 period for TOS, the result for EDO) times the quantity, and `maturityValue - face`
 and `totalInterest` differ by cents (E23: 13.79 against 13.78916), the letter's
-rounding, disclosed, not reconciled. For a coupon bond (COI, ROR, DOR, OTS) the
+rounding, disclosed, not reconciled. A US savings bond is the exception: its two
+figures agree to the cent (`docs/specs/us-savings-bonds.md` 3.2). For a coupon bond (COI, ROR, DOR, OTS) the
 two are not close: `maturityValue` is the final payment only, face plus the last
 coupon, because the earlier coupons were paid out; `maturityValue - face` is the
 last coupon, while `totalInterest` is every coupon (COI1030 x10, v = 0.025:

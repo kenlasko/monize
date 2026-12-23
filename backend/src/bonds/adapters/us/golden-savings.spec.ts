@@ -1,5 +1,6 @@
 import { readFileSync } from "fs";
 import { join } from "path";
+import { scenarioOf } from "../../bond-scenarios";
 import { BenchmarkData } from "../../domain/benchmark";
 import { BondTerms, parseBondTerms } from "../../domain/bond-terms";
 import { valueBondLot } from "../../engine/bond-engine";
@@ -106,6 +107,36 @@ describe("US savings bond goldens (Treasury's published values)", () => {
     });
     expect(valuation).toMatchObject(c.expect);
   });
+
+  // Issue 3260: 1,000.00 of I202105 (fixed rate 0) bought in June 2021. The
+  // maturity values are those of the issue and its follow-up; the interest is each less the price.
+  it.each([
+    ["0", "1294.80", "294.80"],
+    ["0.0125", "2351.60", "1351.60"],
+    ["0.025", "4236.40", "3236.40"],
+    ["0.04", "8506.00", "7506.00"],
+    ["0.05", "13473.60", "12473.60"],
+  ])(
+    "I202105 at %s: the interest is the maturity value less the price",
+    async (value, maturityValue, totalInterest) => {
+      const lot = valueBondLot({
+        terms: await termsOf("I202105"),
+        termsVersion: 1,
+        announcedRates: new Map(),
+        benchmarks: new Map([[US_I_BOND_INFLATION, inflation()]]),
+        projection: new Map([[US_I_BOND_INFLATION, value]]),
+        calendars,
+        lot: { purchaseDate: "2021-06-01", quantity: 100_000 },
+        asOf: "2026-12-23",
+      });
+      expect(scenarioOf(value, [lot], 2)).toMatchObject({
+        maturityValue,
+        totalInterest,
+        fixedInterest: "0.00",
+        benchmarkInterest: totalInterest,
+      });
+    },
+  );
 
   it("reads the fixed rates the examples name from the saved pages", async () => {
     const rates = await Promise.all(

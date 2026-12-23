@@ -4573,7 +4573,12 @@ Enforcement         wholeTransferLegsQuery and splitTransferLegsQuery
                     scope in SQL; classifyCounterpart maps the type to a class.
                     A leg whose counterpart the reader cannot see (deleted,
                     never linked, or a cross-owner transfer's other leg) is
-                    "Other accounts" under "(unlinked account)".
+                    "Other accounts" under "(unlinked account)". The register a
+                    transfer node opens lists the same legs:
+                    sankeyFlowPostingSql
+                    (backend/src/built-in-reports/sankey-flow-register.ts)
+                    states the same scope and direction rules and reads
+                    classifyCounterpart's own constants (issue #3251).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -4583,7 +4588,9 @@ Required tests      cash-flow-sankey.integration.spec.ts (widening the scope to
                     internal; the mortgage side is read only without chequing);
                     cash-flow-sankey.property.spec.ts (a transfer contributes once
                     or not at all, from the ledger); truth table B in
-                    cash-flow-sankey.service.spec.ts.
+                    cash-flow-sankey.service.spec.ts;
+                    cash-flow-sankey-register.integration.spec.ts (each node's
+                    register rows add up to its figure).
 Status              enforced
 ```
 

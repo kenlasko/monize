@@ -8,6 +8,7 @@ import { userSettingsApi } from '@/lib/user-settings';
 import { useDemoStore } from '@/store/demoStore';
 import { useTourStore } from '@/store/tourStore';
 import { INTRO_TOUR } from '@/lib/tours/registry';
+import { IMPORT_FORMATS } from '@/lib/import-formats';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 
@@ -57,7 +58,9 @@ export function GettingStarted() {
     },
     {
       title: t('gettingStarted.steps.import.title'),
-      description: t('gettingStarted.steps.import.description'),
+      description: t('gettingStarted.steps.import.description', {
+        count: IMPORT_FORMATS.length,
+      }),
       href: '/import',
       icon: (
         <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -91,17 +94,25 @@ export function GettingStarted() {
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {t('gettingStarted.subtitle')}
           </p>
-          {!isDemoMode && (
-            <button
-              type="button"
-              onClick={() => startTour(INTRO_TOUR)}
-              className="mt-2 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+            {!isDemoMode && (
+              <button
+                type="button"
+                onClick={() => startTour(INTRO_TOUR)}
+                className="text-blue-600 hover:underline dark:text-blue-400"
+              >
+                {introCompleted
+                  ? tt('gettingStarted.retakeGettingStartedTour')
+                  : tt('gettingStarted.takeGettingStartedTour')}
+              </button>
+            )}
+            <Link
+              href="/settings/tours"
+              className="text-blue-600 hover:underline dark:text-blue-400"
             >
-              {introCompleted
-                ? tt('gettingStarted.retakeTour')
-                : tt('gettingStarted.takeTour')}
-            </button>
-          )}
+              {tt('gettingStarted.allTours')}
+            </Link>
+          </div>
         </div>
         <button
           onClick={handleDismiss}

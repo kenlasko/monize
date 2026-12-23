@@ -433,6 +433,18 @@ describe('CashFlowSankeyReport', () => {
     expect(screen.getByTestId('sankey-node-residual:unspent')).toHaveTextContent('Unspent Unknown');
   });
 
+  it('drills from a node on the diagram, and offers no drill-down for the residual (issue #3251)', async () => {
+    await renderReport();
+
+    fireEvent.click(screen.getByTestId('sankey-node-residual:unspent'));
+    expect(mockPush).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('sankey-node-class:debt'));
+    expect(mockPush).toHaveBeenCalledWith(
+      '/transactions?accountIds=acc-chq%2Cacc-usd&accountStatus=all&startDate=2026-09-01&endDate=2026-09-30&flowNode=class%3Adebt',
+    );
+  });
+
   it('asks for subcategories when the depth toggles', async () => {
     await renderReport();
 
@@ -789,17 +801,24 @@ describe('sankeyNodeHref', () => {
     );
   });
 
-  it('links a class or an inflow to the scope transfers', () => {
-    for (const id of ['class:savings', 'inflow:borrowed']) {
-      expect(sankeyNodeHref(node(id, id, 1), response)).toBe(`/transactions?categoryId=transfer&${scope}&${range}`);
+  it("links every transfer node to its own transfers, over the report's accounts (issue #3251)", () => {
+    for (const [id, kind] of [
+      ['class:savings', 'class'],
+      ['inflow:borrowed', 'inflow'],
+      ['account:acc-sav', 'account'],
+      ['account:unlinked', 'account'],
+    ] as const) {
+      const href = sankeyNodeHref({ ...node(id, id, 1), kind }, response)!;
+      const params = new URLSearchParams(href.split('?')[1]);
+      expect(Object.fromEntries(params)).toEqual({
+        accountIds: 'acc-chq,acc-usd',
+        // A closed account of the report is not pruned by the register's own toggle.
+        accountStatus: 'all',
+        startDate: '2026-09-01',
+        endDate: '2026-09-30',
+        flowNode: id,
+      });
     }
-  });
-
-  it('links a counterpart account to its own transfers', () => {
-    expect(sankeyNodeHref(node('account:acc-sav', 'Savings', 1, { accountId: 'acc-sav' }), response)).toBe(
-      `/transactions?categoryId=transfer&accountIds=acc-sav&${range}`,
-    );
-    expect(sankeyNodeHref(node('account:unlinked', '(unlinked account)', 1), response)).toBeNull();
   });
 
   it('links a subcategory to itself, and gives "(no subcategory)" no link', () => {

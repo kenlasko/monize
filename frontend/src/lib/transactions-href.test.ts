@@ -73,6 +73,14 @@ describe('buildTransactionsHref with a report drill-down', () => {
     );
   });
 
+  it('links the transfers one Sankey node counts', () => {
+    const href = buildTransactionsHref({ sankeyFlow: { node: 'class:savings', accountIds: ['a-1', 'a-2'] } });
+    expect(Object.fromEntries(new URLSearchParams(href.split('?')[1]))).toEqual({
+      flowNode: 'class:savings',
+      flowAccountIds: 'a-1,a-2',
+    });
+  });
+
   it('links one row of a budget float, or the whole float', () => {
     expect(
       buildTransactionsHref({
