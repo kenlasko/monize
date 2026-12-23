@@ -1078,6 +1078,24 @@ describe('SecurityBondCard: indexation, scenarios and the interest chart (spec 1
       expect(within(panel).getByText('Fixed interest (1st period)')).toBeInTheDocument();
     });
 
+    it('asks for half of each annual preset when the benchmark is a six-month rate (Series I)', async () => {
+      withLots({
+        rateRule: rule({
+          type: 'FIXED_PLUS_INFLATION_COMPOSITE',
+          benchmarkId: 'US_I_BOND_INFLATION',
+          addend: '0.0000',
+        }),
+      });
+      await mount();
+      expect(scenarios).toHaveBeenCalledTimes(1);
+      expect(scenarios).toHaveBeenCalledWith(
+        'sec-1',
+        'US_I_BOND_INFLATION',
+        ['0', '0.0125', '0.025', '0.04'],
+        '2027-04-15',
+      );
+    });
+
     it('adds the typed value to the one request, as a fraction', async () => {
       withLots({});
       await mount();

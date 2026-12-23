@@ -946,8 +946,9 @@ value, total interest and its attribution (13.2) summed over the lots, each
 benchmark the instrument's rate rule does not read is refused with a 400, here
 and on `assume`, because it would return unchanged figures that look like a
 scenario. The detail view shows a table for the
-presets 0%, 2.5%, 5% and 8% and one value the reader types, and labels every
-scenario figure as a projection under that assumption.
+presets 0%, 2.5%, 5% and 8% (a benchmark stated for six months has its own,
+`docs/specs/us-savings-bonds.md` section 9) and one value the reader types, and
+labels every scenario figure as a projection under that assumption.
 
 The bounds -0.5 and 1.0 are inclusive and so is the limit of 6 values (a 7th
 value, or a value outside the bounds, is refused with a 400).

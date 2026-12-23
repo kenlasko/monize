@@ -304,6 +304,12 @@ As INV-BOND-002; nothing is defaulted.
 - The rate rule description carries the fixed rate as the addend of a
   `FIXED_PLUS_INFLATION_COMPOSITE` rule; the client labels it "Fixed rate" and
   the benchmark "Semiannual inflation".
+- The scenario presets of a Series I bond are 0%, 1.25%, 2.5% and 4%, half of
+  the annual presets of the other benchmarks: `US_I_BOND_INFLATION` is a rate for
+  six months and the composite counts it twice, so 0.025 is about 5% inflation a
+  year. The client asks `readsSemiannualRate` of the rate rule, never the
+  benchmark's id. The value a reader types is a semiannual rate too, as the
+  field's label says.
 - Labels: programs `I` and `EE`, benchmark `US_I_BOND_INFLATION`, the new
   penalty; English first, every locale in the final commit.
 
