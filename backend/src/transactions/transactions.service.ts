@@ -103,6 +103,7 @@ import {
 } from "../transaction-rules/transaction-rules-applier.service";
 import { AccountsService } from "../accounts/accounts.service";
 import { Account } from "../accounts/entities/account.entity";
+import { resolveLineBrokerages } from "./split-line-brokerage";
 import { PayeesService } from "../payees/payees.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import {
@@ -4129,6 +4130,39 @@ export class TransactionsService {
   }
 
   /**
+   * A split moved to another account with its lines left as they are takes its
+   * embedded trades along: the new account must be one that can pay for them,
+   * and in the currency their rates convert into, which nothing restates here.
+   */
+  private async assertStoredTradesFollow(
+    m: EntityManager,
+    userId: string,
+    storedLines: readonly TransactionSplit[],
+    to: {
+      readonly account: Account;
+      readonly currencyCode: string;
+      readonly fromCurrencyCode: string;
+    },
+  ): Promise<void> {
+    const tradedIn = storedLines.flatMap((line) =>
+      line.investmentTransaction ? [line.investmentTransaction.accountId] : [],
+    );
+    if (tradedIn.length === 0) return;
+    await resolveLineBrokerages(m, userId, to.account, tradedIn, {
+      historyAccountIds: new Set(tradedIn),
+    });
+    if (to.currencyCode !== to.fromCurrencyCode) {
+      throw new BadRequestException(
+        tr(
+          "errors.transactions.brokerageSplitCurrencyMove",
+          `The Brokerage lines of this split are converted into ${to.fromCurrencyCode}, and the new account is in ${to.currencyCode}. Send the lines again with the new account.`,
+          { from: to.fromCurrencyCode, to: to.currencyCode },
+        ),
+      );
+    }
+  }
+
+  /**
    * A transfer leg's amount, account, date and rate belong to the pair, so the
    * generic row update refuses a change to any of them on one leg; the
    * transfer routes write both legs together (A26-M10, MON-H11). Judged on the
@@ -4482,7 +4516,13 @@ export class TransactionsService {
       ) {
         const storedLines = await m.find(TransactionSplit, {
           where: { transactionId: id },
+          relations: { investmentTransaction: true },
           order: { id: "ASC" },
+        });
+        await this.assertStoredTradesFollow(m, userId, storedLines, {
+          account: effectiveAccount,
+          currencyCode: effectiveAccountCurrency,
+          fromCurrencyCode: transaction.currencyCode,
         });
         for (const [index, line] of storedLines.entries()) {
           assertAmountPrecision(

@@ -195,11 +195,19 @@ as deleting the trade there would be.
 account, and so are those of its pending occurrences
 (`moveOverrideLineBrokerages`): an occurrence's line that named no brokerage
 follows the new account's linked one, or, where that account has none, names
-the one it meant.
+the one it meant. A spent occurrence is not judged, nor is any when the
+schedule becomes a transfer or an investment, which post no split lines.
+
+**A split moved without its lines sent again.** Its trades stay in their
+brokerage accounts and the new account pays for them, so it must be one that
+can, in the same currency: a line's rate converts into the old account's, and
+nothing in the request restates it, so another currency is refused.
 
 **A delegate.** Editing or deleting a split needs the operation on every
 brokerage account its stored lines trade in, besides the ones the request names
-(`DelegationService.embeddedBrokerageAccountIds`).
+(`DelegationService.embeddedBrokerageAccountIds`). A line that names none needs
+it on the linked one it trades in, for a transaction, a schedule and an
+occurrence alike.
 
 **Currency.** The line's figures are in its security's currency, or without a
 security in its brokerage account's, and its rate converts them into the

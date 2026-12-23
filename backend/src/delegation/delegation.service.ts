@@ -16,6 +16,7 @@ import {
   EntityTarget,
   ObjectLiteral,
 } from "typeorm";
+import { linkedBrokerageOf } from "../transactions/split-line-brokerage";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   withDelegateContext,
@@ -388,9 +389,14 @@ export class DelegationService {
    * them -- the transfer counterpart, the investment funding account, each
    * split's transfer or brokerage account and any per-occurrence override split's -- so a
    * delegate write gated on only the primary account could move money
-   * through an account it was never granted.
+   * through an account it was never granted. An investment line that names no
+   * brokerage trades in the one linked to the schedule's account, so that one
+   * counts, and the one linked to `movingTo` when the write moves the schedule.
    */
-  async accountIdsForScheduled(scheduledId: string): Promise<string[]> {
+  async accountIdsForScheduled(
+    scheduledId: string,
+    movingTo?: string,
+  ): Promise<string[]> {
     const st = await this.scoped(ScheduledTransaction, (repo) =>
       repo.findOne({
         where: { id: scheduledId },
@@ -410,17 +416,42 @@ export class DelegationService {
     };
     if (st.isTransfer) add(st.transferAccountId);
     add(st.investmentFundingAccountId);
+    let followsAccount = false;
     for (const split of st.splits ?? []) {
       add(split.transferAccountId);
       add(split.investmentBrokerageAccountId);
+      if (split.investmentAction && !split.investmentBrokerageAccountId) {
+        followsAccount = true;
+      }
     }
     for (const override of overrides) {
       for (const split of override.splits ?? []) {
         add(split.transferAccountId);
         add(split.investment?.brokerageAccountId);
+        if (split.investment && !split.investment.brokerageAccountId) {
+          followsAccount = true;
+        }
       }
     }
+    if (followsAccount) {
+      add(await this.linkedBrokerageAccountId(st.accountId));
+      if (movingTo) add(await this.linkedBrokerageAccountId(movingTo));
+    }
     return [...ids];
+  }
+
+  /**
+   * The brokerage account a split's investment line trades in when it names
+   * none: the one linked to `accountId`, an investment cash account, else null.
+   */
+  async linkedBrokerageAccountId(accountId: string): Promise<string | null> {
+    const account = await this.scoped(Account, (repo) =>
+      repo.findOne({
+        where: { id: accountId },
+        select: ["id", "accountSubType", "linkedAccountId"],
+      }),
+    );
+    return account ? linkedBrokerageOf(account) : null;
   }
 
   async readableAccountIds(delegationId: string): Promise<string[]> {

@@ -65,6 +65,47 @@ const routes: RouteCase[] = [
     }),
   },
   {
+    route:
+      "POST /scheduled-transactions splits[].investment.brokerageAccountId",
+    controller: ScheduledTransactionsController,
+    handler: "create",
+    params: {},
+    body: (id) => ({
+      accountId: GRANTED,
+      splits: [{ amount: -5, investment: { brokerageAccountId: id } }],
+    }),
+  },
+  {
+    route:
+      "PATCH /scheduled-transactions/:id splits[].investment.brokerageAccountId",
+    controller: ScheduledTransactionsController,
+    handler: "update",
+    params: { id: ROW_ID },
+    body: (id) => ({
+      splits: [{ amount: -5, investment: { brokerageAccountId: id } }],
+    }),
+  },
+  {
+    route:
+      "POST /scheduled-transactions/:id/post splits[].investment.brokerageAccountId",
+    controller: ScheduledTransactionsController,
+    handler: "post",
+    params: { id: ROW_ID },
+    body: (id) => ({
+      splits: [{ amount: -5, investment: { brokerageAccountId: id } }],
+    }),
+  },
+  {
+    route:
+      "POST /scheduled-transactions/:id/overrides splits[].investment.brokerageAccountId",
+    controller: ScheduledTransactionsController,
+    handler: "createOverride",
+    params: { id: ROW_ID },
+    body: (id) => ({
+      splits: [{ amount: -5, investment: { brokerageAccountId: id } }],
+    }),
+  },
+  {
     route: "PATCH /transactions/:id accountId",
     controller: TransactionsController,
     handler: "update",
@@ -223,6 +264,7 @@ describe("AccountDelegateGuard: accounts named in a write's body", () => {
         .mockResolvedValue([GRANTED, EXISTING_LEG]),
       accountIdsForScheduled: jest.fn().mockResolvedValue([GRANTED]),
       embeddedBrokerageAccountIds: jest.fn().mockResolvedValue([]),
+      linkedBrokerageAccountId: jest.fn().mockResolvedValue(null),
       hasCapability: jest.fn().mockResolvedValue(true),
       hasSection: jest.fn().mockResolvedValue(true),
     };
@@ -264,6 +306,33 @@ describe("AccountDelegateGuard: accounts named in a write's body", () => {
         guard.canActivate(contextFor(rc, rc.body(UNGRANTED), { sub: OWNER })),
       ).resolves.toBe(true);
       expect(delegationService.hasAccountPermission).not.toHaveBeenCalled();
+    },
+  );
+
+  // An unnamed line trades in the brokerage linked to the split's account:
+  // leaving the id out must need the grant naming it would.
+  it.each(
+    routes
+      .filter((rc) => rc.route.includes("brokerageAccountId"))
+      .map((rc) => [rc.route, rc] as const),
+  )(
+    "%s: asks for the linked brokerage of a line that names none",
+    async (_route, rc) => {
+      const body = {
+        ...rc.body(GRANTED),
+        splits: [{ amount: -5, investment: { action: "BUY" } }],
+      };
+      delegationService.linkedBrokerageAccountId.mockResolvedValue(UNGRANTED);
+      await expect(
+        guard.canActivate(contextFor(rc, body, actingToken)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(delegationService.linkedBrokerageAccountId).toHaveBeenCalledWith(
+        GRANTED,
+      );
+      delegationService.linkedBrokerageAccountId.mockResolvedValue(GRANTED);
+      await expect(
+        guard.canActivate(contextFor(rc, body, actingToken)),
+      ).resolves.toBe(true);
     },
   );
 });

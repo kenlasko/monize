@@ -63,6 +63,7 @@ import {
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { validateSplitAmountSum } from "../common/split-amount.util";
 import { tr } from "../i18n/translate";
+import { applyActionToQuantity } from "../securities/investment-replay.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   readSplitLegs,
@@ -1107,7 +1108,7 @@ export class TransactionSplitService {
        */
       bondGuard?: BondWriteGuard;
       /**
-       * Collects the position of each removed embedded row that moved shares,
+       * Collects the position of each removed embedded row that added shares,
        * for `assertRemovedLinesCovered` once the replacement is written.
        */
       removedPositions?: RemovedPosition[];
@@ -1162,8 +1163,14 @@ export class TransactionSplitService {
             s.investmentTransaction,
             { touchedSecurityIds: bond?.touchedSecurityIds, bondGuard },
           );
-          const { accountId, securityId, status } = s.investmentTransaction;
-          if (securityId && status !== TransactionStatus.VOID) {
+          const { accountId, securityId, status, action, quantity } =
+            s.investmentTransaction;
+          // Only a row that added shares can leave a sale short by going.
+          if (
+            securityId &&
+            status !== TransactionStatus.VOID &&
+            applyActionToQuantity(0, action, Number(quantity) || 0) > 0
+          ) {
             bond?.removedPositions?.push({ accountId, securityId });
           }
         }

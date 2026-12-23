@@ -4032,13 +4032,20 @@ export class ScheduledTransactionsService {
 
       // The pending overrides' own lines follow the same rule, whatever the
       // schedule's lines did: an occurrence nobody can post is refused here.
+      // A schedule that becomes a transfer or an investment posts none of them.
       if (
+        !willBeTransfer &&
+        !willBeInvestment &&
         updateData.accountId !== undefined &&
         updateData.accountId !== current.accountId
       ) {
         await moveOverrideLineBrokerages(m, userId, id, {
           fromAccountId: current.accountId,
           toAccountId: updateData.accountId,
+          nextDueDate: ensureYMD(
+            (fieldsToUpdate.nextDueDate as string | undefined) ??
+              current.nextDueDate,
+          ),
         });
       }
 

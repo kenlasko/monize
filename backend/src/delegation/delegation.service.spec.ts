@@ -70,7 +70,12 @@ describe("DelegationService", () => {
     patRepo = { update: jest.fn() };
     trustedDevicesRepo = { delete: jest.fn() };
     oauthProviderService = { revokeAllForUser: jest.fn().mockResolvedValue(0) };
-    accountsRepo = { find: jest.fn(), exists: jest.fn(), count: jest.fn() };
+    accountsRepo = {
+      find: jest.fn(),
+      findOne: jest.fn(),
+      exists: jest.fn(),
+      count: jest.fn(),
+    };
     transactionsRepo = { findOne: jest.fn() };
     scheduledTxRepo = { findOne: jest.fn() };
     scheduledOverrideRepo = { find: jest.fn().mockResolvedValue([]) };
@@ -361,6 +366,28 @@ describe("DelegationService", () => {
           where: { scheduledTransactionId: "s1" },
         }),
       );
+    });
+
+    it("includes the linked brokerage an unnamed line trades in, of the account it moves to as well", async () => {
+      scheduledTxRepo.findOne.mockResolvedValue({
+        accountId: "cash-1",
+        splits: [{ investmentAction: "BUY" }],
+      });
+      scheduledOverrideRepo.find.mockResolvedValue([]);
+      accountsRepo.findOne.mockImplementation(
+        async ({ where }: { where: { id: string } }) => ({
+          id: where.id,
+          accountSubType: "INVESTMENT_CASH",
+          linkedAccountId: `brokerage-of-${where.id}`,
+        }),
+      );
+      await expect(
+        service.accountIdsForScheduled("s1", "cash-2"),
+      ).resolves.toEqual([
+        "cash-1",
+        "brokerage-of-cash-1",
+        "brokerage-of-cash-2",
+      ]);
     });
   });
 

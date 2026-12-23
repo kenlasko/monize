@@ -1893,7 +1893,7 @@ Enforcement         AccountsService.delete runs one transaction: the account's
                     transfer into or trade in, owned by the schedule's user, and refuses a
                     missing one, over the lines the saved override will post
                     (lockOverrideLineAccounts in
-                    backend/src/scheduled-transactions/scheduled-transaction-override.service.ts):
+                    backend/src/scheduled-transactions/override-line-brokerages.ts):
                     it either commits before the delete's count or waits and finds
                     the account gone.
                     The delete also refuses on rows that keep an account id with

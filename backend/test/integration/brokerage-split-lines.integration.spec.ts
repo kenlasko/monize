@@ -463,6 +463,66 @@ describe("Brokerage lines of a split (integration)", () => {
     ]);
   });
 
+  it("lets a line that added no shares go from a position already oversold", async () => {
+    const dividend = {
+      amount: 10,
+      investment: {
+        action: InvestmentAction.DIVIDEND,
+        securityId: etf,
+        price: 10,
+        brokerageAccountId: brokerA,
+      },
+    };
+    const created = await createSplit(chequingId, 6, [
+      dividend,
+      { amount: -4 },
+    ]);
+    // An imported history can hold a sale of shares it never bought.
+    await db.query(
+      `INSERT INTO investment_transactions
+         (user_id, account_id, security_id, action, transaction_date,
+          quantity, price, total_amount)
+       VALUES ($1, $2, $3, 'SELL', $4, 5, 10, 50)`,
+      [userId, brokerA, etf, DAY],
+    );
+    await asUser(() =>
+      transactions.update(userId, created.id, {
+        splits: [{ amount: 10 }, { amount: -4 }],
+      } as never),
+    );
+    expect(await trades()).toEqual([]);
+  });
+
+  it("refuses to move a split's trades to an account that cannot pay for them", async () => {
+    const created = await createSplit(chequingId, -1000, debitOrder());
+    const move = (accountId: string) =>
+      asUser(() =>
+        transactions.update(userId, created.id, { accountId } as never),
+      );
+    await expect(move(brokerB)).rejects.toThrow(/brokerage account cannot/);
+
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('CAD', 'Canadian Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    const cad = await createTestAccount(db, userId, {
+      name: "CAD Chequing",
+      openingBalance: 5000,
+      currentBalance: 5000,
+      currencyCode: "CAD",
+    });
+    await expect(move(cad.id)).rejects.toThrow(/converted into USD/);
+    expect(await balance(chequingId)).toBe(4000);
+
+    // One in the same currency takes them along.
+    await move(cashA);
+    expect(await balance(cashA)).toBe(-1000);
+    expect((await trades()).map((row) => row.account)).toEqual([
+      brokerA,
+      brokerB,
+    ]);
+  });
+
   describe("moving a schedule to another account", () => {
     const overrideLines = async (scheduleId: string) => {
       const [row] = await db.query(
@@ -516,6 +576,44 @@ describe("Brokerage lines of a split (integration)", () => {
         brokerB,
       ]);
       expect(await balance(chequingId)).toBe(4400);
+    });
+
+    it("is not held back by an occurrence that will never post", async () => {
+      const bill = await schedule(debitOrder(), -1000);
+      await override(bill.id, [
+        buy(brokerA, etf, 4, 100),
+        buy(brokerA, fund, 4, 50),
+      ]);
+      // Spent: its slot is before the next due date.
+      await db.query(
+        `UPDATE scheduled_transaction_overrides
+            SET original_date = '2026-02-16',
+                splits = jsonb_set(splits, '{0,investment,brokerageAccountId}',
+                  '"00000000-0000-4000-8000-000000000001"')
+          WHERE scheduled_transaction_id = $1`,
+        [bill.id],
+      );
+      await move(bill.id, cashA);
+      expect((await overrideLines(bill.id))[1]).toBe(brokerA);
+    });
+
+    it("lets a split schedule become an investment with an edited occurrence", async () => {
+      const bill = await schedule(debitOrder(), -1000);
+      await override(bill.id, [
+        buy(brokerA, etf, 4, 100),
+        buy(brokerA, fund, 4, 50),
+      ]);
+      const saved = await asUser(() =>
+        scheduled.update(userId, bill.id, {
+          accountId: brokerB,
+          isInvestment: true,
+          investmentAction: InvestmentAction.BUY,
+          investmentSecurityId: etf,
+          investmentQuantity: 1,
+          investmentPrice: 100,
+        } as never),
+      );
+      expect(saved).toMatchObject({ isInvestment: true, isSplit: false });
     });
 
     it("refuses an account that cannot pay for an occurrence's lines", async () => {

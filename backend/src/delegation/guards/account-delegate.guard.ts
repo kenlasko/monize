@@ -45,6 +45,28 @@ const RESOURCE_LABELS: Record<DelegateCapabilityReq["resource"], string> = {
   tags: "tags",
 };
 
+/** The body path of the brokerage account a split's investment line names. */
+const LINE_BROKERAGE_PATH = "splits[].investment.brokerageAccountId";
+
+/** The account a body moves its row to, or creates it in. */
+function bodyAccountId(body: unknown): string | undefined {
+  return collectBodyStrings(body, "accountId")[0];
+}
+
+/** Whether a body holds an investment line that names no brokerage account. */
+function hasUnnamedBrokerageLine(body: unknown): boolean {
+  const splits = (body as { splits?: unknown } | null | undefined)?.splits;
+  if (!Array.isArray(splits)) return false;
+  return splits.some((split) => {
+    const investment = (split as { investment?: unknown } | null)?.investment;
+    return (
+      !!investment &&
+      typeof investment === "object" &&
+      !(investment as { brokerageAccountId?: unknown }).brokerageAccountId
+    );
+  });
+}
+
 /**
  * Every string a body path names. A segment ending in `[]` walks an array; a
  * value of any other shape is skipped here and rejected by the route's DTO
@@ -214,6 +236,14 @@ export class AccountDelegateGuard implements CanActivate {
       for (const accountId of accountIds) {
         await this.assertPermission(payload.delegationId, accountId, operation);
       }
+      if (bodyAccountPaths.includes(LINE_BROKERAGE_PATH)) {
+        await this.assertUnnamedBrokeragePermission(
+          context,
+          req,
+          payload,
+          operation,
+        );
+      }
     }
 
     const transferParamKey = this.reflector.getAllAndOverride<string>(
@@ -242,8 +272,10 @@ export class AccountDelegateGuard implements CanActivate {
     if (scheduledParamKey) {
       const scheduledId = this.resolveAccountId(req, scheduledParamKey);
       if (scheduledId) {
-        const accountIds =
-          await this.delegationService.accountIdsForScheduled(scheduledId);
+        const accountIds = await this.delegationService.accountIdsForScheduled(
+          scheduledId,
+          operation === "read" ? undefined : bodyAccountId(req.body),
+        );
         // Unknown scheduled txn: let the owner-scoped service return 404.
         // READ only needs the primary account (accountIds[0]); the transfer
         // counterpart is masked by the interceptor, not blocked. WRITES must
@@ -362,6 +394,47 @@ export class AccountDelegateGuard implements CanActivate {
       return;
     }
     await this.assertPermission(payload.delegationId, accountId, operation);
+  }
+
+  /**
+   * An investment line that names no brokerage account trades in the one
+   * linked to the split's own account, so leaving it out needs the same grant
+   * as naming it.
+   */
+  private async assertUnnamedBrokeragePermission(
+    context: ExecutionContext,
+    req: Request,
+    payload: any,
+    operation: DelegateOperation,
+  ): Promise<void> {
+    if (!hasUnnamedBrokerageLine(req.body)) return;
+    const storedId = (key: string) => {
+      const param = this.reflector.getAllAndOverride<string>(key, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      return param ? this.resolveAccountId(req, param) : undefined;
+    };
+    let parentId: string | null | undefined = bodyAccountId(req.body);
+    if (!parentId) {
+      const txId = storedId(DELEGATED_TRANSACTION_PARAM_KEY);
+      if (txId) {
+        parentId = await this.delegationService.accountIdForTransaction(txId);
+      }
+    }
+    if (!parentId) {
+      const scheduledId = storedId(DELEGATED_SCHEDULED_PARAM_KEY);
+      if (scheduledId) {
+        [parentId] =
+          await this.delegationService.accountIdsForScheduled(scheduledId);
+      }
+    }
+    if (!parentId) return;
+    const brokerageId =
+      await this.delegationService.linkedBrokerageAccountId(parentId);
+    if (brokerageId) {
+      await this.assertPermission(payload.delegationId, brokerageId, operation);
+    }
   }
 
   /**

@@ -34,6 +34,7 @@ import {
   resolveLineBrokerages,
   storedLineBrokerageId,
 } from "../transactions/split-line-brokerage";
+import { lockOverrideLineAccounts } from "./override-line-brokerages";
 import { validateSplitAmountSum } from "../common/split-amount.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -63,52 +64,6 @@ const UNIQUE_VIOLATION = "23505";
  * something that is not broken.
  */
 const OCCURRENCE_IDENTITY_CONSTRAINT = "uq_sched_txn_overrides_occurrence";
-
-/**
- * Lock, and so prove, every account an override's split lines transfer into
- * or trade in.
- * Those ids live in the `splits` JSONB, which no foreign key guards, so nothing
- * else stops a line naming another user's account or one being deleted. The
- * share lock conflicts with the delete's `lockAccountsForBalanceWrite`: an
- * account delete either sees this override in its count or this write waits
- * and then finds the account gone (INV-ACCOUNTDELETE-001).
- */
-async function lockOverrideLineAccounts(
-  m: EntityManager,
-  scheduledTransactionId: string,
-  splits:
-    | ReadonlyArray<{
-        transferAccountId?: string | null;
-        investment?: { brokerageAccountId?: string | null } | null;
-      }>
-    | null
-    | undefined,
-): Promise<void> {
-  const wanted = [
-    ...new Set(
-      (splits ?? [])
-        .flatMap((s) => [s.transferAccountId, s.investment?.brokerageAccountId])
-        .map((id) => id?.toLowerCase())
-        .filter((id): id is string => !!id),
-    ),
-  ];
-  if (wanted.length === 0) return;
-  const found: Array<{ id: string }> = await m.query(
-    `SELECT a.id
-     FROM accounts a
-     JOIN scheduled_transactions st
-       ON st.id = $2 AND st.user_id = a.user_id
-     WHERE a.id = ANY($1::uuid[])
-     ORDER BY a.id
-     FOR SHARE OF a`,
-    [wanted, scheduledTransactionId],
-  );
-  if (found.length < wanted.length) {
-    throw new NotFoundException(
-      tr("errors.accounts.notFound", "Account not found"),
-    );
-  }
-}
 
 /**
  * An override's split lines as they are stored: each investment line's action
