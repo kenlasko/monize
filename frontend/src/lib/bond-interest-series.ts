@@ -1,3 +1,4 @@
+import { roundToDecimals } from '@/lib/format';
 import type { BondRateScheduleEntry } from '@/types/bond';
 
 /** One period end of a lot: the interest earned so far, for the whole holding. */
@@ -39,19 +40,27 @@ function holdingUnits(part: string, quantity: number): number {
  * the per-period parts the server attributed (13.2) and never recomputed from a
  * rate. A period with an unknown part ends the series: a later total would be a
  * subtotal under a total's name, and `null` is not zero.
+ *
+ * `restDecimals` is given for a composite rule only, whose benchmark part is the
+ * rest of the interest: the figures are rounded to those decimals and the
+ * inflation part is the rounded total less the others, the server's own rule for
+ * the scenario table (`scenarioOf`), so the last bar and the table agree.
  */
 export function buildBondInterestSeries(
   schedule: readonly BondRateScheduleEntry[],
   quantity: number,
+  restDecimals?: number,
 ): BondInterestSeries {
   const points: BondInterestPoint[] = [];
   let fixed = 0;
   let margin = 0;
   let inflation = 0;
   let announced = 0;
+  let total = 0;
   let hasAnnounced = false;
   for (const entry of schedule) {
     if (
+      entry.interest === null ||
       entry.fixedPart === null ||
       entry.addendPart === null ||
       entry.benchmarkPart === null ||
@@ -65,14 +74,25 @@ export function buildBondInterestSeries(
     const announcedNow = holdingUnits(entry.announcedPart, quantity);
     announced += announcedNow;
     if (announcedNow !== 0) hasAnnounced = true;
+    total += holdingUnits(entry.interest, quantity);
+    const figure = (units: number) =>
+      restDecimals === undefined
+        ? units / TEN_THOUSANDTHS
+        : roundToDecimals(units / TEN_THOUSANDTHS, restDecimals);
     points.push({
       index: entry.index,
       end: entry.end,
       projected: entry.rateSource === 'PROJECTED',
-      fixed: fixed / TEN_THOUSANDTHS,
-      margin: margin / TEN_THOUSANDTHS,
-      inflation: inflation / TEN_THOUSANDTHS,
-      announced: announced / TEN_THOUSANDTHS,
+      fixed: figure(fixed),
+      margin: figure(margin),
+      inflation:
+        restDecimals === undefined
+          ? figure(inflation)
+          : roundToDecimals(
+              figure(total) - figure(fixed) - figure(margin) - figure(announced),
+              restDecimals,
+            ),
+      announced: figure(announced),
     });
   }
   return { points, unknownFromPeriod: null, hasAnnounced };

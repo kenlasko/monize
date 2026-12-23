@@ -67,6 +67,23 @@ describe('buildBondInterestSeries', () => {
     });
   });
 
+  it("gives a composite's inflation the rest of the rounded interest", () => {
+    // 0.335 + 0.335 = 0.67: each part rounded alone would add to 0.68.
+    const half = [
+      entry(1, { interest: '0.67', fixedPart: '0.335', benchmarkPart: '0.335' }),
+    ];
+    expect(buildBondInterestSeries(half, 1, 2).points[0]).toMatchObject({
+      fixed: 0.34,
+      inflation: 0.33,
+      margin: 0,
+      announced: 0,
+    });
+    expect(buildBondInterestSeries(half, 1).points[0]).toMatchObject({
+      fixed: 0.335,
+      inflation: 0.335,
+    });
+  });
+
   it('does not accumulate float error over many periods', () => {
     const many = Array.from({ length: 10 }, (_, i) =>
       entry(i + 1, { fixedPart: '0.1', interest: '0.1' }),

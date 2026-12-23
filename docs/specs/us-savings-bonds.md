@@ -126,7 +126,8 @@ to a fixed part (`interest x fixedRate / CR`, all of it when `CR <= fixedRate`)
 and a benchmark part (the rest: inflation, the cross term and the rounding of
 the rate). The rounding of the period end's value is shared in that proportion,
 so with no inflation nothing is said to come from inflation. A scenario's figures over a lot take the same rest: the
-lot's interest rounded once, less its rounded fixed part.
+lot's interest rounded once, less its rounded fixed part; the chart's running
+figures do too (`buildBondInterestSeries`).
 
 ### 3.4 `FIXED` with `validPeriods`
 
