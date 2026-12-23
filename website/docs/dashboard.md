@@ -66,7 +66,7 @@ When the data behind one of the default widgets (Favourite Accounts, Upcoming Bi
 
 ## Customizing Your Dashboard
 
-Click the **Customize** gear beside the greeting to put the dashboard into edit mode. A bar appears under the header, each widget dims and shows its controls along its top, and a dashed **Add Widget** tile ends the grid. The widgets themselves do not respond to clicks while you arrange them.
+Click the **Customize** gear beside the greeting to put the dashboard into edit mode. A bar appears under the header (on a phone or tablet the page scrolls to it), each widget dims and shows its controls along its top, and a dashed **Add Widget** tile ends the grid. The widgets themselves do not respond to clicks while you arrange them.
 
 ![The dashboard in edit mode](images/dashboard-customize.png)
 
