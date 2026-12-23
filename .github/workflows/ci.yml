@@ -44,6 +44,14 @@ on:
         description: 'Release notes (Markdown). Blank = use docs/release-notes/<version>.md, else GitHub auto-notes'
         type: string
         default: ''
+      branch_desktop:
+        description: 'Branches other than main only: which desktop application to build and try'
+        type: choice
+        default: windows
+        options:
+          - windows
+          - macos
+          - both
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -1197,15 +1205,16 @@ jobs:
           echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
           echo "Resolved version: $CURRENT -> $NEW_VERSION (main=$ON_MAIN, run_type=$RUN_TYPE, release_type=${RELEASE_TYPE:-patch}, explicit=${EXPLICIT_VERSION:-none})"
 
-  # Everything the Windows installer carries that Windows is not needed for:
-  # the compiled backend and frontend, the backend's Windows dependencies and
+  # Everything the desktop builds carry that their own system is not needed for:
+  # the compiled backend and frontend, the backend's dependencies for it and
   # the converted help images. All of it is the same bytes wherever it is made
   # (the dependencies' one native addon is a prebuilt npm picks by --os), and
   # on windows-latest it took about half of the installer job. That job adds
   # PostgreSQL and packages it (desktop/README.md, "Staging").
   #
-  # Runs beside the tests, not after them: it publishes nothing, and its only
-  # reader, desktop-windows, starts only once the gate has passed.
+  # Runs beside the tests, not after them: it publishes nothing, and
+  # desktop-windows, the reader whose files are published, starts only once the
+  # gate has passed. The macOS files are staged for desktop-macos, off main.
   #
   # No npm cache, for the same reason as desktop-windows.
   desktop-payload:
@@ -1254,9 +1263,11 @@ jobs:
         run: npm ci
       # Fails on a native library x64 Windows could not load.
       - name: Stage the Windows files
+        if: github.ref == 'refs/heads/main' || inputs.branch_desktop != 'macos'
         working-directory: desktop
         run: npm run stage -- --platform win32 --skip-postgres --require-webp
       - name: Upload the staged files
+        if: github.ref == 'refs/heads/main' || inputs.branch_desktop != 'macos'
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: desktop-payload
@@ -1267,6 +1278,21 @@ jobs:
           if-no-files-found: error
           # As long as the installer: a release whose signing was not approved
           # in time re-runs desktop-windows alone, and needs this again.
+          retention-days: 7
+      # The same directory again, which staging empties first. Fails on a
+      # native library an Apple Silicon Mac could not load.
+      - name: Stage the macOS files
+        if: github.ref != 'refs/heads/main' && inputs.branch_desktop != 'windows'
+        working-directory: desktop
+        run: npm run stage -- --platform darwin --skip-postgres --require-webp
+      - name: Upload the staged macOS files
+        if: github.ref != 'refs/heads/main' && inputs.branch_desktop != 'windows'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: desktop-payload-macos
+          path: desktop/staging/
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 7
 
   # Packages the Windows installer from what desktop-payload staged, then
@@ -1312,7 +1338,8 @@ jobs:
       needs.desktop-payload.result == 'success' && (
         needs.prepare-release.result == 'success' ||
         needs.prepare-preview.result == 'success' ||
-        (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+        (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' &&
+          inputs.branch_desktop != 'macos')
       )
     # Up to 35 minutes of packaging and smoke test, plus up to 60 for each of
     # the two signing requests (the release policy needs a manual approval for
@@ -1564,6 +1591,88 @@ jobs:
             desktop/release/Monize-Setup-*.exe.blockmap
             desktop/release/latest.yml
             desktop/release/beta.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  # Packages the macOS disk image from what desktop-payload staged, then
+  # installs it and runs it (desktop/scripts/smoke-install-mac.mjs).
+  #
+  # On a branch, by hand, and nowhere else, until people have tried it:
+  # `gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos`.
+  # It never runs on main and no other job needs it, so it cannot hold up a
+  # release or a beta. Joining those is docs/future-plans/macos-app-tasks.md, T5.
+  #
+  # The image is signed ad hoc, with no certificate and no secret
+  # (desktop/MACOS.md).
+  desktop-macos:
+    name: Desktop macOS Disk Image
+    runs-on: macos-15
+    needs: [desktop, version, desktop-payload]
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' &&
+      inputs.branch_desktop != 'windows'
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Set the application version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+      - name: Download the staged files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-payload-macos
+          path: desktop/staging
+      - name: Check the staged version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          staged=$(node -p "require('./staging/backend/package.json').version")
+          if [ "$staged" != "$VERSION" ]; then
+            echo "::error::the staged backend is $staged, the application is $VERSION"
+            exit 1
+          fi
+      - name: Install desktop dependencies
+        run: npm ci
+      - name: Test the desktop package
+        run: npm test
+      # typecheck, build, stage --postgres-only, electron-builder --mac
+      # --publish never.
+      - name: Build the disk image
+        run: npm run dist:mac:staged
+      # Against the packaged binaries: they have been cut to one processor and
+      # signed again since npm delivered them.
+      - name: Smoke-test the packaged PostgreSQL
+        run: node scripts/smoke-postgres.mjs --bin-dir=release/mac-arm64/Monize.app/Contents/Resources/postgres/bin
+      - name: Install, run and remove the application
+        timeout-minutes: 20
+        run: node scripts/smoke-install-mac.mjs --data-dir="$HOME/monize smoke data"
+      - name: Upload the smoke test's logs
+        if: failure()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: desktop-macos-smoke-logs
+          path: ~/monize smoke data/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+      # Only an image that passed the smoke test.
+      - name: Upload the disk image
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: monize-macos-disk-image
+          path: desktop/release/Monize-*.dmg
           if-no-files-found: error
           retention-days: 7
 
