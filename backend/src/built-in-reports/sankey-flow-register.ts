@@ -9,7 +9,7 @@ import {
 
 /**
  * The transactions register limited to the transfer legs one Cash Flow Sankey
- * node is made of (docs/specs/sankey-cash-flow.md section 10, issue #3251).
+ * node is made of (docs/specs/sankey-cash-flow.md section 15, issue #3251).
  *
  * The rules are the report's own (`wholeTransferLegsQuery`,
  * `splitTransferLegsQuery`, `classifyCounterpart`): a leg counts once, on the

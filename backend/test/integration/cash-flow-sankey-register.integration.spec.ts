@@ -37,7 +37,7 @@ import {
 
 /**
  * A Cash Flow Sankey transfer node opens the register on the rows its figure
- * is made of (issue #3251, `docs/specs/sankey-cash-flow.md` section 10).
+ * is made of (issue #3251, `docs/specs/sankey-cash-flow.md` section 15).
  *
  * The register's predicate (`sankeyFlowPostingSql`) and the report's queries
  * are two statements of one rule, so every case asks the report for its
