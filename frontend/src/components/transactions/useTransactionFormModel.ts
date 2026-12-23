@@ -656,9 +656,10 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
             status: watchedStatus,
             tagIds: selectedTagIds,
             splits,
-            transferToAccountId,
-            transferTargetAmount,
-            transferPayeeName,
+            // Kept, hidden and unsaved, once the entry leaves Transfer.
+            transferToAccountId: mode === 'transfer' ? transferToAccountId : '',
+            transferTargetAmount: mode === 'transfer' ? transferTargetAmount : undefined,
+            transferPayeeName: mode === 'transfer' ? transferPayeeName : '',
             stagedFileCount: stagedAttachments.length,
           },
           {

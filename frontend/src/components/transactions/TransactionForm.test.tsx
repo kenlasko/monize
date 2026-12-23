@@ -3147,12 +3147,39 @@ describe('TransactionForm', () => {
         await categoryOffered('Groceries');
       };
 
-      it.each(['CAD', 'EUR'])('stays clean when the account is in %s', async (currencyCode) => {
+      // 'money' is the sidebar's layout, the one the issue is about.
+      it.each([
+        ['standard', 'CAD', undefined],
+        ['standard', 'EUR', undefined],
+        ['money', 'CAD', 'money'],
+        ['money', 'EUR', 'money'],
+      ] as const)('stays clean in the %s layout when the account is in %s', async (_name, currencyCode, layout) => {
         mockAccountsGetAll.mockResolvedValue(
           mockAccounts.map((a) => (a.id === 'acc-1' ? { ...a, currencyCode } : a)),
         );
-        await openBlank();
+        await openBlank({ layout });
         expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+      });
+
+      it.each([
+        ['standard', undefined, 'Transaction'],
+        ['money', 'money', 'Withdrawal'],
+      ] as const)('forgets a transfer payee once the %s layout leaves Transfer', async (_name, layout, ordinary) => {
+        await openBlank({ layout });
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Transfer' }));
+        });
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await act(async () => {
+          fireEvent.change(screen.getByTestId('combobox-input-Payee (optional)'), {
+            target: { value: 'Grocery Store' },
+          });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: ordinary }));
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(false);
       });
 
       it('stays clean when an asset account fills its own category', async () => {
