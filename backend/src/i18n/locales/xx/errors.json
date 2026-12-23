@@ -1096,6 +1096,7 @@
     "brokerageSplitNeedsAccount": "[XX-Choose the brokerage account each Brokerage line of this split trades in.-XX]",
     "brokerageSplitOnBrokerageAccount": "[XX-A split on a brokerage account cannot hold a Brokerage line. Enter the split on the account that pays for the trade.-XX]",
     "brokerageSplitOnCryptoAccount": "[XX-A split on a cryptocurrency account cannot hold a Brokerage line. A trade settles in a fiat currency.-XX]",
+    "brokerageSplitCurrencyMove": "[XX-The Brokerage lines of this split are converted into {{ from }}, and the new account is in {{ to }}. Send the lines again with the new account.-XX]",
     "brokerageSplitAccountClosed": "[XX-The brokerage account {{ account }} is closed. Choose an open one, or reopen it first.-XX]",
     "investmentSplitNoIncremental": "[XX-Investment splits cannot be added incrementally; replace the full split set instead.-XX]",
     "splitExceedsTransactionAmount": "[XX-Adding this split would exceed the transaction amount. Current total: {{ existingTotal }}, New split: {{ newSplit }}, Transaction amount: {{ transactionAmount }}-XX]",

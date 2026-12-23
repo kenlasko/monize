@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Indisponible tant que le montant est saisi dans une autre devise. Modifiez plutôt le montant dans cette devise.",
       "changeTotalUnavailableZero": "Indisponible tant que les lignes de ventilation totalisent zéro.",
       "distribute": "Répartir {remaining} entre les lignes de ventilation au prorata de leurs montants",
-      "distributeUnavailable": "Indisponible tant qu’une ligne est un placement ou un virement dans une autre devise.",
+      "distributeUnavailable": "Indisponible tant qu’une ligne est une opération de courtage ou un virement dans une autre devise.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "Détails de la répartition",
-    "headerTooltip": "Chaque ligne peut être une catégorie, un virement vers un autre compte ou un investissement. Les lignes doivent totaliser le montant de la transaction ; Répartir équitablement et Répartir proportionnellement répartissent le reste pour vous.",
+    "headerTooltip": "Chaque ligne peut être une catégorie, un virement vers un autre compte ou une opération de courtage, comme un achat d’actions. Les lignes doivent totaliser le montant de la transaction ; Répartir équitablement et Répartir proportionnellement répartissent le reste pour vous.",
     "distributeProportionally": "Répartir proportionnellement",
     "distributeProportionallyTitle": "Répartir le montant restant proportionnellement selon le montant de chaque répartition",
     "distributeEvenly": "Répartir équitablement",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "Catégorie",
       "transfer": "Virement",
-      "investment": "Investissement"
+      "brokerage": "Courtage"
+    },
+    "brokerageProblems": {
+      "account": "Ventilation {number} : choisissez le compte de courtage où elle est négociée.",
+      "security": "Ventilation {number} : choisissez le titre.",
+      "rate": "Ventilation {number} : saisissez le taux de change, afin de calculer le nombre de parts à partir du montant.",
+      "shares": "Ventilation {number} : saisissez la quantité, ou le montant et un prix auquel il permet d’acheter des parts.",
+      "gross": "Ventilation {number} : saisissez le montant brut.",
+      "charges": "Ventilation {number} : saisissez le montant de la dépense comme frais ou taxe."
     },
     "selectCategory": "Sélectionner une catégorie...",
     "selectAccount": "Sélectionner un compte...",
@@ -700,6 +708,9 @@
     "ariaAction": "Action d'investissement",
     "ariaSecurity": "Titre",
     "selectSecurity": "Sélectionner un titre...",
+    "selectBrokerage": "Sélectionner un compte de courtage...",
+    "optionalSecurity": "Titre (facultatif)",
+    "expensePlaceholder": "Montant de la dépense",
     "quantityPlaceholder": "Quantité",
     "pricePlaceholder": "Prix",
     "commissionPlaceholder": "Commission",

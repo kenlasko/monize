@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "金額以其他幣別輸入時無法使用。請改為修改該幣別的金額。",
       "changeTotalUnavailableZero": "分割列合計為零時無法使用。",
       "distribute": "依分割列金額比例分攤 {remaining}",
-      "distributeUnavailable": "有投資列或轉帳到其他幣別帳戶的列時無法使用。",
+      "distributeUnavailable": "有券商交易列或轉帳到其他幣別帳戶的列時無法使用。",
       "confirm": "確定"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "分割詳情",
-    "headerTooltip": "每一列可以是一個類別、轉到另一個帳戶的轉帳，或一筆投資。各列金額加總必須等於交易總額；平均分配和按比例分配會為您分配剩餘金額。",
+    "headerTooltip": "每一列可以是一個類別、轉到另一個帳戶的轉帳，或一筆券商交易（例如買進股票）。各列金額加總必須等於交易總額；平均分配和按比例分配會為您分配剩餘金額。",
     "distributeProportionally": "按比例分配",
     "distributeProportionallyTitle": "根據每筆分割的金額按比例分配剩餘金額",
     "distributeEvenly": "平均分配",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "類別",
       "transfer": "轉帳",
-      "investment": "投資"
+      "brokerage": "券商"
+    },
+    "brokerageProblems": {
+      "account": "拆分 {number}：請選擇進行交易的券商科目。",
+      "security": "拆分 {number}：請選擇證券。",
+      "rate": "拆分 {number}：請輸入匯率，以便依金額計算股數。",
+      "shares": "拆分 {number}：請輸入數量，或輸入金額以及可用其買進股票的價格。",
+      "gross": "拆分 {number}：請輸入毛額。",
+      "charges": "拆分 {number}：請將支出金額以費用或稅款輸入。"
     },
     "selectCategory": "選擇類別...",
     "selectAccount": "選擇科目...",
@@ -700,6 +708,9 @@
     "ariaAction": "投資操作",
     "ariaSecurity": "證券",
     "selectSecurity": "選擇證券...",
+    "selectBrokerage": "選擇券商科目...",
+    "optionalSecurity": "證券（選填）",
+    "expensePlaceholder": "支出金額",
     "quantityPlaceholder": "數量",
     "pricePlaceholder": "價格",
     "commissionPlaceholder": "手續費",

@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Nicht verfügbar, solange der Betrag in einer anderen Währung erfasst wird. Ändern Sie stattdessen den Betrag in dieser Währung.",
       "changeTotalUnavailableZero": "Nicht verfügbar, solange die Splitzeilen null ergeben.",
       "distribute": "{remaining} anteilig auf die Splitzeilen verteilen",
-      "distributeUnavailable": "Nicht verfügbar, solange eine Zeile eine Investition oder eine Überweisung in einer anderen Währung ist.",
+      "distributeUnavailable": "Nicht verfügbar, solange eine Zeile ein Brokerage-Geschäft oder eine Überweisung in einer anderen Währung ist.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "Details der Buchungsteile",
-    "headerTooltip": "Jede Zeile kann eine Kategorie, eine Überweisung auf ein anderes Konto oder eine Investition sein. Die Zeilen müssen sich zum Gesamtbetrag der Buchung summieren; Gleichmäßig verteilen und Proportional verteilen verteilen den Rest für Sie.",
+    "headerTooltip": "Jede Zeile kann eine Kategorie, eine Überweisung auf ein anderes Konto oder ein Wertpapiergeschäft im Brokeragekonto sein, etwa ein Aktienkauf. Die Zeilen müssen sich zum Gesamtbetrag der Buchung summieren; Gleichmäßig verteilen und Proportional verteilen verteilen den Rest für Sie.",
     "distributeProportionally": "Proportional verteilen",
     "distributeProportionallyTitle": "Den verbleibenden Betrag proportional auf die Buchungsteile verteilen",
     "distributeEvenly": "Gleichmäßig verteilen",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "Kategorie",
       "transfer": "Überweisung",
-      "investment": "Investition"
+      "brokerage": "Brokerage"
+    },
+    "brokerageProblems": {
+      "account": "Aufteilung {number}: Wählen Sie das Brokeragekonto, in dem sie gehandelt wird.",
+      "security": "Aufteilung {number}: Wählen Sie das Wertpapier.",
+      "rate": "Aufteilung {number}: Geben Sie den Wechselkurs ein, damit sich die Stückzahl aus dem Betrag berechnen lässt.",
+      "shares": "Aufteilung {number}: Geben Sie die Menge ein oder den Betrag und einen Preis, zu dem er Anteile kaufen kann.",
+      "gross": "Aufteilung {number}: Geben Sie den Bruttobetrag ein.",
+      "charges": "Aufteilung {number}: Geben Sie den Betrag der Ausgabe als Gebühr oder Steuer ein."
     },
     "selectCategory": "Kategorie auswählen...",
     "selectAccount": "Konto auswählen...",
@@ -700,6 +708,9 @@
     "ariaAction": "Investitionsaktion",
     "ariaSecurity": "Wertpapier",
     "selectSecurity": "Wertpapier auswählen...",
+    "selectBrokerage": "Brokeragekonto auswählen...",
+    "optionalSecurity": "Wertpapier (optional)",
+    "expensePlaceholder": "Betrag der Ausgabe",
     "quantityPlaceholder": "Menge",
     "pricePlaceholder": "Preis",
     "commissionPlaceholder": "Provision",

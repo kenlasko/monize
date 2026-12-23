@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "金额以其他币种输入时不可用。请改为修改该币种的金额。",
       "changeTotalUnavailableZero": "拆分行合计为零时不可用。",
       "distribute": "按拆分行金额比例分摊 {remaining}",
-      "distributeUnavailable": "有投资行或转账到其他币种账户的行时不可用。",
+      "distributeUnavailable": "有经纪交易行或转账到其他币种账户的行时不可用。",
       "confirm": "确定"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "拆分详情",
-    "headerTooltip": "每一行可以是一个分类、转到另一个账户的转账，或一笔投资。各行金额之和必须等于交易总额；均匀分配和按比例分配会为您分配剩余金额。",
+    "headerTooltip": "每一行可以是一个分类、转到另一个账户的转账，或一笔经纪交易（例如买入股票）。各行金额之和必须等于交易总额；均匀分配和按比例分配会为您分配剩余金额。",
     "distributeProportionally": "按比例分配",
     "distributeProportionallyTitle": "根据每个拆分项的金额按比例分配剩余金额",
     "distributeEvenly": "均匀分配",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "分类",
       "transfer": "转账",
-      "investment": "投资"
+      "brokerage": "经纪"
+    },
+    "brokerageProblems": {
+      "account": "拆分 {number}：请选择进行交易的经纪账户。",
+      "security": "拆分 {number}：请选择证券。",
+      "rate": "拆分 {number}：请输入汇率，以便根据金额计算股数。",
+      "shares": "拆分 {number}：请输入数量，或输入金额以及可用其买入股票的价格。",
+      "gross": "拆分 {number}：请输入毛额。",
+      "charges": "拆分 {number}：请将支出金额作为费用或税款输入。"
     },
     "selectCategory": "选择分类...",
     "selectAccount": "选择账户...",
@@ -700,6 +708,9 @@
     "ariaAction": "投资操作",
     "ariaSecurity": "证券",
     "selectSecurity": "选择证券...",
+    "selectBrokerage": "选择经纪账户...",
+    "optionalSecurity": "证券（可选）",
+    "expensePlaceholder": "支出金额",
     "quantityPlaceholder": "数量",
     "pricePlaceholder": "价格",
     "commissionPlaceholder": "佣金",
