@@ -966,7 +966,8 @@ at `totalInterest`.
 `maturityValue` is the per-bond maturity value rounded as section 2.4 says (each
 period for TOS, the result for EDO) times the quantity, and `maturityValue - face`
 and `totalInterest` differ by cents (E23: 13.79 against 13.78916), the letter's
-rounding, disclosed, not reconciled. For a coupon bond (COI, ROR, DOR, OTS) the
+rounding, disclosed, not reconciled. A US savings bond is the exception: its two
+figures agree to the cent (`docs/specs/us-savings-bonds.md` 3.2). For a coupon bond (COI, ROR, DOR, OTS) the
 two are not close: `maturityValue` is the final payment only, face plus the last
 coupon, because the earlier coupons were paid out; `maturityValue - face` is the
 last coupon, while `totalInterest` is every coupon (COI1030 x10, v = 0.025:

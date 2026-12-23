@@ -81,6 +81,14 @@ reference value scaled to the holding and rounded again, which is the
 lot value = round(V x quantity x faceValue / referenceAmount, moneyDecimals)
 ```
 
+The interest of period `k` is what the value rises by, `PV(k) - PV(k-1)`, the
+value floor's top-up included, never the unrounded `PV(k-1) x r(k) x
+periodMonths / 12`: the rounding of every period end is part of what the bond
+earns. The periods' interest therefore sums to the maturity value less the
+purchase price exactly. Summing the unrounded accruals instead missed it by an
+amount that grows with the holding (I202105 bought June 2021 at 5% semiannual
+inflation: 2.34 USD on 1,000.00, 23.44 USD on 10,000.00).
+
 The power with a fractional exponent is the only irrational figure of the
 engine. It is computed in exact integers: `(1 + r / F) ^ m` exactly, then its
 `periodMonths`-th root truncated at 30 decimals. The truncation error
@@ -115,7 +123,9 @@ An announced rate of the period (`announcedRates`) wins, as for every rule.
 The rate schedule shows the observation and its value as the period's
 benchmark, the fixed rate as its addend, and attributes the period's interest
 to a fixed part (`base x fixedRate x periodMonths / 12`) and a benchmark part
-(the rest: inflation, the cross term and the rounding of the rate).
+(the rest: inflation, the cross term and the rounding of the rate and of the
+period end's value). A scenario's figures over a lot take the same rest: the
+lot's interest rounded once, less its rounded fixed part.
 
 ### 3.4 `FIXED` with `validPeriods`
 

@@ -62,23 +62,37 @@ function overLots(
  *
  * Each part of the interest is the per-bond sum over the periods (a coupon bond's
  * periods are the coupons as paid, rounded per bond; a compounding bond's are the
- * exact accrual) times the quantity, rounded once per lot. `totalInterest` is the
- * sum of the four rounded parts, so the parts always add up to it.
+ * exact accrual, and a savings bond's what its rounded value rises by) times the
+ * quantity, rounded once per lot. `totalInterest` is the sum of the four rounded
+ * parts, so the parts always add up to it. A composite rule's benchmark part is
+ * the rest of the lot's rounded interest, as it is of every period's, so the
+ * total is the maturity value less the price to the cent.
  */
 export function scenarioOf(
   value: string,
   lots: readonly BondValuation[],
   places: number,
 ): BondScenario {
+  const ofLot = (lot: BondValuation, part: PartOf) => {
+    const perBond = perBondSum(lot, part);
+    return perBond === null
+      ? null
+      : perBond.mul(ExactDecimal.fromInt(lot.quantity)).roundHalfUp(places);
+  };
   const interest = (part: PartOf) =>
-    overLots(lots, places, (lot) => {
-      const perBond = perBondSum(lot, part);
-      return perBond === null
-        ? null
-        : perBond.mul(ExactDecimal.fromInt(lot.quantity));
-    });
+    overLots(lots, places, (lot) => ofLot(lot, part));
   const fixedInterest = interest((e) => e.fixedPart);
-  const benchmarkInterest = interest((e) => e.benchmarkPart);
+  const benchmarkInterest = overLots(lots, places, (lot) => {
+    if (lot.rateRule.type !== "FIXED_PLUS_INFLATION_COMPOSITE") {
+      return ofLot(lot, (e) => e.benchmarkPart);
+    }
+    const whole = ofLot(lot, (e) => e.interest);
+    const fixed = ofLot(lot, (e) => e.fixedPart);
+    const announced = ofLot(lot, (e) => e.announcedPart);
+    return whole === null || fixed === null || announced === null
+      ? null
+      : whole.sub(fixed).sub(announced);
+  });
   const addendInterest = interest((e) => e.addendPart);
   const announcedInterest = interest((e) => e.announcedPart);
   const parts = [
