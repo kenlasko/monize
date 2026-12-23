@@ -211,6 +211,8 @@ describe("staging manifest", () => {
       "shell/backend-deps.cjs",
       "shell/packed-app.cjs",
       "shell/icon.ico",
+      "shell/monizeTemplate.png",
+      "shell/monizeTemplate@2x.png",
     ]);
     for (const entry of desktopOnly) {
       expect(entry.from).toMatch(/^desktop\//);

@@ -13,6 +13,7 @@ import { copySource, globToRegExp, sizeOf } from "./lib/copy.mjs";
 import { installBackendDeps } from "./lib/backend-deps.mjs";
 import { stageHelpImages } from "./lib/help-images.mjs";
 import { loadManifest } from "./lib/manifest.mjs";
+import { CPU_TYPES } from "./lib/macho.mjs";
 import { foreignNatives } from "./lib/native-check.mjs";
 import { postgresPackageName, stagePostgres } from "./lib/postgres.mjs";
 import {
@@ -65,6 +66,14 @@ function peStub(machine) {
 const X64 = 0x8664;
 const ARM64 = 0xaa64;
 
+/** The start of a Mach-O image: enough for the processor it is for. */
+function machoStub(cpu) {
+  const head = Buffer.alloc(0x80);
+  head.writeUInt32LE(0xfeedfacf, 0);
+  head.writeUInt32LE(cpu, 4);
+  return head;
+}
+
 /** A repository with just enough build output and tracked sources. */
 function fixtureRepo() {
   const root = tmp();
@@ -93,6 +102,8 @@ function fixtureRepo() {
   write(root, "desktop/resources/backend-deps.cjs");
   write(root, "desktop/resources/packed-app.cjs");
   write(root, "desktop/build/icon.ico");
+  write(root, "desktop/build/monizeTemplate.png");
+  write(root, "desktop/build/monizeTemplate@2x.png");
   return root;
 }
 
@@ -198,6 +209,7 @@ test("stage assembles the manifest layout from a fixture", () => {
     repoRoot: repo,
     desktopRoot: path.join(here, ".."),
     outDir: out,
+    platform: "win32",
     skipPostgres: true,
     hooks: fakeHooks,
     log: (l) => logs.push(l),
@@ -265,6 +277,33 @@ test("stage assembles the manifest layout from a fixture", () => {
   assert.ok(logs.includes("skip   postgres"));
 });
 
+test("a file for one system is staged for that system only", () => {
+  const icons = (platform, machine) => {
+    const out = path.join(tmp(), "staging");
+    stage({
+      repoRoot: fixtureRepo(),
+      desktopRoot: path.join(here, ".."),
+      outDir: out,
+      platform,
+      skipPostgres: true,
+      hooks: {
+        stageHelpImages: fakeImages,
+        installBackendDeps: ({ dest }) => write(dest, "a/a.node", machine),
+      },
+    });
+    return fs
+      .readdirSync(path.join(out, "shell"))
+      .filter((name) => !name.endsWith(".cjs"))
+      .sort();
+  };
+  assert.deepEqual(icons("win32", peStub(X64)), ["icon.ico"]);
+  assert.deepEqual(icons("darwin", machoStub(CPU_TYPES.arm64)), [
+    "monizeTemplate.png",
+    "monizeTemplate@2x.png",
+  ]);
+  assert.deepEqual(icons("linux", "\x7fELF"), []);
+});
+
 test("stage clears old content and --skip-backend-deps keeps the archive", () => {
   const repo = fixtureRepo();
   const out = path.join(tmp(), "staging");
@@ -304,14 +343,27 @@ test("foreignNatives names what x64 Windows cannot load, and nothing else", () =
   write(dir, "ok/libvips-42.dll", peStub(X64));
   write(dir, "ok/es.array.some.js");
   write(dir, "ok/sharp.node.wasm");
-  assert.deepEqual(foreignNatives(dir), []);
+  assert.deepEqual(foreignNatives(dir, "win32"), []);
   write(dir, "a/sharp-linux-x64.node", "\x7fELF");
   write(dir, "a/libvips-cpp.so.8.18.7", "\x7fELF");
   write(dir, "b/arm.dll", peStub(ARM64));
-  assert.deepEqual(foreignNatives(dir), [
+  assert.deepEqual(foreignNatives(dir, "win32"), [
     "a/libvips-cpp.so.8.18.7",
     "a/sharp-linux-x64.node",
     "b/arm.dll",
+  ]);
+});
+
+test("foreignNatives names what an Apple Silicon Mac cannot load", () => {
+  const dir = tmp();
+  write(dir, "ok/skia.node", machoStub(CPU_TYPES.arm64));
+  write(dir, "a/intel.dylib", machoStub(CPU_TYPES.x64));
+  write(dir, "a/linux.node", "\x7fELF");
+  write(dir, "a/windows.dll", peStub(ARM64));
+  assert.deepEqual(foreignNatives(dir, "darwin"), [
+    "a/intel.dylib",
+    "a/linux.node",
+    "a/windows.dll",
   ]);
 });
 
@@ -653,7 +705,12 @@ test("postgres: package by platform, and a clear failure when absent", () => {
     postgresPackageName("linux", "x64"),
     "@embedded-postgres/linux-x64",
   );
-  assert.throws(() => postgresPackageName("darwin", "arm64"), /no embedded/);
+  assert.equal(
+    postgresPackageName("darwin", "arm64"),
+    "@embedded-postgres/darwin-arm64",
+  );
+  // Intel Macs are not a shipped target.
+  assert.throws(() => postgresPackageName("darwin", "x64"), /no embedded/);
 
   const desktop = tmp();
   assert.throws(
@@ -692,6 +749,8 @@ test("a desktop entry comes from desktop/ and stays out of the layers", () => {
       "shell/backend-deps.cjs",
       "shell/packed-app.cjs",
       "shell/icon.ico",
+      "shell/monizeTemplate.png",
+      "shell/monizeTemplate@2x.png",
     ],
   );
   const entry = { kind: "desktop", from: "desktop/x.cjs", mirrors: "none: x" };
@@ -704,6 +763,27 @@ test("a desktop entry comes from desktop/ and stays out of the layers", () => {
     fs.writeFileSync(file, JSON.stringify({ entries: [bad] }));
     assert.throws(() => loadManifest(file), /desktop entry/);
   }
+});
+
+test("only a desktop entry can be limited to a platform, and to a shipped one", () => {
+  const entry = {
+    kind: "desktop",
+    from: "desktop/x.png",
+    to: "shell/x.png",
+    mirrors: "none: x",
+  };
+  const load = (given) => {
+    const file = path.join(tmp(), "m.json");
+    fs.writeFileSync(file, JSON.stringify({ entries: [given] }));
+    return loadManifest(file);
+  };
+  assert.doesNotThrow(() => load({ ...entry, platform: "darwin" }));
+  assert.throws(() => load({ ...entry, platform: "mac" }), /unknown platform/);
+  assert.throws(
+    () =>
+      load({ from: "a", to: "backend/a", mirrors: "x", platform: "darwin" }),
+    /only a desktop entry/,
+  );
 });
 
 test("an archive replaces a staged directory by an .asar in the same layer", () => {

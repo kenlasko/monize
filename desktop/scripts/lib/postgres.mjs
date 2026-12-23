@@ -2,10 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { copySource } from "./copy.mjs";
+import { slimMacPostgres } from "./slim-mac-postgres.mjs";
 
 const PLATFORM_PACKAGES = {
   "win32-x64": "windows-x64",
   "linux-x64": "linux-x64",
+  "darwin-arm64": "darwin-arm64",
 };
 
 /** The `@embedded-postgres/<x>` package name for this platform, or throws. */
@@ -22,13 +24,15 @@ export function postgresPackageName(platform, arch) {
 /**
  * Copies the platform package's native/ directory (bin, lib, share) into
  * `dest`. Fails naming the package when it is not installed; run
- * `npm ci` in desktop/ or pass --skip-postgres.
+ * `npm ci` in desktop/ or pass --skip-postgres. The macOS package is cut to
+ * what one kind of Mac loads (slim-mac-postgres.mjs).
  */
 export function stagePostgres({
   desktopRoot,
   dest,
   platform = process.platform,
   arch = process.arch,
+  log,
 }) {
   const name = postgresPackageName(platform, arch);
   const native = path.join(desktopRoot, "node_modules", name, "native");
@@ -43,4 +47,5 @@ export function stagePostgres({
     }
   }
   copySource({ src: native, dest, dereference: true });
+  if (platform === "darwin") slimMacPostgres({ dir: dest, arch, log });
 }
