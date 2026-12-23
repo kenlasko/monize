@@ -1,4 +1,5 @@
 import { budgetFloatParams, type BudgetFloatFilter } from '@/lib/budget-float-filter';
+import { sankeyFlowParams, type SankeyFlowFilter } from '@/lib/sankey-flow-filter';
 import apiClient from './api';
 import type { TransactionSortField } from './transaction-sort';
 import {
@@ -87,6 +88,7 @@ export type IncomeExpenseSide = 'income' | 'expense';
 export interface TransactionsGetAllParams {
   reportSide?: IncomeExpenseSide;
   budgetFloat?: BudgetFloatFilter;
+  sankeyFlow?: SankeyFlowFilter;
   accountId?: string;
   accountIds?: string[];
   startDate?: string;
@@ -136,6 +138,7 @@ function buildRegisterFilterParams(params?: TransactionsRegisterFilterParams) {
     ...buildFilterParams(params),
     reportSide: params?.reportSide,
     ...budgetFloatParams(params?.budgetFloat),
+    ...sankeyFlowParams(params?.sankeyFlow, params?.accountIds),
     startDate: params?.startDate,
     endDate: params?.endDate,
     search: params?.search,
@@ -483,6 +486,7 @@ export const transactionsApi = {
   getMonthlyTotals: async (params?: {
     reportSide?: IncomeExpenseSide;
     budgetFloat?: BudgetFloatFilter;
+    sankeyFlow?: SankeyFlowFilter;
     accountIds?: string[];
     startDate?: string;
     endDate?: string;
@@ -500,6 +504,7 @@ export const transactionsApi = {
       ...buildFilterParams(params),
       reportSide: params?.reportSide,
       ...budgetFloatParams(params?.budgetFloat),
+      ...sankeyFlowParams(params?.sankeyFlow, params?.accountIds),
       startDate: params?.startDate,
       endDate: params?.endDate,
       search: params?.search,

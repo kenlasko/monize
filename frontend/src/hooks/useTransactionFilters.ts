@@ -22,6 +22,7 @@ import { Tag } from '@/types/tag';
 import { TransactionStatus, type TagKeyOp } from '@/types/transaction';
 import { isUuid } from '@/lib/uuid';
 import type { BudgetFloatFilter } from '@/lib/budget-float-filter';
+import { sankeyFlowFromLink, sankeyFlowParams, type SankeyFlowFilter } from '@/lib/sankey-flow-filter';
 import type { IncomeExpenseSide } from '@/lib/transactions';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
@@ -249,6 +250,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   }, [router]);
   const [reportSide, setReportSide] = useState<IncomeExpenseSide | undefined>(() => reportSideFromLink(searchParams));
   const [budgetFloat, setBudgetFloat] = useState<BudgetFloatFilter | undefined>(() => budgetFloatFromLink(searchParams));
+  const [sankeyFlow, setSankeyFlow] = useState<SankeyFlowFilter | undefined>(() => sankeyFlowFromLink(searchParams));
   const [rawFilterCategoryIds, setFilterCategoryIds] = useState<string[]>([]);
   // What the user ticked, with any whole type collapsed to its pseudo-id. Every
   // reader (the requests, the URL, localStorage, the chips, the picker) sees
@@ -339,6 +341,9 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       params.set('floatBudgetId', budgetFloat.budgetId);
       if (budgetFloat.categoryId) params.set('floatCategoryId', budgetFloat.categoryId);
     }
+    for (const [key, value] of Object.entries(sankeyFlowParams(sankeyFlow, filters.accountIds))) {
+      params.set(key, value);
+    }
     if (page > 1) params.set('page', page.toString());
     if (linkedAccountStatus.current !== null) {
       params.set('accountStatus', linkedAccountStatus.current || 'all');
@@ -381,7 +386,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     } else {
       router.replace(newUrl, { scroll: false });
     }
-  }, [router, reportSide, budgetFloat]);
+  }, [router, reportSide, budgetFloat, sankeyFlow]);
 
   // Get display info for selected filters
   const categoryFilterLabels = useCategoryFilterLabels();
@@ -518,6 +523,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   const activeFilterCount = useMemo(() => {
     let count = reportSide ? 1 : 0;
     if (budgetFloat) count++;
+    if (sankeyFlow) count++;
     count += filterAccountIds.length;
     count += filterCategoryIds.length;
     count += filterPayeeIds.length;
@@ -537,7 +543,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     if (filterTagKey.trim() && !tagKeyUnfinished) count++;
     if (filterHasAttachments) count++;
     return count;
-  }, [reportSide, budgetFloat, filterAccountIds, filterCategoryIds, filterPayeeIds, filterTagIds, filterStatuses, filterOriginalCurrencyCodes, filterStartDate, filterEndDate, filterSearch, filterAmountFrom, filterAmountTo, filterTagKey, filterTagKeyOp, filterTagKeyValue, filterHasAttachments]);
+  }, [reportSide, budgetFloat, sankeyFlow, filterAccountIds, filterCategoryIds, filterPayeeIds, filterTagIds, filterStatuses, filterOriginalCurrencyCodes, filterStartDate, filterEndDate, filterSearch, filterAmountFrom, filterAmountTo, filterTagKey, filterTagKeyOp, filterTagKeyValue, filterHasAttachments]);
 
   // Auto-collapse filters when there are active filters, expand when none
   useEffect(() => {
@@ -556,6 +562,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       searchParams.has('categoryIds') ||
       searchParams.has('reportSide') ||
       searchParams.has('floatBudgetId') ||
+      searchParams.has('flowNode') ||
       searchParams.has('categoryType') ||
       searchParams.has('payeeId') ||
       searchParams.has('payeeIds') ||
@@ -680,6 +687,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     setFilterAccountIds([]);
     setReportSide(undefined);
     setBudgetFloat(undefined);
+    setSankeyFlow(undefined);
     setFilterCategoryIds([]);
     setPayeeSelection({ ids: [], exclude: false });
     setFilterTagIds([]);
@@ -747,6 +755,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     setFilterAccountIds(entity.kind === 'account' ? [entity.id] : []);
     setReportSide(undefined);
     setBudgetFloat(undefined);
+    setSankeyFlow(undefined);
     setFilterCategoryIds(entity.kind === 'category' ? [entity.id] : []);
     setPayeeSelection({ ids: entity.kind === 'payee' ? [entity.id] : [], exclude: false });
     // Deep links to accounts carry `accountStatus` (e.g. `all`) so a closed
@@ -848,6 +857,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       setFilterAccountStatus('');
       setReportSide(undefined);
       setBudgetFloat(undefined);
+      setSankeyFlow(undefined);
       setFilterCategoryIds([]);
       setPayeeSelection({ ids: [], exclude: false });
       setFilterTagIds([]);
@@ -878,6 +888,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       syncingFromPopstateRef.current = true;
       setReportSide(reportSideFromLink(params));
       setBudgetFloat(budgetFloatFromLink(params));
+      setSankeyFlow(sankeyFlowFromLink(params));
 
       setFilterAccountIds(params.get('accountIds')?.split(',').filter(Boolean) || []);
       setFilterCategoryIds(params.get('categoryIds')?.split(',').filter(Boolean) || []);
@@ -951,6 +962,9 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     targetTransactionIdRef.current = _linkedTransactionId;
     setFilterAccountStatus('');
     isFilterChange.current = true;
+    // A Sankey node lists one leg of each transfer; the other leg is outside
+    // its report scope, so keeping the filter would show an empty register.
+    setSankeyFlow(undefined);
     setFilterAccountIds([linkedAccountId]);
   }, [setFilterAccountStatus]);
 
@@ -959,6 +973,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     setFilterAccountIds([]);
     setReportSide(undefined);
     setBudgetFloat(undefined);
+    setSankeyFlow(undefined);
     setFilterCategoryIds([]);
     setPayeeSelection({ ids: [], exclude: false });
     setFilterTagIds([]);
@@ -1010,6 +1025,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     // Filter state
     reportSide, setReportSide,
     budgetFloat, setBudgetFloat,
+    sankeyFlow, setSankeyFlow,
     filterAccountIds, setFilterAccountIds,
     filterAccountStatus, setFilterAccountStatus,
     filterCategoryIds, setFilterCategoryIds,

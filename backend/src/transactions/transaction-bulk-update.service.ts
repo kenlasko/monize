@@ -54,6 +54,11 @@ import {
 } from "./transaction-search-query.util";
 import { registerRangeReadsLines } from "./register-range.util";
 import {
+  sankeyFlowFromFields,
+  sankeyFlowPostingSql,
+  type SankeyFlowFilter,
+} from "../built-in-reports/sankey-flow-register";
+import {
   readShownTransferLines,
   transferLinePartners,
   type TransferLineFilter,
@@ -1515,7 +1520,8 @@ export class TransactionBulkUpdateService {
    * unless the Transfers filter or an `is:transfer` search drew the split by
    * its transfer lines; a range, search or tag filter to the lines it matches.
    * An income/expense view names its postings; a float view shows a split by
-   * its budgeted lines, never a transfer line.
+   * its budgeted lines, never a transfer line; a Sankey transfer view shows it
+   * by the node's own lines.
    */
   private async resolveTransferLineFilter(
     m: EntityManager,
@@ -1532,6 +1538,7 @@ export class TransactionBulkUpdateService {
       };
     }
     if (this.resolveFloatFilter(dto)) return null;
+    const sankeyFlow = this.resolveSankeyFlow(dto);
     const inFilterMode = dto.mode === "filter";
     const categoryIds =
       dto.categoryFilterIds ??
@@ -1559,15 +1566,19 @@ export class TransactionBulkUpdateService {
       categoryIds,
       tagIds,
       search,
+      sankeyFlow,
     });
     const from =
       dto.amountFilterFrom ??
       (inFilterMode ? dto.filters?.amountFrom : undefined);
     const to =
       dto.amountFilterTo ?? (inFilterMode ? dto.filters?.amountTo : undefined);
-    const splitIds = registerSearchNarrows(search)
+    const searchIds = registerSearchNarrows(search)
       ? await this.linesMatchingSearch(m, userId, parentIds, search ?? "")
       : undefined;
+    const splitIds = sankeyFlow
+      ? await this.sankeyFlowLines(m, userId, parentIds, sankeyFlow, searchIds)
+      : searchIds;
     return {
       categoryIds: lineCategoryIds,
       amountFrom: rangeOnLines ? from : undefined,
@@ -1599,6 +1610,39 @@ export class TransactionBulkUpdateService {
         ? { categoryId: source.floatCategoryId }
         : {}),
     };
+  }
+
+  /**
+   * The Cash Flow Sankey transfer filter the register was showing, in either
+   * selection mode, read as `resolveFloatFilter` reads the float's.
+   */
+  private resolveSankeyFlow(dto: BulkUpdateDto): SankeyFlowFilter | undefined {
+    return sankeyFlowFromFields(
+      dto.flowFilter ?? (dto.mode === "filter" ? dto.filters : undefined),
+    );
+  }
+
+  /** The selected parents' transfer lines a Sankey node counts. */
+  private async sankeyFlowLines(
+    m: EntityManager,
+    userId: string,
+    parentIds: string[],
+    filter: SankeyFlowFilter,
+    within: readonly string[] | undefined,
+  ): Promise<string[]> {
+    const flow = sankeyFlowPostingSql("t", "s", userId, filter, "bulkLine");
+    const rows: Array<{ id: string }> = await m
+      .getRepository(TransactionSplit)
+      .createQueryBuilder("s")
+      .innerJoin("s.transaction", "t")
+      .select("s.id", "id")
+      .where("t.id = ANY(:flowParentIds)", { flowParentIds: parentIds })
+      .andWhere(flow.sql, flow.params)
+      .getRawMany();
+    const ids = rows.map((row) => row.id);
+    if (within === undefined) return ids;
+    const named = new Set(within);
+    return ids.filter((id) => named.has(id));
   }
 
   /**
@@ -1664,7 +1708,8 @@ export class TransactionBulkUpdateService {
    * uncategorized lines in `resolveLineRestriction`, which every write reads.
    *
    * Except where the view matched a split by its transfer line (the Transfers
-   * filter without a real category, or an `is:transfer` search term): the
+   * filter without a real category, an `is:transfer` search term, or a Sankey
+   * transfer node): the
    * register showed only that line, so no category line is rewritten (an
    * empty restriction), INV-REPORT-006 and I2.
    */
@@ -1728,6 +1773,9 @@ export class TransactionBulkUpdateService {
     dto: BulkUpdateDto,
     parentIds: string[],
   ): Promise<string[] | { splitIds: string[] } | undefined> {
+    // A Sankey node shows a split by its transfer lines alone, so no category
+    // line was on screen to rewrite.
+    if (this.resolveSankeyFlow(dto)) return [];
     const byCategory = await this.resolveCategoryRestriction(m, userId, dto);
     const inFilterMode = dto.mode === "filter";
     const from =
@@ -2670,6 +2718,22 @@ export class TransactionBulkUpdateService {
       queryBuilder.andWhere(float.sql, float.params);
     }
 
+    const sankeyFlow = sankeyFlowFromFields(filters);
+    if (sankeyFlow) {
+      if (lineAlias === undefined) {
+        queryBuilder.leftJoin("transaction.splits", "flowSplits");
+        lineAlias = "flowSplits";
+      }
+      const flow = sankeyFlowPostingSql(
+        "transaction",
+        lineAlias,
+        userId,
+        sankeyFlow,
+        "bulk",
+      );
+      queryBuilder.andWhere(flow.sql, flow.params);
+    }
+
     if (filters.search && filters.search.trim()) {
       // Split grain, so the selection is the transactions the register lists.
       // Which lines of a selected split a category change rewrites is still
@@ -2718,7 +2782,8 @@ export class TransactionBulkUpdateService {
     // The uncategorized arm takes whole rows only, so with no split alias
     // joined the parent's amount is the row's.
     const rangeAmount =
-      lineAlias !== undefined && registerRangeReadsLines(filters)
+      lineAlias !== undefined &&
+      registerRangeReadsLines({ ...filters, sankeyFlow })
         ? `COALESCE(${lineAlias}.amount, transaction.amount)`
         : "transaction.amount";
     if (filters.amountFrom !== undefined) {

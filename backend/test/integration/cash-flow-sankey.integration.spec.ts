@@ -385,6 +385,34 @@ describe("Cash Flow Sankey (integration)", () => {
     expect(result.totals.unspent).toBe(2687.5);
   });
 
+  it("never reads a card payment as savings, on either leg (issue #3251)", async () => {
+    await insertUsdCadRate();
+    const cardId = (
+      await createTestAccount(dataSource, userId, {
+        name: "Visa",
+        accountType: "CREDIT_CARD",
+        currencyCode: "CAD",
+      })
+    ).id;
+    await insertTransfer(chequingId, cardId, 2000);
+
+    // Card in scope: the payment is internal, so neither leg moves a figure.
+    const inScope = await sankey({
+      accountIds: [chequingId, usChequingId, cardId],
+    });
+    expect(node(inScope, "class:savings")?.total).toBe(1000);
+    expect(node(inScope, "class:other_accounts")).toBeUndefined();
+    expect(inScope.totals.outflows).toBe(1900);
+    expect(inScope.totals.inflows).toBe(0);
+
+    // Card out of scope: the chequing leg alone, once, as "Other accounts".
+    const outOfScope = await sankey();
+    expect(node(outOfScope, "class:savings")?.total).toBe(1000);
+    expect(node(outOfScope, "class:other_accounts")?.total).toBe(2000);
+    expect(outOfScope.totals.outflows).toBe(3900);
+    expect(outOfScope.totals.inflows).toBe(0);
+  });
+
   it("counts a leg by its own account's scope, so the mortgage side is read only without chequing", async () => {
     await insertUsdCadRate();
 

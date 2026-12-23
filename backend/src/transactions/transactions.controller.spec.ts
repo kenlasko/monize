@@ -1,3 +1,4 @@
+import { MAX_FILTER_IDS } from "./dto/bulk-update.dto";
 import { IncomeExpenseSide } from "../common/income-expense-posting";
 import {
   PAGINATION_MAX_LIMIT,
@@ -487,6 +488,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -527,6 +529,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -561,6 +564,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -607,6 +611,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -654,6 +659,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -703,6 +709,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -719,10 +726,11 @@ describe("TransactionsController", () => {
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
       // hasAttachments sits before the trailing jointAccountIds,
-      // externalId, reportSide, budgetFloat and excludePayeeIds args.
-      expect(lastCall[lastCall.length - 6]).toBe(true);
-      expect(lastCall[lastCall.length - 5]).toEqual([]);
-      expect(lastCall[lastCall.length - 4]).toBeUndefined();
+      // externalId, reportSide, budgetFloat, excludePayeeIds and sankeyFlow
+      // args.
+      expect(lastCall[lastCall.length - 7]).toBe(true);
+      expect(lastCall[lastCall.length - 6]).toEqual([]);
+      expect(lastCall[lastCall.length - 5]).toBeUndefined();
     });
 
     // externalId follows sortBy and sortDirection.
@@ -740,7 +748,7 @@ describe("TransactionsController", () => {
 
       const calls = mockService.findAll.mock.calls as unknown[][];
       const lastCall = calls[calls.length - 1];
-      expect(lastCall[lastCall.length - 4]).toBe(" bank-row-1 ");
+      expect(lastCall[lastCall.length - 5]).toBe(" bank-row-1 ");
     });
 
     it("keeps a bar click on the report owner's ledger, including its monthly totals", async () => {
@@ -749,7 +757,7 @@ describe("TransactionsController", () => {
       args[26] = side;
       await controller.findAll(...args);
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.findAll.mock.calls[0].slice(-3, -1)).toEqual([
+      expect(mockService.findAll.mock.calls[0].slice(-4, -2)).toEqual([
         side,
         undefined,
       ]);
@@ -768,7 +776,7 @@ describe("TransactionsController", () => {
         side,
       );
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-4, -1)).toEqual([
+      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-5, -2)).toEqual([
         side,
         false,
         undefined,
@@ -784,13 +792,13 @@ describe("TransactionsController", () => {
         );
       };
 
-      it("passes the payees hidden to the service as its last argument", async () => {
+      it("passes the payees hidden to the service", async () => {
         mockService.findAll.mockResolvedValue({ data: [], total: 0 });
 
         await findAllExcluding(`${uuid1},${uuid2}`);
 
         const call = mockService.findAll.mock.calls[0] as unknown[];
-        expect(call[call.length - 1]).toEqual([uuid1, uuid2]);
+        expect(call[call.length - 2]).toEqual([uuid1, uuid2]);
       });
 
       it("refuses a repeated key with a 400, not a 500", async () => {
@@ -876,7 +884,7 @@ describe("TransactionsController", () => {
 
           const call = mockService.findAll.mock.calls[0] as unknown[];
           expect(call[1]).toEqual(["acc-1"]);
-          expect(call[call.length - 2]).toEqual({ budgetId });
+          expect(call[call.length - 3]).toEqual({ budgetId });
         });
       });
 
@@ -890,7 +898,7 @@ describe("TransactionsController", () => {
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
         expect(
           (mockService.findAll.mock.calls as unknown[][]).map(
-            (call) => call[call.length - 2],
+            (call) => call[call.length - 3],
           ),
         ).toEqual([
           { budgetId, categoryId },
@@ -919,12 +927,128 @@ describe("TransactionsController", () => {
           categoryId,
         );
         expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-2)[0]).toEqual(
+        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-3)[0]).toEqual(
           {
             budgetId,
             categoryId,
           },
         );
+      });
+    });
+
+    describe("the Sankey transfer filter (issue #3251)", () => {
+      const scope = [uuid1, uuid2];
+      /** Each route, called with the filter as its last two parameters. */
+      const routes = {
+        list: [29, "findAll"],
+        export: [26, "exportRegister"],
+        monthlyTotals: [14, "getMonthlyTotals"],
+      } as const;
+      const call = (
+        name: keyof typeof routes,
+        flowNode: unknown,
+        flowAccountIds: unknown,
+        req: unknown = mockReq,
+      ) => {
+        const [before, method] = routes[name];
+        return (
+          controller[method] as (...a: unknown[]) => Promise<unknown>
+        ).call(
+          controller,
+          req,
+          ...Array(before).fill(undefined),
+          flowNode,
+          flowAccountIds,
+        );
+      };
+      const names = Object.keys(routes) as Array<keyof typeof routes>;
+
+      beforeEach(() => {
+        mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+        mockService.findRegisterExportRows.mockResolvedValue([]);
+      });
+
+      it.each([
+        "class:savings",
+        "class:shared_settlements",
+        "inflow:borrowed",
+        "account:unlinked",
+        "account:00000000-0000-0000-0000-000000000001",
+      ])(
+        "passes %s on every route, on the owner's own ledger",
+        async (node) => {
+          for (const name of names) await call(name, node, scope.join(","));
+
+          const filter = { node, scopeAccountIds: scope };
+          expect(mockService.findAll.mock.calls[0].slice(-1)).toEqual([filter]);
+          expect(mockService.findRegisterExportRows).toHaveBeenCalledWith(
+            "user-1",
+            expect.objectContaining({ sankeyFlow: filter }),
+          );
+          expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)).toEqual([
+            filter,
+          ]);
+          expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
+        },
+      );
+
+      it("reads the report's accounts from accountIds when they are the same list", async () => {
+        const filter = { node: "class:savings", scopeAccountIds: scope };
+        await controller.getMonthlyTotals(
+          mockReq,
+          scope.join(","),
+          ...(Array(13).fill(undefined) as []),
+          "class:savings",
+        );
+        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)).toEqual([
+          filter,
+        ]);
+        await (
+          controller.findAll as (...a: unknown[]) => Promise<unknown>
+        ).call(
+          controller,
+          mockReq,
+          undefined,
+          scope.join(","),
+          ...Array(27).fill(undefined),
+          "class:savings",
+        );
+        expect(mockService.findAll.mock.calls[0].slice(-1)).toEqual([filter]);
+      });
+
+      it.each([
+        ["a node with no accounts", "class:savings", undefined],
+        ["accounts with no node", undefined, uuid1],
+        ["a node the report does not draw", "class:credit_cards", uuid1],
+        ["a node that is not a transfer's", "residual:unspent", uuid1],
+        ["an account node that is no UUID", "account:savings", uuid1],
+        ["an account that is no UUID", "class:savings", "acc-1"],
+        ["an empty account list", "class:savings", ","],
+        ["a repeated node", ["class:savings", "class:debt"], uuid1],
+        [
+          "more accounts than a list may name",
+          "class:savings",
+          Array(MAX_FILTER_IDS + 1)
+            .fill(uuid1)
+            .join(","),
+        ],
+      ])("refuses %s", async (_label, node, accounts) => {
+        await expect(call("list", node, accounts)).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(mockService.findAll).not.toHaveBeenCalled();
+      });
+
+      it.each(names)("refuses a delegate on the %s route", async (name) => {
+        const delegate = {
+          user: { id: "owner-1", isActing: true, delegationId: "del-1" },
+        };
+        await expect(
+          call(name, "class:savings", uuid1, delegate),
+        ).rejects.toThrow(ForbiddenException);
+        expect(mockService.findAll).not.toHaveBeenCalled();
+        expect(mockService.getMonthlyTotals).not.toHaveBeenCalled();
+        expect(mockService.findRegisterExportRows).not.toHaveBeenCalled();
       });
     });
 
@@ -1189,6 +1313,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -2695,6 +2820,7 @@ describe("TransactionsController", () => {
         undefined, // reportSide
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
@@ -2918,6 +3044,7 @@ describe("TransactionsController", () => {
         false,
         undefined, // budgetFloat
         undefined, // excludePayeeIds
+        undefined, // sankeyFlow
       );
     });
 
