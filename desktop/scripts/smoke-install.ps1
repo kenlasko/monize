@@ -574,8 +574,23 @@ try {
     }
 
     Write-Step 'First launch'
+    # TEMPORARY PROBE: what the disk and Defender do while the first launch runs.
+    try { Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, AntivirusEnabled, AMRunningMode | Format-List | Out-String | Write-Host } catch { Write-Detail "probe: no Defender status: $_" }
+    $probe = Start-ThreadJob {
+        while ($true) {
+            $cache = Get-CimInstance Win32_PerfFormattedData_PerfOS_Cache
+            $memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
+            $disk = Get-CimInstance Win32_PerfFormattedData_PerfDisk_LogicalDisk -Filter "Name='C:'"
+            $scan = Get-Process MsMpEng -ErrorAction SilentlyContinue
+            "probe {0:HH:mm:ss.f} dirtyMB={1:n0} modifiedMB={2:n0} queue={3} writeMBs={4:n1} readMBs={5:n1} writes={6} defenderCpu={7:n1}" -f [datetime]::UtcNow, ($cache.DirtyPages * 4096 / 1MB), ($memory.ModifiedPageListBytes / 1MB), $disk.CurrentDiskQueueLength, ($disk.DiskWriteBytesPersec / 1MB), ($disk.DiskReadBytesPersec / 1MB), $disk.DiskWritesPersec, $scan.CPU
+            Start-Sleep -Milliseconds 800
+        }
+    }
     $main = Invoke-MonizeLaunch
     $ports = Wait-Ready $main
+    Stop-Job $probe
+    Receive-Job $probe -ErrorAction SilentlyContinue | ForEach-Object { Write-Detail $_ }
+    Remove-Job $probe -Force
     Assert-PersistedPort $ports 'first launch'
     $origin = "http://127.0.0.1:$($ports.frontend)"
     $config = Read-AppConfig (Join-Path $DataDir 'config.json')
@@ -688,6 +703,14 @@ try {
         Invoke-Install 'reinstall (/S)'
         $null = New-Item -ItemType Directory -Path $DefaultDataDir -Force
         Set-Content -LiteralPath (Join-Path $DefaultDataDir 'smoke-marker.txt') -Value 'created by desktop/scripts/smoke-install.ps1'
+    # TEMPORARY PROBE: initdb from an installation that has been idle for a minute.
+    Start-Sleep -Seconds 60
+    foreach ($n in 1..2) {
+        $target = Join-Path $env:TEMP "probe-initdb-$n"
+        $took = Measure-Command { & (Join-Path $script:InstallDir 'resources\postgres\bin\initdb.exe') -D $target -U probe -A trust -E UTF8 --locale=C *> $null }
+        Write-Detail ("probe: initdb run {0} after an idle minute: {1:n1}s, exit {2}" -f $n, $took.TotalSeconds, $LASTEXITCODE)
+        Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue
+    }
         Invoke-Uninstall '/currentuser /S --remove-data' 'uninstall (/currentuser /S --remove-data)'
         Assert-True (-not (Test-Path -LiteralPath $DefaultDataDir)) "uninstall --remove-data left $DefaultDataDir behind"
         Assert-DataIntact 'after uninstall --remove-data (MONIZE_DATA_DIR is never removed)'
