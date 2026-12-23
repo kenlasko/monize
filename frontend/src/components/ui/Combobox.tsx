@@ -190,14 +190,23 @@ export function Combobox({
   const isDeleteRef = useRef(false);
   const isNavigatingRef = useRef(false);
   const prevFilterTextRef = useRef('');
+  // Timestamp of the last touch-triggered focus/open: resize and scroll events
+  // within this window are almost certainly the virtual keyboard animating,
+  // not a real layout shift, so they are ignored to stop the dropdown from
+  // repositioning (and in practice disappearing) on mobile.
+  const focusTimestampRef = useRef(0);
+  const recentTouchRef = useRef(false);
 
   // Calculate portal dropdown position from input element
   const updateDropdownPos = useCallback(() => {
     if (!usePortal || !inputRef.current) return;
     const rect = inputRef.current.getBoundingClientRect();
+    const vv = typeof window !== 'undefined' && window.visualViewport;
+    const viewportWidth = vv ? vv.width : window.innerWidth;
+    const viewportHeight = vv ? vv.height : window.innerHeight;
     const position = placePopover(rect,
       { width: rect.width, height: listRef.current?.offsetHeight || 240 },
-      'bottom', { width: window.innerWidth, height: window.innerHeight });
+      'bottom', { width: viewportWidth, height: viewportHeight });
     setDropdownPos({ ...position, width: rect.width });
   }, [usePortal]);
 
@@ -208,10 +217,15 @@ export function Combobox({
 
   // Keep the portal anchored while its modal scrolls, including a delayed scroll
   // event from focusing the input. Closing here makes the first click disappear.
+  // On mobile, resize and scroll events fired within 400 ms of focus are
+  // suppressed: they come from the virtual keyboard opening, and repositioning
+  // during that animation makes the dropdown flash and disappear.
   useEffect(() => {
     if (!isOpen || !usePortal) return;
+    const KEYBOARD_SETTLE_MS = 400;
     const handleScrollOrResize = (event: Event) => {
       if (event.target instanceof Node && listRef.current?.contains(event.target)) return;
+      if (Date.now() - focusTimestampRef.current < KEYBOARD_SETTLE_MS) return;
       updateDropdownPos();
     };
     window.addEventListener('scroll', handleScrollOrResize, true);
@@ -293,7 +307,12 @@ export function Combobox({
   // Close dropdown when clicking outside. In portal mode the list renders
   // outside wrapperRef, so it is checked separately; otherwise it lives inside
   // the wrapper and the listRef check is harmlessly redundant.
+  // On mobile, ignore mousedown events that arrive within 400 ms of focus:
+  // the virtual keyboard opening triggers synthetic pointer events whose
+  // coordinates may fall outside the wrapper, closing the dropdown immediately.
   useClickOutside([wrapperRef, listRef], (event) => {
+    const KEYBOARD_SETTLE_MS = 400;
+    if (Date.now() - focusTimestampRef.current < KEYBOARD_SETTLE_MS) return;
     setIsOpen(false);
     // Only process if user was actively typing AND the click is not on a form submit button
     // This prevents the click-outside handler from interfering with form submission
@@ -365,12 +384,28 @@ export function Combobox({
     isNavigatingRef.current = false;
     // Mark that we just opened - this prevents select() from triggering filter
     justOpenedRef.current = true;
+    if (recentTouchRef.current) focusTimestampRef.current = Date.now();
     setTimeout(() => {
       justOpenedRef.current = false;
     }, 100);
   };
 
+  // On touch devices, mark that the interaction started from a touch so the
+  // virtual-keyboard guards only fire on genuine mobile interactions, not on
+  // programmatic or mouse-driven focus in tests or on desktop.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const markTouch = () => {
+      recentTouchRef.current = true;
+      setTimeout(() => { recentTouchRef.current = false; }, 800);
+    };
+    input.addEventListener('touchstart', markTouch, { passive: true });
+    return () => input.removeEventListener('touchstart', markTouch);
+  }, []);
+
   const handleFocus = () => {
+    if (recentTouchRef.current) focusTimestampRef.current = Date.now();
     // When openOnFocus is disabled, focusing the input (e.g. a modal
     // auto-focusing the first focusable element) must not open the dropdown;
     // it only opens on an explicit click, keypress, or typing.
