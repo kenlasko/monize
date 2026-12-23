@@ -256,6 +256,7 @@ import {
 } from "../common/fx-entry.util";
 import { registerRangeReadsLines } from "./register-range.util";
 import {
+  sankeyFlowFromFields,
   sankeyFlowPostingSql,
   type SankeyFlowFilter,
 } from "../built-in-reports/sankey-flow-register";
@@ -6228,7 +6229,7 @@ export class TransactionsService {
   private async reportBulkPostings(
     m: EntityManager,
     userId: string,
-    dto: BulkSelectionDto,
+    dto: BulkSelectionDto & Pick<BulkUpdateDto, "flowFilter">,
   ) {
     const scope = dto.reportCategoryScope;
     if (!scope) throw reportSelectionChanged();
@@ -6246,6 +6247,9 @@ export class TransactionsService {
         merged.tagKeyOp,
         merged.tagKeyValue,
       ),
+      // The register combines this with a report scope, so a command that
+      // dropped it would act on rows the same filters do not list.
+      sankeyFlow: sankeyFlowFromFields(dto.flowFilter ?? filters),
       includeInvestmentBrokerage: false,
       jointAccountIds: [],
       sortBy: "date",

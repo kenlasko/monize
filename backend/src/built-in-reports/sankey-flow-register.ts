@@ -30,6 +30,15 @@ export interface SankeyFlowFilter {
   scopeAccountIds: string[];
 }
 
+/** The filter as a bulk command names its fields; none unless both are given. */
+export function sankeyFlowFromFields(
+  fields: { flowNode?: string; flowAccountIds?: string[] } | undefined,
+): SankeyFlowFilter | undefined {
+  return fields?.flowNode !== undefined && fields.flowAccountIds !== undefined
+    ? { node: fields.flowNode, scopeAccountIds: fields.flowAccountIds }
+    : undefined;
+}
+
 const UNLINKED = "unlinked";
 const ACCOUNT_NODE = "account:";
 

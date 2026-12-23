@@ -1690,12 +1690,14 @@ function TransactionsContent() {
   // Selecting from the widget's caret is the same command as picking one
   // account in the Accounts filter, never `handleAccountFilterClick`, which
   // resets the Show Accounts toggle to All.
-  const { handleArrayFilterChange, setFilterAccountIds } = filters;
+  const { handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow } = filters;
   const handleWidgetAccountSwitch = useCallback(
     (accountId: string) => {
+      // A Sankey node lists only its report's accounts: another one shows nothing.
+      if (sankeyFlow && !sankeyFlow.accountIds.includes(accountId)) setSankeyFlow(undefined);
       handleArrayFilterChange(setFilterAccountIds, [accountId]);
     },
-    [handleArrayFilterChange, setFilterAccountIds],
+    [handleArrayFilterChange, setFilterAccountIds, sankeyFlow, setSankeyFlow],
   );
 
   // Below `xl`, once the page title scrolls behind the app header, the header

@@ -3945,6 +3945,28 @@ describe('TransactionsPage', () => {
   });
 
   describe('a Sankey transfer node (issue #3251)', () => {
+    it('lets go of the node when the widget switches to an account the report did not cover', async () => {
+      mockGetAllAccounts.mockResolvedValue(mockAccounts);
+      mockGetDailyBalances.mockResolvedValue([]);
+      mockSearchParams.value = 'accountIds=acc-1&flowNode=class:savings&flowAccountIds=11111111-2222-4333-8444-555555555555';
+      try {
+        render(<TransactionsPage />);
+        await waitFor(() => expect(screen.getByRole('heading', { name: 'Checking' })).toBeInTheDocument());
+        expect(mockGetAll).toHaveBeenLastCalledWith(
+          expect.objectContaining({ sankeyFlow: expect.objectContaining({ node: 'class:savings' }) }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Switch to another account' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: /Savings/ }));
+        await waitFor(() =>
+          expect(mockGetAll).toHaveBeenLastCalledWith(
+            expect.objectContaining({ accountIds: ['acc-2'], sankeyFlow: undefined }),
+          ),
+        );
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it('tells a bulk update which lines were shown, in the ids mode too', async () => {
       mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });
       mockSearchParams.value = 'flowNode=class:savings&flowAccountIds=11111111-2222-4333-8444-555555555555';

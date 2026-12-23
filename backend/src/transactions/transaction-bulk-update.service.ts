@@ -54,6 +54,7 @@ import {
 } from "./transaction-search-query.util";
 import { registerRangeReadsLines } from "./register-range.util";
 import {
+  sankeyFlowFromFields,
   sankeyFlowPostingSql,
   type SankeyFlowFilter,
 } from "../built-in-reports/sankey-flow-register";
@@ -1616,25 +1617,9 @@ export class TransactionBulkUpdateService {
    * selection mode, read as `resolveFloatFilter` reads the float's.
    */
   private resolveSankeyFlow(dto: BulkUpdateDto): SankeyFlowFilter | undefined {
-    if (dto.flowFilter) {
-      return {
-        node: dto.flowFilter.flowNode,
-        scopeAccountIds: dto.flowFilter.flowAccountIds,
-      };
-    }
-    return dto.mode === "filter" && dto.filters
-      ? this.sankeyFlowOf(dto.filters)
-      : undefined;
-  }
-
-  /** The Sankey transfer filter a select-all carries; the DTO requires both. */
-  private sankeyFlowOf(
-    filters: BulkUpdateFilterDto,
-  ): SankeyFlowFilter | undefined {
-    return filters.flowNode !== undefined &&
-      filters.flowAccountIds !== undefined
-      ? { node: filters.flowNode, scopeAccountIds: filters.flowAccountIds }
-      : undefined;
+    return sankeyFlowFromFields(
+      dto.flowFilter ?? (dto.mode === "filter" ? dto.filters : undefined),
+    );
   }
 
   /** The selected parents' transfer lines a Sankey node counts. */
@@ -2733,7 +2718,7 @@ export class TransactionBulkUpdateService {
       queryBuilder.andWhere(float.sql, float.params);
     }
 
-    const sankeyFlow = this.sankeyFlowOf(filters);
+    const sankeyFlow = sankeyFlowFromFields(filters);
     if (sankeyFlow) {
       if (lineAlias === undefined) {
         queryBuilder.leftJoin("transaction.splits", "flowSplits");

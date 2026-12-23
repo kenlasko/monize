@@ -14,6 +14,7 @@ import {
 } from "@/built-in-reports/sankey-flow-register";
 import { CategoriesModule } from "@/categories/categories.module";
 import { withUserContext } from "@/common/db/with-context";
+import { IncomeExpenseSide } from "@/common/income-expense-posting";
 import { sumMoney } from "@/common/round.util";
 import { SecuritiesModule } from "@/securities/securities.module";
 import {
@@ -504,6 +505,26 @@ describe("the register a Sankey transfer node opens (integration)", () => {
       ]);
     },
   );
+
+  it("narrows a report-scoped bulk command to the node, as the list is", async () => {
+    const accountIds = [acct.chequing, acct.card];
+    const preview = (flow: object) =>
+      withUserContext(userId, () =>
+        module
+          .get(TransactionsService, { strict: false })
+          .previewReportBulk(userId, "delete", {
+            mode: "filter",
+            filters: { accountIds, startDate: START, endDate: END, ...flow },
+            reportCategoryScope: { reportSide: IncomeExpenseSide.Expense },
+          }),
+      );
+    // The split's groceries line is an expense, and no expense is a transfer.
+    expect((await preview({})).count).toBeGreaterThan(0);
+    expect(
+      (await preview({ flowNode: "class:savings", flowAccountIds: accountIds }))
+        .count,
+    ).toBe(0);
+  });
 
   it("lists nothing of another person's accounts", async () => {
     const other = await createTestUserDirect(dataSource);
