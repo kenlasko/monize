@@ -852,6 +852,22 @@ describe('TransactionForm, Money layout', () => {
     expect(screen.queryByTestId('shared-expense-stub')).not.toBeInTheDocument();
   });
 
+  it('draws the shared expense section last, under Warranties', async () => {
+    render(
+      <TransactionForm
+        layout="money"
+        transaction={createExistingTransaction({ warrantyCount: 1 }) as any}
+        onSuccess={mockOnSuccess}
+        onCancel={mockOnCancel}
+      />,
+    );
+    const shared = await screen.findByTestId('shared-expense-stub');
+    const warranties = await screen.findByTestId('warranties-line');
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(warranties.compareDocumentPosition(shared) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(shared.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   describe('the split dialog', () => {
     it('opens the split lines in a dialog, and OK keeps them', async () => {
       await renderMoney();

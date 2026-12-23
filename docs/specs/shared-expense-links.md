@@ -310,7 +310,8 @@ A group in USD: the reader, Alice and Bob, equal shares.
 - The saved transaction's form shows a **Shared expense** section in every form
   style: the group, title, date, state and the reader's own amount, with
   **Open** and **Unlink**; or **Link to an expense** and **Create a shared
-  expense** when there is none. Delegates and other owners' joint rows do not
+  expense** when there is none. It is the form's last section, under
+  Attachments and Warranties. Delegates and other owners' joint rows do not
   get the section.
 - The row menu's existing **Split With People** action is connected. It opens
   the from-transaction page, which now offers both choices: create an entry in

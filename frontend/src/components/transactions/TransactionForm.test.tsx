@@ -1870,6 +1870,21 @@ describe('TransactionForm', () => {
       }
     });
 
+    it('draws the shared expense section last, under Warranties', async () => {
+      render(
+        <TransactionForm
+          transaction={createExistingTransaction({ warrantyCount: 1 }) as any}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />,
+      );
+      const shared = await screen.findByTestId('shared-expense-stub');
+      const warranties = await screen.findByTestId('warranties-line');
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      expect(warranties.compareDocumentPosition(shared) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(shared.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it("draws no shared expense section on a joint account's row", async () => {
       mockAccountsGetAll.mockResolvedValue([
         ...mockAccounts,

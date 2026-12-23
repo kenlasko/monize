@@ -77,9 +77,10 @@ export function SharedLinkedEntrySummary({
   };
 
   return (
-    <div className="space-y-3">
+    // The facts and the buttons share a line, and wrap where it is too narrow.
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       {entry ? (
-        <div className="space-y-1 text-sm">
+        <div className="min-w-0 flex-1 basis-60 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="min-w-0 break-words font-medium text-gray-900 dark:text-gray-100">
               {link.title}
@@ -88,23 +89,27 @@ export function SharedLinkedEntrySummary({
               {t(entry.state)}
             </Badge>
           </div>
-          <p className="break-words text-gray-500 dark:text-gray-400">
-            {t("linkEntryMeta", {
-              group: entry.groupName,
-              date: formatDate(entry.date),
-              type: t(entry.type),
-            })}
-          </p>
-          <p>
-            {own === 0
-              ? t("linkOwnNothing")
-              : t(own < 0 ? "linkOwnPaid" : "linkOwnReceived", {
-                  amount: amountText(Math.abs(own), entry.currencyCode),
-                })}
-          </p>
+          <div className="flex flex-wrap gap-x-3">
+            <span className="min-w-0 break-words text-gray-500 dark:text-gray-400">
+              {t("linkEntryMeta", {
+                group: entry.groupName,
+                date: formatDate(entry.date),
+                type: t(entry.type),
+              })}
+            </span>
+            <span>
+              {own === 0
+                ? t("linkOwnNothing")
+                : t(own < 0 ? "linkOwnPaid" : "linkOwnReceived", {
+                    amount: amountText(Math.abs(own), entry.currencyCode),
+                  })}
+            </span>
+          </div>
         </div>
       ) : (
-        <p className="text-sm">{t("linkUnavailable")}</p>
+        <p className="min-w-0 flex-1 basis-60 text-sm">
+          {t("linkUnavailable")}
+        </p>
       )}
       <div className="flex flex-wrap gap-2">
         {entry && (
