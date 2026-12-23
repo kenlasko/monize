@@ -463,6 +463,25 @@ describe("Brokerage lines of a split (integration)", () => {
     ]);
   });
 
+  it("voids a split without judging a position none of its lines hold", async () => {
+    const created = await createSplit(chequingId, -1000, debitOrder());
+    // Broker B holds an imported sale of ETF1 it never bought; the split's
+    // ETF1 line is in Broker A.
+    await db.query(
+      `INSERT INTO investment_transactions
+         (user_id, account_id, security_id, action, transaction_date,
+          quantity, price, total_amount)
+       VALUES ($1, $2, $3, 'SELL', $4, 5, 10, 50)`,
+      [userId, brokerB, etf, DAY],
+    );
+    await asUser(() =>
+      transactions.update(userId, created.id, { status: "VOID" } as never),
+    );
+    expect(await shares(brokerA, etf)).toBe(0);
+    expect(await shares(brokerB, fund)).toBe(0);
+    expect(await balance(chequingId)).toBe(5000);
+  });
+
   it("lets a line that added no shares go from a position already oversold", async () => {
     const dividend = {
       amount: 10,
@@ -736,6 +755,18 @@ describe("Brokerage lines of a split (integration)", () => {
           splits: [line(1.4)],
         } as never),
       );
+      // Saved again with only a memo changed: the rate is still the person's.
+      const saved = await asUser(() =>
+        scheduled.update(userId, bill.id, {
+          splits: [
+            {
+              ...line(1.4),
+              memo: "Monthly",
+              sourceSplitId: bill.splits![0].id,
+            },
+          ],
+        } as never),
+      );
       await asUser(() => scheduled.post(userId, bill.id));
       expect(await balance(cadId)).toBe(5140);
 
@@ -748,7 +779,7 @@ describe("Brokerage lines of a split (integration)", () => {
             {
               ...line(1.5),
               splitKind: "investment",
-              sourceSplitId: bill.splits![0].id,
+              sourceSplitId: saved.splits![0].id,
               rateExplicit: true,
             },
           ],

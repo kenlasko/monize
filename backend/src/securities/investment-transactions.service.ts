@@ -2768,6 +2768,12 @@ export class InvestmentTransactionsService {
       totalAmount?: number;
       accruedInterest?: number;
       fundingAccountId?: string;
+      /**
+       * The account a trade embedded in a split settles in: its split's own.
+       * Decides the rate and the cash the card shows, and is never a funding
+       * account, which an embedded row does not have.
+       */
+      splitAccountId?: string;
       /** EXERCISE and ASSIGNMENT: the account the stock settles in; see `create()`. */
       settlementAccountId?: string;
       /**
@@ -2910,6 +2916,10 @@ export class InvestmentTransactionsService {
         input.fundingAccountId,
       );
     }
+
+    const settlesIn = input.splitAccountId
+      ? await this.accountsService.findOne(userId, input.splitAccountId)
+      : fundingAccount;
 
     // Round to each column's scale up front so the preview, the signed
     // descriptor, and the persisted row all carry identical values (and the
@@ -3128,7 +3138,7 @@ export class InvestmentTransactionsService {
     const exchangeRate = await this.resolveCashExchangeRate(
       userId,
       input.accountId,
-      input.fundingAccountId ?? null,
+      settlesIn?.id ?? null,
       security?.id ?? null,
       input.exchangeRate ?? keptRate,
       input.transactionDate,
@@ -3159,7 +3169,7 @@ export class InvestmentTransactionsService {
     let cashAmount: number | null = null;
     if (cashImpactSecurity !== 0) {
       const cashAccount =
-        fundingAccount ?? (await this.findCashAccount(userId, input.accountId));
+        settlesIn ?? (await this.findCashAccount(userId, input.accountId));
       const cashCurrencyEntity = await this.currenciesService.findOne(
         cashAccount.currencyCode,
       );
@@ -3335,6 +3345,7 @@ export class InvestmentTransactionsService {
       accruedInterest:
         input.accruedInterest ?? Number(base.accruedInterest ?? 0),
       fundingAccountId: base.fundingAccountId ?? undefined,
+      splitAccountId: base.splitParentAccount?.id,
       // Only an explicit override changes the rate; otherwise the row keeps
       // its own unless the security changes (`editing.exchangeRate` below),
       // matching update()'s precedence. The adapters commit what this
@@ -4749,7 +4760,6 @@ export class InvestmentTransactionsService {
     if (investmentSplitIds.length === 0) return affectedAccountIds;
 
     const isVoid = newStatus === TransactionStatus.VOID;
-    const securityIds = new Set<string>();
     const scopes = new Map<string, HoldingScope>();
 
     const rowsBySplit: InvestmentTransaction[][] = [];
@@ -4811,7 +4821,6 @@ export class InvestmentTransactionsService {
         affectedAccountIds.add(row.accountId);
         changedRowIds.push(row.id);
         if (row.securityId) {
-          securityIds.add(row.securityId);
           touchedSecurityIds?.add(row.securityId);
           scopes.set(`${row.accountId}:${row.securityId}`, {
             accountId: row.accountId,
@@ -4832,17 +4841,14 @@ export class InvestmentTransactionsService {
       );
     }
 
-    if (affectedAccountIds.size > 0) {
-      // A crossing that would oversell -- voiding a BUY whose shares a later
-      // SELL disposed of, un-voiding a SELL the position cannot cover -- is
-      // refused here, rolling the parent's whole status change back.
-      await this.holdingsService.validateNoNegativeHoldingsHistory(
-        userId,
-        manager,
-        Array.from(affectedAccountIds),
-        securityIds.size > 0 ? Array.from(securityIds) : undefined,
-      );
-    }
+    // A crossing that would oversell -- voiding a BUY whose shares a later
+    // SELL disposed of, un-voiding a SELL the position cannot cover -- is
+    // refused here, rolling the parent's whole status change back. Each line's
+    // own position: the lines may trade in different brokerages, and one's
+    // security says nothing about another's.
+    await this.assertPositionsNotOversold(manager, userId, [
+      ...scopes.values(),
+    ]);
 
     await bondGuard.verify(changedRowIds);
 

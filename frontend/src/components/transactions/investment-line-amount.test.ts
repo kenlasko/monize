@@ -198,6 +198,18 @@ describe('afterInvestmentEdit', () => {
     ).toMatchObject({ amount: -150, investment: { quantity: 3 } });
   });
 
+  it('keeps the shares of a stated amount they already make, to the last place', () => {
+    // 100 at 37.21 is 2.68744961 shares; the stored count is one unit off that.
+    const next = buy({ quantity: 2.6874496, price: 37.21 });
+    expect(
+      afterInvestmentEdit(
+        { amount: -100, amountHeld: 'stated' },
+        next,
+        edit('exchangeRate', { prefill: true }),
+      ),
+    ).toEqual({ investment: next, amount: -100, amountHeld: 'stated' });
+  });
+
   it('leaves the money alone when only the brokerage account changed', () => {
     const next = buy({ quantity: 3, brokerageAccountId: 'brk-2' });
     expect(

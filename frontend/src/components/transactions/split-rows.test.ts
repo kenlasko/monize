@@ -80,3 +80,35 @@ describe('the brokerage account of an investment line', () => {
     expect(again.investment?.brokerageAccountId).toBe('brk-2');
   });
 });
+
+describe('toSplitRows: a copied trade', () => {
+  const stored = [
+    {
+      id: '7f9c2a10-0000-4000-8000-000000000001',
+      kind: 'investment' as const,
+      amount: -92,
+      investmentTransaction: {
+        accountId: 'brk-1',
+        action: 'BUY',
+        securityId: 'sec-usd',
+        quantity: 1,
+        price: 100,
+        commission: 0,
+        exchangeRate: 0.92,
+      },
+    },
+  ];
+
+  it("leaves the stored rate behind, which answered another day and account, and holds its money", () => {
+    const [copy] = toSplitRows(stored);
+    expect(copy.investment).toMatchObject({ quantity: 1, price: 100 });
+    expect(copy.investment?.exchangeRate).toBeUndefined();
+    expect(copy).toMatchObject({ amount: -92, amountHeld: 'stated' });
+  });
+
+  it('keeps both the rate and the shares on the row being edited', () => {
+    const [edited] = toSplitRows(stored, { editing: true });
+    expect(edited.investment?.exchangeRate).toBe(0.92);
+    expect(edited.amountHeld).toBeUndefined();
+  });
+});

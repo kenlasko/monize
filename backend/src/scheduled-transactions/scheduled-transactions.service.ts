@@ -1944,7 +1944,8 @@ export class ScheduledTransactionsService {
    * legacy scalar is absent from `byId`, treated as fresh on a cosmetic edit, and
    * stamped with the current pair -- re-blessing exactly the stale rate #1167
    * forbids. `byKey` still carries only complete pairs (a null pair cannot be
-   * "carried" by value).
+   * "carried" by value), and only of a line with a security: one without
+   * (interest, an other expense) is known by its id alone.
    */
   private buildSplitProvenanceSource(splits: ScheduledTransactionSplit[]): {
     byId: Map<
@@ -1961,7 +1962,6 @@ export class ScheduledTransactionsService {
     for (const s of splits) {
       const isInvestmentRate =
         s.kind === SplitKind.INVESTMENT &&
-        s.investmentSecurityId &&
         s.investmentExchangeRate !== null &&
         s.investmentExchangeRate !== undefined;
       if (isInvestmentRate) {
@@ -2009,16 +2009,12 @@ export class ScheduledTransactionsService {
     const byKey = new Map<string, { from: string; to: string }>();
     for (const s of splits ?? []) {
       const inv = s.investment;
-      const isInvestmentRate =
-        inv?.securityId &&
-        inv.exchangeRate !== null &&
-        inv.exchangeRate !== undefined;
-      if (isInvestmentRate) {
-        const rate = Number(inv!.exchangeRate);
-        const from = inv!.exchangeRateFromCurrency ?? null;
-        const to = inv!.exchangeRateToCurrency ?? null;
-        if (from && to && inv!.securityId) {
-          byKey.set(this.provenanceKey(inv!.securityId, rate), { from, to });
+      if (inv && inv.exchangeRate !== null && inv.exchangeRate !== undefined) {
+        const rate = Number(inv.exchangeRate);
+        const from = inv.exchangeRateFromCurrency ?? null;
+        const to = inv.exchangeRateToCurrency ?? null;
+        if (from && to && inv.securityId) {
+          byKey.set(this.provenanceKey(inv.securityId, rate), { from, to });
         }
         if (s.id) byId.set(s.id, { rate, from, to });
       } else if (s.id) {

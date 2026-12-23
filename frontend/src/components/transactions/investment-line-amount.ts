@@ -205,6 +205,10 @@ export function afterInvestmentEdit(
   // with its amount, as the posting converts it: its shares are not re-worked
   // by a rate the person never entered.
   if (row.amountHeld === 'opened' && edit.prefill) return { ...fromShares, amountHeld: 'opened' };
+  // Shares that already make the held amount stay as they are, to the last place.
+  if (edit.prefill && fromShares.amount === row.amount) {
+    return { investment: next, amount: row.amount, amountHeld: row.amountHeld };
+  }
   // An unknown amount (0) holds nothing.
   if (!Number(row.amount) || investmentLineDirection(next.action) === 0) return fromShares;
   return withEnteredAmount(next, row.amount);

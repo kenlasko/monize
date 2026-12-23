@@ -248,6 +248,10 @@ the save names the line and what it lacks (`brokerageLineProblem`).
 
 The dialogs of one occurrence (**Post Transaction**, **Edit Occurrence**) open
 each line as if its amount had been entered, so a month needs only its price.
+A copied split (a duplicate, a recent transaction, a schedule made from one)
+opens its trades the same way without their exchange rate, which answered
+another day and perhaps another account's currency: the rate of its own day is
+looked up, and the shares follow the amount.
 Which of the two a line holds is not stored: an automatic posting posts the
 schedule's stored shares at its stored price.
 

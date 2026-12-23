@@ -280,9 +280,12 @@ export function toSplitRows(splits: {
         ...(storedIncomeCategoryId ? { incomeCategoryId: storedIncomeCategoryId } : {}),
         // A persisted rate of null is unknown FX, not 1 (issue #1167 R10-F1):
         // coercing it to 1 lets the server bless a synthetic 1 as the current
-        // pair. Preserve undefined so the split carries no rate.
+        // pair. Preserve undefined so the split carries no rate. A copy (a
+        // duplicate, a recent row, a template) carries none either: the stored
+        // one answered another day and maybe another account's currency, so the
+        // editor asks for its own.
         exchangeRate:
-          split.investmentTransaction.exchangeRate != null
+          options.editing && split.investmentTransaction.exchangeRate != null
             ? Number(split.investmentTransaction.exchangeRate)
             : undefined,
       };
@@ -371,9 +374,13 @@ export function toSplitRows(splits: {
       categoryId: split.categoryId || undefined,
       transferAccountId: split.transferAccountId || undefined,
       investment,
-      ...(options.holdInvestmentAmounts && kind === 'investment'
-        ? { amountHeld: 'opened' as const }
-        : {}),
+      // A copied trade keeps its money, so the split it is part of still adds
+      // up, and the rate looked up for its own day re-works its shares.
+      ...(split.investmentTransaction && !options.editing
+        ? { amountHeld: 'stated' as const }
+        : options.holdInvestmentAmounts && kind === 'investment'
+          ? { amountHeld: 'opened' as const }
+          : {}),
       amount: Number(split.amount),
       // Loaded from the leg it describes, at its stored precision, so an
       // unedited save sends back what arrived rather than re-converting it.

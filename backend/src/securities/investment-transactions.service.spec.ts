@@ -10971,6 +10971,45 @@ describe("InvestmentTransactionsService", () => {
         expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
       });
 
+      it("settles a trade embedded in a split in the split's own account", async () => {
+        // The brokerage's linked cash is CAD, the split's bank account USD.
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            ...settlementSell,
+            transactionSplitId: "split-1",
+            fundingAccountId: null,
+            exchangeRate: 1,
+            splitParentAccount: { id: "acc-bank", currencyCode: "USD" },
+          }),
+        );
+        const cadOnly = accountsService.findOne.getMockImplementation()!;
+        accountsService.findOne.mockImplementation(
+          (uid: string, aid: string) =>
+            aid === "acc-bank"
+              ? Promise.resolve({
+                  ...mockCashAccount,
+                  id: "acc-bank",
+                  name: "USD Bank",
+                  currencyCode: "USD",
+                })
+              : cadOnly(uid, aid),
+        );
+
+        const preview = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { securityQuery: "MSFT" },
+        );
+
+        expect(preview).toMatchObject({
+          exchangeRate: 1,
+          cashAccountName: "USD Bank",
+          cashAmount: 820.91,
+          // The commit refuses a funding account on an embedded row.
+          fundingAccountId: null,
+        });
+      });
+
       it("takes a rate the edit names", async () => {
         const preview = await service.previewUpdateInvestmentTransaction(
           userId,

@@ -2370,7 +2370,7 @@ describe('toSplitRows — investment shapes', () => {
           exchangeRate: 1,
         },
       },
-    ]);
+    ], { editing: true });
     expect(rows[0].splitType).toBe('investment');
     expect(rows[0].investment).toMatchObject({
       action: 'BUY',
