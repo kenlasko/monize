@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { IMPORT_ACCEPT } from '@/lib/import-formats';
 
 /**
  * Keeps the import wizard's advertised file formats in step with the ones it
@@ -25,23 +26,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const messagesDir = join(here, 'messages');
 
 /**
- * Read the extensions straight out of the component rather than restating them
- * here, so this test cannot drift from the input the way the copy did.
+ * The list the upload input is given, not a restatement of it, so this test
+ * cannot drift from the input the way the copy did. The first case below holds
+ * the component to that list.
  */
-const ACCEPTED_EXTENSIONS = (() => {
-  const source = readFileSync(
-    join(here, '..', 'components', 'import', 'UploadStep.tsx'),
-    'utf8',
-  );
-  const match = source.match(/accept="([^"]+)"/);
-  if (!match) {
-    throw new Error('No accept attribute found in UploadStep.tsx');
-  }
-  return match[1]
-    .split(',')
-    .map((entry) => entry.trim().replace(/^\./, '').toLowerCase())
-    .filter(Boolean);
-})();
+const ACCEPTED_EXTENSIONS = IMPORT_ACCEPT.split(',')
+  .map((entry) => entry.trim().replace(/^\./, '').toLowerCase())
+  .filter(Boolean);
 
 /**
  * The strings a user reads to learn what they can upload: the page subtitle,
@@ -61,7 +52,15 @@ const LOCALES = readdirSync(messagesDir, { withFileTypes: true })
   .sort();
 
 describe('import format copy', () => {
-  it('reads a non-empty accept list from the upload step', () => {
+  it('checks the list the upload step gives its file input', () => {
+    const source = readFileSync(
+      join(here, '..', 'components', 'import', 'UploadStep.tsx'),
+      'utf8',
+    );
+    expect(source.match(/accept=\S+/g)).toEqual(['accept={IMPORT_ACCEPT}']);
+  });
+
+  it('reads a non-empty accept list', () => {
     expect(ACCEPTED_EXTENSIONS).toContain('mny');
     expect(ACCEPTED_EXTENSIONS.length).toBeGreaterThan(1);
   });
