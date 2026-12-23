@@ -667,7 +667,8 @@ export class SectorWeightingService {
    * Compute an asset-class look-through breakdown for the portfolio.
    *
    * The asset-class counterpart of `getCountryWeightings`: funds, GICs and
-   * "Other" securities are split by their manual `assetWeightings` (decimal 0-1), and anything without a
+   * "Other" securities are split by their manual `assetWeightings` (decimal
+   * 0-1), and anything without a
    * breakdown is placed by security type via `assetClassForSecurityType` (a
    * stock is equity, a bond is fixed income). Fund value beyond the manual
    * weightings, and securities whose type says nothing definite (a fund with no
