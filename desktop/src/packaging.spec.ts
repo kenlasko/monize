@@ -159,6 +159,31 @@ describe("electron-builder.yml", () => {
     );
   });
 
+  it("is what the installed-application smoke test looks for", () => {
+    // smoke-install.ps1 runs only on Windows, in the last job of the desktop build.
+    const smoke = read("scripts/smoke-install.ps1");
+    const { entries, archives } = manifest as unknown as {
+      entries: { kind?: string; to: string }[];
+      archives: { root: string; archive: string }[];
+    };
+    const staged = [
+      ...entries
+        .map(({ to }) => to)
+        .filter((to) => /^(shell\/.*\.cjs|.*\.asar)$/.test(to)),
+      ...archives.map(({ archive }) => archive),
+    ];
+    for (const to of staged) {
+      expect(smoke).toContain(`'resources\\${to.replace(/\//g, "\\")}'`);
+    }
+    for (const { root } of archives) {
+      const loose = `'resources\\${root.replace(/\//g, "\\")}\\`;
+      expect(smoke.replace(/\\[^\\']+\.asar'/g, "")).not.toContain(loose);
+    }
+    expect(smoke).toContain(
+      `'${/^!define MONIZE_PARTIAL_FILE "(.+)"$/m.exec(nsh)?.[1]}'`,
+    );
+  });
+
   it("names build resources that exist", () => {
     for (const file of ["build/icon.ico", "build/installer.nsh"]) {
       expect(config).toContain(file);
