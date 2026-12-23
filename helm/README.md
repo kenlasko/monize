@@ -23,14 +23,14 @@ release and pinning that release's images:
 
 ```bash
 # Install a released chart (omit --version for the newest)
-helm install monize oci://ghcr.io/kenlasko/charts/monize --version 1.23.0 \
+helm install monize oci://ghcr.io/kenlasko/charts/monize --version 1.24.1 \
   -n monize --create-namespace
 ```
 
 The chart is signed with cosign (keyless, bound to the release workflow):
 
 ```bash
-cosign verify ghcr.io/kenlasko/charts/monize:1.23.0 \
+cosign verify ghcr.io/kenlasko/charts/monize:1.24.1 \
   --certificate-identity-regexp '^https://github.com/kenlasko/monize/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -197,7 +197,7 @@ the write proceeds under the client's own approval prompt.
 > in the repository says `latest`. With `IfNotPresent`, a deployment keeps
 > whatever image the node already cached: a rolling restart re-uses it, so
 > replicas can end up running different builds of the same tag. Install the
-> published chart, pin a tag (`--set backend.image.tag=1.23.0`) or a digest, or
+> published chart, pin a tag (`--set backend.image.tag=1.24.1`) or a digest, or
 > set `pullPolicy=Always` if you genuinely want to track `latest`.
 
 #### Memory for Microsoft Money imports
