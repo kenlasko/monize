@@ -3128,6 +3128,80 @@ describe('TransactionForm', () => {
         expect(mockOnDirtyChange).toHaveBeenCalled();
       });
     });
+
+    // Issue #3254: an untouched new entry asked to be saved, because the form
+    // had filled in the account's currency (or category) itself.
+    describe('on a blank new entry', () => {
+      const openBlank = async (props: Partial<Parameters<typeof TransactionForm>[0]> = {}) => {
+        await act(async () => {
+          render(
+            <TransactionForm
+              defaultAccountId="acc-1"
+              onSuccess={mockOnSuccess}
+              onCancel={mockOnCancel}
+              onDirtyChange={mockOnDirtyChange}
+              {...props}
+            />,
+          );
+        });
+        await categoryOffered('Groceries');
+      };
+
+      it.each(['CAD', 'EUR'])('stays clean when the account is in %s', async (currencyCode) => {
+        mockAccountsGetAll.mockResolvedValue(
+          mockAccounts.map((a) => (a.id === 'acc-1' ? { ...a, currencyCode } : a)),
+        );
+        await openBlank();
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+      });
+
+      it('stays clean when an asset account fills its own category', async () => {
+        mockAccountsGetAll.mockResolvedValue(
+          mockAccounts.map((a) =>
+            a.id === 'acc-1' ? { ...a, accountType: 'ASSET', assetCategoryId: 'cat-1' } : a,
+          ),
+        );
+        await openBlank();
+        expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1');
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+      });
+
+      it("stays clean when the opening payee's last-used category is filled in", async () => {
+        mockGetLastUsedCategory.mockResolvedValue({ categoryId: 'cat-1' });
+        await openBlank({ defaultPayee: { id: 'payee-1', name: 'Grocery Store', defaultCategoryId: null } });
+        await waitFor(() =>
+          expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1'),
+        );
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+      });
+
+      it('is unsaved work once an amount is typed, and not once it is cleared', async () => {
+        await openBlank();
+        await act(async () => {
+          fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '-150' } });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+        await act(async () => {
+          fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '' } });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(false);
+      });
+
+      it('is unsaved work once a category is chosen', async () => {
+        await openBlank();
+        await act(async () => {
+          fireEvent.change(screen.getByTestId('combobox-input-Category'), {
+            target: { value: 'Groceries' },
+          });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it('is unsaved work when it opens with files', async () => {
+        await openBlank({ initialStagedFiles: [new File(['x'], 'receipt.pdf', { type: 'application/pdf' })] });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+    });
   });
 
   // =========================================================================
