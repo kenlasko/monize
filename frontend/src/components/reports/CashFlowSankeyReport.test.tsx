@@ -109,11 +109,12 @@ vi.mock('recharts', async () => {
   return {
     ...base,
     // The base stub, plus the margin the diagram was laid out with and each
-    // node as the diagram's own renderer draws it.
+    // node as the diagram's own renderer draws it, its `value` overwritten the
+    // way recharts overwrites it.
     Sankey: ({ margin, node: drawNode, ...props }: { margin?: object; node?: (props: object) => React.ReactNode } & Parameters<typeof base.Sankey>[0]) => (
       <div data-testid="sankey-margin" data-margin={JSON.stringify(margin ?? null)}>
         <FirstNode.Provider value={props.data?.nodes[0]}>{base.Sankey(props)}</FirstNode.Provider>
-        <svg>{props.data?.nodes.map((n) => <g key={n.name}>{drawNode?.({ payload: n })}</g>)}</svg>
+        <svg>{props.data?.nodes.map((n) => <g key={n.name}>{drawNode?.({ payload: { ...n, value: 999 } })}</g>)}</svg>
       </div>
     ),
     Tooltip: ({ content }: { content?: (props: unknown) => React.ReactNode }) =>
@@ -132,7 +133,9 @@ vi.mock('recharts', async () => {
                   color: null,
                   node: null,
                   members: ['Dining', 'Gifts'],
-                  value: 12.5,
+                  amount: 12.5,
+                  // recharts' own, written over whatever the node carried.
+                  value: 999,
                   unknown: true,
                 },
               },
@@ -824,12 +827,12 @@ describe('SankeyNodeShape', () => {
     color: null,
     node: null,
     members: [],
-    value: 600,
+    amount: 600,
     unknown: false,
     ...overrides,
   });
 
-  const amountFor = (n: SankeyDrawNode) => (n.unknown ? 'Unknown' : `$${n.value}`);
+  const amountFor = (n: SankeyDrawNode) => (n.unknown ? 'Unknown' : `$${n.amount}`);
 
   it('prints the amount beside the name', () => {
     render(

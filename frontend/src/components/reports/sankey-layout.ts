@@ -27,8 +27,13 @@ export interface SankeyDrawNode {
   node: CashFlowSankeyNode | null;
   /** For "Other": the labels it holds, largest first. */
   members: string[];
-  /** The figure drawn: the total, or the known part when the total is unknown. */
-  value: number;
+  /**
+   * The node's figure: the total, or the known part when the total is unknown.
+   * Not called `value`: recharts writes its own `value` over each node (the
+   * larger of its summed links in and out), which is not the figure where a
+   * net refund is drawn turned round.
+   */
+  amount: number;
   /** True when part of what the node stands for could not be converted. */
   unknown: boolean;
 }
@@ -197,7 +202,7 @@ export function toRechartsSankey(
         color: options.otherColor,
         node: null,
         members: [],
-        value: 0,
+        amount: 0,
         unknown: false,
       });
       otherIndex.set(column, index);
@@ -216,7 +221,7 @@ export function toRechartsSankey(
       color: node.color,
       node,
       members: [],
-      value: drawnAmount(node.total, node.knownTotal),
+      amount: drawnAmount(node.total, node.knownTotal),
       unknown: node.total === null,
     });
     indexOf.set(id, index);
@@ -287,7 +292,7 @@ export function toRechartsSankey(
     return {
       ...drawNode,
       members: members.map((node) => options.labelFor(node)),
-      value: sumMoney(
+      amount: sumMoney(
         members.map((node) => drawnAmount(node.total, node.knownTotal)),
         places,
       ),

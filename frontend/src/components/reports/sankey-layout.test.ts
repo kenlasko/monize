@@ -100,7 +100,7 @@ describe('toRechartsSankey', () => {
     expect(other.color).toBe('neutral');
     // The four smallest, largest first.
     expect(other.members).toEqual(['expense:c10', 'expense:c11', 'expense:c12', 'expense:c13']);
-    expect(other.value).toBe(40 + 30 + 20 + 10);
+    expect(other.amount).toBe(40 + 30 + 20 + 10);
     // The full response is untouched: fourteen categories, every figure.
     expect(source.nodes.filter((n) => n.kind === 'expense')).toHaveLength(14);
     // The drawn links still carry everything that left the hub.
@@ -124,7 +124,7 @@ describe('toRechartsSankey', () => {
       },
     );
     expect(drawing.nodes.find((n) => n.kind === 'other')).toMatchObject({
-      value: 50, members: ['Food (expense refund)'],
+      amount: 50, members: ['Food (expense refund)'],
     });
   });
 
@@ -261,7 +261,7 @@ describe('toRechartsSankey merged figures', () => {
   it("adds the Other node's members at the currency's places", () => {
     const drawing = toRechartsSankey(smallCategories(), OPTIONS);
     const other = drawing.nodes.find((n) => n.kind === 'other');
-    expect(other?.value).toBe(0.3);
+    expect(other?.amount).toBe(0.3);
   });
 
   it('adds the links merged into one at the currency\'s places', () => {
@@ -317,6 +317,8 @@ describe('toRechartsSankey with a net-refund subcategory', () => {
     expect(id(refund.source)).toBe('expense:b');
     expect(refund.netRefund).toBe(true);
     expect(refund.value).toBe(20);
+    // B's own figure is its net, not the 80 its drawn children add up to.
+    expect(drawing.nodes.find((n) => n.id === 'expense:b')?.amount).toBe(40);
     // Kept out of the merge, so its marker means something, and drawn in the
     // child column rather than beside the income sources.
     expect(drawing.nodes.find((n) => n.id === 'child:rebates')?.column).toBe('child');

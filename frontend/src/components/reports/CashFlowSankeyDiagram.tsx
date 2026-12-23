@@ -377,7 +377,7 @@ export function CashFlowSankeyDiagram({
 
   // An unknown figure is said to be one; its known part is on the tooltip.
   const amountOfDrawn = (drawn: SankeyDrawNode): string =>
-    drawn.unknown ? t('sankey.unknown') : formatCurrencyCompact(drawn.value);
+    drawn.unknown ? t('sankey.unknown') : formatCurrencyCompact(drawn.amount);
 
   // Drawing only: the merge works on a copy (SANKEY-005).
   const drawing = toRechartsSankey(data, {
@@ -437,7 +437,7 @@ export function CashFlowSankeyDiagram({
       <ChartTooltip
         active
         label={drawn.name}
-        payload={[{ name: t('sankey.colAmount'), value: drawn.value, color: colorOfDrawn(drawn) }]}
+        payload={[{ name: t('sankey.colAmount'), value: drawn.amount, color: colorOfDrawn(drawn) }]}
         formatValue={(value) => formatCurrency(value)}
       >
         {drawn.unknown && ( <p className="text-xs text-amber-600 dark:text-amber-400">
