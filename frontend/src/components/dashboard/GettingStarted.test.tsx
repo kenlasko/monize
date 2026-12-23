@@ -3,6 +3,7 @@ import { render, screen, fireEvent, cleanup } from '@/test/render';
 import { GettingStarted } from './GettingStarted';
 import { useTourStore } from '@/store/tourStore';
 import { useDemoStore } from '@/store/demoStore';
+import { IMPORT_FORMATS } from '@/lib/import-formats';
 
 const mockUpdatePreferences = vi.fn();
 
@@ -27,7 +28,12 @@ describe('GettingStarted', () => {
     expect(screen.getByText('Review your settings')).toBeInTheDocument();
     expect(screen.getByText('Set up categories')).toBeInTheDocument();
     expect(screen.getByText('Add your first account')).toBeInTheDocument();
-    expect(screen.getByText('Import from QIF')).toBeInTheDocument();
+    expect(screen.getByText('Import transactions')).toBeInTheDocument();
+    expect(
+      screen.getByText(`${IMPORT_FORMATS.length} file formats supported`, {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('renders links to appropriate pages', () => {
@@ -57,21 +63,32 @@ describe('GettingStarted tour CTA', () => {
 
   it('starts the introduction tour from the CTA', () => {
     render(<GettingStarted />);
-    fireEvent.click(screen.getByText('Take the tour'));
+    fireEvent.click(screen.getByText('Take the Getting Started tour'));
     expect(useTourStore.getState().active?.tour.id).toBe('intro/basics');
   });
 
-  it('flips to "Retake the tour" once the intro is completed', () => {
+  it('flips to "Retake the Getting Started tour" once the intro is completed', () => {
     useTourStore.setState({
       progress: { 'intro/basics': { status: 'completed', updatedAt: 'now' } },
     });
     render(<GettingStarted />);
-    expect(screen.getByText('Retake the tour')).toBeInTheDocument();
+    expect(screen.getByText('Retake the Getting Started tour')).toBeInTheDocument();
   });
 
   it('hides the CTA in demo mode', () => {
     useDemoStore.setState({ isDemoMode: true });
     render(<GettingStarted />);
-    expect(screen.queryByText('Take the tour')).toBeNull();
+    expect(screen.queryByText('Take the Getting Started tour')).toBeNull();
   });
+
+  it.each([false, true])(
+    'links to the list of every tour (demo mode: %s)',
+    (isDemoMode) => {
+      useDemoStore.setState({ isDemoMode });
+      render(<GettingStarted />);
+      expect(
+        screen.getByRole('link', { name: 'See all tours in Settings' }),
+      ).toHaveAttribute('href', '/settings/tours');
+    },
+  );
 });

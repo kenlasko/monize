@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Xem hướng dẫn",
-    "retakeTour": "Xem lại hướng dẫn"
+    "retakeTour": "Xem lại hướng dẫn",
+    "takeGettingStartedTour": "Xem hướng dẫn Bắt đầu",
+    "retakeGettingStartedTour": "Xem lại hướng dẫn Bắt đầu",
+    "allTours": "Xem tất cả hướng dẫn trong Cài đặt"
   },
   "settings": {
     "title": "Hướng dẫn sử dụng",

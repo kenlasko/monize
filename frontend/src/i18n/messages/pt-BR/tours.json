@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Fazer o tour",
-    "retakeTour": "Refazer o tour"
+    "retakeTour": "Refazer o tour",
+    "takeGettingStartedTour": "Fazer o tour de primeiros passos",
+    "retakeGettingStartedTour": "Refazer o tour de primeiros passos",
+    "allTours": "Ver todos os tours nas Configurações"
   },
   "settings": {
     "title": "Tours guiados",

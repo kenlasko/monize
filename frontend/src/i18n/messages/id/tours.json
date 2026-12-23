@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Ikuti tur",
-    "retakeTour": "Ulangi tur"
+    "retakeTour": "Ulangi tur",
+    "takeGettingStartedTour": "Ikuti tur Memulai",
+    "retakeGettingStartedTour": "Ulangi tur Memulai",
+    "allTours": "Lihat semua tur di Pengaturan"
   },
   "settings": {
     "title": "Tur berpandu",

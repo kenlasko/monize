@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Start de rondleiding",
-    "retakeTour": "Rondleiding opnieuw volgen"
+    "retakeTour": "Rondleiding opnieuw volgen",
+    "takeGettingStartedTour": "Start de rondleiding Aan de slag",
+    "retakeGettingStartedTour": "Rondleiding Aan de slag opnieuw volgen",
+    "allTours": "Alle rondleidingen bekijken in Instellingen"
   },
   "settings": {
     "title": "Begeleide rondleidingen",

@@ -436,8 +436,8 @@
         "description": "Maak een bankrekening aan om te beginnen met bijhouden"
       },
       "import": {
-        "title": "Importeren vanuit QIF",
-        "description": "Importeer rekeningen en transacties uit QIF-bestanden"
+        "title": "Transacties importeren",
+        "description": "Ondersteunde bestandsindelingen: {count}, waaronder CSV, OFX, QIF, Microsoft Money en KMyMoney"
       }
     }
   },

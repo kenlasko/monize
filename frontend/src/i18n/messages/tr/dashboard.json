@@ -436,8 +436,8 @@
         "description": "Takip etmeye başlamak için bir banka hesabı oluşturun"
       },
       "import": {
-        "title": "QIF'ten içe aktar",
-        "description": "QIF dosyalarından hesapları ve işlemleri içe aktarın"
+        "title": "İşlemleri içe aktar",
+        "description": "CSV, OFX, QIF, Microsoft Money ve KMyMoney dahil {count} dosya biçimi desteklenir"
       }
     }
   },

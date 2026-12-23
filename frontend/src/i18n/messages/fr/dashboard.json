@@ -436,8 +436,8 @@
         "description": "Créez un compte bancaire pour commencer le suivi"
       },
       "import": {
-        "title": "Importer depuis QIF",
-        "description": "Importez des comptes et transactions depuis des fichiers QIF"
+        "title": "Importer des transactions",
+        "description": "Formats de fichier pris en charge : {count}, dont CSV, OFX, QIF, Microsoft Money et KMyMoney"
       }
     }
   },

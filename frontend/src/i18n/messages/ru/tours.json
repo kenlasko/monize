@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Пройти тур",
-    "retakeTour": "Пройти тур заново"
+    "retakeTour": "Пройти тур заново",
+    "takeGettingStartedTour": "Пройти тур «Начало работы»",
+    "retakeGettingStartedTour": "Пройти тур «Начало работы» заново",
+    "allTours": "Все туры в настройках"
   },
   "settings": {
     "title": "Обучающие туры",

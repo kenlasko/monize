@@ -436,8 +436,8 @@
         "description": "Tạo tài khoản ngân hàng để bắt đầu theo dõi"
       },
       "import": {
-        "title": "Nhập từ QIF",
-        "description": "Nhập tài khoản và giao dịch từ tệp QIF"
+        "title": "Nhập giao dịch",
+        "description": "Hỗ trợ {count} định dạng tệp, bao gồm CSV, OFX, QIF, Microsoft Money và KMyMoney"
       }
     }
   },

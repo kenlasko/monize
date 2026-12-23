@@ -436,8 +436,8 @@
         "description": "建立銀行科目以開始追蹤"
       },
       "import": {
-        "title": "從 QIF 匯入",
-        "description": "從 QIF 檔案匯入科目及交易"
+        "title": "匯入交易",
+        "description": "支援 {count} 種檔案格式，包括 CSV、OFX、QIF、Microsoft Money 和 KMyMoney"
       }
     }
   },

@@ -436,8 +436,8 @@
         "description": "Crea un conto bancario per iniziare a monitorare"
       },
       "import": {
-        "title": "Importa da QIF",
-        "description": "Importa conti e transazioni da file QIF"
+        "title": "Importa transazioni",
+        "description": "Formati di file supportati: {count}, tra cui CSV, OFX, QIF, Microsoft Money e KMyMoney"
       }
     }
   },

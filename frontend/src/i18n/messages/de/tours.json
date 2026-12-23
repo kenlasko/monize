@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Tour starten",
-    "retakeTour": "Tour erneut starten"
+    "retakeTour": "Tour erneut starten",
+    "takeGettingStartedTour": "Tour „Erste Schritte“ starten",
+    "retakeGettingStartedTour": "Tour „Erste Schritte“ erneut starten",
+    "allTours": "Alle Touren in den Einstellungen ansehen"
   },
   "settings": {
     "title": "Geführte Touren",
