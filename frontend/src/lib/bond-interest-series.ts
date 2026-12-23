@@ -1,4 +1,4 @@
-import { roundToDecimals } from '@/lib/format';
+import { fromMoneyUnits, roundToDecimals, toMoneyUnits } from '@/lib/format';
 import type { BondRateScheduleEntry } from '@/types/bond';
 
 /** One period end of a lot: the interest earned so far, for the whole holding. */
@@ -31,7 +31,7 @@ const FIGURE_PLACES = 4;
 
 /** A per-bond part as a whole number of its last place, so a running total is exact. */
 function partUnits(part: string): bigint {
-  return BigInt(Math.round(Number(part) * 10 ** PART_PLACES));
+  return toMoneyUnits(Number(part), PART_PLACES);
 }
 
 /**
@@ -39,10 +39,7 @@ function partUnits(part: string): bigint {
  * lot's quantity is whole: the server refuses to derive lots from a fraction.
  */
 function holdingFigure(units: bigint, quantity: number, places: number): number {
-  const step = BigInt(10 ** (PART_PLACES - places));
-  const whole = units * BigInt(quantity);
-  const half = whole < BigInt(0) ? -step / BigInt(2) : step / BigInt(2);
-  return Number((whole + half) / step) / 10 ** places;
+  return roundToDecimals(fromMoneyUnits(units * BigInt(quantity), PART_PLACES), places);
 }
 
 /**
