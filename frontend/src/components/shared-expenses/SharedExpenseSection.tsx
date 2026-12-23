@@ -109,6 +109,9 @@ function OwnSharedExpense({
     data.reload();
     onChanged?.();
   };
+  // The help explains linking, so a linked row does without it. Until the answer
+  // is in, the row's own link says which it is.
+  const linked = Boolean(current ? current.link : transaction.sharedLink);
   const createHref = shareTransactionHref(transaction.id);
 
   // A row no link can be made for draws nothing until it has one, whether the
@@ -182,11 +185,13 @@ function OwnSharedExpense({
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
             {t("linkSection")}
           </h3>
-          <InfoTooltip
-            text={t("linkSectionHelp")}
-            learnMore="sharedExpenseLinks"
-            usePortal
-          />
+          {!linked && (
+            <InfoTooltip
+              text={t("linkSectionHelp")}
+              learnMore="sharedExpenseLinks"
+              usePortal
+            />
+          )}
         </div>
         {actions}
       </div>

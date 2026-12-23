@@ -1,14 +1,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@/test/render";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test/render";
 import { Modal } from "@/components/ui/Modal";
 import { useAuthStore } from "@/store/authStore";
 import { sharedExpensesApi } from "@/lib/shared-expenses";
@@ -68,7 +61,10 @@ async function show(
 describe("SharedExpenseSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAuthStore.setState({ user: { id: "me" } as never, actingAsUserId: null });
+    useAuthStore.setState({
+      user: { id: "me" } as never,
+      actingAsUserId: null,
+    });
     vi.mocked(sharedExpensesApi.transactionLink).mockResolvedValue({ link });
     vi.mocked(sharedExpensesApi.unlinkTransaction).mockResolvedValue(
       {} as never,
@@ -194,13 +190,46 @@ describe("SharedExpenseSection", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains linking only while the row is not linked", async () => {
+    const help = () =>
+      screen.queryByRole("button", { name: /^Connect this transaction/ });
+    // The row's own link hides it before the lookup answers.
+    vi.mocked(sharedExpensesApi.transactionLink).mockReturnValueOnce(
+      new Promise(() => {}),
+    );
+    const pending = await show({
+      transaction: transaction({ sharedLink: { id: "link" } as never }),
+    });
+    expect(screen.getByTestId("shared-expense-section")).toBeInTheDocument();
+    expect(help()).not.toBeInTheDocument();
+    pending.unmount();
+
+    await show();
+    expect(help()).not.toBeInTheDocument();
+
+    vi.mocked(sharedExpensesApi.transactionLink).mockResolvedValue({
+      link: null,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Unlink" }));
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Unlink",
+        }),
+      );
+    });
+    expect(help()).toBeInTheDocument();
+  });
+
   it("says when the linked expense can no longer be opened, and offers Unlink", async () => {
     vi.mocked(sharedExpensesApi.transactionLink).mockResolvedValue({
       link: { ...link, title: null, entry: null },
     });
     await show();
     expect(screen.getByText(/you can no longer open/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Open" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Open" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlink" })).toBeInTheDocument();
   });
 
