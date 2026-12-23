@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "按标签键细分",
+    "keyPlaceholder": "标签键",
     "none": "无",
     "untagged": "未标记",
     "inflows": "已标记的流入",

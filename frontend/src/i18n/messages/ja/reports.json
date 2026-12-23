@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "タグキー別に分類",
+    "keyPlaceholder": "タグのキー",
     "none": "なし",
     "untagged": "タグなし",
     "inflows": "タグ付き流入",

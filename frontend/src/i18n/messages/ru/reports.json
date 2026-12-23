@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Разбивка по ключу тега",
+    "keyPlaceholder": "Ключ тега",
     "none": "Нет",
     "untagged": "Без тега",
     "inflows": "Поступления с тегом",

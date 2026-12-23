@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Etiket anahtarına göre ayır",
+    "keyPlaceholder": "Etiket anahtarı",
     "none": "Yok",
     "untagged": "Etiketsiz",
     "inflows": "Etiketli girişler",

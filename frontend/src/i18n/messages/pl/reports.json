@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Podziel według klucza tagu",
+    "keyPlaceholder": "Klucz tagu",
     "none": "Brak",
     "untagged": "Bez tagu",
     "inflows": "Wpływy z tagiem",

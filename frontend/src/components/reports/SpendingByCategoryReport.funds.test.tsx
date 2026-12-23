@@ -201,7 +201,7 @@ describe("SpendingByCategoryReport funding view", () => {
     await renderReport();
     await chooseScopeHousehold();
     await act(async () => {
-      fireEvent.change(screen.getByLabelText("Break down by tag key"), { target: { value: "" } });
+      fireEvent.change(screen.getByLabelText("Break down by tag key"), { target: { value: ":none" } });
     });
     await waitFor(() => expect(mockGetSpendingByCategory).toHaveBeenLastCalledWith(WINDOW));
   });

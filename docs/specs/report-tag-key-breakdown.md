@@ -226,8 +226,9 @@ honoured (B4) without row inflation (I7).
   (`IncomeVsExpensesReport.tsx:311`, and siblings) gains a "Break down by tag
   key" `Select`, populated by `collectTagKeys(tags.map(t => t.name))` and hidden
   when the user has no `KEY:VALUE` tags (the `CategoryTagBreakdownPanel`
-  precedent). The default option is "None", which sends no `tagKey` and renders
-  today's report.
+  precedent). With no key chosen the control reads "Tag key" (a placeholder
+  that names it), with "None" listed first below; that state sends no `tagKey`
+  and renders today's report.
 - **Rendering.** When a key is chosen, the report shows the value buckets. Reuse
   the existing tabs/series patterns; the untagged bucket is labelled from i18n
   (`reports.tagBreakdown.untagged`), never shown as an empty string. Tagged

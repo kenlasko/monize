@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Repartir por chave de etiqueta",
+    "keyPlaceholder": "Chave da etiqueta",
     "none": "Nenhuma",
     "untagged": "Sem etiqueta",
     "inflows": "Entradas etiquetadas",
