@@ -1,5 +1,5 @@
 import { ExactDecimal } from "../domain/exact-decimal";
-import { BondTerms } from "../domain/bond-terms";
+import { BondTerms, isMonthlyCompound } from "../domain/bond-terms";
 import {
   baseAt,
   compounds,
@@ -8,6 +8,7 @@ import {
   PricedPeriod,
 } from "./accrual";
 import { RateScheduleEntry } from "./bond-engine-types";
+import { monthlyUnitBase } from "./monthly-compound";
 import { PeriodRate } from "./rate-resolution";
 
 type Attribution = Pick<
@@ -31,7 +32,10 @@ const text = (value: ExactDecimal) => value.toFixed(PLACES);
  * 13.2). A coupon bond's interest is the coupon as paid (rounded per bond, the
  * figure `couponOf` pays); a compounding bond's is the exact accrual from the
  * base of the period (`baseAt`, so the terms' base rounding applies) and the
- * rate over the whole period (`periodInterest`). A bond that compounds needs every earlier rate
+ * rate over the whole period (`periodInterest`). Under `WHOLE_MONTHS_COMPOUND`
+ * the value is a rounded figure at every period end, so a period's interest is
+ * what that value rises by (its value floor included), and the periods sum to
+ * the maturity value less the price (us-savings-bonds spec 3.2). A bond that compounds needs every earlier rate
  * for its base: with one unknown, every figure is null.
  *
  * The parts are split exactly, each at 10 decimal places, and the rounding
@@ -67,9 +71,11 @@ export function attributeInterest(
     ratio === undefined
       ? baseAt(terms, prior, { date: period.start })
       : ExactDecimal.parse(terms.instrument.faceValue);
-  const interest =
-    ratio === undefined
-      ? (couponOf(terms, { period, rate: current.rate }) ??
+  const priced: PricedPeriod = { period, rate: current.rate };
+  const interest = isMonthlyCompound(terms)
+    ? monthlyUnitBase(terms, [...prior, priced]).sub(base)
+    : ratio === undefined
+      ? (couponOf(terms, priced) ??
         periodInterest(terms, base, period, current.rate))
       : periodInterest(terms, base, period, current.rate).mul(ratio);
   const zero = text(ExactDecimal.ZERO);
@@ -92,14 +98,16 @@ export function attributeInterest(
       if (benchmark === null || benchmark.flooredValue === null || !addend)
         return { ...whole, fixedPart: text(interest) };
       if (terms.rateRule.type === "FIXED_PLUS_INFLATION_COMPOSITE") {
-        // The fixed rate's share is exact; the benchmark's is the rest (the
-        // inflation, the cross term and the rounding of the rate), never above
-        // the interest when the rate was floored at zero.
+        // The fixed rate's share is its share of the rate, so the rounding of
+        // the value is spread over both parts and none of it reads as
+        // inflation when there is none; the benchmark's is the rest. A rate at
+        // or below the fixed one (deflation) leaves the benchmark nothing.
         const total = ExactDecimal.parse(whole.interest);
-        const stated = ExactDecimal.parse(
-          text(periodInterest(terms, base, period, ExactDecimal.parse(addend))),
-        );
-        const fixedPart = stated.cmp(total) > 0 ? total : stated;
+        const stated = ExactDecimal.parse(addend);
+        const fixedPart =
+          stated.cmp(current.rate) >= 0
+            ? total
+            : ExactDecimal.parse(text(interest.mul(stated).div(current.rate)));
         return {
           ...whole,
           fixedPart: text(fixedPart),

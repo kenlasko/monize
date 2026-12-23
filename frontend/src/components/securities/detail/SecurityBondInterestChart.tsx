@@ -16,6 +16,7 @@ import {
 import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
 import { CHART_SERIES, chartColors } from '@/lib/chart-colors';
 import { buildBondInterestSeries } from '@/lib/bond-interest-series';
+import { getDecimalPlacesForCurrency } from '@/lib/format';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { BondLotValuation } from '@/types/bond';
@@ -91,10 +92,16 @@ export function SecurityBondInterestChart({
   const { formatCurrency, formatCurrencyAxis, formatPercentTrimmed } =
     useNumberFormat();
   const valuation = lot.valuation;
+  // A composite's benchmark part is the rest of the interest, to the cent.
+  const restDecimals =
+    valuation.rateRule.type === 'FIXED_PLUS_INFLATION_COMPOSITE'
+      ? getDecimalPlacesForCurrency(currency)
+      : undefined;
 
   const series = useMemo(
-    () => buildBondInterestSeries(valuation.rateSchedule, lot.quantity),
-    [valuation.rateSchedule, lot.quantity],
+    () =>
+      buildBondInterestSeries(valuation.rateSchedule, lot.quantity, restDecimals),
+    [valuation.rateSchedule, lot.quantity, restDecimals],
   );
   const data = useMemo(
     () => series.points.map((p) => ({ ...p, label: formatDate(p.end) })),

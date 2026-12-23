@@ -84,6 +84,14 @@ export function readsInflation(rule: BondRateRule): boolean {
 }
 
 /**
+ * True when the rule's benchmark is a rate for six months, not for a year: a
+ * composite counts it twice in its annual rate (fixed + 2 x i + fixed x i).
+ */
+export function readsSemiannualRate(rule: BondRateRule): boolean {
+  return rule.type === 'FIXED_PLUS_INFLATION_COMPOSITE';
+}
+
+/**
  * True when the fixed part of the interest is earned every period (a fixed
  * rate, or the fixed rate of a composite), not only in the first one.
  */

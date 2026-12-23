@@ -7,6 +7,7 @@ import {
   programLabel,
   rateRuleLines,
   readsInflation,
+  readsSemiannualRate,
 } from './bond-labels';
 import type { BondRateRule } from '@/types/bond';
 
@@ -111,6 +112,19 @@ describe('rateRuleLines', () => {
     expect(fixedPartEveryPeriod(rule({ type: 'INFLATION_PLUS_MARGIN_AS_RATE' }))).toBe(false);
     expect(readsInflation(rule({ type: 'BENCHMARK_PLUS_SPREAD' }))).toBe(false);
     expect(fixedPartEveryPeriod(rule({ type: 'FIXED', annualRate: '0.05' }))).toBe(true);
+  });
+
+  it('reads a six-month rate only for a composite', () => {
+    expect(readsSemiannualRate(rule({ type: 'FIXED_PLUS_INFLATION_COMPOSITE' }))).toBe(true);
+    for (const type of [
+      'FIXED',
+      'BENCHMARK_PLUS_SPREAD',
+      'INFLATION_PLUS_MARGIN_AS_RATE',
+      'ZERO_COUPON_DISCOUNT',
+      'DAILY_INDEX_PLUS_SPREAD',
+    ] as const) {
+      expect(readsSemiannualRate(rule({ type }))).toBe(false);
+    }
   });
 
   it('says a fixed rule as one sentence, and nothing for a fixed rule with no rate', () => {

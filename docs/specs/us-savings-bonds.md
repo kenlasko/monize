@@ -81,6 +81,14 @@ reference value scaled to the holding and rounded again, which is the
 lot value = round(V x quantity x faceValue / referenceAmount, moneyDecimals)
 ```
 
+The interest of period `k` is what the value rises by, `PV(k) - PV(k-1)`, the
+value floor's top-up included, never the unrounded `PV(k-1) x r(k) x
+periodMonths / 12`: the rounding of every period end is part of what the bond
+earns. The periods' interest therefore sums to the maturity value less the
+purchase price exactly. Summing the unrounded accruals instead missed it by an
+amount that grows with the holding (I202105 bought June 2021 at 5% semiannual
+inflation: 2.34 USD on 1,000.00, 23.44 USD on 10,000.00).
+
 The power with a fractional exponent is the only irrational figure of the
 engine. It is computed in exact integers: `(1 + r / F) ^ m` exactly, then its
 `periodMonths`-th root truncated at 30 decimals. The truncation error
@@ -114,8 +122,16 @@ day. `rateDecimals` is 4 (a rate in percent to two decimals, 31 CFR 359.14).
 An announced rate of the period (`announcedRates`) wins, as for every rule.
 The rate schedule shows the observation and its value as the period's
 benchmark, the fixed rate as its addend, and attributes the period's interest
-to a fixed part (`base x fixedRate x periodMonths / 12`) and a benchmark part
-(the rest: inflation, the cross term and the rounding of the rate).
+to a fixed part (`interest x fixedRate / CR`, all of it when `CR <= fixedRate`)
+and a benchmark part (the rest: inflation, the cross term and the rounding of
+the rate). The rounding of the period end's value is shared in that proportion,
+so with no inflation nothing is said to come from inflation.
+
+A scenario's figures over a lot share the lot's interest rounded once: the
+rounded fixed part, then the rounded announced part up to what is left (both may
+round up), then the benchmark part as the rest. No part is negative and they add
+up to the maturity value less the price to the cent. The chart's running figures
+do the same (`buildBondInterestSeries`).
 
 ### 3.4 `FIXED` with `validPeriods`
 
@@ -304,6 +320,12 @@ As INV-BOND-002; nothing is defaulted.
 - The rate rule description carries the fixed rate as the addend of a
   `FIXED_PLUS_INFLATION_COMPOSITE` rule; the client labels it "Fixed rate" and
   the benchmark "Semiannual inflation".
+- The scenario presets of a Series I bond are 0%, 1.25%, 2.5% and 4%, half of
+  the annual presets of the other benchmarks: `US_I_BOND_INFLATION` is a rate for
+  six months and the composite counts it twice, so 0.025 is about 5% inflation a
+  year. The client asks `readsSemiannualRate` of the rate rule, never the
+  benchmark's id. The value a reader types is a semiannual rate too, as the
+  field's label says.
 - Labels: programs `I` and `EE`, benchmark `US_I_BOND_INFLATION`, the new
   penalty; English first, every locale in the final commit.
 

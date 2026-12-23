@@ -20,8 +20,14 @@ import { investmentsApi } from '@/lib/investments';
 import type { BondScenario, SecurityBondScenarios } from '@/types/bond';
 import { benchmarkLabel } from './bond-labels';
 
-/** The assumed values every reader sees, as fractions (0%, 2.5%, 5%, 8%). */
+/** The assumed values of a benchmark stated for a year, as fractions (0%, 2.5%, 5%, 8%). */
 export const BOND_SCENARIO_PRESETS = ['0', '0.025', '0.05', '0.08'] as const;
+
+/**
+ * The assumed values of a benchmark stated for six months (0%, 1.25%, 2.5%,
+ * 4%): half of each annual preset, because the rate is applied twice a year.
+ */
+export const BOND_SEMIANNUAL_SCENARIO_PRESETS = ['0', '0.0125', '0.025', '0.04'] as const;
 
 /** The bounds the server accepts, in percent. */
 const MIN_PERCENT = -50;
@@ -34,6 +40,8 @@ interface SecurityBondScenarioPanelProps {
   inflation: boolean;
   /** True when the fixed part is earned every period (a composite's fixed rate), not the first period's alone. */
   fixedThroughout?: boolean;
+  /** True when the benchmark is a six-month rate, so the presets are six-month values. */
+  semiannual?: boolean;
   currency: string;
   /** The card's valuation date: the scenarios value the lots held on this day. */
   asOf: string;
@@ -63,6 +71,7 @@ export function SecurityBondScenarioPanel({
   benchmarkId,
   inflation,
   fixedThroughout = false,
+  semiannual = false,
   currency,
   asOf,
   selected,
@@ -74,12 +83,15 @@ export function SecurityBondScenarioPanel({
   const [draft, setDraft] = useState<number | undefined>(undefined);
   const [custom, setCustom] = useState<string | null>(null);
 
+  const presets: readonly string[] = semiannual
+    ? BOND_SEMIANNUAL_SCENARIO_PRESETS
+    : BOND_SCENARIO_PRESETS;
   const values = useMemo(
     () =>
-      custom !== null && !BOND_SCENARIO_PRESETS.some((p) => sameValue(p, custom))
-        ? [...BOND_SCENARIO_PRESETS, custom]
-        : [...BOND_SCENARIO_PRESETS],
-    [custom],
+      custom !== null && !presets.some((p) => sameValue(p, custom))
+        ? [...presets, custom]
+        : [...presets],
+    [presets, custom],
   );
   const valuesKey = values.join(',');
   const requestKey = `${securityId}|${benchmarkId}|${valuesKey}|${asOf}`;

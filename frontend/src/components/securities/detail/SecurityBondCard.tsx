@@ -27,6 +27,7 @@ import {
   benchmarkLabel,
   fixedPartEveryPeriod,
   readsInflation,
+  readsSemiannualRate,
 } from './bond-labels';
 import { SecurityBondProgramCard } from './SecurityBondProgramCard';
 import { SecurityBondScenarioPanel } from './SecurityBondScenarioPanel';
@@ -465,6 +466,7 @@ export function SecurityBondCard({
             benchmarkId={scenarioBenchmark}
             inflation={readsInflation(rule)}
             fixedThroughout={fixedPartEveryPeriod(rule)}
+            semiannual={readsSemiannualRate(rule)}
             currency={currency}
             asOf={asOf}
             selected={assume ? assume.value : null}

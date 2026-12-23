@@ -67,6 +67,45 @@ describe('buildBondInterestSeries', () => {
     });
   });
 
+  it("gives a composite's inflation the rest of the rounded interest", () => {
+    // 0.335 + 0.335 = 0.67: each part rounded alone would add to 0.68.
+    const half = [
+      entry(1, { interest: '0.67', fixedPart: '0.335', benchmarkPart: '0.335' }),
+    ];
+    expect(buildBondInterestSeries(half, 1, 2).points[0]).toMatchObject({
+      fixed: 0.34,
+      inflation: 0.33,
+      margin: 0,
+      announced: 0,
+    });
+    expect(buildBondInterestSeries(half, 1).points[0]).toMatchObject({
+      fixed: 0.335,
+      inflation: 0.335,
+    });
+  });
+
+  it('rounds the running total once, never period by period', () => {
+    // 60 periods of 0.0001560001 on 2,538 units: 23.75569..., not the sum of
+    // sixty figures of 0.3959 each (23.754).
+    const many = Array.from({ length: 60 }, (_, i) =>
+      entry(i + 1, { interest: '0.0001560001', benchmarkPart: '0.0001560001' }),
+    );
+    expect(buildBondInterestSeries(many, 2538).points[59].inflation).toBe(23.7557);
+    expect(buildBondInterestSeries(many, 2538, 2).points[59].inflation).toBe(23.76);
+  });
+
+  it("caps a composite's announced part at what the fixed part leaves of the total", () => {
+    const both = [
+      entry(1, { interest: '0.335', fixedPart: '0.335' }),
+      entry(2, { interest: '0.335', announcedPart: '0.335' }),
+    ];
+    expect(buildBondInterestSeries(both, 1, 2).points[1]).toMatchObject({
+      fixed: 0.34,
+      announced: 0.33,
+      inflation: 0,
+    });
+  });
+
   it('does not accumulate float error over many periods', () => {
     const many = Array.from({ length: 10 }, (_, i) =>
       entry(i + 1, { fixedPart: '0.1', interest: '0.1' }),
