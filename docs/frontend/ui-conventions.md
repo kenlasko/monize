@@ -461,7 +461,26 @@ The sliding `AppHeader` always carries a `transform` (`useHideOnScroll`), which 
 
 ## A menu anchored to a caret is portalled and clamped, never an `absolute` box
 
-`EntitySwitcher` renders its menu through `createPortal` at a fixed position measured from the caret and clamped to the viewport (`placeMenu`, tested pure), the way `MultiSelect`, `CalendarPopover` and the portal `InfoTooltip` place theirs. The `absolute left-0 w-72` box it replaced was fine beside a page title at the left edge and wrong the first time the caret sat anywhere else: in the Transactions page's Account Info widget it followed a long account name off the right of a phone, and on a desktop the widget column is `overflow-hidden` and translated -- which clips an absolute child *and* makes the column the containing block of a fixed one (the header rule above, again). A popover that can be opened from inside a card, a column or a table cell goes through a portal with a viewport clamp, and on scroll and resize it **re-measures the anchor, never closes**: opening is itself a scroll and a resize (focusing the filter scrolls its container into view; a phone's keyboard shrinks the viewport), so the first cut, which closed on both like `MultiSelect`, flashed open and shut. Focus the filter with `preventScroll`, not `autoFocus`, and only for a mouse: on a touch device focus raises the keyboard over the list the reader opened the menu to see, so the filter waits to be tapped -- decided by `isTouchDevice`, never the viewport, per the rule above. `EntitySwitcher.test.tsx` holds the clamp, the portal, the flip, the menu surviving its own opening, and the keyboard staying down.
+`EntitySwitcher` renders its menu through `createPortal` at a fixed position measured from the caret and clamped to the viewport (`placeMenu`, tested pure), the way `MultiSelect`, `CalendarPopover` and the portal `InfoTooltip` place theirs. The `absolute left-0 w-72` box it replaced was fine beside a page title at the left edge and wrong the first time the caret sat anywhere else: in the Transactions page's Account Info widget it followed a long account name off the right of a phone, and on a desktop the widget column is `overflow-hidden` and translated -- which clips an absolute child *and* makes the column the containing block of a fixed one (the header rule above, again). A popover that can be opened from inside a card, a column or a table cell goes through a portal with a viewport clamp, and on scroll and resize it **re-measures the anchor, never closes**: opening is itself a scroll and a resize (focusing the filter scrolls its container into view; a phone's keyboard shrinks the viewport), so the first cut, which closed on both as `MultiSelect` then did, flashed open and shut. Focus the filter with `preventScroll`, not `autoFocus`, and only for a mouse: on a touch device focus raises the keyboard over the list the reader opened the menu to see, so the filter waits to be tapped -- decided by `isTouchDevice`, never the viewport, per the rule above. `EntitySwitcher.test.tsx` holds the clamp, the portal, the flip, the menu surviving its own opening, and the keyboard staying down.
+
+## A list with a text field follows its anchor and stays above the keyboard
+
+`Combobox` and `MultiSelect` place their portalled list with `placeVisibleList`
+and re-measure it with `followVisibleViewport`
+(`components/ui/visible-list-placement.ts`), never with `window.innerHeight` and
+a `resize` listener of their own. A phone's keyboard covers the page without
+changing `innerHeight`; only `visualViewport` reports the part still visible.
+
+A scroll or a resize moves the list and never closes it. Focusing a field is
+what raises the keyboard, and iOS scrolls the page to do it, so a list that
+closed on scroll closed as it opened. `MultiSelect` leaves its search box
+unfocused on a touch device (`isTouchDevice`), so the keyboard comes up only when
+the reader taps the box. A `Combobox` is portalled unless a call site passes
+`usePortal={false}`: an `absolute` list cannot be placed clear of the keyboard.
+
+`components/ui/visible-list-placement.test.ts`, `Combobox.test.tsx` and
+`MultiSelect.test.tsx` cover the keyboard (`mockVisualViewport`, `test/visual-viewport.ts`),
+the scroll, the resize and the pick that follows.
 
 ## A control is not offered when nothing can answer it -- and which question to ask depends on the control
 
@@ -799,12 +818,6 @@ for a microtask and checks the mounted lifetime token before calling
 modal. Nested review leaves the parent modal open until the review finishes.
 `components/ui/Modal.test.tsx` covers the replay; the shared-expense Playwright
 journeys cover cancelling a document-created entry and retrying staged uploads.
-
-A portalled `Combobox` follows its anchor with `placePopover` before paint and on
-scroll/resize. A delayed scroll event from focusing a low field must not close
-its options before selection. Its resize handler checks that an event target is
-a `Node` before asking whether the list contains it; a window resize targets the
-window. `components/ui/Combobox.test.tsx` covers both events and option selection.
 
 Shared entry attachments stay in the expense form through `useSharedEntrySave`.
 Save closes after the entry and selected uploads succeed. A partial failure keeps

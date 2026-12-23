@@ -4,7 +4,12 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, typ
 import { useTranslations } from 'next-intl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { createPortal } from 'react-dom';
-import { placePopover } from './InfoTooltip';
+import {
+  followVisibleViewport,
+  placeVisibleList,
+  sameVisiblePlacement,
+  type VisibleListPlacement,
+} from './visible-list-placement';
 import { cn, inputBaseClasses, inputErrorClasses } from '@/lib/utils';
 import { createSearchMatcher, normalizeForSearch } from '@/lib/helpers/search-match';
 
@@ -39,7 +44,7 @@ interface ComboboxProps {
   error?: string;
   disabled?: boolean;
   allowCustomValue?: boolean;
-  /** Render dropdown in a portal to escape overflow clipping (e.g. inside modals) */
+  /** Render in a portal, clear of a modal's overflow and a phone's keyboard. Defaults to true. */
   usePortal?: boolean;
   /** Always show option subtitles, not just when filtering */
   alwaysShowSubtitle?: boolean;
@@ -154,6 +159,9 @@ function sortByPriority(options: ComboboxOption[], priorityValues: string[] | un
   });
 }
 
+/** The list's `max-h-60`, in pixels; past it the list scrolls. */
+const LIST_MAX_HEIGHT = 240;
+
 export function Combobox({
   label,
   placeholder,
@@ -166,7 +174,7 @@ export function Combobox({
   error,
   disabled = false,
   allowCustomValue = false,
-  usePortal = false,
+  usePortal = true,
   alwaysShowSubtitle = false,
   priorityValues,
   openOnFocus = true,
@@ -183,10 +191,11 @@ export function Combobox({
   const [filterText, setFilterText] = useState(''); // Separate filter text for searching
   const [hasInitialized, setHasInitialized] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<VisibleListPlacement | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const tallestRef = useRef(0);
   const isDeleteRef = useRef(false);
   const isNavigatingRef = useRef(false);
   const prevFilterTextRef = useRef('');
@@ -194,32 +203,23 @@ export function Combobox({
   // Calculate portal dropdown position from input element
   const updateDropdownPos = useCallback(() => {
     if (!usePortal || !inputRef.current) return;
-    const rect = inputRef.current.getBoundingClientRect();
-    const position = placePopover(rect,
-      { width: rect.width, height: listRef.current?.offsetHeight || 240 },
-      'bottom', { width: window.innerWidth, height: window.innerHeight });
-    setDropdownPos({ ...position, width: rect.width });
+    // Flips above only when the list, at its tallest since opening, does not
+    // fit below: a short one stays put and a filter never swaps its side.
+    tallestRef.current = Math.max(tallestRef.current, listRef.current?.scrollHeight ?? 0);
+    const next = placeVisibleList(inputRef.current.getBoundingClientRect(), {
+      minWidth: 0,
+      maxListHeight: LIST_MAX_HEIGHT,
+      flipThreshold: Math.min(LIST_MAX_HEIGHT, tallestRef.current || LIST_MAX_HEIGHT),
+    });
+    // Same object when nothing moved, so a scroll frame does not re-render.
+    setDropdownPos((prev) => (prev && sameVisiblePlacement(prev, next) ? prev : next));
   }, [usePortal]);
 
-  // Measure before paint so a low input opens upward without scrolling the page.
-  useLayoutEffect(() => {
-    if (isOpen && usePortal) updateDropdownPos();
-  }, [isOpen, usePortal, updateDropdownPos]);
-
-  // Keep the portal anchored while its modal scrolls, including a delayed scroll
-  // event from focusing the input. Closing here makes the first click disappear.
+  // Keep the portal anchored while the page or its modal scrolls and a phone's
+  // keyboard opens. Closing here makes the first tap disappear.
   useEffect(() => {
     if (!isOpen || !usePortal) return;
-    const handleScrollOrResize = (event: Event) => {
-      if (event.target instanceof Node && listRef.current?.contains(event.target)) return;
-      updateDropdownPos();
-    };
-    window.addEventListener('scroll', handleScrollOrResize, true);
-    window.addEventListener('resize', handleScrollOrResize);
-    return () => {
-      window.removeEventListener('scroll', handleScrollOrResize, true);
-      window.removeEventListener('resize', handleScrollOrResize);
-    };
+    return followVisibleViewport(listRef, updateDropdownPos);
   }, [isOpen, usePortal, updateDropdownPos]);
 
   // Read selectedLabel via ref so the value-sync effect can inspect it without
@@ -413,6 +413,12 @@ export function Combobox({
   // Total number of items in the dropdown (create option counts as index 0 if shown)
   const totalItems = filteredOptions.length + (showCreateOption ? 1 : 0);
 
+  // Measure before paint, and again as rows arrive or a filter clears.
+  useLayoutEffect(() => {
+    if (!isOpen) tallestRef.current = 0;
+    else updateDropdownPos();
+  }, [isOpen, totalItems, updateDropdownPos]);
+
   // Find index of currently selected option to highlight it
   const selectedOptionIndex = filteredOptions.findIndex(opt => opt.value === value);
 
@@ -579,7 +585,7 @@ export function Combobox({
         'bg-white dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 max-h-60 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 dark:ring-gray-600 overflow-auto focus:outline-none sm:text-sm',
         usePortal ? 'fixed z-[100]' : 'absolute z-10 mt-1 w-full',
       )}
-      style={usePortal && dropdownPos ? { top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width } : undefined}
+      style={usePortal && dropdownPos ? dropdownPos : undefined}
     >
       {showCreateOption && (
         <div

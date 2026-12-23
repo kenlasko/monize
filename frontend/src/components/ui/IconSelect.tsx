@@ -74,11 +74,22 @@ export function samePlacement(a: ListPlacement, b: ListPlacement): boolean {
   );
 }
 
+export interface ListPlacementOptions {
+  minWidth?: number;
+  maxListHeight?: number;
+  /** Below this much room under the field, the list opens upward if that side has more. */
+  flipThreshold?: number;
+}
+
 export function placeList(
   rect: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>,
   viewportWidth: number,
   viewportHeight: number,
-  { minWidth = MENU_MIN_WIDTH, maxListHeight = MENU_MAX_HEIGHT }: { minWidth?: number; maxListHeight?: number } = {},
+  {
+    minWidth = MENU_MIN_WIDTH,
+    maxListHeight = MENU_MAX_HEIGHT,
+    flipThreshold = FLIP_THRESHOLD,
+  }: ListPlacementOptions = {},
 ): ListPlacement {
   const width = Math.max(
     0,
@@ -87,7 +98,7 @@ export function placeList(
   const left = Math.min(Math.max(VIEWPORT_MARGIN, rect.left), viewportWidth - width - VIEWPORT_MARGIN);
   const spaceBelow = viewportHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN;
   const spaceAbove = rect.top - MENU_GAP - VIEWPORT_MARGIN;
-  const openUp = spaceBelow < FLIP_THRESHOLD && spaceAbove > spaceBelow;
+  const openUp = spaceBelow < flipThreshold && spaceAbove > spaceBelow;
   const maxHeight = Math.min(maxListHeight, Math.max(0, openUp ? spaceAbove : spaceBelow));
   return openUp
     ? { left, width, maxHeight, bottom: viewportHeight - rect.top + MENU_GAP }

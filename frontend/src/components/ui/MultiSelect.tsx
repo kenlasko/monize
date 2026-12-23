@@ -7,6 +7,13 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { ChevronDownIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { searchIncludes } from '@/lib/helpers/search-match';
+import { isTouchDevice } from '@/lib/touch-device';
+import {
+  followVisibleViewport,
+  placeVisibleList,
+  sameVisiblePlacement,
+  type VisibleListPlacement,
+} from './visible-list-placement';
 
 export interface MultiSelectOption {
   value: string;
@@ -109,6 +116,9 @@ type MultiSelectProps = MultiSelectBaseProps & MultiSelectHandlers;
 /** The caret variant's menu: wide enough for an account name and its checkbox. */
 const CARET_MENU_MIN_WIDTH = 256;
 
+/** Below this much room under the field, the list opens upward if that side has more. */
+const FLIP_THRESHOLD = 240;
+
 export function MultiSelect({
   label,
   ariaLabel,
@@ -176,13 +186,7 @@ export function MultiSelect({
     if (onSelectionChange) onSelectionChange(next, nextExclude);
     else onChange?.(next);
   };
-  const [dropdownPos, setDropdownPos] = useState<{
-    top?: number;
-    bottom?: number;
-    left: number;
-    width: number;
-    maxHeight: number;
-  } | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<VisibleListPlacement | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -349,30 +353,17 @@ export function MultiSelect({
   // Calculate dropdown position from trigger button. Opens downward by
   // default, but flips above the trigger when there isn't enough room below
   // (e.g. the field sits near the bottom of the viewport / a modal). Either
-  // way the height is capped to the available space so the options list
-  // scrolls internally rather than spilling off-screen.
+  // way the height is capped to the room a phone's keyboard leaves, so the
+  // options list scrolls internally rather than spilling off-screen.
   const updatePosition = useCallback(() => {
     if (!triggerRef.current) return;
-    const rect = triggerRef.current.getBoundingClientRect();
-    const margin = 8;
-    const gap = 4;
-    const spaceBelow = window.innerHeight - rect.bottom - margin;
-    const spaceAbove = rect.top - margin;
-    // Prefer below; flip up only when below is cramped and above has more room.
-    const openUp = spaceBelow < 240 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(160, openUp ? spaceAbove : spaceBelow);
-    const width = isCaret ? Math.max(rect.width, CARET_MENU_MIN_WIDTH) : rect.width;
-    const left = isCaret
-      ? Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))
-      : rect.left;
-    setDropdownPos({
-      left,
-      width,
-      maxHeight,
-      ...(openUp
-        ? { bottom: window.innerHeight - rect.top + gap }
-        : { top: rect.bottom + gap }),
+    const next = placeVisibleList(triggerRef.current.getBoundingClientRect(), {
+      minWidth: isCaret ? CARET_MENU_MIN_WIDTH : 0,
+      maxListHeight: Infinity,
+      flipThreshold: FLIP_THRESHOLD,
     });
+    // Same object when nothing moved, so a scroll frame does not re-render.
+    setDropdownPos((prev) => (prev && sameVisiblePlacement(prev, next) ? prev : next));
   }, [isCaret]);
 
   // What the list's width depends on, as a value: a caller that rebuilds its
@@ -384,50 +375,45 @@ export function MultiSelect({
   // it paints, fix that width (so a search that hides the longest name does not
   // narrow it under the reader's cursor) and keep it inside the window by
   // sliding it left. Options that arrive while it is open (accounts still
-  // loading) are measured again from the list's natural size and place.
+  // loading) are measured again from the list's natural size and place. A
+  // scroll that only moves the list up or down is not measured: that would
+  // narrow it to whatever a search has left.
+  const placedLeft = dropdownPos?.left;
+  const placedWidth = dropdownPos?.width;
   useLayoutEffect(() => {
     const dropdown = dropdownRef.current;
-    if (!menuFitsOptions || !isOpen || !dropdown || !dropdownPos) return;
+    if (!menuFitsOptions || !isOpen || !dropdown || placedLeft === undefined) return;
     const margin = 8;
     dropdown.style.width = 'max-content';
-    dropdown.style.left = `${dropdownPos.left}px`;
+    dropdown.style.left = `${placedLeft}px`;
     const rect = dropdown.getBoundingClientRect();
     if (rect.width > 0) dropdown.style.width = `${rect.width}px`;
     const overflow = rect.right - (window.innerWidth - margin);
     if (overflow > 0) {
-      dropdown.style.left = `${Math.max(margin, dropdownPos.left - overflow)}px`;
+      dropdown.style.left = `${Math.max(margin, placedLeft - overflow)}px`;
     }
-  }, [menuFitsOptions, isOpen, dropdownPos, optionLabelsKey]);
+  }, [menuFitsOptions, isOpen, placedLeft, placedWidth, optionLabelsKey]);
 
   // Update position when opening
   useEffect(() => {
     if (isOpen) updatePosition();
   }, [isOpen, updatePosition]);
 
-  // Close on parent scroll or window resize (dropdown would be misaligned)
+  // Follow the trigger while the page scrolls or resizes, never close: on iOS
+  // the keyboard opening for the search box scrolls the page.
   useEffect(() => {
     if (!isOpen) return;
-    const handleScrollOrResize = (event: Event) => {
-      if (dropdownRef.current?.contains(event.target as Node)) return;
-      setIsOpen(false);
-      setSearchText('');
-      setLimitHit(null);
-    };
-    window.addEventListener('scroll', handleScrollOrResize, true);
-    window.addEventListener('resize', handleScrollOrResize);
-    return () => {
-      window.removeEventListener('scroll', handleScrollOrResize, true);
-      window.removeEventListener('resize', handleScrollOrResize);
-    };
-  }, [isOpen]);
+    return followVisibleViewport(dropdownRef, updatePosition);
+  }, [isOpen, updatePosition]);
 
   // Close on click outside
   useClickOutside([wrapperRef, dropdownRef], close);
 
-  // Focus search input when opening
+  // Focus search input when opening -- not on a touch device, where focus would
+  // raise the keyboard over the list.
   useEffect(() => {
-    if (isOpen && showSearch && searchInputRef.current) {
-      searchInputRef.current.focus();
+    if (isOpen && showSearch && !isTouchDevice()) {
+      searchInputRef.current?.focus({ preventScroll: true });
     }
   }, [isOpen, showSearch]);
 
@@ -561,7 +547,7 @@ export function MultiSelect({
           className="fixed z-[100] flex flex-col overflow-hidden bg-white dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 rounded-md ring-1 ring-black ring-opacity-5 dark:ring-gray-600"
           style={{
             top: dropdownPos.top,
-            bottom: dropdownPos.bottom,
+            transform: dropdownPos.transform,
             left: dropdownPos.left,
             ...(menuFitsOptions
               ? {
