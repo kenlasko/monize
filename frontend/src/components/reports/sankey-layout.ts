@@ -34,6 +34,11 @@ export interface SankeyDrawNode {
    * net refund is drawn turned round.
    */
   amount: number;
+  /**
+   * A subcategory that took in more than it spent. `amount` is its size, as
+   * the response sends it; a reader is shown it negative, against its parent.
+   */
+  netRefund: boolean;
   /** True when part of what the node stands for could not be converted. */
   unknown: boolean;
 }
@@ -203,6 +208,7 @@ export function toRechartsSankey(
         node: null,
         members: [],
         amount: 0,
+        netRefund: false,
         unknown: false,
       });
       otherIndex.set(column, index);
@@ -222,6 +228,7 @@ export function toRechartsSankey(
       node,
       members: [],
       amount: drawnAmount(node.total, node.knownTotal),
+      netRefund: keepOwnNode.has(node.id),
       unknown: node.total === null,
     });
     indexOf.set(id, index);

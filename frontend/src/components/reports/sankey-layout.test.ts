@@ -319,6 +319,7 @@ describe('toRechartsSankey with a net-refund subcategory', () => {
     expect(refund.value).toBe(20);
     // B's own figure is its net, not the 80 its drawn children add up to.
     expect(drawing.nodes.find((n) => n.id === 'expense:b')?.amount).toBe(40);
+    expect(drawing.nodes.filter((n) => n.netRefund).map((n) => n.id)).toEqual(['child:rebates']);
     // Kept out of the merge, so its marker means something, and drawn in the
     // child column rather than beside the income sources.
     expect(drawing.nodes.find((n) => n.id === 'child:rebates')?.column).toBe('child');

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estimateTextWidth, fitSankeyLabel, fitSankeyNodeLabel, sankeyGutter, type TextMeasure } from './sankey-label';
+import { estimateTextWidth, fitSankeyLabel, fitSankeyNodeLabel, sankeyGutter, sankeyMinWidth, type TextMeasure } from './sankey-label';
 
 /** Ten pixels a character, so widths are easy to reason about. */
 const tenPx: TextMeasure = (text) => Array.from(text).length * 10;
@@ -65,14 +65,29 @@ describe('sankeyGutter', () => {
 
   it('holds the widest label whole on a wide chart', () => {
     // 9 + 1 + 6 characters, and 6px either side.
-    expect(sankeyGutter(labels, 1500, 11, tenPx)).toBe(172);
+    expect(sankeyGutter(labels, 1500, 11, false, tenPx)).toBe(172);
   });
 
   it('takes no more than its share of a narrow one', () => {
-    expect(sankeyGutter(labels, 340, 11, tenPx)).toBe(95);
+    expect(sankeyGutter(labels, 340, 11, false, tenPx)).toBe(95);
+    expect(sankeyGutter(labels, 340, 11, true, tenPx)).toBe(68);
   });
 
   it('is what the labels need before the chart is measured', () => {
-    expect(sankeyGutter(labels, 0, 11, tenPx)).toBe(172);
+    expect(sankeyGutter(labels, 0, 11, false, tenPx)).toBe(172);
+  });
+});
+
+describe('sankeyMinWidth', () => {
+  it('asks for nothing without a middle column', () => {
+    expect(sankeyMinWidth([], 11, tenPx)).toBe(0);
+  });
+
+  it('gives each middle label its amount and up to five font sizes of its name', () => {
+    // 50 for the space and amount, 55 of the 90 the name needs; three steps of
+    // that plus a bar and two gaps, a last bar, and a fifth of the width each side.
+    expect(sankeyMinWidth([{ name: 'Groceries', amount: '$600' }], 11, tenPx)).toBe(
+      Math.ceil((3 * (105 + 24) + 12) / 0.6),
+    );
   });
 });

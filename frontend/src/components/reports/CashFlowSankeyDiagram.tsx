@@ -17,8 +17,10 @@ import {
   AMOUNT_WEIGHT,
   LABEL_GAP,
   LABEL_SPACE,
+  NODE_WIDTH,
   fitSankeyNodeLabel,
   sankeyGutter,
+  sankeyMinWidth,
 } from '@/components/reports/sankey-label';
 import { useElementSize } from '@/components/dashboard/useElementSize';
 import type { Category } from '@/types/category';
@@ -181,9 +183,6 @@ interface NodeShapeProps {
   maxLabelWidth?: number;
 }
 
-/** Width of a node's bar. */
-const NODE_WIDTH = 12;
-
 const DEFAULT_FONT_SIZE = 12;
 
 /**
@@ -220,8 +219,9 @@ export function SankeyNodeShape({
   return (
     // A pointer target only. The diagram is one `role="img"` whose children
     // are presentational, so a focusable link here would be a tab stop no
-    // screen reader can name; the table view's rows are the keyboard and
-    // assistive-technology route to the same drill-down.
+    // screen reader can name. The report's table view has the keyboard and
+    // assistive-technology route to the same drill-down; the widget, whose own
+    // table only lists, reaches it through its title link.
     <g
       data-testid={`sankey-node-${payload.id}`}
       data-drillable={selectable ? 'true' : undefined}
@@ -360,6 +360,10 @@ interface CashFlowSankeyDiagramProps {
   fontSize?: number;
 }
 
+/** A node's figure as a reader sees it: a net refund counts against its parent. */
+const signedAmount = (drawn: SankeyDrawNode): number =>
+  drawn.netRefund ? -drawn.amount : drawn.amount;
+
 /** The recharts Sankey with this report's renderers and tooltip. */
 export function CashFlowSankeyDiagram({
   data,
@@ -377,7 +381,7 @@ export function CashFlowSankeyDiagram({
 
   // An unknown figure is said to be one; its known part is on the tooltip.
   const amountOfDrawn = (drawn: SankeyDrawNode): string =>
-    drawn.unknown ? t('sankey.unknown') : formatCurrencyCompact(drawn.amount);
+    drawn.unknown ? t('sankey.unknown') : formatCurrencyCompact(signedAmount(drawn));
 
   // Drawing only: the merge works on a copy (SANKEY-005).
   const drawing = toRechartsSankey(data, {
@@ -388,18 +392,26 @@ export function CashFlowSankeyDiagram({
 
   // Each side's margin is what its own labels need. The right-hand one holds
   // every node nothing flows out of, which is where recharts puts them all.
-  const [chartRef, { width: chartWidth }] = useElementSize<HTMLDivElement>();
+  const [chartRef, { width: visibleWidth }] = useElementSize<HTMLDivElement>();
   const hasOutflow = new Set(drawing.links.map((link) => link.source));
   const labelOf = (drawn: SankeyDrawNode) => ({ name: drawn.name, amount: amountOfDrawn(drawn) });
+  // Categories with subcategories sit between the hub and the last column. Where
+  // the card is too narrow for their labels the diagram is drawn wider and scrolls.
+  const middle = drawing.nodes.filter((n, i) => n.column === 'destination' && hasOutflow.has(i));
+  const minWidth = sankeyMinWidth(middle.map(labelOf), fontSize);
+  const chartWidth = visibleWidth > 0 ? Math.max(visibleWidth, minWidth) : 0;
+  const scrolls = visibleWidth > 0 && visibleWidth < minWidth;
   const leftGutter = sankeyGutter(
     drawing.nodes.filter((n) => n.column === 'source').map(labelOf),
     chartWidth,
     fontSize,
+    middle.length > 0,
   );
   const rightGutter = sankeyGutter(
     drawing.nodes.filter((n, i) => n.kind !== 'hub' && !hasOutflow.has(i)).map(labelOf),
     chartWidth,
     fontSize,
+    middle.length > 0,
   );
   const lastColumnX = chartWidth - rightGutter - NODE_WIDTH;
   /** The room beside a node: its gutter, or up to the last column for one before it. */
@@ -437,9 +449,12 @@ export function CashFlowSankeyDiagram({
       <ChartTooltip
         active
         label={drawn.name}
-        payload={[{ name: t('sankey.colAmount'), value: drawn.amount, color: colorOfDrawn(drawn) }]}
+        payload={[{ name: t('sankey.colAmount'), value: signedAmount(drawn), color: colorOfDrawn(drawn) }]}
         formatValue={(value) => formatCurrency(value)}
       >
+        {drawn.netRefund && (
+          <p className="text-xs text-gray-600 dark:text-gray-400">{t('sankey.netRefund')}</p>
+        )}
         {drawn.unknown && ( <p className="text-xs text-amber-600 dark:text-amber-400">
             {t('sankey.knownPartOnly')}
           </p>
@@ -456,8 +471,13 @@ export function CashFlowSankeyDiagram({
   };
 
   return (
-    <div ref={chartRef} role="img" aria-label={ariaLabel} className={heightClass}>
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+    <div
+      ref={chartRef}
+      role="img"
+      aria-label={ariaLabel}
+      className={`${heightClass} ${scrolls ? 'overflow-x-auto overscroll-x-contain' : ''}`}
+    >
+      <ResponsiveContainer width="100%" height="100%" minWidth={minWidth}>
         <Sankey
           data={drawing}
           nodePadding={16}

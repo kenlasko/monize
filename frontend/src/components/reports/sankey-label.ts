@@ -77,8 +77,20 @@ export const AMOUNT_WEIGHT = 600;
 /** Space kept between a node and its label, and past the label's far end. */
 export const LABEL_GAP = 6;
 
+/** Width of a node's bar. */
+export const NODE_WIDTH = 12;
+
 /** The most of the chart's width one side's labels may take. */
 const MAX_GUTTER_SHARE = 0.28;
+
+/** The same where a middle column needs room for labels of its own. */
+const MAX_GUTTER_SHARE_WITH_MIDDLE = 0.2;
+
+/** The least a middle label's name is given beside its amount, in font sizes. */
+const MIN_MIDDLE_NAME = 5;
+
+/** The steps from the sources to the subcategories: hub, category, subcategory. */
+const STEPS_WITH_MIDDLE = 3;
 
 export interface SankeyNodeLabel {
   name: string;
@@ -107,12 +119,14 @@ export function fitSankeyNodeLabel(
 /**
  * The side margin that holds these labels whole, up to its share of the chart:
  * a wide chart cuts no name, and a narrow one keeps room to draw its flows.
- * `chartWidth` is 0 until the chart has been measured.
+ * `chartWidth` is 0 until the chart has been measured. `hasMiddle` is true when
+ * a column between the hub and the last one carries labels too.
  */
 export function sankeyGutter(
   labels: ReadonlyArray<SankeyNodeLabel>,
   chartWidth: number,
   fontSize: number,
+  hasMiddle = false,
   measure: TextMeasure = measureTextWidth,
 ): number {
   const widest = labels.reduce(
@@ -121,5 +135,32 @@ export function sankeyGutter(
     0,
   );
   const needed = Math.ceil(widest) + 2 * LABEL_GAP;
-  return chartWidth > 0 ? Math.min(needed, Math.floor(chartWidth * MAX_GUTTER_SHARE)) : needed;
+  const share = hasMiddle ? MAX_GUTTER_SHARE_WITH_MIDDLE : MAX_GUTTER_SHARE;
+  return chartWidth > 0 ? Math.min(needed, Math.floor(chartWidth * share)) : needed;
+}
+
+/**
+ * The narrowest a chart with these middle-column labels may be drawn: every one
+ * keeps its amount whole and a readable part of its name before the next column.
+ * Zero without a middle column, whose diagram fits any width.
+ */
+export function sankeyMinWidth(
+  middleLabels: ReadonlyArray<SankeyNodeLabel>,
+  fontSize: number,
+  measure: TextMeasure = measureTextWidth,
+): number {
+  if (middleLabels.length === 0) return 0;
+  const room = middleLabels.reduce(
+    (max, { name, amount }) =>
+      Math.max(
+        max,
+        amountWidth(amount, fontSize, measure) +
+          Math.min(measure(name, fontSize), MIN_MIDDLE_NAME * fontSize),
+      ),
+    0,
+  );
+  const step = Math.ceil(room) + NODE_WIDTH + 2 * LABEL_GAP;
+  return Math.ceil(
+    (STEPS_WITH_MIDDLE * step + NODE_WIDTH) / (1 - 2 * MAX_GUTTER_SHARE_WITH_MIDDLE),
+  );
 }

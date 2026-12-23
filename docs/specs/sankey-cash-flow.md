@@ -232,7 +232,9 @@ known links under the incomplete banner.
   `ChartTooltip` with `formatCurrency`; the "Other" merge in
   `sankey-layout.ts` (pure, tested, returns a new array); each
   node's compact amount beside its name, the name cut to its room and the
-  amount never (`fitSankeyNodeLabel`), with no legend below; summary cards from `totals` / `knownTotals` through `PartialTotal`;
+  amount never (`fitSankeyNodeLabel`), with no legend below; with subcategories on, a
+  card too narrow for the category column's labels scrolls the diagram sideways
+  (`sankeyMinWidth`); summary cards from `totals` / `knownTotals` through `PartialTotal`;
   `IncompleteDataDetails`; `ReportToolbarActions` with `onExportPdf`
   (`exportToPdf` over the chart container) and `onExportCsv`
   (`exportCsvSections` of nodes and links); node click ->
@@ -248,7 +250,7 @@ known links under the incomplete banner.
   figure with no converted part is drawn as a hollow sliver whose tooltip
   says "unknown". An `account:*` node drills to that
   account's transfers. A subcategory that nets to a refund is drawn
-  parent -> child with a "net refund" marker, the reverse of the response's
+  parent -> child with a "net refund" marker and a negative amount, the reverse of the response's
   link, so recharts' column layout sees no cycle.
 - The report keeps its range, depth, view and account scope in this browser's
   localStorage (`SANKEY_STORAGE_KEYS`), settings only, never a figure. The

@@ -828,6 +828,7 @@ describe('SankeyNodeShape', () => {
     node: null,
     members: [],
     amount: 600,
+    netRefund: false,
     unknown: false,
     ...overrides,
   });
