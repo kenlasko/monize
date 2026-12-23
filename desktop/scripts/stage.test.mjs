@@ -1,5 +1,6 @@
 // Self-test for scripts/lib/*.mjs against a small fixture tree.
 // Run: node --test scripts/stage.test.mjs
+import { Buffer } from "node:buffer";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,8 +10,10 @@ import process from "node:process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { copySource, globToRegExp, sizeOf } from "./lib/copy.mjs";
+import { installBackendDeps } from "./lib/backend-deps.mjs";
 import { stageHelpImages } from "./lib/help-images.mjs";
 import { loadManifest } from "./lib/manifest.mjs";
+import { foreignNatives } from "./lib/native-check.mjs";
 import { postgresPackageName, stagePostgres } from "./lib/postgres.mjs";
 import {
   assertSafeOut,
@@ -33,6 +36,18 @@ function write(root, rel, content = rel) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
 }
+
+/** The start of a PE image: enough for the machine type. */
+function peStub(machine) {
+  const head = Buffer.alloc(0x80);
+  head.writeUInt16LE(0x5a4d, 0);
+  head.writeUInt32LE(0x40, 0x3c);
+  head.writeUInt32LE(0x00004550, 0x40);
+  head.writeUInt16LE(machine, 0x44);
+  return head;
+}
+const X64 = 0x8664;
+const ARM64 = 0xaa64;
 
 /** A repository with just enough build output and tracked sources. */
 function fixtureRepo() {
@@ -66,7 +81,7 @@ function fixtureRepo() {
 
 const fakeDeps = ({ dest }) => {
   write(dest, "pkg/index.js");
-  write(dest, "addon/addon.node");
+  write(dest, "addon/addon.node", peStub(X64));
 };
 const fakeImages = ({ out }) => write(out, "x.webp");
 const fakeHooks = { installBackendDeps: fakeDeps, stageHelpImages: fakeImages };
@@ -256,6 +271,134 @@ test("stage clears old content and --skip-backend-deps keeps the archive", () =>
   );
 });
 
+test("foreignNatives names what x64 Windows cannot load, and nothing else", () => {
+  const dir = tmp();
+  write(dir, "ok/skia.node", peStub(X64));
+  write(dir, "ok/libvips-42.dll", peStub(X64));
+  write(dir, "ok/es.array.some.js");
+  write(dir, "ok/sharp.node.wasm");
+  assert.deepEqual(foreignNatives(dir), []);
+  write(dir, "a/sharp-linux-x64.node", "\x7fELF");
+  write(dir, "a/libvips-cpp.so.8.18.7", "\x7fELF");
+  write(dir, "b/arm.dll", peStub(ARM64));
+  assert.deepEqual(foreignNatives(dir), [
+    "a/libvips-cpp.so.8.18.7",
+    "a/sharp-linux-x64.node",
+    "b/arm.dll",
+  ]);
+});
+
+test("the backend's dependencies are installed for the target platform", () => {
+  const repo = fixtureRepo();
+  const installArgs = (platform) => {
+    let args;
+    installBackendDeps({
+      backendDir: path.join(repo, "backend"),
+      dest: path.join(tmp(), "node_modules"),
+      platform,
+      run: (_command, given, { cwd }) => {
+        args = given;
+        write(cwd, "node_modules/p/i.js");
+        return { status: 0 };
+      },
+    });
+    // A command link would be an absolute symlink by the time it is packed.
+    assert.ok(args.includes("--no-bin-links"));
+    return args.filter((arg) => /^--(os|cpu)=/.test(arg));
+  };
+  const other = process.platform === "win32" ? "linux" : "win32";
+  assert.deepEqual(installArgs(other), [`--os=${other}`, "--cpu=x64"]);
+  assert.deepEqual(installArgs(process.platform), []);
+  assert.deepEqual(installArgs(undefined), []);
+});
+
+test("staging in two halves gives what one run gives", () => {
+  const repo = fixtureRepo();
+  // What next build traces in from the Linux machine it ran on.
+  const img = "frontend/.next/standalone/node_modules/@img";
+  write(repo, `${img}/sharp-linux-x64/lib/sharp-linux-x64.node`, "\x7fELF");
+  write(repo, `${img}/sharp-libvips-linux-x64/lib/libvips-cpp.so.8`, "\x7fELF");
+  write(repo, `${img}/colour/index.cjs`);
+  const out = path.join(tmp(), "staging");
+  const platforms = [];
+  const hooks = {
+    stageHelpImages: fakeImages,
+    installBackendDeps: ({ dest, platform }) => {
+      platforms.push(platform);
+      write(dest, "pkg/index.js");
+      write(dest, "addon/addon.node", peStub(X64));
+    },
+    stagePostgres: ({ dest }) => write(dest, "bin/postgres.exe", peStub(X64)),
+    stageVcRuntime: ({ postgresDir, files }) => {
+      for (const file of files) write(postgresDir, `bin/${file}`, peStub(X64));
+      return { dir: "vc", source: "test" };
+    },
+  };
+  const base = {
+    repoRoot: repo,
+    desktopRoot: path.join(here, ".."),
+    outDir: out,
+    platform: "win32",
+    hooks,
+  };
+
+  stage({ ...base, skipPostgres: true });
+  assert.deepEqual(platforms, ["win32"]);
+  assert.ok(!fs.existsSync(path.join(out, "postgres")));
+  const sharp = fs.readdirSync(path.join(out, "frontend/node_modules/@img"));
+  assert.deepEqual(sharp, ["colour"]);
+
+  // The second machine has the repository but none of its build output.
+  fs.rmSync(path.join(repo, "backend/dist"), { recursive: true });
+  fs.rmSync(path.join(repo, "frontend/.next"), { recursive: true });
+  const second = {
+    ...base,
+    postgresOnly: true,
+    hooks: {
+      ...hooks,
+      installBackendDeps: () => assert.fail("npm ci must not run"),
+      stageHelpImages: () => assert.fail("the images are already converted"),
+    },
+  };
+  stage(second);
+  assert.deepEqual(
+    missingDestinations(loadManifest(realManifest), out, { platform: "win32" }),
+    [],
+  );
+
+  // A first half that lost something on the way is refused, naming it.
+  fs.rmSync(path.join(out, "frontend/.next"), { recursive: true });
+  assert.throws(
+    () => stage(second),
+    /missing under .*frontend\/\.next\/static/,
+  );
+  assert.throws(
+    () => stage({ ...second, skipPostgres: true }),
+    /cannot be combined/,
+  );
+});
+
+test("a Linux native library fails a Windows staging, by name", () => {
+  const repo = fixtureRepo();
+  write(repo, "frontend/.next/standalone/node_modules/n/n.node", "\x7fELF");
+  const base = {
+    repoRoot: repo,
+    desktopRoot: path.join(here, ".."),
+    skipPostgres: true,
+    hooks: {
+      stageHelpImages: fakeImages,
+      installBackendDeps: ({ dest }) => write(dest, "p/i.js"),
+    },
+  };
+  assert.throws(
+    () => stage({ ...base, outDir: path.join(tmp(), "s"), platform: "win32" }),
+    /not for x64 Windows: frontend\/node_modules\/n\/n\.node/,
+  );
+  assert.doesNotThrow(() =>
+    stage({ ...base, outDir: path.join(tmp(), "s"), platform: "linux" }),
+  );
+});
+
 test("stage fails naming missing build output and the command", () => {
   const repo = fixtureRepo();
   fs.rmSync(path.join(repo, "frontend/.next"), { recursive: true });
@@ -352,7 +495,9 @@ test("the Visual C++ runtime is staged on Windows only, after PostgreSQL", () =>
     hooks: {
       ...fakeHooks,
       stageVcRuntime: ({ postgresDir, files }) => {
-        for (const file of files) write(postgresDir, `bin/${file}`);
+        for (const file of files) {
+          write(postgresDir, `bin/${file}`, peStub(X64));
+        }
         return { dir: "C:\\redist", source: "test" };
       },
     },

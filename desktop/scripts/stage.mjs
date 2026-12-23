@@ -9,7 +9,12 @@ const USAGE = `Usage: node scripts/stage.mjs [options]
 
   --repo-root <dir>      repository root (default: two levels above this script)
   --out <dir>            output directory (default: <desktop>/staging)
+  --platform <name>      platform the files will run on, such as win32
+                         (default: this machine's)
   --skip-postgres        do not stage the embedded PostgreSQL binaries
+  --postgres-only        add only the PostgreSQL binaries and, on Windows, the
+                         Visual C++ runtime to an output directory that already
+                         holds everything else (staged with --skip-postgres)
   --skip-backend-deps    reuse the staged backend/node_modules instead of npm ci
   --require-webp         fail when cwebp is missing instead of copying PNGs
   --vc-redist <dir>      Windows: the directory holding the x64 Visual C++
@@ -20,16 +25,19 @@ function parseArgs(argv) {
   const opts = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    const value = () => {
+    const text = () => {
       i += 1;
       if (argv[i] === undefined) {
         throw new Error(`${arg} needs a value`);
       }
-      return path.resolve(argv[i]);
+      return argv[i];
     };
+    const value = () => path.resolve(text());
     if (arg === "--repo-root") opts.repoRoot = value();
     else if (arg === "--out") opts.outDir = value();
+    else if (arg === "--platform") opts.platform = text();
     else if (arg === "--skip-postgres") opts.skipPostgres = true;
+    else if (arg === "--postgres-only") opts.postgresOnly = true;
     else if (arg === "--skip-backend-deps") opts.skipBackendDeps = true;
     else if (arg === "--require-webp") opts.requireWebp = true;
     else if (arg === "--vc-redist") opts.vcRedistDir = value();
@@ -56,7 +64,9 @@ try {
       repoRoot: opts.repoRoot ?? path.resolve(desktopRoot, ".."),
       desktopRoot,
       outDir: opts.outDir ?? path.join(desktopRoot, "staging"),
+      platform: opts.platform,
       skipPostgres: opts.skipPostgres,
+      postgresOnly: opts.postgresOnly,
       skipBackendDeps: opts.skipBackendDeps,
       requireWebp: opts.requireWebp,
       vcRedistDir: opts.vcRedistDir,

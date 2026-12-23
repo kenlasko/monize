@@ -12,6 +12,15 @@ import process from "node:process";
  * Windows. The backend has no patches and no postinstall of its own; the only
  * install script of note is @scarf/scarf's telemetry, switched off by
  * SCARF_ANALYTICS=false. Moves the result to `dest`.
+ *
+ * `platform` is the platform the dependencies will run on. When it is not this
+ * machine's, npm is told so (--os, --cpu): the backend's only
+ * platform-specific packages are prebuilt optional ones (@napi-rs/canvas), so
+ * a Linux machine installs the Windows set without running anything of it.
+ *
+ * --no-bin-links: the app runs none of the packages' commands. Off Windows
+ * npm makes them symlinks, which the copy below turns absolute and the
+ * archive then refuses; without them both systems install the same files.
  */
 export function installBackendDeps({
   backendDir,
@@ -19,6 +28,7 @@ export function installBackendDeps({
   run = spawnSync,
   tmpRoot = os.tmpdir(),
   env = process.env,
+  platform = process.platform,
 }) {
   const work = fs.mkdtempSync(path.join(tmpRoot, "monize-backend-deps-"));
   try {
@@ -26,9 +36,18 @@ export function installBackendDeps({
       fs.copyFileSync(path.join(backendDir, name), path.join(work, name));
     }
     const win = process.platform === "win32";
+    const target =
+      platform === process.platform ? [] : [`--os=${platform}`, "--cpu=x64"];
     const result = run(
       win ? "npm.cmd" : "npm",
-      ["ci", "--omit=dev", "--no-audit", "--no-fund"],
+      [
+        "ci",
+        "--omit=dev",
+        "--no-audit",
+        "--no-fund",
+        "--no-bin-links",
+        ...target,
+      ],
       {
         cwd: work,
         stdio: "inherit",
