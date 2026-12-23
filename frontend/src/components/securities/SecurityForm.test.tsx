@@ -1107,6 +1107,31 @@ describe('SecurityForm', () => {
       expect(screen.queryByText('Asset Allocation')).not.toBeInTheDocument();
     });
 
+    it('lets an "Other" security (e.g. a GIC) be classified, without a country split', async () => {
+      const gic = createSecurity({
+        securityType: 'OTHER',
+        assetWeightings: [{ name: 'Cash', weight: 1 }],
+      });
+      render(<SecurityForm security={gic} onSubmit={onSubmit} onCancel={onCancel} />);
+      await waitFor(() => {
+        expect(screen.getByText('Asset Allocation')).toBeInTheDocument();
+      });
+      expect(screen.queryByText('Geographical Allocation')).not.toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Update Security'));
+      });
+
+      await waitFor(() => {
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            assetWeightings: [{ name: 'Cash', weight: 1 }],
+          }),
+        );
+      });
+      expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('countryWeightings');
+    });
+
     it('shows and prefills the asset allocation editor for an ETF', async () => {
       const etf = createSecurity({
         securityType: 'ETF',

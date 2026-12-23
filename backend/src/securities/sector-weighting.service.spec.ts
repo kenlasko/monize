@@ -1244,6 +1244,40 @@ describe("SectorWeightingService", () => {
       expect(result.totalPortfolioValue).toBe(1000);
     });
 
+    it.each(["OTHER", "GIC"])(
+      "honours a manual asset class on a %s security",
+      async (securityType) => {
+        withAccount();
+        holdingsRepo.find.mockResolvedValue([
+          {
+            id: "h1",
+            accountId: "acct-1",
+            securityId: "sec-gic-1",
+            quantity: 1,
+            security: {
+              ...mockStockSecurity,
+              id: "sec-gic-1",
+              securityType,
+              assetWeightings: [{ name: "Cash", weight: 1 }],
+            },
+          },
+        ]);
+        manager.query.mockResolvedValue([
+          { security_id: "sec-gic-1", close_price: "50000" },
+        ]);
+
+        const result = await service.getAssetClassWeightings("user-1");
+
+        expect(result.items).toEqual([
+          expect.objectContaining({
+            assetClassKey: "cash",
+            totalValue: 50000,
+          }),
+        ]);
+        expect(result.unclassifiedValue).toBe(0);
+      },
+    );
+
     it("places a plain stock in Equity by its security type", async () => {
       withAccount();
       holdingsRepo.find.mockResolvedValue([

@@ -95,7 +95,7 @@ When a holding has no price, or no exchange rate into your reporting currency, i
 
 - **By key** charts your portfolio's value-weighted split across the values of a chosen [tag key](tags.md#portfolio-allocation-by-key) (for example, splitting by a `country` or `strategy` key).
 - **By country** performs a **geographic look-through**: rather than grouping by an ETF's listing exchange, it looks *through* your funds to their underlying holdings and reports true country-level exposure -- the top 10 countries individually, with the rest collapsed into an **Other Countries** band.
-- **By asset class** splits funds into their stock, bond and cash components, with the rest collapsed into an **Other Asset Classes** band. A security's country and asset-class split come from its price provider where available, or from the **Geographical Allocation** and **Asset Allocation** sections of the security's form.
+- **By asset class** splits funds (and any GIC or Other security you have classified) into their stock, bond and cash components, with the rest collapsed into an **Other Asset Classes** band. A security's country and asset-class split come from its price provider where available, or from the **Geographical Allocation** and **Asset Allocation** sections of the security's form.
 
 ### Portfolio Value Over Time
 
@@ -475,7 +475,7 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 | **Description** | Free-text notes, filled in from the provider's profile during lookup |
 | **Website** / **Investor relations website** | Links shown on the detail page |
 | **Tags** | Tags that drive the by-tag and by-key allocation views |
-| **Geographical Allocation** / **Asset Allocation** | The fund's country and asset-class split, as percentages, where the provider does not supply it |
+| **Geographical Allocation** / **Asset Allocation** | The fund's country and asset-class split, as percentages, where the provider does not supply it. Asset Allocation is also offered for Other securities (such as a GIC), so they can be counted as Cash or another class |
 | **Price change alert (%)** | Notify you when the price rises or falls by at least this percentage from one session to the next (leave blank to turn off). **Include a chart in price alerts** adds a price chart to the alert |
 | **Favourite** | Show the security first in lists |
 

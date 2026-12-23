@@ -265,6 +265,24 @@ export function assetClassForSecurityType(
 }
 
 /**
+ * Types whose owner may describe the asset-class split by hand: funds, and the
+ * types that say nothing about what they hold (a GIC is typically entered as
+ * OTHER). The security form mirrors this list.
+ */
+const MANUAL_ASSET_WEIGHTING_TYPES: ReadonlySet<string> = new Set([
+  "ETF",
+  "MUTUAL_FUND",
+  "GIC",
+  "OTHER",
+]);
+
+export function acceptsManualAssetWeightings(
+  securityType: string | null | undefined,
+): boolean {
+  return !!securityType && MANUAL_ASSET_WEIGHTING_TYPES.has(securityType);
+}
+
+/**
  * Tidy a free-text allocation name (asset classes) without snapping it to any
  * canonical list: trims and collapses runs of internal whitespace so "Fixed
  * Income" and "Fixed  Income" are the same value. Empty / blank input returns
