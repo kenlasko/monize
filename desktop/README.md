@@ -50,9 +50,9 @@ executes (`scripts/lib/prune.mjs`, one predicate, `isPrunable`): declaration
 files (`*.d.ts`, `*.d.mts`, `*.d.cts`), source maps (`*.map`), TypeScript
 sources shipped beside the compiled JavaScript (`*.ts`, `*.mts`, `*.cts`) and
 Markdown (`*.md`, `*.markdown`), plus the directories that empty. It exists
-because the installer writes every file twice and Windows Defender scans each
-write: about 56,800 files made the install take many minutes, and these four
-kinds are most of the backend's 40,000. Never pruned: any file whose name
+because the installer is slow by the number of files it writes, and Windows
+Defender scans each one: about 56,800 files made the install take many
+minutes, and these four kinds are most of the backend's 40,000. Never pruned: any file whose name
 starts with `LICENSE`, `LICENCE`, `NOTICE`, `COPYING` or `AUTHORS` in any case
 or extension (a redistributed app ships third-party licences, so
 `LICENSE.md` stays), `package.json`, and every other extension. Directories
@@ -79,9 +79,9 @@ and is left alone.
 After the check the backend's dependencies are packed into one archive,
 `backend/node_modules.asar`, whose root holds a `node_modules` directory
 (`scripts/lib/pack-deps.mjs`, with `@electron/asar`). The installer then
-writes and Defender scans one file of about 270 MB instead of about 18,000
-small ones. Native addons (`*.node`; today only `@napi-rs/canvas`) are left
-beside it in `backend/node_modules.asar.unpacked/`, because Windows loads a
+writes and Defender scans one file of about 125 MB instead of about 20,000
+small ones. Native libraries (`*.node` and `*.dll`; today only
+`@napi-rs/canvas`) are left beside it in `backend/node_modules.asar.unpacked/`, because Windows loads a
 DLL only from a real file; Electron redirects the load there. The backend
 runs on Monize.exe with `ELECTRON_RUN_AS_NODE`, whose `fs` reads inside an
 archive, and the preload `shell/backend-deps.cjs` (from
@@ -90,12 +90,29 @@ makes a bare `require` or `import` that the ordinary lookup cannot find
 resolve from the archive's root. Plain Node cannot read the archive, which
 is why `dev:boot` re-launches itself on Electron's binary.
 
-Three staged files are the desktop's own and mirror no Dockerfile line (manifest
+The layers' own files are packed the same way, as the last step of staging,
+after every check that reads them (manifest `archives`): `backend/dist` into
+`backend/dist.asar`, and the whole frontend, `node_modules` and static assets
+included, into `frontend/app.asar`. The installer carried about 13,800 files
+before that and carries about 2,600 with it, most of them PostgreSQL's. Each
+process still starts with the container's own command in the container's
+working directory: the preload `shell/packed-app.cjs` (from
+`resources/packed-app.cjs`, loaded into every backend and frontend process)
+looks for a script the command line names in the layer's archive when it is not
+on disk. Electron serves reads from inside an archive directly, with no copy
+to a temp folder, so a page or a static asset costs what it did from loose
+files. What a layer cannot do is write beside its own code; neither does. The
+price is the update download: one changed file shifts what follows it in its
+archive, so an update downloads practically the whole frontend. Measured on two
+revisions a day apart, that is about 32 MB, against 18 MB for the changed files
+alone; a full installer carries 32 MB of frontend instead of 52 MB.
+
+Four staged files are the desktop's own and mirror no Dockerfile line (manifest
 `kind: "desktop"`). `shell/parent-watch.cjs`, from `resources/parent-watch.cjs`:
 The supervisor loads it into every backend and frontend process with
 `--require` so that they exit when the shell dies, even when it is killed;
 a boot without it fails at its first child rather than running unguarded.
-`shell/backend-deps.cjs`, above. And `shell/icon.ico`, from `build/icon.ico`:
+`shell/backend-deps.cjs` and `shell/packed-app.cjs`, above. And `shell/icon.ico`, from `build/icon.ico`:
 the window, splash and tray icon on Windows (`src/shell/icon.ts`).
 
 On Windows the run also puts the Visual C++ runtime beside the PostgreSQL
@@ -355,6 +372,18 @@ lists when each one runs.
   every update as well as on an uninstall, so this is the one way the
   installer could destroy the person's data. For the same reason it refuses
   a folder that already holds files and is not a Monize installation.
+- **Unpacks straight into the installation folder**
+  (`build/extract-in-place.nsh`, which replaces the `extractUsing7za` macro of
+  electron-builder's template). The template unpacks to the temp folder and
+  then copies, so every file is written and scanned twice. By then the old
+  version has been removed and nothing is running, so the copy protected
+  nothing. What replaces it checks more than the template did: the folder must
+  hold at least the size electron-builder recorded, or Setup tries again,
+  asks, and then fails with exit code 2. `monize-setup.partial` marks the
+  folder until that check has passed, so that Setup accepts the folder an
+  interrupted run left behind instead of refusing it as somebody's files.
+  `src/packaging.spec.ts` fails when an electron-builder upgrade changes the
+  macro this one replaces.
 - **The uninstaller refuses to delete a folder that holds the data**
   (`customUnInstall`): a last line of defence should such an installation
   exist anyway. It exits with an error, which also stops an update.
@@ -377,9 +406,8 @@ lists when each one runs.
   folder as every launch does.
 - **The installer shows its details list**, which electron-builder's template
   hides, and says before the file step that copying the files will take
-  some time: the step copies tens of thousands of files and the list does not
-  move for minutes while it does. The line stays short because the window's
-  status line cuts off long text.
+  some time: the list does not move while it does. The line stays short
+  because the window's status line cuts off long text.
 - An uninstall also removes the `monize://` registration when it points at
   the removed executable, and the copy of the installer that electron-builder
   keeps under `%LOCALAPPDATA%\monize-desktop-updater` for updates.

@@ -85,8 +85,8 @@ export interface ChildSpec {
   readonly args: readonly string[];
   /**
    * Further desktop-owned preloads, by absolute path, loaded with `--require`
-   * after parent-watch and before `args`. The backend's is `backend-deps.ts`;
-   * the frontend has none. A missing one fails the start.
+   * after parent-watch and before `args`: `packed-app.ts` for both layers, and
+   * `backend-deps.ts` before it for the backend. A missing one fails the start.
    */
   readonly preloads?: readonly string[];
   /** The layer's resource directory. */

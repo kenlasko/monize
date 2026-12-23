@@ -37,6 +37,21 @@ function isVcRuntime(entry) {
   );
 }
 
+/**
+ * An archive replaces a staged directory: the directory has to be one the
+ * entries fill, and the archive is an .asar in the same layer, because the
+ * preload that starts the layer looks for it there.
+ */
+function isArchive(item, entries) {
+  return (
+    typeof item.root === "string" &&
+    typeof item.archive === "string" &&
+    item.archive.endsWith(".asar") &&
+    item.root.split("/")[0] === item.archive.split("/")[0] &&
+    entries.some((entry) => entry.to === item.root)
+  );
+}
+
 /** Reads and validates a staging manifest; throws on a malformed entry. */
 export function loadManifest(file) {
   const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -66,7 +81,15 @@ export function loadManifest(file) {
       );
     }
   }
-  return manifest;
+  const archives = manifest.archives ?? [];
+  for (const item of archives) {
+    if (!isArchive(item, manifest.entries)) {
+      throw new Error(
+        `${file}: an archive names a staged directory as "root" and an .asar in the same layer as "archive" (${JSON.stringify(item)})`,
+      );
+    }
+  }
+  return { ...manifest, archives };
 }
 
 /** The distinct destinations the manifest promises, as given. */

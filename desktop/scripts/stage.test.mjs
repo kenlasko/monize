@@ -21,9 +21,25 @@ import {
   missingDestinations,
   stage,
 } from "./lib/stage.mjs";
-import { BACKEND_DEPS_ARCHIVE, asarCliPath } from "./lib/pack-deps.mjs";
+import {
+  BACKEND_DEPS_ARCHIVE,
+  asarCliPath,
+  packStagedDir,
+} from "./lib/pack-deps.mjs";
 
-const { listPackage } = createRequire(import.meta.url)("@electron/asar");
+const { extractFile, listPackage } = createRequire(import.meta.url)(
+  "@electron/asar",
+);
+
+const BACKEND_ARCHIVE = "backend/dist.asar";
+const FRONTEND_ARCHIVE = "frontend/app.asar";
+
+/** Every path in an archive, "/"-separated and without the leading one. */
+function archived(out, archive) {
+  return listPackage(path.join(out, archive), { isPack: false }).map((p) =>
+    p.split(path.sep).join("/").slice(1),
+  );
+}
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const realManifest = path.join(here, "..", "staging-manifest.json");
@@ -75,6 +91,7 @@ function fixtureRepo() {
   write(root, "frontend/server-log-format.cjs");
   write(root, "desktop/resources/parent-watch.cjs");
   write(root, "desktop/resources/backend-deps.cjs");
+  write(root, "desktop/resources/packed-app.cjs");
   write(root, "desktop/build/icon.ico");
   return root;
 }
@@ -186,8 +203,7 @@ test("stage assembles the manifest layout from a fixture", () => {
     log: (l) => logs.push(l),
   });
   for (const rel of [
-    "backend/dist/main.js",
-    "backend/dist/i18n/locales/en/a.json",
+    BACKEND_ARCHIVE,
     "backend/node_modules.asar",
     "backend/node_modules.asar.unpacked/node_modules/addon/addon.node",
     "backend/package.json",
@@ -199,38 +215,49 @@ test("stage assembles the manifest layout from a fixture", () => {
     "backend/help/nav.json",
     "backend/help/search-index.json",
     "backend/help/images/x.webp",
-    "frontend/server.js",
-    "frontend/node_modules/n/index.js",
-    ".next/static/chunks/c.js",
-    "frontend/public/favicon.ico",
-    "frontend/server-log-format.cjs",
+    FRONTEND_ARCHIVE,
     "shell/parent-watch.cjs",
     "shell/backend-deps.cjs",
+    "shell/packed-app.cjs",
     "shell/icon.ico",
   ]) {
-    const file = rel.startsWith(".next")
-      ? path.join(out, "frontend", rel)
-      : path.join(out, rel);
-    assert.ok(fs.existsSync(file), `${rel} staged`);
+    assert.ok(fs.existsSync(path.join(out, rel)), `${rel} staged`);
   }
+  // The layers' own files are in one archive each, and nowhere else.
+  const backend = archived(out, BACKEND_ARCHIVE);
+  for (const rel of ["main.js", "i18n/locales/en/a.json"]) {
+    assert.ok(backend.includes(rel), `${rel} in ${BACKEND_ARCHIVE}`);
+  }
+  const frontend = archived(out, FRONTEND_ARCHIVE);
+  for (const rel of [
+    "server.js",
+    "node_modules/n/index.js",
+    ".next/static/chunks/c.js",
+    "public/favicon.ico",
+    "server-log-format.cjs",
+  ]) {
+    assert.ok(frontend.includes(rel), `${rel} in ${FRONTEND_ARCHIVE}`);
+  }
+  assert.equal(
+    String(extractFile(path.join(out, FRONTEND_ARCHIVE), "server.js")),
+    "frontend/.next/standalone/server.js",
+  );
+  assert.ok(!fs.existsSync(path.join(out, "backend/dist")));
+  assert.deepEqual(fs.readdirSync(path.join(out, "frontend")), ["app.asar"]);
+  assert.ok(!fs.existsSync(`${out}.packing`));
   for (const rel of [
     "main.js.map",
     "main.d.ts",
     "main.spec.js",
     "tsconfig.tsbuildinfo",
   ]) {
-    assert.ok(
-      !fs.existsSync(path.join(out, "backend/dist", rel)),
-      `${rel} left out`,
-    );
+    assert.ok(!backend.includes(rel), `${rel} left out`);
   }
   // The dependencies are one archive whose root is node_modules; the native
   // addon is listed in it but stored beside it, and nothing is left loose.
-  const archived = listPackage(path.join(out, BACKEND_DEPS_ARCHIVE), {
-    isPack: false,
-  }).map((p) => p.split(path.sep).join("/"));
-  assert.ok(archived.includes("/node_modules/pkg/index.js"));
-  assert.ok(archived.includes("/node_modules/addon/addon.node"));
+  const deps = archived(out, BACKEND_DEPS_ARCHIVE);
+  assert.ok(deps.includes("node_modules/pkg/index.js"));
+  assert.ok(deps.includes("node_modules/addon/addon.node"));
   assert.ok(!fs.existsSync(path.join(out, "backend/node_modules")));
   assert.ok(!fs.existsSync(`${out}.backend-deps`));
   assert.ok(!fs.existsSync(path.join(out, "postgres")));
@@ -345,8 +372,13 @@ test("staging in two halves gives what one run gives", () => {
   stage({ ...base, skipPostgres: true });
   assert.deepEqual(platforms, ["win32"]);
   assert.ok(!fs.existsSync(path.join(out, "postgres")));
-  const sharp = fs.readdirSync(path.join(out, "frontend/node_modules/@img"));
-  assert.deepEqual(sharp, ["colour"]);
+  const sharp = archived(out, FRONTEND_ARCHIVE).filter((p) =>
+    p.startsWith("node_modules/@img/"),
+  );
+  assert.deepEqual(sharp, [
+    "node_modules/@img/colour",
+    "node_modules/@img/colour/index.cjs",
+  ]);
 
   // The second machine has the repository but none of its build output.
   fs.rmSync(path.join(repo, "backend/dist"), { recursive: true });
@@ -360,22 +392,66 @@ test("staging in two halves gives what one run gives", () => {
       stageHelpImages: () => assert.fail("the images are already converted"),
     },
   };
+  const packed = fs.readFileSync(path.join(out, FRONTEND_ARCHIVE));
   stage(second);
   assert.deepEqual(
-    missingDestinations(loadManifest(realManifest), out, { platform: "win32" }),
+    missingDestinations(loadManifest(realManifest), out, {
+      platform: "win32",
+      packed: true,
+    }),
     [],
   );
+  // It adds to what the first half made and packs nothing again.
+  assert.deepEqual(fs.readFileSync(path.join(out, FRONTEND_ARCHIVE)), packed);
 
   // A first half that lost something on the way is refused, naming it.
-  fs.rmSync(path.join(out, "frontend/.next"), { recursive: true });
-  assert.throws(
-    () => stage(second),
-    /missing under .*frontend\/\.next\/static/,
-  );
+  fs.rmSync(path.join(out, FRONTEND_ARCHIVE));
+  assert.throws(() => stage(second), /missing under .*frontend\/app\.asar/);
   assert.throws(
     () => stage({ ...second, skipPostgres: true }),
     /cannot be combined/,
   );
+});
+
+test("a native library stays a real file beside its archive, with the DLLs it loads", () => {
+  const repo = fixtureRepo();
+  const pkg = "node_modules/@img/sharp-win32-x64/lib";
+  for (const file of ["sharp.node", "libvips-42.dll"]) {
+    write(repo, `frontend/.next/standalone/${pkg}/${file}`, peStub(X64));
+  }
+  const out = path.join(tmp(), "staging");
+  stage({
+    repoRoot: repo,
+    desktopRoot: path.join(here, ".."),
+    outDir: out,
+    platform: "win32",
+    skipPostgres: true,
+    hooks: fakeHooks,
+  });
+  const beside = path.join(out, `${FRONTEND_ARCHIVE}.unpacked`, pkg);
+  assert.deepEqual(fs.readdirSync(beside).sort(), [
+    "libvips-42.dll",
+    "sharp.node",
+  ]);
+});
+
+test("a directory that cannot be packed stays as it was, and fails the run", () => {
+  const out = tmp();
+  write(out, "frontend/server.js");
+  assert.throws(
+    () =>
+      packStagedDir({
+        outDir: out,
+        root: "frontend",
+        archive: FRONTEND_ARCHIVE,
+        pack: () => {
+          throw new Error("asar pack failed");
+        },
+      }),
+    /asar pack failed/,
+  );
+  assert.ok(fs.existsSync(path.join(out, "frontend/server.js")));
+  assert.ok(!fs.existsSync(`${out}.packing`));
 });
 
 test("a Linux native library fails a Windows staging, by name", () => {
@@ -611,7 +687,12 @@ test("a desktop entry comes from desktop/ and stays out of the layers", () => {
   const desktop = manifest.entries.filter((e) => e.kind === "desktop");
   assert.deepEqual(
     desktop.map((e) => e.to),
-    ["shell/parent-watch.cjs", "shell/backend-deps.cjs", "shell/icon.ico"],
+    [
+      "shell/parent-watch.cjs",
+      "shell/backend-deps.cjs",
+      "shell/packed-app.cjs",
+      "shell/icon.ico",
+    ],
   );
   const entry = { kind: "desktop", from: "desktop/x.cjs", mirrors: "none: x" };
   for (const bad of [
@@ -622,6 +703,21 @@ test("a desktop entry comes from desktop/ and stays out of the layers", () => {
     const file = path.join(tmp(), "m.json");
     fs.writeFileSync(file, JSON.stringify({ entries: [bad] }));
     assert.throws(() => loadManifest(file), /desktop entry/);
+  }
+});
+
+test("an archive replaces a staged directory by an .asar in the same layer", () => {
+  const { entries, archives } = loadManifest(realManifest);
+  assert.ok(archives.length > 0);
+  for (const bad of [
+    { root: "frontend/nope", archive: FRONTEND_ARCHIVE },
+    { root: "frontend", archive: "frontend/app.zip" },
+    { root: "frontend", archive: "shell/app.asar" },
+    { root: "frontend" },
+  ]) {
+    const file = path.join(tmp(), "m.json");
+    fs.writeFileSync(file, JSON.stringify({ entries, archives: [bad] }));
+    assert.throws(() => loadManifest(file), /an archive names/);
   }
 });
 

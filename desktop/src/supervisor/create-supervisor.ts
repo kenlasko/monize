@@ -12,6 +12,7 @@ import { FetchLike } from "../health";
 import { Logger } from "../logger";
 import { BACKEND_HEALTH_PATH } from "./backend";
 import { backendDepsPath } from "./backend-deps";
+import { packedAppPath } from "./packed-app";
 import { createBootSupervisor, LayerTarget } from "./boot";
 import { ChildOptions, createChildLauncher, SpawnFn } from "./child";
 import { Clock } from "./clock";
@@ -69,10 +70,14 @@ export function layerTargets(
 ): LayerTargets {
   const { ports } = input.config;
   const path = (input.platform ?? process.platform) === "win32" ? win32 : posix;
+  const packedApp = packedAppPath(input.paths.resourcesDir, input.platform);
   return {
     backend: {
       cwd: path.join(input.paths.resourcesDir, "backend"),
-      preloads: [backendDepsPath(input.paths.resourcesDir, input.platform)],
+      preloads: [
+        backendDepsPath(input.paths.resourcesDir, input.platform),
+        packedApp,
+      ],
       env: composeBackendEnv(
         { ports, secrets: input.secrets },
         input.paths.data,
@@ -82,6 +87,7 @@ export function layerTargets(
     },
     frontend: {
       cwd: path.join(input.paths.resourcesDir, "frontend"),
+      preloads: [packedApp],
       env: composeFrontendEnv({ ports }, input.baseEnv),
       healthUrl: `${frontendOrigin(ports)}${FRONTEND_HEALTH_PATH}`,
     },

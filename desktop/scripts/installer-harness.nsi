@@ -23,6 +23,7 @@ ShowInstDetails nevershow
 !define PRODUCT_FILENAME "Monize"
 !define APP_FILENAME "Monize"
 !define APP_EXECUTABLE_FILENAME "Monize.exe"
+!define UNINSTALL_FILENAME "Uninstall Monize.exe"
 !define APP_PACKAGE_NAME "monize-desktop"
 ; electron-builder passes it with -D; build/installer.nsh redefines it.
 !define APP_DESCRIPTION "Monize Setup"
@@ -48,6 +49,11 @@ Var harnessUpdated
 !macroend
 !macro KILL_PROCESS NAME FORCE
 !macroend
+; build/extract-in-place.nsh replaces it; nothing is unpacked here. makensis
+; runs in this script's folder.
+!macro extractUsing7za FILE
+!macroend
+!define BUILD_RESOURCES_DIR "../build"
 LangString appClosing 1033 "closing"
 LangString appRunning 1033 "running"
 LangString appCannotBeClosed 1033 "cannot be closed"
