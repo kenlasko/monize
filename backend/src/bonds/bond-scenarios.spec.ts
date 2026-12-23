@@ -137,11 +137,11 @@ describe("scenarioOf (spec 13.3)", () => {
 
     it.each([
       // 1,000.00: the unrounded accruals would add to 2064.52, 5006.22, 21606.51.
-      [100_000, "0.0125", "3065.20", "2065.20", "661.14", "1404.06"],
-      [100_000, "0.0250", "6006.00", "5006.00", "973.95", "4032.05"],
-      [100_000, "0.0500", "22607.20", "21607.20", "2321.92", "19285.28"],
-      // 36.01: the benchmark part rounded on its own is 145.19, a cent short.
-      [3_601, "0.0250", "216.28", "180.27", "35.07", "145.20"],
+      [100_000, "0.0125", "3065.20", "2065.20", "661.36", "1403.84"],
+      [100_000, "0.0250", "6006.00", "5006.00", "973.91", "4032.09"],
+      [100_000, "0.0500", "22607.20", "21607.20", "2321.99", "19285.21"],
+      // 36.22: the benchmark part rounded on its own is 146.04, a cent short.
+      [3_622, "0.0250", "217.54", "181.32", "35.27", "146.05"],
       [5_001, "0.0250", "300.36", "250.35", "48.71", "201.64"],
     ])(
       "%i units at %s",
@@ -159,14 +159,52 @@ describe("scenarioOf (spec 13.3)", () => {
     );
 
     it("holds over several purchases, each rounded on its own", () => {
-      const lots = [3_601, 5_001].map((q) => savingsLot(q, "0.0250"));
+      const lots = [3_622, 5_001].map((q) => savingsLot(q, "0.0250"));
       expect(scenarioOf("0.0250", lots, 2)).toMatchObject({
-        maturityValue: "516.64",
-        totalInterest: "430.62",
-        fixedInterest: "83.78",
-        benchmarkInterest: "346.84",
+        maturityValue: "517.90",
+        totalInterest: "431.67",
+        fixedInterest: "83.98",
+        benchmarkInterest: "347.69",
       });
     });
+
+    it.each([
+      ["0", "14316.00", "4316.00"],
+      ["-0.0040", "11240.00", "1240.00"],
+    ])(
+      "says nothing came from inflation at %s, whatever the rounding",
+      (value, maturityValue, totalInterest) => {
+        // The first period observed at the value, every later one assumed at it.
+        const lot = valueBondLot(
+          monthlyInput(
+            compositeTerms("0.0120"),
+            "2025-01-20",
+            1_000_000,
+            "2025-01-20",
+            {
+              benchmarks: new Map([
+                [
+                  MONTHLY_BENCHMARK,
+                  {
+                    kind: "STEP",
+                    publisher: "Test publisher",
+                    changes: [{ effectiveFrom: "2024-11-01", value }],
+                    coveredThrough: "2025-04-30",
+                  },
+                ],
+              ]),
+              projection: new Map([[MONTHLY_BENCHMARK, value]]),
+            },
+          ),
+        );
+        expect(scenarioOf(value, [lot], 2)).toMatchObject({
+          maturityValue,
+          totalInterest,
+          fixedInterest: totalInterest,
+          benchmarkInterest: "0.00",
+        });
+      },
+    );
 
     it("is null when a period's rate is unknown", () => {
       const lot = valueBondLot(

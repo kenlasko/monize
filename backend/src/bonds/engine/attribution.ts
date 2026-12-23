@@ -98,14 +98,16 @@ export function attributeInterest(
       if (benchmark === null || benchmark.flooredValue === null || !addend)
         return { ...whole, fixedPart: text(interest) };
       if (terms.rateRule.type === "FIXED_PLUS_INFLATION_COMPOSITE") {
-        // The fixed rate's share is exact; the benchmark's is the rest (the
-        // inflation, the cross term and the rounding of the rate and of the
-        // value), never above the interest when the rate was floored at zero.
+        // The fixed rate's share is its share of the rate, so the rounding of
+        // the value is spread over both parts and none of it reads as
+        // inflation when there is none; the benchmark's is the rest. A rate at
+        // or below the fixed one (deflation) leaves the benchmark nothing.
         const total = ExactDecimal.parse(whole.interest);
-        const stated = ExactDecimal.parse(
-          text(periodInterest(terms, base, period, ExactDecimal.parse(addend))),
-        );
-        const fixedPart = stated.cmp(total) > 0 ? total : stated;
+        const stated = ExactDecimal.parse(addend);
+        const fixedPart =
+          stated.cmp(current.rate) >= 0
+            ? total
+            : ExactDecimal.parse(text(interest.mul(stated).div(current.rate)));
         return {
           ...whole,
           fixedPart: text(fixedPart),

@@ -122,9 +122,10 @@ day. `rateDecimals` is 4 (a rate in percent to two decimals, 31 CFR 359.14).
 An announced rate of the period (`announcedRates`) wins, as for every rule.
 The rate schedule shows the observation and its value as the period's
 benchmark, the fixed rate as its addend, and attributes the period's interest
-to a fixed part (`base x fixedRate x periodMonths / 12`) and a benchmark part
-(the rest: inflation, the cross term and the rounding of the rate and of the
-period end's value). A scenario's figures over a lot take the same rest: the
+to a fixed part (`interest x fixedRate / CR`, all of it when `CR <= fixedRate`)
+and a benchmark part (the rest: inflation, the cross term and the rounding of
+the rate). The rounding of the period end's value is shared in that proportion,
+so with no inflation nothing is said to come from inflation. A scenario's figures over a lot take the same rest: the
 lot's interest rounded once, less its rounded fixed part.
 
 ### 3.4 `FIXED` with `validPeriods`
