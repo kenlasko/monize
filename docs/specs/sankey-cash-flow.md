@@ -235,18 +235,13 @@ known links under the incomplete banner.
   `IncompleteDataDetails`; `ReportToolbarActions` with `onExportPdf`
   (`exportToPdf` over the chart container) and `onExportCsv`
   (`exportCsvSections` of nodes and links); node click ->
-  `buildTransactionsHref`. v1 limitation: a class or inflow node
-  (`class:*`, `inflow:*`) drills to every transfer of the scope
-  (`categoryId=transfer`), which includes the internal transfers the
-  diagram hides and the other classes' legs, and it misses a split's
-  transfer line (a mortgage payment's principal), because the `transfer`
-  filter reads the parent row's own transfer flag; Transactions has no
-  counterpart-type filter to narrow it or split-line filter to widen it. A
+  `buildTransactionsHref`. A class, inflow or account node (`class:*`,
+  `inflow:*`, `account:*`, `account:unlinked` included) opens the register on
+  the transfer legs its figure is made of (issue #3251): section 15. A
   "(no subcategory)" node has no drill-down: the category filter always
   includes descendants, so it would list the whole parent. An unknown
   figure with no converted part is drawn as a hollow sliver whose tooltip
-  says "unknown". An `account:*` node drills to that
-  account's transfers. A subcategory that nets to a refund is drawn
+  says "unknown". A subcategory that nets to a refund is drawn
   parent -> child with a "net refund" marker, the reverse of the response's
   link, so recharts' column layout sees no cycle.
 - The report keeps its range, depth, view and account scope in this browser's
@@ -319,3 +314,38 @@ The catalog admits the five invariants of section 5 as `INV-SANKEY-001` to
   URLs onto `buildTransactionsHref` (decision 9): replace the per-report
   `URLSearchParams` and template-string sites, one report per PR, shrink-only
   against a baseline listing the current sites.
+
+## 15. The register a transfer node opens (issue #3251)
+
+In v1 every transfer node opened every transfer of the report's accounts, so
+"Savings & investments" listed a card payment, and both of its legs, beside a
+figure that counted neither. The register now takes the node itself.
+
+- **Parameters.** `flowNode` (the node's id in the response) and
+  `flowAccountIds` (the response's `scopeAccountIds`), on the register, its CSV
+  export and its monthly totals; in a bulk command's `filters`, and as
+  `flowFilter` on a bulk update in either selection mode. One without the other
+  is refused (400). An acting delegate is refused (403): the report's route
+  admits none, and the filter tells the reader what kind of account is on the
+  other side of a transfer, which a delegate's register masks.
+- **Predicate.** `sankeyFlowPostingSql`
+  (`backend/src/built-in-reports/sankey-flow-register.ts`) states the rules of
+  `wholeTransferLegsQuery` and `splitTransferLegsQuery` over the register's
+  aliases, and its class reads the same constants as `classifyCounterpart`. A
+  split is listed with only its matching transfer lines, and the running
+  balance, the amount range, the totals and a select-all read those lines
+  (INV-REPORT-006).
+- **Scope.** The report's accounts travel apart from the register's account
+  filter, so narrowing the list to one account does not turn an internal
+  transfer into a flow.
+- **What is not a figure.** A leg whose amount has no exchange rate is listed,
+  though the node's figure leaves it out and says so.
+- **Bulk changes.** A category reaches the listed whole transfers and, on a
+  split, only the node's transfer lines; its category lines were not on screen
+  and are not rewritten.
+- **Banner.** "Cash Flow Sankey", the node's name and Clear, above the filter
+  panel; Clear removes this filter alone.
+- **Proof.** `cash-flow-sankey-register.integration.spec.ts` asks the report
+  for each node's figure and the register for its rows, over four scopes, and
+  compares the listing, its balance, the monthly totals, the export and the
+  select-all count.
