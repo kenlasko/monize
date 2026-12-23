@@ -42,7 +42,7 @@ vi.mock('@/lib/investments', () => ({
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
   BarChart: ({ children, data }: any) => (
-    <div data-testid="bar-chart" data-points={data.length}>
+    <div data-testid="bar-chart" data-points={data.length} data-series={JSON.stringify(data)}>
       {children}
     </div>
   ),
@@ -1180,6 +1180,33 @@ describe('SecurityBondCard: indexation, scenarios and the interest chart (spec 1
   });
 
   describe('interest chart (13.4)', () => {
+    const chartedPoint = () =>
+      JSON.parse(screen.getByTestId('bar-chart').getAttribute('data-series') ?? '[]')[0];
+    // Ten bonds: 3.355 fixed and 3.355 from the benchmark, 6.71 in all; each
+    // part rounded alone would add to 6.72.
+    const halves = (over: Partial<BondRateScheduleEntry>) => [
+      period(1, { interest: '0.671', fixedPart: '0.3355', ...over }),
+    ];
+
+    it("gives a composite's inflation the rest of the rounded interest, as the table does", async () => {
+      withLots({
+        rateRule: rule({
+          type: 'FIXED_PLUS_INFLATION_COMPOSITE',
+          benchmarkId: 'US_I_BOND_INFLATION',
+          firstPeriodRate: null,
+        }),
+        rateSchedule: halves({ benchmarkPart: '0.3355' }),
+      });
+      await mount();
+      expect(chartedPoint()).toMatchObject({ fixed: 3.36, inflation: 3.35, margin: 0, announced: 0 });
+    });
+
+    it('keeps the four-decimal figures of a bond that is not a composite', async () => {
+      withLots({ rateSchedule: halves({ benchmarkPart: '0.3355' }) });
+      await mount();
+      expect(chartedPoint()).toMatchObject({ fixed: 3.355, inflation: 3.355 });
+    });
+
     it('stacks the cumulative parts per period end, lighter when projected, and stops at an unknown period', async () => {
       withLots({});
       await mount();
