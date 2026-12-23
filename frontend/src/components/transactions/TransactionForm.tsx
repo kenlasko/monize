@@ -491,9 +491,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
             tagUsage={tagUsage}
             accounts={accounts}
             sourceAccountId={watchedAccountId || ''}
-            parentAccountSubType={
-              accounts.find((a) => a.id === watchedAccountId)?.accountSubType ?? null
-            }
             transactionAmount={watchedAmount || 0}
             disabled={isLoading}
             onTransactionAmountChange={(amount) => setValue('amount', amount, { shouldDirty: true, shouldValidate: true })}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ACTION_LABEL_KEYS } from '@/components/securities/detail/bond-labels';
 import { Select } from '@/components/ui/Select';
@@ -10,20 +10,22 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { InvestmentChargesEditor } from '@/components/investments/InvestmentChargesEditor';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import { investmentsApi } from '@/lib/investments';
-import {
-  EMBEDDED_INVESTMENT_SPLIT_ACTIONS,
-  computeInvestmentCashImpact,
-} from '@/lib/investmentCashImpact';
+import { EMBEDDED_INVESTMENT_SPLIT_ACTIONS } from '@/lib/investmentCashImpact';
 import {
   FX_RATE_DISPLAY_DECIMALS,
   roundToDecimals,
   roundFxRate,
   getCurrencySymbol,
 } from '@/lib/format';
+import { roundPrice } from '@/lib/investmentFold';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { InvestmentAction, Security } from '@/types/investment';
 import { InvestmentSplitDetails } from '@/types/transaction';
 import { Category } from '@/types/category';
+import type { Account } from '@/types/account';
+import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
+import { buildAccountDropdownOptions } from '@/lib/account-utils';
+import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import {
   actionTakesChargeLines,
   actionTakesIncomeCategory,
@@ -31,6 +33,7 @@ import {
 } from '@/lib/investment-actions';
 import { chargeTotals, type ChargeLineDraft } from '@/lib/investment-charges';
 import { investmentLineCommission, type LoadedInvestmentLine } from './split-rows';
+import { investmentLineAmount, type InvestmentLineEdit } from './investment-line-amount';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import type { CategoryHolder } from '@/lib/category-type';
 
@@ -45,8 +48,23 @@ interface InvestmentSplitFieldsProps {
     // into the row's `exchangeRateEdited` latch.
     // `chargeLines` are the line's fees and taxes after this emit, on a host
     // that edits them (`chargeLines` below); absent elsewhere.
-    meta: { rateEdited: boolean; securityChanged: boolean; chargeLines?: ChargeLineDraft[] },
+    // `edit` says which field moved, for a row that holds its amount
+    // (`afterInvestmentEdit`).
+    meta: {
+      rateEdited: boolean;
+      securityChanged: boolean;
+      chargeLines?: ChargeLineDraft[];
+      edit: InvestmentLineEdit;
+    },
   ) => void;
+  /** The reader's accounts, for the brokerage account picker. */
+  accounts?: Account[];
+  /**
+   * The brokerage account linked to the split's own account, an investment
+   * cash account; null on any other, where the line must name one. The line
+   * stores nothing for the linked one, so the picker shows it for an unset value.
+   */
+  linkedBrokerageId?: string | null;
   disabled?: boolean;
   currencyCode?: string;
   /**
@@ -95,6 +113,14 @@ const ACTIONS_NEEDING_SECURITY: ReadonlySet<InvestmentAction> = new Set([
   'RETURN_OF_CAPITAL',
 ]);
 
+/** Actions the investment form offers a security on without requiring one. */
+const ACTIONS_OFFERING_SECURITY: ReadonlySet<InvestmentAction> = new Set([
+  'INTEREST',
+  'MISC_EXPENSE',
+]);
+
+const NO_ACCOUNTS: Account[] = [];
+
 const ACTIONS_NEEDING_QUANTITY_PRICE: ReadonlySet<InvestmentAction> = new Set([
   'BUY',
   'SELL',
@@ -104,6 +130,8 @@ const ACTIONS_NEEDING_QUANTITY_PRICE: ReadonlySet<InvestmentAction> = new Set([
 export function InvestmentSplitFields({
   value,
   onChange,
+  accounts = NO_ACCOUNTS,
+  linkedBrokerageId = null,
   disabled = false,
   currencyCode = 'CAD',
   transactionDate,
@@ -120,9 +148,26 @@ export function InvestmentSplitFields({
   const [createdIncomeCategory, setCreatedIncomeCategory] = useState<Category | null>(null);
   const chargesEnabled = chargeLines !== undefined;
 
+  // Any open brokerage account, and a closed one only while this line names it.
+  const accountOptionLabel = useAccountOptionLabel();
+  const brokerageAccountId = value?.brokerageAccountId ?? linkedBrokerageId ?? '';
+  const brokerageOptions = useMemo(
+    () =>
+      buildAccountDropdownOptions(
+        accounts,
+        (a) =>
+          a.accountSubType === 'INVESTMENT_BROKERAGE' &&
+          (!a.isClosed || a.id === brokerageAccountId),
+        accountOptionLabel,
+      ),
+    [accounts, brokerageAccountId, accountOptionLabel],
+  );
+
   useEffect(() => {
     investmentsApi
-      .getSecurities()
+      // Deactivated ones too: a stored line's prices are in its security's
+      // currency, whatever became of the security. The picker lists the active.
+      .getSecurities(true)
       .then(setSecurities)
       .catch(() => {
         /* fail silently - editor stays usable without the dropdown */
@@ -142,8 +187,27 @@ export function InvestmentSplitFields({
    * account asked for its price under a CAD sign and got a number the server then
    * read as USD.
    */
-  const selectedSecurity = securities.find((s) => s.id === value?.securityId);
-  const securityCurrency = selectedSecurity?.currencyCode ?? currencyCode;
+  /**
+   * The currency a line's figures are in: its security's, or for a line that
+   * takes none (interest, an other expense) its brokerage account's, as the
+   * server settles it. Until a security is picked, or while the list loads,
+   * the split's own, so no rate is asked for a pair nobody chose.
+   */
+  const currencyOf = (
+    details: Pick<InvestmentSplitDetails, 'action' | 'securityId' | 'brokerageAccountId'>,
+  ): string => {
+    if (details.securityId) {
+      return securities.find((s) => s.id === details.securityId)?.currencyCode ?? currencyCode;
+    }
+    if (ACTIONS_NEEDING_SECURITY.has(baseInvestmentAction(details.action))) return currencyCode;
+    const tradesIn = details.brokerageAccountId ?? linkedBrokerageId;
+    return accounts.find((a) => a.id === tradesIn)?.currencyCode ?? currencyCode;
+  };
+  const securityCurrency = currencyOf({
+    action,
+    securityId: value?.securityId,
+    brokerageAccountId: value?.brokerageAccountId,
+  });
   const symbol = getCurrencySymbol(securityCurrency);
   const crossCurrency = securityCurrency !== currencyCode;
 
@@ -160,6 +224,8 @@ export function InvestmentSplitFields({
   const effectiveRate = crossCurrency ? (statedRate ?? undefined) : 1;
   const rateUnresolved = crossCurrency && !(Number(effectiveRate) > 0);
 
+  const needsQtyPrice = ACTIONS_NEEDING_QUANTITY_PRICE.has(baseInvestmentAction(action));
+
   const updateField = <K extends keyof InvestmentSplitDetails>(
     field: K,
     fieldValue: InvestmentSplitDetails[K],
@@ -171,6 +237,7 @@ export function InvestmentSplitFields({
       field === 'securityId' && fieldValue !== value?.securityId;
     const next: InvestmentSplitDetails = {
       action,
+      brokerageAccountId: value?.brokerageAccountId,
       securityId: value?.securityId,
       quantity,
       price,
@@ -196,13 +263,18 @@ export function InvestmentSplitFields({
     // distribution too. An amount-only action shows no commission field, so a
     // commission typed for the action the line had before must not come off
     // the new action's amount unseen: switching to one clears it. A line that
-    // was loaded as a distribution keeps the charges it stored.
+    // was loaded as a distribution keeps the charges it stored. An other
+    // expense is its charges, so it shows and keeps them. The shares typed for
+    // a trade fold into the gross: unseen, they would multiply the next one.
     if (
-      !chargesEnabled &&
       field === 'action' &&
       !ACTIONS_NEEDING_QUANTITY_PRICE.has(baseInvestmentAction(next.action))
     ) {
-      next.commission = 0;
+      if (!chargesEnabled && next.action !== 'MISC_EXPENSE') next.commission = 0;
+      if (needsQtyPrice && quantity > 0) {
+        next.price = roundPrice(quantity * price);
+        next.quantity = 0;
+      }
     }
 
     // With charge lines the commission is their sum, on a distribution too:
@@ -226,36 +298,21 @@ export function InvestmentSplitFields({
     // same-currency; the dated lookup below fills the rate in for the trade date.
     // Clear the recorded pair too, so no stale scalar is blessed for a pair it
     // was not resolved for.
-    if (securityChanged) {
-      const nextSecurity = securities.find((s) => s.id === next.securityId);
-      const nextSecurityCurrency = nextSecurity?.currencyCode ?? currencyCode;
-      const nextCross = nextSecurityCurrency !== currencyCode;
-      next.exchangeRate = nextCross ? undefined : 1;
+    // Another action or brokerage moves the pair the same way on a line that
+    // takes its brokerage's currency.
+    const nextCurrency = currencyOf(next);
+    const pairChanged = securityChanged || nextCurrency !== securityCurrency;
+    if (pairChanged) {
+      next.exchangeRate = nextCurrency !== currencyCode ? undefined : 1;
       next.exchangeRateFromCurrency = undefined;
       next.exchangeRateToCurrency = undefined;
     }
 
-    const cashImpact = computeInvestmentCashImpact(
-      next.action,
-      Number(next.quantity ?? 0),
-      Number(next.price ?? 0),
-      Number(next.commission ?? 0),
-    );
-    // No rate means the cash impact is unknown, not unconverted: emit 0 so the
-    // split cannot balance silently, and the alert below says why.
-    //
-    // Round to 4dp, not cents: money is decimal(20,4) and the backend validates
-    // this amount against `roundMoney(cashImpact * rate)` (4dp) both in
-    // `validateSplits` and where the embedded investment row is written. Cents
-    // (2dp) here disagreed with that 4dp figure for any rate whose product has a
-    // sub-cent digit -- i.e. essentially every real FX rate -- so a legitimate
-    // cross-currency split was rejected at commit. This matches the top-level
-    // investment form, which already converts at 4dp.
-    const rate = Number(next.exchangeRate);
-    const amount = rate > 0 ? roundToDecimals(cashImpact * rate, 4) : 0;
+    const amount = investmentLineAmount(next);
     onChange(next, amount, {
       rateEdited: field === 'exchangeRate' && !intent.prefill,
-      securityChanged,
+      securityChanged: pairChanged,
+      edit: { field, prefill: intent.prefill === true, pairChanged },
       ...(nextLines !== undefined ? { chargeLines: nextLines } : {}),
     });
   };
@@ -306,7 +363,10 @@ export function InvestmentSplitFields({
 
   // Base-normalized so the Money-vocabulary refinements behave as their base.
   const needsSecurity = ACTIONS_NEEDING_SECURITY.has(baseInvestmentAction(action));
-  const needsQtyPrice = ACTIONS_NEEDING_QUANTITY_PRICE.has(baseInvestmentAction(action));
+  const showsSecurity = needsSecurity || ACTIONS_OFFERING_SECURITY.has(action);
+  // An other expense is nothing but its charges: their editor, or on a host
+  // without it the one commission field, is its whole amount.
+  const isOtherExpense = action === 'MISC_EXPENSE';
   const showsCharges = chargesEnabled && actionTakesChargeLines(action);
   const showsIncomeCategory = chargesEnabled && actionTakesIncomeCategory(action);
 
@@ -331,6 +391,27 @@ export function InvestmentSplitFields({
 
   return (
     <div className="space-y-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">
+      {(brokerageOptions.length > 0 || value?.brokerageAccountId) && (
+        <AccountSelect
+          options={[
+            // Only the account's own linked brokerage is a default to fall back to.
+            ...(linkedBrokerageId
+              ? []
+              : [{ value: '', label: t('investmentSplit.selectBrokerage') }]),
+            ...brokerageOptions,
+          ]}
+          value={brokerageAccountId}
+          onChange={(e) =>
+            updateField(
+              'brokerageAccountId',
+              e.target.value && e.target.value !== linkedBrokerageId ? e.target.value : undefined,
+            )
+          }
+          disabled={disabled}
+          aria-label={tInvestments('transactionForm.brokerageAccount')}
+          className="w-full"
+        />
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         <Select
           options={EMBEDDED_INVESTMENT_SPLIT_ACTIONS.map((a) => ({
@@ -342,14 +423,21 @@ export function InvestmentSplitFields({
           disabled={disabled}
           aria-label={t('investmentSplit.ariaAction')}
         />
-        {needsSecurity && (
+        {showsSecurity && (
           <Select
             options={[
-              { value: '', label: t('investmentSplit.selectSecurity') },
-              ...securities.map((s) => ({
-                value: s.id,
-                label: `${s.symbol} - ${s.name}`,
-              })),
+              {
+                value: '',
+                label: needsSecurity
+                  ? t('investmentSplit.selectSecurity')
+                  : t('investmentSplit.optionalSecurity'),
+              },
+              ...securities
+                .filter((s) => s.isActive !== false || s.id === value?.securityId)
+                .map((s) => ({
+                  value: s.id,
+                  label: `${s.symbol} - ${s.name}`,
+                })),
             ]}
             value={value?.securityId ?? ''}
             onChange={(e) => updateField('securityId', e.target.value || undefined)}
@@ -389,7 +477,18 @@ export function InvestmentSplitFields({
           )}
         </div>
       )}
-      {!needsQtyPrice && (
+      {isOtherExpense && !chargesEnabled && (
+        <CurrencyInput
+          value={commission || undefined}
+          onChange={(v) => updateField('commission', Number(v ?? 0))}
+          disabled={disabled}
+          placeholder={t('investmentSplit.expensePlaceholder')}
+          aria-label={t('investmentSplit.expensePlaceholder')}
+          prefix={symbol}
+          allowNegative={false}
+        />
+      )}
+      {!needsQtyPrice && !isOtherExpense && (
         // A distribution's amount is its gross; with fees and taxes the line's
         // cash is that less them.
         <CurrencyInput

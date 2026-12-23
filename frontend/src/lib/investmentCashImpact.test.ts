@@ -90,14 +90,17 @@ describe('isInvestmentActionAllowedInSplit', () => {
     ).forEach((a) => expect(isInvestmentActionAllowedInSplit(a)).toBe(true));
   });
 
-  it('rejects share-only actions, the other expense and the option events', () => {
+  it('allows an other expense, which is nothing but its charges', () => {
+    expect(isInvestmentActionAllowedInSplit('MISC_EXPENSE')).toBe(true);
+  });
+
+  it('rejects share-only actions and the option events', () => {
     (
       [
         'ADD_SHARES',
         'REMOVE_SHARES',
         'TRANSFER_IN',
         'SPLIT',
-        'MISC_EXPENSE',
         'OPTION_GRANT',
         'OPTION_VEST',
         'OPTION_EXERCISE',

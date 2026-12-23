@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { firstBrokerageLineProblem } from '@/lib/brokerage-split';
 import { baseInvestmentAction } from '@/lib/investment-actions';
 import { InvestmentAction } from '@/types/investment';
 import toast from 'react-hot-toast';
@@ -119,6 +120,7 @@ export function OverrideEditorDialog({
 }: OverrideEditorDialogProps) {
   const t = useTranslations('scheduledTransactions');
   const tInv = useTranslations('investments');
+  const tTx = useTranslations('transactions');
   const tc = useTranslations('common');
   const th = useTranslations('help');
   const { formatPrice } = useNumberFormat();
@@ -282,9 +284,10 @@ export function OverrideEditorDialog({
                   accounts,
                   scheduledTransaction.currencyCode,
                 ),
+                { holdInvestmentAmounts: true },
               )
             : scheduledTransaction.isSplit && scheduledTransaction.splits
-              ? toSplitRows(scheduledTransaction.splits)
+              ? toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true })
               : null,
           Number(prefillAmount ?? existingOverride.amount ?? scheduledTransaction.amount),
           amt,
@@ -299,7 +302,7 @@ export function OverrideEditorDialog({
         setIsSplit(scheduledTransaction.isSplit);
         initSplits(
           scheduledTransaction.isSplit && scheduledTransaction.splits
-            ? toSplitRows(scheduledTransaction.splits)
+            ? toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true })
             : null,
           Number(prefillAmount ?? scheduledTransaction.amount),
           amt,
@@ -341,7 +344,7 @@ export function OverrideEditorDialog({
         const sign: 1 | -1 = Number(scheduledTransaction.amount) < 0 ? -1 : 1;
         const templateRows =
           scheduledTransaction.isSplit && scheduledTransaction.splits
-            ? toSplitRows(scheduledTransaction.splits)
+            ? toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true })
             : null;
         if (occurrence.amount === null) {
           setAmount(0);
@@ -375,7 +378,7 @@ export function OverrideEditorDialog({
         scheduledTransaction.isSplit &&
         scheduledTransaction.splits
       ) {
-        const lines = toSplitRows(scheduledTransaction.splits).map((row) =>
+        const lines = toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true }).map((row) =>
           row.categoryId && row.categoryId in payrollDeductions
             ? { ...row, amount: -payrollDeductions[row.categoryId] }
             : row,
@@ -663,6 +666,17 @@ export function OverrideEditorDialog({
     if (!isInvestmentKind && amountUnknown && estimateSeed !== null) {
       toast.error(t('loanOccurrence.amountRequired'));
       return;
+    }
+
+    if (!isInvestmentKind && isSplit) {
+      const refused = firstBrokerageLineProblem(
+        splits,
+        accounts.find((a) => a.id === scheduledTransaction.accountId),
+      );
+      if (refused) {
+        toast.error(tTx(`splitEditor.brokerageProblems.${refused.problem}`, { number: refused.number }));
+        return;
+      }
     }
 
     setIsLoading(true);
@@ -1001,10 +1015,6 @@ export function OverrideEditorDialog({
                   categories={categories}
                   accounts={accounts}
                   sourceAccountId={scheduledTransaction.accountId}
-                  parentAccountSubType={
-                    accounts.find((a) => a.id === scheduledTransaction.accountId)
-                      ?.accountSubType ?? null
-                  }
                   transactionAmount={amount}
                   onTransactionAmountChange={handleAmountChange}
                   currencyCode={scheduledTransaction.currencyCode}

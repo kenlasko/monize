@@ -2240,46 +2240,73 @@ describe('toCreateSplitData', () => {
   });
 });
 
-describe('SplitEditor — investment kind gating by parent account', () => {
-  const baseAccounts = [
-    { id: 'acc-cash', name: 'Chequing', isClosed: false, accountSubType: null, isFavourite: false, favouriteSortOrder: 0, currencyCode: 'CAD' },
-    { id: 'acc-savings', name: 'Savings', isClosed: false, accountSubType: null, isFavourite: false, favouriteSortOrder: 0, currencyCode: 'CAD' },
-  ] as any[];
+describe('SplitEditor — the Brokerage type by parent account', () => {
+  const account = (over: Record<string, unknown>) => ({
+    isClosed: false,
+    accountType: 'CHEQUING',
+    accountSubType: null,
+    linkedAccountId: null,
+    isFavourite: false,
+    favouriteSortOrder: 0,
+    currencyCode: 'CAD',
+    ...over,
+  });
+  const brokerage = account({
+    id: 'acc-brk',
+    name: 'Broker One',
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_BROKERAGE',
+  });
+  const chequing = account({ id: 'acc-parent', name: 'Chequing' });
 
   const baseSplits = [
     { id: 's1', splitType: 'category', categoryId: undefined, transferAccountId: undefined, amount: -50, memo: '' },
     { id: 's2', splitType: 'category', categoryId: undefined, transferAccountId: undefined, amount: -50, memo: '' },
   ] as any[];
 
-  it('shows the Investment option when parentAccountSubType is INVESTMENT_CASH', () => {
+  const renderOn = (accounts: unknown[], splits = baseSplits) =>
     render(
       <SplitEditor
-        splits={baseSplits}
+        splits={splits}
         onChange={vi.fn()}
         categories={[]}
-        accounts={baseAccounts}
-        sourceAccountId="acc-cash"
-        parentAccountSubType="INVESTMENT_CASH"
+        accounts={accounts as any[]}
+        sourceAccountId="acc-parent"
         transactionAmount={-100}
       />,
     );
-    // Both desktop and mobile renderings include the Investment option
-    expect(screen.getAllByRole('option', { name: 'Investment' }).length).toBeGreaterThan(0);
+
+  it('is offered on a bank account, once there is a brokerage account to trade in', () => {
+    renderOn([chequing, brokerage]);
+    expect(screen.getAllByRole('option', { name: 'Brokerage' }).length).toBeGreaterThan(0);
   });
 
-  it('omits the Investment option for non-INVESTMENT_CASH parents', () => {
-    render(
-      <SplitEditor
-        splits={baseSplits}
-        onChange={vi.fn()}
-        categories={[]}
-        accounts={baseAccounts}
-        sourceAccountId="acc-cash"
-        parentAccountSubType={null}
-        transactionAmount={-100}
-      />,
-    );
-    expect(screen.queryByRole('option', { name: 'Investment' })).toBeNull();
+  it('is offered on an investment cash account', () => {
+    renderOn([
+      account({ id: 'acc-parent', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'acc-brk' }),
+      brokerage,
+    ]);
+    expect(screen.getAllByRole('option', { name: 'Brokerage' }).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['no brokerage account exists', [chequing]],
+    ['the only brokerage account is closed', [chequing, { ...brokerage, isClosed: true }]],
+    ['the split is on a brokerage account', [{ ...brokerage, id: 'acc-parent' }, brokerage]],
+    ['the split is on a cryptocurrency account', [{ ...chequing, accountType: 'CRYPTO' }, brokerage]],
+  ])('is not offered when %s', (_reason, accounts) => {
+    renderOn(accounts);
+    expect(screen.queryByRole('option', { name: 'Brokerage' })).toBeNull();
+  });
+
+  it('stays listed on a stored line, whatever the account', async () => {
+    await act(async () => {
+      renderOn(
+        [{ ...chequing, accountType: 'CRYPTO' }],
+        [{ ...baseSplits[0], splitType: 'investment', investment: { action: 'BUY' } }, baseSplits[1]],
+      );
+    });
+    expect(screen.getAllByRole('option', { name: 'Brokerage' }).length).toBeGreaterThan(0);
   });
 });
 

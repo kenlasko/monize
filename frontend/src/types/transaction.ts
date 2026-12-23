@@ -23,6 +23,12 @@ export type SplitKind = 'category' | 'transfer' | 'investment';
 
 export interface InvestmentSplitDetails {
   action: InvestmentAction;
+  /**
+   * The brokerage account the line trades in. Absent on a split of an
+   * investment cash account means the brokerage linked to it; on any other
+   * account the line must name one.
+   */
+  brokerageAccountId?: string | null;
   securityId?: string;
   quantity?: number;
   price?: number;
@@ -70,6 +76,8 @@ export interface TransactionSplit {
   /** Present when kind === 'investment' */
   investmentTransaction?: {
     id: string;
+    /** The brokerage account the line trades in. */
+    accountId?: string;
     action: InvestmentAction;
     securityId: string | null;
     security: Security | null;

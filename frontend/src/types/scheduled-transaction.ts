@@ -59,6 +59,8 @@ export interface ScheduledTransactionSplit {
   tags?: Tag[];
   // Investment-split fields
   investmentAction?: InvestmentAction | null;
+  /** The brokerage account the line trades in; null for the linked one. */
+  investmentBrokerageAccountId?: string | null;
   investmentSecurityId?: string | null;
   investmentSecurity?: Security | null;
   investmentQuantity?: number | null;

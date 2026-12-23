@@ -27,6 +27,7 @@ const accounts = [
     name: 'Brokerage Cash',
     isClosed: false,
     accountSubType: 'INVESTMENT_CASH',
+    linkedAccountId: 'acc-brokerage',
     isFavourite: false,
     favouriteSortOrder: 0,
     currencyCode: 'CAD',
@@ -50,7 +51,6 @@ const renderEditor = async (onChange: (rows: SplitRow[]) => void, investmentChar
         categories={[]}
         accounts={accounts}
         sourceAccountId="acc-cash"
-        parentAccountSubType="INVESTMENT_CASH"
         transactionAmount={10}
         currencyCode="CAD"
         transactionDate="2026-03-02"

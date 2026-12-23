@@ -21,6 +21,7 @@ import { categoryFitsHolder, type CategoryHolder } from '@/lib/category-type';
 import { FALLBACK_DEFAULT_CURRENCY } from '@/lib/default-currency';
 import {
   roundMoney,
+  sumMoney,
   roundToDecimals,
   roundToEntryPlaces,
   getCurrencySymbol,
@@ -44,12 +45,21 @@ import {
 } from './useSplitTransferFxAutofill';
 import { splitTransferPair } from './split-transfer-currency';
 import {
-  distributeRemainderProportionally,
   splitRemainder,
   remainderLine,
   splitLinePlaces,
 } from './split-remainder';
 import { SplitAmountFields } from './SplitAmountFields';
+import {
+  afterInvestmentEdit,
+  investmentLineDirection,
+  newInvestmentLine,
+  rowTakesAmount,
+  rowWithAmount,
+  spreadRemainder,
+  type InvestmentLineEdit,
+} from './investment-line-amount';
+import { accountTakesBrokerageLines, linkedBrokerageId } from '@/lib/brokerage-split';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { buildTagOptions } from '@/lib/tag-options';
 import { Th } from '@/components/ui/Table';
@@ -68,8 +78,6 @@ interface SplitEditorProps {
   tagUsage?: TagUsageMap;
   accounts?: Account[];
   sourceAccountId?: string;
-  /** When the parent account is INVESTMENT_CASH, the investment split kind is enabled. */
-  parentAccountSubType?: string | null;
   transactionAmount: number;
   disabled?: boolean;
   onTransactionAmountChange?: (amount: number) => void;
@@ -140,7 +148,6 @@ export function SplitEditor({
   tagUsage = NO_TAG_USAGE,
   accounts = [],
   sourceAccountId = '',
-  parentAccountSubType,
   transactionAmount,
   disabled = false,
   onTransactionAmountChange,
@@ -157,7 +164,12 @@ export function SplitEditor({
   // Read-only amounts, grouped in the user's number locale (en-US unchanged).
   const formatAmountLocal = useLocalizedAmount();
   const accountOptionLabel = useAccountOptionLabel({ withCurrency: false });
-  const investmentSplitsEnabled = parentAccountSubType === 'INVESTMENT_CASH';
+  // A Brokerage line fits any account that can pay for a trade, once there is
+  // a brokerage account to trade in.
+  const parentAccount = accounts.find((a) => a.id === sourceAccountId);
+  const brokerageLinesEnabled =
+    accountTakesBrokerageLines(parentAccount) &&
+    accounts.some((a) => a.accountSubType === 'INVESTMENT_BROKERAGE' && !a.isClosed);
   const currencySymbol = getCurrencySymbol(currencyCode);
   // A coin the registry does not hold yet is entered at the column scale
   // (`awaitsRegisteredPlaces`), not `Intl`'s guess of two, so a line typed
@@ -359,7 +371,9 @@ export function SplitEditor({
           categoryId: undefined,
           transferAccountId: undefined,
           transferTargetAmount: undefined,
-          investment: newSplits[index].investment ?? { action: 'BUY' },
+          ...(newSplits[index].investment
+            ? {}
+            : newInvestmentLine(Number(newSplits[index].amount) || 0)),
         };
       }
       commitSplits(newSplits);
@@ -367,31 +381,27 @@ export function SplitEditor({
     }
 
     if (field === 'investment') {
-      // Caller updated the investment payload; set both `investment` and the
-      // computed cash impact passed as `_amount` via the value object. `meta`
-      // carries the real rate-edit intent (issue #1167 R9-F2): a user edit of the
+      // Caller updated the investment payload. `meta` carries the real rate-edit intent (issue #1167 R9-F2): a user edit of the
       // FX rate latches `exchangeRateEdited`; a security change resets it, because
       // the rate then belongs to a new pair the user has not yet chosen a value
       // for.
-      const { investment, amount, meta } = value as {
+      const { investment, meta } = value as {
         investment: InvestmentSplitDetails;
-        amount: number;
-        meta?: {
-          rateEdited?: boolean;
-          securityChanged?: boolean;
+        meta: {
+          rateEdited: boolean;
+          securityChanged: boolean;
           chargeLines?: ChargeLineDraft[];
+          edit: InvestmentLineEdit;
         };
       };
       const prevEdited = newSplits[index].exchangeRateEdited ?? false;
-      const exchangeRateEdited = meta?.securityChanged
-        ? false
-        : prevEdited || meta?.rateEdited === true;
+      const exchangeRateEdited = meta.securityChanged ? false : prevEdited || meta.rateEdited;
       newSplits[index] = {
         ...newSplits[index],
-        investment,
-        amount,
+        // The figures make the amount, or the shares follow an amount the row holds.
+        ...afterInvestmentEdit(newSplits[index], investment, meta.edit),
         exchangeRateEdited,
-        ...(meta?.chargeLines ? { chargeLines: meta.chargeLines } : {}),
+        ...(meta.chargeLines ? { chargeLines: meta.chargeLines } : {}),
       };
       commitSplits(newSplits);
       return;
@@ -445,6 +455,14 @@ export function SplitEditor({
           }
         }
       }
+    }
+
+    // An amount entered on an investment line re-works its shares, or a
+    // distribution's gross, from it.
+    if (field === 'amount' && newSplits[index].splitType === 'investment') {
+      newSplits[index] = rowWithAmount(newSplits[index], Number(value) || 0);
+      commitSplits(newSplits);
+      return;
     }
 
     // If changing amount, adjust sign based on selected category
@@ -578,18 +596,39 @@ export function SplitEditor({
     if (localSplits.length === 0) return;
 
     const totalAmount = roundMoney(Number(transactionAmount), money);
+    // An investment line whose cash runs the other way, or that takes no
+    // entered amount, keeps its own; the rest share what it leaves.
+    const taking = localSplits.filter((split) => rowTakesAmount(split, totalAmount));
+    const kept = sumMoney(
+      localSplits.filter((split) => !taking.includes(split)).map((split) => Number(split.amount) || 0),
+      money,
+    );
     // Whole units each, the lines within one unit of each other.
-    const shares = allocateEvenly(totalAmount, localSplits.length, decimals, money);
-    commitSplits(localSplits.map((split, index) => ({ ...split, amount: shares[index] })));
+    const shares = allocateEvenly(
+      roundMoney(totalAmount - kept, money),
+      taking.length,
+      decimals,
+      money,
+    );
+    commitSplits(
+      localSplits.map((split) => {
+        const position = taking.indexOf(split);
+        return position === -1 ? split : rowWithAmount(split, shares[position]);
+      }),
+    );
   };
 
   // Add unassigned amount to a specific split
+  const withRemaining = (split: SplitRow) =>
+    roundMoney((Number(split.amount) || 0) + remaining, money);
+  // An investment line takes it only while its cash still runs its own way.
+  const canTakeRemaining = (split: SplitRow) =>
+    !isBalanced && rowTakesAmount(split, withRemaining(split));
   const addRemainingToSplit = (index: number) => {
-    if (isBalanced) return; // No remaining amount
+    if (!canTakeRemaining(localSplits[index])) return;
 
     const newSplits = [...localSplits];
-    const currentAmount = Number(newSplits[index].amount) || 0;
-    newSplits[index] = { ...newSplits[index], amount: roundMoney(currentAmount + remaining, money) };
+    newSplits[index] = rowWithAmount(newSplits[index], withRemaining(newSplits[index]));
     commitSplits(newSplits);
   };
 
@@ -598,7 +637,7 @@ export function SplitEditor({
   // whole units by the largest-remainder method (`allocateByWeight`).
   const distributeProportionally = () => {
     if (localSplits.length === 0 || isBalanced) return;
-    commitSplits(distributeRemainderProportionally(localSplits, remaining, decimals, money));
+    commitSplits(spreadRemainder(localSplits, remaining, decimals, money));
   };
 
   // Set the transaction total to the sum of splits
@@ -618,7 +657,38 @@ export function SplitEditor({
       onAmountChange={(value) => handleSplitChange(index, 'amount', fromDisplayAmount(value ?? 0))}
       receivedValue={currentTransferTargetAmount(split, currencyCode)}
       onReceivedChange={(value) => handleTargetAmountChange(index, value)}
+      // A reinvestment moves no cash and an other expense is its charges.
+      disabled={
+        disabled ||
+        (split.splitType === 'investment' &&
+          investmentLineDirection(split.investment?.action ?? 'BUY') === 0)
+      }
+    />
+  );
+
+  // A stored Brokerage line keeps its type listed on an account that no longer
+  // takes one, so the picker says what the line is.
+  const splitTypeOptions = (split: SplitRow) => [
+    { value: 'category', label: t('splitEditor.splitTypes.category') },
+    { value: 'transfer', label: t('splitEditor.splitTypes.transfer') },
+    ...(brokerageLinesEnabled || split.splitType === 'investment'
+      ? [{ value: 'investment', label: t('splitEditor.splitTypes.brokerage') }]
+      : []),
+  ];
+
+  const renderInvestmentFields = (split: SplitRow, index: number) => (
+    <InvestmentSplitFields
+      value={split.investment}
+      onChange={(investment, _amount, meta) =>
+        handleSplitChange(index, 'investment', { investment, meta })
+      }
+      accounts={accounts}
+      linkedBrokerageId={linkedBrokerageId(parentAccount)}
       disabled={disabled}
+      currencyCode={currencyCode}
+      transactionDate={transactionDate}
+      rateEdited={split.exchangeRateEdited}
+      {...investmentChargeProps(split)}
     />
   );
 
@@ -707,7 +777,7 @@ export function SplitEditor({
                   <div className="flex space-x-1">
                     <AddRemainingToLineButton
                       onClick={() => addRemainingToSplit(index)}
-                      disabled={disabled || isBalanced}
+                      disabled={disabled || !canTakeRemaining(split)}
                       title={isBalanced ? t('splitEditor.noUnassigned') : t('splitEditor.addRemaining')}
                     />
                     <RemoveSplitLineButton
@@ -719,13 +789,7 @@ export function SplitEditor({
                 </div>
                 {supportsTransfers && (
                   <Select
-                    options={[
-                      { value: 'category', label: t('splitEditor.splitTypes.category') },
-                      { value: 'transfer', label: t('splitEditor.splitTypes.transfer') },
-                      ...(investmentSplitsEnabled
-                        ? [{ value: 'investment', label: t('splitEditor.splitTypes.investment') }]
-                        : []),
-                    ]}
+                    options={splitTypeOptions(split)}
                     value={split.splitType}
                     onChange={(e) => handleSplitChange(index, 'splitType', e.target.value)}
                     disabled={disabled}
@@ -733,17 +797,7 @@ export function SplitEditor({
                   />
                 )}
                 {split.splitType === 'investment' ? (
-                  <InvestmentSplitFields
-                    value={split.investment}
-                    onChange={(investment, amount, meta) =>
-                      handleSplitChange(index, 'investment', { investment, amount, meta })
-                    }
-                    disabled={disabled}
-                    currencyCode={currencyCode}
-                    transactionDate={transactionDate}
-                    rateEdited={split.exchangeRateEdited}
-                    {...investmentChargeProps(split)}
-                  />
+                  renderInvestmentFields(split, index)
                 ) : split.splitType === 'category' || !supportsTransfers ? (
                   // Same picker as the non-split form's Category field: an id-backed
                   // combobox offering "+ Create" for text that matches no category,
@@ -882,13 +936,7 @@ export function SplitEditor({
                 {supportsTransfers && (
                   <td className="px-1 py-2">
                     <Select
-                      options={[
-                        { value: 'category', label: t('splitEditor.splitTypes.category') },
-                        { value: 'transfer', label: t('splitEditor.splitTypes.transfer') },
-                        ...(investmentSplitsEnabled
-                          ? [{ value: 'investment', label: t('splitEditor.splitTypes.investment') }]
-                          : []),
-                      ]}
+                      options={splitTypeOptions(split)}
                       value={split.splitType}
                       onChange={(e) => handleSplitChange(index, 'splitType', e.target.value)}
                       disabled={disabled}
@@ -898,18 +946,8 @@ export function SplitEditor({
                 )}
                 <td className="px-1 py-2">
                   {split.splitType === 'investment' ? (
-                    <InvestmentSplitFields
-                      value={split.investment}
-                      onChange={(investment, amount, meta) =>
-                        handleSplitChange(index, 'investment', { investment, amount, meta })
-                      }
-                      disabled={disabled}
-                      currencyCode={currencyCode}
-                      transactionDate={transactionDate}
-                      rateEdited={split.exchangeRateEdited}
-                      {...investmentChargeProps(split)}
-                    />
-                  ) : split.splitType === 'category' || !supportsTransfers ? (
+                  renderInvestmentFields(split, index)
+                ) : split.splitType === 'category' || !supportsTransfers ? (
                     // Same picker as the non-split form's Category field: an id-backed
                     // combobox offering "+ Create" for text that matches no category,
                     // so a split line can name one that does not exist yet instead of
@@ -980,7 +1018,7 @@ export function SplitEditor({
                   <div className="flex space-x-1 justify-end">
                     <AddRemainingToLineButton
                       onClick={() => addRemainingToSplit(index)}
-                      disabled={disabled || isBalanced}
+                      disabled={disabled || !canTakeRemaining(split)}
                       title={isBalanced ? t('splitEditor.noUnassigned') : t('splitEditor.addRemaining')}
                     />
                     <RemoveSplitLineButton

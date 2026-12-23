@@ -16,6 +16,8 @@ import {
   statedChargeLines,
   type ChargeLineDraft,
 } from '@/lib/investment-charges';
+import { linkedBrokerageId } from '@/lib/brokerage-split';
+import type { Account } from '@/types/account';
 import type { InvestmentAction, InvestmentTransactionCharge } from '@/types/investment';
 import type { ScheduledInvestmentCharge } from '@/types/scheduled-transaction';
 
@@ -41,6 +43,14 @@ export interface SplitRow extends CreateSplitData {
   // UI-only: the received amount was derived from a rate by the editor, not
   // typed or loaded (`useSplitTransferFxAutofill`). Never sent.
   transferTargetDerived?: boolean;
+  /**
+   * What an investment line's figures follow: its amount, so another price,
+   * fee or rate re-works the shares, or (absent) its shares, so it re-works
+   * the amount (`investment-line-amount.ts`). `stated` once the person entered
+   * the amount or changed the price of a line opened with `opened`, which is
+   * how an occurrence's dialog opens a stored line. UI-only: never sent.
+   */
+  amountHeld?: 'opened' | 'stated';
   /**
    * An investment line's fees and taxes as the editor shows them
    * (`docs/specs/investment-charges.md` section 7.4). UI-only: the serializer
@@ -148,6 +158,8 @@ export function toSplitRows(splits: {
   transferTargetAmount?: number | null;
   transferTargetFromCurrency?: string | null;
   investmentTransaction?: {
+    // The brokerage account the stored row trades in.
+    accountId?: string;
     action: string;
     securityId: string | null;
     quantity: number | null;
@@ -161,6 +173,7 @@ export function toSplitRows(splits: {
   } | null;
   // Scheduled-transaction-split shape
   investmentAction?: string | null;
+  investmentBrokerageAccountId?: string | null;
   investmentSecurityId?: string | null;
   investmentQuantity?: number | null;
   investmentPrice?: number | null;
@@ -176,6 +189,7 @@ export function toSplitRows(splits: {
   splitKind?: 'category' | 'transfer' | 'investment';
   investment?: {
     action: string;
+    brokerageAccountId?: string | null;
     securityId?: string;
     quantity?: number;
     price?: number;
@@ -184,7 +198,21 @@ export function toSplitRows(splits: {
     exchangeRateFromCurrency?: string;
     exchangeRateToCurrency?: string;
   };
-}[], options: { receivedAmountsIn?: string; editing?: boolean } = {}): SplitRow[] {
+}[], options: {
+  receivedAmountsIn?: string;
+  editing?: boolean;
+  /**
+   * Open investment lines with their amount held (`SplitRow.amountHeld`): an
+   * occurrence's dialogs, where the money is agreed and only the price moves.
+   */
+  holdInvestmentAmounts?: boolean;
+  /**
+   * The account the rows' split is on. A line trading in the brokerage linked
+   * to it opens naming none (`linkedBrokerageId`), as the server stores a
+   * schedule's, so it follows the split to another investment cash account.
+   */
+  splitAccount?: Pick<Account, 'accountSubType' | 'linkedAccountId'> | null;
+} = {}): SplitRow[] {
   const carryKey = (stored: { action: string; securityId: string | null }) =>
     `${stored.action}|${stored.securityId ?? ''}`;
   const storedCarryKeys = splits
@@ -238,6 +266,10 @@ export function toSplitRows(splits: {
       }
       investment = {
         action: split.investmentTransaction.action as InvestmentSplitDetails['action'],
+        brokerageAccountId:
+          split.investmentTransaction.accountId === linkedBrokerageId(options.splitAccount)
+            ? undefined
+            : split.investmentTransaction.accountId,
         securityId: split.investmentTransaction.securityId ?? undefined,
         quantity: Number(split.investmentTransaction.quantity ?? 0),
         price: embeddedLineEntryPrice({
@@ -289,6 +321,7 @@ export function toSplitRows(splits: {
       investment = {
         ...(storedIncomeCategoryId ? { incomeCategoryId: storedIncomeCategoryId } : {}),
         action: split.investmentAction as InvestmentSplitDetails['action'],
+        brokerageAccountId: split.investmentBrokerageAccountId ?? undefined,
         securityId: split.investmentSecurityId ?? undefined,
         quantity: Number(split.investmentQuantity ?? 0),
         price: Number(split.investmentPrice ?? 0),
@@ -313,6 +346,7 @@ export function toSplitRows(splits: {
     } else if (split.investment) {
       investment = {
         action: split.investment.action as InvestmentSplitDetails['action'],
+        brokerageAccountId: split.investment.brokerageAccountId ?? undefined,
         securityId: split.investment.securityId,
         quantity: split.investment.quantity,
         price: split.investment.price,
@@ -337,6 +371,9 @@ export function toSplitRows(splits: {
       categoryId: split.categoryId || undefined,
       transferAccountId: split.transferAccountId || undefined,
       investment,
+      ...(options.holdInvestmentAmounts && kind === 'investment'
+        ? { amountHeld: 'opened' as const }
+        : {}),
       amount: Number(split.amount),
       // Loaded from the leg it describes, at its stored precision, so an
       // unedited save sends back what arrived rather than re-converting it.
