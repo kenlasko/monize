@@ -108,10 +108,13 @@ vi.mock('recharts', async () => {
   });
   return {
     ...base,
-    // The base stub, plus the margin the diagram was laid out with.
-    Sankey: ({ margin, ...props }: { margin?: object } & Parameters<typeof base.Sankey>[0]) => (
+    // The base stub, plus the margin the diagram was laid out with and each
+    // node as the diagram's own renderer draws it, its `value` overwritten the
+    // way recharts overwrites it.
+    Sankey: ({ margin, node: drawNode, ...props }: { margin?: object; node?: (props: object) => React.ReactNode } & Parameters<typeof base.Sankey>[0]) => (
       <div data-testid="sankey-margin" data-margin={JSON.stringify(margin ?? null)}>
         <FirstNode.Provider value={props.data?.nodes[0]}>{base.Sankey(props)}</FirstNode.Provider>
+        <svg>{props.data?.nodes.map((n) => <g key={n.name}>{drawNode?.({ payload: { ...n, value: 999 } })}</g>)}</svg>
       </div>
     ),
     Tooltip: ({ content }: { content?: (props: unknown) => React.ReactNode }) =>
@@ -130,7 +133,9 @@ vi.mock('recharts', async () => {
                   color: null,
                   node: null,
                   members: ['Dining', 'Gifts'],
-                  value: 12.5,
+                  amount: 12.5,
+                  // recharts' own, written over whatever the node carried.
+                  value: 999,
                   unknown: true,
                 },
               },
@@ -367,18 +372,12 @@ describe('CashFlowSankeyReport', () => {
     expect(screen.getByTestId('sankey')).toBeInTheDocument();
   });
 
-  it('gives the labels wide gutters on a desktop', async () => {
+  it('gives each side the gutter its own labels need', async () => {
     await renderReport();
-    expect(sankeyMargin()).toMatchObject({ left: 160, right: 160 });
-  });
-
-  it('narrows the label gutters on a phone so the diagram keeps room to draw', async () => {
-    mockIsMobile = true;
-    await renderReport();
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Flow Diagram'));
-    });
-    expect(sankeyMargin()).toMatchObject({ left: 96, right: 96 });
+    const margin = sankeyMargin()!;
+    // "Uncategorized expenses $45" on the right, "Salary $5,000" on the left.
+    expect(margin.right).toBeGreaterThan(margin.left);
+    expect(margin.left).toBeGreaterThan(0);
   });
 
   it('lists every node in the table, merged or not (SANKEY-005)', async () => {
@@ -420,18 +419,18 @@ describe('CashFlowSankeyReport', () => {
     );
   });
 
-  it('drills from the legend, and offers no link for the residual', async () => {
+  it('prints no legend below the diagram: the amounts are on it', async () => {
     await renderReport();
+    expect(screen.getByTestId('sankey')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Groceries/ })).not.toBeInTheDocument();
+  });
 
-    await act(async () => {
-      fireEvent.click(screen.getByText('Debt payments'));
-    });
-    expect(mockPush).toHaveBeenCalledWith(
-      '/transactions?categoryId=transfer&accountIds=acc-chq%2Cacc-usd&startDate=2026-09-01&endDate=2026-09-30',
-    );
-
-    const unspent = screen.getByText('Unspent', { selector: 'button *, button' });
-    expect(unspent.closest('button')).toBeDisabled();
+  it('prints each amount on the diagram, compact, and says when one is unknown', async () => {
+    await renderReport(withoutRate());
+    expect(screen.getByTestId('sankey-node-expense:cat-groceries')).toHaveTextContent('Groceries $600');
+    expect(screen.getByTestId('sankey-node-class:debt')).toHaveTextContent('Debt payments $900');
+    expect(screen.getByTestId('sankey-node-expense:cat-dining')).toHaveTextContent('Dining Unknown');
+    expect(screen.getByTestId('sankey-node-residual:unspent')).toHaveTextContent('Unspent Unknown');
   });
 
   it('asks for subcategories when the depth toggles', async () => {
@@ -828,9 +827,27 @@ describe('SankeyNodeShape', () => {
     color: null,
     node: null,
     members: [],
-    value: 600,
+    amount: 600,
+    netRefund: false,
     unknown: false,
     ...overrides,
+  });
+
+  const amountFor = (n: SankeyDrawNode) => (n.unknown ? 'Unknown' : `$${n.amount}`);
+
+  it('prints the amount beside the name', () => {
+    render(
+      <svg>
+        <SankeyNodeShape
+          payload={drawn()}
+          colorFor={() => 'var(--chart-expense)'}
+          onSelect={vi.fn()}
+          canSelect={() => true}
+          amountFor={amountFor}
+        />
+      </svg>,
+    );
+    expect(screen.getByTestId('sankey-node-expense:cat-groceries')).toHaveTextContent('Groceries $600');
   });
 
   it('opens a selectable node on click, as a pointer target inside the image', () => {
@@ -846,7 +863,7 @@ describe('SankeyNodeShape', () => {
           colorFor={() => 'var(--chart-expense)'}
           onSelect={onSelect}
           canSelect={() => true}
-          unknownLabel="Unknown"
+          amountFor={amountFor}
         />
       </svg>,
     );
@@ -885,13 +902,13 @@ describe('SankeyNodeShape', () => {
           colorFor={() => 'var(--chart-neutral)'}
           onSelect={vi.fn()}
           canSelect={() => false}
-          unknownLabel="Unknown"
+          amountFor={amountFor}
         />
       </svg>,
     );
 
     const shape = screen.getByTestId('sankey-node-residual:unspent');
-    expect(shape).toHaveTextContent('Unspent (Unknown)');
+    expect(shape).toHaveTextContent('Unspent Unknown');
     expect(shape.querySelector('rect')?.getAttribute('stroke-dasharray')).toBe('3 2');
     expect(shape.getAttribute('role')).toBeNull();
   });
@@ -908,7 +925,7 @@ describe('SankeyNodeShape', () => {
           colorFor={() => 'var(--chart-primary)'}
           onSelect={vi.fn()}
           canSelect={() => false}
-          unknownLabel="Unknown"
+          amountFor={amountFor}
           maxLabelWidth={88}
         />
       </svg>,
@@ -920,7 +937,7 @@ describe('SankeyNodeShape', () => {
     expect(shape).not.toHaveTextContent('Income');
   });
 
-  it('cuts a label longer than its gutter, and leaves a short one whole', () => {
+  it('cuts a name longer than its gutter but never its amount, and leaves a short one whole', () => {
     const long = 'Home maintenance and improvements';
     render(
       <svg>
@@ -929,7 +946,7 @@ describe('SankeyNodeShape', () => {
           colorFor={() => 'var(--chart-expense)'}
           onSelect={vi.fn()}
           canSelect={() => false}
-          unknownLabel="Unknown"
+          amountFor={amountFor}
           fontSize={11}
           maxLabelWidth={88}
         />
@@ -938,7 +955,7 @@ describe('SankeyNodeShape', () => {
           colorFor={() => 'var(--chart-expense)'}
           onSelect={vi.fn()}
           canSelect={() => false}
-          unknownLabel="Unknown"
+          amountFor={amountFor}
           fontSize={11}
           maxLabelWidth={88}
         />
@@ -946,9 +963,11 @@ describe('SankeyNodeShape', () => {
     );
 
     const cut = screen.getByTestId('sankey-node-expense:long').querySelector('text')!.textContent!;
-    expect(cut.endsWith('\u2026')).toBe(true);
-    expect(long.startsWith(cut.slice(0, -1))).toBe(true);
-    expect(screen.getByTestId('sankey-node-expense:short')).toHaveTextContent('Rent');
+    const [cutName, cutAmount] = cut.split('\u2026');
+    expect(cutName.length).toBeGreaterThan(0);
+    expect(long.startsWith(cutName)).toBe(true);
+    expect(cutAmount).toBe('\u00a0$600');
+    expect(screen.getByTestId('sankey-node-expense:short')).toHaveTextContent('Rent $600');
   });
 });
 
