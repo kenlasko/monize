@@ -10,7 +10,7 @@
 // the backend memory limit all disagreed with `helm/values.yaml`, while the
 // templates render the real values.
 //
-// Prose cannot be type-checked, so this is the check. Six rules:
+// Prose cannot be type-checked, so this is the check. Seven rules:
 //
 //   1. every repository path a documented command names must exist;
 //   2. no documented `docker compose` command may omit `-f`, because there is no
@@ -19,7 +19,8 @@
 //      helm/values.yaml;
 //   4. every Compose stack on disk appears in the README's tree;
 //   5. every `npm run <script>` a document offers exists in a package.json;
-//   6. every Markdown table row actually renders inside a table.
+//   6. every Markdown table row actually renders inside a table;
+//   7. helm/values.schema.json and helm/values.yaml name the same settings.
 //
 // Exits non-zero with the offending lines. Requires nothing but Node.
 
@@ -160,9 +161,10 @@ function checkCommands(relative, lines) {
  * pulling one in would mean a dependency for a check that must run anywhere, and
  * the file is committed in this shape. Returns a flat map of dotted path to raw
  * scalar text; a key whose value is a nested mapping, a list or `{}` is absent,
- * so a documented row pointing at one is skipped rather than misjudged.
+ * so a documented row pointing at one is skipped rather than misjudged. `paths`
+ * collects every key's dotted path, those included.
  */
-function flattenValues(source) {
+function flattenValues(source, paths = new Set()) {
   const flat = new Map();
   /** @type {Array<{ indent: number, key: string }>} */
   const stack = [];
@@ -179,6 +181,7 @@ function flattenValues(source) {
 
     while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
     stack.push({ indent, key });
+    paths.add(stack.map((entry) => entry.key).join('.'));
 
     if (value !== '' && value !== '{}' && value !== '[]' && value !== '|') {
       flat.set(
@@ -346,10 +349,48 @@ function checkNpmScripts(relative, lines, scripts) {
 }
 
 // ---------------------------------------------------------------------------
+// Rule 7: helm/values.schema.json names the settings helm/values.yaml has
+// ---------------------------------------------------------------------------
+
+// The schema lets unknown keys through, so that an upgrade never fails on one.
+// The cost is that `helm lint` stays green over a setting the schema has never
+// heard of, or still describes after it was removed; this is the check for both.
+// That the defaults satisfy the schema is `helm lint`'s to say, not this rule's.
+//
+// A schema node without `properties` (a resources block, a probe, a list) is
+// passed to Kubernetes as written, so nothing below it is compared.
+function checkValuesSchema(valuePaths) {
+  const file = 'helm/values.schema.json';
+  const schema = JSON.parse(readFileSync(join(REPO_ROOT, file), 'utf8'));
+  const described = new Set();
+  const opaque = [];
+
+  const walk = (node, prefix) => {
+    for (const [key, child] of Object.entries(node.properties)) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      described.add(path);
+      if (child.properties) walk(child, path);
+      else opaque.push(`${path}.`);
+    }
+  };
+  walk(schema, '');
+
+  for (const path of valuePaths) {
+    if (described.has(path) || opaque.some((p) => path.startsWith(p))) continue;
+    fail(file, null, `helm/values.yaml has \`${path}\`, which the schema does not describe`);
+  }
+  for (const path of described) {
+    if (valuePaths.has(path)) continue;
+    fail(file, null, `describes \`${path}\`, which helm/values.yaml does not have`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 
 const valuesPath = join(REPO_ROOT, 'helm/values.yaml');
+const valuePaths = new Set();
 const values = existsSync(valuesPath)
-  ? flattenValues(readFileSync(valuesPath, 'utf8'))
+  ? flattenValues(readFileSync(valuesPath, 'utf8'), valuePaths)
   : new Map();
 
 if (values.size === 0) {
@@ -375,6 +416,7 @@ for (const relative of new Set([...DOCS, ...allDocsMarkdown()])) {
 }
 
 checkComposeInventory();
+checkValuesSchema(valuePaths);
 
 if (failures.length) {
   console.error('Documentation/manifest drift:\n');

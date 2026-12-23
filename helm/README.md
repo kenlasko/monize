@@ -137,6 +137,13 @@ the write proceeds under the client's own approval prompt.
 
 ## Configuration
 
+`values.schema.json` describes every setting below. Helm checks your values
+against it on install, upgrade, lint and template, so a value of the wrong type
+or an unknown `cluster.mode` is refused by name before anything is applied. Write
+an `enabled` switch as an unquoted `true` or `false`: a quoted `"false"` is
+refused, because the templates would read it as on. Keys the chart does not know
+are ignored, so check the spelling if a setting seems to have no effect.
+
 ### Global Settings
 
 | Parameter | Description | Default |

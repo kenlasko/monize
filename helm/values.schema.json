@@ -1,0 +1,922 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Monize Helm chart values",
+  "type": "object",
+  "properties": {
+    "global": {
+      "type": "object",
+      "description": "Global settings",
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "description": "Namespace for all resources"
+        },
+        "domain": {
+          "type": "string",
+          "description": "Application domain name"
+        },
+        "hostname": {
+          "type": "string",
+          "description": "Full application hostname. Empty uses monize.<domain>"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "Timezone for all containers"
+        }
+      }
+    },
+    "namespace": {
+      "type": "object",
+      "description": "Namespace configuration",
+      "properties": {
+        "create": {
+          "description": "Create the namespace",
+          "enum": [
+            true,
+            false,
+            "true",
+            ""
+          ]
+        },
+        "podSecurityEnforce": {
+          "description": "Pod Security Standards enforcement level",
+          "enum": [
+            "privileged",
+            "baseline",
+            "restricted",
+            ""
+          ]
+        }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "description": "Backend configuration",
+      "properties": {
+        "image": {
+          "type": "object",
+          "description": "Backend image",
+          "properties": {
+            "registry": {
+              "type": "string",
+              "description": "Image registry"
+            },
+            "repository": {
+              "type": "string",
+              "description": "Image repository"
+            },
+            "tag": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Image tag. Empty uses the chart's appVersion"
+            },
+            "pullPolicy": {
+              "description": "Image pull policy",
+              "enum": [
+                "Always",
+                "IfNotPresent",
+                "Never",
+                ""
+              ]
+            }
+          }
+        },
+        "replicas": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Number of replicas. More than one requires cluster.mode=multi",
+          "minimum": 0,
+          "pattern": "^[0-9]+$"
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "description": "Voluntary-disruption budget for the Backend pods",
+          "properties": {
+            "enabled": {
+              "description": "Create a PodDisruptionBudget",
+              "enum": [
+                true,
+                false,
+                "true",
+                ""
+              ]
+            },
+            "minAvailable": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Minimum pods that must stay available, below the replica count. Ignored when maxUnavailable is set"
+            },
+            "maxUnavailable": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Maximum pods that may be unavailable. Takes precedence over minAvailable"
+            }
+          }
+        },
+        "topologySpreadConstraints": {
+          "type": "array",
+          "description": "Scheduler spread for the Backend pods. Each labelSelector must match labels the pods carry",
+          "items": {
+            "type": "object"
+          }
+        },
+        "autoscaling": {
+          "type": "object",
+          "description": "Horizontal pod autoscaling on CPU. Needs metrics-server",
+          "properties": {
+            "enabled": {
+              "description": "Create a HorizontalPodAutoscaler",
+              "enum": [
+                true,
+                false,
+                "true",
+                ""
+              ]
+            },
+            "minReplicas": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Lower bound on replicas",
+              "minimum": 0,
+              "pattern": "^[0-9]+$"
+            },
+            "maxReplicas": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Upper bound on replicas",
+              "minimum": 1,
+              "pattern": "^[0-9]+$"
+            },
+            "targetCPUUtilizationPercentage": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Target average CPU utilization, as a percentage of the CPU request",
+              "minimum": 1,
+              "pattern": "^[0-9]+$"
+            }
+          }
+        },
+        "extraLabels": {
+          "type": "object",
+          "description": "Extra labels for the Deployment and pod template"
+        },
+        "extraAnnotations": {
+          "type": "object",
+          "description": "Extra annotations for the Deployment"
+        },
+        "service": {
+          "type": "object",
+          "description": "Backend Service",
+          "properties": {
+            "port": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Service and container port",
+              "minimum": 1,
+              "maximum": 65535,
+              "pattern": "^[0-9]+$"
+            },
+            "type": {
+              "description": "Service type",
+              "enum": [
+                "ClusterIP",
+                "NodePort",
+                "LoadBalancer",
+                ""
+              ]
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "description": "Container resource requests and limits"
+        },
+        "mnyImport": {
+          "type": "object",
+          "description": "Microsoft Money (.mny) import",
+          "properties": {
+            "MNY_IMPORT_LIMIT_MB": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Largest .mny file accepted, in megabytes. Set the same value on the backend and the frontend"
+            }
+          }
+        },
+        "securityContext": {
+          "type": "object",
+          "description": "Container security context"
+        },
+        "livenessProbe": {
+          "type": "object",
+          "description": "Container liveness probe"
+        },
+        "readinessProbe": {
+          "type": "object",
+          "description": "Container readiness probe"
+        },
+        "extraEnv": {
+          "type": "array",
+          "description": "Additional environment variables for the container",
+          "items": {
+            "type": "object"
+          }
+        },
+        "extraEnvFrom": {
+          "type": "array",
+          "description": "Additional envFrom references (secretRef, configMapRef) for the container",
+          "items": {
+            "type": "object"
+          }
+        },
+        "backupLimits": {
+          "type": "object",
+          "description": "Memory ceilings for backups and restores. Empty derives them from the memory limit",
+          "properties": {
+            "exportBuffer": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Size a buffered export may accumulate, e.g. \"96mb\""
+            },
+            "restoreExpanded": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Decompressed size a restore may reach, e.g. \"23mb\""
+            },
+            "restoreUpload": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Compressed upload the restore endpoint accepts, e.g. \"23mb\""
+            }
+          }
+        },
+        "restoreQueue": {
+          "type": "object",
+          "description": "Bounds on restores waiting for a processing slot",
+          "properties": {
+            "limit": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Restores that may wait before a 503"
+            },
+            "waitMs": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Milliseconds a restore may wait"
+            }
+          }
+        },
+        "persistence": {
+          "type": "object",
+          "description": "Volumes for the data kept outside PostgreSQL",
+          "properties": {
+            "backups": {
+              "type": "object",
+              "description": "Storage for automatic backups",
+              "properties": {
+                "enabled": {
+                  "description": "Mount a volume for this data",
+                  "enum": [
+                    true,
+                    false,
+                    "true",
+                    ""
+                  ]
+                },
+                "existingClaim": {
+                  "type": "string",
+                  "description": "Existing claim to mount. Set this or size"
+                },
+                "size": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "description": "Size of the claim the chart creates"
+                },
+                "storageClass": {
+                  "type": "string",
+                  "description": "StorageClass of the created claim. Empty uses the cluster default"
+                },
+                "accessMode": {
+                  "description": "Access mode of the created claim",
+                  "enum": [
+                    "ReadWriteOnce",
+                    "ReadWriteMany",
+                    "ReadOnlyMany",
+                    "ReadWriteOncePod",
+                    ""
+                  ]
+                }
+              }
+            },
+            "attachments": {
+              "type": "object",
+              "description": "Storage for attachments. Only needed with ATTACHMENT_STORAGE_PROVIDER=local",
+              "properties": {
+                "enabled": {
+                  "description": "Mount a volume for this data",
+                  "enum": [
+                    true,
+                    false,
+                    "true",
+                    ""
+                  ]
+                },
+                "existingClaim": {
+                  "type": "string",
+                  "description": "Existing claim to mount. Set this or size"
+                },
+                "size": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "description": "Size of the claim the chart creates"
+                },
+                "storageClass": {
+                  "type": "string",
+                  "description": "StorageClass of the created claim. Empty uses the cluster default"
+                },
+                "accessMode": {
+                  "description": "Access mode of the created claim",
+                  "enum": [
+                    "ReadWriteOnce",
+                    "ReadWriteMany",
+                    "ReadOnlyMany",
+                    "ReadWriteOncePod",
+                    ""
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "app": {
+          "type": "object",
+          "description": "Application settings. JWT_SECRET and ENCRYPTION_KEY come from a Secret, through extraEnv or extraEnvFrom",
+          "properties": {
+            "NODE_ENV": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Node environment"
+            },
+            "PUBLIC_APP_URL": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Public URL of the application. Empty uses https://<hostname>"
+            }
+          }
+        },
+        "database": {
+          "type": "object",
+          "description": "Database connection. DATABASE_USER and DATABASE_PASSWORD come from a Secret, through extraEnv or extraEnvFrom",
+          "properties": {
+            "DATABASE_HOST": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "PostgreSQL host"
+            },
+            "DATABASE_NAME": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "PostgreSQL database name"
+            }
+          }
+        },
+        "rls": {
+          "type": "object",
+          "description": "Row-Level Security",
+          "properties": {
+            "RLS_MODE": {
+              "description": "Row-Level Security mode: off, shadow or enforce. An unquoted off is read as false, which also means off",
+              "enum": [
+                "off",
+                "shadow",
+                "enforce",
+                "Off",
+                "Shadow",
+                "Enforce",
+                "OFF",
+                "SHADOW",
+                "ENFORCE",
+                false,
+                ""
+              ]
+            },
+            "DATABASE_APP_USER": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Unprivileged runtime database role. Empty uses monize_app"
+            }
+          }
+        },
+        "auth": {
+          "type": "object",
+          "description": "Authentication settings",
+          "properties": {
+            "LOCAL_AUTH_ENABLED": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Allow sign-in with an email and password"
+            },
+            "REGISTRATION_ENABLED": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Allow new users to register"
+            }
+          }
+        },
+        "oidc": {
+          "type": "object",
+          "description": "OIDC sign-in. OIDC_CLIENT_ID and OIDC_CLIENT_SECRET come from a Secret, through extraEnv or extraEnvFrom",
+          "properties": {
+            "OIDC_ISSUER_URL": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Issuer URL of the identity provider"
+            },
+            "OIDC_CALLBACK_URL": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Callback URL registered with the identity provider"
+            },
+            "OIDC_PROVIDER_NAME": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Provider name shown on the sign-in buttons. Empty shows SSO"
+            }
+          }
+        },
+        "smtp": {
+          "type": "object",
+          "description": "Outgoing email. SMTP_USER and SMTP_PASSWORD come from a Secret, through extraEnv or extraEnvFrom",
+          "properties": {
+            "SMTP_HOST": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "SMTP server host"
+            },
+            "SMTP_PORT": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "SMTP server port"
+            },
+            "SMTP_SECURE": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Connect with TLS from the start"
+            },
+            "EMAIL_FROM": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Sender address"
+            }
+          }
+        },
+        "backupContainerDir": {
+          "type": "string",
+          "description": "Directory in the container for automatic backups"
+        },
+        "attachmentContainerDir": {
+          "type": "string",
+          "description": "Directory in the container for locally stored attachments"
+        },
+        "extraVolumes": {
+          "type": "array",
+          "description": "Additional volumes for the backend pod",
+          "items": {
+            "type": "object"
+          }
+        },
+        "extraVolumeMounts": {
+          "type": "array",
+          "description": "Additional volume mounts for the backend container",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "frontend": {
+      "type": "object",
+      "description": "Frontend configuration",
+      "properties": {
+        "image": {
+          "type": "object",
+          "description": "Frontend image",
+          "properties": {
+            "registry": {
+              "type": "string",
+              "description": "Image registry"
+            },
+            "repository": {
+              "type": "string",
+              "description": "Image repository"
+            },
+            "tag": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Image tag. Empty uses the chart's appVersion"
+            },
+            "pullPolicy": {
+              "description": "Image pull policy",
+              "enum": [
+                "Always",
+                "IfNotPresent",
+                "Never",
+                ""
+              ]
+            }
+          }
+        },
+        "replicas": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Number of replicas. Independent of cluster.mode",
+          "minimum": 0,
+          "pattern": "^[0-9]+$"
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "description": "Voluntary-disruption budget for the Frontend pods",
+          "properties": {
+            "enabled": {
+              "description": "Create a PodDisruptionBudget",
+              "enum": [
+                true,
+                false,
+                "true",
+                ""
+              ]
+            },
+            "minAvailable": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Minimum pods that must stay available, below the replica count. Ignored when maxUnavailable is set"
+            },
+            "maxUnavailable": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Maximum pods that may be unavailable. Takes precedence over minAvailable"
+            }
+          }
+        },
+        "topologySpreadConstraints": {
+          "type": "array",
+          "description": "Scheduler spread for the Frontend pods. Each labelSelector must match labels the pods carry",
+          "items": {
+            "type": "object"
+          }
+        },
+        "autoscaling": {
+          "type": "object",
+          "description": "Horizontal pod autoscaling on CPU. Needs metrics-server",
+          "properties": {
+            "enabled": {
+              "description": "Create a HorizontalPodAutoscaler",
+              "enum": [
+                true,
+                false,
+                "true",
+                ""
+              ]
+            },
+            "minReplicas": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Lower bound on replicas",
+              "minimum": 0,
+              "pattern": "^[0-9]+$"
+            },
+            "maxReplicas": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Upper bound on replicas",
+              "minimum": 1,
+              "pattern": "^[0-9]+$"
+            },
+            "targetCPUUtilizationPercentage": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Target average CPU utilization, as a percentage of the CPU request",
+              "minimum": 1,
+              "pattern": "^[0-9]+$"
+            }
+          }
+        },
+        "extraLabels": {
+          "type": "object",
+          "description": "Extra labels for the Deployment and pod template"
+        },
+        "extraAnnotations": {
+          "type": "object",
+          "description": "Extra annotations for the Deployment"
+        },
+        "service": {
+          "type": "object",
+          "description": "Frontend Service",
+          "properties": {
+            "port": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "description": "Service and container port",
+              "minimum": 1,
+              "maximum": 65535,
+              "pattern": "^[0-9]+$"
+            },
+            "type": {
+              "description": "Service type",
+              "enum": [
+                "ClusterIP",
+                "NodePort",
+                "LoadBalancer",
+                ""
+              ]
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "description": "Container resource requests and limits"
+        },
+        "mnyImport": {
+          "type": "object",
+          "description": "Microsoft Money (.mny) import",
+          "properties": {
+            "MNY_IMPORT_LIMIT_MB": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Largest .mny file accepted, in megabytes. Set the same value on the backend and the frontend"
+            }
+          }
+        },
+        "securityContext": {
+          "type": "object",
+          "description": "Container security context"
+        },
+        "livenessProbe": {
+          "type": "object",
+          "description": "Container liveness probe"
+        },
+        "readinessProbe": {
+          "type": "object",
+          "description": "Container readiness probe"
+        },
+        "extraEnv": {
+          "type": "array",
+          "description": "Additional environment variables for the container",
+          "items": {
+            "type": "object"
+          }
+        },
+        "extraEnvFrom": {
+          "type": "array",
+          "description": "Additional envFrom references (secretRef, configMapRef) for the container",
+          "items": {
+            "type": "object"
+          }
+        },
+        "app": {
+          "type": "object",
+          "description": "Application settings",
+          "properties": {
+            "NODE_ENV": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Node environment"
+            },
+            "INTERNAL_API_URL": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "URL the frontend uses to reach the backend. Empty uses the backend Service"
+            },
+            "PUBLIC_APP_URL": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Public URL of the application. Empty uses https://<hostname>"
+            }
+          }
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "description": "MCP (Model Context Protocol) endpoint routing",
+      "properties": {
+        "stickySessions": {
+          "type": "object",
+          "description": "Session affinity for MCP clients when the backend has several replicas",
+          "properties": {
+            "enabled": {
+              "description": "Pin MCP sessions to one backend replica",
+              "enum": [
+                true,
+                false,
+                "true",
+                ""
+              ]
+            },
+            "path": {
+              "type": "string",
+              "description": "Path prefix routed straight to the backend"
+            },
+            "cookieName": {
+              "type": "string",
+              "description": "Name of the affinity cookie"
+            }
+          }
+        }
+      }
+    },
+    "cluster": {
+      "type": "object",
+      "description": "Horizontal scaling of the backend",
+      "properties": {
+        "mode": {
+          "description": "single for one backend replica, multi for several",
+          "enum": [
+            "single",
+            "multi",
+            "Single",
+            "Multi",
+            "SINGLE",
+            "MULTI",
+            ""
+          ]
+        },
+        "attachmentSharedVolume": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "Assert that every replica mounts the attachment directory"
+        },
+        "backupSharedVolume": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "Assert that every replica mounts the backup directory"
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "description": "Kubernetes Ingress",
+      "properties": {
+        "enabled": {
+          "description": "Create an Ingress",
+          "enum": [
+            true,
+            false,
+            "true",
+            ""
+          ]
+        },
+        "className": {
+          "type": "string",
+          "description": "Ingress class name, e.g. nginx"
+        },
+        "annotations": {
+          "type": "object",
+          "description": "Ingress annotations"
+        },
+        "tls": {
+          "type": "array",
+          "description": "Ingress TLS configuration",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "httpRoute": {
+      "type": "object",
+      "description": "Gateway API HTTPRoute",
+      "properties": {
+        "enabled": {
+          "description": "Create an HTTPRoute",
+          "enum": [
+            true,
+            false,
+            "true",
+            ""
+          ]
+        },
+        "parentRefs": {
+          "type": "array",
+          "description": "Gateways the route attaches to",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
