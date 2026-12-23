@@ -1132,6 +1132,26 @@ describe('SecurityForm', () => {
       expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('countryWeightings');
     });
 
+    it('refuses an "Other" allocation over 100%', async () => {
+      const gic = createSecurity({
+        securityType: 'OTHER',
+        assetWeightings: [
+          { name: 'Cash', weight: 0.8 },
+          { name: 'Fixed Income', weight: 0.4 },
+        ],
+      });
+      render(<SecurityForm security={gic} onSubmit={onSubmit} onCancel={onCancel} />);
+      await waitFor(() => {
+        expect(screen.getByText('Asset Allocation')).toBeInTheDocument();
+      });
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Update Security'));
+      });
+
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
     it('shows and prefills the asset allocation editor for an ETF', async () => {
       const etf = createSecurity({
         securityType: 'ETF',
