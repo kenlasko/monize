@@ -24,15 +24,25 @@ export interface BondInterestSeries {
   hasAnnounced: boolean;
 }
 
-const TEN_THOUSANDTHS = 10000;
+/** The places the server states a per-bond part to (`attributeInterest`). */
+const PART_PLACES = 10;
+/** The places a running figure is kept to when no rounding is asked for. */
+const FIGURE_PLACES = 4;
+
+/** A per-bond part as a whole number of its last place, so a running total is exact. */
+function partUnits(part: string): bigint {
+  return BigInt(Math.round(Number(part) * 10 ** PART_PLACES));
+}
 
 /**
- * A per-bond part as whole ten-thousandths of the holding: the part times the
- * quantity, rounded once, so a running total is a sum of integers (AGENTS.md,
- * financial math) and is divided once on the way out.
+ * A per-bond total for the whole holding, rounded once, half away from zero. A
+ * lot's quantity is whole: the server refuses to derive lots from a fraction.
  */
-function holdingUnits(part: string, quantity: number): number {
-  return Math.round(Number(part) * quantity * TEN_THOUSANDTHS);
+function holdingFigure(units: bigint, quantity: number, places: number): number {
+  const step = BigInt(10 ** (PART_PLACES - places));
+  const whole = units * BigInt(quantity);
+  const half = whole < BigInt(0) ? -step / BigInt(2) : step / BigInt(2);
+  return Number((whole + half) / step) / 10 ** places;
 }
 
 /**
@@ -43,7 +53,7 @@ function holdingUnits(part: string, quantity: number): number {
  *
  * `restDecimals` is given for a composite rule only, whose benchmark part is the
  * rest of the interest: the figures are rounded to those decimals and the
- * inflation part is the rounded total less the others, the server's own rule for
+ * inflation part is the rounded total less the others (never below zero), the server's rule for
  * the scenario table (`scenarioOf`), so the last bar and the table agree.
  */
 export function buildBondInterestSeries(
@@ -51,12 +61,13 @@ export function buildBondInterestSeries(
   quantity: number,
   restDecimals?: number,
 ): BondInterestSeries {
+  const places = restDecimals ?? FIGURE_PLACES;
   const points: BondInterestPoint[] = [];
-  let fixed = 0;
-  let margin = 0;
-  let inflation = 0;
-  let announced = 0;
-  let total = 0;
+  let fixed = BigInt(0);
+  let margin = BigInt(0);
+  let inflation = BigInt(0);
+  let announced = BigInt(0);
+  let total = BigInt(0);
   let hasAnnounced = false;
   for (const entry of schedule) {
     if (
@@ -68,17 +79,14 @@ export function buildBondInterestSeries(
     ) {
       return { points, unknownFromPeriod: entry.index, hasAnnounced };
     }
-    fixed += holdingUnits(entry.fixedPart, quantity);
-    margin += holdingUnits(entry.addendPart, quantity);
-    inflation += holdingUnits(entry.benchmarkPart, quantity);
-    const announcedNow = holdingUnits(entry.announcedPart, quantity);
-    announced += announcedNow;
-    if (announcedNow !== 0) hasAnnounced = true;
-    total += holdingUnits(entry.interest, quantity);
-    const figure = (units: number) =>
-      restDecimals === undefined
-        ? units / TEN_THOUSANDTHS
-        : roundToDecimals(units / TEN_THOUSANDTHS, restDecimals);
+    fixed += partUnits(entry.fixedPart);
+    margin += partUnits(entry.addendPart);
+    inflation += partUnits(entry.benchmarkPart);
+    announced += partUnits(entry.announcedPart);
+    total += partUnits(entry.interest);
+    if (Number(entry.announcedPart) !== 0) hasAnnounced = true;
+    const figure = (units: bigint) => holdingFigure(units, quantity, places);
+    const others = figure(fixed) + figure(margin) + figure(announced);
     points.push({
       index: entry.index,
       end: entry.end,
@@ -88,10 +96,7 @@ export function buildBondInterestSeries(
       inflation:
         restDecimals === undefined
           ? figure(inflation)
-          : roundToDecimals(
-              figure(total) - figure(fixed) - figure(margin) - figure(announced),
-              restDecimals,
-            ),
+          : Math.max(0, roundToDecimals(figure(total) - others, places)),
       announced: figure(announced),
     });
   }

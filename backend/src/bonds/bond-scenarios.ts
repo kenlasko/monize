@@ -66,7 +66,8 @@ function overLots(
  * quantity, rounded once per lot. `totalInterest` is the sum of the four rounded
  * parts, so the parts always add up to it. A composite rule's benchmark part is
  * the rest of the lot's rounded interest, as it is of every period's, so the
- * total is the maturity value less the price to the cent.
+ * total is the maturity value less the price to the cent. The rest is never
+ * below zero: with an announced period too, both other parts may round up.
  */
 export function scenarioOf(
   value: string,
@@ -91,7 +92,7 @@ export function scenarioOf(
     const announced = ofLot(lot, (e) => e.announcedPart);
     return whole === null || fixed === null || announced === null
       ? null
-      : whole.sub(fixed).sub(announced);
+      : ExactDecimal.max(ExactDecimal.ZERO, whole.sub(fixed).sub(announced));
   });
   const addendInterest = interest((e) => e.addendPart);
   const announcedInterest = interest((e) => e.announcedPart);

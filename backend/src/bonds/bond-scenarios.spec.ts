@@ -206,6 +206,38 @@ describe("scenarioOf (spec 13.3)", () => {
       },
     );
 
+    it("never says inflation took a cent when the other parts both round up", () => {
+      // 0.335 fixed and 0.335 announced of 0.67: 0.34 each, and no rest.
+      const known = savingsLot(1, "0.0250");
+      const entry = {
+        ...known.rateSchedule[0],
+        benchmarkPart: "0.0000000000",
+        addendPart: "0.0000000000",
+      };
+      const lot = {
+        ...known,
+        rateSchedule: [
+          {
+            ...entry,
+            interest: "0.3350000000",
+            fixedPart: "0.3350000000",
+            announcedPart: "0.0000000000",
+          },
+          {
+            ...entry,
+            interest: "0.3350000000",
+            fixedPart: "0.0000000000",
+            announcedPart: "0.3350000000",
+          },
+        ],
+      };
+      expect(scenarioOf("0", [lot], 2)).toMatchObject({
+        fixedInterest: "0.34",
+        announcedInterest: "0.34",
+        benchmarkInterest: "0.00",
+      });
+    });
+
     it("is null when a period's rate is unknown", () => {
       const lot = valueBondLot(
         monthlyInput(
