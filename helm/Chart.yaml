@@ -7,7 +7,7 @@ type: application
 # `--version` and `--app-version` set to the release version, so the published
 # chart pins the images of its own release; appVersion "latest" here only
 # applies to installs from a source checkout.
-version: 1.23.0
+version: 1.24.1
 appVersion: "latest"
 kubeVersion: ">=1.27.0-0"
 home: https://github.com/kenlasko/monize
