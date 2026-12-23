@@ -87,7 +87,9 @@ COPY backend/package*.json ./
 # --libc=musl: these node_modules run on the Alpine production stage, so any
 # libc-specific optional binary must be the musl build, not the glibc one this
 # stage would pick natively. npm calls amd64 x64; arm64 has one name.
-RUN npm ci --omit=dev --os=linux --cpu="$(echo "$TARGETARCH" | sed 's/^amd64$/x64/')" --libc=musl && \
+RUN cpu="$TARGETARCH" && \
+    if [ "$cpu" = amd64 ]; then cpu=x64; fi && \
+    npm ci --omit=dev --os=linux --cpu="$cpu" --libc=musl && \
     npm cache clean --force
 
 # Production stage
