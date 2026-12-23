@@ -960,6 +960,9 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     targetTransactionIdRef.current = _linkedTransactionId;
     setFilterAccountStatus('');
     isFilterChange.current = true;
+    // A Sankey node lists one leg of each transfer; the other leg is outside
+    // its report scope, so keeping the filter would show an empty register.
+    setSankeyFlow(undefined);
     setFilterAccountIds([linkedAccountId]);
   }, [setFilterAccountStatus]);
 
