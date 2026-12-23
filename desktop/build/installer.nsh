@@ -479,13 +479,17 @@ FunctionEnd
   System::Call 'kernel32::GetCurrentProcessId() i .s'
   Pop $pid
 
-  ; Not in a folder an interrupted Setup left behind: that Monize.exe has never
-  ; been running, and without the rest of its files it may not return.
+  ; Not in a folder an interrupted Setup left behind: without the rest of its
+  ; files that Monize.exe may not return. Setup writes the uninstaller only
+  ; after unpacking has passed, so a folder that has one is a finished
+  ; installation, even if the mark could not be deleted.
   ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-  ${AndIfNot} ${FileExists} "$INSTDIR\${MONIZE_PARTIAL_FILE}"
-    DetailPrint "$(appClosing)"
-    nsExec::Exec /TIMEOUT=${MONIZE_QUIT_TIMEOUT_MS} '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit'
-    Pop $R0 ; its exit code, "timeout" or "error": the look below decides
+    ${If} ${FileExists} "$INSTDIR\${UNINSTALL_FILENAME}"
+    ${OrIfNot} ${FileExists} "$INSTDIR\${MONIZE_PARTIAL_FILE}"
+      DetailPrint "$(appClosing)"
+      nsExec::Exec /TIMEOUT=${MONIZE_QUIT_TIMEOUT_MS} '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit'
+      Pop $R0 ; its exit code, "timeout" or "error": the look below decides
+    ${EndIf}
   ${EndIf}
 
   !insertmacro IS_POWERSHELL_AVAILABLE

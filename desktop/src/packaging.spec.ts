@@ -311,10 +311,13 @@ describe("build/installer.nsh", () => {
         '${AndIfNot} ${FileExists} "$0\\${MONIZE_PARTIAL_FILE}"',
       );
       // And Setup does not wait for the Monize.exe in it, which may not be able
-      // to start without the files that are missing.
+      // to start without the files that are missing. A folder with an
+      // uninstaller is a finished installation whatever else is in it: a mark
+      // that outlived its Setup must not cost a running Monize its clean quit.
       expect(macro(nsh, "monizeStopRunningApp")).toContain(
         `\${If} \${FileExists} "$INSTDIR\\\${APP_EXECUTABLE_FILENAME}"\n` +
-          `  \${AndIfNot} \${FileExists} ${mark}\n`,
+          `    \${If} \${FileExists} "$INSTDIR\\\${UNINSTALL_FILENAME}"\n` +
+          `    \${OrIfNot} \${FileExists} ${mark}\n`,
       );
     });
   });
