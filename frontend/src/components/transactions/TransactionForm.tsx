@@ -370,10 +370,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
           drawn first. */}
       {transaction && !selectedIsJoint && !actingAsDelegate && <DeliveryProgress key={transaction.id} transactionId={transaction.id} onChanged={onDeliveriesChanged} />}
 
-      {/* The shared expense this saved transaction is linked to, private to the
-          reader. */}
-      {transaction && !selectedIsJoint && !actingAsDelegate && <SharedExpenseSection key={`shared-${transaction.id}`} transaction={transaction} onChanged={onDeliveriesChanged} onNavigate={onOpenSharedExpense} onClose={onCancel} hasUnsavedChanges={model.hasUnsavedChanges} />}
-
       {mode === 'normal' && (
         <NormalTransactionFields
           register={register}
@@ -578,6 +574,10 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
         onOpenWarranty={onOpenWarranty}
         onWarrantyLinked={onWarrantyLinked}
       />
+
+      {/* The shared expense this saved transaction is linked to, private to the
+          reader. Last of the sections, under Warranties. */}
+      {transaction && !selectedIsJoint && !actingAsDelegate && <SharedExpenseSection key={`shared-${transaction.id}`} transaction={transaction} onChanged={onDeliveriesChanged} onNavigate={onOpenSharedExpense} onClose={onCancel} hasUnsavedChanges={model.hasUnsavedChanges} />}
 
       {/* What the lookup found for the payee just created -- an offer, saved
           only for the fields the user ticks. */}

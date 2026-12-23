@@ -132,7 +132,7 @@ An entry can hold several of your transactions, for example a deposit in March a
 
 In the transaction list, a **Shared** mark beside the payee (a link icon on a phone) shows that a transaction is linked; click it to open the entry. If you can no longer open that entry, for example because you left the group, the mark reads **Expense unavailable** (a crossed-out link icon on a phone).
 
-Open a saved transaction and its **Shared Expense** section shows the group, the entry's title, date and state, and what you paid or received in it, with **Open** and **Unlink**. A transaction with no link offers two choices there:
+Open a saved transaction and its **Shared Expense** section, at the bottom of the form under **Attachments** and **Warranties**, shows the group, the entry's title, date and state, and what you paid or received in it, with **Open** and **Unlink**. A transaction with no link offers two choices there:
 
 - **Link to an Expense** lists the entries in your groups that fit the transaction, closest match first, with the same search, date and group filters.
 - **Create A Shared Expense** opens **Split With People**. **Split With People** in the row's **Copy** menu (on a phone, in the long-press actions) does the same.

@@ -115,6 +115,8 @@ function OwnSharedExpense({
   // lookup is still running or failed.
   if (!current && !linkable && !transaction.sharedLink) return null;
 
+  // The two ways to link sit on the heading's line, as Warranties' buttons do.
+  let actions;
   let body;
   if (data.error) {
     body = (
@@ -125,7 +127,7 @@ function OwnSharedExpense({
       />
     );
   } else if (!current) {
-    body = <LoadingSpinner />;
+    actions = <LoadingSpinner size="sm" fullContainer={false} />;
   } else if (current.link) {
     body = (
       <SharedLinkedEntrySummary
@@ -136,8 +138,8 @@ function OwnSharedExpense({
     );
   } else {
     if (!linkable) return null;
-    body = (
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+    actions = (
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size="sm"
@@ -171,17 +173,22 @@ function OwnSharedExpense({
   return (
     <section
       aria-label={t("linkSection")}
-      className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700"
+      className="space-y-2 border-t border-gray-200 pt-4 dark:border-gray-700"
       data-testid="shared-expense-section"
       onKeyDown={swallowEnter}
     >
-      <div className="flex items-center gap-2">
-        <h3 className="font-semibold">{t("linkSection")}</h3>
-        <InfoTooltip
-          text={t("linkSectionHelp")}
-          learnMore="sharedExpenseLinks"
-          usePortal
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t("linkSection")}
+          </h3>
+          <InfoTooltip
+            text={t("linkSectionHelp")}
+            learnMore="sharedExpenseLinks"
+            usePortal
+          />
+        </div>
+        {actions}
       </div>
       {body}
       <ConfirmDialog

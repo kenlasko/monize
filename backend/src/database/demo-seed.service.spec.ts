@@ -8,6 +8,7 @@ import { SeedService } from "./seed.service";
 import { FaviconService } from "../common/favicon/favicon.service";
 import { demoAccounts } from "./demo-seed-data/accounts";
 import { demoCategories } from "./demo-seed-data/categories";
+import { demoSharedGroups } from "./demo-seed-data/shared-expenses";
 import { demoWarranties } from "./demo-seed-data/warranties";
 import { demoInstitutions } from "./demo-seed-data/institutions";
 import { demoPayees, DemoPayee } from "./demo-seed-data/payees";
@@ -212,6 +213,37 @@ describe("DemoSeedService", () => {
       expect(
         new Set(categoryCalls.map((c: (string | unknown[])[]) => typeOf(c))),
       ).toEqual(new Set(["income", "expense", "transfer"]));
+    });
+
+    it("links each shared entry that has a ledger row to that row", async () => {
+      const ledgerIds = new Map<string, string>();
+      const entryIds = new Map<string, string>();
+      dataSource.query.mockImplementation((sql: string, params: unknown[]) => {
+        if (sql.includes("INSERT INTO currencies")) return coinUpsert();
+        if (sql.includes("COALESCE(SUM"))
+          return Promise.resolve([{ total: "0" }]);
+        if (!sql.includes("RETURNING id")) return Promise.resolve([]);
+        const id = `uuid-${Math.random()}`;
+        // The description of a ledger row is its entry's title.
+        if (sql.includes("INSERT INTO transactions"))
+          ledgerIds.set(String(params[8]), id);
+        if (sql.includes("INSERT INTO shared_entries"))
+          entryIds.set(String(params[3]), id);
+        return Promise.resolve([{ id }]);
+      });
+
+      await service.seedDemoData("user-123");
+
+      const links = (
+        dataSource.query.mock.calls as Array<[string, unknown[]]>
+      ).filter(([sql]) => sql.includes("INSERT INTO shared_transaction_links"));
+      const titles = demoSharedGroups.flatMap((g) =>
+        g.entries.filter((e) => e.ledger).map((e) => e.title),
+      );
+      expect(titles.length).toBeGreaterThan(0);
+      expect(links.map(([, [, , entry, row]]) => [entry, row])).toEqual(
+        titles.map((title) => [entryIds.get(title), ledgerIds.get(title)]),
+      );
     });
 
     it("writes an icon on every category, subcategories included", async () => {

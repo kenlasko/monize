@@ -335,17 +335,6 @@ export function TransactionFormMoney({
           />
         )}
 
-        {transaction && !selectedIsJoint && !actingAsDelegate && (
-          <SharedExpenseSection
-            key={`shared-${transaction.id}`}
-            transaction={transaction}
-            onChanged={onDeliveriesChanged}
-            onNavigate={onOpenSharedExpense}
-            onClose={onCancel}
-            hasUnsavedChanges={model.hasUnsavedChanges}
-          />
-        )}
-
         {mode === 'transfer' ? (
           <TransferTransactionFields
             register={register}
@@ -567,6 +556,17 @@ export function TransactionFormMoney({
           onWarrantyLinked={onWarrantyLinked}
           stacked
         />
+
+        {transaction && !selectedIsJoint && !actingAsDelegate && (
+          <SharedExpenseSection
+            key={`shared-${transaction.id}`}
+            transaction={transaction}
+            onChanged={onDeliveriesChanged}
+            onNavigate={onOpenSharedExpense}
+            onClose={onCancel}
+            hasUnsavedChanges={model.hasUnsavedChanges}
+          />
+        )}
 
         <FormActions
           onCancel={onCancel}

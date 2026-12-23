@@ -1,3 +1,5 @@
+import { formatDateYMDLocal } from "../../common/date-utils";
+
 /**
  * Demo shared expense groups. Every amount is in the group's currency, so a
  * row's group amount equals its original amount at an exchange rate of 1.
@@ -19,6 +21,12 @@ export interface DemoSharedEntry {
   recipient?: string;
   /** Who shares an expense: a name, and the instruction for non-equal modes. */
   shares?: { name: string; amount: number; instruction?: string }[];
+  /**
+   * The demo user's own transaction for this entry: the ledger writes it for
+   * the whole amount on the entry's day, and the seed links the two
+   * (`shared_transaction_links`). Only for money the demo user paid or received.
+   */
+  ledger?: { accountKey: string; payeeName: string; categoryPath: string };
 }
 
 export interface DemoSharedGroup {
@@ -29,6 +37,18 @@ export interface DemoSharedGroup {
   myName: string;
   others: string[];
   entries: DemoSharedEntry[];
+}
+
+/** The day of a demo entry, and of the transaction linked to it. */
+export function sharedEntryDate(e: DemoSharedEntry, today: Date): string {
+  const d = new Date(today);
+  d.setDate(d.getDate() - e.daysAgo);
+  return formatDateYMDLocal(d);
+}
+
+/** Names one entry across the groups. */
+export function sharedEntryKey(g: DemoSharedGroup, e: DemoSharedEntry): string {
+  return `${g.name}:${e.title}`;
 }
 
 export const demoSharedGroups: DemoSharedGroup[] = [
@@ -66,6 +86,11 @@ export const demoSharedGroups: DemoSharedGroup[] = [
           { name: "Jordan", amount: 259 },
           { name: "Sam", amount: 259 },
         ],
+        ledger: {
+          accountKey: "mastercard",
+          payeeName: "Whistler Blackcomb",
+          categoryPath: "Travel",
+        },
       },
       {
         type: "EXPENSE",
@@ -96,6 +121,11 @@ export const demoSharedGroups: DemoSharedGroup[] = [
           { name: "Jordan", amount: 74, instruction: "74.00" },
           { name: "Sam", amount: 46.5, instruction: "46.50" },
         ],
+        ledger: {
+          accountKey: "visa",
+          payeeName: "Rimrock Cafe",
+          categoryPath: "Food > Restaurants",
+        },
       },
       {
         type: "EXPENSE",
@@ -118,6 +148,11 @@ export const demoSharedGroups: DemoSharedGroup[] = [
         amount: 150,
         payer: "Jordan",
         recipient: "Demo",
+        ledger: {
+          accountKey: "chequing",
+          payeeName: "Jordan",
+          categoryPath: "Travel",
+        },
       },
     ],
   },
@@ -182,6 +217,11 @@ export const demoSharedGroups: DemoSharedGroup[] = [
           { name: "Riley", amount: 420, instruction: "35" },
           { name: "Morgan", amount: 300, instruction: "25" },
         ],
+        ledger: {
+          accountKey: "visa",
+          payeeName: "IKEA",
+          categoryPath: "Shopping > Home Goods",
+        },
       },
       {
         type: "REPAYMENT",

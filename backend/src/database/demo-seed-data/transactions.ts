@@ -7,6 +7,11 @@ import {
 import { roundToDecimals } from "../../common/round.util";
 import { formatDateYMDLocal } from "../../common/date-utils";
 import { payrollPaycheque, type PayrollYearToDate } from "./payroll";
+import {
+  demoSharedGroups,
+  sharedEntryDate,
+  sharedEntryKey,
+} from "./shared-expenses";
 import { demoWarranties, warrantyPurchaseDate } from "./warranties";
 
 export interface DemoTransaction {
@@ -34,6 +39,8 @@ export interface DemoTransaction {
   transferToAmount?: number;
   /** The demo warranty this row is the purchase of; it links to the row. */
   warrantyName?: string;
+  /** The demo shared entry (`sharedEntryKey`) this row is linked to. */
+  sharedEntryKey?: string;
 }
 
 export interface DemoSplit {
@@ -760,6 +767,7 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
 
   transactions.push(...bitcoinWalletTransactions(referenceDate));
   transactions.push(...warrantyPurchases(referenceDate));
+  transactions.push(...sharedEntryPayments(referenceDate));
 
   // The current month runs only to today: a seasonal row the month would
   // hold later (the December gifts, the July trip) is not written yet.
@@ -790,6 +798,29 @@ function warrantyPurchases(referenceDate: Date): DemoTransaction[] {
       },
     ];
   });
+}
+
+/**
+ * The demo user's own side of the shared entries they paid or were paid for:
+ * the whole amount, not their share, since that is what left the account.
+ */
+function sharedEntryPayments(referenceDate: Date): DemoTransaction[] {
+  return demoSharedGroups.flatMap((group) =>
+    group.entries.flatMap((e) => {
+      if (!e.ledger) return [];
+      const date = sharedEntryDate(e, referenceDate);
+      return [
+        {
+          ...e.ledger,
+          date,
+          amount: e.payer === group.myName ? -e.amount : e.amount,
+          description: e.title,
+          status: demoRowStatus(new Date(`${date}T12:00:00`), referenceDate),
+          sharedEntryKey: sharedEntryKey(group, e),
+        },
+      ];
+    }),
+  );
 }
 
 /** The day `days` before `referenceDate`. */
