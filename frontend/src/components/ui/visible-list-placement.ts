@@ -1,3 +1,4 @@
+import { clamp } from '@/lib/clamp';
 import { placeList, type ListPlacementOptions } from './IconSelect';
 
 /**
@@ -39,6 +40,10 @@ function visibleHeight(): { top: number; height: number } {
  * A list above its field is held by its bottom edge with a transform rather
  * than a CSS `bottom`, which measures from the layout viewport and so from
  * behind the keyboard. It stays against the field as a filter shortens it.
+ *
+ * A field that is itself out of sight (the keyboard came up for the list's own
+ * search box, or the page scrolled) counts as sitting at the nearest visible
+ * edge, so the list stays on the screen rather than following it off.
  */
 export function placeVisibleList(
   rect: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>,
@@ -46,7 +51,12 @@ export function placeVisibleList(
 ): VisibleListPlacement {
   const visible = visibleHeight();
   const { left, width, maxHeight, top, bottom } = placeList(
-    { left: rect.left, width: rect.width, top: rect.top - visible.top, bottom: rect.bottom - visible.top },
+    {
+      left: rect.left,
+      width: rect.width,
+      top: clamp(rect.top - visible.top, 0, visible.height),
+      bottom: clamp(rect.bottom - visible.top, 0, visible.height),
+    },
     window.innerWidth,
     visible.height,
     options,

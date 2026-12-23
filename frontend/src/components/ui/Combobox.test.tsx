@@ -1443,6 +1443,24 @@ describe('Combobox', () => {
       expect(list.style.transform).toBe('');
     });
 
+    it('moves above its field when rows arrive that no longer fit below', () => {
+      const { rerender } = render(<Combobox options={options.slice(0, 1)} onChange={onChange} />);
+      const input = screen.getByRole('textbox');
+      vi.spyOn(input, 'getBoundingClientRect').mockReturnValue({ top: 646, bottom: 686, left: 20, width: 300 } as DOMRect);
+      const scrollHeight = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(40);
+      try {
+        fireEvent.focus(input);
+        const list = screen.getByText('Apple').closest('[class*="fixed"]') as HTMLElement;
+        expect(list.style.top).toBe('690px');
+        scrollHeight.mockReturnValue(160);
+        rerender(<Combobox options={options} onChange={onChange} />);
+        expect(list.style.top).toBe('642px');
+        expect(list.style.transform).toBe('translateY(-100%)');
+      } finally {
+        scrollHeight.mockRestore();
+      }
+    });
+
     it('renders dropdown content in a portal unless told not to', () => {
       render(
         <Combobox options={options} onChange={onChange} />,

@@ -44,10 +44,7 @@ interface ComboboxProps {
   error?: string;
   disabled?: boolean;
   allowCustomValue?: boolean;
-  /**
-   * Render the dropdown in a portal, so a modal's overflow cannot clip it and
-   * it can be kept clear of a phone's keyboard. Defaults to true.
-   */
+  /** Render in a portal, clear of a modal's overflow and a phone's keyboard. Defaults to true. */
   usePortal?: boolean;
   /** Always show option subtitles, not just when filtering */
   alwaysShowSubtitle?: boolean;
@@ -198,6 +195,7 @@ export function Combobox({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const tallestRef = useRef(0);
   const isDeleteRef = useRef(false);
   const isNavigatingRef = useRef(false);
   const prevFilterTextRef = useRef('');
@@ -205,22 +203,17 @@ export function Combobox({
   // Calculate portal dropdown position from input element
   const updateDropdownPos = useCallback(() => {
     if (!usePortal || !inputRef.current) return;
-    // The list flips above only when all of it does not fit below, so a short
-    // one stays under the field.
-    const listHeight = Math.min(LIST_MAX_HEIGHT, listRef.current?.scrollHeight || LIST_MAX_HEIGHT);
+    // Flips above only when the list, at its tallest since opening, does not
+    // fit below: a short one stays put and a filter never swaps its side.
+    tallestRef.current = Math.max(tallestRef.current, listRef.current?.scrollHeight ?? 0);
     const next = placeVisibleList(inputRef.current.getBoundingClientRect(), {
       minWidth: 0,
       maxListHeight: LIST_MAX_HEIGHT,
-      flipThreshold: listHeight,
+      flipThreshold: Math.min(LIST_MAX_HEIGHT, tallestRef.current || LIST_MAX_HEIGHT),
     });
     // Same object when nothing moved, so a scroll frame does not re-render.
     setDropdownPos((prev) => (prev && sameVisiblePlacement(prev, next) ? prev : next));
   }, [usePortal]);
-
-  // Measure before paint so a low input opens upward without scrolling the page.
-  useLayoutEffect(() => {
-    if (isOpen && usePortal) updateDropdownPos();
-  }, [isOpen, usePortal, updateDropdownPos]);
 
   // Keep the portal anchored while the page or its modal scrolls and a phone's
   // keyboard opens. Closing here makes the first tap disappear.
@@ -419,6 +412,12 @@ export function Combobox({
 
   // Total number of items in the dropdown (create option counts as index 0 if shown)
   const totalItems = filteredOptions.length + (showCreateOption ? 1 : 0);
+
+  // Measure before paint, and again as rows arrive or a filter clears.
+  useLayoutEffect(() => {
+    if (!isOpen) tallestRef.current = 0;
+    else updateDropdownPos();
+  }, [isOpen, totalItems, updateDropdownPos]);
 
   // Find index of currently selected option to highlight it
   const selectedOptionIndex = filteredOptions.findIndex(opt => opt.value === value);

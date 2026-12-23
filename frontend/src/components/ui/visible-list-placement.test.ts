@@ -34,6 +34,16 @@ describe('placeVisibleList', () => {
     });
   });
 
+  it('stays on the screen when the field itself is behind the keyboard or scrolled away', () => {
+    viewport = mockVisualViewport(100, 349);
+    // Below the visible part: held just inside its lower edge, as tall as fits.
+    expect(placeVisibleList(field(600), { ...options, maxListHeight: Infinity })).toMatchObject({
+      top: 445, maxHeight: 337, transform: 'translateY(-100%)',
+    });
+    // Above it: hung from its upper edge.
+    expect(placeVisibleList(field(-200), options)).toMatchObject({ top: 104, maxHeight: 240 });
+  });
+
   it('never shrinks the list to nothing on a short screen', () => {
     viewport = mockVisualViewport(0, 90);
     expect(placeVisibleList(field(25), options).maxHeight).toBe(MIN_LIST_HEIGHT);
