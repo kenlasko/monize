@@ -1240,6 +1240,29 @@ describe('TransactionsPage', () => {
       }
     });
 
+    it.each([
+      ['class:savings', 'Cash Flow Sankey · Savings & investments'],
+      ['account:unlinked', 'Cash Flow Sankey · (unlinked account)'],
+      // An account the page has not loaded leaves the report's name alone.
+      ['account:66666666-7777-4888-8999-aaaaaaaaaaaa', 'Cash Flow Sankey'],
+    ])('loads only the transfers of the Sankey node %s, names it, and clears it (issue #3251)', async (node, label) => {
+      const accountId = '11111111-2222-4333-8444-555555555555';
+      mockSearchParams.value = `flowNode=${node}&flowAccountIds=${accountId}&startDate=2026-01-01&endDate=2026-01-31`;
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        const dates = { startDate: '2026-01-01', endDate: '2026-01-31' };
+        const sankeyFlow = { node, accountIds: [accountId] };
+        await waitFor(() => expect(mockGetAll).toHaveBeenCalledWith(expect.objectContaining({ ...dates, sankeyFlow })));
+        expect(mockGetMonthlyTotals).toHaveBeenCalledWith(expect.objectContaining({ ...dates, sankeyFlow }));
+        const banner = screen.getByText(label).parentElement!;
+        await act(async () => { fireEvent.click(within(banner).getByRole('button', { name: /^Clear$/ })); });
+        await waitFor(() => expect(mockGetAll).toHaveBeenLastCalledWith(expect.objectContaining({ ...dates, sankeyFlow: undefined })));
+        expect(screen.queryByText(label)).not.toBeInTheDocument();
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it('renders the filter panel', async () => {
       render(<TransactionsPage />);
       await waitFor(() => {
@@ -3915,6 +3938,33 @@ describe('TransactionsPage', () => {
         await act(async () => { render(<TransactionsPage />); });
         expect(await screen.findByText("One category of what the budget's float counts")).toBeInTheDocument();
         expect(screen.queryByText("What the budget's float counts")).not.toBeInTheDocument();
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+  });
+
+  describe('a Sankey transfer node (issue #3251)', () => {
+    it('tells a bulk update which lines were shown, in the ids mode too', async () => {
+      mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });
+      mockSearchParams.value = 'flowNode=class:savings&flowAccountIds=11111111-2222-4333-8444-555555555555';
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        await waitFor(() => expect(screen.getByTestId('select-tx-1')).toBeInTheDocument());
+        fireEvent.click(screen.getByTestId('select-tx-1'));
+        fireEvent.click(screen.getByTestId('bulk-update-btn'));
+        await waitFor(() => expect(screen.getByTestId('bulk-modal-submit')).toBeInTheDocument());
+        await act(async () => { fireEvent.click(screen.getByTestId('bulk-modal-submit')); });
+
+        await waitFor(() => {
+          expect(mockBulkUpdate).toHaveBeenCalledWith(
+            expect.objectContaining({
+              mode: 'ids',
+              transactionIds: ['tx-1'],
+              flowFilter: { flowNode: 'class:savings', flowAccountIds: ['11111111-2222-4333-8444-555555555555'] },
+            }),
+          );
+        });
       } finally {
         mockSearchParams.value = '';
       }

@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { buildCategoryColorMap, type SpecialCategoryFilterId } from '@/lib/categoryUtils';
-import { buildTransactionsHref } from '@/lib/transactions-href';
+import { SANKEY_NODE_LABEL_KEYS } from '@/lib/sankey-flow-filter';
+import { buildReportRegisterHref, buildTransactionsHref } from '@/lib/transactions-href';
 import { chartColors } from '@/lib/chart-colors';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { ChartTooltip } from '@/components/reports/ChartTooltip';
@@ -25,25 +26,6 @@ import type { CashFlowSankeyNode, CashFlowSankeyResponse } from '@/types/built-i
  */
 
 const UNCATEGORIZED: SpecialCategoryFilterId = 'uncategorized';
-const TRANSFER: SpecialCategoryFilterId = 'transfer';
-
-/** The catalog key of each node that is neither a category nor an account. */
-const FIXED_NODE_KEYS: Record<string, string> = {
-  hub: 'hub',
-  "class:shared_settlements": "classSharedSettlements",
-  "inflow:shared_settlements": "inflowSharedSettlements",
-  'class:savings': 'classSavings',
-  'class:debt': 'classDebt',
-  'class:other_accounts': 'classOtherAccounts',
-  'inflow:savings': 'inflowSavings',
-  'inflow:borrowed': 'inflowBorrowed',
-  'inflow:other_accounts': 'inflowOtherAccounts',
-  'uncategorized:income': 'uncategorizedIncome',
-  'uncategorized:expense': 'uncategorizedExpense',
-  'residual:unspent': 'residualUnspent',
-  'residual:deficit': 'residualDeficit',
-  'account:unlinked': 'unlinkedAccount',
-};
 
 /** Which side of the hub a node is on, for a table and the CSV. */
 export type FlowSide = 'in' | 'out' | 'detail';
@@ -111,11 +93,14 @@ export function sankeyNodeHref(
       return buildTransactionsHref({ ...scope, categoryId: UNCATEGORIZED });
     case 'class':
     case 'inflow':
-      return buildTransactionsHref({ ...scope, categoryId: TRANSFER });
     case 'account':
-      return node.accountId
-        ? buildTransactionsHref({ ...range, accountIds: [node.accountId], categoryId: TRANSFER })
-        : null;
+      // The transfers this figure is made of, and no other: every transfer of
+      // the scope would list card payments, and both of their legs, under
+      // "Savings & investments" (issue #3251).
+      return buildReportRegisterHref(response.scopeAccountIds, {
+        ...range,
+        sankeyFlow: { node: node.id, accountIds: response.scopeAccountIds },
+      });
     default:
       return null;
   }
@@ -131,7 +116,7 @@ export function useSankeyNodePresentation(categories: Category[] | null | undefi
     if (node.kind === 'child' && node.categoryId === node.parentCategoryId) {
       return t('sankey.noSubcategory');
     }
-    const key = FIXED_NODE_KEYS[node.id];
+    const key = SANKEY_NODE_LABEL_KEYS[node.id];
     return key ? t(`sankey.nodes.${key}`) : node.label;
   };
 

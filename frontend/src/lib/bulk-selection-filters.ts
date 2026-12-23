@@ -1,15 +1,21 @@
 import type { BulkUpdateFilters } from '@/types/transaction';
 import { budgetFloatParams, type BudgetFloatFilter } from '@/lib/budget-float-filter';
+import { sankeyFlowFields, type SankeyFlowFilter } from '@/lib/sankey-flow-filter';
 
 /**
  * The filters the register's own list request sends, less the date range
  * (the page's `calendarFilters` memo). `reportSide` is the report scope and
  * travels separately as `reportCategoryScope`.
  */
-export type RegisterListFilters = Omit<BulkUpdateFilters, 'floatBudgetId' | 'floatCategoryId'> & {
+export type RegisterListFilters = Omit<
+  BulkUpdateFilters,
+  'floatBudgetId' | 'floatCategoryId' | 'flowNode' | 'flowAccountIds'
+> & {
   reportSide?: 'income' | 'expense';
   /** Sent as the server's `floatBudgetId` and `floatCategoryId`. */
   budgetFloat?: BudgetFloatFilter;
+  /** Sent as the server's `flowNode` and `flowAccountIds`. */
+  sankeyFlow?: SankeyFlowFilter;
 };
 
 /**
@@ -32,10 +38,11 @@ export function bulkSelectionFilters(
   startDate: string,
   endDate: string,
 ): BulkUpdateFilters {
-  const { reportSide, budgetFloat, tagKeyOp, ...rest } = registerFilters;
+  const { reportSide, budgetFloat, sankeyFlow, tagKeyOp, ...rest } = registerFilters;
   const filters: BulkUpdateFilters = {
     ...rest,
     ...budgetFloatParams(budgetFloat),
+    ...sankeyFlowFields(sankeyFlow),
     tagKeyOp: rest.tagKey ? tagKeyOp : undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,

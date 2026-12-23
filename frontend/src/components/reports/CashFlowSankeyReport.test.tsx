@@ -427,7 +427,7 @@ describe('CashFlowSankeyReport', () => {
       fireEvent.click(screen.getByText('Debt payments'));
     });
     expect(mockPush).toHaveBeenCalledWith(
-      '/transactions?categoryId=transfer&accountIds=acc-chq%2Cacc-usd&startDate=2026-09-01&endDate=2026-09-30',
+      '/transactions?accountIds=acc-chq%2Cacc-usd&accountStatus=all&startDate=2026-09-01&endDate=2026-09-30&flowNode=class%3Adebt&flowAccountIds=acc-chq%2Cacc-usd',
     );
 
     const unspent = screen.getByText('Unspent', { selector: 'button *, button' });
@@ -790,17 +790,25 @@ describe('sankeyNodeHref', () => {
     );
   });
 
-  it('links a class or an inflow to the scope transfers', () => {
-    for (const id of ['class:savings', 'inflow:borrowed']) {
-      expect(sankeyNodeHref(node(id, id, 1), response)).toBe(`/transactions?categoryId=transfer&${scope}&${range}`);
+  it("links every transfer node to its own transfers, over the report's accounts (issue #3251)", () => {
+    for (const [id, kind] of [
+      ['class:savings', 'class'],
+      ['inflow:borrowed', 'inflow'],
+      ['account:acc-sav', 'account'],
+      ['account:unlinked', 'account'],
+    ] as const) {
+      const href = sankeyNodeHref({ ...node(id, id, 1), kind }, response)!;
+      const params = new URLSearchParams(href.split('?')[1]);
+      expect(Object.fromEntries(params)).toEqual({
+        accountIds: 'acc-chq,acc-usd',
+        // A closed account of the report is not pruned by the register's own toggle.
+        accountStatus: 'all',
+        startDate: '2026-09-01',
+        endDate: '2026-09-30',
+        flowNode: id,
+        flowAccountIds: 'acc-chq,acc-usd',
+      });
     }
-  });
-
-  it('links a counterpart account to its own transfers', () => {
-    expect(sankeyNodeHref(node('account:acc-sav', 'Savings', 1, { accountId: 'acc-sav' }), response)).toBe(
-      `/transactions?categoryId=transfer&accountIds=acc-sav&${range}`,
-    );
-    expect(sankeyNodeHref(node('account:unlinked', '(unlinked account)', 1), response)).toBeNull();
   });
 
   it('links a subcategory to itself, and gives "(no subcategory)" no link', () => {

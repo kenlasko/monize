@@ -66,6 +66,12 @@ describe('bulkSelectionFilters', () => {
     });
   });
 
+  it('sends a Sankey transfer filter as the server names it', () => {
+    expect(
+      bulkSelectionFilters({ sankeyFlow: { node: 'class:savings', accountIds: ['a-1'] }, accountIds: ['a-1'] }, '', ''),
+    ).toEqual({ accountIds: ['a-1'], flowNode: 'class:savings', flowAccountIds: ['a-1'] });
+  });
+
   it('sends the tag-key operator only with a key', () => {
     expect(bulkSelectionFilters({ tagKeyOp: 'hasValue' }, '', '')).toEqual({});
   });

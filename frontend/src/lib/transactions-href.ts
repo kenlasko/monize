@@ -1,5 +1,6 @@
 import type { SpecialCategoryFilterId } from '@/lib/categoryUtils';
 import type { BudgetFloatFilter } from '@/lib/budget-float-filter';
+import { sankeyFlowParams, type SankeyFlowFilter } from '@/lib/sankey-flow-filter';
 import type { IncomeExpenseSide } from '@/lib/transactions';
 
 /**
@@ -26,6 +27,8 @@ export interface TransactionsHrefOptions {
   reportSide?: IncomeExpenseSide;
   /** Only what one budget's float counts (Where the Float Went). */
   budgetFloat?: BudgetFloatFilter;
+  /** Only the transfers one Cash Flow Sankey node counts. */
+  sankeyFlow?: SankeyFlowFilter;
   targetTransactionId?: string;
   /** Overrides the stored Show Accounts toggle so a named closed account is not pruned. */
   accountStatus?: 'all';
@@ -36,7 +39,7 @@ export interface TransactionsHrefOptions {
  * `useTransactionFilters` reads: `categoryId`, `categoryType`, `categoryIds`,
  * `accountIds`, `payeeIds`, `excludePayeeIds`, `tagIds` (lists comma-separated), `search`,
  * `startDate`, `endDate`, `amountFrom`, `reportSide`, `floatBudgetId`, `floatCategoryId`,
- * `targetTransactionId`, `accountStatus`. An absent or
+ * `flowNode`, `flowAccountIds`, `targetTransactionId`, `accountStatus`. An absent or
  * empty value is left out, since any parameter at all replaces the reader's
  * stored filters.
  */
@@ -63,6 +66,9 @@ export function buildTransactionsHref(options: TransactionsHrefOptions): string 
     if (options.budgetFloat.categoryId) {
       params.set('floatCategoryId', options.budgetFloat.categoryId);
     }
+  }
+  for (const [key, value] of Object.entries(sankeyFlowParams(options.sankeyFlow))) {
+    params.set(key, value);
   }
   if (options.targetTransactionId) params.set('targetTransactionId', options.targetTransactionId);
   const query = params.toString();

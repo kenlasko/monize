@@ -1,4 +1,5 @@
 import type { BudgetFloatFields } from '@/lib/budget-float-filter';
+import type { SankeyFlowFields } from '@/lib/sankey-flow-filter';
 import type { DeliveryStatus } from './delivery';
 import { Payee } from './payee';
 import { Category } from './category';
@@ -659,6 +660,9 @@ export interface BulkUpdateFilters {
   /** Only what one budget's float counts (`BudgetFloatFilter`). */
   floatBudgetId?: string;
   floatCategoryId?: string;
+  /** Only the transfers one Cash Flow Sankey node counts (`SankeyFlowFilter`). */
+  flowNode?: string;
+  flowAccountIds?: string[];
 }
 
 export interface BulkUpdateData {
@@ -668,6 +672,11 @@ export interface BulkUpdateData {
    * recategorized only where the float counts them.
    */
   floatFilter?: BudgetFloatFields;
+  /**
+   * The Cash Flow Sankey transfer filter the register was showing: a Transfer
+   * category reaches only the split lines the node counts.
+   */
+  flowFilter?: SankeyFlowFields;
   reportCategoryScope?: {
     reportSide: 'income' | 'expense';
     statuses?: TransactionStatus[];

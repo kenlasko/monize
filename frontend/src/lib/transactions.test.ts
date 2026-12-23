@@ -265,6 +265,17 @@ describe('transactionsApi', () => {
     expect(months).not.toHaveProperty('floatCategoryId');
   });
 
+  it('sends a Sankey transfer filter to the list and the monthly totals as the server names it', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+    const sankeyFlow = { node: 'class:savings', accountIds: ['a-1', 'a-2'] };
+    await transactionsApi.getAll({ sankeyFlow });
+    await transactionsApi.getMonthlyTotals({ sankeyFlow });
+    for (const call of vi.mocked(apiClient.get).mock.calls) {
+      expect(call[1]!.params).toMatchObject({ flowNode: 'class:savings', flowAccountIds: 'a-1,a-2' });
+      expect(call[1]!.params).not.toHaveProperty('sankeyFlow');
+    }
+  });
+
   it('getMonthlyTotals omits empty arrays from params', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
     await transactionsApi.getMonthlyTotals({});
