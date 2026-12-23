@@ -153,6 +153,12 @@ describe("the dist script", () => {
       "npm run typecheck && npm run build && npm run stage -- --require-webp && electron-builder --win --publish never",
     );
   });
+
+  it("differs from the one CI runs only in where the staged files come from", () => {
+    expect(pkg.scripts["dist:staged"]).toBe(
+      pkg.scripts.dist.replace("--require-webp", "--postgres-only"),
+    );
+  });
 });
 
 describe("build/installer.nsh", () => {

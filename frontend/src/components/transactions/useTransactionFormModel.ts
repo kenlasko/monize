@@ -11,6 +11,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { SplitRow, createEmptySplits, toSplitRows, toCreateSplitData } from './SplitEditor';
 import { splitTotalSigningCategoryId } from './split-rows';
+import { newEntryHoldsWork } from './new-entry-work';
 import { crossCurrencyTransferTarget, receivedAmountToSend } from './split-transfer-currency';
 import { distributeRemainderProportionally, splitLinePlaces, splitRemainder } from './split-remainder';
 import { type UnbalancedSplitResolution } from './UnbalancedSplitDialog';
@@ -558,7 +559,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     setValue,
     control,
     getValues,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, defaultValues: openedWith },
   } = useForm<TransactionFormData>({
     resolver: zodResolver(buildTransactionSchema(t)) as Resolver<TransactionFormData>,
     defaultValues: initSource
@@ -613,10 +614,6 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
           },
   });
 
-  // An entry handed over from elsewhere is unsaved work from the first render.
-  const hasUnsavedChanges = isDirty || !!newEntryDraft;
-  useFormDirtyNotify(hasUnsavedChanges, onDirtyChange);
-
   const watchedAccountId = useWatch({ control, name: 'accountId' });
   const watchedAmount = useWatch({ control, name: 'amount' });
   const watchedStatus = useWatch({ control, name: 'status' });
@@ -630,11 +627,60 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   const descriptionId = useId();
   const { ref: descriptionRegisterRef, ...descriptionField } = register('description');
   const watchedDate = useWatch({ control, name: 'transactionDate' });
+  const watchedReferenceNumber = useWatch({ control, name: 'referenceNumber' });
 
   // Foreign-currency entry is active only for non-transfer transactions whose
   // entry currency differs from the account currency. Transfers already have
   // their own cross-currency handling, so the picker is hidden there.
   const selectedAccount = accounts.find((a) => a.id === watchedAccountId);
+
+  // The last-used category filled in for the payee the form opened with: the
+  // form's own doing, unlike one that follows a payee the reader picked.
+  const [presetPayeeCategoryId, setPresetPayeeCategoryId] = useState('');
+  // Two of a stored row's amounts are not form fields, so `isDirty` never sees
+  // them: the foreign total and what a cross-currency transfer received.
+  const [openedAmounts] = useState({ foreignAmount, transferTargetAmount });
+  const sideAmountChanged =
+    foreignAmount !== openedAmounts.foreignAmount ||
+    (mode === 'transfer' && transferTargetAmount !== openedAmounts.transferTargetAmount);
+  // An entry handed over from elsewhere is unsaved work from the first render;
+  // a blank one only once it holds something the reader entered.
+  const hasUnsavedChanges =
+    !!newEntryDraft ||
+    (initSource
+      ? isDirty || sideAmountChanged
+      : newEntryHoldsWork(
+          {
+            accountId: watchedAccountId,
+            date: watchedDate,
+            payeeName: watchedPayeeName,
+            categoryId: selectedCategoryId,
+            amount: watchedAmount,
+            foreignAmount,
+            description: watchedDescription,
+            referenceNumber: watchedReferenceNumber,
+            status: watchedStatus,
+            tagIds: selectedTagIds,
+            splits,
+            // Kept, hidden and unsaved, once the entry leaves Transfer.
+            transferToAccountId: mode === 'transfer' ? transferToAccountId : '',
+            transferTargetAmount: mode === 'transfer' ? transferTargetAmount : undefined,
+            transferPayeeName: mode === 'transfer' ? transferPayeeName : '',
+            stagedFileCount: stagedAttachments.length,
+          },
+          {
+            accountId: defaultAccountId || '',
+            date: openedWith?.transactionDate || '',
+            payeeName: newEntryPayee?.name || '',
+            categoryIds: [
+              defaultCategoryId,
+              payeeCategoryId,
+              presetPayeeCategoryId,
+              selectedAccount?.assetCategoryId,
+            ],
+          },
+        ));
+  useFormDirtyNotify(hasUnsavedChanges, onDirtyChange);
 
   // ── Joint accounts ──
   // A joint row belongs to the sharing owner, so the pickers must offer the
@@ -735,7 +781,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     fxFeePercent: transferFxFeePercent,
     amount: watchedAmount,
     targetAmount: transferTargetAmount,
-    setAmount: (value) => setValue('amount', value, { shouldValidate: true }),
+    setAmount: (value) => setValue('amount', value, { shouldDirty: true, shouldValidate: true }),
     setTargetAmount: setTransferTargetAmount,
   });
 
@@ -1175,11 +1221,12 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   // Only auto-adjust when the absolute value changes, not when user explicitly changes sign
   const handleAmountChange = (value: number | undefined) => {
     if (value === undefined || value === 0) {
-      setValue('amount', value ?? 0, { shouldValidate: true });
+      setValue('amount', value ?? 0, { shouldDirty: true, shouldValidate: true });
       return;
     }
     const category = mode === 'normal' ? activeSigningCategory() : undefined;
     setValue('amount', signAmountByCategory(value, watchedAmount, category), {
+      shouldDirty: true,
       shouldValidate: true,
     });
   };
@@ -1188,12 +1235,13 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   // Auto-adjust sign based on first split's category, but respect explicit sign changes
   const handleSplitTotalChange = (value: number | undefined) => {
     if (value === undefined || value === 0) {
-      setValue('amount', value ?? 0, { shouldValidate: true });
+      setValue('amount', value ?? 0, { shouldDirty: true, shouldValidate: true });
       return;
     }
     const signingId = splitTotalSigningCategoryId(splits);
     const category = signingId ? categories.find((c) => c.id === signingId) : undefined;
     setValue('amount', signAmountByCategory(value, watchedAmount, category), {
+      shouldDirty: true,
       shouldValidate: true,
     });
   };
@@ -1318,6 +1366,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     const category = categories.find((c) => c.id === categoryId);
     if (!category) return;
     setSelectedCategoryId(categoryId);
+    if (payeeId === newEntryPayee?.id) setPresetPayeeCategoryId(categoryId);
     setValue('categoryId', categoryId, { shouldDirty: true });
     categoryWasAutoSetRef.current = false;
     resignActiveAmount(category);

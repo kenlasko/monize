@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Розбити за ключем тегу",
+    "keyPlaceholder": "Ключ тегу",
     "none": "Немає",
     "untagged": "Без тегу",
     "inflows": "Надходження з тегом",

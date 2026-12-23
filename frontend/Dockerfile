@@ -17,8 +17,12 @@ EXPOSE 3000
 
 CMD ["npm", "run", "dev"]
 
-# Builder stage (uses slim/glibc to avoid Alpine musl SIGSEGV during next build)
-FROM mirror.gcr.io/library/node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS builder
+# Builder stage. The standalone output is JavaScript and static files, the same
+# on every architecture once the native sharp packages are removed below, so
+# this stage runs on the build machine's own platform: once for both published
+# platforms. Under QEMU the arm64 build took about 16 minutes against 2.
+# slim/glibc, because `next build` crashed on Alpine's musl.
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS builder
 
 WORKDIR /app
 
@@ -30,6 +34,13 @@ RUN npm ci
 
 COPY . .
 RUN npm run build
+
+# next build traces in the sharp binary of the machine it ran on (glibc, and
+# this stage's CPU), which the Alpine production stage cannot load on either
+# architecture. The app never needs it: every next/image is an SVG or
+# `unoptimized`, and neither goes through the image optimizer.
+RUN rm -rf .next/standalone/node_modules/@img/sharp-linux* \
+           .next/standalone/node_modules/@img/sharp-libvips-linux*
 
 # Measure the original Next.js directories when building the CI test image.
 ARG REPORT_BUNDLE_SIZES=false

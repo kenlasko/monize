@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Uitsplitsen naar labelsleutel",
+    "keyPlaceholder": "Labelsleutel",
     "none": "Geen",
     "untagged": "Zonder label",
     "inflows": "Gelabelde instroom",

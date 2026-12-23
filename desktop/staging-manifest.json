@@ -63,7 +63,8 @@
       "from": "frontend/.next/standalone",
       "to": "frontend",
       "dereference": true,
-      "mirrors": "frontend/Dockerfile: COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./"
+      "exclude": ["sharp-linux*", "sharp-libvips-linux*"],
+      "mirrors": "frontend/Dockerfile: COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./ (its builder stage removes the same two sharp packages, the binary of the Linux machine next build ran on; nothing the app shows goes through the image optimizer, its one user)"
     },
     {
       "from": "frontend/.next/static",

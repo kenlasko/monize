@@ -1,20 +1,6 @@
 # zizmor configuration. See https://docs.zizmor.sh/configuration/
 
 rules:
-  cache-poisoning:
-    # The build-and-push job in ci.yml uses actions/setup-node WITHOUT a `cache:`
-    # input, so setup-node does NOT enable npm caching. Zizmor's audit flags it
-    # because the same job also publishes container images via
-    # docker/build-push-action (which uses its own type=gha buildx cache - that
-    # caching is intentional for build speed). This is a low-confidence false
-    # positive in our setup; revisit if we ever add `cache: 'npm'` here. The
-    # build-preview job (the PR + main preview publish) follows the exact same
-    # pattern -- setup-node without npm caching, plus a docker/build-push-action
-    # type=gha buildx cache -- so it carries the same documented suppression.
-    ignore:
-      - ci.yml:486:9
-      - ci.yml:862:9
-
   artipacked:
     # The release job intentionally keeps the GITHUB_TOKEN persisted on the
     # checkout so the subsequent "Commit version bump" step can `git push` the

@@ -14,8 +14,8 @@ for and section 5 amends INV-REPORT-003.
 
 - A new built-in report `cash-flow-sankey` in the `insights` category:
   nodes in four columns (sources, the Income hub, destinations, destination
-  children), links weighted by amount in the reporting currency, a legend, a
-  table twin, drill-down to Transactions from any node, PDF and CSV export
+  children), links weighted by amount in the reporting currency, each node's
+  amount beside its name, a table twin, drill-down to Transactions from any node, PDF and CSV export
   through the existing toolbar.
 - Every figure comes from one new endpoint. The browser merges small nodes
   into "Other" for drawing only; the table and the totals come from the full
@@ -35,7 +35,7 @@ for and section 5 amends INV-REPORT-003.
 | Loan payments | `backend/src/accounts/loan-payment-setup.service.ts` | A principal split with `transferAccountId` = loan, an interest split with a category: interest is already an expense; principal becomes a debt-payment flow. |
 | Convert before summing | `FxAggregate`, `resolveFxRate` | Per-link buckets; totals null when a pair is missing. |
 | Report registration | `builtInReports` (`frontend/src/components/reports/report-definitions.tsx`), `reportComponents` (`frontend/src/app/reports/[reportId]/page.tsx`), `report-definitions.test.ts`, `reports.json` names and descriptions | The most recent full-stack precedent is the Monthly Breakdown report. |
-| Report chrome | `ReportToolbarActions`, `ChartViewToggle`, `ChartLegend`, `ChartTooltip`, `IncompleteDataDetails`, `PartialTotal`, `useReportData`, `exportToPdf`, `exportToCsv` | Reused, not copied. |
+| Report chrome | `ReportToolbarActions`, `ChartViewToggle`, `ChartTooltip`, `IncompleteDataDetails`, `PartialTotal`, `useReportData`, `exportToPdf`, `exportToCsv` | Reused, not copied. |
 | Colours | `chartColors` tokens (`frontend/src/lib/chart-colors.ts`), `buildCategoryColorMap` | Category nodes take the category's colour; class nodes take `income`, `expense`, `primary`, `neutral`. |
 | Recharts | `recharts` 3.7 ships `Sankey`; nothing imports it today | A lazy-loaded report, so the import costs nothing on other pages. |
 | Drill-down | `useTransactionFilters` reads `categoryId`, `accountIds`, `startDate`, `endDate`; `SPECIAL_CATEGORY_FILTER_IDS` (`frontend/src/lib/categoryUtils.ts`) | Today every report builds its own URL (about 56 sites); this report introduces the first shared helper and uses it alone (decision 9). |
@@ -230,8 +230,11 @@ known links under the incomplete banner.
   and `table`; the `Sankey` from recharts with custom `node` and `link`
   renderers (`chartColors` tokens and the category colour map; no hex);
   `ChartTooltip` with `formatCurrency`; the "Other" merge in
-  `sankey-layout.ts` (pure, tested, returns a new array); `ChartLegend`;
-  summary cards from `totals` / `knownTotals` through `PartialTotal`;
+  `sankey-layout.ts` (pure, tested, returns a new array); each
+  node's compact amount beside its name, the name cut to its room and the
+  amount never (`fitSankeyNodeLabel`), with no legend below; with subcategories on, a
+  card too narrow for the category column's labels scrolls the diagram sideways
+  (`sankeyMinWidth`); summary cards from `totals` / `knownTotals` through `PartialTotal`;
   `IncompleteDataDetails`; `ReportToolbarActions` with `onExportPdf`
   (`exportToPdf` over the chart container) and `onExportCsv`
   (`exportCsvSections` of nodes and links); node click ->
@@ -242,7 +245,7 @@ known links under the incomplete banner.
   includes descendants, so it would list the whole parent. An unknown
   figure with no converted part is drawn as a hollow sliver whose tooltip
   says "unknown". A subcategory that nets to a refund is drawn
-  parent -> child with a "net refund" marker, the reverse of the response's
+  parent -> child with a "net refund" marker and a negative amount, the reverse of the response's
   link, so recharts' column layout sees no cycle.
 - The report keeps its range, depth, view and account scope in this browser's
   localStorage (`SANKEY_STORAGE_KEYS`), settings only, never a figure. The
@@ -273,7 +276,7 @@ known links under the incomplete banner.
 | Identity (SANKEY-001) | truth table A; the numerical example; random fixtures (property test over 200 generated ledgers) |
 | FX (SANKEY-004) | the example's missing-rate case; a rate present on the row (INV-FX-002); a stale rate beyond `FX_MAX_RATE_AGE_DAYS` |
 | Reduction (SANKEY-005) | 14 categories -> 10 + Other in the drawing, 14 in the table; totals unchanged; the `ui-conventions` case |
-| Component | loading, empty, diagram, table, legend, tooltip formatting through `useNumberFormat`, phone defaults to table, PDF and CSV handlers call the shared helpers, node click builds the right href (category, class, uncategorized, residual has no link) |
+| Component | loading, empty, diagram, table, amounts beside the names, tooltip formatting through `useNumberFormat`, phone defaults to table, PDF and CSV handlers call the shared helpers, node click builds the right href (category, class, uncategorized, residual has no link) |
 | E2E | open the report for the demo data, toggle depth, click a category node, land on Transactions filtered |
 
 ## 12. Explicit v1 scope cuts

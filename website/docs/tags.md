@@ -149,7 +149,7 @@ Key filters cover split rows too, so a split line tagged `project:reno` is found
 
 ### Breaking Reports Down by Key
 
-**Income vs Expenses** and **Cash Flow** offer **Break down by tag key**: pick a key and the report shows a figure for each of its values, plus **Untagged**. With **Include tagged transfers**, transfers that carry the key (for example money drawn from a savings account for a trip) appear as their own figure, never counted as income or expenses. A row tagged with more than one value under the key counts toward each of them, so per-value shares can add up to more than 100%.
+**Income vs Expenses** and **Cash Flow** have a **Tag key** list: pick a key and the report shows a figure for each of its values, plus **Untagged**. With **Include tagged transfers**, transfers that carry the key (for example money drawn from a savings account for a trip) appear as their own figure, never counted as income or expenses. A row tagged with more than one value under the key counts toward each of them, so per-value shares can add up to more than 100%.
 
 On a category's [detail page](categories-and-payees.md#category-detail-page), the **Tag Breakdown** panel splits the category's spending by the values of a key you choose.
 

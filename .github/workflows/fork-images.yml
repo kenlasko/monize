@@ -164,8 +164,9 @@ jobs:
           file: ${{ matrix.file }}
           target: production
           push: true
-          # Match upstream's runnable arches. Forks that only need one arch can
-          # drop arm64 here to roughly halve build time (arm64 is emulated).
+          # Match upstream's runnable arches. Both layers compile once, on the
+          # runner's own CPU; only the small production stage is emulated for
+          # arm64, so dropping an arch here saves little.
           platforms: linux/amd64,linux/arm64
           # Plain images: no provenance attestation manifest (unlike the signed
           # upstream release), so the registry listing stays clean.

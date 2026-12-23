@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Rincian berdasarkan kunci tag",
+    "keyPlaceholder": "Kunci tag",
     "none": "Tidak ada",
     "untagged": "Tanpa tag",
     "inflows": "Arus masuk bertag",

@@ -34,6 +34,8 @@ manifest does not account for.
 npm run stage                          # everything; needs sh + cwebp, (PNG fallback without cwebp)
 npm run stage -- --require-webp        # CI: fail when cwebp is missing instead of copying PNGs
 npm run stage -- --skip-postgres       # without the @embedded-postgres platform package
+npm run stage -- --postgres-only       # add only PostgreSQL to what is already staged
+npm run stage -- --platform win32      # stage for Windows on another system (with --skip-postgres)
 npm run stage -- --skip-backend-deps   # reuse the staged backend/node_modules.asar
 npm run stage -- --vc-redist <dir>     # Windows: where the x64 Visual C++ runtime DLLs are
 ```
@@ -108,6 +110,25 @@ is reported with a warning. The run then reads the import table of every
 C++ runtime DLL that is not there, so a PostgreSQL package that starts to
 need another one cannot be shipped without it. On other platforms the step
 is skipped.
+
+Staging can run in two halves on two machines, which is how CI does it. Only
+the PostgreSQL package and the Visual C++ runtime have to come from the
+Windows machine; everything else is the same bytes wherever it is made, and
+Linux makes it several times faster. On Linux, `--platform win32
+--skip-postgres` installs the backend's Windows dependencies (`npm ci
+--os=win32 --cpu=x64`; nothing is compiled or run) and stages the rest. On
+Windows, `npm run dist:staged` is `dist` with `--postgres-only` in place of a
+full staging: it adds the PostgreSQL files to the `staging/` it was given and
+fails when any manifest destination is missing.
+
+A run for Windows, on any machine, ends by reading every native library under
+`staging/` (`scripts/lib/native-check.mjs`) and fails naming the ones x64
+Windows could not load. The frontend's `sharp` is why: `next build` traces in
+the binary of the machine it ran on, so the manifest leaves the Linux one out.
+CI's installer therefore carries no `sharp` binary, like the container images,
+where the glibc one never loaded on Alpine. Only Next's image optimizer uses
+it, and nothing the app shows goes through that: every `next/image` is an SVG
+or `unoptimized`.
 
 ## Running the stack without Electron
 
@@ -540,7 +561,7 @@ profile such as `C:\MonizeData`; do these before the uninstall checks):
 
 ## CI
 
-Four jobs in `.github/workflows/ci.yml` run this package or ship what it
+Five jobs in `.github/workflows/ci.yml` run this package or ship what it
 builds:
 
 - **`desktop`** (Ubuntu), on every PR and push: `npm ci`, `lint`,
@@ -548,23 +569,28 @@ builds:
   binaries. `prepare-release` needs it. The guard specs read the Dockerfiles,
   `backend/docker-entrypoint.sh`, `.env.example` and the compose files, so
   the job checks out everything but installs only this package.
-- **`desktop-windows`** (`windows-latest`, about 40 minutes), never on a PR:
+- **`desktop-payload`** (Ubuntu), on every manual dispatch, beside the tests:
+  stamps `backend/` and `frontend/` with the run's version (the `version`
+  job), builds both, stages everything but PostgreSQL for Windows
+  ("Staging" above) and uploads it as the `desktop-payload` artifact. It
+  publishes nothing, so it does not wait for the gate; `desktop-windows`,
+  which reads it, does.
+- **`desktop-windows`** (`windows-latest`), never on a PR:
   - a release dispatch on `main`, after `prepare-release`, stamped with the
     release version;
-  - a push to `main` (a beta), after `prepare-preview`, stamped
-    `<next patch>-beta.<run number>`;
-  - a manual dispatch on any other branch, at once, with the version in
+  - a post-merge dispatch on `main` (a beta), after `prepare-preview`,
+    stamped `<next patch>-beta.<run number>`, the version the `:beta` images
+    of the same run carry;
+  - a manual dispatch on any other branch, without the gate, with the version in
     `package.json`: `gh workflow run "CI Pipeline" --ref <branch>`, then
     fetch the `monize-windows-installer` artifact. This is how a branch's
     installer is tried before it merges.
 
-  It sets that version in `backend/`, `frontend/` and here with
-  `npm version` (no commit), checks that it built the gated revision, checks
-  out with LF line endings
-  (the image defaults to CRLF, which breaks the help-image script under `sh`
-  and every line of `lint`), installs `cwebp` from the libwebp release zip
-  pinned by SHA-256, builds `backend/` and `frontend/`, then runs `lint`,
-  `test`, `smoke:postgres` and `dist` here, signs Monize.exe and the
+  It sets that version here with `npm version` (no commit), checks that it
+  checked out the gated revision, with LF line endings (the image defaults to
+  CRLF, which fails every line of `lint`), downloads the payload into
+  `staging/` and checks its version, then runs `lint`,
+  `test`, `smoke:postgres` and `dist:staged` here, signs Monize.exe and the
   installer ("Code signing" below), and finally
   `scripts/smoke-install.ps1` against the signed installer. A passing run
   uploads `Monize-Setup-<v>.exe`, its `.blockmap` and `latest.yml` (a beta:
@@ -574,7 +600,7 @@ builds:
 - **`release`** needs `desktop-windows`, checks that the artifact carries the
   release version, and attaches the three files to the GitHub release. A
   failed Windows build stops the release before the bump commit and the tag.
-- **`windows-beta`** (a push to `main`) publishes the beta as a GitHub
+- **`windows-beta`** (a post-merge dispatch on `main`) publishes the beta as a GitHub
   prerelease tagged `v<version>` and then deletes every older Windows beta
   prerelease and its tag, so there is only ever one. `/releases/latest` never
   returns a prerelease, so the website, the backend's update check and a
@@ -623,7 +649,7 @@ steps run only under `kenlasko`).
 
 SignPath cannot open an NSIS installer, so the job signs in two rounds:
 
-1. `npm run dist`, unsigned. Only `release/win-unpacked` is kept from it. A
+1. `npm run dist:staged`, unsigned. Only `release/win-unpacked` is kept from it. A
    `--dir` build would skip the installer, but it does not write
    `resources/app-update.yml`, and the installed app would never update.
 2. `release/win-unpacked/Monize.exe` is uploaded as an artifact, signed

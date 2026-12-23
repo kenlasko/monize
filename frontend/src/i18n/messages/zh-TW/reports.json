@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "依標籤鍵細分",
+    "keyPlaceholder": "標籤鍵",
     "none": "無",
     "untagged": "未標記",
     "inflows": "已標記的流入",

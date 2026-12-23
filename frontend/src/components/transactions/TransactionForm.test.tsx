@@ -3128,6 +3128,195 @@ describe('TransactionForm', () => {
         expect(mockOnDirtyChange).toHaveBeenCalled();
       });
     });
+
+    // An amount-only edit was never reported, so another row replaced the
+    // form, and the edit was lost, without asking.
+    describe('on an amount-only edit of a stored row', () => {
+      const openRow = async (transaction: any, layout?: 'money') => {
+        await act(async () => {
+          render(
+            <TransactionForm
+              transaction={transaction}
+              layout={layout}
+              onSuccess={mockOnSuccess}
+              onCancel={mockOnCancel}
+              onDirtyChange={mockOnDirtyChange}
+            />,
+          );
+        });
+      };
+      const type = async (label: string, value: string) => {
+        const input = await screen.findByLabelText(label);
+        await act(async () => {
+          fireEvent.change(input, { target: { value } });
+        });
+      };
+
+      it.each([
+        ['standard', undefined, '-150', '-50'],
+        ['money', 'money', '150', '50'],
+      ] as const)('is unsaved work in the %s layout until put back', async (_name, layout, changed, stored) => {
+        await openRow(createExistingTransaction(), layout);
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Amount', changed);
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+        await type('Amount', stored);
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(false);
+      });
+
+      it('is unsaved work when the amount is cleared', async () => {
+        await openRow(createExistingTransaction());
+        await type('Amount', '');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it("is unsaved work for a split's total", async () => {
+        await openRow(createSplitTransaction());
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Total Amount', '-150');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it("is unsaved work for a transfer's amount", async () => {
+        await openRow(createTransferTransaction());
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Transfer Amount', '350');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it('is unsaved work for the amount a cross-currency transfer received', async () => {
+        const leg = { isTransfer: true, payeeId: null, payeeName: null, categoryId: null, category: null };
+        await openRow(
+          createExistingTransaction({
+            ...leg,
+            amount: -135,
+            linkedTransactionId: 'linked-usd',
+            linkedTransaction: createExistingTransaction({
+              ...leg,
+              id: 'linked-usd',
+              accountId: 'acc-3',
+              amount: 100,
+              currencyCode: 'USD',
+            }),
+          }),
+        );
+        await screen.findByLabelText('Amount Received (USD)');
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Amount Received (USD)', '99');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it('is unsaved work for a foreign total with no rate to convert it', async () => {
+        await openRow(
+          createExistingTransaction({ originalAmount: -30, originalCurrencyCode: 'EUR', exchangeRate: null }),
+        );
+        await screen.findByLabelText('Total in EUR');
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Total in EUR', '-40');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+    });
+
+    // Issue #3254: an untouched new entry asked to be saved, because the form
+    // had filled in the account's currency (or category) itself.
+    describe('on a blank new entry', () => {
+      const openBlank = async (props: Partial<Parameters<typeof TransactionForm>[0]> = {}) => {
+        await act(async () => {
+          render(
+            <TransactionForm
+              defaultAccountId="acc-1"
+              onSuccess={mockOnSuccess}
+              onCancel={mockOnCancel}
+              onDirtyChange={mockOnDirtyChange}
+              {...props}
+            />,
+          );
+        });
+        await categoryOffered('Groceries');
+      };
+
+      // 'money' is the sidebar's layout, the one the issue is about.
+      it.each([
+        ['standard', 'CAD', undefined],
+        ['standard', 'EUR', undefined],
+        ['money', 'CAD', 'money'],
+        ['money', 'EUR', 'money'],
+      ] as const)('stays clean in the %s layout when the account is in %s', async (_name, currencyCode, layout) => {
+        mockAccountsGetAll.mockResolvedValue(
+          mockAccounts.map((a) => (a.id === 'acc-1' ? { ...a, currencyCode } : a)),
+        );
+        await openBlank({ layout });
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+      });
+
+      it.each([
+        ['standard', undefined, 'Transaction'],
+        ['money', 'money', 'Withdrawal'],
+      ] as const)('forgets a transfer payee once the %s layout leaves Transfer', async (_name, layout, ordinary) => {
+        await openBlank({ layout });
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Transfer' }));
+        });
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await act(async () => {
+          fireEvent.change(screen.getByTestId('combobox-input-Payee (optional)'), {
+            target: { value: 'Grocery Store' },
+          });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: ordinary }));
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(false);
+      });
+
+      it('stays clean when an asset account fills its own category', async () => {
+        mockAccountsGetAll.mockResolvedValue(
+          mockAccounts.map((a) =>
+            a.id === 'acc-1' ? { ...a, accountType: 'ASSET', assetCategoryId: 'cat-1' } : a,
+          ),
+        );
+        await openBlank();
+        expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1');
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+      });
+
+      it("stays clean when the opening payee's last-used category is filled in", async () => {
+        mockGetLastUsedCategory.mockResolvedValue({ categoryId: 'cat-1' });
+        await openBlank({ defaultPayee: { id: 'payee-1', name: 'Grocery Store', defaultCategoryId: null } });
+        await waitFor(() =>
+          expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1'),
+        );
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+      });
+
+      it('is unsaved work once an amount is typed, and not once it is cleared', async () => {
+        await openBlank();
+        await act(async () => {
+          fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '-150' } });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+        await act(async () => {
+          fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '' } });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(false);
+      });
+
+      it('is unsaved work once a category is chosen', async () => {
+        await openBlank();
+        await act(async () => {
+          fireEvent.change(screen.getByTestId('combobox-input-Category'), {
+            target: { value: 'Groceries' },
+          });
+        });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it('is unsaved work when it opens with files', async () => {
+        await openBlank({ initialStagedFiles: [new File(['x'], 'receipt.pdf', { type: 'application/pdf' })] });
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+    });
   });
 
   // =========================================================================

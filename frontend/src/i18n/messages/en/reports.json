@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Break down by tag key",
+    "keyPlaceholder": "Tag key",
     "none": "None",
     "untagged": "Untagged",
     "inflows": "Tagged inflows",

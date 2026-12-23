@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Phân tách theo khóa thẻ",
+    "keyPlaceholder": "Khóa thẻ",
     "none": "Không có",
     "untagged": "Không gắn thẻ",
     "inflows": "Dòng vào có gắn thẻ",

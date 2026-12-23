@@ -44,8 +44,10 @@ FROM development AS e2e
 
 RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
-# Builder stage (uses slim/glibc to avoid Alpine musl stalling under QEMU arm64 emulation)
-FROM mirror.gcr.io/library/node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS builder
+# Builder stage. dist/ is plain JavaScript, the same on every architecture, so
+# this stage runs on the build machine's own platform: once for both published
+# platforms. Under QEMU the arm64 compile took about 20 minutes against 2.
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS builder
 
 WORKDIR /app
 
@@ -70,16 +72,25 @@ COPY website/docs/*.md website/docs/nav.json website/docs/search-index.json ./he
 # Docker Desktop). CI runners default higher, so only local builds hit it.
 RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
-# Production deps stage (uses slim/glibc to avoid Alpine musl SIGILL under QEMU)
-FROM mirror.gcr.io/library/node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS deps
+# Production deps stage. It also runs on the build machine's platform and
+# installs for the target's: the only architecture-specific files are prebuilt
+# optional packages (@napi-rs/canvas), which npm selects by --os, --cpu and
+# --libc. Nothing is compiled here, so nothing needs the target's CPU.
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS deps
+
+# Set by BuildKit for each published platform: amd64, arm64.
+ARG TARGETARCH
 
 WORKDIR /app
 
 COPY backend/package*.json ./
 # --libc=musl: these node_modules run on the Alpine production stage, so any
 # libc-specific optional binary must be the musl build, not the glibc one this
-# stage would pick natively.
-RUN npm ci --omit=dev --libc=musl && npm cache clean --force
+# stage would pick natively. npm calls amd64 x64; arm64 has one name.
+RUN cpu="$TARGETARCH" && \
+    if [ "$cpu" = amd64 ]; then cpu=x64; fi && \
+    npm ci --omit=dev --os=linux --cpu="$cpu" --libc=musl && \
+    npm cache clean --force
 
 # Production stage
 FROM mirror.gcr.io/library/node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS production
