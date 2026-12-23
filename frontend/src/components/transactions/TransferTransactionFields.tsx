@@ -249,7 +249,7 @@ export function TransferTransactionFields({
               if (onTransferAmountChange) {
                 onTransferAmountChange(next);
               } else {
-                setValue('amount', next ?? 0, { shouldValidate: true });
+                setValue('amount', next ?? 0, { shouldDirty: true, shouldValidate: true });
               }
             }}
             allowNegative={false}

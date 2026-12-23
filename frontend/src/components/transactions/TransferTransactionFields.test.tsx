@@ -638,7 +638,7 @@ describe('TransferTransactionFields', () => {
     expect(defaultProps.setValue).toHaveBeenCalledWith(
       'amount',
       500,
-      { shouldValidate: true }
+      { shouldDirty: true, shouldValidate: true }
     );
   });
 
