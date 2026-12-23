@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "Nach Tag-Schlüssel aufschlüsseln",
+    "keyPlaceholder": "Tag-Schlüssel",
     "none": "Keine",
     "untagged": "Ohne Tag",
     "inflows": "Getaggte Zuflüsse",

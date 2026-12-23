@@ -144,11 +144,11 @@ Monize remembers the switch in your browser. A sale belongs to no category group
 
 In **Cash Flow Statement**, **Spending After Refunds by Category** shows the net for each expense category. A 100 purchase and a 150 refund in the same category appear as −50 on screen and in the PDF. The cash inflow and outflow summaries still describe money moving in and out.
 
-**Income vs Expenses** and **Cash Flow Statement** can split their figures by a [tag key](tags.md#keyvalue-tags). Choose a key in **Break down by tag key** (for example `project`) and the report adds a breakdown with a tab for each of the key's values (and one for untagged rows), showing that value's income, expenses, tagged inflows and outflows, **Balance**, and **Balance %**. Tick **Include tagged transfers** to count transfers that carry the tag as well.
+**Income vs Expenses** and **Cash Flow Statement** can split their figures by a [tag key](tags.md#keyvalue-tags). Choose a key in the **Tag key** list (for example `project`; **None** removes the breakdown again) and the report adds a breakdown with a tab for each of the key's values (and one for untagged rows), showing that value's income, expenses, tagged inflows and outflows, **Balance**, and **Balance %**. Tick **Include tagged transfers** to count transfers that carry the tag as well.
 
 ![Income vs Expenses broken down by the values of a tag key](images/report-tag-breakdown.png)
 
-**Spending by Category**, **Income by Source**, **Budget vs Actual**, and **Monthly & Yearly Breakdown** can instead focus on a single **Tag value**: they then show the **Available funds** for that value (its income plus the transfers tagged with it) next to what was spent. In **Spending by Category** and **Monthly & Yearly Breakdown**, choosing a value also narrows the report's own rows to transactions tagged with it. A tag on a single split line counts that line only. **All values** shows every row. Investment activity carries no tags, so it is left out while a value is chosen.
+**Spending by Category**, **Income by Source**, **Budget vs Actual**, and **Monthly & Yearly Breakdown** can instead focus on a single **Tag value**: choose a key in the **Tag key** list, then the value. They then show the **Available funds** for that value (its income plus the transfers tagged with it) next to what was spent. In **Spending by Category** and **Monthly & Yearly Breakdown**, choosing a value also narrows the report's own rows to transactions tagged with it. A tag on a single split line counts that line only. **All values** shows every row. Investment activity carries no tags, so it is left out while a value is chosen.
 
 ### Net Worth Reports
 

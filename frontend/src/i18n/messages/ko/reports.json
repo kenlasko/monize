@@ -360,6 +360,7 @@
   },
   "tagBreakdown": {
     "label": "태그 키별로 분류",
+    "keyPlaceholder": "태그 키",
     "none": "없음",
     "untagged": "태그 없음",
     "inflows": "태그된 유입액",
