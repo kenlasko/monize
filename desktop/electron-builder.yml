@@ -1,6 +1,7 @@
 # Packaging for the Windows installer (plan: docs/future-plans/windows-installer.md,
-# task D7). `npm run dist` is the only supported way to run it; desktop/README.md
-# has the steps and the acceptance checklist.
+# task D7) and the macOS disk image (docs/future-plans/macos-app.md). `npm run
+# dist` and `npm run dist:mac` are the only supported ways to run it;
+# desktop/README.md and desktop/MACOS.md have the steps and the checklists.
 
 # Also the AppUserModelID the shell sets at run time: src/shell/app-id.ts holds
 # the same string and src/shell/app-id.spec.ts fails when the two differ.
@@ -108,9 +109,40 @@ nsis:
   # The uninstaller opens on the page that carries that choice.
   removeDefaultUninstallWelcomePage: true
 
+mac:
+  target:
+    - target: dmg
+      arch:
+        - arm64
+  icon: build/icon.icns
+  category: public.app-category.finance
+  # What both Electron and the PostgreSQL package are built for.
+  minimumSystemVersion: "13.0"
+  # An ad-hoc signature: it names nobody, but Apple Silicon runs no code
+  # without one, and a downloaded application whose seal does not match is
+  # called "damaged", with no way to open it. `null` would leave exactly that.
+  # To sign for real (desktop/MACOS.md, "Turning signing on"): remove both
+  # lines, add a `zip` target, which macOS's updater installs from, and set
+  # MAC_BUILDS_ARE_SIGNED in src/shell/mac-app.ts. src/packaging.spec.ts holds
+  # these together.
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo:
+    # Shown by macOS when "Allow other devices on my network" is turned on.
+    NSLocalNetworkUsageDescription: >-
+      Monize announces its address so that other devices on your home network
+      can open it. It does this only while you allow other devices.
+
+dmg:
+  artifactName: Monize-${version}-${arch}.${ext}
+  title: Monize ${version}
+  # LZFSE: about as small as the default and several times quicker to unpack,
+  # which is the time the copy to Applications takes.
+  format: ULFO
+
 # `npm run dist` passes --publish never. The provider is recorded here so the
-# build writes latest.yml and app-update.yml for the updater (task D8) and the
-# release job (task C2).
+# build writes latest.yml (latest-mac.yml on macOS) and app-update.yml for the
+# updater (task D8) and the release job (task C2).
 publish:
   provider: github
   owner: kenlasko

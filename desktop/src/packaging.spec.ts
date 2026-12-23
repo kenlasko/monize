@@ -16,14 +16,15 @@ import {
 } from "./move/location";
 import { journalFileFor } from "./move/records";
 import { QUIT_FLAG } from "./shell/launch-args";
+import { MAC_BUILDS_ARE_SIGNED, macDownloadUrl } from "./shell/mac-app";
 import { QUIT_WAIT_MS } from "./shell/quit-wait";
 import { INIT_MARKER } from "./supervisor/postgres-context";
 
 /**
- * The installer is built on Windows only, so the parts of its configuration
- * that the application's own code depends on are held here, where every
- * platform runs them: what is packed, what is left out, and the names the
- * NSIS include shares with the TypeScript.
+ * The installer is built on Windows only and the disk image on macOS only, so
+ * the parts of their configuration that the application's own code depends on
+ * are held here, where every platform runs them: what is packed, what is left
+ * out, and the names the NSIS include shares with the TypeScript.
  */
 
 const desktopRoot = join(__dirname, "..");
@@ -184,8 +185,57 @@ describe("electron-builder.yml", () => {
     );
   });
 
+  it("is what the macOS smoke test looks for", () => {
+    const smoke = read("scripts/smoke-install-mac.mjs");
+    const { entries, archives } = manifest as unknown as {
+      entries: { to: string; platform?: string }[];
+      archives: { archive: string }[];
+    };
+    const staged = [
+      ...entries
+        .filter(({ platform }) => platform !== "win32")
+        .map(({ to }) => to)
+        .filter((to) => /^(shell\/|.*\.asar$)/.test(to)),
+      ...archives.map(({ archive }) => archive),
+    ];
+    for (const to of staged) {
+      expect(smoke).toContain(`  "${to}",\n`);
+    }
+  });
+
+  it("builds an Apple Silicon disk image, named as the update offer names it", () => {
+    const mac = block("mac");
+    const name = /^ {2}artifactName: (.+)$/m.exec(block("dmg"))?.[1] ?? "";
+    expect(mac).toMatch(/- target: dmg\n\s+arch:\n\s+- arm64\n/);
+    expect(mac).not.toMatch(/- (x64|universal)$/m);
+    const file = name
+      .replace("${version}", "1.25.0")
+      .replace("${arch}", "arm64")
+      .replace("${ext}", "dmg");
+    expect(macDownloadUrl("1.25.0")).toBe(
+      `https://github.com/kenlasko/monize/releases/download/v1.25.0/${file}`,
+    );
+  });
+
+  it("installs its own updates on macOS only in builds that are signed", () => {
+    const mac = block("mac");
+    // Ad hoc, never `null`: Apple Silicon calls an unsealed download "damaged".
+    expect(/^ {2}identity: "-"$/m.test(mac)).toBe(!MAC_BUILDS_ARE_SIGNED);
+    expect(mac).not.toMatch(/^ {2}identity: null/m);
+    // The hardened runtime refuses libraries that no team signed.
+    expect(/^ {2}hardenedRuntime: false$/m.test(mac)).toBe(
+      !MAC_BUILDS_ARE_SIGNED,
+    );
+    // macOS's updater installs from a zip, never from the disk image.
+    expect(/- target: zip$/m.test(mac)).toBe(MAC_BUILDS_ARE_SIGNED);
+  });
+
   it("names build resources that exist", () => {
-    for (const file of ["build/icon.ico", "build/installer.nsh"]) {
+    for (const file of [
+      "build/icon.ico",
+      "build/icon.icns",
+      "build/installer.nsh",
+    ]) {
       expect(config).toContain(file);
       expect({ file, exists: existsSync(join(desktopRoot, file)) }).toEqual({
         file,
@@ -206,6 +256,17 @@ describe("the dist script", () => {
     expect(pkg.scripts["dist:staged"]).toBe(
       pkg.scripts.dist.replace("--require-webp", "--postgres-only"),
     );
+  });
+
+  it("is the same for macOS, but for what electron-builder makes", () => {
+    for (const [mac, windows] of [
+      ["dist:mac", "dist"],
+      ["dist:mac:staged", "dist:staged"],
+    ]) {
+      expect(pkg.scripts[mac]).toBe(
+        pkg.scripts[windows].replace("--win", "--mac"),
+      );
+    }
   });
 });
 

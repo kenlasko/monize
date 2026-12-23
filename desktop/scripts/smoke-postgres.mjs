@@ -6,7 +6,7 @@
 // start on the same cluster, a hard kill of the server with and without a
 // busy backend, a pid file naming another program, a server left running by
 // a "crashed" shell and an interrupted first initialization. Written for
-// Windows and Linux.
+// Windows, macOS and Linux.
 //
 //   node scripts/smoke-postgres.mjs [--bin-dir=<dir holding initdb, pg_ctl, postgres>]
 //
@@ -35,7 +35,11 @@ const {
 } = require("../dist/supervisor/postgres.js");
 const { Client } = require("pg");
 
-const PLATFORM_PACKAGES = { win32: "windows-x64", linux: "linux-x64" };
+const PLATFORM_PACKAGES = {
+  win32: "windows-x64",
+  linux: "linux-x64",
+  darwin: "darwin-arm64",
+};
 const EXTENSIONS = ["uuid-ossp", "pgcrypto", "pg_trgm", "btree_gist"];
 const SUPERUSER = "monize";
 const DATABASE = "monize";
