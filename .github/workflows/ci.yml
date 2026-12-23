@@ -1134,22 +1134,155 @@ jobs:
       - run: npm test
       - run: npm run smoke:postgres
 
-  # Builds the Windows installer the way desktop/README.md ("The installer")
-  # tells a person to, then installs it, runs it and uninstalls it
-  # (desktop/scripts/smoke-install.ps1). Nothing else exercises the desktop
-  # code on Windows.
+  # The version this run builds, resolved once at the start so that the Windows
+  # files below can be built beside the tests instead of after them. It depends
+  # only on the inputs and the dispatched commit, so resolving it before the
+  # gate changes nothing about what is released: prepare-release and
+  # prepare-preview still gate every publish, and hand this value on.
+  version:
+    name: Resolve Version
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+          # Disable the package-manager cache: zizmor's cache-poisoning audit
+          # flags caches restored in a job that feeds a release.
+          package-manager-cache: false
+
+      # Release: an explicit `version` wins; otherwise bump major/minor/patch
+      # off backend/package.json. Post-merge: the next patch release suffixed
+      # `-beta.<run number>`, for the images and the Windows installer alike.
+      # The run number makes each beta sort after the one before it, which is
+      # what lets an installed beta update to the next one. Any other branch
+      # keeps package.json's version. Inputs are read via env (never
+      # interpolated into the script) to avoid template injection.
+      - name: Resolve version
+        id: version
+        env:
+          ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+          RUN_TYPE: ${{ inputs.run_type }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          EXPLICIT_VERSION: ${{ inputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          CURRENT=$(node -p "require('./backend/package.json').version")
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
+          if [ "$ON_MAIN" != true ]; then
+            NEW_VERSION="$CURRENT"
+          elif [ "$RUN_TYPE" = post-merge ]; then
+            NEW_VERSION="$MAJOR.$MINOR.$((PATCH + 1))-beta.$RUN_NUMBER"
+          elif [ -n "$EXPLICIT_VERSION" ]; then
+            if ! printf '%s' "$EXPLICIT_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::Invalid version '$EXPLICIT_VERSION' (expected MAJOR.MINOR.PATCH, e.g. 1.11.0)"
+              exit 1
+            fi
+            NEW_VERSION="$EXPLICIT_VERSION"
+          else
+            case "${RELEASE_TYPE:-patch}" in
+              major) NEW_VERSION="$((MAJOR + 1)).0.0" ;;
+              minor) NEW_VERSION="$MAJOR.$((MINOR + 1)).0" ;;
+              *)     NEW_VERSION="$MAJOR.$MINOR.$((PATCH + 1))" ;;
+            esac
+          fi
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $CURRENT -> $NEW_VERSION (main=$ON_MAIN, run_type=$RUN_TYPE, release_type=${RELEASE_TYPE:-patch}, explicit=${EXPLICIT_VERSION:-none})"
+
+  # Everything the Windows installer carries that Windows is not needed for:
+  # the compiled backend and frontend, the backend's Windows dependencies and
+  # the converted help images. All of it is the same bytes wherever it is made
+  # (the dependencies' one native addon is a prebuilt npm picks by --os), and
+  # on windows-latest it took about half of the installer job. That job adds
+  # PostgreSQL and packages it (desktop/README.md, "Staging").
   #
-  # When it runs. About 40 minutes on windows-latest, so not on a PR or a
-  # push to a branch:
+  # Runs beside the tests, not after them: it publishes nothing, and its only
+  # reader, desktop-windows, starts only once the gate has passed.
+  #
+  # No npm cache, for the same reason as desktop-windows.
+  desktop-payload:
+    name: Desktop Payload
+    runs-on: ubuntu-latest
+    needs: version
+    permissions:
+      contents: read
+    steps:
+      # The revision the gate tests and the images are built from (REL-003).
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Before anything is built: the frontend inlines the version.
+      - name: Stamp version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          for dir in backend frontend; do
+            (cd "$dir" && npm version "$VERSION" --no-git-tag-version --allow-same-version)
+          done
+      - name: Install cwebp
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends webp
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Build the backend
+        working-directory: backend
+        # The same heap backend/Dockerfile gives `nest build`.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      # Fails on a native library x64 Windows could not load.
+      - name: Stage the Windows files
+        working-directory: desktop
+        run: npm run stage -- --platform win32 --skip-postgres --require-webp
+      - name: Upload the staged files
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: desktop-payload
+          path: desktop/staging/
+          # The frontend's build output is in `.next`, which the action would
+          # leave out by default.
+          include-hidden-files: true
+          if-no-files-found: error
+          # As long as the installer: a release whose signing was not approved
+          # in time re-runs desktop-windows alone, and needs this again.
+          retention-days: 7
+
+  # Packages the Windows installer from what desktop-payload staged, then
+  # installs it, runs it and uninstalls it (desktop/scripts/smoke-install.ps1).
+  # Nothing else exercises the desktop code on Windows.
+  #
+  # When it runs. Too long for a PR or a push to a branch:
   #
   #   * a release dispatch on main: after prepare-release, stamped with the
   #     release version; the release job attaches what it uploads.
-  #   * a push to main (a beta): after prepare-preview, stamped
+  #   * a post-merge dispatch on main (a beta): after prepare-preview, stamped
   #     <next patch>-beta.<run number>; windows-beta publishes it as the one
   #     Windows beta prerelease.
-  #   * a manual dispatch on any other branch: at once, with the version in
-  #     package.json, as a 7-day artifact and nothing more. That is how a
-  #     branch's installer is tried before it merges:
+  #   * a manual dispatch on any other branch: without the gate, with the
+  #     version in package.json, as a 7-day artifact and nothing more. That is
+  #     how a branch's installer is tried before it merges:
   #     `gh workflow run "CI Pipeline" --ref <branch>`.
   #
   # On main, the needs carry the whole gate: prepare-release and
@@ -1157,10 +1290,8 @@ jobs:
   # `!cancelled()` is what lets the branch build start with both skipped.
   #
   # Shells, deliberately: `pwsh` (the Windows default) for every build step,
-  # because that is how a person builds on Windows, and because Git Bash
-  # rewrites PATH and would hide a `sh` or `cwebp` that the staging step
-  # (which spawns both) cannot find on the real one. `bash` only where the
-  # step is POSIX shell by nature.
+  # because that is how a person builds on Windows. `bash` only where the step
+  # is POSIX shell by nature.
   #
   # No npm cache: the installer it uploads is a distributable, and
   # zizmor's cache-poisoning audit is about exactly that.
@@ -1175,15 +1306,17 @@ jobs:
   desktop-windows:
     name: Desktop Windows Installer
     runs-on: windows-latest
-    needs: [desktop, prepare-release, prepare-preview]
+    needs: [desktop, version, desktop-payload, prepare-release, prepare-preview]
     if: >-
-      !cancelled() && needs.desktop.result == 'success' && (
+      !cancelled() && needs.desktop.result == 'success' &&
+      needs.desktop-payload.result == 'success' && (
         needs.prepare-release.result == 'success' ||
         needs.prepare-preview.result == 'success' ||
         (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
       )
-    # About 35 minutes of build and smoke test, plus up to 60 for each of the
-    # two signing requests (the release policy needs a manual approval for each).
+    # Up to 35 minutes of packaging and smoke test, plus up to 60 for each of
+    # the two signing requests (the release policy needs a manual approval for
+    # each).
     timeout-minutes: 160
     permissions:
       contents: read
@@ -1196,9 +1329,8 @@ jobs:
     steps:
       # Before the checkout, which uses the git CLI and so reads this config.
       # Git for Windows on the image sets core.autocrlf=true: every file would arrive
-      # with CRLF, which breaks backend/scripts/convert-help-images.sh under
-      # `sh` (the staging step runs it), fails every line of `npm run lint`
-      # (prettier's endOfLine) and changes what the guard specs read from the
+      # with CRLF, which fails every line of `npm run lint` (prettier's
+      # endOfLine) and changes what the guard specs read from the
       # Dockerfiles and backend/docker-entrypoint.sh. The repository has no
       # .gitattributes; LF everywhere is what every other job checks out.
       - name: Check out with LF line endings and long paths
@@ -1244,91 +1376,38 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      # The version the installer, the backend and the frontend report, set
-      # before anything is built (the frontend inlines it). The same
-      # `npm version` the image builds run, with no commit: the release job
-      # owns the bump commit. A beta adds the run number to the images'
-      # <next patch>-beta so each beta sorts after the one before it, which is
-      # what lets an installed beta update to the next one. A branch build
-      # keeps package.json's version.
+      # The version the backend and the frontend in the payload were already
+      # stamped with. Not committed: the release job owns the bump commit.
       - name: Set the installer version
         id: installer-version
+        working-directory: desktop
         env:
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
-          PREVIEW_VERSION: ${{ needs.prepare-preview.outputs.version }}
-          RUN_NUMBER: ${{ github.run_number }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          if ($env:RELEASE_VERSION) { $version = $env:RELEASE_VERSION }
-          elseif ($env:PREVIEW_VERSION) { $version = "$($env:PREVIEW_VERSION).$($env:RUN_NUMBER)" }
-          else { $version = (Get-Content -Raw desktop/package.json | ConvertFrom-Json).version }
-          foreach ($dir in 'backend', 'frontend', 'desktop') {
-            Push-Location $dir
-            npm version $version --no-git-tag-version --allow-same-version
-            $code = $LASTEXITCODE
-            Pop-Location
-            if ($code -ne 0) { throw "npm version $version failed in $dir" }
-          }
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "Installer version: $version"
+          npm version $env:VERSION --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw "npm version $env:VERSION failed" }
+          "version=$env:VERSION" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Installer version: $env:VERSION"
 
-      # cwebp is the only build tool the image lacks (desktop/README.md). From
-      # the libwebp project's own release zip rather than Chocolatey: one
-      # download from the project's bucket, no community package and no
-      # Chocolatey outage in the path, and the version and the bytes are both
-      # pinned here. The SHA-256 is of the zip whose detached signature
-      # (libwebp-1.6.0-windows-x64.zip.asc) verifies against the WebP release
-      # signing key, fingerprint 6B0E 6B70 976D E303 EDF2 F601 F9C3 D6BD B823
-      # 2B5D. To move to a later release, verify its .asc the same way and
-      # replace both values.
-      - name: Install cwebp (libwebp 1.6.0)
-        env:
-          LIBWEBP_VERSION: 1.6.0
-          LIBWEBP_SHA256: 48886f506b21f62e4661f0f4cbfca19800897c385128e8902542d29a950c93f1
-        run: |
-          $name = "libwebp-$env:LIBWEBP_VERSION-windows-x64"
-          $zip = Join-Path $env:RUNNER_TEMP "$name.zip"
-          Invoke-WebRequest -Uri "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/$name.zip" -OutFile $zip -MaximumRetryCount 3 -RetryIntervalSec 10
-          $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
-          if ($actual -ne $env:LIBWEBP_SHA256) {
-            throw "$name.zip has SHA-256 $actual, expected $env:LIBWEBP_SHA256"
-          }
-          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
-          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $env:RUNNER_TEMP "$name\bin")
-
-      # What the staging step spawns by name, resolved the way it will be:
-      # cwebp (above), `sh` from Git for Windows (Git\bin, on the image's PATH
-      # already; added here only if a future image drops it) and vswhere, which
-      # finds the Visual C++ runtime the installer carries beside PostgreSQL.
+      # What the staging step finds the Visual C++ runtime with, which the
+      # installer carries beside PostgreSQL.
       - name: Check the build tools
         run: |
-          if (-not (Get-Command -Name sh -CommandType Application -ErrorAction SilentlyContinue)) {
-            $gitBin = Join-Path $env:ProgramFiles 'Git\bin'
-            if (-not (Test-Path -LiteralPath (Join-Path $gitBin 'sh.exe'))) { throw "no sh.exe on PATH or in $gitBin" }
-            Add-Content -LiteralPath $env:GITHUB_PATH -Value $gitBin
-            $env:PATH = "$gitBin;$env:PATH"
-          }
-          Get-Command -Name sh, cwebp -CommandType Application | Format-Table -Property Name, Source -AutoSize
-          & cwebp -version
-          if ($LASTEXITCODE -ne 0) { throw "cwebp -version exited with $LASTEXITCODE" }
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           if (-not (Test-Path -LiteralPath $vswhere)) { throw "vswhere.exe is missing: $vswhere" }
           & $vswhere -products '*' -property installationPath
 
-      - name: Install backend dependencies
-        working-directory: backend
-        run: npm ci
-      - name: Build the backend
-        working-directory: backend
-        # The same heap backend/Dockerfile gives `nest build`.
+      - name: Download the staged files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-payload
+          path: desktop/staging
+      - name: Check the staged version
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
-        run: npm run build
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-      - name: Build the frontend
-        working-directory: frontend
-        run: npm run build
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $staged = (Get-Content -Raw desktop/staging/backend/package.json | ConvertFrom-Json).version
+          if ($staged -ne $env:VERSION) { throw "the staged backend is $staged, the installer is $env:VERSION" }
 
       - name: Install desktop dependencies
         working-directory: desktop
@@ -1344,7 +1423,8 @@ jobs:
       - name: Smoke-test the PostgreSQL runner
         working-directory: desktop
         run: npm run smoke:postgres
-      # typecheck, build, stage --require-webp, electron-builder --win
+      # typecheck, build, stage --postgres-only (adds PostgreSQL to the
+      # downloaded files and checks nothing is missing), electron-builder --win
       # --publish never. Unsigned. When signing, what this pass is for is
       # release/win-unpacked, the application the installer packs; its
       # installer is rebuilt below. A `--dir` build would be quicker but
@@ -1352,7 +1432,7 @@ jobs:
       # installed app never looks for updates.
       - name: Build the installer
         working-directory: desktop
-        run: npm run dist
+        run: npm run dist:staged
 
       - name: Upload Monize.exe for signing
         id: unsigned-exe
@@ -1487,8 +1567,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Resolve the release version and shared build metadata ONCE, so the parallel
-  # backend/frontend build jobs below stamp identical version/date/sha values.
+  # The release gate, and the version and build metadata shared by the parallel
+  # backend/frontend build jobs below, so they stamp identical version/date/sha
+  # values (the version itself comes from the `version` job).
   # No commit happens here: the release job owns the version-bump commit so the
   # bump is only published after both images build and pass their CVE scan.
   prepare-release:
@@ -1517,54 +1598,18 @@ jobs:
         e2e-tests,
         helm-chart,
         desktop,
+        # Ready long before the tests are, so a Windows build that fails stops
+        # the release here, before any image is pushed.
+        desktop-payload,
+        version,
       ]
     permissions:
       contents: read
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ needs.version.outputs.version }}
       build_date: ${{ steps.meta.outputs.build_date }}
       git_sha: ${{ steps.meta.outputs.git_sha }}
     steps:
-      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
-        with:
-          node-version: 24
-          # Disable the package-manager cache: zizmor's cache-poisoning audit
-          # flags caches restored in a job that feeds a release. This job only
-          # runs `npm version`, so it never needs the cache anyway.
-          package-manager-cache: false
-
-      # Decide the new version from the workflow inputs. An explicit `version`
-      # wins; otherwise bump major/minor/patch off backend/package.json. Inputs
-      # are read via env (never interpolated into the script) to avoid template
-      # injection.
-      - name: Resolve version
-        id: version
-        env:
-          RELEASE_TYPE: ${{ inputs.release_type }}
-          EXPLICIT_VERSION: ${{ inputs.version }}
-        run: |
-          CURRENT=$(node -p "require('./backend/package.json').version")
-          if [ -n "$EXPLICIT_VERSION" ]; then
-            if ! printf '%s' "$EXPLICIT_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-              echo "::error::Invalid version '$EXPLICIT_VERSION' (expected MAJOR.MINOR.PATCH, e.g. 1.11.0)"
-              exit 1
-            fi
-            NEW_VERSION="$EXPLICIT_VERSION"
-          else
-            IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
-            case "${RELEASE_TYPE:-patch}" in
-              major) NEW_VERSION="$((MAJOR + 1)).0.0" ;;
-              minor) NEW_VERSION="$MAJOR.$((MINOR + 1)).0" ;;
-              *)     NEW_VERSION="$MAJOR.$MINOR.$((PATCH + 1))" ;;
-            esac
-          fi
-          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
-          echo "Resolved version: $CURRENT -> $NEW_VERSION (type=${RELEASE_TYPE:-patch}, explicit=${EXPLICIT_VERSION:-none})"
-
       - name: Set build metadata
         id: meta
         env:
@@ -1575,8 +1620,13 @@ jobs:
 
   # Build, push, sign, attest and scan the two images IN PARALLEL (one matrix
   # leg per image) instead of sequentially. Each leg publishes its own image so
-  # they share nothing at runtime; the buildx gha cache is scoped per image to
-  # keep the parallel legs from clobbering each other's layers.
+  # they share nothing at runtime.
+  #
+  # No buildx layer cache, here or in build-preview: it was exported on every
+  # run (up to 4 minutes) and almost never hit (nothing reused in three of the
+  # four preview builds of 2026-12-18 and 19, and missing blobs in the fourth).
+  # The version stamp changes package.json, which every npm ci layer and all
+  # that follow it depend on.
   build-and-push:
     name: Build & Push (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -1676,8 +1726,6 @@ jobs:
             index:org.opencontainers.image.revision=${{ needs.prepare-release.outputs.git_sha }}
             index:org.opencontainers.image.created=${{ needs.prepare-release.outputs.build_date }}
             index:org.opencontainers.image.version=${{ needs.prepare-release.outputs.version }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Install cosign
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
@@ -2056,36 +2104,15 @@ jobs:
         env-doc-check,
         e2e-tests,
         helm-chart,
+        version,
       ]
     permissions:
       contents: read
     outputs:
-      version: ${{ steps.resolve.outputs.version }}
+      version: ${{ needs.version.outputs.version }}
       build_date: ${{ steps.meta.outputs.build_date }}
       git_sha: ${{ steps.meta.outputs.git_sha }}
     steps:
-      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-
-      # Stamp the *next* patch release suffixed with `-beta`. The tag,
-      # platforms and annotation level are constants now that this job runs
-      # only for a push to main, so they are written at the one place that
-      # consumes them rather than threaded through as single-valued outputs.
-      - name: Resolve preview build
-        id: resolve
-        run: |
-          CURRENT=$(node -p "require('./backend/package.json').version")
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
-          VERSION="$MAJOR.$MINOR.$((PATCH + 1))-beta"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Resolved: tag=beta version=$VERSION"
-
       - name: Set build metadata
         id: meta
         env:
@@ -2196,8 +2223,6 @@ jobs:
             index:org.opencontainers.image.revision=${{ needs.prepare-preview.outputs.git_sha }}
             index:org.opencontainers.image.created=${{ needs.prepare-preview.outputs.build_date }}
             index:org.opencontainers.image.version=${{ needs.prepare-preview.outputs.version }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Summary
         if: success()

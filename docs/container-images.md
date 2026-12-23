@@ -31,7 +31,7 @@ The digest is the multi-architecture **image index** digest (what
 | `mirror.gcr.io/tonistiigi/binfmt` | `qemu-v10.2.3` | `sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0` | `.github/workflows/ci.yml` (multi-architecture build jobs), `.github/workflows/fork-images.yml` (QEMU emulator install) |
 | `mirror.gcr.io/library/nginx` | `1.29-alpine` | `sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de` | `docker-compose.e2e.yml` (cluster-shard load balancer) |
 | `mirror.gcr.io/library/node` | `24-alpine` | `sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53` | `backend/Dockerfile`, `frontend/Dockerfile` (`development` and `production` stages) |
-| `mirror.gcr.io/library/node` | `24-slim` | `sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205` | `backend/Dockerfile` (`builder` and `deps` stages), `frontend/Dockerfile` (`builder` stage) |
+| `mirror.gcr.io/library/node` | `24-slim` | `sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205` | `backend/Dockerfile` (`builder` and `deps` stages), `frontend/Dockerfile` (`builder` stage); all run on the build machine's platform only |
 
 Per-platform manifests of the Playwright index, for reference when comparing a
 pulled image (`docker image inspect --format '{{index .RepoDigests 0}}'` shows

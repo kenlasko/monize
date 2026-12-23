@@ -4,6 +4,7 @@ import process from "node:process";
 import { formatSize, copySource, sizeOf } from "./copy.mjs";
 import { installBackendDeps } from "./backend-deps.mjs";
 import { stageHelpImages } from "./help-images.mjs";
+import { foreignNatives } from "./native-check.mjs";
 import { assertEntryPointsIntact } from "./prune-check.mjs";
 import { countFiles, pruneTree } from "./prune.mjs";
 import { loadManifest } from "./manifest.mjs";
@@ -67,9 +68,18 @@ export function missingDestinations(manifest, outDir, options = {}) {
     .filter((to) => !fs.existsSync(path.join(outDir, to)));
 }
 
+/** The kinds copied from the build machine itself: its npm package, its VC++. */
+const FROM_BUILD_MACHINE = ["postgres", "vc-runtime"];
+
 /**
  * Assembles `outDir` from the manifest. Throws on the first problem; `log`
  * receives progress lines and `warn` receives warnings.
+ *
+ * It can run in two halves on two machines, which is how CI does it
+ * (README.md, "Staging"): `skipPostgres` with `platform: "win32"` on Linux
+ * stages everything but the PostgreSQL files, and `postgresOnly` on Windows
+ * adds those to that directory. The second half checks the whole manifest, so
+ * a first half that lost a file on the way fails there.
  */
 export function stage({
   repoRoot,
@@ -78,6 +88,7 @@ export function stage({
   manifestFile = path.join(desktopRoot, "staging-manifest.json"),
   skipPostgres = false,
   skipBackendDeps = false,
+  postgresOnly = false,
   requireWebp = false,
   platform = process.platform,
   vcRedistDir,
@@ -88,7 +99,12 @@ export function stage({
   const options = { skipPostgres, skipBackendDeps, platform };
   const manifest = loadManifest(manifestFile);
 
-  const missing = missingBuildOutput(repoRoot);
+  if (postgresOnly && (skipPostgres || skipBackendDeps)) {
+    throw new Error(
+      "--postgres-only cannot be combined with --skip-postgres or --skip-backend-deps",
+    );
+  }
+  const missing = postgresOnly ? [] : missingBuildOutput(repoRoot);
   if (missing.length > 0) {
     const lines = missing.map((m) => `  ${m.path}  (run: ${m.build})`);
     throw new Error(
@@ -114,7 +130,9 @@ export function stage({
       fs.renameSync(from, path.join(keep, path.basename(from)));
     }
   }
-  fs.rmSync(outDir, { recursive: true, force: true });
+  if (!postgresOnly) {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
   fs.mkdirSync(outDir, { recursive: true });
   if (skipBackendDeps) {
     fs.mkdirSync(path.dirname(stagedDeps), { recursive: true });
@@ -132,6 +150,10 @@ export function stage({
     const dest = path.join(outDir, entry.to);
     if (isSkipped(entry, options)) {
       log(`skip   ${entry.to}`);
+      continue;
+    }
+    if (postgresOnly && !FROM_BUILD_MACHINE.includes(kind)) {
+      log(`keep   ${entry.to}`);
       continue;
     }
     log(`stage  ${entry.to}`);
@@ -152,6 +174,7 @@ export function stage({
         (hooks.installBackendDeps ?? installBackendDeps)({
           backendDir: path.join(repoRoot, "backend"),
           dest: deps,
+          platform,
         });
         prune = pruneBackendDeps(deps, log);
         (hooks.packArchive ?? packArchive)({ root: work, archive: dest });
@@ -181,7 +204,8 @@ export function stage({
       });
       log(`       from ${used.dir} [${used.source}]`);
     } else {
-      stagePostgres({ desktopRoot, dest });
+      fs.rmSync(dest, { recursive: true, force: true });
+      (hooks.stagePostgres ?? stagePostgres)({ desktopRoot, dest });
     }
   }
 
@@ -190,6 +214,14 @@ export function stage({
     throw new Error(
       `staging is incomplete; missing under ${outDir}: ${absent.join(", ")}`,
     );
+  }
+  if (platform === "win32") {
+    const foreign = foreignNatives(outDir);
+    if (foreign.length > 0) {
+      throw new Error(
+        `these native libraries under ${outDir} are not for x64 Windows: ${foreign.join(", ")}. Leave them out in staging-manifest.json, or stage the Windows build of the package.`,
+      );
+    }
   }
   for (const entry of manifest.entries) {
     if (!isSkipped(entry, options)) {

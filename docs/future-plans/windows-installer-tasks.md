@@ -545,6 +545,12 @@ Steps:
 **Acceptance:** a `workflow_dispatch` release on a scratch tag attaches the
 three assets; `electron-updater` on an installed previous version sees it.
 
+**Changed 2026-12-23:** the backend, the frontend and everything else Windows
+is not needed for are built and staged on Linux by a `desktop-payload` job
+beside the tests, and `desktop-windows` packages that
+(`desktop/README.md`, "CI"). The version comes from one `version` job, and the
+`:beta` images carry the same `-beta.<run number>` as the installer.
+
 **As built (2026-11-14), with the maintainer's choices:** the Windows build no
 longer runs on PRs or branch pushes (about 40 minutes each). `desktop-windows`
 runs after `prepare-release` (stamped with the release version) or
