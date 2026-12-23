@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@/test/render';
+import { mockVisualViewport } from '@/test/visual-viewport';
 import { Combobox } from '@/components/ui/Combobox';
 
 // jsdom does not implement scrollIntoView
@@ -25,8 +26,9 @@ describe('Combobox', () => {
     vi.spyOn(input, 'getBoundingClientRect').mockReturnValue({ top: 700, bottom: 732, left: 20, right: 220, width: 200, height: 32, x: 20, y: 700, toJSON: () => ({}) });
     fireEvent.focus(input);
     const list = screen.getByText('Apple').closest('[data-option-index]')!.parentElement!;
-    expect(Number.parseFloat(list.style.top)).toBeLessThan(700);
-    expect(Number.parseFloat(list.style.top) + 240).toBeLessThanOrEqual(window.innerHeight);
+    // Above the field, held by its bottom edge.
+    expect(list.style.top).toBe('696px');
+    expect(list.style.transform).toBe('translateY(-100%)');
   });
 
   it("draws an option's icon before its label, and still matches on the label", async () => {
@@ -821,7 +823,7 @@ describe('Combobox', () => {
         { value: '3', label: 'Crabapple' },
       ];
 
-      const { container } = render(
+      render(
         <Combobox options={mixedOptions} onChange={onChange} />,
       );
       const input = screen.getByRole('textbox');
@@ -831,7 +833,7 @@ describe('Combobox', () => {
       fireEvent.change(input, { target: { value: 'app' } });
 
       await waitFor(() => {
-        const optionElements = container.querySelectorAll('[data-option-index]');
+        const optionElements = document.querySelectorAll('[data-option-index]');
         // "Apple" (prefix) should come first, then substring matches alphabetically
         expect(optionElements[0]).toHaveTextContent('Apple');
         expect(optionElements[1]).toHaveTextContent('Crabapple');
@@ -846,7 +848,7 @@ describe('Combobox', () => {
         { value: '3', label: 'Chocolate' },
       ];
 
-      const { container } = render(
+      render(
         <Combobox options={sortOptions} onChange={onChange} />,
       );
       const input = screen.getByRole('textbox');
@@ -856,7 +858,7 @@ describe('Combobox', () => {
       fireEvent.change(input, { target: { value: 'ch' } });
 
       await waitFor(() => {
-        const optionElements = container.querySelectorAll('[data-option-index]');
+        const optionElements = document.querySelectorAll('[data-option-index]');
         expect(optionElements[0]).toHaveTextContent('Cherry');
         expect(optionElements[1]).toHaveTextContent('Chestnut');
         expect(optionElements[2]).toHaveTextContent('Chocolate');
@@ -1400,9 +1402,50 @@ describe('Combobox', () => {
       expect(onChange).toHaveBeenCalledWith('1', 'Apple');
     });
 
-    it('renders dropdown content in a portal', () => {
+    it("moves the open list clear of a phone's keyboard, and a tap still picks", () => {
+      const viewport = mockVisualViewport(0, 768);
+      try {
+        render(<Combobox options={options} onChange={onChange} />);
+        const input = screen.getByRole('textbox');
+        vi.spyOn(input, 'getBoundingClientRect').mockReturnValue({ top: 300, bottom: 340, left: 20, width: 300 } as DOMRect);
+        fireEvent.focus(input);
+        const list = screen.getByText('Apple').closest('[class*="fixed"]') as HTMLElement;
+        expect(list.style.top).toBe('344px');
+
+        act(() => viewport.moveTo(0, 400));
+        expect(list.style.top).toBe('296px');
+        expect(list.style.transform).toBe('translateY(-100%)');
+
+        act(() => viewport.moveTo(0, 768));
+        expect(list.style.top).toBe('344px');
+        expect(list.style.transform).toBe('');
+
+        fireEvent.click(screen.getByText('Apple'));
+        expect(onChange).toHaveBeenCalledWith('1', 'Apple');
+      } finally {
+        viewport.restore();
+      }
+    });
+
+    it('keeps a list short enough to fit under its field there', () => {
+      render(<Combobox options={options} onChange={onChange} />);
+      const input = screen.getByRole('textbox');
+      // 150px of room below: too little for a full list, enough for this one.
+      vi.spyOn(input, 'getBoundingClientRect').mockReturnValue({ top: 566, bottom: 606, left: 20, width: 300 } as DOMRect);
+      const scrollHeight = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(120);
+      try {
+        fireEvent.focus(input);
+      } finally {
+        scrollHeight.mockRestore();
+      }
+      const list = screen.getByText('Apple').closest('[class*="fixed"]') as HTMLElement;
+      expect(list.style.top).toBe('610px');
+      expect(list.style.transform).toBe('');
+    });
+
+    it('renders dropdown content in a portal unless told not to', () => {
       render(
-        <Combobox options={options} onChange={onChange} usePortal />,
+        <Combobox options={options} onChange={onChange} />,
       );
 
       const input = screen.getByRole('textbox');

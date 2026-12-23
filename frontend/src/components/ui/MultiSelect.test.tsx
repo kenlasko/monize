@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@/test/render';
+import { mockVisualViewport } from '@/test/visual-viewport';
 import { MultiSelect, MultiSelectOption } from '@/components/ui/MultiSelect';
+
+const touch = vi.hoisted(() => ({ current: false }));
+vi.mock('@/lib/touch-device', () => ({ isTouchDevice: () => touch.current }));
 
 const flatOptions: MultiSelectOption[] = [
   { value: 'a', label: 'Alpha' },
@@ -449,24 +453,70 @@ describe('MultiSelect', () => {
     });
   });
 
-  it('closes dropdown on window scroll (scroll not on dropdown itself)', async () => {
+  it('stays open and follows its trigger when the page scrolls or resizes', () => {
     render(
       <MultiSelect options={flatOptions} value={[]} onChange={onChange} />,
     );
+    const trigger = screen.getByRole('button');
+    const rect = vi.spyOn(trigger, 'getBoundingClientRect');
+    rect.mockReturnValue({ top: 200, bottom: 240, left: 20, width: 300 } as DOMRect);
+    fireEvent.click(trigger);
+    const menu = screen.getByText('Alpha').closest('.fixed') as HTMLElement;
+    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'Al' } });
+    expect(menu.style.top).toBe('244px');
 
-    fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    rect.mockReturnValue({ top: 100, bottom: 140, left: 20, width: 300 } as DOMRect);
+    fireEvent.scroll(document.documentElement);
+    expect(menu.style.top).toBe('144px');
 
-    // Dispatch a scroll event on the document element (outside the dropdown portal).
-    // The handler guards against events originating inside dropdownRef, so an
-    // event dispatched on document.documentElement is treated as an outside scroll.
-    await act(async () => {
-      document.documentElement.dispatchEvent(new Event('scroll', { bubbles: false }));
-    });
+    rect.mockReturnValue({ top: 60, bottom: 100, left: 20, width: 280 } as DOMRect);
+    fireEvent(window, new Event('resize'));
+    expect(menu.style.top).toBe('104px');
+    expect(menu.style.width).toBe('280px');
+    expect(screen.getByPlaceholderText('Search...')).toHaveValue('Al');
 
-    await waitFor(() => {
-      expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
-    });
+    fireEvent.click(screen.getByText('Alpha'));
+    expect(onChange).toHaveBeenCalledWith(['a']);
+  });
+
+  it("moves the open list clear of a phone's keyboard", () => {
+    const viewport = mockVisualViewport(0, 768);
+    try {
+      render(<MultiSelect options={flatOptions} value={[]} onChange={onChange} />);
+      const trigger = screen.getByRole('button');
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({ top: 300, bottom: 340, left: 20, width: 300 } as DOMRect);
+      fireEvent.click(trigger);
+      const menu = screen.getByText('Alpha').closest('.fixed') as HTMLElement;
+      act(() => viewport.moveTo(0, 400));
+      expect(menu.style.top).toBe('296px');
+      expect(menu.style.transform).toBe('translateY(-100%)');
+      expect(menu.style.maxHeight).toBe('288px');
+    } finally {
+      viewport.restore();
+    }
+  });
+
+  it('focuses the search box for a mouse, and leaves the keyboard down for a finger', () => {
+    // Opened, closed and opened again: the first open has no box to focus yet.
+    const reopen = () => {
+      const trigger = screen.getByRole('button');
+      fireEvent.click(trigger);
+      fireEvent.click(trigger);
+      fireEvent.click(trigger);
+    };
+    const { unmount } = render(<MultiSelect options={flatOptions} value={[]} onChange={onChange} />);
+    reopen();
+    expect(screen.getByPlaceholderText('Search...')).toHaveFocus();
+    unmount();
+
+    touch.current = true;
+    try {
+      render(<MultiSelect options={flatOptions} value={[]} onChange={onChange} />);
+      reopen();
+      expect(screen.getByPlaceholderText('Search...')).not.toHaveFocus();
+    } finally {
+      touch.current = false;
+    }
   });
 
   it('closes dropdown when trigger is clicked a second time (toggle off)', () => {
@@ -877,6 +927,12 @@ describe('MultiSelect', () => {
           onChange={onChange}
         />,
       );
+      expect(menu.style.width).toBe('340px');
+
+      // Nor does a scroll that moves the open list up with its trigger.
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({ ...rectOf(100, 192), top: 40, bottom: 80 });
+      fireEvent.scroll(document.documentElement);
+      expect(menu.style.top).toBe('84px');
       expect(menu.style.width).toBe('340px');
     });
 
