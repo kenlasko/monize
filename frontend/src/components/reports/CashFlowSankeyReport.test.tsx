@@ -369,18 +369,12 @@ describe('CashFlowSankeyReport', () => {
     expect(screen.getByTestId('sankey')).toBeInTheDocument();
   });
 
-  it('gives the labels wide gutters on a desktop', async () => {
+  it('gives each side the gutter its own labels need', async () => {
     await renderReport();
-    expect(sankeyMargin()).toMatchObject({ left: 220, right: 220 });
-  });
-
-  it('narrows the label gutters on a phone so the diagram keeps room to draw', async () => {
-    mockIsMobile = true;
-    await renderReport();
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Flow Diagram'));
-    });
-    expect(sankeyMargin()).toMatchObject({ left: 112, right: 112 });
+    const margin = sankeyMargin()!;
+    // "Uncategorized expenses $45" on the right, "Salary $5,000" on the left.
+    expect(margin.right).toBeGreaterThan(margin.left);
+    expect(margin.left).toBeGreaterThan(0);
   });
 
   it('lists every node in the table, merged or not (SANKEY-005)', async () => {

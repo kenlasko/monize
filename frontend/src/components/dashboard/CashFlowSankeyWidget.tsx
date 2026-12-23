@@ -192,7 +192,6 @@ export function CashFlowSankeyWidget({ widgetId = WIDGET_ID, accounts, isLoading
               ariaLabel={ariaLabel}
               onOpen={open}
               heightClass="flex-1 min-h-[300px]"
-              labelMargin={112}
               fontSize={11}
             />
           ) : (

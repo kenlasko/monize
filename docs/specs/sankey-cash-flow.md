@@ -231,7 +231,7 @@ known links under the incomplete banner.
   renderers (`chartColors` tokens and the category colour map; no hex);
   `ChartTooltip` with `formatCurrency`; the "Other" merge in
   `sankey-layout.ts` (pure, tested, returns a new array); each
-  node's compact amount beside its name, the name cut to its gutter and the
+  node's compact amount beside its name, the name cut to its room and the
   amount never (`fitSankeyNodeLabel`), with no legend below; summary cards from `totals` / `knownTotals` through `PartialTotal`;
   `IncompleteDataDetails`; `ReportToolbarActions` with `onExportPdf`
   (`exportToPdf` over the chart container) and `onExportCsv`

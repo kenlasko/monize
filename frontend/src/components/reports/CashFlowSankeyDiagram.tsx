@@ -13,7 +13,14 @@ import {
   type SankeyDrawLink,
   type SankeyDrawNode,
 } from '@/components/reports/sankey-layout';
-import { fitSankeyNodeLabel, LABEL_SPACE } from '@/components/reports/sankey-label';
+import {
+  AMOUNT_WEIGHT,
+  LABEL_GAP,
+  LABEL_SPACE,
+  fitSankeyNodeLabel,
+  sankeyGutter,
+} from '@/components/reports/sankey-label';
+import { useElementSize } from '@/components/dashboard/useElementSize';
 import type { Category } from '@/types/category';
 import type { CashFlowSankeyNode, CashFlowSankeyResponse } from '@/types/built-in-reports';
 
@@ -170,18 +177,21 @@ interface NodeShapeProps {
   /** The figure printed beside the name, already formatted. */
   amountFor: (node: SankeyDrawNode) => string;
   fontSize?: number;
-  /** Widest a label may be: the gutter it is drawn in. Unbounded when omitted. */
+  /** Widest a label may be: the room up to the chart's edge or the next column. Unbounded when omitted. */
   maxLabelWidth?: number;
 }
 
-/** Space kept between a node and its label. */
-const LABEL_GAP = 6;
+/** Width of a node's bar. */
+const NODE_WIDTH = 12;
+
+const DEFAULT_FONT_SIZE = 12;
 
 /**
  * One node: a bar in its colour (hollow when its figure is unknown) and its
  * name and amount beside it, on the side that faces away from the hub. A label
  * wider than `maxLabelWidth` has its name cut, never its amount, so it cannot
- * run past the chart's edge and no figure is misread. The hub carries no
+ * run past the chart's edge and no figure is misread; one with no room for
+ * both is left to the tooltip. The hub carries no
  * label: it is where every flow meets, not a category, and a name drawn across
  * the bands beside it read as one more line of income.
  */
@@ -195,7 +205,7 @@ export function SankeyNodeShape({
   onSelect,
   canSelect,
   amountFor,
-  fontSize = 12,
+  fontSize = DEFAULT_FONT_SIZE,
   maxLabelWidth,
 }: NodeShapeProps) {
   if (!payload) return null;
@@ -237,8 +247,8 @@ export function SankeyNodeShape({
           fill={chartColors.axis}
         >
           {label.name}
-          {label.name && LABEL_SPACE}
-          <tspan fontWeight={600}>{label.amount}</tspan>
+          {LABEL_SPACE}
+          <tspan fontWeight={AMOUNT_WEIGHT}>{label.amount}</tspan>
         </text>
       )}
     </g>
@@ -347,8 +357,6 @@ interface CashFlowSankeyDiagramProps {
   ariaLabel: string;
   onOpen: (node: CashFlowSankeyNode) => void;
   heightClass: string;
-  /** Room either side for the names and amounts; a longer name is cut to fit it. */
-  labelMargin: number;
   fontSize?: number;
 }
 
@@ -359,8 +367,7 @@ export function CashFlowSankeyDiagram({
   ariaLabel,
   onOpen,
   heightClass,
-  labelMargin,
-  fontSize,
+  fontSize = DEFAULT_FONT_SIZE,
 }: CashFlowSankeyDiagramProps) {
   const t = useTranslations('reports');
   const { formatCurrency, formatCurrencyCompact } = useNumberFormat();
@@ -378,6 +385,29 @@ export function CashFlowSankeyDiagram({
     otherLabel: t('sankey.other'),
     otherColor: chartColors.neutral,
   });
+
+  // Each side's margin is what its own labels need. The right-hand one holds
+  // every node nothing flows out of, which is where recharts puts them all.
+  const [chartRef, { width: chartWidth }] = useElementSize<HTMLDivElement>();
+  const hasOutflow = new Set(drawing.links.map((link) => link.source));
+  const labelOf = (drawn: SankeyDrawNode) => ({ name: drawn.name, amount: amountOfDrawn(drawn) });
+  const leftGutter = sankeyGutter(
+    drawing.nodes.filter((n) => n.column === 'source').map(labelOf),
+    chartWidth,
+    fontSize,
+  );
+  const rightGutter = sankeyGutter(
+    drawing.nodes.filter((n, i) => n.kind !== 'hub' && !hasOutflow.has(i)).map(labelOf),
+    chartWidth,
+    fontSize,
+  );
+  const lastColumnX = chartWidth - rightGutter - NODE_WIDTH;
+  /** The room beside a node: its gutter, or up to the last column for one before it. */
+  const labelRoom = (drawn: SankeyDrawNode | undefined, x: number): number => {
+    const gutter = drawn?.column === 'source' ? leftGutter : rightGutter;
+    const beforeLast = drawn?.column !== 'source' && chartWidth > 0 && x < lastColumnX - 1;
+    return (beforeLast ? lastColumnX - x - NODE_WIDTH : gutter) - 2 * LABEL_GAP + 1;
+  };
 
   const tooltip = ({ active, payload }: { active?: boolean; payload?: ReadonlyArray<unknown> }) => {
     const item = active ? sankeyTooltipItem(payload?.[0]) : null;
@@ -426,26 +456,27 @@ export function CashFlowSankeyDiagram({
   };
 
   return (
-    <div role="img" aria-label={ariaLabel} className={heightClass}>
+    <div ref={chartRef} role="img" aria-label={ariaLabel} className={heightClass}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <Sankey
           data={drawing}
           nodePadding={16}
-          nodeWidth={12}
-          margin={{ top: 10, right: labelMargin, bottom: 10, left: labelMargin }}
-          node={(props: object) => (
-            <SankeyNodeShape
-              {...(props as Omit<NodeShapeProps, 'colorFor' | 'onSelect' | 'canSelect' | 'amountFor'>)}
-              colorFor={colorOfDrawn}
-              onSelect={(drawn) => drawn.node && onOpen(drawn.node)}
-              canSelect={(drawn) => !!drawn.node && sankeyNodeHref(drawn.node, data) !== null}
-              amountFor={amountOfDrawn}
-              fontSize={fontSize}
-              // The outer columns' labels sit in the side margins; the
-              // middle ones get the same width so no label is cut differently.
-              maxLabelWidth={labelMargin - LABEL_GAP - 2}
-            />
-          )}
+          nodeWidth={NODE_WIDTH}
+          margin={{ top: 10, right: rightGutter, bottom: 10, left: leftGutter }}
+          node={(props: object) => {
+            const drawnProps = props as Omit<NodeShapeProps, 'colorFor' | 'onSelect' | 'canSelect' | 'amountFor'>;
+            return (
+              <SankeyNodeShape
+                {...drawnProps}
+                colorFor={colorOfDrawn}
+                onSelect={(drawn) => drawn.node && onOpen(drawn.node)}
+                canSelect={(drawn) => !!drawn.node && sankeyNodeHref(drawn.node, data) !== null}
+                amountFor={amountOfDrawn}
+                fontSize={fontSize}
+                maxLabelWidth={labelRoom(drawnProps.payload, drawnProps.x ?? 0)}
+              />
+            );
+          }}
           link={(props: object) => (
             <SankeyLinkShape {...(props as Omit<LinkShapeProps, 'colorFor'>)} colorFor={colorOfDrawn} />
           )}

@@ -375,9 +375,6 @@ export function CashFlowSankeyReport() {
             ariaLabel={ariaLabel}
             onOpen={open}
             heightClass="h-[32rem]"
-            // A phone has no room for desktop label gutters either side; the
-            // dashboard widget's sizes are the ones that read on one.
-            labelMargin={isMobile ? 112 : 220}
             fontSize={isMobile ? 11 : 12}
           />
         ) : (

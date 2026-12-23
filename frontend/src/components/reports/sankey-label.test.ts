@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estimateTextWidth, fitSankeyLabel, fitSankeyNodeLabel, type TextMeasure } from './sankey-label';
+import { estimateTextWidth, fitSankeyLabel, fitSankeyNodeLabel, sankeyGutter, type TextMeasure } from './sankey-label';
 
 /** Ten pixels a character, so widths are easy to reason about. */
 const tenPx: TextMeasure = (text) => Array.from(text).length * 10;
@@ -48,10 +48,31 @@ describe('fitSankeyNodeLabel', () => {
   });
 
   it('cuts the name to make room and never the amount', () => {
-    expect(fitSankeyNodeLabel('Groceries', '$600', 100, 11, tenPx)).toEqual({ name: 'Gro\u2026', amount: '$600' });
+    expect(fitSankeyNodeLabel('Groceries', '$600', 100, 11, tenPx)).toEqual({ name: 'Groc\u2026', amount: '$600' });
   });
 
-  it('keeps the amount alone where no part of the name fits', () => {
-    expect(fitSankeyNodeLabel('Groceries', '$1,234,567', 100, 11, tenPx)).toEqual({ name: '', amount: '$1,234,567' });
+  it('draws nothing where no part of the name fits beside the amount', () => {
+    expect(fitSankeyNodeLabel('Groceries', '$1,234,567', 120, 11, tenPx)).toBeNull();
+    expect(fitSankeyNodeLabel('Groceries', '$1,234,567', 50, 11, tenPx)).toBeNull();
+  });
+});
+
+describe('sankeyGutter', () => {
+  const labels = [
+    { name: 'Rent', amount: '$600' },
+    { name: 'Groceries', amount: '$1,200' },
+  ];
+
+  it('holds the widest label whole on a wide chart', () => {
+    // 9 + 1 + 6 characters, and 6px either side.
+    expect(sankeyGutter(labels, 1500, 11, tenPx)).toBe(172);
+  });
+
+  it('takes no more than its share of a narrow one', () => {
+    expect(sankeyGutter(labels, 340, 11, tenPx)).toBe(95);
+  });
+
+  it('is what the labels need before the chart is measured', () => {
+    expect(sankeyGutter(labels, 0, 11, tenPx)).toBe(172);
   });
 });

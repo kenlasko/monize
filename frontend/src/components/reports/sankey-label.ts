@@ -17,7 +17,7 @@ const ELLIPSIS = '…';
  */
 const FALLBACK_GLYPH_WIDTH = 0.62;
 
-export type TextMeasure = (text: string, fontSize: number) => number;
+export type TextMeasure = (text: string, fontSize: number, fontWeight?: number) => number;
 
 /** Width of `text` at `fontSize`, estimated from its length. */
 export const estimateTextWidth: TextMeasure = (text, fontSize) =>
@@ -27,17 +27,19 @@ let canvasContext: OffscreenCanvasRenderingContext2D | null | undefined;
 
 /**
  * Width of `text` at `fontSize` in the page's own font, measured on an
- * offscreen canvas where the browser has one, estimated otherwise.
+ * offscreen canvas where the browser has one, estimated otherwise. The app
+ * draws tabular digits and a canvas measures proportional ones, so every digit
+ * is measured as a zero: a run of ones otherwise reads narrower than it draws.
  */
-export const measureTextWidth: TextMeasure = (text, fontSize) => {
+export const measureTextWidth: TextMeasure = (text, fontSize, fontWeight = 400) => {
   if (canvasContext === undefined) {
     canvasContext =
       typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(1, 1).getContext('2d');
   }
   if (!canvasContext || typeof document === 'undefined') return estimateTextWidth(text, fontSize);
   const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
-  canvasContext.font = `${fontSize}px ${family}`;
-  return canvasContext.measureText(text).width;
+  canvasContext.font = `${fontWeight} ${fontSize}px ${family}`;
+  return canvasContext.measureText(text.replace(/\d/g, '0')).width;
 };
 
 /**
@@ -69,17 +71,27 @@ export function fitSankeyLabel(
 /** Between a node's name and its amount; non-breaking so SVG keeps it. */
 export const LABEL_SPACE = '\u00a0';
 
-/** The amount is drawn semibold, a little wider than the regular weight measured. */
-const AMOUNT_WEIGHT_ALLOWANCE = 1.08;
+/** The weight an amount is drawn at. */
+export const AMOUNT_WEIGHT = 600;
+
+/** Space kept between a node and its label, and past the label's far end. */
+export const LABEL_GAP = 6;
+
+/** The most of the chart's width one side's labels may take. */
+const MAX_GUTTER_SHARE = 0.28;
 
 export interface SankeyNodeLabel {
   name: string;
   amount: string;
 }
 
+const amountWidth = (amount: string, fontSize: number, measure: TextMeasure): number =>
+  measure(LABEL_SPACE, fontSize) + measure(amount, fontSize, AMOUNT_WEIGHT);
+
 /**
  * A node's name and amount as they fit side by side in `maxWidth` pixels. The
- * amount is always whole and the name gives way, down to nothing.
+ * amount is never cut and the name gives way to it; `null` where no part of the
+ * name is left, since a figure with no name beside it says nothing.
  */
 export function fitSankeyNodeLabel(
   name: string,
@@ -87,7 +99,27 @@ export function fitSankeyNodeLabel(
   maxWidth: number,
   fontSize: number,
   measure: TextMeasure = measureTextWidth,
-): SankeyNodeLabel {
-  const amountWidth = measure(`${LABEL_SPACE}${amount}`, fontSize) * AMOUNT_WEIGHT_ALLOWANCE;
-  return { name: fitSankeyLabel(name, maxWidth - amountWidth, fontSize, measure), amount };
+): SankeyNodeLabel | null {
+  const fitted = fitSankeyLabel(name, maxWidth - amountWidth(amount, fontSize, measure), fontSize, measure);
+  return fitted === '' || fitted === ELLIPSIS ? null : { name: fitted, amount };
+}
+
+/**
+ * The side margin that holds these labels whole, up to its share of the chart:
+ * a wide chart cuts no name, and a narrow one keeps room to draw its flows.
+ * `chartWidth` is 0 until the chart has been measured.
+ */
+export function sankeyGutter(
+  labels: ReadonlyArray<SankeyNodeLabel>,
+  chartWidth: number,
+  fontSize: number,
+  measure: TextMeasure = measureTextWidth,
+): number {
+  const widest = labels.reduce(
+    (max, { name, amount }) =>
+      Math.max(max, measure(name, fontSize) + amountWidth(amount, fontSize, measure)),
+    0,
+  );
+  const needed = Math.ceil(widest) + 2 * LABEL_GAP;
+  return chartWidth > 0 ? Math.min(needed, Math.floor(chartWidth * MAX_GUTTER_SHARE)) : needed;
 }
