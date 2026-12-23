@@ -279,4 +279,39 @@ describe("BulkUpdateDto categoryFilterIds", () => {
 
     expect(constraintNames(await validate(dto))).toContain("isUuid");
   });
+
+  it("accepts a Sankey transfer filter in the selection and as the line restriction", async () => {
+    const flow = { flowNode: "class:savings", flowAccountIds: [uuid] };
+    const dto = buildDto({
+      mode: "filter",
+      categoryId: uuid,
+      filters: flow,
+      flowFilter: { ...flow, flowNode: `account:${uuid}` },
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it.each([
+    ["a node with no accounts", { flowNode: "class:savings" }],
+    ["accounts with no node", { flowAccountIds: [uuid] }],
+    ["no accounts", { flowNode: "class:savings", flowAccountIds: [] }],
+    ["an unknown node", { flowNode: "class:cards", flowAccountIds: [uuid] }],
+  ])("refuses a Sankey transfer filter with %s", async (_label, flow) => {
+    const selection = buildDto({
+      mode: "filter",
+      categoryId: uuid,
+      filters: flow,
+    });
+    const restriction = buildDto({
+      mode: "ids",
+      transactionIds: [uuid],
+      categoryId: uuid,
+      flowFilter: flow,
+    });
+
+    for (const dto of [selection, restriction]) {
+      expect(constraintNames(await validate(dto)).length).toBeGreaterThan(0);
+    }
+  });
 });

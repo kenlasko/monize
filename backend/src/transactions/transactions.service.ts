@@ -255,6 +255,10 @@ import {
   roundFxRate,
 } from "../common/fx-entry.util";
 import { registerRangeReadsLines } from "./register-range.util";
+import {
+  sankeyFlowPostingSql,
+  type SankeyFlowFilter,
+} from "../built-in-reports/sankey-flow-register";
 
 export interface CreateTransactionOptions {
   createPayeeIfMissing?: boolean;
@@ -349,6 +353,8 @@ export interface RegisterRowFilters extends RegisterRowNarrowing {
    * by the caller: the Where the Float Went drill-down (issue #2922).
    */
   budgetFloat: FloatRegisterScope | undefined;
+  /** The transfer legs of one Cash Flow Sankey node (`sankeyFlowPostingSql`). */
+  sankeyFlow: SankeyFlowFilter | undefined;
   startDate: string | undefined;
   endDate: string | undefined;
   categoryIds: string[] | undefined;
@@ -398,6 +404,7 @@ function hasRegisterContentFilters(
     filters?.tagKeyFilter ||
     filters?.reportSide !== undefined ||
     filters?.budgetFloat !== undefined ||
+    filters?.sankeyFlow !== undefined ||
     filters?.externalId !== undefined
   );
 }
@@ -406,6 +413,7 @@ function hasRegisterContentFilters(
 export interface RegisterExportListing {
   reportSide?: IncomeExpenseSide;
   budgetFloat?: FloatRegisterFilter;
+  sankeyFlow?: SankeyFlowFilter;
   accountIds?: string[];
   startDate?: string;
   endDate?: string;
@@ -2449,6 +2457,7 @@ export class TransactionsService {
     reportSide?: IncomeExpenseSide,
     budgetFloat?: FloatRegisterFilter,
     excludePayeeIds?: string[],
+    sankeyFlow?: SankeyFlowFilter,
   ): Promise<PaginatedTransactions> {
     // A page number for one row is counted by comparing that row against the
     // register's order, and only the date order has a comparison to make here
@@ -2488,6 +2497,7 @@ export class TransactionsService {
     const rowFilters: RegisterRowFilters = {
       reportSide,
       budgetFloat: floatScope,
+      sankeyFlow,
       startDate,
       endDate,
       categoryIds,
@@ -2579,7 +2589,8 @@ export class TransactionsService {
         singleAccountSeed || multiAccountSeed || allAccountsSeed;
       const needsPlaces =
         (sortBy === "date" && needsSeed) ||
-        ((reportSide || floatScope) && data.some((row) => row.isSplit));
+        ((reportSide || floatScope || sankeyFlow) &&
+          data.some((row) => row.isSplit));
       const places = await loadCurrencyPlacesForRead(
         m,
         needsPlaces ? data.map((row) => row.currencyCode) : [],
@@ -2643,9 +2654,9 @@ export class TransactionsService {
       // rate into the reporting currency, never at the client's latest one.
       await attachRegisterReportingRates(m, userId, enrichedData);
       // A split drawn with only some of its lines (a report bar's postings, a
-      // budget float's) carries what those lines add up to, which the
-      // calendar shows instead of the whole split.
-      if (reportSide || floatScope) {
+      // budget float's, a Sankey node's) carries what those lines add up to,
+      // which the calendar shows instead of the whole split.
+      if (reportSide || floatScope || sankeyFlow) {
         for (const row of enrichedData) {
           if (row.isSplit && row.splits?.length) {
             row.reportAmount = sumMoney(
@@ -2728,6 +2739,17 @@ export class TransactionsService {
         "reg",
       );
       queryBuilder.andWhere(float.sql, float.params);
+    }
+
+    if (filters.sankeyFlow) {
+      const flow = sankeyFlowPostingSql(
+        "transaction",
+        "splits",
+        userId,
+        filters.sankeyFlow,
+        "reg",
+      );
+      queryBuilder.andWhere(flow.sql, flow.params);
     }
 
     if (!includeInvestmentBrokerage) {
@@ -2849,6 +2871,7 @@ export class TransactionsService {
       budgetFloat: listing.budgetFloat
         ? await resolveFloatRegisterScope(m, userId, listing.budgetFloat)
         : undefined,
+      sankeyFlow: listing.sankeyFlow,
       categoryIds: listing.categoryIds,
       payeeIds: listing.payeeIds,
       excludePayeeIds: listing.excludePayeeIds,
@@ -3515,6 +3538,16 @@ export class TransactionsService {
       );
       sumQb.andWhere(float.sql, float.params);
     }
+    if (filters.sankeyFlow) {
+      const flow = sankeyFlowPostingSql(
+        "sa",
+        "saSplits",
+        userId,
+        filters.sankeyFlow,
+        "sa",
+      );
+      sumQb.andWhere(flow.sql, flow.params);
+    }
     // The listing's range at line grain: the ids subquery keeps a split with
     // one line in range, and only that line is the register's to add.
     if (filters.amountFrom !== undefined) {
@@ -3695,6 +3728,7 @@ export class TransactionsService {
     const needsSplitsJoin = !!(
       filters.reportSide ||
       filters.budgetFloat ||
+      filters.sankeyFlow ||
       searchNarrows(filters.search) ||
       (filters.categoryIds && filters.categoryIds.length > 0) ||
       (filters.tagIds && filters.tagIds.length > 0)
@@ -3731,6 +3765,16 @@ export class TransactionsService {
         "bf",
       );
       qb.andWhere(float.sql, float.params);
+    }
+    if (filters.sankeyFlow) {
+      const flow = sankeyFlowPostingSql(
+        "bf",
+        "bfSplits",
+        userId,
+        filters.sankeyFlow,
+        "bf",
+      );
+      qb.andWhere(flow.sql, flow.params);
     }
 
     // The same terms and grain as the listing, under this subquery's own
@@ -5668,6 +5712,7 @@ export class TransactionsService {
     withInvestmentPostings = false,
     budgetFloat?: FloatRegisterFilter,
     excludePayeeIds?: string[],
+    sankeyFlow?: SankeyFlowFilter,
   ) {
     return this.analyticsService.getMonthlyTotals(
       userId,
@@ -5682,7 +5727,7 @@ export class TransactionsService {
       tagIds,
       jointAccountIds,
       reportSide,
-      { withInvestmentPostings, budgetFloat, excludePayeeIds },
+      { withInvestmentPostings, budgetFloat, excludePayeeIds, sankeyFlow },
     );
   }
 

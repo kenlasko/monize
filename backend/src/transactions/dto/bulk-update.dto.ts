@@ -1,5 +1,6 @@
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsDateString,
   IsBoolean,
@@ -25,6 +26,7 @@ import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 import { TRANSACTION_PAYEE_NAME_MAX_LENGTH } from "./create-transaction.dto";
 
 import { IncomeExpenseSide } from "../../common/income-expense-posting";
+import { SANKEY_FLOW_NODE_PATTERN } from "../../built-in-reports/sankey-flow-register";
 import { TAG_KEY_FILTER_OPS, TagKeyFilterOp } from "../tag-key-filter.util";
 
 /**
@@ -191,6 +193,28 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
     /^(uncategorized|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
   )
   floatCategoryId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Only the transfers one Cash Flow Sankey node counts, as the register's flowNode",
+  })
+  // Each is required with the other, as the register requires them: a node
+  // with no accounts is refused, never read as no filter.
+  @ValidateIf((o) => o.flowNode !== undefined || o.flowAccountIds !== undefined)
+  @IsString()
+  @Matches(SANKEY_FLOW_NODE_PATTERN)
+  flowNode?: string;
+
+  @ApiPropertyOptional({
+    description: "With flowNode: the accounts the report covered",
+    type: [String],
+  })
+  @ValidateIf((o) => o.flowNode !== undefined || o.flowAccountIds !== undefined)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_FILTER_IDS)
+  @IsUUID("4", { each: true })
+  flowAccountIds?: string[];
 }
 
 // The register already accepts at most 10 MiB of JSON. Each UUID in an
@@ -270,6 +294,27 @@ export class BulkFloatFilterDto {
     /^(uncategorized|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
   )
   floatCategoryId?: string;
+}
+
+/** The register's Sankey transfer filter, as a bulk update carries it. */
+export class BulkSankeyFlowFilterDto {
+  @ApiProperty({
+    description:
+      "The Cash Flow Sankey node whose transfers the register showed",
+  })
+  @IsString()
+  @Matches(SANKEY_FLOW_NODE_PATTERN)
+  flowNode: string;
+
+  @ApiProperty({
+    description: "The accounts the report covered",
+    type: [String],
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_FILTER_IDS)
+  @IsUUID("4", { each: true })
+  flowAccountIds: string[];
 }
 
 export class BulkUpdateDto extends BulkSelectionDto {
@@ -391,6 +436,20 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @ValidateNested()
   @Type(() => BulkFloatFilterDto)
   floatFilter?: BulkFloatFilterDto;
+
+  @ApiPropertyOptional({
+    description:
+      "The Cash Flow Sankey transfer filter active in the UI: the register " +
+      "drew a split by the node's transfer lines, so a Transfer category " +
+      "reaches those lines and no other, regardless of selection mode; does " +
+      "not affect which transactions are selected.",
+    type: BulkSankeyFlowFilterDto,
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => BulkSankeyFlowFilterDto)
+  flowFilter?: BulkSankeyFlowFilterDto;
 }
 
 export class BulkDeleteDto extends BulkSelectionDto {}

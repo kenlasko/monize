@@ -48,6 +48,10 @@ import {
 } from "../common/transaction-split-query.util";
 import { applyTransactionSearch } from "./apply-transaction-search";
 import { registerRangeReadsLines } from "./register-range.util";
+import {
+  sankeyFlowPostingSql,
+  type SankeyFlowFilter,
+} from "../built-in-reports/sankey-flow-register";
 import { applyPayeeFilter } from "./payee-filter";
 import { Tag } from "../tags/entities/tag.entity";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
@@ -1671,12 +1675,15 @@ export class TransactionAnalyticsService {
       withInvestmentPostings = false,
       budgetFloat,
       excludePayeeIds,
+      sankeyFlow,
     }: {
       withInvestmentPostings?: boolean;
       /** As the register's: only what one budget's float counts. */
       budgetFloat?: FloatRegisterFilter;
       /** As the register's: hide these payees, keep rows with none. */
       excludePayeeIds?: string[];
+      /** As the register's: one Cash Flow Sankey node's transfer legs. */
+      sankeyFlow?: SankeyFlowFilter;
     } = {},
   ): Promise<
     Array<{
@@ -1713,6 +1720,8 @@ export class TransactionAnalyticsService {
         amountTo,
         tagIds,
         jointAccountIds,
+        // The register draws a split by its transfer lines under this filter.
+        filterPostingAmounts: sankeyFlow !== undefined,
       });
 
       if (reportSide) {
@@ -1729,6 +1738,16 @@ export class TransactionAnalyticsService {
           "monthly",
         );
         queryBuilder.andWhere(float.sql, float.params);
+      }
+      if (sankeyFlow) {
+        const flow = sankeyFlowPostingSql(
+          "transaction",
+          "splits",
+          userId,
+          sankeyFlow,
+          "monthly",
+        );
+        queryBuilder.andWhere(flow.sql, flow.params);
       }
 
       // The splits join is always present, so use the split amount for split
@@ -1770,7 +1789,12 @@ export class TransactionAnalyticsService {
       const rows = await queryBuilder.getRawMany();
       // A budget float's chart is its register's rows: the investment
       // postings are not register rows (budget-float-register.ts).
-      if (withInvestmentPostings && categoryIds?.length && !budgetFloat) {
+      if (
+        withInvestmentPostings &&
+        categoryIds?.length &&
+        !budgetFloat &&
+        !sankeyFlow
+      ) {
         const month = "TO_CHAR(p.transaction_date, 'YYYY-MM')";
         rows.push(
           ...(await this.readPostingRows(

@@ -73,6 +73,7 @@ import {
   BulkUpdateDto,
   BulkDeleteDto,
   BulkSelectionDto,
+  MAX_FILTER_IDS,
 } from "./dto/bulk-update.dto";
 import { BulkCreateTransactionsDto } from "./dto/bulk-create.dto";
 import { TransactionBulkCreateService } from "./transaction-bulk-create.service";
@@ -97,6 +98,11 @@ import {
   MAX_SEARCH_TERMS,
   SEARCH_ENUM_VALUES,
 } from "./transaction-search-query.util";
+import {
+  SANKEY_FLOW_NODE_OPTIONS,
+  SANKEY_FLOW_NODE_PATTERN,
+  type SankeyFlowFilter,
+} from "../built-in-reports/sankey-flow-register";
 import { TagKeyFilter, parseTagKeyFilter } from "./tag-key-filter.util";
 import {
   parseTransactionSort,
@@ -206,11 +212,75 @@ function parseFloatFilter(
   return categoryId === undefined ? { budgetId } : { budgetId, categoryId };
 }
 
+/**
+ * The Sankey transfer filter's two query parameters, validated: `flowNode` is
+ * the node's id in the report, `flowAccountIds` the accounts the report
+ * covered. Neither means anything alone, so one without the other is refused,
+ * never ignored: the register would list rows the node does not count.
+ */
+function parseSankeyFlow(
+  flowNode: string | undefined,
+  flowAccountIds: string | undefined,
+): SankeyFlowFilter | undefined {
+  const node = assertStringParam(flowNode, "flowNode");
+  const accounts = assertStringParam(flowAccountIds, "flowAccountIds");
+  if (node === undefined && accounts === undefined) return undefined;
+  if (!node || !accounts) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.bothRequired",
+        'Values for both "flowNode" and "flowAccountIds" are required',
+        { param: "flowNode", other: "flowAccountIds" },
+      ),
+    );
+  }
+  if (!SANKEY_FLOW_NODE_PATTERN.test(node)) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.mustBeOneOf",
+        `The value of "flowNode" must be one of: ${SANKEY_FLOW_NODE_OPTIONS}`,
+        { param: "flowNode", options: SANKEY_FLOW_NODE_OPTIONS },
+      ),
+    );
+  }
+  const scopeAccountIds = parseUuids(accounts);
+  if (!scopeAccountIds || scopeAccountIds.length > MAX_FILTER_IDS) {
+    throw new BadRequestException(
+      tr(
+        "errors.params.mustNameAccounts",
+        `The value of "flowAccountIds" must name between 1 and ${MAX_FILTER_IDS} accounts`,
+        { param: "flowAccountIds", max: MAX_FILTER_IDS },
+      ),
+    );
+  }
+  return { node, scopeAccountIds };
+}
+
+/**
+ * The Cash Flow Sankey is the owner's report (its route admits no delegate),
+ * and this filter tells the reader what kind of account is on the other side
+ * of a transfer, which a delegate's register masks. So it is the owner's too.
+ */
+function assertSankeyFlowAllowed(
+  req: { user: { isActing?: boolean } },
+  sankeyFlow: SankeyFlowFilter | undefined,
+): void {
+  if (!sankeyFlow || !req.user.isActing) return;
+  throw new ForbiddenException(
+    tr(
+      "errors.delegation.actionNotAvailableAsDelegate",
+      "This action isn't available while you're acting on behalf of another user. Only the account owner can do this.",
+    ),
+  );
+}
+
 /** The register's filter query parameters, as they arrive. */
 interface RawRegisterFilters {
   reportSide?: IncomeExpenseSide;
   floatBudgetId?: string;
   floatCategoryId?: string;
+  flowNode?: string;
+  flowAccountIds?: string;
   accountId?: string;
   accountIds?: string;
   startDate?: string;
@@ -240,6 +310,7 @@ interface RawRegisterFilters {
 interface RegisterListing {
   reportSide?: IncomeExpenseSide;
   budgetFloat?: FloatRegisterFilter;
+  sankeyFlow?: SankeyFlowFilter;
   userId: string;
   accountIds?: string[];
   startDate?: string;
@@ -389,6 +460,17 @@ function RegisterFilterApiQueries() {
       required: false,
       description:
         "With floatBudgetId: one row of the float's breakdown, a category ID or `uncategorized`",
+    }),
+    ApiQuery({
+      name: "flowNode",
+      required: false,
+      description: `Only the transfers one Cash Flow Sankey node counts: ${SANKEY_FLOW_NODE_OPTIONS}. Requires flowAccountIds`,
+    }),
+    ApiQuery({
+      name: "flowAccountIds",
+      required: false,
+      description:
+        "With flowNode: the accounts the report covered, comma-separated. A transfer between two of them is not listed",
     }),
     ApiQuery({
       name: "externalId",
@@ -637,6 +719,8 @@ export class TransactionsController {
     @Query("floatBudgetId") floatBudgetId?: string,
     @Query("floatCategoryId") floatCategoryId?: string,
     @Query("excludePayeeIds") excludePayeeIds?: string,
+    @Query("flowNode") flowNode?: string,
+    @Query("flowAccountIds") flowAccountIds?: string,
   ) {
     // Validate pagination parameters
     if (page !== undefined) {
@@ -702,6 +786,8 @@ export class TransactionsController {
       reportSide,
       floatBudgetId,
       floatCategoryId,
+      flowNode,
+      flowAccountIds,
     });
     if (listing === null) {
       // The same page and page size a listing with rows would report.
@@ -771,6 +857,8 @@ export class TransactionsController {
     @Query("floatBudgetId") floatBudgetId?: string,
     @Query("floatCategoryId") floatCategoryId?: string,
     @Query("excludePayeeIds") excludePayeeIds?: string,
+    @Query("flowNode") flowNode?: string,
+    @Query("flowAccountIds") flowAccountIds?: string,
   ): Promise<{ data: TransactionExportRow[] }> {
     const listing = await this.resolveRegisterListing(req, {
       accountId,
@@ -799,6 +887,8 @@ export class TransactionsController {
       reportSide,
       floatBudgetId,
       floatCategoryId,
+      flowNode,
+      flowAccountIds,
     });
     if (listing === null) return { data: [] };
 
@@ -887,6 +977,8 @@ export class TransactionsController {
       raw.floatCategoryId,
     );
     await this.assertFloatFilterAllowed(req, budgetFloat);
+    const sankeyFlow = parseSankeyFlow(raw.flowNode, raw.flowAccountIds);
+    assertSankeyFlowAllowed(req, sankeyFlow);
 
     let effectiveAccountIds = parseIds(raw.accountIds, raw.accountId);
     let registerUserId = req.user.id;
@@ -903,7 +995,7 @@ export class TransactionsController {
           ? effectiveAccountIds.filter((id) => readableSet.has(id))
           : readable;
       if (effectiveAccountIds.length === 0) return null;
-    } else if (!raw.reportSide && !budgetFloat) {
+    } else if (!raw.reportSide && !budgetFloat && !sankeyFlow) {
       // The report and the budget read the owner ledger. The ordinary
       // register also includes joint accounts.
       const scope = await this.resolveOwnContextJointScope(
@@ -939,6 +1031,7 @@ export class TransactionsController {
       externalId: externalIdFilter,
       reportSide: raw.reportSide,
       budgetFloat,
+      sankeyFlow,
     };
   }
 
@@ -974,6 +1067,7 @@ export class TransactionsController {
       listing.reportSide,
       listing.budgetFloat,
       listing.excludePayeeIds,
+      listing.sankeyFlow,
     );
   }
 
@@ -1561,6 +1655,17 @@ export class TransactionsController {
     description: "As on the register: one row of the float's breakdown",
   })
   @ApiQuery({
+    name: "flowNode",
+    required: false,
+    description:
+      "As on the register: only the transfers one Cash Flow Sankey node counts",
+  })
+  @ApiQuery({
+    name: "flowAccountIds",
+    required: false,
+    description: "As on the register: the accounts the report covered",
+  })
+  @ApiQuery({
     name: "investmentPostings",
     required: false,
     type: Boolean,
@@ -1589,11 +1694,15 @@ export class TransactionsController {
     @Query("floatBudgetId") floatBudgetId?: string,
     @Query("floatCategoryId") floatCategoryId?: string,
     @Query("excludePayeeIds") excludePayeeIds?: string,
+    @Query("flowNode") flowNode?: string,
+    @Query("flowAccountIds") flowAccountIds?: string,
   ) {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
     const budgetFloat = parseFloatFilter(floatBudgetId, floatCategoryId);
     await this.assertFloatFilterAllowed(req, budgetFloat);
+    const sankeyFlow = parseSankeyFlow(flowNode, flowAccountIds);
+    assertSankeyFlowAllowed(req, sankeyFlow);
 
     const parsedAmountFrom =
       amountFrom !== undefined ? parseFloat(amountFrom) : undefined;
@@ -1632,7 +1741,7 @@ export class TransactionsController {
           ? effectiveAccountIds.filter((id) => readableSet.has(id))
           : readable;
       if (effectiveAccountIds.length === 0) return [];
-    } else if (!reportSide && !budgetFloat) {
+    } else if (!reportSide && !budgetFloat && !sankeyFlow) {
       // Own context: a jointly shared account's cash flow reads the same rows
       // its register does.
       const scope = await this.resolveOwnContextJointScope(
@@ -1659,6 +1768,7 @@ export class TransactionsController {
       investmentPostings === true,
       budgetFloat,
       parseUuids(assertStringParam(excludePayeeIds, "excludePayeeIds")),
+      sankeyFlow,
     );
   }
 
