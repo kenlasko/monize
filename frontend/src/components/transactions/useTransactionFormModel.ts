@@ -637,12 +637,18 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   // The last-used category filled in for the payee the form opened with: the
   // form's own doing, unlike one that follows a payee the reader picked.
   const [presetPayeeCategoryId, setPresetPayeeCategoryId] = useState('');
+  // Two of a stored row's amounts are not form fields, so `isDirty` never sees
+  // them: the foreign total and what a cross-currency transfer received.
+  const [openedAmounts] = useState({ foreignAmount, transferTargetAmount });
+  const sideAmountChanged =
+    foreignAmount !== openedAmounts.foreignAmount ||
+    (mode === 'transfer' && transferTargetAmount !== openedAmounts.transferTargetAmount);
   // An entry handed over from elsewhere is unsaved work from the first render;
   // a blank one only once it holds something the reader entered.
   const hasUnsavedChanges =
     !!newEntryDraft ||
     (initSource
-      ? isDirty
+      ? isDirty || sideAmountChanged
       : newEntryHoldsWork(
           {
             accountId: watchedAccountId,
@@ -775,7 +781,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     fxFeePercent: transferFxFeePercent,
     amount: watchedAmount,
     targetAmount: transferTargetAmount,
-    setAmount: (value) => setValue('amount', value, { shouldValidate: true }),
+    setAmount: (value) => setValue('amount', value, { shouldDirty: true, shouldValidate: true }),
     setTargetAmount: setTransferTargetAmount,
   });
 
@@ -1215,11 +1221,12 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   // Only auto-adjust when the absolute value changes, not when user explicitly changes sign
   const handleAmountChange = (value: number | undefined) => {
     if (value === undefined || value === 0) {
-      setValue('amount', value ?? 0, { shouldValidate: true });
+      setValue('amount', value ?? 0, { shouldDirty: true, shouldValidate: true });
       return;
     }
     const category = mode === 'normal' ? activeSigningCategory() : undefined;
     setValue('amount', signAmountByCategory(value, watchedAmount, category), {
+      shouldDirty: true,
       shouldValidate: true,
     });
   };
@@ -1228,12 +1235,13 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
   // Auto-adjust sign based on first split's category, but respect explicit sign changes
   const handleSplitTotalChange = (value: number | undefined) => {
     if (value === undefined || value === 0) {
-      setValue('amount', value ?? 0, { shouldValidate: true });
+      setValue('amount', value ?? 0, { shouldDirty: true, shouldValidate: true });
       return;
     }
     const signingId = splitTotalSigningCategoryId(splits);
     const category = signingId ? categories.find((c) => c.id === signingId) : undefined;
     setValue('amount', signAmountByCategory(value, watchedAmount, category), {
+      shouldDirty: true,
       shouldValidate: true,
     });
   };

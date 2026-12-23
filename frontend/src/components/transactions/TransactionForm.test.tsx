@@ -3129,6 +3129,94 @@ describe('TransactionForm', () => {
       });
     });
 
+    // An amount-only edit was never reported, so another row replaced the
+    // form, and the edit was lost, without asking.
+    describe('on an amount-only edit of a stored row', () => {
+      const openRow = async (transaction: any, layout?: 'money') => {
+        await act(async () => {
+          render(
+            <TransactionForm
+              transaction={transaction}
+              layout={layout}
+              onSuccess={mockOnSuccess}
+              onCancel={mockOnCancel}
+              onDirtyChange={mockOnDirtyChange}
+            />,
+          );
+        });
+      };
+      const type = async (label: string, value: string) => {
+        const input = await screen.findByLabelText(label);
+        await act(async () => {
+          fireEvent.change(input, { target: { value } });
+        });
+      };
+
+      it.each([
+        ['standard', undefined, '-150', '-50'],
+        ['money', 'money', '150', '50'],
+      ] as const)('is unsaved work in the %s layout until put back', async (_name, layout, changed, stored) => {
+        await openRow(createExistingTransaction(), layout);
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Amount', changed);
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+        await type('Amount', stored);
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(false);
+      });
+
+      it('is unsaved work when the amount is cleared', async () => {
+        await openRow(createExistingTransaction());
+        await type('Amount', '');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it("is unsaved work for a split's total", async () => {
+        await openRow(createSplitTransaction());
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Total Amount', '-150');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it("is unsaved work for a transfer's amount", async () => {
+        await openRow(createTransferTransaction());
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Transfer Amount', '350');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it('is unsaved work for the amount a cross-currency transfer received', async () => {
+        const leg = { isTransfer: true, payeeId: null, payeeName: null, categoryId: null, category: null };
+        await openRow(
+          createExistingTransaction({
+            ...leg,
+            amount: -135,
+            linkedTransactionId: 'linked-usd',
+            linkedTransaction: createExistingTransaction({
+              ...leg,
+              id: 'linked-usd',
+              accountId: 'acc-3',
+              amount: 100,
+              currencyCode: 'USD',
+            }),
+          }),
+        );
+        await screen.findByLabelText('Amount Received (USD)');
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Amount Received (USD)', '99');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it('is unsaved work for a foreign total with no rate to convert it', async () => {
+        await openRow(
+          createExistingTransaction({ originalAmount: -30, originalCurrencyCode: 'EUR', exchangeRate: null }),
+        );
+        await screen.findByLabelText('Total in EUR');
+        expect(mockOnDirtyChange).not.toHaveBeenCalledWith(true);
+        await type('Total in EUR', '-40');
+        expect(mockOnDirtyChange).toHaveBeenLastCalledWith(true);
+      });
+    });
+
     // Issue #3254: an untouched new entry asked to be saved, because the form
     // had filled in the account's currency (or category) itself.
     describe('on a blank new entry', () => {
