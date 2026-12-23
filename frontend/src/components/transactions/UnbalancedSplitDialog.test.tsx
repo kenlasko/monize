@@ -73,7 +73,7 @@ describe('UnbalancedSplitDialog', () => {
     expect(screen.getByRole('radio', { name: /Change the transaction amount/ })).toBeDisabled();
     expect(screen.getByText(/amount is entered in another currency/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Spread/ })).toBeDisabled();
-    expect(screen.getByText(/Not available while a line is an investment/)).toBeInTheDocument();
+    expect(screen.getByText(/Not available while a line is a brokerage transaction/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Go back/ })).toBeEnabled();
   });
 
