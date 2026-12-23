@@ -1575,8 +1575,13 @@ jobs:
 
   # Build, push, sign, attest and scan the two images IN PARALLEL (one matrix
   # leg per image) instead of sequentially. Each leg publishes its own image so
-  # they share nothing at runtime; the buildx gha cache is scoped per image to
-  # keep the parallel legs from clobbering each other's layers.
+  # they share nothing at runtime.
+  #
+  # No buildx layer cache, here or in build-preview: it was exported on every
+  # run (up to 4 minutes) and almost never hit (nothing reused in three of the
+  # four preview builds of 2026-12-18 and 19, and missing blobs in the fourth).
+  # The version stamp changes package.json, which every npm ci layer and all
+  # that follow it depend on.
   build-and-push:
     name: Build & Push (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -1676,8 +1681,6 @@ jobs:
             index:org.opencontainers.image.revision=${{ needs.prepare-release.outputs.git_sha }}
             index:org.opencontainers.image.created=${{ needs.prepare-release.outputs.build_date }}
             index:org.opencontainers.image.version=${{ needs.prepare-release.outputs.version }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Install cosign
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
@@ -2196,8 +2199,6 @@ jobs:
             index:org.opencontainers.image.revision=${{ needs.prepare-preview.outputs.git_sha }}
             index:org.opencontainers.image.created=${{ needs.prepare-preview.outputs.build_date }}
             index:org.opencontainers.image.version=${{ needs.prepare-preview.outputs.version }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Summary
         if: success()
