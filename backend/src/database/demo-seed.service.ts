@@ -64,7 +64,11 @@ import {
   demoWarranties,
   warrantyPurchaseDate,
 } from "./demo-seed-data/warranties";
-import { demoSharedGroups } from "./demo-seed-data/shared-expenses";
+import {
+  demoSharedGroups,
+  sharedEntryDate,
+  sharedEntryKey,
+} from "./demo-seed-data/shared-expenses";
 import { demoPayrollDeductions } from "./demo-seed-data/payroll";
 import { seedDemoRetirementPlan } from "./demo-seed-retirement";
 import {
@@ -225,11 +229,13 @@ export class DemoSeedService {
     );
     const payeeMap = await this.seedPayees(userId, categoryMap);
     const tagMap = await this.seedTags(userId);
-    const { purchaseMap, ledgerRows } = await this.seedTransactions(
-      userId,
-      referenceDate,
-      { accountMap, categoryMap, payeeMap, tagMap },
-    );
+    const { purchaseMap, sharedPaymentMap, ledgerRows } =
+      await this.seedTransactions(userId, referenceDate, {
+        accountMap,
+        categoryMap,
+        payeeMap,
+        tagMap,
+      });
     await this.seedTransactionRules(
       userId,
       referenceDate,
@@ -248,7 +254,7 @@ export class DemoSeedService {
       categoryMap,
     });
     await this.seedWarranties(userId, payeeMap, purchaseMap);
-    await this.seedSharedExpenses(userId);
+    await this.seedSharedExpenses(userId, referenceDate, sharedPaymentMap);
     const { securityIds, optionsPlan } = await this.seedSecurities(
       userId,
       accountMap,
@@ -772,6 +778,7 @@ export class DemoSeedService {
     { accountMap, categoryMap, payeeMap, tagMap }: DemoRuleIdMaps,
   ): Promise<{
     purchaseMap: Map<string, string>;
+    sharedPaymentMap: Map<string, string>;
     ledgerRows: DemoLedgerRow[];
   }> {
     this.logger.log("Seeding demo transactions");
@@ -779,6 +786,8 @@ export class DemoSeedService {
     const transactions = generateTransactions(referenceDate);
     // A warranty's name -> its purchase row, for seedWarranties to link.
     const purchaseMap = new Map<string, string>();
+    // A shared entry's key -> its payment row, for seedSharedExpenses to link.
+    const sharedPaymentMap = new Map<string, string>();
     // Each demo row's id (a transfer's listed leg, a split's parent), for the
     // rules' trace.
     const ledgerRows: DemoLedgerRow[] = [];
@@ -962,6 +971,7 @@ export class DemoSeedService {
           ),
         );
         if (tx.warrantyName) purchaseMap.set(tx.warrantyName, row.id);
+        if (tx.sharedEntryKey) sharedPaymentMap.set(tx.sharedEntryKey, row.id);
         await tagRow(row.id, tx);
         count++;
       }
@@ -997,7 +1007,7 @@ export class DemoSeedService {
     this.logger.log(
       `Seeded ${count} transactions (${splitCount} splits, ${transferCount} transfers, ${tagCount} tag links)`,
     );
-    return { purchaseMap, ledgerRows };
+    return { purchaseMap, sharedPaymentMap, ledgerRows };
   }
 
   /**
@@ -1354,12 +1364,14 @@ export class DemoSeedService {
    * Shared expense groups: the demo user owns each and is one of its
    * participants. Each group goes in one transaction because a deferred
    * trigger checks, at commit, that an entry's allocations add up to it.
+   * An entry with its own ledger row is linked to it.
    */
-  private async seedSharedExpenses(userId: string): Promise<void> {
+  private async seedSharedExpenses(
+    userId: string,
+    referenceDate: Date,
+    sharedPaymentMap: Map<string, string>,
+  ): Promise<void> {
     this.logger.log("Seeding shared expense groups");
-    const today = new Date();
-    const dateDaysAgo = (n: number) =>
-      new Date(today.getTime() - n * 86_400_000).toISOString().split("T")[0];
     const money = (n: number) => n.toFixed(4);
 
     for (const group of demoSharedGroups) {
@@ -1405,7 +1417,7 @@ export class DemoSeedService {
 
         for (const e of group.entries) {
           const seed = `demo:${group.name}:${e.title}`;
-          const date = dateDaysAgo(e.daysAgo);
+          const date = sharedEntryDate(e, referenceDate);
           const isRepayment = e.type === "REPAYMENT";
           const [entry] = await manager.query(
             `INSERT INTO shared_entries (
@@ -1465,6 +1477,14 @@ export class DemoSeedService {
               JSON.stringify({ title: e.title, type: e.type }),
             ],
           );
+          const paymentId = sharedPaymentMap.get(sharedEntryKey(group, e));
+          if (paymentId) {
+            await manager.query(
+              `INSERT INTO shared_transaction_links (user_id, group_id, entry_id, transaction_id)
+               VALUES ($1, $2, $3, $4)`,
+              [userId, g.id, entry.id, paymentId],
+            );
+          }
         }
       });
     }

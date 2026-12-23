@@ -6,8 +6,8 @@ import { apiFor } from "../readme/session";
 import { addDays, STATE_FILE, todayYmd } from "../readme/settings";
 import { docShot, openDocsSession } from "./capture";
 
-// website/docs/shared-expenses.md. The demo data has no shared groups, so this
-// file adds two through the API: a cabin weekend with four people, four
+// website/docs/shared-expenses.md. Beside the demo data's own shared groups,
+// this file adds two through the API: a cabin weekend with four people, four
 // purchases and one repayment, and a two-person household. For the pictures of
 // shared expense links it also adds a US dollar account, links one of its
 // payments to the cabin rental and leaves another unlinked. Each record is

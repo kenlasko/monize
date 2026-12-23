@@ -4,7 +4,11 @@ import {
   demoPayrollDeductions,
   payrollPaycheque,
 } from "./payroll";
-import { demoSharedGroups } from "./shared-expenses";
+import {
+  demoSharedGroups,
+  sharedEntryDate,
+  sharedEntryKey,
+} from "./shared-expenses";
 import { demoWarranties, warrantyPurchaseDate } from "./warranties";
 import { demoScheduledTransactions } from "./scheduled";
 import { generateTransactions } from "./transactions";
@@ -84,6 +88,33 @@ describe("demo shared expenses", () => {
       ),
     );
     expect([...modes].sort()).toEqual(["EQUAL", "EXACT", "PERCENT", "WEIGHT"]);
+  });
+
+  it("writes one ledger row for each linked entry, for what the demo user paid or received", () => {
+    const today = new Date();
+    const ledger = generateTransactions(today);
+    const linked = demoSharedGroups.flatMap((group) =>
+      group.entries.filter((e) => e.ledger).map((entry) => ({ group, entry })),
+    );
+    // Money out and money in are both shown, and some entries stay unlinked.
+    expect(new Set(linked.map(({ entry }) => entry.type)).size).toBe(2);
+    expect(linked.length).toBeLessThan(
+      demoSharedGroups.flatMap((g) => g.entries).length,
+    );
+    for (const { group, entry } of linked) {
+      const paid = entry.payer === group.myName;
+      expect(paid || entry.recipient === group.myName).toBe(true);
+      const rows = ledger.filter(
+        (t) => t.sharedEntryKey === sharedEntryKey(group, entry),
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        ...entry.ledger,
+        amount: paid ? -entry.amount : entry.amount,
+        date: sharedEntryDate(entry, today),
+      });
+      expect(rows[0].isTransfer).toBeFalsy();
+    }
   });
 });
 
