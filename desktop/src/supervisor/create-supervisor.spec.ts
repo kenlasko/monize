@@ -9,7 +9,7 @@ import { createLogger, Logger } from "../logger";
 import { generateSecret } from "../secrets";
 import { fakePostgres } from "../test-support/boot-harness";
 import { fakeFetch } from "../test-support/fake-fetch";
-import { fakeSpawner } from "../test-support/fake-process";
+import { fakeSpawner, layerArgs } from "../test-support/fake-process";
 import { flush, manualClock } from "../test-support/manual-clock";
 import { memoryLogger } from "../test-support/memory-logger";
 import { createSupervisor, SupervisorInput } from "./create-supervisor";
@@ -30,6 +30,8 @@ const WINDOWS_PRELOAD =
   "C:\\Program Files\\Monize\\resources\\shell\\parent-watch.cjs";
 const WINDOWS_BACKEND_DEPS =
   "C:\\Program Files\\Monize\\resources\\shell\\backend-deps.cjs";
+const WINDOWS_PACKED_APP =
+  "C:\\Program Files\\Monize\\resources\\shell\\packed-app.cjs";
 const BASE_ENV = {
   SystemRoot: "C:\\Windows",
   DEMO_MODE: "true",
@@ -55,7 +57,9 @@ function setup(overrides: Partial<SupervisorInput> = {}) {
     spawn: spawner.spawn,
     // Only the preloads are looked for on disk; they are "there" unless a case says not.
     fileExists: (path) =>
-      path.endsWith("parent-watch.cjs") || path.endsWith("backend-deps.cjs"),
+      ["parent-watch.cjs", "backend-deps.cjs", "packed-app.cjs"].some((file) =>
+        path.endsWith(file),
+      ),
     fetch: net.fetch,
     clock,
     ...overrides,
@@ -152,6 +156,18 @@ describe("createSupervisor", () => {
         "--require",
         WINDOWS_BACKEND_DEPS,
       ]);
+    }
+  });
+
+  it("starts every child behind the packed-app preload, just before the layer's own command", async () => {
+    const { boot, spawner } = setup();
+    await boot();
+
+    expect(spawner.processes).toHaveLength(4);
+    for (const spawned of spawner.processes) {
+      const own = layerArgs(spawned.args);
+      const before = spawned.args.slice(0, spawned.args.length - own.length);
+      expect(before.slice(-2)).toEqual(["--require", WINDOWS_PACKED_APP]);
     }
   });
 

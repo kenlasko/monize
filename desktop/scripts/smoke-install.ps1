@@ -547,16 +547,20 @@ try {
     Invoke-Install 'install (/S)'
     foreach ($relative in @(
             'Uninstall Monize.exe',
-            'resources\backend\dist\main.js',
-            'resources\frontend\server.js',
+            'resources\backend\dist.asar',
+            'resources\backend\node_modules.asar',
+            'resources\frontend\app.asar',
             'resources\postgres\bin\postgres.exe',
             'resources\postgres\bin\pg_ctl.exe',
             'resources\postgres\bin\vcruntime140.dll',
             'resources\postgres\bin\vcruntime140_1.dll',
             'resources\postgres\bin\msvcp140.dll',
-            'resources\shell\parent-watch.cjs')) {
+            'resources\shell\parent-watch.cjs',
+            'resources\shell\backend-deps.cjs',
+            'resources\shell\packed-app.cjs')) {
         Assert-True (Test-Path -LiteralPath (Join-Path $script:InstallDir $relative)) "the installation has no $relative"
     }
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $script:InstallDir 'monize-setup.partial'))) 'a finished installation still carries the mark of an unfinished one'
     $webp = @(Get-ChildItem -LiteralPath (Join-Path $script:InstallDir 'resources\backend\help\images') -Filter '*.webp' -File -ErrorAction SilentlyContinue)
     Assert-True ($webp.Count -gt 0) 'the installation carries no WebP help screenshots (was cwebp on PATH when it was staged?)'
     $uninstallerLevels = @(Get-ExecutionLevel (Join-Path $script:InstallDir 'Uninstall Monize.exe'))
