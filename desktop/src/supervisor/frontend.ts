@@ -28,6 +28,7 @@ export function startFrontendServer(
   return launch({
     source: "frontend",
     args: FRONTEND_SERVER_ARGS,
+    preloads: runtime.preloads,
     cwd: runtime.cwd,
     env: runtime.env,
   });

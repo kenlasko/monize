@@ -17,7 +17,9 @@
 ;                           section otherwise). An update runs both: the new
 ;                           installer's, then the old uninstaller's.
 ;                           Defining it REPLACES electron-builder's own "the
-;                           application is running" check.
+;                           application is running" check. The installer's
+;                           also replaces how the application is unpacked
+;                           (build/extract-in-place.nsh).
 ;   customUnInstall         uninstaller: in the uninstall section, just before
 ;                           the installation folder is deleted (on an update
 ;                           too: the installer runs the old uninstaller)
@@ -75,10 +77,18 @@
 !define MONIZE_TXT_CHECKING "Checking the installation folder and closing Monize if it is running..."
 !define MONIZE_TXT_UNPACKING "Copying files... this will take some time."
 !define MONIZE_TXT_INSTALLED "Monize is installed."
+!define MONIZE_TXT_INCOMPLETE "Some of Monize's files could not be written. Check that the disk is not full, then try again."
 
 ; ---------------------------------------------------------------------------
 ; Settings
 ; ---------------------------------------------------------------------------
+
+; In the installation folder while the application is being unpacked
+; (build/extract-in-place.nsh): what tells a folder an interrupted Setup left
+; behind from a folder with somebody's files in it.
+!define MONIZE_PARTIAL_FILE "monize-setup.partial"
+; How many times it unpacks before it asks the person what to do.
+!define MONIZE_EXTRACT_TRIES 3
 
 ; How long `Monize.exe --quit` may take. The application gives up waiting for
 ; itself after 120 seconds (QUIT_WAIT_MS in src/shell/quit-wait.ts); this is
@@ -350,9 +360,9 @@ FunctionEnd
 ; exactly the data folder.
 ;
 ; "notempty": the folder exists, holds something, and is not a Monize
-; installation. The same deletion would take those files with it; and a data
-; folder reached under another name (a junction, a mapped drive) is refused
-; here by its contents.
+; installation, finished or interrupted. The same deletion would take those
+; files with it; and a data folder reached under another name (a junction, a
+; mapped drive) is refused here by its contents.
 Function MonizeInstDirProblem
   Exch $0
   Push $1
@@ -370,6 +380,7 @@ Function MonizeInstDirProblem
   ; are not defined yet where this file is included)
   ${AndIfNot} ${FileExists} "$0\${PRODUCT_FILENAME}.exe"
   ${AndIfNot} ${FileExists} "$0\Uninstall ${PRODUCT_FILENAME}.exe"
+  ${AndIfNot} ${FileExists} "$0\${MONIZE_PARTIAL_FILE}"
     FindFirst $1 $2 "$0\*.*"
     ${DoWhile} $2 != ""
       ${If} $2 != "."
@@ -468,7 +479,10 @@ FunctionEnd
   System::Call 'kernel32::GetCurrentProcessId() i .s'
   Pop $pid
 
+  ; Not in a folder an interrupted Setup left behind: that Monize.exe has never
+  ; been running, and without the rest of its files it may not return.
   ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  ${AndIfNot} ${FileExists} "$INSTDIR\${MONIZE_PARTIAL_FILE}"
     DetailPrint "$(appClosing)"
     nsExec::Exec /TIMEOUT=${MONIZE_QUIT_TIMEOUT_MS} '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit'
     Pop $R0 ; its exit code, "timeout" or "error": the look below decides
@@ -514,8 +528,8 @@ FunctionEnd
   !ifndef BUILD_UNINSTALLER
     !insertmacro monizeDefineVerifyInstDir
     ; The template's common.nsh says `nevershow`; this comes after it, and
-    ; the last one wins. With tens of thousands of files and no visible
-    ; progress, the installer looked stalled for minutes: the list shows
+    ; the last one wins. With thousands of files and no visible progress,
+    ; the installer looked stalled for minutes: the list shows
     ; what it is doing, and monizeShowDetails says what the long quiet
     ; stretch is.
     ShowInstDetails show
@@ -543,6 +557,9 @@ FunctionEnd
   !endif
   !insertmacro monizeStopRunningApp
   !ifndef BUILD_UNINSTALLER
+    ; Here because it has to come after the template's macro of that name is
+    ; defined, and this hook is the first thing in the section that is.
+    !include "${BUILD_RESOURCES_DIR}\extract-in-place.nsh"
     DetailPrint "${MONIZE_TXT_UNPACKING}"
   !endif
 !macroend

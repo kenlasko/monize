@@ -21,6 +21,7 @@ import {
 import { createSupervisor } from "./create-supervisor";
 import { FRONTEND_HEALTH_PATH, FRONTEND_SERVER_ARGS } from "./frontend";
 import { backendDepsPath } from "./backend-deps";
+import { packedAppPath } from "./packed-app";
 import { parentWatchArgs, parentWatchPath } from "./parent-watch";
 
 /**
@@ -33,10 +34,11 @@ import { parentWatchArgs, parentWatchPath } from "./parent-watch";
  * changed for the containers is never silently missing on the desktop.
  *
  * The differences allowed are named: `DESKTOP_ONLY_PREFIX`, the
- * parent-watch preload (`parent-watch.ts`) every child is started behind, and
+ * parent-watch preload (`parent-watch.ts`) every child is started behind;
  * `BACKEND_ONLY_PREFIX`, the preload (`backend-deps.ts`) that lets the
  * backend's processes load their packages from the archive staging packs them
- * into. The last section boots the real supervisor over a fake spawner and
+ * into; and `PACKED_APP_PREFIX`, the preload (`packed-app.ts`) that finds the
+ * container's own script in the archive its layer is packed into. The last section boots the real supervisor over a fake spawner and
  * holds every command it spawns to exactly those prefixes followed by the
  * container's own command for the same step, read from the two files.
  *
@@ -369,6 +371,8 @@ describe("what the supervisor spawns is the containers' commands behind the name
     "--require",
     backendDepsPath(RESOURCES, "linux"),
   ];
+  /** Added to every child, last: the layers' own files are in archives. */
+  const PACKED_APP_PREFIX = ["--require", packedAppPath(RESOURCES, "linux")];
 
   /**
    * Each container command after `node`, in boot order, read from the files,
@@ -378,11 +382,15 @@ describe("what the supervisor spawns is the containers' commands behind the name
     const backend = parseEntrypoint(entrypoint).steps.map((step) => [
       ...DESKTOP_ONLY_PREFIX,
       ...BACKEND_ONLY_PREFIX,
+      ...PACKED_APP_PREFIX,
       step.script,
     ]);
     const [cmd] = execForms(productionStage("frontend/Dockerfile"), "CMD");
     if (cmd?.[0] !== "node") throw new Error("frontend CMD is not `node ...`");
-    return [...backend, [...DESKTOP_ONLY_PREFIX, ...cmd.slice(1)]];
+    return [
+      ...backend,
+      [...DESKTOP_ONLY_PREFIX, ...PACKED_APP_PREFIX, ...cmd.slice(1)],
+    ];
   }
 
   /** Every way the spawned argv and the expected (prefixed) commands disagree. */
@@ -455,6 +463,13 @@ describe("what the supervisor spawns is the containers' commands behind the name
     ]);
   });
 
+  it("the packed layers' prefix is two arguments, a --require of its staged preload's absolute path", () => {
+    expect(PACKED_APP_PREFIX).toEqual([
+      "--require",
+      "/opt/monize/resources/shell/packed-app.cjs",
+    ]);
+  });
+
   it("the prefix is two arguments, a --require of the staged preload's absolute path", () => {
     expect(DESKTOP_ONLY_PREFIX).toEqual([
       "--require",
@@ -484,12 +499,16 @@ describe("what the supervisor spawns is the containers' commands behind the name
       const expected = expectedSpawns(read(ENTRYPOINT));
       const frontend = expected[expected.length - 1];
       for (const backend of expected.slice(0, -1)) {
-        expect(backend.slice(0, 4)).toEqual([
+        expect(backend.slice(0, 6)).toEqual([
           ...DESKTOP_ONLY_PREFIX,
           ...BACKEND_ONLY_PREFIX,
+          ...PACKED_APP_PREFIX,
         ]);
       }
-      expect(frontend.slice(0, 2)).toEqual(DESKTOP_ONLY_PREFIX);
+      expect(frontend.slice(0, 4)).toEqual([
+        ...DESKTOP_ONLY_PREFIX,
+        ...PACKED_APP_PREFIX,
+      ]);
       expect(frontend).not.toContain(BACKEND_ONLY_PREFIX[1]);
     });
   });

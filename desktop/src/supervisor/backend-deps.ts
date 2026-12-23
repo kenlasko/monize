@@ -9,9 +9,11 @@ import { posix, win32 } from "path";
  * backend's processes find their packages in it. The file's header says how.
  *
  * Only the backend's three processes (db-init, db-migrate and the server)
- * load it; the frontend ships its own node_modules unpacked and never sees it.
+ * load it; the frontend's node_modules is inside its own archive
+ * (`packed-app.ts`), where the ordinary lookup finds it.
  * `boot-contract.guard.spec.ts` holds each backend command to exactly the
- * parent-watch prefix, this preload's two arguments, then the container's own.
+ * parent-watch prefix, this preload's two arguments, the packed-app preload's
+ * two, then the container's own.
  */
 
 export const BACKEND_DEPS_DIR = "shell";

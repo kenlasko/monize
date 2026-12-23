@@ -6,6 +6,7 @@ import {
   SpawnFn,
 } from "../supervisor/child";
 import { BACKEND_DEPS_FILE } from "../supervisor/backend-deps";
+import { PACKED_APP_FILE } from "../supervisor/packed-app";
 import { PARENT_WATCH_FILE } from "../supervisor/parent-watch";
 
 /** Where the specs say the preload is; `fileExists` is faked to match. */
@@ -17,11 +18,15 @@ export const FAKE_PARENT_WATCH_DEPS = {
   fileExists: (path: string) => path === FAKE_PARENT_WATCH,
 } as const;
 
-const DESKTOP_PRELOADS = [PARENT_WATCH_FILE, BACKEND_DEPS_FILE];
+const DESKTOP_PRELOADS = [
+  PARENT_WATCH_FILE,
+  BACKEND_DEPS_FILE,
+  PACKED_APP_FILE,
+];
 
 /**
- * A spawn's arguments without the leading desktop preloads (parent-watch, and
- * the backend's backend-deps), so a journal entry reads as the layer's own
+ * A spawn's arguments without the leading desktop preloads (parent-watch, the
+ * backend's backend-deps and packed-app), so a journal entry reads as the layer's own
  * command. Specs that are about the prefixes read `FakeProcess.args`, which
  * keeps them.
  */

@@ -209,6 +209,7 @@ describe("staging manifest", () => {
     expect(desktopOnly.map((e) => e.to)).toEqual([
       "shell/parent-watch.cjs",
       "shell/backend-deps.cjs",
+      "shell/packed-app.cjs",
       "shell/icon.ico",
     ]);
     for (const entry of desktopOnly) {

@@ -28,7 +28,7 @@ The app and its installer are signed, under the [code signing policy](#code-sign
 1. Run `Monize-Setup-<version>.exe`.
 2. The installer is signed with a test certificate until SignPath Foundation issues its own, and Windows does not trust the test certificate, so Windows SmartScreen says *"Windows protected your PC"*. Click **More info**, then **Run anyway**.
 3. Choose the installation folder or keep the default, `%LOCALAPPDATA%\Programs\Monize`. Monize installs for your Windows account only and does not ask for administrator rights.
-4. The installer copies tens of thousands of files, so the list can sit still for several minutes, longer while antivirus software scans them. Let it finish.
+4. The list sits still while the installer unpacks Monize. This can take a few minutes, longer while antivirus software scans the files. Let it finish.
 5. Monize starts when the installer closes.
 
 **The first start after installing or updating can take a few minutes.** Monize creates its database, then loads the server for the first time, which antivirus software scans. The splash window says what it is doing and notes when a step is slow. If it reports that a step did not finish in time, click **Retry**.
@@ -261,7 +261,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 | Problem | What to do |
 |---------|------------|
 | SmartScreen blocks the installer | Click **More info**, then **Run anyway**. The installer is signed with a test certificate that Windows does not trust yet; see the [code signing policy](#code-signing-policy). |
-| The installer seems stuck | It copies tens of thousands of files and the list does not move while it does. Wait several minutes; antivirus software slows it further. |
+| The installer seems stuck | The list does not move while Monize is unpacked. Wait a few minutes; antivirus software slows it further. |
 | *"This step failed: ... not done within ..."* on the first start | Click **Retry**. The first start after installing can be slow while antivirus software scans the new files. |
 | *"Monize has a new address"* | Another program took the port Monize used. Monize moved to a free one and keeps it from now on; update any bookmarks and AI client settings. |
 | Monize does not start after the data folder was moved | The drive holding it is not connected. Connect it and start Monize again. |

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import fs, { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
@@ -15,11 +15,12 @@ const require = createRequire(import.meta.url);
 export const BACKEND_DEPS_ARCHIVE = "backend/node_modules.asar";
 
 /**
- * Native addons stay outside the archive, in `<archive>.unpacked/` at the same
- * relative path: the operating system loads a DLL only from a real file, and
- * Electron redirects a load from inside the archive there.
+ * Native libraries stay outside the archive, in `<archive>.unpacked/` at the
+ * same relative path: the operating system loads a DLL only from a real file,
+ * and Electron redirects a load from inside the archive there. A `.dll` is one
+ * an addon imports, so it has to stay beside that addon.
  */
-export const UNPACKED_PATTERN = "*.node";
+export const UNPACKED_PATTERN = "*.{node,dll}";
 
 /**
  * The path of @electron/asar's CLI, read from its package's `bin`. Since 4.x
@@ -63,5 +64,34 @@ export function packArchive({ root, archive, run = spawnSync }) {
     throw new Error(
       `asar pack ${root} failed (${result.error ? result.error.message : `exit ${result.status}`})`,
     );
+  }
+}
+
+/** The files one archive is on disk: itself and, with native libraries, its twin. */
+export function archivePaths(archive) {
+  return [archive, `${archive}.unpacked`];
+}
+
+/**
+ * Replaces the staged directory `root` by `archive`, which holds its contents.
+ * `archive` may be inside `root` (the frontend's is), so it is written beside
+ * the staging directory first and moved in once `root` is gone.
+ */
+export function packStagedDir({ outDir, root, archive, pack = packArchive }) {
+  const work = `${path.resolve(outDir)}.packing`;
+  const packed = path.join(work, path.basename(archive));
+  fs.rmSync(work, { recursive: true, force: true });
+  fs.mkdirSync(work, { recursive: true });
+  try {
+    pack({ root: path.join(outDir, root), archive: packed });
+    fs.rmSync(path.join(outDir, root), { recursive: true });
+    const dest = path.join(outDir, archive);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    const targets = archivePaths(dest);
+    archivePaths(packed).forEach((from, i) => {
+      if (fs.existsSync(from)) fs.renameSync(from, targets[i]);
+    });
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
   }
 }

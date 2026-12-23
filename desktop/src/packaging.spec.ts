@@ -1,5 +1,6 @@
+import { createHash } from "crypto";
 import { existsSync, readFileSync } from "fs";
-import { join } from "path";
+import { dirname, join } from "path";
 
 import { resolveDataDir } from "./app-paths";
 import {
@@ -136,6 +137,28 @@ describe("electron-builder.yml", () => {
     expect(block("extraResources")).toContain("      - backend/**\n");
   });
 
+  it("packs the layers into the archives the packed-app preload starts them from", () => {
+    const { archives } = manifest as unknown as {
+      archives: { root: string; archive: string }[];
+    };
+    const literal = (path: string): string =>
+      ["..", ...path.split("/")].map((part) => `"${part}"`).join(", ");
+    const preload = read("resources/packed-app.cjs");
+    const known = [
+      ...preload.matchAll(
+        /dir: path\.join\(__dirname, (.+)\),\n\s+archive: path\.join\(__dirname, (.+)\),/g,
+      ),
+    ].map(([, dir, archive]) => [dir, archive]);
+
+    expect(archives.map(({ root }) => root)).toEqual([
+      "backend/dist",
+      "frontend",
+    ]);
+    expect(known).toEqual(
+      archives.map(({ root, archive }) => [literal(root), literal(archive)]),
+    );
+  });
+
   it("names build resources that exist", () => {
     for (const file of ["build/icon.ico", "build/installer.nsh"]) {
       expect(config).toContain(file);
@@ -186,6 +209,89 @@ describe("build/installer.nsh", () => {
     expect(Number(define("MONIZE_QUIT_TIMEOUT_MS"))).toBeGreaterThan(
       QUIT_WAIT_MS,
     );
+  });
+
+  describe("unpacking straight into the installation folder", () => {
+    const extract = read("build/extract-in-place.nsh");
+    const templates = join(
+      dirname(require.resolve("app-builder-lib/package.json")),
+      "templates",
+      "nsis",
+    );
+    const template = (file: string): string =>
+      readFileSync(join(templates, file), "utf8");
+    const macro = (text: string, name: string): string =>
+      new RegExp(`^!macro ${name}\\b[\\s\\S]*?^!macroend`, "m").exec(
+        text,
+      )?.[0] ?? "";
+
+    it("replaces the template's macro, inside the section, after it is defined and before it is used", () => {
+      const section = template("installSection.nsh");
+      const at = (text: string): number => {
+        const index = section.indexOf(text);
+        expect({ text, found: index >= 0 }).toEqual({ text, found: true });
+        return index;
+      };
+      expect(extract).toMatch(
+        /^!macroundef extractUsing7za\n!macro extractUsing7za FILE\n/m,
+      );
+      expect(macro(nsh, "customCheckAppRunning")).toContain(
+        '!include "${BUILD_RESOURCES_DIR}\\extract-in-place.nsh"',
+      );
+      expect(at("!include installer.nsh")).toBeLessThan(
+        at("!insertmacro CHECK_APP_RUNNING"),
+      );
+      expect(at("!insertmacro CHECK_APP_RUNNING")).toBeLessThan(
+        at("!insertmacro installApplicationFiles"),
+      );
+      expect(at("!insertmacro uninstallOldVersion")).toBeLessThan(
+        at("!insertmacro installApplicationFiles"),
+      );
+    });
+
+    it("still replaces the macro it was written against", () => {
+      // An electron-builder upgrade changed how the application is unpacked:
+      // read the new macro, bring build/extract-in-place.nsh in line with it,
+      // then record it here.
+      const original = macro(
+        template("include/extractAppPackage.nsh"),
+        "extractUsing7za",
+      ).replace(/\r\n/g, "\n");
+      expect(createHash("sha256").update(original).digest("hex")).toBe(
+        "f4f4d581a1de189c21c7026a828612f7f2ebb7750e88bf7b4aff797d6fc1df4e",
+      );
+    });
+
+    it("writes each file once: nothing is unpacked to the temp folder and copied", () => {
+      const code = extract.replace(/^\s*;.*$/gm, "");
+      expect(code).toContain(
+        'SetOutPath $INSTDIR\n    Nsis7z::Extract "${FILE}"',
+      );
+      expect(code).not.toMatch(/CopyFiles|PLUGINSDIR/);
+    });
+
+    it("fails rather than finishes when files are missing, and can then be run again", () => {
+      expect(extract).toContain("${If} $R0 < ${APP_64_UNPACKED_SIZE}");
+      expect(extract).toMatch(
+        /\/SD IDCANCEL[^\n]*\n\s*SetErrorLevel 2\n\s*Quit/,
+      );
+      const mark = '"$INSTDIR\\${MONIZE_PARTIAL_FILE}"';
+      const created = extract.indexOf(`FileOpen $R0 ${mark} w`);
+      const removed = extract.indexOf(`Delete ${mark}`);
+      expect(created).toBeGreaterThan(-1);
+      expect(created).toBeLessThan(extract.indexOf('Nsis7z::Extract "$'));
+      expect(removed).toBeGreaterThan(extract.indexOf("Quit"));
+      // The folder check lets a folder that carries the mark through.
+      expect(nsh).toContain(
+        '${AndIfNot} ${FileExists} "$0\\${MONIZE_PARTIAL_FILE}"',
+      );
+      // And Setup does not wait for the Monize.exe in it, which may not be able
+      // to start without the files that are missing.
+      expect(macro(nsh, "monizeStopRunningApp")).toContain(
+        `\${If} \${FileExists} "$INSTDIR\\\${APP_EXECUTABLE_FILENAME}"\n` +
+          `  \${AndIfNot} \${FileExists} ${mark}\n`,
+      );
+    });
   });
 
   it("defines the hooks the template inserts, each once", () => {

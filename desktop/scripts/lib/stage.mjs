@@ -8,7 +8,12 @@ import { foreignNatives } from "./native-check.mjs";
 import { assertEntryPointsIntact } from "./prune-check.mjs";
 import { countFiles, pruneTree } from "./prune.mjs";
 import { loadManifest } from "./manifest.mjs";
-import { BACKEND_DEPS_ARCHIVE, packArchive } from "./pack-deps.mjs";
+import {
+  archivePaths,
+  BACKEND_DEPS_ARCHIVE,
+  packArchive,
+  packStagedDir,
+} from "./pack-deps.mjs";
 import { stagePostgres } from "./postgres.mjs";
 import { stageVcRuntime } from "./vc-runtime.mjs";
 
@@ -60,12 +65,26 @@ function destinationsOf(entry) {
     : [entry.to];
 }
 
-/** Every non-skipped manifest destination that does not exist under `outDir`. */
+/** The archive that holds the staged path `to` once staging has packed it. */
+function archiveOf(manifest, to) {
+  return manifest.archives.find(
+    ({ root }) => to === root || to.startsWith(`${root}/`),
+  )?.archive;
+}
+
+/**
+ * Every non-skipped manifest destination that does not exist under `outDir`.
+ * With `packed`, a destination that goes into an archive is looked for as that
+ * archive: what it holds was checked before it was packed.
+ */
 export function missingDestinations(manifest, outDir, options = {}) {
-  return manifest.entries
+  const wanted = manifest.entries
     .filter((entry) => !isSkipped(entry, options))
     .flatMap(destinationsOf)
-    .filter((to) => !fs.existsSync(path.join(outDir, to)));
+    .map((to) => (options.packed && archiveOf(manifest, to)) || to);
+  return [...new Set(wanted)].filter(
+    (to) => !fs.existsSync(path.join(outDir, to)),
+  );
 }
 
 /** The kinds copied from the build machine itself: its npm package, its VC++. */
@@ -117,7 +136,7 @@ export function stage({
   // addons unpacked beside it) across the clear.
   const stagedDeps = path.join(outDir, BACKEND_DEPS_ARCHIVE);
   const keep = `${path.resolve(outDir)}.backend-deps-keep`;
-  const kept = [stagedDeps, `${stagedDeps}.unpacked`];
+  const kept = archivePaths(stagedDeps);
   fs.rmSync(keep, { recursive: true, force: true });
   if (skipBackendDeps) {
     if (!fs.existsSync(stagedDeps)) {
@@ -209,7 +228,11 @@ export function stage({
     }
   }
 
-  const absent = missingDestinations(manifest, outDir, options);
+  // The second half was given the archives the first one made.
+  const absent = missingDestinations(manifest, outDir, {
+    ...options,
+    packed: postgresOnly,
+  });
   if (absent.length > 0) {
     throw new Error(
       `staging is incomplete; missing under ${outDir}: ${absent.join(", ")}`,
@@ -226,9 +249,18 @@ export function stage({
   for (const entry of manifest.entries) {
     if (!isSkipped(entry, options)) {
       for (const to of destinationsOf(entry)) {
-        sizes.push({ to, bytes: sizeOf(path.join(outDir, to)) });
+        const file = path.join(outDir, to);
+        if (fs.existsSync(file)) sizes.push({ to, bytes: sizeOf(file) });
       }
     }
+  }
+  // Last, so that every check above reads plain files.
+  for (const { root, archive } of manifest.archives) {
+    if (!postgresOnly) {
+      log(`pack   ${root} -> ${archive}`);
+      packStagedDir({ outDir, root, archive, pack: hooks.packArchive });
+    }
+    sizes.push({ to: archive, bytes: sizeOf(path.join(outDir, archive)) });
   }
   return { sizes, total: sizeOf(outDir), files: countFiles(outDir), prune };
 }
