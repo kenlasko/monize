@@ -427,7 +427,7 @@ describe('CashFlowSankeyReport', () => {
       fireEvent.click(screen.getByText('Debt payments'));
     });
     expect(mockPush).toHaveBeenCalledWith(
-      '/transactions?accountIds=acc-chq%2Cacc-usd&accountStatus=all&startDate=2026-09-01&endDate=2026-09-30&flowNode=class%3Adebt&flowAccountIds=acc-chq%2Cacc-usd',
+      '/transactions?accountIds=acc-chq%2Cacc-usd&accountStatus=all&startDate=2026-09-01&endDate=2026-09-30&flowNode=class%3Adebt',
     );
 
     const unspent = screen.getByText('Unspent', { selector: 'button *, button' });
@@ -806,7 +806,6 @@ describe('sankeyNodeHref', () => {
         startDate: '2026-09-01',
         endDate: '2026-09-30',
         flowNode: id,
-        flowAccountIds: 'acc-chq,acc-usd',
       });
     }
   });

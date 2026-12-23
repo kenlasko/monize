@@ -274,6 +274,11 @@ describe('transactionsApi', () => {
       expect(call[1]!.params).toMatchObject({ flowNode: 'class:savings', flowAccountIds: 'a-1,a-2' });
       expect(call[1]!.params).not.toHaveProperty('sankeyFlow');
     }
+    // The register's own account list is not repeated.
+    await transactionsApi.getAll({ sankeyFlow, accountIds: ['a-1', 'a-2'] });
+    const params = vi.mocked(apiClient.get).mock.calls.at(-1)![1]!.params;
+    expect(params).toMatchObject({ flowNode: 'class:savings', accountIds: 'a-1,a-2' });
+    expect(params).not.toHaveProperty('flowAccountIds');
   });
 
   it('getMonthlyTotals omits empty arrays from params', async () => {

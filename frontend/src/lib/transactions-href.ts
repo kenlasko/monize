@@ -67,7 +67,7 @@ export function buildTransactionsHref(options: TransactionsHrefOptions): string 
       params.set('floatCategoryId', options.budgetFloat.categoryId);
     }
   }
-  for (const [key, value] of Object.entries(sankeyFlowParams(options.sankeyFlow))) {
+  for (const [key, value] of Object.entries(sankeyFlowParams(options.sankeyFlow, options.accountIds))) {
     params.set(key, value);
   }
   if (options.targetTransactionId) params.set('targetTransactionId', options.targetTransactionId);

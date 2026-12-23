@@ -215,16 +215,20 @@ function parseFloatFilter(
 /**
  * The Sankey transfer filter's two query parameters, validated: `flowNode` is
  * the node's id in the report, `flowAccountIds` the accounts the report
- * covered. Neither means anything alone, so one without the other is refused,
- * never ignored: the register would list rows the node does not count.
+ * covered. Left out, those are the request's own `accountIds`, so a link over
+ * many accounts carries the list once. A node with neither list, or accounts
+ * with no node, is refused, never ignored: the register would list rows the
+ * node does not count.
  */
 function parseSankeyFlow(
   flowNode: string | undefined,
   flowAccountIds: string | undefined,
+  accountIds: string | undefined,
 ): SankeyFlowFilter | undefined {
   const node = assertStringParam(flowNode, "flowNode");
-  const accounts = assertStringParam(flowAccountIds, "flowAccountIds");
-  if (node === undefined && accounts === undefined) return undefined;
+  const ownAccounts = assertStringParam(flowAccountIds, "flowAccountIds");
+  if (node === undefined && ownAccounts === undefined) return undefined;
+  const accounts = ownAccounts ?? assertStringParam(accountIds, "accountIds");
   if (!node || !accounts) {
     throw new BadRequestException(
       tr(
@@ -464,13 +468,13 @@ function RegisterFilterApiQueries() {
     ApiQuery({
       name: "flowNode",
       required: false,
-      description: `Only the transfers one Cash Flow Sankey node counts: ${SANKEY_FLOW_NODE_OPTIONS}. Requires flowAccountIds`,
+      description: `Only the transfers one Cash Flow Sankey node counts: ${SANKEY_FLOW_NODE_OPTIONS}. Requires flowAccountIds or accountIds`,
     }),
     ApiQuery({
       name: "flowAccountIds",
       required: false,
       description:
-        "With flowNode: the accounts the report covered, comma-separated. A transfer between two of them is not listed",
+        "With flowNode: the accounts the report covered, comma-separated. A transfer between two of them is not listed. Defaults to accountIds",
     }),
     ApiQuery({
       name: "externalId",
@@ -977,7 +981,11 @@ export class TransactionsController {
       raw.floatCategoryId,
     );
     await this.assertFloatFilterAllowed(req, budgetFloat);
-    const sankeyFlow = parseSankeyFlow(raw.flowNode, raw.flowAccountIds);
+    const sankeyFlow = parseSankeyFlow(
+      raw.flowNode,
+      raw.flowAccountIds,
+      raw.accountIds,
+    );
     assertSankeyFlowAllowed(req, sankeyFlow);
 
     let effectiveAccountIds = parseIds(raw.accountIds, raw.accountId);
@@ -1701,7 +1709,7 @@ export class TransactionsController {
     validateDateParam(endDate, "endDate");
     const budgetFloat = parseFloatFilter(floatBudgetId, floatCategoryId);
     await this.assertFloatFilterAllowed(req, budgetFloat);
-    const sankeyFlow = parseSankeyFlow(flowNode, flowAccountIds);
+    const sankeyFlow = parseSankeyFlow(flowNode, flowAccountIds, accountIds);
     assertSankeyFlowAllowed(req, sankeyFlow);
 
     const parsedAmountFrom =

@@ -28,11 +28,25 @@ export function sankeyFlowFields(
   return filter ? { flowNode: filter.node, flowAccountIds: [...filter.accountIds] } : {};
 }
 
-/** The same fields as a query string carries them, the accounts comma-separated. */
+function sameAccounts(a: readonly string[], b: readonly string[]): boolean {
+  const inA = new Set(a);
+  const inB = new Set(b);
+  return inA.size === inB.size && [...inA].every((id) => inB.has(id));
+}
+
+/**
+ * The same fields as a query string carries them, the accounts comma-separated.
+ * `accountIds` is the list the same query string already carries: when it is
+ * the report's own, `flowAccountIds` is left out and the reader falls back to
+ * it, so a report over many accounts does not send its list twice in a URL.
+ */
 export function sankeyFlowParams(
   filter: SankeyFlowFilter | undefined,
-): { flowNode: string; flowAccountIds: string } | Record<string, never> {
-  return filter ? { flowNode: filter.node, flowAccountIds: filter.accountIds.join(',') } : {};
+  accountIds: readonly string[] | undefined,
+): { flowNode: string; flowAccountIds?: string } | Record<string, never> {
+  if (!filter) return {};
+  if (accountIds?.length && sameAccounts(accountIds, filter.accountIds)) return { flowNode: filter.node };
+  return { flowNode: filter.node, flowAccountIds: filter.accountIds.join(',') };
 }
 
 /**
@@ -71,7 +85,8 @@ function isTransferNode(node: string): boolean {
 }
 
 /**
- * The transfer filter a link carries (`flowNode`, `flowAccountIds`). A
+ * The transfer filter a link carries (`flowNode`, and `flowAccountIds` or, when
+ * that is absent, `accountIds`). A
  * malformed value drops the whole filter: the server would refuse it. A report
  * bar's or a budget float's link keeps its own scope; the three never combine.
  */
@@ -80,7 +95,7 @@ export function sankeyFlowFromLink(
 ): SankeyFlowFilter | undefined {
   if (params.get('reportSide') || params.get('floatBudgetId')) return undefined;
   const node = params.get('flowNode');
-  const accountIds = (params.get('flowAccountIds') ?? '').split(',').filter(Boolean);
+  const accountIds = (params.get('flowAccountIds') ?? params.get('accountIds') ?? '').split(',').filter(Boolean);
   if (!node || !isTransferNode(node)) return undefined;
   return accountIds.length > 0 && accountIds.every((id) => isUuid(id))
     ? { node, accountIds }

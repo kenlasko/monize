@@ -992,6 +992,30 @@ describe("TransactionsController", () => {
         },
       );
 
+      it("reads the report's accounts from accountIds when they are the same list", async () => {
+        const filter = { node: "class:savings", scopeAccountIds: scope };
+        await controller.getMonthlyTotals(
+          mockReq,
+          scope.join(","),
+          ...(Array(13).fill(undefined) as []),
+          "class:savings",
+        );
+        expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)).toEqual([
+          filter,
+        ]);
+        await (
+          controller.findAll as (...a: unknown[]) => Promise<unknown>
+        ).call(
+          controller,
+          mockReq,
+          undefined,
+          scope.join(","),
+          ...Array(27).fill(undefined),
+          "class:savings",
+        );
+        expect(mockService.findAll.mock.calls[0].slice(-1)).toEqual([filter]);
+      });
+
       it.each([
         ["a node with no accounts", "class:savings", undefined],
         ["accounts with no node", undefined, uuid1],

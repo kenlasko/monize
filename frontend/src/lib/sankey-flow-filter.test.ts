@@ -13,9 +13,21 @@ describe('the Sankey transfer filter', () => {
   it('names its fields as the server does, in a body and in a query string', () => {
     const filter = { node: 'class:savings', accountIds: [A, B] };
     expect(sankeyFlowFields(filter)).toEqual({ flowNode: 'class:savings', flowAccountIds: [A, B] });
-    expect(sankeyFlowParams(filter)).toEqual({ flowNode: 'class:savings', flowAccountIds: `${A},${B}` });
+    expect(sankeyFlowParams(filter, undefined)).toEqual({ flowNode: 'class:savings', flowAccountIds: `${A},${B}` });
     expect(sankeyFlowFields(undefined)).toEqual({});
-    expect(sankeyFlowParams(undefined)).toEqual({});
+    expect(sankeyFlowParams(undefined, [A])).toEqual({});
+  });
+
+  it('leaves its accounts out of a query string that already carries them, in any order', () => {
+    const filter = { node: 'class:savings', accountIds: [A, B] };
+    expect(sankeyFlowParams(filter, [B, A])).toEqual({ flowNode: 'class:savings' });
+    for (const narrowed of [[], [A]]) {
+      expect(sankeyFlowParams(filter, narrowed)).toEqual({ flowNode: 'class:savings', flowAccountIds: `${A},${B}` });
+    }
+    expect(sankeyFlowFromLink(new URLSearchParams({ flowNode: 'class:savings', accountIds: `${A},${B}` }))).toEqual(filter);
+    expect(
+      sankeyFlowFromLink(new URLSearchParams({ flowNode: 'class:savings', accountIds: A, flowAccountIds: `${A},${B}` })),
+    ).toEqual(filter);
   });
 
   it.each(['class:savings', 'class:shared_settlements', 'inflow:borrowed', 'account:unlinked', `account:${B}`])(

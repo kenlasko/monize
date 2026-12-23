@@ -324,10 +324,13 @@ figure that counted neither. The register now takes the node itself.
 - **Parameters.** `flowNode` (the node's id in the response) and
   `flowAccountIds` (the response's `scopeAccountIds`), on the register, its CSV
   export and its monthly totals; in a bulk command's `filters`, and as
-  `flowFilter` on a bulk update in either selection mode. One without the other
-  is refused (400). An acting delegate is refused (403): the report's route
-  admits none, and the filter tells the reader what kind of account is on the
-  other side of a transfer, which a delegate's register masks.
+  `flowFilter` on a bulk update in either selection mode. A node with no
+  accounts, or accounts with no node, is refused (400). In a query string an
+  absent `flowAccountIds` means the request's own `accountIds`, so a report over
+  many accounts does not carry its list twice in a URL. An acting delegate is
+  refused (403): the report's route admits none, and the filter tells the reader
+  what kind of account is on the other side of a transfer, which a delegate's
+  register masks.
 - **Predicate.** `sankeyFlowPostingSql`
   (`backend/src/built-in-reports/sankey-flow-register.ts`) states the rules of
   `wholeTransferLegsQuery` and `splitTransferLegsQuery` over the register's

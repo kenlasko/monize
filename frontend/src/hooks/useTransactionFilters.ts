@@ -341,7 +341,9 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       params.set('floatBudgetId', budgetFloat.budgetId);
       if (budgetFloat.categoryId) params.set('floatCategoryId', budgetFloat.categoryId);
     }
-    for (const [key, value] of Object.entries(sankeyFlowParams(sankeyFlow))) params.set(key, value);
+    for (const [key, value] of Object.entries(sankeyFlowParams(sankeyFlow, filters.accountIds))) {
+      params.set(key, value);
+    }
     if (page > 1) params.set('page', page.toString());
     if (linkedAccountStatus.current !== null) {
       params.set('accountStatus', linkedAccountStatus.current || 'all');
