@@ -18,7 +18,7 @@ test.describe('Guided tours', () => {
     await page.goto('/dashboard');
 
     // Start from the Getting Started card.
-    await page.getByRole('button', { name: 'Take the tour' }).click();
+    await page.getByRole('button', { name: 'Take the Getting Started tour' }).click();
     await expect(page.getByText('Welcome to Monize')).toBeVisible();
 
     const next = page.getByRole('button', { name: 'Next', exact: true });
@@ -100,7 +100,7 @@ test.describe('Guided tours', () => {
     // now offers to retake the tour after a full reload.
     await page.goto('/dashboard');
     await expect(
-      page.getByRole('button', { name: 'Retake the tour' }),
+      page.getByRole('button', { name: 'Retake the Getting Started tour' }),
     ).toBeVisible();
   });
 });

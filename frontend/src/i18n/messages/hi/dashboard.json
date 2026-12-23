@@ -436,8 +436,8 @@
         "description": "ट्रैकिंग शुरू करने के लिए एक बैंक खाता बनाएं"
       },
       "import": {
-        "title": "QIF से आयात करें",
-        "description": "QIF फ़ाइलों से खाते और लेनदेन आयात करें"
+        "title": "लेनदेन आयात करें",
+        "description": "समर्थित फ़ाइल प्रारूप: {count}, जिनमें CSV, OFX, QIF, Microsoft Money और KMyMoney शामिल हैं"
       }
     }
   },

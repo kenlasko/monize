@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Zobacz przewodnik",
-    "retakeTour": "Powtórz przewodnik"
+    "retakeTour": "Powtórz przewodnik",
+    "takeGettingStartedTour": "Zobacz przewodnik Pierwsze kroki",
+    "retakeGettingStartedTour": "Powtórz przewodnik Pierwsze kroki",
+    "allTours": "Zobacz wszystkie przewodniki w Ustawieniach"
   },
   "settings": {
     "title": "Przewodniki po aplikacji",

@@ -436,8 +436,8 @@
         "description": "Bankkonto erstellen, um die Verwaltung zu starten"
       },
       "import": {
-        "title": "Aus QIF importieren",
-        "description": "Konten und Buchungen aus QIF-Dateien importieren"
+        "title": "Buchungen importieren",
+        "description": "Unterstützte Dateiformate: {count}, darunter CSV, OFX, QIF, Microsoft Money und KMyMoney"
       }
     }
   },

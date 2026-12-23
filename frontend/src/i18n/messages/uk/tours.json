@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Пройти тур",
-    "retakeTour": "Пройти тур знову"
+    "retakeTour": "Пройти тур знову",
+    "takeGettingStartedTour": "Пройти тур «Початок роботи»",
+    "retakeGettingStartedTour": "Пройти тур «Початок роботи» знову",
+    "allTours": "Усі тури в налаштуваннях"
   },
   "settings": {
     "title": "Інтерактивні тури",

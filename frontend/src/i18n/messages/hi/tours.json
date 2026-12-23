@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "टूर लें",
-    "retakeTour": "टूर दोबारा लें"
+    "retakeTour": "टूर दोबारा लें",
+    "takeGettingStartedTour": "शुरुआती टूर लें",
+    "retakeGettingStartedTour": "शुरुआती टूर दोबारा लें",
+    "allTours": "सेटिंग में सभी टूर देखें"
   },
   "settings": {
     "title": "निर्देशित टूर",

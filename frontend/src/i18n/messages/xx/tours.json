@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "[XX-Take the tour-XX]",
-    "retakeTour": "[XX-Retake the tour-XX]"
+    "retakeTour": "[XX-Retake the tour-XX]",
+    "takeGettingStartedTour": "[XX-Take the Getting Started tour-XX]",
+    "retakeGettingStartedTour": "[XX-Retake the Getting Started tour-XX]",
+    "allTours": "[XX-See all tours in Settings-XX]"
   },
   "settings": {
     "title": "[XX-Guided tours-XX]",

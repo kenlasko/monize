@@ -202,7 +202,7 @@ Once your account is created, two short screens follow before the dashboard:
 
    ![Set Your Preferences: language and default currency](images/getting-started-preferences.png)
 
-You then land on the dashboard. Until you dismiss it, a **Getting Started** card at the top links to the first things to set up -- your settings, your categories, your first account, and an import -- and **Take the tour** starts a short guided introduction to the app. Every guided tour can be started again later from **Settings > Guided Tours**.
+You then land on the dashboard. Until you dismiss it, a **Getting Started** card at the top links to the first things to set up -- your settings, your categories, your first account, and an import -- and **Take the Getting Started tour** starts a short guided introduction to the app. **See all tours in Settings** opens **Settings > Guided Tours**, where every guided tour is listed and can be started at any time.
 
 ![The Getting Started card on the dashboard](images/getting-started-dashboard-card.png)
 

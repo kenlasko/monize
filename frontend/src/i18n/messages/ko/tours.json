@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "투어 시작하기",
-    "retakeTour": "투어 다시 보기"
+    "retakeTour": "투어 다시 보기",
+    "takeGettingStartedTour": "시작하기 투어 시작",
+    "retakeGettingStartedTour": "시작하기 투어 다시 보기",
+    "allTours": "설정에서 모든 투어 보기"
   },
   "settings": {
     "title": "가이드 투어",

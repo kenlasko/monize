@@ -436,8 +436,8 @@
         "description": "Create a bank account to start tracking"
       },
       "import": {
-        "title": "Import from QIF",
-        "description": "Import accounts and transactions from QIF files"
+        "title": "Import transactions",
+        "description": "{count} file formats supported, including CSV, OFX, QIF, Microsoft Money, and KMyMoney"
       }
     }
   },

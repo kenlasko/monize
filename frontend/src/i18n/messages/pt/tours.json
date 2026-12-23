@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Fazer a visita guiada",
-    "retakeTour": "Refazer a visita guiada"
+    "retakeTour": "Refazer a visita guiada",
+    "takeGettingStartedTour": "Fazer a visita guiada de primeiros passos",
+    "retakeGettingStartedTour": "Refazer a visita guiada de primeiros passos",
+    "allTours": "Ver todas as visitas guiadas nas Definições"
   },
   "settings": {
     "title": "Visitas guiadas",

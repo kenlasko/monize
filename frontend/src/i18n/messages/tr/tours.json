@@ -31,7 +31,10 @@
   },
   "gettingStarted": {
     "takeTour": "Turu yap",
-    "retakeTour": "Turu yeniden yap"
+    "retakeTour": "Turu yeniden yap",
+    "takeGettingStartedTour": "Başlarken turunu yap",
+    "retakeGettingStartedTour": "Başlarken turunu yeniden yap",
+    "allTours": "Tüm turları Ayarlar'da gör"
   },
   "settings": {
     "title": "Rehberli turlar",

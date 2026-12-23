@@ -436,8 +436,8 @@
         "description": "创建一个银行账户开始记账"
       },
       "import": {
-        "title": "从 QIF 导入",
-        "description": "从 QIF 文件导入账户和交易"
+        "title": "导入交易",
+        "description": "支持 {count} 种文件格式，包括 CSV、OFX、QIF、Microsoft Money 和 KMyMoney"
       }
     }
   },

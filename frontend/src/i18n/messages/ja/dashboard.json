@@ -436,8 +436,8 @@
         "description": "銀行口座を作成して管理を始めましょう"
       },
       "import": {
-        "title": "QIF からインポートする",
-        "description": "QIF ファイルから勘定科目と取引をインポートしてください"
+        "title": "取引をインポートする",
+        "description": "CSV、OFX、QIF、Microsoft Money、KMyMoney など {count} 種類のファイル形式に対応しています"
       }
     }
   },

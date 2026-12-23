@@ -436,8 +436,8 @@
         "description": "Створіть банківський рахунок для відстеження"
       },
       "import": {
-        "title": "Імпорт із QIF",
-        "description": "Імпортуйте рахунки та транзакції з файлів QIF"
+        "title": "Імпорт транзакцій",
+        "description": "Підтримувані формати файлів: {count}, зокрема CSV, OFX, QIF, Microsoft Money і KMyMoney"
       }
     }
   },
