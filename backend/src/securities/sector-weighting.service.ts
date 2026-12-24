@@ -933,6 +933,10 @@ export class SectorWeightingService {
       // debt is left out, as the by-security allocation leaves it out.
       if (aggregate.unroundedSubtotal > 0) {
         add(directMap, accountCashBucket, aggregate.unroundedSubtotal);
+      } else {
+        // Its amount comes back out of `knownSubtotal`, the base of the shares;
+        // its missing rates stay.
+        agg.mergeNegated(aggregate);
       }
     }
 

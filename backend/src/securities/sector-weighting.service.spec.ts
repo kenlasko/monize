@@ -1679,6 +1679,21 @@ describe("SectorWeightingService", () => {
       const result = await service.getAssetClassWeightings("user-1");
 
       expect(result.totalPortfolioValue).toBe(1000);
+      expect(result.knownSubtotal).toBe(1000);
+    });
+
+    it("keeps a net overdraft out of the subtotal but reports its missing rate", async () => {
+      holdCashEtf();
+      const aggregate = new FxAggregate();
+      aggregate.addConverted(-500);
+      aggregate.add(null, "EUR", "USD");
+      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+
+      const result = await service.getAssetClassWeightings("user-1");
+
+      expect(result.totalPortfolioValue).toBeNull();
+      expect(result.knownSubtotal).toBe(1000);
+      expect(result.missingRatePairs).toEqual(["EUR->USD"]);
     });
 
     it("withholds the total when cash has no exchange rate", async () => {
