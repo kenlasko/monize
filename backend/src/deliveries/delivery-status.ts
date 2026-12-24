@@ -1,3 +1,5 @@
+import { DROP_OFF_REPORT_MS } from "./delivery-limits";
+
 /**
  * The vocabulary of delivery tracking (docs/specs/delivery-tracking.md
  * section 2). Each list is the one list: `delivery-status.contract.spec.ts`
@@ -5,7 +7,11 @@
  * the entities' `@Check` in both directions.
  */
 
-/** The six statuses, in the order a package moves through them. */
+/**
+ * The statuses, in the order a package moves through them. The last two are a
+ * pickup's (docs/specs/pickup-orders.md section 2): `ready_for_pickup` ranks
+ * above `delivered` because a parcel delivered to a counter still waits there.
+ */
 export const DELIVERY_STATUSES = [
   "order_received",
   "ready_to_ship",
@@ -13,9 +19,25 @@ export const DELIVERY_STATUSES = [
   "in_transit",
   "out_for_delivery",
   "delivered",
+  "ready_for_pickup",
+  "collected",
 ] as const;
 
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
+/**
+ * The statuses that end a package: at the door, or in the person's hands.
+ * "Is it still open" is asked through `isFinishedStatus`, and SQL takes this
+ * list as a bound parameter, never as a second literal one.
+ */
+export const FINISHED_STATUSES = [
+  "delivered",
+  "collected",
+] as const satisfies readonly DeliveryStatus[];
+
+export function isFinishedStatus(status: DeliveryStatus): boolean {
+  return (FINISHED_STATUSES as readonly DeliveryStatus[]).includes(status);
+}
 
 /** Who observed an event: an email, or a person. */
 export const DELIVERY_EVENT_SOURCES = ["email", "manual"] as const;
@@ -47,11 +69,12 @@ export function isDeliveryStatus(value: unknown): value is DeliveryStatus {
 
 /*
  * Status order rules. A status never moves backwards on its own (spec section
- * 7): a delivery's status is the furthest of its events', and the register's
- * pill shows the least advanced of a row's deliveries (spec section 8).
+ * 7): a delivery's status is the furthest of what its events count as, and the
+ * register's pill shows the least advanced of a row's unfinished deliveries
+ * (docs/specs/pickup-orders.md sections 3 and 8).
  */
 
-/** A status's position in `DELIVERY_STATUSES`: 0 for `order_received`, 5 for `delivered`. */
+/** A status's position in `DELIVERY_STATUSES`: 0 for `order_received`. */
 export function statusRank(status: DeliveryStatus): number {
   return DELIVERY_STATUSES.indexOf(status);
 }
@@ -73,6 +96,38 @@ export interface DeliveryStateEvent {
   occurredAt: Date;
 }
 
+/** How long after the order was ready each status can only mean that the person has it. */
+const HANDED_OVER_AFTER_MS: Partial<Record<DeliveryStatus, number>> = {
+  picked_up: 0,
+  delivered: DROP_OFF_REPORT_MS,
+};
+
+/**
+ * What each of a delivery's `events` counts as, in their order
+ * (docs/specs/pickup-orders.md section 3): a `picked_up` dated at or after the
+ * earliest `ready_for_pickup`, or a `delivered` at least `DROP_OFF_REPORT_MS`
+ * after it, counts as `collected`, because a carrier can then neither pick the
+ * order up nor bring it to the door. Every other event counts as its own
+ * status. Dates decide, never the order of the events: the pass reads the
+ * newest email first.
+ */
+export function countedStatuses(
+  events: readonly DeliveryStateEvent[],
+): DeliveryStatus[] {
+  // Infinity when nothing says the order is ready, which no event reaches.
+  const readyAt = Math.min(
+    ...events
+      .filter((event) => event.status === "ready_for_pickup")
+      .map((event) => event.occurredAt.getTime()),
+  );
+  return events.map((event) => {
+    const after = HANDED_OVER_AFTER_MS[event.status];
+    return after !== undefined && event.occurredAt.getTime() >= readyAt + after
+      ? "collected"
+      : event.status;
+  });
+}
+
 /** A delivery's derived columns (`deliveries.status`, `deliveries.status_at`). */
 export interface DeliveryState {
   status: DeliveryStatus;
@@ -81,19 +136,22 @@ export interface DeliveryState {
 
 /**
  * The pure half of `recomputeDelivery` (INV-DELIVERY-001): from the events
- * attached to a delivery, its status is the furthest status among them and
- * `statusAt` the earliest `occurredAt` of an event with that status. Null
- * when there are no events: a delivery with no events does not exist, so the
- * caller deletes it. Removing the event that carried the furthest status
- * therefore moves the status back to the next one still present.
+ * attached to a delivery, its status is the furthest of what they count as
+ * (`countedStatuses`) and `statusAt` the earliest `occurredAt` of an event that
+ * counts as it. Null when there are no events: a delivery with no events does
+ * not exist, so the caller deletes it. Removing the event that carried the
+ * furthest status therefore moves the status back to the next one still
+ * present, and removing the `ready_for_pickup` one gives the events after it
+ * their own status back.
  */
 export function computeDeliveryState(
   events: readonly DeliveryStateEvent[],
 ): DeliveryState | null {
-  const status = furthestStatus(events.map((event) => event.status));
+  const counted = countedStatuses(events);
+  const status = furthestStatus(counted);
   if (status === null) return null;
   const statusAt = events
-    .filter((event) => event.status === status)
+    .filter((_event, index) => counted[index] === status)
     .map((event) => event.occurredAt)
     .reduce((earliest, at) =>
       at.getTime() < earliest.getTime() ? at : earliest,

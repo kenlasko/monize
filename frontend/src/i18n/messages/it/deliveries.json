@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Ordine ricevuto",
     "ready_to_ship": "Pronto per la spedizione",
-    "picked_up": "Ritirato",
+    "picked_up": "In carico al corriere",
     "in_transit": "In transito",
     "out_for_delivery": "In consegna",
-    "delivered": "Consegnato"
+    "delivered": "Consegnato",
+    "ready_for_pickup": "Pronto per il ritiro",
+    "collected": "Ritirato",
+    "beingPrepared": "In preparazione"
   },
   "badge": {
-    "partial": "{delivered} di {count} consegnati",
+    "partial": "{delivered} di {count} ricevuti",
     "ariaLabel": "Consegna: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Avvia il monitoraggio",
     "update": "Aggiorna stato",
     "saveStatus": "Salva stato",
-    "stop": "Interrompi il monitoraggio"
+    "stop": "Interrompi il monitoraggio",
+    "markCollected": "Segna come ritirato",
+    "markCollectedFor": "Segna come ritirato: {payee}"
   },
   "events": {
     "title": "Eventi di consegna",
@@ -88,7 +93,8 @@
       "awaitingShipment": "In attesa di spedizione",
       "inTransit": "In transito",
       "outForDelivery": "In consegna",
-      "deliveredRecently": "Consegnati, ultimi {days} giorni",
+      "readyForPickup": "Pronti per il ritiro",
+      "deliveredRecently": "Ricevuti, ultimi {days} giorni",
       "needsAttention": "Da controllare",
       "needsAttentionHint": "{stale} senza aggiornamenti recenti, {unmatched} non associate",
       "needsAttentionUnknown": "Impossibile caricare le email non associate.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Consegnato in {duration}",
+      "collected": "Ritirato dopo {duration}",
+      "waiting": "In attesa di ritiro da {duration}",
       "onTheWay": "In viaggio da {duration}"
     },
     "noRecentUpdate": "Nessun aggiornamento recente",

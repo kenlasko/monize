@@ -280,7 +280,10 @@ export class DeliveriesService {
    * `DELIVERY_REMATCH_DAYS` (spec section 4, step 4), each in its own
    * transaction, so one failure does not undo or stop the others. A dismissed
    * event is never selected (INV-DELIVERY-005), and each is re-checked under
-   * its row lock before it is attached.
+   * its row lock before it is attached. The newest `MAX_REMATCHED_PER_PASS` are
+   * selected and placed oldest first (docs/specs/pickup-orders.md section 5): a
+   * purchase entered after its emails gets them all in one run, in the order
+   * they were sent.
    *
    * `transactionDates` narrows the selection to the events a write of
    * transactions on those dates can change the match of (`rematchWindows`),
@@ -325,7 +328,11 @@ export class DeliveriesService {
                 : [windows.map((w) => w.from), windows.map((w) => w.to)]),
             ],
           ),
-        ).map((row) => row.id);
+        )
+          .map((row) => row.id)
+          // The newest are chosen, the oldest placed first: a later status
+          // finds the delivery its order's earlier emails made.
+          .reverse();
         return {
           ids,
           profilePayeeDomains:

@@ -18,9 +18,9 @@ import type { DeliveryStatus } from "../delivery-status";
  * A delivery never moves money and never changes its transaction; it is
  * deleted with it (ON DELETE CASCADE).
  *
- * `status` is the furthest status among the delivery's events and `statusAt`
- * the earliest time an event reached it (INV-DELIVERY-001). `trackingNumber`
- * is normalized (upper case, no spaces).
+ * `status` is the furthest of what the delivery's events count as
+ * (`countedStatuses`) and `statusAt` the earliest time an event counted as it
+ * (INV-DELIVERY-001). `trackingNumber` is normalized (upper case, no spaces).
  *
  * `uq_deliveries_transaction_tracking` (UNIQUE NULLS NOT DISTINCT
  * (transaction_id, tracking_number)) is declared in SQL only: TypeORM cannot
@@ -33,7 +33,7 @@ import type { DeliveryStatus } from "../delivery-status";
 @Index("idx_deliveries_user", ["userId"])
 @Check(
   "chk_deliveries_status",
-  "status IN ('order_received', 'ready_to_ship', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered')",
+  "status IN ('order_received', 'ready_to_ship', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'ready_for_pickup', 'collected')",
 )
 export class Delivery {
   @PrimaryGeneratedColumn("uuid")

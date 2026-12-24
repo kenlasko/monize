@@ -1,4 +1,17 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
+
+/** "Receiving", in the spellings shops use. */
+const RECEIVING = [
+  "受取",
+  "受取り",
+  "受け取り",
+  "受取の",
+  "受取りの",
+  "受け取りの",
+];
+
+/** "Not", after "delivered" or "shipped" in its noun form ("配達完了していません"). */
+const NOT_DONE = ["していません", "しておりません", "していない", "できません"];
 
 /** Japanese. Matched as substrings; the text is NFKC-folded, so full-width forms read as half-width. */
 export const JA: LanguagePhrases = {
@@ -13,7 +26,13 @@ export const JA: LanguagePhrases = {
       "注文確認",
       "注文を受け付けました",
     ],
-    ready_to_ship: ["発送準備中", "出荷準備中", "発送の準備", "出荷の準備"],
+    ready_to_ship: [
+      "発送準備中",
+      "出荷準備中",
+      "発送の準備",
+      "出荷の準備",
+      "集荷待ち",
+    ],
     picked_up: ["集荷しました", "集荷完了", "荷物を受け付けました", "引受"],
     in_transit: [
       "発送しました",
@@ -27,6 +46,7 @@ export const JA: LanguagePhrases = {
       "お届けできませんでした",
       "ご不在",
       "不在連絡",
+      ...wordings(["お届け完了", "配達完了"], NOT_DONE),
     ],
     out_for_delivery: ["配達中", "本日お届け", "本日配達"],
     delivered: [
@@ -36,8 +56,48 @@ export const JA: LanguagePhrases = {
       "配達済み",
       "配達しました",
     ],
+    ready_for_pickup: [
+      ...wordings(RECEIVING, [
+        "準備ができました",
+        "準備が整いました",
+        "準備が完了しました",
+        "準備完了しました",
+        "準備完了のお知らせ",
+      ]),
+      "受取店舗に到着しました",
+      "受取店舗に到着いたしました",
+      "ご注文商品が店舗に到着しました",
+      "ご注文の商品が店舗に到着しました",
+      ...wordings(
+        ["ロッカーに", "郵便局に", "店舗に"],
+        ["お届けしました", "配達しました"],
+      ),
+    ],
+    collected: [
+      ...wordings(
+        ["商品をお受け取りいただき", "商品のお受け取り"],
+        ["ありがとうございます", "ありがとうございました"],
+      ),
+      "店舗でのお受け取りありがとうございました",
+      "お受け取りが完了しました",
+      "お受け取り完了のお知らせ",
+    ],
   },
   subjectStart: {},
+  conditional: [
+    ...wordings(RECEIVING, ["準備完了のお知らせを"]),
+    "お受け取り完了のお知らせを",
+    ...wordings(["発送完了", "出荷完了"], NOT_DONE),
+    ...wordings(["輸送中", "配送中"], ["ではありません"]),
+  ],
+  context: {
+    openers: [],
+    negations: [],
+    // "ら" makes "ができました" into "once it is".
+    after: ["ら", "後", "次第", "予定"],
+    notAfter: ["後日", "後ほど", "後続"],
+    message: ["メール", "のメール"],
+  },
   trackingLabels: [
     "追跡番号",
     "お問い合わせ番号",

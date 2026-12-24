@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Zamówienie przyjęte",
     "ready_to_ship": "Gotowe do wysyłki",
-    "picked_up": "Odebrane",
+    "picked_up": "Przekazane przewoźnikowi",
     "in_transit": "W transporcie",
     "out_for_delivery": "W doręczeniu",
-    "delivered": "Dostarczone"
+    "delivered": "Dostarczone",
+    "ready_for_pickup": "Gotowe do odbioru",
+    "collected": "Odebrane",
+    "beingPrepared": "W przygotowaniu"
   },
   "badge": {
-    "partial": "Dostarczono {delivered} z {count}",
+    "partial": "Otrzymano {delivered} z {count}",
     "ariaLabel": "Dostawa: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Rozpocznij śledzenie",
     "update": "Zaktualizuj status",
     "saveStatus": "Zapisz status",
-    "stop": "Zakończ śledzenie"
+    "stop": "Zakończ śledzenie",
+    "markCollected": "Oznacz jako odebrane",
+    "markCollectedFor": "Oznacz jako odebrane: {payee}"
   },
   "events": {
     "title": "Zdarzenia dostawy",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Oczekuje na wysyłkę",
       "inTransit": "W transporcie",
       "outForDelivery": "W doręczeniu",
-      "deliveredRecently": "Dostarczone, {days, plural, one {ostatni # dzień} few {ostatnie # dni} many {ostatnie # dni} other {ostatnie # dnia}}",
+      "readyForPickup": "Gotowe do odbioru",
+      "deliveredRecently": "Otrzymane, {days, plural, one {ostatni # dzień} few {ostatnie # dni} many {ostatnie # dni} other {ostatnie # dnia}}",
       "needsAttention": "Wymaga uwagi",
       "needsAttentionHint": "Bez niedawnej aktualizacji: {stale}, niedopasowane: {unmatched}",
       "needsAttentionUnknown": "Nie udało się wczytać niedopasowanych e-maili.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Dostarczono w {duration}",
+      "collected": "Odebrano po {duration}",
+      "waiting": "Czeka na odbiór od {duration}",
       "onTheWay": "W drodze od {duration}"
     },
     "noRecentUpdate": "Brak niedawnej aktualizacji",

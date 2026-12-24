@@ -125,6 +125,8 @@ describe("delivery vocabularies", () => {
       "in_transit",
       "out_for_delivery",
       "delivered",
+      "ready_for_pickup",
+      "collected",
     ]);
   });
 });

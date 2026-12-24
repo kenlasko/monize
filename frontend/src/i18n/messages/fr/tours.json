@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Les livraisons sur le tableau de bord",
-            "body": "Choisissez **Personnaliser**, puis **Ajouter un widget**, sélectionnez **Livraisons** et choisissez **Terminé**. Le widget liste les colis en route, puis les derniers livrés, et son titre ouvre l'onglet Livraisons."
+            "body": "Choisissez **Personnaliser**, puis **Ajouter un widget**, sélectionnez **Livraisons** et choisissez **Terminé**. Le widget liste les commandes prêtes à retirer et les colis en route, puis les derniers reçus, et son titre ouvre l'onglet Livraisons."
           },
           "tab": {
             "title": "L'onglet Livraisons",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Où sont vos colis",
-            "body": "Les tuiles comptent les colis en attente d'expédition, en transit, en cours de livraison et livrés au cours des 30 derniers jours. **À vérifier** additionne les colis sans mise à jour récente et les e-mails qui ne correspondaient à rien. En dessous, un graphique en anneau montre les colis en route par statut, et un graphique montre combien de temps vos colis livrés sont restés dans chaque statut.",
-            "fallbackBody": "Rien n'est encore suivi. Dès que Monize associe un e-mail d'expédition à un achat, des tuiles comptent ici vos colis en attente d'expédition, en transit, en cours de livraison et récemment livrés, et **À vérifier** compte ceux sans mise à jour récente et les e-mails qui ne correspondaient à rien. En dessous, un graphique en anneau montre les colis en route par statut, et un graphique montre combien de temps chaque statut a duré."
+            "body": "Les tuiles comptent les colis en attente d'expédition, en transit, en cours de livraison, prêts à retirer et reçus au cours des 30 derniers jours. **À vérifier** additionne les colis sans mise à jour récente et les e-mails qui ne correspondaient à rien. En dessous, un graphique en anneau montre les colis en route par statut, et un graphique montre combien de temps vos colis livrés sont restés dans chaque statut.",
+            "fallbackBody": "Rien n'est encore suivi. Dès que Monize associe un e-mail d'expédition à un achat, des tuiles comptent ici vos colis en attente d'expédition, en transit, en cours de livraison, prêts à retirer et récemment reçus, et **À vérifier** compte ceux sans mise à jour récente et les e-mails qui ne correspondaient à rien. En dessous, un graphique en anneau montre les colis en route par statut, et un graphique montre combien de temps chaque statut a duré."
           },
           "packages": {
             "title": "Vos colis",
-            "body": "**En cours** liste les colis en route, et **Passées** les colis livrés ainsi que ceux sans nouvel e-mail depuis 30 jours. Chaque carte montre l'achat, un indicateur d'étapes de la commande reçue à la livraison, et les e-mails derrière chaque étape. Cliquez sur le bénéficiaire pour ouvrir la transaction. Tant que rien n'est suivi, cette section l'indique."
+            "body": "**En cours** liste les colis en route, commandes prêtes à retirer en premier, et **Passées** les colis reçus ainsi que ceux sans nouvel e-mail depuis 30 jours. Chaque carte montre l'achat, un indicateur d'étapes de la commande reçue à la livraison ou au retrait, et les e-mails derrière chaque étape. Quand vous avez retiré une commande, choisissez **Marquer comme retiré** sur sa carte. Cliquez sur le bénéficiaire pour ouvrir la transaction. Tant que rien n'est suivi, cette section l'indique."
           },
           "unmatched": {
             "title": "E-mails non associés",

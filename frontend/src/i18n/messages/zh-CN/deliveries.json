@@ -12,10 +12,13 @@
     "picked_up": "已揽收",
     "in_transit": "运输中",
     "out_for_delivery": "派送中",
-    "delivered": "已送达"
+    "delivered": "已送达",
+    "ready_for_pickup": "待自提",
+    "collected": "已自提",
+    "beingPrepared": "备货中"
   },
   "badge": {
-    "partial": "{count} 件中已送达 {delivered} 件",
+    "partial": "{count} 件中已收到 {delivered} 件",
     "ariaLabel": "配送：{label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "开始跟踪",
     "update": "更新状态",
     "saveStatus": "保存状态",
-    "stop": "停止跟踪"
+    "stop": "停止跟踪",
+    "markCollected": "标记为已自提",
+    "markCollectedFor": "标记为已自提：{payee}"
   },
   "events": {
     "title": "配送事件",
@@ -88,7 +93,8 @@
       "awaitingShipment": "等待发货",
       "inTransit": "运输中",
       "outForDelivery": "派送中",
-      "deliveredRecently": "已送达（最近 {days} 天）",
+      "readyForPickup": "待自提",
+      "deliveredRecently": "已收到（最近 {days} 天）",
       "needsAttention": "需要关注",
       "needsAttentionHint": "近期无更新：{stale}，未匹配：{unmatched}",
       "needsAttentionUnknown": "无法加载未匹配的邮件。",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "{duration}内送达",
+      "collected": "{duration}后已自提",
+      "waiting": "已等待自提{duration}",
       "onTheWay": "已在途{duration}"
     },
     "noRecentUpdate": "近期无更新",

@@ -16,6 +16,9 @@ export const DELIVERY_STATUS_COLOR: Record<DeliveryStatus, { badge: BadgeVariant
   in_transit: { badge: 'blue', chart: chartColors.primary },
   out_for_delivery: { badge: 'amber', chart: chartColors.warning },
   delivered: { badge: 'green', chart: chartColors.income },
+  // Amber like out_for_delivery (both ask for something today), with a chart colour of its own.
+  ready_for_pickup: { badge: 'amber', chart: 'var(--chart-9)' },
+  collected: { badge: 'green', chart: chartColors.income },
 };
 
 /** What the "needs attention" figure is drawn in: a package gone quiet, or an email matched to nothing. */

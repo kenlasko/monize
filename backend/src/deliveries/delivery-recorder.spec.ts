@@ -88,6 +88,27 @@ describe("recomputeDelivery (INV-DELIVERY-001)", () => {
     );
   });
 
+  it("stores what the events count as: picked up after the order was ready is collected", async () => {
+    const db = fakeDeliveryDb();
+    db.deliveries.findOne.mockResolvedValue(
+      delivery({
+        status: "ready_for_pickup",
+        statusAt: at("2026-12-03T09:00:00Z"),
+      }),
+    );
+    // The pass reads the newest email first.
+    db.events.find.mockResolvedValue([
+      event("picked_up", "2026-12-04T15:00:00Z"),
+      event("ready_for_pickup", "2026-12-03T09:00:00Z"),
+    ]);
+
+    const state = { status: "collected", statusAt: at("2026-12-04T15:00:00Z") };
+    await expect(recomputeDelivery(db.manager, D1)).resolves.toEqual(state);
+    expect(db.deliveries.update).toHaveBeenCalledWith({ id: D1 }, state);
+    // Only the delivery is written: an event keeps what its email read.
+    expect(db.events.update).not.toHaveBeenCalled();
+  });
+
   it("moves the status back when the furthest event is gone", async () => {
     const db = fakeDeliveryDb();
     db.deliveries.findOne.mockResolvedValue(
@@ -180,6 +201,7 @@ describe("lockDeliveries", () => {
             tracking_number: null,
             carrier: "UPS",
             status: "in_transit",
+            status_at: "2026-12-02T10:00:00Z",
             created_at: "2026-12-01T10:00:00Z",
           },
         ],
@@ -205,8 +227,57 @@ describe("lockDeliveries", () => {
         trackingNumber: null,
         carrier: "UPS",
         status: "in_transit",
+        atCounterSince: null,
+        collectedSince: null,
         createdAt: at("2026-12-01T10:00:00Z"),
       },
+    ]);
+    // Nothing was collected, so no event is read.
+    expect(db.query).toHaveBeenCalledTimes(2);
+  });
+
+  it("says since when an order was at the counter, whatever its status is by now", async () => {
+    const D3 = "d3333333-3333-4333-8333-333333333333";
+    const row = (id: string, status: string) => ({
+      id,
+      transaction_id: TX,
+      tracking_number: null,
+      carrier: null,
+      status,
+      status_at: "2026-12-05T10:00:00Z",
+      created_at: "2026-12-01T10:00:00Z",
+    });
+    const db = fakeDeliveryDb([
+      TARGET_LOCKED,
+      [
+        /FROM deliveries d/,
+        [
+          row(D1, "ready_for_pickup"),
+          row(D2, "collected"),
+          row(D3, "collected"),
+        ],
+      ],
+      [
+        /FROM delivery_events/,
+        [{ delivery_id: D2, ready_at: "2026-12-01T18:00:00Z" }],
+      ],
+    ]);
+
+    const rows = await lockDeliveries(db.manager, USER, { transactionId: TX });
+
+    const statusAt = at("2026-12-05T10:00:00Z");
+    expect(rows.map((r) => [r.id, r.atCounterSince, r.collectedSince])).toEqual(
+      [
+        [D1, statusAt, null],
+        [D2, at("2026-12-01T18:00:00Z"), statusAt],
+        // Entered as picked up, with no "ready" event before it.
+        [D3, statusAt, statusAt],
+      ],
+    );
+    expect(db.query.mock.calls[2][1]).toEqual([
+      USER,
+      [D2, D3],
+      "ready_for_pickup",
     ]);
   });
 });
@@ -225,6 +296,8 @@ describe("placeEvent", () => {
     trackingNumber: null,
     carrier: null,
     status: "order_received",
+    atCounterSince: null,
+    collectedSince: null,
     createdAt: at("2026-12-01T10:00:00Z"),
     ...over,
   });
@@ -282,6 +355,29 @@ describe("placeEvent", () => {
     expect(insert?.[0]).toContain("ON CONFLICT DO NOTHING");
   });
 
+  it("creates a second delivery for a parcel shipped after the order was ready for pickup", async () => {
+    const db = fakeDeliveryDb([[/INSERT INTO deliveries/, [{ id: D2 }]]]);
+    withRecompute(db);
+    const waiting = locked({
+      status: "ready_for_pickup",
+      atCounterSince: at("2026-12-01T18:00:00Z"),
+    });
+
+    await expect(
+      placeEvent(db.manager, USER, placed, TX, "reference", [waiting]),
+    ).resolves.toBe(D2);
+
+    // The waiting order adopts neither the number nor the carrier.
+    expect(db.deliveries.update).not.toHaveBeenCalledWith(
+      { id: D1 },
+      expect.objectContaining({ trackingNumber: expect.anything() }),
+    );
+    expect(db.events.update).toHaveBeenCalledWith(
+      { id: EVENT, userId: USER },
+      { deliveryId: D2, matchKind: "reference", dismissedAt: null },
+    );
+  });
+
   it("ignores locked deliveries of another transaction", async () => {
     const db = fakeDeliveryDb([[/INSERT INTO deliveries/, [{ id: D2 }]]]);
     withRecompute(db);
@@ -313,6 +409,7 @@ describe("placeEvent", () => {
             tracking_number: "1Z999AA10123456784",
             carrier: "UPS",
             status: "in_transit",
+            status_at: "2026-12-02T09:00:00Z",
             created_at: "2026-12-02T10:00:00Z",
           },
         ],

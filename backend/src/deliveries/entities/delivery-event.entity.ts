@@ -47,7 +47,7 @@ import type {
 })
 @Check(
   "chk_delivery_events_status",
-  "status IN ('order_received', 'ready_to_ship', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered')",
+  "status IN ('order_received', 'ready_to_ship', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'ready_for_pickup', 'collected')",
 )
 @Check("chk_delivery_events_source", "source IN ('email', 'manual')")
 @Check(
@@ -83,6 +83,7 @@ export class DeliveryEvent {
   @JoinColumn({ name: "email_receipt_id" })
   emailReceipt?: EmailReceipt | null;
 
+  /** As read or given; what it counts as on its delivery is `countedStatuses`. */
   @Column({ type: "varchar", length: 20 })
   status: DeliveryStatus;
 

@@ -18,6 +18,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { tourAnchor, TOUR_ANCHORS } from '@/lib/tours/anchors';
 import type { UnmatchedDeliveryEventView } from '@/types/delivery';
 import { DELIVERY_STATUS_COLOR } from './delivery-status-colors';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 import { DELIVERY_STATUS_VARIANT } from './DeliveryStatusBadge';
 
 interface UnmatchedDeliveryEmailsProps {
@@ -71,6 +72,7 @@ export function UnmatchedDeliveryEmails({ items, isLoading, hasError, onRetry, o
 
 function UnmatchedRow({ item, onChanged }: { item: UnmatchedDeliveryEventView; onChanged: () => void }) {
   const t = useTranslations('deliveries');
+  const statusLabel = useDeliveryStatusLabel();
   const { formatCurrency } = useNumberFormat();
   const { formatDate, formatDateTime } = useDateFormat();
   const [chosen, setChosen] = useState('');
@@ -106,7 +108,7 @@ function UnmatchedRow({ item, onChanged }: { item: UnmatchedDeliveryEventView; o
           </p>
         </div>
         <Badge variant={DELIVERY_STATUS_VARIANT[item.status]}>
-          {t('tab.unmatched.reads', { status: t(`status.${item.status}`) })}
+          {t('tab.unmatched.reads', { status: statusLabel(item.status) })}
         </Badge>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">

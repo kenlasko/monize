@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Entregas en el panel de control",
-            "body": "Elige **Personalizar**, luego **Añadir widget**, selecciona **Entregas** y elige **Listo**. El widget muestra los paquetes en camino y después los entregados más recientemente, y su título abre la pestaña Entregas."
+            "body": "Elige **Personalizar**, luego **Añadir widget**, selecciona **Entregas** y elige **Listo**. El widget muestra los pedidos listos para recoger y los paquetes en camino, y después los recibidos más recientemente, y su título abre la pestaña Entregas."
           },
           "tab": {
             "title": "La pestaña Entregas",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Dónde están tus paquetes",
-            "body": "Las tarjetas cuentan los paquetes pendientes de envío, en tránsito, en reparto y entregados en los últimos 30 días. **Requieren atención** suma los paquetes sin novedades recientes y los correos que no coincidieron con nada. Debajo, un gráfico de anillo muestra los paquetes en camino por estado, y otro gráfico muestra cuánto tiempo pasaron tus paquetes entregados en cada estado.",
-            "fallbackBody": "Todavía no se sigue nada. Cuando Monize asocie un correo de envío a una compra, aquí las tarjetas contarán tus paquetes pendientes de envío, en tránsito, en reparto y entregados recientemente, y **Requieren atención** contará los que no tienen novedades recientes y los correos que no coincidieron con nada. Debajo, un gráfico de anillo muestra los paquetes en camino por estado, y otro gráfico muestra cuánto duró cada estado."
+            "body": "Las tarjetas cuentan los paquetes pendientes de envío, en tránsito, en reparto, listos para recoger y recibidos en los últimos 30 días. **Requieren atención** suma los paquetes sin novedades recientes y los correos que no coincidieron con nada. Debajo, un gráfico de anillo muestra los paquetes en camino por estado, y otro gráfico muestra cuánto tiempo pasaron tus paquetes entregados en cada estado.",
+            "fallbackBody": "Todavía no se sigue nada. Cuando Monize asocie un correo de envío a una compra, aquí las tarjetas contarán tus paquetes pendientes de envío, en tránsito, en reparto, listos para recoger y recibidos recientemente, y **Requieren atención** contará los que no tienen novedades recientes y los correos que no coincidieron con nada. Debajo, un gráfico de anillo muestra los paquetes en camino por estado, y otro gráfico muestra cuánto duró cada estado."
           },
           "packages": {
             "title": "Tus paquetes",
-            "body": "**Actuales** muestra los paquetes en camino, y **Pasadas** los entregados junto con los que llevan 30 días sin un correo nuevo. Cada tarjeta muestra la compra, un indicador de pasos desde pedido recibido hasta entregado, y los correos detrás de cada paso. Haz clic en el beneficiario para abrir la transacción. Mientras no se siga nada, esta sección lo indica."
+            "body": "**Actuales** muestra los paquetes en camino, con los pedidos listos para recoger primero, y **Pasadas** los recibidos junto con los que llevan 30 días sin un correo nuevo. Cada tarjeta muestra la compra, un indicador de pasos desde pedido recibido hasta entregado o recogido, y los correos detrás de cada paso. Cuando hayas recogido un pedido, elige **Marcar como recogido** en su tarjeta. Haz clic en el beneficiario para abrir la transacción. Mientras no se siga nada, esta sección lo indica."
           },
           "unmatched": {
             "title": "Correos sin asociar",

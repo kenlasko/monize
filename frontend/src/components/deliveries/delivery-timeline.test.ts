@@ -112,3 +112,74 @@ describe('deliveryTotalTime', () => {
     expect(deliveryTotalTime(delivery({ events: [] }), now)).toBeNull();
   });
 });
+
+describe('pickup journeys', () => {
+  const now = new Date('2026-12-10T00:00:00Z').getTime();
+
+  it('ends a collected journey at collected, and a late email after it does not reopen it', () => {
+    const d = delivery({
+      status: 'collected',
+      events: [
+        event('order_received', '2026-12-01T00:00:00Z'),
+        event('ready_for_pickup', '2026-12-03T00:00:00Z'),
+        event('collected', '2026-12-05T00:00:00Z'),
+        event('ready_for_pickup', '2026-12-06T00:00:00Z'),
+      ],
+    });
+    expect(buildDeliveryTimeline(d, now).map((e) => [e.status, e.durationMs])).toEqual([
+      ['order_received', 2 * 86_400_000],
+      ['ready_for_pickup', 2 * 86_400_000],
+      ['collected', null],
+    ]);
+  });
+
+  it('leaves "delivered" followed by "ready for pickup" open, running to now', () => {
+    const d = delivery({
+      status: 'ready_for_pickup',
+      events: [
+        event('in_transit', '2026-12-01T00:00:00Z'),
+        event('delivered', '2026-12-02T00:00:00Z'),
+        event('ready_for_pickup', '2026-12-03T00:00:00Z'),
+      ],
+    });
+    const timeline = buildDeliveryTimeline(d, now);
+    expect(timeline.map((e) => e.status)).toEqual(['in_transit', 'delivered', 'ready_for_pickup']);
+    expect(timeline[2].durationMs).toBe(7 * 86_400_000);
+  });
+
+  it('totals a collected order from its first status to the first collected', () => {
+    const d = delivery({
+      status: 'collected',
+      events: [
+        event('order_received', '2026-12-01T00:00:00Z'),
+        event('ready_for_pickup', '2026-12-03T00:00:00Z'),
+        event('collected', '2026-12-05T12:00:00Z'),
+      ],
+    });
+    expect(deliveryTotalTime(d, now)).toEqual({ state: 'collected', ms: 4.5 * 86_400_000 });
+  });
+
+  it('knows no span for a collected order with nothing before it', () => {
+    const d = delivery({ status: 'collected', events: [event('collected', '2026-12-05T00:00:00Z')] });
+    expect(deliveryTotalTime(d, now)).toBeNull();
+  });
+
+  it('totals a delivered-then-ready order as waiting, from when it was ready, even from one event', () => {
+    const d = delivery({
+      status: 'ready_for_pickup',
+      statusAt: '2026-12-08T00:00:00Z',
+      events: [event('ready_for_pickup', '2026-12-08T00:00:00Z')],
+    });
+    expect(deliveryTotalTime(d, now)).toEqual({ state: 'waiting', ms: 2 * 86_400_000 });
+  });
+
+  it('knows no span for a waiting order gone quiet', () => {
+    const d = delivery({
+      status: 'ready_for_pickup',
+      statusAt: '2026-11-01T00:00:00Z',
+      stale: true,
+      events: [event('ready_for_pickup', '2026-11-01T00:00:00Z')],
+    });
+    expect(deliveryTotalTime(d, now)).toBeNull();
+  });
+});

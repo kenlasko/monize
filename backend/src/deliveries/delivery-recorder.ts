@@ -60,6 +60,10 @@ export interface LockedDelivery {
   trackingNumber: string | null;
   carrier: string | null;
   status: DeliveryStatus;
+  /** Since when it was ready for pickup, null when it never was; kept once collected. */
+  atCounterSince: Date | null;
+  /** Since when the person has it (`collected`), else null. */
+  collectedSince: Date | null;
   createdAt: Date;
 }
 
@@ -123,11 +127,12 @@ export async function lockDeliveries(
     tracking_number: string | null;
     carrier: string | null;
     status: DeliveryStatus;
+    status_at: Date;
     created_at: Date;
   }>(
     await m.query(
       `SELECT d.id, d.transaction_id, d.tracking_number, d.carrier, d.status,
-              d.created_at
+              d.status_at, d.created_at
          FROM deliveries d
         WHERE d.user_id = $1
           AND (d.transaction_id = $2 OR d.id = ANY($3::uuid[]))
@@ -136,14 +141,48 @@ export async function lockDeliveries(
       [userId, scope.transactionId ?? null, [...(scope.deliveryIds ?? [])]],
     ),
   );
+  const readyAt = await readyForPickupTimes(
+    m,
+    userId,
+    rows.filter((row) => row.status === "collected").map((row) => row.id),
+  );
   return rows.map((row) => ({
     id: row.id,
     transactionId: row.transaction_id,
     trackingNumber: row.tracking_number,
     carrier: row.carrier,
     status: row.status,
+    atCounterSince:
+      row.status === "ready_for_pickup" || row.status === "collected"
+        ? (readyAt.get(row.id) ?? new Date(row.status_at))
+        : null,
+    collectedSince: row.status === "collected" ? new Date(row.status_at) : null,
     createdAt: new Date(row.created_at),
   }));
+}
+
+/**
+ * When each of these collected deliveries was first ready for pickup; one
+ * collected with no "ready" event has no entry. A statement of its own after
+ * the row locks, so it reads the events a writer it waited for has committed.
+ */
+async function readyForPickupTimes(
+  m: EntityManager,
+  userId: string,
+  deliveryIds: readonly string[],
+): Promise<ReadonlyMap<string, Date>> {
+  if (deliveryIds.length === 0) return new Map();
+  const ready: DeliveryStatus = "ready_for_pickup";
+  const rows = returnedRows<{ delivery_id: string; ready_at: Date }>(
+    await m.query(
+      `SELECT delivery_id, MIN(occurred_at) AS ready_at
+         FROM delivery_events
+        WHERE user_id = $1 AND delivery_id = ANY($2::uuid[]) AND status = $3
+        GROUP BY delivery_id`,
+      [userId, [...deliveryIds], ready],
+    ),
+  );
+  return new Map(rows.map((row) => [row.delivery_id, new Date(row.ready_at)]));
 }
 
 /**
@@ -218,7 +257,7 @@ export async function placeEvent(
 ): Promise<string> {
   let rows = locked.filter((row) => row.transactionId === transactionId);
   for (let attempt = 0; attempt < MAX_PLACE_ATTEMPTS; attempt++) {
-    const choice = chooseDelivery(event.trackingNumber, rows);
+    const choice = chooseDelivery(event, rows);
     let deliveryId: string | null;
     if (choice.kind === "existing") {
       deliveryId = choice.deliveryId;

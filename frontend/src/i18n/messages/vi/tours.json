@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Giao hàng trên trang tổng quan",
-            "body": "Chọn **Tùy chỉnh**, rồi **Thêm tiện ích**, chọn **Giao hàng** và chọn **Xong**. Tiện ích liệt kê các kiện hàng đang trên đường, sau đó là những kiện vừa giao gần nhất, và tiêu đề của nó mở thẻ Giao hàng."
+            "body": "Chọn **Tùy chỉnh**, rồi **Thêm tiện ích**, chọn **Giao hàng** và chọn **Xong**. Tiện ích liệt kê các đơn hàng sẵn sàng để nhận và các kiện hàng đang trên đường, sau đó là những kiện vừa nhận gần nhất, và tiêu đề của nó mở thẻ Giao hàng."
           },
           "tab": {
             "title": "Thẻ Giao hàng",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Kiện hàng của bạn đang ở đâu",
-            "body": "Các ô đếm số kiện hàng đang chờ gửi, đang vận chuyển, đang giao và đã giao trong 30 ngày qua. **Cần chú ý** cộng các kiện hàng không có cập nhật gần đây và các email không khớp với gì. Bên dưới, biểu đồ vòng hiển thị các kiện hàng đang trên đường theo trạng thái, và một biểu đồ cho thấy các kiện đã giao đã ở mỗi trạng thái bao lâu.",
-            "fallbackBody": "Chưa có gì được theo dõi. Khi Monize ghép một email vận chuyển với một giao dịch mua, các ô ở đây sẽ đếm kiện hàng của bạn đang chờ gửi, đang vận chuyển, đang giao và vừa giao, còn **Cần chú ý** sẽ đếm những kiện không có cập nhật gần đây và các email không khớp với gì. Bên dưới, biểu đồ vòng hiển thị các kiện hàng đang trên đường theo trạng thái, và một biểu đồ cho thấy mỗi trạng thái kéo dài bao lâu."
+            "body": "Các ô đếm số kiện hàng đang chờ gửi, đang vận chuyển, đang giao, sẵn sàng để nhận và đã nhận trong 30 ngày qua. **Cần chú ý** cộng các kiện hàng không có cập nhật gần đây và các email không khớp với gì. Bên dưới, biểu đồ vòng hiển thị các kiện hàng đang trên đường theo trạng thái, và một biểu đồ cho thấy các kiện đã giao đã ở mỗi trạng thái bao lâu.",
+            "fallbackBody": "Chưa có gì được theo dõi. Khi Monize ghép một email vận chuyển với một giao dịch mua, các ô ở đây sẽ đếm kiện hàng của bạn đang chờ gửi, đang vận chuyển, đang giao, sẵn sàng để nhận và vừa nhận, còn **Cần chú ý** sẽ đếm những kiện không có cập nhật gần đây và các email không khớp với gì. Bên dưới, biểu đồ vòng hiển thị các kiện hàng đang trên đường theo trạng thái, và một biểu đồ cho thấy mỗi trạng thái kéo dài bao lâu."
           },
           "packages": {
             "title": "Kiện hàng của bạn",
-            "body": "**Hiện tại** liệt kê các kiện hàng đang trên đường, còn **Đã qua** liệt kê các kiện đã giao cùng những kiện không có email mới trong 30 ngày. Mỗi thẻ hiển thị giao dịch mua, thanh các bước từ khi nhận đơn đến khi giao xong, và các email đứng sau mỗi bước. Nhấp vào người nhận để mở giao dịch. Khi chưa có gì được theo dõi, phần này sẽ cho biết."
+            "body": "**Hiện tại** liệt kê các kiện hàng đang trên đường, đơn sẵn sàng để nhận xếp đầu, còn **Đã qua** liệt kê các kiện đã nhận cùng những kiện không có email mới trong 30 ngày. Mỗi thẻ hiển thị giao dịch mua, thanh các bước từ khi nhận đơn đến khi giao xong hoặc nhận hàng, và các email đứng sau mỗi bước. Khi bạn đã nhận một đơn hàng, hãy chọn **Đánh dấu đã nhận hàng** trên thẻ của nó. Nhấp vào người nhận để mở giao dịch. Khi chưa có gì được theo dõi, phần này sẽ cho biết."
           },
           "unmatched": {
             "title": "Email chưa khớp",

@@ -10,8 +10,10 @@ import { deliveriesApi } from '@/lib/deliveries';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import type { DeliveryEventView, DeliveryView } from '@/types/delivery';
+import { deliveryPath } from './delivery-path';
 import { DeliveryPackageDetails } from './DeliveryPackageDetails';
 import { DeliveryStatusForm, type DeliveryStatusFormValues } from './DeliveryStatusForm';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 
 const logger = createLogger('DeliveryProgress');
 
@@ -36,6 +38,7 @@ interface DeliveryProgressProps {
  */
 export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressProps) {
   const t = useTranslations('deliveries');
+  const statusLabel = useDeliveryStatusLabel();
   // `loadedAt` is when the list was read: a status still open runs to it.
   const [loaded, setLoaded] = useState<{ deliveries: DeliveryView[]; loadedAt: number } | null>(null);
   const deliveries = loaded?.deliveries ?? null;
@@ -163,7 +166,7 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
                 type="button"
                 disabled={isSaving}
                 onClick={() => removeEvent(event)}
-                aria-label={t('events.remove', { status: t(`status.${event.status}`) })}
+                aria-label={t('events.remove', { status: statusLabel(event.status, deliveryPath(delivery)) })}
                 title={t('events.removeTitle')}
                 className="shrink-0 rounded p-1 text-gray-500 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 dark:text-gray-400 dark:hover:text-red-400"
               >
@@ -174,6 +177,7 @@ export function DeliveryProgress({ transactionId, onChanged }: DeliveryProgressP
             {panel?.deliveryId === delivery.id && (
               <DeliveryStatusForm
                 initialStatus={delivery.status}
+                path={deliveryPath(delivery)}
                 submitLabel={t('actions.saveStatus')}
                 isSubmitting={isSaving}
                 onSubmit={(values) => updateStatus(delivery, values)}

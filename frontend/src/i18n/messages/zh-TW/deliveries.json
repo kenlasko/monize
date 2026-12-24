@@ -9,13 +9,16 @@
   "status": {
     "order_received": "已收到訂單",
     "ready_to_ship": "待出貨",
-    "picked_up": "已取件",
+    "picked_up": "物流已收件",
     "in_transit": "運送中",
     "out_for_delivery": "配送中",
-    "delivered": "已送達"
+    "delivered": "已送達",
+    "ready_for_pickup": "待取貨",
+    "collected": "已取貨",
+    "beingPrepared": "備貨中"
   },
   "badge": {
-    "partial": "{count} 件中已送達 {delivered} 件",
+    "partial": "{count} 件中已收到 {delivered} 件",
     "ariaLabel": "配送：{label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "開始追蹤",
     "update": "更新狀態",
     "saveStatus": "儲存狀態",
-    "stop": "停止追蹤"
+    "stop": "停止追蹤",
+    "markCollected": "標記為已取貨",
+    "markCollectedFor": "標記為已取貨：{payee}"
   },
   "events": {
     "title": "配送事件",
@@ -88,7 +93,8 @@
       "awaitingShipment": "等待出貨",
       "inTransit": "運送中",
       "outForDelivery": "配送中",
-      "deliveredRecently": "已送達（最近 {days} 天）",
+      "readyForPickup": "待取貨",
+      "deliveredRecently": "已收到（最近 {days} 天）",
       "needsAttention": "需要注意",
       "needsAttentionHint": "近期無更新：{stale}，未配對：{unmatched}",
       "needsAttentionUnknown": "無法載入未配對的郵件。",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "{duration}內送達",
+      "collected": "{duration}後已取貨",
+      "waiting": "已等待取貨{duration}",
       "onTheWay": "已在途{duration}"
     },
     "noRecentUpdate": "近期無更新",

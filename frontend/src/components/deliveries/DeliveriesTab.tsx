@@ -14,8 +14,9 @@ import { tourAnchor, TOUR_ANCHORS } from '@/lib/tours/anchors';
 import type { DeliveryView } from '@/types/delivery';
 import { DeliveriesStatusDonut } from './DeliveriesStatusDonut';
 import { DeliveriesStatusTimeChart } from './DeliveriesStatusTimeChart';
-import { DeliveriesSummaryTiles } from './DeliveriesSummaryTiles';
+import { DELIVERY_TILES_GRID_CLASS, DeliveriesSummaryTiles } from './DeliveriesSummaryTiles';
 import { DeliveryPackageCard } from './DeliveryPackageCard';
+import { readyForPickupFirst } from './delivery-order';
 import { summarizeDeliveries } from './delivery-summary';
 import { UnmatchedDeliveryEmails } from './UnmatchedDeliveryEmails';
 
@@ -84,8 +85,8 @@ export function DeliveriesTab() {
   if (!loaded || !summary) {
     return (
       <div className="space-y-6" aria-busy="true" data-testid="deliveries-loading">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {[0, 1, 2, 3, 4].map((i) => (
+        <div className={DELIVERY_TILES_GRID_CLASS}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
@@ -138,7 +139,7 @@ export function DeliveriesTab() {
           <>
             <Tabs tabs={tabs} value={tab} onChange={setTab} idPrefix={ID_PREFIX} ariaLabel={t('packages.tabsLabel')} />
             {tabs.map(({ key }) => {
-              const items = key === 'active' ? loaded.active : loaded.past;
+              const items = key === 'active' ? readyForPickupFirst(loaded.active) : loaded.past;
               return (
                 <TabPanel key={key} idPrefix={ID_PREFIX} tabKey={key} isActive={key === tab}>
                   {items.length === 0 ? (
@@ -152,7 +153,12 @@ export function DeliveriesTab() {
                     <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                       {items.map((delivery) => (
                         <li key={delivery.id}>
-                          <DeliveryPackageCard delivery={delivery} now={loaded.loadedAt} showStale={key === 'past'} />
+                          <DeliveryPackageCard
+                            delivery={delivery}
+                            now={loaded.loadedAt}
+                            showStale={key === 'past'}
+                            onChanged={deliveries.reload}
+                          />
                         </li>
                       ))}
                     </ul>

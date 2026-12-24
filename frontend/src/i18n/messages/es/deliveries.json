@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Pedido recibido",
     "ready_to_ship": "Listo para enviar",
-    "picked_up": "Recogido",
+    "picked_up": "Con el transportista",
     "in_transit": "En tránsito",
     "out_for_delivery": "En reparto",
-    "delivered": "Entregado"
+    "delivered": "Entregado",
+    "ready_for_pickup": "Listo para recoger",
+    "collected": "Recogido",
+    "beingPrepared": "En preparación"
   },
   "badge": {
-    "partial": "{delivered} de {count} entregados",
+    "partial": "{delivered} de {count} recibidos",
     "ariaLabel": "Entrega: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Iniciar seguimiento",
     "update": "Actualizar estado",
     "saveStatus": "Guardar estado",
-    "stop": "Detener seguimiento"
+    "stop": "Detener seguimiento",
+    "markCollected": "Marcar como recogido",
+    "markCollectedFor": "Marcar como recogido: {payee}"
   },
   "events": {
     "title": "Eventos de entrega",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Pendiente de envío",
       "inTransit": "En tránsito",
       "outForDelivery": "En reparto",
-      "deliveredRecently": "Entregados, últimos {days} días",
+      "readyForPickup": "Listos para recoger",
+      "deliveredRecently": "Recibidos, últimos {days} días",
       "needsAttention": "Requieren atención",
       "needsAttentionHint": "{stale} sin actualizaciones recientes, {unmatched} sin asociar",
       "needsAttentionUnknown": "No se pudieron cargar los correos sin asociar.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Entregado en {duration}",
+      "collected": "Recogido tras {duration}",
+      "waiting": "Esperando recogida desde hace {duration}",
       "onTheWay": "En camino desde hace {duration}"
     },
     "noRecentUpdate": "Sin actualizaciones recientes",

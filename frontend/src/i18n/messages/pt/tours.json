@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Entregas no painel",
-            "body": "Escolha **Personalizar**, depois **Adicionar widget**, selecione **Entregas** e escolha **Concluído**. O widget lista as encomendas a caminho e depois as entregues mais recentemente, e o título abre o separador Entregas."
+            "body": "Escolha **Personalizar**, depois **Adicionar widget**, selecione **Entregas** e escolha **Concluído**. O widget lista as encomendas prontas para levantar e as encomendas a caminho, e depois as recebidas mais recentemente, e o título abre o separador Entregas."
           },
           "tab": {
             "title": "O separador Entregas",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Onde estão as suas encomendas",
-            "body": "Os blocos contam as encomendas a aguardar envio, em trânsito, em distribuição e entregues nos últimos 30 dias. **Requer atenção** soma as encomendas sem atualização recente e os e-mails que não corresponderam a nada. Por baixo, um gráfico em anel mostra as encomendas a caminho por estado, e um gráfico mostra quanto tempo as encomendas entregues ficaram em cada estado.",
-            "fallbackBody": "Ainda não está a acompanhar nada. Quando o Monize associar um e-mail de envio a uma compra, os blocos aqui contam as suas encomendas a aguardar envio, em trânsito, em distribuição e entregues recentemente, e **Requer atenção** conta as que não têm atualização recente e os e-mails que não corresponderam a nada. Por baixo, um gráfico em anel mostra as encomendas a caminho por estado, e um gráfico mostra quanto tempo durou cada estado."
+            "body": "Os blocos contam as encomendas a aguardar envio, em trânsito, em distribuição, prontas para levantar e recebidas nos últimos 30 dias. **Requer atenção** soma as encomendas sem atualização recente e os e-mails que não corresponderam a nada. Por baixo, um gráfico em anel mostra as encomendas a caminho por estado, e um gráfico mostra quanto tempo as encomendas entregues ficaram em cada estado.",
+            "fallbackBody": "Ainda não está a acompanhar nada. Quando o Monize associar um e-mail de envio a uma compra, os blocos aqui contam as suas encomendas a aguardar envio, em trânsito, em distribuição, prontas para levantar e recebidas recentemente, e **Requer atenção** conta as que não têm atualização recente e os e-mails que não corresponderam a nada. Por baixo, um gráfico em anel mostra as encomendas a caminho por estado, e um gráfico mostra quanto tempo durou cada estado."
           },
           "packages": {
             "title": "As suas encomendas",
-            "body": "**Atuais** lista as encomendas a caminho, e **Anteriores** as entregues, bem como as que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de passos de encomenda recebida a entregue e os e-mails por trás de cada passo. Clique no beneficiário para abrir a transação. Enquanto nada for acompanhado, esta secção indica-o."
+            "body": "**Atuais** lista as encomendas a caminho, com as prontas para levantar primeiro, e **Anteriores** as recebidas, bem como as que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de passos de encomenda recebida a entregue ou levantada e os e-mails por trás de cada passo. Quando tiver levantado uma encomenda, escolha **Marcar como levantado** no respetivo cartão. Clique no beneficiário para abrir a transação. Enquanto nada for acompanhado, esta secção indica-o."
           },
           "unmatched": {
             "title": "E-mails sem correspondência",

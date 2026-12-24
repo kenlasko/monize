@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Bestelling ontvangen",
     "ready_to_ship": "Klaar voor verzending",
-    "picked_up": "Opgehaald",
+    "picked_up": "Bij vervoerder",
     "in_transit": "Onderweg",
     "out_for_delivery": "Wordt bezorgd",
-    "delivered": "Bezorgd"
+    "delivered": "Bezorgd",
+    "ready_for_pickup": "Klaar om op te halen",
+    "collected": "Opgehaald",
+    "beingPrepared": "Wordt voorbereid"
   },
   "badge": {
-    "partial": "{delivered} van {count} bezorgd",
+    "partial": "{delivered} van {count} ontvangen",
     "ariaLabel": "Bezorging: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Volgen starten",
     "update": "Status bijwerken",
     "saveStatus": "Status opslaan",
-    "stop": "Stoppen met volgen"
+    "stop": "Stoppen met volgen",
+    "markCollected": "Markeren als opgehaald",
+    "markCollectedFor": "Markeren als opgehaald: {payee}"
   },
   "events": {
     "title": "Bezorggebeurtenissen",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Wacht op verzending",
       "inTransit": "Onderweg",
       "outForDelivery": "Wordt bezorgd",
-      "deliveredRecently": "Bezorgd, laatste {days} dagen",
+      "readyForPickup": "Klaar om op te halen",
+      "deliveredRecently": "Ontvangen, laatste {days} dagen",
       "needsAttention": "Vraagt aandacht",
       "needsAttentionHint": "{stale} zonder recente update, {unmatched} niet gekoppeld",
       "needsAttentionUnknown": "De niet-gekoppelde e-mails konden niet worden geladen.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Bezorgd in {duration}",
+      "collected": "Opgehaald na {duration}",
+      "waiting": "Ligt al {duration} klaar",
       "onTheWay": "Al {duration} onderweg"
     },
     "noRecentUpdate": "Geen recente update",

@@ -1,5 +1,6 @@
 import { fakeDeliveryDb } from "../test-helpers/delivery-testing";
 import { readDeliveries, readUnmatched } from "./deliveries-read";
+import { FINISHED_STATUSES } from "./delivery-status";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const TX = "22222222-2222-4222-8222-222222222222";
@@ -97,7 +98,80 @@ describe("readDeliveries", () => {
     expect(views[1].events[0].emailReceiptId).toBe("m1");
   });
 
-  it("flags a package not delivered with no event for DELIVERY_STALE_DAYS as stale", async () => {
+  it("answers each event with what it counts as on its own delivery", async () => {
+    const db = fakeDeliveryDb([
+      [
+        /FROM deliveries d/,
+        [
+          deliveryRow({ status: "collected" }),
+          deliveryRow({ id: D2, status: "picked_up" }),
+        ],
+      ],
+      [
+        /FROM delivery_events e/,
+        [
+          eventRow({
+            id: "e0",
+            status: "ready_for_pickup",
+            occurred_at: at("2026-12-02T10:00:00Z"),
+          }),
+          eventRow({
+            id: "e1",
+            delivery_id: D2,
+            status: "picked_up",
+            occurred_at: at("2026-12-03T10:00:00Z"),
+          }),
+          eventRow({
+            id: "e2",
+            status: "picked_up",
+            occurred_at: at("2026-12-04T10:00:00Z"),
+          }),
+        ],
+      ],
+    ]);
+
+    const views = await readDeliveries(
+      db.manager,
+      USER,
+      { kind: "state", state: "all" },
+      NOW,
+    );
+
+    expect(
+      views.map((view) => view.events.map((e) => [e.id, e.status])),
+    ).toEqual([
+      [
+        ["e0", "ready_for_pickup"],
+        ["e2", "collected"],
+      ],
+      // The other package's "ready" says nothing about this one.
+      [["e1", "picked_up"]],
+    ]);
+  });
+
+  it.each([
+    ["ready_for_pickup", true],
+    ["collected", false],
+    ["delivered", false],
+  ])("a quiet %s order is stale: %s", async (status, stale) => {
+    const db = fakeDeliveryDb([
+      [
+        /FROM deliveries d/,
+        [deliveryRow({ status, last_event_at: at("2026-11-09T23:59:59Z") })],
+      ],
+    ]);
+
+    const [view] = await readDeliveries(
+      db.manager,
+      USER,
+      { kind: "state", state: "past" },
+      NOW,
+    );
+
+    expect(view.stale).toBe(stale);
+  });
+
+  it("flags a package not finished with no event for DELIVERY_STALE_DAYS as stale", async () => {
     const db = fakeDeliveryDb([
       [
         /FROM deliveries d/,
@@ -114,8 +188,13 @@ describe("readDeliveries", () => {
 
     expect(view.stale).toBe(true);
     const [sql, params] = db.query.mock.calls[0];
-    expect(sql).toContain("(d.status = 'delivered' OR x.last_event_at < $2)");
+    expect(sql).toMatch(
+      /\(d\.status = ANY\(\$3::varchar\[\]\)\s+OR x\.last_event_at < \$2\)/,
+    );
     expect(params[1]).toEqual(at("2026-11-10T00:00:00Z"));
+    // The one list, bound: no status is spelled out in the SQL.
+    expect(params[2]).toEqual([...FINISHED_STATUSES]);
+    expect(sql).not.toContain("'delivered'");
   });
 
   it("falls back to the transaction's own payee name in SQL", async () => {
@@ -124,8 +203,8 @@ describe("readDeliveries", () => {
     expect(db.statements()[0]).toContain(
       "COALESCE(p.name, t.payee_name) AS payee_name",
     );
-    expect(db.statements()[0]).toContain(
-      "d.status <> 'delivered' AND x.last_event_at >= $2",
+    expect(db.statements()[0]).toMatch(
+      /NOT \(d\.status = ANY\(\$3::varchar\[\]\)\)\s+AND x\.last_event_at >= \$2/,
     );
   });
 });
@@ -214,6 +293,27 @@ describe("readUnmatched", () => {
     const [view] = await readUnmatched(db.manager, USER);
     expect(view.candidates.map((c) => c.id)).toEqual([TX]);
     expect(db.statements().some((sql) => /ORDER BY ABS/.test(sql))).toBe(false);
+  });
+
+  it("keeps what the email read: an unmatched event is on no delivery to count on", async () => {
+    const db = fakeDeliveryDb([
+      [
+        /FROM delivery_events e\s+JOIN email_receipts r/,
+        [
+          unmatchedRow({ event_id: "e2", status: "picked_up" }),
+          unmatchedRow({
+            status: "ready_for_pickup",
+            occurred_at: at("2026-12-01T10:00:00Z"),
+          }),
+        ],
+      ],
+    ]);
+
+    const views = await readUnmatched(db.manager, USER);
+    expect(views.map((view) => view.status)).toEqual([
+      "picked_up",
+      "ready_for_pickup",
+    ]);
   });
 
   it("selects only unmatched, undismissed events whose email is stored", async () => {

@@ -3,10 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { DELIVERY_STATUSES, type DeliveryEventView, type DeliveryStatus } from '@/types/delivery';
+import { DELIVERY_PATH_STEPS, type DeliveryPath } from './delivery-path';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 
 interface DeliveryStepperProps {
-  /** The delivery's furthest status: every step up to it is reached. */
+  /** The delivery's furthest status: every step of the path ranked at or below it is reached. */
   status: DeliveryStatus;
+  /** Whose steps are drawn (`deliveryPath`). */
+  path: DeliveryPath;
   /** Oldest first. The time under a step is its first event's. */
   events: readonly DeliveryEventView[];
   /** Names the list for assistive technology. */
@@ -14,20 +18,22 @@ interface DeliveryStepperProps {
 }
 
 /**
- * Six dots joined by lines, the reached ones filled, with the time of the
- * first event of each step under it (docs/specs/delivery-tracking.md sections
- * 9 and 10). A step the emails skipped is reached (a package cannot be in
- * transit without having shipped) and so is drawn as passed, with no time.
+ * The path's dots joined by lines, the reached ones filled, with the time of
+ * the first event of each step under it (docs/specs/delivery-tracking.md
+ * sections 9 and 10, docs/specs/pickup-orders.md section 9). A step is reached
+ * when its rank is at most the status's; one the emails skipped (a package
+ * cannot be in transit without having shipped) is drawn as passed, with no time.
  */
-export function DeliveryStepper({ status, events, label }: DeliveryStepperProps) {
+export function DeliveryStepper({ status, path, events, label }: DeliveryStepperProps) {
   const t = useTranslations('deliveries');
   const { formatDateTime } = useDateFormat();
-  const reachedIndex = DELIVERY_STATUSES.indexOf(status);
+  const statusLabel = useDeliveryStatusLabel();
+  const reachedRank = DELIVERY_STATUSES.indexOf(status);
 
   return (
     <ol aria-label={label} className="flex w-full items-start" data-testid="delivery-stepper">
-      {DELIVERY_STATUSES.map((step, index) => {
-        const reached = index <= reachedIndex;
+      {DELIVERY_PATH_STEPS[path].map((step: DeliveryStatus, index) => {
+        const reached = DELIVERY_STATUSES.indexOf(step) <= reachedRank;
         const first = events.find((event) => event.status === step);
         const time = first ? formatDateTime(first.occurredAt) : '';
         return (
@@ -58,7 +64,7 @@ export function DeliveryStepper({ status, events, label }: DeliveryStepperProps)
                 reached ? 'font-medium text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'
               }`}
             >
-              {t(`status.${step}`)}
+              {statusLabel(step, path)}
               <span className="sr-only">{reached ? t('stepper.reached') : t('stepper.notReached')}</span>
             </span>
             {time !== '' && (

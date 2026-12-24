@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Замовлення отримано",
     "ready_to_ship": "Готове до відправлення",
-    "picked_up": "Передано в доставку",
+    "picked_up": "Передано перевізнику",
     "in_transit": "У дорозі",
     "out_for_delivery": "Передано кур’єру",
-    "delivered": "Доставлено"
+    "delivered": "Доставлено",
+    "ready_for_pickup": "Готове до видачі",
+    "collected": "Отримано",
+    "beingPrepared": "Готується"
   },
   "badge": {
-    "partial": "Доставлено {delivered} із {count}",
+    "partial": "Отримано {delivered} із {count}",
     "ariaLabel": "Доставка: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Почати відстеження",
     "update": "Оновити статус",
     "saveStatus": "Зберегти статус",
-    "stop": "Припинити відстеження"
+    "stop": "Припинити відстеження",
+    "markCollected": "Позначити як отримане",
+    "markCollectedFor": "Позначити як отримане: {payee}"
   },
   "events": {
     "title": "Події доставки",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Очікує відправлення",
       "inTransit": "У дорозі",
       "outForDelivery": "Передано кур’єру",
-      "deliveredRecently": "Доставлено за {days, plural, one {останній # день} few {останні # дні} many {останні # днів} other {останні # дня}}",
+      "readyForPickup": "Готово до видачі",
+      "deliveredRecently": "Отримано за {days, plural, one {останній # день} few {останні # дні} many {останні # днів} other {останні # дня}}",
       "needsAttention": "Потребує уваги",
       "needsAttentionHint": "Без недавніх оновлень: {stale}, без зіставлення: {unmatched}",
       "needsAttentionUnknown": "Не вдалося завантажити незіставлені листи.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Доставлено за {duration}",
+      "collected": "Отримано за {duration}",
+      "waiting": "Очікує на видачу вже {duration}",
       "onTheWay": "У дорозі вже {duration}"
     },
     "noRecentUpdate": "Немає недавніх оновлень",

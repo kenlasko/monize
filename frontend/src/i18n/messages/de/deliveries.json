@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Bestellung eingegangen",
     "ready_to_ship": "Versandbereit",
-    "picked_up": "Abgeholt",
+    "picked_up": "Beim Versanddienstleister",
     "in_transit": "Unterwegs",
     "out_for_delivery": "In Zustellung",
-    "delivered": "Zugestellt"
+    "delivered": "Zugestellt",
+    "ready_for_pickup": "Abholbereit",
+    "collected": "Abgeholt",
+    "beingPrepared": "In Vorbereitung"
   },
   "badge": {
-    "partial": "{delivered} von {count} zugestellt",
+    "partial": "{delivered} von {count} erhalten",
     "ariaLabel": "Lieferung: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Verfolgung starten",
     "update": "Status aktualisieren",
     "saveStatus": "Status speichern",
-    "stop": "Verfolgung beenden"
+    "stop": "Verfolgung beenden",
+    "markCollected": "Als abgeholt markieren",
+    "markCollectedFor": "Als abgeholt markieren: {payee}"
   },
   "events": {
     "title": "Lieferereignisse",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Wartet auf Versand",
       "inTransit": "Unterwegs",
       "outForDelivery": "In Zustellung",
-      "deliveredRecently": "Zugestellt, letzte {days} Tage",
+      "readyForPickup": "Abholbereit",
+      "deliveredRecently": "Erhalten, letzte {days} Tage",
       "needsAttention": "Erfordert Aufmerksamkeit",
       "needsAttentionHint": "{stale} ohne aktuelle Aktualisierung, {unmatched} nicht zugeordnet",
       "needsAttentionUnknown": "Die nicht zugeordneten E-Mails konnten nicht geladen werden.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Zugestellt in {duration}",
+      "collected": "Abgeholt nach {duration}",
+      "waiting": "Seit {duration} abholbereit",
       "onTheWay": "Seit {duration} unterwegs"
     },
     "noRecentUpdate": "Keine aktuelle Aktualisierung",

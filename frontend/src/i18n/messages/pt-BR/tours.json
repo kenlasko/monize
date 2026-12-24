@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Entregas no painel",
-            "body": "Escolha **Personalizar**, depois **Adicionar widget**, selecione **Entregas** e escolha **Concluído**. O widget lista os pacotes a caminho e depois os entregues mais recentemente, e o título abre a aba Entregas."
+            "body": "Escolha **Personalizar**, depois **Adicionar widget**, selecione **Entregas** e escolha **Concluído**. O widget lista os pedidos prontos para retirada e os pacotes a caminho, e depois os recebidos mais recentemente, e o título abre a aba Entregas."
           },
           "tab": {
             "title": "A aba Entregas",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Onde estão seus pacotes",
-            "body": "Os blocos contam os pacotes aguardando envio, em trânsito, saiu para entrega e entregues nos últimos 30 dias. **Precisa de atenção** soma os pacotes sem atualização recente e os e-mails que não corresponderam a nada. Abaixo, um gráfico de rosca mostra os pacotes a caminho por status, e um gráfico mostra quanto tempo seus pacotes entregues ficaram em cada status.",
-            "fallbackBody": "Nada está sendo acompanhado ainda. Quando o Monize associar um e-mail de envio a uma compra, os blocos aqui contarão seus pacotes aguardando envio, em trânsito, saiu para entrega e entregues recentemente, e **Precisa de atenção** contará os que não têm atualização recente e os e-mails que não corresponderam a nada. Abaixo, um gráfico de rosca mostra os pacotes a caminho por status, e um gráfico mostra quanto tempo durou cada status."
+            "body": "Os blocos contam os pacotes aguardando envio, em trânsito, saiu para entrega, prontos para retirada e recebidos nos últimos 30 dias. **Precisa de atenção** soma os pacotes sem atualização recente e os e-mails que não corresponderam a nada. Abaixo, um gráfico de rosca mostra os pacotes a caminho por status, e um gráfico mostra quanto tempo seus pacotes entregues ficaram em cada status.",
+            "fallbackBody": "Nada está sendo acompanhado ainda. Quando o Monize associar um e-mail de envio a uma compra, os blocos aqui contarão seus pacotes aguardando envio, em trânsito, saiu para entrega, prontos para retirada e recebidos recentemente, e **Precisa de atenção** contará os que não têm atualização recente e os e-mails que não corresponderam a nada. Abaixo, um gráfico de rosca mostra os pacotes a caminho por status, e um gráfico mostra quanto tempo durou cada status."
           },
           "packages": {
             "title": "Seus pacotes",
-            "body": "**Atual** lista os pacotes a caminho, e **Anteriores** os entregues, junto com os que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de etapas de pedido recebido a entregue e os e-mails por trás de cada etapa. Clique no beneficiário para abrir a transação. Enquanto nada for acompanhado, esta seção informa isso."
+            "body": "**Atual** lista os pacotes a caminho, com os pedidos prontos para retirada primeiro, e **Anteriores** os recebidos, junto com os que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de etapas de pedido recebido a entregue ou retirado e os e-mails por trás de cada etapa. Quando você retirar um pedido, escolha **Marcar como retirado** no cartão dele. Clique no beneficiário para abrir a transação. Enquanto nada for acompanhado, esta seção informa isso."
           },
           "unmatched": {
             "title": "E-mails sem correspondência",

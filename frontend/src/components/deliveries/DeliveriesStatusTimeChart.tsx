@@ -12,6 +12,7 @@ import {
   CHART_TOOLTIP_CLASS,
 } from '@/lib/chart-style';
 import { DELIVERY_STATUS_COLOR } from './delivery-status-colors';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 import type { StatusAverage } from './delivery-summary';
 
 interface DeliveriesStatusTimeChartProps {
@@ -37,10 +38,11 @@ export function DeliveriesStatusTimeChart({
   timedDeliveries,
 }: DeliveriesStatusTimeChartProps) {
   const t = useTranslations('deliveries');
+  const statusLabel = useDeliveryStatusLabel();
   const { formatNumber } = useNumberFormat();
   const rows = useMemo<Row[]>(
-    () => averages.map((average) => ({ ...average, name: t(`status.${average.status}`) })),
-    [averages, t],
+    () => averages.map((average) => ({ ...average, name: statusLabel(average.status, 'delivery') })),
+    [averages, statusLabel],
   );
   const days = (value: number) => t('tab.timeChart.days', { days: formatNumber(value, 1) });
 

@@ -1,14 +1,20 @@
-import { DELIVERY_STATUSES, type DeliveryStatus, type DeliveryView } from '@/types/delivery';
+import { DELIVERY_STATUSES, isFinishedDelivery, type DeliveryStatus, type DeliveryView } from '@/types/delivery';
+import { DELIVERY_PATH_STEPS, type ShippedStatus } from './delivery-path';
 import { buildDeliveryTimeline, deliveryTotalTime } from './delivery-timeline';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** "Delivered recently" counts the packages delivered within this many days of the load. */
+/** "Received recently" counts the packages delivered or picked up within this many days of the load. */
 export const RECENT_DELIVERY_DAYS = 30;
 
-/** The statuses a package passes through before it is delivered: the ones a stay can be timed in. */
-export const TIMED_STATUSES = DELIVERY_STATUSES.filter(
-  (status): status is Exclude<DeliveryStatus, 'delivered'> => status !== 'delivered',
+/**
+ * The steps of the delivery path before `delivered`: the ones a stay can be
+ * timed in. A pickup's wait depends on when the person goes, so none of its
+ * statuses is one (docs/specs/pickup-orders.md section 9).
+ */
+export type TimedStatus = Exclude<ShippedStatus, 'delivered'>;
+export const TIMED_STATUSES: readonly TimedStatus[] = DELIVERY_PATH_STEPS.delivery.filter(
+  (status): status is TimedStatus => status !== 'delivered',
 );
 
 export interface StatusCount {
@@ -17,7 +23,7 @@ export interface StatusCount {
 }
 
 export interface StatusAverage {
-  status: Exclude<DeliveryStatus, 'delivered'>;
+  status: TimedStatus;
   /** Mean stay in the status, in days, over the deliveries that passed through it. */
   averageDays: number;
   /** How many delivered packages the mean is over. */
@@ -26,20 +32,22 @@ export interface StatusAverage {
 
 /** The figures at the top of the Deliveries tab, from the two lists the API answered. */
 export interface DeliverySummary {
-  /** Not delivered and not gone quiet: the `active` list. */
+  /** Not finished and not gone quiet: the `active` list. */
   onTheWay: number;
   /** Ordered but not handed to a carrier yet (order received, ready to ship). */
   awaitingShipment: number;
   /** With the carrier (picked up, in transit). */
   inTransit: number;
   outForDelivery: number;
-  /** Delivered within `RECENT_DELIVERY_DAYS` of `now`. */
-  deliveredRecently: number;
-  /** Not delivered and no email for 30 days ("No recent update"). */
+  /** Waiting for the person at a counter, a post office or a locker. */
+  readyForPickup: number;
+  /** Delivered or picked up within `RECENT_DELIVERY_DAYS` of `now`. */
+  receivedRecently: number;
+  /** Not finished and no email for 30 days ("No recent update"). */
   stale: number;
   /** The packages on the way by status, in status order, statuses with none left out. */
   activeByStatus: StatusCount[];
-  /** Mean days in each status over the delivered packages; a status none of them was timed in is left out. */
+  /** Mean days in each status over the delivered (not picked up) packages; a status none of them was timed in is left out. */
   averageDaysInStatus: StatusAverage[];
   /** Mean days from the first event to delivery, or null when nothing has been delivered. */
   averageDaysToDeliver: number | null;
@@ -71,6 +79,7 @@ export function summarizeDeliveries(
     active.filter((delivery) => statuses.includes(delivery.status)).length;
 
   const recentSince = now - RECENT_DELIVERY_DAYS * DAY_MS;
+  // Averages and "Order to door" are those of packages that reached the door.
   const delivered = past.filter((delivery) => delivery.status === 'delivered');
 
   const stays = new Map<DeliveryStatus, { totalMs: number; samples: number }>();
@@ -102,8 +111,11 @@ export function summarizeDeliveries(
     awaitingShipment: countActive(['order_received', 'ready_to_ship']),
     inTransit: countActive(['picked_up', 'in_transit']),
     outForDelivery: countActive(['out_for_delivery']),
-    deliveredRecently: delivered.filter((delivery) => new Date(delivery.statusAt).getTime() >= recentSince).length,
-    stale: past.filter((delivery) => delivery.stale && delivery.status !== 'delivered').length,
+    readyForPickup: countActive(['ready_for_pickup']),
+    receivedRecently: past.filter(
+      (delivery) => isFinishedDelivery(delivery.status) && new Date(delivery.statusAt).getTime() >= recentSince,
+    ).length,
+    stale: past.filter((delivery) => delivery.stale && !isFinishedDelivery(delivery.status)).length,
     activeByStatus: DELIVERY_STATUSES.map((status) => ({ status, count: countActive([status]) })).filter(
       (entry) => entry.count > 0,
     ),

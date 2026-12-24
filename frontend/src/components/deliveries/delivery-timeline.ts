@@ -1,4 +1,4 @@
-import type { DeliveryStatus, DeliveryView } from '@/types/delivery';
+import { isFinishedDelivery, type DeliveryStatus, type DeliveryView } from '@/types/delivery';
 
 /** One status the package reached, and how long it stayed there (null when that is not a span). */
 export interface DeliveryTimelineEntry {
@@ -13,9 +13,11 @@ export interface DeliveryTimelineEntry {
  * A delivery's status changes in time order, each with the time spent in it:
  * the gap to the next change (docs/specs/delivery-tracking.md section 10).
  * Repeated reports of the same status collapse into one change. The last
- * entry's span runs until `now` for a package still on its way; a delivered
+ * entry's span runs until `now` for a package still on its way; a finished
  * package's last entry is the end (no span) and a stale one has no known end,
- * so both read null rather than a figure that grows without meaning.
+ * so both read null rather than a figure that grows without meaning. The
+ * journey ends at the first event with the delivery's own status when that
+ * status is finished, so "delivered" followed by "ready for pickup" is still open.
  */
 export function buildDeliveryTimeline(delivery: DeliveryView, now: number): DeliveryTimelineEntry[] {
   return timelineWithEvents(delivery, now).map(({ entry }) => entry);
@@ -27,9 +29,10 @@ function timelineWithEvents(delivery: DeliveryView, now: number): { eventId: str
     (a, b) => new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime(),
   );
   const changes: { status: DeliveryStatus; at: string; eventId: string }[] = [];
+  const endStatus = isFinishedDelivery(delivery.status) ? delivery.status : null;
   for (const event of events) {
     // Late messages remain in the event list but cannot reopen a completed journey.
-    if (changes.at(-1)?.status === 'delivered') break;
+    if (changes.at(-1)?.status === endStatus) break;
     if (changes[changes.length - 1]?.status !== event.status) {
       changes.push({ status: event.status, at: event.occurredAt, eventId: event.id });
     }
@@ -49,24 +52,29 @@ export function deliveryEventDurations(delivery: DeliveryView, now: number): Map
 
 /**
  * A package's whole journey: from its first status to its first "delivered"
- * (`delivered`), or, still moving, from its first status to `now`
- * (`onTheWay`). Null where no span is known: a package with one status only,
- * one delivered with nothing before it, or one gone quiet (stale), whose end is
- * unknown. A late email after delivery is not part of the journey.
+ * (`delivered`) or "picked up" by the person (`collected`), still moving, from
+ * its first status to `now` (`onTheWay`), or, ready at the counter, from when
+ * it was ready to `now` (`waiting`, known even from one event). Null where no
+ * span is known: a package with one status only, one finished with nothing
+ * before its end, or one gone quiet (stale), whose end is unknown. A late
+ * email after the end is not part of the journey.
  */
 export interface DeliveryTotalTime {
-  state: 'delivered' | 'onTheWay';
+  state: 'delivered' | 'collected' | 'onTheWay' | 'waiting';
   ms: number;
 }
 
 export function deliveryTotalTime(delivery: DeliveryView, now: number): DeliveryTotalTime | null {
+  if (delivery.status === 'ready_for_pickup') {
+    return delivery.stale ? null : { state: 'waiting', ms: Math.max(0, now - new Date(delivery.statusAt).getTime()) };
+  }
   const timeline = buildDeliveryTimeline(delivery, now);
   if (timeline.length === 0) return null;
   const startMs = new Date(timeline[0].at).getTime();
-  const deliveredAt = timeline.findIndex((entry) => entry.status === 'delivered');
-  if (deliveredAt === 0) return null;
-  if (deliveredAt > 0) {
-    return { state: 'delivered', ms: Math.max(0, new Date(timeline[deliveredAt].at).getTime() - startMs) };
+  if (delivery.status === 'delivered' || delivery.status === 'collected') {
+    const endAt = timeline.findIndex((entry) => entry.status === delivery.status);
+    if (endAt <= 0) return null;
+    return { state: delivery.status, ms: Math.max(0, new Date(timeline[endAt].at).getTime() - startMs) };
   }
   if (delivery.stale) return null;
   return { state: 'onTheWay', ms: Math.max(0, now - startMs) };
@@ -87,7 +95,7 @@ function timelineEntry(
       durationMs: Math.max(0, new Date(next.at).getTime() - new Date(change.at).getTime()),
     };
   }
-  const open = change.status !== 'delivered' && !delivery.stale;
+  const open = !isFinishedDelivery(change.status) && !delivery.stale;
   return {
     status: change.status,
     at: change.at,

@@ -49,6 +49,7 @@ const deliveryRow = (over: Record<string, unknown> = {}) => ({
   tracking_number: null,
   carrier: null,
   status: "in_transit",
+  status_at: "2026-12-02T10:00:00Z",
   created_at: "2026-12-01T10:00:00Z",
   ...over,
 });

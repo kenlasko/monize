@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Deliveries on the dashboard",
-            "body": "Choose **Customize**, then **Add Widget**, pick **Deliveries** and choose **Done**. The widget lists the packages on the way, then the ones delivered most recently, and its title opens the Deliveries tab."
+            "body": "Choose **Customize**, then **Add Widget**, pick **Deliveries** and choose **Done**. The widget lists the orders ready for pickup and the packages on the way, then the ones you received most recently, and its title opens the Deliveries tab."
           },
           "tab": {
             "title": "The Deliveries tab",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Where your packages are",
-            "body": "The tiles count the packages awaiting shipment, in transit, out for delivery, and delivered in the last 30 days. **Needs attention** adds up the packages with no recent update and the emails that matched nothing. Below them, a donut shows the packages on the way by status, and a chart shows how long your delivered packages spent in each status.",
-            "fallbackBody": "Nothing is tracked yet. Once Monize matches a shipping email to a purchase, tiles here count your packages awaiting shipment, in transit, out for delivery and recently delivered, and **Needs attention** counts the ones with no recent update and the emails that matched nothing. Below them, a donut shows the packages on the way by status, and a chart shows how long each status lasted."
+            "body": "The tiles count the packages awaiting shipment, in transit, out for delivery, ready for pickup, and received in the last 30 days. **Needs attention** adds up the packages with no recent update and the emails that matched nothing. Below them, a donut shows the packages on the way by status, and a chart shows how long your delivered packages spent in each status.",
+            "fallbackBody": "Nothing is tracked yet. Once Monize matches a shipping email to a purchase, tiles here count your packages awaiting shipment, in transit, out for delivery, ready for pickup and recently received, and **Needs attention** counts the ones with no recent update and the emails that matched nothing. Below them, a donut shows the packages on the way by status, and a chart shows how long each status lasted."
           },
           "packages": {
             "title": "Your packages",
-            "body": "**Current** lists the packages on the way, and **Past** the delivered ones along with any that had no new email for 30 days. Each card shows the purchase, a stepper from order received to delivered, and the emails behind each step. Click the payee to open the transaction. Until something is tracked, this section says so."
+            "body": "**Current** lists the packages on the way, orders ready for pickup first, and **Past** the ones you received along with any that had no new email for 30 days. Each card shows the purchase, a stepper from order received to delivered or picked up, and the emails behind each step. When you have collected an order, choose **Mark as picked up** on its card. Click the payee to open the transaction. Until something is tracked, this section says so."
           },
           "unmatched": {
             "title": "Unmatched emails",

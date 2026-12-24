@@ -3,6 +3,7 @@
 import type { ComponentType, CSSProperties, ReactNode, SVGProps } from 'react';
 import { useTranslations } from 'next-intl';
 import {
+  BuildingStorefrontIcon,
   CheckCircleIcon,
   ClipboardDocumentListIcon,
   ExclamationTriangleIcon,
@@ -16,6 +17,13 @@ import { tourAnchor, TOUR_ANCHORS } from '@/lib/tours/anchors';
 import { UNMATCHED_LIST_LIMIT } from '@/types/delivery';
 import { DELIVERY_ATTENTION_COLOR, DELIVERY_STATUS_COLOR } from './delivery-status-colors';
 import { RECENT_DELIVERY_DAYS, type DeliverySummary } from './delivery-summary';
+
+/**
+ * Six tiles: one column on a phone, two across, then two rows of three. Six
+ * across never fits the longest label ("Received, last 30 days") beside its
+ * puck without truncating it, so there is no wider step.
+ */
+export const DELIVERY_TILES_GRID_CLASS = 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
 interface TileProps {
   label: string;
@@ -90,7 +98,7 @@ export function DeliveriesSummaryTiles({ summary, unmatched, unmatchedFailed }: 
   return (
     <section
       aria-label={t('label')}
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      className={DELIVERY_TILES_GRID_CLASS}
       {...tourAnchor(TOUR_ANCHORS.deliveriesSummary)}
     >
       <DeliveryStatTile
@@ -112,8 +120,14 @@ export function DeliveriesSummaryTiles({ summary, unmatched, unmatchedFailed }: 
         color={DELIVERY_STATUS_COLOR.out_for_delivery.chart}
       />
       <DeliveryStatTile
+        label={t('readyForPickup')}
+        value={count(summary.readyForPickup)}
+        Icon={BuildingStorefrontIcon}
+        color={DELIVERY_STATUS_COLOR.ready_for_pickup.chart}
+      />
+      <DeliveryStatTile
         label={t('deliveredRecently', { days: RECENT_DELIVERY_DAYS })}
-        value={count(summary.deliveredRecently)}
+        value={count(summary.receivedRecently)}
         Icon={CheckCircleIcon}
         color={DELIVERY_STATUS_COLOR.delivered.chart}
       />

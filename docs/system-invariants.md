@@ -282,7 +282,7 @@ implied.
 | INV-RECEIPT-006 | One poll per mailbox at a time across replicas | enforced |
 | INV-RECEIPT-007 | An OAuth callback completes only the flow the same user started, once | enforced |
 | INV-RECEIPT-008 | A trade confirmation creates an investment transaction only through the review card and the confirm path | enforced |
-| INV-DELIVERY-001 | A delivery's status is the furthest status among its events, its time the earliest of that status, and a delivery with no events does not exist | enforced |
+| INV-DELIVERY-001 | A delivery's status is the furthest of what its events count as (after an order was ready for pickup, picked up counts as collected, and so does delivered from six hours on), its time the earliest of that status, and a delivery with no events does not exist | enforced |
 | INV-DELIVERY-002 | One stored email yields at most one delivery event | enforced |
 | INV-DELIVERY-003 | Delivery tracking writes no ledger row and no transaction column | enforced |
 | INV-DELIVERY-004 | An event is linked only to a transaction its owner owns, checked in the linking transaction before the write | enforced |
@@ -12987,17 +12987,26 @@ applies.
 ### INV-DELIVERY-001 -- a delivery's status is its events' furthest
 
 ```text
-Statement           A delivery's status is the furthest of its events'
-                    statuses and its status_at the earliest occurred_at among
-                    the events with that status. A late "shipped" after
-                    "delivered" leaves the status; removing the furthest event
-                    moves it back. A delivery whose last event is gone is
-                    deleted, so none exists without an event.
+Statement           A delivery's status is the furthest of what its events
+                    count as, and its status_at the earliest occurred_at among
+                    the events that count as it. There are eight statuses;
+                    ready_for_pickup ranks above delivered on purpose, because
+                    a parcel delivered to a counter still waits there. Once
+                    the order was ready for pickup, a picked_up event dated at
+                    or after the earliest ready_for_pickup, or a delivered one
+                    at least DROP_OFF_REPORT_MS after it, counts as collected;
+                    any other event counts as its own status. Finished means delivered or collected. A late
+                    "shipped" after "delivered" leaves the status; removing
+                    the furthest event (or the ready_for_pickup event) moves
+                    it back. A delivery whose last event is gone is deleted,
+                    so none exists without an event.
+                    (docs/specs/pickup-orders.md sections 2, 3 and 7)
 Source of truth     delivery_events (the rows); deliveries.status and
                     status_at are derived from them
 Enforcement         recomputeDelivery (backend/src/deliveries/delivery-recorder.ts)
                     locks the delivery row (pessimistic_write), reads its
-                    events, applies the pure computeDeliveryState
+                    events, applies the pure computeDeliveryState, which
+                    reads countedStatuses
                     (backend/src/deliveries/delivery-status.ts) and writes the
                     result or deletes the emptied delivery. It runs in the
                     transaction of every event write (place, link, move,
@@ -13015,13 +13024,16 @@ Crash semantics     the event write and the recompute share one transaction:
                     before commit neither happened, after commit both did
 Failure response    a lost placement race re-chooses the delivery (up to
                     MAX_PLACE_ATTEMPTS), then 409
-Required tests      Present: delivery-status.spec.ts (the pure state),
+Required tests      Present: delivery-status.spec.ts (the pure state and the
+                    counted statuses, each case in both orders of arrival),
                     delivery-recorder.spec.ts (lock before read, furthest wins
                     at the earliest time, move back, delete on empty, no write
-                    when unchanged), delivery-carry-over.spec.ts (merge by
+                    when unchanged, collected stored after a ready order), delivery-carry-over.spec.ts (merge by
                     tracking number), delivery-overrides.spec.ts, and the
                     integration spec's "moves the status back when an event is
-                    removed" case plus the bank-sync and import-duplicates
+                    removed" case, its pickup cases (ready then picked up ends
+                    collected whichever email is read first; both CHECKs
+                    admit the two new statuses and refuse an unknown one) plus the bank-sync and import-duplicates
                     carry-over cases against real PostgreSQL.
                     Missing: a two-connection race of two event writers to one
                     delivery; the only two-connection case is a transaction

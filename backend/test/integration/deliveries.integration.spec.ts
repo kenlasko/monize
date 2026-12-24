@@ -17,6 +17,8 @@ import {
   deleteLockedReceipt,
   lockReceipt,
 } from "@/email-receipts/receipts/receipt-disposal";
+import { TransactionsModule } from "@/transactions/transactions.module";
+import { TransactionsService } from "@/transactions/transactions.service";
 
 import {
   cleanTables,
@@ -27,14 +29,17 @@ import {
 
 /**
  * Delivery tracking against a real PostgreSQL enforcing RLS
- * (docs/specs/delivery-tracking.md section 11; INV-DELIVERY-001, 002, 004).
+ * (docs/specs/delivery-tracking.md section 11, docs/specs/pickup-orders.md
+ * section 12; INV-DELIVERY-001, 002, 004).
  *
  * What a mocked manager cannot show and these do: that the partial unique
  * index refuses a second event for one email, so recording an email twice
  * is a no-op; that a link to another user's transaction is refused with the
  * tables exactly as they were; that a removal moves the stored status back
- * and an emptied delivery is gone; and that deleting a stored email takes its
- * unmatched event with it while a matched event outlives it.
+ * and an emptied delivery is gone; that deleting a stored email takes its
+ * unmatched event with it while a matched event outlives it; and that an order
+ * ready for pickup and then picked up ends `collected` in the column, the lists
+ * and the register.
  *
  * The bucket placement of both tables is `rls-enforcement.integration.spec.ts`.
  */
@@ -138,7 +143,10 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
     );
 
   beforeAll(async () => {
-    harness = await createEnforcedIntegrationModule([DeliveriesModule]);
+    harness = await createEnforcedIntegrationModule([
+      DeliveriesModule,
+      TransactionsModule,
+    ]);
     module = harness.module;
     db = harness.owner;
     app = harness.app;
@@ -333,6 +341,241 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
         before.getTime(),
       );
     });
+
+    describe("an order picked up at a counter (docs/specs/pickup-orders.md section 3)", () => {
+      const READY = "Your order is ready for pickup: ABCD1234";
+      const PICKED_UP = "Your order has been picked up: ABCD1234";
+      const READY_AT = "2026-12-03T10:00:00Z";
+      const PICKED_UP_AT = "2026-12-05T16:00:00Z";
+      const collected = [
+        expect.objectContaining({
+          status: "collected",
+          status_at: new Date(PICKED_UP_AT),
+        }),
+      ];
+
+      it("ends collected read in one pass, which takes the newest email first", async () => {
+        await seedEmail(READY, { receivedAt: READY_AT });
+        await seedEmail(PICKED_UP, { receivedAt: PICKED_UP_AT });
+
+        await expect(scan()).resolves.toMatchObject({ scanned: 2, events: 2 });
+
+        expect(await deliveryRows()).toEqual(collected);
+        // Each event keeps what its email read.
+        expect(
+          await query(
+            `SELECT status, detected_by FROM delivery_events ORDER BY occurred_at`,
+          ),
+        ).toEqual([
+          { status: "ready_for_pickup", detected_by: "rules" },
+          { status: "picked_up", detected_by: "rules" },
+        ]);
+      });
+
+      it.each([
+        ["ready", "picked up"],
+        ["picked up", "ready"],
+      ])(
+        "ends collected when the %s email arrives a pass before the %s one",
+        async (first) => {
+          const emails = [
+            () => seedEmail(READY, { receivedAt: READY_AT }),
+            () => seedEmail(PICKED_UP, { receivedAt: PICKED_UP_AT }),
+          ];
+          const [earlier, later] =
+            first === "ready" ? emails : [...emails].reverse();
+
+          await earlier();
+          await scan();
+          expect(await deliveryRows()).toEqual([
+            expect.objectContaining({
+              status: first === "ready" ? "ready_for_pickup" : "picked_up",
+            }),
+          ]);
+
+          await later();
+          await scan();
+          expect(await deliveryRows()).toEqual(collected);
+        },
+      );
+    });
+  });
+
+  describe("the two pickup statuses in the database (docs/specs/pickup-orders.md sections 6 and 8)", () => {
+    const seedDelivery = async (
+      status: string,
+      trackingNumber: string | null = null,
+      eventAt: string = new Date().toISOString(),
+    ): Promise<string> => {
+      const [row] = await query<{ id: string }>(
+        `INSERT INTO deliveries
+           (user_id, transaction_id, tracking_number, status, status_at)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [aliceId, aliceTxId, trackingNumber, status, eventAt],
+      );
+      await db.query(
+        `INSERT INTO delivery_events
+           (user_id, delivery_id, status, occurred_at, source, detected_by,
+            match_kind)
+         VALUES ($1, $2, $3, $4, 'manual', 'manual', 'manual')`,
+        [aliceId, row.id, status, eventAt],
+      );
+      return row.id;
+    };
+    const registerRow = async () =>
+      (
+        await asAlice(() =>
+          module.get(TransactionsService, { strict: false }).findAll(aliceId),
+        )
+      ).data.find((row) => row.id === aliceTxId);
+
+    it.each(["ready_for_pickup", "collected"])(
+      "both CHECKs accept %s",
+      async (status) => {
+        await seedDelivery(status);
+        expect(await count("deliveries")).toBe(1);
+        expect(await count("delivery_events")).toBe(1);
+      },
+    );
+
+    it("both CHECKs refuse an unknown status", async () => {
+      await expect(seedDelivery("lost")).rejects.toMatchObject({
+        code: "23514",
+        constraint: "chk_deliveries_status",
+      });
+      const deliveryId = await seedDelivery("ready_for_pickup");
+      await expect(
+        db.query(
+          `INSERT INTO delivery_events
+             (user_id, delivery_id, status, occurred_at, source, detected_by)
+           VALUES ($1, $2, 'lost', NOW(), 'manual', 'manual')`,
+          [aliceId, deliveryId],
+        ),
+      ).rejects.toMatchObject({
+        code: "23514",
+        constraint: "chk_delivery_events_status",
+      });
+    });
+
+    it("lists a waiting order as active, a collected or delivered one as past, and a quiet waiting one as past and stale", async () => {
+      const quiet = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+      const waiting = await seedDelivery("ready_for_pickup");
+      const collected = await seedDelivery("collected", "PICKUP0001");
+      const delivered = await seedDelivery("delivered", "PICKUP0002");
+      const forgotten = await seedDelivery(
+        "ready_for_pickup",
+        "PICKUP0003",
+        quiet.toISOString(),
+      );
+
+      const active = await asAlice(() => deliveries.list(aliceId, "active"));
+      expect(active.map((view) => [view.id, view.stale])).toEqual([
+        [waiting, false],
+      ]);
+      const past = await asAlice(() => deliveries.list(aliceId, "past"));
+      expect(
+        Object.fromEntries(past.map((view) => [view.id, view.stale])),
+      ).toEqual({ [collected]: false, [delivered]: false, [forgotten]: true });
+    });
+
+    it("the register shows the order still waiting beside a delivered one, 1 of 2", async () => {
+      await seedDelivery("delivered", "PICKUP0001");
+      await seedDelivery("ready_for_pickup");
+      expect(await registerRow()).toMatchObject({
+        deliveryStatus: "ready_for_pickup",
+        deliveryCount: 2,
+        deliveryDeliveredCount: 1,
+      });
+    });
+
+    it("the register shows the least advanced of several unfinished deliveries", async () => {
+      await seedDelivery("delivered", "PICKUP0001");
+      await seedDelivery("in_transit", "PICKUP0002");
+      await seedDelivery("ready_for_pickup");
+      expect(await registerRow()).toMatchObject({
+        deliveryStatus: "in_transit",
+        deliveryCount: 3,
+        deliveryDeliveredCount: 1,
+      });
+    });
+
+    it("the register shows a finished status once every delivery is finished", async () => {
+      await seedDelivery("collected");
+      await seedDelivery("delivered", "PICKUP0001");
+      expect(await registerRow()).toMatchObject({
+        deliveryStatus: "delivered",
+        deliveryCount: 2,
+        deliveryDeliveredCount: 2,
+      });
+    });
+
+    it("a parcel shipped after the order was ready for pickup is a delivery of its own", async () => {
+      const waiting = await seedDelivery(
+        "ready_for_pickup",
+        null,
+        "2026-12-03T10:00:00Z",
+      );
+      const emailId = await seedEmail("Your order ABCD1234 has shipped", {
+        receivedAt: "2026-12-04T10:00:00Z",
+      });
+      await asAlice(() =>
+        deliveries.recordEmailEvent(aliceId, emailId, {
+          status: "in_transit",
+          trackingNumber: "PICKUP0001",
+          detectedBy: "rules",
+        }),
+      );
+
+      expect(
+        await query(
+          `SELECT id, tracking_number, status FROM deliveries ORDER BY status`,
+        ),
+      ).toEqual([
+        {
+          id: expect.any(String),
+          tracking_number: "PICKUP0001",
+          status: "in_transit",
+        },
+        { id: waiting, tracking_number: null, status: "ready_for_pickup" },
+      ]);
+    });
+
+    it("so is one shipped while the order waited, though its email is read after the order was picked up", async () => {
+      const counter = await seedDelivery(
+        "ready_for_pickup",
+        null,
+        "2026-12-03T10:00:00Z",
+      );
+      await asAlice(() =>
+        deliveries.addEvent(aliceId, counter, {
+          status: "collected",
+          occurredAt: "2026-12-06T10:00:00Z",
+        }),
+      );
+      const emailId = await seedEmail("Your order ABCD1234 has shipped", {
+        receivedAt: "2026-12-04T10:00:00Z",
+      });
+      await asAlice(() =>
+        deliveries.recordEmailEvent(aliceId, emailId, {
+          status: "in_transit",
+          trackingNumber: "PICKUP0001",
+          detectedBy: "rules",
+        }),
+      );
+
+      expect(
+        await query(
+          `SELECT id, tracking_number, status FROM deliveries ORDER BY status`,
+        ),
+      ).toEqual([
+        { id: counter, tracking_number: null, status: "collected" },
+        {
+          id: expect.any(String),
+          tracking_number: "PICKUP0001",
+          status: "in_transit",
+        },
+      ]);
+    });
   });
 
   it("refuses a link to another user's transaction with nothing written (INV-DELIVERY-004)", async () => {
@@ -482,6 +725,49 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
         ),
       ).resolves.toEqual({ examined: 1, matched: 1 });
       expect(await eventDelivery(eventId)).toEqual(expect.any(String));
+    });
+
+    it("a purchase entered after a split order's emails gets the part at the counter and the part shipped apart", async () => {
+      const at = (daysAgo: number) =>
+        new Date(Date.now() - daysAgo * DAY).toISOString();
+      await query(
+        `UPDATE transactions SET transaction_date = $1 WHERE id = $2`,
+        [at(4).slice(0, 10), aliceTxId],
+      );
+      const emails: [string, string, string | null, number][] = [
+        ["Order confirmation ABCD1234", "order_received", null, 4],
+        [
+          "Your order ABCD1234 is ready for pickup",
+          "ready_for_pickup",
+          null,
+          3,
+        ],
+        ["Your order ABCD1234 has shipped", "in_transit", "PICKUP0001", 2],
+        ["Your order ABCD1234 has been picked up", "picked_up", null, 1],
+      ];
+      for (const [subject, status, trackingNumber, daysAgo] of emails) {
+        const emailId = await seedEmail(subject, { receivedAt: at(daysAgo) });
+        await query(
+          `INSERT INTO delivery_events
+             (user_id, email_receipt_id, status, occurred_at, source,
+              detected_by, tracking_number)
+           VALUES ($1, $2, $3, $4, 'email', 'rules', $5)`,
+          [aliceId, emailId, status, at(daysAgo), trackingNumber],
+        );
+      }
+
+      await expect(
+        asAlice(() => deliveries.rematchUnmatched(aliceId)),
+      ).resolves.toEqual({ examined: 4, matched: 4 });
+
+      expect(
+        await query(
+          `SELECT tracking_number, status FROM deliveries ORDER BY status`,
+        ),
+      ).toEqual([
+        { tracking_number: null, status: "collected" },
+        { tracking_number: "PICKUP0001", status: "in_transit" },
+      ]);
     });
 
     it("matches the event once the debounced rematch runs under the owner's own identity", async () => {
