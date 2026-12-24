@@ -133,11 +133,21 @@ describe("createUpdatePolicy", () => {
       expect(events).toEqual(["check", "ui:available:1.22.0"]);
       expect(policy.state).toEqual(state);
       policy.menuAction();
-      await tick();
-      expect(events.slice(2)).toEqual(["ui:offer:1.22.0"]);
+      await updater.settleCheck(available("1.22.0"));
+      expect(events.slice(2)).toEqual(["check", "ui:offer:1.22.0"]);
       await policy.requestInstall();
       expect(policy.state).toEqual(state);
-      expect(events).toHaveLength(3);
+      expect(events).toHaveLength(4);
+    });
+
+    it("offers the newest version when the one it found has been replaced", async () => {
+      const { policy, updater, events } = byHand();
+      policy.stackReady();
+      await updater.settleCheck(available("1.22.0"));
+      policy.menuAction();
+      await updater.settleCheck(available("1.23.0"));
+      expect(events.slice(2)).toEqual(["check", "ui:offer:1.23.0"]);
+      expect(policy.state).toEqual({ kind: "available", version: "1.23.0" });
     });
 
     it("offers the download at once when the person asked", async () => {

@@ -114,7 +114,7 @@ export interface UpdatePolicy {
   onChange(listener: (state: UpdateState) => void): void;
   /** The supervisor reached `ready`; only the first call checks. */
   stackReady(): void;
-  /** The tray item: check, or offer the restart once a download is ready. */
+  /** The tray item: check (again), or offer the restart once a download is ready. */
   menuAction(): void;
   check(asked: boolean): Promise<void>;
   /** electron-updater's `download-progress`, as a percentage. */
@@ -221,9 +221,9 @@ export function createUpdatePolicy(deps: UpdatePolicyDeps): UpdatePolicy {
     menuAction() {
       if (state.kind === "downloaded") {
         void policy.requestInstall();
-      } else if (state.kind === "available") {
-        void offerDownload(state.version);
       } else {
+        // `available` as well: the release found earlier may have been
+        // replaced since, and a replaced beta's page is gone.
         void policy.check(true);
       }
     },
