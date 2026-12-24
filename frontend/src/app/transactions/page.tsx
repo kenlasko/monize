@@ -2132,7 +2132,7 @@ function TransactionsContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <PageHeader
           title={t('page.title')}
           subtitle={t('page.subtitle')}

@@ -72,7 +72,7 @@ function WarrantyNotFound() {
   const t = useTranslations('warranties');
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <BackToWarranties />
         <div role="alert" className="py-12 text-center">
           <p className="text-sm text-gray-700 dark:text-gray-300">{t('detail.notFound')}</p>
@@ -472,7 +472,7 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <BackToWarranties />
         {content}
       </main>

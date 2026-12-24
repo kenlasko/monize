@@ -70,6 +70,6 @@ describe('InsightsPage', () => {
   it('renders within page layout, in the list-page container', () => {
     render(<InsightsPage />);
     expect(screen.getByTestId('page-layout')).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveClass('px-4', 'sm:px-6', 'lg:px-12', 'pt-6', 'pb-8');
+    expect(screen.getByRole('main')).toHaveClass('px-(--page-gutter)', 'pt-6', 'pb-8');
   });
 });

@@ -50,7 +50,7 @@ export function FloatingPageBar({ visible, testId, children }: FloatingPageBarPr
       }`}
     >
       <div
-        className={`${HEADER_SURFACE_CLASS} px-4 shadow-md sm:px-6 lg:px-12 ${
+        className={`${HEADER_SURFACE_CLASS} px-(--page-gutter) shadow-md ${
           visible ? 'pointer-events-auto' : ''
         }`}
       >

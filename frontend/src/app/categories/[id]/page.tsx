@@ -572,7 +572,7 @@ function CategoryDetailContent() {
   if (isLoading) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <LoadingSpinner text={t('loading')} />
         </main>
       </PageLayout>
@@ -582,7 +582,7 @@ function CategoryDetailContent() {
   if (error || !detail) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <div
             role="alert"
             className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800"
@@ -611,7 +611,7 @@ function CategoryDetailContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <CategoryDetailHeader
           category={category}
           parentName={parentName}

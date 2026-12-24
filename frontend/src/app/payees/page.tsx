@@ -344,7 +344,7 @@ function PayeesContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <PageHeader
           title={t('page.title')}
           eyebrow={t('page.eyebrow')}
@@ -471,15 +471,14 @@ function PayeesContent() {
         {/* Sized to the column the same section occupies on Settings, so the
             two places render one card rather than a wide one and a cramped
             one. That column is the settings page's max-w-6xl main less its
-            lg:px-12, its lg:w-52 nav and the lg:gap-10 between them: 72 - 6 -
-            13 - 2.5 = 50.5rem, and max-w-3xl (48rem) is the nearest size the
-            modal offers. The next one up overshoots by 5.5rem and, with the
-            backdrop's own padding, leaves a 1024px laptop almost no margin. */}
+            page gutters, its lg:w-52 nav and the lg:gap-10 between them:
+            72 - 1.5 - 13 - 2.5 = 55rem, and max-w-4xl (56rem) is the nearest
+            size the modal offers. */}
         <Modal
           isOpen={showLookupSettings}
           onClose={() => setShowLookupSettings(false)}
           title={tLookup('title')}
-          maxWidth="3xl"
+          maxWidth="4xl"
           padding="md"
           pushHistory
           footer={

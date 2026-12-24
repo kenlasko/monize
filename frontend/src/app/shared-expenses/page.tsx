@@ -80,7 +80,7 @@ function GroupsContent() {
   );
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8 space-y-5">
+      <main className="px-(--page-gutter) pt-6 pb-8 space-y-5">
         <PageHeader
           title={t("title")}
           eyebrow={t("eyebrow")}

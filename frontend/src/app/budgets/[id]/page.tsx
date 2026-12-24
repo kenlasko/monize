@@ -311,7 +311,7 @@ function BudgetDetailContent() {
   if (isLoading) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <LoadingSpinner />
         </main>
       </PageLayout>
@@ -321,7 +321,7 @@ function BudgetDetailContent() {
   if (error || !summary || !velocity) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <div className={`${CARD_CLASS} p-12 text-center`}>
             <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
               {error || t('pages.detail.notFound')}
@@ -341,7 +341,7 @@ function BudgetDetailContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <BudgetBackLink href="/budgets" label={t('pages.detail.backToBudgets')} />
         <PageHeader
           title={summary.budget.name}

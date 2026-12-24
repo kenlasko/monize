@@ -306,7 +306,7 @@ function GroupContent({ groupId }: { groupId: string }) {
   const writable = group && !group.archivedAt && group.role !== "VIEWER";
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8 space-y-5">
+      <main className="px-(--page-gutter) pt-6 pb-8 space-y-5">
         <Link
           href="/shared-expenses"
           className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-blue-500"

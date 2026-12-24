@@ -73,7 +73,7 @@ function AiSettingsContent() {
   if (isLoading) {
     return (
       <PageLayout>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <div className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <div className="flex justify-center items-center h-64">
             <LoadingSpinner />
           </div>
@@ -84,7 +84,7 @@ function AiSettingsContent() {
 
   return (
     <PageLayout>
-      <main className="ui-settings-main max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="ui-settings-main max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
         <BackToSettingsLink label={t('backLink')} />
 
         <PageHeader

@@ -187,7 +187,7 @@ Below `lg` the edit bar says that sizes apply on wider screens.
 
 ## 8. Worked examples
 
-Content width at a 1440px viewport is 1344px (the page's `lg:px-12`), the gap 24px, so one column is (1344 - 11 x 24) / 12 = 90px and a span of n is 90n + 24(n - 1).
+Content width at a 1440px viewport is 1344px (the 48px page margin of the time; `--page-gutter` has since cut it to 12px, which widens every span below in proportion), the gap 24px, so one column is (1344 - 11 x 24) / 12 = 90px and a span of n is 90n + 24(n - 1).
 
 | Preset | Columns | Width at 1440px | Width at 1024px |
 |---|---|---|---|

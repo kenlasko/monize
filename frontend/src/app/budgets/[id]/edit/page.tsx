@@ -261,7 +261,7 @@ function BudgetEditContent() {
   if (isLoading || !budget) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <LoadingSpinner />
         </main>
       </PageLayout>
@@ -293,7 +293,7 @@ function BudgetEditContent() {
 
   return (
     <PageLayout>
-      <main className="ui-bud-wizard px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="ui-bud-wizard px-(--page-gutter) pt-6 pb-8">
         <BudgetBackLink
           href={`/budgets/${budgetId}`}
           label={t('pages.edit.backToBudget', { name: budget.name })}

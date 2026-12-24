@@ -89,7 +89,7 @@ function DelegateSecurityView() {
   if (isLoading) {
     return (
       <PageLayout>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <div className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <div className="flex justify-center items-center h-64">
             <LoadingSpinner />
           </div>
@@ -101,7 +101,7 @@ function DelegateSecurityView() {
   if (!user) {
     return (
       <PageLayout>
-        <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <PageHeader title={t('title')} help="settings" floatingBar={false} />
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {t('delegateSecurityError')}
@@ -120,7 +120,7 @@ function DelegateSecurityView() {
 
   return (
     <PageLayout>
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
         <PageHeader title={t('title')} help="settings" floatingBar={false} />
         <div id="security">
           <SecuritySection
@@ -234,7 +234,7 @@ function OwnerSettingsView() {
   if (isLoading) {
     return (
       <PageLayout>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <div className="max-w-6xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <div className="flex justify-center items-center h-64">
             <LoadingSpinner />
           </div>
@@ -245,7 +245,7 @@ function OwnerSettingsView() {
 
   return (
     <PageLayout>
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="max-w-6xl mx-auto px-(--page-gutter) pt-6 pb-8">
         {/* The section nav is this page's sticky chrome; a pinned bar would cover it. */}
         <PageHeader title={t('title')} help='settings' floatingBar={false} />
 
@@ -261,7 +261,7 @@ function OwnerSettingsView() {
         )}
 
         {/* Mobile section dropdown */}
-        <div className="lg:hidden sticky top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] z-20 -mx-4 px-4 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 mb-6">
+        <div className="lg:hidden sticky top-[calc(4rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] z-20 -mx-(--page-gutter) px-(--page-gutter) py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 mb-6">
           <SettingsNav
             sections={visibleSections}
             activeSection={activeSection}

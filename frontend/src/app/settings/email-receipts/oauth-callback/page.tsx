@@ -30,7 +30,7 @@ export default function EmailReceiptsOAuthCallbackPage() {
   return (
     <ProtectedRoute>
       <PageLayout>
-        <main className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="max-w-2xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <Suspense fallback={<LoadingSpinner />}>
             <OAuthCallbackContent />
           </Suspense>

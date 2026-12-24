@@ -45,7 +45,7 @@ function MoneyToolsStrip() {
   return (
     <nav
       aria-label={t('tools')}
-      className="ui-money-strip hidden min-h-7 flex-wrap items-center gap-x-1 px-4 sm:px-6 lg:px-12 xl:flex"
+      className="ui-money-strip hidden min-h-7 flex-wrap items-center gap-x-1 px-(--page-gutter) xl:flex"
     >
       {visibleToolsLinks.map((link) => (
         <Link

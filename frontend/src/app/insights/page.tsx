@@ -8,7 +8,7 @@ export default function InsightsPage() {
   return (
     <ProtectedRoute>
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           {/* The list draws its own PageHeader: Refresh, a screen-level
               action, belongs in the header and acts on the list's state. */}
           <InsightsList />

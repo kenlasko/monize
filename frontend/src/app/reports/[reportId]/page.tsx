@@ -113,7 +113,7 @@ function ReportContent() {
   if (!ReportComponent) {
     return (
       <PageLayout>
-        <div className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <div className="px-(--page-gutter) pt-6 pb-8">
           {/* An id that names no report is where the way back matters most:
               without it the page is a dead end reachable from any stale link. */}
           <BackToReportsLink />
@@ -132,7 +132,7 @@ function ReportContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <ReportDetailHeader
           reportId={reportId}
           title={t(`page.names.${reportId}` as Parameters<typeof t>[0])}

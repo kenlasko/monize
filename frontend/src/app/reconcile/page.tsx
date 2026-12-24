@@ -607,10 +607,9 @@ function ReconcileContent() {
     const totalCount = reconciliationData.transactions.length;
 
     return (
-      // No horizontal inset of its own below `sm`: the <main> wrapper already
-      // carries px-4 there, and stacking the two halved the table's width on a
-      // phone. From `sm` up the doubled inset is the intended, roomier look.
-      <div className="sm:px-6 lg:px-12">
+      // No horizontal inset of its own: the <main> wrapper already carries the
+      // page gutter, and a second one only takes width from the table.
+      <div>
         {/* Summary Bar. Pinned under the app header (which slides away on
             scroll, hence the offset) so the difference stays in view while the
             user works down a long statement. */}
@@ -661,10 +660,10 @@ function ReconcileContent() {
         </div>
 
         {/* Transaction List. On phones the card bleeds to the screen edge
-            (cancelling <main>'s px-4) so the table gets the full device width;
+            (cancelling <main>'s page gutter) so the table gets the full device width;
             the corners square off there because a rounded card flush with the
             viewport reads as a clipping fault. */}
-        <div className={`${CARD_CLASS} max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 overflow-hidden`}>
+        <div className={`${CARD_CLASS} max-sm:-mx-(--page-gutter) max-sm:rounded-none max-sm:border-x-0 overflow-hidden`}>
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-wrap justify-between items-center gap-3">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               {t('list.heading', { count: totalCount })}
@@ -833,7 +832,7 @@ function ReconcileContent() {
   return (
     <PageLayout>
 
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <PageHeader
           title={t('title')}
           eyebrow={t('eyebrow')}

@@ -32,8 +32,8 @@ function BudgetCreateContent() {
 
   return (
     <PageLayout>
-      <main className="px-0 sm:px-6 lg:px-12 pt-2 sm:pt-6 pb-8">
-        <div className="px-2 sm:px-0">
+      <main className="px-0 sm:px-(--page-gutter) pt-2 sm:pt-6 pb-8">
+        <div className="max-sm:px-(--page-gutter)">
           <PageHeader
             title={t('pages.create.title')}
             subtitle={t('pages.create.subtitle')}

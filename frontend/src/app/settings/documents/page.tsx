@@ -20,7 +20,7 @@ function DocumentsSettingsContent() {
 
   return (
     <PageLayout>
-      <main className="ui-settings-main px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="ui-settings-main px-(--page-gutter) pt-6 pb-8">
         <BackToSettingsLink label={t('backLink')} />
         <PageHeader title={t('title')} subtitle={t('subtitle')} help="documents" />
         <DocumentsLibrary />

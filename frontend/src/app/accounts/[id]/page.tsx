@@ -311,7 +311,7 @@ function AccountDetailContent() {
   if (isLoading) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <LoadingSpinner />
         </main>
       </PageLayout>
@@ -321,7 +321,7 @@ function AccountDetailContent() {
   if (error || !account) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <div className={`${CARD_CLASS} p-12 text-center`}>
             <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
               {error || t('loanDetail.notFound')}
@@ -352,7 +352,7 @@ function AccountDetailContent() {
     // Redirecting to the transaction register (see effect above)
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <LoadingSpinner />
         </main>
       </PageLayout>
@@ -361,7 +361,7 @@ function AccountDetailContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <AccountDetailShell
           account={account}
           onViewTransactions={

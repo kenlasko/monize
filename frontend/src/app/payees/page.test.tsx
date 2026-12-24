@@ -384,12 +384,12 @@ describe('PayeesPage', () => {
         screen.getByRole('button', { name: 'Set up' }),
       ).toBeInTheDocument();
       // And at the width the same section gets on Settings, whose content
-      // column is that page's max-w-6xl main less its lg:px-12, its lg:w-52
-      // nav and the lg:gap-10 between them (50.5rem). Sized off the default
+      // column is that page's max-w-6xl main less its page gutters, its
+      // lg:w-52 nav and the lg:gap-10 between them (55rem). Sized off the default
       // the card was half that and every row wrapped.
       expect(screen.getByTestId('modal')).toHaveAttribute(
         'data-max-width',
-        '3xl',
+        '4xl',
       );
     });
 

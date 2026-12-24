@@ -129,7 +129,7 @@ function EmergencyAccessContent() {
   if (isDelegateView || isDemoMode) {
     return (
       <PageLayout>
-        <main className="ui-settings-main max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="ui-settings-main max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <BackToSettingsLink label={t('backLink')} />
           <PageHeader title={t('title')} help="emergencyAccess" />
           <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg p-6 mb-6">
@@ -506,7 +506,7 @@ function EmergencyAccessSection() {
   if (loading) {
     return (
       <PageLayout>
-        <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <div className="flex justify-center items-center h-64">
             <LoadingSpinner />
           </div>
@@ -518,7 +518,7 @@ function EmergencyAccessSection() {
   if (!view) {
     return (
       <PageLayout>
-        <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <PageHeader title={t('title')} help="emergencyAccess" />
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {t('loadError')}
@@ -547,7 +547,7 @@ function EmergencyAccessSection() {
 
   return (
     <PageLayout>
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
         <BackToSettingsLink label={t('backLink')} />
 
         <PageHeader
