@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Kluczowe informacje",
     "symbol": "Symbol",
+    "isin": "ISIN",
     "securityType": "Typ papieru",
     "distributions": "Wypłaty",
     "distributing": "Wypłacane (zaobserwowane)",

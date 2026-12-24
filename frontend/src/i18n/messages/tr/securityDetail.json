@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Temel bilgiler",
     "symbol": "Sembol",
+    "isin": "ISIN",
     "securityType": "Menkul kıymet türü",
     "distributions": "Dağıtımlar",
     "distributing": "Ödenmiş (gözlemlenen)",

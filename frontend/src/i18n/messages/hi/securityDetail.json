@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "मुख्य जानकारी",
     "symbol": "सिंबल",
+    "isin": "ISIN",
     "securityType": "प्रतिभूति का प्रकार",
     "distributions": "वितरण",
     "distributing": "दिया गया (आँकड़ों से)",

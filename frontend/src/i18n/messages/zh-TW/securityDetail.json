@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "關鍵資訊",
     "symbol": "代码",
+    "isin": "ISIN",
     "securityType": "證券類型",
     "distributions": "分配",
     "distributing": "有配息（依資料判斷）",

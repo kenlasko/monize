@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Kerndaten",
     "symbol": "Symbol",
+    "isin": "ISIN",
     "securityType": "Wertpapierart",
     "distributions": "Ausschüttungen",
     "distributing": "Ausschüttend (beobachtet)",

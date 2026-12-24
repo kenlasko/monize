@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Informasi utama",
     "symbol": "Simbol",
+    "isin": "ISIN",
     "securityType": "Jenis efek",
     "distributions": "Distribusi",
     "distributing": "Dibayarkan (teramati)",

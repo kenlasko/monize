@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Informations clés",
     "symbol": "Symbole",
+    "isin": "ISIN",
     "securityType": "Type de titre",
     "distributions": "Distributions",
     "distributing": "Versées (observé)",
