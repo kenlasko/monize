@@ -7,11 +7,13 @@ import { docShot, openDocsSession } from "./capture";
 
 // website/docs/deliveries.md. The demo data has no deliveries and the capture
 // stack has no mailbox, so this file starts tracking by hand through the API
-// on three purchases already in the demo register: an Amazon.ca order that is
-// out for delivery, a Best Buy order in transit and an IKEA order delivered.
-// A purchase tracked on an earlier run is found again by its tracking number
-// and given its events only when it has no delivery yet, so the second theme's
-// run and every later run change nothing.
+// on four purchases already in the demo register: an Amazon.ca order that is
+// out for delivery, a Best Buy order in transit, an IKEA order delivered and a
+// Shoppers Drug Mart order waiting to be picked up in store (no tracking number
+// and no carrier). A purchase tracked on an earlier run is found again by its
+// tracking number, the pickup by being the Shoppers Drug Mart purchase that
+// tracks a delivery with none, and given its events only when it has no
+// delivery yet, so the second theme's run and every later run change nothing.
 // No dialog is saved. The Deliveries tab's "Unmatched emails" section needs
 // stored emails, which the API cannot create, so it shows its empty state.
 
@@ -87,8 +89,8 @@ function purchase(
 async function ensureDelivery(
   api: ApiClient,
   row: TransactionRow,
-  trackingNumber: string,
-  carrier: string,
+  trackingNumber: string | null,
+  carrier: string | null,
   steps: [string, string][],
 ): Promise<void> {
   const existing = await api.get<DeliveryRow[]>("/deliveries?state=all");
@@ -98,8 +100,9 @@ async function ensureDelivery(
     transactionId: row.id,
     status: first[0],
     occurredAt: first[1],
-    trackingNumber,
-    carrier,
+    // A store pickup has neither; the fields are left out of the request.
+    ...(trackingNumber ? { trackingNumber } : {}),
+    ...(carrier ? { carrier } : {}),
   });
   const created = (await api.get<DeliveryRow[]>("/deliveries?state=all")).find(
     (d) => d.transactionId === row.id,
@@ -129,6 +132,18 @@ async function seedDeliveries(p: Page): Promise<Seeded> {
   const outForDelivery = pick("Amazon.ca", "TBA339104778201");
   const inTransit = pick("Best Buy", "1Z999AA10123456784");
   const delivered = pick("IKEA", "7001234567890123");
+  // The pickup has no tracking number to find it by: it is the earlier
+  // delivery without one on a Shoppers Drug Mart purchase.
+  const pickupPayee = "Shoppers Drug Mart";
+  const earlierPickup = existing.find(
+    (d) =>
+      d.trackingNumber === null &&
+      rows.find((r) => r.id === d.transactionId)?.payeeName === pickupPayee,
+  );
+  const waiting = earlierPickup
+    ? rows.find((r) => r.id === earlierPickup.transactionId)
+    : purchase(rows, pickupPayee, taken);
+  if (!waiting) throw new Error("The pickup purchase tracked earlier is gone.");
 
   await ensureDelivery(api, outForDelivery, "TBA339104778201", "Amazon", [
     ["order_received", ago(4, 14)],
@@ -146,6 +161,10 @@ async function seedDeliveries(p: Page): Promise<Seeded> {
     ["in_transit", ago(6, 15)],
     ["out_for_delivery", ago(4, 8)],
     ["delivered", ago(4, 13)],
+  ]);
+  await ensureDelivery(api, waiting, null, null, [
+    ["order_received", ago(2, 12)],
+    ["ready_for_pickup", ago(1, 15)],
   ]);
   return { outForDelivery, inTransit };
 }
@@ -174,7 +193,7 @@ test("deliveries-register", async () => {
 test("deliveries-stepper", async () => {
   await page.setViewportSize({ width: 1600, height: 1500 });
   // The package in transit, as the guide's caption says: its emails skipped
-  // "Picked up", which the stepper draws as passed with no time.
+  // "With carrier", which the stepper draws as passed with no time.
   const amount = Math.abs(Number(seeded.inTransit.amount)).toFixed(2);
   await page.goto(`/transactions?targetTransactionId=${seeded.inTransit.id}`);
   const dialog = page.getByRole("dialog");
