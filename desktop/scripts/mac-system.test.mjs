@@ -12,19 +12,21 @@ import {
 
 const APP = "/Applications/Monize.app";
 
-test("readProcesses keeps what runs from the installation, spaces and all", () => {
-  const helper = `${APP}/Contents/Frameworks/Monize Helper.app/Contents/MacOS/Monize Helper main.js`;
+test("readProcesses goes by the program each process runs, spaces and all", () => {
+  const main = `${APP}/Contents/MacOS/Monize`;
+  const helper = `${APP}/Contents/Frameworks/Monize Helper.app/Contents/MacOS/Monize Helper`;
   const text = [
-    "    1     0 /sbin/launchd",
-    `  501     1 ${APP}/Contents/MacOS/Monize`,
-    `  502   501 ${helper}`,
-    `  503     1 grep ${APP}/Contents`,
-    "  504     1 /Applications/Monize.app.old/Contents/MacOS/Monize",
+    "p1\nR0\nftxt\nn/sbin/launchd",
+    `p501\nR1\nftxt\nn${main}\nftxt\nn/usr/lib/dyld`,
+    `p502\nR501\nftxt\nn${helper}\nftxt\nn${APP}/Contents/Resources/x.node`,
+    // Something else that has one of the application's files open.
+    `p503\nR1\nftxt\nn/usr/bin/tail\nftxt\nn${main}`,
+    "p504\nR1\nftxt\nn/Applications/Monize.app.old/Contents/MacOS/Monize",
     "",
   ].join("\n");
   assert.deepEqual(readProcesses(text, APP), [
-    { pid: 501, parent: 1, command: `${APP}/Contents/MacOS/Monize` },
-    { pid: 502, parent: 501, command: helper },
+    { pid: 501, parent: 1, program: main },
+    { pid: 502, parent: 501, program: helper },
   ]);
 });
 

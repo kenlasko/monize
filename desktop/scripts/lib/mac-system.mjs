@@ -18,21 +18,32 @@ export function ask(file, args) {
 export function tryAsk(file, args) {
   const { status, stdout, stderr } = spawnSync(file, args, {
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
   });
   return { code: status, output: `${stdout ?? ""}${stderr ?? ""}`.trim() };
 }
 
-/** `ps -axo pid=,ppid=,command=`, limited to programs inside `installDir`. */
+/**
+ * `lsof -d txt -FpRn`: the processes whose program is inside `installDir`. A
+ * process's first `n` line is the file it runs. Its command line would not do:
+ * the frontend and PostgreSQL's own children replace theirs with a title.
+ */
 export function readProcesses(text, installDir) {
-  return text
-    .split("\n")
-    .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line))
-    .filter((match) => match?.[3].startsWith(`${installDir}/`))
-    .map(([, pid, parent, command]) => ({
-      pid: Number(pid),
-      parent: Number(parent),
-      command,
-    }));
+  const found = [];
+  let current = null;
+  for (const line of text.split("\n")) {
+    const value = line.slice(1);
+    if (line.startsWith("p")) current = { pid: Number(value), parent: 0 };
+    else if (current === null) continue;
+    else if (line.startsWith("R")) current.parent = Number(value);
+    else if (line.startsWith("n")) {
+      if (value.startsWith(`${installDir}/`)) {
+        found.push({ ...current, program: value });
+      }
+      current = null;
+    }
+  }
+  return found;
 }
 
 /** `lsof -Fpn` for listening sockets: `{ pid, address, port }`, each once. */
@@ -63,7 +74,10 @@ export function readDockPids(text) {
 }
 
 export const installProcesses = (installDir) =>
-  readProcesses(ask("/bin/ps", ["-axo", "pid=,ppid=,command="]), installDir);
+  readProcesses(
+    tryAsk("/usr/sbin/lsof", ["-nP", "-d", "txt", "-FpRn"]).output,
+    installDir,
+  );
 
 /** lsof exits 1 when nothing matches, which is an answer here. */
 export const listeners = () =>

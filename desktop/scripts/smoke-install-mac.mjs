@@ -140,9 +140,7 @@ async function until(what, timeoutMs, condition, watch = null) {
 }
 
 const mainPid = () =>
-  installProcesses(INSTALL_DIR).find(
-    ({ command }) => command === EXE || command.startsWith(`${EXE} `),
-  )?.pid;
+  installProcesses(INSTALL_DIR).find(({ program }) => program === EXE)?.pid;
 const holders = (port) => [
   ...new Set(
     listeners()
@@ -447,8 +445,8 @@ function report() {
     tryAsk("/usr/sbin/screencapture", ["-x", inData("logs", "screen.png")]);
   }
   say("Processes from the installation:");
-  for (const { pid, parent, command } of installProcesses(INSTALL_DIR)) {
-    detail(`pid ${pid} (parent ${parent}) ${command.slice(0, 200)}`);
+  for (const { pid, parent, program } of installProcesses(INSTALL_DIR)) {
+    detail(`pid ${pid} (parent ${parent}) ${program}`);
   }
   const crashes = path.join(os.homedir(), "Library/Logs/DiagnosticReports");
   if (fs.existsSync(crashes)) {
