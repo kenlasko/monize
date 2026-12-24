@@ -196,6 +196,17 @@ export function registerColumnClass(id: RegisterColumnId): string {
 }
 
 /**
+ * The visibility class of the paperclip beside the payee, which stands in for
+ * the Attachments column while the register is too narrow to draw it: the
+ * complement of the column's own tier, so exactly one of the two is on screen
+ * at any width (issue #3275). Only the tier row uses it, and only while the
+ * reader has not hidden Attachments; a hidden column has no stand-in. The
+ * width repeats the tier's as a literal because Tailwind's scanner only sees
+ * complete class names; the guard test holds the two equal.
+ */
+export const REGISTER_ATTACHMENTS_FALLBACK = '@min-[1536px]:hidden';
+
+/**
  * The class the register's scroll wrapper must carry so the tier classes have
  * a container to measure. Without it every `@min-[...]` variant silently
  * never matches and the hideable columns never appear -- which is why the

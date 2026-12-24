@@ -96,6 +96,9 @@ export interface PebbleRegisterProps {
   onTouchMove: (e: React.TouchEvent) => void;
   onContextMenu: (transaction: Transaction, e: React.MouseEvent) => void;
   onCycleStatus: (transaction: Transaction) => void;
+  /** Open a row's files from its paperclip, on the rows `canOpenAttachments` allows. */
+  onOpenAttachments?: (transaction: Transaction) => void;
+  canOpenAttachments?: (transaction: Transaction) => boolean;
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
   onScheduleRecurring?: (transaction: Transaction) => void;
@@ -272,19 +275,34 @@ interface PebbleRowProps {
   onTouchMove: PebbleRegisterProps['onTouchMove'];
   onContextMenu: PebbleRegisterProps['onContextMenu'];
   onCycleStatus: PebbleRegisterProps['onCycleStatus'];
+  onOpenAttachments: PebbleRegisterProps['onOpenAttachments'];
 }
 
 /**
  * The paperclip and shield a row with attachments or warranties shows, the
  * same badges the other registers draw; nothing for a row with neither.
  */
-function RowFileBadges({ tx, onInk }: { tx: Transaction; onInk: boolean }) {
+function RowFileBadges({
+  tx,
+  onInk,
+  onOpenAttachments,
+}: {
+  tx: Transaction;
+  onInk: boolean;
+  onOpenAttachments: PebbleRowProps['onOpenAttachments'];
+}) {
   const attachments = tx.attachmentCount ?? 0;
   const hasWarranties = rowHasWarranties(tx);
   if (attachments <= 0 && !hasWarranties) return null;
   return (
     <span data-testid="pebble-row-files" className="ml-auto flex shrink-0 items-center gap-2 pl-1 text-xs">
-      {attachments > 0 && <AttachmentBadge count={attachments} onInk={onInk} />}
+      {attachments > 0 && (
+        <AttachmentBadge
+          count={attachments}
+          onInk={onInk}
+          onOpen={onOpenAttachments && (() => onOpenAttachments(tx))}
+        />
+      )}
       {hasWarranties && <WarrantyBadge count={tx.warrantyCount!} onInk={onInk} />}
     </span>
   );
@@ -390,7 +408,7 @@ const PebbleRow = React.memo(function PebbleRow({
             <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
           </span>
           )}
-          {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
+          {showAttachments && <RowFileBadges tx={tx} onInk={inspected} onOpenAttachments={p.onOpenAttachments} />}
         </span>
       </span>
       {/* The category column is the container the tags measure: they show
@@ -407,7 +425,7 @@ const PebbleRow = React.memo(function PebbleRow({
         )}
         <span className="truncate">{categoryLabel}</span>
         {showTags && <PebbleRowTags tx={tx} onInk={inspected} onTagClick={p.onTagClick} />}
-        {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
+        {showAttachments && <RowFileBadges tx={tx} onInk={inspected} onOpenAttachments={p.onOpenAttachments} />}
       </span>
       <span className="hidden sm:flex shrink-0 w-24 justify-start">
         {!scheduled && (
@@ -694,6 +712,7 @@ export function PebbleRegister(p: PebbleRegisterProps) {
         onTouchMove={p.onTouchMove}
         onContextMenu={p.onContextMenu}
         onCycleStatus={p.onCycleStatus}
+        onOpenAttachments={p.canOpenAttachments?.(tx) ? p.onOpenAttachments : undefined}
       />,
     );
   });

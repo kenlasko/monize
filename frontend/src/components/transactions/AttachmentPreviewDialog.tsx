@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -104,10 +104,17 @@ function sourceFor(target: PreviewTarget, variant: Variant): PreviewSource {
 export function AttachmentPreviewDialog({
   isOpen,
   target,
+  placeholder,
   onClose,
 }: {
   isOpen: boolean;
   target: PreviewTarget | null;
+  /**
+   * What the window holds while there is no `target` yet, for a caller that
+   * has to look the attachment up first. It is the same window the preview
+   * then fills. Without it, no target draws nothing.
+   */
+  placeholder?: { title: string; body: ReactNode };
   onClose: () => void;
 }) {
   const t = useTranslations('attachments');
@@ -169,7 +176,30 @@ export function AttachmentPreviewDialog({
     [imageUrl],
   );
 
-  if (!target) return null;
+  const closeButton = (
+    // Close is not the action the dialog exists for, so it is not a primary
+    // button.
+    <Button type="button" variant="outline" onClick={onClose}>
+      {tCommon('close')}
+    </Button>
+  );
+  const frame = {
+    isOpen,
+    onClose,
+    maxWidth: '6xl',
+    pushHistory: true,
+    fullScreenOnPhone: true,
+    fixedHeight: 'viewport',
+  } as const;
+
+  if (!target) {
+    if (!placeholder) return null;
+    return (
+      <Modal {...frame} title={placeholder.title} footer={<>{null}{closeButton}</>}>
+        <div className="min-h-0 flex-1 overflow-auto px-4 pb-4 sm:px-6">{placeholder.body}</div>
+      </Modal>
+    );
+  }
 
   const name = targetName(target);
   const showingOriginal = variant === 'original' && hasOriginal(target);
@@ -206,21 +236,12 @@ export function AttachmentPreviewDialog({
 
   return (
     <Modal
-      isOpen={isOpen}
-      onClose={onClose}
+      {...frame}
       title={name}
-      maxWidth="6xl"
-      pushHistory
-      fullScreenOnPhone
-      fixedHeight="viewport"
       footer={
         <>
           {download}
-          {/* Close is not the action the dialog exists for, so it is not a
-              primary button. */}
-          <Button type="button" variant="outline" onClick={onClose}>
-            {tCommon('close')}
-          </Button>
+          {closeButton}
         </>
       }
     >

@@ -740,7 +740,7 @@ describe('Pebble register', () => {
     });
     const [first, second] = screen.getAllByTestId('pebble-row');
     // The phone line and the wider category column each carry the badges.
-    expect(within(first).getAllByRole('img', { name: '2 attachments' })).toHaveLength(2);
+    expect(within(first).getAllByRole('button', { name: '2 attachments' })).toHaveLength(2);
     expect(within(first).getAllByRole('img', { name: '1 warranty' })).toHaveLength(2);
     expect(within(second).queryByTestId('pebble-row-files')).toBeNull();
     view.unmount();

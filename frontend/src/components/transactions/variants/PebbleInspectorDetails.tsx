@@ -1,21 +1,25 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { DocumentIcon, PaperClipIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
+import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
-import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { CategoryGlyph } from '@/components/categories/CategoryGlyph';
 import { WarrantyStatusBadge } from '@/components/warranties/WarrantyStatusBadge';
 import { AttachmentPreviewDialog, type PreviewTarget } from '@/components/transactions/AttachmentPreviewDialog';
+import {
+  loadTransactionAttachments,
+  TransactionAttachmentList,
+  transactionItemClass,
+  TransactionItemsFailed,
+  TransactionItemsLoading,
+} from '@/components/transactions/TransactionAttachmentList';
 import { rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { attachmentsApi } from '@/lib/attachments';
-import { createLogger } from '@/lib/logger';
+import { useTransactionItems } from '@/hooks/useTransactionItems';
 import { transferDirection } from '@/lib/transfer-label';
 import { warrantiesApi } from '@/lib/warranties';
-import type { Attachment } from '@/types/attachment';
 import type { Tag } from '@/types/tag';
 import { PebbleTagPill } from './PebbleRowTags';
 import type { Transaction, TransactionSplit } from '@/types/transaction';
@@ -30,11 +34,9 @@ import type { Warranty } from '@/types/warranty';
  * has, fetched only when that count is above zero.
  */
 
-const logger = createLogger('PebbleInspectorDetails');
-
 // The inspector is the card the register's rows sit on, so its list rows lift
 // as those do.
-const LIST_ITEM_CLASS = `flex w-full min-w-0 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${HOVER_ROW_ON_PAGE}`;
+const LIST_ITEM_CLASS = transactionItemClass('page');
 
 function InspectorSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -42,72 +44,6 @@ function InspectorSection({ title, children }: { title: string; children: React.
       <h4 className="!font-sans !text-sm font-normal text-gray-500 dark:text-gray-400">{title}</h4>
       <div className="mt-2">{children}</div>
     </section>
-  );
-}
-
-/**
- * One transaction's list, held with the request that produced it so a slow
- * reply for the row inspected before cannot paint over this one's. The key
- * carries the row's count, so an edit that adds a file refetches; `retry`
- * starts the same request again after a failure.
- */
-type ListState<T> = { key: string; items: T[] } | { key: string; failed: true };
-
-function useTransactionList<T>(
-  transactionId: string,
-  count: number,
-  load: (transactionId: string) => Promise<T[]>,
-): { items: T[] | null; failed: boolean; retry: () => void } {
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<ListState<T> | null>(null);
-  const key = count > 0 ? `${transactionId}:${count}:${attempt}` : null;
-
-  useEffect(() => {
-    if (key === null) return;
-    let cancelled = false;
-    load(transactionId)
-      .then((items) => {
-        if (!cancelled) setState({ key, items });
-      })
-      .catch((error) => {
-        logger.error('Failed to load the inspected transaction list:', error);
-        if (!cancelled) setState({ key, failed: true });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [key, transactionId, load]);
-
-  const current = key !== null && state?.key === key ? state : null;
-  return {
-    items: current !== null && 'items' in current ? current.items : null,
-    failed: current !== null && 'failed' in current,
-    retry: () => setAttempt((n) => n + 1),
-  };
-}
-
-function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const ta = useTranslations('attachments');
-  return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <span className="text-red-700 dark:text-red-300">{message}</span>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="rounded-full px-3 py-1 font-semibold text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-      >
-        {ta('retry')}
-      </button>
-    </div>
-  );
-}
-
-function Loading() {
-  const tc = useTranslations('common');
-  return (
-    <p role="status" className="text-sm text-gray-500 dark:text-gray-400">
-      {tc('loading')}
-    </p>
   );
 }
 
@@ -214,9 +150,6 @@ export function InspectorSplits({
   );
 }
 
-const loadAttachments = (transactionId: string): Promise<Attachment[]> =>
-  attachmentsApi.list({ transactionId });
-
 /**
  * The row's attachments, its own and its warranties' documents (what
  * `attachmentCount` counts), each opening the preview. The preview target is
@@ -224,43 +157,19 @@ const loadAttachments = (transactionId: string): Promise<Attachment[]> =>
  */
 export function InspectorAttachments({ tx }: { tx: Transaction }) {
   const t = useTranslations('transactions');
-  const ta = useTranslations('attachments');
   const count = tx.attachmentCount ?? 0;
-  const { items, failed, retry } = useTransactionList(tx.id, count, loadAttachments);
+  const attachments = useTransactionItems(tx.id, count, loadTransactionAttachments);
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
   if (count <= 0) return null;
 
-  let body: React.ReactNode;
-  if (failed) body = <LoadFailed message={ta('loadFailed')} onRetry={retry} />;
-  else if (items === null) body = <Loading />;
-  else if (items.length === 0) body = <p className="text-sm text-gray-500 dark:text-gray-400">{ta('empty')}</p>;
-  else
-    body = (
-      <ul data-testid="pebble-inspector-attachments" className="-mx-2 flex flex-col">
-        {items.map((attachment) => {
-          const Icon = attachment.contentType === 'application/pdf' ? DocumentIcon : PaperClipIcon;
-          return (
-            <li key={attachment.id}>
-              <button
-                type="button"
-                className={LIST_ITEM_CLASS}
-                aria-label={ta('preview.open', { name: attachment.filename })}
-                onClick={() => setPreview({ kind: 'saved', attachment })}
-              >
-                <Icon className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-sm text-blue-600 dark:text-blue-400">
-                  {attachment.filename}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    );
-
   return (
     <InspectorSection title={t('list.header.attachments')}>
-      {body}
+      <TransactionAttachmentList
+        attachments={attachments}
+        surface="page"
+        data-testid="pebble-inspector-attachments"
+        onOpen={(attachment) => setPreview({ kind: 'saved', attachment })}
+      />
       <AttachmentPreviewDialog isOpen={preview !== null} target={preview} onClose={() => setPreview(null)} />
     </InspectorSection>
   );
@@ -273,12 +182,12 @@ const loadWarranties = async (transactionId: string): Promise<Warranty[]> =>
 export function InspectorWarranties({ tx }: { tx: Transaction }) {
   const t = useTranslations('transactions');
   const count = rowHasWarranties(tx) ? tx.warrantyCount! : 0;
-  const { items, failed, retry } = useTransactionList(tx.id, count, loadWarranties);
+  const { items, failed, retry } = useTransactionItems(tx.id, count, loadWarranties);
   if (count <= 0) return null;
 
   let body: React.ReactNode;
-  if (failed) body = <LoadFailed message={t('form.warranties.loadError')} onRetry={retry} />;
-  else if (items === null) body = <Loading />;
+  if (failed) body = <TransactionItemsFailed message={t('form.warranties.loadError')} onRetry={retry} />;
+  else if (items === null) body = <TransactionItemsLoading />;
   else if (items.length === 0)
     body = <p className="text-sm text-gray-500 dark:text-gray-400">{t('form.warranties.empty')}</p>;
   else

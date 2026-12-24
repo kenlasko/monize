@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { render } from '@/test/render';
 import { TransactionRow, type TransactionRowProps } from './TransactionRow';
 import { TransactionStatus, type Transaction } from '@/types/transaction';
-import { REGISTER_PAYEE_PRIORITY_SHARE } from './register-columns';
+import { REGISTER_ATTACHMENTS_FALLBACK, REGISTER_PAYEE_PRIORITY_SHARE } from './register-columns';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 
 function makeTx(overrides: Partial<Transaction> = {}): Transaction {
@@ -408,7 +408,9 @@ describe('TransactionRow', () => {
 
   it('names the attachment count for assistive tech instead of in a title', () => {
     renderRow({}, { attachmentCount: 3 });
-    const badge = screen.getByRole('img', { name: '3 attachments' });
+    const badge = screen.getByTestId('attachment-badge');
+    expect(badge).toHaveAttribute('role', 'img');
+    expect(badge).toHaveAccessibleName('3 attachments');
     expect(badge).not.toHaveAttribute('title');
   });
 
@@ -611,7 +613,7 @@ describe('TransactionRow', () => {
 
   it('renders the attachment count when the transaction has attachments', () => {
     renderRow({}, { attachmentCount: 3 });
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByTestId('attachment-badge')).toHaveTextContent('3');
   });
 
   it('renders a dash when there are no attachments', () => {
@@ -1523,6 +1525,71 @@ describe('TransactionRow hidden columns', () => {
     expect(screen.getByTitle('Click to cycle status')).toBeInTheDocument();
     const grid = container.querySelector('td > div')!;
     expect(grid.querySelectorAll(':scope > .col-span-3')).toHaveLength(2);
+  });
+});
+
+describe('TransactionRow paperclip beside the payee', () => {
+  // The Attachments column's stand-in on a register too narrow for it (issue
+  // #3275). jsdom evaluates no container query, so both are in the DOM here and
+  // the class is what says only one of them is ever on screen.
+  const inline = () => screen.queryByTestId('attachment-badge-inline');
+
+  it.each(['normal', 'compact', 'dense'] as const)('draws it in the payee cell at %s density', (density) => {
+    renderRow({ density }, { attachmentCount: 1 });
+    const badge = inline()!;
+    expect(badge.closest('td')).toBe(screen.getByText('Coffee Co').closest('td'));
+    expect(badge.className).toContain(REGISTER_ATTACHMENTS_FALLBACK);
+    // A long payee gives way beside it; the paperclip never does.
+    expect(badge.className).toContain('shrink-0');
+  });
+
+  it('counts only several files, and names the count either way', () => {
+    const one = renderRow({}, { attachmentCount: 1 });
+    expect(inline()).toHaveTextContent(/^$/);
+    expect(inline()).toHaveAccessibleName('1 attachment');
+    one.unmount();
+    renderRow({}, { attachmentCount: 3 });
+    expect(inline()).toHaveTextContent('3');
+    // A phone's payee column has no width for the digit; the name keeps it.
+    expect(screen.getByText('3', { selector: '[data-testid="attachment-badge-inline"] span' })).toHaveClass('max-sm:hidden');
+    expect(inline()).toHaveAccessibleName('3 attachments');
+  });
+
+  it('takes the theme accent, never a colour of its own', () => {
+    renderRow({}, { attachmentCount: 1 });
+    expect(inline()!.className).toContain('text-blue-600 dark:text-blue-400');
+    expect(inline()!.outerHTML).not.toMatch(/#[0-9a-f]{3,6}|style=/i);
+  });
+
+  it('draws none without attachments, with the column hidden, or on the phone card', () => {
+    const none = renderRow({}, { attachmentCount: 0, warrantyCount: 1 });
+    expect(inline()).not.toBeInTheDocument();
+    none.unmount();
+    const hiddenColumn = renderRow({ hidden: new Set(['attachments']) }, { attachmentCount: 2 });
+    expect(inline()).not.toBeInTheDocument();
+    hiddenColumn.unmount();
+    renderRow({ wrapped: true }, { attachmentCount: 2 });
+    expect(inline()).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('attachment-badge')).toHaveLength(1);
+  });
+
+  it.each([
+    ['beside the payee', false, 'attachment-badge-inline'],
+    ['in the column', false, 'attachment-badge'],
+    ['on the phone card', true, 'attachment-badge'],
+  ])('opens the files from the paperclip %s, and not the row', (_where, wrapped, testId) => {
+    const onOpenAttachments = vi.fn();
+    const { props } = renderRow({ wrapped, onOpenAttachments }, { attachmentCount: 2 });
+    const badge = screen.getByTestId(testId);
+    expect(badge.tagName).toBe('BUTTON');
+    expect(badge).toHaveAccessibleName('2 attachments');
+    fireEvent.mouseDown(badge);
+    fireEvent.touchStart(badge);
+    fireEvent.click(badge);
+    expect(onOpenAttachments).toHaveBeenCalledExactlyOnceWith(props.transaction);
+    expect(props.onRowClick).not.toHaveBeenCalled();
+    expect(props.onLongPressStart).not.toHaveBeenCalled();
+    expect(props.onLongPressStartTouch).not.toHaveBeenCalled();
   });
 });
 

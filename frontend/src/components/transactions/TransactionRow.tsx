@@ -92,6 +92,11 @@ export interface TransactionRowProps {
   onCategoryClick?: (categoryId: string) => void;
   onTagClick?: (tagId: string) => void;
   onCycleStatus: (transaction: Transaction) => void;
+  /**
+   * Open the row's files from its paperclip, without opening the transaction.
+   * Omitted (a row whose files the reader cannot list), it is a plain mark.
+   */
+  onOpenAttachments?: (transaction: Transaction) => void;
   /** Joint accounts: hides the delete button when the grant lacks delete. */
   hideDelete?: boolean;
   onEdit?: (transaction: Transaction) => void;
@@ -184,6 +189,7 @@ export const TransactionRow = memo(function TransactionRow({
   onCategoryClick,
   onTagClick,
   onCycleStatus,
+  onOpenAttachments,
   hideDelete,
   onEdit,
   onDuplicate,
@@ -221,6 +227,8 @@ export const TransactionRow = memo(function TransactionRow({
   const formatAmountLocal = useLocalizedAmount();
   const isVoid = transaction.status === TransactionStatus.VOID;
   const hasWarranties = rowHasWarranties(transaction);
+  const attachmentCount = transaction.attachmentCount ?? 0;
+  const openAttachments = onOpenAttachments && (() => onOpenAttachments(transaction));
   // A projected row reads as one at a glance: italic on a purple tint, beside
   // the Scheduled badge, never the plain look of a posted future-dated row.
   const scheduledRowClass = scheduled ? 'italic bg-purple-50/60 dark:bg-purple-900/10' : '';
@@ -391,9 +399,9 @@ export const TransactionRow = memo(function TransactionRow({
                   left edge. */}
               {isVisible('attachments') && (
                 <>
-                  {transaction.attachmentCount && transaction.attachmentCount > 0 ? (
-                    <AttachmentBadge count={transaction.attachmentCount} />
-                  ) : null}
+                  {attachmentCount > 0 && (
+                    <AttachmentBadge count={attachmentCount} onOpen={openAttachments} />
+                  )}
                   {hasWarranties ? <WarrantyBadge count={transaction.warrantyCount!} /> : null}
                 </>
               )}
@@ -611,6 +619,12 @@ export const TransactionRow = memo(function TransactionRow({
               {payeeLabel || '-'}
             </div>
           )}
+          {/* The Attachments column's stand-in while the register is too narrow
+              to draw it, first after the name so a long payee truncates or
+              wraps beside it and never pushes it out. */}
+          {isVisible('attachments') && attachmentCount > 0 && (
+            <AttachmentBadge count={attachmentCount} besidePayee onOpen={openAttachments} />
+          )}
           {scheduled && <ScheduledRowBadge overdue={scheduled.occurrence.overdue} />}
           {/* Hidden on phones like the brand badge: this tier row is what a phone
               draws at Compact and Dense, where the pill would take the payee's
@@ -683,6 +697,7 @@ export const TransactionRow = memo(function TransactionRow({
         <td className={`${cellPadding} whitespace-nowrap text-center text-sm ${registerColumnClass('attachments')}`}>
           <RegisterAttachmentBadges
             transaction={transaction}
+            onOpenAttachments={onOpenAttachments}
             empty={<span className="text-gray-400 dark:text-gray-500">-</span>}
           />
         </td>
