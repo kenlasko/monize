@@ -23,7 +23,6 @@ export const ID: LanguagePhrases = {
       "sedang dikemas",
       "siap dikirim",
       "sedang disiapkan",
-      ...wordings(READY, ["kurir", "oleh kurir"]),
       "menunggu diambil kurir",
       "menunggu diambil oleh kurir",
     ],
@@ -74,6 +73,34 @@ export const ID: LanguagePhrases = {
     ],
   },
   subjectStart: { delivered: ["terkirim"] },
-  conditional: [...wordings(["saat", "ketika", "jika", "setelah"], READY)],
+  conditional: [],
+  promotional: [],
+  context: {
+    openers: [
+      "ketika",
+      "jika",
+      "apabila",
+      "bila",
+      "kalau",
+      "setelah",
+      "sebelum",
+      "begitu",
+      // Never a bare "saat": "saat ini" is "now".
+      ...wordings(["saat"], ["pesanan", "pesananmu", "paket", "paketmu"]),
+    ],
+    negations: ["belum", "tidak", "akan"],
+    after: wordings(
+      ["", "di toko"],
+      [
+        ...wordings(["dalam #"], ["jam", "menit", "hari"]),
+        "dalam waktu",
+        "mulai besok",
+      ],
+    ),
+    carrier: {
+      by: ["", "oleh", "oleh pihak"],
+      who: ["kurir", "driver", "ekspedisi", "jasa kirim", "jasa pengiriman"],
+    },
+  },
   trackingLabels: ["nomor resi", "no. resi", "no resi", "nomor pelacakan"],
 };

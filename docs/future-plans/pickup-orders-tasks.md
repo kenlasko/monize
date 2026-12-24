@@ -9,10 +9,10 @@
 | ID | Task | Depends on | Deploy impact | Agent | Status |
 |----|------|-----------|---------------|-------|--------|
 | PU1 | Spec and plan committed | -- | none | -- | [x] |
-| PU2 | Backend: the statuses, what an event counts as, matching, reads, register, migration | PU1 | neutral | `model:opus` `effort:high` | [ ] |
-| PU3 | Backend: reading the emails in 17 languages, conditional phrases, AI prompt | PU1 | neutral | `model:opus` `effort:high` | [ ] |
-| PU4 | Frontend: types, path, stepper, timeline, summary, names, colours, pill | PU2 | visible | `model:sonnet` `effort:high` | [ ] |
-| PU5 | Frontend: the tile, waiting orders first, "Mark as picked up" on card and widget | PU4 | visible | `model:sonnet` `effort:high` | [ ] |
+| PU2 | Backend: the statuses, what an event counts as, matching, reads, register, migration | PU1 | neutral | `model:opus` `effort:high` | [x] |
+| PU3 | Backend: reading the emails in 17 languages, conditional phrases, AI prompt | PU1 | neutral | `model:opus` `effort:high` | [x] |
+| PU4 | Frontend: types, path, stepper, timeline, summary, names, colours, pill | PU2 | visible | `model:sonnet` `effort:high` | [x] |
+| PU5 | Frontend: the tile, waiting orders first, "Mark as picked up" on card and widget | PU4 | visible | `model:sonnet` `effort:high` | [x] |
 | PU6 | Invariants, the delivery specification, user page, screenshots | PU5 | none | `model:sonnet` `effort:medium` | [ ] |
 | PU7 | Translate every locale | PU5 | none | `model:sonnet` `effort:medium` | [ ] |
 

@@ -26,6 +26,8 @@ const COLLECTED_BY_YOU = wordings(
   ["votre commande", "votre colis"],
 );
 
+const IN_STORE = ["", "en magasin"];
+
 /** French. */
 export const FR: LanguagePhrases = {
   code: "fr",
@@ -50,11 +52,7 @@ export const FR: LanguagePhrases = {
       "étiquette créée",
       "sera expédiée",
       "sera expédié",
-      ...wordings(
-        ["", "est"],
-        [...READY_F, ...READY_M],
-        ["par le transporteur"],
-      ),
+      ...wordings([...READY_F, ...READY_M], ["par le transporteur"]),
       "en attente de ramassage par le transporteur",
       "en attente de prise en charge par le transporteur",
     ],
@@ -162,24 +160,6 @@ export const FR: LanguagePhrases = {
   },
   conditional: [
     ...wordings(
-      ["dès que", "lorsque", "quand", "une fois que"],
-      ["votre commande est"],
-      READY_F,
-    ),
-    ...wordings(
-      ["dès que", "lorsque", "quand", "une fois que"],
-      ["votre colis est"],
-      READY_M,
-    ),
-    ...wordings(
-      ["dès qu'elle est", "lorsqu'elle est", "une fois qu'elle est"],
-      READY_F,
-    ),
-    ...wordings(
-      [...READY_F, ...READY_M],
-      ["en", "dans", "aujourd'hui", "dès aujourd'hui"],
-    ),
-    ...wordings(
       ["livraison est", "retrait est"],
       [
         "disponible en point relais",
@@ -187,11 +167,61 @@ export const FR: LanguagePhrases = {
         "disponible en point de retrait",
       ],
     ),
-    ...wordings(
-      ["si", "lorsque", "quand", "dès que", "une fois que"],
-      COLLECTED_BY_YOU,
-    ),
   ],
+  promotional: [
+    ...wordings([...READY_F, ...READY_M], IN_STORE, [
+      "aujourd'hui",
+      "dès aujourd'hui",
+    ]),
+  ],
+  context: {
+    openers: [
+      // "que" elides: "dès qu'elle est prête".
+      ...wordings(
+        ["dès", "aussitôt", "après", "avant", "jusqu'à ce"],
+        ["que", "qu"],
+      ),
+      "lorsque",
+      "lorsqu",
+      "quand",
+      "une fois",
+      "si",
+      "s'il",
+      "s'ils",
+      "vous recevrez",
+    ],
+    negations: ["pas", "jamais", "sera", "seront", "va être", "doit être"],
+    after: wordings(IN_STORE, [
+      ...wordings(
+        ["en #", "dans #", "dans les #", "sous #", "d'ici #"],
+        ["heures", "heure", "h", "minutes", "min", "jours"],
+      ),
+      "en #h",
+      "dans #h",
+      "sous #h",
+      "en une heure",
+      "dans l'heure",
+      "en moins de",
+      "en seulement",
+      "en quelques",
+      "dès demain",
+      "à partir de demain",
+    ]),
+    carrier: {
+      by: wordings(["par"], ["", "le", "la", "un", "notre", "nos"]),
+      who: [
+        "transporteur",
+        "transporteurs",
+        "livreur",
+        "coursier",
+        "chauffeur",
+        "facteur",
+        "société de transport",
+        "service de livraison",
+        "service de messagerie",
+      ],
+    },
+  },
   trackingLabels: [
     "numéro de suivi",
     "numéro de colis",

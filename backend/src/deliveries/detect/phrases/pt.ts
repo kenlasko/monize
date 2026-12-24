@@ -6,6 +6,8 @@ const COLLECTED_BY_YOU = [
   "levantaste a tua encomenda",
 ];
 
+const IN_STORE = ["", "na loja"];
+
 /** Portuguese, European and Brazilian. */
 export const PT: LanguagePhrases = {
   code: "pt",
@@ -34,8 +36,6 @@ export const PT: LanguagePhrases = {
       "aguardando coleta pela transportadora",
       "aguardando coleta da transportadora",
       "aguardando retirada pela transportadora",
-      "está pronto para retirada pela transportadora",
-      "está pronta para recolha pela transportadora",
     ],
     picked_up: [
       "coletado pela transportadora",
@@ -153,25 +153,63 @@ export const PT: LanguagePhrases = {
       "pronta para levantamento",
     ],
   },
-  conditional: [
+  conditional: [],
+  promotional: [
     ...wordings(
       [
         "pronto para retirada",
         "pronto para levantamento",
         "pronta para levantamento",
       ],
-      ["em", "hoje", "ainda hoje", "amanhã", "a partir de"],
+      IN_STORE,
+      ["hoje", "ainda hoje", "amanhã"],
     ),
-    ...wordings(
-      ["quando", "assim que"],
-      ["seu pedido está", "o seu pedido está", "o pedido está"],
-      ["pronto para retirada", "pronto para levantamento"],
-    ),
-    ...wordings(["se", "quando", "assim que", "depois que"], COLLECTED_BY_YOU),
-    "você retirou seu pedido?",
-    "você retirou o seu pedido?",
-    "levantaste a tua encomenda?",
   ],
+  context: {
+    openers: [
+      "quando",
+      "assim que",
+      "logo que",
+      "uma vez que",
+      "depois que",
+      "antes que",
+      "até que",
+      "caso",
+      "receberá",
+      "receberás",
+      // Never a bare "se", which is also a pronoun: "encontra-se na loja".
+      ...wordings(["se"], ["o", "a", "seu", "sua", "já", "você", "levantaste"]),
+    ],
+    negations: ["não", "nunca", "será", "serão", "vai ser"],
+    after: wordings(IN_STORE, [
+      ...wordings(["em #"], ["horas", "hora", "h", "minutos", "min", "dias"]),
+      "em #h",
+      "em uma hora",
+      "numa hora",
+      "em até",
+      "em menos de",
+      "em apenas",
+      "dentro de",
+      "a partir de amanhã",
+      "a partir de #",
+    ]),
+    carrier: {
+      by: [
+        "por",
+        "por um",
+        ...wordings(["pelo", "pela"], ["", "nosso", "nossa"]),
+        "pelos",
+      ],
+      who: [
+        "transportadora",
+        "transportador",
+        "entregador",
+        "estafeta",
+        "motorista",
+        "mensageiro",
+      ],
+    },
+  },
   trackingLabels: [
     "código de rastreio",
     "código de rastreamento",

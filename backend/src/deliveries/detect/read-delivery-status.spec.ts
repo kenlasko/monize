@@ -52,8 +52,12 @@ const PICKUP_TABLE: [string, DeliveryStatus | null][] = [
   ["Thanks for picking up your order", "collected"],
   ["Your order has been picked up", "picked_up"],
   ["Your shipment is ready for pickup by the carrier", "ready_to_ship"],
+  ["Your shipment is ready for pickup by UPS", "ready_to_ship"],
+  ["Your order is ready for pickup by December 30", "ready_for_pickup"],
+  ["Ready for pickup in store: order 1234", "ready_for_pickup"],
   ["We're preparing your order for pickup", "ready_to_ship"],
   ["We'll email you when your order is ready for pickup", null],
+  ["Your order is not ready for pickup", null],
   [
     "Thanks for your order. We'll email you when it's ready for pickup",
     "order_received",
@@ -167,15 +171,14 @@ describe("readDeliveryStatus: a pickup in every language", () => {
   });
 });
 
-describe("readDeliveryStatus: conditional phrases", () => {
+describe("readDeliveryStatus: conditional and promotional phrases", () => {
   it("each reads nothing, and holds a phrase or a heading word of its table", () => {
     for (const language of DELIVERY_LANGUAGES) {
       const finders = [
         ...Object.values(language.phrases).flat(),
         ...Object.values(language.subjectStart).flat(),
       ].map((phrase) => phraseFinder(phrase, language.matching));
-      expect(language.conditional.length).toBeGreaterThan(0);
-      for (const phrase of language.conditional) {
+      for (const phrase of [...language.conditional, ...language.promotional]) {
         expect(phrase).toBe(foldText(phrase));
         expect({ phrase, reads: subjectOnly(phrase) }).toEqual({
           phrase,
@@ -640,16 +643,30 @@ describe("readDeliveryStatus: the anchor prefilter changes no answer", () => {
     ...Object.values(language.phrases).flat(),
     ...Object.values(language.subjectStart).flat(),
     ...language.conditional,
+    ...language.promotional,
   ]);
+  /** Every rule of `pickup-context.ts`, around the language's first "ready" phrase. */
+  const aroundReady = DELIVERY_LANGUAGES.flatMap(({ phrases, context }) => {
+    const [ready] = phrases.ready_for_pickup;
+    const { openers, negations, after, carrier } = context;
+    return [
+      ...[...openers, ...negations].map((words) => `${words} ${ready}`),
+      ...after.map((words) => `${ready} ${words.replace("#", "2")}`),
+      ...(carrier?.by ?? []).map((by) => `${ready} ${by} ${carrier?.who[0]}`),
+      ...(carrier?.by ?? []).map((by) => `${ready} ${by} DHL`),
+      `${ready}?`,
+    ];
+  });
 
   const subjects = [
     ...TABLE_SUBJECTS,
     ...PICKUP_TABLE.map(([subject]) => subject),
     ...MARKETING,
     ...phrases,
+    ...aroundReady,
   ];
 
-  it("agrees on every subject: the tables, the phrases of every language, the conditional ones, marketing", () => {
+  it("agrees on every subject: the tables, the phrases of every language, the words around them, marketing", () => {
     expect(subjects.length).toBeGreaterThan(600);
     for (const subject of subjects) {
       expect({ subject, got: readDeliveryStatus(subject, null) }).toEqual({

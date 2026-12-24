@@ -78,15 +78,31 @@ export const VI: LanguagePhrases = {
     ],
   },
   subjectStart: {},
-  conditional: [
-    ...wordings(
-      ["khi"],
-      ["đơn hàng", "đơn hàng của bạn", "kiện hàng của bạn"],
-      ["đã sẵn sàng", "sẵn sàng"],
-      ["để nhận", "để lấy", "nhận tại cửa hàng"],
-    ),
-    ...wordings(["nếu", "khi", "sau khi"], COLLECTED_BY_YOU),
-    ...wordings(COLLECTED_BY_YOU, ["chưa"]),
-  ],
+  conditional: [],
+  promotional: [],
+  context: {
+    openers: ["khi", "nếu"],
+    negations: ["chưa", "không", "sẽ"],
+    after: [
+      "chưa",
+      ...wordings(
+        ["", "tại cửa hàng"],
+        ["trong #", "sau #"],
+        ["giờ", "phút", "ngày"],
+      ),
+      "trong vòng",
+      "trong #h",
+    ],
+    carrier: {
+      by: ["bởi"],
+      who: [
+        "đơn vị vận chuyển",
+        "nhân viên giao hàng",
+        "shipper",
+        "bưu tá",
+        "tài xế",
+      ],
+    },
+  },
   trackingLabels: ["mã vận đơn", "mã theo dõi", "số theo dõi"],
 };

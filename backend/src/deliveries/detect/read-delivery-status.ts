@@ -5,6 +5,11 @@ import {
 } from "../delivery-status";
 import { DELIVERY_LANGUAGES } from "./phrases";
 import type { LanguagePhrases } from "./phrases/language-phrases";
+import {
+  type PhraseMatch,
+  readInContext,
+  separateBlocks,
+} from "./pickup-context";
 import { foldText, phraseFinder, type TextSpan } from "./text-match";
 
 /**
@@ -18,9 +23,10 @@ import { foldText, phraseFinder, type TextSpan } from "./text-match";
 /** How much of the body is read: a status worth reading is near its top. */
 export const BODY_READ_CHARS = 2_000;
 
-interface StatusRule {
-  /** Null for a conditional phrase, which reads nothing itself. */
-  status: DeliveryStatus | null;
+interface StatusRule extends Pick<
+  PhraseMatch,
+  "status" | "language" | "promotional"
+> {
   find: (text: string) => TextSpan[];
   /**
    * A literal every match of the phrase contains: the first word of a `word`
@@ -45,38 +51,41 @@ function anchorOf(
     : Array.from(firstWord).slice(0, 2).join("");
 }
 
-interface PhraseMatch extends TextSpan {
-  status: DeliveryStatus | null;
-}
-
 function statusRule(
   status: DeliveryStatus | null,
   phrase: string,
-  matching: LanguagePhrases["matching"],
+  language: LanguagePhrases,
 ): StatusRule {
   return {
     status,
-    find: phraseFinder(phrase, matching),
-    anchor: anchorOf(phrase, matching),
+    language,
+    find: phraseFinder(phrase, language.matching),
+    anchor: anchorOf(phrase, language.matching),
   };
 }
 
-/** Every language's phrases that read anywhere, and its conditional phrases, compiled once. */
+/** Every language's phrases that read anywhere, and those that read nothing, compiled once. */
 const ANYWHERE_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
-  ({ phrases, conditional, matching }) => [
+  (language) => [
     ...DELIVERY_STATUSES.flatMap((status) =>
-      phrases[status].map((phrase) => statusRule(status, phrase, matching)),
+      language.phrases[status].map((phrase) =>
+        statusRule(status, phrase, language),
+      ),
     ),
-    ...conditional.map((phrase) => statusRule(null, phrase, matching)),
+    ...language.conditional.map((phrase) => statusRule(null, phrase, language)),
+    ...language.promotional.map((phrase) => ({
+      ...statusRule(null, phrase, language),
+      promotional: true,
+    })),
   ],
 );
 
 /** Every language's subject-heading words, which read only at the start of the text they run on. */
 const SUBJECT_START_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
-  ({ subjectStart, matching }) =>
+  (language) =>
     DELIVERY_STATUSES.flatMap((status) =>
-      (subjectStart[status] ?? []).map((phrase) =>
-        statusRule(status, phrase, matching),
+      (language.subjectStart[status] ?? []).map((phrase) =>
+        statusRule(status, phrase, language),
       ),
     ),
 );
@@ -106,9 +115,17 @@ function candidateRules(text: string, prefilter: boolean): StatusRule[] {
   return candidates;
 }
 
+/** The match of `rule` at `span`. */
+function matchOf(
+  { status, language, promotional }: StatusRule,
+  { start, end }: TextSpan,
+): PhraseMatch {
+  return { status, language, promotional, start, end };
+}
+
 function anywhereMatches(text: string, prefilter: boolean): PhraseMatch[] {
   return candidateRules(text, prefilter).flatMap((rule) =>
-    rule.find(text).map((span) => ({ status: rule.status, ...span })),
+    rule.find(text).map((span) => matchOf(rule, span)),
   );
 }
 
@@ -119,11 +136,7 @@ function subjectStartMatches(subject: string): PhraseMatch[] {
     rule
       .find(rest)
       .filter((span) => span.start === 0)
-      .map((span) => ({
-        status: rule.status,
-        start: offset,
-        end: offset + span.end,
-      })),
+      .map((span) => matchOf(rule, { start: offset, end: offset + span.end })),
   );
 }
 
@@ -131,7 +144,7 @@ function length(match: PhraseMatch): number {
   return match.end - match.start;
 }
 
-/** `inner` lies inside `outer`, which is a conditional phrase, or longer and reads another status. */
+/** `inner` lies inside `outer`, which reads nothing, or is longer and reads another status. */
 function isOverruled(inner: PhraseMatch, outer: PhraseMatch): boolean {
   return (
     outer.status !== inner.status &&
@@ -142,11 +155,15 @@ function isOverruled(inner: PhraseMatch, outer: PhraseMatch): boolean {
 }
 
 /**
- * The status the matches read: a match inside a conditional phrase or a
- * longer match of another status is dropped, a conditional phrase itself
- * reads nothing, and of those left the furthest status wins.
+ * The status the matches read, once a pickup status is read in its context: a
+ * match inside wording that reads nothing, or inside a longer match of another
+ * status, is dropped, and of those left the furthest status wins.
  */
-function decide(matches: readonly PhraseMatch[]): DeliveryStatus | null {
+function decide(
+  text: string,
+  found: readonly PhraseMatch[],
+): DeliveryStatus | null {
+  const matches = readInContext(text, found);
   const kept = matches.flatMap((match) =>
     match.status !== null && !matches.some((other) => isOverruled(match, other))
       ? [match.status]
@@ -161,13 +178,15 @@ function readStatus(
   prefilter: boolean,
 ): DeliveryStatus | null {
   const foldedSubject = foldText(subject ?? "");
-  const fromSubject = decide([
+  const fromSubject = decide(foldedSubject, [
     ...anywhereMatches(foldedSubject, prefilter),
     ...subjectStartMatches(foldedSubject),
   ]);
   if (fromSubject !== null) return fromSubject;
-  const foldedBody = foldText((body ?? "").slice(0, BODY_READ_CHARS));
-  return decide(anywhereMatches(foldedBody, prefilter));
+  const foldedBody = foldText(
+    separateBlocks((body ?? "").slice(0, BODY_READ_CHARS)),
+  );
+  return decide(foldedBody, anywhereMatches(foldedBody, prefilter));
 }
 
 /**

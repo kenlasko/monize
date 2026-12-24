@@ -113,13 +113,35 @@ all 17 language tables:
   for picking up your order", "you picked up your order".
 - **Wording that does not say who** ("has been picked up", "wurde abgeholt",
   "is opgehaald") stays `picked_up`; section 3 decides what it means.
-- **Pickup by the carrier** is not the person's: "ready for pickup by the
-  carrier" is a `ready_to_ship` phrase, longer than the one inside it, so it wins.
 
-**Conditional phrases.** A new list per language, `conditional`: wording that
-names a status without reporting it. A status match that lies inside a
-conditional match is dropped, and the conditional phrase itself reads nothing;
-the rest of the email decides.
+**The words around.** "Ready for pickup" is also said in a promise, a denial and
+an offer, and no list of whole phrases holds them all. So a match of `picked_up`,
+`ready_for_pickup` or `collected`, and of no other status, is read with the words
+around it, from its own language's `context` (`detect/pickup-context.ts`):
+
+- **Before it, in its clause** (back to the last punctuation mark, blank line or
+  short line above one that begins with a capital, at most 12 words), a word that
+  opens a promise or a condition: "when", "once", "as soon as", "if". The match
+  reads nothing. So does one whose clause ends in a question mark.
+- **At most two words before it**, a negation or a future ("not", "will be"): it
+  reads nothing.
+- **Directly after it**, a wait ("in 2 hours", "within"), or the "when", "will
+  be" or "not" of a language that says it there (Turkish, Hindi, Japanese,
+  Korean, Chinese): it reads nothing.
+- **Directly after `ready_for_pickup`**, a carrier as the one who picks it up:
+  "by" before a word for one ("our courier", "the driver") or a name from
+  `detect/known-carriers.ts`. It reads `ready_to_ship`. A date, the recipient,
+  a place ("at UPS") and who brought it ("delivered to your pickup point by
+  UPS") are not that.
+
+A match that reads nothing still drops what lies inside it, so "no ha sido
+entregado en tu punto de recogida" is not `delivered` either.
+
+**Phrases that read nothing.** Two short lists per language for what those rules
+leave: `conditional`, wording that is never a report ("staat klaar voor", with
+anything but the pickup after it), and `promotional`, a day after a heading that
+names no order. "Ready for pickup today" opens its clause and reads nothing;
+"your order is ready for pickup today" stands. The rest of the email decides.
 
 | Subject | Status |
 |---|---|
@@ -129,9 +151,12 @@ the rest of the email decides.
 | "Your package is ready for pickup at the post office" | `ready_for_pickup` |
 | "Thanks for picking up your order" | `collected` |
 | "Your order has been picked up" | `picked_up` |
-| "Your shipment is ready for pickup by the carrier" | `ready_to_ship` |
+| "Your shipment is ready for pickup by the carrier" / "by UPS" | `ready_to_ship` |
+| "Your order is ready for pickup by December 30" | `ready_for_pickup` |
+| "Ready for pickup in store: order 1234" | `ready_for_pickup` |
 | "We're preparing your order for pickup" | `ready_to_ship` |
 | "We'll email you when your order is ready for pickup" | none |
+| "Your order is not ready for pickup" | none |
 | "Thanks for your order. We'll email you when it's ready for pickup" | `order_received` |
 | "Order now, ready for pickup today" / "Ready for pickup in 2 hours" | none |
 | "Free in-store pickup on all orders" / "Curbside pickup available today" | none |
@@ -145,18 +170,24 @@ statuses and their meanings added to the prompt.
 
 ## 5. Matching
 
-The strategies and windows are unchanged. Two rules read a status:
+The strategies and windows are unchanged. Three rules read a status:
 
 - **Singling one out** and **which delivery** ask `isFinishedStatus` where they
   asked for `delivered`. A `ready_for_pickup` delivery is still open, so the
   "has been picked up" email that follows finds it.
+- **An event with no tracking number goes where its status belongs.** When a
+  transaction has several open deliveries, `picked_up`, `ready_for_pickup` and
+  `collected` go to the one that is `ready_for_pickup`, and any other status to
+  one that is not; among those alike, the oldest. With none alike it is the
+  oldest open one, as before. "Your order has been delivered" for the shipped
+  part never marks the part at the counter picked up.
 - **A shipped parcel does not join an order already at the counter.** One order
   may be part collected and part shipped. This row is added above "one with no
   tracking number: it, and it adopts T":
 
 | Event tracking number | Transaction's deliveries | Delivery |
 |---|---|---|
-| T, status before `delivered` in rank | one with no tracking number that is `ready_for_pickup` or `collected` since before the event's date | a new one tracked as T |
+| T, status before `delivered` in rank | one with no tracking number whose first `ready_for_pickup` event (its `collected` one, when it has none) is before the event's date | a new one tracked as T |
 
 An older T event, or one that reads `delivered`, still joins and is adopted: it
 is the same parcel's earlier step, or its hand-over. "Has been picked up" with a
@@ -253,6 +284,7 @@ Shapes are unchanged but for these meanings:
 | "Has been picked up" with no "ready for pickup" before it | "With carrier", as today; the person marks it |
 | The "ready" email read after the "picked up" one | the same answer as the other way round (section 3 reads dates) |
 | A split order whose "ready" and later "shipped" (tracked) emails are first read by one and the same delivery pass | one package instead of two: the "shipped" email is placed first and "ready" joins it. The person marks it picked up; polls are minutes apart, so the two rarely meet |
+| A "ready" email with no tracking or order number, from a shop with two recent purchases, one already `delivered` and one open | the open one takes it. A `delivered` order is not a candidate: a finished order beside a new one is the usual case, and asking about both would leave each such email unmatched |
 
 ## 11. Decisions (maintainer, 2026-12-24)
 

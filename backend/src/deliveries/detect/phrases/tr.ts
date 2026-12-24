@@ -30,8 +30,8 @@ export const TR: LanguagePhrases = {
       "kargoya hazırlanıyor",
       "kargoya hazır",
       "gönderime hazır",
-      "kurye tarafından teslim alınmaya hazır",
-      "kargo firması tarafından teslim alınmaya hazır",
+      // "Ready to be picked up by ...": a carrier, but for the two in ready_for_pickup.
+      "tarafından teslim alınmaya hazır",
     ],
     picked_up: [
       "kargo firmasına teslim edildi",
@@ -58,6 +58,7 @@ export const TR: LanguagePhrases = {
     delivered: ["teslim edildi", "teslim edilmiştir"],
     ready_for_pickup: [
       ...READY,
+      ...wordings(["alıcı", "müşteri"], ["tarafından teslim alınmaya hazır"]),
       "siparişiniz teslim alınmayı bekliyor",
       "kargonuz teslim alınmayı bekliyor",
       "kargonuz şubede bekliyor",
@@ -74,12 +75,26 @@ export const TR: LanguagePhrases = {
     ],
   },
   subjectStart: { ready_for_pickup: ["teslim alınmaya hazır"] },
-  conditional: [
-    ...wordings(
-      [...READY, "teslim alınmaya hazır"],
-      ["olduğunda", "olunca", "olur olmaz"],
-    ),
-    ...wordings(COLLECTED_BY_YOU, ["mı"]),
-  ],
+  conditional: [],
+  promotional: [],
+  context: {
+    openers: ["eğer"],
+    negations: [],
+    after: [
+      "olduğunda",
+      "olduğu zaman",
+      "olduktan sonra",
+      "olunca",
+      "olur olmaz",
+      "olana kadar",
+      "olacak",
+      "olacaktır",
+      "ise",
+      "değil",
+      "değildir",
+      "mı",
+      "mi",
+    ],
+  },
   trackingLabels: ["takip numarası", "kargo takip no", "kargo takip numarası"],
 };

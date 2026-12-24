@@ -32,6 +32,9 @@ const PICKED_UP_BY_YOU = wordings(
   ["your order", "your package"],
 );
 
+/** A place that may stand before a time: "ready for pickup in store in 2 hours". */
+const IN_STORE = ["", "in store", "in-store"];
+
 /** English. */
 export const EN: LanguagePhrases = {
   code: "en",
@@ -70,11 +73,9 @@ export const EN: LanguagePhrases = {
       "shipping label created",
       "is being packed",
       ...wordings(
-        ["", "is", "is now", "are", "it's"],
         [...READY_FOR_PICKUP, "ready to be picked up", "ready to be collected"],
         ["by the carrier", "by carrier", "by the courier"],
       ),
-      ...wordings(WAITING, ["by the carrier", "by the courier"]),
       "ready for carrier pickup",
       "ready for courier pickup",
       "awaiting carrier pickup",
@@ -217,55 +218,73 @@ export const EN: LanguagePhrases = {
       ...wordings(["", "order", "your order"], READY_FOR_PICKUP),
     ],
   },
-  conditional: [
-    ...wordings(
-      ["when", "once", "as soon as", "until"],
-      [
-        "your order is",
-        "your items are",
-        "your package is",
-        "your parcel is",
-        "it is",
-        "it's",
-      ],
-      READY,
-    ),
-    ...wordings(
-      ["when", "once", "as soon as", "until"],
-      ["your order is", "your package is", "your parcel is", "your items are"],
-      READY_AFTER_NOUN,
-    ),
-    ...wordings(
-      ["when", "once", "as soon as", "until"],
-      ["your order has arrived"],
-      [
-        "in store",
-        "in-store",
-        "at your store",
-        "at your local store",
-        "at your pickup location",
-        "at the pickup location",
-        "at your collection point",
-        "at the collection point",
-      ],
-    ),
-    ...wordings(["", "order", "your order"], READY_FOR_PICKUP, [
-      "in",
-      "within",
-      "today",
-      "same day",
-    ]),
-    ...wordings(
-      ["is ready for pickup", "is ready for collection"],
-      ["in as little as", "in just", "in under", "within"],
-    ),
-    ...wordings(["if", "when", "once", "after", "until"], PICKED_UP_BY_YOU),
-    ...wordings(
-      ["have you"],
-      ["picked up", "collected"],
-      ["your order", "your package"],
-    ),
+  conditional: [],
+  promotional: [
+    ...wordings(READY_FOR_PICKUP, IN_STORE, ["today", "same day", "tomorrow"]),
   ],
+  context: {
+    openers: [
+      "when",
+      "whenever",
+      "once",
+      "as soon as",
+      "until",
+      "till",
+      "if",
+      "after",
+      "before",
+      "unless",
+      "whether",
+      "the moment",
+      "have you",
+      ...wordings(["you'll", "you will"], ["receive", "get"]),
+    ],
+    negations: [
+      "not",
+      "never",
+      "hasn't",
+      "haven't",
+      "wasn't",
+      "weren't",
+      "will be",
+      "can be",
+      "to be",
+    ],
+    after: wordings(IN_STORE, [
+      ...wordings(
+        ["in #"],
+        ["hour", "hours", "hrs", "h", "minutes", "mins", "min", "days"],
+      ),
+      "in #h",
+      "in an hour",
+      "in one hour",
+      "in minutes",
+      "in hours",
+      "in as little as",
+      "in just",
+      "in under",
+      "in less than",
+      "in about",
+      "within",
+      "from tomorrow",
+      "starting tomorrow",
+    ]),
+    carrier: {
+      by: wordings(["by"], ["", "the", "a", "our", "your", "their"]),
+      who: [
+        "carrier",
+        "courier",
+        "driver",
+        "delivery driver",
+        "delivery partner",
+        "delivery company",
+        "delivery service",
+        "shipping company",
+        "shipping partner",
+        "postal service",
+      ],
+    },
+  },
   trackingLabels: [
     "tracking number is",
     "tracking number",

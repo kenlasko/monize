@@ -2,6 +2,8 @@ import { type LanguagePhrases, wordings } from "./language-phrases";
 
 const READY = ["abholbereit", "zur abholung bereit", "bereit zur abholung"];
 
+const IN_STORE = ["", "im markt", "in der filiale"];
+
 /** German. */
 export const DE: LanguagePhrases = {
   code: "de",
@@ -30,17 +32,12 @@ export const DE: LanguagePhrases = {
       "wird versendet",
       "wird verschickt",
       ...wordings(
-        ["", "ist", "liegt", "steht"],
         [
           "abholbereit für",
           "zur abholung bereit für",
           "bereit zur abholung durch",
+          "wartet auf abholung durch",
         ],
-        ["den paketdienst", "den versanddienstleister", "den kurier"],
-      ),
-      ...wordings(
-        ["", "bestellung", "paket", "sendung"],
-        ["wartet auf abholung durch"],
         ["den paketdienst", "den versanddienstleister", "den kurier"],
       ),
     ],
@@ -133,12 +130,9 @@ export const DE: LanguagePhrases = {
     delivered: ["zugestellt", "geliefert"],
     ready_for_pickup: READY,
   },
-  conditional: [
-    // "sobald ihre bestellung zur abholung bereit ist" holds none of the phrases: its verb comes last.
-    ...wordings(READY, [
-      "in",
-      "innerhalb",
-      "ab",
+  conditional: [],
+  promotional: [
+    ...wordings(READY, IN_STORE, [
       "heute",
       "schon heute",
       "noch heute",
@@ -146,6 +140,37 @@ export const DE: LanguagePhrases = {
       "schon morgen",
     ]),
   ],
+  context: {
+    openers: ["sobald", "wenn", "falls", "nachdem", "bevor", "sofern", "ob"],
+    negations: ["nicht", "wird", "werden"],
+    after: wordings(IN_STORE, [
+      ...wordings(["in #"], ["stunden", "std", "h", "minuten", "min", "tagen"]),
+      "in #h",
+      "in einer stunde",
+      "in nur",
+      "in weniger als",
+      "in wenigen",
+      "in kürze",
+      "innerhalb",
+      "binnen",
+      "ab #",
+      "ab morgen",
+    ]),
+    carrier: {
+      by: wordings(["für", "durch"], ["", "den", "die", "unseren", "einen"]),
+      who: [
+        "paketdienst",
+        "versanddienstleister",
+        "kurier",
+        "kurierdienst",
+        "lieferdienst",
+        "fahrer",
+        "zusteller",
+        "spediteur",
+        "spedition",
+      ],
+    },
+  },
   trackingLabels: [
     "sendungsnummer lautet",
     "sendungsnummer",

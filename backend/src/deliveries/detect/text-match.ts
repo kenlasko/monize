@@ -34,21 +34,46 @@ function phraseWords(phrase: string): string[] {
     .filter((word) => word !== "");
 }
 
-/**
- * The pattern source of one phrase: its words escaped and joined by any run
- * of whitespace (optional whitespace for a `substring` language), bounded so
- * a `word` language's phrase cannot start or end inside a word.
- */
+/** A phrase's words escaped and joined by any run of whitespace (optional for a `substring` language). */
+function wordsSource(
+  phrase: string,
+  matching: LanguagePhrases["matching"],
+): string {
+  return phraseWords(phrase)
+    .map(escapeRegExp)
+    .join(matching === "word" ? String.raw`\s+` : String.raw`\s*`);
+}
+
+/** `source` bounded so that, in a `word` language, it cannot start or end inside a word. */
+function boundedSource(
+  source: string,
+  matching: LanguagePhrases["matching"],
+): string {
+  return matching === "word"
+    ? `(?<!${WORD_CHAR})${source}(?!${WORD_CHAR})`
+    : source;
+}
+
+/** The pattern source of one phrase, as whole words in a `word` language. */
 export function phrasePatternSource(
   phrase: string,
   matching: LanguagePhrases["matching"],
 ): string {
-  const body = phraseWords(phrase)
-    .map(escapeRegExp)
-    .join(matching === "word" ? String.raw`\s+` : String.raw`\s*`);
-  return matching === "word"
-    ? `(?<!${WORD_CHAR})${body}(?!${WORD_CHAR})`
-    : body;
+  return boundedSource(wordsSource(phrase, matching), matching);
+}
+
+/** What `#` stands for in the phrases of `anyPhraseSource`: "2", "1.5", "24-48". */
+const NUMBER = String.raw`\d[\d.,/–-]*`;
+
+/** The pattern source of any one of `phrases`, in which `#` stands for a number ("in # hours"). */
+export function anyPhraseSource(
+  phrases: readonly string[],
+  matching: LanguagePhrases["matching"],
+): string {
+  const sources = phrases.map((phrase) =>
+    wordsSource(phrase, matching).replace("#", NUMBER),
+  );
+  return boundedSource(`(?:${sources.join("|")})`, matching);
 }
 
 export interface TextSpan {

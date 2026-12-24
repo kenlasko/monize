@@ -5,6 +5,8 @@ const COLLECTED_BY_YOU = wordings(
   ["tu pedido", "tu paquete", "tu compra"],
 );
 
+const IN_STORE = ["", "en tienda", "en la tienda"];
+
 /** Spanish. */
 export const ES: LanguagePhrases = {
   code: "es",
@@ -32,7 +34,6 @@ export const ES: LanguagePhrases = {
       "etiqueta creada",
       "será enviado",
       ...wordings(
-        ["", "está"],
         [
           "listo para recoger",
           "listo para ser recogido",
@@ -164,28 +165,57 @@ export const ES: LanguagePhrases = {
     delivered: ["entregado", "entregada"],
     ready_for_pickup: ["listo para recoger", "lista para recoger"],
   },
-  conditional: [
-    ...wordings(
-      ["cuando", "en cuanto", "una vez que"],
-      ["tu pedido", "su pedido", "tu paquete", "su paquete"],
-      [
-        "está listo para recoger",
-        "está listo para ser recogido",
-        "está listo para su recogida",
-        "está listo para retirar",
-        "está listo para ser retirado",
-      ],
-    ),
-    ...wordings(
-      ["listo para recoger", "lista para recoger"],
-      ["en", "hoy", "desde"],
-    ),
-    ...wordings(["si", "si ya", "cuando"], COLLECTED_BY_YOU),
-    ...wordings(
-      ["has recogido", "recogiste", "has retirado", "retiraste"],
-      ["tu pedido?", "tu paquete?", "tu compra?"],
-    ),
+  conditional: [],
+  promotional: [
+    ...wordings(["listo para recoger", "lista para recoger"], IN_STORE, [
+      "hoy",
+      "mañana",
+    ]),
   ],
+  context: {
+    openers: [
+      "cuando",
+      "en cuanto",
+      "una vez",
+      "tan pronto como",
+      "apenas",
+      "hasta que",
+      "después de que",
+      "antes de que",
+      "si",
+      "recibirás",
+      "recibirá",
+    ],
+    negations: ["no", "nunca", "será", "serán", "va a ser"],
+    after: wordings(IN_STORE, [
+      ...wordings(["en #"], ["horas", "hora", "h", "minutos", "min", "días"]),
+      "en #h",
+      "en una hora",
+      "en menos de",
+      "en solo",
+      "en sólo",
+      "en tan solo",
+      "en tan sólo",
+      "en apenas",
+      "dentro de",
+      "desde mañana",
+      "a partir de mañana",
+      "a partir de #",
+    ]),
+    carrier: {
+      by: wordings(["por"], ["", "el", "la", "un", "nuestro", "nuestra"]),
+      who: [
+        "transportista",
+        "mensajero",
+        "repartidor",
+        "conductor",
+        "empresa de transporte",
+        "empresa de mensajería",
+        "agencia de transporte",
+        "servicio de mensajería",
+      ],
+    },
+  },
   trackingLabels: [
     "número de seguimiento",
     "número de rastreo",

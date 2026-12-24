@@ -11,6 +11,8 @@ const COLLECTED_BY_YOU = [
   "hai ritirato il tuo pacco",
 ];
 
+const IN_STORE = ["", "in negozio"];
+
 /** Italian. */
 export const IT: LanguagePhrases = {
   code: "it",
@@ -32,13 +34,8 @@ export const IT: LanguagePhrases = {
       "pronto per essere spedito",
       "etichetta creata",
       "sarà spedito",
-      ...wordings(
-        ["", "è"],
-        [
-          "pronto per il ritiro da parte del corriere",
-          "pronto per essere ritirato dal corriere",
-        ],
-      ),
+      "pronto per il ritiro da parte del corriere",
+      "pronto per essere ritirato dal corriere",
       "in attesa di ritiro da parte del corriere",
     ],
     picked_up: [
@@ -110,27 +107,77 @@ export const IT: LanguagePhrases = {
     delivered: ["consegnato", "consegnata"],
     ready_for_pickup: READY,
   },
-  conditional: [
-    ...wordings(
-      ["quando", "appena", "una volta che"],
-      ["il tuo ordine è", "il suo ordine è", "l'ordine è", "il tuo pacco è"],
-      READY,
-    ),
-    ...wordings(READY, [
-      "in",
-      "entro",
+  conditional: [],
+  promotional: [
+    ...wordings(READY, IN_STORE, [
       "oggi",
       "già oggi",
+      "entro oggi",
       "domani",
-      "da domani",
+      "entro domani",
     ]),
-    ...wordings(
-      ["se", "quando", "dopo che", "una volta che"],
-      COLLECTED_BY_YOU,
-    ),
-    "hai ritirato il tuo ordine?",
-    "hai ritirato il tuo pacco?",
   ],
+  context: {
+    openers: [
+      "quando",
+      "appena",
+      "una volta",
+      "se",
+      "dopo che",
+      "prima che",
+      "finché",
+      "riceverai",
+      "riceverà",
+    ],
+    negations: [
+      "non",
+      "non è ancora",
+      "non sono ancora",
+      "sarà",
+      "saranno",
+      "verrà",
+      "verranno",
+    ],
+    after: wordings(IN_STORE, [
+      ...wordings(
+        ["in #", "entro #", "tra #", "fra #"],
+        ["ore", "ora", "h", "minuti", "min"],
+      ),
+      "in # giorni",
+      "in #h",
+      "in un'ora",
+      "entro un'ora",
+      "in sole",
+      "in soli",
+      "in meno di",
+      "in appena",
+      "in pochi",
+      "in poche",
+      "da domani",
+      "a partire da domani",
+    ]),
+    carrier: {
+      by: [
+        "da",
+        "dal",
+        "dalla",
+        "da un",
+        "dal nostro",
+        ...wordings(
+          ["da parte"],
+          ["di", "del", "della", "di un", "del nostro"],
+        ),
+      ],
+      who: [
+        "corriere",
+        "trasportatore",
+        "vettore",
+        "fattorino",
+        "autista",
+        "spedizioniere",
+      ],
+    },
+  },
   trackingLabels: [
     "numero di tracking",
     "numero di tracciamento",

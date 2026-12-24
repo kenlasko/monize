@@ -7,9 +7,16 @@ const READY_TO_COLLECT = [
   "klaar om af te halen",
   "klaar om afgehaald te worden",
   "klaar voor afhaling",
+  "klaar voor afhalen",
+  "klaar voor ophalen",
 ];
 
-/** "ligt klaar" is also said of an offer or an invoice, so after a noun only. */
+const IN_STORE = ["", "in de winkel"];
+
+/**
+ * "ligt klaar" is also said of an offer or an invoice, so after a noun only;
+ * and "klaar voor" or "klaar om" anything but the pickup is not ready for it.
+ */
 const LIES_READY = wordings(
   ["bestelling", "pakket", "zending"],
   ["ligt", "staat"],
@@ -42,11 +49,8 @@ export const NL: LanguagePhrases = {
         "voor verzending",
         "om verzonden te worden",
         "om te worden verzonden",
-        "voor de vervoerder",
-        "voor de koerier",
       ]),
       ...wordings(
-        ["", "is", "ligt", "staat"],
         ["klaar om opgehaald te worden"],
         ["door de vervoerder", "door de koerier"],
       ),
@@ -85,7 +89,7 @@ export const NL: LanguagePhrases = {
       "is aangekomen",
     ],
     ready_for_pickup: [
-      ...LIES_READY,
+      ...wordings(LIES_READY, ["", "voor je", "voor jou", "voor u"]),
       ...wordings(
         ["bestelling", "pakket"],
         ["ligt", "staat"],
@@ -136,17 +140,50 @@ export const NL: LanguagePhrases = {
     delivered: ["bezorgd", "afgeleverd"],
     ready_for_pickup: READY_TO_COLLECT,
   },
-  conditional: [
-    // "zodra je bestelling klaarligt" holds none of the phrases: its verb comes last.
-    ...wordings(READY_TO_COLLECT, [
-      "in",
-      "binnen",
+  conditional: [...wordings(LIES_READY, ["voor", "om"])],
+  promotional: [
+    ...wordings(READY_TO_COLLECT, IN_STORE, [
       "vandaag",
-      "morgen",
-      "vanaf",
+      "nog vandaag",
       "dezelfde dag",
+      "morgen",
     ]),
   ],
+  context: {
+    openers: [
+      "zodra",
+      "wanneer",
+      "als",
+      "indien",
+      "nadat",
+      "voordat",
+      "totdat",
+      "je ontvangt",
+      "u ontvangt",
+    ],
+    negations: ["niet", "nooit", "wordt", "worden"],
+    after: wordings(IN_STORE, [
+      ...wordings(["in #", "over #"], ["uur", "minuten", "min", "dagen"]),
+      "in minder dan",
+      "in slechts",
+      "binnen",
+      "vanaf #",
+      "vanaf morgen",
+    ]),
+    carrier: {
+      by: wordings(["door", "voor"], ["", "de", "een", "onze"]),
+      who: [
+        "vervoerder",
+        "koerier",
+        "koeriersdienst",
+        "bezorger",
+        "bezorgdienst",
+        "pakketdienst",
+        "chauffeur",
+        "postbode",
+      ],
+    },
+  },
   trackingLabels: [
     "trackingnummer",
     "track & trace code",

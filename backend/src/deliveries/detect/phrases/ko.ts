@@ -18,6 +18,10 @@ export const KO: LanguagePhrases = {
       "출고 준비",
       "집하 대기",
       "택배 기사 픽업 대기",
+      ...wordings(
+        ["기사", "기사님", "택배사"],
+        ["픽업 준비 완료", "픽업 준비가 완료되었습니다"],
+      ),
     ],
     picked_up: [
       "집하 완료",
@@ -62,13 +66,13 @@ export const KO: LanguagePhrases = {
   },
   subjectStart: {},
   conditional: [
-    ...wordings(
-      ["픽업 준비 완료", "수령 준비 완료"],
-      ["되면", "시", "후", "알림을"],
-    ),
-    "시간 이내 픽업 준비 완료",
-    "시간 내 픽업 준비 완료",
-    "시간 만에 픽업 준비 완료",
+    ...wordings(["시간 이내", "시간 내", "시간 만에"], ["픽업 준비 완료"]),
   ],
+  promotional: [],
+  context: {
+    openers: [],
+    negations: [],
+    after: ["되면", "시", "후", "전", "예정", "알림을", "안내를", "문자를"],
+  },
   trackingLabels: ["운송장 번호", "송장 번호", "추적 번호"],
 };

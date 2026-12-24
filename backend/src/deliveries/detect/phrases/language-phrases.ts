@@ -1,6 +1,33 @@
 import type { DeliveryStatus } from "../../delivery-status";
 
 /**
+ * The words around a pickup status (`picked_up`, `ready_for_pickup`,
+ * `collected`) that change what it says; `pickup-context.ts` applies them. In
+ * a `word` language each matches as whole words.
+ */
+export interface PickupContext {
+  /**
+   * Before the status, in its clause: a promise, a condition or a question
+   * ("when your order is ready"). Never a word a report uses too: a bare
+   * Indonesian "saat" also begins "saat ini", "now".
+   */
+  openers: readonly string[];
+  /** At most two words before the status: "not", or a future ("will be picked up by"). */
+  negations: readonly string[];
+  /**
+   * Directly after the status: a wait ("in 2 hours"; `#` is a number), or the
+   * "when", "will be" or "not" of a language that says it there.
+   */
+  after: readonly string[];
+  /**
+   * Directly after `ready_for_pickup`, for a language that names there who
+   * picks it up: each `by` before each of `who` or a known carrier's name. An
+   * empty `by` stands before `who` only.
+   */
+  carrier?: { by: readonly string[]; who: readonly string[] };
+}
+
+/**
  * One language's rules for reading a delivery email
  * (docs/specs/delivery-tracking.md section 5). Data only: the matcher in
  * `read-delivery-status.ts` and `read-tracking-number.ts` applies them.
@@ -36,12 +63,19 @@ export interface LanguagePhrases {
    */
   subjectStart: Readonly<Partial<Record<DeliveryStatus, readonly string[]>>>;
   /**
-   * Wording that names a status without reporting it ("when your order is
-   * ready for pickup", "ready for pickup in 2 hours"). It reads nothing, and
-   * a status match lying inside it is dropped, so each holds a phrase or a
+   * Wording that names a status without reporting it, which no rule of
+   * `context` covers ("your loan is ready to be issued"). It reads nothing,
+   * and a status match lying inside it is dropped, so each holds a phrase or a
    * heading word of this table; the rest of the text decides.
    */
   conditional: readonly string[];
+  /**
+   * The same, only where it opens its clause and so names no order: "ready
+   * for pickup today" is a promotion, "your order is ready for pickup today"
+   * is not.
+   */
+  promotional: readonly string[];
+  context: PickupContext;
   /** Labels a tracking number follows ("tracking number: X"). */
   trackingLabels: readonly string[];
 }

@@ -1,4 +1,4 @@
-import { type LanguagePhrases, wordings } from "./language-phrases";
+import type { LanguagePhrases } from "./language-phrases";
 
 /** Chinese, simplified and traditional. Matched as substrings. */
 export const ZH: LanguagePhrases = {
@@ -84,24 +84,24 @@ export const ZH: LanguagePhrases = {
     ],
   },
   subjectStart: { ready_for_pickup: ["取货通知", "取貨通知", "到店取貨通知"] },
-  conditional: [
-    ...wordings(
-      ["如", "若", "如果", "当", "當"],
-      ["您已取货", "您已取貨", "您已取件", "已取货", "已取貨", "已取件"],
-    ),
-    "已可取货时",
-    "已可取貨時",
-    "已可取货后",
-    "已可取貨後",
-    "已到达自提点后",
-    "已送达自提点后",
-    "已到達自提點後",
-    "已送達自提點後",
-    "已送達門市後",
-    "已送達取貨門市後",
-    "已抵達取貨門市後",
-    "已送達指定門市後",
-  ],
+  conditional: [],
+  promotional: [],
+  context: {
+    openers: [
+      "如果",
+      "若",
+      "如您",
+      "如已",
+      "当您",
+      "當您",
+      "当已",
+      "當已",
+      "一旦",
+      "是否",
+    ],
+    negations: [],
+    after: ["时", "時", "后", "後", "吗", "嗎", "了吗", "了嗎"],
+  },
   trackingLabels: [
     "运单号",
     "運單號",

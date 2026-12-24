@@ -77,19 +77,16 @@ export const JA: LanguagePhrases = {
   },
   subjectStart: {},
   conditional: [
-    ...wordings(RECEIVING, [
-      "準備ができましたら",
-      "準備が整いましたら",
-      "準備が完了しましたら",
-      "準備完了しましたら",
-      "準備完了のお知らせを",
-    ]),
-    "受取店舗に到着しましたら",
-    "受取店舗に到着いたしましたら",
-    "ご注文商品が店舗に到着しましたら",
-    "ご注文の商品が店舗に到着しましたら",
-    "お受け取りが完了しましたら",
+    ...wordings(RECEIVING, ["準備完了のお知らせを"]),
+    "お受け取り完了のお知らせを",
   ],
+  promotional: [],
+  context: {
+    openers: [],
+    negations: [],
+    // "ら" makes "ができました" into "once it is".
+    after: ["ら", "後", "次第", "予定", "」メール", "」のメール"],
+  },
   trackingLabels: [
     "追跡番号",
     "お問い合わせ番号",

@@ -1,6 +1,11 @@
 import { DELIVERY_LANGUAGES } from "./phrases";
 import type { LanguagePhrases } from "./phrases/language-phrases";
-import { foldText, phraseFinder, phrasePatternSource } from "./text-match";
+import {
+  anyPhraseSource,
+  foldText,
+  phraseFinder,
+  phrasePatternSource,
+} from "./text-match";
 
 const found = (
   phrase: string,
@@ -49,11 +54,18 @@ describe("phraseFinder", () => {
 
   it("finds what the pattern of the same phrase does, for the phrases of every language", () => {
     const phrases = DELIVERY_LANGUAGES.flatMap(
-      ({ phrases: byStatus, subjectStart, conditional, matching }) =>
+      ({
+        phrases: byStatus,
+        subjectStart,
+        conditional,
+        promotional,
+        matching,
+      }) =>
         [
           ...Object.values(byStatus).flat(),
           ...Object.values(subjectStart).flat(),
           ...conditional,
+          ...promotional,
         ].map((phrase) => ({ phrase, matching })),
     ).filter((_, index) => index % 10 === 0);
     const text = foldText(
@@ -74,5 +86,26 @@ describe("phraseFinder", () => {
         })),
       });
     }
+  });
+});
+
+describe("anyPhraseSource", () => {
+  const matches = (text: string, matching: LanguagePhrases["matching"]) =>
+    new RegExp(anyPhraseSource(["in # hours", "in #h"], matching), "u").exec(
+      text,
+    )?.[0];
+
+  it("finds any of the phrases, `#` standing for a number", () => {
+    expect(matches("ready in 2 hours", "word")).toBe("in 2 hours");
+    expect(matches("ready in 24-48\nhours", "word")).toBe("in 24-48\nhours");
+    expect(matches("ready in 1.5h", "word")).toBe("in 1.5h");
+    expect(matches("ready in two hours", "word")).toBeUndefined();
+    expect(matches("ready in #h", "word")).toBeUndefined();
+  });
+
+  it("asks for whole words of a word language only", () => {
+    expect(matches("ready in 2house", "word")).toBeUndefined();
+    expect(matches("begin 2h", "word")).toBeUndefined();
+    expect(matches("begin2h", "substring")).toBe("in2h");
   });
 });

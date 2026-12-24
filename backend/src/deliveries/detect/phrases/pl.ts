@@ -1,5 +1,9 @@
 import { type LanguagePhrases, wordings } from "./language-phrases";
 
+const READY = ["gotowe do odbioru", "gotowa do odbioru"];
+
+const IN_STORE = ["", "w sklepie", "w salonie"];
+
 /** Polish. */
 export const PL: LanguagePhrases = {
   code: "pl",
@@ -19,16 +23,9 @@ export const PL: LanguagePhrases = {
       "gotowe do wysyłki",
       "przygotowane do wysyłki",
       "etykieta utworzona",
-      ...wordings(
-        ["", "jest", "jest już", "przesyłka", "paczka"],
-        ["gotowa do odbioru przez kuriera"],
-      ),
-      "jest gotowe do odbioru przez kuriera",
-      "zamówienie gotowe do odbioru przez kuriera",
-      ...wordings(
-        ["", "przesyłka", "paczka", "zamówienie"],
-        ["czeka na odbiór przez kuriera"],
-      ),
+      "gotowa do odbioru przez kuriera",
+      "gotowe do odbioru przez kuriera",
+      "czeka na odbiór przez kuriera",
     ],
     picked_up: [
       "odebrana od nadawcy",
@@ -69,10 +66,7 @@ export const PL: LanguagePhrases = {
       "zostało dostarczone",
     ],
     ready_for_pickup: [
-      ...wordings(
-        ["jest", "jest już"],
-        ["gotowa do odbioru", "gotowe do odbioru"],
-      ),
+      ...wordings(["jest", "jest już"], READY),
       "są gotowe do odbioru",
       "przesyłka gotowa do odbioru",
       "paczka gotowa do odbioru",
@@ -101,27 +95,61 @@ export const PL: LanguagePhrases = {
     delivered: ["doręczona", "dostarczona", "dostarczone"],
     ready_for_pickup: [
       ...wordings(["", "twoje"], ["zamówienie gotowe do odbioru"]),
-      "gotowe do odbioru",
-      "gotowa do odbioru",
+      ...READY,
     ],
   },
-  conditional: [
-    ...wordings(
-      ["gdy", "kiedy", "jak tylko"],
-      ["zamówienie jest", "twoje zamówienie jest"],
-      ["gotowe do odbioru"],
-    ),
-    ...wordings(
-      ["gdy", "kiedy", "jak tylko"],
-      ["przesyłka jest", "paczka jest", "twoja paczka jest"],
-      ["gotowa do odbioru"],
-    ),
-    ...wordings(
-      ["", "zamówienie", "twoje zamówienie"],
-      ["gotowe do odbioru"],
-      ["w", "w ciągu", "za", "już", "dziś", "dzisiaj", "jutro"],
-    ),
+  conditional: [],
+  promotional: [
+    ...wordings(READY, IN_STORE, [
+      "dziś",
+      "dzisiaj",
+      "już dziś",
+      "już dzisiaj",
+      "jutro",
+      "już jutro",
+    ]),
   ],
+  context: {
+    // "jak" also for "jak tylko" and "po tym, jak".
+    openers: [
+      "gdy",
+      "kiedy",
+      "jak",
+      "jeśli",
+      "jeżeli",
+      "zanim",
+      "aż",
+      "czy",
+      "otrzymasz",
+    ],
+    negations: ["nie", "zostanie", "zostaną", "będzie", "będą"],
+    after: wordings(IN_STORE, [
+      ...wordings(
+        ["", "już"],
+        ["w #", "za #"],
+        ["godziny", "godzin", "h", "minut", "min", "dni"],
+      ),
+      "w #h",
+      "w godzinę",
+      "za godzinę",
+      "już za",
+      "w ciągu",
+      "w zaledwie",
+      "od jutra",
+    ]),
+    carrier: {
+      by: wordings(["przez", "dla"], ["", "naszego"]),
+      who: [
+        "kuriera",
+        "kurierów",
+        "firmę kurierską",
+        "przewoźnika",
+        "dostawcę",
+        "listonosza",
+        "pocztę polską",
+      ],
+    },
+  },
   trackingLabels: [
     "numer przesyłki",
     "numer śledzenia",
