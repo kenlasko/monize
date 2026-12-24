@@ -173,18 +173,23 @@ describe('a status click on a linked row', () => {
     );
   });
 
-  it('keeps the attachment and warranty counts the status endpoint does not return', async () => {
+  it('keeps the counts and the delivery badge the status endpoint does not return', async () => {
     vi.mocked(transactionsApi.updateStatus).mockResolvedValue(
       makeTx({ id: 'a', status: TransactionStatus.CLEARED, isCleared: true }),
     );
     const onTransactionUpdate = vi.fn();
-    show([{ ...linked, attachmentCount: 2, warrantyCount: 1 }], { onTransactionUpdate });
+    const counts = {
+      attachmentCount: 2,
+      warrantyCount: 1,
+      deliveryStatus: 'in_transit' as const,
+      deliveryCount: 2,
+      deliveryDeliveredCount: 1,
+    };
+    show([{ ...linked, ...counts }], { onTransactionUpdate });
     await act(async () => {
       fireEvent.click(screen.getByTitle('Click to cycle status'));
     });
-    expect(onTransactionUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ attachmentCount: 2, warrantyCount: 1 }),
-    );
+    expect(onTransactionUpdate).toHaveBeenCalledWith(expect.objectContaining(counts));
   });
 });
 

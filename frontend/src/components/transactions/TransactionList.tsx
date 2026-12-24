@@ -11,6 +11,7 @@ import {
 import { CategoryBudgetStatus } from '@/types/budget';
 import { transactionsApi } from '@/lib/transactions';
 import { investmentsApi } from '@/lib/investments';
+import { withRegisterRowFields } from '@/lib/register-row-fields';
 import { getErrorMessage } from '@/lib/errors';
 import { offerUnsplitForRefusal } from '@/store/unsplitCashLegStore';
 import { splitTransferParent } from '@/lib/split-transfer-leg';
@@ -619,19 +620,9 @@ export function TransactionList({
       );
 
       if (onTransactionUpdate) {
-        // The status endpoint returns the plain transaction; list-only
-        // enrichment (attachment and warranty counts, investment link, shared
-        // expense link) is not part of that payload, so carry it over from the
-        // row we already have. Otherwise the attachment column blanks out and
-        // the shared badge disappears until the next refetch, and the edit
-        // form cannot tell whether the row has warranties.
-        onTransactionUpdate({
-          ...updatedTransaction,
-          linkedInvestmentTransactionId: transaction.linkedInvestmentTransactionId,
-          attachmentCount: transaction.attachmentCount,
-          warrantyCount: transaction.warrantyCount,
-          sharedLink: transaction.sharedLink,
-        });
+        // The status endpoint returns the plain transaction, without what the
+        // list adds to a row (counts, badges, links).
+        onTransactionUpdate(withRegisterRowFields(updatedTransaction, transaction));
       } else {
         onRefresh?.();
       }
