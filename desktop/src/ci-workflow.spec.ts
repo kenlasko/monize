@@ -35,6 +35,32 @@ describe("the CI workflow", () => {
     expect(needsOf(jobs.get("prepare-preview") ?? "")).toContain("e2e-tests");
   });
 
+  // version.spec.ts compares the three manifests, and a branch build, which
+  // keeps the committed version, does not notice when one was left behind.
+  it("sets the version of all three packages before it tests a stamped one", () => {
+    const testing = [...jobs].filter(
+      ([, text]) =>
+        text.includes("name: Test the desktop package") &&
+        text.includes("npm version"),
+    );
+    expect(testing.map(([id]) => id)).toEqual([
+      "desktop-windows",
+      "desktop-macos",
+    ]);
+    for (const [, text] of testing) {
+      const stamp = text.indexOf("npm version $");
+      const quoted = text.indexOf('npm version "$');
+      const at = Math.max(stamp, quoted);
+      expect(at).toBeLessThan(text.indexOf("name: Test the desktop package"));
+      const loop = text.slice(0, at).split("\n").slice(-3).join("\n");
+      expect(loop.match(/backend|frontend|desktop/g)).toEqual([
+        "backend",
+        "frontend",
+        "desktop",
+      ]);
+    }
+  });
+
   it("lets only the macOS jobs wait for macOS", () => {
     const waiting = (job: string) =>
       [...jobs].filter(([, text]) => needsOf(text).includes(job));

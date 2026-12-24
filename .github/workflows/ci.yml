@@ -1414,15 +1414,21 @@ jobs:
           package-manager-cache: false
 
       # The version the backend and the frontend in the payload were already
-      # stamped with. Not committed: the release job owns the bump commit.
+      # stamped with. Set in their manifests here too, because the desktop
+      # tests below hold the three equal (desktop/src/version.spec.ts). Not
+      # committed: the release job owns the bump commit.
       - name: Set the installer version
         id: installer-version
-        working-directory: desktop
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          npm version $env:VERSION --no-git-tag-version --allow-same-version
-          if ($LASTEXITCODE -ne 0) { throw "npm version $env:VERSION failed" }
+          foreach ($dir in 'backend', 'frontend', 'desktop') {
+            Push-Location $dir
+            npm version $env:VERSION --no-git-tag-version --allow-same-version
+            $code = $LASTEXITCODE
+            Pop-Location
+            if ($code -ne 0) { throw "npm version $env:VERSION failed in $dir" }
+          }
           "version=$env:VERSION" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Installer version: $env:VERSION"
 
@@ -1660,10 +1666,15 @@ jobs:
             echo "::error::checked out $head, but the gated revision is $GATED_SHA"
             exit 1
           fi
+      # In all three manifests, as in desktop-windows.
       - name: Set the application version
+        working-directory: .
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+        run: |
+          for dir in backend frontend desktop; do
+            (cd "$dir" && npm version "$VERSION" --no-git-tag-version --allow-same-version)
+          done
       - name: Download the staged files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
