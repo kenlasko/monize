@@ -132,10 +132,10 @@ describe('Pebble register, tracked deliveries', () => {
     expect(screen.queryAllByTestId('delivery-status-badge')).toHaveLength(0);
   });
 
-  it('reads how many of several packages are delivered', () => {
+  it('reads how many of several packages are received', () => {
     renderList([twoOneDelivered]);
     const row = rowOf('Bookshop');
-    expect(within(row).getByTestId('delivery-status-badge')).toHaveTextContent('1 of 2 delivered');
+    expect(within(row).getByTestId('delivery-status-badge')).toHaveTextContent('1 of 2 received');
   });
 
   it('reads Delivered once every package is', () => {
@@ -159,10 +159,10 @@ describe('Pebble register, tracked deliveries', () => {
       expect(within(value).getByTestId('delivery-status-badge')).toHaveTextContent('In transit');
     });
 
-    it('lists how many of several packages are delivered', () => {
+    it('lists how many of several packages are received', () => {
       renderList([twoOneDelivered]);
       const inspector = screen.getByRole('complementary');
-      expect(within(inspector).getByTestId('delivery-status-badge')).toHaveTextContent('1 of 2 delivered');
+      expect(within(inspector).getByTestId('delivery-status-badge')).toHaveTextContent('1 of 2 received');
     });
 
     it('has no Delivery line for a row with no tracked package', () => {

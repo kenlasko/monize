@@ -1727,9 +1727,9 @@ describe('TransactionRow deliveries', () => {
     expect(pill).not.toHaveClass('max-sm:hidden');
   });
 
-  it('reads how many of several packages are delivered', () => {
+  it('reads how many of several packages are received', () => {
     renderRow({}, { deliveryCount: 2, deliveryDeliveredCount: 1, deliveryStatus: 'in_transit' });
-    expect(screen.getAllByText('1 of 2 delivered').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1 of 2 received').length).toBeGreaterThan(0);
   });
 });
 
