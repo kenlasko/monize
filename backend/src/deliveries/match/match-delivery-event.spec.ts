@@ -471,7 +471,7 @@ describe("matchDeliveryEvent: strategy 4, payee_domain", () => {
       ).toMatchObject({ kind: "unmatched" });
     });
 
-    it("a later status: the one with a delivery not yet delivered", () => {
+    it("a later status: the one with a delivery not yet finished", () => {
       expect(
         matchDeliveryEvent(
           input({
@@ -486,6 +486,28 @@ describe("matchDeliveryEvent: strategy 4, payee_domain", () => {
           }),
         ),
       ).toMatchObject({ matchKind: "payee_domain", transactionId: "tx-open" });
+    });
+
+    it("a pickup: an order waiting at the counter is open, one collected is not", () => {
+      expect(
+        matchDeliveryEvent(
+          input({
+            event: {
+              status: "picked_up",
+              subject: "Your order has been picked up",
+            },
+            candidates: [
+              candidate("tx-collected", { deliveryStatuses: ["collected"] }),
+              candidate("tx-waiting", {
+                deliveryStatuses: ["ready_for_pickup"],
+              }),
+            ],
+          }),
+        ),
+      ).toMatchObject({
+        matchKind: "payee_domain",
+        transactionId: "tx-waiting",
+      });
     });
 
     it("a later status: two open deliveries is unmatched", () => {

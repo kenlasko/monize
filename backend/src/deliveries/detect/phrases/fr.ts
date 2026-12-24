@@ -1,4 +1,30 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
+
+const READY_F = [
+  "prête à être retirée",
+  "prête à être récupérée",
+  "prête à être ramassée",
+  "prête pour le retrait",
+  "prête pour le ramassage",
+  "prête pour ramassage",
+  "prête pour la cueillette",
+];
+
+const READY_M = [
+  "prêt à être retiré",
+  "prêt à être récupéré",
+  "prêt à être ramassé",
+  "prêt pour le retrait",
+  "prêt pour le ramassage",
+  "prêt pour ramassage",
+  "prêt pour la cueillette",
+];
+
+const COLLECTED_BY_YOU = wordings(
+  ["vous avez"],
+  ["retiré", "récupéré", "ramassé"],
+  ["votre commande", "votre colis"],
+);
 
 /** French. */
 export const FR: LanguagePhrases = {
@@ -24,6 +50,13 @@ export const FR: LanguagePhrases = {
       "étiquette créée",
       "sera expédiée",
       "sera expédié",
+      ...wordings(
+        ["", "est"],
+        [...READY_F, ...READY_M],
+        ["par le transporteur"],
+      ),
+      "en attente de ramassage par le transporteur",
+      "en attente de prise en charge par le transporteur",
     ],
     picked_up: [
       "pris en charge par le transporteur",
@@ -31,6 +64,12 @@ export const FR: LanguagePhrases = {
       "remis au transporteur",
       "a été remis au transporteur",
       "confié au transporteur",
+      "a été ramassée",
+      "a été ramassé",
+      "commande a été retirée",
+      "commande a été récupérée",
+      "colis a été retiré",
+      "colis a été récupéré",
     ],
     in_transit: [
       "a été expédiée",
@@ -67,11 +106,92 @@ export const FR: LanguagePhrases = {
       "est arrivée",
       "a été distribué",
     ],
+    ready_for_pickup: [
+      ...wordings(["est", "est maintenant"], [...READY_F, ...READY_M]),
+      "sont prêts à être retirés",
+      "sont prêts à être récupérés",
+      "sont prêts pour le ramassage",
+      ...wordings(
+        [
+          "est disponible",
+          "est arrivé",
+          "est arrivée",
+          "a été livré",
+          "a été livrée",
+        ],
+        [
+          "en point relais",
+          "au point relais",
+          "dans votre point relais",
+          "en point de retrait",
+          "au point de retrait",
+          "dans votre point de retrait",
+          "au point de ramassage",
+        ],
+      ),
+      "colis est disponible au bureau de poste",
+      "colis est disponible dans votre bureau de poste",
+      "colis est disponible pour le ramassage",
+      "commande est disponible en magasin",
+      "commande est disponible dans votre magasin",
+      "commande est arrivée en magasin",
+      "commande est arrivée dans votre magasin",
+      ...wordings(
+        ["votre colis vous attend"],
+        ["en point relais", "dans votre point relais", "au bureau de poste"],
+      ),
+      "votre commande vous attend en magasin",
+      "votre commande vous attend dans votre magasin",
+    ],
+    collected: [
+      ...wordings(
+        ["merci d'avoir"],
+        ["retiré", "récupéré", "ramassé"],
+        ["votre commande", "votre colis"],
+      ),
+      ...COLLECTED_BY_YOU,
+      "a été retiré par le destinataire",
+      "a été récupéré par le destinataire",
+      "a été ramassé par le destinataire",
+    ],
   },
   subjectStart: {
     in_transit: ["expédié", "expédiée"],
     delivered: ["livré", "livrée"],
+    ready_for_pickup: [...READY_F, ...READY_M],
   },
+  conditional: [
+    ...wordings(
+      ["dès que", "lorsque", "quand", "une fois que"],
+      ["votre commande est"],
+      READY_F,
+    ),
+    ...wordings(
+      ["dès que", "lorsque", "quand", "une fois que"],
+      ["votre colis est"],
+      READY_M,
+    ),
+    ...wordings(
+      ["dès qu'elle est", "lorsqu'elle est", "une fois qu'elle est"],
+      READY_F,
+    ),
+    ...wordings(
+      [...READY_F, ...READY_M],
+      ["en", "dans", "aujourd'hui", "dès aujourd'hui"],
+    ),
+    ...wordings(
+      ["livraison est", "retrait est"],
+      [
+        "disponible en point relais",
+        "disponible au point relais",
+        "disponible en point de retrait",
+      ],
+    ),
+    ...wordings(
+      ["si", "lorsque", "quand", "dès que", "une fois que"],
+      COLLECTED_BY_YOU,
+    ),
+  ],
   trackingLabels: [
     "numéro de suivi",
     "numéro de colis",

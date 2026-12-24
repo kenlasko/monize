@@ -60,6 +60,8 @@ export interface LockedDelivery {
   trackingNumber: string | null;
   carrier: string | null;
   status: DeliveryStatus;
+  /** When that status was first reached. */
+  statusAt: Date;
   createdAt: Date;
 }
 
@@ -123,11 +125,12 @@ export async function lockDeliveries(
     tracking_number: string | null;
     carrier: string | null;
     status: DeliveryStatus;
+    status_at: Date;
     created_at: Date;
   }>(
     await m.query(
       `SELECT d.id, d.transaction_id, d.tracking_number, d.carrier, d.status,
-              d.created_at
+              d.status_at, d.created_at
          FROM deliveries d
         WHERE d.user_id = $1
           AND (d.transaction_id = $2 OR d.id = ANY($3::uuid[]))
@@ -142,6 +145,7 @@ export async function lockDeliveries(
     trackingNumber: row.tracking_number,
     carrier: row.carrier,
     status: row.status,
+    statusAt: new Date(row.status_at),
     createdAt: new Date(row.created_at),
   }));
 }
@@ -218,7 +222,7 @@ export async function placeEvent(
 ): Promise<string> {
   let rows = locked.filter((row) => row.transactionId === transactionId);
   for (let attempt = 0; attempt < MAX_PLACE_ATTEMPTS; attempt++) {
-    const choice = chooseDelivery(event.trackingNumber, rows);
+    const choice = chooseDelivery(event, rows);
     let deliveryId: string | null;
     if (choice.kind === "existing") {
       deliveryId = choice.deliveryId;

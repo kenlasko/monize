@@ -62,7 +62,10 @@ import { TransactionAttachment } from "../attachments/entities/transaction-attac
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { Delivery } from "../deliveries/entities/delivery.entity";
 import { DeliveryRematchScheduler } from "../deliveries/delivery-rematch-scheduler";
-import { DELIVERY_STATUSES } from "../deliveries/delivery-status";
+import {
+  DELIVERY_STATUSES,
+  FINISHED_STATUSES,
+} from "../deliveries/delivery-status";
 import {
   lockAccountRowKeyShare,
   lockTransactionRow,
@@ -5010,7 +5013,7 @@ describe("TransactionsService", () => {
 
       it("reports a single delivery's status", async () => {
         const { result } = await page([
-          { transactionId: "tx-2", minRank: "4", count: "1", delivered: "0" },
+          { transactionId: "tx-2", shownRank: "4", count: "1", finished: "0" },
         ]);
 
         expect(result.data[0].deliveryStatus).toBeNull();
@@ -5021,14 +5024,16 @@ describe("TransactionsService", () => {
         });
       });
 
-      it("takes the least advanced status of several deliveries and counts the delivered ones", async () => {
+      // The rank itself is computed by the database: which delivery it is is
+      // asserted in deliveries.integration.spec.ts.
+      it("names the status at the rank the database answers and counts the finished ones", async () => {
         const { result, qb } = await page([
-          // ranks 3 (picked_up) and 6 (delivered): min rank 3.
-          { transactionId: "tx-1", minRank: "3", count: "2", delivered: "1" },
+          // One delivered (6) and one ready_for_pickup (7): the open one, 7.
+          { transactionId: "tx-1", shownRank: "7", count: "2", finished: "1" },
         ]);
 
         expect(result.data[0]).toMatchObject({
-          deliveryStatus: "picked_up",
+          deliveryStatus: "ready_for_pickup",
           deliveryCount: 2,
           deliveryDeliveredCount: 1,
         });
@@ -5042,7 +5047,7 @@ describe("TransactionsService", () => {
         );
         expect(qb.setParameters).toHaveBeenCalledWith({
           deliveryStatuses: [...DELIVERY_STATUSES],
-          delivered: "delivered",
+          finishedStatuses: [...FINISHED_STATUSES],
         });
         expect(qb.groupBy).toHaveBeenCalledWith("d.transactionId");
       });

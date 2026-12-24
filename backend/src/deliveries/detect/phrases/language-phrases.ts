@@ -24,7 +24,9 @@ export interface LanguagePhrases {
    * bare "shipping" or "delivery", and never a bare "delivered": that needs
    * its verb here ("was delivered"). A negation ("could not be delivered",
    * "delivery attempt") is an `in_transit` phrase of its own, longer than
-   * the phrase it contains, so it wins.
+   * the phrase it contains, so it wins. `collected` names the person as the
+   * one who picked the order up; wording that does not say who ("has been
+   * picked up") is `picked_up` (docs/specs/pickup-orders.md section 4).
    */
   phrases: Readonly<Record<DeliveryStatus, readonly string[]>>;
   /**
@@ -33,6 +35,32 @@ export interface LanguagePhrases {
    * uses them as a heading.
    */
   subjectStart: Readonly<Partial<Record<DeliveryStatus, readonly string[]>>>;
+  /**
+   * Wording that names a status without reporting it ("when your order is
+   * ready for pickup", "ready for pickup in 2 hours"). It reads nothing, and
+   * a status match lying inside it is dropped, so each holds a phrase or a
+   * heading word of this table; the rest of the text decides.
+   */
+  conditional: readonly string[];
   /** Labels a tracking number follows ("tracking number: X"). */
   trackingLabels: readonly string[];
+}
+
+/**
+ * Every phrase made of one entry of each list, in order: `wordings(["is",
+ * "are"], ["ready for pickup"])`. An empty entry leaves its part out. For
+ * phrases that vary in more than one place (gender, number, "is now").
+ */
+export function wordings(
+  ...parts: readonly (readonly string[])[]
+): readonly string[] {
+  return parts.reduce<readonly string[]>(
+    (starts, part) =>
+      starts.flatMap((start) =>
+        part.map((entry) =>
+          [start, entry].filter((text) => text !== "").join(" "),
+        ),
+      ),
+    [""],
+  );
 }

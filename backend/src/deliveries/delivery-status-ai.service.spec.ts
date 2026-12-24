@@ -95,7 +95,10 @@ describe("DeliveryStatusAiService", () => {
 });
 
 describe("readDeliveryStatusAnswer", () => {
-  it("reads each of the six statuses, inside a fenced block too", () => {
+  it("reads every status, inside a fenced block too", () => {
+    expect(DELIVERY_STATUSES).toEqual(
+      expect.arrayContaining(["ready_for_pickup", "collected"]),
+    );
     for (const status of DELIVERY_STATUSES) {
       expect(readDeliveryStatusAnswer(`{"status":"${status}"}`)).toBe(status);
     }
@@ -112,6 +115,33 @@ describe("readDeliveryStatusAnswer", () => {
 });
 
 describe("the prompt", () => {
+  const meaningOf = (status: string) =>
+    DELIVERY_STATUS_SYSTEM_PROMPT.split("\n").find((line) =>
+      line.startsWith(`- ${status}: `),
+    );
+
+  it("explains every status and none", () => {
+    for (const status of [...DELIVERY_STATUSES, "none"]) {
+      expect({ status, explained: meaningOf(status) !== undefined }).toEqual({
+        status,
+        explained: true,
+      });
+    }
+  });
+
+  it("tells the carrier's pickup from the person's, and the door from the counter", () => {
+    expect(meaningOf("picked_up")).toContain("the carrier collected");
+    expect(meaningOf("picked_up")).toContain("not by whom");
+    expect(meaningOf("collected")).toContain("the person picked the order up");
+    expect(meaningOf("delivered")).toContain(
+      "Not one left at a store, a post office or a parcel locker",
+    );
+    expect(meaningOf("ready_for_pickup")).toContain("waits now");
+    expect(meaningOf("ready_for_pickup")).toContain(
+      "Not an email that only promises to say when the order is ready",
+    );
+  });
+
   it("names every status and none, and frames the email as untrusted", () => {
     for (const status of DELIVERY_STATUSES) {
       expect(DELIVERY_STATUS_SYSTEM_PROMPT).toContain(status);

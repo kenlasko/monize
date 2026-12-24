@@ -65,6 +65,7 @@ import {
 import {
   DELIVERY_STATUSES,
   DeliveryStatus,
+  FINISHED_STATUSES,
 } from "../deliveries/delivery-status";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
@@ -326,11 +327,14 @@ export interface TransactionWithInvestmentLink
   attachmentCount?: number;
   /** Unarchived warranties linked to the row. */
   warrantyCount?: number;
-  /** The least advanced status among the row's deliveries; null with none. */
+  /**
+   * The least advanced status among the row's unfinished deliveries, or among
+   * all of them once every one is finished; null with none.
+   */
   deliveryStatus?: DeliveryStatus | null;
   /** How many deliveries the row has. */
   deliveryCount?: number;
-  /** How many of them are `delivered` ("1 of 2 delivered"). */
+  /** How many of them are finished, delivered or collected ("1 of 2 received"). */
   deliveryDeliveredCount?: number;
   /** The reader's own link to a shared entry; absent when there is none. */
   sharedLink?: RegisterSharedLink;
@@ -3896,7 +3900,7 @@ export class TransactionsService {
     const warrantyCountMap = new Map<string, number>();
     const deliverySummaryMap = new Map<
       string,
-      { status: DeliveryStatus; count: number; delivered: number }
+      { status: DeliveryStatus; count: number; finished: number }
     >();
 
     if (transactionIds.length > 0) {
@@ -3962,35 +3966,43 @@ export class TransactionsService {
       // One grouped read for deliveries (uq_deliveries_transaction_tracking
       // leads with transaction_id). The least advanced status is the lowest
       // rank in DELIVERY_STATUSES, the one ordered list, passed in as a
-      // parameter.
+      // parameter as FINISHED_STATUSES is: the lowest unfinished one, because a
+      // delivered package ranks below one still waiting at a counter, and the
+      // lowest of all once every one is finished.
       const deliverySummaries = await m
         .getRepository(Delivery)
         .createQueryBuilder("d")
         .select("d.transactionId", "transactionId")
         .addSelect(
-          "MIN(array_position(ARRAY[:...deliveryStatuses]::text[], d.status))",
-          "minRank",
+          `COALESCE(
+             MIN(array_position(ARRAY[:...deliveryStatuses]::text[], d.status))
+               FILTER (WHERE d.status NOT IN (:...finishedStatuses)),
+             MIN(array_position(ARRAY[:...deliveryStatuses]::text[], d.status)))`,
+          "shownRank",
         )
         .addSelect("COUNT(*)", "count")
-        .addSelect("COUNT(*) FILTER (WHERE d.status = :delivered)", "delivered")
+        .addSelect(
+          "COUNT(*) FILTER (WHERE d.status IN (:...finishedStatuses))",
+          "finished",
+        )
         .where("d.transactionId IN (:...transactionIds)", { transactionIds })
         .setParameters({
           deliveryStatuses: [...DELIVERY_STATUSES],
-          delivered: "delivered" satisfies DeliveryStatus,
+          finishedStatuses: [...FINISHED_STATUSES],
         })
         .groupBy("d.transactionId")
         .getRawMany<{
           transactionId: string;
-          minRank: string;
+          shownRank: string;
           count: string;
-          delivered: string;
+          finished: string;
         }>();
 
       for (const row of deliverySummaries) {
         deliverySummaryMap.set(row.transactionId, {
-          status: DELIVERY_STATUSES[Number(row.minRank) - 1],
+          status: DELIVERY_STATUSES[Number(row.shownRank) - 1],
           count: Number(row.count),
-          delivered: Number(row.delivered),
+          finished: Number(row.finished),
         });
       }
     }
@@ -4009,7 +4021,7 @@ export class TransactionsService {
       warrantyCount: warrantyCountMap.get(tx.id) ?? 0,
       deliveryStatus: deliverySummaryMap.get(tx.id)?.status ?? null,
       deliveryCount: deliverySummaryMap.get(tx.id)?.count ?? 0,
-      deliveryDeliveredCount: deliverySummaryMap.get(tx.id)?.delivered ?? 0,
+      deliveryDeliveredCount: deliverySummaryMap.get(tx.id)?.finished ?? 0,
       ...(sharedLinkMap.has(tx.id) && {
         sharedLink: sharedLinkMap.get(tx.id),
       }),

@@ -41,7 +41,7 @@ follow-up); delegates (owner only, as the mailbox is).
 |---|---|
 | **Delivery** | One package of one transaction: `deliveries` row. A transaction has zero or more. |
 | **Event** | One observation of a status at a time: `delivery_events` row. From an email (`source = 'email'`) or a person (`source = 'manual'`). |
-| **Status** | One of six, in this order: `order_received`, `ready_to_ship`, `picked_up` (by the carrier), `in_transit`, `out_for_delivery`, `delivered`. `DELIVERY_STATUSES` (planned in the deliveries module's delivery-status file) is the one list; a schema spec beside it compares the schema's CHECKs with it in both directions. |
+| **Status** | One of eight, in this order: `order_received`, `ready_to_ship`, `picked_up` (by the carrier), `in_transit`, `out_for_delivery`, `delivered`, `ready_for_pickup`, `collected`. The last two are a pickup order's (an order the person collects at a store, a post office or a parcel locker): see [`pickup-orders.md`](./pickup-orders.md) sections 2 and 3. A delivery is **finished** when it is `delivered` or `collected`. `DELIVERY_STATUSES` (planned in the deliveries module's delivery-status file) is the one list; a schema spec beside it compares the schema's CHECKs with it in both directions. |
 | **Unmatched event** | An email event with `delivery_id IS NULL`: a status was read, no transaction was found. |
 | **Dismissed event** | An unmatched event a person said is not theirs to track (`dismissed_at`): never matched again. |
 
@@ -54,7 +54,7 @@ deliveries                                   -- Direct RLS bucket
   transaction_id uuid not null -> transactions ON DELETE CASCADE
   tracking_number varchar(60) null           -- normalized: upper case, no spaces
   carrier varchar(40) null                   -- a display label, e.g. "UPS"
-  status varchar(20) not null                -- the furthest status of its events (INV-DELIVERY-001)
+  status varchar(20) not null                -- the furthest status its events count as (INV-DELIVERY-001, pickup-orders.md section 3)
   status_at timestamptz not null             -- when that status was first reached
   created_at, updated_at
   UNIQUE NULLS NOT DISTINCT (transaction_id, tracking_number)
@@ -160,6 +160,8 @@ module (backend, under src/deliveries/detect), deterministic:
 | "Your order has shipped" / "is on its way" / "in transit" / "dispatched" | `in_transit` |
 | "Out for delivery" / "arriving today" | `out_for_delivery` |
 | "Delivered" / "has arrived" / "was delivered" | `delivered` |
+| "Ready for pickup" / "waiting to be picked up" | `ready_for_pickup` (pickup-orders.md section 4) |
+| "Thanks for picking up your order" | `collected` |
 | "Free shipping on orders over $50" / "Delivery fees are changing" | none |
 | "Delivery attempt failed" | `in_transit` |
 
@@ -168,7 +170,7 @@ a *basis* (the sender is a known carrier, or section 6's strategies 1 to 4
 find a transaction without a status); the mailbox's `ai_mode` is not `off`;
 the in-app provider can answer now; the poll's AI budget is not spent. The
 question is asked between two transactions, never inside one. The answer is
-one of the six statuses or "none"; anything else is "none". An email with no
+one of the eight statuses or "none"; anything else is "none". An email with no
 basis never reaches the AI, so a mailbox of newsletters costs nothing.
 
 **Tracking number** (`readTrackingNumber`): a labelled value ("tracking
@@ -210,7 +212,7 @@ never matches a payee this way.
 |---|---|---|
 | exactly one | any | it |
 | several | `order_received` | the one dated nearest the email date among those with no delivery yet, when exactly one is nearest |
-| several | any other | the one that has a delivery not yet `delivered`, when exactly one does |
+| several | any other | the one that has a delivery not yet finished (`delivered` or `collected`), when exactly one does |
 | otherwise | | unmatched (the Deliveries tab lists the candidates for a manual link) |
 
 **Which delivery of the transaction** receives the event:
@@ -219,10 +221,13 @@ never matches a payee this way.
 |---|---|---|
 | none | none | a new one with no tracking number |
 | none | exactly one | it |
-| none | several | the one not yet `delivered` with the earliest `created_at`; if all are delivered, the newest |
+| none | several | the one not yet finished with the earliest `created_at`; if all are finished, the newest |
 | T | one already tracked as T | it |
 | T | one with no tracking number | it, and it adopts T |
 | T | only others | a new one tracked as T |
+
+A parcel shipped after an order was ready for pickup is not added to the
+pickup: see [`pickup-orders.md`](./pickup-orders.md) section 5.
 
 So an order whose first package ships as T1 and second as T2 has two
 deliveries, and the "order received" event stays on the first.
@@ -240,8 +245,11 @@ strategy 1 or 3.
 | INV-DELIVERY-004 | An event is linked only to a transaction its owner owns | the ownership read is in the same transaction as the link, before it; RLS on both tables |
 | INV-DELIVERY-005 | A dismissed or removed email event is not matched again automatically | `dismissed_at` is set in the removing transaction and every automatic selection filters on it; a person's Reprocess of the email is the one way back (section 13) |
 
-A status never moves backwards on its own: a late "shipped" email after
-"delivered" adds an event and leaves the status. A person moves it back by
+A delivery's status is the furthest of what its events **count as**: after an
+order was ready for pickup, a `picked_up` or `delivered` event counts as
+`collected` ([`pickup-orders.md`](./pickup-orders.md) section 3). A status never
+moves backwards on its own: a late "shipped" email after "delivered" adds an
+event and leaves the status. A person moves it back by
 removing the event that is wrong.
 
 ## 8. Manual override
@@ -263,27 +271,30 @@ with its checks before its writes:
 | `DELETE /deliveries/events/:id` | remove one event from a delivery (an email event becomes dismissed) |
 
 The register's rows carry `deliveryStatus` (the least advanced status among
-the row's deliveries, null when none) and `deliveryCount`, from the same
-enrichment as `attachmentCount`.
+the row's unfinished deliveries, null when none) and `deliveryCount`, from the
+same enrichment as `attachmentCount`. A package ready for pickup is marked
+picked up with `POST /deliveries/:id/events` and `{status: "collected"}`; no
+endpoint is added ([`pickup-orders.md`](./pickup-orders.md) section 8).
 
 ## 9. Missing data
 
 | Situation | Shown |
 |---|---|
 | A step the emails skipped (in transit with no "ready to ship") | the step is drawn as passed, with no time |
+| A pickup order before its first pickup email, or ready for pickup with no email that says it was collected | see [`pickup-orders.md`](./pickup-orders.md) section 10; Monize never marks an order collected on its own |
 | A delivery whose transaction's payee is unknown | the transaction's own payee name, else a dash |
 | An event whose email was deleted | the event and its time, with no "view email" link |
 | Status unreadable, a basis exists, AI off | no event; the email appears nowhere (a person starts tracking by hand) |
-| A delivery not `delivered` whose newest event is older than `DELIVERY_STALE_DAYS` (30) | the Deliveries tab lists it under Past as "no recent update" and the widget leaves it out; the row's pill keeps its status. An order confirmation for something that never ships (a subscription, a download) ends here, and "Stop tracking" removes it |
+| A delivery not finished whose newest event is older than `DELIVERY_STALE_DAYS` (30) | the Deliveries tab lists it under Past as "no recent update" and the widget leaves it out; the row's pill keeps its status. An order confirmation for something that never ships (a subscription, a download) ends here, and "Stop tracking" removes it |
 
 ## 10. Surfaces
 
 - **Transactions page**: `DeliveryStatusBadge` beside the payee name, desktop
-  and mobile; with several packages it reads "1 of 2 delivered". Every UI
+  and mobile; with several packages it reads "1 of 2 received" (delivered or picked up). Every UI
   style draws it: Standard and Folio through `TransactionRow`, Pebble in its
   own row (`PebbleRegister`), and Pebble's side panel lists it as Delivery.
 - **Transaction edit form**: `DeliveryProgress` at the top, one stepper per
-  package (six dots joined by lines, the time under each reached step), with
+  package (dots joined by lines, the time under each reached step; a pickup order draws its own steps, [`pickup-orders.md`](./pickup-orders.md) section 9), with
   "Update status" and "Stop tracking". It appears only once Monize has matched
   a delivery to the transaction (section 6); a transaction with none shows no
   delivery section at all, neither an empty state nor a "Track delivery"
@@ -291,16 +302,18 @@ enrichment as `attachmentCount`.
 - **Deliveries tab** of Email Receipts (`/email-receipts?tab=deliveries`,
   `DeliveriesTab`; it replaced the `delivery-status` report, maintainer,
   2026-12-19): tiles counting the packages awaiting shipment, in transit, out
-  for delivery, delivered in the last 30 days and needing attention (gone
+  for delivery, ready for pickup, received in the last 30 days (delivered or
+  picked up) and needing attention (gone
   quiet plus unmatched emails); a donut of the packages on the way by status
   and a bar chart of the average days in each status over the delivered ones
-  (`summarizeDeliveries`); Current and Past lists of package cards that draw
+  (`summarizeDeliveries`; pickups are left out of the averages); Current and Past lists of package cards that draw
   the transaction form's stepper and event list (`DeliveryPackageDetails`)
   with the time spent in each status; an "Unmatched emails" section with Link
   and Dismiss. One status-to-colour map (`DELIVERY_STATUS_COLOR`) colours the
   pills, tiles, slices, bars and card edges.
-- **Widget** `deliveries`: packages on the way, then the most recently
-  delivered; its title opens the Deliveries tab.
+- **Widget** `deliveries`: packages on the way, orders ready for pickup first,
+  then the most recently finished; each ready order has a "Mark as picked up"
+  button ([`pickup-orders.md`](./pickup-orders.md) section 9); its title opens the Deliveries tab.
 - **Email Receipts**: an email whose event is on a delivery always says
   **Tracking** and shows the transaction that delivery tracks. Tracking
   replaces a receipt state a person has nothing left to do with (no profile,
@@ -344,8 +357,9 @@ enrichment as `attachmentCount`.
 Decisions the build made that sections 1 to 12 did not state.
 
 - **The register carries a third field**, `deliveryDeliveredCount` (the
-  number of the row's deliveries that are `delivered`), beside `deliveryStatus`
-  and `deliveryCount`; the pill reads "1 of 2 delivered" from it.
+  number of the row's deliveries that are finished, `delivered` or `collected`),
+  beside `deliveryStatus` and `deliveryCount`; the pill reads "1 of 2 received"
+  from it.
 - **Start tracking refuses a duplicate.** `POST /deliveries` on a transaction
   that already tracks that package (same tracking number, or none where one
   without a number exists) answers 409 `alreadyTracked` instead of joining it;
@@ -362,7 +376,11 @@ Decisions the build made that sections 1 to 12 did not state.
   transaction or names candidates (several Ref # hits, or several of the sender
   payee's transactions it could not choose between). The status is immaterial
   to having candidates, so the probe uses a fixed one.
-- **Rematch** of unmatched events (`DeliveriesService.rematchUnmatched`) runs at
+- **Rematch** of unmatched events (`DeliveriesService.rematchUnmatched`) chooses
+  the newest `MAX_REMATCHED_PER_PASS` events but places them **oldest first**, so
+  a purchase entered after its emails has them placed in the order they came
+  (the "ready" email before the "shipped" one; `pickup-orders.md` section 5). The
+  mailbox scan still reads newest first. It runs at
   the end of every delivery pass and, after a transaction write, through
   `DeliveryRematchScheduler`. The write does not await it: the scheduler
   debounces per user (about 2 seconds) and runs it under

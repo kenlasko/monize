@@ -5,26 +5,28 @@ import {
 } from "../delivery-status";
 import { DELIVERY_LANGUAGES } from "./phrases";
 import type { LanguagePhrases } from "./phrases/language-phrases";
-import { foldText, phrasePatternSource } from "./text-match";
+import { foldText, phraseFinder, type TextSpan } from "./text-match";
 
 /**
  * Reading a delivery status from an email (docs/specs/delivery-tracking.md
- * section 5). Pure and deterministic: the phrase tables under `phrases/` are
- * the rules, every language is tried on every email, the subject is read
- * first and the body only when the subject says nothing.
+ * section 5, docs/specs/pickup-orders.md section 4). Pure and deterministic:
+ * the phrase tables under `phrases/` are the rules, every language is tried
+ * on every email, the subject is read first and the body only when the
+ * subject says nothing.
  */
 
 /** How much of the body is read: a status worth reading is near its top. */
 export const BODY_READ_CHARS = 2_000;
 
 interface StatusRule {
-  status: DeliveryStatus;
-  pattern: RegExp;
+  /** Null for a conditional phrase, which reads nothing itself. */
+  status: DeliveryStatus | null;
+  find: (text: string) => TextSpan[];
   /**
-   * A literal every match of the pattern contains: the first word of a
-   * `word` language's phrase, the first two characters of a `substring`
-   * language's. The unicode lookbehind of the pattern is costly, so a rule
-   * runs only on a text that holds its anchor.
+   * A literal every match of the phrase contains: the first word of a `word`
+   * language's phrase, the first two characters of a `substring` language's.
+   * There are thousands of rules, so a rule runs only on a text that holds
+   * its anchor.
    */
   anchor: string;
 }
@@ -43,39 +45,39 @@ function anchorOf(
     : Array.from(firstWord).slice(0, 2).join("");
 }
 
-interface PhraseMatch {
-  status: DeliveryStatus;
-  start: number;
-  end: number;
+interface PhraseMatch extends TextSpan {
+  status: DeliveryStatus | null;
 }
 
-/** Every language's phrases that read anywhere, compiled once. */
+function statusRule(
+  status: DeliveryStatus | null,
+  phrase: string,
+  matching: LanguagePhrases["matching"],
+): StatusRule {
+  return {
+    status,
+    find: phraseFinder(phrase, matching),
+    anchor: anchorOf(phrase, matching),
+  };
+}
+
+/** Every language's phrases that read anywhere, and its conditional phrases, compiled once. */
 const ANYWHERE_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
-  (language) =>
-    DELIVERY_STATUSES.flatMap((status) =>
-      language.phrases[status].map((phrase) => ({
-        status,
-        pattern: new RegExp(
-          phrasePatternSource(phrase, language.matching),
-          "gu",
-        ),
-        anchor: anchorOf(phrase, language.matching),
-      })),
+  ({ phrases, conditional, matching }) => [
+    ...DELIVERY_STATUSES.flatMap((status) =>
+      phrases[status].map((phrase) => statusRule(status, phrase, matching)),
     ),
+    ...conditional.map((phrase) => statusRule(null, phrase, matching)),
+  ],
 );
 
-/** Every language's subject-heading words, anchored to the start of the text they run on. */
+/** Every language's subject-heading words, which read only at the start of the text they run on. */
 const SUBJECT_START_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
-  (language) =>
+  ({ subjectStart, matching }) =>
     DELIVERY_STATUSES.flatMap((status) =>
-      (language.subjectStart[status] ?? []).map((phrase) => ({
-        status,
-        pattern: new RegExp(
-          phrasePatternSource(phrase, language.matching, true),
-          "u",
-        ),
-        anchor: "",
-      })),
+      (subjectStart[status] ?? []).map((phrase) =>
+        statusRule(status, phrase, matching),
+      ),
     ),
 );
 
@@ -106,55 +108,51 @@ function candidateRules(text: string, prefilter: boolean): StatusRule[] {
 
 function anywhereMatches(text: string, prefilter: boolean): PhraseMatch[] {
   return candidateRules(text, prefilter).flatMap((rule) =>
-    Array.from(text.matchAll(rule.pattern), (match) => ({
-      status: rule.status,
-      start: match.index,
-      end: match.index + match[0].length,
-    })),
+    rule.find(text).map((span) => ({ status: rule.status, ...span })),
   );
 }
 
 function subjectStartMatches(subject: string): PhraseMatch[] {
   const offset = SUBJECT_LEAD.exec(subject)?.[0].length ?? 0;
   const rest = subject.slice(offset);
-  return SUBJECT_START_RULES.flatMap((rule) => {
-    const match = rule.pattern.exec(rest);
-    return match
-      ? [
-          {
-            status: rule.status,
-            start: offset,
-            end: offset + match[0].length,
-          },
-        ]
-      : [];
-  });
+  return SUBJECT_START_RULES.flatMap((rule) =>
+    rule
+      .find(rest)
+      .filter((span) => span.start === 0)
+      .map((span) => ({
+        status: rule.status,
+        start: offset,
+        end: offset + span.end,
+      })),
+  );
 }
 
 function length(match: PhraseMatch): number {
   return match.end - match.start;
 }
 
-/** `inner` lies inside `outer`, which is longer and reads another status. */
-function isInsideLongerMatch(inner: PhraseMatch, outer: PhraseMatch): boolean {
+/** `inner` lies inside `outer`, which is a conditional phrase, or longer and reads another status. */
+function isOverruled(inner: PhraseMatch, outer: PhraseMatch): boolean {
   return (
     outer.status !== inner.status &&
     outer.start <= inner.start &&
     inner.end <= outer.end &&
-    length(outer) > length(inner)
+    (outer.status === null || length(outer) > length(inner))
   );
 }
 
 /**
- * The status the matches read: a match inside a longer match of another
- * status is dropped (the longer phrase wins), and of those left the furthest
- * status wins.
+ * The status the matches read: a match inside a conditional phrase or a
+ * longer match of another status is dropped, a conditional phrase itself
+ * reads nothing, and of those left the furthest status wins.
  */
 function decide(matches: readonly PhraseMatch[]): DeliveryStatus | null {
-  const kept = matches.filter(
-    (match) => !matches.some((other) => isInsideLongerMatch(match, other)),
+  const kept = matches.flatMap((match) =>
+    match.status !== null && !matches.some((other) => isOverruled(match, other))
+      ? [match.status]
+      : [],
   );
-  return furthestStatus(kept.map((match) => match.status));
+  return furthestStatus(kept);
 }
 
 function readStatus(

@@ -1,4 +1,6 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
+
+const READY = ["abholbereit", "zur abholung bereit", "bereit zur abholung"];
 
 /** German. */
 export const DE: LanguagePhrases = {
@@ -27,6 +29,20 @@ export const DE: LanguagePhrases = {
       "elektronisch angekündigt",
       "wird versendet",
       "wird verschickt",
+      ...wordings(
+        ["", "ist", "liegt", "steht"],
+        [
+          "abholbereit für",
+          "zur abholung bereit für",
+          "bereit zur abholung durch",
+        ],
+        ["den paketdienst", "den versanddienstleister", "den kurier"],
+      ),
+      ...wordings(
+        ["", "bestellung", "paket", "sendung"],
+        ["wartet auf abholung durch"],
+        ["den paketdienst", "den versanddienstleister", "den kurier"],
+      ),
     ],
     picked_up: [
       "wurde abgeholt",
@@ -35,6 +51,8 @@ export const DE: LanguagePhrases = {
       "dem versanddienstleister übergeben",
       "an den paketdienst übergeben",
       "an den spediteur übergeben",
+      "wurden abgeholt",
+      "wurde erfolgreich abgeholt",
     ],
     in_transit: [
       "wurde versandt",
@@ -67,11 +85,67 @@ export const DE: LanguagePhrases = {
       "ist angekommen",
       "zustellung erfolgreich",
     ],
+    ready_for_pickup: [
+      ...wordings(["ist", "sind"], ["", "jetzt", "nun", "ab sofort"], READY),
+      ...wordings(
+        ["liegt", "liegen", "steht", "stehen"],
+        ["", "jetzt", "nun", "ab sofort", "für sie", "für dich"],
+        ["zur abholung bereit", "abholbereit"],
+      ),
+      ...wordings(
+        ["liegt in der", "liegt in ihrer", "liegt in deiner"],
+        ["filiale", "postfiliale", "packstation"],
+        ["zur abholung bereit"],
+      ),
+      ...wordings(
+        ["bestellung", "paket", "sendung"],
+        ["wartet auf"],
+        ["abholung", "ihre abholung", "deine abholung"],
+      ),
+      "kann jetzt abgeholt werden",
+      "kann ab sofort abgeholt werden",
+      "ist am abholort eingetroffen",
+      "ist am abholort angekommen",
+      "bestellung ist in ihrer filiale eingetroffen",
+      "bestellung ist in deiner filiale eingetroffen",
+    ],
+    collected: [
+      ...wordings(
+        ["danke für", "vielen dank für"],
+        [
+          "ihre abholung",
+          "deine abholung",
+          "die abholung ihrer bestellung",
+          "die abholung deiner bestellung",
+        ],
+      ),
+      "sie haben ihre bestellung abgeholt",
+      "sie haben ihr paket abgeholt",
+      "du hast deine bestellung abgeholt",
+      "du hast dein paket abgeholt",
+      "wurde vom empfänger abgeholt",
+      "der empfänger hat die sendung abgeholt",
+      "der empfänger hat die sendung in der filiale abgeholt",
+    ],
   },
   subjectStart: {
     in_transit: ["versandt", "verschickt"],
     delivered: ["zugestellt", "geliefert"],
+    ready_for_pickup: READY,
   },
+  conditional: [
+    // "sobald ihre bestellung zur abholung bereit ist" holds none of the phrases: its verb comes last.
+    ...wordings(READY, [
+      "in",
+      "innerhalb",
+      "ab",
+      "heute",
+      "schon heute",
+      "noch heute",
+      "morgen",
+      "schon morgen",
+    ]),
+  ],
   trackingLabels: [
     "sendungsnummer lautet",
     "sendungsnummer",

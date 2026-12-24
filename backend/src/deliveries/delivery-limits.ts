@@ -11,7 +11,7 @@ export const DELIVERY_REMATCH_DAYS = 45;
 export const MAX_REMATCHED_PER_PASS = 200;
 
 /**
- * A delivery not yet delivered whose newest event is older than this is
+ * A delivery not yet finished whose newest event is older than this is
  * "no recent update": listed under Past, flagged `stale` (spec section 9).
  */
 export const DELIVERY_STALE_DAYS = 30;

@@ -1,4 +1,10 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
+
+const COLLECTED_BY_YOU = [
+  "você retirou seu pedido",
+  "você retirou o seu pedido",
+  "levantaste a tua encomenda",
+];
 
 /** Portuguese, European and Brazilian. */
 export const PT: LanguagePhrases = {
@@ -24,6 +30,12 @@ export const PT: LanguagePhrases = {
       "preparando seu pedido",
       "etiqueta criada",
       "será enviado",
+      "pronto para coleta pela transportadora",
+      "aguardando coleta pela transportadora",
+      "aguardando coleta da transportadora",
+      "aguardando retirada pela transportadora",
+      "está pronto para retirada pela transportadora",
+      "está pronta para recolha pela transportadora",
     ],
     picked_up: [
       "coletado pela transportadora",
@@ -31,6 +43,12 @@ export const PT: LanguagePhrases = {
       "entregue à transportadora",
       "foi entregue à transportadora",
       "objeto postado",
+      "foi coletada",
+      "pedido foi retirado",
+      "pedido foi levantado",
+      "encomenda foi retirada",
+      "encomenda foi levantada",
+      "encomenda foi recolhida",
     ],
     in_transit: [
       "foi enviado",
@@ -59,11 +77,101 @@ export const PT: LanguagePhrases = {
       "pedido chegou",
       "encomenda chegou",
     ],
+    ready_for_pickup: [
+      ...wordings(
+        ["está"],
+        [
+          "pronto para retirada",
+          "pronto para ser retirado",
+          "pronto para retirar",
+          "pronta para retirada",
+          "pronta para ser retirada",
+          "pronta para levantamento",
+          "pronta para ser levantada",
+          "pronta para levantar",
+          "pronta a levantar",
+          "pronta para recolha",
+        ],
+      ),
+      ...wordings(
+        ["pedido está pronto para"],
+        ["levantamento", "ser levantado", "levantar", "recolha"],
+      ),
+      ...wordings(
+        ["pedido está", "encomenda está", "encomenda encontra-se"],
+        [
+          "disponível para retirada",
+          "disponível para levantamento",
+          "disponível para recolha",
+        ],
+      ),
+      "objeto aguardando retirada",
+      "aguardando retirada na loja",
+      "aguardando retirada na agência",
+      "já pode ser retirado",
+      "já pode ser retirada",
+      "já pode ser levantado",
+      "já pode ser levantada",
+      ...wordings(
+        ["já pode retirar"],
+        ["seu pedido", "o seu pedido", "sua encomenda", "a sua encomenda"],
+      ),
+      "já pode levantar o seu pedido",
+      "já pode levantar a sua encomenda",
+      "já podes levantar a tua encomenda",
+      ...wordings(
+        ["chegou ao", "foi entregue no"],
+        ["ponto de retirada", "ponto de recolha", "ponto de levantamento"],
+      ),
+      "pedido chegou na loja",
+      "pedido chegou à loja",
+    ],
+    collected: [
+      ...wordings(
+        ["obrigado por"],
+        [
+          "retirar seu pedido",
+          "retirar o seu pedido",
+          "levantar o seu pedido",
+          "levantar a sua encomenda",
+          "recolher a sua encomenda",
+        ],
+      ),
+      ...COLLECTED_BY_YOU,
+      ...wordings(
+        ["foi retirado", "foi levantado", "foi retirada", "foi levantada"],
+        ["pelo destinatário", "pelo cliente"],
+      ),
+    ],
   },
   subjectStart: {
     in_transit: ["enviado", "enviada"],
     delivered: ["entregue"],
+    ready_for_pickup: [
+      "pronto para retirada",
+      "pronto para levantamento",
+      "pronta para levantamento",
+    ],
   },
+  conditional: [
+    ...wordings(
+      [
+        "pronto para retirada",
+        "pronto para levantamento",
+        "pronta para levantamento",
+      ],
+      ["em", "hoje", "ainda hoje", "amanhã", "a partir de"],
+    ),
+    ...wordings(
+      ["quando", "assim que"],
+      ["seu pedido está", "o seu pedido está", "o pedido está"],
+      ["pronto para retirada", "pronto para levantamento"],
+    ),
+    ...wordings(["se", "quando", "assim que", "depois que"], COLLECTED_BY_YOU),
+    "você retirou seu pedido?",
+    "você retirou o seu pedido?",
+    "levantaste a tua encomenda?",
+  ],
   trackingLabels: [
     "código de rastreio",
     "código de rastreamento",

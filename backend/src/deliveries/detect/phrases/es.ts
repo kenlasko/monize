@@ -1,4 +1,9 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
+
+const COLLECTED_BY_YOU = wordings(
+  ["has recogido", "recogiste", "has retirado", "retiraste"],
+  ["tu pedido", "tu paquete", "tu compra"],
+);
 
 /** Spanish. */
 export const ES: LanguagePhrases = {
@@ -26,6 +31,18 @@ export const ES: LanguagePhrases = {
       "listo para envío",
       "etiqueta creada",
       "será enviado",
+      ...wordings(
+        ["", "está"],
+        [
+          "listo para recoger",
+          "listo para ser recogido",
+          "listo para recogida",
+          "listo para su recogida",
+        ],
+        ["por el transportista", "por la empresa de transporte"],
+      ),
+      "pendiente de recogida por el transportista",
+      "a la espera de ser recogido por el transportista",
     ],
     picked_up: [
       "recogido por el transportista",
@@ -34,6 +51,11 @@ export const ES: LanguagePhrases = {
       "entregado a la empresa de transporte",
       "ha sido recogido",
       "admitido",
+      "ha sido recogida",
+      "fue recogido",
+      "fue recogida",
+      "pedido ha sido retirado",
+      "pedido fue retirado",
     ],
     in_transit: [
       "ha sido enviado",
@@ -65,11 +87,105 @@ export const ES: LanguagePhrases = {
       "pedido entregado",
       "ha llegado",
     ],
+    ready_for_pickup: [
+      ...wordings(
+        ["está"],
+        [
+          "listo para recoger",
+          "listo para ser recogido",
+          "listo para recogida",
+          "listo para su recogida",
+          "lista para recoger",
+          "lista para ser recogida",
+          "lista para su recogida",
+          "listo para retirar en tienda",
+          "listo para retiro en tienda",
+        ],
+      ),
+      "están listos para recoger",
+      "están listos para ser recogidos",
+      ...wordings(
+        ["pedido", "paquete"],
+        [
+          "está listo para retirar",
+          "está listo para ser retirado",
+          "está listo para retiro",
+          "está disponible para recoger",
+          "está disponible para su recogida",
+          "está disponible para retirar",
+          "está disponible para retiro",
+        ],
+      ),
+      "compra está lista para retirar",
+      ...wordings(
+        ["tu envío", "su envío"],
+        ["está disponible para recoger", "está disponible para su recogida"],
+      ),
+      ...wordings(
+        ["ya puedes", "ya podés"],
+        ["recoger", "retirar"],
+        ["tu pedido", "tu paquete", "tu compra"],
+      ),
+      ...wordings(
+        ["ya puede"],
+        ["recoger", "retirar"],
+        ["su pedido", "su paquete", "su compra"],
+      ),
+      ...wordings(
+        [
+          "ha llegado a tu",
+          "ha llegado al",
+          "llegó a tu",
+          "llegó al",
+          "ha sido entregado en tu",
+          "ha sido entregado en el",
+        ],
+        ["punto de recogida", "punto de retiro"],
+      ),
+      "pedido ha llegado a la tienda",
+      "pedido llegó a la tienda",
+    ],
+    collected: [
+      ...wordings(
+        ["gracias por"],
+        ["recoger", "retirar"],
+        ["tu pedido", "tu paquete", "tu compra", "su pedido", "su compra"],
+      ),
+      ...COLLECTED_BY_YOU,
+      ...wordings(
+        ["ha sido", "fue"],
+        ["recogido", "retirado"],
+        ["por el destinatario", "por el cliente"],
+      ),
+    ],
   },
   subjectStart: {
     in_transit: ["enviado", "enviada"],
     delivered: ["entregado", "entregada"],
+    ready_for_pickup: ["listo para recoger", "lista para recoger"],
   },
+  conditional: [
+    ...wordings(
+      ["cuando", "en cuanto", "una vez que"],
+      ["tu pedido", "su pedido", "tu paquete", "su paquete"],
+      [
+        "está listo para recoger",
+        "está listo para ser recogido",
+        "está listo para su recogida",
+        "está listo para retirar",
+        "está listo para ser retirado",
+      ],
+    ),
+    ...wordings(
+      ["listo para recoger", "lista para recoger"],
+      ["en", "hoy", "desde"],
+    ),
+    ...wordings(["si", "si ya", "cuando"], COLLECTED_BY_YOU),
+    ...wordings(
+      ["has recogido", "recogiste", "has retirado", "retiraste"],
+      ["tu pedido?", "tu paquete?", "tu compra?"],
+    ),
+  ],
   trackingLabels: [
     "número de seguimiento",
     "número de rastreo",

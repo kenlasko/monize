@@ -1,4 +1,7 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
+
+/** "You have picked up your order". A space in a phrase is optional, so "पिकअप" matches too. */
+const COLLECTED_BY_YOU = "आपने अपना ऑर्डर पिक अप कर लिया";
 
 /**
  * Hindi. Matched as substrings: a Devanagari vowel sign is a combining mark,
@@ -14,8 +17,14 @@ export const HI: LanguagePhrases = {
       "ऑर्डर कन्फर्म",
       "ऑर्डर की पुष्टि",
     ],
-    ready_to_ship: ["पैक किया जा रहा", "शिपमेंट के लिए तैयार", "भेजने के लिए तैयार"],
-    picked_up: ["कूरियर को सौंप दिया गया", "पिक अप कर लिया गया"],
+    ready_to_ship: [
+      "पैक किया जा रहा",
+      "शिपमेंट के लिए तैयार",
+      "भेजने के लिए तैयार",
+      "कूरियर द्वारा पिक अप के लिए तैयार है",
+      "कूरियर पिक अप के लिए तैयार है",
+    ],
+    picked_up: ["कूरियर को सौंप दिया गया", "पिक अप कर लिया गया", "पिक अप हो गया"],
     in_transit: [
       "शिप कर दिया गया",
       "शिप हो गया",
@@ -30,7 +39,24 @@ export const HI: LanguagePhrases = {
       "आज डिलीवर होगा",
     ],
     delivered: ["डिलीवर कर दिया गया", "डिलीवर हो गया", "वितरित किया गया"],
+    ready_for_pickup: [
+      "पिक अप के लिए तैयार है",
+      "पिक अप के लिए तैयार हो गया",
+      "पिक-अप के लिए तैयार है",
+      "पिक अप पॉइंट पर पहुंच गया",
+      "पिक अप पॉइंट पर पहुँच गया",
+    ],
+    collected: [COLLECTED_BY_YOU, "ऑर्डर पिक अप करने के लिए धन्यवाद"],
   },
-  subjectStart: {},
+  subjectStart: { ready_for_pickup: ["पिक अप के लिए तैयार"] },
+  conditional: [
+    ...wordings(
+      ["जब", "जैसे ही"],
+      ["आपका ऑर्डर", "ऑर्डर"],
+      ["पिक अप के लिए तैयार है", "पिक अप के लिए तैयार हो गया"],
+    ),
+    "घंटे में पिक अप के लिए तैयार है",
+    ...wordings(["अगर", "यदि", "जब", "क्या"], [COLLECTED_BY_YOU]),
+  ],
   trackingLabels: ["ट्रैकिंग नंबर", "ट्रैकिंग संख्या", "ट्रैकिंग आईडी"],
 };

@@ -4,7 +4,11 @@ import {
   formatDateYMD,
 } from "../../common/date-utils";
 import { escapeRegExp } from "../../common/escape-regexp.util";
-import type { DeliveryMatchKind, DeliveryStatus } from "../delivery-status";
+import {
+  isFinishedStatus,
+  type DeliveryMatchKind,
+  type DeliveryStatus,
+} from "../delivery-status";
 import { domainsMatch, hostOfWebsite } from "./domains-match";
 
 /**
@@ -221,7 +225,8 @@ function payeeMatchesSender(
  * "Singling one out" among the payee's candidates: the only one; for an order
  * confirmation, the one with no delivery yet dated nearest the email when one
  * is strictly nearest; for a later status, the only one with a delivery not
- * yet delivered.
+ * yet finished. An order ready for pickup is still open, so the "has been
+ * picked up" email that follows finds it.
  */
 function singleOut(
   candidates: readonly DeliveryMatchCandidate[],
@@ -237,10 +242,10 @@ function singleOut(
     const atNearest = untracked.filter((c) => daysFrom(c, day) === nearest);
     return atNearest.length === 1 ? atNearest[0] : null;
   }
-  const onTheirWay = candidates.filter((candidate) =>
-    candidate.deliveryStatuses.some((s) => s !== "delivered"),
+  const open = candidates.filter((candidate) =>
+    candidate.deliveryStatuses.some((s) => !isFinishedStatus(s)),
   );
-  return onTheirWay.length === 1 ? onTheirWay[0] : null;
+  return open.length === 1 ? open[0] : null;
 }
 
 /** Strategy 4: the sender is a payee's, and that payee's recent candidates single one out. */

@@ -4489,12 +4489,12 @@ CREATE TRIGGER update_warranty_claims_updated_at
 -- unmatched; a manual event always has one
 -- (chk_delivery_events_manual_has_delivery).
 --
--- A delivery's `status` is the furthest status of its events and `status_at`
--- the earliest time that status was reached (INV-DELIVERY-001); one email
--- yields at most one event (uq_delivery_events_email_receipt,
--- INV-DELIVERY-002). The CHECK value lists are the constants in
--- backend/src/deliveries/delivery-status.ts, compared with this file by
--- delivery-status.contract.spec.ts.
+-- A delivery's `status` is the furthest of what its events count as
+-- (docs/specs/pickup-orders.md section 3) and `status_at` the earliest time that
+-- status was reached (INV-DELIVERY-001); one email yields at most one event
+-- (uq_delivery_events_email_receipt, INV-DELIVERY-002). The CHECK value lists
+-- are the constants in backend/src/deliveries/delivery-status.ts, compared with
+-- this file by delivery-status.contract.spec.ts.
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE deliveries (
@@ -4511,7 +4511,8 @@ CREATE TABLE deliveries (
         UNIQUE NULLS NOT DISTINCT (transaction_id, tracking_number),
     CONSTRAINT chk_deliveries_status
         CHECK (status IN ('order_received', 'ready_to_ship', 'picked_up',
-                          'in_transit', 'out_for_delivery', 'delivered'))
+                          'in_transit', 'out_for_delivery', 'delivered',
+                          'ready_for_pickup', 'collected'))
 );
 
 -- The report and the widget read a user's deliveries. A transaction's own
@@ -4539,7 +4540,8 @@ CREATE TABLE delivery_events (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_delivery_events_status
         CHECK (status IN ('order_received', 'ready_to_ship', 'picked_up',
-                          'in_transit', 'out_for_delivery', 'delivered')),
+                          'in_transit', 'out_for_delivery', 'delivered',
+                          'ready_for_pickup', 'collected')),
     CONSTRAINT chk_delivery_events_source
         CHECK (source IN ('email', 'manual')),
     CONSTRAINT chk_delivery_events_detected_by

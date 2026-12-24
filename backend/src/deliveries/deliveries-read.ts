@@ -15,11 +15,14 @@ import {
   loadProfilePayeeDomains,
   toDeliveryEmail,
 } from "./delivery-match-input";
-import type {
-  DeliveryDetectedBy,
-  DeliveryEventSource,
-  DeliveryMatchKind,
-  DeliveryStatus,
+import {
+  countedStatuses,
+  FINISHED_STATUSES,
+  isFinishedStatus,
+  type DeliveryDetectedBy,
+  type DeliveryEventSource,
+  type DeliveryMatchKind,
+  type DeliveryStatus,
 } from "./delivery-status";
 import type {
   DeliveryEventView,
@@ -109,10 +112,20 @@ function toSummary(
   };
 }
 
-function toEventView(row: EventRow): DeliveryEventView {
-  return {
+/**
+ * All the events of one delivery, each with the status it counts as there
+ * (docs/specs/pickup-orders.md section 3), so no client derives it again.
+ */
+function toEventViews(rows: readonly EventRow[]): DeliveryEventView[] {
+  const counted = countedStatuses(
+    rows.map((row) => ({
+      status: row.status,
+      occurredAt: new Date(row.occurred_at),
+    })),
+  );
+  return rows.map((row, index) => ({
     id: row.id,
-    status: row.status,
+    status: counted[index],
     occurredAt: iso(row.occurred_at),
     source: row.source,
     detectedBy: row.detected_by,
@@ -121,7 +134,7 @@ function toEventView(row: EventRow): DeliveryEventView {
     carrier: row.carrier,
     emailReceiptId: row.email_receipt_id,
     createdAt: iso(row.created_at),
-  };
+  }));
 }
 
 /** Which deliveries a read selects. */
@@ -132,8 +145,9 @@ export type DeliverySelection =
 
 /**
  * The user's deliveries with their transaction summary and their events,
- * oldest first. `active` is every delivery not delivered whose newest event
- * is recent; `past` is the rest: delivered, or stale (spec section 9).
+ * oldest first. `active` is every delivery not finished whose newest event is
+ * recent; `past` is the rest: finished, or stale (spec section 9). An order
+ * ready for pickup is not finished.
  */
 export async function readDeliveries(
   m: EntityManager,
@@ -151,14 +165,16 @@ export async function readDeliveries(
     params.push([...selection.ids]);
     clauses.push(`d.id = ANY($${params.length}::uuid[])`);
   } else if (selection.state === "active") {
-    params.push(staleBefore);
+    params.push(staleBefore, [...FINISHED_STATUSES]);
     clauses.push(
-      `d.status <> 'delivered' AND x.last_event_at >= $${params.length}`,
+      `NOT (d.status = ANY($${params.length}::varchar[]))
+          AND x.last_event_at >= $${params.length - 1}`,
     );
   } else if (selection.state === "past") {
-    params.push(staleBefore);
+    params.push(staleBefore, [...FINISHED_STATUSES]);
     clauses.push(
-      `(d.status = 'delivered' OR x.last_event_at < $${params.length})`,
+      `(d.status = ANY($${params.length}::varchar[])
+           OR x.last_event_at < $${params.length - 1})`,
     );
   }
   params.push(DELIVERY_LIST_LIMIT);
@@ -195,10 +211,10 @@ export async function readDeliveries(
       [userId, rows.map((row) => row.id)],
     ),
   );
-  const byDelivery = new Map<string, DeliveryEventView[]>();
+  const byDelivery = new Map<string, EventRow[]>();
   for (const event of events) {
     const list = byDelivery.get(event.delivery_id) ?? [];
-    list.push(toEventView(event));
+    list.push(event);
     byDelivery.set(event.delivery_id, list);
   }
 
@@ -213,12 +229,12 @@ export async function readDeliveries(
       statusAt: iso(row.status_at),
       lastEventAt: lastEventAt.toISOString(),
       stale:
-        row.status !== "delivered" &&
+        !isFinishedStatus(row.status) &&
         lastEventAt.getTime() < staleBefore.getTime(),
       createdAt: iso(row.created_at),
       updatedAt: iso(row.updated_at),
       transaction: toSummary({ ...row, id: row.transaction_id }),
-      events: byDelivery.get(row.id) ?? [],
+      events: toEventViews(byDelivery.get(row.id) ?? []),
     };
   });
 }

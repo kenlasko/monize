@@ -145,7 +145,7 @@ statuses and their meanings added to the prompt.
 
 ## 5. Matching
 
-The strategies, windows and rematch are unchanged. Two rules read a status:
+The strategies and windows are unchanged. Two rules read a status:
 
 - **Singling one out** and **which delivery** ask `isFinishedStatus` where they
   asked for `delivered`. A `ready_for_pickup` delivery is still open, so the
@@ -159,7 +159,17 @@ The strategies, windows and rematch are unchanged. Two rules read a status:
 | T, status before `delivered` in rank | one with no tracking number that is `ready_for_pickup` or `collected` since before the event's date | a new one tracked as T |
 
 An older T event, or one that reads `delivered`, still joins and is adopted: it
-is the same parcel's earlier step, or its hand-over.
+is the same parcel's earlier step, or its hand-over. "Has been picked up" with a
+tracking number counts as shipping here: the "ready" email carried none, so it
+was the shop's own counter, and the tracked pickup is the carrier's.
+
+This row needs the "ready" email to be placed before the "shipped" one that
+follows it, so the **rematch places events oldest first**. It still chooses the
+newest `MAX_REMATCHED_PER_PASS`. A purchase entered after its emails arrived
+gets them all in one rematch, so this is the usual case, and an order
+confirmation is then placed before the later status that singles its order out by
+it. The delivery pass keeps reading newest first, because the AI budget is spent
+on the newest emails (section 10 has what that leaves).
 
 ## 6. Data model
 
@@ -242,6 +252,7 @@ Shapes are unchanged but for these meanings:
 | Ready for pickup, and no email says it was collected | stays "Ready for pickup" until "Mark as picked up"; after `DELIVERY_STALE_DAYS` with no email it moves to Past as "No recent update", and is never marked collected on its own |
 | "Has been picked up" with no "ready for pickup" before it | "With carrier", as today; the person marks it |
 | The "ready" email read after the "picked up" one | the same answer as the other way round (section 3 reads dates) |
+| A split order whose "ready" and later "shipped" (tracked) emails are first read by one and the same delivery pass | one package instead of two: the "shipped" email is placed first and "ready" joins it. The person marks it picked up; polls are minutes apart, so the two rarely meet |
 
 ## 11. Decisions (maintainer, 2026-12-24)
 
@@ -263,7 +274,7 @@ Shapes are unchanged but for these meanings:
 | `matchDeliveryEvent` | a payee with one order waiting and one collected singles out the waiting one |
 | `readDeliveries` | a collected order is past, a waiting one active, a quiet waiting one past and stale; events carry their counted status |
 | register enrichment | one delivered and one waiting reads the waiting one, 1 of 2; both finished reads finished |
-| integration (real PostgreSQL) | ready, then picked up, through the delivery pass ends `collected` whichever email is read first; both CHECKs accept the new values and refuse an unknown one |
+| integration (real PostgreSQL) | ready, then picked up, through the delivery pass ends `collected` whichever email is read first; a purchase entered after a split order's emails gets two deliveries; both CHECKs accept the new values and refuse an unknown one |
 | `deliveryPath`, `DeliveryStepper` | each path; a skipped step; a parcel "delivered" to the counter before it was ready |
 | `buildDeliveryTimeline`, `deliveryTotalTime` | a collected journey ends at `collected`; "delivered" then "ready" is still open; the waiting span starts when it was ready |
 | `summarizeDeliveries` | the new tile; received counts both; averages leave pickups out |

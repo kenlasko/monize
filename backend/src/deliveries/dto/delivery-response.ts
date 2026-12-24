@@ -7,8 +7,9 @@ import type {
 
 /**
  * What the deliveries routes answer (docs/specs/delivery-tracking.md section
- * 8); the frontend mirrors them field for field. Every
- * time is an ISO 8601 instant; a transaction date is `YYYY-MM-DD`.
+ * 8, docs/specs/pickup-orders.md section 8); the frontend mirrors them field
+ * for field. Every time is an ISO 8601 instant; a transaction date is
+ * `YYYY-MM-DD`.
  */
 
 /** The purchase a delivery belongs to, as the report and the widget show it. */
@@ -24,8 +25,10 @@ export interface DeliveryTransactionSummary {
   accountName: string | null;
 }
 
+/** An event of a `DeliveryView`. */
 export interface DeliveryEventView {
   id: string;
+  /** What the event counts as on its delivery (`countedStatuses`), not always what its email read. */
   status: DeliveryStatus;
   occurredAt: string;
   source: DeliveryEventSource;
@@ -43,15 +46,16 @@ export interface DeliveryView {
   transactionId: string;
   trackingNumber: string | null;
   carrier: string | null;
-  /** The furthest status of its events (INV-DELIVERY-001). */
+  /** The furthest of its events' statuses, as given in `events` (INV-DELIVERY-001). */
   status: DeliveryStatus;
   /** When that status was first reached. */
   statusAt: string;
   /** The newest event's time. */
   lastEventAt: string;
   /**
-   * Not delivered, and the newest event is older than `DELIVERY_STALE_DAYS`:
-   * listed under Past as "no recent update" (spec section 9).
+   * Neither delivered nor collected, and the newest event is older than
+   * `DELIVERY_STALE_DAYS`: listed under Past as "no recent update" (spec
+   * section 9).
    */
   stale: boolean;
   createdAt: string;
@@ -73,6 +77,7 @@ export interface UnmatchedDeliveryEmail {
 /** An email event no transaction was found for, with what a person could link it to. */
 export interface UnmatchedDeliveryEventView {
   id: string;
+  /** What its email read: it is on no delivery, so it counts as nothing else. */
   status: DeliveryStatus;
   occurredAt: string;
   detectedBy: DeliveryDetectedBy;

@@ -8,6 +8,7 @@ import {
   type QueryAnswer,
 } from "../test-helpers/delivery-testing";
 import { DeliveriesService } from "./deliveries.service";
+import { FINISHED_STATUSES } from "./delivery-status";
 import { DeliveryEvent } from "./entities/delivery-event.entity";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -573,6 +574,7 @@ describe("DeliveriesService manual inputs", () => {
             tracking_number: null,
             carrier: "UPS",
             status: "in_transit",
+            status_at: "2026-12-02T10:00:00Z",
             created_at: "2026-12-01T10:00:00Z",
           },
         ],
@@ -628,7 +630,9 @@ describe("DeliveriesService reads", () => {
   it("defaults the list to the active deliveries", async () => {
     const { db, service } = setup([]);
     await expect(service.list(USER)).resolves.toEqual([]);
-    expect(db.statements()[0]).toContain("d.status <> 'delivered'");
+    const [sql, params] = db.query.mock.calls[0];
+    expect(sql).toContain("NOT (d.status = ANY($3::varchar[]))");
+    expect(params[2]).toEqual([...FINISHED_STATUSES]);
   });
 
   it("reads one transaction's deliveries", async () => {

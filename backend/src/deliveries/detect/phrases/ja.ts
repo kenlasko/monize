@@ -1,4 +1,14 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
+
+/** "Receiving", in the spellings shops use. */
+const RECEIVING = [
+  "受取",
+  "受取り",
+  "受け取り",
+  "受取の",
+  "受取りの",
+  "受け取りの",
+];
 
 /** Japanese. Matched as substrings; the text is NFKC-folded, so full-width forms read as half-width. */
 export const JA: LanguagePhrases = {
@@ -13,7 +23,13 @@ export const JA: LanguagePhrases = {
       "注文確認",
       "注文を受け付けました",
     ],
-    ready_to_ship: ["発送準備中", "出荷準備中", "発送の準備", "出荷の準備"],
+    ready_to_ship: [
+      "発送準備中",
+      "出荷準備中",
+      "発送の準備",
+      "出荷の準備",
+      "集荷待ち",
+    ],
     picked_up: ["集荷しました", "集荷完了", "荷物を受け付けました", "引受"],
     in_transit: [
       "発送しました",
@@ -36,8 +52,44 @@ export const JA: LanguagePhrases = {
       "配達済み",
       "配達しました",
     ],
+    ready_for_pickup: [
+      ...wordings(RECEIVING, [
+        "準備ができました",
+        "準備が整いました",
+        "準備が完了しました",
+        "準備完了しました",
+        "準備完了のお知らせ",
+      ]),
+      "受取店舗に到着しました",
+      "受取店舗に到着いたしました",
+      "ご注文商品が店舗に到着しました",
+      "ご注文の商品が店舗に到着しました",
+    ],
+    collected: [
+      ...wordings(
+        ["商品をお受け取りいただき", "商品のお受け取り"],
+        ["ありがとうございます", "ありがとうございました"],
+      ),
+      "店舗でのお受け取りありがとうございました",
+      "お受け取りが完了しました",
+      "お受け取り完了のお知らせ",
+    ],
   },
   subjectStart: {},
+  conditional: [
+    ...wordings(RECEIVING, [
+      "準備ができましたら",
+      "準備が整いましたら",
+      "準備が完了しましたら",
+      "準備完了しましたら",
+      "準備完了のお知らせを",
+    ]),
+    "受取店舗に到着しましたら",
+    "受取店舗に到着いたしましたら",
+    "ご注文商品が店舗に到着しましたら",
+    "ご注文の商品が店舗に到着しましたら",
+    "お受け取りが完了しましたら",
+  ],
   trackingLabels: [
     "追跡番号",
     "お問い合わせ番号",

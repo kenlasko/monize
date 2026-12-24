@@ -1,4 +1,4 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
 
 /** Korean. Matched as substrings; a space in a phrase is optional in the text. */
 export const KO: LanguagePhrases = {
@@ -12,8 +12,20 @@ export const KO: LanguagePhrases = {
       "주문 확인",
       "결제 완료",
     ],
-    ready_to_ship: ["상품 준비 중", "배송 준비 중", "출고 준비"],
-    picked_up: ["집하 완료", "집화 완료", "택배사에 인계"],
+    ready_to_ship: [
+      "상품 준비 중",
+      "배송 준비 중",
+      "출고 준비",
+      "집하 대기",
+      "택배 기사 픽업 대기",
+    ],
+    picked_up: [
+      "집하 완료",
+      "집화 완료",
+      "택배사에 인계",
+      "픽업이 완료되었습니다",
+      "픽업 완료되었습니다",
+    ],
     in_transit: [
       "배송이 시작",
       "배송 시작",
@@ -26,7 +38,37 @@ export const KO: LanguagePhrases = {
     ],
     out_for_delivery: ["배송 출발", "배달 출발", "오늘 도착 예정", "배달 중"],
     delivered: ["배송 완료", "배달 완료"],
+    ready_for_pickup: [
+      "픽업 준비 완료",
+      "픽업 준비가 완료되었습니다",
+      "픽업 준비가 완료됐습니다",
+      "픽업 준비가 되었습니다",
+      "수령 준비 완료",
+      "수령 준비가 완료되었습니다",
+      "택배가 편의점에 도착했습니다",
+      "픽업 매장에 도착했습니다",
+      "픽업 장소에 도착했습니다",
+    ],
+    collected: [
+      "픽업해 주셔서 감사합니다",
+      ...wordings(
+        ["고객님께서", "고객님이"],
+        ["", "상품을"],
+        ["픽업하셨습니다"],
+      ),
+      "상품을 수령해 주셔서 감사합니다",
+      "상품을 수령하셨습니다",
+    ],
   },
   subjectStart: {},
+  conditional: [
+    ...wordings(
+      ["픽업 준비 완료", "수령 준비 완료"],
+      ["되면", "시", "후", "알림을"],
+    ),
+    "시간 이내 픽업 준비 완료",
+    "시간 내 픽업 준비 완료",
+    "시간 만에 픽업 준비 완료",
+  ],
   trackingLabels: ["운송장 번호", "송장 번호", "추적 번호"],
 };

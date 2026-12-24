@@ -23,6 +23,7 @@ const deliveryRow = (over: Record<string, unknown> = {}) => ({
   tracking_number: "1Z999AA10123456784",
   carrier: "UPS",
   status: "delivered",
+  status_at: "2026-12-04T15:00:00Z",
   created_at: "2026-12-01T10:00:00Z",
   ...over,
 });
@@ -187,6 +188,36 @@ describe("carryHeldDeliveries", () => {
       where: { id: D1 },
       lock: { mode: "pessimistic_write" },
     });
+  });
+
+  it("writes an order picked up at the counter back as collected, its events as they were read", async () => {
+    const db = fakeDeliveryDb([TARGET_LOCKED]);
+    recomputes(db);
+    const [ready, handedOver] = held().deliveries[0].events;
+
+    await carryHeldDeliveries(
+      db.manager,
+      USER,
+      held({
+        events: [
+          { ...ready, status: "ready_for_pickup" },
+          { ...handedOver, status: "picked_up" },
+        ],
+      }),
+      NEW_TX,
+    );
+
+    const params = (pattern: RegExp) =>
+      db.query.mock.calls
+        .filter(([sql]) => pattern.test(sql))
+        .map(([, values]) => values);
+    expect(params(/INSERT INTO deliveries/)[0].slice(5, 7)).toEqual([
+      "collected",
+      handedOver.occurredAt,
+    ]);
+    expect(
+      params(/INSERT INTO delivery_events/).map((values) => values[4]),
+    ).toEqual(["ready_for_pickup", "picked_up"]);
   });
 
   it("joins a delivery the new row already tracks under the same number, adopting its carrier, and recomputes it", async () => {
