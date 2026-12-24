@@ -65,3 +65,30 @@ test("transactions-phone-header", async () => {
   await docShot(page, "transactions-phone-header");
   await page.keyboard.press("Escape");
 });
+
+test("transaction-form-phone", async () => {
+  const dialog = page.getByRole("dialog", { name: "New Transaction" });
+  await expect(async () => {
+    await page.goto("/transactions");
+    // The + opens Quick Add on a phone; the full form is one tap further.
+    await page
+      .getByTestId("mobile-tab-bar")
+      .getByRole("button", { name: "Quick Add", exact: true })
+      .click({ timeout: 10_000 });
+    await page
+      .getByRole("dialog", { name: "Quick Add" })
+      .getByRole("button", { name: "Full Form", exact: true })
+      .click({ timeout: 10_000 });
+    await expect(
+      dialog.getByRole("button", { name: "Create Transaction", exact: true }),
+    ).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 90_000 });
+  const more = dialog.getByRole("button", { name: "More", exact: true });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog.getByLabel("Status")).toBeHidden();
+  await dialog
+    .getByRole("button", { name: "Create Transaction", exact: true })
+    .scrollIntoViewIfNeeded();
+  await waitForReady(page);
+  await docShot(page, "transaction-form-phone");
+});
