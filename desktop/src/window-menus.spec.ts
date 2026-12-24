@@ -63,6 +63,7 @@ function setup(state: TrayState = idle()) {
     window: window as never,
     state,
     handlers,
+    platform: "win32",
   });
   const request = (sender: unknown, frameUrl: string) =>
     listeners.get(CHANNEL)?.({ sender, senderFrame: { url: frameUrl } });
@@ -89,7 +90,7 @@ const ids = (items: MenuItemConstructorOptions[]) =>
 describe("applicationMenuTemplate", () => {
   it("puts the Monize menu first, then Electron's Edit, View and Window menus", () => {
     const items: MenuItemConstructorOptions[] = [{ id: "quit" }];
-    const template = applicationMenuTemplate(items);
+    const template = applicationMenuTemplate(items, "win32");
     expect(template[0]).toEqual({ label: "&Monize", submenu: items });
     expect(template.slice(1).map((entry) => entry.role)).toEqual([
       "editMenu",
@@ -99,12 +100,45 @@ describe("applicationMenuTemplate", () => {
   });
 
   it("falls back to Electron's File menu without the Monize items", () => {
-    expect(applicationMenuTemplate(null).map((entry) => entry.role)).toEqual([
-      "fileMenu",
-      "editMenu",
-      "viewMenu",
-      "windowMenu",
-    ]);
+    expect(
+      applicationMenuTemplate(null, "win32").map((entry) => entry.role),
+    ).toEqual(["fileMenu", "editMenu", "viewMenu", "windowMenu"]);
+  });
+
+  describe("on macOS", () => {
+    const rest = ["fileMenu", "editMenu", "viewMenu", "windowMenu"];
+
+    it("puts the items in the application's menu, with About, Hide and the system's Quit", () => {
+      const items: MenuItemConstructorOptions[] = [
+        { id: "view-logs" },
+        { type: "separator" },
+        { id: "quit" },
+      ];
+      const [app, ...others] = applicationMenuTemplate(items, "darwin");
+      const submenu = app.submenu as MenuItemConstructorOptions[];
+      expect(
+        submenu.map((entry) => entry.role ?? entry.id ?? entry.type),
+      ).toEqual([
+        "about",
+        "separator",
+        "view-logs",
+        "separator",
+        "hide",
+        "hideOthers",
+        "unhide",
+        "separator",
+        "quit",
+      ]);
+      // The role, not the shell's item: it is the one Command-Q belongs to.
+      expect(submenu.at(-1)).toEqual({ role: "quit" });
+      expect(others.map((entry) => entry.role)).toEqual(rest);
+    });
+
+    it("keeps an application menu without the Monize items", () => {
+      expect(
+        applicationMenuTemplate(null, "darwin").map((entry) => entry.role),
+      ).toEqual(["appMenu", ...rest]);
+    });
   });
 });
 

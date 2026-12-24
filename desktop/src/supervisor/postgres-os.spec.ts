@@ -2,7 +2,12 @@ import { spawn } from "child_process";
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { binaryEnvironment, createOsDeps, osFs } from "./postgres-os";
+import {
+  binaryEnvironment,
+  createOsDeps,
+  cwdFromLsof,
+  osFs,
+} from "./postgres-os";
 
 /**
  * The real capabilities, exercised with `node` standing in for the PostgreSQL
@@ -11,7 +16,6 @@ import { binaryEnvironment, createOsDeps, osFs } from "./postgres-os";
 
 const NODE = process.execPath;
 const deps = createOsDeps();
-const onLinux = process.platform === "linux" ? it : it.skip;
 const onPosix = process.platform === "win32" ? it.skip : it;
 
 let dir: string;
@@ -91,37 +95,67 @@ describe("runUnattended", () => {
 
 describe("binaryEnvironment", () => {
   it("drops every PG variable, whatever its case, and keeps the rest", () => {
-    const env = binaryEnvironment({
-      PATH: "/usr/bin",
-      SystemRoot: "C:\\Windows",
-      PGDATA: "/elsewhere",
-      PGPORT: "5432",
-      PGPASSWORD: "leaked",
-      pgoptions: "-c fsync=off",
-    });
+    const env = binaryEnvironment(
+      {
+        PATH: "/usr/bin",
+        SystemRoot: "C:\\Windows",
+        PGDATA: "/elsewhere",
+        PGPORT: "5432",
+        PGPASSWORD: "leaked",
+        pgoptions: "-c fsync=off",
+      },
+      "win32",
+    );
     expect(env).toEqual({
       PATH: "/usr/bin",
       SystemRoot: "C:\\Windows",
       LC_MESSAGES: "C",
     });
   });
+
+  it("sets the locale itself on macOS, where an application opened from Finder has none", () => {
+    expect(binaryEnvironment({}, "darwin")).toEqual({
+      LC_MESSAGES: "C",
+      LC_ALL: "C",
+    });
+    expect(binaryEnvironment({ LC_ALL: "fr_CA.UTF-8" }, "darwin").LC_ALL).toBe(
+      "C",
+    );
+    expect(binaryEnvironment({}, "linux")).toEqual({ LC_MESSAGES: "C" });
+  });
+});
+
+describe("cwdFromLsof", () => {
+  it("reads the directory, with what lsof escapes put back", () => {
+    expect(cwdFromLsof("p123\nfcwd\nn/Users/a/Library/pgdata\n")).toBe(
+      "/Users/a/Library/pgdata",
+    );
+    expect(cwdFromLsof("p1\nfcwd\nn/Users/Zo\\xc3\\xab/pg data\n")).toBe(
+      "/Users/Zo\u00eb/pg data",
+    );
+    expect(cwdFromLsof("p1\nfcwd\nn/a\\\\x41\n")).toBe("/a\\x41");
+  });
+
+  it("is null when lsof found nothing", () => {
+    expect(cwdFromLsof("")).toBeNull();
+  });
 });
 
 describe("probeProcess", () => {
   const context = () => ({ dataDir: dir, pgCtl: join(dir, "pg_ctl") });
 
-  onLinux("calls a pid nobody holds dead", async () => {
+  onPosix("calls a pid nobody holds dead", async () => {
     const child = spawn(NODE, ["-e", ""], { stdio: "ignore" });
     const pid = child.pid as number;
     await new Promise((resolve) => child.on("exit", resolve));
     expect(await deps.probeProcess(pid, context())).toBe("dead");
   });
 
-  onLinux("calls a live process that is not a server other", async () => {
+  onPosix("calls a live process that is not a server other", async () => {
     expect(await deps.probeProcess(process.pid, context())).toBe("other");
   });
 
-  onLinux(
+  onPosix(
     "calls a live process other even when it sits in the data directory",
     async () => {
       const child = spawn(NODE, ["-e", "setTimeout(() => {}, 20000)"], {

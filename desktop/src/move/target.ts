@@ -52,7 +52,7 @@ export function relationOf(
   const path = pathFor(platform);
   const fold = (value: string): string => {
     const resolved = path.resolve(value);
-    return platform === "win32" ? resolved.toLowerCase() : resolved;
+    return platform === "linux" ? resolved : resolved.toLowerCase();
   };
   const [left, right] = [fold(a), fold(b)];
   if (left === right) return "same";

@@ -1,14 +1,17 @@
-import { app, BrowserWindow, Notification } from "electron";
+import { app, BrowserWindow, Notification, shell } from "electron";
 import { autoUpdater } from "electron-updater";
 import { existsSync } from "fs";
 import { join } from "path";
 
 import {
+  confirmDownloadUpdate,
   confirmInstallUpdate,
+  showNoBuildYet,
   showUpdateFailed,
   showUpToDate,
 } from "./dialogs";
 import { Logger } from "./logger";
+import { installsItsOwnUpdates, macDownloadUrl } from "./shell/mac-app";
 import { TEXT } from "./shell/strings";
 import {
   createUpdatePolicy,
@@ -67,31 +70,47 @@ export function createUpdater(options: UpdaterOptions): UpdatePolicy {
   const updater = app.isPackaged || forced ? configure(logger, forced) : null;
   // Held so a click on it still reaches us after a garbage collection.
   let notification: Notification | null = null;
+  const notify = (title: string, body: string, clicked: () => void): void => {
+    if (!Notification.isSupported()) return;
+    notification = new Notification({ title, body });
+    notification.on("click", clicked);
+    notification.show();
+  };
 
   const policy = createUpdatePolicy({
     ...options,
     updater,
     currentVersion: app.getVersion(),
+    installsUpdates: installsItsOwnUpdates(process.platform),
     log: {
       info: (message) => logger.info(message),
       warn: (message) => logger.warn(message),
     },
     ui: {
       upToDate: () => void showUpToDate(app.getVersion(), options.window()),
+      noBuild: () => void showNoBuildYet(app.getVersion(), options.window()),
       failed: () =>
         void showUpdateFailed({
           parent: options.window(),
           logsDir: options.logsDir,
           logger,
         }),
-      notifyDownloaded: (version) => {
-        if (!Notification.isSupported()) return;
-        notification = new Notification({
-          title: TEXT.updateReadyTitle(version),
-          body: TEXT.updateNotificationBody,
-        });
-        notification.on("click", () => void policy.requestInstall());
-        notification.show();
+      notifyDownloaded: (version) =>
+        notify(
+          TEXT.updateReadyTitle(version),
+          TEXT.updateNotificationBody,
+          () => void policy.requestInstall(),
+        ),
+      notifyAvailable: (version) =>
+        notify(
+          TEXT.updateAvailableTitle(version),
+          TEXT.updateAvailableNotificationBody,
+          () => policy.menuAction(),
+        ),
+      offerDownload: async (version) => {
+        if (await confirmDownloadUpdate(version, options.window())) {
+          await shell.openExternal(macDownloadUrl(version));
+        }
       },
       confirmInstall: (version) =>
         confirmInstallUpdate(version, options.window()),

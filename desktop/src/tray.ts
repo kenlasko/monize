@@ -70,7 +70,10 @@ export function createTray(options: {
       );
     tray.setToolTip(TEXT.trayTooltip);
     setState(options.state);
-    tray.on("click", () => options.handlers.open());
+    // On macOS a click opens the menu, as with every menu bar icon.
+    if (process.platform !== "darwin") {
+      tray.on("click", () => options.handlers.open());
+    }
     return { tray, setState };
   } catch (error) {
     logger.warn(

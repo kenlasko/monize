@@ -87,8 +87,14 @@ export function recordingUi(events: string[]): RecordingUi {
   const ui: RecordingUi = {
     answer: true,
     upToDate: () => events.push("ui:up-to-date"),
+    noBuild: () => events.push("ui:no-build"),
     failed: () => events.push("ui:failed"),
     notifyDownloaded: (version) => events.push(`ui:notify:${version}`),
+    notifyAvailable: (version) => events.push(`ui:available:${version}`),
+    offerDownload: (version) => {
+      events.push(`ui:offer:${version}`);
+      return Promise.resolve();
+    },
     confirmInstall: (version) => {
       events.push(`ui:confirm:${version}`);
       return Promise.resolve(ui.answer);
@@ -115,6 +121,7 @@ export function policyHarness(
   const policy = createUpdatePolicy({
     updater,
     currentVersion: "1.21.0",
+    installsUpdates: true,
     ui,
     stopStack: () => {
       events.push("stop-stack");

@@ -10,6 +10,9 @@ const KINDS = [
   "vc-runtime",
 ];
 
+/** The platforms an entry can be limited to with "platform". */
+const PLATFORMS = ["win32", "darwin"];
+
 /**
  * A desktop-owned file mirrors no Dockerfile line, so it must not land where
  * a layer's files do: the layers stay what the containers run.
@@ -69,6 +72,17 @@ export function loadManifest(file) {
     const kind = entry.kind ?? "copy";
     if (!KINDS.includes(kind)) {
       throw new Error(`${file}: unknown kind "${kind}" for ${entry.to}`);
+    }
+    if (entry.platform !== undefined && !PLATFORMS.includes(entry.platform)) {
+      throw new Error(
+        `${file}: unknown platform "${entry.platform}" for ${entry.to}`,
+      );
+    }
+    // A layer's files are the same everywhere: they are what the containers run.
+    if (entry.platform !== undefined && kind !== "desktop") {
+      throw new Error(
+        `${file}: only a desktop entry can be limited to a platform (${entry.to})`,
+      );
     }
     if (kind === "desktop" && !isDesktopOnly(entry)) {
       throw new Error(

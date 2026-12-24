@@ -67,7 +67,8 @@ const SEPARATOR: TrayEntry = { type: "separator" };
 
 /**
  * The updater's item. Its one id means "check" or, once a download is ready,
- * "restart to update" (`UpdatePolicy.menuAction` decides); it is disabled
+ * "restart to update" (`UpdatePolicy.menuAction` decides), or "get it" where
+ * the person installs updates by hand; it is disabled
  * while something is already running and when updates are off.
  */
 export function updateItem(update: UpdateState): TrayEntry {
@@ -81,6 +82,8 @@ export function updateItem(update: UpdateState): TrayEntry {
       return item(id, TEXT.trayDownloadingUpdate(update.percent), false);
     case "downloaded":
       return item(id, TEXT.trayRestartToUpdate(update.version), true);
+    case "available":
+      return item(id, TEXT.trayGetUpdate(update.version), true);
     case "installing":
       return item(id, TEXT.trayInstallingUpdate, false);
     case "idle":

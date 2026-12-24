@@ -34,12 +34,23 @@ function isMissing(error: unknown): boolean {
  * another product's setting must not redirect any of them. `LC_MESSAGES=C`
  * keeps the output shown on a failure in English and ASCII, whatever code
  * page the machine uses.
+ *
+ * macOS needs `LC_ALL` as well. An application opened from Finder or the Dock
+ * has no locale variable at all, and the translation library in the server
+ * then asks the system for one, which starts threads; the server refuses to
+ * run with them ("postmaster became multithreaded during startup"). The
+ * cluster is created with `--locale=C`, so nothing else reads it.
  */
 export function binaryEnvironment(
   source: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
 ): NodeJS.ProcessEnv {
   const kept = Object.entries(source).filter(([name]) => !/^PG/i.test(name));
-  return { ...Object.fromEntries(kept), LC_MESSAGES: "C" };
+  return {
+    ...Object.fromEntries(kept),
+    LC_MESSAGES: "C",
+    ...(platform === "darwin" ? { LC_ALL: "C" } : {}),
+  };
 }
 
 /**
@@ -155,6 +166,58 @@ async function probeOnLinux(
 }
 
 /**
+ * The working directory in `lsof -Fn` output: the line that starts with `n`.
+ * lsof prints a byte outside ASCII as `\\xNN` and a backslash as `\\\\`, so a
+ * home folder such as `/Users/Zoë` has to be read back.
+ */
+export function cwdFromLsof(output: string): string | null {
+  const line = output.split("\n").find((text) => text.startsWith("n"));
+  if (line === undefined) {
+    return null;
+  }
+  const bytes = line
+    .slice(1)
+    .split(/(\\x[0-9a-f]{2}|\\\\)/i)
+    .map((part) => {
+      if (part === "\\\\") return Buffer.from("\\");
+      return /^\\x[0-9a-f]{2}$/i.test(part)
+        ? Buffer.from(part.slice(2), "hex")
+        : Buffer.from(part, "utf8");
+    });
+  return Buffer.concat(bytes).toString("utf8");
+}
+
+/**
+ * macOS, the same two facts as on Linux from the tools every Mac has: `ps`
+ * for the executable's name and `lsof` for the working directory.
+ */
+async function probeOnMac(
+  pid: number,
+  context: ProbeContext,
+): Promise<ProcessKind> {
+  if (!isAlive(pid)) {
+    return "dead";
+  }
+  const ask = (file: string, args: readonly string[]): Promise<RunResult> =>
+    runBinary(file, args, { timeoutMs: STATUS_TIMEOUT_MS }, true);
+  const [name, files, dataDir] = await Promise.all([
+    ask("/bin/ps", ["-o", "ucomm=", "-p", String(pid)]),
+    ask("/usr/sbin/lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"]),
+    fsp.realpath(context.dataDir).catch(() => null),
+  ]);
+  const cwd = cwdFromLsof(files.output);
+  if (
+    name.output.trim() === "postgres" &&
+    cwd !== null &&
+    dataDir !== null &&
+    cwd.normalize("NFC") === dataDir.normalize("NFC")
+  ) {
+    return "postmaster";
+  }
+  return isAlive(pid) ? "other" : "dead";
+}
+
+/**
  * Windows has no /proc and no signals. `pg_ctl status` exits 0 exactly when
  * the pid in this data directory's `postmaster.pid` answers on the named pipe
  * every PostgreSQL server process opens (`\\.\pipe\pgsignal_<pid>`), which is
@@ -188,9 +251,12 @@ export function probeProcess(
   if (process.platform === "linux") {
     return probeOnLinux(pid, context);
   }
+  if (process.platform === "darwin") {
+    return probeOnMac(pid, context);
+  }
   return Promise.reject(
     new Error(
-      `the embedded PostgreSQL runner supports Windows and Linux, not ${process.platform}`,
+      `the embedded PostgreSQL runner supports Windows, macOS and Linux, not ${process.platform}`,
     ),
   );
 }

@@ -92,8 +92,9 @@ export function dataDirOverride(input: AppPathsInput): string | undefined {
 
 /**
  * Where the data lives when nothing says otherwise: `%LOCALAPPDATA%\Monize`
- * on Windows, else `$XDG_DATA_HOME/Monize` or `~/.local/share/Monize` so the
- * package can be exercised on Linux. A relative `XDG_DATA_HOME` is ignored,
+ * on Windows, `~/Library/Application Support/Monize` on macOS, else
+ * `$XDG_DATA_HOME/Monize` or `~/.local/share/Monize` so the package can be
+ * exercised on Linux. A relative `XDG_DATA_HOME` is ignored,
  * as the XDG specification says. The installer knows this folder, and the
  * data-folder pointer sits beside it.
  */
@@ -108,6 +109,14 @@ export function resolveDefaultDataDir(input: AppPathsInput): string {
       );
     }
     return path.join(localAppData, APP_DIR_NAME);
+  }
+  if (input.platform === "darwin") {
+    return path.join(
+      input.homeDir,
+      "Library",
+      "Application Support",
+      APP_DIR_NAME,
+    );
   }
   const xdg = nonEmpty(input.env.XDG_DATA_HOME);
   if (xdg !== undefined && path.isAbsolute(xdg)) {

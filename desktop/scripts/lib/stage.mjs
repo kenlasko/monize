@@ -4,7 +4,7 @@ import process from "node:process";
 import { formatSize, copySource, sizeOf } from "./copy.mjs";
 import { installBackendDeps } from "./backend-deps.mjs";
 import { stageHelpImages } from "./help-images.mjs";
-import { foreignNatives } from "./native-check.mjs";
+import { foreignNatives, nativeTargetName } from "./native-check.mjs";
 import { assertEntryPointsIntact } from "./prune-check.mjs";
 import { countFiles, pruneTree } from "./prune.mjs";
 import { loadManifest } from "./manifest.mjs";
@@ -48,13 +48,13 @@ export function assertSafeOut(outDir, repoRoot) {
 
 function isSkipped(entry, options) {
   const kind = entry.kind ?? "copy";
+  const platform = options.platform ?? process.platform;
   return (
+    (entry.platform !== undefined && entry.platform !== platform) ||
     (kind === "postgres" && options.skipPostgres) ||
     (kind === "backend-deps" && options.skipBackendDeps) ||
     // The Visual C++ runtime belongs to the Windows PostgreSQL binaries.
-    (kind === "vc-runtime" &&
-      (options.skipPostgres ||
-        (options.platform ?? process.platform) !== "win32"))
+    (kind === "vc-runtime" && (options.skipPostgres || platform !== "win32"))
   );
 }
 
@@ -95,9 +95,9 @@ const FROM_BUILD_MACHINE = ["postgres", "vc-runtime"];
  * receives progress lines and `warn` receives warnings.
  *
  * It can run in two halves on two machines, which is how CI does it
- * (README.md, "Staging"): `skipPostgres` with `platform: "win32"` on Linux
- * stages everything but the PostgreSQL files, and `postgresOnly` on Windows
- * adds those to that directory. The second half checks the whole manifest, so
+ * (README.md, "Staging"): `skipPostgres` with `platform: "win32"` or
+ * `"darwin"` on Linux stages everything but the PostgreSQL files, and
+ * `postgresOnly` on that system adds those to that directory. The second half checks the whole manifest, so
  * a first half that lost a file on the way fails there.
  */
 export function stage({
@@ -224,7 +224,7 @@ export function stage({
       log(`       from ${used.dir} [${used.source}]`);
     } else {
       fs.rmSync(dest, { recursive: true, force: true });
-      (hooks.stagePostgres ?? stagePostgres)({ desktopRoot, dest });
+      (hooks.stagePostgres ?? stagePostgres)({ desktopRoot, dest, log });
     }
   }
 
@@ -238,11 +238,12 @@ export function stage({
       `staging is incomplete; missing under ${outDir}: ${absent.join(", ")}`,
     );
   }
-  if (platform === "win32") {
-    const foreign = foreignNatives(outDir);
+  const target = nativeTargetName(platform);
+  if (target !== undefined) {
+    const foreign = foreignNatives(outDir, platform);
     if (foreign.length > 0) {
       throw new Error(
-        `these native libraries under ${outDir} are not for x64 Windows: ${foreign.join(", ")}. Leave them out in staging-manifest.json, or stage the Windows build of the package.`,
+        `these native libraries under ${outDir} are not for ${target}: ${foreign.join(", ")}. Leave them out in staging-manifest.json, or stage that system's build of the package.`,
       );
     }
   }

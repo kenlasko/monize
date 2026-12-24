@@ -1,5 +1,5 @@
 {
-  "description": "What desktop/scripts/stage.mjs copies into desktop/staging/. The layout mirrors the production stage of backend/Dockerfile and frontend/Dockerfile; src/staging-manifest.spec.ts fails when a Dockerfile gains a COPY this list does not account for. from is repo-relative (a directory, a file, or a glob in the last segment); to is under staging/; kind is copy (default), backend-deps, help-images, postgres, desktop or vc-runtime. A desktop entry is a desktop-owned file that mirrors no Dockerfile line (it is copied like copy, from desktop/, never into backend/ or frontend/). A vc-runtime entry is staged on Windows only: its files are the Visual C++ runtime DLLs the PostgreSQL binaries import, copied from the build machine's Visual Studio redistributable directory. archives lists the staged directories that are then packed, each into one file: once every entry is in place and checked, everything under root moves into archive (native libraries go beside it, in <archive>.unpacked), because the installer is slow by the number of files it writes. resources/packed-app.cjs starts the layers from them.",
+  "description": "What desktop/scripts/stage.mjs copies into desktop/staging/. The layout mirrors the production stage of backend/Dockerfile and frontend/Dockerfile; src/staging-manifest.spec.ts fails when a Dockerfile gains a COPY this list does not account for. from is repo-relative (a directory, a file, or a glob in the last segment); to is under staging/; kind is copy (default), backend-deps, help-images, postgres, desktop or vc-runtime. A desktop entry is a desktop-owned file that mirrors no Dockerfile line (it is copied like copy, from desktop/, never into backend/ or frontend/); with platform it is staged for that system only. A vc-runtime entry is staged on Windows only: its files are the Visual C++ runtime DLLs the PostgreSQL binaries import, copied from the build machine's Visual Studio redistributable directory. archives lists the staged directories that are then packed, each into one file: once every entry is in place and checked, everything under root moves into archive (native libraries go beside it, in <archive>.unpacked), because the installer is slow by the number of files it writes. resources/packed-app.cjs starts the layers from them.",
   "entries": [
     {
       "from": "backend/dist",
@@ -63,8 +63,13 @@
       "from": "frontend/.next/standalone",
       "to": "frontend",
       "dereference": true,
-      "exclude": ["sharp-linux*", "sharp-libvips-linux*"],
-      "mirrors": "frontend/Dockerfile: COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./ (its builder stage removes the same two sharp packages, the binary of the Linux machine next build ran on; nothing the app shows goes through the image optimizer, its one user)"
+      "exclude": [
+        "sharp-linux*",
+        "sharp-libvips-linux*",
+        "sharp-darwin*",
+        "sharp-libvips-darwin*"
+      ],
+      "mirrors": "frontend/Dockerfile: COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./ (its builder stage removes the same two sharp packages, the binary of the Linux machine next build ran on; the two darwin names are the same thing on a Mac; nothing the app shows goes through the image optimizer, its one user)"
     },
     {
       "from": "frontend/.next/static",
@@ -101,13 +106,28 @@
     },
     {
       "kind": "desktop",
+      "platform": "win32",
       "from": "desktop/build/icon.ico",
       "to": "shell/icon.ico",
       "mirrors": "none: desktop-only; the window, splash and tray icon on Windows, which loads an .ico from a real file outside the asar (src/shell/icon.ts)"
     },
     {
+      "kind": "desktop",
+      "platform": "darwin",
+      "from": "desktop/build/monizeTemplate.png",
+      "to": "shell/monizeTemplate.png",
+      "mirrors": "none: desktop-only; the menu bar icon on macOS, in the one colour macOS recolours to suit the bar (src/shell/icon.ts)"
+    },
+    {
+      "kind": "desktop",
+      "platform": "darwin",
+      "from": "desktop/build/monizeTemplate@2x.png",
+      "to": "shell/monizeTemplate@2x.png",
+      "mirrors": "none: desktop-only; the same icon for a Retina display, which Electron finds by its name"
+    },
+    {
       "kind": "postgres",
-      "from": "@embedded-postgres/<windows-x64|linux-x64>/native",
+      "from": "@embedded-postgres/<windows-x64|linux-x64|darwin-arm64>/native",
       "to": "postgres",
       "mirrors": "none: the containers use a postgres image; the desktop build ships the native/ directory of the embedded-postgres platform package"
     },

@@ -4,19 +4,23 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+/** The processor each desktop build is for. */
+const SHIPPED_CPU = { win32: "x64", darwin: "arm64" };
+
 /**
  * Installs the backend's production dependencies the way the Dockerfile's deps
  * stage does: `npm ci --omit=dev` from backend/package.json and the lockfile
  * alone, in a temp directory, so nothing in backend/node_modules (a dev
  * install, or a symlink to one) leaks in. No --libc=musl: the target is
- * Windows. The backend has no patches and no postinstall of its own; the only
+ * Windows or macOS. The backend has no patches and no postinstall of its own; the only
  * install script of note is @scarf/scarf's telemetry, switched off by
  * SCARF_ANALYTICS=false. Moves the result to `dest`.
  *
  * `platform` is the platform the dependencies will run on. When it is not this
  * machine's, npm is told so (--os, --cpu): the backend's only
  * platform-specific packages are prebuilt optional ones (@napi-rs/canvas), so
- * a Linux machine installs the Windows set without running anything of it.
+ * a Linux machine installs the Windows or the macOS set without running
+ * anything of it.
  *
  * --no-bin-links: the app runs none of the packages' commands. Off Windows
  * npm makes them symlinks, which the copy below turns absolute and the
@@ -37,7 +41,9 @@ export function installBackendDeps({
     }
     const win = process.platform === "win32";
     const target =
-      platform === process.platform ? [] : [`--os=${platform}`, "--cpu=x64"];
+      platform === process.platform
+        ? []
+        : [`--os=${platform}`, `--cpu=${SHIPPED_CPU[platform] ?? "x64"}`];
     const result = run(
       win ? "npm.cmd" : "npm",
       [

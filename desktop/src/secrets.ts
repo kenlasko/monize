@@ -15,7 +15,8 @@ import { randomBytes } from "crypto";
  * ("changeme" and its kin) appearing by chance is below one in a billion per
  * secret, and would only earn a boot warning, never a refusal.
  *
- * Storage: wrapped with Electron `safeStorage` (DPAPI on Windows), injected as
+ * Storage: wrapped with Electron `safeStorage` (DPAPI on Windows, a key in
+ * the login keychain on macOS), injected as
  * `SafeStorageLike` so this module runs under plain Node. Without OS
  * encryption, and whenever a stored secret is `plain`, it proceeds only when
  * `MONIZE_INSECURE_SECRETS=1` (development and the CI smoke run).
@@ -183,7 +184,9 @@ export function unwrapSecret(
       "decrypt-failed",
       name,
       `The stored ${name} could not be decrypted. It was encrypted for a ` +
-        "different Windows account or machine, or the file is damaged.",
+        "different account or computer, or the file is damaged. On a Mac, it " +
+        "can also mean that Monize was not allowed to use its item in the " +
+        "keychain: start Monize again and choose Always Allow.",
     );
   }
   return assertUsable(secret, name);

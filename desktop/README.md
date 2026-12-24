@@ -3,7 +3,8 @@
 The Windows shell for Monize: an Electron app that starts the backend, the
 frontend and a bundled PostgreSQL 18 on one machine and opens the result in a
 window. The plan is `docs/future-plans/windows-installer.md`; the task list is
-`docs/future-plans/windows-installer-tasks.md`.
+`docs/future-plans/windows-installer-tasks.md`. The same package builds the
+macOS application; what differs there is in [MACOS.md](MACOS.md).
 
 This package is a workspace of its own, like `backend/` and `frontend/`. Its
 version is kept equal to theirs; `src/version.spec.ts` fails when it drifts,
@@ -35,7 +36,7 @@ npm run stage                          # everything; needs sh + cwebp, (PNG fall
 npm run stage -- --require-webp        # CI: fail when cwebp is missing instead of copying PNGs
 npm run stage -- --skip-postgres       # without the @embedded-postgres platform package
 npm run stage -- --postgres-only       # add only PostgreSQL to what is already staged
-npm run stage -- --platform win32      # stage for Windows on another system (with --skip-postgres)
+npm run stage -- --platform win32      # stage for Windows on another system (with --skip-postgres); darwin likewise
 npm run stage -- --skip-backend-deps   # reuse the staged backend/node_modules.asar
 npm run stage -- --vc-redist <dir>     # Windows: where the x64 Visual C++ runtime DLLs are
 ```
@@ -264,6 +265,9 @@ decision is in `src/shell/update-policy.ts` and `src/shell/version-policy.ts`.
   normal release. A prerelease install (`1.22.0-beta.1`) follows newer
   prereleases and the next stable release (electron-updater's own default,
   keyed on the running version).
+- **No build for this system.** A macOS build joins a release after it is
+  published, or not at all, so a newest release without its feed file is not a
+  failure: the person who asked is told that there is no download yet.
 - **Failures.** A failed check or download is a line in `logs/main.log`
   (`Updates: ...`, and electron-updater's own `Updater: ...` lines); it is
   shown in a dialog only when the person asked from the tray, and the app
@@ -589,7 +593,7 @@ profile such as `C:\MonizeData`; do these before the uninstall checks):
 
 ## CI
 
-Five jobs in `.github/workflows/ci.yml` run this package or ship what it
+Six jobs in `.github/workflows/ci.yml` run this package or ship what it
 builds:
 
 - **`desktop`** (Ubuntu), on every PR and push: `npm ci`, `lint`,
@@ -602,7 +606,8 @@ builds:
   job), builds both, stages everything but PostgreSQL for Windows
   ("Staging" above) and uploads it as the `desktop-payload` artifact. It
   publishes nothing, so it does not wait for the gate; `desktop-windows`,
-  which reads it, does.
+  which reads it, does. For a beta it also stages for macOS, in steps that
+  cannot fail the job; off `main` it can do that as well or instead.
 - **`desktop-windows`** (`windows-latest`), never on a PR:
   - a release dispatch on `main`, after `prepare-release`, stamped with the
     release version;
@@ -612,7 +617,8 @@ builds:
   - a manual dispatch on any other branch, without the gate, with the version in
     `package.json`: `gh workflow run "CI Pipeline" --ref <branch>`, then
     fetch the `monize-windows-installer` artifact. This is how a branch's
-    installer is tried before it merges.
+    installer is tried before it merges. `-f branch_desktop=macos` builds
+    the macOS disk image instead, and `both` builds the two.
 
   It sets that version here with `npm version` (no commit), checks that it
   checked out the gated revision, with LF line endings (the image defaults to
@@ -625,6 +631,9 @@ builds:
   `beta.yml`, which electron-builder names after the prerelease channel) as
   the `monize-windows-installer` artifact (kept 7 days); a failing one
   uploads the smoke test's `logs` folder instead.
+- **`desktop-macos`** (`macos-15`), for a beta after `prepare-preview`, and on a
+  manual dispatch off `main` that asks for it: builds the disk image, installs
+  it and runs it ([MACOS.md](MACOS.md)). Not for a release yet.
 - **`release`** needs `desktop-windows`, checks that the artifact carries the
   release version, and attaches the three files to the GitHub release. A
   failed Windows build stops the release before the bump commit and the tag.
@@ -635,6 +644,12 @@ builds:
   stable install's updater never see a beta. An installed beta follows
   prereleases (`src/shell/version-policy.ts`) and updates to the next beta or
   the next release, whichever is newer.
+
+- **`macos-beta`** adds the disk image, `latest-mac.yml` and a paragraph of
+  notes to the prerelease `windows-beta` has published. Nothing waits for it or
+  for `desktop-macos` (`src/ci-workflow.spec.ts`): without a Mac build the beta
+  is a Windows beta. "Re-run failed jobs" on the run adds it later, until a
+  newer beta has replaced that one.
 
 `release` and `windows-beta` each spell out their needs' results under
 `!cancelled()` rather than relying on the default condition. The default
@@ -760,7 +775,8 @@ sends the requests a phone would through the TLS listener
 
 ## Where data lives
 
-Per user, under `%LOCALAPPDATA%\Monize\`: `pgdata`, `backups`, `attachments`,
+Per user, under `%LOCALAPPDATA%\Monize\` (on macOS
+`~/Library/Application Support/Monize/`): `pgdata`, `backups`, `attachments`,
 `logs`, a `config.json`, `shell` (Chromium's profile) and, once local-network
 access has been turned on, `tls`. The uninstaller
 keeps this directory unless the user ticks "Remove my data".

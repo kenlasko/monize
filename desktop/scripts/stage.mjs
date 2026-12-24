@@ -9,7 +9,7 @@ const USAGE = `Usage: node scripts/stage.mjs [options]
 
   --repo-root <dir>      repository root (default: two levels above this script)
   --out <dir>            output directory (default: <desktop>/staging)
-  --platform <name>      platform the files will run on, such as win32
+  --platform <name>      platform the files will run on, win32 or darwin
                          (default: this machine's)
   --skip-postgres        do not stage the embedded PostgreSQL binaries
   --postgres-only        add only the PostgreSQL binaries and, on Windows, the

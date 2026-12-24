@@ -8,7 +8,7 @@ import {
 } from "./login-item";
 
 describe("loginItemOffered", () => {
-  it("offers it only to a packaged app on Windows", () => {
+  it("offers it only to a packaged app on a shipped platform", () => {
     expect(loginItemOffered({ platform: "win32", isPackaged: true })).toBe(
       true,
     );
@@ -19,6 +19,9 @@ describe("loginItemOffered", () => {
       false,
     );
     expect(loginItemOffered({ platform: "darwin", isPackaged: true })).toBe(
+      true,
+    );
+    expect(loginItemOffered({ platform: "darwin", isPackaged: false })).toBe(
       false,
     );
   });

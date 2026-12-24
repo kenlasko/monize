@@ -1,7 +1,7 @@
 {
   "name": "monize-desktop",
   "version": "1.24.1",
-  "description": "Monize for Windows: the Electron shell that runs the backend, the frontend and a bundled PostgreSQL on one machine",
+  "description": "Monize for Windows and macOS: the Electron shell that runs the backend, the frontend and a bundled PostgreSQL on one machine",
   "private": true,
   "license": "AGPL-3.0-only",
   "main": "dist/electron-main.js",
@@ -15,6 +15,8 @@
     "dist": "npm run typecheck && npm run build && npm run stage -- --require-webp && electron-builder --win --publish never",
     "dist:staged": "npm run typecheck && npm run build && npm run stage -- --postgres-only && electron-builder --win --publish never",
     "dist:prepackaged": "electron-builder --win --prepackaged release/win-unpacked --publish never",
+    "dist:mac": "npm run typecheck && npm run build && npm run stage -- --require-webp && electron-builder --mac --publish never",
+    "dist:mac:staged": "npm run typecheck && npm run build && npm run stage -- --postgres-only && electron-builder --mac --publish never",
     "signed-update-info": "node scripts/signed-update-info.mjs release",
     "smoke:postgres": "npm run build && node scripts/smoke-postgres.mjs",
     "dev:boot": "npm run build && node scripts/dev-boot.mjs"
@@ -25,6 +27,7 @@
     "qrcode-generator": "2.0.4"
   },
   "optionalDependencies": {
+    "@embedded-postgres/darwin-arm64": "18.6.0-beta.19",
     "@embedded-postgres/linux-x64": "18.6.0-beta.19",
     "@embedded-postgres/windows-x64": "18.6.0-beta.19"
   },

@@ -267,6 +267,7 @@ test("stage reports the prune and fails closed on a broken entry point", () => {
       repoRoot: repo,
       desktopRoot: path.join(here, ".."),
       outDir: path.join(tmp(), "staging"),
+      platform: "win32",
       skipPostgres: true,
       hooks: {
         installBackendDeps,

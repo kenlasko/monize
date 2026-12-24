@@ -104,7 +104,7 @@ export const MOVE_TEXT = {
   interruptedDetail: (to: string, current: string) =>
     `The move to ${to} was interrupted before it completed. Monize is ` +
     `still using ${current}, where nothing was changed, and the incomplete ` +
-    "copy was removed. You can start the move again from the tray icon.",
+    "copy was removed. You can start the move again from the Monize menu.",
   interruptedLeftover: (folders: string) =>
     `The incomplete copy could not be removed and can be deleted by hand: ${folders}`,
 

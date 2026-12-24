@@ -16,11 +16,11 @@ export const BACKEND_DEPS_ARCHIVE = "backend/node_modules.asar";
 
 /**
  * Native libraries stay outside the archive, in `<archive>.unpacked/` at the
- * same relative path: the operating system loads a DLL only from a real file,
- * and Electron redirects a load from inside the archive there. A `.dll` is one
- * an addon imports, so it has to stay beside that addon.
+ * same relative path: the operating system loads one only from a real file,
+ * and Electron redirects a load from inside the archive there. A `.dll` or a
+ * `.dylib` is one an addon imports, so it has to stay beside that addon.
  */
-export const UNPACKED_PATTERN = "*.{node,dll}";
+export const UNPACKED_PATTERN = "*.{node,dll,dylib}";
 
 /**
  * The path of @electron/asar's CLI, read from its package's `bin`. Since 4.x

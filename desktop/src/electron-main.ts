@@ -12,6 +12,7 @@ import { join, resolve } from "path";
 import { AppPaths } from "./app-paths";
 import {
   confirmLanEnable,
+  confirmMoveToApplications,
   openFolder,
   showAddressChanged,
   showFatalDialog,
@@ -42,6 +43,7 @@ import { APP_ID } from "./shell/app-id";
 import { createShellController } from "./shell/controller";
 import { DEEP_LINK_SCHEME } from "./shell/deep-link";
 import { iconPathFor } from "./shell/icon";
+import { runsFromTemporaryPlace } from "./shell/mac-app";
 import {
   loginItemOffered,
   loginItemSettings,
@@ -57,9 +59,10 @@ import {
 import { createQuitGate } from "./shell/quit-gate";
 import { quitExitCode, waitForOtherShellToExit } from "./shell/quit-wait";
 import { effectiveSafeStorage } from "./shell/safe-storage";
+import { frontWindow } from "./shell/front-window";
 import { moveProgressView } from "./shell/move-view";
 import { isPresentableError } from "./shell/splash-view";
-import { TEXT } from "./shell/strings";
+import { APP_NAME, TEXT } from "./shell/strings";
 import { createSplash } from "./splash";
 import { UpdatePolicy } from "./shell/update-policy";
 import { createTray, TrayHandle, TrayHandlers } from "./tray";
@@ -159,6 +162,45 @@ function stopLeftoverThenExit(paths: AppPaths): void {
     });
 }
 
+/**
+ * What runs the backend and the frontend. On macOS that is the bundle's helper
+ * program, the one Electron uses for its own child processes: the main
+ * executable would put a second and a third Monize in the Dock.
+ */
+function childExecPath(): string {
+  if (process.platform !== "darwin") return process.execPath;
+  // Electron sets it and its own fork() uses it, but its types leave it out.
+  const { helperExecPath } = process as { helperExecPath?: string };
+  return helperExecPath ?? process.execPath;
+}
+
+/**
+ * macOS, opened from the disk image: offers to move the application to the
+ * Applications folder, which also replaces an older version there. Resolves
+ * true when it has moved and Electron is about to open it from its new place.
+ */
+async function movedToApplications(): Promise<boolean> {
+  if (
+    process.platform !== "darwin" ||
+    !app.isPackaged ||
+    !runsFromTemporaryPlace(process.execPath) ||
+    !(await confirmMoveToApplications())
+  ) {
+    return false;
+  }
+  try {
+    return app.moveToApplicationsFolder();
+  } catch (error) {
+    dialog.showErrorBox(
+      TEXT.moveToApplicationsFailed,
+      TEXT.moveToApplicationsFailedMessage(
+        error instanceof Error ? error.message : String(error),
+      ),
+    );
+    return false;
+  }
+}
+
 function main(): void {
   let located: LaunchPaths;
   try {
@@ -179,6 +221,12 @@ function main(): void {
   // data, and Electron keys the single-instance lock on this folder, so one
   // data folder is one running shell.
   app.setPath("userData", join(paths.data.dataDir, "shell"));
+  if (process.platform === "darwin") {
+    // Names the keychain item safeStorage keeps its key in, which macOS shows
+    // the person when it asks whether Monize may use it. Set before the
+    // application is ready, when that item is opened.
+    app.setName(APP_NAME);
+  }
   if (process.platform === "win32") {
     // The id the installer's shortcuts carry, so Windows groups this window
     // under them and attributes its notifications to Monize.
@@ -203,6 +251,13 @@ function run(located: LaunchPaths): void {
   const { paths } = located;
   const iconPath = iconPathFor(paths.resourcesDir, process.platform);
   let mainWindow: BrowserWindow | null = null;
+  // Never reset: every move that begins ends in a restart.
+  let moving = false;
+  const bringToFront = (): void => {
+    const front = frontWindow({ mainWindowOpen: mainWindow !== null, moving });
+    if (front === "main" && mainWindow !== null) showWindow(mainWindow);
+    else splash.focus();
+  };
   let tray: TrayHandle | null = null;
   let windowMenus: WindowMenusHandle | null = null;
   let updates: UpdatePolicy | null = null;
@@ -220,7 +275,7 @@ function run(located: LaunchPaths): void {
         paths,
         safeStorage: effectiveSafeStorage(safeStorage, process.platform),
         baseEnv: process.env,
-        execPath: process.execPath,
+        execPath: childExecPath(),
       }),
     reportStartupError: (error) => {
       // createRuntime closed its own logger; this one says why it gave up.
@@ -252,11 +307,10 @@ function run(located: LaunchPaths): void {
       bootFailed: () => move.bootFailed(),
       navigate: (url) => {
         if (mainWindow === null) return;
-        void mainWindow.loadURL(url).catch(() => undefined);
-        showWindow(mainWindow);
+        if (!moving) void mainWindow.loadURL(url).catch(() => undefined);
+        bringToFront();
       },
-      focus: () =>
-        mainWindow === null ? splash.focus() : showWindow(mainWindow),
+      focus: () => bringToFront(),
       addressChanged: (origin) => void showAddressChanged(origin, mainWindow),
       fatal: (runtime, failure) =>
         void showFatalDialog(failure, {
@@ -300,6 +354,7 @@ function run(located: LaunchPaths): void {
         updates?.state.kind ?? "idle",
       ),
     beginMove: () => {
+      moving = true;
       controller.runtime?.logger.info(
         "Shell: moving the data folder; stopping the stack first.",
       );
@@ -498,9 +553,12 @@ function run(located: LaunchPaths): void {
       controller.deepLink(action.raw);
     } else {
       controller.runtime?.logger.info("Shell: a second launch; focusing.");
-      if (mainWindow === null) splash.focus();
-      else showWindow(mainWindow);
+      bringToFront();
     }
+  });
+  // macOS: the Dock icon, or the application opened again while it runs.
+  app.on("activate", () => {
+    if (!gate.quitting) bringToFront();
   });
   app.on("open-url", (event, url) => {
     event.preventDefault();
@@ -515,6 +573,7 @@ function run(located: LaunchPaths): void {
   if (launch.deepLink !== null) controller.deepLink(launch.deepLink);
 
   void app.whenReady().then(async () => {
+    if (await movedToApplications()) return;
     // On Windows nothing else registers the scheme (the uninstaller removes
     // it). From a development run it would point the operating system at a
     // checkout, so only a packaged app registers.

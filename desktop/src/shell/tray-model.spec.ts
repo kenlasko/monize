@@ -93,6 +93,12 @@ describe("trayMenuModel", () => {
     ).toMatchObject({ label: "Restart to update to 1.22.0", enabled: true });
   });
 
+  it("offers the download where the application cannot replace itself", () => {
+    expect(updateEntry({ kind: "available", version: "1.22.0" })).toMatchObject(
+      { label: "Get Monize 1.22.0...", enabled: true },
+    );
+  });
+
   it("offers Start at sign-in as a checkbox that follows the system", () => {
     const entry = (loginItem: LoginItemState) =>
       items({ kind: "idle" }, loginItem).find(
