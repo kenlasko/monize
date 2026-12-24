@@ -147,6 +147,10 @@ export const EN: LanguagePhrases = {
       "has not been delivered",
       "hasn't been delivered",
       "not delivered",
+      ...wordings(
+        ["not", "not be", "not been", "wasn't", "couldn't be", "hasn't been"],
+        ["successfully delivered"],
+      ),
       "delivery attempt",
       "delivery attempted",
       "attempted delivery",

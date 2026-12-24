@@ -455,6 +455,54 @@ describe("readDeliveryStatus: rules between matches", () => {
     expect(subjectOnly(subject)).toBe("in_transit");
   });
 
+  it.each([
+    ["en", "Your parcel was not successfully delivered"],
+    ["en", "Your parcel could not be successfully delivered"],
+    ["de", "Ihr Paket konnte nicht erfolgreich zugestellt werden"],
+    ["es", "Tu paquete no ha sido entregado"],
+    ["es", "Tu compra aún no ha sido entregada"],
+    ["es", "Su envío no fue entregado"],
+    ["es", "La compra no fue entregada"],
+    ["es", "Tu pedido todavía no ha llegado"],
+    ["es", "Tu paquete no ha sido entregado en tu punto de recogida"],
+    ["pt", "O pacote não foi entregue"],
+    ["pt", "A sua encomenda ainda não foi entregue"],
+    ["it", "Il pacco non è stato consegnato"],
+    ["it", "La spedizione non è stata consegnata"],
+    ["it", "Il tuo pacco non è arrivato"],
+    ["pl", "Przesyłka nie została dostarczona"],
+    ["pl", "Zamówienie nie zostało dostarczone"],
+    ["pl", "Przesyłki nie doręczono"],
+    ["id", "Paket Anda belum berhasil diantar"],
+    ["id", "Paket tidak berhasil diantar"],
+    ["ru", "Отправление не вручено адресату"],
+    ["uk", "Замовлення не було успішно доставлено"],
+    ["vi", "Đơn hàng chưa giao hàng thành công"],
+    ["ja", "お荷物は配達完了していません"],
+    ["ja", "お荷物のお届け完了できませんでした"],
+    ["ko", "상품이 배송완료되지 않았습니다"],
+    ["ko", "배달 완료되지 않은 상품이 있습니다"],
+    ["ko", "배송 완료 전입니다"],
+  ])("%s: not delivered never reads delivered: %s", (_language, text) => {
+    expect(subjectOnly(text)).toBe("in_transit");
+    expect(readDeliveryStatus(null, text)).toBe("in_transit");
+  });
+
+  it("a report of delivery beside a negated one still reads delivered", () => {
+    expect(
+      readDeliveryStatus(
+        "Tu paquete ha sido entregado",
+        "Si no ha sido entregado, escríbenos.",
+      ),
+    ).toBe("delivered");
+    expect(
+      readDeliveryStatus(
+        null,
+        "Il pacco è stato consegnato. Se non è stato consegnato a te, scrivici.",
+      ),
+    ).toBe("delivered");
+  });
+
   it("matches whole words only, and tolerates spacing and case", () => {
     expect(subjectOnly("Unshipped items in your cart")).toBeNull();
     expect(subjectOnly("Reshipped:")).toBeNull();

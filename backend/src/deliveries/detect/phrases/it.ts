@@ -81,6 +81,9 @@ export const IT: LanguagePhrases = {
       "mancata consegna",
       "non è stato possibile consegnare",
       "non consegnato",
+      "non è stato consegnato",
+      "non è stata consegnata",
+      "non è arrivato",
     ],
     out_for_delivery: [
       "in consegna",

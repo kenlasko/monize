@@ -246,8 +246,8 @@ function isRead({ status, phrase, language }: PhraseMatch): boolean {
 
 /**
  * The matches as their context has them. A pickup status that is not reported
- * reads nothing, and still drops what lies inside it ("no ha sido entregado en
- * tu punto de recogida" is not `delivered` either), the carrier it names
+ * reads nothing, and still drops what lies inside it ("si ha llegado a tu punto
+ * de recogida" is not `delivered` either), the carrier it names
  * included. One a carrier is to pick up is `ready_to_ship`. Every other status
  * stands as it is.
  */

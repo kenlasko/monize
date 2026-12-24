@@ -155,8 +155,8 @@ language's `context` (`detect/pickup-context.ts`). Of the other statuses only
     rules above say so. A date, the recipient, a place ("at UPS") and who brought
     it ("delivered to your pickup point by UPS") are not that.
 
-A match that reads nothing still drops what lies inside it, so "no ha sido
-entregado en tu punto de recogida" is not `delivered` either.
+A match that reads nothing still drops what lies inside it, so "comprueba si ha
+llegado a tu punto de recogida" is not `delivered` either.
 
 **Phrases that read nothing.** A short `conditional` list per language holds what
 those rules leave, wording that is never a report ("staat klaar voor", with

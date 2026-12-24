@@ -92,6 +92,16 @@ export const ES: LanguagePhrases = {
       "no pudo ser entregado",
       "no se pudo entregar",
       "no entregado",
+      ...wordings(
+        ["no"],
+        [
+          "ha sido entregado",
+          "ha sido entregada",
+          "fue entregado",
+          "fue entregada",
+          "ha llegado",
+        ],
+      ),
     ],
     out_for_delivery: [
       "en reparto",

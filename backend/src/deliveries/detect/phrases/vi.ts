@@ -64,6 +64,11 @@ export const VI: LanguagePhrases = {
       "giao hàng không thành công",
       "giao hàng thất bại",
       "giao không thành công",
+      ...wordings(
+        ["chưa", "không"],
+        ["", "được", "thể"],
+        ["giao hàng thành công"],
+      ),
     ],
     out_for_delivery: [
       "đang giao hàng",

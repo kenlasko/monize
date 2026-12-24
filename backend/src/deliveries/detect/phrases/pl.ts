@@ -79,6 +79,9 @@ export const PL: LanguagePhrases = {
       "nie można doręczyć",
       "nie została doręczona",
       "nie zostało doręczone",
+      "nie została dostarczona",
+      "nie zostało dostarczone",
+      "nie doręczono",
       "awizo",
     ],
     out_for_delivery: [

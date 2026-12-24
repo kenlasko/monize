@@ -94,6 +94,7 @@ export const DE: LanguagePhrases = {
       "zustellversuch",
       "konnte nicht zugestellt werden",
       "nicht zugestellt",
+      "nicht erfolgreich zugestellt",
       "nicht angetroffen",
     ],
     out_for_delivery: [

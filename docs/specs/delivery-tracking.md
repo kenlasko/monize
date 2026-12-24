@@ -147,6 +147,10 @@ module (backend, under src/deliveries/detect), deterministic:
   is `out_for_delivery`, not `delivered`, and "could not be delivered" and
   "delivery attempt" are `in_transit` phrases in their own right. Of the
   matches left, the **furthest** status wins ("shipped ... out for delivery").
+- A language whose "not" stands beside a whole `delivered` phrase ("no ha sido
+  entregado", "nie została dostarczona") needs that negation as an `in_transit`
+  phrase, or it reads `delivered`. A new `delivered` phrase brings its negation
+  with it.
 - A bare "delivered" (and its equivalents) counts only at the start of the
   subject ("Delivered: your package"); elsewhere it needs its verb ("was
   delivered", "has been delivered"). "Groceries delivered to your door" reads

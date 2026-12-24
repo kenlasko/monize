@@ -59,6 +59,8 @@ export const ID: LanguagePhrases = {
       "gagal dikirim",
       "pengiriman gagal",
       "gagal diantar",
+      "belum berhasil diantar",
+      "tidak berhasil diantar",
     ],
     out_for_delivery: [
       "sedang diantar",

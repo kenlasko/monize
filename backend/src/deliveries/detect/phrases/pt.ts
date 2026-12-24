@@ -93,6 +93,7 @@ export const PT: LanguagePhrases = {
       "tentativa de entrega",
       "não foi possível entregar",
       "não entregue",
+      "não foi entregue",
     ],
     out_for_delivery: [
       "saiu para entrega",

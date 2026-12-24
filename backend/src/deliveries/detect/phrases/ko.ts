@@ -42,6 +42,7 @@ export const KO: LanguagePhrases = {
       "배송 실패",
       "배달 실패",
       "부재중 방문",
+      ...wordings(["배송 완료", "배달 완료"], ["되지", "하지 못", "전입니다"]),
     ],
     out_for_delivery: ["배송 출발", "배달 출발", "오늘 도착 예정", "배달 중"],
     delivered: ["배송 완료", "배달 완료"],
