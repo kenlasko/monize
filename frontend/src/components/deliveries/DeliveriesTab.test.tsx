@@ -2,8 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { TOUR_ANCHORS, tourAnchorSelector } from '@/lib/tours/anchors';
 import type { DeliveryView, UnmatchedDeliveryEventView } from '@/types/delivery';
+import toast from 'react-hot-toast';
+import { DELIVERY_TILES_GRID_CLASS } from './DeliveriesSummaryTiles';
 import { DeliveriesTab } from './DeliveriesTab';
 
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('recharts', async () => (await import('@/test/recharts-mock')).rechartsMock());
 
 // jsdom measures nothing, so the real donut never lays out its boxes: the stub
@@ -32,12 +35,14 @@ const listMock = vi.fn();
 const listUnmatchedMock = vi.fn();
 const linkMock = vi.fn();
 const dismissMock = vi.fn();
+const addEventMock = vi.fn();
 vi.mock('@/lib/deliveries', () => ({
   deliveriesApi: {
     list: (...args: unknown[]) => listMock(...args),
     listUnmatched: (...args: unknown[]) => listUnmatchedMock(...args),
     linkEvent: (...args: unknown[]) => linkMock(...args),
     dismissEvent: (...args: unknown[]) => dismissMock(...args),
+    addEvent: (...args: unknown[]) => addEventMock(...args),
   },
 }));
 
@@ -145,6 +150,9 @@ describe('DeliveriesTab', () => {
     listUnmatchedMock.mockReset().mockResolvedValue([]);
     linkMock.mockReset().mockResolvedValue(delivery());
     dismissMock.mockReset().mockResolvedValue(undefined);
+    addEventMock.mockReset().mockResolvedValue(undefined);
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
   });
 
   afterEach(() => {
@@ -156,6 +164,10 @@ describe('DeliveriesTab', () => {
     await renderTab();
     expect(screen.getByTestId('deliveries-loading')).toBeInTheDocument();
     expect(screen.queryByTestId('delivery-package-card')).not.toBeInTheDocument();
+    // Six tiles in the same grid the loaded tab uses.
+    const grid = screen.getByTestId('deliveries-loading').firstElementChild as HTMLElement;
+    expect(grid.children).toHaveLength(6);
+    expect(grid.className).toBe(DELIVERY_TILES_GRID_CLASS);
   });
 
   it('reads the current and past lists together', async () => {
@@ -193,12 +205,13 @@ describe('DeliveriesTab', () => {
   it('counts the packages in coloured tiles', async () => {
     await renderTab();
     const tiles = screen.getAllByTestId('delivery-stat-tile');
-    expect(tiles).toHaveLength(5);
+    expect(tiles).toHaveLength(6);
     const tile = (name: string) => screen.getByRole('article', { name });
     expect(within(tile('In transit')).getByText('1')).toBeInTheDocument();
     expect(within(tile('Out for delivery')).getByText('0')).toBeInTheDocument();
     expect(within(tile('Awaiting shipment')).getByText('0')).toBeInTheDocument();
-    expect(within(tile('Delivered, last 30 days')).getByText('1')).toBeInTheDocument();
+    expect(within(tile('Ready for pickup')).getByText('0')).toBeInTheDocument();
+    expect(within(tile('Received, last 30 days')).getByText('1')).toBeInTheDocument();
     expect(within(tile('Needs attention')).getByText('0')).toBeInTheDocument();
     expect(tile('In transit').getAttribute('style')).toContain('var(--chart-primary)');
   });
@@ -329,5 +342,133 @@ describe('DeliveriesTab', () => {
     await renderTab();
     const tile = screen.getByRole('article', { name: 'Needs attention' });
     expect(within(tile).getByText('50+')).toBeInTheDocument();
+  });
+
+  const pickupEvent = (id: string, status: DeliveryView['status'], occurredAt: string) => ({
+    id, status, occurredAt, source: 'email' as const, detectedBy: 'rules' as const, matchKind: null,
+    trackingNumber: null, carrier: null, emailReceiptId: null, createdAt: occurredAt,
+  });
+
+  it('draws an order waiting at a store counter: its status, how long it waits and its own steps', async () => {
+    const waiting = delivery({
+      id: 'd4',
+      trackingNumber: null,
+      carrier: null,
+      status: 'ready_for_pickup',
+      statusAt: '2026-12-08T00:00:00Z',
+      events: [pickupEvent('p1', 'order_received', '2026-12-07T00:00:00Z'), pickupEvent('p2', 'ready_for_pickup', '2026-12-08T00:00:00Z')],
+    });
+    listsAre([waiting], []);
+    await renderTab();
+    const card = screen.getByTestId('delivery-package-card');
+    expect(within(card).getAllByText('Ready for pickup').length).toBeGreaterThan(0);
+    expect(within(card).getByTestId('delivery-total-time')).toHaveTextContent('Waiting for you for 2d 0h');
+    expect(within(card).getByTestId('delivery-step-ready_to_ship')).toHaveTextContent('Being prepared');
+    expect(within(card).queryByTestId('delivery-step-delivered')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('donut')).getByText(/^Ready for pickup: 1 package/)).toHaveAttribute(
+      'data-color',
+      'var(--chart-9)',
+    );
+  });
+
+  it('reads a collected order as picked up after the time it took', async () => {
+    const collected = delivery({
+      id: 'd5',
+      trackingNumber: null,
+      carrier: null,
+      status: 'collected',
+      statusAt: '2026-12-05T00:00:00Z',
+      events: [pickupEvent('c1', 'order_received', '2026-12-01T00:00:00Z'), pickupEvent('c2', 'collected', '2026-12-05T00:00:00Z')],
+    });
+    listsAre([], [collected]);
+    await renderTab();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Past' }));
+    });
+    expect(screen.getByTestId('delivery-total-time')).toHaveTextContent('Picked up after 4d 0h');
+    expect(within(screen.getByRole('article', { name: 'Received, last 30 days' })).getByText('1')).toBeInTheDocument();
+  });
+
+  const waiting = (id: string, payee: string, lastEventAt: string, over: Partial<DeliveryView> = {}) =>
+    delivery({
+      id,
+      trackingNumber: null,
+      carrier: null,
+      status: 'ready_for_pickup',
+      statusAt: lastEventAt,
+      lastEventAt,
+      transaction: { ...delivery().transaction, id: `t-${id}`, payeeName: payee },
+      events: [pickupEvent(`${id}-1`, 'ready_for_pickup', lastEventAt)],
+      ...over,
+    });
+
+  it('counts the orders ready for pickup in their tile', async () => {
+    listsAre([waiting('w1', 'Counter', '2026-12-08T00:00:00Z'), delivery()], []);
+    await renderTab();
+    expect(within(screen.getByRole('article', { name: 'Ready for pickup' })).getByText('1')).toBeInTheDocument();
+  });
+
+  it('lists the orders ready for pickup first on Current, keeping the server order otherwise', async () => {
+    listsAre([delivery({ id: 'x' }), waiting('w1', 'Counter', '2026-12-08T00:00:00Z')], []);
+    await renderTab();
+    const cards = screen.getAllByTestId('delivery-package-card');
+    expect(within(cards[0]).getByText('Counter')).toBeInTheDocument();
+    expect(within(cards[1]).getByText('Acme')).toBeInTheDocument();
+  });
+
+  it('offers "Mark as picked up" only on an order ready for pickup, a quiet one under Past included', async () => {
+    listsAre([waiting('w1', 'Counter', '2026-12-08T00:00:00Z'), delivery()], [waiting('w2', 'Quiet', '2026-10-01T00:00:00Z', { stale: true }), delivered]);
+    await renderTab();
+    expect(screen.getAllByRole('button', { name: /^Mark as picked up/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Mark as picked up: Counter' })).toHaveTextContent('Mark as picked up');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Past' }));
+    });
+    // The Current panel is hidden now; Past offers it for the quiet order only.
+    expect(screen.getAllByRole('button', { name: /^Mark as picked up/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Mark as picked up: Quiet' })).toBeInTheDocument();
+  });
+
+  it('posts a collected event with no date, then reads both lists again without the skeleton', async () => {
+    listsAre([waiting('w1', 'Counter', '2026-12-08T00:00:00Z')], []);
+    await renderTab();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as picked up: Counter' }));
+    });
+    expect(addEventMock).toHaveBeenCalledTimes(1);
+    expect(addEventMock).toHaveBeenCalledWith('w1', { status: 'collected' });
+    expect(toast.success).toHaveBeenCalledWith('Status updated');
+    await waitFor(() => expect(listMock).toHaveBeenCalledTimes(4));
+    expect(screen.queryByTestId('deliveries-loading')).not.toBeInTheDocument();
+  });
+
+  it('disables the button while saving, and a double click posts once', async () => {
+    let finish: () => void = () => {};
+    addEventMock.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    listsAre([waiting('w1', 'Counter', '2026-12-08T00:00:00Z'), waiting('w2', 'Other', '2026-12-07T00:00:00Z')], []);
+    await renderTab();
+    const button = screen.getByRole('button', { name: 'Mark as picked up: Counter' });
+    await act(async () => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+    expect(addEventMock).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+    // Only the card that is saving is disabled.
+    expect(screen.getByRole('button', { name: 'Mark as picked up: Other' })).toBeEnabled();
+    await act(async () => finish());
+  });
+
+  it('says a failure failed, and leaves the row and the lists as they were', async () => {
+    addEventMock.mockRejectedValue(new Error('down'));
+    listsAre([waiting('w1', 'Counter', '2026-12-08T00:00:00Z')], []);
+    await renderTab();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as picked up: Counter' }));
+    });
+    expect(toast.error).toHaveBeenCalledWith('down');
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(listMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Mark as picked up: Counter' })).toBeEnabled();
   });
 });

@@ -3,7 +3,8 @@
  * `backend/src/deliveries/dto/delivery-response.ts`,
  * `backend/src/deliveries/dto/deliveries.dto.ts` and
  * `backend/src/deliveries/delivery-status.ts`
- * (docs/specs/delivery-tracking.md sections 2 and 8). Every time is an ISO 8601
+ * (docs/specs/delivery-tracking.md sections 2 and 8, docs/specs/pickup-orders.md
+ * sections 2 and 8). Every time is an ISO 8601
  * instant; a transaction date is `YYYY-MM-DD`.
  */
 
@@ -20,7 +21,11 @@ export const CARRIER_MAX_LENGTH = 40;
  */
 export const UNMATCHED_LIST_LIMIT = 50;
 
-/** The six statuses, in the order a package moves through them. */
+/**
+ * The eight statuses, in the order the server ranks them. The last two are a
+ * pickup's: `ready_for_pickup` ranks above `delivered` because a parcel
+ * delivered to a counter still waits there.
+ */
 export const DELIVERY_STATUSES = [
   'order_received',
   'ready_to_ship',
@@ -28,9 +33,19 @@ export const DELIVERY_STATUSES = [
   'in_transit',
   'out_for_delivery',
   'delivered',
+  'ready_for_pickup',
+  'collected',
 ] as const;
 
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
+/** The statuses that end a package: at the door, or in the person's hands. */
+export const FINISHED_DELIVERY_STATUSES = ['delivered', 'collected'] as const satisfies readonly DeliveryStatus[];
+
+/** Whether a status ends a package. A comparison with `delivered` alone means "reached the door". */
+export function isFinishedDelivery(status: DeliveryStatus): boolean {
+  return (FINISHED_DELIVERY_STATUSES as readonly DeliveryStatus[]).includes(status);
+}
 
 export type DeliveryEventSource = 'email' | 'manual';
 export type DeliveryDetectedBy = 'rules' | 'ai' | 'manual';
@@ -51,6 +66,7 @@ export interface DeliveryTransactionSummary {
 
 export interface DeliveryEventView {
   id: string;
+  /** What the event counts as on its delivery (pickup-orders.md section 3), never re-derived here. */
   status: DeliveryStatus;
   occurredAt: string;
   source: DeliveryEventSource;
@@ -68,12 +84,12 @@ export interface DeliveryView {
   transactionId: string;
   trackingNumber: string | null;
   carrier: string | null;
-  /** The furthest status of its events. */
+  /** The furthest status its events count as. */
   status: DeliveryStatus;
   /** When that status was first reached. */
   statusAt: string;
   lastEventAt: string;
-  /** Not delivered, and no event for `DELIVERY_STALE_DAYS`. */
+  /** Not finished, and no event for `DELIVERY_STALE_DAYS`. */
   stale: boolean;
   createdAt: string;
   updatedAt: string;

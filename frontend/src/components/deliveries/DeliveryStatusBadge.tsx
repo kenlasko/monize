@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Badge, type BadgeVariant } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
 import { DELIVERY_STATUSES, type DeliveryStatus } from '@/types/delivery';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 import { DELIVERY_STATUS_COLOR } from './delivery-status-colors';
 import type { Transaction } from '@/types/transaction';
 
@@ -26,8 +27,10 @@ export function rowHasDeliveries(transaction: DeliveryRowFields): boolean {
 /**
  * The pill beside a register row's payee name (docs/specs/delivery-tracking.md
  * section 10). One package reads its status ("In transit"); several read
- * "1 of 2 delivered", or "Delivered" once every one is. The caller shows it
- * only when `rowHasDeliveries`. `className` adds to the pill's own classes (the
+ * "1 of 2 received", or the status's name once every one is finished. The
+ * server's `deliveryStatus` is already the one to show (the least advanced
+ * unfinished, else the least advanced), so it is never overridden here. The
+ * caller shows it only when `rowHasDeliveries`. `className` adds to the pill's own classes (the
  * register hides it below `sm`, where the payee has no width to spare).
  */
 export function DeliveryStatusBadge({
@@ -38,12 +41,13 @@ export function DeliveryStatusBadge({
   className?: string;
 }) {
   const t = useTranslations('deliveries');
+  const statusLabel = useDeliveryStatusLabel();
   const count = transaction.deliveryCount ?? 0;
+  // The API's count of finished deliveries keeps its old name for clients already deployed.
   const delivered = transaction.deliveryDeliveredCount ?? 0;
-  const allDelivered = count > 0 && delivered >= count;
-  const status: DeliveryStatus = allDelivered ? 'delivered' : (transaction.deliveryStatus ?? 'order_received');
-  const label =
-    count > 1 && !allDelivered ? t('badge.partial', { delivered, count }) : t(`status.${status}`);
+  const allFinished = count > 0 && delivered >= count;
+  const status: DeliveryStatus = transaction.deliveryStatus ?? 'order_received';
+  const label = count > 1 && !allFinished ? t('badge.partial', { delivered, count }) : statusLabel(status);
 
   return (
     <Badge

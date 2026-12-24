@@ -8,6 +8,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { tourAnchor, TOUR_ANCHORS } from '@/lib/tours/anchors';
 import { DELIVERY_STATUS_COLOR } from './delivery-status-colors';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 import type { StatusCount } from './delivery-summary';
 
 interface DeliveriesStatusDonutProps {
@@ -22,17 +23,18 @@ interface DeliveriesStatusDonutProps {
  */
 export function DeliveriesStatusDonut({ byStatus, total }: DeliveriesStatusDonutProps) {
   const t = useTranslations('deliveries');
+  const statusLabel = useDeliveryStatusLabel();
   const { formatNumber, formatPercent } = useNumberFormat();
 
   const slices = useMemo<DonutCalloutSlice[]>(
     () =>
       byStatus.map(({ status, count }) => ({
         key: status,
-        name: t(`status.${status}`),
+        name: statusLabel(status),
         value: count,
         color: DELIVERY_STATUS_COLOR[status].chart,
       })),
-    [byStatus, t],
+    [byStatus, statusLabel],
   );
 
   const describe = (value: number) =>

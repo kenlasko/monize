@@ -9,13 +9,16 @@
   "status": {
     "order_received": "[XX-Order received-XX]",
     "ready_to_ship": "[XX-Ready to ship-XX]",
-    "picked_up": "[XX-Picked up-XX]",
+    "picked_up": "[XX-With carrier-XX]",
     "in_transit": "[XX-In transit-XX]",
     "out_for_delivery": "[XX-Out for delivery-XX]",
-    "delivered": "[XX-Delivered-XX]"
+    "delivered": "[XX-Delivered-XX]",
+    "ready_for_pickup": "[XX-Ready for pickup-XX]",
+    "collected": "[XX-Picked up-XX]",
+    "beingPrepared": "[XX-Being prepared-XX]"
   },
   "badge": {
-    "partial": "[XX-{delivered} of {count} delivered-XX]",
+    "partial": "[XX-{delivered} of {count} received-XX]",
     "ariaLabel": "[XX-Delivery: {label}-XX]"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "[XX-Start tracking-XX]",
     "update": "[XX-Update status-XX]",
     "saveStatus": "[XX-Save status-XX]",
-    "stop": "[XX-Stop tracking-XX]"
+    "stop": "[XX-Stop tracking-XX]",
+    "markCollected": "[XX-Mark as picked up-XX]",
+    "markCollectedFor": "[XX-Mark as picked up: {payee}-XX]"
   },
   "events": {
     "title": "[XX-Delivery events-XX]",
@@ -88,7 +93,8 @@
       "awaitingShipment": "[XX-Awaiting shipment-XX]",
       "inTransit": "[XX-In transit-XX]",
       "outForDelivery": "[XX-Out for delivery-XX]",
-      "deliveredRecently": "[XX-Delivered, last {days} days-XX]",
+      "readyForPickup": "[XX-Ready for pickup-XX]",
+      "deliveredRecently": "[XX-Received, last {days} days-XX]",
       "needsAttention": "[XX-Needs attention-XX]",
       "needsAttentionHint": "[XX-{stale} with no recent update, {unmatched} unmatched-XX]",
       "needsAttentionUnknown": "[XX-The unmatched emails could not be loaded.-XX]",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "[XX-Delivered in {duration}-XX]",
+      "collected": "[XX-Picked up after {duration}-XX]",
+      "waiting": "[XX-Waiting for you for {duration}-XX]",
       "onTheWay": "[XX-On the way for {duration}-XX]"
     },
     "noRecentUpdate": "[XX-No recent update-XX]",

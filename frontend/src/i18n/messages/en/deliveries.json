@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Order received",
     "ready_to_ship": "Ready to ship",
-    "picked_up": "Picked up",
+    "picked_up": "With carrier",
     "in_transit": "In transit",
     "out_for_delivery": "Out for delivery",
-    "delivered": "Delivered"
+    "delivered": "Delivered",
+    "ready_for_pickup": "Ready for pickup",
+    "collected": "Picked up",
+    "beingPrepared": "Being prepared"
   },
   "badge": {
-    "partial": "{delivered} of {count} delivered",
+    "partial": "{delivered} of {count} received",
     "ariaLabel": "Delivery: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Start tracking",
     "update": "Update status",
     "saveStatus": "Save status",
-    "stop": "Stop tracking"
+    "stop": "Stop tracking",
+    "markCollected": "Mark as picked up",
+    "markCollectedFor": "Mark as picked up: {payee}"
   },
   "events": {
     "title": "Delivery events",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Awaiting shipment",
       "inTransit": "In transit",
       "outForDelivery": "Out for delivery",
-      "deliveredRecently": "Delivered, last {days} days",
+      "readyForPickup": "Ready for pickup",
+      "deliveredRecently": "Received, last {days} days",
       "needsAttention": "Needs attention",
       "needsAttentionHint": "{stale} with no recent update, {unmatched} unmatched",
       "needsAttentionUnknown": "The unmatched emails could not be loaded.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Delivered in {duration}",
+      "collected": "Picked up after {duration}",
+      "waiting": "Waiting for you for {duration}",
       "onTheWay": "On the way for {duration}"
     },
     "noRecentUpdate": "No recent update",

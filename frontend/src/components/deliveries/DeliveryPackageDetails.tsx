@@ -6,7 +6,9 @@ import { ClockIcon } from '@heroicons/react/24/outline';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import type { DeliveryEventView, DeliveryView } from '@/types/delivery';
 import { deliveryEventDurations, splitDuration } from './delivery-timeline';
+import { deliveryPath } from './delivery-path';
 import { DeliveryStepper } from './DeliveryStepper';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 
 /** A short line for who observed an event: an email, an AI reading of one, or a person. */
 export function useDeliverySourceLabel() {
@@ -54,7 +56,7 @@ interface DeliveryPackageDetailsProps {
 /**
  * One package as the transaction form and the Deliveries tab both draw it
  * (docs/specs/delivery-tracking.md section 10): the tracking number and
- * carrier, the six-step stepper, then the events oldest first with when each
+ * carrier, the stepper of its path, then the events oldest first with when each
  * came and where from, and the time spent in each status beside the event that
  * started it. Presentational: the owner loads the delivery and supplies any
  * controls, so both surfaces stay one drawing.
@@ -71,6 +73,8 @@ export function DeliveryPackageDetails({
   const t = useTranslations('deliveries');
   const { formatDateTime } = useDateFormat();
   const sourceLabel = useDeliverySourceLabel();
+  const statusLabel = useDeliveryStatusLabel();
+  const path = deliveryPath(delivery);
   const formatSpan = useFormatDeliverySpan();
   const durations = useMemo(
     () => (now === undefined ? null : deliveryEventDurations(delivery, now)),
@@ -100,14 +104,14 @@ export function DeliveryPackageDetails({
         </div>
       )}
 
-      <DeliveryStepper status={delivery.status} events={delivery.events} label={label} />
+      <DeliveryStepper status={delivery.status} path={path} events={delivery.events} label={label} />
 
       {children}
 
       <ul className="divide-y divide-gray-100 text-sm dark:divide-gray-700" aria-label={t('events.title')}>
         {delivery.events.map((event) => {
           const span = durations?.get(event.id);
-          const status = t(`status.${event.status}`);
+          const status = statusLabel(event.status, path);
           return (
             <li key={event.id} className="flex items-center justify-between gap-2 py-1">
               <span className="min-w-0 text-gray-700 dark:text-gray-300">

@@ -13,6 +13,8 @@ import {
   TRACKING_NUMBER_MAX_LENGTH,
   type DeliveryStatus,
 } from '@/types/delivery';
+import type { DeliveryPath } from './delivery-path';
+import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 
 export interface DeliveryStatusFormValues {
   status: DeliveryStatus;
@@ -27,6 +29,8 @@ interface DeliveryStatusFormProps {
   withPackageFields?: boolean;
   /** The status the picker starts on. */
   initialStatus: DeliveryStatus;
+  /** The delivery's path, so a store pickup's `ready_to_ship` reads "Being prepared". */
+  path?: DeliveryPath;
   submitLabel: string;
   isSubmitting: boolean;
   onSubmit: (values: DeliveryStatusFormValues) => void;
@@ -43,12 +47,14 @@ interface DeliveryStatusFormProps {
 export function DeliveryStatusForm({
   withPackageFields = false,
   initialStatus,
+  path,
   submitLabel,
   isSubmitting,
   onSubmit,
   onCancel,
 }: DeliveryStatusFormProps) {
   const t = useTranslations('deliveries');
+  const statusLabel = useDeliveryStatusLabel();
   const { timezone } = useDateFormat();
   const [status, setStatus] = useState<DeliveryStatus>(initialStatus);
   const [occurredAt, setOccurredAt] = useState('');
@@ -76,7 +82,7 @@ export function DeliveryStatusForm({
           label={t('form.status')}
           value={status}
           onChange={(event) => setStatus(event.target.value as DeliveryStatus)}
-          options={DELIVERY_STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
+          options={DELIVERY_STATUSES.map((value) => ({ value, label: statusLabel(value, path) }))}
         />
         <Input
           label={t('form.occurredAt')}
