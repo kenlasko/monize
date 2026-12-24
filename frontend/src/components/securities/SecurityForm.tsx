@@ -37,6 +37,7 @@ import { investmentsApi } from '@/lib/investments';
 import { exchangeRatesApi, CurrencyInfo } from '@/lib/exchange-rates';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { usePreferencesStore } from '@/store/preferencesStore';
+import { normalizeIsin } from '@/lib/isin';
 import { createLogger } from '@/lib/logger';
 import { priceConversionOf } from '@/lib/price-conversion';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
@@ -449,12 +450,20 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   const toggleFavourite = () =>
     setValue('isFavourite', !isFavourite, { shouldDirty: true });
 
-  // The ISIN the last lookup filled in, to tell it from one the user typed.
-  const lookupIsinRef = useRef<string | null>(null);
+  // The last ISIN known to belong to a symbol: the stored one, then whatever a
+  // lookup settled. It lets a lookup that turns the form into another instrument
+  // drop the old code, while a code the user typed since is not this one and
+  // stays.
+  const storedIsinOwner = security?.isin
+    ? { isin: security.isin, symbol: security.symbol }
+    : null;
+  const isinOwnerRef = useRef<{ isin: string; symbol: string } | null>(storedIsinOwner);
   const applyLookupResult = useCallback(
     (result: LookupCandidate) => {
       const setOpts = { shouldDirty: true, shouldTouch: true, shouldValidate: true };
 
+      // Read before the result's symbol replaces it.
+      const lookedUp = getValues('symbol');
       setValue('symbol', result.symbol, setOpts);
       setValue('name', result.name, setOpts);
       if (result.exchange) setValue('exchange', result.exchange, setOpts);
@@ -492,15 +501,18 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         }
       }
 
-      // A result without an ISIN leaves one the user typed, but not one an
-      // earlier result filled in: that names a different instrument.
-      if (result.isin) {
-        setValue('isin', result.isin, setOpts);
-        lookupIsinRef.current = result.isin;
-      } else if (lookupIsinRef.current && getValues('isin') === lookupIsinRef.current) {
-        setValue('isin', '', setOpts);
-        lookupIsinRef.current = null;
-      }
+      // Most providers report no ISIN. That says nothing about the one in the
+      // field, unless the result is a different instrument from the one it
+      // belongs to. A symbol that was itself the ISIN found its own instrument.
+      const current = normalizeIsin(getValues('isin'));
+      const owner = isinOwnerRef.current;
+      const belongsToAnother =
+        owner?.isin === current &&
+        owner.symbol.toUpperCase() !== result.symbol.toUpperCase() &&
+        normalizeIsin(lookedUp) !== current;
+      const isin = result.isin || (belongsToAnother ? '' : current);
+      if (isin !== current) setValue('isin', isin, setOpts);
+      isinOwnerRef.current = isin ? { isin, symbol: result.symbol } : null;
 
       if (result.msnInstrumentId) {
         setValue('msnInstrumentId', result.msnInstrumentId, setOpts);
@@ -578,6 +590,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   // onClick reads it, so it is left to the compiler to memoize.
   const handleClear = () => {
     setSkipSwitchTouched(false);
+    isinOwnerRef.current = storedIsinOwner;
     if (security) {
       reset();
       setSelectedTagIds(security.tags?.map((tag) => tag.id) || []);

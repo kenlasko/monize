@@ -357,6 +357,60 @@ describe('SecurityForm', () => {
       await lookUp({ symbol: 'AAPL', name: 'Apple Inc.' });
       expect(isinField().value).toBe('US0378331005');
     });
+
+    it('keeps a stored one when the same symbol is looked up again without it', async () => {
+      const security = createSecurity({ symbol: 'AGGU', isin: 'IE00BZ043R46' });
+      render(<SecurityForm security={security} onSubmit={onSubmit} onCancel={onCancel} />);
+      await lookUp({ symbol: 'AGGU', name: 'From LSE', isin: 'IE00BZ043R46' });
+      await lookUp({ symbol: 'AGGU', name: 'From Yahoo' });
+      expect(isinField().value).toBe('IE00BZ043R46');
+      await click('Update Security');
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('isin');
+    });
+
+    it('keeps one typed after Clear, even the one a lookup had filled in', async () => {
+      render(<SecurityForm onSubmit={onSubmit} onCancel={onCancel} />);
+      await lookUp({ symbol: 'AGGU', name: 'Agg Bond', isin: 'IE00BZ043R46' });
+      await click('Clear');
+      expect(isinField().value).toBe('');
+      await typeInto('ISIN', 'IE00BZ043R46');
+      await lookUp({ symbol: 'AGGU.L', name: 'From Yahoo' });
+      expect(isinField().value).toBe('IE00BZ043R46');
+    });
+
+    it('drops a stored one when the lookup turns the security into another', async () => {
+      const security = createSecurity({ symbol: 'AGGU', isin: 'IE00BZ043R46' });
+      render(<SecurityForm security={security} onSubmit={onSubmit} onCancel={onCancel} />);
+      await lookUp({ symbol: 'AAPL', name: 'Apple Inc.' });
+      expect(isinField().value).toBe('');
+      await click('Update Security');
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0].isin).toBeNull();
+    });
+
+    it('restores the stored one, and whose it is, on Revert', async () => {
+      const security = createSecurity({ symbol: 'AGGU', isin: 'IE00BZ043R46' });
+      render(<SecurityForm security={security} onSubmit={onSubmit} onCancel={onCancel} />);
+      await lookUp({ symbol: 'AAPL', name: 'Apple Inc.' });
+      await click('Revert');
+      expect(isinField().value).toBe('IE00BZ043R46');
+      await lookUp({ symbol: 'AAPL', name: 'Apple Inc.' });
+      expect(isinField().value).toBe('');
+    });
+
+    it('keeps the ISIN that was itself looked up as the symbol', async () => {
+      const security = createSecurity({ symbol: 'IE00BZ043R46', isin: 'IE00BZ043R46' });
+      render(<SecurityForm security={security} onSubmit={onSubmit} onCancel={onCancel} />);
+      (investmentsApi.lookupSecurityCandidates as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+        { symbol: 'AGGU', name: 'Agg Bond', exchange: null, securityType: 'ETF', currencyCode: 'USD' },
+      ]);
+      await click('Lookup');
+      await waitFor(() => {
+        expect((screen.getByLabelText('Symbol') as HTMLInputElement).value).toBe('AGGU');
+      });
+      expect(isinField().value).toBe('IE00BZ043R46');
+    });
   });
 
   describe('lookup candidate without a currency', () => {
