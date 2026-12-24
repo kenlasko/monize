@@ -282,7 +282,7 @@ implied.
 | INV-RECEIPT-006 | One poll per mailbox at a time across replicas | enforced |
 | INV-RECEIPT-007 | An OAuth callback completes only the flow the same user started, once | enforced |
 | INV-RECEIPT-008 | A trade confirmation creates an investment transaction only through the review card and the confirm path | enforced |
-| INV-DELIVERY-001 | A delivery's status is the furthest of what its events count as (after an order was ready for pickup, picked up or delivered counts as collected), its time the earliest of that status, and a delivery with no events does not exist | enforced |
+| INV-DELIVERY-001 | A delivery's status is the furthest of what its events count as (after an order was ready for pickup, picked up counts as collected, and so does delivered from six hours on), its time the earliest of that status, and a delivery with no events does not exist | enforced |
 | INV-DELIVERY-002 | One stored email yields at most one delivery event | enforced |
 | INV-DELIVERY-003 | Delivery tracking writes no ledger row and no transaction column | enforced |
 | INV-DELIVERY-004 | An event is linked only to a transaction its owner owns, checked in the linking transaction before the write | enforced |
