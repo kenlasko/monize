@@ -53,6 +53,14 @@ describe("RLS integration harness (T1)", () => {
     }
   });
 
+  // Production sets this on the runtime role; the suites connect as the owner.
+  // With it on, the register's listing spends seconds compiling on tables that
+  // have no statistics yet, and a spec times out on an unrelated change.
+  it("connects with JIT off, as production does", async () => {
+    const [row] = await dataSource.query("SHOW jit");
+    expect(row).toEqual({ jit: "off" });
+  });
+
   describe("runtime role and grants", () => {
     it("creates the runtime role", async () => {
       const [row] = await dataSource.query(

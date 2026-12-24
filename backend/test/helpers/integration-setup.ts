@@ -71,7 +71,14 @@ export const INTEGRATION_TYPEORM_OPTIONS: TypeOrmModuleOptions = {
   // connection waits FOREVER -- which surfaces as jest's 30s per-test timeout
   // with nothing naming the pool. A finite acquire timeout turns that into
   // "timeout exceeded when trying to connect", which says what happened.
-  extra: { max: 20, connectionTimeoutMillis: 10000 },
+  //
+  // `jit=off` is what production runs with (`APP_ROLE_SETTINGS_SQL`), set here
+  // because most suites connect as the table owner, which that role default
+  // does not reach. On tables too new for statistics the planner costs the
+  // register's joins over default row estimates, crosses the JIT thresholds and
+  // spends ~7s compiling a query over ten rows, so a few calls in one test
+  // reach its timeout.
+  extra: { max: 20, connectionTimeoutMillis: 10000, options: "-c jit=off" },
 };
 
 /**
