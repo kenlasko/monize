@@ -881,10 +881,21 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     return () => window.removeEventListener(HEADER_SEARCH_EVENT, handleHeaderSearch);
   }, [setFilterAccountStatus]);
 
+  // The query the filters already match, for the handler below.
+  const syncedQueryRef = useRef('');
+  useEffect(() => {
+    syncedQueryRef.current = new URLSearchParams(searchParams.toString()).toString();
+  }, [searchParams]);
+
   // Re-sync filter state when browser back/forward is pressed
   useEffect(() => {
     const handlePopstate = () => {
       const params = new URLSearchParams(window.location.search);
+      // A dialog closing leaves its own history entry, which carries the same
+      // query. Nothing about the filters changed, and re-reading them from it
+      // would lose what the URL does not hold (a preset time period became
+      // "Custom") and reload the register.
+      if (params.toString() === syncedQueryRef.current) return;
       syncingFromPopstateRef.current = true;
       setReportSide(reportSideFromLink(params));
       setBudgetFloat(budgetFloatFromLink(params));

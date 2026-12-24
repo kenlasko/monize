@@ -103,6 +103,10 @@ describe.each(layouts)('the paperclip in $name', (layout) => {
     );
     for (const mark of screen.getAllByTestId(PAPERCLIP)) expect(mark.tagName).toBe('SPAN');
     first.unmount();
+    // Most surfaces pass no joint map: the row's own owner decides there.
+    const second = render(<TransactionList transactions={[{ ...tx, userId: 'someone-else' }]} />);
+    for (const mark of screen.getAllByTestId(PAPERCLIP)) expect(mark.tagName).toBe('SPAN');
+    second.unmount();
     useAuthStore.setState({ actingAsUserId: 'owner' });
     render(<TransactionList transactions={[tx]} />);
     for (const mark of screen.getAllByTestId(PAPERCLIP)) expect(mark.tagName).toBe('SPAN');

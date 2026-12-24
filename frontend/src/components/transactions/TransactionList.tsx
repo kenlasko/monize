@@ -505,30 +505,28 @@ export function TransactionList({
   // in it back to the row, which opens the editor.
   const [attachmentsOf, setAttachmentsOf] = useState<Transaction | null>(null);
   const closeAttachments = useCallback(() => setAttachmentsOf(null), []);
-  // The confirm endpoint is the owner's alone. It carries no
-  // `@AllowDelegate()`, so `AccountDelegateGuard` refuses it to an acting
-  // delegate, and it is scoped to the caller's `user_id`, so a row someone
-  // else owns is a 404. A row is offered it only outside a delegate session,
-  // when the signed-in reader owns it: the row's own `userId` decides that
-  // even before the accounts have loaded, and the joint map covers a row
-  // whose owner is not on it. With no signed-in identity known, ownership is
-  // not decided here and the server's refusal stands.
+  // Confirming an amount and listing a row's attachments are the owner's
+  // alone. Neither endpoint carries `@AllowDelegate()`, so
+  // `AccountDelegateGuard` refuses an acting delegate, and both are scoped to
+  // the caller's `user_id`, so a row someone else owns is a 404, or a list of
+  // none. A row is offered them only outside a delegate session, when the
+  // signed-in reader owns it: the row's own `userId` decides that even before
+  // the accounts have loaded and on a surface that passes no joint map, and
+  // the map covers a row whose owner is not on it. With no signed-in identity
+  // known, ownership is not decided here and the server's refusal stands.
   const actingAsDelegate = useAuthStore((s) => s.actingAsUserId !== null);
   const signedInUserId = useAuthStore((s) => s.user?.id ?? null);
-  // A transaction's attachments are its owner's alone: the list endpoint refuses
-  // an acting delegate, and answers a joint account's row with none (its form has
-  // no Attachments section either). There the paperclip is a mark, not a button.
-  const canOpenAttachments = useCallback(
-    (tx: Transaction) => !actingAsDelegate && !jointPermissionsByAccount?.has(tx.accountId),
-    [actingAsDelegate, jointPermissionsByAccount],
-  );
-  const canConfirmAmountRow = useCallback(
+  // On a row that is not the reader's own the paperclip is a mark, not a button.
+  const isReadersOwnRow = useCallback(
     (tx: Transaction) =>
-      isProvisionalAmount(tx) &&
       !actingAsDelegate &&
       !jointPermissionsByAccount?.has(tx.accountId) &&
       (signedInUserId === null || !tx.userId || tx.userId === signedInUserId),
     [actingAsDelegate, jointPermissionsByAccount, signedInUserId],
+  );
+  const canConfirmAmountRow = useCallback(
+    (tx: Transaction) => isProvisionalAmount(tx) && isReadersOwnRow(tx),
+    [isReadersOwnRow],
   );
   // "Split With People" follows the link rules, not the older bank sharing
   // ones: a reconciled row may be linked. A projected occurrence is no row yet.
@@ -1115,7 +1113,7 @@ export function TransactionList({
           onContextMenu={handleContextMenu}
           onCycleStatus={handleCycleStatus}
           onOpenAttachments={setAttachmentsOf}
-          canOpenAttachments={canOpenAttachments}
+          canOpenAttachments={isReadersOwnRow}
           onEdit={onEdit}
           onDuplicate={onDuplicate}
           onScheduleRecurring={onScheduleRecurring}
@@ -1522,7 +1520,7 @@ export function TransactionList({
                       onCategoryClick={onCategoryClick}
                       onTagClick={onTagClick}
                       onCycleStatus={handleCycleStatus}
-                      onOpenAttachments={canOpenAttachments(transaction) ? setAttachmentsOf : undefined}
+                      onOpenAttachments={isReadersOwnRow(transaction) ? setAttachmentsOf : undefined}
                       onEdit={rowOnEdit}
                       onDuplicate={onDuplicate}
                       onScheduleRecurring={onScheduleRecurring}
@@ -1569,7 +1567,7 @@ export function TransactionList({
                       onCategoryClick={onCategoryClick}
                       onTagClick={onTagClick}
                       onCycleStatus={handleCycleStatus}
-                      onOpenAttachments={canOpenAttachments(transaction) ? setAttachmentsOf : undefined}
+                      onOpenAttachments={isReadersOwnRow(transaction) ? setAttachmentsOf : undefined}
                       onEdit={rowOnEdit}
                       onDuplicate={onDuplicate}
                       onScheduleRecurring={onScheduleRecurring}
