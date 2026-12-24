@@ -20,7 +20,8 @@ import { cn } from '@/lib/utils';
  * `besidePayee` is the tier row's stand-in for the Attachments column on a
  * register too narrow to draw it: gone again at the width the column returns,
  * in the colour theme's accent (the blue ramp every palette redefines), and
- * with a count only when there is more than one file.
+ * with a count only when there is more than one file. On a phone, whose payee
+ * column is capped at 100px, it is the icon alone and sits closer to the name.
  */
 export function AttachmentBadge({
   count,
@@ -43,12 +44,13 @@ export function AttachmentBadge({
       : besidePayee
         ? 'text-sm font-medium text-blue-600 dark:text-blue-400'
         : 'text-gray-600 dark:text-gray-300',
-    besidePayee && REGISTER_ATTACHMENTS_FALLBACK,
+    besidePayee && `max-sm:-ml-1 ${REGISTER_ATTACHMENTS_FALLBACK}`,
   );
   const content = (
     <>
       <PaperClipIcon className={besidePayee ? 'w-4 h-4' : 'w-3.5 h-3.5'} aria-hidden="true" />
-      {(!besidePayee || count > 1) && count}
+      {!besidePayee && count}
+      {besidePayee && count > 1 && <span className="max-sm:hidden">{count}</span>}
     </>
   );
 
@@ -70,7 +72,9 @@ export function AttachmentBadge({
       // button takes the same room on the row as the plain mark.
       className={cn(
         className,
-        '-m-1 rounded p-1 transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+        '-m-1 rounded p-1',
+        besidePayee && 'max-sm:-ml-2',
+        'transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
         onInk
           ? 'hover:opacity-100'
           : 'hover:text-blue-800 dark:hover:text-blue-300',

@@ -143,7 +143,7 @@ Click an attachment to preview it inside Monize, in a window as tall as your scr
 
 ![A hotel bill paid in euros, with its invoice attached](images/transaction-attachments.png)
 
-The register has an **Attachments** column with the count, and the **Attachments** filter (**Any**, **Yes**, **No**) finds the transactions still missing a receipt. Beside the attachments, **Add warranty** records a [warranty](warranties.md) for the purchase.
+The register has an **Attachments** column with the count. When the window is too narrow for that column, a paperclip in your theme's colour appears beside the payee instead, with a number when there is more than one file. Click the paperclip in either place to look at the files without opening the transaction: a single file opens straight away, and several are listed for you to pick from. On an account someone else shares with you, or while you act for another person, the paperclip only marks the row. The **Attachments** filter (**Any**, **Yes**, **No**) finds the transactions still missing a receipt. Beside the attachments, **Add warranty** records a [warranty](warranties.md) for the purchase.
 
 ---
 
@@ -235,7 +235,7 @@ The transaction list displays your transactions in a table with the following co
 | **Description** | Transaction notes |
 | **Ref #** | Reference or cheque number |
 | **Tags** | The transaction's [tags](tags.md) |
-| **Attachments** | How many files are attached |
+| **Attachments** | How many files are attached; click the paperclip to [preview them](#attachments). On a narrower window the paperclip is beside the payee |
 | **Amount** | Transaction amount (red for expenses, green for income) |
 | **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter |
 | **Status** | Reconciliation status; click to change it |
@@ -247,7 +247,7 @@ A transaction you have linked to a [shared expense](shared-expenses.md#linking-y
 
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme) the list is grouped by day. On a phone, the figure beside each day is the balance at the end of that day while the running balance is shown, and the day's net amount otherwise. When a day's later transactions are on another page, its heading names that page instead, because the day's end-of-day balance is shown there; on a wider screen Pebble shows the day's net amount beside the day and the balance on each row.
 
-On a wide screen, Pebble shows the selected transaction in a side panel: its date, category, account, status, delivery status (see [Delivery tracking](deliveries.md)), balance, description and tags, then the lines of a split transaction with each line's category, memo, tags and amount, its attachments (click one to preview it) and its warranties (click one to open it). On a split transaction, the tags on the transaction itself are captioned **Transaction tags**, and each line's own tags show under that line, so a tag the transaction carried before it was split is not mistaken for the lines' tags. In the list, a paperclip marks a transaction with attachments and a shield one with warranties, each with how many; hiding the **Attachments** column hides both. Where the row has room, a transaction's tags show to the right of its category; click one to filter the list by that tag. A tag that does not fit is left off the row but still listed in the side panel, and hiding the **Tags** column hides them.
+On a wide screen, Pebble shows the selected transaction in a side panel: its date, category, account, status, delivery status (see [Delivery tracking](deliveries.md)), balance, description and tags, then the lines of a split transaction with each line's category, memo, tags and amount, its attachments (click one to preview it) and its warranties (click one to open it). On a split transaction, the tags on the transaction itself are captioned **Transaction tags**, and each line's own tags show under that line, so a tag the transaction carried before it was split is not mistaken for the lines' tags. In the list, a paperclip marks a transaction with attachments and a shield one with warranties, each with how many; hiding the **Attachments** column hides both. Click the paperclip to preview the files. Where the row has room, a transaction's tags show to the right of its category; click one to filter the list by that tag. A tag that does not fit is left off the row but still listed in the side panel, and hiding the **Tags** column hides them.
 
 ### Sorting
 

@@ -1550,6 +1550,8 @@ describe('TransactionRow paperclip beside the payee', () => {
     one.unmount();
     renderRow({}, { attachmentCount: 3 });
     expect(inline()).toHaveTextContent('3');
+    // A phone's payee column has no width for the digit; the name keeps it.
+    expect(screen.getByText('3', { selector: '[data-testid="attachment-badge-inline"] span' })).toHaveClass('max-sm:hidden');
     expect(inline()).toHaveAccessibleName('3 attachments');
   });
 
