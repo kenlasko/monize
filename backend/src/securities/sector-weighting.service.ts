@@ -771,6 +771,17 @@ export class SectorWeightingService {
       );
     }
 
+    const countsCash = !!accountCashBucket && !securityIds?.length;
+    const named = !!accountIds?.length;
+    // A named account brings its linked half, as the portfolio summary does, so
+    // naming the cash side covers the pair's holdings as well as its cash.
+    if (countsCash && named) {
+      investmentAccounts = await this.withLinkedAccounts(
+        userId,
+        investmentAccounts,
+      );
+    }
+
     const categorised =
       this.portfolioCalculationService.categoriseAccounts(investmentAccounts);
 
@@ -796,14 +807,12 @@ export class SectorWeightingService {
         !isUnvaluedSecurity(h.security),
     );
 
-    const cashAccounts =
-      accountCashBucket && !securityIds?.length
-        ? await this.findCashAccounts(
-            userId,
-            investmentAccounts,
-            !!accountIds?.length,
-          )
-        : [];
+    // Unnamed, only open accounts count, as in the portfolio summary.
+    const cashAccounts = countsCash
+      ? [...categorised.cashAccounts, ...categorised.standaloneAccounts].filter(
+          (a) => named || !a.isClosed,
+        )
+      : [];
 
     if (holdings.length === 0 && cashAccounts.length === 0) {
       return {
@@ -851,7 +860,7 @@ export class SectorWeightingService {
     const add = (
       map: Map<string, Bucket>,
       name: string,
-      value: number | FxConversion,
+      value: number | FxConversion | FxAggregate,
     ) => {
       const match = canonical?.(name) ?? null;
       const mapKey = match
@@ -859,7 +868,8 @@ export class SectorWeightingService {
         : `text:${name.trim().toLowerCase()}`;
       const existing = map.get(mapKey);
       const folded = existing?.value ?? new FxAggregate();
-      folded.addConverted(value);
+      if (value instanceof FxAggregate) folded.merge(value);
+      else folded.addConverted(value);
       map.set(mapKey, {
         name: match?.label ?? existing?.name ?? name.trim(),
         key: match?.key ?? null,
@@ -919,7 +929,8 @@ export class SectorWeightingService {
     }
 
     if (accountCashBucket && cashAccounts.length > 0) {
-      // Valued as the portfolio summary values it, so the two cannot disagree.
+      // Summed as the portfolio summary sums it, but at the stored rate where
+      // the summary prefers a live one, so foreign cash can differ slightly.
       const { aggregate } =
         await this.portfolioCalculationService.computeTotalCashValue(
           cashAccounts,
@@ -931,8 +942,8 @@ export class SectorWeightingService {
       agg.merge(aggregate);
       // Overdrafts net against deposits; a slice cannot be negative, so net
       // debt is left out, as the by-security allocation leaves it out.
-      if (aggregate.unroundedSubtotal > 0) {
-        add(directMap, accountCashBucket, aggregate.unroundedSubtotal);
+      if (aggregate.sign > 0) {
+        add(directMap, accountCashBucket, aggregate);
       } else {
         // Its amount comes back out of `knownSubtotal`, the base of the shares;
         // its missing rates stay.
@@ -986,38 +997,26 @@ export class SectorWeightingService {
     };
   }
 
-  /**
-   * The accounts whose balance is uninvested investment cash: the cash side of
-   * a pair and standalone accounts, chosen as the portfolio summary chooses
-   * them (a named account brings its linked partner; unnamed, open ones only).
-   */
-  private async findCashAccounts(
+  /** `accounts` with the other half of each linked investment pair. */
+  private async withLinkedAccounts(
     userId: string,
     accounts: Account[],
-    namedByCaller: boolean,
   ): Promise<Account[]> {
-    let pool = accounts.filter((a) => namedByCaller || !a.isClosed);
-    if (namedByCaller) {
-      const present = new Set(pool.map((a) => a.id));
-      const linkedIds = pool
-        .map((a) => a.linkedAccountId)
-        .filter((id): id is string => !!id && !present.has(id));
-      if (linkedIds.length > 0) {
-        const linked = await withScopedDb(this.dataSource, (m) =>
-          m.getRepository(Account).find({
-            where: {
-              id: In(linkedIds),
-              userId,
-              accountType: AccountType.INVESTMENT,
-            },
-          }),
-        );
-        pool = [...pool, ...linked];
-      }
-    }
-    const { cashAccounts, standaloneAccounts } =
-      this.portfolioCalculationService.categoriseAccounts(pool);
-    return [...cashAccounts, ...standaloneAccounts];
+    const present = new Set(accounts.map((a) => a.id));
+    const linkedIds = accounts
+      .map((a) => a.linkedAccountId)
+      .filter((id): id is string => !!id && !present.has(id));
+    if (linkedIds.length === 0) return accounts;
+    const linked = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Account).find({
+        where: {
+          id: In(linkedIds),
+          userId,
+          accountType: AccountType.INVESTMENT,
+        },
+      }),
+    );
+    return [...accounts, ...linked];
   }
 
   /**

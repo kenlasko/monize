@@ -1658,6 +1658,71 @@ describe("SectorWeightingService", () => {
       ]);
     });
 
+    it("covers the holdings too when only the cash half of a pair is named", async () => {
+      accountsRepo.find
+        .mockResolvedValueOnce([cashAccount])
+        .mockResolvedValueOnce([brokerage]);
+      calcService.categoriseAccounts.mockImplementation(
+        (accounts: { id: string }[]) => ({
+          cashAccounts: accounts.filter((a) => a.id === "acct-c"),
+          brokerageAccounts: accounts.filter((a) => a.id === "acct-b"),
+          standaloneAccounts: [],
+          holdingsAccountIds: accounts
+            .filter((a) => a.id === "acct-b")
+            .map((a) => a.id),
+        }),
+      );
+      holdCashEtf();
+      cashOf(500);
+
+      const result = await service.getAssetClassWeightings("user-1", [
+        "acct-c",
+      ]);
+
+      expect(result.totalPortfolioValue).toBe(1500);
+    });
+
+    it("leaves a closed account's cash out unless the account is named", async () => {
+      const closed = { ...cashAccount, linkedAccountId: null, isClosed: true };
+      accountsRepo.find.mockResolvedValue([closed]);
+      calcService.categoriseAccounts.mockReturnValue({
+        cashAccounts: [closed],
+        brokerageAccounts: [],
+        standaloneAccounts: [],
+        holdingsAccountIds: [],
+      });
+      cashOf(250);
+
+      const all = await service.getAssetClassWeightings("user-1");
+      const named = await service.getAssetClassWeightings("user-1", ["acct-c"]);
+
+      expect(all.items).toEqual([]);
+      expect(named.totalPortfolioValue).toBe(250);
+    });
+
+    it("draws no slice for cash that nets to float residue", async () => {
+      const aggregate = new FxAggregate();
+      for (const amount of [4012.32, 12756.37, -16768.69]) {
+        aggregate.addConverted(FxConversion.divide(amount, 0.7352));
+      }
+      expect(aggregate.unroundedSubtotal).toBeGreaterThan(0);
+      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+
+      const result = await service.getAssetClassWeightings("user-1");
+
+      expect(result.items).toEqual([]);
+    });
+
+    it("reads converted cash to the cent the portfolio summary reads", async () => {
+      const aggregate = new FxAggregate();
+      aggregate.addConverted(FxConversion.multiply(1940939.9, 1.3700079817));
+      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+
+      const result = await service.getAssetClassWeightings("user-1");
+
+      expect(result.items[0].totalValue).toBe(aggregate.knownSubtotalAt(2));
+    });
+
     it("leaves cash out when the caller asks about named securities", async () => {
       holdCashEtf();
       cashOf(500);
