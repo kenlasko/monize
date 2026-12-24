@@ -87,6 +87,7 @@ export function recordingUi(events: string[]): RecordingUi {
   const ui: RecordingUi = {
     answer: true,
     upToDate: () => events.push("ui:up-to-date"),
+    noBuild: () => events.push("ui:no-build"),
     failed: () => events.push("ui:failed"),
     notifyDownloaded: (version) => events.push(`ui:notify:${version}`),
     notifyAvailable: (version) => events.push(`ui:available:${version}`),

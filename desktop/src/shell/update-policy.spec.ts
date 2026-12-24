@@ -164,6 +164,33 @@ describe("createUpdatePolicy", () => {
     });
   });
 
+  describe("when the newest release has no build for this system", () => {
+    const missing = () =>
+      Object.assign(new Error("Cannot find latest-mac.yml\nstack"), {
+        code: "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND",
+      });
+
+    it("says that to the person who asked, not that the check failed", async () => {
+      const { policy, updater, events, logs } = policyHarness();
+      policy.menuAction();
+      await updater.settleCheck(missing());
+      expect(events).toEqual(["check", "ui:no-build"]);
+      expect(policy.state).toEqual({ kind: "idle" });
+      expect(logs.join("\n")).toContain("Cannot find latest-mac.yml");
+      // The next check is an ordinary one.
+      policy.menuAction();
+      await updater.settleCheck(notAvailable("1.21.0"));
+      expect(events.slice(2)).toEqual(["check", "ui:up-to-date"]);
+    });
+
+    it("only logs it after an automatic check", async () => {
+      const { policy, updater, events } = policyHarness();
+      policy.stackReady();
+      await updater.settleCheck(missing());
+      expect(events).toEqual(["check"]);
+    });
+  });
+
   it("asks only once when the notification and the tray both ask", async () => {
     const { policy, updater, events } = policyHarness();
     policy.stackReady();

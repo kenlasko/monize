@@ -168,6 +168,10 @@ export function textFor(platform: NodeJS.Platform) {
     updateUpToDateTitle: "Monize is up to date",
     updateUpToDateMessage: (version: string) =>
       `You have the newest version, ${version}.`,
+    updateNoBuildTitle: "There is no update to install yet",
+    updateNoBuildMessage: (version: string) =>
+      `The newest Monize release has no download for ${computer} yet. ` +
+      `Try again later. You have version ${version}, which keeps working.`,
     updateFailedTitle: "Monize could not check for updates",
     updateFailedMessage:
       "The check or the download did not complete. Check the internet " +

@@ -129,6 +129,20 @@ export async function showUpToDate(
   });
 }
 
+export async function showNoBuildYet(
+  version: string,
+  parent: BrowserWindow | null,
+): Promise<void> {
+  await ask(parent, {
+    type: "info",
+    title: APP_NAME,
+    message: TEXT.updateNoBuildTitle,
+    detail: TEXT.updateNoBuildMessage(version),
+    buttons: [TEXT.close],
+    noLink: true,
+  });
+}
+
 export async function showUpdateFailed(context: {
   readonly parent: BrowserWindow | null;
   readonly logsDir: string;

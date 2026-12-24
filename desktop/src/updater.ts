@@ -6,6 +6,7 @@ import { join } from "path";
 import {
   confirmDownloadUpdate,
   confirmInstallUpdate,
+  showNoBuildYet,
   showUpdateFailed,
   showUpToDate,
 } from "./dialogs";
@@ -87,6 +88,7 @@ export function createUpdater(options: UpdaterOptions): UpdatePolicy {
     },
     ui: {
       upToDate: () => void showUpToDate(app.getVersion(), options.window()),
+      noBuild: () => void showNoBuildYet(app.getVersion(), options.window()),
       failed: () =>
         void showUpdateFailed({
           parent: options.window(),
