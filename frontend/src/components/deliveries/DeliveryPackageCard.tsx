@@ -46,7 +46,7 @@ export function DeliveryPackageCard({ delivery, now, showStale, onChanged }: Del
   const payee = transaction.payeeName ?? t('noPayee');
   const formatSpan = useFormatDeliverySpan();
   const statusLabel = useDeliveryStatusLabel();
-  const { markCollected, isSaving } = useMarkDeliveryCollected(onChanged);
+  const { markCollected, isSaving, isDisabled } = useMarkDeliveryCollected(delivery, onChanged);
   const total = useMemo(() => deliveryTotalTime(delivery, now), [delivery, now]);
 
   return (
@@ -96,10 +96,10 @@ export function DeliveryPackageCard({ delivery, now, showStale, onChanged }: Del
             type="button"
             variant="outline"
             size="sm"
-            disabled={isSaving}
+            disabled={isDisabled}
             isLoading={isSaving}
             aria-label={t('actions.markCollectedFor', { payee })}
-            onClick={() => markCollected(delivery.id)}
+            onClick={markCollected}
           >
             {t('actions.markCollected')}
           </Button>

@@ -36,7 +36,7 @@ function DeliveryRow({ delivery, onChanged }: { delivery: DeliveryView; onChange
   const td = useTranslations('deliveries');
   const relativeTime = useRelativeTime();
   const statusLabel = useDeliveryStatusLabel();
-  const { markCollected, isSaving } = useMarkDeliveryCollected(onChanged);
+  const { markCollected, isSaving, isDisabled } = useMarkDeliveryCollected(delivery, onChanged);
   const payee = delivery.transaction.payeeName ?? td('noPayee');
 
   return (
@@ -61,10 +61,10 @@ function DeliveryRow({ delivery, onChanged }: { delivery: DeliveryView; onChange
             type="button"
             variant="outline"
             size="sm"
-            disabled={isSaving}
+            disabled={isDisabled}
             isLoading={isSaving}
             aria-label={td('actions.markCollectedFor', { payee })}
-            onClick={() => markCollected(delivery.id)}
+            onClick={markCollected}
           >
             {td('actions.markCollected')}
           </Button>

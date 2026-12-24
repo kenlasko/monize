@@ -539,6 +539,43 @@ describe("Delivery tracking under RLS enforcement (integration)", () => {
         { id: waiting, tracking_number: null, status: "ready_for_pickup" },
       ]);
     });
+
+    it("so is one shipped while the order waited, though its email is read after the order was picked up", async () => {
+      const counter = await seedDelivery(
+        "ready_for_pickup",
+        null,
+        "2026-12-03T10:00:00Z",
+      );
+      await asAlice(() =>
+        deliveries.addEvent(aliceId, counter, {
+          status: "collected",
+          occurredAt: "2026-12-06T10:00:00Z",
+        }),
+      );
+      const emailId = await seedEmail("Your order ABCD1234 has shipped", {
+        receivedAt: "2026-12-04T10:00:00Z",
+      });
+      await asAlice(() =>
+        deliveries.recordEmailEvent(aliceId, emailId, {
+          status: "in_transit",
+          trackingNumber: "PICKUP0001",
+          detectedBy: "rules",
+        }),
+      );
+
+      expect(
+        await query(
+          `SELECT id, tracking_number, status FROM deliveries ORDER BY status`,
+        ),
+      ).toEqual([
+        { id: counter, tracking_number: null, status: "collected" },
+        {
+          id: expect.any(String),
+          tracking_number: "PICKUP0001",
+          status: "in_transit",
+        },
+      ]);
+    });
   });
 
   it("refuses a link to another user's transaction with nothing written (INV-DELIVERY-004)", async () => {

@@ -21,7 +21,7 @@ const row = (
   id,
   trackingNumber: null,
   status: "in_transit",
-  statusAt: new Date("2026-12-01T00:00:00Z"),
+  atCounterSince: null,
   createdAt: new Date("2026-12-01T00:00:00Z"),
   ...overrides,
 });
@@ -88,6 +88,44 @@ describe("chooseDelivery: the 'which delivery' table", () => {
         deliveryId: "d2",
         adoptsTrackingNumber: false,
       });
+    });
+
+    const splitOrder = [
+      row("counter", { status: "ready_for_pickup" }),
+      row("parcel", {
+        trackingNumber: "T1",
+        createdAt: new Date("2026-12-02T00:00:00Z"),
+      }),
+    ];
+
+    it.each([
+      ["delivered", "parcel"],
+      ["out_for_delivery", "parcel"],
+      ["in_transit", "parcel"],
+      ["picked_up", "counter"],
+      ["ready_for_pickup", "counter"],
+      ["collected", "counter"],
+    ] as const)(
+      "several: %s goes to the %s, whichever is older",
+      (status, deliveryId) => {
+        const [counter, parcel] = splitOrder;
+        const older = { createdAt: new Date("2026-11-30T00:00:00Z") };
+        for (const deliveries of [
+          splitOrder,
+          [counter, { ...parcel, ...older }],
+        ]) {
+          expect(
+            chooseDelivery(event(null, { status }), deliveries),
+          ).toMatchObject({ kind: "existing", deliveryId });
+        }
+      },
+    );
+
+    it("several: with none alike, the oldest one open", () => {
+      const onTheWay = [row("d1"), row("d2", { trackingNumber: "T2" })];
+      expect(
+        chooseDelivery(event(null, { status: "ready_for_pickup" }), onTheWay),
+      ).toMatchObject({ deliveryId: "d1" });
     });
 
     it("several, all finished: the newest", () => {
@@ -166,7 +204,7 @@ describe("chooseDelivery: the 'which delivery' table", () => {
       (status) => {
         expect(
           chooseDelivery(event("T1"), [
-            row("d1", { status, statusAt: before }),
+            row("d1", { status, atCounterSince: before }),
           ]),
         ).toEqual({ kind: "create", trackingNumber: "T1" });
       },
@@ -177,7 +215,10 @@ describe("chooseDelivery: the 'which delivery' table", () => {
       (status) => {
         expect(
           chooseDelivery(event("T1", { occurredAt: before }), [
-            row("d1", { status, statusAt: new Date("2026-12-10T00:00:00Z") }),
+            row("d1", {
+              status,
+              atCounterSince: new Date("2026-12-10T00:00:00Z"),
+            }),
           ]),
         ).toEqual(joinsAndAdopts);
       },
@@ -186,7 +227,7 @@ describe("chooseDelivery: the 'which delivery' table", () => {
     it("an event of the same instant joins it", () => {
       expect(
         chooseDelivery(event("T1", { occurredAt: before }), [
-          row("d1", { status: "ready_for_pickup", statusAt: before }),
+          row("d1", { status: "ready_for_pickup", atCounterSince: before }),
         ]),
       ).toEqual(joinsAndAdopts);
     });
@@ -196,7 +237,7 @@ describe("chooseDelivery: the 'which delivery' table", () => {
       (status) => {
         expect(
           chooseDelivery(event("T1", { status }), [
-            row("d1", { status: "ready_for_pickup", statusAt: before }),
+            row("d1", { status: "ready_for_pickup", atCounterSince: before }),
           ]),
         ).toEqual(joinsAndAdopts);
       },
@@ -204,20 +245,18 @@ describe("chooseDelivery: the 'which delivery' table", () => {
 
     it("an order delivered to the door still adopts a later T", () => {
       expect(
-        chooseDelivery(event("T1"), [
-          row("d1", { status: "delivered", statusAt: before }),
-        ]),
+        chooseDelivery(event("T1"), [row("d1", { status: "delivered" })]),
       ).toEqual(joinsAndAdopts);
     });
 
     it("one already tracked as T receives it, whatever its status", () => {
       expect(
         chooseDelivery(event("T1"), [
-          row("d1", { status: "ready_for_pickup", statusAt: before }),
+          row("d1", { status: "ready_for_pickup", atCounterSince: before }),
           row("d2", {
             trackingNumber: "T1",
             status: "collected",
-            statusAt: before,
+            atCounterSince: before,
           }),
         ]),
       ).toEqual({

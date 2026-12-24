@@ -179,6 +179,26 @@ describe('DeliveriesWidget', () => {
     await act(async () => finish());
   });
 
+  it('stays disabled after it saved until the reload answers, so a second click adds no second event', async () => {
+    waitingLists();
+    await renderWidget();
+    let answer: () => void = () => {};
+    listMock.mockImplementation(
+      () => new Promise<DeliveryView[]>((resolve) => (answer = () => resolve([]))),
+    );
+    const button = screen.getByRole('button', { name: 'Mark as picked up: Counter' });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(addEventMock).toHaveBeenCalledTimes(1);
+    await act(async () => answer());
+  });
+
   it('says a failure failed and leaves the row and the lists as they were', async () => {
     waitingLists();
     addEventMock.mockRejectedValue(new Error('down'));

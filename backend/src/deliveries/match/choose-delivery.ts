@@ -26,8 +26,8 @@ export interface DeliveryChoiceRow {
   /** Normalized (`normalizeTrackingNumber`), or null. */
   trackingNumber: string | null;
   status: DeliveryStatus;
-  /** When that status was first reached. */
-  statusAt: Date;
+  /** Since when it was ready for pickup, null when it never was; kept once collected. */
+  atCounterSince: Date | null;
   createdAt: Date;
 }
 
@@ -59,14 +59,28 @@ function existing(
   return { kind: "existing", deliveryId: row.id, adoptsTrackingNumber };
 }
 
-/** An event with no tracking number: the only delivery, else the oldest one still open, else the newest. */
+/** A status that speaks of an order at the counter: it is ready, or someone picked it up. */
+function speaksOfPickup(status: DeliveryStatus): boolean {
+  return status === "picked_up" || statusRank(status) > statusRank("delivered");
+}
+
+/**
+ * An event with no tracking number: the only delivery, else the oldest one
+ * still open, else the newest. Of several open ones, a pickup status takes the
+ * one waiting at the counter and any other status one still on its way, so
+ * "delivered" for a parcel never marks the order at the counter picked up.
+ */
 function chooseWithoutTrackingNumber(
+  status: DeliveryStatus,
   deliveries: readonly DeliveryChoiceRow[],
 ): DeliveryChoice {
   if (deliveries.length === 0) return { kind: "create", trackingNumber: null };
   const ordered = [...deliveries].sort(byCreatedAt);
-  const open = ordered.find((row) => !isFinishedStatus(row.status));
-  return existing(open ?? ordered[ordered.length - 1]);
+  const open = ordered.filter((row) => !isFinishedStatus(row.status));
+  const alike = open.find(
+    (row) => (row.status === "ready_for_pickup") === speaksOfPickup(status),
+  );
+  return existing(alike ?? open[0] ?? ordered[ordered.length - 1]);
 }
 
 /**
@@ -81,8 +95,8 @@ function shipsApartFrom(
 ): boolean {
   return (
     statusRank(event.status) < statusRank("delivered") &&
-    (row.status === "ready_for_pickup" || row.status === "collected") &&
-    row.statusAt.getTime() < event.occurredAt.getTime()
+    row.atCounterSince !== null &&
+    row.atCounterSince.getTime() < event.occurredAt.getTime()
   );
 }
 
@@ -93,9 +107,10 @@ function shipsApartFrom(
  * |---|---|---|
  * | none | none | a new one with no tracking number |
  * | none | exactly one | it |
- * | none | several | the oldest not yet finished; if all are, the newest |
+ * | none, a pickup status | several | the oldest `ready_for_pickup`; else as below |
+ * | none | several | the oldest not yet finished, one not `ready_for_pickup` first; if all are finished, the newest |
  * | T | one already tracked as T | it |
- * | T, status before `delivered` | one with no tracking number, `ready_for_pickup` or `collected` since before the event | a new one tracked as T |
+ * | T, status before `delivered` | one with no tracking number, at the counter since before the event | a new one tracked as T |
  * | T | one with no tracking number | it, and it adopts T |
  * | T | only others | a new one tracked as T |
  *
@@ -107,7 +122,9 @@ export function chooseDelivery(
   deliveries: readonly DeliveryChoiceRow[],
 ): DeliveryChoice {
   const { trackingNumber } = event;
-  if (trackingNumber === null) return chooseWithoutTrackingNumber(deliveries);
+  if (trackingNumber === null) {
+    return chooseWithoutTrackingNumber(event.status, deliveries);
+  }
   const tracked = deliveries.find(
     (row) => row.trackingNumber === trackingNumber,
   );

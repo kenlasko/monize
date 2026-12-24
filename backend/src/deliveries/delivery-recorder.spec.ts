@@ -227,9 +227,53 @@ describe("lockDeliveries", () => {
         trackingNumber: null,
         carrier: "UPS",
         status: "in_transit",
-        statusAt: at("2026-12-02T10:00:00Z"),
+        atCounterSince: null,
         createdAt: at("2026-12-01T10:00:00Z"),
       },
+    ]);
+    // Nothing was collected, so no event is read.
+    expect(db.query).toHaveBeenCalledTimes(2);
+  });
+
+  it("says since when an order was at the counter, whatever its status is by now", async () => {
+    const D3 = "d3333333-3333-4333-8333-333333333333";
+    const row = (id: string, status: string) => ({
+      id,
+      transaction_id: TX,
+      tracking_number: null,
+      carrier: null,
+      status,
+      status_at: "2026-12-05T10:00:00Z",
+      created_at: "2026-12-01T10:00:00Z",
+    });
+    const db = fakeDeliveryDb([
+      TARGET_LOCKED,
+      [
+        /FROM deliveries d/,
+        [
+          row(D1, "ready_for_pickup"),
+          row(D2, "collected"),
+          row(D3, "collected"),
+        ],
+      ],
+      [
+        /FROM delivery_events/,
+        [{ delivery_id: D2, ready_at: "2026-12-01T18:00:00Z" }],
+      ],
+    ]);
+
+    const rows = await lockDeliveries(db.manager, USER, { transactionId: TX });
+
+    expect(rows.map((r) => [r.id, r.atCounterSince])).toEqual([
+      [D1, at("2026-12-05T10:00:00Z")],
+      [D2, at("2026-12-01T18:00:00Z")],
+      // Entered as picked up, with no "ready" event before it.
+      [D3, at("2026-12-05T10:00:00Z")],
+    ]);
+    expect(db.query.mock.calls[2][1]).toEqual([
+      USER,
+      [D2, D3],
+      "ready_for_pickup",
     ]);
   });
 });
@@ -248,7 +292,7 @@ describe("placeEvent", () => {
     trackingNumber: null,
     carrier: null,
     status: "order_received",
-    statusAt: at("2026-12-01T09:00:00Z"),
+    atCounterSince: null,
     createdAt: at("2026-12-01T10:00:00Z"),
     ...over,
   });
@@ -311,7 +355,7 @@ describe("placeEvent", () => {
     withRecompute(db);
     const waiting = locked({
       status: "ready_for_pickup",
-      statusAt: at("2026-12-01T18:00:00Z"),
+      atCounterSince: at("2026-12-01T18:00:00Z"),
     });
 
     await expect(

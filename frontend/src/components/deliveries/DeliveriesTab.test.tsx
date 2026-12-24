@@ -459,6 +459,26 @@ describe('DeliveriesTab', () => {
     await act(async () => finish());
   });
 
+  it('stays disabled after it saved until the reload answers, so a second click adds no second event', async () => {
+    listsAre([waiting('w1', 'Counter', '2026-12-08T00:00:00Z')], []);
+    await renderTab();
+    let answer: () => void = () => {};
+    listMock.mockImplementation(
+      () => new Promise<DeliveryView[]>((resolve) => (answer = () => resolve([]))),
+    );
+    const button = screen.getByRole('button', { name: 'Mark as picked up: Counter' });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(addEventMock).toHaveBeenCalledTimes(1);
+    await act(async () => answer());
+  });
+
   it('says a failure failed, and leaves the row and the lists as they were', async () => {
     addEventMock.mockRejectedValue(new Error('down'));
     listsAre([waiting('w1', 'Counter', '2026-12-08T00:00:00Z')], []);
