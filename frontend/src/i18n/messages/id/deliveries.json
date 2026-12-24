@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Pesanan diterima",
     "ready_to_ship": "Siap dikirim",
-    "picked_up": "Telah diambil",
+    "picked_up": "Diterima kurir",
     "in_transit": "Dalam perjalanan",
     "out_for_delivery": "Sedang diantar",
-    "delivered": "Terkirim"
+    "delivered": "Terkirim",
+    "ready_for_pickup": "Siap diambil",
+    "collected": "Sudah diambil",
+    "beingPrepared": "Sedang disiapkan"
   },
   "badge": {
-    "partial": "{delivered} dari {count} terkirim",
+    "partial": "{delivered} dari {count} diterima",
     "ariaLabel": "Pengiriman: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Mulai melacak",
     "update": "Perbarui status",
     "saveStatus": "Simpan status",
-    "stop": "Hentikan pelacakan"
+    "stop": "Hentikan pelacakan",
+    "markCollected": "Tandai sudah diambil",
+    "markCollectedFor": "Tandai sudah diambil: {payee}"
   },
   "events": {
     "title": "Peristiwa pengiriman",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Menunggu pengiriman",
       "inTransit": "Dalam perjalanan",
       "outForDelivery": "Sedang diantar",
-      "deliveredRecently": "Terkirim, {days} hari terakhir",
+      "readyForPickup": "Siap diambil",
+      "deliveredRecently": "Diterima, {days} hari terakhir",
       "needsAttention": "Perlu perhatian",
       "needsAttentionHint": "{stale} tanpa pembaruan terbaru, {unmatched} belum dicocokkan",
       "needsAttentionUnknown": "Surel yang belum dicocokkan tidak dapat dimuat.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Terkirim dalam {duration}",
+      "collected": "Diambil dalam {duration}",
+      "waiting": "Menunggu diambil selama {duration}",
       "onTheWay": "Dalam perjalanan selama {duration}"
     },
     "noRecentUpdate": "Belum ada pembaruan terbaru",

@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Bezorgingen op het dashboard",
-            "body": "Kies **Aanpassen**, dan **Widget toevoegen**, kies **Bezorgingen** en kies **Klaar**. Het widget toont de pakketten die onderweg zijn en daarna de laatst bezorgde, en de titel opent het tabblad Bezorgingen."
+            "body": "Kies **Aanpassen**, dan **Widget toevoegen**, kies **Bezorgingen** en kies **Klaar**. Het widget toont de bestellingen die klaarstaan om op te halen en de pakketten die onderweg zijn, en daarna de laatst ontvangen, en de titel opent het tabblad Bezorgingen."
           },
           "tab": {
             "title": "Het tabblad Bezorgingen",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Waar je pakketten zijn",
-            "body": "De tegels tellen de pakketten die wachten op verzending, onderweg zijn, worden bezorgd en in de laatste 30 dagen zijn bezorgd. **Vraagt aandacht** telt de pakketten zonder recente update en de mails die nergens bij pasten op. Daaronder toont een ringdiagram de pakketten onderweg per status, en een grafiek laat zien hoe lang je bezorgde pakketten in elke status bleven.",
-            "fallbackBody": "Er wordt nog niets gevolgd. Zodra Monize een verzendmail aan een aankoop koppelt, tellen tegels hier je pakketten die wachten op verzending, onderweg zijn, worden bezorgd en onlangs zijn bezorgd, en telt **Vraagt aandacht** de pakketten zonder recente update en de mails die nergens bij pasten. Daaronder toont een ringdiagram de pakketten onderweg per status, en een grafiek laat zien hoe lang elke status duurde."
+            "body": "De tegels tellen de pakketten die wachten op verzending, onderweg zijn, worden bezorgd, klaarstaan om op te halen en in de laatste 30 dagen zijn ontvangen. **Vraagt aandacht** telt de pakketten zonder recente update en de mails die nergens bij pasten op. Daaronder toont een ringdiagram de pakketten onderweg per status, en een grafiek laat zien hoe lang je bezorgde pakketten in elke status bleven.",
+            "fallbackBody": "Er wordt nog niets gevolgd. Zodra Monize een verzendmail aan een aankoop koppelt, tellen tegels hier je pakketten die wachten op verzending, onderweg zijn, worden bezorgd, klaarstaan om op te halen en onlangs zijn ontvangen, en telt **Vraagt aandacht** de pakketten zonder recente update en de mails die nergens bij pasten. Daaronder toont een ringdiagram de pakketten onderweg per status, en een grafiek laat zien hoe lang elke status duurde."
           },
           "packages": {
             "title": "Je pakketten",
-            "body": "**Huidig** toont de pakketten die onderweg zijn, en **Eerder** de bezorgde pakketten en de pakketten zonder nieuwe mail in 30 dagen. Elke kaart toont de aankoop, een stappenbalk van bestelling ontvangen tot bezorgd, en de mails achter elke stap. Klik op de begunstigde om de transactie te openen. Zolang er niets wordt gevolgd, staat dat hier."
+            "body": "**Huidig** toont de pakketten die onderweg zijn, met de bestellingen die klaarstaan om op te halen eerst, en **Eerder** de ontvangen pakketten en de pakketten zonder nieuwe mail in 30 dagen. Elke kaart toont de aankoop, een stappenbalk van bestelling ontvangen tot bezorgd of opgehaald, en de mails achter elke stap. Als je een bestelling hebt opgehaald, kies je op de kaart **Markeren als opgehaald**. Klik op de begunstigde om de transactie te openen. Zolang er niets wordt gevolgd, staat dat hier."
           },
           "unmatched": {
             "title": "Niet-gekoppelde mails",

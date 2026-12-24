@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Panoda teslimatlar",
-            "body": "**Özelleştir**’i, ardından **Widget ekle**’yi seçin, **Teslimatlar**’ı işaretleyin ve **Tamam**’ı seçin. Widget yoldaki paketleri, ardından en son teslim edilenleri listeler ve başlığı Teslimatlar sekmesini açar."
+            "body": "**Özelleştir**’i, ardından **Widget ekle**’yi seçin, **Teslimatlar**’ı işaretleyin ve **Tamam**’ı seçin. Widget teslim almaya hazır siparişleri ve yoldaki paketleri, ardından en son teslim alınanları listeler ve başlığı Teslimatlar sekmesini açar."
           },
           "tab": {
             "title": "Teslimatlar sekmesi",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Paketleriniz nerede",
-            "body": "Kutucuklar kargoya verilmeyi bekleyen, yolda olan, dağıtımda olan ve son 30 günde teslim edilen paketleri sayar. **İlgi gerektiriyor**, yakın zamanda güncellenmeyen paketleri ve hiçbir şeyle eşleşmeyen e-postaları toplar. Altlarında bir halka grafik yoldaki paketleri duruma göre gösterir, bir grafik de teslim edilen paketlerinizin her durumda ne kadar kaldığını gösterir.",
-            "fallbackBody": "Henüz hiçbir şey takip edilmiyor. Monize bir kargo e-postasını bir satın alımla eşleştirdiğinde, buradaki kutucuklar kargoya verilmeyi bekleyen, yolda olan, dağıtımda olan ve yakın zamanda teslim edilen paketlerinizi sayar; **İlgi gerektiriyor** da yakın zamanda güncellenmeyenleri ve hiçbir şeyle eşleşmeyen e-postaları sayar. Altlarında bir halka grafik yoldaki paketleri duruma göre gösterir, bir grafik de her durumun ne kadar sürdüğünü gösterir."
+            "body": "Kutucuklar kargoya verilmeyi bekleyen, yolda olan, dağıtımda olan, teslim almaya hazır olan ve son 30 günde teslim alınan paketleri sayar. **İlgi gerektiriyor**, yakın zamanda güncellenmeyen paketleri ve hiçbir şeyle eşleşmeyen e-postaları toplar. Altlarında bir halka grafik yoldaki paketleri duruma göre gösterir, bir grafik de teslim edilen paketlerinizin her durumda ne kadar kaldığını gösterir.",
+            "fallbackBody": "Henüz hiçbir şey takip edilmiyor. Monize bir kargo e-postasını bir satın alımla eşleştirdiğinde, buradaki kutucuklar kargoya verilmeyi bekleyen, yolda olan, dağıtımda olan, teslim almaya hazır olan ve yakın zamanda teslim alınan paketlerinizi sayar; **İlgi gerektiriyor** da yakın zamanda güncellenmeyenleri ve hiçbir şeyle eşleşmeyen e-postaları sayar. Altlarında bir halka grafik yoldaki paketleri duruma göre gösterir, bir grafik de her durumun ne kadar sürdüğünü gösterir."
           },
           "packages": {
             "title": "Paketleriniz",
-            "body": "**Güncel** yoldaki paketleri, **Geçmiş** ise teslim edilenleri ve 30 gündür yeni e-posta gelmeyenleri listeler. Her kart satın alımı, sipariş alındıdan teslim edildiye kadar bir adım göstergesini ve her adımın arkasındaki e-postaları gösterir. İşlemi açmak için alacaklıya tıklayın. Hiçbir şey takip edilmediği sürece bu bölüm bunu belirtir."
+            "body": "**Güncel** yoldaki paketleri (teslim almaya hazır siparişler en üstte), **Geçmiş** ise teslim alınanları ve 30 gündür yeni e-posta gelmeyenleri listeler. Her kart satın alımı, sipariş alındıdan teslim edildi veya teslim alındıya kadar bir adım göstergesini ve her adımın arkasındaki e-postaları gösterir. Bir siparişi teslim aldığınızda kartında **Teslim alındı olarak işaretle**’yi seçin. İşlemi açmak için alacaklıya tıklayın. Hiçbir şey takip edilmediği sürece bu bölüm bunu belirtir."
           },
           "unmatched": {
             "title": "Eşleşmeyen e-postalar",

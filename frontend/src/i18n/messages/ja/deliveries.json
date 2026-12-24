@@ -12,10 +12,13 @@
     "picked_up": "集荷済み",
     "in_transit": "輸送中",
     "out_for_delivery": "配達中",
-    "delivered": "配達完了"
+    "delivered": "配達完了",
+    "ready_for_pickup": "受取可能",
+    "collected": "受取済み",
+    "beingPrepared": "準備中"
   },
   "badge": {
-    "partial": "{count}個中{delivered}個が配達完了",
+    "partial": "{count}個中{delivered}個が受取済み",
     "ariaLabel": "配送: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "追跡を開始",
     "update": "ステータスを更新",
     "saveStatus": "ステータスを保存",
-    "stop": "追跡を停止"
+    "stop": "追跡を停止",
+    "markCollected": "受取済みにする",
+    "markCollectedFor": "受取済みにする: {payee}"
   },
   "events": {
     "title": "配送イベント",
@@ -88,7 +93,8 @@
       "awaitingShipment": "発送待ち",
       "inTransit": "輸送中",
       "outForDelivery": "配達中",
-      "deliveredRecently": "配達完了 (過去{days}日間)",
+      "readyForPickup": "受取可能",
+      "deliveredRecently": "受取済み (過去{days}日間)",
       "needsAttention": "要確認",
       "needsAttentionHint": "最近の更新なし: {stale}、未照合: {unmatched}",
       "needsAttentionUnknown": "未照合のメールを読み込めませんでした。",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "{duration}で配達完了",
+      "collected": "{duration}で受取済み",
+      "waiting": "{duration}経過、受取待ち",
       "onTheWay": "発送から{duration}経過"
     },
     "noRecentUpdate": "最近の更新なし",

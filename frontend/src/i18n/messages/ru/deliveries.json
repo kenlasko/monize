@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Заказ получен",
     "ready_to_ship": "Готов к отправке",
-    "picked_up": "Передан в доставку",
+    "picked_up": "Принят перевозчиком",
     "in_transit": "В пути",
     "out_for_delivery": "Передан курьеру",
-    "delivered": "Доставлен"
+    "delivered": "Доставлен",
+    "ready_for_pickup": "Готов к выдаче",
+    "collected": "Получен",
+    "beingPrepared": "Готовится"
   },
   "badge": {
-    "partial": "Доставлено {delivered} из {count}",
+    "partial": "Получено {delivered} из {count}",
     "ariaLabel": "Доставка: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Начать отслеживание",
     "update": "Обновить статус",
     "saveStatus": "Сохранить статус",
-    "stop": "Прекратить отслеживание"
+    "stop": "Прекратить отслеживание",
+    "markCollected": "Отметить как полученный",
+    "markCollectedFor": "Отметить как полученный: {payee}"
   },
   "events": {
     "title": "События доставки",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Ожидает отправки",
       "inTransit": "В пути",
       "outForDelivery": "Передан курьеру",
-      "deliveredRecently": "Доставлено за {days, plural, one {последний # день} few {последние # дня} many {последние # дней} other {последние # дня}}",
+      "readyForPickup": "Готовы к выдаче",
+      "deliveredRecently": "Получено за {days, plural, one {последний # день} few {последние # дня} many {последние # дней} other {последние # дня}}",
       "needsAttention": "Требует внимания",
       "needsAttentionHint": "Без недавних обновлений: {stale}, без сопоставления: {unmatched}",
       "needsAttentionUnknown": "Не удалось загрузить несопоставленные письма.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Доставлено за {duration}",
+      "collected": "Получено за {duration}",
+      "waiting": "Ждёт выдачи уже {duration}",
       "onTheWay": "В пути уже {duration}"
     },
     "noRecentUpdate": "Нет недавних обновлений",

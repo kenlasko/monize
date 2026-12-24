@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Dostawy na pulpicie",
-            "body": "Wybierz **Dostosuj**, następnie **Dodaj widżet**, wskaż **Dostawy** i wybierz **Gotowe**. Widżet pokazuje paczki w drodze, a potem ostatnio doręczone, a jego tytuł otwiera kartę Dostawy."
+            "body": "Wybierz **Dostosuj**, następnie **Dodaj widżet**, wskaż **Dostawy** i wybierz **Gotowe**. Widżet pokazuje zamówienia gotowe do odbioru i paczki w drodze, a potem ostatnio otrzymane, a jego tytuł otwiera kartę Dostawy."
           },
           "tab": {
             "title": "Karta Dostawy",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Gdzie są Twoje paczki",
-            "body": "Kafelki liczą paczki czekające na wysyłkę, w drodze, w doręczeniu i doręczone w ciągu ostatnich 30 dni. **Wymaga uwagi** sumuje paczki bez niedawnej aktualizacji i e-maile, które do niczego nie pasowały. Pod nimi wykres pierścieniowy pokazuje paczki w drodze według statusu, a wykres obok pokazuje, jak długo doręczone paczki pozostawały w każdym statusie.",
-            "fallbackBody": "Nic nie jest jeszcze śledzone. Gdy Monize dopasuje e-mail o wysyłce do zakupu, kafelki będą tu liczyć Twoje paczki czekające na wysyłkę, w drodze, w doręczeniu i niedawno doręczone, a **Wymaga uwagi** policzy te bez niedawnej aktualizacji i e-maile, które do niczego nie pasowały. Pod nimi wykres pierścieniowy pokazuje paczki w drodze według statusu, a wykres obok pokazuje, jak długo trwał każdy status."
+            "body": "Kafelki liczą paczki czekające na wysyłkę, w drodze, w doręczeniu, gotowe do odbioru i otrzymane w ciągu ostatnich 30 dni. **Wymaga uwagi** sumuje paczki bez niedawnej aktualizacji i e-maile, które do niczego nie pasowały. Pod nimi wykres pierścieniowy pokazuje paczki w drodze według statusu, a wykres obok pokazuje, jak długo doręczone paczki pozostawały w każdym statusie.",
+            "fallbackBody": "Nic nie jest jeszcze śledzone. Gdy Monize dopasuje e-mail o wysyłce do zakupu, kafelki będą tu liczyć Twoje paczki czekające na wysyłkę, w drodze, w doręczeniu, gotowe do odbioru i niedawno otrzymane, a **Wymaga uwagi** policzy te bez niedawnej aktualizacji i e-maile, które do niczego nie pasowały. Pod nimi wykres pierścieniowy pokazuje paczki w drodze według statusu, a wykres obok pokazuje, jak długo trwał każdy status."
           },
           "packages": {
             "title": "Twoje paczki",
-            "body": "**Bieżące** to paczki w drodze, a **Przeszłe** to paczki doręczone oraz te, do których przez 30 dni nie przyszedł nowy e-mail. Każda karta pokazuje zakup, pasek kroków od przyjęcia zamówienia do doręczenia i e-maile stojące za każdym krokiem. Kliknij odbiorcę, aby otworzyć transakcję. Dopóki nic nie jest śledzone, ta sekcja o tym informuje."
+            "body": "**Bieżące** to paczki w drodze, z zamówieniami gotowymi do odbioru na początku, a **Przeszłe** to paczki otrzymane oraz te, do których przez 30 dni nie przyszedł nowy e-mail. Każda karta pokazuje zakup, pasek kroków od przyjęcia zamówienia do doręczenia lub odbioru i e-maile stojące za każdym krokiem. Gdy odbierzesz zamówienie, wybierz na jego karcie **Oznacz jako odebrane**. Kliknij odbiorcę, aby otworzyć transakcję. Dopóki nic nie jest śledzone, ta sekcja o tym informuje."
           },
           "unmatched": {
             "title": "Niedopasowane e-maile",

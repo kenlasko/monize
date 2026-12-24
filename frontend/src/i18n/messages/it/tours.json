@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Le consegne nel pannello di controllo",
-            "body": "Scegli **Personalizza**, poi **Aggiungi widget**, seleziona **Consegne** e scegli **Fine**. Il widget elenca i pacchi in arrivo e poi quelli consegnati più di recente, e il suo titolo apre la scheda Consegne."
+            "body": "Scegli **Personalizza**, poi **Aggiungi widget**, seleziona **Consegne** e scegli **Fine**. Il widget elenca gli ordini pronti per il ritiro e i pacchi in arrivo, poi quelli ricevuti più di recente, e il suo titolo apre la scheda Consegne."
           },
           "tab": {
             "title": "La scheda Consegne",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Dove sono i tuoi pacchi",
-            "body": "I riquadri contano i pacchi in attesa di spedizione, in transito, in consegna e consegnati negli ultimi 30 giorni. **Da controllare** somma i pacchi senza aggiornamenti recenti e le email che non corrispondevano a nulla. Sotto, un grafico ad anello mostra i pacchi in arrivo per stato, e un grafico mostra quanto tempo i pacchi consegnati sono rimasti in ogni stato.",
-            "fallbackBody": "Non stai ancora seguendo nulla. Quando Monize abbina un'email di spedizione a un acquisto, qui i riquadri contano i pacchi in attesa di spedizione, in transito, in consegna e consegnati di recente, e **Da controllare** conta quelli senza aggiornamenti recenti e le email che non corrispondevano a nulla. Sotto, un grafico ad anello mostra i pacchi in arrivo per stato, e un grafico mostra quanto è durato ogni stato."
+            "body": "I riquadri contano i pacchi in attesa di spedizione, in transito, in consegna, pronti per il ritiro e ricevuti negli ultimi 30 giorni. **Da controllare** somma i pacchi senza aggiornamenti recenti e le email che non corrispondevano a nulla. Sotto, un grafico ad anello mostra i pacchi in arrivo per stato, e un grafico mostra quanto tempo i pacchi consegnati sono rimasti in ogni stato.",
+            "fallbackBody": "Non stai ancora seguendo nulla. Quando Monize abbina un'email di spedizione a un acquisto, qui i riquadri contano i pacchi in attesa di spedizione, in transito, in consegna, pronti per il ritiro e ricevuti di recente, e **Da controllare** conta quelli senza aggiornamenti recenti e le email che non corrispondevano a nulla. Sotto, un grafico ad anello mostra i pacchi in arrivo per stato, e un grafico mostra quanto è durato ogni stato."
           },
           "packages": {
             "title": "I tuoi pacchi",
-            "body": "**In corso** elenca i pacchi in arrivo, e **Passate** quelli consegnati insieme a quelli senza nuove email da 30 giorni. Ogni scheda mostra l'acquisto, un indicatore di avanzamento da ordine ricevuto a consegnato e le email dietro ogni passaggio. Fai clic sul beneficiario per aprire la transazione. Finché non segui nulla, questa sezione lo dice."
+            "body": "**In corso** elenca i pacchi in arrivo, con gli ordini pronti per il ritiro per primi, e **Passate** quelli ricevuti insieme a quelli senza nuove email da 30 giorni. Ogni scheda mostra l'acquisto, un indicatore di avanzamento da ordine ricevuto a consegnato o ritirato e le email dietro ogni passaggio. Quando hai ritirato un ordine, scegli **Segna come ritirato** sulla sua scheda. Fai clic sul beneficiario per aprire la transazione. Finché non segui nulla, questa sezione lo dice."
           },
           "unmatched": {
             "title": "Email non abbinate",

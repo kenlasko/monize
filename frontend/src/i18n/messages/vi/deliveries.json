@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Đã nhận đơn hàng",
     "ready_to_ship": "Sẵn sàng giao",
-    "picked_up": "Đã lấy hàng",
+    "picked_up": "Đơn vị vận chuyển đã lấy",
     "in_transit": "Đang vận chuyển",
     "out_for_delivery": "Đang giao hàng",
-    "delivered": "Đã giao"
+    "delivered": "Đã giao",
+    "ready_for_pickup": "Sẵn sàng để nhận",
+    "collected": "Đã nhận hàng",
+    "beingPrepared": "Đang chuẩn bị"
   },
   "badge": {
-    "partial": "Đã giao {delivered}/{count}",
+    "partial": "Đã nhận {delivered}/{count}",
     "ariaLabel": "Giao hàng: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Bắt đầu theo dõi",
     "update": "Cập nhật trạng thái",
     "saveStatus": "Lưu trạng thái",
-    "stop": "Dừng theo dõi"
+    "stop": "Dừng theo dõi",
+    "markCollected": "Đánh dấu đã nhận hàng",
+    "markCollectedFor": "Đánh dấu đã nhận hàng: {payee}"
   },
   "events": {
     "title": "Sự kiện giao hàng",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Đang chờ gửi hàng",
       "inTransit": "Đang vận chuyển",
       "outForDelivery": "Đang giao hàng",
-      "deliveredRecently": "Đã giao, {days} ngày qua",
+      "readyForPickup": "Sẵn sàng để nhận",
+      "deliveredRecently": "Đã nhận, {days} ngày qua",
       "needsAttention": "Cần chú ý",
       "needsAttentionHint": "{stale} chưa có cập nhật gần đây, {unmatched} chưa khớp",
       "needsAttentionUnknown": "Không thể tải các email chưa khớp.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Đã giao trong {duration}",
+      "collected": "Đã nhận sau {duration}",
+      "waiting": "Đã chờ nhận hàng {duration}",
       "onTheWay": "Đang trên đường {duration}"
     },
     "noRecentUpdate": "Chưa có cập nhật gần đây",

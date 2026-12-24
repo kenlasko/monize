@@ -9,13 +9,16 @@
   "status": {
     "order_received": "Pedido recebido",
     "ready_to_ship": "Pronto para envio",
-    "picked_up": "Coletado",
+    "picked_up": "Com a transportadora",
     "in_transit": "Em trânsito",
     "out_for_delivery": "Saiu para entrega",
-    "delivered": "Entregue"
+    "delivered": "Entregue",
+    "ready_for_pickup": "Pronto para retirada",
+    "collected": "Retirado",
+    "beingPrepared": "Em preparação"
   },
   "badge": {
-    "partial": "{delivered} de {count} entregues",
+    "partial": "{delivered} de {count} recebidos",
     "ariaLabel": "Entrega: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "Iniciar acompanhamento",
     "update": "Atualizar status",
     "saveStatus": "Salvar status",
-    "stop": "Parar acompanhamento"
+    "stop": "Parar acompanhamento",
+    "markCollected": "Marcar como retirado",
+    "markCollectedFor": "Marcar como retirado: {payee}"
   },
   "events": {
     "title": "Eventos de entrega",
@@ -88,7 +93,8 @@
       "awaitingShipment": "Aguardando envio",
       "inTransit": "Em trânsito",
       "outForDelivery": "Saiu para entrega",
-      "deliveredRecently": "Entregues, últimos {days} dias",
+      "readyForPickup": "Prontos para retirada",
+      "deliveredRecently": "Recebidos, últimos {days} dias",
       "needsAttention": "Precisa de atenção",
       "needsAttentionHint": "{stale} sem atualização recente, {unmatched} sem associação",
       "needsAttentionUnknown": "Não foi possível carregar os e-mails sem associação.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "Entregue em {duration}",
+      "collected": "Retirado após {duration}",
+      "waiting": "Aguardando retirada há {duration}",
       "onTheWay": "A caminho há {duration}"
     },
     "noRecentUpdate": "Nenhuma atualização recente",

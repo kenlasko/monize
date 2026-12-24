@@ -901,7 +901,7 @@
           },
           "dashboardWidget": {
             "title": "Lieferungen auf dem Dashboard",
-            "body": "Wählen Sie **Anpassen**, dann **Widget hinzufügen**, wählen Sie **Lieferungen** und anschließend **Fertig**. Das Widget listet die Pakete auf dem Weg und danach die zuletzt zugestellten auf, und sein Titel öffnet den Tab Lieferungen."
+            "body": "Wählen Sie **Anpassen**, dann **Widget hinzufügen**, wählen Sie **Lieferungen** und anschließend **Fertig**. Das Widget listet die abholbereiten Bestellungen und die Pakete auf dem Weg und danach die zuletzt erhaltenen auf, und sein Titel öffnet den Tab Lieferungen."
           },
           "tab": {
             "title": "Der Tab Lieferungen",
@@ -909,12 +909,12 @@
           },
           "summary": {
             "title": "Wo Ihre Pakete sind",
-            "body": "Die Kacheln zählen die Pakete, die auf den Versand warten, unterwegs sind, in der Zustellung sind oder in den letzten 30 Tagen zugestellt wurden. **Erfordert Aufmerksamkeit** zählt die Pakete ohne neue Nachricht und die E-Mails, die zu nichts passten. Darunter zeigt ein Ringdiagramm die Pakete auf dem Weg nach Status, und ein Diagramm zeigt, wie lange Ihre zugestellten Pakete in jedem Status blieben.",
-            "fallbackBody": "Noch wird nichts verfolgt. Sobald Monize eine Versand-E-Mail einem Kauf zuordnet, zählen Kacheln hier Ihre Pakete, die auf den Versand warten, unterwegs sind, in der Zustellung sind oder kürzlich zugestellt wurden, und **Erfordert Aufmerksamkeit** zählt die ohne neue Nachricht und die E-Mails, die zu nichts passten. Darunter zeigt ein Ringdiagramm die Pakete auf dem Weg nach Status, und ein Diagramm zeigt, wie lange jeder Status dauerte."
+            "body": "Die Kacheln zählen die Pakete, die auf den Versand warten, unterwegs sind, in der Zustellung sind, abholbereit sind oder in den letzten 30 Tagen erhalten wurden. **Erfordert Aufmerksamkeit** zählt die Pakete ohne neue Nachricht und die E-Mails, die zu nichts passten. Darunter zeigt ein Ringdiagramm die Pakete auf dem Weg nach Status, und ein Diagramm zeigt, wie lange Ihre zugestellten Pakete in jedem Status blieben.",
+            "fallbackBody": "Noch wird nichts verfolgt. Sobald Monize eine Versand-E-Mail einem Kauf zuordnet, zählen Kacheln hier Ihre Pakete, die auf den Versand warten, unterwegs sind, in der Zustellung sind, abholbereit sind oder kürzlich erhalten wurden, und **Erfordert Aufmerksamkeit** zählt die ohne neue Nachricht und die E-Mails, die zu nichts passten. Darunter zeigt ein Ringdiagramm die Pakete auf dem Weg nach Status, und ein Diagramm zeigt, wie lange jeder Status dauerte."
           },
           "packages": {
             "title": "Ihre Pakete",
-            "body": "**Aktuell** listet die Pakete auf dem Weg, **Vergangen** die zugestellten und alle, zu denen 30 Tage lang keine neue E-Mail kam. Jede Karte zeigt den Kauf, eine Schrittanzeige von „Bestellung eingegangen“ bis „Zugestellt“ und die E-Mails hinter jedem Schritt. Klicken Sie auf den Zahlungsempfänger, um die Buchung zu öffnen. Solange nichts verfolgt wird, steht das hier."
+            "body": "**Aktuell** listet die Pakete auf dem Weg, abholbereite Bestellungen zuerst, **Vergangen** die erhaltenen und alle, zu denen 30 Tage lang keine neue E-Mail kam. Jede Karte zeigt den Kauf, eine Schrittanzeige von „Bestellung eingegangen“ bis „Zugestellt“ oder „Abgeholt“ und die E-Mails hinter jedem Schritt. Wenn Sie eine Bestellung abgeholt haben, wählen Sie auf ihrer Karte **Als abgeholt markieren**. Klicken Sie auf den Zahlungsempfänger, um die Buchung zu öffnen. Solange nichts verfolgt wird, steht das hier."
           },
           "unmatched": {
             "title": "Nicht zugeordnete E-Mails",

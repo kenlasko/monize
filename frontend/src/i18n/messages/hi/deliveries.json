@@ -9,13 +9,16 @@
   "status": {
     "order_received": "ऑर्डर प्राप्त",
     "ready_to_ship": "शिप करने के लिए तैयार",
-    "picked_up": "पिक अप हो गया",
+    "picked_up": "कैरियर के पास",
     "in_transit": "रास्ते में",
     "out_for_delivery": "डिलीवरी के लिए निकला",
-    "delivered": "डिलीवर हो गया"
+    "delivered": "डिलीवर हो गया",
+    "ready_for_pickup": "पिकअप के लिए तैयार",
+    "collected": "ले लिया गया",
+    "beingPrepared": "तैयार किया जा रहा है"
   },
   "badge": {
-    "partial": "{count} में से {delivered} डिलीवर हुए",
+    "partial": "{count} में से {delivered} प्राप्त हुए",
     "ariaLabel": "डिलीवरी: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "ट्रैकिंग शुरू करें",
     "update": "स्थिति अपडेट करें",
     "saveStatus": "स्थिति सहेजें",
-    "stop": "ट्रैकिंग रोकें"
+    "stop": "ट्रैकिंग रोकें",
+    "markCollected": "ले लिया गया के रूप में चिह्नित करें",
+    "markCollectedFor": "ले लिया गया के रूप में चिह्नित करें: {payee}"
   },
   "events": {
     "title": "डिलीवरी इवेंट",
@@ -88,7 +93,8 @@
       "awaitingShipment": "शिपमेंट की प्रतीक्षा में",
       "inTransit": "रास्ते में",
       "outForDelivery": "डिलीवरी के लिए निकला",
-      "deliveredRecently": "डिलीवर हुए, पिछले {days} दिन",
+      "readyForPickup": "पिकअप के लिए तैयार",
+      "deliveredRecently": "प्राप्त हुए, पिछले {days} दिन",
       "needsAttention": "ध्यान देने की ज़रूरत",
       "needsAttentionHint": "{stale} में हाल में कोई अपडेट नहीं, {unmatched} बिना मिलान के",
       "needsAttentionUnknown": "बिना मिलान वाले ईमेल लोड नहीं हो सके।",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "{duration} में डिलीवर हुआ",
+      "collected": "{duration} बाद ले लिया गया",
+      "waiting": "{duration} से इंतज़ार में",
       "onTheWay": "{duration} से रास्ते में"
     },
     "noRecentUpdate": "हाल में कोई अपडेट नहीं",

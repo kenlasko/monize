@@ -12,10 +12,13 @@
     "picked_up": "집화 완료",
     "in_transit": "이동 중",
     "out_for_delivery": "배송 출발",
-    "delivered": "배송 완료"
+    "delivered": "배송 완료",
+    "ready_for_pickup": "수령 가능",
+    "collected": "수령 완료",
+    "beingPrepared": "준비 중"
   },
   "badge": {
-    "partial": "{count}개 중 {delivered}개 배송 완료",
+    "partial": "{count}개 중 {delivered}개 수령 완료",
     "ariaLabel": "배송: {label}"
   },
   "stepper": {
@@ -46,7 +49,9 @@
     "startTracking": "추적 시작",
     "update": "상태 업데이트",
     "saveStatus": "상태 저장",
-    "stop": "추적 중지"
+    "stop": "추적 중지",
+    "markCollected": "수령 완료로 표시",
+    "markCollectedFor": "수령 완료로 표시: {payee}"
   },
   "events": {
     "title": "배송 이벤트",
@@ -88,7 +93,8 @@
       "awaitingShipment": "출고 대기",
       "inTransit": "이동 중",
       "outForDelivery": "배송 출발",
-      "deliveredRecently": "배송 완료 (최근 {days}일)",
+      "readyForPickup": "수령 가능",
+      "deliveredRecently": "수령 완료 (최근 {days}일)",
       "needsAttention": "확인 필요",
       "needsAttentionHint": "최근 업데이트 없음 {stale}건, 미연결 {unmatched}건",
       "needsAttentionUnknown": "연결되지 않은 메일을 불러오지 못했습니다.",
@@ -111,6 +117,8 @@
     },
     "totalTime": {
       "delivered": "{duration} 만에 배송 완료",
+      "collected": "{duration} 만에 수령 완료",
+      "waiting": "{duration}째 수령 대기 중",
       "onTheWay": "{duration}째 배송 중"
     },
     "noRecentUpdate": "최근 업데이트 없음",

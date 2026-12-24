@@ -13,8 +13,8 @@
 | PU3 | Backend: reading the emails in 17 languages, conditional phrases, AI prompt | PU1 | neutral | `model:opus` `effort:high` | [x] |
 | PU4 | Frontend: types, path, stepper, timeline, summary, names, colours, pill | PU2 | visible | `model:sonnet` `effort:high` | [x] |
 | PU5 | Frontend: the tile, waiting orders first, "Mark as picked up" on card and widget | PU4 | visible | `model:sonnet` `effort:high` | [x] |
-| PU6 | Invariants, the delivery specification, user page, screenshots | PU5 | none | `model:sonnet` `effort:medium` | [ ] |
-| PU7 | Translate every locale | PU5 | none | `model:sonnet` `effort:medium` | [ ] |
+| PU6 | Invariants, the delivery specification, user page, screenshots | PU5 | none | `model:sonnet` `effort:medium` | [x] |
+| PU7 | Translate every locale | PU5 | none | `model:sonnet` `effort:medium` | [x] |
 
 Definition of done per layer: `AGENTS.md` "Required before you push".
 
