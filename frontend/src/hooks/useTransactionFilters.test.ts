@@ -1207,6 +1207,23 @@ describe('useTransactionFilters - popstate handler', () => {
     expect(result.current.filterAccountIds).toBe(accountIds);
   });
 
+  it('follows a quick Back then Forward, before the router has caught up with the first', () => {
+    // The router applies a popped URL in a transition, so `useSearchParams`
+    // still answers with B through both pops.
+    mockSearchParams = new URLSearchParams('search=bravo');
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => {
+      window.history.pushState({}, '', '/transactions?search=alpha');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(result.current.filterSearch).toBe('alpha');
+    act(() => {
+      window.history.pushState({}, '', '/transactions?search=bravo');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(result.current.filterSearch).toBe('bravo');
+  });
+
   it('clears filters on popstate to /transactions with no params', () => {
     mockSearchParams = new URLSearchParams('search=hello');
     const { result } = renderHook(() => useTransactionFilters(defaultOptions));

@@ -881,7 +881,8 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     return () => window.removeEventListener(HEADER_SEARCH_EVENT, handleHeaderSearch);
   }, [setFilterAccountStatus]);
 
-  // The query the filters already match, for the handler below.
+  // The query the filters already match, for the handler below: kept here for
+  // pushes and replaces, and by the handler itself for a pop.
   const syncedQueryRef = useRef('');
   useEffect(() => {
     syncedQueryRef.current = new URLSearchParams(searchParams.toString()).toString();
@@ -896,6 +897,9 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
       // would lose what the URL does not hold (a preset time period became
       // "Custom") and reload the register.
       if (params.toString() === syncedQueryRef.current) return;
+      // Recorded here, not left to the effect above: the router applies a popped
+      // URL in a transition, and a second pop may land before that commits.
+      syncedQueryRef.current = params.toString();
       syncingFromPopstateRef.current = true;
       setReportSide(reportSideFromLink(params));
       setBudgetFloat(budgetFloatFromLink(params));
