@@ -200,6 +200,14 @@ describe('TransactionFormSections', () => {
     expect(sections().warranties).not.toBeVisible();
   });
 
+  it('stays open when the tour ends with the form still open', () => {
+    act(() => useTourStore.setState({ active: { tour: { id: 'x' } } as never }));
+    render(<TransactionFormSections model={makeModel()} />);
+    act(() => useTourStore.setState({ active: null }));
+    for (const section of Object.values(sections())) expect(section).toBeVisible();
+    expect(more()).toHaveAttribute('aria-expanded', 'true');
+  });
+
   // Turning the phone sideways crosses the breakpoint: a remount there would
   // throw away an open document scan or an upload.
   it('keeps every section mounted when the width crosses the breakpoint', () => {

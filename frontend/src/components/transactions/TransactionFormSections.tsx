@@ -100,10 +100,10 @@ export function TransactionFormSections({
   const isMobile = useIsMobile();
   const baseId = useId();
   const [unused] = useState(() => unusedSections(transaction, stagedAttachments.length));
-  // A tour points at these sections, so they start open while one runs.
-  const tourRunning = useTourStore((s) => s.active !== null);
-  const [chosenOpen, setChosenOpen] = useState<boolean | null>(null);
-  const open = chosenOpen ?? tourRunning;
+  // A tour points at these sections, so a form opened during one starts with
+  // them open. Read once, not followed: ending the tour must not fold away what
+  // the reader is filling in.
+  const [open, setOpen] = useState(() => useTourStore.getState().active !== null);
 
   const sections: Section[] = [];
   // Tags are per-user, so a joint account's row shows Status alone.
@@ -220,7 +220,7 @@ export function TransactionFormSections({
     <button
       key="more"
       type="button"
-      onClick={() => setChosenOpen(!open)}
+      onClick={() => setOpen(!open)}
       aria-expanded={open}
       aria-controls={folded.map(({ id }) => sectionDomId(id)).join(' ')}
       className="flex min-h-11 w-full items-center gap-3 rounded text-left text-sm font-medium text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300"

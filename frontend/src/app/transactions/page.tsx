@@ -1452,6 +1452,7 @@ function TransactionsContent() {
             // Enrichment fields the single-transaction endpoints do not return.
             linkedInvestmentTransactionId: updatedTransaction.linkedInvestmentTransactionId ?? tx.linkedInvestmentTransactionId,
             attachmentCount: updatedTransaction.attachmentCount ?? tx.attachmentCount,
+            warrantyCount: updatedTransaction.warrantyCount ?? tx.warrantyCount,
           }
         : tx
       )

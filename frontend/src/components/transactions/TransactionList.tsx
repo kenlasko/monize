@@ -620,14 +620,16 @@ export function TransactionList({
 
       if (onTransactionUpdate) {
         // The status endpoint returns the plain transaction; list-only
-        // enrichment (attachment count, investment link, shared expense link)
-        // is not part of that payload, so carry it over from the row we
-        // already have. Otherwise the attachment column blanks out and the
-        // shared badge disappears until the next refetch.
+        // enrichment (attachment and warranty counts, investment link, shared
+        // expense link) is not part of that payload, so carry it over from the
+        // row we already have. Otherwise the attachment column blanks out and
+        // the shared badge disappears until the next refetch, and the edit
+        // form cannot tell whether the row has warranties.
         onTransactionUpdate({
           ...updatedTransaction,
           linkedInvestmentTransactionId: transaction.linkedInvestmentTransactionId,
           attachmentCount: transaction.attachmentCount,
+          warrantyCount: transaction.warrantyCount,
           sharedLink: transaction.sharedLink,
         });
       } else {

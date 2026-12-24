@@ -172,6 +172,20 @@ describe('a status click on a linked row', () => {
       expect.objectContaining({ status: TransactionStatus.CLEARED, sharedLink: link }),
     );
   });
+
+  it('keeps the attachment and warranty counts the status endpoint does not return', async () => {
+    vi.mocked(transactionsApi.updateStatus).mockResolvedValue(
+      makeTx({ id: 'a', status: TransactionStatus.CLEARED, isCleared: true }),
+    );
+    const onTransactionUpdate = vi.fn();
+    show([{ ...linked, attachmentCount: 2, warrantyCount: 1 }], { onTransactionUpdate });
+    await act(async () => {
+      fireEvent.click(screen.getByTitle('Click to cycle status'));
+    });
+    expect(onTransactionUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ attachmentCount: 2, warrantyCount: 1 }),
+    );
+  });
 });
 
 describe('Split With People', () => {
