@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Informação essencial",
     "symbol": "Símbolo",
+    "isin": "ISIN",
     "securityType": "Tipo de título",
     "distributions": "Distribuições",
     "distributing": "Pagas (observado)",

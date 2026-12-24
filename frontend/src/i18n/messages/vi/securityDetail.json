@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Thông tin chính",
     "symbol": "Mã",
+    "isin": "ISIN",
     "securityType": "Loại chứng khoán",
     "distributions": "Phân phối",
     "distributing": "Có chi trả (theo dữ liệu)",

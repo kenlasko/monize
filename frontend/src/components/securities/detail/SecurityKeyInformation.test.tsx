@@ -71,6 +71,27 @@ async function renderAsync(ui: React.ReactElement) {
   });
 }
 
+describe("SecurityKeyInformation: ISIN", () => {
+  it("shows a stored ISIN and leaves the row out without one", async () => {
+    await renderAsync(
+      <SecurityKeyInformation
+        security={security({ isin: "IE00B6R52259" })}
+        latestPrice={null}
+        prices={[]}
+      />,
+    );
+    expect(screen.getByText("ISIN")).toBeInTheDocument();
+    expect(screen.getByText("IE00B6R52259")).toBeInTheDocument();
+  });
+
+  it("leaves the row out when there is none", async () => {
+    await renderAsync(
+      <SecurityKeyInformation security={security()} latestPrice={null} prices={[]} />,
+    );
+    expect(screen.queryByText("ISIN")).not.toBeInTheDocument();
+  });
+});
+
 const program = (infoUrl?: string | null) => ({
   id: "b-1",
   issuerCountryCode: "PL",

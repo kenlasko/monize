@@ -1393,6 +1393,7 @@ CREATE TABLE securities (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     symbol VARCHAR(20) NOT NULL, -- ticker symbol (unique per user)
     name VARCHAR(255) NOT NULL,
+    isin VARCHAR(12), -- ISO 6166 code, optional; not unique: one instrument, several listings
     security_type VARCHAR(50), -- 'STOCK', 'ETF', 'MUTUAL_FUND', 'BOND', etc
     exchange VARCHAR(50), -- 'NYSE', 'NASDAQ', 'TSX', 'TSXV', etc
     currency_code VARCHAR(3) NOT NULL REFERENCES currencies(code),

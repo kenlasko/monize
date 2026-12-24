@@ -133,6 +133,13 @@ interface SecurityListProps {
   onSort?: (field: SecuritySortField) => void;
   /** Security id to flash/scroll to (e.g. arriving from a deep link). */
   highlightId?: string | null;
+  /**
+   * Show the ISIN column. The page sets it once any of the user's securities
+   * has an ISIN -- read over all of them, not this page of the list, so the
+   * column does not come and go with the pagination -- and somebody who records
+   * none keeps the table as it was.
+   */
+  showIsin?: boolean;
 }
 
 interface SecurityRowProps {
@@ -152,6 +159,7 @@ interface SecurityRowProps {
   /** The reader's own currency, so a value quoted in another one says which. */
   defaultCurrency: string;
   isHighlighted?: boolean;
+  showIsin?: boolean;
   /**
    * Render the row as a wrapped card instead of the tier table's cells. The
    * list sets it for phones at Normal density only (Model B: on a phone the
@@ -207,6 +215,7 @@ const SecurityRow = memo(function SecurityRow({
   defaultQuoteProvider,
   defaultCurrency,
   isHighlighted,
+  showIsin = false,
   wrapped = false,
 }: SecurityRowProps) {
   const rowRef = useScrollIntoViewWhen<HTMLTableRowElement>(!!isHighlighted);
@@ -354,6 +363,14 @@ const SecurityRow = memo(function SecurityRow({
                 <CellLabel>{t('list.columns.source')}</CellLabel>
                 <SecurityPriceSourceBadge security={security} />
               </div>
+              {showIsin && security.isin && (
+                <div>
+                  <CellLabel>{t('list.columns.isin')}</CellLabel>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                    {security.isin}
+                  </span>
+                </div>
+              )}
               <SecurityStatusPill security={security} density={density} />
             </div>
           </div>
@@ -431,6 +448,13 @@ const SecurityRow = memo(function SecurityRow({
       </td>
       {density === 'normal' && (
         <>
+          {showIsin && (
+            <td className={`${cellPadding} whitespace-nowrap hidden lg:table-cell`}>
+              <span className="text-sm text-gray-500 dark:text-gray-400">
+                {security.isin || '-'}
+              </span>
+            </td>
+          )}
           <td className={`${cellPadding} whitespace-nowrap hidden sm:table-cell`}>
             <span className="text-sm text-gray-500 dark:text-gray-400">
               {security.exchange || '-'}
@@ -477,6 +501,7 @@ export function SecurityList({
   sortDirection: propSortDirection,
   onSort,
   highlightId,
+  showIsin = false,
 }: SecurityListProps) {
   const t = useTranslations('securities');
   const { density } = useDensityPreference('securities');
@@ -541,6 +566,7 @@ export function SecurityList({
     type: t('list.columns.type'),
     shares: t('list.columns.shares'),
     value: t('list.columns.value'),
+    isin: t('list.columns.isin'),
     exchange: t('list.columns.exchange'),
     currency: t('list.columns.currency'),
     provider: t('list.columns.provider'),
@@ -583,12 +609,12 @@ export function SecurityList({
               header is dropped -- but the controls in that header row must not
               go with it: these `<th>`s are how the list is sorted, the chosen
               field is persisted by the Securities page
-              (`monize-securities-sort-field`), and four of the nine sortable
+              (`monize-securities-sort-field`), and five of the ten sortable
               columns are invisible at phone width (Exchange and Currency below
-              `sm`, Provider and Source below `md`), so a phone could be left
+              `sm`, Provider and Source below `md`, ISIN below `lg`), so a phone could be left
               sorted by a field it can neither see nor undo. A slim control
-              header carries all nine as buttons -- the card shows all nine
-              values -- and no column label of its own: the single card cell
+              header carries them all as buttons -- the card shows every
+              value -- and no column label of its own: the single card cell
               below holds every column at once, so naming this header after any
               one of them would misdescribe the column to a screen reader. The
               favourite column's `sr-only` header label goes with the rest: it
@@ -608,7 +634,10 @@ export function SecurityList({
                 aria-sort={sortDirection === 'asc' ? 'ascending' : 'descending'}
               >
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {SORT_FIELDS.map((field) => (
+                  {SORT_FIELDS.filter(
+                    // Kept while it is the sort in force, or the phone could not leave it.
+                    (field) => field !== 'isin' || showIsin || sortField === 'isin',
+                  ).map((field) => (
                     <button
                       key={field}
                       type="button"
@@ -650,6 +679,11 @@ export function SecurityList({
               </SortableTh>
               {density === 'normal' && (
                 <>
+                  {showIsin && (
+                    <SortableTh {...sortProps} field="isin" className={`${headerPadding} hidden lg:table-cell`}>
+                      {sortFieldLabels.isin}
+                    </SortableTh>
+                  )}
                   <SortableTh {...sortProps} field="exchange" className={`${headerPadding} hidden sm:table-cell`}>
                     {sortFieldLabels.exchange}
                   </SortableTh>
@@ -698,6 +732,7 @@ export function SecurityList({
                 defaultQuoteProvider={defaultQuoteProvider}
                 defaultCurrency={defaultCurrency}
                 isHighlighted={!!highlightId && security.id === highlightId}
+                showIsin={showIsin}
                 wrapped={wrapped}
               />
             ))}

@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "주요 정보",
     "symbol": "심볼",
+    "isin": "ISIN",
     "securityType": "종목 유형",
     "distributions": "분배",
     "distributing": "지급함 (데이터 기준)",

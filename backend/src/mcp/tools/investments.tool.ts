@@ -1738,6 +1738,7 @@ export class McpInvestmentsTools {
       isFavourite: boolean;
       quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
       msnInstrumentId: string | null;
+      isin?: string;
       optionTerms?: StatedOptionTerms;
     },
   ) {
@@ -1750,6 +1751,7 @@ export class McpInvestmentsTools {
       isFavourite: preview.isFavourite,
       quoteProvider: preview.quoteProvider ?? undefined,
       msnInstrumentId: preview.msnInstrumentId ?? undefined,
+      ...(preview.isin ? { isin: preview.isin } : {}),
       ...(preview.optionTerms ?? {}),
     });
     await this.writeLimiter.record(userId, "create_security");

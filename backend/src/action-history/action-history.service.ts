@@ -833,6 +833,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "user_id",
     "symbol",
     "name",
+    "isin",
     "security_type",
     "exchange",
     "currency_code",

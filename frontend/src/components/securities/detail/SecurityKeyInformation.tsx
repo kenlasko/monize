@@ -36,7 +36,7 @@ interface SecurityKeyInformationProps {
  * Every row comes from a field Monize actually stores, and rows without a value
  * are dropped by `KeyValueList` -- so a thinly-filled security shows a short
  * list rather than a column of dashes. Fields the schema has no column for
- * (ISIN, market cap) are simply absent until there is somewhere to keep them.
+ * (market cap) are simply absent until there is somewhere to keep them.
  */
 export function SecurityKeyInformation({
   security,
@@ -84,6 +84,7 @@ export function SecurityKeyInformation({
 
   const rows: KeyValueRow[] = [
     { key: "symbol", label: t("keyInfo.symbol"), value: security.symbol },
+    { key: "isin", label: t("keyInfo.isin"), value: security.isin },
     {
       // "Security type", not "asset class": an ETF is a kind of instrument, not
       // an asset class, and the latter term is needed for the percentage

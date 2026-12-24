@@ -110,6 +110,11 @@ export interface Security {
   website: string | null;
   /** The investor-relations page; manual, no provider supplies one. */
   irWebsite: string | null;
+  /**
+   * ISIN (ISO 6166). Not unique: it names the instrument, not the listing.
+   * Optional because a backend that predates the column sends nothing.
+   */
+  isin?: string | null;
   quoteProvider: QuoteProviderName | null;
   msnInstrumentId: string | null;
   /** The page whose price table the `html_table` provider reads. */
@@ -1186,6 +1191,8 @@ export interface CreateSecurityData {
   /** Empty string clears the stored address; the backend normalises the rest. */
   website?: string | null;
   irWebsite?: string | null;
+  /** `null` clears a stored ISIN. */
+  isin?: string | null;
   tagIds?: string[];
   quoteProvider?: QuoteProviderName | null;
   msnInstrumentId?: string;

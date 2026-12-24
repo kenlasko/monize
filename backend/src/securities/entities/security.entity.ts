@@ -66,6 +66,15 @@ export class Security {
   @Column({ type: "varchar", length: 255 })
   name: string;
 
+  @ApiProperty({
+    example: "US0378331005",
+    description:
+      "ISIN (ISO 6166). Optional and not unique: it names the instrument, not the listing.",
+    nullable: true,
+  })
+  @Column({ type: "varchar", length: 12, nullable: true })
+  isin: string | null;
+
   @ApiProperty({ example: "STOCK", description: "Type of security" })
   @Column({
     type: "varchar",

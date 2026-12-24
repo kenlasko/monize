@@ -29,6 +29,7 @@ import { BondRefreshProgress } from '@/components/securities/BondRefreshProgress
 import { SEGMENTED_TOOLBAR_GROUP_CLASS, toolbarSegmentClass } from '@/components/ui/segmented-control';
 import { RefreshPricesButton } from '@/components/investments/RefreshPricesButton';
 import { securityPositionValue, compareSecurityValues } from '@/lib/security-value';
+import { normalizeIsin } from '@/lib/isin';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage, getRecordInUseEntries, type RecordInUseEntry } from '@/lib/errors';
 import { securityInUseHref } from '@/lib/record-in-use-hrefs';
@@ -325,10 +326,13 @@ function SecuritiesContent() {
   // Filter securities by search query
   const filteredSecurities = useMemo(() => {
     if (!searchQuery) return statusFilteredSecurities;
+    // A statement prints an ISIN in groups, so its spaces do not count.
+    const isinQuery = normalizeIsin(searchQuery);
     return statusFilteredSecurities.filter(
       (s) =>
         s.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.name.toLowerCase().includes(searchQuery.toLowerCase())
+        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (isinQuery !== '' && !!s.isin?.includes(isinQuery))
     );
   }, [statusFilteredSecurities, searchQuery]);
 
@@ -353,6 +357,8 @@ function SecuritiesContent() {
         comparison = (a.securityType || '').localeCompare(b.securityType || '', undefined, { sensitivity: 'base' });
       } else if (sortField === 'shares') {
         comparison = (holdings[a.id] || 0) - (holdings[b.id] || 0);
+      } else if (sortField === 'isin') {
+        comparison = (a.isin || '').localeCompare(b.isin || '');
       } else if (sortField === 'exchange') {
         comparison = (a.exchange || '').localeCompare(b.exchange || '', undefined, { sensitivity: 'base' });
       } else if (sortField === 'currency') {
@@ -417,6 +423,7 @@ function SecuritiesContent() {
   const activeCount = allSecurities.filter((s) => s.isActive).length;
   const inactiveCount = allSecurities.filter((s) => !s.isActive).length;
 
+  const showIsin = useMemo(() => allSecurities.some((s) => !!s.isin), [allSecurities]);
   const distinctTypes = useMemo(() => new Set(allSecurities.map(s => s.securityType).filter(Boolean)).size, [allSecurities]);
   const distinctExchanges = useMemo(() => new Set(allSecurities.map(s => s.exchange).filter(Boolean)).size, [allSecurities]);
   const distinctCurrencies = useMemo(() => new Set(allSecurities.map(s => s.currencyCode).filter(Boolean)).size, [allSecurities]);
@@ -516,6 +523,7 @@ function SecuritiesContent() {
               sortDirection={sortDirection}
               onSort={handleSort}
               highlightId={highlightId}
+              showIsin={showIsin}
             />
           )}
         </div>

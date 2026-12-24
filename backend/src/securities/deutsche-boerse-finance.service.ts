@@ -15,6 +15,7 @@ import { getTradingDateFromQuote } from "./providers/trading-date.util";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { TrackedProviderId } from "../provider-health/providers";
 import { rangeToStartDate } from "./providers/range-start.util";
+import { isIsinShaped, providerIsin } from "../common/isin.util";
 
 /**
  * This client's id in `provider_health` and in the circuit breaker. It names the
@@ -477,13 +478,13 @@ export class DeutscheBoerseFinanceService implements QuoteProvider {
    */
   private async resolveIsin(symbol: string): Promise<string | null> {
     const s = symbol.trim().toUpperCase();
-    if (isIsin(s)) return s;
+    if (isIsinShaped(s)) return s;
     for (const hit of await this.globalSearch(s)) {
       const isin =
         typeof hit.isin === "string" ? hit.isin.trim().toUpperCase() : "";
       const sym =
         typeof hit.symbol === "string" ? hit.symbol.trim().toUpperCase() : "";
-      if (sym === s && isIsin(isin)) return isin;
+      if (sym === s && isIsinShaped(isin)) return isin;
     }
     return null;
   }
@@ -557,7 +558,7 @@ export class DeutscheBoerseFinanceService implements QuoteProvider {
     for (const item of items) {
       const isin =
         typeof item.isin === "string" ? item.isin.trim().toUpperCase() : "";
-      if (!isIsin(isin) || seen.has(isin)) continue;
+      if (!isIsinShaped(isin) || seen.has(isin)) continue;
       seen.add(isin);
 
       let symbol = upperOrNull(item.symbol);
@@ -582,6 +583,7 @@ export class DeutscheBoerseFinanceService implements QuoteProvider {
         securityType: type,
         currencyCode: currency,
         provider: "deutsche_boerse",
+        isin: providerIsin(isin),
       });
     }
     return results;
@@ -780,11 +782,6 @@ function upperOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim()
     ? value.trim().toUpperCase()
     : null;
-}
-
-/** Whether a string is ISIN-shaped (2 letters, 9 alphanumerics, 1 check digit). */
-function isIsin(value: string): boolean {
-  return /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(value.trim().toUpperCase());
 }
 
 /**

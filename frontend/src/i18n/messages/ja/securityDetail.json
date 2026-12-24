@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "基本情報",
     "symbol": "シンボル",
+    "isin": "ISIN",
     "securityType": "銘柄種別",
     "distributions": "分配",
     "distributing": "実施あり（データから判定）",

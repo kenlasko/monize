@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Kerngegevens",
     "symbol": "Symbool",
+    "isin": "ISIN",
     "securityType": "Soort effect",
     "distributions": "Uitkeringen",
     "distributing": "Uitgekeerd (waargenomen)",

@@ -53,6 +53,18 @@ describe("SecurityToolPrepService", () => {
     });
   });
 
+  it("carries the lookup's ISIN into a create row, and names none without one", () => {
+    expect(
+      SecurityToolPrepService.createToBatchRow({
+        ...createPreview,
+        isin: "US0378331005",
+      }).isin,
+    ).toBe("US0378331005");
+    expect(
+      SecurityToolPrepService.createToBatchRow(createPreview),
+    ).not.toHaveProperty("isin");
+  });
+
   it("prepares update rows mapped to batch descriptors", async () => {
     securities.previewUpdateSecurity.mockResolvedValue({
       securityId: "sec-1",

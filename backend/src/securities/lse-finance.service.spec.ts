@@ -362,6 +362,7 @@ describe("LseFinanceService", () => {
         exchange: "MAINMARKET",
         currencyCode: "USD",
         provider: "lse",
+        isin: "IE00BZ043R46",
       });
     });
 
@@ -384,6 +385,7 @@ describe("LseFinanceService", () => {
         currencyCode: "USD",
         exchange: "MAINMARKET",
         provider: "lse",
+        isin: "IE00BZ043R46",
       });
     });
 

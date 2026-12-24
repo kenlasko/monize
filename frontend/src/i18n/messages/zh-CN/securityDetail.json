@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "关键信息",
     "symbol": "代码",
+    "isin": "ISIN",
     "securityType": "证券类型",
     "distributions": "分配",
     "distributing": "有派发（据数据判断）",

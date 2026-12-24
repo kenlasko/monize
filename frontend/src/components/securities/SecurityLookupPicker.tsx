@@ -13,6 +13,8 @@ export interface LookupCandidate {
   currencyCode: string | null;
   provider?: 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse';
   msnInstrumentId?: string | null;
+  /** The instrument's ISIN, when the provider reports one. */
+  isin?: string | null;
 }
 
 interface SecurityLookupPickerProps {

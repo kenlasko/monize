@@ -314,6 +314,21 @@ describe("AiActionBuilderService", () => {
     });
   });
 
+  it("signs the ISIN the lookup returned into the create descriptor", () => {
+    const action = builder.buildCreateSecurity("u1", {
+      symbol: "AAPL",
+      name: "Apple Inc.",
+      securityType: "STOCK",
+      exchange: "NASDAQ",
+      currencyCode: "USD",
+      isFavourite: false,
+      quoteProvider: null,
+      msnInstrumentId: null,
+      isin: "US0378331005",
+    });
+    expect(action.descriptor).toMatchObject({ isin: "US0378331005" });
+  });
+
   it("carries both manual allocations into the signed update descriptor", () => {
     const action = builder.buildUpdateSecurity("u1", {
       securityId: "s9",

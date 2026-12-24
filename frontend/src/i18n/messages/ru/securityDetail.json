@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Основные сведения",
     "symbol": "Тикер",
+    "isin": "ISIN",
     "securityType": "Тип бумаги",
     "distributions": "Выплаты",
     "distributing": "Выплачиваются (по данным)",

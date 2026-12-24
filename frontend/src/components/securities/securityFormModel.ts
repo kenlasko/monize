@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AllocationRow } from './AllocationEditor';
 import type { CreateSecurityData, Security } from '@/types/investment';
+import { isValidIsin, normalizeIsin } from '@/lib/isin';
 
 // Map stored weightings (decimal 0-1) to editor rows (percentage strings).
 export const toAllocationRows = (
@@ -27,6 +28,7 @@ export const toAllocationSlices = (rows: AllocationRow[]) =>
 export const buildSecuritySchema = (t: (key: string) => string) => z.object({
   symbol: z.string().min(1, t('validation.symbolRequired')).max(20, t('validation.symbolMax')),
   name: z.string().min(1, t('validation.nameRequired')).max(255, t('validation.nameMax')),
+  isin: z.string().optional().refine((v) => !normalizeIsin(v) || isValidIsin(normalizeIsin(v)), t('validation.isinInvalid')),
   securityType: z.string().optional(),
   exchange: z.string().optional(),
   currencyCode: z.string().min(1, t('validation.currencyRequired')),
@@ -82,6 +84,19 @@ export function valuesToValidate(
     : values;
 }
 
+
+/**
+ * The ISIN a save sends: only when it changed, `null` to clear it. A save that
+ * leaves it alone is accepted by a server that predates the field (rolling
+ * deploy, `forbidNonWhitelisted`).
+ */
+export function isinPayload(
+  typed: string | undefined,
+  stored: string | null | undefined,
+): Pick<CreateSecurityData, 'isin'> {
+  const isin = normalizeIsin(typed);
+  return isin === normalizeIsin(stored) ? {} : { isin: isin || null };
+}
 
 /** The security types that carry option details. */
 export const OPTION_SECURITY_TYPES = ['OPTION', 'EMPLOYEE_OPTION'] as const;

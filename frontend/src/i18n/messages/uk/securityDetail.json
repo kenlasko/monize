@@ -63,6 +63,7 @@
   "keyInfo": {
     "title": "Основні відомості",
     "symbol": "Тикер",
+    "isin": "ISIN",
     "securityType": "Тип паперу",
     "distributions": "Виплати",
     "distributing": "Виплачуються (за даними)",
