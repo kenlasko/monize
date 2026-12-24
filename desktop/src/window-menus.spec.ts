@@ -63,6 +63,7 @@ function setup(state: TrayState = idle()) {
     window: window as never,
     state,
     handlers,
+    platform: "win32",
   });
   const request = (sender: unknown, frameUrl: string) =>
     listeners.get(CHANNEL)?.({ sender, senderFrame: { url: frameUrl } });

@@ -66,13 +66,13 @@ describe("the launch after a move", () => {
         void events.push(`cleanup:${result.kind}`),
     };
     // What the shell does: resolve the folder from the pointer on disk.
+    const windows = process.platform === "win32";
+    const parent = dirname(fixture.source);
     const launch = resolveLaunchPaths({
-      // The default data folder's parent, under each platform's own name.
-      env:
-        process.platform === "win32"
-          ? { LOCALAPPDATA: dirname(fixture.source) }
-          : { XDG_DATA_HOME: dirname(fixture.source) },
-      platform: process.platform,
+      // The default data folder's parent, by the variable that names it. macOS
+      // has none, so there the fixture is found by Linux's rule.
+      env: windows ? { LOCALAPPDATA: parent } : { XDG_DATA_HOME: parent },
+      platform: windows ? "win32" : "linux",
       isPackaged: false,
       resourcesPath: "",
       desktopRoot: "/repo/desktop",

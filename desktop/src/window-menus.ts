@@ -35,6 +35,7 @@ export interface WindowMenusOptions {
   readonly window: BrowserWindow;
   readonly state: TrayState;
   readonly handlers: TrayHandlers;
+  readonly platform?: NodeJS.Platform;
 }
 
 export interface WindowMenusHandle {
@@ -95,7 +96,7 @@ export function applicationMenuTemplate(
 export function createWindowMenus(
   options: WindowMenusOptions,
 ): WindowMenusHandle {
-  const { origin, logger, window, handlers } = options;
+  const { origin, logger, window, handlers, platform } = options;
   let state = options.state;
   let stopped = false;
 
@@ -104,7 +105,9 @@ export function createWindowMenus(
 
   const setApplicationMenu = (): void =>
     Menu.setApplicationMenu(
-      Menu.buildFromTemplate(applicationMenuTemplate(stopped ? null : items())),
+      Menu.buildFromTemplate(
+        applicationMenuTemplate(stopped ? null : items(), platform),
+      ),
     );
 
   const listener = (event: IpcMainEvent): void => {

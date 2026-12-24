@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "fs";
+import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -356,7 +356,8 @@ describe("startChild with a real process", () => {
   });
 
   it("loads the parent-watch preload by absolute path, even one with spaces in it", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "monize child spec "));
+    // Node reports real paths, and macOS's temporary folder is behind a link.
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "monize child spec ")));
     try {
       const preload = join(dir, "Program Files", "shell", "parent-watch.cjs");
       mkdirSync(join(dir, "Program Files", "shell"), { recursive: true });
