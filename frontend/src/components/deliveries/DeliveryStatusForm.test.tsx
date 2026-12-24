@@ -69,4 +69,25 @@ describe('DeliveryStatusForm', () => {
     expect(screen.queryByRole('option', { name: 'Being prepared' })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Ready to ship' })).toBeInTheDocument();
   });
+
+  it.each([
+    ['delivery', true],
+    ['store_pickup', false],
+    ['pickup_point', false],
+  ] as const)('on the path %s, offers "With carrier" and "Delivered": %s', (path, offered) => {
+    render(
+      <DeliveryStatusForm
+        initialStatus="ready_for_pickup"
+        path={path}
+        submitLabel="Save"
+        isSubmitting={false}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    for (const name of ['With carrier', 'Delivered']) {
+      expect(screen.queryAllByRole('option', { name })).toHaveLength(offered ? 1 : 0);
+    }
+    expect(screen.getByRole('option', { name: 'Picked up' })).toBeInTheDocument();
+  });
 });

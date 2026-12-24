@@ -199,6 +199,18 @@ describe('DeliveriesWidget', () => {
     await act(async () => answer());
   });
 
+  it('keeps the rows when the reload after a save fails', async () => {
+    waitingLists();
+    await renderWidget();
+    listMock.mockRejectedValue(new Error('down'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as picked up: Counter' }));
+    });
+    expect(listMock).toHaveBeenCalledTimes(4);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark as picked up: Counter' })).toBeDisabled();
+  });
+
   it('says a failure failed and leaves the row and the lists as they were', async () => {
     waitingLists();
     addEventMock.mockRejectedValue(new Error('down'));

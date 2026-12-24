@@ -134,7 +134,8 @@ export function DeliveriesWidget({ isLoading: parentLoading }: DeliveriesWidgetP
     );
   }
 
-  if (hasError) {
+  // A failed reload keeps the rows it was to replace; only a first load that failed has none.
+  if (deliveries === null) {
     return (
       <div className={cardClass}>
         {heading}
@@ -145,7 +146,7 @@ export function DeliveriesWidget({ isLoading: parentLoading }: DeliveriesWidgetP
     );
   }
 
-  if (!deliveries || deliveries.length === 0) {
+  if (deliveries.length === 0) {
     return (
       <div className={cardClass}>
         {heading}

@@ -16,6 +16,13 @@ import {
 import type { DeliveryPath } from './delivery-path';
 import { useDeliveryStatusLabel } from './useDeliveryStatusLabel';
 
+/**
+ * What a carrier's collection or delivery means once the order was at the
+ * counter: that the person has it (docs/specs/pickup-orders.md section 3).
+ * "Picked up" says so, so these two are not offered beside it.
+ */
+const COUNTED_AS_PICKED_UP: readonly DeliveryStatus[] = ['picked_up', 'delivered'];
+
 export interface DeliveryStatusFormValues {
   status: DeliveryStatus;
   /** An ISO instant, or undefined for "now". */
@@ -29,7 +36,7 @@ interface DeliveryStatusFormProps {
   withPackageFields?: boolean;
   /** The status the picker starts on. */
   initialStatus: DeliveryStatus;
-  /** The delivery's path, so a store pickup's `ready_to_ship` reads "Being prepared". */
+  /** The delivery's path: what `ready_to_ship` is called, and which statuses still mean what they say. */
   path?: DeliveryPath;
   submitLabel: string;
   isSubmitting: boolean;
@@ -60,6 +67,10 @@ export function DeliveryStatusForm({
   const [occurredAt, setOccurredAt] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [carrier, setCarrier] = useState('');
+  const isPickup = path !== undefined && path !== 'delivery';
+  const statuses = isPickup
+    ? DELIVERY_STATUSES.filter((value) => !COUNTED_AS_PICKED_UP.includes(value))
+    : DELIVERY_STATUSES;
 
   // A package cannot have been seen in the future: the input's latest value is
   // now, written in the zone the typed value is read in.
@@ -82,7 +93,7 @@ export function DeliveryStatusForm({
           label={t('form.status')}
           value={status}
           onChange={(event) => setStatus(event.target.value as DeliveryStatus)}
-          options={DELIVERY_STATUSES.map((value) => ({ value, label: statusLabel(value, path) }))}
+          options={statuses.map((value) => ({ value, label: statusLabel(value, path) }))}
         />
         <Input
           label={t('form.occurredAt')}
