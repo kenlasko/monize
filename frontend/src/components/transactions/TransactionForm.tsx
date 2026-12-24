@@ -3,7 +3,6 @@
 import { SharedLinkedTransactionNotice } from "@/components/shared-expenses/SharedLinkedTransactionNotice";
 import { useState, useCallback } from 'react';
 import '@/lib/zodConfig';
-import { Select } from '@/components/ui/Select';
 import { SplitEditor } from './SplitEditor';
 import { NormalTransactionFields } from './NormalTransactionFields';
 import { SplitTransactionFields } from './SplitTransactionFields';
@@ -13,18 +12,15 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { FX_RATE_DISPLAY_DECIMALS, getCurrencySymbol, entryDecimalPlaces } from '@/lib/format';
 import { TransferTransactionFields } from './TransferTransactionFields';
-import { MultiSelect } from '@/components/ui/MultiSelect';
 import { formatDatetimeLocal, parseDatetimeFromFormat } from '@/lib/utils';
-import { TransactionStatus } from '@/types/transaction';
 import { DeliveryProgress } from '@/components/deliveries/DeliveryProgress';
-import { SharedExpenseSection } from '@/components/shared-expenses/SharedExpenseSection';
 import { FormActions } from '@/components/ui/FormActions';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { NoteLinks } from '@/components/ui/LinkifiedText';
 import { TransactionFormDialogs } from './TransactionFormDialogs';
 import { TransactionFormMoney } from './variants/TransactionFormMoney';
 import { MoneyInlineEntryRow } from './variants/MoneyInlineEntryRow';
-import { TransactionFormAttachments } from './TransactionFormAttachments';
+import { TransactionFormSections } from './TransactionFormSections';
 import {
   useTransactionFormModel,
   TransactionFormFieldsProps,
@@ -54,8 +50,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
     payeeAliasMap,
     tags,
     draftPayeeName,
-    selectedTagIds,
-    setSelectedTagIds,
     selectedPayeeId,
     selectedCategoryId,
     mode,
@@ -100,7 +94,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
     effectivePayees,
     categoryOptions,
     transferCategoryOptions,
-    tagOptions,
     tagUsage,
     handleModeChange,
     handleSplitModeToggle,
@@ -129,7 +122,6 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
     setCreatedAtValue,
     createdAtDisplay,
     setCreatedAtDisplay,
-    setShowTagForm,
     modeLabel,
     canCreateShared,
     isConversion,
@@ -537,44 +529,19 @@ function TransactionFormFields(props: TransactionFormFieldsProps) {
         </div>
       )}
 
-      {/* Tags on the left, Status on the right. Tags are per-user, so a joint
-          account's row shows Status alone. */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {!selectedIsJoint && (
-          <MultiSelect
-            label={t('form.fields.tags')}
-            options={tagOptions}
-            value={selectedTagIds}
-            onChange={setSelectedTagIds}
-            placeholder={t('form.placeholders.selectTags')}
-            onCreateNew={() => setShowTagForm(true)}
-            createNewLabel={t('form.placeholders.createNewTag')}
-          />
-        )}
-        <div className={selectedIsJoint ? 'md:col-start-2' : undefined}>
-          <Select
-            label={t('form.fields.status')}
-            options={[
-              { value: TransactionStatus.UNRECONCILED, label: t('form.statusOptions.unreconciled') },
-              { value: TransactionStatus.CLEARED, label: t('form.statusOptions.cleared') },
-              { value: TransactionStatus.RECONCILED, label: t('form.statusOptions.reconciled') },
-              { value: TransactionStatus.VOID, label: t('form.statusOptions.void') },
-            ]}
-            {...register('status')}
-          />
-        </div>
-      </div>
-
-      <TransactionFormAttachments
+      {/* Tags, Status, Attachments, Warranties and Shared Expense; a phone
+          folds the ones not in use under a More line. */}
+      <TransactionFormSections
+        // Prefixed: DeliveryProgress, a sibling, is keyed by the bare id.
+        key={`sections-${transaction?.id ?? 'new'}`}
         model={model}
         transaction={transaction}
         onOpenWarranty={onOpenWarranty}
         onWarrantyLinked={onWarrantyLinked}
+        onDeliveriesChanged={onDeliveriesChanged}
+        onOpenSharedExpense={onOpenSharedExpense}
+        onCancel={onCancel}
       />
-
-      {/* The shared expense this saved transaction is linked to, private to the
-          reader. Last of the sections, under Warranties. */}
-      {transaction && !selectedIsJoint && !actingAsDelegate && <SharedExpenseSection key={`shared-${transaction.id}`} transaction={transaction} onChanged={onDeliveriesChanged} onNavigate={onOpenSharedExpense} onClose={onCancel} hasUnsavedChanges={model.hasUnsavedChanges} />}
 
       {/* What the lookup found for the payee just created -- an offer, saved
           only for the fields the user ticks. */}

@@ -284,8 +284,8 @@ export interface TransactionFormProps {
    */
   onWarrantyLinked?: () => void;
   /**
-   * A panel at the top of the form changed what this transaction's register
-   * row shows (its deliveries, or its shared expense link); the host
+   * A section of the form changed what this transaction's register row shows
+   * (its deliveries, its attachments, or its shared expense link); the host
    * refreshes the row and its pills.
    */
   onDeliveriesChanged?: () => void;

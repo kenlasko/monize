@@ -61,6 +61,10 @@ In either mode, **Split** opens the split lines in a window of their own: **OK**
 | **Status** | No | Unreconciled, Cleared, Reconciled, or Void |
 | **Attachments** | No | Receipts, invoices, and other files (see [Attachments](#attachments)) |
 
+On a phone, the form keeps **Status**, **Attachments** and **Warranties** under a **More** line. Tap anywhere on the line to show them, and again to put them away. When you open a saved transaction, only the parts it does not use are under **More**: a status of Unreconciled, no attachments, no warranties, or no linked [shared expense](shared-expenses.md#linking-your-own-transactions). Anything it does use stays in view above the line.
+
+![The New Transaction form on a phone, with the More line closed above the buttons](images/transaction-form-phone.png)
+
 The Payee and Category lists show each payee's logo and each category's icon, and the one you pick keeps its mark in the field. Every account list in Monize, and the account, payee and category filters, are marked the same way.
 
 Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off.

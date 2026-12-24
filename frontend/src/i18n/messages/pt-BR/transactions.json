@@ -582,6 +582,7 @@
       "feeCaption": "Inclui uma taxa de transação no exterior de {percent}% ({fee})."
     },
     "jointSplitDisabled": "Transações divididas em uma conta compartilhada só podem ser gerenciadas pelo proprietário",
+    "moreSections": "Mais",
     "warranties": {
       "title": "Garantias",
       "add": "Adicionar garantia",

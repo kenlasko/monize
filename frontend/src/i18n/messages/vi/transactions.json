@@ -582,6 +582,7 @@
       "feeCaption": "Bao gồm phí giao dịch nước ngoài {percent}% ({fee})."
     },
     "jointSplitDisabled": "Chỉ chủ sở hữu mới có thể quản lý giao dịch tách trong tài khoản được chia sẻ",
+    "moreSections": "Thêm",
     "warranties": {
       "title": "Bảo hành",
       "add": "Thêm bảo hành",

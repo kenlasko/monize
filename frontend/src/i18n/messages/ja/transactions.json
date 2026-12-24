@@ -582,6 +582,7 @@
       "feeCaption": "{percent}% の外貨取引手数料（{fee}）が含まれます。"
     },
     "jointSplitDisabled": "共有口座の分割取引を管理できるのは所有者のみです",
+    "moreSections": "その他",
     "warranties": {
       "title": "保証",
       "add": "保証を追加",

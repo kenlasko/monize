@@ -582,6 +582,7 @@
       "feeCaption": "Comprend des frais de transaction à l'étranger de {percent}% ({fee})."
     },
     "jointSplitDisabled": "Seul le propriétaire peut gérer les transactions ventilées d'un compte partagé",
+    "moreSections": "Plus",
     "warranties": {
       "title": "Garanties",
       "add": "Ajouter une garantie",

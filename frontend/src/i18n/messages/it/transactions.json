@@ -582,6 +582,7 @@
       "feeCaption": "Include una commissione per transazione estera del {percent}% ({fee})."
     },
     "jointSplitDisabled": "Le transazioni suddivise in un conto condiviso possono essere gestite solo dal proprietario",
+    "moreSections": "Altro",
     "warranties": {
       "title": "Garanzie",
       "add": "Aggiungi garanzia",

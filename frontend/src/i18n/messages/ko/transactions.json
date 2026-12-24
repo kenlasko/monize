@@ -582,6 +582,7 @@
       "feeCaption": "{percent}% 해외 거래 수수료({fee})가 포함됩니다."
     },
     "jointSplitDisabled": "공유 계좌의 분할 거래는 소유자만 관리할 수 있습니다",
+    "moreSections": "더보기",
     "warranties": {
       "title": "보증",
       "add": "보증 추가",
