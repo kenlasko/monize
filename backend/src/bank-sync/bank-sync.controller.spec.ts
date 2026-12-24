@@ -357,6 +357,20 @@ describe("BankSyncController", () => {
       );
     });
 
+    it.each([
+      { resume: true },
+      { autoSync: true },
+      { notifySuccess: "never" as const },
+      { tagOperationType: false },
+    ])("forwards %j of a connection patch to the service", async (patch) => {
+      await controller.updateConnection(req(), CONNECTION_ID, patch);
+      expect(connections.updateConnection).toHaveBeenLastCalledWith(
+        USER_ID,
+        CONNECTION_ID,
+        patch,
+      );
+    });
+
     it("links a bank account", async () => {
       const dto = { accountId: ACCOUNT_ID, syncFromDate: "2026-01-01" };
       await controller.linkAccount(req(), BANK_ACCOUNT_ID, dto);

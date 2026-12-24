@@ -221,7 +221,7 @@ export class BankSyncController {
   @DemoRestricted()
   @ApiOperation({
     summary:
-      "Turn the daily sync of a connection on or off, set when it reports success, or choose whether it tags transactions with the bank's operation type",
+      "Turn the daily sync of a connection on or off, resume a stopped SimpleFIN institution, set when it reports success, or choose whether it tags transactions with the bank's operation type",
   })
   @ApiParam({ name: "id", description: "Connection ID" })
   updateConnection(
@@ -229,11 +229,8 @@ export class BankSyncController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateBankSyncConnectionDto,
   ): Promise<BankSyncConnectionView> {
-    return this.connections.updateConnection(req.user.id, id, {
-      autoSync: dto.autoSync,
-      notifySuccess: dto.notifySuccess,
-      tagOperationType: dto.tagOperationType,
-    });
+    // The validated DTO whole: a field-by-field copy silently dropped `resume`.
+    return this.connections.updateConnection(req.user.id, id, dto);
   }
 
   @Delete("connections/:id")
