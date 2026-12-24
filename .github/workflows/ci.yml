@@ -1651,12 +1651,16 @@ jobs:
       # typecheck, build, stage --postgres-only, electron-builder --mac
       # --publish never.
       - name: Build the disk image
+        id: image
         run: npm run dist:mac:staged
       # Against the packaged binaries: they have been cut to one processor and
       # signed again since npm delivered them.
       - name: Smoke-test the packaged PostgreSQL
         run: node scripts/smoke-postgres.mjs --bin-dir=release/mac-arm64/Monize.app/Contents/Resources/postgres/bin
+      # Even after the step above failed: a macOS runner is slow to come by, so
+      # one run reports on both.
       - name: Install, run and remove the application
+        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
         timeout-minutes: 20
         run: node scripts/smoke-install-mac.mjs --data-dir="$HOME/monize smoke data"
       - name: Upload the smoke test's logs

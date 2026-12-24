@@ -311,6 +311,7 @@ test("stage clears old content and --skip-backend-deps keeps the archive", () =>
     repoRoot: repo,
     desktopRoot: path.join(here, ".."),
     outDir: out,
+    platform: "win32",
     skipPostgres: true,
     hooks: fakeHooks,
   };
@@ -581,11 +582,10 @@ test("the Visual C++ runtime is staged on Windows only, after PostgreSQL", () =>
     "staging-manifest.json",
     fs.readFileSync(realManifest, "utf8"),
   );
+  // PostgreSQL is always this machine's own (stage.mjs).
+  const postgres = postgresPackageName(process.platform, process.arch);
   for (const d of ["bin", "lib", "share"]) {
-    write(
-      desktop,
-      `node_modules/@embedded-postgres/${process.platform === "win32" ? "windows" : "linux"}-x64/native/${d}/f`,
-    );
+    write(desktop, `node_modules/${postgres}/native/${d}/f`);
   }
   const calls = [];
   const base = {
