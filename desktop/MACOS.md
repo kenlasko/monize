@@ -26,7 +26,10 @@ In CI, on any branch but `main`:
 gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos
 ```
 
-The image is the run's `monize-macos-disk-image` artifact, kept for 7 days.
+The image is the run's `monize-macos-disk-image` artifact, kept for 7 days. It
+downloads as a `.zip` holding the `.dmg`, and only to someone signed in to
+GitHub. When GitHub has no macOS runner free, the job is cancelled after 15
+minutes without having started; re-run the failed jobs.
 `-f branch_desktop=both` builds the Windows installer as well.
 
 ## How it is put together

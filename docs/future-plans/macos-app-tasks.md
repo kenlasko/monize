@@ -11,7 +11,7 @@ manual run with `branch_desktop=macos` passes when the task touches what ships.
 | --- | --- | --- | --- |
 | T1 | The shell on macOS: data folder, menus, menu bar icon, wording, login item, moving out of the disk image, updates offered as a download | -- | [x] |
 | T2 | Staging and packaging: the PostgreSQL package cut to one processor, the native-library check, the icons, the disk image | T1 | [x] |
-| T3 | CI: `desktop-macos`, by hand on a branch, with `smoke-install-mac.mjs` | T2 | [ ] a run has to pass |
+| T3 | CI: `desktop-macos`, by hand on a branch, with `smoke-install-mac.mjs` | T2 | [x] run 51481628431 |
 | T4 | People with a Mac go through the checklist in `desktop/MACOS.md`; fix what they find | T3 | [ ] |
 | T5 | Ship it: attach the image and `latest-mac.yml` to releases and betas, together with T6 | T4 | [ ] |
 | T6 | The user guide: a macOS page in `website/docs/` like the Windows one, with screenshots, and the download on the website | T4 | [ ] with T5 |

@@ -37,6 +37,11 @@ The maintainer settled M1 to M4 on 2026-12-23.
 | Test the installed application, not the build folder | `desktop/scripts/smoke-install-mac.mjs` installs from the image and runs what it installed |
 | The first start is the slowest and looks like a hang | The same generous deadlines and "a few minutes the first time" text; the smoke test prints the measured time |
 
+Measured on GitHub's `macos-15` runner on 2026-12-24: a 251 MB image, copied to
+Applications in 5 seconds, usable 13 seconds after the first launch and 6
+seconds after a later one, stopped in about 1 second. A downloaded image also
+goes through macOS's own check on the first launch, which the runner skips.
+
 ## 4. What unsigned costs
 
 Until M1 changes, and on the person's side only:
