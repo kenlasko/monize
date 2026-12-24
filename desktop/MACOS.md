@@ -107,7 +107,8 @@ look through them before posting them publicly.
    goes away within a minute.
 8. Turn on "Start Monize when I sign in", sign out and in: Monize is in the menu
    bar without a window.
-9. In the settings, turn on notifications and send a test one. Does it appear?
+9. Add a bill due tomorrow that is not posted automatically, and close the
+   window. Does a "Payment reminder" notification appear within two minutes?
 10. Menu bar icon, "Allow other devices on my network": macOS asks for
     permission; then open Monize from a phone with the steps shown.
 11. "Move data folder" to another folder, then open Monize and check the data.
