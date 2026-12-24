@@ -59,7 +59,13 @@ function buildLookThroughAllocation(
     color: slice.isOther ? chartColors.axis : CHART_SERIES[index % CHART_SERIES.length],
   }));
 
-  return { allocation, totalValue: result.totalPortfolioValue ?? result.knownSubtotal ?? 0 };
+  return {
+    allocation,
+    totalValue: result.totalPortfolioValue ?? result.knownSubtotal ?? 0,
+    valuationComplete: result.valuationComplete,
+    unpricedSymbols: result.unpricedSymbols,
+    missingRatePairs: result.missingRatePairs,
+  };
 }
 
 /** Country look-through -> pie slices. */
@@ -599,9 +605,8 @@ export function AssetAllocationChart({
   // The by-tag and by-tag-key views are regrouped from the same valuation, so
   // each carries its own flag; absent (an older backend) reads as complete.
   const knownValueOnly =
-    (effectiveGroupBy === 'security' &&
-      (activeAllocation?.valuationComplete === false || foreignAggregateIncomplete)) ||
-    ((isTagView || isTagKeyView) && activeAllocation?.valuationComplete === false);
+    activeAllocation?.valuationComplete === false ||
+    (effectiveGroupBy === 'security' && foreignAggregateIncomplete);
   // What is missing, by name: the server's symbols for holdings with no price
   // (never an id) and the pairs with no rate.
   const notValued = [

@@ -19,6 +19,10 @@ export interface LookThroughResult {
   /** null while the result is partial; `knownSubtotal` is then the base of its percentages. */
   totalPortfolioValue: number | null;
   knownSubtotal?: number;
+  /** Absent from an older server, which is no information; read as `=== false`. */
+  valuationComplete?: boolean;
+  unpricedSymbols?: string[];
+  missingRatePairs?: string[];
   unclassifiedValue: number;
   /** The server's share of `unclassifiedValue`; absent from an older server. */
   unclassifiedPercentage?: number;

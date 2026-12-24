@@ -673,6 +673,26 @@ describe('AssetAllocationChart', () => {
       expect(screen.getByText('Other Asset Classes')).toBeInTheDocument();
     });
 
+    it('says the asset classes are partial and names the missing rate', async () => {
+      (investmentsApi.getAssetClassWeightings as any).mockResolvedValue({
+        ...assetClassResult,
+        totalPortfolioValue: null,
+        knownSubtotal: 10000,
+        valuationComplete: false,
+        unpricedSymbols: [],
+        missingRatePairs: ['EUR->CAD'],
+      });
+
+      await renderChart({ allocation: securityAllocation, isLoading: false, accountIds: [] });
+      expect(screen.queryByText(/Percentages cover known value only/)).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(await screen.findByText('By asset class'));
+      });
+
+      expect(screen.getByText(/Percentages cover known value only/)).toBeInTheDocument();
+      expect(screen.getByText(/Not valued: EUR->CAD\./)).toBeInTheDocument();
+    });
+
     it('hides the by-asset-class selector when there is no asset-class data', async () => {
       await renderChart({ allocation: securityAllocation, isLoading: false, accountIds: [] });
       expect(screen.queryByText('By asset class')).not.toBeInTheDocument();

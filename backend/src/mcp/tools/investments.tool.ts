@@ -180,9 +180,7 @@ export class McpInvestmentsTools {
             .describe("Investment account names. Omit for all of them."),
           includeLookThrough: booleanArg()
             .optional()
-            .describe(
-              "Adds country and asset-class exposure. Costs an extra pass.",
-            ),
+            .describe("Cash counts in asset class only. Costs an extra pass."),
         }),
         outputSchema: getPortfolioSummaryOutput,
       },

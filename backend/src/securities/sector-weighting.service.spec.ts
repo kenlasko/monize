@@ -1682,6 +1682,31 @@ describe("SectorWeightingService", () => {
       expect(result.totalPortfolioValue).toBe(1500);
     });
 
+    it("gives the LLM's country breakdown the pair's holdings when only the cash half is named", async () => {
+      accountsRepo.find.mockImplementation(async (options) => {
+        const wanted = JSON.stringify(options?.where?.id ?? "");
+        return wanted.includes("acct-b") ? [brokerage] : [cashAccount];
+      });
+      calcService.categoriseAccounts.mockImplementation(
+        (accounts: { id: string }[]) => ({
+          cashAccounts: accounts.filter((a) => a.id === "acct-c"),
+          brokerageAccounts: accounts.filter((a) => a.id === "acct-b"),
+          standaloneAccounts: [],
+          holdingsAccountIds: accounts
+            .filter((a) => a.id === "acct-b")
+            .map((a) => a.id),
+        }),
+      );
+      holdCashEtf();
+      cashOf(500);
+
+      const result = await service.getLlmLookThrough("user-1", ["acct-c"]);
+
+      expect(result.totalPortfolioValue).toBe(1500);
+      // The ETF has no country weightings, so its value is unclassified.
+      expect(result.byCountry.unclassifiedValue).toBe(1000);
+    });
+
     it("leaves a closed account's cash out unless the account is named", async () => {
       const closed = { ...cashAccount, linkedAccountId: null, isClosed: true };
       accountsRepo.find.mockResolvedValue([closed]);

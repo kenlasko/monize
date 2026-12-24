@@ -45,8 +45,8 @@ export interface SectorWeightingItem {
  */
 export interface WeightingCompleteness {
   /**
-   * The value of the holdings that were priced and converted: the base every
-   * percentage is a share of. Safe beside the gaps, never under a "total" caption.
+   * The value of what was priced and converted (holdings, plus account cash in
+   * the asset-class rollup): the base every percentage is a share of. Safe beside the gaps, never under a "total" caption.
    */
   knownSubtotal: number;
   /** True when every held position was priced AND converted. */
@@ -646,8 +646,9 @@ export class SectorWeightingService {
     userId: string,
     accountIds?: string[],
     securityIds?: string[],
+    withLinkedPairs = false,
   ): Promise<LookThroughResult<string>> {
-    return this.computeLookThrough(userId, accountIds, securityIds, (sec) => {
+    const classify = (sec: Security) => {
       const isStock =
         sec.securityType === "STOCK" || sec.securityType === "Equity";
       const isFund =
@@ -660,7 +661,16 @@ export class SectorWeightingService {
         return { direct: listingCountry };
       }
       return {};
-    });
+    };
+    return this.computeLookThrough(
+      userId,
+      accountIds,
+      securityIds,
+      classify,
+      undefined,
+      undefined,
+      withLinkedPairs,
+    );
   }
 
   /**
@@ -751,6 +761,7 @@ export class SectorWeightingService {
     },
     canonical?: (name: string) => { key: K; label: string } | null,
     accountCashBucket?: string,
+    withLinkedPairs = false,
   ): Promise<LookThroughResult<K>> {
     let investmentAccounts: Account[];
     if (accountIds && accountIds.length > 0) {
@@ -775,7 +786,7 @@ export class SectorWeightingService {
     const named = !!accountIds?.length;
     // A named account brings its linked half, as the portfolio summary does, so
     // naming the cash side covers the pair's holdings as well as its cash.
-    if (countsCash && named) {
+    if ((countsCash || withLinkedPairs) && named) {
       investmentAccounts = await this.withLinkedAccounts(
         userId,
         investmentAccounts,
@@ -1033,7 +1044,8 @@ export class SectorWeightingService {
     accountIds?: string[],
   ): Promise<LlmLookThrough> {
     const [countries, assetClasses] = await Promise.all([
-      this.countryLookThrough(userId, accountIds),
+      // Both cover the accounts the rest of the portfolio summary covers.
+      this.countryLookThrough(userId, accountIds, undefined, true),
       this.assetClassLookThrough(userId, accountIds),
     ]);
 
