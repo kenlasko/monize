@@ -187,7 +187,7 @@ Below `lg` the edit bar says that sizes apply on wider screens.
 
 ## 8. Worked examples
 
-Content width at a 1440px viewport is 1344px (the 48px page margin of the time; `--page-gutter` has since cut it to 12px, which widens every span below in proportion), the gap 24px, so one column is (1344 - 11 x 24) / 12 = 90px and a span of n is 90n + 24(n - 1).
+Content width at a 1440px viewport is 1344px (with the 48px page margin of the time), the gap 24px, so one column is (1344 - 11 x 24) / 12 = 90px and a span of n is 90n + 24(n - 1). `--page-gutter` has since cut the margin to 12px: the content is 1416px, a column is (1416 - 11 x 24) / 12 = 96px and a span of n is 96n + 24(n - 1). The table keeps the original figures.
 
 | Preset | Columns | Width at 1440px | Width at 1024px |
 |---|---|---|---|
