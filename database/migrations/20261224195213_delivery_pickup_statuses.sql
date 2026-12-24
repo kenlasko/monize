@@ -7,8 +7,11 @@
 -- compares it with database/schema.sql in both directions.
 --
 -- Expand only: both CHECKs are widened, so every stored row passes and the
--- previous release, which never writes the new values, is unaffected. No row is
--- rewritten and no email is read again.
+-- previous release keeps running: it never writes the new values. It ranks them
+-- below the others, so a pod of it that adds an event to a pickup order during
+-- a rolling update stores an older status until that order's next event
+-- (docs/specs/pickup-orders.md section 6). No row is rewritten and no email is
+-- read again.
 
 ALTER TABLE deliveries
     DROP CONSTRAINT IF EXISTS chk_deliveries_status;

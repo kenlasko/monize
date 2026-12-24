@@ -510,6 +510,46 @@ describe("matchDeliveryEvent: strategy 4, payee_domain", () => {
       });
     });
 
+    describe("a pickup, with another order of the shop on its way", () => {
+      const onItsWay = candidate("tx-way", {
+        deliveryStatuses: ["in_transit"],
+      });
+      const waiting = candidate("tx-waiting", {
+        deliveryStatuses: ["ready_for_pickup"],
+      });
+      const marked = candidate("tx-marked", {
+        deliveryStatuses: ["collected"],
+      });
+      const pickedUp = (
+        status: "collected" | "picked_up",
+        ...candidates: ReturnType<typeof candidate>[]
+      ) => matchDeliveryEvent(input({ event: { status }, candidates }));
+
+      it("collected: the one waiting at the counter", () => {
+        expect(pickedUp("collected", onItsWay, waiting)).toMatchObject({
+          transactionId: "tx-waiting",
+        });
+      });
+
+      it.each(["collected", "picked_up"] as const)(
+        "%s: the one the person marked before the email came",
+        (status) => {
+          expect(pickedUp(status, onItsWay, marked)).toMatchObject({
+            transactionId: "tx-marked",
+          });
+        },
+      );
+
+      it("picked_up while one waits may be a carrier's: unmatched", () => {
+        expect(pickedUp("picked_up", onItsWay, waiting).kind).toBe("unmatched");
+      });
+
+      it("two that fit are unmatched", () => {
+        const other = { ...waiting, id: "tx-other" };
+        expect(pickedUp("collected", waiting, other).kind).toBe("unmatched");
+      });
+    });
+
     it("a later status: two open deliveries is unmatched", () => {
       expect(
         matchDeliveryEvent(

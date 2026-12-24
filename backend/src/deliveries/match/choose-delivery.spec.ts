@@ -22,6 +22,7 @@ const row = (
   trackingNumber: null,
   status: "in_transit",
   atCounterSince: null,
+  collectedSince: null,
   createdAt: new Date("2026-12-01T00:00:00Z"),
   ...overrides,
 });
@@ -118,6 +119,22 @@ describe("chooseDelivery: the 'which delivery' table", () => {
             chooseDelivery(event(null, { status }), deliveries),
           ).toMatchObject({ kind: "existing", deliveryId });
         }
+      },
+    );
+
+    it.each([
+      ["collected", "collected", "in_transit"],
+      ["picked_up", "collected", "in_transit"],
+      ["delivered", "delivered", "ready_for_pickup"],
+    ] as const)(
+      "several: a repeated %s goes to the one already %s, not to one still %s",
+      (status, ended, open) => {
+        expect(
+          chooseDelivery(event(null, { status }), [
+            row("open", { status: open }),
+            row("ended", { status: ended, trackingNumber: "T1" }),
+          ]),
+        ).toMatchObject({ kind: "existing", deliveryId: "ended" });
       },
     );
 
@@ -242,6 +259,23 @@ describe("chooseDelivery: the 'which delivery' table", () => {
         ).toEqual(joinsAndAdopts);
       },
     );
+
+    it("a parcel ready after the first part was collected is one of its own", () => {
+      const ready = event("T1", { status: "ready_for_pickup" });
+      const collected = row("d1", {
+        status: "collected",
+        atCounterSince: new Date("2026-12-05T00:00:00Z"),
+        collectedSince: before,
+      });
+      expect(chooseDelivery(ready, [collected])).toEqual({
+        kind: "create",
+        trackingNumber: "T1",
+      });
+      // Ready before it was collected: the same parcel.
+      expect(
+        chooseDelivery({ ...ready, occurredAt: before }, [collected]),
+      ).toEqual(joinsAndAdopts);
+    });
 
     it("an order delivered to the door still adopts a later T", () => {
       expect(

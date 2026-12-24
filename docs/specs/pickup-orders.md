@@ -73,12 +73,16 @@ An event keeps the status its email read, or the person gave
 from that delivery's events together:
 
 > Let R be the earliest `occurred_at` of a `ready_for_pickup` event on the
-> delivery. An event dated at or after R whose status is `picked_up` or
-> `delivered` counts as `collected`. Every other event counts as its own status.
+> delivery. A `picked_up` event dated at or after R, or a `delivered` one dated
+> at least 6 hours after R (`DROP_OFF_REPORT_MS`), counts as `collected`. Every
+> other event counts as its own status.
 
 After an order waits at a counter, a carrier can neither pick it up from the
 shop nor bring it to the door, so both words can only mean the person has it
-(a post office reports "delivered" when the parcel is handed over).
+(a post office reports "delivered" when the parcel is handed over). Within those
+first hours "delivered" is the drop-off: the carrier and the locker each write
+about it, in either order, and hiding a parcel that still waits costs more than
+one click on "Mark as picked up".
 
 One pure function, `countedStatuses`, beside `computeDeliveryState`. The
 delivery's status is the furthest of the counted statuses (INV-DELIVERY-001 as
@@ -92,6 +96,7 @@ on that. Removing the `ready_for_pickup` event removes the reading with it.
 | `order_received`, `ready_for_pickup` | `ready_for_pickup` |
 | `order_received`, `ready_for_pickup`, `picked_up` | `collected` |
 | `in_transit`, `ready_for_pickup`, `delivered` | `collected` |
+| `in_transit`, `ready_for_pickup`, `delivered` within 6 hours | `ready_for_pickup` |
 | `in_transit`, `delivered`, `ready_for_pickup` | `ready_for_pickup` |
 | `ready_for_pickup`, `picked_up`, `ready_for_pickup` (a late reminder) | `collected` |
 | `picked_up`, `in_transit`, `ready_for_pickup` | `ready_for_pickup` |
@@ -189,17 +194,23 @@ statuses and their meanings added to the prompt.
 
 ## 5. Matching
 
-The strategies and windows are unchanged. Three rules read a status:
+The strategies and windows are unchanged. Four rules read a status:
 
 - **Singling one out** and **which delivery** ask `isFinishedStatus` where they
   asked for `delivered`. A `ready_for_pickup` delivery is still open, so the
   "has been picked up" email that follows finds it.
+- **"Thanks for picking up your order" with no number** singles out the order
+  that is `ready_for_pickup`, else the one already `collected` (the person marked
+  it before the email came), never another order of the shop still on its way.
+  "Has been picked up" may be a carrier's: it goes to the `collected` one only
+  while none waits, and is otherwise unmatched when two are open.
 - **An event with no tracking number goes where its status belongs.** When a
   transaction has several open deliveries, `picked_up`, `ready_for_pickup` and
   `collected` go to the one that is `ready_for_pickup`, and any other status to
   one that is not; among those alike, the oldest. With none alike it is the
-  oldest open one, as before. "Your order has been delivered" for the shipped
-  part never marks the part at the counter picked up.
+  newest that ended that way (`collected`, or `delivered`), then the oldest open
+  one, as before. "Your order has been delivered" for the shipped part never
+  marks the part at the counter picked up.
 - **A shipped parcel does not join an order already at the counter.** One order
   may be part collected and part shipped. This row is added above "one with no
   tracking number: it, and it adopts T":
@@ -207,6 +218,7 @@ The strategies and windows are unchanged. Three rules read a status:
 | Event tracking number | Transaction's deliveries | Delivery |
 |---|---|---|
 | T, status before `delivered` in rank | one with no tracking number whose first `ready_for_pickup` event (its `collected` one, when it has none) is before the event's date | a new one tracked as T |
+| T, `ready_for_pickup` | one with no tracking number that was `collected` before the event's date | a new one tracked as T |
 
 An older T event, or one that reads `delivered`, still joins and is adopted: it
 is the same parcel's earlier step, or its hand-over. "Has been picked up" with a
@@ -226,6 +238,9 @@ on the newest emails (section 10 has what that leaves).
 `chk_deliveries_status` and `chk_delivery_events_status` admit the two new
 values; no column, table, index or policy changes. Widening a CHECK is safe
 during a rolling deployment: the previous release never writes the new values.
+It ranks them below the others, though, so one of its pods that adds or removes
+an event of a pickup order in those minutes stores an older status. The order's
+next event, or "Update status", puts it right.
 Backup, restore, the support backup and the demo reset name no status and need
 no change.
 

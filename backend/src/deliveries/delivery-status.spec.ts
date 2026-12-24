@@ -133,6 +133,23 @@ describe("what an event counts as (docs/specs/pickup-orders.md section 3)", () =
     ]);
   });
 
+  it.each([
+    ["10:00:00", "delivered", "ready_for_pickup"],
+    ["10:05:00", "delivered", "ready_for_pickup"],
+    ["15:59:59", "delivered", "ready_for_pickup"],
+    ["16:00:00", "collected", "collected"],
+  ] as const)(
+    "a delivered at %s, the order ready at 10:00, counts as %s: %s",
+    (time, counted, status) => {
+      const events = [
+        ...dated(["ready_for_pickup"]),
+        { status: "delivered" as const, occurredAt: at(`2026-12-01T${time}Z`) },
+      ];
+      expect(countedStatuses(events)).toEqual(["ready_for_pickup", counted]);
+      expect(computeDeliveryState(events)?.status).toBe(status);
+    },
+  );
+
   it("dates the reading from the earliest time the order was ready", () => {
     const events = dated(["ready_for_pickup", "delivered", "ready_for_pickup"]);
     expect(countedStatuses([...events].reverse())).toEqual([

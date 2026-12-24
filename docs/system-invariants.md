@@ -12992,10 +12992,10 @@ Statement           A delivery's status is the furthest of what its events
                     the events that count as it. There are eight statuses;
                     ready_for_pickup ranks above delivered on purpose, because
                     a parcel delivered to a counter still waits there. Once
-                    the order was ready for pickup, a picked_up or delivered
-                    event dated at or after the earliest ready_for_pickup
-                    counts as collected; any other event counts as its own
-                    status. Finished means delivered or collected. A late
+                    the order was ready for pickup, a picked_up event dated at
+                    or after the earliest ready_for_pickup, or a delivered one
+                    at least DROP_OFF_REPORT_MS after it, counts as collected;
+                    any other event counts as its own status. Finished means delivered or collected. A late
                     "shipped" after "delivered" leaves the status; removing
                     the furthest event (or the ready_for_pickup event) moves
                     it back. A delivery whose last event is gone is deleted,

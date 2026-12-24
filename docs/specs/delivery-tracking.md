@@ -246,7 +246,7 @@ strategy 1 or 3.
 | INV-DELIVERY-005 | A dismissed or removed email event is not matched again automatically | `dismissed_at` is set in the removing transaction and every automatic selection filters on it; a person's Reprocess of the email is the one way back (section 13) |
 
 A delivery's status is the furthest of what its events **count as**: after an
-order was ready for pickup, a `picked_up` or `delivered` event counts as
+order was ready for pickup, a `picked_up` or later `delivered` event counts as
 `collected` ([`pickup-orders.md`](./pickup-orders.md) section 3). A status never
 moves backwards on its own: a late "shipped" email after "delivered" adds an
 event and leaves the status. A person moves it back by

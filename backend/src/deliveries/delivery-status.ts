@@ -1,3 +1,5 @@
+import { DROP_OFF_REPORT_MS } from "./delivery-limits";
+
 /**
  * The vocabulary of delivery tracking (docs/specs/delivery-tracking.md
  * section 2). Each list is the one list: `delivery-status.contract.spec.ts`
@@ -94,19 +96,20 @@ export interface DeliveryStateEvent {
   occurredAt: Date;
 }
 
-/** The statuses that can only mean the person has it once the order waited at a counter. */
-const HANDED_OVER_STATUSES: readonly DeliveryStatus[] = [
-  "picked_up",
-  "delivered",
-];
+/** How long after the order was ready each status can only mean that the person has it. */
+const HANDED_OVER_AFTER_MS: Partial<Record<DeliveryStatus, number>> = {
+  picked_up: 0,
+  delivered: DROP_OFF_REPORT_MS,
+};
 
 /**
  * What each of a delivery's `events` counts as, in their order
- * (docs/specs/pickup-orders.md section 3): a `picked_up` or a `delivered` dated
- * at or after the earliest `ready_for_pickup` counts as `collected`, because a
- * carrier can then neither pick the order up nor bring it to the door. Every
- * other event counts as its own status. Dates decide, never the order of the
- * events: the pass reads the newest email first.
+ * (docs/specs/pickup-orders.md section 3): a `picked_up` dated at or after the
+ * earliest `ready_for_pickup`, or a `delivered` at least `DROP_OFF_REPORT_MS`
+ * after it, counts as `collected`, because a carrier can then neither pick the
+ * order up nor bring it to the door. Every other event counts as its own
+ * status. Dates decide, never the order of the events: the pass reads the
+ * newest email first.
  */
 export function countedStatuses(
   events: readonly DeliveryStateEvent[],
@@ -117,12 +120,12 @@ export function countedStatuses(
       .filter((event) => event.status === "ready_for_pickup")
       .map((event) => event.occurredAt.getTime()),
   );
-  return events.map((event) =>
-    HANDED_OVER_STATUSES.includes(event.status) &&
-    event.occurredAt.getTime() >= readyAt
+  return events.map((event) => {
+    const after = HANDED_OVER_AFTER_MS[event.status];
+    return after !== undefined && event.occurredAt.getTime() >= readyAt + after
       ? "collected"
-      : event.status,
-  );
+      : event.status;
+  });
 }
 
 /** A delivery's derived columns (`deliveries.status`, `deliveries.status_at`). */

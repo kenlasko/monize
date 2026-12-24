@@ -28,6 +28,8 @@ export interface DeliveryChoiceRow {
   status: DeliveryStatus;
   /** Since when it was ready for pickup, null when it never was; kept once collected. */
   atCounterSince: Date | null;
+  /** Since when the person has it (`collected`), else null. */
+  collectedSince: Date | null;
   createdAt: Date;
 }
 
@@ -65,10 +67,11 @@ function speaksOfPickup(status: DeliveryStatus): boolean {
 }
 
 /**
- * An event with no tracking number: the only delivery, else the oldest one
- * still open, else the newest. Of several open ones, a pickup status takes the
- * one waiting at the counter and any other status one still on its way, so
- * "delivered" for a parcel never marks the order at the counter picked up.
+ * An event with no tracking number: the only delivery, else one its status
+ * speaks of, else the oldest still open, else the newest. A pickup status
+ * speaks of one waiting at the counter, then of one already collected; any
+ * other status of one still on its way, then of one already delivered. So
+ * neither part of a split order ends by an email about the other.
  */
 function chooseWithoutTrackingNumber(
   status: DeliveryStatus,
@@ -76,28 +79,36 @@ function chooseWithoutTrackingNumber(
 ): DeliveryChoice {
   if (deliveries.length === 0) return { kind: "create", trackingNumber: null };
   const ordered = [...deliveries].sort(byCreatedAt);
+  const isPickup = speaksOfPickup(status);
   const open = ordered.filter((row) => !isFinishedStatus(row.status));
-  const alike = open.find(
-    (row) => (row.status === "ready_for_pickup") === speaksOfPickup(status),
+  const ended = ordered.filter(
+    (row) => row.status === (isPickup ? "collected" : "delivered"),
   );
-  return existing(alike ?? open[0] ?? ordered[ordered.length - 1]);
+  return existing(
+    open.find((row) => (row.status === "ready_for_pickup") === isPickup) ??
+      ended[ended.length - 1] ??
+      open[0] ??
+      ordered[ordered.length - 1],
+  );
 }
 
 /**
  * The order was already at the counter, or collected, when this event said a
- * package was still on its way: the package is the shipped part of a split
- * order, not the one collected. An older event is the same parcel's earlier
- * step, and a `delivered` one its hand-over.
+ * package was still on its way, or already collected when it said one was
+ * ready: the package is the other part of a split order. An older event is the
+ * same parcel's earlier step, and a `delivered` one its hand-over.
  */
 function shipsApartFrom(
   row: DeliveryChoiceRow,
   event: DeliveryChoiceEvent,
 ): boolean {
-  return (
-    statusRank(event.status) < statusRank("delivered") &&
-    row.atCounterSince !== null &&
-    row.atCounterSince.getTime() < event.occurredAt.getTime()
-  );
+  const since =
+    event.status === "ready_for_pickup"
+      ? row.collectedSince
+      : statusRank(event.status) < statusRank("delivered")
+        ? row.atCounterSince
+        : null;
+  return since !== null && since.getTime() < event.occurredAt.getTime();
 }
 
 /**
@@ -107,10 +118,11 @@ function shipsApartFrom(
  * |---|---|---|
  * | none | none | a new one with no tracking number |
  * | none | exactly one | it |
- * | none, a pickup status | several | the oldest `ready_for_pickup`; else as below |
- * | none | several | the oldest not yet finished, one not `ready_for_pickup` first; if all are finished, the newest |
+ * | none, a pickup status | several | the oldest `ready_for_pickup`, else the newest `collected`, else the oldest open, else the newest |
+ * | none, any other status | several | the oldest open one not `ready_for_pickup`, else the newest `delivered`, else the oldest open, else the newest |
  * | T | one already tracked as T | it |
  * | T, status before `delivered` | one with no tracking number, at the counter since before the event | a new one tracked as T |
+ * | T, `ready_for_pickup` | one with no tracking number, `collected` since before the event | a new one tracked as T |
  * | T | one with no tracking number | it, and it adopts T |
  * | T | only others | a new one tracked as T |
  *

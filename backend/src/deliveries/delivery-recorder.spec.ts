@@ -228,6 +228,7 @@ describe("lockDeliveries", () => {
         carrier: "UPS",
         status: "in_transit",
         atCounterSince: null,
+        collectedSince: null,
         createdAt: at("2026-12-01T10:00:00Z"),
       },
     ]);
@@ -264,12 +265,15 @@ describe("lockDeliveries", () => {
 
     const rows = await lockDeliveries(db.manager, USER, { transactionId: TX });
 
-    expect(rows.map((r) => [r.id, r.atCounterSince])).toEqual([
-      [D1, at("2026-12-05T10:00:00Z")],
-      [D2, at("2026-12-01T18:00:00Z")],
-      // Entered as picked up, with no "ready" event before it.
-      [D3, at("2026-12-05T10:00:00Z")],
-    ]);
+    const statusAt = at("2026-12-05T10:00:00Z");
+    expect(rows.map((r) => [r.id, r.atCounterSince, r.collectedSince])).toEqual(
+      [
+        [D1, statusAt, null],
+        [D2, at("2026-12-01T18:00:00Z"), statusAt],
+        // Entered as picked up, with no "ready" event before it.
+        [D3, statusAt, statusAt],
+      ],
+    );
     expect(db.query.mock.calls[2][1]).toEqual([
       USER,
       [D2, D3],
@@ -293,6 +297,7 @@ describe("placeEvent", () => {
     carrier: null,
     status: "order_received",
     atCounterSince: null,
+    collectedSince: null,
     createdAt: at("2026-12-01T10:00:00Z"),
     ...over,
   });

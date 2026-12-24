@@ -62,6 +62,8 @@ export interface LockedDelivery {
   status: DeliveryStatus;
   /** Since when it was ready for pickup, null when it never was; kept once collected. */
   atCounterSince: Date | null;
+  /** Since when the person has it (`collected`), else null. */
+  collectedSince: Date | null;
   createdAt: Date;
 }
 
@@ -154,6 +156,7 @@ export async function lockDeliveries(
       row.status === "ready_for_pickup" || row.status === "collected"
         ? (readyAt.get(row.id) ?? new Date(row.status_at))
         : null,
+    collectedSince: row.status === "collected" ? new Date(row.status_at) : null,
     createdAt: new Date(row.created_at),
   }));
 }

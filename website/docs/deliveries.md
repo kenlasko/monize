@@ -25,7 +25,7 @@ A carrier's email (UPS, Canada Post and so on) reaches a purchase only by the tr
 
 An order is a **pickup order** once an email says it is ready for pickup ("Your order is ready for pickup", "Your package has arrived at your pickup location", "waiting to be picked up"). A store, a post office and a parcel locker all count. Until that first email arrives, Monize cannot tell a pickup order from a shipped one, since "Thanks for your order" reads the same for both.
 
-After an order was ready for pickup, an email that says it was "picked up" or "delivered" means you have it, so the order becomes **Picked up**. Wording about a promotion ("Free in-store pickup on all orders") or a promise ("We'll email you when it is ready for pickup") reads nothing.
+After an order was ready for pickup, an email that says it was "picked up" or "delivered" means you have it, so the order becomes **Picked up**. A "delivered" in the first six hours is taken as the carrier reporting the drop-off, and the order keeps waiting. Wording about a promotion ("Free in-store pickup on all orders") or a promise ("We'll email you when it is ready for pickup") reads nothing.
 
 Many shops never send an email when you collect an order. A pickup order stays **Ready for pickup** until you click **Mark as picked up** on its card or on the dashboard widget. Monize never marks an order picked up by itself unless an email says so. If nothing is heard for 30 days it moves to **Past** as **No recent update**, still not picked up.
 

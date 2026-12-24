@@ -16,6 +16,14 @@ export const MAX_REMATCHED_PER_PASS = 200;
  */
 export const DELIVERY_STALE_DAYS = 30;
 
+/**
+ * A "delivered" this soon after an order was ready for pickup is the carrier
+ * reporting the drop-off at the counter, not the person taking it: the two
+ * emails come from two senders, in either order (docs/specs/pickup-orders.md
+ * section 3).
+ */
+export const DROP_OFF_REPORT_MS = 6 * 60 * 60 * 1000;
+
 /** At most this many deliveries in one list. */
 export const DELIVERY_LIST_LIMIT = 500;
 
