@@ -59,6 +59,7 @@ import {
 import { createQuitGate } from "./shell/quit-gate";
 import { quitExitCode, waitForOtherShellToExit } from "./shell/quit-wait";
 import { effectiveSafeStorage } from "./shell/safe-storage";
+import { frontWindow } from "./shell/front-window";
 import { moveProgressView } from "./shell/move-view";
 import { isPresentableError } from "./shell/splash-view";
 import { APP_NAME, TEXT } from "./shell/strings";
@@ -250,6 +251,13 @@ function run(located: LaunchPaths): void {
   const { paths } = located;
   const iconPath = iconPathFor(paths.resourcesDir, process.platform);
   let mainWindow: BrowserWindow | null = null;
+  // Never reset: every move that begins ends in a restart.
+  let moving = false;
+  const bringToFront = (): void => {
+    const front = frontWindow({ mainWindowOpen: mainWindow !== null, moving });
+    if (front === "main" && mainWindow !== null) showWindow(mainWindow);
+    else splash.focus();
+  };
   let tray: TrayHandle | null = null;
   let windowMenus: WindowMenusHandle | null = null;
   let updates: UpdatePolicy | null = null;
@@ -299,11 +307,10 @@ function run(located: LaunchPaths): void {
       bootFailed: () => move.bootFailed(),
       navigate: (url) => {
         if (mainWindow === null) return;
-        void mainWindow.loadURL(url).catch(() => undefined);
-        showWindow(mainWindow);
+        if (!moving) void mainWindow.loadURL(url).catch(() => undefined);
+        bringToFront();
       },
-      focus: () =>
-        mainWindow === null ? splash.focus() : showWindow(mainWindow),
+      focus: () => bringToFront(),
       addressChanged: (origin) => void showAddressChanged(origin, mainWindow),
       fatal: (runtime, failure) =>
         void showFatalDialog(failure, {
@@ -347,6 +354,7 @@ function run(located: LaunchPaths): void {
         updates?.state.kind ?? "idle",
       ),
     beginMove: () => {
+      moving = true;
       controller.runtime?.logger.info(
         "Shell: moving the data folder; stopping the stack first.",
       );
@@ -545,15 +553,12 @@ function run(located: LaunchPaths): void {
       controller.deepLink(action.raw);
     } else {
       controller.runtime?.logger.info("Shell: a second launch; focusing.");
-      if (mainWindow === null) splash.focus();
-      else showWindow(mainWindow);
+      bringToFront();
     }
   });
   // macOS: the Dock icon, or the application opened again while it runs.
   app.on("activate", () => {
-    if (gate.quitting) return;
-    if (mainWindow === null) splash.focus();
-    else showWindow(mainWindow);
+    if (!gate.quitting) bringToFront();
   });
   app.on("open-url", (event, url) => {
     event.preventDefault();
