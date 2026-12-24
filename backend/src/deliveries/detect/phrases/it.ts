@@ -11,7 +11,31 @@ const COLLECTED_BY_YOU = [
   "hai ritirato il tuo pacco",
 ];
 
-const IN_STORE = ["", "in negozio"];
+const ORDER = ["ordine (#)", "pacco (#)"];
+
+/** A store only after a noun: a new collection arrives there too. */
+const AT_COUNTER = [
+  ...wordings(
+    ["è arrivato", "è stato consegnato"],
+    [
+      "al punto di ritiro",
+      "nel punto di ritiro",
+      "presso il punto di ritiro",
+      "in un locker",
+      "a un locker",
+      "nel locker",
+      "al locker",
+      "all'ufficio postale",
+      "presso l'ufficio postale",
+    ],
+  ),
+  ...wordings(
+    ORDER,
+    ["è arrivato", "è stato consegnato"],
+    ["in negozio", "al negozio", "nel tuo negozio"],
+  ),
+  "in giacenza presso l'ufficio postale",
+];
 
 /** Italian. */
 export const IT: LanguagePhrases = {
@@ -34,8 +58,6 @@ export const IT: LanguagePhrases = {
       "pronto per essere spedito",
       "etichetta creata",
       "sarà spedito",
-      "pronto per il ritiro da parte del corriere",
-      "pronto per essere ritirato dal corriere",
       "in attesa di ritiro da parte del corriere",
     ],
     picked_up: [
@@ -45,9 +67,8 @@ export const IT: LanguagePhrases = {
       "è stato consegnato al corriere",
       "preso in carico dal corriere",
       "presa in carico dal corriere",
-      "ordine è stato ritirato",
-      "pacco è stato ritirato",
-      "spedizione è stata ritirata",
+      ...wordings(ORDER, ["è stato ritirato"]),
+      "spedizione (#) è stata ritirata",
     ],
     in_transit: [
       "è stato spedito",
@@ -83,14 +104,8 @@ export const IT: LanguagePhrases = {
       ),
       "sono pronti per il ritiro",
       "sono pronti per essere ritirati",
-      "ordine è disponibile per il ritiro",
-      "pacco è disponibile per il ritiro",
-      "in giacenza presso l'ufficio postale",
-      "è arrivato al punto di ritiro",
-      "è arrivato nel punto di ritiro",
-      "è stato consegnato al punto di ritiro",
-      "è stato consegnato presso il punto di ritiro",
-      "ordine è arrivato in negozio",
+      ...wordings(ORDER, ["è", "è ora"], ["disponibile per il ritiro"]),
+      ...AT_COUNTER,
     ],
     collected: [
       ...wordings(
@@ -105,22 +120,18 @@ export const IT: LanguagePhrases = {
   subjectStart: {
     in_transit: ["spedito", "spedita"],
     delivered: ["consegnato", "consegnata"],
-    ready_for_pickup: READY,
+    ready_for_pickup: wordings(
+      ["", ...ORDER, "il tuo ordine (#)", "il tuo pacco (#)"],
+      READY,
+    ),
   },
   conditional: [],
-  promotional: [
-    ...wordings(READY, IN_STORE, [
-      "oggi",
-      "già oggi",
-      "entro oggi",
-      "domani",
-      "entro domani",
-    ]),
-  ],
   context: {
     openers: [
       "quando",
-      "appena",
+      "non appena",
+      // Not a bare "appena", which is "just" as well: "è appena arrivato".
+      ...wordings(["appena"], ["il", "la", "l", "i", "le", "è", "sono", "hai"]),
       "una volta",
       "se",
       "dopo che",
@@ -128,6 +139,8 @@ export const IT: LanguagePhrases = {
       "finché",
       "riceverai",
       "riceverà",
+      "attendi",
+      "attenda",
     ],
     negations: [
       "non",
@@ -137,25 +150,41 @@ export const IT: LanguagePhrases = {
       "saranno",
       "verrà",
       "verranno",
+      "per essere",
     ],
-    after: wordings(IN_STORE, [
+    conjunctions: ["e", "ed", "ma"],
+    order: ["ordine", "pacco", "spedizione", "acquisto", "articolo"],
+    waits: [
       ...wordings(
-        ["in #", "entro #", "tra #", "fra #"],
-        ["ore", "ora", "h", "minuti", "min"],
+        [
+          "in",
+          "in sole",
+          "in soli",
+          "in appena",
+          "in meno di",
+          "entro",
+          "tra",
+          "fra",
+        ],
+        [
+          "# ore",
+          "# ora",
+          "# h",
+          "#h",
+          "# minuti",
+          "# min",
+          "un'ora",
+          "poche ore",
+          "pochi minuti",
+        ],
       ),
       "in # giorni",
-      "in #h",
-      "in un'ora",
-      "entro un'ora",
-      "in sole",
-      "in soli",
-      "in meno di",
-      "in appena",
-      "in pochi",
-      "in poche",
       "da domani",
       "a partire da domani",
-    ]),
+    ],
+    days: ["oggi", "già oggi", "entro oggi", "domani", "entro domani"],
+    places: ["in negozio"],
+    atCounter: AT_COUNTER,
     carrier: {
       by: [
         "da",

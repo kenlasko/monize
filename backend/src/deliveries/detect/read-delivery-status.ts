@@ -25,7 +25,7 @@ export const BODY_READ_CHARS = 2_000;
 
 interface StatusRule extends Pick<
   PhraseMatch,
-  "status" | "language" | "promotional"
+  "status" | "language" | "phrase"
 > {
   find: (text: string) => TextSpan[];
   /**
@@ -59,6 +59,7 @@ function statusRule(
   return {
     status,
     language,
+    phrase,
     find: phraseFinder(phrase, language.matching),
     anchor: anchorOf(phrase, language.matching),
   };
@@ -73,10 +74,6 @@ const ANYWHERE_RULES: readonly StatusRule[] = DELIVERY_LANGUAGES.flatMap(
       ),
     ),
     ...language.conditional.map((phrase) => statusRule(null, phrase, language)),
-    ...language.promotional.map((phrase) => ({
-      ...statusRule(null, phrase, language),
-      promotional: true,
-    })),
   ],
 );
 
@@ -117,10 +114,10 @@ function candidateRules(text: string, prefilter: boolean): StatusRule[] {
 
 /** The match of `rule` at `span`. */
 function matchOf(
-  { status, language, promotional }: StatusRule,
+  { status, language, phrase }: StatusRule,
   { start, end }: TextSpan,
 ): PhraseMatch {
-  return { status, language, promotional, start, end };
+  return { status, language, phrase, start, end };
 }
 
 function anywhereMatches(text: string, prefilter: boolean): PhraseMatch[] {

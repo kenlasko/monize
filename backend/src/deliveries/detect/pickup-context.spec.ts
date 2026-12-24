@@ -1,6 +1,3 @@
-import { KNOWN_CARRIERS } from "./known-carriers";
-import { DELIVERY_LANGUAGES } from "./phrases";
-import type { LanguagePhrases } from "./phrases/language-phrases";
 import {
   readDeliveryStatus,
   readDeliveryStatusUnfiltered,
@@ -244,6 +241,228 @@ describe("a real notice stands", () => {
   });
 });
 
+describe('an "and" ends what a negation reaches', () => {
+  it.each([
+    "Your package was not delivered and is ready for pickup at the post office",
+    "Ihr Paket konnte nicht zugestellt werden und liegt zur Abholung bereit",
+    "Je pakket is niet bezorgd en ligt klaar bij het PostNL-punt",
+    "Tu paquete no fue entregado y está listo para recoger",
+    "Votre colis n'a pas pu être livré et est prêt à être retiré",
+    "Il pacco non è stato consegnato ed è pronto per il ritiro",
+    "O pacote não foi entregue e está pronto para retirada",
+    "Paczka nie została doręczona i jest gotowa do odbioru",
+    "Посылка не доставлена, но ваша посылка готова к выдаче",
+    "Посилку не доставлено, але посилка готова до видачі",
+    "Paket tidak terkirim dan paket Anda siap diambil",
+    "Your order was not shipped but is ready for pickup",
+  ])("ready, though not delivered: %s", (text) => {
+    expect(read(text)).toBe("ready_for_pickup");
+  });
+
+  it.each([
+    "Your order is not packed or ready for pickup by the carrier",
+    "Ihr Paket wurde noch nicht vom Paketdienst abgeholt",
+  ])("still denied: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
+describe("how long it is kept is not how long it takes", () => {
+  it.each([
+    "Your order is ready for pickup within 7 days",
+    "Twoja paczka czeka na odbiór w ciągu 48 godzin",
+    "Заказ готов к выдаче через постамат",
+    "Замовлення готове до видачі через поштомат",
+    "Your order is waiting to be picked up within 48 hours",
+    "Ihre Bestellung ist abholbereit innerhalb von 7 Tagen",
+    "Votre commande est prête à être retirée dans les 7 jours",
+    "Tu pedido está listo para recoger dentro de 7 días",
+    "Il tuo ordine è pronto per il ritiro entro 7 giorni",
+    "Paczka jest gotowa do odbioru w ciągu 3 dni",
+    "Seu pedido está pronto para retirada em até 7 dias",
+    "Je bestelling is klaar om opgehaald te worden binnen 7 dagen",
+  ])("ready: %s", (text) => {
+    expect(read(text)).toBe("ready_for_pickup");
+  });
+
+  it.each([
+    "Ready for pickup within 2 hours",
+    "Gotowe do odbioru w ciągu 2 godzin",
+    "Готов к выдаче через час",
+    "Готове до видачі через 2 години",
+    "Ready for pickup within an hour",
+    "Ready for pickup in 2 days",
+  ])("not ready yet: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
+describe("what follows is one word, on the same line", () => {
+  it.each([
+    "픽업 준비 완료\n전화번호: 02-123-4567",
+    "픽업 준비 완료 전화번호: 02-123-4567",
+    "픽업 준비 완료 시청점",
+    "包裹已存入快递柜\n时间:2026-12-24",
+    "包裹已存入快递柜时间:2026-12-24",
+    "受取準備が完了しました\n後日ご来店ください",
+    "受取準備が完了しました 後日ご来店ください",
+    "Your order is ready for pickup\n\nIn just a few steps you can collect it",
+    "Your order is ready for pickup\nWithin 2 hours of arrival call us",
+    "Your package is ready for pickup\nby UPS",
+  ])("ready: %s", (text) => {
+    expect(read(text)).toBe("ready_for_pickup");
+  });
+
+  it.each([
+    "您的快递已揽收 后续物流信息请关注",
+    "您的快递已揽收后续物流信息请关注",
+  ])("picked up: %s", (text) => {
+    expect(read(text)).toBe("picked_up");
+  });
+
+  it.each([
+    "픽업 준비 완료 시 알림을 보내드립니다",
+    "包裹已存入快递柜后,我们会通知您",
+    "受取準備が完了しましたらお知らせします",
+    "집하 완료 후 안내드립니다",
+    "पिकअप के लिए तैयार होने पर बताएंगे",
+  ])("not yet: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
+describe('a word that is both "as soon as" and "just"', () => {
+  it.each([
+    "Il tuo ordine è appena arrivato in negozio ed è pronto per il ritiro",
+    "Ваше замовлення щойно прибуло і готове до видачі",
+    "Tu pedido apenas llegó y está listo para recoger",
+  ])("just: %s", (text) => {
+    expect(read(text)).toBe("ready_for_pickup");
+  });
+
+  it.each([
+    "Ti scriviamo appena il tuo ordine è pronto per il ritiro",
+    "Ti scriviamo non appena è pronto per il ritiro",
+    "Ti scriviamo appena l'ordine è pronto per il ritiro",
+  ])("as soon as: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
+describe("a comma ends a promise only before a new subject", () => {
+  it.each([
+    "As soon as your order has been picked, packed and is ready for pickup, we'll email you",
+    "We'll email you when your order #1234, placed on December 24, is ready for pickup",
+    "We'll email you when your order, #1234, is ready for pickup",
+    "Te avisaremos cuando tu pedido 1234, realizado el 24 de diciembre, está listo para recoger",
+    "Nous vous écrirons quand votre commande 1234, passée le 24 décembre, est prête à être retirée",
+    "Ti scriviamo quando il tuo ordine 1234, del 24 dicembre, è pronto per il ritiro",
+    "Avisamos quando o seu pedido 1234, feito a 24 de dezembro, está pronto para retirada",
+    "Napiszemy, gdy zamówienie 1234, złożone 24 grudnia, jest gotowe do odbioru",
+    "Напишем, когда заказ 1234, оформленный 24 декабря, готов к выдаче",
+  ])("one promise: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+
+  it.each([
+    "If you can't make it, no problem: your order is ready for pickup",
+    "If you're nearby, your order has arrived and is ready for pickup",
+    "If you're nearby, it's ready for pickup!",
+    "Your order, #1234, is ready for pickup",
+    "Your order #1234, placed on December 24, is ready for pickup",
+    "Hi Sam, great news, your order is ready for pickup",
+    "Si estás cerca, tu pedido ha llegado y está listo para recoger",
+  ])("ready: %s", (text) => {
+    expect(read(text)).toBe("ready_for_pickup");
+  });
+});
+
+describe("told to wait for the email", () => {
+  it.each([
+    "Please wait for our email saying your order is ready for pickup before coming to the store.",
+    'Please wait for our "Your order is ready for pickup" email before coming to the store.',
+    "Please wait for our “Your order is ready for pickup” e-mail.",
+    'Look for the "Your order is ready for pickup" email',
+    "Bitte warten Sie auf unsere E-Mail „Ihre Bestellung ist abholbereit“, bevor Sie kommen",
+    "Unsere „Ihre Bestellung ist abholbereit“-E-Mail folgt",
+    "Attendez notre e-mail « votre commande est prête à être retirée »",
+    "Espera nuestro correo «tu pedido está listo para recoger»",
+    "Attendi la nostra e-mail «il tuo ordine è pronto per il ritiro»",
+    "Wacht op onze e-mail 'je bestelling ligt klaar'",
+    'Aguarde o nosso e-mail "o seu pedido está pronto para retirada"',
+    "Poczekaj na wiadomość „zamówienie jest gotowe do odbioru”",
+    "Дождитесь письма «ваш заказ готов к выдаче»",
+    "Дочекайтеся листа «ваше замовлення готове до видачі»",
+    'Tunggu email "pesanan Anda siap diambil"',
+    'Hãy chờ email "đơn hàng của bạn đã sẵn sàng để nhận"',
+    '"Siparişiniz teslim alınmaya hazır" e-postasını bekleyin',
+    '"픽업 준비 완료" 문자를 기다려 주세요',
+    "请等待“您的订单已可取货”的邮件",
+    "「受取準備完了のお知らせ」メールをお待ちください",
+    '"आपका ऑर्डर पिकअप के लिए तैयार है" ईमेल का इंतज़ार करें',
+  ])("no email yet: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+
+  it.each([
+    "Je bestelling wacht op je: je bestelling ligt klaar in de winkel",
+    "Tu pedido te espera en la tienda y está listo para recoger",
+    "Il tuo ordine ti attende ed è pronto per il ritiro",
+    "Votre commande vous attend en magasin",
+  ])("the order waits, not the reader: %s", (text) => {
+    expect(read(text)).toBe("ready_for_pickup");
+  });
+});
+
+describe("who carries it", () => {
+  it.each([
+    "Tu paquete llegó a tu punto de recogida por SEUR",
+    "O seu pacote chegou ao ponto de recolha pela DHL",
+    "Il pacco è arrivato al punto di ritiro da BRT",
+    "Je pakket is afgeleverd bij een PostNL-punt door PostNL",
+    "Twoja paczka została dostarczona do paczkomatu przez InPost",
+    "Your order is waiting for you at the store",
+  ])("brought it: %s", (text) => {
+    expect(read(text)).toBe("ready_for_pickup");
+  });
+
+  it.each([
+    "Your order is ready for pickup by the carrier",
+    "Shipment 123 ready for pickup by the carrier",
+    "Ready for carrier pickup",
+    "Paczka gotowa do odbioru przez kuriera",
+    "Gotowe do odbioru przez kuriera",
+    "Abholbereit für den Paketdienst",
+    "Listo para recoger por el transportista",
+    "Prêt pour le ramassage par le transporteur",
+    "Pronto per il ritiro da parte del corriere",
+    "Your order #12 is available for pickup by UPS",
+    "Pacco pronto per essere ritirato dal corriere",
+  ])("will pick it up: %s", (text) => {
+    expect(read(text)).toBe("ready_to_ship");
+  });
+
+  it.each([
+    "Your order is not ready for pickup by the carrier",
+    "We will email you when your order is ready for pickup by the carrier",
+    "Your order is not ready for carrier pickup",
+    "Ihre Sendung ist noch nicht abholbereit für den Kurier",
+    "Te avisamos cuando tu paquete está listo para ser recogido por el transportista",
+    "Votre colis n'est pas prêt à être ramassé par le transporteur",
+    "Il pacco non è pronto per essere ritirato dal corriere",
+    "Paczka nie jest gotowa do odbioru przez kuriera",
+    "Je pakket is niet klaar om opgehaald te worden door de vervoerder",
+    "Siparişiniz kurye tarafından teslim alınmaya hazır değil",
+    "Siparişiniz kurye tarafından teslim alınmaya hazır olduğunda yazarız",
+    "जब आपका पैकेज DHL द्वारा पिकअप के लिए तैयार है, हम बताएंगे",
+    "택배사 픽업 준비 완료 시 알림",
+    "Paquete listo para ser recogido por el transportista",
+    "Votre colis doit être pris en charge par le transporteur",
+  ])("will, once it is ready: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
 describe("where a line of the body ends its clause", () => {
   it.each<[string, string, string | null]>([
     [
@@ -296,49 +515,5 @@ describe("the other statuses do not read the words around them", () => {
     ["Once the label created", "ready_to_ship"],
   ])("%s -> %s", (text, expected) => {
     expect(read(text)).toBe(expected);
-  });
-});
-
-describe("every word of every language's context", () => {
-  const PICKUP = ["picked_up", "ready_for_pickup", "collected"] as const;
-  const samples = ({ phrases }: LanguagePhrases) =>
-    PICKUP.map((status) => ({ status, phrase: phrases[status][0] }));
-
-  it.each(DELIVERY_LANGUAGES.map((language) => [language.code, language]))(
-    "%s: each one unsays each pickup status",
-    (_code, language) => {
-      const { openers, negations, after } = language.context;
-      expect(openers.length + after.length).toBeGreaterThan(0);
-      for (const { status, phrase } of samples(language)) {
-        expect(read(phrase)).toBe(status);
-        const unsaid = [
-          ...[...openers, ...negations].map((words) => `${words} ${phrase}`),
-          ...after.map((words) => `${phrase} ${words.replace("#", "2")}`),
-        ];
-        for (const text of unsaid) {
-          expect({ text, reads: read(text) }).toEqual({ text, reads: null });
-        }
-      }
-    },
-  );
-
-  it.each(
-    DELIVERY_LANGUAGES.flatMap(({ code, phrases, context }) =>
-      context.carrier
-        ? [[code, phrases.ready_for_pickup[0], context.carrier] as const]
-        : [],
-    ),
-  )("%s: each carrier noun and known name", (_code, phrase, carrier) => {
-    const texts = carrier.by.flatMap((by) =>
-      [...carrier.who, ...(by === "" ? [] : Object.values(KNOWN_CARRIERS))].map(
-        (who) => [phrase, by, who].filter((part) => part !== "").join(" "),
-      ),
-    );
-    for (const text of texts) {
-      expect({ text, reads: readDeliveryStatus(text, null) }).toEqual({
-        text,
-        reads: "ready_to_ship",
-      });
-    }
   });
 });

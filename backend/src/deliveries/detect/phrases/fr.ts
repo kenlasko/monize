@@ -26,7 +26,51 @@ const COLLECTED_BY_YOU = wordings(
   ["votre commande", "votre colis"],
 );
 
-const IN_STORE = ["", "en magasin"];
+const PICKUP_POINT = [
+  "en point relais",
+  "au point relais",
+  "dans votre point relais",
+  "en point de retrait",
+  "au point de retrait",
+  "dans votre point de retrait",
+  "au point de ramassage",
+];
+
+const POST_OFFICE = [
+  "en bureau de poste",
+  "au bureau de poste",
+  "dans votre bureau de poste",
+];
+
+const STORE = ["en magasin", "au magasin", "dans votre magasin"];
+
+/** A post office or a store only after a noun where the verb is said of goods too. */
+const AT_COUNTER = [
+  ...wordings(["est disponible"], PICKUP_POINT),
+  ...wordings(
+    ["est arrivé", "est arrivée", "a été livré", "a été livrée"],
+    [
+      ...PICKUP_POINT,
+      ...POST_OFFICE,
+      "en consigne",
+      "dans une consigne",
+      "dans un casier",
+      "dans un locker",
+    ],
+  ),
+  ...wordings(["colis (#) est disponible"], POST_OFFICE),
+  ...wordings(["colis (#)"], ["est arrivé", "a été livré"], STORE),
+  ...wordings(
+    ["commande (#)"],
+    ["est disponible", "est arrivée", "a été livrée"],
+    STORE,
+  ),
+  ...wordings(
+    ["votre colis (#) vous attend"],
+    ["en point relais", "dans votre point relais", ...POST_OFFICE],
+  ),
+  ...wordings(["votre commande (#) vous attend"], STORE),
+];
 
 /** French. */
 export const FR: LanguagePhrases = {
@@ -52,7 +96,6 @@ export const FR: LanguagePhrases = {
       "étiquette créée",
       "sera expédiée",
       "sera expédié",
-      ...wordings([...READY_F, ...READY_M], ["par le transporteur"]),
       "en attente de ramassage par le transporteur",
       "en attente de prise en charge par le transporteur",
     ],
@@ -64,10 +107,8 @@ export const FR: LanguagePhrases = {
       "confié au transporteur",
       "a été ramassée",
       "a été ramassé",
-      "commande a été retirée",
-      "commande a été récupérée",
-      "colis a été retiré",
-      "colis a été récupéré",
+      ...wordings(["commande (#)"], ["a été retirée", "a été récupérée"]),
+      ...wordings(["colis (#)"], ["a été retiré", "a été récupéré"]),
     ],
     in_transit: [
       "a été expédiée",
@@ -109,37 +150,8 @@ export const FR: LanguagePhrases = {
       "sont prêts à être retirés",
       "sont prêts à être récupérés",
       "sont prêts pour le ramassage",
-      ...wordings(
-        [
-          "est disponible",
-          "est arrivé",
-          "est arrivée",
-          "a été livré",
-          "a été livrée",
-        ],
-        [
-          "en point relais",
-          "au point relais",
-          "dans votre point relais",
-          "en point de retrait",
-          "au point de retrait",
-          "dans votre point de retrait",
-          "au point de ramassage",
-        ],
-      ),
-      "colis est disponible au bureau de poste",
-      "colis est disponible dans votre bureau de poste",
-      "colis est disponible pour le ramassage",
-      "commande est disponible en magasin",
-      "commande est disponible dans votre magasin",
-      "commande est arrivée en magasin",
-      "commande est arrivée dans votre magasin",
-      ...wordings(
-        ["votre colis vous attend"],
-        ["en point relais", "dans votre point relais", "au bureau de poste"],
-      ),
-      "votre commande vous attend en magasin",
-      "votre commande vous attend dans votre magasin",
+      "colis (#) est disponible pour le ramassage",
+      ...AT_COUNTER,
     ],
     collected: [
       ...wordings(
@@ -156,7 +168,10 @@ export const FR: LanguagePhrases = {
   subjectStart: {
     in_transit: ["expédié", "expédiée"],
     delivered: ["livré", "livrée"],
-    ready_for_pickup: [...READY_F, ...READY_M],
+    ready_for_pickup: [
+      ...wordings(["", "commande (#)", "votre commande (#)"], READY_F),
+      ...wordings(["", "colis (#)", "votre colis (#)"], READY_M),
+    ],
   },
   conditional: [
     ...wordings(
@@ -167,12 +182,6 @@ export const FR: LanguagePhrases = {
         "disponible en point de retrait",
       ],
     ),
-  ],
-  promotional: [
-    ...wordings([...READY_F, ...READY_M], IN_STORE, [
-      "aujourd'hui",
-      "dès aujourd'hui",
-    ]),
   ],
   context: {
     openers: [
@@ -189,24 +198,43 @@ export const FR: LanguagePhrases = {
       "s'il",
       "s'ils",
       "vous recevrez",
+      "attendez",
     ],
-    negations: ["pas", "jamais", "sera", "seront", "va être", "doit être"],
-    after: wordings(IN_STORE, [
+    negations: ["pas", "jamais", "sera", "seront", "être"],
+    conjunctions: ["et", "mais"],
+    order: ["commande", "colis", "achat", "article", "elle", "il"],
+    waits: [
       ...wordings(
-        ["en #", "dans #", "dans les #", "sous #", "d'ici #"],
-        ["heures", "heure", "h", "minutes", "min", "jours"],
+        [
+          "en",
+          "en seulement",
+          "en moins de",
+          "dans",
+          "dans les",
+          "sous",
+          "d'ici",
+        ],
+        [
+          "# heures",
+          "# heure",
+          "# h",
+          "#h",
+          "# minutes",
+          "# min",
+          "une heure",
+          "l'heure",
+          "quelques heures",
+          "quelques minutes",
+        ],
       ),
-      "en #h",
-      "dans #h",
-      "sous #h",
-      "en une heure",
-      "dans l'heure",
-      "en moins de",
-      "en seulement",
-      "en quelques",
+      "en # jours",
+      "dans # jours",
       "dès demain",
       "à partir de demain",
-    ]),
+    ],
+    days: ["aujourd'hui", "dès aujourd'hui"],
+    places: ["en magasin"],
+    atCounter: AT_COUNTER,
     carrier: {
       by: wordings(["par"], ["", "le", "la", "un", "notre", "nos"]),
       who: [

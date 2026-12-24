@@ -64,6 +64,10 @@ export const JA: LanguagePhrases = {
       "受取店舗に到着いたしました",
       "ご注文商品が店舗に到着しました",
       "ご注文の商品が店舗に到着しました",
+      ...wordings(
+        ["ロッカーに", "郵便局に", "店舗に"],
+        ["お届けしました", "配達しました"],
+      ),
     ],
     collected: [
       ...wordings(
@@ -80,12 +84,13 @@ export const JA: LanguagePhrases = {
     ...wordings(RECEIVING, ["準備完了のお知らせを"]),
     "お受け取り完了のお知らせを",
   ],
-  promotional: [],
   context: {
     openers: [],
     negations: [],
     // "ら" makes "ができました" into "once it is".
-    after: ["ら", "後", "次第", "予定", "」メール", "」のメール"],
+    after: ["ら", "後", "次第", "予定"],
+    notAfter: ["後日", "後ほど", "後続"],
+    message: ["メール", "のメール"],
   },
   trackingLabels: [
     "追跡番号",

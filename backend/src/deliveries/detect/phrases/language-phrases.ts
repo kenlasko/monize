@@ -14,17 +14,40 @@ export interface PickupContext {
   openers: readonly string[];
   /** At most two words before the status: "not", or a future ("will be picked up by"). */
   negations: readonly string[];
+  /** "And", "but": a negation does not reach past one. */
+  conjunctions?: readonly string[];
   /**
-   * Directly after the status: a wait ("in 2 hours"; `#` is a number), or the
-   * "when", "will be" or "not" of a language that says it there.
+   * What is picked up. Words between a comma and the status that hold none of
+   * these have no subject of their own, so the clause goes on before the comma.
    */
-  after: readonly string[];
+  order?: readonly string[];
+  /** Directly after the status, the "when", "will be" or "not" of a language that says it there. */
+  after?: readonly string[];
+  /** Longer words that begin with one of `after`, in a script without spaces. */
+  notAfter?: readonly string[];
+  /** After the closing quote of a quoted status: the "your order is ready for pickup" email. */
+  message?: readonly string[];
+  /**
+   * Directly after "ready", or a place after it: how long until it is
+   * ("in 2 hours"; `#` is a number). Never a time it is kept: "within 7 days".
+   */
+  waits?: readonly string[];
+  /** The same for a day, which makes an offer of a heading that names no order. */
+  days?: readonly string[];
+  /** "In store": may stand before one of `waits` or `days`. */
+  places?: readonly string[];
+  /** The `ready_for_pickup` phrases that say it waits already, so no wait follows. */
+  waiting?: readonly string[];
+  /** Those that say where it was brought: a carrier named next brought it, and no wait follows. */
+  atCounter?: readonly string[];
   /**
    * Directly after `ready_for_pickup`, for a language that names there who
    * picks it up: each `by` before each of `who` or a known carrier's name. An
    * empty `by` stands before `who` only.
    */
   carrier?: { by: readonly string[]; who: readonly string[] };
+  /** The `ready_to_ship` phrases that name the carrier themselves, read with the words around too. */
+  carrierPhrases?: readonly string[];
 }
 
 /**
@@ -34,7 +57,9 @@ export interface PickupContext {
  *
  * Phrases are written in lower case, with a plain apostrophe and single
  * spaces; the text is folded the same way before matching, and a space in a
- * phrase matches any run of whitespace.
+ * phrase matches any run of whitespace. `(#)` after a noun is an order number
+ * that may stand there; only the pickup statuses' phrases use it, and a longer
+ * phrase that begins with one of them.
  */
 export interface LanguagePhrases {
   /** The locale family (`SUPPORTED_LOCALE_CODES` without its region). */
@@ -69,12 +94,6 @@ export interface LanguagePhrases {
    * heading word of this table; the rest of the text decides.
    */
   conditional: readonly string[];
-  /**
-   * The same, only where it opens its clause and so names no order: "ready
-   * for pickup today" is a promotion, "your order is ready for pickup today"
-   * is not.
-   */
-  promotional: readonly string[];
   context: PickupContext;
   /** Labels a tracking number follows ("tracking number: X"). */
   trackingLabels: readonly string[];

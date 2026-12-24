@@ -2,7 +2,47 @@ import { type LanguagePhrases, wordings } from "./language-phrases";
 
 const READY = ["abholbereit", "zur abholung bereit", "bereit zur abholung"];
 
-const IN_STORE = ["", "im markt", "in der filiale"];
+const ORDER = ["bestellung (#)", "paket (#)", "sendung (#)"];
+
+const WAITING = wordings(
+  ORDER,
+  ["wartet auf"],
+  ["abholung", "ihre abholung", "deine abholung"],
+);
+
+/** "Ist eingetroffen" after a noun only: said of a new collection too. */
+const AT_COUNTER = [
+  ...wordings(
+    ["wurde"],
+    [
+      ...wordings(["an", "in"], ["eine", "die"], ["packstation"]),
+      ...wordings(
+        ["an", "in"],
+        ["eine", "die", "ihre", "deine"],
+        ["filiale", "postfiliale"],
+      ),
+      "an einen paketshop",
+      "an den paketshop",
+    ],
+    ["geliefert", "zugestellt"],
+  ),
+  ...wordings(
+    ORDER,
+    ["ist"],
+    [
+      "in der packstation",
+      ...wordings(
+        ["in der", "in ihrer", "in deiner"],
+        ["filiale", "postfiliale"],
+      ),
+      "im paketshop",
+      "im markt",
+    ],
+    ["eingetroffen", "angekommen"],
+  ),
+  "ist am abholort eingetroffen",
+  "ist am abholort angekommen",
+];
 
 /** German. */
 export const DE: LanguagePhrases = {
@@ -31,15 +71,6 @@ export const DE: LanguagePhrases = {
       "elektronisch angekündigt",
       "wird versendet",
       "wird verschickt",
-      ...wordings(
-        [
-          "abholbereit für",
-          "zur abholung bereit für",
-          "bereit zur abholung durch",
-          "wartet auf abholung durch",
-        ],
-        ["den paketdienst", "den versanddienstleister", "den kurier"],
-      ),
     ],
     picked_up: [
       "wurde abgeholt",
@@ -94,17 +125,10 @@ export const DE: LanguagePhrases = {
         ["filiale", "postfiliale", "packstation"],
         ["zur abholung bereit"],
       ),
-      ...wordings(
-        ["bestellung", "paket", "sendung"],
-        ["wartet auf"],
-        ["abholung", "ihre abholung", "deine abholung"],
-      ),
+      ...WAITING,
       "kann jetzt abgeholt werden",
       "kann ab sofort abgeholt werden",
-      "ist am abholort eingetroffen",
-      "ist am abholort angekommen",
-      "bestellung ist in ihrer filiale eingetroffen",
-      "bestellung ist in deiner filiale eingetroffen",
+      ...AT_COUNTER,
     ],
     collected: [
       ...wordings(
@@ -128,34 +152,61 @@ export const DE: LanguagePhrases = {
   subjectStart: {
     in_transit: ["versandt", "verschickt"],
     delivered: ["zugestellt", "geliefert"],
-    ready_for_pickup: READY,
+    ready_for_pickup: wordings(
+      ["", ...ORDER, "ihre bestellung (#)", "deine bestellung (#)"],
+      READY,
+    ),
   },
   conditional: [],
-  promotional: [
-    ...wordings(READY, IN_STORE, [
-      "heute",
-      "schon heute",
-      "noch heute",
-      "morgen",
-      "schon morgen",
-    ]),
-  ],
   context: {
-    openers: ["sobald", "wenn", "falls", "nachdem", "bevor", "sofern", "ob"],
+    openers: [
+      "sobald",
+      "wenn",
+      "falls",
+      "nachdem",
+      "bevor",
+      "sofern",
+      "ob",
+      "warten sie",
+      "warte bitte",
+      "warte auf",
+    ],
     negations: ["nicht", "wird", "werden"],
-    after: wordings(IN_STORE, [
-      ...wordings(["in #"], ["stunden", "std", "h", "minuten", "min", "tagen"]),
-      "in #h",
-      "in einer stunde",
-      "in nur",
-      "in weniger als",
-      "in wenigen",
+    conjunctions: ["und", "aber", "sondern", "doch"],
+    order: ["bestellung", "paket", "sendung", "lieferung", "artikel", "es"],
+    message: ["e-mail", "mail", "nachricht"],
+    waits: [
+      ...wordings(
+        [
+          "in",
+          "in nur",
+          "in weniger als",
+          "innerhalb",
+          "innerhalb von",
+          "binnen",
+        ],
+        [
+          "# stunden",
+          "# stunde",
+          "# std",
+          "# h",
+          "#h",
+          "# minuten",
+          "# min",
+          "einer stunde",
+          "wenigen stunden",
+          "wenigen minuten",
+        ],
+      ),
       "in kürze",
-      "innerhalb",
-      "binnen",
+      "in # tagen",
       "ab #",
       "ab morgen",
-    ]),
+    ],
+    days: ["heute", "schon heute", "noch heute", "morgen", "schon morgen"],
+    places: ["im markt", "in der filiale"],
+    waiting: WAITING,
+    atCounter: AT_COUNTER,
     carrier: {
       by: wordings(["für", "durch"], ["", "den", "die", "unseren", "einen"]),
       who: [

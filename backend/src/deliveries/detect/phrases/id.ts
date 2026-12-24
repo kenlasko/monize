@@ -1,9 +1,27 @@
 import { type LanguagePhrases, wordings } from "./language-phrases";
 
+const ORDER = [
+  "pesanan (#)",
+  "pesanan anda (#)",
+  "pesanan (#) anda",
+  "pesananmu (#)",
+  "paket (#)",
+  "paket anda (#)",
+  "paket (#) anda",
+  "paketmu (#)",
+];
+
 /** After a noun only: a promotion says "siap diambil" of a gift or a voucher. */
-const READY = wordings(
-  ["pesanan", "pesanan anda", "pesananmu", "paket", "paket anda", "paketmu"],
-  ["siap diambil", "sudah siap diambil", "siap untuk diambil"],
+const READY = wordings(ORDER, [
+  "siap diambil",
+  "sudah siap diambil",
+  "siap untuk diambil",
+]);
+
+const AT_COUNTER = wordings(
+  ORDER,
+  ["telah sampai di", "sudah sampai di", "telah tiba di"],
+  ["toko", "loker", "loker paket", "kantor pos", "titik pengambilan"],
 );
 
 /** Indonesian. */
@@ -30,10 +48,7 @@ export const ID: LanguagePhrases = {
       "diserahkan ke kurir",
       "telah diserahkan ke kurir",
       "sudah dijemput kurir",
-      ...wordings(
-        ["pesanan", "pesanan anda", "paket", "paket anda"],
-        ["telah diambil", "sudah diambil"],
-      ),
+      ...wordings(ORDER, ["telah diambil", "sudah diambil"]),
     ],
     in_transit: [
       "telah dikirim",
@@ -61,10 +76,8 @@ export const ID: LanguagePhrases = {
     ],
     ready_for_pickup: [
       ...READY,
-      ...wordings(
-        ["pesanan", "pesanan anda", "pesananmu", "paket", "paket anda"],
-        ["sudah bisa diambil", "sudah dapat diambil"],
-      ),
+      ...wordings(ORDER, ["sudah bisa diambil", "sudah dapat diambil"]),
+      ...AT_COUNTER,
     ],
     collected: [
       "terima kasih telah mengambil pesanan",
@@ -74,7 +87,6 @@ export const ID: LanguagePhrases = {
   },
   subjectStart: { delivered: ["terkirim"] },
   conditional: [],
-  promotional: [],
   context: {
     openers: [
       "ketika",
@@ -85,18 +97,19 @@ export const ID: LanguagePhrases = {
       "setelah",
       "sebelum",
       "begitu",
+      "tunggu",
       // Never a bare "saat": "saat ini" is "now".
       ...wordings(["saat"], ["pesanan", "pesananmu", "paket", "paketmu"]),
     ],
     negations: ["belum", "tidak", "akan"],
-    after: wordings(
-      ["", "di toko"],
-      [
-        ...wordings(["dalam #"], ["jam", "menit", "hari"]),
-        "dalam waktu",
-        "mulai besok",
-      ],
-    ),
+    conjunctions: ["dan", "tetapi", "tapi"],
+    order: ["pesanan", "pesananmu", "paket", "paketmu", "barang"],
+    waits: [
+      ...wordings(["dalam", "dalam waktu"], ["# jam", "# menit"]),
+      "mulai besok",
+    ],
+    places: ["di toko"],
+    atCounter: AT_COUNTER,
     carrier: {
       by: ["", "oleh", "oleh pihak"],
       who: ["kurir", "driver", "ekspedisi", "jasa kirim", "jasa pengiriman"],

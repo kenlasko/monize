@@ -69,6 +69,13 @@ export const ZH: LanguagePhrases = {
       "已送達取貨門市",
       "已抵達取貨門市",
       "已送達指定門市",
+      "已送达门店",
+      "已送達門店",
+      "已送达快递柜",
+      "已送达自提柜",
+      "已送達智取櫃",
+      "已送达邮局",
+      "已送達郵局",
     ],
     collected: [
       "您已取货",
@@ -85,7 +92,6 @@ export const ZH: LanguagePhrases = {
   },
   subjectStart: { ready_for_pickup: ["取货通知", "取貨通知", "到店取貨通知"] },
   conditional: [],
-  promotional: [],
   context: {
     openers: [
       "如果",
@@ -98,9 +104,14 @@ export const ZH: LanguagePhrases = {
       "當已",
       "一旦",
       "是否",
+      "请等待",
+      "請等待",
     ],
     negations: [],
+    order: ["订单", "訂單", "包裹", "快递", "快遞", "商品"],
     after: ["时", "時", "后", "後", "吗", "嗎", "了吗", "了嗎"],
+    notAfter: ["时间", "時間", "时段", "時段", "后续", "後續"],
+    message: ["的邮件", "邮件", "的郵件", "郵件", "的短信", "的簡訊", "的通知"],
   },
   trackingLabels: [
     "运单号",

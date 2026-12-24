@@ -1,8 +1,15 @@
 import { type LanguagePhrases, wordings } from "./language-phrases";
 
+const ORDER = [
+  "siparişiniz (#)",
+  "siparişin (#)",
+  "kargonuz (#)",
+  "paketiniz (#)",
+];
+
 /** After a noun only: a promotion says "teslim alınmaya hazır" of its goods. */
 const READY = wordings(
-  ["siparişiniz", "siparişin", "kargonuz", "paketiniz"],
+  ORDER,
   ["", "mağazada", "mağazadan", "şubede", "şubeden"],
   ["teslim alınmaya hazır"],
 );
@@ -11,6 +18,22 @@ const COLLECTED_BY_YOU = [
   "siparişinizi teslim aldınız",
   "siparişinizi mağazadan teslim aldınız",
 ];
+
+const AT_COUNTER = wordings(
+  ORDER,
+  [
+    "mağazaya",
+    "mağazamıza",
+    "kargomata",
+    "teslim noktasına",
+    "teslimat noktasına",
+    "ptt şubesine",
+  ],
+  ["teslim edildi", "ulaştı"],
+);
+
+/** "Ready to be picked up by ...": a carrier, but for the two in `ready_for_pickup`. */
+const FOR_CARRIER = ["tarafından teslim alınmaya hazır"];
 
 /** Turkish. The text is folded so `İ` reads as `i`. */
 export const TR: LanguagePhrases = {
@@ -30,14 +53,13 @@ export const TR: LanguagePhrases = {
       "kargoya hazırlanıyor",
       "kargoya hazır",
       "gönderime hazır",
-      // "Ready to be picked up by ...": a carrier, but for the two in ready_for_pickup.
-      "tarafından teslim alınmaya hazır",
+      ...FOR_CARRIER,
     ],
     picked_up: [
       "kargo firmasına teslim edildi",
       "kargoya teslim edildi",
-      "siparişiniz teslim alındı",
-      "kargonuz teslim alındı",
+      "siparişiniz (#) teslim alındı",
+      "kargonuz (#) teslim alındı",
     ],
     in_transit: [
       "kargoya verildi",
@@ -59,10 +81,9 @@ export const TR: LanguagePhrases = {
     ready_for_pickup: [
       ...READY,
       ...wordings(["alıcı", "müşteri"], ["tarafından teslim alınmaya hazır"]),
-      "siparişiniz teslim alınmayı bekliyor",
-      "kargonuz teslim alınmayı bekliyor",
-      "kargonuz şubede bekliyor",
-      "kargonuz şubemizde bekliyor",
+      ...wordings(ORDER, ["teslim alınmayı bekliyor"]),
+      ...wordings(["kargonuz (#)"], ["şubede bekliyor", "şubemizde bekliyor"]),
+      ...AT_COUNTER,
     ],
     collected: [
       ...wordings(
@@ -76,10 +97,10 @@ export const TR: LanguagePhrases = {
   },
   subjectStart: { ready_for_pickup: ["teslim alınmaya hazır"] },
   conditional: [],
-  promotional: [],
   context: {
     openers: ["eğer"],
     negations: [],
+    message: ["e-posta", "e-postası", "e-postasını", "mesajını", "bildirimini"],
     after: [
       "olduğunda",
       "olduğu zaman",
@@ -95,6 +116,7 @@ export const TR: LanguagePhrases = {
       "mı",
       "mi",
     ],
+    carrierPhrases: FOR_CARRIER,
   },
   trackingLabels: ["takip numarası", "kargo takip no", "kargo takip numarası"],
 };

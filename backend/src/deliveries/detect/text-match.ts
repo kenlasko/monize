@@ -34,14 +34,30 @@ function phraseWords(phrase: string): string[] {
     .filter((word) => word !== "");
 }
 
+/** Where a phrase lets an order number stand: "order (#) is ready to collect". */
+export const ORDER_NUMBER = "(#)";
+
+/**
+ * What it may be: "#123", "12345", "no. A-12", "(nº 123)". Folding makes "№" and
+ * "nº" "no". Each part begins with a character the one before cannot end in, so
+ * a run of spaces or digits is read once.
+ */
+const ORDER_NUMBER_SOURCE = String.raw`\s+\(?(?:(?:n|no|nr|num|núm|number|nummer|número|numéro|numero|numer|nomor|номер|số)[.°:]?\s*|[.°:]\s*)?(?:#\s?)?[\p{L}_-]*\d[\p{L}\p{N}_/-]*\)?`;
+const ORDER_NUMBER_AT = new RegExp(ORDER_NUMBER_SOURCE, "uy");
+
 /** A phrase's words escaped and joined by any run of whitespace (optional for a `substring` language). */
 function wordsSource(
   phrase: string,
   matching: LanguagePhrases["matching"],
 ): string {
+  const gap = matching === "word" ? String.raw`\s+` : String.raw`\s*`;
   return phraseWords(phrase)
-    .map(escapeRegExp)
-    .join(matching === "word" ? String.raw`\s+` : String.raw`\s*`);
+    .map((word, index) =>
+      word === ORDER_NUMBER
+        ? `(?:${ORDER_NUMBER_SOURCE})?`
+        : `${index > 0 ? gap : ""}${escapeRegExp(word)}`,
+    )
+    .join("");
 }
 
 /** `source` bounded so that, in a `word` language, it cannot start or end inside a word. */
@@ -76,6 +92,9 @@ export function anyPhraseSource(
   return boundedSource(`(?:${sources.join("|")})`, matching);
 }
 
+/** No letter or digit goes on from here. */
+export const WORD_END = `(?!${WORD_CHAR})`;
+
 export interface TextSpan {
   start: number;
   end: number;
@@ -90,6 +109,11 @@ function endOfWords(
 ): number | null {
   let end = start;
   for (const [index, word] of words.entries()) {
+    if (word === ORDER_NUMBER) {
+      ORDER_NUMBER_AT.lastIndex = end;
+      end += ORDER_NUMBER_AT.exec(text)?.[0].length ?? 0;
+      continue;
+    }
     let next = end;
     while (index > 0 && /\s/.test(text.charAt(next))) next += 1;
     if (index > 0 && matching === "word" && next === end) return null;

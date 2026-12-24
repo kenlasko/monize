@@ -2,7 +2,41 @@ import { type LanguagePhrases, wordings } from "./language-phrases";
 
 const READY = ["gotowe do odbioru", "gotowa do odbioru"];
 
-const IN_STORE = ["", "w sklepie", "w salonie"];
+const WAITING = wordings(
+  ["przesyłka (#)", "paczka (#)", "zamówienie (#)"],
+  ["czeka na odbiór"],
+);
+
+const PICKUP_POINT = [
+  "do paczkomatu",
+  "do automatu paczkowego",
+  "do punktu odbioru",
+  "do placówki pocztowej",
+  "na pocztę",
+];
+
+/** A store only after a noun: a new collection arrives there too. */
+const AT_COUNTER = [
+  ...wordings(
+    ["czeka na odbiór w"],
+    ["paczkomacie", "automacie", "placówce", "sklepie"],
+  ),
+  ...wordings(["przesyłka (#)", "paczka (#)"], ["czeka na ciebie w"]),
+  ...wordings(
+    ["została dostarczona", "została doręczona", "zostało dostarczone"],
+    PICKUP_POINT,
+  ),
+  ...wordings(["przesyłka (#)", "paczka (#)"], ["dotarła"], PICKUP_POINT),
+  ...wordings(
+    ["przesyłka (#)", "paczka (#)"],
+    ["została dostarczona do sklepu", "dotarła do sklepu"],
+  ),
+  ...wordings(
+    ["zamówienie (#)"],
+    ["zostało dostarczone do", "dotarło do"],
+    ["sklepu", "salonu"],
+  ),
+];
 
 /** Polish. */
 export const PL: LanguagePhrases = {
@@ -23,18 +57,14 @@ export const PL: LanguagePhrases = {
       "gotowe do wysyłki",
       "przygotowane do wysyłki",
       "etykieta utworzona",
-      "gotowa do odbioru przez kuriera",
-      "gotowe do odbioru przez kuriera",
-      "czeka na odbiór przez kuriera",
     ],
     picked_up: [
       "odebrana od nadawcy",
       "przekazana kurierowi",
       "przekazano kurierowi",
       "przesyłka nadana",
-      "przesyłka została odebrana",
-      "paczka została odebrana",
-      "zamówienie zostało odebrane",
+      ...wordings(["przesyłka (#)", "paczka (#)"], ["została odebrana"]),
+      "zamówienie (#) zostało odebrane",
     ],
     in_transit: [
       "zostało wysłane",
@@ -68,15 +98,9 @@ export const PL: LanguagePhrases = {
     ready_for_pickup: [
       ...wordings(["jest", "jest już"], READY),
       "są gotowe do odbioru",
-      "przesyłka gotowa do odbioru",
-      "paczka gotowa do odbioru",
-      ...wordings(["przesyłka", "paczka", "zamówienie"], ["czeka na odbiór"]),
-      ...wordings(
-        ["czeka na odbiór w"],
-        ["paczkomacie", "automacie", "placówce"],
-      ),
-      "przesyłka czeka na ciebie w",
-      "paczka czeka na ciebie w",
+      ...wordings(["przesyłka (#)", "paczka (#)"], ["gotowa do odbioru"]),
+      ...WAITING,
+      ...AT_COUNTER,
     ],
     collected: [
       ...wordings(
@@ -94,21 +118,11 @@ export const PL: LanguagePhrases = {
     in_transit: ["wysłane", "wysłana"],
     delivered: ["doręczona", "dostarczona", "dostarczone"],
     ready_for_pickup: [
-      ...wordings(["", "twoje"], ["zamówienie gotowe do odbioru"]),
+      ...wordings(["", "twoje"], ["zamówienie (#) gotowe do odbioru"]),
       ...READY,
     ],
   },
   conditional: [],
-  promotional: [
-    ...wordings(READY, IN_STORE, [
-      "dziś",
-      "dzisiaj",
-      "już dziś",
-      "już dzisiaj",
-      "jutro",
-      "już jutro",
-    ]),
-  ],
   context: {
     // "jak" also for "jak tylko" and "po tym, jak".
     openers: [
@@ -121,22 +135,37 @@ export const PL: LanguagePhrases = {
       "aż",
       "czy",
       "otrzymasz",
+      "poczekaj",
+      "zaczekaj",
+      "czekaj",
     ],
     negations: ["nie", "zostanie", "zostaną", "będzie", "będą"],
-    after: wordings(IN_STORE, [
+    conjunctions: ["i", "oraz", "a", "ale"],
+    order: ["zamówienie", "przesyłka", "paczka", "produkt"],
+    waits: [
       ...wordings(
-        ["", "już"],
-        ["w #", "za #"],
-        ["godziny", "godzin", "h", "minut", "min", "dni"],
+        ["w", "już w", "w zaledwie", "w ciągu", "za", "już za"],
+        [
+          "# godziny",
+          "# godzin",
+          "# h",
+          "#h",
+          "# minut",
+          "# min",
+          "godzinę",
+          "godziny",
+          "kilka godzin",
+          "kilku godzin",
+        ],
       ),
-      "w #h",
-      "w godzinę",
-      "za godzinę",
-      "już za",
-      "w ciągu",
-      "w zaledwie",
+      "w # dni",
+      "za # dni",
       "od jutra",
-    ]),
+    ],
+    days: ["dziś", "dzisiaj", "już dziś", "już dzisiaj", "jutro", "już jutro"],
+    places: ["w sklepie", "w salonie"],
+    waiting: WAITING,
+    atCounter: AT_COUNTER,
     carrier: {
       by: wordings(["przez", "dla"], ["", "naszego"]),
       who: [

@@ -5,7 +5,38 @@ const COLLECTED_BY_YOU = wordings(
   ["tu pedido", "tu paquete", "tu compra"],
 );
 
-const IN_STORE = ["", "en tienda", "en la tienda"];
+const ORDER = ["pedido (#)", "paquete (#)"];
+
+const HEADING = ["listo para recoger", "lista para recoger"];
+
+/** A store only after a noun: a new collection arrives there too. */
+const AT_COUNTER = [
+  ...wordings(
+    [
+      ...wordings(["ha llegado", "llegó"], ["al", "a tu", "a su", "a un"]),
+      ...wordings(
+        ["ha sido entregado", "fue entregado"],
+        ["en el", "en tu", "en su", "en un"],
+      ),
+    ],
+    ["punto de recogida", "punto de retiro", "casillero", "locker"],
+  ),
+  ...wordings(
+    [
+      ...wordings(["ha llegado", "llegó"], ["a la", "a tu", "a una"]),
+      ...wordings(
+        ["ha sido entregado", "fue entregado"],
+        ["en la", "en tu", "en una"],
+      ),
+    ],
+    ["oficina de correos", "taquilla"],
+  ),
+  ...wordings(
+    [...ORDER, "compra (#)"],
+    ["ha llegado a", "llegó a", "ha sido entregado en", "fue entregado en"],
+    ["la tienda", "tu tienda", "su tienda"],
+  ),
+];
 
 /** Spanish. */
 export const ES: LanguagePhrases = {
@@ -33,15 +64,6 @@ export const ES: LanguagePhrases = {
       "listo para envío",
       "etiqueta creada",
       "será enviado",
-      ...wordings(
-        [
-          "listo para recoger",
-          "listo para ser recogido",
-          "listo para recogida",
-          "listo para su recogida",
-        ],
-        ["por el transportista", "por la empresa de transporte"],
-      ),
       "pendiente de recogida por el transportista",
       "a la espera de ser recogido por el transportista",
     ],
@@ -55,8 +77,7 @@ export const ES: LanguagePhrases = {
       "ha sido recogida",
       "fue recogido",
       "fue recogida",
-      "pedido ha sido retirado",
-      "pedido fue retirado",
+      ...wordings(ORDER, ["ha sido retirado", "fue retirado"]),
     ],
     in_transit: [
       "ha sido enviado",
@@ -105,21 +126,18 @@ export const ES: LanguagePhrases = {
       ),
       "están listos para recoger",
       "están listos para ser recogidos",
+      ...wordings(ORDER, [
+        "está listo para retirar",
+        "está listo para ser retirado",
+        "está listo para retiro",
+        "está disponible para recoger",
+        "está disponible para su recogida",
+        "está disponible para retirar",
+        "está disponible para retiro",
+      ]),
+      "compra (#) está lista para retirar",
       ...wordings(
-        ["pedido", "paquete"],
-        [
-          "está listo para retirar",
-          "está listo para ser retirado",
-          "está listo para retiro",
-          "está disponible para recoger",
-          "está disponible para su recogida",
-          "está disponible para retirar",
-          "está disponible para retiro",
-        ],
-      ),
-      "compra está lista para retirar",
-      ...wordings(
-        ["tu envío", "su envío"],
+        ["tu envío (#)", "su envío (#)"],
         ["está disponible para recoger", "está disponible para su recogida"],
       ),
       ...wordings(
@@ -132,19 +150,7 @@ export const ES: LanguagePhrases = {
         ["recoger", "retirar"],
         ["su pedido", "su paquete", "su compra"],
       ),
-      ...wordings(
-        [
-          "ha llegado a tu",
-          "ha llegado al",
-          "llegó a tu",
-          "llegó al",
-          "ha sido entregado en tu",
-          "ha sido entregado en el",
-        ],
-        ["punto de recogida", "punto de retiro"],
-      ),
-      "pedido ha llegado a la tienda",
-      "pedido llegó a la tienda",
+      ...AT_COUNTER,
     ],
     collected: [
       ...wordings(
@@ -163,45 +169,66 @@ export const ES: LanguagePhrases = {
   subjectStart: {
     in_transit: ["enviado", "enviada"],
     delivered: ["entregado", "entregada"],
-    ready_for_pickup: ["listo para recoger", "lista para recoger"],
+    ready_for_pickup: [
+      ...HEADING,
+      ...wordings(
+        [...ORDER, "tu pedido (#)", "su pedido (#)"],
+        ["listo para recoger", "listo para recogida", "listo para retirar"],
+      ),
+    ],
   },
   conditional: [],
-  promotional: [
-    ...wordings(["listo para recoger", "lista para recoger"], IN_STORE, [
-      "hoy",
-      "mañana",
-    ]),
-  ],
   context: {
     openers: [
       "cuando",
       "en cuanto",
       "una vez",
       "tan pronto como",
-      "apenas",
+      // Not a bare "apenas", which is "just" as well: "apenas llegó".
+      ...wordings(["apenas"], ["tu", "su", "el", "está"]),
       "hasta que",
       "después de que",
       "antes de que",
       "si",
       "recibirás",
       "recibirá",
+      ...wordings(["espera", "espere"], ["a", "el", "nuestro"]),
     ],
-    negations: ["no", "nunca", "será", "serán", "va a ser"],
-    after: wordings(IN_STORE, [
-      ...wordings(["en #"], ["horas", "hora", "h", "minutos", "min", "días"]),
-      "en #h",
-      "en una hora",
-      "en menos de",
-      "en solo",
-      "en sólo",
-      "en tan solo",
-      "en tan sólo",
-      "en apenas",
-      "dentro de",
+    negations: ["no", "nunca", "será", "serán", "va a ser", "para ser"],
+    conjunctions: ["y", "e", "pero"],
+    order: ["pedido", "paquete", "compra", "envío", "artículo", "producto"],
+    waits: [
+      ...wordings(
+        [
+          "en",
+          "en solo",
+          "en sólo",
+          "en tan solo",
+          "en tan sólo",
+          "en apenas",
+          "en menos de",
+          "dentro de",
+        ],
+        [
+          "# horas",
+          "# hora",
+          "# h",
+          "#h",
+          "# minutos",
+          "# min",
+          "una hora",
+          "unas horas",
+          "minutos",
+        ],
+      ),
+      "en # días",
       "desde mañana",
       "a partir de mañana",
       "a partir de #",
-    ]),
+    ],
+    days: ["hoy", "mañana"],
+    places: ["en tienda", "en la tienda"],
+    atCounter: AT_COUNTER,
     carrier: {
       by: wordings(["por"], ["", "el", "la", "un", "nuestro", "nuestra"]),
       who: [

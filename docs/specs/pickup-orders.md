@@ -108,7 +108,13 @@ all 17 language tables:
   pickup", "ready to be picked up", "waiting to be picked up", "arrived at your
   pickup location", and the post office's and locker's own words
   ("liegt zur Abholung bereit", "gotowa do odbioru", "est disponible en point
-  relais"). The bare "ready for pickup" counts only at the start of the subject.
+  relais"). An order number may stand after the noun ("your order #123 is ready
+  to pick up"). The bare "ready for pickup", or one after a noun with no verb
+  ("order #123 ready for pickup"), counts only at the start of the subject.
+- **Left at a counter** ("delivered to an Amazon Locker", "arrived at the store",
+  "livré en bureau de poste") is `ready_for_pickup` too, not `delivered`. A
+  store counts only after a noun for the order: a new collection arrives there
+  as well.
 - **`collected`** phrases name the person as the one who picked it up: "thanks
   for picking up your order", "you picked up your order".
 - **Wording that does not say who** ("has been picked up", "wurde abgeholt",
@@ -116,37 +122,49 @@ all 17 language tables:
 
 **The words around.** "Ready for pickup" is also said in a promise, a denial and
 an offer, and no list of whole phrases holds them all. So a match of `picked_up`,
-`ready_for_pickup` or `collected`, and of no other status, is read with the words
-around it, from its own language's `context` (`detect/pickup-context.ts`):
+`ready_for_pickup` or `collected` is read with the words around it, from its own
+language's `context` (`detect/pickup-context.ts`). Of the other statuses only
+"ready for carrier pickup" is:
 
 - **Before it, in its clause** (back to the last punctuation mark, blank line or
   short line above one that begins with a capital, at most 12 words), a word that
-  opens a promise or a condition: "when", "once", "as soon as", "if". The match
-  reads nothing. So does one whose clause ends in a question mark.
+  opens a promise or a condition: "when", "once", "as soon as", "if", "wait for
+  our". The match reads nothing. So does one whose clause ends in a question
+  mark. A comma ends the clause only when a word for the order stands after it:
+  "when your order #1234, placed on December 24, is ready" is one promise.
 - **At most two words before it**, a negation or a future ("not", "will be"): it
-  reads nothing.
-- **Directly after it**, a wait ("in 2 hours", "within"), or the "when", "will
-  be" or "not" of a language that says it there (Turkish, Hindi, Japanese,
-  Korean, Chinese): it reads nothing.
-- **Directly after `ready_for_pickup`**, a carrier as the one who picks it up:
-  "by" before a word for one ("our courier", "the driver") or a name from
-  `detect/known-carriers.ts`. It reads `ready_to_ship`. A date, the recipient,
-  a place ("at UPS") and who brought it ("delivered to your pickup point by
-  UPS") are not that.
+  reads nothing. An "and" or "but" between them ends it: "was not delivered and
+  is ready for pickup" is ready.
+- **Directly after it, on the same line:**
+  - the "when", "will be" or "not" of a language that says it there (Turkish,
+    Hindi, Japanese, Korean, Chinese), or a closing quotation mark and a word for
+    an email: it reads nothing;
+  - after "ready", a wait: a count of hours or minutes, or "in 2 days". It reads
+    nothing. "Within 7 days" is how long the order is kept, and nothing is a
+    wait after "waiting to be picked up" or a counter;
+  - after a heading that names no order, a day: "Ready for pickup today" is an
+    offer, "your order is ready for pickup today" is not;
+  - after `ready_for_pickup`, a carrier as the one who picks it up: "by" before a
+    word for one ("our courier", "the driver") or a name from
+    `detect/known-carriers.ts`. It reads `ready_to_ship`, or nothing when the
+    rules above say so. A date, the recipient, a place ("at UPS") and who brought
+    it ("delivered to your pickup point by UPS") are not that.
 
 A match that reads nothing still drops what lies inside it, so "no ha sido
 entregado en tu punto de recogida" is not `delivered` either.
 
-**Phrases that read nothing.** Two short lists per language for what those rules
-leave: `conditional`, wording that is never a report ("staat klaar voor", with
-anything but the pickup after it), and `promotional`, a day after a heading that
-names no order. "Ready for pickup today" opens its clause and reads nothing;
-"your order is ready for pickup today" stands. The rest of the email decides.
+**Phrases that read nothing.** A short `conditional` list per language holds what
+those rules leave, wording that is never a report ("staat klaar voor", with
+anything but the pickup after it). The rest of the email decides.
 
 | Subject | Status |
 |---|---|
 | "Your order is ready for pickup" / "Ready for pickup: Order #1234" | `ready_for_pickup` |
+| "Your order #123 is ready to pick up" | `ready_for_pickup` |
 | "Your order has arrived and is ready for pickup" | `ready_for_pickup` |
+| "Your package was not delivered and is ready for pickup at the post office" | `ready_for_pickup` |
+| "Your package has been delivered to an Amazon Locker" | `ready_for_pickup` |
+| "Your order is ready for pickup within 7 days" | `ready_for_pickup` |
 | "Reminder: your order is waiting to be picked up" | `ready_for_pickup` |
 | "Your package is ready for pickup at the post office" | `ready_for_pickup` |
 | "Thanks for picking up your order" | `collected` |
@@ -156,7 +174,8 @@ names no order. "Ready for pickup today" opens its clause and reads nothing;
 | "Ready for pickup in store: order 1234" | `ready_for_pickup` |
 | "We're preparing your order for pickup" | `ready_to_ship` |
 | "We'll email you when your order is ready for pickup" | none |
-| "Your order is not ready for pickup" | none |
+| "Your order is not ready for pickup" / "… by the carrier" | none |
+| "Please wait for our email saying your order is ready for pickup" | none |
 | "Thanks for your order. We'll email you when it's ready for pickup" | `order_received` |
 | "Order now, ready for pickup today" / "Ready for pickup in 2 hours" | none |
 | "Free in-store pickup on all orders" / "Curbside pickup available today" | none |
@@ -260,6 +279,9 @@ Shapes are unchanged but for these meanings:
   widget's row, wherever the status is `ready_for_pickup` (a package gone quiet
   under Past included). It adds a manual `collected` event dated now. A mistake
   is undone where every status is: by removing the event in the transaction.
+- **"Update status"** in the transaction does not offer `picked_up` or
+  `delivered` on the two pickup paths: section 3 would count either as
+  "Picked up", which the list already has.
 - **Deliveries tab.** A "Ready for pickup" tile. The Current list and the widget
   put the orders ready for pickup first and keep the server's order otherwise.
   The donut gains a slice for the status.
@@ -284,6 +306,7 @@ Shapes are unchanged but for these meanings:
 | "Has been picked up" with no "ready for pickup" before it | "With carrier", as today; the person marks it |
 | The "ready" email read after the "picked up" one | the same answer as the other way round (section 3 reads dates) |
 | A split order whose "ready" and later "shipped" (tracked) emails are first read by one and the same delivery pass | one package instead of two: the "shipped" email is placed first and "ready" joins it. The person marks it picked up; polls are minutes apart, so the two rarely meet |
+| A split order whose tracked parcel is on its way before the shop's "ready" email, which has no tracking number | one package: nothing tells it from a parcel that reached its pickup point, the usual case. The parcel's "delivered" then ends it as "Picked up"; the person can still see both emails under it |
 | A "ready" email with no tracking or order number, from a shop with two recent purchases, one already `delivered` and one open | the open one takes it. A `delivered` order is not a candidate: a finished order beside a new one is the usual case, and asking about both would leave each such email unmatched |
 
 ## 11. Decisions (maintainer, 2026-12-24)

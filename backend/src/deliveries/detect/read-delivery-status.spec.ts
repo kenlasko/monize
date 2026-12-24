@@ -5,9 +5,12 @@ import {
   readDeliveryStatus,
   readDeliveryStatusUnfiltered,
 } from "./read-delivery-status";
-import { foldText, phraseFinder } from "./text-match";
+import { foldText, ORDER_NUMBER, phraseFinder } from "./text-match";
 
 const subjectOnly = (subject: string) => readDeliveryStatus(subject, null);
+
+/** A phrase as an email has it, its order number left out. */
+const said = (phrase: string) => phrase.replace(` ${ORDER_NUMBER}`, "");
 
 describe("readDeliveryStatus: the section 5 table", () => {
   it.each<[string, DeliveryStatus | null]>([
@@ -43,7 +46,14 @@ describe("readDeliveryStatus: the section 5 table", () => {
 const PICKUP_TABLE: [string, DeliveryStatus | null][] = [
   ["Your order is ready for pickup", "ready_for_pickup"],
   ["Ready for pickup: Order #1234", "ready_for_pickup"],
+  ["Your order #123 is ready to pick up", "ready_for_pickup"],
   ["Your order has arrived and is ready for pickup", "ready_for_pickup"],
+  [
+    "Your package was not delivered and is ready for pickup at the post office",
+    "ready_for_pickup",
+  ],
+  ["Your package has been delivered to an Amazon Locker", "ready_for_pickup"],
+  ["Your order is ready for pickup within 7 days", "ready_for_pickup"],
   ["Your package has arrived at your pickup location", "ready_for_pickup"],
   ["Reminder: your order is waiting to be picked up", "ready_for_pickup"],
   ["Your package is ready for pickup at the post office", "ready_for_pickup"],
@@ -58,6 +68,8 @@ const PICKUP_TABLE: [string, DeliveryStatus | null][] = [
   ["We're preparing your order for pickup", "ready_to_ship"],
   ["We'll email you when your order is ready for pickup", null],
   ["Your order is not ready for pickup", null],
+  ["Your order is not ready for pickup by the carrier", null],
+  ["Please wait for our email saying your order is ready for pickup", null],
   [
     "Thanks for your order. We'll email you when it's ready for pickup",
     "order_received",
@@ -171,14 +183,14 @@ describe("readDeliveryStatus: a pickup in every language", () => {
   });
 });
 
-describe("readDeliveryStatus: conditional and promotional phrases", () => {
-  it("each reads nothing, and holds a phrase or a heading word of its table", () => {
+describe("readDeliveryStatus: wording that reports nothing", () => {
+  it("each conditional phrase reads nothing, and holds a phrase or a heading word of its table", () => {
     for (const language of DELIVERY_LANGUAGES) {
       const finders = [
         ...Object.values(language.phrases).flat(),
         ...Object.values(language.subjectStart).flat(),
       ].map((phrase) => phraseFinder(phrase, language.matching));
-      for (const phrase of [...language.conditional, ...language.promotional]) {
+      for (const phrase of language.conditional.map(said)) {
         expect(phrase).toBe(foldText(phrase));
         expect({ phrase, reads: subjectOnly(phrase) }).toEqual({
           phrase,
@@ -387,7 +399,8 @@ describe("readDeliveryStatus: one phrase per language", () => {
   it("every phrase reads its own status, whichever other tables it meets", () => {
     for (const language of DELIVERY_LANGUAGES) {
       for (const status of DELIVERY_STATUSES) {
-        for (const phrase of language.phrases[status]) {
+        for (const written of language.phrases[status]) {
+          const phrase = said(written);
           expect({ phrase, reads: subjectOnly(phrase) }).toEqual({
             phrase,
             reads: status,
@@ -643,32 +656,52 @@ describe("readDeliveryStatus: the anchor prefilter changes no answer", () => {
     ...Object.values(language.phrases).flat(),
     ...Object.values(language.subjectStart).flat(),
     ...language.conditional,
-    ...language.promotional,
   ]);
+  const numbered = phrases
+    .filter((phrase) => phrase.includes(ORDER_NUMBER))
+    .map((phrase) => phrase.replace(ORDER_NUMBER, "#12-3"));
   /** Every rule of `pickup-context.ts`, around the language's first "ready" phrase. */
-  const aroundReady = DELIVERY_LANGUAGES.flatMap(({ phrases, context }) => {
-    const [ready] = phrases.ready_for_pickup;
-    const { openers, negations, after, carrier } = context;
-    return [
-      ...[...openers, ...negations].map((words) => `${words} ${ready}`),
-      ...after.map((words) => `${ready} ${words.replace("#", "2")}`),
-      ...(carrier?.by ?? []).map((by) => `${ready} ${by} ${carrier?.who[0]}`),
-      ...(carrier?.by ?? []).map((by) => `${ready} ${by} DHL`),
-      `${ready}?`,
-    ];
-  });
+  const aroundReady = DELIVERY_LANGUAGES.flatMap(
+    ({ phrases, matching, context }) => {
+      const gap = matching === "word" ? " " : "";
+      const ready = said(phrases.ready_for_pickup[0]);
+      const { openers, negations, carrier } = context;
+      const behind = [
+        ...(context.after ?? []),
+        ...(context.notAfter ?? []),
+        ...(context.waits ?? []),
+        ...(context.days ?? []),
+        ...(carrier?.by ?? []).flatMap((by) => [
+          `${by} ${carrier?.who[0]}`,
+          `${by} DHL`,
+        ]),
+      ].map((words) => words.replace("#", "2"));
+      return [
+        ...[...openers, ...negations].map((words) => `${words} ${ready}`),
+        ...(context.conjunctions ?? []).map(
+          (and) => `${negations[0]} x ${and} ${ready}`,
+        ),
+        ...(context.order ?? []).map(
+          (noun) => `${openers[0]} x, ${noun} ${ready}`,
+        ),
+        ...behind.map((words) => `${ready}${gap}${words}`),
+        ...(context.message ?? []).map((word) => `"${ready}" ${word}`),
+        `${ready}?`,
+      ];
+    },
+  );
 
   const subjects = [
     ...TABLE_SUBJECTS,
     ...PICKUP_TABLE.map(([subject]) => subject),
     ...MARKETING,
-    ...phrases,
+    ...phrases.map(said),
     ...aroundReady,
   ];
 
   it("agrees on every subject: the tables, the phrases of every language, the words around them, marketing", () => {
     expect(subjects.length).toBeGreaterThan(600);
-    for (const subject of subjects) {
+    for (const subject of [...subjects, ...numbered]) {
       expect({ subject, got: readDeliveryStatus(subject, null) }).toEqual({
         subject,
         got: readDeliveryStatusUnfiltered(subject, null),

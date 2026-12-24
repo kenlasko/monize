@@ -1,16 +1,21 @@
 import { type LanguagePhrases, wordings } from "./language-phrases";
 
+/** The order, and its number when it is named. */
+const ORDER = ["order (#)", "package (#)", "parcel (#)"];
+
+const PICKUP = ["pickup", "pick up", "pick-up"];
+
 const READY_FOR_PICKUP = [
-  "ready for pickup",
-  "ready for pick up",
-  "ready for pick-up",
+  ...wordings(
+    ["ready for"],
+    ["", "in-store", "in store", "curbside", "store"],
+    PICKUP,
+  ),
   "ready for collection",
 ];
 
 const READY = [
   ...READY_FOR_PICKUP,
-  "ready for in-store pickup",
-  "ready for curbside pickup",
   "ready to be picked up",
   "ready to be collected",
 ];
@@ -19,11 +24,36 @@ const READY = [
 const READY_AFTER_NOUN = ["ready to pick up", "ready to collect"];
 
 const WAITING = [
-  "is waiting to be picked up",
-  "is still waiting to be picked up",
-  "are waiting to be picked up",
-  "order is waiting to be collected",
-  "parcel is waiting to be collected",
+  ...wordings(["is", "is still", "are"], ["waiting to be picked up"]),
+  ...wordings(ORDER, ["is waiting to be collected"]),
+];
+
+/** A store only after a noun: the new collection "has arrived in store" too. */
+const AT_COUNTER = [
+  ...wordings(
+    ["has arrived at", "has been delivered to", "was delivered to"],
+    ["a", "an", "the", "your", "your local"],
+    [
+      ...wordings(["pickup", "pick-up", "pick up"], ["location", "point"]),
+      "collection point",
+      "locker",
+      "parcel locker",
+      "amazon locker",
+      "ups access point",
+      "post office",
+    ],
+  ),
+  ...wordings(
+    ["has been delivered to", "was delivered to"],
+    ["the store", "your store", "your local store"],
+  ),
+  ...wordings(
+    ORDER,
+    ["has arrived"],
+    ["in store", "in-store", "at the store", "at your store"],
+  ),
+  ...wordings(ORDER, ["has arrived at your local store"]),
+  ...wordings(ORDER, ["is waiting for you at"]),
 ];
 
 const PICKED_UP_BY_YOU = wordings(
@@ -32,8 +62,8 @@ const PICKED_UP_BY_YOU = wordings(
   ["your order", "your package"],
 );
 
-/** A place that may stand before a time: "ready for pickup in store in 2 hours". */
-const IN_STORE = ["", "in store", "in-store"];
+/** "Ready for carrier pickup". */
+const FOR_CARRIER = wordings(["ready for"], ["carrier", "courier"], PICKUP);
 
 /** English. */
 export const EN: LanguagePhrases = {
@@ -72,12 +102,7 @@ export const EN: LanguagePhrases = {
       "label created",
       "shipping label created",
       "is being packed",
-      ...wordings(
-        [...READY_FOR_PICKUP, "ready to be picked up", "ready to be collected"],
-        ["by the carrier", "by carrier", "by the courier"],
-      ),
-      "ready for carrier pickup",
-      "ready for courier pickup",
+      ...FOR_CARRIER,
       "awaiting carrier pickup",
       "awaiting courier pickup",
       "awaiting pickup by the carrier",
@@ -95,12 +120,7 @@ export const EN: LanguagePhrases = {
       "accepted by the carrier",
       "collected by the courier",
       "have been picked up",
-      "order has been collected",
-      "order was collected",
-      "package has been collected",
-      "package was collected",
-      "parcel has been collected",
-      "parcel was collected",
+      ...wordings(ORDER, ["has been collected", "was collected"]),
     ],
     in_transit: [
       "has shipped",
@@ -163,36 +183,15 @@ export const EN: LanguagePhrases = {
         ["is", "is now", "are", "are now", "it's", "it's now"],
         READY,
       ),
-      ...wordings(
-        ["order is", "order is now", "package is", "parcel is", "items are"],
-        READY_AFTER_NOUN,
-      ),
+      ...wordings(ORDER, ["is", "is now"], READY_AFTER_NOUN),
+      ...wordings(["items are"], READY_AFTER_NOUN),
       ...WAITING,
-      "order is available for pickup",
-      "package is available for pickup",
-      "parcel is available for pickup",
-      "is available for pickup at the post office",
-      "is available for pickup at your post office",
-      "package is waiting for you at",
-      "parcel is waiting for you at",
-      ...wordings(
-        ["has arrived at", "has been delivered to", "was delivered to"],
-        ["your", "the", "a"],
-        [
-          "pickup location",
-          "pickup point",
-          "pick-up point",
-          "collection point",
-        ],
-      ),
-      ...wordings(
-        ["has arrived at", "has been delivered to", "was delivered to"],
-        ["a ups access point", "the ups access point"],
-      ),
-      ...wordings(
-        ["order has arrived"],
-        ["in store", "in-store", "at your store", "at your local store"],
-      ),
+      ...wordings(ORDER, ["is", "is now"], ["available for"], PICKUP),
+      ...wordings(["is available for"], PICKUP, [
+        "at the post office",
+        "at your post office",
+      ]),
+      ...AT_COUNTER,
       "don't forget to pick up your order",
       "don't forget to collect your order",
     ],
@@ -215,13 +214,13 @@ export const EN: LanguagePhrases = {
     in_transit: ["shipped"],
     delivered: ["delivered", "arrived"],
     ready_for_pickup: [
-      ...wordings(["", "order", "your order"], READY_FOR_PICKUP),
+      ...wordings(
+        ["", ...ORDER, "your order (#)", "your package (#)", "shipment (#)"],
+        READY_FOR_PICKUP,
+      ),
     ],
   },
   conditional: [],
-  promotional: [
-    ...wordings(READY_FOR_PICKUP, IN_STORE, ["today", "same day", "tomorrow"]),
-  ],
   context: {
     openers: [
       "when",
@@ -238,6 +237,7 @@ export const EN: LanguagePhrases = {
       "the moment",
       "have you",
       ...wordings(["you'll", "you will"], ["receive", "get"]),
+      ...wordings(["wait for"], ["our", "the", "an", "your"]),
     ],
     negations: [
       "not",
@@ -250,25 +250,52 @@ export const EN: LanguagePhrases = {
       "can be",
       "to be",
     ],
-    after: wordings(IN_STORE, [
+    conjunctions: ["and", "but"],
+    order: [
+      "order",
+      "package",
+      "parcel",
+      "shipment",
+      "purchase",
+      "item",
+      "items",
+      "it",
+    ],
+    message: ["email", "e-mail", "message", "text", "notification"],
+    waits: [
       ...wordings(
-        ["in #"],
-        ["hour", "hours", "hrs", "h", "minutes", "mins", "min", "days"],
+        [
+          "in",
+          "in just",
+          "in under",
+          "in less than",
+          "in about",
+          "in as little as",
+          "within",
+        ],
+        [
+          "# hour",
+          "# hours",
+          "# hrs",
+          "# h",
+          "#h",
+          "# minutes",
+          "# mins",
+          "# min",
+          "an hour",
+          "one hour",
+          "hours",
+          "minutes",
+        ],
       ),
-      "in #h",
-      "in an hour",
-      "in one hour",
-      "in minutes",
-      "in hours",
-      "in as little as",
-      "in just",
-      "in under",
-      "in less than",
-      "in about",
-      "within",
+      "in # days",
       "from tomorrow",
       "starting tomorrow",
-    ]),
+    ],
+    days: ["today", "same day", "tomorrow"],
+    places: ["in store", "in-store"],
+    waiting: WAITING,
+    atCounter: AT_COUNTER,
     carrier: {
       by: wordings(["by"], ["", "the", "a", "our", "your", "their"]),
       who: [
@@ -284,6 +311,7 @@ export const EN: LanguagePhrases = {
         "postal service",
       ],
     },
+    carrierPhrases: FOR_CARRIER,
   },
   trackingLabels: [
     "tracking number is",
