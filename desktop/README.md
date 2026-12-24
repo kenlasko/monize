@@ -643,13 +643,11 @@ builds:
   returns a prerelease, so the website, the backend's update check and a
   stable install's updater never see a beta. An installed beta follows
   prereleases (`src/shell/version-policy.ts`) and updates to the next beta or
-  the next release, whichever is newer.
-
-- **`macos-beta`** adds the disk image, `latest-mac.yml` and a paragraph of
-  notes to the prerelease `windows-beta` has published. Nothing waits for it or
-  for `desktop-macos` (`src/ci-workflow.spec.ts`): without a Mac build the beta
-  is a Windows beta. "Re-run failed jobs" on the run adds it later, until a
-  newer beta has replaced that one.
+  the next release, whichever is newer. It waits for `desktop-macos` to end
+  and, when that made a disk image, publishes it with its `latest-mac.yml` and
+  a paragraph of notes. When it did not, the beta is a Windows beta
+  (`src/ci-workflow.spec.ts`), and stays one: the repository's releases are
+  immutable, so a published one takes no more files.
 
 `release` and `windows-beta` each spell out their needs' results under
 `!cancelled()` rather than relying on the default condition. The default
