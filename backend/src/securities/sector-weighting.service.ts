@@ -45,8 +45,8 @@ export interface SectorWeightingItem {
  */
 export interface WeightingCompleteness {
   /**
-   * The value of the holdings that were priced and converted: the base every
-   * percentage is a share of. Safe beside the gaps, never under a "total" caption.
+   * The value of what was priced and converted (holdings, plus account cash in
+   * the asset-class rollup): the base every percentage is a share of. Safe beside the gaps, never under a "total" caption.
    */
   knownSubtotal: number;
   /** True when every held position was priced AND converted. */
@@ -646,8 +646,9 @@ export class SectorWeightingService {
     userId: string,
     accountIds?: string[],
     securityIds?: string[],
+    withLinkedPairs = false,
   ): Promise<LookThroughResult<string>> {
-    return this.computeLookThrough(userId, accountIds, securityIds, (sec) => {
+    const classify = (sec: Security) => {
       const isStock =
         sec.securityType === "STOCK" || sec.securityType === "Equity";
       const isFund =
@@ -660,7 +661,16 @@ export class SectorWeightingService {
         return { direct: listingCountry };
       }
       return {};
-    });
+    };
+    return this.computeLookThrough(
+      userId,
+      accountIds,
+      securityIds,
+      classify,
+      undefined,
+      undefined,
+      withLinkedPairs,
+    );
   }
 
   /**
@@ -678,6 +688,10 @@ export class SectorWeightingService {
    * so a stock's type default and a fund's "Stocks" slice are one `equity`
    * bucket. A name that maps to no canonical class is the user's own and is
    * merged case-insensitively under the first spelling seen.
+   *
+   * Uninvested account cash joins the `cash` bucket, so the classes add up to
+   * what the portfolio is worth. A `securityIds` filter asks about those
+   * securities only and leaves it out.
    */
   async getAssetClassWeightings(
     userId: string,
@@ -719,6 +733,7 @@ export class SectorWeightingService {
         const key = canonicalAssetClassKey(name);
         return key ? { key, label: ASSET_CLASS_LABELS[key] } : null;
       },
+      ASSET_CLASS_LABELS.cash,
     );
   }
 
@@ -745,6 +760,8 @@ export class SectorWeightingService {
       direct?: string | null;
     },
     canonical?: (name: string) => { key: K; label: string } | null,
+    accountCashBucket?: string,
+    withLinkedPairs = false,
   ): Promise<LookThroughResult<K>> {
     let investmentAccounts: Account[];
     if (accountIds && accountIds.length > 0) {
@@ -762,6 +779,17 @@ export class SectorWeightingService {
         m.getRepository(Account).find({
           where: { userId, accountType: AccountType.INVESTMENT },
         }),
+      );
+    }
+
+    const countsCash = !!accountCashBucket && !securityIds?.length;
+    const named = !!accountIds?.length;
+    // A named account brings its linked half, as the portfolio summary does, so
+    // naming the cash side covers the pair's holdings as well as its cash.
+    if ((countsCash || withLinkedPairs) && named) {
+      investmentAccounts = await this.withLinkedAccounts(
+        userId,
+        investmentAccounts,
       );
     }
 
@@ -790,7 +818,14 @@ export class SectorWeightingService {
         !isUnvaluedSecurity(h.security),
     );
 
-    if (holdings.length === 0) {
+    // Unnamed, only open accounts count, as in the portfolio summary.
+    const cashAccounts = countsCash
+      ? [...categorised.cashAccounts, ...categorised.standaloneAccounts].filter(
+          (a) => named || !a.isClosed,
+        )
+      : [];
+
+    if (holdings.length === 0 && cashAccounts.length === 0) {
       return {
         items: [],
         totalPortfolioValue: 0,
@@ -836,7 +871,7 @@ export class SectorWeightingService {
     const add = (
       map: Map<string, Bucket>,
       name: string,
-      value: number | FxConversion,
+      value: number | FxConversion | FxAggregate,
     ) => {
       const match = canonical?.(name) ?? null;
       const mapKey = match
@@ -844,7 +879,8 @@ export class SectorWeightingService {
         : `text:${name.trim().toLowerCase()}`;
       const existing = map.get(mapKey);
       const folded = existing?.value ?? new FxAggregate();
-      folded.addConverted(value);
+      if (value instanceof FxAggregate) folded.merge(value);
+      else folded.addConverted(value);
       map.set(mapKey, {
         name: match?.label ?? existing?.name ?? name.trim(),
         key: match?.key ?? null,
@@ -903,6 +939,29 @@ export class SectorWeightingService {
       }
     }
 
+    if (accountCashBucket && cashAccounts.length > 0) {
+      // Summed as the portfolio summary sums it, but at the stored rate where
+      // the summary prefers a live one, so foreign cash can differ slightly.
+      const { aggregate } =
+        await this.portfolioCalculationService.computeTotalCashValue(
+          cashAccounts,
+          new Map(),
+          defaultCurrency,
+          rateCache,
+          places,
+        );
+      agg.merge(aggregate);
+      // Overdrafts net against deposits; a slice cannot be negative, so net
+      // debt is left out, as the by-security allocation leaves it out.
+      if (aggregate.sign > 0) {
+        add(directMap, accountCashBucket, aggregate);
+      } else {
+        // Its amount comes back out of `knownSubtotal`, the base of the shares;
+        // its missing rates stay.
+        agg.mergeNegated(aggregate);
+      }
+    }
+
     const totalDirect = FxAggregate.sum(
       [...directMap.values()].map((v) => v.value),
     );
@@ -949,6 +1008,28 @@ export class SectorWeightingService {
     };
   }
 
+  /** `accounts` with the other half of each linked investment pair. */
+  private async withLinkedAccounts(
+    userId: string,
+    accounts: Account[],
+  ): Promise<Account[]> {
+    const present = new Set(accounts.map((a) => a.id));
+    const linkedIds = accounts
+      .map((a) => a.linkedAccountId)
+      .filter((id): id is string => !!id && !present.has(id));
+    if (linkedIds.length === 0) return accounts;
+    const linked = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Account).find({
+        where: {
+          id: In(linkedIds),
+          userId,
+          accountType: AccountType.INVESTMENT,
+        },
+      }),
+    );
+    return [...accounts, ...linked];
+  }
+
   /**
    * Both look-through breakdowns in the compact shape the AI Assistant and MCP
    * `get_portfolio_summary` tools return. Shared by the two surfaces (CLAUDE.md
@@ -963,11 +1044,13 @@ export class SectorWeightingService {
     accountIds?: string[],
   ): Promise<LlmLookThrough> {
     const [countries, assetClasses] = await Promise.all([
-      this.countryLookThrough(userId, accountIds),
+      // Both cover the accounts the rest of the portfolio summary covers.
+      this.countryLookThrough(userId, accountIds, undefined, true),
       this.assetClassLookThrough(userId, accountIds),
     ]);
 
-    // Both rollups value the same holdings, so one carries the completeness.
+    // The asset-class rollup values the same holdings plus account cash, so its
+    // total and completeness cover everything either breakdown reads.
     const {
       totalPortfolioValue,
       knownSubtotal,
@@ -977,7 +1060,7 @@ export class SectorWeightingService {
       unpricedSecurityIds,
       unpricedSymbols,
       missingRatePairs,
-    } = countries;
+    } = assetClasses;
     return {
       totalPortfolioValue,
       knownSubtotal,
