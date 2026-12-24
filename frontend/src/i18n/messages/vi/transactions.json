@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Không khả dụng khi số tiền được nhập bằng loại tiền tệ khác. Hãy đổi số tiền theo loại tiền tệ đó.",
       "changeTotalUnavailableZero": "Không khả dụng khi tổng các dòng chia bằng không.",
       "distribute": "Phân bổ {remaining} cho các dòng chia theo tỷ lệ số tiền của chúng",
-      "distributeUnavailable": "Không khả dụng khi có dòng là khoản đầu tư hoặc chuyển khoản sang loại tiền tệ khác.",
+      "distributeUnavailable": "Không khả dụng khi có dòng là giao dịch môi giới hoặc chuyển khoản sang loại tiền tệ khác.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -582,6 +582,7 @@
       "feeCaption": "Bao gồm phí giao dịch nước ngoài {percent}% ({fee})."
     },
     "jointSplitDisabled": "Chỉ chủ sở hữu mới có thể quản lý giao dịch tách trong tài khoản được chia sẻ",
+    "moreSections": "Thêm",
     "warranties": {
       "title": "Bảo hành",
       "add": "Thêm bảo hành",
@@ -640,7 +641,7 @@
   },
   "splitEditor": {
     "header": "Chi tiết phần chia",
-    "headerTooltip": "Mỗi dòng có thể là một hạng mục, một khoản chuyển tiền sang tài khoản khác, hoặc một khoản đầu tư. Các dòng phải cộng lại bằng tổng số tiền giao dịch; Phân bổ đều và Phân bổ theo tỷ lệ sẽ chia phần còn lại cho bạn.",
+    "headerTooltip": "Mỗi dòng có thể là một hạng mục, một khoản chuyển tiền sang tài khoản khác, hoặc một giao dịch môi giới như mua cổ phiếu. Các dòng phải cộng lại bằng tổng số tiền giao dịch; Phân bổ đều và Phân bổ theo tỷ lệ sẽ chia phần còn lại cho bạn.",
     "distributeProportionally": "Phân bổ theo tỷ lệ",
     "distributeProportionallyTitle": "Phân bổ số tiền còn lại theo tỷ lệ dựa trên số tiền của mỗi phần",
     "distributeEvenly": "Phân bổ đều",
@@ -679,7 +680,15 @@
     "splitTypes": {
       "category": "Danh mục",
       "transfer": "Chuyển khoản",
-      "investment": "Đầu tư"
+      "brokerage": "Môi giới"
+    },
+    "brokerageProblems": {
+      "account": "Phần tách {number}: chọn tài khoản môi giới thực hiện giao dịch.",
+      "security": "Phần tách {number}: chọn chứng khoán.",
+      "rate": "Phần tách {number}: nhập tỷ giá để có thể tính số cổ phiếu từ số tiền.",
+      "shares": "Phần tách {number}: nhập số lượng, hoặc số tiền và mức giá có thể mua được cổ phiếu.",
+      "gross": "Phần tách {number}: nhập số tiền gộp.",
+      "charges": "Phần tách {number}: nhập số tiền chi phí dưới dạng phí hoặc thuế."
     },
     "selectCategory": "Chọn danh mục...",
     "selectAccount": "Chọn tài khoản...",
@@ -700,6 +709,9 @@
     "ariaAction": "Hành động đầu tư",
     "ariaSecurity": "Giấy chứng khoán",
     "selectSecurity": "Chọn giấy chứng khoán...",
+    "selectBrokerage": "Chọn tài khoản môi giới...",
+    "optionalSecurity": "Chứng khoán (không bắt buộc)",
+    "expensePlaceholder": "Số tiền chi phí",
     "quantityPlaceholder": "Số lượng",
     "pricePlaceholder": "Giá",
     "commissionPlaceholder": "Hoa hồng",

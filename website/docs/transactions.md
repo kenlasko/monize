@@ -61,6 +61,10 @@ In either mode, **Split** opens the split lines in a window of their own: **OK**
 | **Status** | No | Unreconciled, Cleared, Reconciled, or Void |
 | **Attachments** | No | Receipts, invoices, and other files (see [Attachments](#attachments)) |
 
+On a phone, the form keeps **Status**, **Attachments** and **Warranties** under a **More** line. Tap anywhere on the line to show them, and again to put them away. When you open a saved transaction, only the parts it does not use are under **More**: a status of Unreconciled, no attachments, no warranties, or no linked [shared expense](shared-expenses.md#linking-your-own-transactions). Anything it does use stays in view above the line.
+
+![The New Transaction form on a phone, with the More line closed above the buttons](images/transaction-form-phone.png)
+
 The Payee and Category lists show each payee's logo and each category's icon, and the one you pick keeps its mark in the field. Every account list in Monize, and the account, payee and category filters, are marked the same way.
 
 Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off.
@@ -436,16 +440,29 @@ A split transaction distributes a single payment across multiple categories. For
 
 1. In the transaction form, click **Split**
 2. Enter the **Total Amount**; its **+/-** button flips the sign, as on a regular transaction
-3. In **Split Details**, give each row a type (**Category**, **Transfer** to another account, or **Investment**), its category or account, an amount, an optional memo, and optional [tags](tags.md)
+3. In **Split Details**, give each row a type (**Category**, **Transfer** to another account, or **Brokerage** for an investment transaction), its category or account, an amount, an optional memo, and optional [tags](tags.md)
 4. Click **Add Split** for more rows; a split needs at least two
-5. The split amounts must total the transaction amount. The footer shows what remains; **Distribute Evenly** and **Distribute Proportionally** spread the remainder for you, and a row's button adds the remainder to that row. If you save while an amount is still unassigned, Monize asks what to do with it: go back to the split rows (the default), change the transaction amount to what the rows add up to, or spread the unassigned amount across the rows in proportion to their amounts. A split is never saved with part of its amount unassigned. **Cancel** leaves everything as you entered it. Changing the transaction amount is not offered while the amount is entered in another currency (change it in that currency instead) or while the rows add up to zero; spreading is not offered while a row is an investment or a transfer to an account in another currency, since those rows' amounts are tied to the trade or to what arrives. The dialog says which applies
+5. The split amounts must total the transaction amount. The footer shows what remains; **Distribute Evenly** and **Distribute Proportionally** spread the remainder for you, and a row's button adds the remainder to that row. If you save while an amount is still unassigned, Monize asks what to do with it: go back to the split rows (the default), change the transaction amount to what the rows add up to, or spread the unassigned amount across the rows in proportion to their amounts. A split is never saved with part of its amount unassigned. **Cancel** leaves everything as you entered it. Changing the transaction amount is not offered while the amount is entered in another currency (change it in that currency instead) or while the rows add up to zero; spreading is not offered while a row is a brokerage transaction or a transfer to an account in another currency, since those rows' amounts are tied to the trade or to what arrives. The dialog says which applies
 6. Click **Create Transaction**
 
 ![The split editor](images/split-transaction.png)
 
 Removing the second-to-last row turns the transaction back into a regular one. Split transactions show their categories in the category column of the transaction list. Click on the transaction to see the full breakdown.
 
-An **Investment** row, offered when the transaction is in an investment account's cash ledger, records a buy, a sale, a dividend or another distribution, or a reinvestment, beside the split's other rows. Its **Fees and Taxes** work as on an investment transaction (see [Fees and Taxes](investments.md#fees-and-taxes)): one line per fee or tax, each with an optional expense category. A dividend, interest, capital gain or return of capital row asks for its **Gross amount**, all but a return of capital offer an optional **Income Category**, and the row's amount is the gross less its fees and taxes: a dividend of $10.00 with $1.50 withheld is a row of $8.50. A buy's row is its shares at their price plus its fees and taxes. Editing the split keeps each row's fees and taxes, with their categories, as they were unless you change them.
+### Brokerage Rows
+
+A **Brokerage** row records an investment transaction beside the split's other rows. Use it when one payment covers more than one thing: a monthly debit order from your bank account that buys several funds, or a paycheque with a share purchase taken out of it. It is offered on every account that can be split, once you have a brokerage account, except on a brokerage account itself and on a cryptocurrency account.
+
+1. Set the row's type to **Brokerage**
+2. Choose the **Brokerage Account** the shares go into. In an investment account's cash ledger its own brokerage account is already chosen. Rows of one split can go to different brokerage accounts
+3. Choose the action (a buy, a sale, a dividend or another distribution, a reinvestment, or an **Other Expense**) and the security
+4. Enter the figures from whichever side you know:
+   - Enter the row's **Amount** and the **Price**, and Monize works out the shares, after fees and at the exchange rate. Changing the price then changes the shares and leaves the amount as it is
+   - Enter the **Quantity** and the **Price**, and Monize works out the amount
+
+The transaction appears in the brokerage account as any other, and the payment stays one transaction in the account that made it. For a security priced in another currency the row also shows the exchange rate for the transaction's date.
+
+A row's **Fees and Taxes** work as on an investment transaction (see [Fees and Taxes](investments.md#fees-and-taxes)): one line per fee or tax, each with an optional expense category. A dividend, interest, capital gain or return of capital row asks for its **Gross amount**, all but a return of capital offer an optional **Income Category**, and the row's amount is the gross less its fees and taxes: a dividend of $10.00 with $1.50 withheld is a row of $8.50. A buy's row is its shares at their price plus its fees and taxes, and an **Other Expense** row is the sum of its fees and taxes. Editing the split keeps each row's fees and taxes, with their categories, as they were unless you change them.
 
 A **Transfer** row whose account is in another currency shows two amounts, one above the other: the **Transfer Amount** in the transaction's currency and the **Amount Received** in the other account's currency. As on a [cross-currency transfer](#cross-currency-transfers), the amount received is filled in from the exchange rate for the transaction's date, less the account's foreign-transaction fee, and you can change it to what your bank actually credited. Once you type it yourself it is left alone when the row's amount changes.
 

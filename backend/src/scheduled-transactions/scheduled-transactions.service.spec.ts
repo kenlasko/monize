@@ -49,6 +49,7 @@ import {
   createScopedDbMocks,
   DataSourceMock,
 } from "../test-helpers/scoped-db-testing";
+import { brokerageAccountsFindMock } from "../test-helpers/line-brokerage-testing";
 import { Currency } from "../currencies/entities/currency.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
@@ -194,7 +195,22 @@ describe("ScheduledTransactionsService", () => {
     };
 
     accountsRepo = {
-      findOne: jest.fn(),
+      // The schedule's own account when it is asked for by id (an override's
+      // investment lines): an investment cash account with a linked brokerage.
+      // Any other lookup (the loan a schedule pays) finds nothing.
+      findOne: jest.fn(async (options?: { where?: { id?: string } }) =>
+        options?.where?.id
+          ? {
+              id: options.where.id,
+              accountType: "INVESTMENT",
+              accountSubType: "INVESTMENT_CASH",
+              linkedAccountId: "brokerage-linked",
+            }
+          : undefined,
+      ),
+      find: brokerageAccountsFindMock({
+        "acc-chequing": { accountSubType: null },
+      }),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
 
@@ -203,9 +219,14 @@ describe("ScheduledTransactionsService", () => {
     };
 
     accountsService = {
-      findOne: jest
-        .fn()
-        .mockResolvedValue({ id: "acc-1", userId, currencyCode: "USD" }),
+      findOne: jest.fn().mockResolvedValue({
+        id: "acc-1",
+        userId,
+        currencyCode: "USD",
+        accountType: "INVESTMENT",
+        accountSubType: "INVESTMENT_CASH",
+        linkedAccountId: "brokerage-linked",
+      }),
     };
 
     // The posting path no longer calls `createTransfer`: authorization has to be
@@ -9220,6 +9241,7 @@ describe("ScheduledTransactionsService", () => {
         id: "acc-1",
         accountType: "INVESTMENT",
         accountSubType: "INVESTMENT_CASH",
+        linkedAccountId: "brokerage-linked",
         currencyCode: "USD",
       });
       scheduledRepo.create.mockImplementation((d) => ({ id: stId, ...d }));
@@ -9252,6 +9274,244 @@ describe("ScheduledTransactionsService", () => {
         investmentQuantity: 75,
         investmentPrice: 10,
         investmentCommission: 0,
+      });
+    });
+
+    describe("the brokerage each line trades in", () => {
+      const lineOn = (brokerageAccountId?: string) => ({
+        amount: -750,
+        investment: {
+          ...buyInvestment,
+          exchangeRate: 1.25,
+          brokerageAccountId,
+        },
+      });
+      const schedule = (splits: unknown[], amount: number) => ({
+        accountId: "acc-chequing",
+        name: "Debit order",
+        amount,
+        currencyCode: "CAD",
+        frequency: "MONTHLY" as const,
+        nextDueDate: "2026-05-09",
+        startDate: "2026-05-09",
+        splits,
+      });
+      const chequing = {
+        id: "acc-chequing",
+        userId,
+        accountType: "CHEQUING",
+        accountSubType: null,
+        linkedAccountId: null,
+        currencyCode: "CAD",
+      };
+      const savedLines = () =>
+        mockQueryRunner.manager.create.mock.calls
+          .map((c: any[]) => c[1])
+          .filter((row: any) => row?.kind === "investment");
+
+      beforeEach(() => {
+        accountsService.findOne.mockResolvedValue(chequing);
+        scheduledRepo.findOne.mockResolvedValue(makeScheduled({ amount: 0 }));
+        mockQueryRunner.manager.save.mockImplementation(async (d: object) => ({
+          id: "split-x",
+          ...d,
+        }));
+        investmentTransactionsService.resolveSettlementCurrencyPair.mockResolvedValue(
+          { from: "USD", to: "CAD" },
+        );
+      });
+
+      it("create() stores each line's own brokerage on a chequing schedule, and stamps the rate for the account that pays", async () => {
+        await service.create(
+          userId,
+          schedule([lineOn("brk-a"), lineOn("brk-b")], -1500) as any,
+        );
+
+        expect(
+          savedLines().map((row: any) => row.investmentBrokerageAccountId),
+        ).toEqual(["brk-a", "brk-b"]);
+        expect(
+          investmentTransactionsService.resolveSettlementCurrencyPair,
+        ).toHaveBeenCalledWith(userId, "brk-a", "acc-chequing", "sec-1");
+        expect(savedLines()[0]).toMatchObject({
+          investmentExchangeRateFromCurrency: "USD",
+          investmentExchangeRateToCurrency: "CAD",
+        });
+      });
+
+      it("create() refuses a line that names no brokerage where none is linked, before the line is written", async () => {
+        await expect(
+          service.create(userId, schedule([lineOn()], -750) as any),
+        ).rejects.toThrow(/Choose the brokerage account/);
+        expect(savedLines()).toEqual([]);
+      });
+
+      it("create() stores null for the brokerage linked to the schedule's account, stated or not", async () => {
+        accountsService.findOne.mockResolvedValue({
+          ...chequing,
+          accountType: "INVESTMENT",
+          accountSubType: "INVESTMENT_CASH",
+          linkedAccountId: "brk-linked",
+        });
+        await service.create(
+          userId,
+          schedule([lineOn("brk-linked"), lineOn()], -1500) as any,
+        );
+        expect(
+          savedLines().map((row: any) => row.investmentBrokerageAccountId),
+        ).toEqual([null, null]);
+      });
+
+      it("create() takes an other expense on a line and refuses an action no split holds", async () => {
+        const expense = {
+          amount: -5,
+          investment: {
+            action: "MISC_EXPENSE",
+            commission: 5,
+            brokerageAccountId: "brk-a",
+          },
+        };
+        await service.create(userId, schedule([expense], -5) as any);
+        expect(savedLines()[0]).toMatchObject({
+          investmentAction: "MISC_EXPENSE",
+          investmentCommission: 5,
+        });
+
+        await expect(
+          service.create(
+            userId,
+            schedule(
+              [
+                {
+                  amount: 0,
+                  investment: {
+                    ...buyInvestment,
+                    action: "ADD_SHARES",
+                    brokerageAccountId: "brk-a",
+                  },
+                },
+              ],
+              0,
+            ) as any,
+          ),
+        ).rejects.toThrow(/not allowed inside a split/);
+      });
+
+      it("update() refuses moving the schedule to an account its stored lines have no brokerage on", async () => {
+        const stored = {
+          id: "ss-1",
+          kind: "investment",
+          amount: -750,
+          investmentAction: "BUY",
+          investmentSecurityId: "sec-1",
+          investmentBrokerageAccountId: null,
+        };
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-cash",
+            isSplit: true,
+            amount: -750,
+            splits: [stored as any],
+          }),
+        );
+        mockQueryRunner.manager.find.mockImplementation(
+          async (entity: unknown) =>
+            entity === ScheduledTransactionSplit ? [stored] : [],
+        );
+        await expect(
+          service.update(userId, stId, { accountId: "acc-chequing" } as any),
+        ).rejects.toThrow(/Choose the brokerage account/);
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalledWith(
+          ScheduledTransaction,
+          stId,
+          expect.anything(),
+        );
+      });
+
+      it("post() hands each stored line's brokerage and the rate for its own pair to the transaction", async () => {
+        const line = (id: string, brokerage: string): any => ({
+          id,
+          kind: "investment",
+          amount: -750,
+          memo: null,
+          categoryId: null,
+          transferAccountId: null,
+          investmentAction: "BUY",
+          investmentSecurityId: "sec-1",
+          investmentBrokerageAccountId: brokerage,
+          investmentQuantity: 75,
+          investmentPrice: 10,
+          investmentCommission: 0,
+          investmentExchangeRate: null,
+          tags: [],
+        });
+        investmentTransactionsService.resolveCashExchangeRateOrNull.mockResolvedValue(
+          1.4,
+        );
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-chequing",
+            currencyCode: "CAD",
+            isSplit: true,
+            amount: -1500,
+            splits: [line("ss-1", "brk-a"), line("ss-2", "brk-b")],
+          }),
+        );
+        const overrideQb = mockQueryBuilder(null);
+        overrideQb.getOne.mockResolvedValue(null);
+        overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
+        transactionsService.create.mockResolvedValue({ id: "tx-1" });
+
+        await service.post(userId, stId);
+
+        const payload = transactionsService.create.mock.calls[0][1];
+        expect(
+          payload.splits.map((s: any) => [
+            s.investment.brokerageAccountId,
+            s.investment.exchangeRate,
+            s.amount,
+          ]),
+        ).toEqual([
+          ["brk-a", 1.4, -1050],
+          ["brk-b", 1.4, -1050],
+        ]);
+        expect(payload.amount).toBe(-2100);
+        expect(
+          investmentTransactionsService.resolveCashExchangeRateOrNull.mock
+            .calls[0],
+        ).toEqual(
+          expect.arrayContaining([userId, "brk-a", "acc-chequing", "sec-1"]),
+        );
+      });
+
+      it("createOverride() keeps a line's own brokerage and refuses one that is not a brokerage", async () => {
+        stubFindOne(
+          makeScheduled({ accountId: "acc-chequing", isSplit: true }),
+        );
+        accountsRepo.findOne.mockResolvedValue(chequing as any);
+        const overrideQb = mockQueryBuilder(null);
+        overrideQb.getOne.mockResolvedValue(null);
+        overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
+        mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
+          String(sql).includes("FOR SHARE OF a") ? [{ id: "brk-a" }] : [],
+        );
+        const override = (brokerageAccountId: string) =>
+          service.createOverride(userId, stId, {
+            originalDate: "2025-03-01",
+            overrideDate: "2025-03-01",
+            isSplit: true,
+            amount: -750,
+            splits: [
+              lineOn(brokerageAccountId),
+              { categoryId: "cat-fees", amount: 0 },
+            ],
+          } as any);
+
+        const saved = await override("brk-a");
+        expect(saved.splits![0].investment!.brokerageAccountId).toBe("brk-a");
+        await expect(override("acc-chequing")).rejects.toThrow(
+          /INVESTMENT_BROKERAGE/,
+        );
       });
     });
 
@@ -9293,6 +9553,7 @@ describe("ScheduledTransactionsService", () => {
         id: "acc-1",
         accountType: "INVESTMENT",
         accountSubType: "INVESTMENT_CASH",
+        linkedAccountId: "brokerage-linked",
         currencyCode: "USD",
       });
       scheduledRepo.create.mockImplementation((d) => ({ id: stId, ...d }));
@@ -9752,6 +10013,7 @@ describe("ScheduledTransactionsService", () => {
         id: "acc-1",
         accountType: "INVESTMENT",
         accountSubType: "INVESTMENT_CASH",
+        linkedAccountId: "brokerage-linked",
         currencyCode: "USD",
       });
       categoriesRepo.find.mockResolvedValue([
@@ -9813,6 +10075,7 @@ describe("ScheduledTransactionsService", () => {
         id: "acc-1",
         accountType: "INVESTMENT",
         accountSubType: "INVESTMENT_CASH",
+        linkedAccountId: "brokerage-linked",
         currencyCode: "USD",
       });
       scheduledRepo.create.mockImplementation((d) => ({ id: stId, ...d }));

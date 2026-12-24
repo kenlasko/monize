@@ -163,8 +163,7 @@ export class ScheduledTransactionOverride {
  * Structure for split overrides stored in the JSON column.
  *
  * Optional `splitKind` and `investment` fields lets a per-occurrence
- * override carry an investment action (BUY/SELL/etc) when the parent
- * scheduled transaction lives on an INVESTMENT_CASH account.
+ * override carry an investment action (BUY/SELL/etc).
  */
 export interface OverrideSplit {
   // Stable identity for this override split (issue #1167 F4). Generated when the
@@ -177,6 +176,11 @@ export interface OverrideSplit {
   transferAccountId?: string | null;
   investment?: {
     action: string;
+    // The brokerage account the line trades in; absent means the one linked to
+    // the schedule's own investment cash account (`split-line-brokerage.ts`).
+    // Counted by the account delete (`account-schedule-references.ts`), since no
+    // foreign key guards an id in JSONB.
+    brokerageAccountId?: string | null;
     securityId?: string;
     quantity?: number;
     price?: number;

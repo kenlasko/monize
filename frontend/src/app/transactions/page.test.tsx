@@ -458,6 +458,7 @@ vi.mock('@/components/transactions/TransactionList', () => ({
         <div key={t.id} data-testid={`tx-${t.id}`} onClick={() => props.onEdit(t)}>
           {t.payee?.name || 'No payee'}
           <span data-testid={`tx-${t.id}-attachments`}>{t.attachmentCount ?? 'none'}</span>
+          <span data-testid={`tx-${t.id}-warranties`}>{t.warrantyCount ?? 'none'}</span>
           {t.amountIsProvisional && <span data-testid={`tx-${t.id}-provisional`}>Estimated amount</span>}
           {t.amountIsProvisional && props.onConfirmAmount && (
             <button
@@ -3210,9 +3211,9 @@ describe('TransactionsPage', () => {
       expect(mockGetAllPayees.mock.calls.length).toBe(payeeCallsBefore);
     });
 
-    it('keeps the attachment count when the update payload omits it', async () => {
+    it('keeps the attachment and warranty counts when the update payload omits them', async () => {
       mockGetAll.mockResolvedValue({
-        data: [{ ...mockTransactions[0], attachmentCount: 2 }, ...mockTransactions.slice(1)],
+        data: [{ ...mockTransactions[0], attachmentCount: 2, warrantyCount: 1 }, ...mockTransactions.slice(1)],
         pagination: { page: 1, totalPages: 1, total: 3 },
       });
       mockGetSummary.mockResolvedValue({ totalIncome: 0, totalExpenses: 0, netCashFlow: 0, transactionCount: 0 });
@@ -3223,13 +3224,14 @@ describe('TransactionsPage', () => {
         expect(screen.getByTestId('tx-tx-1-attachments')).toHaveTextContent('2');
       });
 
-      // The inline update payload (a status change) carries no attachmentCount;
-      // the row must keep the count it already had.
+      // The inline update payload (a status change) carries neither
+      // count; the row must keep the ones it already had.
       fireEvent.click(screen.getByTestId('inline-update-btn'));
 
       // Asserted synchronously: a later refetch would restore the count and
       // hide the regression this test guards against.
       expect(screen.getByTestId('tx-tx-1-attachments')).toHaveTextContent('2');
+      expect(screen.getByTestId('tx-tx-1-warranties')).toHaveTextContent('1');
     });
   });
 

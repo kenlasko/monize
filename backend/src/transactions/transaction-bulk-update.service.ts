@@ -22,7 +22,11 @@ import {
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { applyPayeeFilter } from "./payee-filter";
 import { TransactionSplit } from "./entities/transaction-split.entity";
-import { TransactionSplitService } from "./transaction-split.service";
+import { createBondWriteGuard } from "../bonds/bond-write-guard";
+import {
+  RemovedPosition,
+  TransactionSplitService,
+} from "./transaction-split.service";
 import {
   categoryFits,
   fitCategory,
@@ -1190,16 +1194,28 @@ export class TransactionBulkUpdateService {
       // reverses embedded investment rows (CASCADE alone leaves their shares in
       // the holdings) and removes and reverses the transfer legs its splits
       // created, so those legs leave the batch's own reversal pass below.
+      //
+      // Both checks that can refuse a removal wait for the last parent: a batch
+      // holding a purchase and the sale it covers, in two splits, is not
+      // refused because one went before the other.
       const removedBySplitCleanup = new Set<string>();
+      const removedPositions: RemovedPosition[] = [];
+      const bondGuard = createBondWriteGuard(m, userId);
       for (const parentId of [...lockedParents.keys()].sort()) {
         for (const acc of await this.splitService.deleteSplitSideEffects(
           parentId,
           userId,
-          { touchedSecurityIds },
+          { touchedSecurityIds, bondGuard, removedPositions },
         )) {
           affectedAccountIds.add(acc);
         }
       }
+      await bondGuard.verify();
+      await this.splitService.assertRemovedLinesCovered(
+        m,
+        userId,
+        removedPositions,
+      );
       for (const split of parentSplits) {
         if (split.linkedTransactionId && split.transferAccountId) {
           removedBySplitCleanup.add(split.linkedTransactionId);

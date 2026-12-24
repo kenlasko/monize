@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Tidak tersedia selama jumlah dimasukkan dalam mata uang lain. Ubah jumlah dalam mata uang tersebut.",
       "changeTotalUnavailableZero": "Tidak tersedia selama baris pemisahan berjumlah nol.",
       "distribute": "Bagikan {remaining} ke baris pemisahan secara proporsional sesuai jumlahnya",
-      "distributeUnavailable": "Tidak tersedia selama ada baris berupa investasi atau transfer dalam mata uang lain.",
+      "distributeUnavailable": "Tidak tersedia selama ada baris berupa transaksi perantara atau transfer dalam mata uang lain.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -582,6 +582,7 @@
       "feeCaption": "Termasuk biaya transaksi luar negeri {percent}% ({fee})."
     },
     "jointSplitDisabled": "Transaksi split di akun bersama hanya dapat dikelola oleh pemilik",
+    "moreSections": "Lainnya",
     "warranties": {
       "title": "Garansi",
       "add": "Tambah garansi",
@@ -640,7 +641,7 @@
   },
   "splitEditor": {
     "header": "Detail Pembagian",
-    "headerTooltip": "Setiap baris dapat berupa kategori, transfer ke akun lain, atau investasi. Baris-baris harus berjumlah sama dengan total transaksi; Distribusikan Secara Merata dan Distribusikan Secara Proporsional membagikan sisanya untuk Anda.",
+    "headerTooltip": "Setiap baris dapat berupa kategori, transfer ke akun lain, atau transaksi perantara seperti pembelian saham. Baris-baris harus berjumlah sama dengan total transaksi; Distribusikan Secara Merata dan Distribusikan Secara Proporsional membagikan sisanya untuk Anda.",
     "distributeProportionally": "Distribusikan Secara Proporsional",
     "distributeProportionallyTitle": "Distribusikan jumlah yang tersisa secara proporsional berdasarkan jumlah setiap pembagian",
     "distributeEvenly": "Distribusikan Secara Merata",
@@ -679,7 +680,15 @@
     "splitTypes": {
       "category": "Kategori",
       "transfer": "Transfer",
-      "investment": "Investasi"
+      "brokerage": "Perantara"
+    },
+    "brokerageProblems": {
+      "account": "Pemisahan {number}: pilih akun perantara tempat transaksinya.",
+      "security": "Pemisahan {number}: pilih sekuritas.",
+      "rate": "Pemisahan {number}: masukkan kurs, agar jumlah saham dapat dihitung dari nilainya.",
+      "shares": "Pemisahan {number}: masukkan kuantitas, atau nilai beserta harga yang cukup untuk membeli saham.",
+      "gross": "Pemisahan {number}: masukkan jumlah bruto.",
+      "charges": "Pemisahan {number}: masukkan jumlah pengeluaran sebagai biaya atau pajak."
     },
     "selectCategory": "Pilih kategori...",
     "selectAccount": "Pilih akun...",
@@ -700,6 +709,9 @@
     "ariaAction": "Aksi investasi",
     "ariaSecurity": "Keamanan dokumen",
     "selectSecurity": "Pilih keamanan dokumen...",
+    "selectBrokerage": "Pilih akun perantara...",
+    "optionalSecurity": "Sekuritas (opsional)",
+    "expensePlaceholder": "Jumlah pengeluaran",
     "quantityPlaceholder": "Kuantitas",
     "pricePlaceholder": "Harga",
     "commissionPlaceholder": "Komisi",

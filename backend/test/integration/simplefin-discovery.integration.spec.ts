@@ -2,6 +2,8 @@ import { createTestAccount } from "../helpers/test-factories";
 import { ConfigService } from "@nestjs/config";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.service";
+import { BankSyncMatchService } from "@/bank-sync/bank-sync-match.service";
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
 import { BankSyncProviderRegistry } from "@/bank-sync/providers/bank-sync-provider.registry";
 import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
@@ -470,6 +472,69 @@ describe("SimpleFIN discovery on PostgreSQL with enforced RLS", () => {
       ).toMatchObject({ status: "active", auto_sync: desired });
     },
   );
+  it("resumes a stopped institution with its account mappings, leaving the daily sync off", async () => {
+    const connectionsService = new BankSyncConnectionsService(
+      harness.app,
+      credentials,
+      {} as BankSyncProviderRegistry,
+      {} as BankSyncMatchService,
+    );
+    const first = await discover();
+    const connectionId = first.connections[0].id;
+    const bankId = first.connections[0].accounts[0].id;
+    const local = await createTestAccount(harness.owner, alice, {
+      currencyCode: "USD",
+    });
+    await harness.owner.query(
+      "UPDATE bank_sync_accounts SET account_id=$1, sync_from_date='2026-01-01' WHERE id=$2",
+      [local.id, bankId],
+    );
+    const statusOf = async () =>
+      (
+        await harness.owner.query(
+          "SELECT status, auto_sync FROM bank_sync_connections WHERE id=$1",
+          [connectionId],
+        )
+      )[0];
+
+    await scoped(alice, () =>
+      connectionsService.disconnect(alice, connectionId),
+    );
+    expect(await statusOf()).toEqual({ status: "revoked", auto_sync: false });
+
+    // Another owner cannot resume it.
+    await expect(
+      scoped(bob, () =>
+        connectionsService.updateConnection(bob, connectionId, {
+          resume: true,
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 404 });
+    // Nor does changing another setting.
+    await scoped(alice, () =>
+      connectionsService.updateConnection(alice, connectionId, {
+        notifySuccess: "never",
+      }),
+    );
+    expect(await statusOf()).toEqual({ status: "revoked", auto_sync: false });
+
+    const view = await scoped(alice, () =>
+      connectionsService.updateConnection(alice, connectionId, {
+        resume: true,
+      }),
+    );
+    expect(view).toMatchObject({ status: "active", autoSync: false });
+    expect(await statusOf()).toEqual({ status: "active", auto_sync: false });
+    const [mapping] = await harness.owner.query(
+      "SELECT account_id, sync_from_date::text FROM bank_sync_accounts WHERE id=$1",
+      [bankId],
+    );
+    expect(mapping).toEqual({
+      account_id: local.id,
+      sync_from_date: "2026-01-01",
+    });
+  });
+
   it("keeps currency review blocked across three discoveries and withholds the foreign balance", async () => {
     const first = await discover();
     const id = first.connections[0].accounts[0].id;

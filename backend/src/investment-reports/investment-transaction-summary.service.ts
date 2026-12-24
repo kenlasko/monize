@@ -13,6 +13,7 @@ import {
   investmentIncomeAmount,
 } from "../securities/investment-replay.util";
 import { investmentRowRateInto } from "../securities/investment-row-fx.util";
+import { SPLIT_PARENT_JOINS } from "../securities/split-parent-account.util";
 import {
   InvestmentTransactionActionSummary,
   InvestmentTransactionSummary,
@@ -326,7 +327,8 @@ export class InvestmentTransactionSummaryService {
                 it.commission::text AS commission,
                 COALESCE(s.currency_code, a.currency_code) AS currency_code,
                 it.exchange_rate::text AS exchange_rate,
-                COALESCE(f.currency_code, cash.currency_code, a.currency_code)
+                COALESCE(split_parent.currency_code, f.currency_code,
+                         cash.currency_code, a.currency_code)
                   AS settlement_currency_code,
                 s.symbol AS symbol
            FROM investment_transactions it
@@ -335,7 +337,7 @@ export class InvestmentTransactionSummaryService {
            LEFT JOIN accounts f ON f.id = it.funding_account_id
            LEFT JOIN accounts cash
              ON cash.id = a.linked_account_id
-            AND a.account_sub_type = $4
+            AND a.account_sub_type = $4${SPLIT_PARENT_JOINS}
           WHERE it.user_id = $1
             AND NOT (it.action = $2 AND EXISTS (
                   -- The parent is looked up as a record (includes VOID): what

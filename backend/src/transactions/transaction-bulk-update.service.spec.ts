@@ -223,6 +223,7 @@ describe("TransactionBulkUpdateService", () => {
       lockEmbeddedInvestmentScopes: jest.fn().mockResolvedValue(undefined),
       // Returns the accounts its cleanup moved, like the real method.
       deleteSplitSideEffects: jest.fn().mockResolvedValue(new Set<string>()),
+      assertRemovedLinesCovered: jest.fn().mockResolvedValue(undefined),
       // The post-commit bond price recompute (INV-BOND-005).
       recomputeBondPricesAfterWrite: jest.fn().mockResolvedValue(undefined),
     };
@@ -3917,7 +3918,7 @@ describe("TransactionBulkUpdateService", () => {
       expect(splitService.deleteSplitSideEffects).toHaveBeenCalledWith(
         "tx-1",
         userId,
-        { touchedSecurityIds: expect.any(Set) },
+        expect.objectContaining({ touchedSecurityIds: expect.any(Set) }),
       );
       // The helper reversed the leg; only the parent's own amount moves here.
       expect(accountsService.updateBalance).toHaveBeenCalledTimes(1);
@@ -3927,6 +3928,61 @@ describe("TransactionBulkUpdateService", () => {
         userId,
       );
       expect(splitService.recomputeBondPricesAfterWrite).toHaveBeenCalled();
+    });
+
+    it("bulk delete judges the positions once, after the last split parent went", async () => {
+      const parents = ["tx-1", "tx-2"].map((id) =>
+        makeTransaction({
+          id,
+          accountId: "acc-1",
+          amount: -50,
+          isSplit: true,
+        }),
+      );
+      for (const rows of [parents.map(({ id }) => ({ id })), parents]) {
+        transactionsRepository.createQueryBuilder.mockReturnValueOnce(
+          createMockQueryBuilder({
+            getMany: jest.fn().mockResolvedValue(rows),
+          }),
+        );
+      }
+      mockManagerCreateQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          delete: jest.fn().mockReturnThis(),
+          from: jest.fn().mockReturnThis(),
+          execute: jest.fn().mockResolvedValue({ affected: 2 }),
+        }),
+      );
+      const order: string[] = [];
+      splitService.deleteSplitSideEffects.mockImplementation(
+        async (id: string, _userId: string, bond: any) => {
+          order.push(id);
+          bond.removedPositions.push({ accountId: id, securityId: "sec-1" });
+          return new Set<string>();
+        },
+      );
+      splitService.assertRemovedLinesCovered.mockImplementation(async () => {
+        order.push("check");
+        throw new BadRequestException("negative");
+      });
+
+      await expect(
+        service.bulkDelete(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1", "tx-2"],
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(order).toEqual(["tx-1", "tx-2", "check"]);
+      expect(splitService.assertRemovedLinesCovered).toHaveBeenCalledWith(
+        expect.anything(),
+        userId,
+        [
+          { accountId: "tx-1", securityId: "sec-1" },
+          { accountId: "tx-2", securityId: "sec-1" },
+        ],
+      );
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });
   });
 

@@ -28,6 +28,19 @@ export class InvestmentSplitDto {
   @IsEnum(InvestmentAction)
   action: InvestmentAction;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    format: "uuid",
+    description:
+      "The brokerage account this line trades in. Omitted or null, it is the brokerage linked to the split's own account, which only an investment cash account has; required on any other account. Lines of one split may name different ones.",
+  })
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.toLowerCase() : value,
+  )
+  @IsOptional()
+  @IsUUID()
+  brokerageAccountId?: string | null;
+
   @ApiPropertyOptional({ description: "Security ID for the action" })
   @IsOptional()
   @IsUUID()

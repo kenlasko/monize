@@ -36,6 +36,12 @@ import type { StoredChargeLine } from "../securities/investment-charges.util";
  * change of the security or the action leaves them behind.
  */
 export interface EmbeddedSeriesCarry {
+  /**
+   * The brokerage account the row sat in. Lines of one split may trade in
+   * different ones, so two alike in every other way are paired by it first;
+   * a line moved to another account still continues its row.
+   */
+  readonly accountId?: string | null;
   readonly securityId: string | null;
   readonly action: string;
   readonly quantity: number;
@@ -58,10 +64,9 @@ export async function readEmbeddedSeriesCarry(
   userId: string,
   parentTransactionId: string,
 ): Promise<EmbeddedSeriesCarry[]> {
-  // includes VOID: a record read -- a VOID parent's embedded rows are rebuilt
-  // VOID with the parent, and keep their series too.
   const rows: Array<{
     id: string;
+    account_id: string;
     security_id: string | null;
     action: string;
     quantity: string | null;
@@ -70,7 +75,10 @@ export async function readEmbeddedSeriesCarry(
     commission: string | null;
     income_category_id: string | null;
   }> = await m.query(
+    // includes VOID: a record read -- a VOID parent's embedded rows are rebuilt
+    // VOID with the parent, and keep their series too.
     `SELECT it.id,
+            it.account_id,
             it.security_id,
             it.action::text AS action,
             it.quantity::text AS quantity,
@@ -125,6 +133,7 @@ export async function readEmbeddedSeriesCarry(
     }
   }
   return rows.map((r) => ({
+    accountId: r.account_id,
     securityId: r.security_id,
     action: r.action,
     quantity: Number(r.quantity ?? 0),
@@ -181,4 +190,60 @@ export function takeCarriedCharges(
       c.action === incoming.action,
   );
   return index < 0 ? null : pool.splice(index, 1)[0];
+}
+
+/** What an incoming embedded line is matched to its predecessor on. */
+export interface IncomingEmbeddedLine {
+  readonly accountId: string;
+  readonly securityId?: string | null;
+  readonly action: string;
+  readonly quantity?: number | null;
+  readonly transactionDate: string;
+}
+
+/**
+ * Each incoming line's predecessor, in line order, decided for every line
+ * before any row is written: the strict match first, then, for a line left
+ * without one, the looser match its charge lines follow. Each of the two asks
+ * for a row in the line's own account before one in another, over all the
+ * lines, so a line moved to another brokerage never takes the row of a line
+ * that stayed. `carried` is not changed.
+ */
+export function matchCarriedRows(
+  carried: readonly EmbeddedSeriesCarry[],
+  lines: readonly IncomingEmbeddedLine[],
+): {
+  readonly series: (EmbeddedSeriesCarry | null)[];
+  readonly charges: (EmbeddedSeriesCarry | null)[];
+} {
+  const pool = [...carried];
+  const inAccount = (line: IncomingEmbeddedLine) =>
+    pool.filter((row) => row.accountId === line.accountId);
+  const take = (
+    candidates: EmbeddedSeriesCarry[],
+    find: (rows: EmbeddedSeriesCarry[]) => EmbeddedSeriesCarry | null,
+  ): EmbeddedSeriesCarry | null => {
+    const row = find(candidates);
+    if (row) pool.splice(pool.indexOf(row), 1);
+    return row;
+  };
+  const strictHere = lines.map((line) =>
+    take(inAccount(line), (rows) => takeCarriedSeries(rows, line)),
+  );
+  const series = lines.map(
+    (line, i) =>
+      strictHere[i] ?? take([...pool], (rows) => takeCarriedSeries(rows, line)),
+  );
+  const chargesHere = lines.map((line, i) =>
+    series[i]
+      ? null
+      : take(inAccount(line), (rows) => takeCarriedCharges(rows, line)),
+  );
+  const charges = lines.map((line, i) =>
+    series[i]
+      ? null
+      : (chargesHere[i] ??
+        take([...pool], (rows) => takeCarriedCharges(rows, line))),
+  );
+  return { series, charges };
 }

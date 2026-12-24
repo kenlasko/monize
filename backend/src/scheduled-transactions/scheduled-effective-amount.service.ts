@@ -1,3 +1,4 @@
+import { lineSettlementAccounts } from "../transactions/split-line-brokerage";
 import {
   BadRequestException,
   Injectable,
@@ -712,9 +713,9 @@ export class ScheduledEffectiveAmountService {
 
   /**
    * The effective FX rate *and* recomputed cash amount for an embedded/override
-   * investment split at posting (issue #1167). A split settles through the
-   * parent's INVESTMENT_CASH account (no separate funding account), and its cash
-   * `amount` is `cashImpact(security currency) x rate` -- so a stale rate makes
+   * investment split at posting (issue #1167). A split settles in the account
+   * it is on, whichever brokerage the line trades in
+   * (`lineSettlementAccounts`), and its cash `amount` is `cashImpact(security currency) x rate` -- so a stale rate makes
    * the stored amount inconsistent with a re-resolved rate, which
    * `createEmbeddedForSplit` would reject (`embeddedSplitAmountMismatch`).
    *
@@ -739,14 +740,17 @@ export class ScheduledEffectiveAmountService {
     asOf: string | Date,
     cache?: Map<string, Promise<number | null>>,
     pairCache?: Map<string, Promise<{ from: string; to: string }>>,
+    /** The brokerage the line names; none for the split account's linked half. */
+    brokerageAccountId?: string | null,
   ): Promise<{ rate: number; amount: number } | null> {
+    const settlement = lineSettlementAccounts(accountId, brokerageAccountId);
     let effectiveRate: number | null = null;
     if (storedRate !== null && storedRate !== undefined) {
       const isCurrent = await this.storedInvestmentRateIsCurrent(
         userId,
         storedFrom,
         storedTo,
-        { accountId, fundingAccountId: null, securityId: securityId ?? null },
+        { ...settlement, securityId: securityId ?? null },
         pairCache,
       );
       if (isCurrent) effectiveRate = Number(storedRate);
@@ -754,8 +758,8 @@ export class ScheduledEffectiveAmountService {
     if (effectiveRate === null) {
       effectiveRate = await this.resolveForecastPairRate(
         userId,
-        accountId,
-        null,
+        settlement.accountId,
+        settlement.fundingAccountId,
         securityId ?? null,
         asOf,
         cache,
@@ -796,6 +800,8 @@ export class ScheduledEffectiveAmountService {
     storedTo: string | null | undefined,
     asOf: string | Date,
     cache?: Map<string, Promise<number | null>>,
+    /** The brokerage the line names; none for the split account's linked half. */
+    brokerageAccountId?: string | null,
   ): Promise<{ rate: number; amount: number }> {
     const eff = await this.resolveEffectiveSplitCashOrNull(
       userId,
@@ -810,13 +816,16 @@ export class ScheduledEffectiveAmountService {
       storedTo,
       asOf,
       cache,
+      undefined,
+      brokerageAccountId,
     );
     if (eff === null) {
+      const settlement = lineSettlementAccounts(accountId, brokerageAccountId);
       const pair =
         await this.investmentTransactionsService.resolveSettlementCurrencyPair(
           userId,
-          accountId,
-          null,
+          settlement.accountId,
+          settlement.fundingAccountId,
           securityId ?? null,
         );
       throw new BadRequestException(
@@ -1039,6 +1048,7 @@ export class ScheduledEffectiveAmountService {
           asOf,
           cache,
           pairCache,
+          split.investmentBrokerageAccountId,
         );
         if (eff === null) {
           // Current rate unknown -> the whole projection is unknown.
@@ -1152,6 +1162,7 @@ export class ScheduledEffectiveAmountService {
           asOf,
           cache,
           pairCache,
+          inv.brokerageAccountId,
         );
         if (eff === null) {
           return null;

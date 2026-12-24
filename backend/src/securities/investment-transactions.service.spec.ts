@@ -9123,6 +9123,33 @@ describe("InvestmentTransactionsService", () => {
       },
     );
 
+    it("creates an other expense for its charges alone, security or none", async () => {
+      accountsService.findOne.mockResolvedValue(mockInvestmentAccount);
+      exchangeRateService.getLatestRate.mockResolvedValue(1);
+
+      await service.createEmbeddedForSplit(
+        mockQueryRunner.manager as any,
+        userId,
+        "2026-05-09",
+        "split-1",
+        accountId,
+        cashAccountId,
+        { action: InvestmentAction.MISC_EXPENSE, commission: 12.5 },
+        -12.5,
+      );
+
+      expect(mockQueryRunner.manager.create).toHaveBeenCalledWith(
+        InvestmentTransaction,
+        expect.objectContaining({
+          action: InvestmentAction.MISC_EXPENSE,
+          securityId: null,
+          commission: 12.5,
+          totalAmount: 12.5,
+          transactionSplitId: "split-1",
+        }),
+      );
+    });
+
     it("creates a DIVIDEND embedded split (no quantity required)", async () => {
       accountsService.findOne.mockResolvedValue(mockInvestmentAccount);
       securitiesService.findOne.mockResolvedValue(mockSecurity);
@@ -9345,6 +9372,80 @@ describe("InvestmentTransactionsService", () => {
         parentTxId,
         { amount: -500 },
       );
+    });
+
+    describe("a trade paid by an account outside the brokerage's pair", () => {
+      const chequingId = "chequing-eur";
+      const onChequing = (next: Partial<InvestmentTransaction>) => {
+        const embedded = buildEmbeddedBuy();
+        investmentTransactionsRepository.createQueryBuilder
+          .mockReturnValueOnce(createMockQueryBuilder(embedded))
+          .mockReturnValueOnce(
+            createMockQueryBuilder({ ...embedded, ...next }),
+          );
+        const { parentTx } = wireSplitFetches({
+          embedded,
+          parentAmount: 0,
+          siblingIncomeAmount: 1000,
+        });
+        parentTx.accountId = chequingId;
+        const query = mockQueryRunner.manager.query as jest.Mock;
+        const answer = query.getMockImplementation()!;
+        query.mockImplementation(async (sql: string, params?: unknown[]) =>
+          String(sql).includes("SELECT t.account_id")
+            ? [{ account_id: chequingId }]
+            : answer(sql, params),
+        );
+        accountsService.findOne.mockImplementation(
+          async (_uid: string, aid: string) =>
+            aid === accountId
+              ? mockInvestmentAccount
+              : aid === chequingId
+                ? { ...mockCashAccount, id: chequingId, currencyCode: "EUR" }
+                : mockCashAccount,
+        );
+      };
+
+      it("moves and invalidates the paying account, not only the linked cash half (INV-CACHE-001)", async () => {
+        onChequing({ price: 150, totalAmount: 1500 });
+
+        await service.update(userId, transactionId, { price: 150 });
+
+        expect(accountsService.updateBalance).toHaveBeenCalledWith(
+          chequingId,
+          -500,
+        );
+        expect(netWorthService.triggerDebouncedRecalc).toHaveBeenCalledWith(
+          chequingId,
+          userId,
+        );
+      });
+
+      it("re-resolves a changed security's rate into the paying account's currency", async () => {
+        securitiesService.findOne.mockResolvedValue({
+          ...mockSecurity,
+          id: "sec-other",
+          currencyCode: "USD",
+        });
+        exchangeRateService.getRateForDate.mockResolvedValue(0.9);
+        onChequing({ securityId: "sec-other" });
+
+        await service.update(userId, transactionId, {
+          securityId: "sec-other",
+        });
+
+        expect(exchangeRateService.getRateForDate).toHaveBeenCalledWith(
+          "USD",
+          "EUR",
+          expect.anything(),
+        );
+        // 10 x 100 at 0.9 leaves the paying account.
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          TransactionSplit,
+          splitId,
+          { amount: -900 },
+        );
+      });
     });
 
     it("applies the delta to the cash account balance", async () => {
@@ -10868,6 +10969,45 @@ describe("InvestmentTransactionsService", () => {
         expect(preview.exchangeRate).toBe(1.4);
         expect(preview.cashAmount).toBe(1149.27);
         expect(exchangeRateService.getRateForDate).not.toHaveBeenCalled();
+      });
+
+      it("settles a trade embedded in a split in the split's own account", async () => {
+        // The brokerage's linked cash is CAD, the split's bank account USD.
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            ...settlementSell,
+            transactionSplitId: "split-1",
+            fundingAccountId: null,
+            exchangeRate: 1,
+            splitParentAccount: { id: "acc-bank", currencyCode: "USD" },
+          }),
+        );
+        const cadOnly = accountsService.findOne.getMockImplementation()!;
+        accountsService.findOne.mockImplementation(
+          (uid: string, aid: string) =>
+            aid === "acc-bank"
+              ? Promise.resolve({
+                  ...mockCashAccount,
+                  id: "acc-bank",
+                  name: "USD Bank",
+                  currencyCode: "USD",
+                })
+              : cadOnly(uid, aid),
+        );
+
+        const preview = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { securityQuery: "MSFT" },
+        );
+
+        expect(preview).toMatchObject({
+          exchangeRate: 1,
+          cashAccountName: "USD Bank",
+          cashAmount: 820.91,
+          // The commit refuses a funding account on an embedded row.
+          fundingAccountId: null,
+        });
       });
 
       it("takes a rate the edit names", async () => {

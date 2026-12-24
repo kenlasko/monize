@@ -45,7 +45,11 @@ const logger = createLogger('AttachmentsSection');
  * form uploads them once the transaction or warranty has been created.
  */
 type AttachmentsSectionProps =
-  | { transactionId: string }
+  | {
+      transactionId: string;
+      /** Called after an upload or a delete has been saved: the row's count moved. */
+      onChanged?: () => void;
+    }
   | {
       warrantyId: string;
       /**
@@ -974,6 +978,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
         key={`transaction:${props.transactionId}`}
         parentKind="transaction"
         parentId={props.transactionId}
+        onChanged={props.onChanged}
       />
     );
   }

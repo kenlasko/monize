@@ -54,6 +54,11 @@ export interface SettlementCurrencies {
   own: Map<string, string>;
   /** Where a brokerage's cash sits: its linked cash account's currency, or its own. */
   brokerage: Map<string, string>;
+  /**
+   * What a trade embedded in a split settled in, by `transactionSplitId`: the
+   * split's own account's currency. Read before the other two.
+   */
+  splitParent?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -230,6 +235,11 @@ export function replayPositionBasis(
     entry: Entry,
   ): string | undefined => {
     if (inOwnCurrency) return tx.security?.currencyCode ?? tx.securityId ?? "";
+    // A trade embedded in a split settled in the split's account.
+    const splitParent = tx.transactionSplitId
+      ? settlement.splitParent?.get(tx.transactionSplitId)
+      : undefined;
+    if (splitParent !== undefined) return splitParent;
     // The funding account settles in its own currency; a row with no funding
     // account settles wherever the brokerage's cash sits.
     const found = tx.fundingAccountId

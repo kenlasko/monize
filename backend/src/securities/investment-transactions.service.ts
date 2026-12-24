@@ -92,6 +92,7 @@ import { NetWorthService } from "../net-worth/net-worth.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { roundFxRate } from "../common/fx-entry.util";
+import { attachSplitParentAccounts } from "./split-parent-account.util";
 import { attachInvestmentRowReportingRates } from "./investment-row-reporting-rates";
 import { CurrenciesService } from "../currencies/currencies.service";
 import {
@@ -2767,6 +2768,12 @@ export class InvestmentTransactionsService {
       totalAmount?: number;
       accruedInterest?: number;
       fundingAccountId?: string;
+      /**
+       * The account a trade embedded in a split settles in: its split's own.
+       * Decides the rate and the cash the card shows, and is never a funding
+       * account, which an embedded row does not have.
+       */
+      splitAccountId?: string;
       /** EXERCISE and ASSIGNMENT: the account the stock settles in; see `create()`. */
       settlementAccountId?: string;
       /**
@@ -2909,6 +2916,10 @@ export class InvestmentTransactionsService {
         input.fundingAccountId,
       );
     }
+
+    const settlesIn = input.splitAccountId
+      ? await this.accountsService.findOne(userId, input.splitAccountId)
+      : fundingAccount;
 
     // Round to each column's scale up front so the preview, the signed
     // descriptor, and the persisted row all carry identical values (and the
@@ -3127,7 +3138,7 @@ export class InvestmentTransactionsService {
     const exchangeRate = await this.resolveCashExchangeRate(
       userId,
       input.accountId,
-      input.fundingAccountId ?? null,
+      settlesIn?.id ?? null,
       security?.id ?? null,
       input.exchangeRate ?? keptRate,
       input.transactionDate,
@@ -3158,7 +3169,7 @@ export class InvestmentTransactionsService {
     let cashAmount: number | null = null;
     if (cashImpactSecurity !== 0) {
       const cashAccount =
-        fundingAccount ?? (await this.findCashAccount(userId, input.accountId));
+        settlesIn ?? (await this.findCashAccount(userId, input.accountId));
       const cashCurrencyEntity = await this.currenciesService.findOne(
         cashAccount.currencyCode,
       );
@@ -3334,6 +3345,7 @@ export class InvestmentTransactionsService {
       accruedInterest:
         input.accruedInterest ?? Number(base.accruedInterest ?? 0),
       fundingAccountId: base.fundingAccountId ?? undefined,
+      splitAccountId: base.splitParentAccount?.id,
       // Only an explicit override changes the rate; otherwise the row keeps
       // its own unless the security changes (`editing.exchangeRate` below),
       // matching update()'s precedence. The adapters commit what this
@@ -4622,6 +4634,29 @@ export class InvestmentTransactionsService {
   }
 
   /**
+   * Refuse, inside the caller's transaction, a write that left any of these
+   * positions oversold. Each is replayed on its own: one brokerage's holdings
+   * say nothing about another's.
+   */
+  async assertPositionsNotOversold(
+    manager: EntityManager,
+    userId: string,
+    positions: readonly { accountId: string; securityId: string }[],
+  ): Promise<void> {
+    const distinct = new Map(
+      positions.map((p) => [`${p.accountId}:${p.securityId}`, p]),
+    );
+    for (const { accountId, securityId } of distinct.values()) {
+      await this.holdingsService.validateNoNegativeHoldingsHistory(
+        userId,
+        manager,
+        [accountId],
+        [securityId],
+      );
+    }
+  }
+
+  /**
    * Recompute the engine prices of the bond-linked securities among these, after
    * the commit of a split write whose embedded investment rows changed their
    * lots (INV-BOND-005, INV-CACHE-001: never inside the transaction).
@@ -4667,23 +4702,28 @@ export class InvestmentTransactionsService {
     manager: EntityManager,
     userId: string,
     parentTransactionIds: readonly string[],
+    /** Brokerages the caller is about to write rows in, locked in one order. */
+    alsoAccountIds: readonly string[] = [],
   ): Promise<void> {
     const ids = [...new Set(parentTransactionIds)];
-    if (ids.length === 0) return;
+    if (ids.length === 0 && alsoAccountIds.length === 0) return;
     const rows: { account_id: string; security_id: string | null }[] =
-      await manager.query(
-        // includes VOID rows: records read -- a crossing in either direction
-        // re-derives the same position.
-        `SELECT DISTINCT it.account_id, it.security_id
+      ids.length === 0
+        ? []
+        : await manager.query(
+            // includes VOID rows: records read -- a crossing in either direction
+            // re-derives the same position.
+            `SELECT DISTINCT it.account_id, it.security_id
            FROM investment_transactions it
            JOIN transaction_splits ts ON ts.id = it.transaction_split_id
           WHERE it.user_id = $2
             AND ts.transaction_id = ANY($1)`,
-        [ids, userId],
-      );
+            [ids, userId],
+          );
     // With the stock legs of an embedded option trade's exercises, which the
     // SO-6 sync in the rebuild may re-derive.
     await lockHoldingScope(manager, [
+      ...alsoAccountIds,
       ...rows.map((row) => row.account_id),
       ...(await exerciseLegAccountIds(
         manager,
@@ -4720,7 +4760,6 @@ export class InvestmentTransactionsService {
     if (investmentSplitIds.length === 0) return affectedAccountIds;
 
     const isVoid = newStatus === TransactionStatus.VOID;
-    const securityIds = new Set<string>();
     const scopes = new Map<string, HoldingScope>();
 
     const rowsBySplit: InvestmentTransaction[][] = [];
@@ -4782,7 +4821,6 @@ export class InvestmentTransactionsService {
         affectedAccountIds.add(row.accountId);
         changedRowIds.push(row.id);
         if (row.securityId) {
-          securityIds.add(row.securityId);
           touchedSecurityIds?.add(row.securityId);
           scopes.set(`${row.accountId}:${row.securityId}`, {
             accountId: row.accountId,
@@ -4803,17 +4841,14 @@ export class InvestmentTransactionsService {
       );
     }
 
-    if (affectedAccountIds.size > 0) {
-      // A crossing that would oversell -- voiding a BUY whose shares a later
-      // SELL disposed of, un-voiding a SELL the position cannot cover -- is
-      // refused here, rolling the parent's whole status change back.
-      await this.holdingsService.validateNoNegativeHoldingsHistory(
-        userId,
-        manager,
-        Array.from(affectedAccountIds),
-        securityIds.size > 0 ? Array.from(securityIds) : undefined,
-      );
-    }
+    // A crossing that would oversell -- voiding a BUY whose shares a later
+    // SELL disposed of, un-voiding a SELL the position cannot cover -- is
+    // refused here, rolling the parent's whole status change back. Each line's
+    // own position: the lines may trade in different brokerages, and one's
+    // security says nothing about another's.
+    await this.assertPositionsNotOversold(manager, userId, [
+      ...scopes.values(),
+    ]);
 
     await bondGuard.verify(changedRowIds);
 
@@ -4832,7 +4867,7 @@ export class InvestmentTransactionsService {
     userId: string,
     saved: InvestmentTransaction,
     splitId: string,
-  ): Promise<void> {
+  ): Promise<string> {
     const cashImpactInSecurity = computeInvestmentCashImpact(
       saved.action,
       Number(saved.quantity ?? 0),
@@ -4922,6 +4957,27 @@ export class InvestmentTransactionsService {
         );
       }
     }
+    return parentTransaction.accountId;
+  }
+
+  /**
+   * The account an embedded row's cash moves in: its parent split
+   * transaction's, which may be any account, not only the cash half linked to
+   * the row's brokerage.
+   */
+  private async embeddedParentAccountId(
+    manager: EntityManager,
+    userId: string,
+    splitId: string,
+  ): Promise<string | null> {
+    const rows: { account_id: string }[] = await manager.query(
+      `SELECT t.account_id
+         FROM transaction_splits ts
+         JOIN transactions t ON t.id = ts.transaction_id
+        WHERE ts.id = $1 AND t.user_id = $2`,
+      [splitId, userId],
+    );
+    return rows[0]?.account_id ?? null;
   }
 
   /**
@@ -5153,6 +5209,7 @@ export class InvestmentTransactionsService {
       // security's currency, never the account's for a trade (issue #1394),
       // and the investment account's for a row that names no security, which
       // is where the write path denominated it.
+      await attachSplitParentAccounts(m, userId, data);
       attachInvestmentRowCurrencies(data);
       // Each amount's factor into the reporting and the account's currency, at
       // the row's own rate or its own date's, for a surface that converts.
@@ -5632,6 +5689,7 @@ export class InvestmentTransactionsService {
       if (row) {
         await this.attachAccruedInterest(m, userId, [row]);
         await attachInvestmentCharges(m, userId, [row]);
+        await attachSplitParentAccounts(m, userId, [row]);
       }
       return row;
     });
@@ -6521,6 +6579,7 @@ export class InvestmentTransactionsService {
     const priorCommission = transaction.commission;
     const priorTotalAmount = transaction.totalAmount;
 
+    let embeddedParentAccountId: string | null = null;
     const savedId = await withScopedDb(this.dataSource, async (manager) => {
       // First statement of the transaction: advisory before row locks
       // (`common/db/locks.ts`). Both the account the row leaves and the one it
@@ -6999,8 +7058,28 @@ export class InvestmentTransactionsService {
       //      against the latest market rate so the rate matches the new
       //      currency pair.
       //   3. Otherwise keep the rate that was already stored.
-      if (updateDto.exchangeRate !== undefined) {
-        transaction.exchangeRate = updateDto.exchangeRate;
+      // An embedded row settles in its split's account. A client that reads
+      // the brokerage's linked cash instead sends 1 for a pair that is not
+      // one currency; 1 is never a rate across two, so it states nothing.
+      const splitAccountId = isEmbedded
+        ? await this.embeddedParentAccountId(
+            manager,
+            userId,
+            transaction.transactionSplitId!,
+          )
+        : null;
+      let statedRate = updateDto.exchangeRate;
+      if (splitAccountId && Number(statedRate) === 1) {
+        const { from, to } = await this.resolveSettlementCurrencyPair(
+          userId,
+          transaction.accountId,
+          splitAccountId,
+          transaction.securityId,
+        );
+        if (from !== to) statedRate = undefined;
+      }
+      if (statedRate !== undefined) {
+        transaction.exchangeRate = statedRate;
       } else {
         const accountChanged =
           updateDto.accountId !== undefined &&
@@ -7016,7 +7095,7 @@ export class InvestmentTransactionsService {
           transaction.exchangeRate = await this.resolveCashExchangeRate(
             userId,
             transaction.accountId,
-            transaction.fundingAccountId,
+            splitAccountId ?? transaction.fundingAccountId,
             transaction.securityId,
             undefined,
             transaction.transactionDate,
@@ -7056,7 +7135,7 @@ export class InvestmentTransactionsService {
       );
 
       if (isEmbedded) {
-        await this.updateEmbeddedSplitParent(
+        embeddedParentAccountId = await this.updateEmbeddedSplitParent(
           manager,
           userId,
           saved,
@@ -7139,6 +7218,14 @@ export class InvestmentTransactionsService {
     }
 
     this.triggerRecalcWithCashAccount(updateDto.accountId ?? accountId, userId);
+    // The split's own account, when the trade is embedded: its balance moved,
+    // and it need not be the brokerage's linked cash half (INV-CACHE-001).
+    if (embeddedParentAccountId) {
+      this.netWorthService.triggerDebouncedRecalc(
+        embeddedParentAccountId,
+        userId,
+      );
+    }
 
     // Update transaction-derived prices for the new security/date
     const newSecurityId = transaction.securityId;

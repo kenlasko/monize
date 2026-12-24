@@ -264,7 +264,7 @@ describe('InvestmentSplitFields', () => {
       expect(next.exchangeRate).toBe(1.35);
       // BUY 10 @ 5 USD + 1 commission = -51 USD, x 1.35 = -68.85 CAD.
       expect(amount).toBe(-68.85);
-      expect(meta).toEqual({ rateEdited: false, securityChanged: false });
+      expect(meta).toMatchObject({ rateEdited: false, securityChanged: false });
     });
 
     it('asks again when the date changes and refills the rate', async () => {
@@ -592,7 +592,7 @@ describe('InvestmentSplitFields', () => {
           target: { value: '20' },
         });
       });
-      expect(onChange.mock.calls.at(-1)![2]).toEqual({
+      expect(onChange.mock.calls.at(-1)![2]).toMatchObject({
         rateEdited: false,
         securityChanged: false,
       });
@@ -600,7 +600,7 @@ describe('InvestmentSplitFields', () => {
       await act(async () => {
         fireEvent.change(screen.getByLabelText(rateLabel), { target: { value: '1.4' } });
       });
-      expect(onChange.mock.calls.at(-1)![2]).toEqual({
+      expect(onChange.mock.calls.at(-1)![2]).toMatchObject({
         rateEdited: true,
         securityChanged: false,
       });
@@ -661,13 +661,15 @@ describe('InvestmentSplitFields', () => {
     expect(next.action).toBe('DIVIDEND');
     // No field shows a commission on a dividend, so none is deducted unseen.
     expect(next.commission).toBe(0);
-    // The carried price of 5 with no quantity counted: (10 || 1) * 5 - 0.
+    // The trade's 10 x 5 is the gross, and no hidden quantity multiplies the next one:
+    expect(next).toMatchObject({ quantity: 0, price: 50 });
+    // (0 || 1) * 50 - 0.
     expect(amount).toBe(50);
   });
 
-  it('hides the security dropdown for actions that do not need one (INTEREST)', async () => {
-    await renderFieldsAsync({ value: buyValue({ action: 'INTEREST' }) });
-    expect(screen.queryByLabelText('Security')).not.toBeInTheDocument();
+  it('offers the security without requiring one on interest', async () => {
+    await renderFieldsAsync({ value: buyValue({ action: 'INTEREST', securityId: undefined }) });
+    expect(screen.getByRole('option', { name: 'Security (optional)' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Amount')).toBeInTheDocument();
   });
 

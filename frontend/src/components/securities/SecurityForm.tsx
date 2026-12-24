@@ -657,6 +657,11 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   const isFundType =
     watchedSecurityType === 'ETF' || watchedSecurityType === 'MUTUAL_FUND';
 
+  // Mirrors the backend's acceptsManualAssetWeightings: funds, plus "Other" and
+  // GIC securities, whose type says nothing about what they hold.
+  const takesAssetWeightings = (type: string | undefined) =>
+    ['ETF', 'MUTUAL_FUND', 'GIC', 'OTHER'].includes(type ?? '');
+
   const onFormSubmit = async (data: SecurityFormData) => {
     const isFund =
       data.securityType === 'ETF' || data.securityType === 'MUTUAL_FUND';
@@ -667,7 +672,10 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
 
     const overAllocated = (slices: { weight: number }[]) =>
       slices.reduce((sum, row) => sum + row.weight, 0) > 100.0001;
-    if (isFund && (overAllocated(countrySlices) || overAllocated(assetSlices))) {
+    if (
+      (isFund && overAllocated(countrySlices)) ||
+      (takesAssetWeightings(data.securityType) && overAllocated(assetSlices))
+    ) {
       toast.error(t('form.allocation.overError'));
       return;
     }
@@ -747,13 +755,17 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         ? { skipPriceUpdates: data.skipPriceUpdates ?? false }
         : {}),
       priceAlertPercent: data.priceAlertPercent?.trim() ? Number(data.priceAlertPercent) : null,
-      // Only ETFs/funds carry the manual breakdowns; send [] to clear them.
+      // Country is a fund-only breakdown; send [] to clear it.
       ...(isFund
         ? {
             countryWeightings: countrySlices.map((row) => ({
               name: row.name,
               weight: row.weight / 100,
             })),
+          }
+        : {}),
+      ...(takesAssetWeightings(data.securityType)
+        ? {
             assetWeightings: assetSlices.map((row) => ({
               name: row.name,
               weight: row.weight / 100,
@@ -1169,10 +1181,10 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         </div>
       )}
 
-      {/* Manual asset-class allocation (ETFs/funds only). Free text: the picker
+      {/* Manual asset-class allocation (funds, GIC, Other). Free text: the picker
           offers whatever the user has already saved, and entries can be deleted
           from the list straight from the dropdown. */}
-      {isFundType && (
+      {takesAssetWeightings(watchedSecurityType) && (
         <div>
           <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             {t('form.assetAllocation.sectionTitle')}

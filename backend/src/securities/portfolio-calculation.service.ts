@@ -70,6 +70,10 @@ import {
   replayPositionBasis,
   SettlementCurrencies,
 } from "./position-basis-replay";
+import {
+  loadSplitParentAccounts,
+  SPLIT_PARENT_JOINS,
+} from "./split-parent-account.util";
 import { isUnvaluedSecurity } from "./unvalued-security.util";
 
 // "As of now" portfolio valuations fetch a live spot rate per foreign
@@ -978,7 +982,8 @@ export class PortfolioCalculationService {
       const today = await userTodayYMD(m, userId);
       // The amount is in the security's currency (the account's for a row with
       // no security) and its own rate takes it into the settlement account's:
-      // the funding account, else the linked cash account, else the account --
+      // the split's for an embedded row, else the funding account, else the
+      // linked cash account, else the account --
       // the same order the transaction-history summary reads.
       const rows: {
         account_id: string;
@@ -991,7 +996,8 @@ export class PortfolioCalculationService {
         `SELECT it.account_id,
                 TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS tx_date,
                 COALESCE(s.currency_code, a.currency_code) AS amount_currency,
-                COALESCE(f.currency_code, cash.currency_code, a.currency_code)
+                COALESCE(split_parent.currency_code, f.currency_code,
+                         cash.currency_code, a.currency_code)
                   AS settlement_currency,
                 it.exchange_rate::text AS exchange_rate,
                 COALESCE(SUM(CASE
@@ -1005,7 +1011,7 @@ export class PortfolioCalculationService {
            LEFT JOIN accounts f ON f.id = it.funding_account_id
            LEFT JOIN accounts cash
              ON cash.id = a.linked_account_id
-            AND a.account_sub_type = $5
+            AND a.account_sub_type = $5${SPLIT_PARENT_JOINS}
           WHERE it.user_id = $1
             AND it.account_id = ANY($2)
             AND it.transaction_date <= $6::date
@@ -1300,7 +1306,17 @@ export class PortfolioCalculationService {
       const currency = (linked ?? account).currencyCode;
       if (currency) brokerage.set(account.id, currency);
     }
-    return { own, brokerage };
+    const parents = await withScopedDb(this.dataSource, (m) =>
+      loadSplitParentAccounts(
+        m,
+        userId,
+        transactions.map((tx) => tx.transactionSplitId),
+      ),
+    );
+    const splitParent = new Map(
+      [...parents].map(([splitId, parent]) => [splitId, parent.currencyCode]),
+    );
+    return { own, brokerage, splitParent };
   }
 
   /**
@@ -1599,11 +1615,15 @@ export class PortfolioCalculationService {
     orphanTransferIn: "own_row" | "unknown" = "own_row",
   ): Promise<ReplayResult & { unresolved: UnresolvedReplayRate[] }> {
     const accountIds = [...new Set(transactions.map((tx) => tx.accountId))];
-    // The account relation says when a trade can settle elsewhere: a funding
-    // account, or a brokerage with a linked cash account. Without either every
+    // The row says when a trade can settle elsewhere: a funding account, a
+    // split it is embedded in, or a brokerage with a linked cash account.
+    // Without any of them every
     // row settles in its own account's currency and there is nothing to read.
     const settlement = transactions.some(
-      (tx) => tx.fundingAccountId || tx.account?.linkedAccountId,
+      (tx) =>
+        tx.fundingAccountId ||
+        tx.transactionSplitId ||
+        tx.account?.linkedAccountId,
     )
       ? await this.settlementCurrencies(userId, accountIds, transactions)
       : {

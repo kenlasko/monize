@@ -152,6 +152,7 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     category_id: "categories",
     transfer_account_id: "accounts",
     investment_security_id: "securities",
+    investment_brokerage_account_id: "accounts",
     investment_income_category_id: "categories",
   },
   scheduled_transaction_overrides: {

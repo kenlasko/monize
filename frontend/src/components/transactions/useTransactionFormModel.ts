@@ -23,6 +23,7 @@ import { useTransferFxAutofill } from './useTransferFxAutofill';
 import { transactionsApi } from '@/lib/transactions';
 import { resolveTimezone, isoToDatetimeLocal, datetimeLocalToIso, formatDatetimeLocal } from '@/lib/utils';
 import { LAST_TRANSACTION_DATE_KEY, getRememberedTransactionDate, rememberTransactionDate } from '@/lib/lastTransactionDate';
+import { firstBrokerageLineProblem } from '@/lib/brokerage-split';
 import { payeesApi } from '@/lib/payees';
 import { useLastUsedPayeeCategory } from './useLastUsedPayeeCategory';
 import { createPayeeFromName } from '@/lib/payee-create';
@@ -283,8 +284,8 @@ export interface TransactionFormProps {
    */
   onWarrantyLinked?: () => void;
   /**
-   * A panel at the top of the form changed what this transaction's register
-   * row shows (its deliveries, or its shared expense link); the host
+   * A section of the form changed what this transaction's register row shows
+   * (its deliveries, its attachments, or its shared expense link); the host
    * refreshes the row and its pills.
    */
   onDeliveriesChanged?: () => void;
@@ -443,7 +444,10 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
           // duplicate takes the rate for its own date.
           // An edited row's investment lines open on what they stored, so an
           // unedited save resends their lines unchanged; a duplicate copies them.
-          transaction ? { receivedAmountsIn: transaction.currencyCode, editing: true } : {},
+          {
+            splitAccount: initSource.account,
+            ...(transaction ? { receivedAmountsIn: transaction.currencyCode, editing: true } : {}),
+          },
         )
       : draftSplits.map((split) => ({ ...split }))
   );
@@ -1052,7 +1056,7 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
     setSelectedTagIds(source.tags?.map((t) => t.id) || []);
 
     if (source.isSplit && source.splits && source.splits.length > 0) {
-      setSplits(toSplitRows(source.splits));
+      setSplits(toSplitRows(source.splits, { splitAccount: source.account }));
       setIsSplitMode(true);
       setMode('split');
     } else {
@@ -1906,6 +1910,20 @@ export function useTransactionFormModel({ transaction, duplicateFrom, defaultAcc
         : wasSplit
           ? []
           : undefined;
+
+      // A Brokerage line that cannot be saved as it stands is named here, not
+      // left to the server's refusal of the whole split.
+      if (isSplitMode) {
+        const refused = firstBrokerageLineProblem(
+          splitsOverride ?? splits,
+          accounts.find((a) => a.id === data.accountId),
+        );
+        if (refused) {
+          toast.error(t(`splitEditor.brokerageProblems.${refused.problem}`, { number: refused.number }));
+          setIsLoading(false);
+          return;
+        }
+      }
 
       // Validate splits sum to amount if in split mode
       if (isSplitMode && splitsData) {

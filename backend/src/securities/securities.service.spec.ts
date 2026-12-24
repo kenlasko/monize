@@ -925,6 +925,63 @@ describe("SecuritiesService", () => {
   });
 
   describe("update", () => {
+    describe("asset split on a type change", () => {
+      const split = [{ name: "Cash", weight: 1 }];
+      const serve = (securityType: string) => {
+        const stored = {
+          ...mockSecurity,
+          securityType,
+          assetWeightings: split,
+        };
+        securitiesRepository.findOne.mockResolvedValue({ ...stored });
+        lockedRowOf = async () => [
+          {
+            bond_program_id: null,
+            bond_auto_fetch: false,
+            security_type: securityType,
+            currency_code: stored.currencyCode,
+            symbol: stored.symbol,
+            quote_provider: null,
+          },
+        ];
+      };
+
+      it.each([
+        ["OTHER", "BOND"],
+        ["GIC", "STOCK"],
+        ["ETF", "CRYPTO"],
+      ])("drops the saved split going from %s to %s", async (from, to) => {
+        serve(from);
+
+        const saved = await service.update("user-1", "sec-1", {
+          securityType: to,
+        });
+
+        expect(saved.assetWeightings).toBeNull();
+      });
+
+      it("keeps the split when the new type takes one", async () => {
+        serve("OTHER");
+
+        const saved = await service.update("user-1", "sec-1", {
+          securityType: "GIC",
+        });
+
+        expect(saved.assetWeightings).toEqual(split);
+      });
+
+      it("keeps the split on an edit that leaves the type alone", async () => {
+        serve("OTHER");
+
+        const saved = await service.update("user-1", "sec-1", {
+          name: "Renamed",
+          securityType: "OTHER",
+        });
+
+        expect(saved.assetWeightings).toEqual(split);
+      });
+    });
+
     describe("bond link (spec 12.1)", () => {
       const PROGRAM = "11111111-1111-5111-8111-111111111111";
       const OTHER = "22222222-2222-5222-8222-222222222222";
@@ -3345,6 +3402,39 @@ describe("SecuritiesService", () => {
 
       expect(preview.isActive).toBe(false);
       expect(holdingsRepository.createQueryBuilder).toHaveBeenCalled();
+    });
+
+    describe("previewUpdateSecurity of the asset split", () => {
+      const split = [{ name: "Cash", weight: 1 }];
+
+      it.each([
+        ["BOND", null],
+        ["GIC", split],
+      ])(
+        "retyping Other to %s previews what is saved",
+        async (to, expected) => {
+          securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+            qb({
+              getOne: {
+                ...sec,
+                securityType: "OTHER",
+                assetWeightings: split,
+              },
+            }),
+          );
+          queryRunnerManager.query.mockImplementation(
+            async (sql: string, params: unknown[]) =>
+              currencyKindRows(sql, params) ?? [],
+          );
+
+          const preview = await service.previewUpdateSecurity("user-1", {
+            query: sec.symbol,
+            securityType: to,
+          });
+
+          expect(preview.assetWeightings).toEqual(expected);
+        },
+      );
     });
 
     describe("previewUpdateSecurity of a bond-linked security (R18)", () => {

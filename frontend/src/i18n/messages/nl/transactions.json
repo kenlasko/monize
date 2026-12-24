@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Niet beschikbaar zolang het bedrag in een andere valuta is ingevoerd. Wijzig in plaats daarvan het bedrag in die valuta.",
       "changeTotalUnavailableZero": "Niet beschikbaar zolang de splitsregels optellen tot nul.",
       "distribute": "{remaining} naar verhouding van hun bedragen over de splitsregels verdelen",
-      "distributeUnavailable": "Niet beschikbaar zolang een regel een belegging of een overboeking in een andere valuta is.",
+      "distributeUnavailable": "Niet beschikbaar zolang een regel een effectentransactie of een overboeking in een andere valuta is.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -582,6 +582,7 @@
       "feeCaption": "Inclusief {percent}% kosten voor buitenlandse transactie ({fee})."
     },
     "jointSplitDisabled": "Gesplitste transacties in een gedeelde rekening kunnen alleen door de eigenaar worden beheerd",
+    "moreSections": "Meer",
     "warranties": {
       "title": "Garanties",
       "add": "Garantie toevoegen",
@@ -640,7 +641,7 @@
   },
   "splitEditor": {
     "header": "Splitsingsdetails",
-    "headerTooltip": "Elke regel kan een categorie, een overboeking naar een andere rekening of een investering zijn. De regels moeten optellen tot het totaalbedrag van de transactie; Gelijk verdelen en Proportioneel verdelen verdelen de rest voor u.",
+    "headerTooltip": "Elke regel kan een categorie, een overboeking naar een andere rekening of een effectentransactie zijn, zoals een aankoop van aandelen. De regels moeten optellen tot het totaalbedrag van de transactie; Gelijk verdelen en Proportioneel verdelen verdelen de rest voor u.",
     "distributeProportionally": "Proportioneel verdelen",
     "distributeProportionallyTitle": "Verdeel het resterende bedrag proportioneel op basis van het bedrag van elke splitsing",
     "distributeEvenly": "Gelijk verdelen",
@@ -679,7 +680,15 @@
     "splitTypes": {
       "category": "Categorie",
       "transfer": "Overboeking",
-      "investment": "Belegging"
+      "brokerage": "Effecten"
+    },
+    "brokerageProblems": {
+      "account": "Splitsing {number}: kies de effectenrekening waarop wordt gehandeld.",
+      "security": "Splitsing {number}: kies het waardepapier.",
+      "rate": "Splitsing {number}: voer de wisselkoers in, zodat het aantal uit het bedrag kan worden berekend.",
+      "shares": "Splitsing {number}: voer het aantal in, of het bedrag en een koers waartegen het stukken kan kopen.",
+      "gross": "Splitsing {number}: voer het brutobedrag in.",
+      "charges": "Splitsing {number}: voer het bedrag van de uitgave in als kosten of belasting."
     },
     "selectCategory": "Selecteer categorie...",
     "selectAccount": "Selecteer rekening...",
@@ -700,6 +709,9 @@
     "ariaAction": "Beleggingsactie",
     "ariaSecurity": "Waardepapier",
     "selectSecurity": "Selecteer waardepapier...",
+    "selectBrokerage": "Selecteer effectenrekening...",
+    "optionalSecurity": "Waardepapier (optioneel)",
+    "expensePlaceholder": "Bedrag van de uitgave",
     "quantityPlaceholder": "Aantal",
     "pricePlaceholder": "Koers",
     "commissionPlaceholder": "Commissie",

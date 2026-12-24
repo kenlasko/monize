@@ -135,6 +135,7 @@ export class ScheduledTransactionsController {
   @DelegatedBodyAccounts(
     "investmentFundingAccountId",
     "splits[].transferAccountId",
+    "splits[].investment.brokerageAccountId",
   )
   @DelegateRequires("create")
   create(@Request() req, @Body() createDto: CreateScheduledTransactionDto) {
@@ -384,6 +385,7 @@ export class ScheduledTransactionsController {
   @DelegatedBodyAccounts(
     "investmentFundingAccountId",
     "splits[].transferAccountId",
+    "splits[].investment.brokerageAccountId",
   )
   @DelegateRequires("edit")
   update(
@@ -435,7 +437,10 @@ export class ScheduledTransactionsController {
   @AllowDelegate()
   @DelegateRequiresSection("bills")
   @DelegatedScheduledParam("id")
-  @DelegatedBodyAccounts("splits[].transferAccountId")
+  @DelegatedBodyAccounts(
+    "splits[].transferAccountId",
+    "splits[].investment.brokerageAccountId",
+  )
   @DelegateRequires("edit")
   post(
     @Request() req,
@@ -598,7 +603,10 @@ export class ScheduledTransactionsController {
   @AllowDelegate()
   @DelegateRequiresSection("bills")
   @DelegatedScheduledParam("id")
-  @DelegatedBodyAccounts("splits[].transferAccountId")
+  @DelegatedBodyAccounts(
+    "splits[].transferAccountId",
+    "splits[].investment.brokerageAccountId",
+  )
   @DelegateRequires("edit")
   createOverride(
     @Request() req,
@@ -645,7 +653,10 @@ export class ScheduledTransactionsController {
   @AllowDelegate()
   @DelegateRequiresSection("bills")
   @DelegatedScheduledParam("id")
-  @DelegatedBodyAccounts("splits[].transferAccountId")
+  @DelegatedBodyAccounts(
+    "splits[].transferAccountId",
+    "splits[].investment.brokerageAccountId",
+  )
   @DelegateRequires("edit")
   updateOverride(
     @Request() req,

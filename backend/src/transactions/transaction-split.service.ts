@@ -1,8 +1,7 @@
 import {
   EmbeddedSeriesCarry,
+  matchCarriedRows,
   readEmbeddedSeriesCarry,
-  takeCarriedCharges,
-  takeCarriedSeries,
 } from "../bonds/embedded-series-carry";
 import {
   Injectable,
@@ -22,6 +21,7 @@ import {
   carryProvisionalSplitLegs,
   readProvisionalSplitLegs,
 } from "./provisional-split-legs";
+import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { SplitKind } from "./entities/split-kind.enum";
 import {
@@ -32,17 +32,19 @@ import {
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
 import { statedSplitTransferCounterpart } from "./split-transfer-stated-amount";
 import {
+  assertActionAllowedInSplit,
   investmentSplitLineCharges,
   splitLineReadsCategory,
 } from "./investment-split-line.util";
+import {
+  linkedBrokerageOf,
+  resolveLineBrokerages,
+} from "./split-line-brokerage";
 import { AccountsService } from "../accounts/accounts.service";
-import { AccountSubType } from "../accounts/entities/account.entity";
+import { Account } from "../accounts/entities/account.entity";
 import { isTransactionInFuture } from "../common/date-utils";
 import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
-import {
-  computeInvestmentCashImpact,
-  isInvestmentActionAllowedInSplit,
-} from "../securities/cash-impact.util";
+import { computeInvestmentCashImpact } from "../securities/cash-impact.util";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { moneyDecimalsFor, roundMoney, sumMoney } from "../common/round.util";
 import {
@@ -62,6 +64,7 @@ import {
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { validateSplitAmountSum } from "../common/split-amount.util";
 import { tr } from "../i18n/translate";
+import { applyActionToQuantity } from "../securities/investment-replay.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   readSplitLegs,
@@ -69,6 +72,7 @@ import {
 } from "../common/db/delete-audit";
 import {
   lockCategoryOwnerShared,
+  lockHoldingScope,
   lockTransactionRow,
   lockTransactionRows,
   LockedTransactionRow,
@@ -150,6 +154,30 @@ async function withCurrencyPlaces(
     [...known, ...loaded],
     new Set([...queried, ...missing]),
   );
+}
+
+/** The brokerage position a removed embedded row traded in. */
+export interface RemovedPosition {
+  accountId: string;
+  securityId: string;
+}
+
+/**
+ * The position an embedded row leaves short when it goes, or null for a row
+ * that added no shares: only one that did can uncover a later sale.
+ */
+function positionLosingShares(
+  row: Pick<
+    InvestmentTransaction,
+    "accountId" | "securityId" | "status" | "action" | "quantity"
+  >,
+): RemovedPosition | null {
+  const { accountId, securityId, status, action, quantity } = row;
+  return securityId &&
+    status !== TransactionStatus.VOID &&
+    applyActionToQuantity(0, action, Number(quantity) || 0) > 0
+    ? { accountId, securityId }
+    : null;
 }
 
 @Injectable()
@@ -353,15 +381,7 @@ export class TransactionSplitService {
           ),
         );
       }
-      if (!isInvestmentActionAllowedInSplit(inv.action)) {
-        throw new BadRequestException(
-          tr(
-            "errors.transactions.investmentActionNotAllowedInSplit",
-            `Investment action ${inv.action} is not allowed inside a split transaction`,
-            { action: inv.action },
-          ),
-        );
-      }
+      assertActionAllowedInSplit(inv.action);
       if (split.categoryId || split.transferAccountId) {
         throw new BadRequestException(
           tr(
@@ -560,7 +580,8 @@ export class TransactionSplitService {
     const hasInvestment = splits.some(
       (s) => inferSplitKind(s) === SplitKind.INVESTMENT,
     );
-    let brokerageAccountId: string | null = null;
+    // One for each investment line, in line order.
+    let lineBrokerageIds: string[] = [];
     let parentDateStr = "";
 
     if (hasInvestment) {
@@ -576,23 +597,26 @@ export class TransactionSplitService {
         userId,
         sourceAccountId,
       );
-      if (sourceAccount.accountSubType !== AccountSubType.INVESTMENT_CASH) {
-        throw new BadRequestException(
-          tr(
-            "errors.transactions.investmentSplitRequiresInvestmentCashAccount",
-            "Investment splits require the parent transaction to be on an INVESTMENT_CASH account",
+      // Which brokerage each line trades in, refused before the first line is
+      // written. Their holdings locks are taken together, in one order: two
+      // splits naming the same two brokerages the other way round would
+      // otherwise each hold the lock the other wants next (40P01).
+      lineBrokerageIds = await resolveLineBrokerages(
+        m,
+        userId,
+        sourceAccount,
+        splits
+          .filter((s) => inferSplitKind(s) === SplitKind.INVESTMENT)
+          .map((s) => s.investment?.brokerageAccountId),
+        {
+          historyAccountIds: new Set(
+            (options?.carriedSeries ?? []).flatMap((row) =>
+              row.accountId ? [row.accountId] : [],
+            ),
           ),
-        );
-      }
-      if (!sourceAccount.linkedAccountId) {
-        throw new BadRequestException(
-          tr(
-            "errors.transactions.investmentCashAccountNotLinked",
-            "Source INVESTMENT_CASH account is not linked to a brokerage account",
-          ),
-        );
-      }
-      brokerageAccountId = sourceAccount.linkedAccountId;
+        },
+      );
+      await lockHoldingScope(m, lineBrokerageIds);
       parentDateStr = transactionDate
         ? transactionDate.toISOString().substring(0, 10)
         : "";
@@ -765,26 +789,16 @@ export class TransactionSplitService {
       savedSplits[index] = savedSplit;
     }
 
-    // Each recreated row's predecessor, decided for every line before any is
-    // written: the strict match first (the same security, action, quantity and
-    // date, which carries the bond series too), then, for a line left without
-    // one, the looser match its charge lines follow (`takeCarriedCharges`).
-    const carriedPool = [...(options?.carriedSeries ?? [])];
-    const strictCarry = investmentSplits.map(({ split }) =>
-      takeCarriedSeries(carriedPool, {
+    // Each recreated row's predecessor: its bond series and charge lines.
+    const carry = matchCarriedRows(
+      options?.carriedSeries ?? [],
+      investmentSplits.map(({ split }, position) => ({
+        accountId: lineBrokerageIds[position],
         securityId: split.investment!.securityId,
         action: split.investment!.action,
         quantity: split.investment!.quantity,
         transactionDate: parentDateStr,
-      }),
-    );
-    const chargeCarry = investmentSplits.map(({ split }, position) =>
-      strictCarry[position]
-        ? null
-        : takeCarriedCharges(carriedPool, {
-            securityId: split.investment!.securityId,
-            action: split.investment!.action,
-          }),
+      })),
     );
     for (const [position, { split, index }] of investmentSplits.entries()) {
       const splitEntity = m.create(TransactionSplit, {
@@ -803,7 +817,7 @@ export class TransactionSplitService {
           userId!,
           parentDateStr,
           savedSplit.id,
-          brokerageAccountId!,
+          lineBrokerageIds[position],
           sourceAccountId!,
           split.investment!,
           // Checked against the resolved rate there: this amount and the
@@ -812,8 +826,8 @@ export class TransactionSplitService {
           // A VOID parent's embedded investment row is created VOID (no
           // holdings), for the same reason its transfer counterparts are.
           options?.parentStatus,
-          strictCarry[position],
-          chargeCarry[position],
+          carry.series[position],
+          carry.charges[position],
         );
       if (embedded?.securityId) {
         options?.touchedSecurityIds?.add(embedded.securityId);
@@ -822,14 +836,19 @@ export class TransactionSplitService {
       savedSplits[index] = savedSplit;
     }
 
-    if (hasInvestment && userId && brokerageAccountId) {
-      if (affectedAccountIds) {
-        // Collected for the caller to invalidate after commit; see the param doc.
-        affectedAccountIds.add(brokerageAccountId);
-      } else {
-        // No collector supplied (a caller that owns no post-commit hook): keep
-        // the original best-effort trigger rather than dropping the invalidation.
-        this.netWorthService.triggerDebouncedRecalc(brokerageAccountId, userId);
+    if (userId) {
+      for (const brokerageAccountId of new Set(lineBrokerageIds)) {
+        if (affectedAccountIds) {
+          // Collected for the caller to invalidate after commit; see the param doc.
+          affectedAccountIds.add(brokerageAccountId);
+        } else {
+          // No collector supplied (a caller that owns no post-commit hook): keep
+          // the original best-effort trigger rather than dropping the invalidation.
+          this.netWorthService.triggerDebouncedRecalc(
+            brokerageAccountId,
+            userId,
+          );
+        }
       }
     }
 
@@ -958,16 +977,41 @@ export class TransactionSplitService {
    * `pg_advisory_xact_lock` is re-entrant, so a path that cannot know in advance
    * whether the row is a split parent calls this unconditionally: a row with no
    * embedded investment legs locks nothing.
+   *
+   * `incoming` is the split set about to be written and the account it is
+   * written on: the brokerages its lines name are locked in the same sorted
+   * call. A split's lines may trade in several, so a lock taken for each line
+   * later could meet another split taking the same ones in another order, or a
+   * trade that holds one and waits for the paying account's row. Nothing is
+   * refused here; `createSplits` judges the accounts.
    */
-  lockEmbeddedInvestmentScopes(
+  async lockEmbeddedInvestmentScopes(
     m: EntityManager,
     userId: string,
     parentTransactionIds: readonly string[],
+    incoming?: {
+      readonly accountId: string;
+      readonly splits: readonly CreateTransactionSplitDto[];
+    },
   ): Promise<void> {
-    return this.investmentTransactionsService.lockEmbeddedHoldingScopes(
+    const lines = (incoming?.splits ?? []).flatMap((split) =>
+      split.investment ? [split.investment] : [],
+    );
+    const named = lines.flatMap((line) =>
+      line.brokerageAccountId ? [line.brokerageAccountId.toLowerCase()] : [],
+    );
+    if (incoming && named.length < lines.length) {
+      const parent = await m.getRepository(Account).findOne({
+        where: { id: incoming.accountId, userId },
+      });
+      const linked = parent ? linkedBrokerageOf(parent) : null;
+      if (linked) named.push(linked);
+    }
+    await this.investmentTransactionsService.lockEmbeddedHoldingScopes(
       m,
       userId,
       parentTransactionIds,
+      named,
     );
   }
 
@@ -1082,6 +1126,14 @@ export class TransactionSplitService {
        * (a split replacement): it is tracked here, before the first removal.
        */
       bondGuard?: BondWriteGuard;
+      /**
+       * The caller has more to write that can cover a sale these rows leave
+       * short (a replacement's successors, a batch's other splits): the
+       * position of each removed row that added shares is collected here, and
+       * the caller runs `assertRemovedLinesCovered` once it is done. Without
+       * it the check runs here, after the last removal.
+       */
+      removedPositions?: RemovedPosition[];
     },
   ): Promise<Set<string>> {
     return withScopedDb(this.dataSource, async (m) => {
@@ -1122,6 +1174,7 @@ export class TransactionSplitService {
 
       // Reverse investment splits' holdings effects before the split rows are
       // deleted.
+      const removedPositions = bond?.removedPositions ?? [];
       for (const s of splits) {
         if (s.kind === SplitKind.INVESTMENT && s.investmentTransaction) {
           if (s.investmentTransaction.accountId) {
@@ -1133,9 +1186,14 @@ export class TransactionSplitService {
             s.investmentTransaction,
             { touchedSecurityIds: bond?.touchedSecurityIds, bondGuard },
           );
+          const position = positionLosingShares(s.investmentTransaction);
+          if (position) removedPositions.push(position);
         }
       }
       if (!bond?.bondGuard) await bondGuard.verify();
+      if (!bond?.removedPositions) {
+        await this.assertRemovedLinesCovered(m, userId, removedPositions);
+      }
 
       // Each locked leg's account is collected so the caller can invalidate its
       // net-worth state after commit -- the counterpart lives in an account the
@@ -1147,6 +1205,26 @@ export class TransactionSplitService {
 
       return affectedAccountIds;
     });
+  }
+
+  /**
+   * Refuse a write that leaves a position it took shares from oversold: a
+   * purchase line removed, moved to another brokerage, or deleted with its
+   * split after its shares were sold, as deleting a standalone purchase is
+   * refused. A replacement's successors check the positions they land in,
+   * which are not the ones the old lines left. Runs after the write's last
+   * change to a position, inside its transaction, so a refusal writes nothing.
+   */
+  async assertRemovedLinesCovered(
+    m: EntityManager,
+    userId: string,
+    removed: readonly RemovedPosition[],
+  ): Promise<void> {
+    await this.investmentTransactionsService.assertPositionsNotOversold(
+      m,
+      userId,
+      removed,
+    );
   }
 
   /**
@@ -1220,10 +1298,11 @@ export class TransactionSplitService {
       //
       // Unconditional: a parent with no embedded investment legs locks nothing,
       // and the helper's own `SELECT` is unlocked so it may precede the advisory
-      // lock. A brokerage account only the incoming splits name needs no lock
-      // here -- no committed embedded row of this parent sits in it, so nothing
-      // can hold it while waiting for this parent's row.
-      await this.lockEmbeddedInvestmentScopes(m, userId, [transaction.id]);
+      // lock. The brokerages the incoming lines name are taken with them.
+      await this.lockEmbeddedInvestmentScopes(m, userId, [transaction.id], {
+        accountId: transaction.accountId,
+        splits,
+      });
 
       // Same parent lock as addSplit, so full replacement and incremental
       // addition serialize against each other, and validated against the
@@ -1283,10 +1362,11 @@ export class TransactionSplitService {
       // The old transfer legs are recorded as deletions, then marked superseded
       // once their successors exist (a dropped line stays one).
       const legsBefore = await readSplitLegs(m, transaction.id);
+      const removedPositions: RemovedPosition[] = [];
       for (const acc of await this.deleteSplitSideEffects(
         transaction.id,
         userId,
-        { touchedSecurityIds, bondGuard },
+        { touchedSecurityIds, bondGuard, removedPositions },
       )) {
         affectedAccountIds.add(acc);
       }
@@ -1331,6 +1411,7 @@ export class TransactionSplitService {
       await carryProvisionalSplitLegs(m, parent.id, provisionalLegs);
       await supersedeReplacedSplitLegs(m, userId, legsBefore, parent.id);
       await bondGuard.verify();
+      await this.assertRemovedLinesCovered(m, userId, removedPositions);
 
       await m.update(Transaction, transaction.id, {
         isSplit: true,
@@ -1856,6 +1937,10 @@ export class TransactionSplitService {
           split.investmentTransaction,
           { touchedSecurityIds },
         );
+        const position = positionLosingShares(split.investmentTransaction);
+        if (position) {
+          await this.assertRemovedLinesCovered(m, userId, [position]);
+        }
       } else if (removedLegId) {
         // Absent when another request already removed the leg: nothing is
         // reversed for it here (audit FV4-002).

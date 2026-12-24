@@ -23,6 +23,12 @@ export type SplitKind = 'category' | 'transfer' | 'investment';
 
 export interface InvestmentSplitDetails {
   action: InvestmentAction;
+  /**
+   * The brokerage account the line trades in. Absent on a split of an
+   * investment cash account means the brokerage linked to it; on any other
+   * account the line must name one.
+   */
+  brokerageAccountId?: string | null;
   securityId?: string;
   quantity?: number;
   price?: number;
@@ -70,6 +76,8 @@ export interface TransactionSplit {
   /** Present when kind === 'investment' */
   investmentTransaction?: {
     id: string;
+    /** The brokerage account the line trades in. */
+    accountId?: string;
     action: InvestmentAction;
     securityId: string | null;
     security: Security | null;
@@ -87,7 +95,49 @@ export interface TransactionSplit {
   createdAt: string;
 }
 
-export interface Transaction {
+/**
+ * What the register's list adds to a row and a plain single-row answer (a
+ * status change) leaves out. A new one goes here, and `register-row-fields.ts`
+ * then fails to compile until it is carried over too.
+ */
+export interface RegisterRowFields {
+  /** ID of the linked investment transaction (if this is a cash transaction for an investment) */
+  linkedInvestmentTransactionId?: string | null;
+  /** Number of file attachments on this transaction (populated by the list endpoint). */
+  attachmentCount?: number;
+  /** Number of unarchived warranties linked to this transaction (populated by the list endpoint). */
+  warrantyCount?: number;
+  /** The least advanced status among this transaction's deliveries, null when none (populated by the list endpoint). */
+  deliveryStatus?: DeliveryStatus | null;
+  /** Number of deliveries tracked for this transaction (populated by the list endpoint). */
+  deliveryCount?: number;
+  /** How many of those are delivered (populated by the list endpoint). */
+  deliveryDeliveredCount?: number;
+  /**
+   * The shared expense this row is linked to (private to the reader). Absent
+   * when there is no link, and for a delegate or a joint reader who does not
+   * own it; `title: null` is a link to an expense the reader can no longer
+   * open, never "not linked".
+   */
+  sharedLink?: {
+    id: string;
+    groupId: string;
+    entryId: string;
+    title: string | null;
+  };
+  /** The reader's reporting currency `reportingRate` converts into (populated by the list endpoint). */
+  reportingCurrencyCode?: string;
+  /** Amount of the visible split lines when opened from an Income vs Expenses bar. */
+  reportAmount?: number;
+  /**
+   * The factor taking `amount` into `reportingCurrencyCode`: the row's own
+   * settled rate, a transfer's posted amounts, else the market rate on its own
+   * date. Null when no rate reaches it -- unknown, never 1.
+   */
+  reportingRate?: number | null;
+}
+
+export interface Transaction extends RegisterRowFields {
   sharedExpensePostingId?: string | null;
   id: string;
   userId: string;
@@ -134,40 +184,6 @@ export interface Transaction {
    * Never sent on a create or update body.
    */
   amountIsProvisional?: boolean;
-  /** ID of the linked investment transaction (if this is a cash transaction for an investment) */
-  linkedInvestmentTransactionId?: string | null;
-  /** Number of file attachments on this transaction (populated by the list endpoint). */
-  attachmentCount?: number;
-  /** Number of unarchived warranties linked to this transaction (populated by the list endpoint). */
-  warrantyCount?: number;
-  /** The least advanced status among this transaction's deliveries, null when none (populated by the list endpoint). */
-  deliveryStatus?: DeliveryStatus | null;
-  /** Number of deliveries tracked for this transaction (populated by the list endpoint). */
-  deliveryCount?: number;
-  /** How many of those are delivered (populated by the list endpoint). */
-  deliveryDeliveredCount?: number;
-  /**
-   * The shared expense this row is linked to (private to the reader). Absent
-   * when there is no link, and for a delegate or a joint reader who does not
-   * own it; `title: null` is a link to an expense the reader can no longer
-   * open, never "not linked".
-   */
-  sharedLink?: {
-    id: string;
-    groupId: string;
-    entryId: string;
-    title: string | null;
-  };
-  /** The reader's reporting currency `reportingRate` converts into (populated by the list endpoint). */
-  reportingCurrencyCode?: string;
-  /** Amount of the visible split lines when opened from an Income vs Expenses bar. */
-  reportAmount?: number;
-  /**
-   * The factor taking `amount` into `reportingCurrencyCode`: the row's own
-   * settled rate, a transfer's posted amounts, else the market rate on its own
-   * date. Null when no rate reaches it -- unknown, never 1.
-   */
-  reportingRate?: number | null;
   /**
    * The key an API client created this row with (unique per account), or null.
    * Not shown in the app; it exists so a client can retry a create safely.

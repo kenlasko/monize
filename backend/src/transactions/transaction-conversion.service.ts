@@ -363,6 +363,21 @@ export class TransactionConversionService {
       // to an ordinary row, under the shared category-owner lock, taken before
       // any row lock (`common/db/locks.ts`).
       await lockCategoryOwnerShared(m, userId);
+      // The brokerages the incoming split's lines trade in: their holdings
+      // lock is advisory, so it precedes the row locks below. Taken by the
+      // nested update instead, it would close a cycle with a trade's own edit,
+      // which holds it while it waits for a leg (40P01).
+      await this.splitService.lockEmbeddedInvestmentScopes(
+        m,
+        userId,
+        [transactionId],
+        Array.isArray(dto.splits) && dto.splits.length > 0
+          ? {
+              accountId: dto.accountId ?? transaction.accountId,
+              splits: dto.splits,
+            }
+          : undefined,
+      );
       // Both legs, ascending id, the order every transfer writer takes.
       const legIds = [
         transactionId,

@@ -560,7 +560,7 @@ export const manageSecuritiesSchema = z.object({
           )
           .max(60)
           .optional(),
-        // update only: manual asset-class allocation for an ETF/fund. Free-text
+        // update only: manual asset-class allocation for an ETF/fund, GIC or Other. Free-text
         // names; weights are PERCENTAGES (0-100) with the same "Other" rule.
         assetWeightings: z
           .array(

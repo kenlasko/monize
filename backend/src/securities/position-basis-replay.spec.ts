@@ -5,6 +5,36 @@ import {
 } from "./entities/investment-transaction.entity";
 
 describe("replayPositionBasis", () => {
+  it("reads what a trade embedded in a split settled in from the split's account", () => {
+    const buy = {
+      id: "t1",
+      userId: "u",
+      accountId: "acc1",
+      securityId: "sec1",
+      action: InvestmentAction.BUY,
+      transactionDate: "2024-01-10",
+      createdAt: new Date("2024-01-10"),
+      quantity: 10,
+      price: 100,
+      totalAmount: 1000,
+      commission: 0,
+      exchangeRate: 1.35,
+      transactionSplitId: "split1",
+    } as unknown as InvestmentTransaction;
+    const currencyOf = (splitParent?: Map<string, string>) =>
+      replayPositionBasis([buy], {
+        settlement: {
+          own: new Map(),
+          brokerage: new Map([["acc1", "USD"]]),
+          splitParent,
+        },
+        orphanTransferIn: "own_row",
+      }).positions.get("acc1:sec1")?.currencyCode;
+
+    expect(currencyOf(new Map([["split1", "CAD"]]))).toBe("CAD");
+    expect(currencyOf()).toBe("USD");
+  });
+
   it("folds a sub-0.0001 acquisition into the position instead of snapping it away (M-5)", () => {
     const buy = (
       id: string,

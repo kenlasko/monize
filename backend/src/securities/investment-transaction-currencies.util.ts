@@ -41,6 +41,8 @@ export interface InvestmentRowCurrencySource {
   security?: { currencyCode?: string | null } | null;
   account?: { currencyCode?: string | null } | null;
   fundingAccount?: { currencyCode?: string | null } | null;
+  /** The split's account, for an embedded row (`attachSplitParentAccounts`). */
+  splitParentAccount?: { currencyCode?: string | null } | null;
 }
 
 /**
@@ -57,7 +59,10 @@ export function investmentRowCurrencies(
   // the `to` side.
   const amountCurrency = securityCurrency || row.account?.currencyCode || null;
   const settlement =
-    row.fundingAccount?.currencyCode || row.account?.currencyCode || null;
+    row.splitParentAccount?.currencyCode ||
+    row.fundingAccount?.currencyCode ||
+    row.account?.currencyCode ||
+    null;
   return {
     amountCurrencyCode: amountCurrency,
     priceCurrencyCode: amountCurrency,

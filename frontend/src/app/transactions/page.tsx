@@ -49,6 +49,7 @@ import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { tagsApi } from '@/lib/tags';
 import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation } from '@/types/transaction';
+import { withRegisterRowFields } from '@/lib/register-row-fields';
 import { shareTransactionHref } from '@/lib/shared-link';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
@@ -1447,12 +1448,7 @@ function TransactionsContent() {
   const handleTransactionUpdate = useCallback((updatedTransaction: Transaction) => {
     setTransactions(prev =>
       prev.map(tx => tx.id === updatedTransaction.id
-        ? {
-            ...updatedTransaction,
-            // Enrichment fields the single-transaction endpoints do not return.
-            linkedInvestmentTransactionId: updatedTransaction.linkedInvestmentTransactionId ?? tx.linkedInvestmentTransactionId,
-            attachmentCount: updatedTransaction.attachmentCount ?? tx.attachmentCount,
-          }
+        ? withRegisterRowFields(updatedTransaction, tx)
         : tx
       )
     );

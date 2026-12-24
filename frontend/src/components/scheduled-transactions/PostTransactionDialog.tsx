@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react';
+import { firstBrokerageLineProblem } from '@/lib/brokerage-split';
 import { baseInvestmentAction } from '@/lib/investment-actions';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -142,6 +143,7 @@ export function PostTransactionDialog({
 }: PostTransactionDialogProps) {
   const t = useTranslations('scheduledTransactions');
   const tInv = useTranslations('investments');
+  const tTx = useTranslations('transactions');
   const tc = useTranslations('common');
   const { formatCurrency, formatNumber, formatPrice } = useNumberFormat();
   const [isLoading, setIsLoading] = useState(false);
@@ -590,9 +592,10 @@ export function PostTransactionDialog({
                   accounts,
                   scheduledTransaction.currencyCode,
                 ),
+                { holdInvestmentAmounts: true },
               )
             : scheduledTransaction.splits && scheduledTransaction.splits.length > 0
-              ? toSplitRows(scheduledTransaction.splits)
+              ? toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true })
               : null;
         // The lines are booked in the same unit as the parent, the rounding
         // difference on the loan's principal line, so they sum to the amount
@@ -969,6 +972,14 @@ export function PostTransactionDialog({
     } else if (isSplit) {
       if (postingLines.length < 2) {
         toast.error(t('postTransaction.minSplits'));
+        return;
+      }
+      const refused = firstBrokerageLineProblem(
+        postingLines,
+        accounts.find((a) => a.id === scheduledTransaction.accountId),
+      );
+      if (refused) {
+        toast.error(tTx(`splitEditor.brokerageProblems.${refused.problem}`, { number: refused.number }));
         return;
       }
       // At the server's precision (`validateSplitAmountSum`): the lines must
@@ -1534,10 +1545,6 @@ export function PostTransactionDialog({
                   categories={categories}
                   accounts={accounts}
                   sourceAccountId={scheduledTransaction.accountId}
-                  parentAccountSubType={
-                    accounts.find((a) => a.id === scheduledTransaction.accountId)
-                      ?.accountSubType ?? null
-                  }
                   transactionAmount={amount}
                   onTransactionAmountChange={handleAmountChange}
                   currencyCode={scheduledTransaction.currencyCode}

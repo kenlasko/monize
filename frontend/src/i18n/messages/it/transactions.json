@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Non disponibile finché l’importo è inserito in un’altra valuta. Modifica invece l’importo in quella valuta.",
       "changeTotalUnavailableZero": "Non disponibile finché le righe della suddivisione sommano zero.",
       "distribute": "Ripartisci {remaining} tra le righe della suddivisione in proporzione ai loro importi",
-      "distributeUnavailable": "Non disponibile finché una riga è un investimento o un trasferimento in un’altra valuta.",
+      "distributeUnavailable": "Non disponibile finché una riga è un’operazione di intermediazione o un trasferimento in un’altra valuta.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -582,6 +582,7 @@
       "feeCaption": "Include una commissione per transazione estera del {percent}% ({fee})."
     },
     "jointSplitDisabled": "Le transazioni suddivise in un conto condiviso possono essere gestite solo dal proprietario",
+    "moreSections": "Altro",
     "warranties": {
       "title": "Garanzie",
       "add": "Aggiungi garanzia",
@@ -640,7 +641,7 @@
   },
   "splitEditor": {
     "header": "Dettagli suddivisione",
-    "headerTooltip": "Ogni riga può essere una categoria, un trasferimento verso un altro conto o un investimento. Le righe devono totalizzare l'importo della transazione; Distribuisci uniformemente e Distribuisci proporzionalmente distribuiscono il resto per te.",
+    "headerTooltip": "Ogni riga può essere una categoria, un trasferimento verso un altro conto o un’operazione di intermediazione, come un acquisto di azioni. Le righe devono totalizzare l'importo della transazione; Distribuisci uniformemente e Distribuisci proporzionalmente distribuiscono il resto per te.",
     "distributeProportionally": "Distribuisci proporzionalmente",
     "distributeProportionallyTitle": "Distribuisce l'importo rimanente in modo proporzionale in base all'importo di ogni suddivisione",
     "distributeEvenly": "Distribuisci uniformemente",
@@ -679,7 +680,15 @@
     "splitTypes": {
       "category": "Categoria",
       "transfer": "Trasferimento",
-      "investment": "Investimento"
+      "brokerage": "Intermediazione"
+    },
+    "brokerageProblems": {
+      "account": "Suddivisione {number}: scegli il conto di intermediazione in cui opera.",
+      "security": "Suddivisione {number}: scegli il titolo.",
+      "rate": "Suddivisione {number}: inserisci il tasso di cambio, così da ricavare le quote dall’importo.",
+      "shares": "Suddivisione {number}: inserisci la quantità, oppure l’importo e un prezzo a cui può acquistare quote.",
+      "gross": "Suddivisione {number}: inserisci l’importo lordo.",
+      "charges": "Suddivisione {number}: inserisci l’importo della spesa come commissione o imposta."
     },
     "selectCategory": "Seleziona categoria...",
     "selectAccount": "Seleziona conto...",
@@ -700,6 +709,9 @@
     "ariaAction": "Azione investimento",
     "ariaSecurity": "Titolo",
     "selectSecurity": "Seleziona titolo...",
+    "selectBrokerage": "Seleziona conto di intermediazione...",
+    "optionalSecurity": "Titolo (facoltativo)",
+    "expensePlaceholder": "Importo della spesa",
     "quantityPlaceholder": "Quantità",
     "pricePlaceholder": "Prezzo",
     "commissionPlaceholder": "Commissione",
