@@ -582,6 +582,7 @@
       "feeCaption": "Termasuk biaya transaksi luar negeri {percent}% ({fee})."
     },
     "jointSplitDisabled": "Transaksi split di akun bersama hanya dapat dikelola oleh pemilik",
+    "moreSections": "Lainnya",
     "warranties": {
       "title": "Garansi",
       "add": "Tambah garansi",

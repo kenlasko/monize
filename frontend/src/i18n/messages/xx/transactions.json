@@ -582,6 +582,7 @@
       "feeCaption": "[XX-Includes a {percent}% foreign transaction fee ({fee}).-XX]"
     },
     "jointSplitDisabled": "[XX-Split transactions in a shared account can only be managed by the owner-XX]",
+    "moreSections": "[XX-More-XX]",
     "warranties": {
       "title": "[XX-Warranties-XX]",
       "add": "[XX-Add warranty-XX]",

@@ -582,6 +582,7 @@
       "feeCaption": "Enthält eine Fremdwährungsgebühr von {percent}% ({fee})."
     },
     "jointSplitDisabled": "Splitbuchungen in einem geteilten Konto kann nur der Eigentümer verwalten",
+    "moreSections": "Mehr",
     "warranties": {
       "title": "Garantien",
       "add": "Garantie hinzufügen",

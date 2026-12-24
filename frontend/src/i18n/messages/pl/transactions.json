@@ -582,6 +582,7 @@
       "feeCaption": "Zawiera opłatę za transakcję zagraniczną {percent}% ({fee})."
     },
     "jointSplitDisabled": "Transakcjami podzielonymi na wspólnym koncie może zarządzać tylko właściciel",
+    "moreSections": "Więcej",
     "warranties": {
       "title": "Gwarancje",
       "add": "Dodaj gwarancję",

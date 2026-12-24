@@ -582,6 +582,7 @@
       "feeCaption": "%{percent} yurt dışı işlem ücreti ({fee}) içerir."
     },
     "jointSplitDisabled": "Paylaşılan bir hesaptaki bölünmüş işlemleri yalnızca sahibi yönetebilir",
+    "moreSections": "Daha Fazla",
     "warranties": {
       "title": "Garantiler",
       "add": "Garanti ekle",

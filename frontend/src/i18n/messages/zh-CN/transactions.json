@@ -582,6 +582,7 @@
       "feeCaption": "包含 {percent}% 境外交易手续费（{fee}）。"
     },
     "jointSplitDisabled": "共享账户中的拆分交易只能由所有者管理",
+    "moreSections": "更多",
     "warranties": {
       "title": "保修",
       "add": "添加保修",

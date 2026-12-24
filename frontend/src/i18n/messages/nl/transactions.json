@@ -582,6 +582,7 @@
       "feeCaption": "Inclusief {percent}% kosten voor buitenlandse transactie ({fee})."
     },
     "jointSplitDisabled": "Gesplitste transacties in een gedeelde rekening kunnen alleen door de eigenaar worden beheerd",
+    "moreSections": "Meer",
     "warranties": {
       "title": "Garanties",
       "add": "Garantie toevoegen",

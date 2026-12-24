@@ -582,6 +582,7 @@
       "feeCaption": "Inclui uma comissão de transação estrangeira de {percent}% ({fee})."
     },
     "jointSplitDisabled": "As transações divididas numa conta partilhada só podem ser geridas pelo proprietário",
+    "moreSections": "Mais",
     "warranties": {
       "title": "Garantias",
       "add": "Adicionar garantia",
