@@ -20,7 +20,9 @@ node scripts/smoke-install-mac.mjs     # installs it, runs it, removes it again
 The smoke test refuses to start when `/Applications/Monize.app` exists, uses a
 data folder of its own, and never touches the real one.
 
-In CI, on any branch but `main`:
+Each beta carries the image: `Monize-<version>-arm64.dmg` in the prerelease
+named "Windows beta ..., with macOS". It is added some minutes after the Windows
+installer, or not at all when the macOS build failed. To build one from a branch:
 
 ```bash
 gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos

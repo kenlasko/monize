@@ -1214,7 +1214,8 @@ jobs:
   #
   # Runs beside the tests, not after them: it publishes nothing, and
   # desktop-windows, the reader whose files are published, starts only once the
-  # gate has passed. The macOS files are staged for desktop-macos, off main.
+  # gate has passed. The macOS files are staged for desktop-macos, for a beta
+  # and on a branch that asks for them.
   #
   # No npm cache, for the same reason as desktop-windows.
   desktop-payload:
@@ -1282,11 +1283,20 @@ jobs:
       # The same directory again, which staging empties first. Fails on a
       # native library an Apple Silicon Mac could not load.
       - name: Stage the macOS files
-        if: github.ref != 'refs/heads/main' && inputs.branch_desktop != 'windows'
+        id: stage-macos
+        if: >-
+          (github.ref == 'refs/heads/main' && inputs.run_type == 'post-merge') ||
+          (github.ref != 'refs/heads/main' && inputs.branch_desktop != 'windows')
+        # A Mac failure never holds up Windows, which reads the artifact above:
+        # desktop-macos then finds no files and is the job that fails.
+        continue-on-error: true
+        timeout-minutes: 10
         working-directory: desktop
         run: npm run stage -- --platform darwin --skip-postgres --require-webp
       - name: Upload the staged macOS files
-        if: github.ref != 'refs/heads/main' && inputs.branch_desktop != 'windows'
+        if: steps.stage-macos.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: desktop-payload-macos
@@ -1597,20 +1607,34 @@ jobs:
   # Packages the macOS disk image from what desktop-payload staged, then
   # installs it and runs it (desktop/scripts/smoke-install-mac.mjs).
   #
-  # On a branch, by hand, and nowhere else, until people have tried it:
-  # `gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos`.
-  # It never runs on main and no other job needs it, so it cannot hold up a
-  # release or a beta. Joining those is docs/future-plans/macos-app-tasks.md, T5.
+  # When it runs:
+  #
+  #   * a post-merge dispatch on main (a beta): after prepare-preview, like
+  #     desktop-windows; macos-beta adds the image to the beta prerelease.
+  #   * a manual dispatch on any other branch:
+  #     `gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos`.
+  #
+  # Not for a release yet (docs/future-plans/macos-app-tasks.md, T5b).
+  #
+  # Only macos-beta needs it, so whatever happens here, the images and the
+  # Windows beta are published. GitHub is often short of macOS runners and
+  # cancels a job that got none within 15 minutes: "Re-run failed jobs" on the
+  # run tries again and then publishes.
   #
   # The image is signed ad hoc, with no certificate and no secret
   # (desktop/MACOS.md).
   desktop-macos:
     name: Desktop macOS Disk Image
     runs-on: macos-15
-    needs: [desktop, version, desktop-payload]
+    needs: [desktop, version, desktop-payload, prepare-preview]
+    # `!cancelled()` lets the branch build start with prepare-preview skipped.
     if: >-
-      github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' &&
-      inputs.branch_desktop != 'windows'
+      !cancelled() && needs.desktop.result == 'success' &&
+      needs.desktop-payload.result == 'success' && (
+        needs.prepare-preview.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' &&
+          inputs.branch_desktop != 'windows')
+      )
     timeout-minutes: 60
     permissions:
       contents: read
@@ -1626,6 +1650,16 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      # As in desktop-windows (REL-003).
+      - name: Check the revision
+        env:
+          GATED_SHA: ${{ needs.prepare-preview.outputs.git_sha || github.sha }}
+        run: |
+          head=$(git rev-parse HEAD)
+          if [ "$head" != "$GATED_SHA" ]; then
+            echo "::error::checked out $head, but the gated revision is $GATED_SHA"
+            exit 1
+          fi
       - name: Set the application version
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -1671,12 +1705,21 @@ jobs:
           path: ~/monize smoke data/logs/
           if-no-files-found: ignore
           retention-days: 7
+      # What an installed application's update check reads.
+      - name: Check the update feed
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          grep -qx "version: ${VERSION}" release/latest-mac.yml
+          grep -qx "path: Monize-${VERSION}-arm64.dmg" release/latest-mac.yml
       # Only an image that passed the smoke test.
       - name: Upload the disk image
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: monize-macos-disk-image
-          path: desktop/release/Monize-*.dmg
+          path: |
+            desktop/release/Monize-*.dmg
+            desktop/release/latest-mac.yml
           if-no-files-found: error
           retention-days: 7
 
@@ -2430,6 +2473,63 @@ jobs:
               gh release delete "$old" --repo "$REPO" --yes --cleanup-tag
             fi
           done
+
+  # Adds the macOS disk image to the beta that windows-beta has published. After
+  # it, never instead of it: the Windows beta does not wait for a Mac, and
+  # without one it simply stays a Windows beta. A re-run does the same again.
+  macos-beta:
+    name: Add macOS to the Beta
+    runs-on: ubuntu-latest
+    needs: [version, desktop-macos, windows-beta]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'post-merge' &&
+      needs.desktop-macos.result == 'success' &&
+      needs.windows-beta.result == 'success'
+    permissions:
+      contents: write # to add files to the beta prerelease and edit its notes
+    steps:
+      - name: Download the macOS disk image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monize-macos-disk-image
+          path: ${{ runner.temp }}/macos
+
+      - name: Add it to the beta prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          DIR: ${{ runner.temp }}/macos
+        run: |
+          TAG="v${VERSION}"
+          IMAGE="Monize-${VERSION}-arm64.dmg"
+          if [ ! -f "$DIR/$IMAGE" ]; then
+            echo "::error::The artifact has no ${IMAGE}"
+            exit 1
+          fi
+          NOTES="$RUNNER_TEMP/beta-notes.md"
+          if ! gh release view "$TAG" --repo "$REPO" --json body --jq .body > "$NOTES"; then
+            echo "::error::There is no ${TAG} any more: a newer beta replaces an older one"
+            exit 1
+          fi
+          # The feed last: it must never name an image that is not there yet.
+          gh release upload "$TAG" "$DIR/$IMAGE" --repo "$REPO" --clobber
+          gh release upload "$TAG" "$DIR/latest-mac.yml" --repo "$REPO" --clobber
+          if ! grep -qF "$IMAGE" "$NOTES"; then
+            {
+              echo
+              echo "## Mac"
+              echo
+              echo "For a Mac with an M1 chip or later and macOS 13 or later, download ${IMAGE} below, open it and drag Monize onto Applications."
+              echo
+              echo "It is not signed with an Apple certificate yet, so macOS refuses to open it the first time, and again after each update: close the message, then choose Open Anyway in System Settings > Privacy & Security. If macOS asks about \"Monize Safe Storage\" in your keychain, choose Always Allow."
+              echo
+              echo "On a Mac, Monize tells you about a new version and opens the download; to install it, quit Monize and drag the new one onto Applications, replacing the old one. Your data stays where it is."
+            } >> "$NOTES"
+          fi
+          gh release edit "$TAG" --repo "$REPO" \
+            --title "Windows beta ${VERSION}, with macOS" --notes-file "$NOTES"
 
   # Build the application images once for Playwright, Lighthouse, and the
   # bundle-size report. Jobs running the app start isolated stacks and pull

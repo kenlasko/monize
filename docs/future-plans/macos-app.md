@@ -20,7 +20,7 @@ The maintainer settled M1 to M4 on 2026-12-23.
 | --- | --- | --- |
 | M1 | Start without an Apple Developer ID; keep signing one switch away | The yearly fee and the notarisation set-up are worth it only once people use this. The cost until then is section 4 |
 | M2 | Apple Silicon only, macOS 13 or later | Every Mac sold since 2020 but a few. Electron 45 and the PostgreSQL package both need macOS 13. Intel can be added as a second image |
-| M3 | CI builds it only when started by hand on a branch | It cannot hold up a Windows release or a beta while it is unproven (task T5 joins them) |
+| M3 | Betas carry it, and a failed or missing macOS build never holds up an image, a Windows beta or a release (settled 2026-12-24) | GitHub is often short of macOS runners. The image joins the beta after that is published; `desktop/src/ci-workflow.spec.ts` keeps every other job from waiting for it |
 | M4 | An automated install test plus a checklist for people with a Mac | The maintainer has no Mac. CI can check everything but what needs a person's eyes or a second launch by a real owner |
 | M5 | The same `desktop/` package, not a second one | One supervisor, one staging manifest, one set of guards. What differs is small and named: `src/shell/mac-app.ts`, `src/shell/system-words.ts` |
 | M6 | A disk image, not a `.pkg` | Nothing needs an administrator or an install script, and a drag is what Mac users expect |
@@ -65,7 +65,12 @@ backup cover it.
 
 Each is a line in the checklist in `desktop/MACOS.md`.
 
-- Notifications appear from an application signed ad hoc.
-- Start at login registers for one.
+- Notifications appear from an application signed ad hoc. **Probably not:** the
+  first tester saw the reminder in the bell and none from macOS, and Electron
+  documents that macOS delivers them only for a signed application. `main.log`
+  then has a line "the system refused one".
+- Start at login registers for one. Yes, on macOS 27.4.
 - The keychain question appears once per update and Always Allow settles it.
-- Local-network access asks for permission once and then works.
+  Once on the first start, yes; an update is still to be tried.
+- Local-network access asks for permission once and then works. Yes, though
+  the tester found the steps hard for a beginner; task T6.

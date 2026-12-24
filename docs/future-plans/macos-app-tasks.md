@@ -13,18 +13,27 @@ manual run with `branch_desktop=macos` passes when the task touches what ships.
 | T2 | Staging and packaging: the PostgreSQL package cut to one processor, the native-library check, the icons, the disk image | T1 | [x] |
 | T3 | CI: `desktop-macos`, by hand on a branch, with `smoke-install-mac.mjs` | T2 | [x] run 51481628431 |
 | T4 | People with a Mac go through the checklist in `desktop/MACOS.md`; fix what they find | T3 | [ ] |
-| T5 | Ship it: attach the image and `latest-mac.yml` to releases and betas, together with T6 | T4 | [ ] |
-| T6 | The user guide: a macOS page in `website/docs/` like the Windows one, with screenshots, and the download on the website | T4 | [ ] with T5 |
-| T7 | Signing and notarisation, then updates that install themselves (`desktop/MACOS.md`, "Turning signing on") | T5 | [ ] needs an Apple Developer account |
+| T5a | Betas carry the image and `latest-mac.yml`, added after the Windows beta is published | T3 | [ ] built; the first beta has to show it |
+| T5b | Releases carry them too, together with T6 | T4, an update from one beta to the next tried by a person | [ ] |
+| T6 | The user guide: a macOS page in `website/docs/` like the Windows one, with screenshots, and the download on the website | T4 | [ ] with T5b |
+| T7 | Signing and notarisation, then updates that install themselves (`desktop/MACOS.md`, "Turning signing on") | T5b | [ ] needs an Apple Developer account |
 
-## Notes for T5
+## Found by the first tester (T4)
 
-- `desktop-macos` moves behind the gate like `desktop-windows`: it needs
-  `prepare-release` and `prepare-preview`, checks the gated revision, and
-  `release` and `windows-beta` attach what it uploads. Decide then whether a
-  failed Mac build stops a release.
-- An application checks `latest-mac.yml` in the newest release. Until a
-  release carries one, a check asked for from the menu says it failed; the
-  automatic one only writes to the log.
-- `windows-beta` deletes older beta prereleases by name; the image goes in the
-  same prerelease.
+macOS 27.4 on an M2 Pro and an M5, 2026-12-24. Everything on the checklist
+worked but these:
+
+- No macOS notification for a payment reminder, only the one in the bell
+  (`macos-app.md`, section 6).
+- "Some graphics" on the dashboard were wrong until signing out and in again,
+  after an import. Which ones is not known, nor whether it is about macOS.
+- Letting another device in worked and was "a little bit hard for a beginner".
+
+## Notes for T5b
+
+- `desktop-macos` also runs after `prepare-release` and checks that job's
+  `git_sha`; `desktop-payload` stages for macOS on a release dispatch. A job
+  like `macos-beta` then adds the files to the release after `release` has made
+  it. `release` does not wait for it (M3).
+- Until a release carries `latest-mac.yml`, "Check for updates" on a Mac says
+  that there is no download for it yet. So it does whenever a build is missing.
