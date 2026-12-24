@@ -48,6 +48,8 @@ export interface MoneyRegisterRowProps {
   onCategoryClick?: (categoryId: string) => void;
   onTagClick?: (tagId: string) => void;
   onCycleStatus: (transaction: Transaction) => void;
+  /** Open the row's files from its paperclip; omitted, the paperclip is a plain mark. */
+  onOpenAttachments?: (transaction: Transaction) => void;
   hideDelete?: boolean;
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
@@ -104,6 +106,7 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
   onCategoryClick,
   onTagClick,
   onCycleStatus,
+  onOpenAttachments,
   hideDelete,
   onEdit,
   onDuplicate,
@@ -240,7 +243,7 @@ export const MoneyRegisterRow = memo(function MoneyRegisterRow({
             {tags && (
               <RegisterTagChips tags={tags} onTagClick={onTagClick} className="flex flex-none items-center gap-1" />
             )}
-            {badges && <RegisterAttachmentBadges transaction={transaction} />}
+            {badges && <RegisterAttachmentBadges transaction={transaction} onOpenAttachments={onOpenAttachments} />}
           </div>
         )}
       </td>

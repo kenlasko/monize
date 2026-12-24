@@ -937,7 +937,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('4')).toBeInTheDocument();
+        expect(screen.getByTestId('attachment-badge')).toHaveTextContent('4');
       });
     });
 

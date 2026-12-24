@@ -29,6 +29,7 @@ import {
   REGISTER_TABLE_CONTAINER,
 } from './register-columns';
 import { TransactionActionSheet } from './TransactionActionSheet';
+import { TransactionAttachmentsDialog } from './TransactionAttachmentsDialog';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -499,6 +500,11 @@ export function TransactionList({
       !(jointPermissionsByAccount?.get(tx.accountId) && !jointPermissionsByAccount.get(tx.accountId)!.canEdit),
     [jointPermissionsByAccount],
   );
+  // The row whose paperclip was clicked. Its files open over the register, held
+  // here rather than in the row: a dialog inside the row would hand every click
+  // in it back to the row, which opens the editor.
+  const [attachmentsOf, setAttachmentsOf] = useState<Transaction | null>(null);
+  const closeAttachments = useCallback(() => setAttachmentsOf(null), []);
   // The confirm endpoint is the owner's alone. It carries no
   // `@AllowDelegate()`, so `AccountDelegateGuard` refuses it to an acting
   // delegate, and it is scoped to the caller's `user_id`, so a row someone
@@ -509,6 +515,13 @@ export function TransactionList({
   // not decided here and the server's refusal stands.
   const actingAsDelegate = useAuthStore((s) => s.actingAsUserId !== null);
   const signedInUserId = useAuthStore((s) => s.user?.id ?? null);
+  // A transaction's attachments are its owner's alone: the list endpoint refuses
+  // an acting delegate, and answers a joint account's row with none (its form has
+  // no Attachments section either). There the paperclip is a mark, not a button.
+  const canOpenAttachments = useCallback(
+    (tx: Transaction) => !actingAsDelegate && !jointPermissionsByAccount?.has(tx.accountId),
+    [actingAsDelegate, jointPermissionsByAccount],
+  );
   const canConfirmAmountRow = useCallback(
     (tx: Transaction) =>
       isProvisionalAmount(tx) &&
@@ -1101,6 +1114,8 @@ export function TransactionList({
           onTouchMove={handleTouchMove}
           onContextMenu={handleContextMenu}
           onCycleStatus={handleCycleStatus}
+          onOpenAttachments={setAttachmentsOf}
+          canOpenAttachments={canOpenAttachments}
           onEdit={onEdit}
           onDuplicate={onDuplicate}
           onScheduleRecurring={onScheduleRecurring}
@@ -1507,6 +1522,7 @@ export function TransactionList({
                       onCategoryClick={onCategoryClick}
                       onTagClick={onTagClick}
                       onCycleStatus={handleCycleStatus}
+                      onOpenAttachments={canOpenAttachments(transaction) ? setAttachmentsOf : undefined}
                       onEdit={rowOnEdit}
                       onDuplicate={onDuplicate}
                       onScheduleRecurring={onScheduleRecurring}
@@ -1553,6 +1569,7 @@ export function TransactionList({
                       onCategoryClick={onCategoryClick}
                       onTagClick={onTagClick}
                       onCycleStatus={handleCycleStatus}
+                      onOpenAttachments={canOpenAttachments(transaction) ? setAttachmentsOf : undefined}
                       onEdit={rowOnEdit}
                       onDuplicate={onDuplicate}
                       onScheduleRecurring={onScheduleRecurring}
@@ -1632,6 +1649,10 @@ export function TransactionList({
         onTagFilterClick={onTagClick}
         categoryLabelMap={categoryLabelMap}
       />
+
+      {attachmentsOf && (
+        <TransactionAttachmentsDialog transaction={attachmentsOf} onClose={closeAttachments} />
+      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

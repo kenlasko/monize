@@ -3,6 +3,7 @@ import {
   REGISTER_COLUMN_ORDER,
   REGISTER_COLUMN_PRIORITY,
   PRIORITY_MIN_WIDTH_PX,
+  REGISTER_ATTACHMENTS_FALLBACK,
   REGISTER_TABLE_CONTAINER,
   REGISTER_DESCRIPTION_CELL_FLEX,
   REGISTER_DESCRIPTION_CELL_ATTR,
@@ -138,6 +139,14 @@ describe('the register column contract', () => {
       status: 'high',
       actions: 'exceptPhones',
     } satisfies Record<RegisterColumnId, string>);
+  });
+
+  it('hides the paperclip beside the payee exactly where the Attachments column returns', () => {
+    // Tailwind needs the width as a literal, so nothing but this holds the two
+    // equal: apart, a register between them would draw both paperclips or none.
+    const width = PRIORITY_MIN_WIDTH_PX[REGISTER_COLUMN_PRIORITY.attachments];
+    expect(REGISTER_ATTACHMENTS_FALLBACK).toBe(`@min-[${width}px]:hidden`);
+    expect(registerColumnClass('attachments')).toContain(`@min-[${width}px]:table-cell`);
   });
 
   it('reveals the tiers in rank order as the register widens', () => {
@@ -534,13 +543,15 @@ describe('the register column contract', () => {
       // The card carries status, attachments and tags (description and ref #
       // are not on it), so each of those three is gated twice in the row --
       // once in the tier cell, once on the card -- and the other two once.
+      // Attachments has a third: the paperclip beside the payee that stands in
+      // for its column on a narrow register, which a hidden column has not.
       const row = withoutComments(
         REGISTER_SOURCES['/src/components/transactions/TransactionRow.tsx'],
       );
       const gates = (id: string) =>
         (row.match(new RegExp(`isVisible\\('${id}'\\) &&`, 'g')) ?? []).length;
       expect(gates('status'), 'status: tier cell and card pill').toBe(2);
-      expect(gates('attachments'), 'attachments: tier cell and card badge').toBe(2);
+      expect(gates('attachments'), 'attachments: tier cell, its stand-in beside the payee and card badge').toBe(3);
       expect(gates('tags'), 'tags: tier cell and card line').toBe(2);
       expect(gates('description'), 'description is not on the card').toBe(1);
       expect(gates('refNumber'), 'ref # is not on the card').toBe(1);
