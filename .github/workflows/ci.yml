@@ -2525,7 +2525,7 @@ jobs:
               echo
               echo "It is not signed with an Apple certificate yet, so macOS refuses to open it the first time, and again after each update: close the message, then choose Open Anyway in System Settings > Privacy & Security. If macOS asks about \"Monize Safe Storage\" in your keychain, choose Always Allow."
               echo
-              echo "On a Mac, Monize tells you about a new version and opens the download; to install it, quit Monize and drag the new one onto Applications, replacing the old one. Your data stays where it is."
+              echo "To update, choose Check for updates from the Monize icon in the menu bar. If there is a new version, Monize offers to download it; to install it, quit Monize and drag the new one onto Applications, replacing the old one. Your data stays where it is."
             } >> "$NOTES"
           fi
           gh release edit "$TAG" --repo "$REPO" \
