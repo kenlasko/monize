@@ -38,6 +38,7 @@ describe("AccountDelegateGuard", () => {
       accountIdForTransaction: jest.fn(),
       accountIdsForTransfer: jest.fn(),
       accountIdsForScheduled: jest.fn(),
+      embeddedBrokerageAccountIds: jest.fn().mockResolvedValue([]),
       hasCapability: jest.fn(),
       hasSection: jest.fn(),
       grantsWholeLedger: jest.fn(),
@@ -290,6 +291,59 @@ describe("AccountDelegateGuard", () => {
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  describe("a split holding trades in brokerage accounts", () => {
+    const route = (paramKey: string, operation: string) => {
+      jwtService.verify.mockReturnValue({
+        sub: "d1111111-1111-4111-8111-111111111111",
+        actingAsUserId: "01111111-1111-4111-8111-111111111111",
+        delegationId: "g1",
+      });
+      reflector.getAllAndOverride.mockImplementation((key: string) => {
+        if (key === ALLOW_DELEGATE_KEY) return true;
+        if (key === paramKey) return "id";
+        if (key === DELEGATE_OPERATION_KEY) return operation;
+        return undefined;
+      });
+      delegationService.accountIdForTransaction.mockResolvedValue("bank");
+      delegationService.accountIdsForTransfer.mockResolvedValue(["bank"]);
+      delegationService.embeddedBrokerageAccountIds.mockResolvedValue([
+        "brokerage",
+      ]);
+      return makeContext({
+        headers: { authorization: "Bearer x" },
+        params: { id: "tx-1" },
+      });
+    };
+    const grants = (...accounts: string[]) =>
+      delegationService.hasAccountPermission.mockImplementation(
+        async (_g: string, accountId: string) => accounts.includes(accountId),
+      );
+
+    it.each([
+      ["an edit", DELEGATED_TRANSACTION_PARAM_KEY, "edit"],
+      ["a delete", DELEGATED_TRANSFER_PARAM_KEY, "delete"],
+    ])("needs the brokerage's own grant for %s", async (_what, key, op) => {
+      const ctx = route(key, op);
+      grants("bank");
+      await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(delegationService.hasAccountPermission).toHaveBeenLastCalledWith(
+        "g1",
+        "brokerage",
+        op,
+      );
+      grants("bank", "brokerage");
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    });
+
+    it("does not ask for it on a read", async () => {
+      const ctx = route(DELEGATED_TRANSACTION_PARAM_KEY, "read");
+      grants("bank");
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    });
   });
 
   it("lets an unknown transfer fall through (404)", async () => {

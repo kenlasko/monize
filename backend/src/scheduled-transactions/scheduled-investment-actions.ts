@@ -56,8 +56,11 @@ export const AMOUNT_ONLY_ACTIONS = actionsWithBase([
 ]);
 
 /**
- * The actions a schedule refuses (issue #2975). An other expense is its charge
- * lines, which a schedule does not hold, and a stock option event is a record
+ * The actions a scheduled trade of its own refuses (issue #2975). An other
+ * expense is its charge lines and has no figure a trade's form asks for; a
+ * Brokerage line of a scheduled split takes one, because that line edits its
+ * charges beside its amount (`EMBEDDED_INVESTMENT_SPLIT_ACTIONS` is the split
+ * lines' own list). A stock option event is a record
  * of something that happened, not a payment that recurs. An option's expiry
  * (stock-options spec 7) closes whatever position is open on its own date, a
  * quantity only the ledger at that date knows; an exercise or an assignment is

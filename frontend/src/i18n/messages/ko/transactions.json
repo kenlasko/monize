@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "금액이 다른 통화로 입력되어 있는 동안에는 사용할 수 없습니다. 대신 해당 통화의 금액을 변경하세요.",
       "changeTotalUnavailableZero": "분할 줄의 합계가 0인 동안에는 사용할 수 없습니다.",
       "distribute": "{remaining}을(를) 분할 줄 금액에 비례하여 배분",
-      "distributeUnavailable": "투자 줄이나 다른 통화로의 이체 줄이 있는 동안에는 사용할 수 없습니다.",
+      "distributeUnavailable": "증권 거래 줄이나 다른 통화로의 이체 줄이 있는 동안에는 사용할 수 없습니다.",
       "confirm": "확인"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "분할 세부 정보",
-    "headerTooltip": "각 행은 분류, 다른 계정으로의 이체, 또는 투자가 될 수 있습니다. 행의 합계는 거래 총액과 일치해야 합니다. 균등 배분과 비례 배분은 나머지 금액을 대신 배분해 줍니다.",
+    "headerTooltip": "각 행은 분류, 다른 계정으로의 이체, 또는 주식 매수 같은 증권 거래가 될 수 있습니다. 행의 합계는 거래 총액과 일치해야 합니다. 균등 배분과 비례 배분은 나머지 금액을 대신 배분해 줍니다.",
     "distributeProportionally": "비례 배분",
     "distributeProportionallyTitle": "각 분할의 금액에 비례하여 남은 금액을 배분합니다",
     "distributeEvenly": "균등 배분",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "카테고리",
       "transfer": "이체",
-      "investment": "투자"
+      "brokerage": "증권 거래"
+    },
+    "brokerageProblems": {
+      "account": "분할 {number}: 거래할 증권사 계정을 선택하세요.",
+      "security": "분할 {number}: 유가증권을 선택하세요.",
+      "rate": "분할 {number}: 금액에서 주식 수를 계산할 수 있도록 환율을 입력하세요.",
+      "shares": "분할 {number}: 수량을 입력하거나, 금액과 주식을 살 수 있는 가격을 입력하세요.",
+      "gross": "분할 {number}: 총액을 입력하세요.",
+      "charges": "분할 {number}: 지출 금액을 수수료 또는 세금으로 입력하세요."
     },
     "selectCategory": "카테고리 선택...",
     "selectAccount": "계정 선택...",
@@ -700,6 +708,9 @@
     "ariaAction": "투자 작업",
     "ariaSecurity": "유가증권",
     "selectSecurity": "유가증권 선택...",
+    "selectBrokerage": "증권사 계정 선택...",
+    "optionalSecurity": "유가증권(선택 사항)",
+    "expensePlaceholder": "지출 금액",
     "quantityPlaceholder": "수량",
     "pricePlaceholder": "가격",
     "commissionPlaceholder": "수수료",

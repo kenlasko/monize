@@ -514,6 +514,7 @@ describe("TransactionsService", () => {
             .InvestmentTransactionsService,
           useValue: {
             createEmbeddedForSplit: jest.fn().mockResolvedValue({}),
+            assertPositionsNotOversold: jest.fn().mockResolvedValue(undefined),
             reverseAndRemoveEmbedded: jest.fn().mockResolvedValue(undefined),
             // The split-status propagation the update path reaches, and the
             // advisory lock it is fronted by; both return what the real methods
@@ -8807,9 +8808,12 @@ describe("TransactionsService", () => {
         status: TransactionStatus.VOID,
       } as any);
 
-      expect(lockScopes).toHaveBeenCalledWith(expect.anything(), "user-1", [
-        "tx-1",
-      ]);
+      expect(lockScopes).toHaveBeenCalledWith(
+        expect.anything(),
+        "user-1",
+        ["tx-1"],
+        undefined,
+      );
       expect(lockTransactionRow).toHaveBeenCalled();
       expect(lockScopes.mock.invocationCallOrder[0]).toBeLessThan(
         (lockTransactionRow as jest.Mock).mock.invocationCallOrder[0],

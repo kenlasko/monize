@@ -1,5 +1,11 @@
+import { BadRequestException } from "@nestjs/common";
+import { tr } from "../i18n/translate";
+import { isInvestmentActionAllowedInSplit } from "../securities/cash-impact.util";
 import { sumChargeLines } from "../securities/investment-charges.util";
-import type { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
+import type {
+  InvestmentAction,
+  InvestmentTransaction,
+} from "../securities/entities/investment-transaction.entity";
 import type { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
 
 /**
@@ -43,7 +49,7 @@ export function splitLineReadsCategory(
 
 /**
  * An embedded investment row as a split's history snapshot records it: what
- * the line states and a rebuild keeps (action, security, quantity, the
+ * the line states and a rebuild keeps (action, account, security, quantity, the
  * commission, the fees and taxes line by line, the income category). Undo
  * compares two of these by value. The price and the total are left out: a
  * save rebuilds the row from the price the editor resends, which for a
@@ -58,6 +64,7 @@ export function investmentLineSnapshot(
   row: Pick<
     InvestmentTransaction,
     | "action"
+    | "accountId"
     | "securityId"
     | "quantity"
     | "commission"
@@ -69,6 +76,7 @@ export function investmentLineSnapshot(
     value === null || value === undefined ? null : Number(value);
   return {
     action: row.action,
+    accountId: row.accountId ?? null,
     securityId: row.securityId ?? null,
     quantity: asNumber(row.quantity),
     commission: asNumber(row.commission),
@@ -84,4 +92,20 @@ export function investmentLineSnapshot(
         }
       : {}),
   };
+}
+
+/**
+ * Refuses an action a split line cannot hold (a share-only move, a transfer
+ * leg, an option event), for a transaction's line, a scheduled one's and an
+ * occurrence override's alike.
+ */
+export function assertActionAllowedInSplit(action: InvestmentAction): void {
+  if (isInvestmentActionAllowedInSplit(action)) return;
+  throw new BadRequestException(
+    tr(
+      "errors.transactions.investmentActionNotAllowedInSplit",
+      `Investment action ${action} is not allowed inside a split transaction`,
+      { action },
+    ),
+  );
 }

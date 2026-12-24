@@ -725,7 +725,10 @@ function InvestmentTransactionFormFields({
     return null;
   }, [watchedAccountId, watchedFundingAccountId, watchedSettlementAccountId, watchedAction, allAccountsSource]);
 
-  const cashCurrency = cashAccount?.currencyCode ?? accountCurrency;
+  // A trade embedded in a split settles in the split's own account, which need
+  // not be this brokerage's cash half.
+  const cashCurrency =
+    transaction?.splitParentAccount?.currencyCode ?? cashAccount?.currencyCode ?? accountCurrency;
 
   // Use security currency when a security is selected, otherwise fall back to account currency
   const transactionCurrency = useMemo(() => {

@@ -70,7 +70,12 @@ describe("DelegationService", () => {
     patRepo = { update: jest.fn() };
     trustedDevicesRepo = { delete: jest.fn() };
     oauthProviderService = { revokeAllForUser: jest.fn().mockResolvedValue(0) };
-    accountsRepo = { find: jest.fn(), exists: jest.fn(), count: jest.fn() };
+    accountsRepo = {
+      find: jest.fn(),
+      findOne: jest.fn(),
+      exists: jest.fn(),
+      count: jest.fn(),
+    };
     transactionsRepo = { findOne: jest.fn() };
     scheduledTxRepo = { findOne: jest.fn() };
     scheduledOverrideRepo = { find: jest.fn().mockResolvedValue([]) };
@@ -326,7 +331,7 @@ describe("DelegationService", () => {
     // A delegate write on a schedule posts into every account it names; gating
     // only the primary account let a delegate post an owner-created split or
     // funded schedule through an account they were never granted.
-    it("includes the funding, split and override-split transfer accounts", async () => {
+    it("includes the funding account and the split and override-split transfer and brokerage accounts", async () => {
       scheduledTxRepo.findOne.mockResolvedValue({
         accountId: "a1",
         isTransfer: false,
@@ -334,25 +339,55 @@ describe("DelegationService", () => {
         investmentFundingAccountId: "fund",
         splits: [
           { transferAccountId: "split-b" },
-          { transferAccountId: null },
+          { transferAccountId: null, investmentBrokerageAccountId: "brk-d" },
           { transferAccountId: "a1" },
         ],
       });
       scheduledOverrideRepo.find.mockResolvedValue([
-        { splits: [{ transferAccountId: "ovr-c" }, { categoryId: "cat" }] },
+        {
+          splits: [
+            { transferAccountId: "ovr-c" },
+            { categoryId: "cat" },
+            { investment: { action: "BUY", brokerageAccountId: "brk-e" } },
+          ],
+        },
         { splits: null },
       ]);
       await expect(service.accountIdsForScheduled("s1")).resolves.toEqual([
         "a1",
         "fund",
         "split-b",
+        "brk-d",
         "ovr-c",
+        "brk-e",
       ]);
       expect(scheduledOverrideRepo.find).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { scheduledTransactionId: "s1" },
         }),
       );
+    });
+
+    it("includes the linked brokerage an unnamed line trades in, of the account it moves to as well", async () => {
+      scheduledTxRepo.findOne.mockResolvedValue({
+        accountId: "cash-1",
+        splits: [{ investmentAction: "BUY" }],
+      });
+      scheduledOverrideRepo.find.mockResolvedValue([]);
+      accountsRepo.findOne.mockImplementation(
+        async ({ where }: { where: { id: string } }) => ({
+          id: where.id,
+          accountSubType: "INVESTMENT_CASH",
+          linkedAccountId: `brokerage-of-${where.id}`,
+        }),
+      );
+      await expect(
+        service.accountIdsForScheduled("s1", "cash-2"),
+      ).resolves.toEqual([
+        "cash-1",
+        "brokerage-of-cash-1",
+        "brokerage-of-cash-2",
+      ]);
     });
   });
 

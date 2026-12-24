@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Niedostępne, dopóki kwota jest wprowadzona w innej walucie. Zamiast tego zmień kwotę w tej walucie.",
       "changeTotalUnavailableZero": "Niedostępne, dopóki wiersze podziału sumują się do zera.",
       "distribute": "Rozdziel {remaining} między wiersze podziału proporcjonalnie do ich kwot",
-      "distributeUnavailable": "Niedostępne, dopóki któryś wiersz jest inwestycją lub przelewem w innej walucie.",
+      "distributeUnavailable": "Niedostępne, dopóki któryś wiersz jest transakcją maklerską lub przelewem w innej walucie.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "Szczegóły podziału",
-    "headerTooltip": "Każdy wiersz może być kategorią, przelewem na inne konto lub inwestycją. Wiersze muszą sumować się do całkowitej kwoty transakcji; Rozłóż równo i Rozłóż proporcjonalnie rozdzielają resztę za Ciebie.",
+    "headerTooltip": "Każdy wiersz może być kategorią, przelewem na inne konto lub transakcją maklerską, np. zakupem akcji. Wiersze muszą sumować się do całkowitej kwoty transakcji; Rozłóż równo i Rozłóż proporcjonalnie rozdzielają resztę za Ciebie.",
     "distributeProportionally": "Rozłóż proporcjonalnie",
     "distributeProportionallyTitle": "Rozłóż pozostałą kwotę proporcjonalnie do kwoty każdego podziału",
     "distributeEvenly": "Rozłóż równo",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "Kategoria",
       "transfer": "Przelew",
-      "investment": "Inwestycja"
+      "brokerage": "Maklerska"
+    },
+    "brokerageProblems": {
+      "account": "Podział {number}: wybierz konto maklerskie, na którym odbywa się transakcja.",
+      "security": "Podział {number}: wybierz papier wartościowy.",
+      "rate": "Podział {number}: wprowadź kurs wymiany, aby można było obliczyć liczbę akcji z kwoty.",
+      "shares": "Podział {number}: wprowadź ilość albo kwotę i cenę, po której można za nią kupić akcje.",
+      "gross": "Podział {number}: wprowadź kwotę brutto.",
+      "charges": "Podział {number}: wprowadź kwotę wydatku jako opłatę lub podatek."
     },
     "selectCategory": "Wybierz kategorię...",
     "selectAccount": "Wybierz konto...",
@@ -700,6 +708,9 @@
     "ariaAction": "Operacja inwestycyjna",
     "ariaSecurity": "Papier wartościowy",
     "selectSecurity": "Wybierz papier wartościowy...",
+    "selectBrokerage": "Wybierz konto maklerskie...",
+    "optionalSecurity": "Papier wartościowy (opcjonalnie)",
+    "expensePlaceholder": "Kwota wydatku",
     "quantityPlaceholder": "Ilość",
     "pricePlaceholder": "Cena",
     "commissionPlaceholder": "Prowizja",

@@ -414,6 +414,8 @@ export const RULES: Record<string, TableRules> = {
     investment_exchange_rate_to_currency: keep,
     // A foreign key to the user's own (masked) category.
     investment_income_category_id: keep,
+    // A foreign key to the user's own (masked) account.
+    investment_brokerage_account_id: keep,
     created_at: keep,
   },
   scheduled_transaction_overrides: {

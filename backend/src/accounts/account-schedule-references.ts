@@ -15,9 +15,13 @@ import { AccountType } from "./entities/account.entity";
  * - with a split line transferring into it (the split's
  *   `transfer_account_id`, ON DELETE CASCADE: the line goes and the
  *   remaining lines no longer add up to the schedule's amount);
- * - with a pending split override whose line transfers into it
- *   (`scheduled_transaction_overrides.splits[].transferAccountId`, JSONB with
- *   no foreign key: the override would post a leg into a missing account).
+ * - with a split line trading in it (the split's
+ *   `investment_brokerage_account_id`, no action: the delete fails on the
+ *   foreign key);
+ * - with a pending split override whose line transfers into it or trades in it
+ *   (`scheduled_transaction_overrides.splits[].transferAccountId` and
+ *   `.investment.brokerageAccountId`, JSONB with no foreign key: the override
+ *   would post a leg into a missing account).
  *   Matched case-insensitively, since a UUID is valid in either case. An
  *   override of a slot before the schedule's `next_due_date` is spent, and one
  *   with `is_split` false never posts its `splits`, so neither counts. A NULL
@@ -61,6 +65,10 @@ export async function countSchedulesReferencingAccounts(
          FROM scheduled_transaction_splits sts
          JOIN ids ON sts.transfer_account_id = ids.id
          UNION ALL
+         SELECT sts.scheduled_transaction_id, sts.investment_brokerage_account_id
+         FROM scheduled_transaction_splits sts
+         JOIN ids ON sts.investment_brokerage_account_id = ids.id
+         UNION ALL
          SELECT st.id, ids.id
          FROM scheduled_transaction_overrides sto
          JOIN scheduled_transactions st
@@ -69,7 +77,9 @@ export async function countSchedulesReferencingAccounts(
          CROSS JOIN LATERAL jsonb_array_elements(
            CASE WHEN jsonb_typeof(sto.splits) = 'array'
                 THEN sto.splits ELSE '[]'::jsonb END) line
-         JOIN ids ON lower(line->>'transferAccountId') = ids.id::text
+         JOIN ids ON ids.id::text IN (
+           lower(line->>'transferAccountId'),
+           lower(line->'investment'->>'brokerageAccountId'))
          WHERE sto.is_split IS NOT FALSE
        )
        SELECT refs.account_id AS "accountId",

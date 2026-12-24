@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Tutar başka bir para biriminde girildiği sürece kullanılamaz. Bunun yerine o para birimindeki tutarı değiştirin.",
       "changeTotalUnavailableZero": "Bölme satırlarının toplamı sıfır olduğu sürece kullanılamaz.",
       "distribute": "{remaining} tutarını bölme satırlarına tutarlarıyla orantılı dağıt",
-      "distributeUnavailable": "Bir satır yatırım ya da başka bir para birimine transfer olduğu sürece kullanılamaz.",
+      "distributeUnavailable": "Bir satır aracı kurum işlemi ya da başka bir para birimine transfer olduğu sürece kullanılamaz.",
       "confirm": "Tamam"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "Bölüm Ayrıntıları",
-    "headerTooltip": "Her satır bir kategori, başka bir hesaba yapılan transfer veya bir yatırım olabilir. Satırların toplamı işlem tutarına eşit olmalıdır; Eşit Dağıt ve Orantılı Dağıt kalan tutarı sizin için paylaştırır.",
+    "headerTooltip": "Her satır bir kategori, başka bir hesaba yapılan transfer veya hisse alımı gibi bir aracı kurum işlemi olabilir. Satırların toplamı işlem tutarına eşit olmalıdır; Eşit Dağıt ve Orantılı Dağıt kalan tutarı sizin için paylaştırır.",
     "distributeProportionally": "Orantılı Dağıt",
     "distributeProportionallyTitle": "Kalan tutarı her bölümün miktarına göre orantılı olarak dağıt",
     "distributeEvenly": "Eşit Dağıt",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "Kategori",
       "transfer": "Transfer",
-      "investment": "Yatırım"
+      "brokerage": "Aracı Kurum"
+    },
+    "brokerageProblems": {
+      "account": "{number}. bölünme: işlemin yapıldığı aracı kurum hesabını seçin.",
+      "security": "{number}. bölünme: menkul kıymeti seçin.",
+      "rate": "{number}. bölünme: hisse sayısının tutardan hesaplanabilmesi için döviz kurunu girin.",
+      "shares": "{number}. bölünme: miktarı ya da tutarı ve bu tutarla hisse alınabilecek bir fiyatı girin.",
+      "gross": "{number}. bölünme: brüt tutarı girin.",
+      "charges": "{number}. bölünme: gider tutarını ücret veya vergi olarak girin."
     },
     "selectCategory": "Kategori seçin...",
     "selectAccount": "Hesap seçin...",
@@ -700,6 +708,9 @@
     "ariaAction": "Yatırım işlemi",
     "ariaSecurity": "Menkul Kıymet",
     "selectSecurity": "Menkul kıymet seçin...",
+    "selectBrokerage": "Aracı kurum hesabı seçin...",
+    "optionalSecurity": "Menkul kıymet (isteğe bağlı)",
+    "expensePlaceholder": "Gider tutarı",
     "quantityPlaceholder": "Miktar",
     "pricePlaceholder": "Fiyat",
     "commissionPlaceholder": "Komisyon",

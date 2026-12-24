@@ -26,6 +26,8 @@ export const EMBEDDED_INVESTMENT_SPLIT_ACTIONS: ReadonlyArray<InvestmentAction> 
   'BUY_TO_CLOSE',
   // Cash in like a dividend; the basis reduction is the server's replay.
   'RETURN_OF_CAPITAL',
+  // Cash out: nothing but its charges.
+  'MISC_EXPENSE',
 ];
 
 export function isInvestmentActionAllowedInSplit(action: InvestmentAction): boolean {

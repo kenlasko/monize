@@ -1,3 +1,11 @@
+import { assertActionAllowedInSplit } from "../transactions/investment-split-line.util";
+import { moveOverrideLineBrokerages } from "./override-line-brokerages";
+import {
+  lineSettlementAccounts,
+  linkedBrokerageOf,
+  resolveLineBrokerages,
+  storedLineBrokerageId,
+} from "../transactions/split-line-brokerage";
 import {
   Injectable,
   ConflictException,
@@ -565,6 +573,7 @@ function scheduledSplitBasis(split: ScheduledTransactionSplit): string {
     memo: split.memo ?? null,
     investmentAction: split.investmentAction ?? null,
     investmentSecurityId: split.investmentSecurityId ?? null,
+    investmentBrokerageAccountId: split.investmentBrokerageAccountId ?? null,
     investmentQuantity:
       split.investmentQuantity == null
         ? null
@@ -1936,7 +1945,8 @@ export class ScheduledTransactionsService {
    * legacy scalar is absent from `byId`, treated as fresh on a cosmetic edit, and
    * stamped with the current pair -- re-blessing exactly the stale rate #1167
    * forbids. `byKey` still carries only complete pairs (a null pair cannot be
-   * "carried" by value).
+   * "carried" by value), and only of a line with a security: one without
+   * (interest, an other expense) is known by its id alone.
    */
   private buildSplitProvenanceSource(splits: ScheduledTransactionSplit[]): {
     byId: Map<
@@ -1953,7 +1963,6 @@ export class ScheduledTransactionsService {
     for (const s of splits) {
       const isInvestmentRate =
         s.kind === SplitKind.INVESTMENT &&
-        s.investmentSecurityId &&
         s.investmentExchangeRate !== null &&
         s.investmentExchangeRate !== undefined;
       if (isInvestmentRate) {
@@ -2001,16 +2010,12 @@ export class ScheduledTransactionsService {
     const byKey = new Map<string, { from: string; to: string }>();
     for (const s of splits ?? []) {
       const inv = s.investment;
-      const isInvestmentRate =
-        inv?.securityId &&
-        inv.exchangeRate !== null &&
-        inv.exchangeRate !== undefined;
-      if (isInvestmentRate) {
-        const rate = Number(inv!.exchangeRate);
-        const from = inv!.exchangeRateFromCurrency ?? null;
-        const to = inv!.exchangeRateToCurrency ?? null;
-        if (from && to && inv!.securityId) {
-          byKey.set(this.provenanceKey(inv!.securityId, rate), { from, to });
+      if (inv && inv.exchangeRate !== null && inv.exchangeRate !== undefined) {
+        const rate = Number(inv.exchangeRate);
+        const from = inv.exchangeRateFromCurrency ?? null;
+        const to = inv.exchangeRateToCurrency ?? null;
+        if (from && to && inv.securityId) {
+          byKey.set(this.provenanceKey(inv.securityId, rate), { from, to });
         }
         if (s.id) byId.set(s.id, { rate, from, to });
       } else if (s.id) {
@@ -2094,14 +2099,77 @@ export class ScheduledTransactionsService {
       : { from: null, to: null };
   }
 
+  /**
+   * What each line stores as its brokerage, in line order: null for a line
+   * that is no investment, and for one trading in the brokerage linked to the
+   * schedule's own account. Refuses a line whose posting could not say where
+   * it trades, and an action no split holds.
+   *
+   * `historyAccountIds` are the brokerages the schedule's stored lines trade
+   * in (`storedLineBrokerages`): closing one must not stop the person renaming
+   * or deactivating the schedule. The posting still refuses a closed account.
+   */
+  private async resolveScheduledLineBrokerages(
+    m: EntityManager,
+    userId: string,
+    accountId: string,
+    lines: readonly ({
+      readonly action: InvestmentAction;
+      readonly brokerageAccountId?: string | null;
+    } | null)[],
+    historyAccountIds?: ReadonlySet<string>,
+  ): Promise<(string | null)[]> {
+    const investments = lines.flatMap((line) => (line ? [line] : []));
+    if (investments.length === 0) return lines.map(() => null);
+    for (const line of investments) assertActionAllowedInSplit(line.action);
+    const parent = await this.accountsService.findOne(userId, accountId);
+    await resolveLineBrokerages(
+      m,
+      userId,
+      parent,
+      investments.map((line) => line.brokerageAccountId),
+      { historyAccountIds },
+    );
+    return lines.map((line) =>
+      line ? storedLineBrokerageId(parent, line.brokerageAccountId) : null,
+    );
+  }
+
+  /**
+   * The brokerages a schedule's stored lines trade in: the one each names, or
+   * the one linked to the schedule's stored account for a line naming none.
+   */
+  private async storedLineBrokerages(
+    m: EntityManager,
+    userId: string,
+    storedAccountId: string,
+    storedLines: readonly ScheduledTransactionSplit[],
+  ): Promise<ReadonlySet<string>> {
+    const investments = storedLines.filter(
+      (line) => line.kind === SplitKind.INVESTMENT,
+    );
+    if (investments.length === 0) return new Set();
+    const ids = investments.flatMap((line) =>
+      line.investmentBrokerageAccountId
+        ? [line.investmentBrokerageAccountId]
+        : [],
+    );
+    if (ids.length === investments.length) return new Set(ids);
+    const account = await m.getRepository(Account).findOne({
+      where: { id: storedAccountId, userId },
+    });
+    const linked = account ? linkedBrokerageOf(account) : null;
+    return new Set(linked ? [...ids, linked] : ids);
+  }
+
   private async createSplits(
     scheduledTransactionId: string,
     splits: CreateScheduledTransactionSplitDto[],
     manager: EntityManager,
     // The owner and the parent schedule's account, needed to record the
     // currency-pair provenance of any per-split investment rate (issue #1167).
-    // An embedded investment split settles through the parent INVESTMENT_CASH
-    // account, so there is no separate funding account.
+    // An embedded investment split settles in the parent's account, whichever
+    // brokerage the line trades in (`lineSettlementAccounts`).
     userId: string,
     accountId: string,
     // How to record the currency-pair provenance of each per-split investment
@@ -2128,6 +2196,8 @@ export class ScheduledTransactionsService {
     // The investment lines' templates the split lines being replaced held
     // (docs/specs/investment-charges.md 2.4); none for a new schedule.
     templates: readonly ScheduledSplitTemplate[] = [],
+    // The brokerages those lines traded in (`storedLineBrokerages`).
+    historyBrokerageIds?: ReadonlySet<string>,
   ): Promise<ScheduledTransactionSplit[]> {
     const savedSplits: ScheduledTransactionSplit[] = [];
 
@@ -2143,6 +2213,15 @@ export class ScheduledTransactionsService {
       scheduledSplitKind(split) === SplitKind.INVESTMENT && split.investment
         ? split.investment
         : null;
+    // The brokerage each investment line trades in, or the refusal its posting
+    // would give, before the first split row is written.
+    const brokerageIds = await this.resolveScheduledLineBrokerages(
+      manager,
+      userId,
+      accountId,
+      splits.map((split) => investmentLine(split)),
+      historyBrokerageIds,
+    );
     const matched = matchSplitTemplates(
       templates,
       splits.map((split) => {
@@ -2208,33 +2287,32 @@ export class ScheduledTransactionsService {
       } = { from: null, to: null };
       if (splitHasRate) {
         const incomingRate = Number(split.investment!.exchangeRate);
-        const securityId = split.investment!.securityId;
-        if (securityId) {
-          const stampCurrent = () =>
-            this.effectiveAmounts.resolveInvestmentRateProvenance(
-              userId,
-              incomingRate,
-              {
-                accountId,
-                fundingAccountId: null,
-                securityId,
-              },
-            );
-          investmentRateProvenance =
-            provenanceSource === "fresh"
-              ? // A brand-new schedule: every line's rate is for the current pair.
-                await stampCurrent()
-              : await this.decideSplitProvenance(
-                  {
-                    sourceSplitId: split.sourceSplitId,
-                    rateExplicit: split.rateExplicit,
-                    securityId,
-                    rate: incomingRate,
-                  },
-                  provenanceSource,
-                  stampCurrent,
-                );
-        }
+        // A line without a security (interest, an other expense) converts
+        // from its brokerage's own currency, so its rate has a pair as well.
+        const securityId = split.investment!.securityId ?? null;
+        const stampCurrent = () =>
+          this.effectiveAmounts.resolveInvestmentRateProvenance(
+            userId,
+            incomingRate,
+            {
+              ...lineSettlementAccounts(accountId, brokerageIds[splitIndex]),
+              securityId,
+            },
+          );
+        investmentRateProvenance =
+          provenanceSource === "fresh"
+            ? // A brand-new schedule: every line's rate is for the current pair.
+              await stampCurrent()
+            : await this.decideSplitProvenance(
+                {
+                  sourceSplitId: split.sourceSplitId,
+                  rateExplicit: split.rateExplicit,
+                  securityId,
+                  rate: incomingRate,
+                },
+                provenanceSource,
+                stampCurrent,
+              );
       }
 
       // A security id the FK would accept from another user; the one writer of
@@ -2270,6 +2348,7 @@ export class ScheduledTransactionsService {
           inferredKind === SplitKind.INVESTMENT && split.investment
             ? split.investment.securityId || null
             : null,
+        investmentBrokerageAccountId: brokerageIds[splitIndex],
         investmentQuantity:
           inferredKind === SplitKind.INVESTMENT && split.investment
             ? (split.investment.quantity ?? null)
@@ -3927,6 +4006,12 @@ export class ScheduledTransactionsService {
             updateData.accountId ?? current.accountId,
             oldProvenanceBySecurityId,
             oldTemplates,
+            await this.storedLineBrokerages(
+              m,
+              userId,
+              current.accountId,
+              oldSplits,
+            ),
           );
           // The overrides that name the rewritten rows follow them, so an
           // occurrence keeps posting its line's template.
@@ -3957,6 +4042,56 @@ export class ScheduledTransactionsService {
             isSplit: false,
           });
         }
+      }
+
+      // Moved to another account with its lines left as they are: a line that
+      // names no brokerage follows the account's linked one, so the account
+      // must have one, as when the lines are sent.
+      if (
+        current.isSplit &&
+        splits === undefined &&
+        !clearSplitsForModeSwitch &&
+        updateData.accountId !== undefined &&
+        updateData.accountId !== current.accountId
+      ) {
+        await this.resolveScheduledLineBrokerages(
+          m,
+          userId,
+          updateData.accountId,
+          (storedLines ?? []).map((line) =>
+            line.kind === SplitKind.INVESTMENT && line.investmentAction
+              ? {
+                  action: line.investmentAction,
+                  brokerageAccountId: line.investmentBrokerageAccountId,
+                }
+              : null,
+          ),
+          await this.storedLineBrokerages(
+            m,
+            userId,
+            current.accountId,
+            storedLines ?? [],
+          ),
+        );
+      }
+
+      // The pending overrides' own lines follow the same rule, whatever the
+      // schedule's lines did: an occurrence nobody can post is refused here.
+      // A schedule that becomes a transfer or an investment posts none of them.
+      if (
+        !willBeTransfer &&
+        !willBeInvestment &&
+        updateData.accountId !== undefined &&
+        updateData.accountId !== current.accountId
+      ) {
+        await moveOverrideLineBrokerages(m, userId, id, {
+          fromAccountId: current.accountId,
+          toAccountId: updateData.accountId,
+          nextDueDate: ensureYMD(
+            (fieldsToUpdate.nextDueDate as string | undefined) ??
+              current.nextDueDate,
+          ),
+        });
       }
 
       if (clearSplitsForModeSwitch) {
@@ -4837,16 +4972,20 @@ export class ScheduledTransactionsService {
                 // fresh even when the client sent no explicit flag.
                 (split.rateExplicit === true ||
                   (srcRate !== undefined && incomingRate !== srcRate));
-              if (userEdited && split.investment.securityId) {
+              if (userEdited) {
                 // A rate the user changed from the source is a fresh rate for the
                 // current settlement pair, so stamp that pair -- reused (honoured),
                 // not re-resolved.
+                const settlement = lineSettlementAccounts(
+                  scheduled.accountId,
+                  split.investment.brokerageAccountId,
+                );
                 const pair =
                   await this.investmentTransactionsService.resolveSettlementCurrencyPair(
                     userId,
-                    scheduled.accountId,
-                    null,
-                    split.investment.securityId,
+                    settlement.accountId,
+                    settlement.fundingAccountId,
+                    split.investment.securityId ?? null,
                   );
                 fromCur = pair.from;
                 toCur = pair.to;
@@ -4863,6 +5002,8 @@ export class ScheduledTransactionsService {
                 fromCur,
                 toCur,
                 postDate,
+                undefined,
+                split.investment.brokerageAccountId,
               );
               return {
                 splitKind: split.splitKind,
@@ -4928,6 +5069,8 @@ export class ScheduledTransactionsService {
                 split.investment.exchangeRateFromCurrency,
                 split.investment.exchangeRateToCurrency,
                 postDate,
+                undefined,
+                split.investment.brokerageAccountId,
               );
               return {
                 splitKind: split.splitKind,
@@ -4995,6 +5138,8 @@ export class ScheduledTransactionsService {
                 split.investmentExchangeRateFromCurrency,
                 split.investmentExchangeRateToCurrency,
                 postDate,
+                undefined,
+                split.investmentBrokerageAccountId,
               );
               return {
                 splitKind: split.kind,
@@ -5003,6 +5148,8 @@ export class ScheduledTransactionsService {
                 investment: withPostedCharges(
                   {
                     action: split.investmentAction,
+                    brokerageAccountId:
+                      split.investmentBrokerageAccountId ?? undefined,
                     securityId: split.investmentSecurityId || undefined,
                     quantity,
                     price,
@@ -6124,9 +6271,9 @@ export class ScheduledTransactionsService {
   /**
    * The currency-pair provenance for each override investment split that carries
    * a rate (issue #1167), keyed by split index, decided through the one shared
-   * rule (`decideSplitProvenance`). An override split settles through the
-   * parent's INVESTMENT_CASH account with no separate funding account, exactly
-   * like an embedded scheduled split. Only indices whose investment supplies a
+   * rule (`decideSplitProvenance`). An override split settles in the parent's
+   * account, whichever brokerage it trades in, exactly like an embedded
+   * scheduled split. Only indices whose investment supplies a
    * rate get an entry; the rest re-resolve at posting.
    *
    * `source` is the rows the incoming splits may continue: the base scheduled
@@ -6172,13 +6319,18 @@ export class ScheduledTransactionsService {
           rate: Number(inv.exchangeRate),
         },
         source,
-        () =>
-          this.investmentTransactionsService.resolveSettlementCurrencyPair(
-            userId,
+        () => {
+          const settlement = lineSettlementAccounts(
             accountId,
-            null,
+            inv.brokerageAccountId,
+          );
+          return this.investmentTransactionsService.resolveSettlementCurrencyPair(
+            userId,
+            settlement.accountId,
+            settlement.fundingAccountId,
             securityId,
-          ),
+          );
+        },
       );
       provenance.set(index, pair);
     }

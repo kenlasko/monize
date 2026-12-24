@@ -1592,6 +1592,9 @@ CREATE TABLE scheduled_transaction_splits (
     -- See the matching column on scheduled_transactions.
     investment_income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- The brokerage account the line trades in; NULL means the brokerage half
+    -- linked to the schedule's own investment cash account.
+    investment_brokerage_account_id UUID REFERENCES accounts(id),
     CONSTRAINT chk_scheduled_split_kind_exclusive CHECK (
         (kind = 'category'   AND transfer_account_id IS NULL AND investment_action IS NULL) OR
         (kind = 'transfer'   AND transfer_account_id IS NOT NULL AND investment_action IS NULL) OR
@@ -1603,6 +1606,9 @@ CREATE INDEX idx_scheduled_transaction_splits_scheduled ON scheduled_transaction
 CREATE INDEX idx_scheduled_transaction_splits_category ON scheduled_transaction_splits(category_id);
 CREATE INDEX idx_scheduled_transaction_splits_transfer_account ON scheduled_transaction_splits(transfer_account_id);
 CREATE INDEX idx_scheduled_transaction_splits_inv_security ON scheduled_transaction_splits(investment_security_id);
+CREATE INDEX idx_scheduled_transaction_splits_inv_brokerage
+    ON scheduled_transaction_splits(investment_brokerage_account_id)
+    WHERE investment_brokerage_account_id IS NOT NULL;
 CREATE INDEX idx_scheduled_transactions_inv_income_category
     ON scheduled_transactions(investment_income_category_id)
     WHERE investment_income_category_id IS NOT NULL;

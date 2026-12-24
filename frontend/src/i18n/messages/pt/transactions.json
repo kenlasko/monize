@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "Indisponível enquanto o montante for introduzido noutra moeda. Altere antes o montante nessa moeda.",
       "changeTotalUnavailableZero": "Indisponível enquanto as linhas da divisão somarem zero.",
       "distribute": "Repartir {remaining} pelas linhas da divisão na proporção dos seus montantes",
-      "distributeUnavailable": "Indisponível enquanto uma linha for um investimento ou uma transferência noutra moeda.",
+      "distributeUnavailable": "Indisponível enquanto uma linha for uma operação de corretagem ou uma transferência noutra moeda.",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "Detalhes das Parcelas",
-    "headerTooltip": "Cada linha pode ser uma categoria, uma transferência para outra conta ou um investimento. As linhas têm de somar o total da transação; Distribuir de Forma Igual e Distribuir Proporcionalmente repartem o restante por si.",
+    "headerTooltip": "Cada linha pode ser uma categoria, uma transferência para outra conta ou uma operação de corretagem, como uma compra de ações. As linhas têm de somar o total da transação; Distribuir de Forma Igual e Distribuir Proporcionalmente repartem o restante por si.",
     "distributeProportionally": "Distribuir Proporcionalmente",
     "distributeProportionallyTitle": "Distribuir o montante restante proporcionalmente com base no montante de cada parcela",
     "distributeEvenly": "Distribuir de Forma Igual",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "Categoria",
       "transfer": "Transferência",
-      "investment": "Investimento"
+      "brokerage": "Corretagem"
+    },
+    "brokerageProblems": {
+      "account": "Divisão {number}: escolha a conta de corretagem em que é negociada.",
+      "security": "Divisão {number}: escolha o título.",
+      "rate": "Divisão {number}: introduza a taxa de câmbio, para que as ações possam ser calculadas a partir do montante.",
+      "shares": "Divisão {number}: introduza a quantidade, ou o montante e um preço a que possa comprar ações.",
+      "gross": "Divisão {number}: introduza o montante bruto.",
+      "charges": "Divisão {number}: introduza o montante da despesa como comissão ou imposto."
     },
     "selectCategory": "Selecionar categoria...",
     "selectAccount": "Selecionar conta...",
@@ -700,6 +708,9 @@
     "ariaAction": "Ação de investimento",
     "ariaSecurity": "Título",
     "selectSecurity": "Selecionar título...",
+    "selectBrokerage": "Selecionar conta de corretagem...",
+    "optionalSecurity": "Título (opcional)",
+    "expensePlaceholder": "Montante da despesa",
     "quantityPlaceholder": "Quantidade",
     "pricePlaceholder": "Preço",
     "commissionPlaceholder": "Comissão",

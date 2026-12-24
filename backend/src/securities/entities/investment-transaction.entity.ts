@@ -426,4 +426,12 @@ export class InvestmentTransaction {
 
   @ApiProperty({ required: false, example: "PLN" })
   settlementCurrencyCode?: string | null;
+
+  /**
+   * Virtual (not a column): the account an embedded row's cash settles in, its
+   * split's own (`split-parent-account.util.ts`). Absent on a row that is in no
+   * split and on a response whose path does not load it.
+   */
+  @ApiProperty({ required: false })
+  splitParentAccount?: { id: string; currencyCode: string } | null;
 }

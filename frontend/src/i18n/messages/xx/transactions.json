@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "[XX-Not available while the amount is entered in another currency. Change the amount in that currency instead.-XX]",
       "changeTotalUnavailableZero": "[XX-Not available while the split lines add up to zero.-XX]",
       "distribute": "[XX-Spread {remaining} across the split lines in proportion to their amounts-XX]",
-      "distributeUnavailable": "[XX-Not available while a line is an investment or a transfer in another currency.-XX]",
+      "distributeUnavailable": "[XX-Not available while a line is a brokerage transaction or a transfer in another currency.-XX]",
       "confirm": "[XX-OK-XX]"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "[XX-Split Details-XX]",
-    "headerTooltip": "[XX-Each row can be a category, a transfer to another account, or an investment. The rows must add up to the transaction's total; Distribute Evenly and Distribute Proportionally spread what remains for you.-XX]",
+    "headerTooltip": "[XX-Each row can be a category, a transfer to another account, or a brokerage transaction such as a purchase of shares. The rows must add up to the transaction's total; Distribute Evenly and Distribute Proportionally spread what remains for you.-XX]",
     "distributeProportionally": "[XX-Distribute Proportionally-XX]",
     "distributeProportionallyTitle": "[XX-Distribute the remaining amount proportionally based on each split's amount-XX]",
     "distributeEvenly": "[XX-Distribute Evenly-XX]",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "[XX-Category-XX]",
       "transfer": "[XX-Transfer-XX]",
-      "investment": "[XX-Investment-XX]"
+      "brokerage": "[XX-Brokerage-XX]"
+    },
+    "brokerageProblems": {
+      "account": "[XX-Split {number}: choose the brokerage account it trades in.-XX]",
+      "security": "[XX-Split {number}: choose the security.-XX]",
+      "rate": "[XX-Split {number}: enter the exchange rate, so its shares can be worked out from the amount.-XX]",
+      "shares": "[XX-Split {number}: enter the quantity, or the amount and a price it can buy shares at.-XX]",
+      "gross": "[XX-Split {number}: enter the gross amount.-XX]",
+      "charges": "[XX-Split {number}: enter the amount of the expense as a fee or tax.-XX]"
     },
     "selectCategory": "[XX-Select category...-XX]",
     "selectAccount": "[XX-Select account...-XX]",
@@ -700,6 +708,9 @@
     "ariaAction": "[XX-Investment action-XX]",
     "ariaSecurity": "[XX-Security-XX]",
     "selectSecurity": "[XX-Select security...-XX]",
+    "selectBrokerage": "[XX-Select brokerage account...-XX]",
+    "optionalSecurity": "[XX-Security (optional)-XX]",
+    "expensePlaceholder": "[XX-Expense amount-XX]",
     "quantityPlaceholder": "[XX-Quantity-XX]",
     "pricePlaceholder": "[XX-Price-XX]",
     "commissionPlaceholder": "[XX-Commission-XX]",

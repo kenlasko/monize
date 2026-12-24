@@ -502,7 +502,7 @@
       "changeTotalUnavailableForeign": "金額が別の通貨で入力されている間は使用できません。代わりにその通貨の金額を変更してください。",
       "changeTotalUnavailableZero": "分割行の合計がゼロの間は使用できません。",
       "distribute": "{remaining} を分割行の金額に比例して配分する",
-      "distributeUnavailable": "投資の行、または別の通貨への振替の行がある間は使用できません。",
+      "distributeUnavailable": "証券取引の行、または別の通貨への振替の行がある間は使用できません。",
       "confirm": "OK"
     },
     "reconciledConfirm": {
@@ -640,7 +640,7 @@
   },
   "splitEditor": {
     "header": "分割の詳細",
-    "headerTooltip": "各行はカテゴリ、別口座への振替、または投資のいずれかです。各行の合計は取引の総額と一致する必要があります。均等配分と比例配分は残りの金額を自動的に振り分けます。",
+    "headerTooltip": "各行はカテゴリ、別口座への振替、または株式の購入などの証券取引のいずれかです。各行の合計は取引の総額と一致する必要があります。均等配分と比例配分は残りの金額を自動的に振り分けます。",
     "distributeProportionally": "比例配分",
     "distributeProportionallyTitle": "各分割の金額に基づいて残額を比例配分します",
     "distributeEvenly": "均等配分",
@@ -679,7 +679,15 @@
     "splitTypes": {
       "category": "カテゴリ",
       "transfer": "振替",
-      "investment": "投資"
+      "brokerage": "証券取引"
+    },
+    "brokerageProblems": {
+      "account": "分割 {number}: 取引する証券口座を選択してください。",
+      "security": "分割 {number}: 証券を選択してください。",
+      "rate": "分割 {number}: 金額から株数を計算できるよう、為替レートを入力してください。",
+      "shares": "分割 {number}: 数量を入力するか、金額と、株を購入できる価格を入力してください。",
+      "gross": "分割 {number}: 総額を入力してください。",
+      "charges": "分割 {number}: 支出の金額を手数料または税金として入力してください。"
     },
     "selectCategory": "カテゴリを選択...",
     "selectAccount": "口座を選択...",
@@ -700,6 +708,9 @@
     "ariaAction": "投資アクション",
     "ariaSecurity": "証券",
     "selectSecurity": "証券を選択...",
+    "selectBrokerage": "証券口座を選択...",
+    "optionalSecurity": "証券（任意）",
+    "expensePlaceholder": "支出金額",
     "quantityPlaceholder": "数量",
     "pricePlaceholder": "価格",
     "commissionPlaceholder": "手数料",

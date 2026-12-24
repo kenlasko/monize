@@ -103,9 +103,13 @@ import {
 } from "../transaction-rules/transaction-rules-applier.service";
 import { AccountsService } from "../accounts/accounts.service";
 import { Account } from "../accounts/entities/account.entity";
+import { resolveLineBrokerages } from "./split-line-brokerage";
 import { PayeesService } from "../payees/payees.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
-import { TransactionSplitService } from "./transaction-split.service";
+import {
+  type RemovedPosition,
+  TransactionSplitService,
+} from "./transaction-split.service";
 import { readTransactionRevision } from "./transaction-revision";
 import { ownRowIds, removedBetween } from "./remove-transaction-leg";
 import {
@@ -923,6 +927,13 @@ export class TransactionsService {
         // create rules below may set one even when the request names none,
         // and the split lines' balance writes lock rows before they run.
         await lockCategoryOwnerShared(m, userId);
+        // The brokerages the investment lines trade in, before any row lock.
+        if (hasSplits && splits.some((split) => split.investment)) {
+          await this.splitService.lockEmbeddedInvestmentScopes(m, userId, [], {
+            accountId: createTransactionDto.accountId,
+            splits,
+          });
+        }
         // Precision refusals first, inside the write's transaction and before
         // anything (the caller's hook included) is written: the amount and
         // every split line are in the account's currency and carry at most its
@@ -4119,6 +4130,39 @@ export class TransactionsService {
   }
 
   /**
+   * A split moved to another account with its lines left as they are takes its
+   * embedded trades along: the new account must be one that can pay for them,
+   * and in the currency their rates convert into, which nothing restates here.
+   */
+  private async assertStoredTradesFollow(
+    m: EntityManager,
+    userId: string,
+    storedLines: readonly TransactionSplit[],
+    to: {
+      readonly account: Account;
+      readonly currencyCode: string;
+      readonly fromCurrencyCode: string;
+    },
+  ): Promise<void> {
+    const tradedIn = storedLines.flatMap((line) =>
+      line.investmentTransaction ? [line.investmentTransaction.accountId] : [],
+    );
+    if (tradedIn.length === 0) return;
+    await resolveLineBrokerages(m, userId, to.account, tradedIn, {
+      historyAccountIds: new Set(tradedIn),
+    });
+    if (to.currencyCode !== to.fromCurrencyCode) {
+      throw new BadRequestException(
+        tr(
+          "errors.transactions.brokerageSplitCurrencyMove",
+          `The Brokerage lines of this split are converted into ${to.fromCurrencyCode}, and the new account is in ${to.currencyCode}. Send the lines again with the new account.`,
+          { from: to.fromCurrencyCode, to: to.currencyCode },
+        ),
+      );
+    }
+  }
+
+  /**
    * A transfer leg's amount, account, date and rate belong to the pair, so the
    * generic row update refuses a change to any of them on one leg; the
    * transfer routes write both legs together (A26-M10, MON-H11). Judged on the
@@ -4339,10 +4383,15 @@ export class TransactionsService {
       // parent cannot be known without locking it, and the ids come from an
       // unlocked `SELECT` inside the helper, which takes no lock and so may
       // precede the advisory one. A row with no embedded investment legs locks
-      // nothing. A brokerage account named only by the incoming splits needs no
-      // lock here: no committed embedded row of this parent sits in it, so
-      // nothing can be holding it while waiting for this parent's row.
-      await this.splitService.lockEmbeddedInvestmentScopes(m, userId, [id]);
+      // nothing. The brokerages the incoming lines name are taken with them.
+      await this.splitService.lockEmbeddedInvestmentScopes(
+        m,
+        userId,
+        [id],
+        splits?.some((split) => split.investment)
+          ? { accountId: updateData.accountId ?? transaction.accountId, splits }
+          : undefined,
+      );
 
       // The values a balance delta reverses are read HERE, under a row lock,
       // not from the snapshot `findOne` above returned.
@@ -4467,7 +4516,13 @@ export class TransactionsService {
       ) {
         const storedLines = await m.find(TransactionSplit, {
           where: { transactionId: id },
+          relations: { investmentTransaction: true },
           order: { id: "ASC" },
+        });
+        await this.assertStoredTradesFollow(m, userId, storedLines, {
+          account: effectiveAccount,
+          currencyCode: effectiveAccountCurrency,
+          fromCurrencyCode: transaction.currencyCode,
         });
         for (const [index, line] of storedLines.entries()) {
           assertAmountPrecision(
@@ -4615,10 +4670,15 @@ export class TransactionsService {
           // The old transfer legs are recorded as deletions, then marked
           // superseded once their successors exist (a dropped line stays one).
           const legsBefore = await readSplitLegs(m, id);
+          const removedPositions: RemovedPosition[] = [];
           for (const acc of await this.splitService.deleteSplitSideEffects(
             id,
             userId,
-            { touchedSecurityIds, bondGuard: replacementGuard },
+            {
+              touchedSecurityIds,
+              bondGuard: replacementGuard,
+              removedPositions,
+            },
           )) {
             counterpartAccountIds.add(acc);
           }
@@ -4655,6 +4715,11 @@ export class TransactionsService {
           await carryProvisionalSplitLegs(m, id, provisionalLegs);
           await supersedeReplacedSplitLegs(m, userId, legsBefore, id);
           await replacementGuard.verify();
+          await this.splitService.assertRemovedLinesCovered(
+            m,
+            userId,
+            removedPositions,
+          );
 
           // Set split-level tags (and mirror them onto any transfer counterpart)
           if (savedSplits) {

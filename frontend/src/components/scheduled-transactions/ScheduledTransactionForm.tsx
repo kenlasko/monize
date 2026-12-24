@@ -6,6 +6,7 @@ import {
   signByCategoryType,
   type CategoryHolder,
 } from '@/lib/category-type';
+import { firstBrokerageLineProblem } from '@/lib/brokerage-split';
 import { FALLBACK_DEFAULT_CURRENCY } from '@/lib/default-currency';
 import { useState, useEffect, useMemo, useRef, MutableRefObject } from 'react';
 import { useForm, useWatch, Controller, Resolver } from 'react-hook-form';
@@ -283,6 +284,7 @@ export function ScheduledTransactionForm({
 }: ScheduledTransactionFormProps) {
   const t = useTranslations('scheduledTransactions');
   const tInv = useTranslations('investments');
+  const tTx = useTranslations('transactions');
   const accountOptionLabel = useAccountOptionLabel();
   const { defaultCurrency, formatCurrency, formatNumber, formatPrice } = useNumberFormat();
   const [isLoading, setIsLoading] = useState(false);
@@ -393,7 +395,7 @@ export function ScheduledTransactionForm({
       : scheduledTransaction?.splits && scheduledTransaction.splits.length > 0 && !isScheduledTransfer(scheduledTransaction)
         ? toSplitRows(scheduledTransaction.splits, { editing: true })
         : templateTransaction?.splits && templateTransaction.splits.length > 0 && !templateTransaction.isTransfer
-          ? toSplitRows(templateTransaction.splits)
+          ? toSplitRows(templateTransaction.splits, { splitAccount: templateTransaction.account })
           : []
   );
 
@@ -1417,6 +1419,14 @@ export function ScheduledTransactionForm({
         toast.error(t('form.toasts.splitsMinimum'));
         return;
       }
+      const refused = firstBrokerageLineProblem(
+        splitLines,
+        accounts.find((a) => a.id === data.accountId),
+      );
+      if (refused) {
+        toast.error(tTx(`splitEditor.brokerageProblems.${refused.problem}`, { number: refused.number }));
+        return;
+      }
       // At the server's precision (`validateSplitAmountSum`): the lines must
       // equal the amount exactly at the split currency's money precision (four
       // for fiat, a coin's eight), the currency the split editor enters them
@@ -2264,9 +2274,6 @@ export function ScheduledTransactionForm({
               tagUsage={tagUsage}
               accounts={accounts}
               sourceAccountId={watchedAccountId || ''}
-              parentAccountSubType={
-                accounts.find((a) => a.id === watchedAccountId)?.accountSubType ?? null
-              }
               transactionAmount={watchedAmount || 0}
               onTransactionAmountChange={handleTransactionAmountChange}
               currencyCode={watchedCurrencyCode || defaultCurrency}

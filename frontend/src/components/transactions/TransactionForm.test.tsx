@@ -472,6 +472,8 @@ vi.mock('./SplitEditor', () => ({
       amount: s.amount,
       categoryId: s.categoryId,
       memo: s.memo || '',
+      // A test states the rest of a row the editor would hold.
+      ...(s.editorRow ?? {}),
     }));
   },
   toCreateSplitData: (rows: any[], options?: unknown) => {
@@ -2086,6 +2088,7 @@ describe('TransactionForm', () => {
         expect(screen.getByTestId('split-editor')).toBeInTheDocument();
       });
       expect(mockToSplitRowsOptions).toHaveBeenCalledWith({
+        splitAccount: splitTransaction.account,
         receivedAmountsIn: splitTransaction.currencyCode,
         editing: true,
       });
@@ -2104,6 +2107,37 @@ describe('TransactionForm', () => {
         // A duplicate's investment lines are copies, never the stored row's.
         expect(options?.editing).toBeUndefined();
       }
+    });
+
+    it('names the Brokerage line that says no brokerage account instead of saving', async () => {
+      const base = createSplitTransaction() as unknown as { splits: object[] };
+      const splitTransaction = {
+        ...base,
+        splits: base.splits.map((split, index) =>
+          index === 1
+            ? {
+                ...split,
+                editorRow: {
+                  splitType: 'investment',
+                  investment: { action: 'BUY', securityId: 'sec-1', quantity: 1, price: 1 },
+                },
+              }
+            : split,
+        ),
+      } as never;
+      render(
+        <TransactionForm transaction={splitTransaction} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('split-editor')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          'Split 2: choose the brokerage account it trades in.',
+        );
+      });
+      expect(mockUpdate).not.toHaveBeenCalled();
     });
 
     it('sends splits: [] when converting an existing split transaction back to regular', async () => {

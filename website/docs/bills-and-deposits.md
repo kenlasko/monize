@@ -80,6 +80,8 @@ Like regular transactions, scheduled transactions support splits across multiple
 
 A **Transfer** row whose account is in another currency is converted at the exchange rate for the date the occurrence is posted. To record what your bank actually credited instead, enter the **Amount Received** when you post the occurrence or in **Edit Occurrence** (see [Posting a Transaction](#posting-a-transaction)); the schedule itself keeps one amount per row.
 
+A **Brokerage** row schedules an investment transaction as part of the payment, as on [a split transaction](transactions.md#brokerage-rows): a debit order that buys the same amount of several funds every month is one schedule with a **Brokerage** row per fund. When you post an occurrence, or change it with **Edit Occurrence**, each of these rows keeps its amount: enter the month's price and Monize works out the shares. A schedule that posts automatically posts the shares and prices saved in it, so post it yourself, or change the occurrence first, when the price moves.
+
 ### Transfer Scheduling
 
 You can schedule recurring transfers between accounts (e.g., a monthly transfer from chequing to savings). Choose **Transfer**, then the **From Account**, the **To Account**, and the **Transfer Amount**. You may optionally also assign a **Category**: the transfer is still not counted as income or expense, but it will appear in the monthly category breakdown (useful for tracking recurring investment contributions).

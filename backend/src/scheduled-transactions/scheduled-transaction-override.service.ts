@@ -27,6 +27,14 @@ export type OverrideInvestmentProvenance = Map<
   number,
   { from: string | null; to: string | null }
 >;
+import { Account } from "../accounts/entities/account.entity";
+import type { InvestmentAction } from "../securities/entities/investment-transaction.entity";
+import { assertActionAllowedInSplit } from "../transactions/investment-split-line.util";
+import {
+  resolveLineBrokerages,
+  storedLineBrokerageId,
+} from "../transactions/split-line-brokerage";
+import { lockOverrideLineAccounts } from "./override-line-brokerages";
 import { validateSplitAmountSum } from "../common/split-amount.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -58,42 +66,62 @@ const UNIQUE_VIOLATION = "23505";
 const OCCURRENCE_IDENTITY_CONSTRAINT = "uq_sched_txn_overrides_occurrence";
 
 /**
- * Lock, and so prove, every account an override's split lines transfer into.
- * Those ids live in the `splits` JSONB, which no foreign key guards, so nothing
- * else stops a line naming another user's account or one being deleted. The
- * share lock conflicts with the delete's `lockAccountsForBalanceWrite`: an
- * account delete either sees this override in its count or this write waits
- * and then finds the account gone (INV-ACCOUNTDELETE-001).
+ * An override's split lines as they are stored: each investment line's action
+ * is one a split can hold and its brokerage is the owner's own, or the refusal
+ * the posting would give. The brokerage is left out when it is the one linked
+ * to the schedule's account, as on the schedule's own lines.
  */
-async function lockOverrideTransferAccounts(
+async function resolveOverrideLineBrokerages<
+  S extends {
+    investment?: { action: string; brokerageAccountId?: string | null } | null;
+  },
+>(
   m: EntityManager,
   scheduledTransactionId: string,
-  splits:
-    ReadonlyArray<{ transferAccountId?: string | null }> | null | undefined,
-): Promise<void> {
-  const wanted = [
-    ...new Set(
-      (splits ?? [])
-        .map((s) => s.transferAccountId?.toLowerCase())
-        .filter((id): id is string => !!id),
-    ),
-  ];
-  if (wanted.length === 0) return;
-  const found: Array<{ id: string }> = await m.query(
-    `SELECT a.id
-     FROM accounts a
-     JOIN scheduled_transactions st
-       ON st.id = $2 AND st.user_id = a.user_id
-     WHERE a.id = ANY($1::uuid[])
-     ORDER BY a.id
-     FOR SHARE OF a`,
-    [wanted, scheduledTransactionId],
+  splits: readonly S[] | null | undefined,
+): Promise<S[] | null | undefined> {
+  const lines = (splits ?? []).flatMap((split) =>
+    split.investment ? [split.investment] : [],
   );
-  if (found.length < wanted.length) {
+  if (!splits || lines.length === 0) return splits && [...splits];
+  for (const line of lines) {
+    assertActionAllowedInSplit(line.action as InvestmentAction);
+  }
+  const schedule = await m.getRepository(ScheduledTransaction).findOne({
+    where: { id: scheduledTransactionId },
+    select: { id: true, userId: true, accountId: true },
+  });
+  const parent = schedule
+    ? await m.getRepository(Account).findOne({
+        where: { id: schedule.accountId, userId: schedule.userId },
+      })
+    : null;
+  if (!schedule || !parent) {
     throw new NotFoundException(
       tr("errors.accounts.notFound", "Account not found"),
     );
   }
+  await resolveLineBrokerages(
+    m,
+    schedule.userId,
+    parent,
+    lines.map((line) => line.brokerageAccountId),
+  );
+  return splits.map((split) =>
+    split.investment
+      ? {
+          ...split,
+          investment: {
+            ...split.investment,
+            brokerageAccountId:
+              storedLineBrokerageId(
+                parent,
+                split.investment.brokerageAccountId,
+              ) ?? undefined,
+          },
+        }
+      : split,
+  );
 }
 
 function isOccurrenceAlreadyOverridden(error: unknown): boolean {
@@ -229,7 +257,7 @@ export class ScheduledTransactionOverrideService {
         );
       }
 
-      await lockOverrideTransferAccounts(
+      await lockOverrideLineAccounts(
         m,
         scheduledTransactionId,
         createDto.splits,
@@ -246,7 +274,14 @@ export class ScheduledTransactionOverrideService {
         splits: await stampOverrideReceivedAmounts(
           m,
           scheduledTransactionId,
-          this.buildOverrideSplits(createDto.splits, investmentProvenance),
+          this.buildOverrideSplits(
+            await resolveOverrideLineBrokerages(
+              m,
+              scheduledTransactionId,
+              createDto.splits,
+            ),
+            investmentProvenance,
+          ),
         ),
         investmentQuantity: createDto.investmentQuantity ?? null,
         investmentPrice: createDto.investmentPrice ?? null,
@@ -426,7 +461,11 @@ export class ScheduledTransactionOverrideService {
       if (updateDto.isSplit !== undefined) override.isSplit = updateDto.isSplit;
       if (updateDto.splits !== undefined) {
         override.splits = this.buildOverrideSplits(
-          updateDto.splits,
+          await resolveOverrideLineBrokerages(
+            m,
+            scheduledTransactionId,
+            updateDto.splits,
+          ),
           investmentProvenance,
         );
       }
@@ -469,7 +508,7 @@ export class ScheduledTransactionOverrideService {
       // The lines the saved override will post: an update that only switches
       // `isSplit` back on (false -> true or NULL) revives the stored ones, so
       // they are proved again, not just the ones this request sent.
-      await lockOverrideTransferAccounts(
+      await lockOverrideLineAccounts(
         m,
         scheduledTransactionId,
         override.isSplit !== false ? override.splits : updateDto.splits,

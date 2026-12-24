@@ -1644,6 +1644,46 @@ describe('ScheduledTransactionForm', () => {
     expect(screen.getByText('Cancel Split')).toBeInTheDocument();
   });
 
+  it('names the Brokerage line that says no brokerage account instead of saving', async () => {
+    const splitSt = {
+      id: 's1', accountId: 'acc-1', name: 'Debit order',
+      amount: -100, currencyCode: 'CAD', frequency: 'MONTHLY' as const,
+      nextDueDate: '2024-02-01', isActive: true, autoPost: false,
+      reminderDaysBefore: 3, isTransfer: false, isSplit: true,
+      transferAccountId: null,
+      splits: [
+        { id: 'sp1', categoryId: 'cat-1', amount: -60, memo: null, transferAccountId: null },
+        { id: 'sp2', categoryId: null, amount: -40, memo: null, transferAccountId: null },
+      ],
+    } as any;
+    mockToSplitRows.mockImplementation(() => [
+      { id: 'sp1', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' },
+      {
+        id: 'sp2',
+        splitType: 'investment',
+        amount: -40,
+        memo: '',
+        investment: { action: 'BUY', securityId: 'sec-1', quantity: 1, price: 40 },
+      },
+    ]);
+    onTestFinished(() => {
+      mockToSplitRows.mockImplementation(() => []);
+    });
+    mockToCreateSplitData.mockClear();
+
+    const { container } = render(<ScheduledTransactionForm scheduledTransaction={splitSt} />);
+    await waitFor(() => {
+      expect(screen.getByTestId('split-editor')).toBeInTheDocument();
+    });
+    fireEvent.submit(container.querySelector('form')!);
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'Split 2: choose the brokerage account it trades in.',
+      );
+    });
+    expect(mockToCreateSplitData).not.toHaveBeenCalled();
+  });
+
   // docs/specs/investment-charges.md 2.4: a split's investment line edits its
   // template's fees, taxes and income category, opened as the stored row.
   it("edits a split investment line's template charges and states them on save", async () => {

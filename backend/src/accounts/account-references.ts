@@ -91,6 +91,11 @@ export const ACCOUNT_REFERENCES = {
     kind: "scheduledTransactions",
     counted: "schedules",
   },
+  "scheduled_transaction_splits.investment_brokerage_account_id": {
+    policy: "refuse",
+    kind: "scheduledTransactions",
+    counted: "schedules",
+  },
   "budget_categories.transfer_account_id": {
     policy: "refuse",
     kind: "budgetLines",
