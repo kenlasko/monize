@@ -3031,7 +3031,7 @@ export class ToolExecutorService {
     const cur = data.currency;
     const fig = await this.figureIn(cur);
     const lookThroughNote = data.lookThrough
-      ? ` Look-through: ${data.lookThrough.byCountry.items.length} countr${data.lookThrough.byCountry.items.length === 1 ? "y" : "ies"}, ${data.lookThrough.byAssetClass.items.length} asset class${data.lookThrough.byAssetClass.items.length === 1 ? "" : "es"}.${data.lookThrough.valuationComplete === false ? ` Look-through percentages cover only the priced and converted holdings (${fig(data.lookThrough.knownSubtotal)} ${cur}); left out: ${[...data.lookThrough.unpricedSymbols.map((s) => `${s} (no price)`), ...data.lookThrough.missingRatePairs.map((p) => `${p} (no rate)`)].join(", ")}.` : ""}`
+      ? ` Look-through: ${data.lookThrough.byCountry.items.length} countr${data.lookThrough.byCountry.items.length === 1 ? "y" : "ies"}, ${data.lookThrough.byAssetClass.items.length} asset class${data.lookThrough.byAssetClass.items.length === 1 ? "" : "es"}.${data.lookThrough.valuationComplete === false ? ` Asset-class percentages cover only the priced and converted values including cash (${fig(data.lookThrough.knownSubtotal)} ${cur}); country percentages cover securities only; left out: ${[...data.lookThrough.unpricedSymbols.map((s) => `${s} (no price)`), ...data.lookThrough.missingRatePairs.map((p) => `${p} (no rate)`)].join(", ")}.` : ""}`
       : "";
     // The model reads this line before the payload, so an incomplete total has to
     // be described as incomplete here and not only flagged in `data`. Without it

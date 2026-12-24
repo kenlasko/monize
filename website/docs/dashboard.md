@@ -369,7 +369,7 @@ Three opt-in widgets break down your holdings, each filterable to specific inves
 
 ![The Sector Allocation widget](images/dashboard-sector-allocation.png)
 
-- **Security Type Allocation** -- your holdings by security type (stocks, ETFs, mutual funds, bonds, cash), or by **Asset class**, which looks inside funds
+- **Security Type Allocation** -- your holdings by security type (stocks, ETFs, mutual funds, bonds, cash), or by **Asset class**, which looks inside funds and counts uninvested account cash as Cash, so its total can be higher than the security type view's
 
 ![The Security Type Allocation widget](images/dashboard-security-type-allocation.png)
 

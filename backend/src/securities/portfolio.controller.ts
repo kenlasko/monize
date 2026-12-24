@@ -424,7 +424,7 @@ export class PortfolioController {
   @ApiOperation({
     summary: "Get the asset-class (look-through) breakdown for the portfolio",
     description:
-      "Funds are split by the manual asset allocation saved on the security; anything without one is placed by security type. Unclassified value is reported separately as the 'Other' remainder.",
+      "Funds are split by the manual asset allocation saved on the security; anything without one is placed by security type. Unclassified value is reported separately as the 'Other' remainder. Uninvested account cash counts as Cash unless securityIds is given, and then a named account includes its linked pair.",
   })
   @ApiQuery({
     name: "accountIds",
