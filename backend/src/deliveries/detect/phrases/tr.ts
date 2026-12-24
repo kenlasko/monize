@@ -96,7 +96,7 @@ export const TR: LanguagePhrases = {
     ],
   },
   subjectStart: { ready_for_pickup: ["teslim alınmaya hazır"] },
-  conditional: [],
+  conditional: ["siparişiniz yolda değil", "kargonuz yolda değil"],
   context: {
     openers: ["eğer"],
     negations: [],

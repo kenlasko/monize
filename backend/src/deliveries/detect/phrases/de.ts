@@ -158,7 +158,7 @@ export const DE: LanguagePhrases = {
       READY,
     ),
   },
-  conditional: [],
+  conditional: ["nicht unterwegs zu ihnen"],
   context: {
     openers: [
       "sobald",

@@ -185,7 +185,10 @@ export const PT: LanguagePhrases = {
       ),
     ],
   },
-  conditional: [],
+  conditional: [
+    ...wordings(["não"], ["foi enviado", "foi enviada", "foi despachado"]),
+    ...wordings(["não está"], ["", "ainda"], ["a caminho", "em trânsito"]),
+  ],
   context: {
     openers: [
       "quando",

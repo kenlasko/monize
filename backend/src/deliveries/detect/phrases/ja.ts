@@ -10,6 +10,9 @@ const RECEIVING = [
   "受け取りの",
 ];
 
+/** "Not", after "delivered" or "shipped" in its noun form ("配達完了していません"). */
+const NOT_DONE = ["していません", "しておりません", "していない", "できません"];
+
 /** Japanese. Matched as substrings; the text is NFKC-folded, so full-width forms read as half-width. */
 export const JA: LanguagePhrases = {
   code: "ja",
@@ -43,10 +46,7 @@ export const JA: LanguagePhrases = {
       "お届けできませんでした",
       "ご不在",
       "不在連絡",
-      ...wordings(
-        ["お届け完了", "配達完了"],
-        ["していません", "しておりません", "していない", "できません"],
-      ),
+      ...wordings(["お届け完了", "配達完了"], NOT_DONE),
     ],
     out_for_delivery: ["配達中", "本日お届け", "本日配達"],
     delivered: [
@@ -87,6 +87,8 @@ export const JA: LanguagePhrases = {
   conditional: [
     ...wordings(RECEIVING, ["準備完了のお知らせを"]),
     "お受け取り完了のお知らせを",
+    ...wordings(["発送完了", "出荷完了"], NOT_DONE),
+    ...wordings(["輸送中", "配送中"], ["ではありません"]),
   ],
   context: {
     openers: [],

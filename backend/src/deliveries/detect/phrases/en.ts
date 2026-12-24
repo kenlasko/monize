@@ -224,7 +224,26 @@ export const EN: LanguagePhrases = {
       ),
     ],
   },
-  conditional: [],
+  conditional: [
+    ...wordings(
+      [
+        "not",
+        "not yet",
+        "not be",
+        "not been",
+        "not yet been",
+        "isn't",
+        "wasn't",
+        "hasn't been",
+        "haven't been",
+      ],
+      ["dispatched"],
+    ),
+    ...wordings(
+      ["not", "not yet", "isn't", "isn't yet"],
+      ["on its way", "in transit"],
+    ),
+  ],
   context: {
     openers: [
       "when",

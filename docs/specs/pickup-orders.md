@@ -160,7 +160,8 @@ llegado a tu punto de recogida" is not `delivered` either.
 
 **Phrases that read nothing.** A short `conditional` list per language holds what
 those rules leave, wording that is never a report ("staat klaar voor", with
-anything but the pickup after it). The rest of the email decides.
+anything but the pickup after it), and the "not shipped" of delivery-tracking.md
+section 5. The rest of the email decides.
 
 | Subject | Status |
 |---|---|

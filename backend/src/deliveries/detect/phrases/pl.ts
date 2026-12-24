@@ -125,7 +125,11 @@ export const PL: LanguagePhrases = {
       ...READY,
     ],
   },
-  conditional: [],
+  conditional: [
+    "nie zostało wysłane",
+    "nie została wysłana",
+    ...wordings(["nie jest"], ["", "jeszcze"], ["w drodze", "w transporcie"]),
+  ],
   context: {
     // "jak" also for "jak tylko" and "po tym, jak".
     openers: [

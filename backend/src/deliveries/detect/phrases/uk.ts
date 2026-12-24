@@ -106,7 +106,7 @@ export const UK: LanguagePhrases = {
     delivered: ["доставлено", "вручено"],
     ready_for_pickup: READY,
   },
-  conditional: [],
+  conditional: ["не у дорозі", "не в дорозі"],
   context: {
     // "як" also for "як тільки" and "після того, як".
     openers: [

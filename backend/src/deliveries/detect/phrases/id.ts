@@ -88,7 +88,7 @@ export const ID: LanguagePhrases = {
     ],
   },
   subjectStart: { delivered: ["terkirim"] },
-  conditional: [],
+  conditional: ["belum dalam perjalanan", "tidak dalam perjalanan"],
   context: {
     openers: [
       "ketika",

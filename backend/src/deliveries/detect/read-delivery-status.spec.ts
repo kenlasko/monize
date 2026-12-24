@@ -488,6 +488,62 @@ describe("readDeliveryStatus: rules between matches", () => {
     expect(readDeliveryStatus(null, text)).toBe("in_transit");
   });
 
+  it.each([
+    ["en", "Your order has not been dispatched"],
+    ["en", "Your order hasn't been dispatched yet"],
+    ["en", "Your order is not yet dispatched"],
+    ["en", "Your order will not be dispatched before Monday"],
+    ["en", "Your parcel is not on its way yet"],
+    ["en", "Your parcel isn't in transit yet"],
+    ["de", "Ihr Paket ist noch nicht unterwegs zu Ihnen"],
+    ["es", "Tu pedido aún no ha sido enviado"],
+    ["es", "Tu compra no ha sido enviada"],
+    ["es", "Tu pedido no fue enviado"],
+    ["es", "Tu compra no fue enviada"],
+    ["es", "Tu pedido no está en camino"],
+    ["es", "Tu pedido no está todavía en tránsito"],
+    ["fr", "Votre colis n'est pas en transit"],
+    ["fr", "Votre colis n'est pas encore en cours d'acheminement"],
+    ["id", "Pesanan Anda belum dalam perjalanan"],
+    ["it", "Il tuo ordine non è stato spedito"],
+    ["it", "La merce non è stata spedita"],
+    ["it", "Il tuo pacco non è in viaggio"],
+    ["it", "Il pacco non è ancora in transito"],
+    ["ja", "ご注文はまだ発送完了していません"],
+    ["ja", "出荷完了しておりません"],
+    ["ja", "まだ配送中ではありません"],
+    ["ko", "아직 배송이 시작되지 않았습니다"],
+    ["ko", "상품이 출고완료되지 않았습니다"],
+    ["ko", "발송 완료 전입니다"],
+    ["ko", "아직 배송 중이 아닙니다"],
+    ["pl", "Zamówienie nie zostało wysłane"],
+    ["pl", "Przesyłka nie została wysłana"],
+    ["pl", "Paczka nie jest jeszcze w drodze"],
+    ["pt", "O seu pedido ainda não foi enviado"],
+    ["pt", "A encomenda não foi enviada"],
+    ["pt", "O pedido não foi despachado"],
+    ["pt", "O pedido ainda não está a caminho"],
+    ["ru", "Заказ ещё не был отправлен"],
+    ["ru", "Посылка ещё не в пути"],
+    ["tr", "Siparişiniz yolda değil"],
+    ["uk", "Посилка ще не в дорозі"],
+  ])("%s: not shipped reads nothing: %s", (_language, text) => {
+    expect(subjectOnly(text)).toBeNull();
+    expect(readDeliveryStatus(null, text)).toBeNull();
+  });
+
+  it("the rest of a not shipped email decides", () => {
+    expect(
+      readDeliveryStatus(
+        "Tu pedido aún no ha sido enviado",
+        "Estamos trabajando en ello. Gracias por tu pedido.",
+      ),
+    ).toBe("order_received");
+    expect(
+      subjectOnly("It was not dispatched on Monday, but was dispatched today"),
+    ).toBe("in_transit");
+  });
+
   it("a report of delivery beside a negated one still reads delivered", () => {
     expect(
       readDeliveryStatus(

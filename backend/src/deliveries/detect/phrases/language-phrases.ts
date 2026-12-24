@@ -76,9 +76,10 @@ export interface LanguagePhrases {
    * bare "shipping" or "delivery", and never a bare "delivered": that needs
    * its verb here ("was delivered"). A negation ("could not be delivered",
    * "delivery attempt") is an `in_transit` phrase of its own, longer than
-   * the phrase it contains, so it wins. `collected` names the person as the
-   * one who picked the order up; wording that does not say who ("has been
-   * picked up") is `picked_up` (docs/specs/pickup-orders.md section 4).
+   * the phrase it contains, so it wins. "Not shipped" says nothing yet, so it
+   * is a `conditional` one. `collected` names the person as the one who
+   * picked the order up; wording that does not say who ("has been picked up")
+   * is `picked_up` (docs/specs/pickup-orders.md section 4).
    */
   phrases: Readonly<Record<DeliveryStatus, readonly string[]>>;
   /**
@@ -89,9 +90,10 @@ export interface LanguagePhrases {
   subjectStart: Readonly<Partial<Record<DeliveryStatus, readonly string[]>>>;
   /**
    * Wording that names a status without reporting it, which no rule of
-   * `context` covers ("your loan is ready to be issued"). It reads nothing,
-   * and a status match lying inside it is dropped, so each holds a phrase or a
-   * heading word of this table; the rest of the text decides.
+   * `context` covers ("your loan is ready to be issued", "has not been
+   * dispatched"). It reads nothing, and a status match lying inside it is
+   * dropped, so each holds a phrase or a heading word of this table; the rest
+   * of the text decides.
    */
   conditional: readonly string[];
   context: PickupContext;

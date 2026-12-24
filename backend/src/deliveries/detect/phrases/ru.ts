@@ -106,7 +106,11 @@ export const RU: LanguagePhrases = {
     delivered: ["доставлен", "доставлено", "вручено"],
     ready_for_pickup: HEADING,
   },
-  conditional: [...wordings(["кредит", "займ"], READY)],
+  conditional: [
+    ...wordings(["кредит", "займ"], READY),
+    "не был отправлен",
+    "не в пути",
+  ],
   context: {
     // "как" also for "как только" and "после того, как".
     openers: ["когда", "как", "если", "вы получите", "дождитесь", "ждите"],

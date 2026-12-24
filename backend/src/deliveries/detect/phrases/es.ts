@@ -187,7 +187,17 @@ export const ES: LanguagePhrases = {
       ),
     ],
   },
-  conditional: [],
+  conditional: [
+    ...wordings(
+      ["no"],
+      ["ha sido enviado", "ha sido enviada", "fue enviado", "fue enviada"],
+    ),
+    ...wordings(
+      ["no está"],
+      ["", "aún", "todavía"],
+      ["en camino", "en tránsito"],
+    ),
+  ],
   context: {
     openers: [
       "cuando",

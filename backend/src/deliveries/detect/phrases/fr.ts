@@ -182,6 +182,11 @@ export const FR: LanguagePhrases = {
         "disponible en point de retrait",
       ],
     ),
+    ...wordings(
+      ["pas"],
+      ["", "encore"],
+      ["en transit", "en chemin", "en cours d'acheminement"],
+    ),
   ],
   context: {
     openers: [

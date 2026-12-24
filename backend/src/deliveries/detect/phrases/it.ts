@@ -128,7 +128,13 @@ export const IT: LanguagePhrases = {
       READY,
     ),
   },
-  conditional: [],
+  conditional: [
+    ...wordings(
+      ["non"],
+      ["è stato spedito", "è stata spedita", "è in viaggio"],
+    ),
+    ...wordings(["non è"], ["", "ancora"], ["in transito", "in arrivo"]),
+  ],
   context: {
     openers: [
       "quando",

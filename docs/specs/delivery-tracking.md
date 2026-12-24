@@ -147,10 +147,12 @@ module (backend, under src/deliveries/detect), deterministic:
   is `out_for_delivery`, not `delivered`, and "could not be delivered" and
   "delivery attempt" are `in_transit` phrases in their own right. Of the
   matches left, the **furthest** status wins ("shipped ... out for delivery").
-- A language whose "not" stands beside a whole `delivered` phrase ("no ha sido
-  entregado", "nie została dostarczona") needs that negation as an `in_transit`
-  phrase, or it reads `delivered`. A new `delivered` phrase brings its negation
-  with it.
+- A language whose "not" stands beside a whole phrase needs that negation as a
+  phrase of its own, or it reads the status it denies. "Not delivered" ("no ha
+  sido entregado") is an `in_transit` phrase. "Not shipped" ("no ha sido
+  enviado", "not on its way") reads nothing: it is in the language's
+  `conditional` list, and the rest of the email decides. A new `delivered` or
+  `in_transit` phrase brings its negation with it.
 - A bare "delivered" (and its equivalents) counts only at the start of the
   subject ("Delivered: your package"); elsewhere it needs its verb ("was
   delivered", "has been delivered"). "Groceries delivered to your door" reads
@@ -167,6 +169,7 @@ module (backend, under src/deliveries/detect), deterministic:
 | "Ready for pickup" / "waiting to be picked up" | `ready_for_pickup` (pickup-orders.md section 4) |
 | "Thanks for picking up your order" | `collected` |
 | "Free shipping on orders over $50" / "Delivery fees are changing" | none |
+| "Your order has not been dispatched" / "is not on its way yet" | none |
 | "Delivery attempt failed" | `in_transit` |
 
 **AI fallback.** Asked only when all of: the rules read nothing; the email has

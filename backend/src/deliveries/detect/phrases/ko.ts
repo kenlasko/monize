@@ -6,6 +6,9 @@ const FOR_CARRIER = wordings(
   ["픽업 준비 완료", "픽업 준비가 완료되었습니다"],
 );
 
+/** "Not" or "not yet", after "delivered" or "shipped" ("배송 완료되지 않았습니다"). */
+const NOT_DONE = ["되지", "하지 못", "전입니다"];
+
 /** Korean. Matched as substrings; a space in a phrase is optional in the text. */
 export const KO: LanguagePhrases = {
   code: "ko",
@@ -42,7 +45,7 @@ export const KO: LanguagePhrases = {
       "배송 실패",
       "배달 실패",
       "부재중 방문",
-      ...wordings(["배송 완료", "배달 완료"], ["되지", "하지 못", "전입니다"]),
+      ...wordings(["배송 완료", "배달 완료"], NOT_DONE),
     ],
     out_for_delivery: ["배송 출발", "배달 출발", "오늘 도착 예정", "배달 중"],
     delivered: ["배송 완료", "배달 완료"],
@@ -75,6 +78,11 @@ export const KO: LanguagePhrases = {
   subjectStart: {},
   conditional: [
     ...wordings(["시간 이내", "시간 내", "시간 만에"], ["픽업 준비 완료"]),
+    ...wordings(
+      ["배송이 시작", "배송 시작", "출고 완료", "발송 완료"],
+      NOT_DONE,
+    ),
+    "배송 중이 아닙니다",
   ],
   context: {
     openers: [],
