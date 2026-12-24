@@ -13,7 +13,7 @@ manual run with `branch_desktop=macos` passes when the task touches what ships.
 | T2 | Staging and packaging: the PostgreSQL package cut to one processor, the native-library check, the icons, the disk image | T1 | [x] |
 | T3 | CI: `desktop-macos`, by hand on a branch, with `smoke-install-mac.mjs` | T2 | [x] run 51481628431 |
 | T4 | People with a Mac go through the checklist in `desktop/MACOS.md`; fix what they find | T3 | [ ] |
-| T5a | Betas carry the image and `latest-mac.yml`, added after the Windows beta is published | T3 | [ ] built; the first beta has to show it |
+| T5a | Betas carry the image and `latest-mac.yml`, published in one step with the Windows files | T3 | [ ] built; a beta has to show it (1.24.2-beta.6039 went out without: a published release is immutable and refused the files) |
 | T5b | Releases carry them too, together with T6 | T4, an update from one beta to the next tried by a person | [ ] |
 | T6 | The user guide: a macOS page in `website/docs/` like the Windows one, with screenshots, and the download on the website | T4 | [ ] with T5b |
 | T7 | Signing and notarisation, then updates that install themselves (`desktop/MACOS.md`, "Turning signing on") | T5b | [ ] needs an Apple Developer account |
@@ -32,8 +32,9 @@ worked but these:
 ## Notes for T5b
 
 - `desktop-macos` also runs after `prepare-release` and checks that job's
-  `git_sha`; `desktop-payload` stages for macOS on a release dispatch. A job
-  like `macos-beta` then adds the files to the release after `release` has made
-  it. `release` does not wait for it (M3).
+  `git_sha`; `desktop-payload` stages for macOS on a release dispatch. The
+  files must be there when `release` creates the release, which is immutable
+  from then on. So `release` would have to wait for the macOS job to end, as
+  `windows-beta` does, without needing its success (M3).
 - Until a release carries `latest-mac.yml`, "Check for updates" on a Mac says
   that there is no download for it yet. So it does whenever a build is missing.

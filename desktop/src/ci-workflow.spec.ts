@@ -61,11 +61,27 @@ describe("the CI workflow", () => {
     }
   });
 
-  it("lets only the macOS jobs wait for macOS", () => {
-    const waiting = (job: string) =>
-      [...jobs].filter(([, text]) => needsOf(text).includes(job));
-    expect(waiting("desktop-macos").map(([id]) => id)).toEqual(["macos-beta"]);
-    expect(waiting("macos-beta")).toEqual([]);
+  it("lets only the beta wait for macOS, and for its end, not its success", () => {
+    const waiting = [...jobs].filter(([, text]) =>
+      needsOf(text).includes("desktop-macos"),
+    );
+    expect(waiting.map(([id]) => id)).toEqual(["windows-beta"]);
+    const [condition, steps] = waiting[0][1].split("\n    steps:\n");
+    expect(condition).toContain("!cancelled()");
+    expect(condition).not.toContain("needs.desktop-macos");
+    const download = steps
+      .split(/\n {6}- /)
+      .find((step) => step.startsWith("name: Download the macOS disk image"));
+    expect(download).toContain("if: needs.desktop-macos.result == 'success'");
+    expect(download).toContain("\n        continue-on-error: true\n");
+    expect(download).toContain("\n        timeout-minutes: ");
+  });
+
+  // Releases here are immutable: a published one refuses files and edits.
+  it("never changes a release after creating it", () => {
+    expect(workflow).toMatch(/^ *gh release create /m);
+    expect(workflow).not.toMatch(/^ *gh release (upload|edit) /m);
+    expect(jobs.get("windows-beta")).toMatch(/ASSETS\+=\([^)]*latest-mac\.yml/);
   });
 
   it("stages for macOS where a failure cannot fail the Windows files", () => {

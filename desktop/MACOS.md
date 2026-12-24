@@ -21,8 +21,9 @@ The smoke test refuses to start when `/Applications/Monize.app` exists, uses a
 data folder of its own, and never touches the real one.
 
 Each beta carries the image: `Monize-<version>-arm64.dmg` in the prerelease
-named "Windows beta ..., with macOS". It is added some minutes after the Windows
-installer, or not at all when the macOS build failed. To build one from a branch:
+named "Windows beta ..., with macOS". When the macOS build failed or got no
+runner, that beta has none and the next one tries again: a published release
+takes no more files. To build one from a branch:
 
 ```bash
 gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos
