@@ -554,6 +554,7 @@ export function TransactionFormMoney({
           transaction={transaction}
           onOpenWarranty={onOpenWarranty}
           onWarrantyLinked={onWarrantyLinked}
+          onAttachmentsChanged={onDeliveriesChanged}
         />
 
         {transaction && !selectedIsJoint && !actingAsDelegate && (

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@/test/render';
+import { act, cleanup, fireEvent, render, screen } from '@/test/render';
 import { useTourStore } from '@/store/tourStore';
 import { TransactionStatus, type Transaction } from '@/types/transaction';
 import { TransactionFormSections } from './TransactionFormSections';
@@ -11,7 +11,13 @@ vi.mock('@/hooks/useIsMobile', async (importOriginal) => ({
   useIsMobile: () => isMobile,
 }));
 vi.mock('./AttachmentsSection', () => ({
-  AttachmentsSection: () => <div data-testid="attachments" />,
+  AttachmentsSection: ({ onChanged }: { onChanged?: () => void }) => (
+    <div data-testid="attachments">
+      <button type="button" onClick={onChanged}>
+        upload stub
+      </button>
+    </div>
+  ),
 }));
 vi.mock('./TransactionWarrantiesLine', () => ({
   TransactionWarrantiesLine: () => <div data-testid="warranties" />,
@@ -64,6 +70,7 @@ describe('TransactionFormSections', () => {
     isMobile = true;
   });
   afterEach(() => {
+    cleanup();
     act(() => useTourStore.setState({ active: null }));
   });
 
@@ -147,6 +154,21 @@ describe('TransactionFormSections', () => {
     );
     expect(sections().attachments).toBeVisible();
     expect(sections().warranties).toBeVisible();
+    // Such a row (Reconcile's) carries no shared link either way.
+    expect(screen.getByTestId('shared')).toBeVisible();
+  });
+
+  it('asks the host to refresh the row when a file is saved to it', () => {
+    const onDeliveriesChanged = vi.fn();
+    render(
+      <TransactionFormSections
+        model={makeModel()}
+        transaction={makeTransaction({ attachmentCount: 1 })}
+        onDeliveriesChanged={onDeliveriesChanged}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'upload stub' }));
+    expect(onDeliveriesChanged).toHaveBeenCalledTimes(1);
   });
 
   it('draws no More line when it would open onto nothing', () => {

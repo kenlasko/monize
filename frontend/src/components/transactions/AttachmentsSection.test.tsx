@@ -276,6 +276,21 @@ describe('AttachmentsSection', () => {
     expect(mockList).toHaveBeenCalledTimes(2);
   });
 
+  it("tells a transaction's host when a file was saved, so its row's count is refreshed", async () => {
+    mockUpload.mockResolvedValue(makeAttachment());
+    const onChanged = vi.fn();
+    await act(async () => {
+      render(<AttachmentsSection transactionId="t-1" onChanged={onChanged} />);
+    });
+    expect(onChanged).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Add attachment'), {
+        target: { files: [fileOfType('image/png')] },
+      });
+    });
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  });
+
   it('rejects an unsupported file type without uploading', async () => {
     await renderSection();
     const input = screen.getByLabelText('Add attachment') as HTMLInputElement;

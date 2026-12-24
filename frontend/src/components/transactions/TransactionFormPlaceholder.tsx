@@ -17,9 +17,10 @@ function FieldPlaceholder({ labelWidth = 'w-24' }: { labelWidth?: string }) {
  * What a transaction dialog shows while `TransactionForm`'s chunk loads: the
  * form's own rows (mode tabs, Account and Date, Payee and Category, Amount and
  * Reference, Description, Tags and Status, Attachments, the action buttons; on a
- * phone the More line in place of Status and Attachments) at their own heights, so the dialog opens at its full size instead of as a bare
- * title bar that grows when the form arrives. Every host that loads the form
- * with `next/dynamic` passes this as `loading`.
+ * phone the More line in place of Status and Attachments) at their own heights,
+ * so the dialog opens at its full size instead of as a bare title bar that grows
+ * when the form arrives. Every host that loads the form with `next/dynamic`
+ * passes this as `loading`.
  */
 export function TransactionFormPlaceholder() {
   const t = useTranslations('common');

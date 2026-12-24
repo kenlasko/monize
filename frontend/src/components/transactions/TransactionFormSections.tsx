@@ -55,7 +55,9 @@ function unusedSections(
   if (transaction.status === TransactionStatus.UNRECONCILED) unused.add('status');
   if (transaction.attachmentCount === 0) unused.add('attachments');
   if (transaction.warrantyCount === 0) unused.add('warranties');
-  if (!transaction.sharedLink) unused.add('shared');
+  // An absent link means "none" only on a row the register's enrichment filled
+  // in; Reconcile's rows carry neither the counts nor the link.
+  if (!transaction.sharedLink && transaction.attachmentCount !== undefined) unused.add('shared');
   return unused;
 }
 
@@ -142,7 +144,15 @@ export function TransactionFormSections({
   if (!selectedIsJoint) {
     sections.push({
       id: 'attachments',
-      content: <TransactionFormAttachmentsField model={model} transaction={transaction} />,
+      content: (
+        <TransactionFormAttachmentsField
+          model={model}
+          transaction={transaction}
+          // The same refresh a delivery or a link asks for: the row's count
+          // decides whether this section is folded the next time it opens.
+          onAttachmentsChanged={onDeliveriesChanged}
+        />
+      ),
     });
     if (showWarrantiesLine) {
       sections.push({

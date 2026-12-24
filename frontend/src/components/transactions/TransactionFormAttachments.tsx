@@ -11,6 +11,8 @@ interface TransactionFormAttachmentsProps {
   transaction?: Transaction;
   onOpenWarranty?: (warrantyId: string) => void;
   onWarrantyLinked?: () => void;
+  /** A file was saved to or removed from the transaction; the host refreshes the row's count. */
+  onAttachmentsChanged?: () => void;
 }
 
 /**
@@ -21,9 +23,10 @@ interface TransactionFormAttachmentsProps {
 export function TransactionFormAttachmentsField({
   model,
   transaction,
-}: Pick<TransactionFormAttachmentsProps, 'model' | 'transaction'>) {
+  onAttachmentsChanged,
+}: Pick<TransactionFormAttachmentsProps, 'model' | 'transaction' | 'onAttachmentsChanged'>) {
   return transaction ? (
-    <AttachmentsSection transactionId={transaction.id} />
+    <AttachmentsSection transactionId={transaction.id} onChanged={onAttachmentsChanged} />
   ) : (
     <AttachmentsSection
       stagedFiles={model.stagedAttachments}
@@ -65,11 +68,15 @@ export function TransactionFormWarrantiesField({
  * Neither is offered on a joint account's row (both are the reader's own).
  */
 export function TransactionFormAttachments(props: TransactionFormAttachmentsProps) {
-  const { model, transaction } = props;
+  const { model, transaction, onAttachmentsChanged } = props;
   if (model.selectedIsJoint) return null;
   return (
     <div className="grid grid-cols-1 gap-4">
-      <TransactionFormAttachmentsField model={model} transaction={transaction} />
+      <TransactionFormAttachmentsField
+        model={model}
+        transaction={transaction}
+        onAttachmentsChanged={onAttachmentsChanged}
+      />
       {model.showWarrantiesLine && (
         <div
           data-testid="warranties-divider"
