@@ -522,6 +522,8 @@ export interface CreateSecurityDescriptor extends BaseDescriptor {
   /** Per-security quote-source override carried from the lookup; null = user default. */
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The ISIN the lookup returned; absent when the provider gave none. */
+  isin?: string;
   /** The option terms the create states, the underlying as an id; absent when none. */
   optionTerms?: StatedOptionTerms;
 }
@@ -1166,6 +1168,8 @@ export interface BatchCreateSecurityRow {
   isFavourite: boolean;
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The ISIN the lookup returned; absent when the provider gave none. */
+  isin?: string;
   /** The option terms the create states, the underlying as an id; absent when none. */
   optionTerms?: StatedOptionTerms;
 }

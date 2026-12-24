@@ -295,6 +295,70 @@ describe('SecurityForm', () => {
     ).toBeInTheDocument();
   });
 
+  describe('ISIN', () => {
+    const isinField = () => screen.getByLabelText('ISIN') as HTMLInputElement;
+    const typeInto = (label: string, value: string) =>
+      act(async () => {
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      });
+    const click = (text: string) =>
+      act(async () => {
+        fireEvent.click(screen.getByText(text));
+      });
+    const lookUp = async (candidate: Record<string, unknown>) => {
+      (investmentsApi.lookupSecurityCandidates as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+        { exchange: null, securityType: 'ETF', currencyCode: 'USD', ...candidate },
+      ]);
+      await typeInto('Symbol', String(candidate.symbol));
+      await click('Lookup');
+      await waitFor(() => {
+        expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe(candidate.name);
+      });
+    };
+
+    it('sends a typed ISIN in its stored spelling', async () => {
+      render(<SecurityForm security={createSecurity()} onSubmit={onSubmit} onCancel={onCancel} />);
+      await typeInto('ISIN', 'us03 7833 1005');
+      await click('Update Security');
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0].isin).toBe('US0378331005');
+    });
+
+    it('sends null when it is cleared, and nothing when it is left alone', async () => {
+      const security = createSecurity({ isin: 'US0378331005' });
+      const { unmount } = render(
+        <SecurityForm security={security} onSubmit={onSubmit} onCancel={onCancel} />,
+      );
+      expect(isinField().value).toBe('US0378331005');
+      await click('Update Security');
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('isin');
+      unmount();
+
+      onSubmit.mockClear();
+      render(<SecurityForm security={security} onSubmit={onSubmit} onCancel={onCancel} />);
+      await typeInto('ISIN', '');
+      await click('Update Security');
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0].isin).toBeNull();
+    });
+
+    it('is filled by a lookup, and dropped by the next one that has none', async () => {
+      render(<SecurityForm onSubmit={onSubmit} onCancel={onCancel} />);
+      await lookUp({ symbol: 'AGGU', name: 'Agg Bond', isin: 'IE00BZ043R46' });
+      expect(isinField().value).toBe('IE00BZ043R46');
+      await lookUp({ symbol: 'AAPL', name: 'Apple Inc.' });
+      expect(isinField().value).toBe('');
+    });
+
+    it('keeps a typed one when the lookup has none', async () => {
+      render(<SecurityForm onSubmit={onSubmit} onCancel={onCancel} />);
+      await typeInto('ISIN', 'US0378331005');
+      await lookUp({ symbol: 'AAPL', name: 'Apple Inc.' });
+      expect(isinField().value).toBe('US0378331005');
+    });
+  });
+
   describe('lookup candidate without a currency', () => {
     async function lookUp(candidate: Record<string, unknown>) {
       (investmentsApi.lookupSecurityCandidates as ReturnType<typeof vi.fn>)

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, MutableRefObject } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, MutableRefObject } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import '@/lib/zodConfig';
@@ -49,6 +49,7 @@ import {
   defaultContractSize,
   isOptionSecurityType,
   optionFieldsPayload,
+  isinPayload,
   toAllocationRows,
   toAllocationSlices,
   type SecurityFormData,
@@ -234,6 +235,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       description: security?.description || '',
       website: security?.website || '',
       irWebsite: security?.irWebsite || '',
+      isin: security?.isin || '',
       quoteProvider: security?.quoteProvider || '',
       msnInstrumentId: security?.msnInstrumentId || '',
       quoteUrl: security?.quoteUrl || '',
@@ -447,6 +449,8 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   const toggleFavourite = () =>
     setValue('isFavourite', !isFavourite, { shouldDirty: true });
 
+  // The ISIN the last lookup filled in, to tell it from one the user typed.
+  const lookupIsinRef = useRef<string | null>(null);
   const applyLookupResult = useCallback(
     (result: LookupCandidate) => {
       const setOpts = { shouldDirty: true, shouldTouch: true, shouldValidate: true };
@@ -486,6 +490,16 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         if (explicit || differsFromDefault) {
           setValue('quoteProvider', result.provider, setOpts);
         }
+      }
+
+      // A result without an ISIN leaves one the user typed, but not one an
+      // earlier result filled in: that names a different instrument.
+      if (result.isin) {
+        setValue('isin', result.isin, setOpts);
+        lookupIsinRef.current = result.isin;
+      } else if (lookupIsinRef.current && getValues('isin') === lookupIsinRef.current) {
+        setValue('isin', '', setOpts);
+        lookupIsinRef.current = null;
       }
 
       if (result.msnInstrumentId) {
@@ -573,6 +587,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
       reset({
         symbol: '',
         name: '',
+        isin: '',
         securityType: '',
         exchange: '',
         currencyCode: defaultValues?.currencyCode || defaultCurrency,
@@ -748,6 +763,7 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
           ? { bondAutoFetch: false }
           : {}),
       ...optionFieldsPayload(data, security),
+      ...isinPayload(data.isin, security?.isin),
       isFavourite: data.isFavourite ?? false,
       priceChartEnabled: data.priceChartEnabled ?? false,
       // Sent only when the user clicked it (see `skipSwitchTouched`).
@@ -971,6 +987,19 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
         error={errors.name?.message}
         placeholder={t('form.namePlaceholder')}
       />
+
+      <div>
+        <Input
+          label={t('form.isinLabel')}
+          {...register('isin')}
+          error={errors.isin?.message}
+          placeholder="US0378331005"
+          className="uppercase"
+        />
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {t('form.isinHint')}
+        </p>
+      </div>
 
       {!hideExchange && (
         <QuoteProviderSelect

@@ -35,6 +35,12 @@ that merely collides with a same-currency London or Frankfurt listing could be
 silently repriced from it. An exchange provider prices a security only when that
 security names it.
 
+Both venues also name the instrument, so a lookup candidate from either carries
+its ISIN (`SecurityLookupResult.isin`, kept only when its check digit is right),
+which fills the security's own `isin` field. That field is descriptive: prices are
+still fetched by symbol and exchange, and it is not unique, because one
+instrument can be held through several listings.
+
 The retrieval mechanics were reconstructed from captured browser traffic of each
 venue's own price-history page; neither venue publishes a documented public API,
 so section 4 records the operational caveats honestly.

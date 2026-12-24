@@ -19,6 +19,7 @@ import { getTradingDateFromQuote } from "./providers/trading-date.util";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { TrackedProviderId } from "../provider-health/providers";
 import { rangeToStartDate } from "./providers/range-start.util";
+import { providerIsin } from "../common/isin.util";
 
 /**
  * This client's id in `provider_health` and in the circuit breaker.
@@ -498,6 +499,7 @@ export class LseFinanceService implements QuoteProvider {
           ? majorQuoteCurrency(detail.currency)
           : null,
         provider: "lse",
+        isin: providerIsin(detail?.isin),
       });
     }
     return results;
@@ -522,6 +524,7 @@ export class LseFinanceService implements QuoteProvider {
         ? majorQuoteCurrency(instrument.currency)
         : null,
       provider: "lse",
+      isin: providerIsin(instrument.isin),
     };
   }
 

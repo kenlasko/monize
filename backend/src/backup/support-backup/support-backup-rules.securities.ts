@@ -44,6 +44,7 @@ export const SECURITY_RULES: Record<string, TableRules> = {
     market_close_time: keep,
     website: drop, // a public URL names the instrument the masked symbol hides
     ir_website: drop,
+    isin: drop, // names the instrument the masked symbol hides
     msn_instrument_id: drop, // would identify a masked ticker
     quote_url: drop, // the quote page names the instrument the masked symbol hides
     historical_backfill_attempted_at: keep,

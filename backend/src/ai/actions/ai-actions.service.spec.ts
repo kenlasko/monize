@@ -853,6 +853,7 @@ describe("AiActionsService", () => {
       isFavourite: false,
       quoteProvider: "yahoo",
       msnInstrumentId: null,
+      isin: "US0378331005",
     };
     const result = await service.confirm(USER, dtoFor(descriptor));
     expect(securities.create).toHaveBeenCalledWith(
@@ -863,6 +864,7 @@ describe("AiActionsService", () => {
         securityType: "STOCK",
         exchange: "NASDAQ",
         currencyCode: "USD",
+        isin: "US0378331005",
       }),
     );
     expect(result).toEqual({ type: "create_security", id: "sec-new" });
@@ -1061,11 +1063,15 @@ describe("AiActionsService", () => {
           isFavourite: false,
           quoteProvider: "yahoo" as const,
           msnInstrumentId: null,
+          isin: "US0378331005",
         },
       ],
     };
     const result = await service.confirm(USER, dtoFor(descriptor));
-    expect(securities.create).toHaveBeenCalled();
+    expect(securities.create).toHaveBeenCalledWith(
+      USER,
+      expect.objectContaining({ isin: "US0378331005" }),
+    );
     expect(result).toMatchObject({ type: "batch_actions", count: 1 });
   });
 

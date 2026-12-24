@@ -72,6 +72,7 @@ import { clearPricesAfterEdit, PriceRepair } from "./price-edit-repair.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { SecurityLookupResult } from "./providers/quote-provider.interface";
+import { normalizeIsin } from "../common/isin.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { normalizeWebsite } from "../common/normalize-website";
 import {
@@ -159,6 +160,8 @@ export interface CreateSecurityPreview {
   isFavourite: boolean;
   quoteProvider: "yahoo" | "msn" | "lse" | "deutsche_boerse" | null;
   msnInstrumentId: string | null;
+  /** The ISIN the lookup returned; absent when the provider gave none. */
+  isin?: string;
   /** The option terms the create states, the underlying as an id; absent when none. */
   optionTerms?: StatedOptionTerms;
 }
@@ -887,6 +890,9 @@ export class SecuritiesService {
     if ("irWebsite" in securityData) {
       securityData.irWebsite = this.normalizeWebsite(securityData.irWebsite);
     }
+    if ("isin" in securityData) {
+      securityData.isin = normalizeIsin(securityData.isin);
+    }
     if ("quoteUrl" in securityData) {
       securityData.quoteUrl = securityData.quoteUrl?.trim() || null;
     }
@@ -1132,6 +1138,8 @@ export class SecuritiesService {
       security.symbol = updateSecurityDto.symbol;
     if (updateSecurityDto.name !== undefined)
       security.name = updateSecurityDto.name;
+    if (updateSecurityDto.isin !== undefined)
+      security.isin = normalizeIsin(updateSecurityDto.isin);
     if (updateSecurityDto.securityType !== undefined)
       security.securityType = updateSecurityDto.securityType;
     if (updateSecurityDto.exchange !== undefined)
@@ -1780,7 +1788,7 @@ export class SecuritiesService {
         .where("security.userId = :userId", { userId })
         .andWhere("security.isActive = :isActive", { isActive: true })
         .andWhere(
-          "(LOWER(security.symbol) LIKE LOWER(:query) OR LOWER(security.name) LIKE LOWER(:query))",
+          "(LOWER(security.symbol) LIKE LOWER(:query) OR LOWER(security.name) LIKE LOWER(:query) OR LOWER(security.isin) LIKE LOWER(:query))",
           { query: `%${escapeLikePattern(query)}%` },
         )
         .orderBy("security.symbol", "ASC")
@@ -2363,6 +2371,7 @@ export class SecuritiesService {
       isFavourite: input.isFavourite ?? false,
       quoteProvider: lookup.provider ?? null,
       msnInstrumentId: lookup.msnInstrumentId ?? null,
+      ...(lookup.isin ? { isin: lookup.isin } : {}),
       ...(optionTerms ? { optionTerms } : {}),
     };
   }

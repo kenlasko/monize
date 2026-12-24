@@ -969,6 +969,7 @@ export class AiActionsService {
           isFavourite: r.isFavourite,
           quoteProvider: r.quoteProvider ?? undefined,
           msnInstrumentId: r.msnInstrumentId ?? undefined,
+          ...(r.isin ? { isin: r.isin } : {}),
           ...(r.optionTerms ?? {}),
         });
         const security = await this.securitiesService.create(userId, dto);
@@ -1303,6 +1304,7 @@ export class AiActionsService {
       isFavourite: descriptor.isFavourite,
       quoteProvider: descriptor.quoteProvider ?? undefined,
       msnInstrumentId: descriptor.msnInstrumentId ?? undefined,
+      ...(descriptor.isin ? { isin: descriptor.isin } : {}),
       ...(descriptor.optionTerms ?? {}),
     });
     const security = await this.securitiesService.create(userId, dto);

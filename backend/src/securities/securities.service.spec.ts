@@ -386,6 +386,19 @@ describe("SecuritiesService", () => {
       });
     });
 
+    it("carries the ISIN the lookup returned", async () => {
+      mockSecurityPriceService.lookupSecurityCandidates.mockResolvedValue([
+        { ...lookupResult, isin: "US0378331005" },
+      ]);
+      securitiesRepository.findOne.mockResolvedValue(null);
+
+      const preview = await service.previewCreateSecurity("user-1", {
+        query: "AAPL",
+      });
+
+      expect(preview.isin).toBe("US0378331005");
+    });
+
     it("prefers the live-quote currency over the exchange-guessed one (USD ETF on LSE)", async () => {
       // Lookup guesses GBP from the LSE exchange, but the instrument trades in
       // USD -- the live quote is authoritative.
@@ -1994,6 +2007,33 @@ describe("SecuritiesService", () => {
       expect(saved.irWebsite).toBeNull();
     });
 
+    it("stores an ISIN in one spelling and clears it on a blank", async () => {
+      securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+      await service.update("user-1", "sec-1", { isin: "us0378331005" });
+      expect(queryRunnerManager.save.mock.calls[0][1].isin).toBe(
+        "US0378331005",
+      );
+
+      queryRunnerManager.save.mockClear();
+      securitiesRepository.findOne.mockResolvedValue({
+        ...mockSecurity,
+        isin: "US0378331005",
+      });
+      await service.update("user-1", "sec-1", { isin: null });
+      expect(queryRunnerManager.save.mock.calls[0][1].isin).toBeNull();
+    });
+
+    it("leaves a stored ISIN alone when the edit does not name it", async () => {
+      securitiesRepository.findOne.mockResolvedValue({
+        ...mockSecurity,
+        isin: "US0378331005",
+      });
+      await service.update("user-1", "sec-1", { name: "Apple" });
+      expect(queryRunnerManager.save.mock.calls[0][1].isin).toBe(
+        "US0378331005",
+      );
+    });
+
     it("records action history on update", async () => {
       securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
 
@@ -2690,6 +2730,24 @@ describe("SecuritiesService", () => {
       const result = await service.search("user-1", "ZZZZZ");
 
       expect(result).toHaveLength(0);
+    });
+
+    it("matches the ISIN beside the symbol and the name", async () => {
+      const andWhere = jest.fn().mockReturnThis();
+      securitiesRepository.createQueryBuilder.mockReturnValue({
+        where: jest.fn().mockReturnThis(),
+        andWhere,
+        orderBy: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+      });
+
+      await service.search("user-1", "us0378331005");
+
+      expect(andWhere).toHaveBeenCalledWith(
+        expect.stringContaining("LOWER(security.isin) LIKE LOWER(:query)"),
+        { query: "%us0378331005%" },
+      );
     });
 
     it("escapes LIKE metacharacters so _ and % match literally", async () => {

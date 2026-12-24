@@ -139,6 +139,8 @@ export interface SecurityLookupResult {
   provider?: DefaultQuoteProviderName;
   /** MSN Financial Instrument ID, when the result came from MSN. */
   msnInstrumentId?: string | null;
+  /** ISIN of the instrument, when the provider reports a valid one. */
+  isin?: string | null;
 }
 
 export interface StockSectorInfo {

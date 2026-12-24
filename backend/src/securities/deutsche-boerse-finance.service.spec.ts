@@ -501,6 +501,7 @@ describe("DeutscheBoerseFinanceService", () => {
         securityType: "ETP",
         currencyCode: "EUR",
         provider: "deutsche_boerse",
+        isin: "IE00B6R52259",
       });
     });
 
@@ -527,6 +528,7 @@ describe("DeutscheBoerseFinanceService", () => {
         securityType: "ETF",
         currencyCode: "EUR",
         provider: "deutsche_boerse",
+        isin: "IE00B6R52259",
       });
     });
 

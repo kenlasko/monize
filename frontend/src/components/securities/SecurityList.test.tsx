@@ -71,6 +71,23 @@ describe('SecurityList', () => {
     expect(screen.getByText('No securities')).toBeInTheDocument();
   });
 
+  it('shows the ISIN column only when asked, and a dash where there is none', () => {
+    const securities = [
+      makeSecurity({ isin: 'US0378331005' }),
+      makeSecurity({ id: 's2', symbol: 'GOLD', name: 'Gold coin', isin: null }),
+    ];
+    const props = { securities, onEdit, onToggleActive, onOpen };
+    const { unmount } = render(<SecurityList {...props} />);
+    expect(screen.queryByText('ISIN')).not.toBeInTheDocument();
+    unmount();
+
+    const onSort = vi.fn();
+    render(<SecurityList {...props} showIsin onSort={onSort} />);
+    expect(screen.getByText('US0378331005')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('ISIN'));
+    expect(onSort).toHaveBeenCalledWith('isin');
+  });
+
   it('renders securities table with data', () => {
     const securities = [
       makeSecurity(),

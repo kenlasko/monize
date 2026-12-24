@@ -454,7 +454,7 @@ Navigate to **Tools > Securities** to manage your list of securities.
 
 ![The Securities page, listing each security with its holdings, exchange, currency and price provider](images/securities-list.png)
 
-The page shows the **Total Securities**, **Types**, **Exchanges**, and **Currencies** you hold, a search box, and an **All** / **Active** / **Inactive** filter. Each row shows the security's **Symbol**, **Name**, **Type**, **Shares** held and their **Value**, **Exchange**, **Currency**, price **Provider**, the **Source** of the latest price, and its **Status**. Click the star to make a security a favourite, or click a row to open the [security's detail page](#security-detail-page).
+The page shows the **Total Securities**, **Types**, **Exchanges**, and **Currencies** you hold, a search box (by symbol, name or ISIN), and an **All** / **Active** / **Inactive** filter. An **ISIN** column appears once one of your securities has one. Each row shows the security's **Symbol**, **Name**, **Type**, **Shares** held and their **Value**, **Exchange**, **Currency**, price **Provider**, the **Source** of the latest price, and its **Status**. Click the star to make a security a favourite, or click a row to open the [security's detail page](#security-detail-page).
 
 ### Security Fields
 
@@ -466,6 +466,7 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 |-------|-------------|
 | **Symbol** | Ticker symbol (e.g., AAPL, VGRO.TO) |
 | **Name** | Full name (e.g., Apple Inc.) |
+| **ISIN** | The security's 12-character international code (ISO 6166), such as `US0378331005`. Optional. **Lookup** fills it in when the price provider reports it (London Stock Exchange and Deutsche Börse do). The last digit is checked, so a mistyped code is refused. The same fund listed on two exchanges has one ISIN, so several securities may share it |
 | **Type** | Stock, ETF, Mutual Fund, Bond, Option, Employee stock option, Cryptocurrency, or Other. An option type adds its option details; see [Option Securities](#option-securities) |
 | **Exchange** | Stock exchange (NYSE, NASDAQ, TSX, etc.), filled in from the ticker |
 | **Currency** | The currency the security trades in |

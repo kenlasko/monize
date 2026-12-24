@@ -401,7 +401,7 @@ describe('SecuritiesPage', () => {
   it('renders search input', async () => {
     render(<SecuritiesPage />);
     await waitFor(() => {
-      expect(screen.getByPlaceholderText('Search by symbol or name...')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Search by symbol, name or ISIN...')).toBeInTheDocument();
     });
   });
 
@@ -480,10 +480,27 @@ describe('SecuritiesPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('security-list')).toBeInTheDocument();
     });
-    fireEvent.change(screen.getByPlaceholderText('Search by symbol or name...'), { target: { value: 'Apple' } });
+    fireEvent.change(screen.getByPlaceholderText('Search by symbol, name or ISIN...'), { target: { value: 'Apple' } });
     await waitFor(() => {
       expect(screen.getByTestId('security-row-AAPL')).toBeInTheDocument();
       expect(screen.queryByTestId('security-row-XEQT')).not.toBeInTheDocument();
+    });
+  });
+
+  it('finds a security by its ISIN, however the statement spaced it', async () => {
+    const base = { securityType: 'ETF', exchange: 'LSE', currencyCode: 'USD', isActive: true, isFavourite: false, skipPriceUpdates: false, createdAt: '2026-01-01', updatedAt: '2026-01-01' };
+    mockGetSecurities.mockResolvedValueOnce([
+      { ...base, id: 's1', symbol: 'AGGU', name: 'Global Agg', isin: 'IE00BZ043R46' },
+      { ...base, id: 's2', symbol: 'XEQT', name: 'Core Equity', isin: null },
+    ]);
+    render(<SecuritiesPage />);
+    await waitFor(() => {
+      expect(screen.getByTestId('security-row-XEQT')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByPlaceholderText('Search by symbol, name or ISIN...'), { target: { value: 'ie00 bz04' } });
+    await waitFor(() => {
+      expect(screen.queryByTestId('security-row-XEQT')).not.toBeInTheDocument();
+      expect(screen.getByTestId('security-row-AGGU')).toBeInTheDocument();
     });
   });
 
@@ -977,7 +994,7 @@ describe('SecuritiesPage', () => {
 
       const button = screen.getByRole('button', { name: 'Refresh' });
       expect(screen.getByTestId('page-header')).toContainElement(button);
-      const filterRow = screen.getByPlaceholderText('Search by symbol or name...').parentElement!;
+      const filterRow = screen.getByPlaceholderText('Search by symbol, name or ISIN...').parentElement!;
       expect(filterRow).not.toContainElement(button);
     });
 

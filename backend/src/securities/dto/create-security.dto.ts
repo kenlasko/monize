@@ -22,6 +22,8 @@ import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { IsCurrencyCode } from "../../common/validators/is-currency-code.validator";
 import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
+import { IsIsin } from "../../common/validators/is-isin.validator";
+import { normalizeIsin } from "../../common/isin.util";
 import {
   QUOTE_PROVIDER_NAMES,
   QuoteProviderName,
@@ -112,6 +114,23 @@ export class CreateSecurityDto {
   @MaxLength(255)
   @SanitizeHtml()
   name: string;
+
+  @ApiProperty({
+    example: "US0378331005",
+    description:
+      "ISIN (ISO 6166), with its check digit. Several securities may share one: it names the instrument, not the listing. Empty or null clears it.",
+    required: false,
+    nullable: true,
+  })
+  // One spelling before anything validates or stores it; a blank becomes null,
+  // which is what clears the field.
+  @Transform(({ value }) =>
+    typeof value === "string" ? normalizeIsin(value) : value,
+  )
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsIsin()
+  isin?: string | null;
 
   @ApiProperty({
     example: "STOCK",

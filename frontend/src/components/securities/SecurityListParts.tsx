@@ -97,6 +97,7 @@ export type SecuritySortField =
   | 'type'
   | 'shares'
   | 'value'
+  | 'isin'
   | 'exchange'
   | 'currency'
   | 'provider'
@@ -104,10 +105,10 @@ export type SecuritySortField =
 
 /**
  * Every field this list sorts by, with its position in the tier header's own
- * order. The phone's slim control header renders all nine: the chosen field is
+ * order. The phone's slim control header renders them all (ISIN only while its column is shown): the chosen field is
  * persisted (`monize-securities-sort-field`, set on the Securities page) and
- * four of the nine columns are invisible at phone width (Exchange and Currency
- * below `sm`, Provider and Source below `md`), so a header offering fewer would
+ * five of the ten columns are invisible at phone width (Exchange and Currency
+ * below `sm`, Provider and Source below `md`, ISIN below `lg`), so a header offering fewer would
  * strand a phone on a sort order it can neither see nor undo. Favourite, Status
  * and Actions are absent because the tier header offers no sort control for
  * them -- the favourite column's header is an `sr-only` label, not a button.
@@ -115,10 +116,10 @@ export type SecuritySortField =
  * It is a `Record` keyed by the union rather than a hand-written array because
  * the slim `<th>` announces a direction UNCONDITIONALLY, and that is only
  * honest while the buttons name every field the list can be sorted by. Here the
- * compiler holds that: a tenth sort field is a type error until it is given a
+ * compiler holds that: an eleventh sort field is a type error until it is given a
  * position, and the derived list cannot omit one. `as const satisfies
  * ReadonlyArray<SecuritySortField>` would have accepted a proper subset --
- * leaving "sorted ascending" announced over nine unsorted glyphs.
+ * leaving "sorted ascending" announced over unsorted glyphs.
  */
 export const SORT_FIELD_ORDER: Record<SecuritySortField, number> = {
   symbol: 0,
@@ -126,10 +127,11 @@ export const SORT_FIELD_ORDER: Record<SecuritySortField, number> = {
   type: 2,
   shares: 3,
   value: 4,
-  exchange: 5,
-  currency: 6,
-  provider: 7,
-  source: 8,
+  isin: 5,
+  exchange: 6,
+  currency: 7,
+  provider: 8,
+  source: 9,
 };
 
 export const SORT_FIELDS: readonly SecuritySortField[] = (

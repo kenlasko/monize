@@ -692,6 +692,7 @@ export class AiActionBuilderService {
       isFavourite: preview.isFavourite,
       quoteProvider: preview.quoteProvider,
       msnInstrumentId: preview.msnInstrumentId,
+      ...(preview.isin ? { isin: preview.isin } : {}),
       ...(preview.optionTerms ? { optionTerms: preview.optionTerms } : {}),
     };
     return {
