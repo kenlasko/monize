@@ -661,7 +661,7 @@ function DashboardContent() {
   return (
     <KnownAccountIdsContext.Provider value={knownAccountIds}>
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <div className="sm:px-0">
           <TourBanner />
           {/* The greeting, with Customize as a gear beside it. The hero holds

@@ -39,7 +39,7 @@ export default function SharedJoinPage() {
     </ProtectedRoute>
   ) : (
     <PageLayout>
-      <main className="mx-auto max-w-lg px-4 py-8">
+      <main className="mx-auto max-w-lg px-(--page-gutter) py-8">
         <PageHeader title={t("joinTitle")} help="sharedExpenses" />
         <Card padding="md">
           <p>{t("signInToJoin")}</p>
@@ -85,7 +85,7 @@ function JoinContent() {
   };
   return (
     <PageLayout>
-      <main className="mx-auto max-w-lg px-4 py-8">
+      <main className="mx-auto max-w-lg px-(--page-gutter) py-8">
         <PageHeader title={t("joinTitle")} help="sharedExpenses" />
         <Card padding="md">
           <div className="space-y-5">

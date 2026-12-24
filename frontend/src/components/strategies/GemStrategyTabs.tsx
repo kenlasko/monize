@@ -55,7 +55,7 @@ export function GemStrategyTabs({ active, onChange }: GemStrategyTabsProps) {
       onChange={onChange}
       idPrefix={GEM_TABS_ID_PREFIX}
       ariaLabel={t("gem.tabs.ariaLabel")}
-      className="-mx-4 mb-4 px-4 sm:mx-0 sm:px-0"
+      className="-mx-(--page-gutter) mb-4 px-(--page-gutter) sm:mx-0 sm:px-0"
       // The tour rings the tab row itself, so the anchor goes on the tablist
       // rather than on a wrapper: a wrapper would be full-bleed on mobile,
       // where this row deliberately runs to the screen edge.

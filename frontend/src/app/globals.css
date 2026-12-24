@@ -218,6 +218,25 @@ html[data-theme='highcontrast'] {
   --tab-bar-space: 0px;
 }
 
+/* The space between a page's content and the left and right edges of the
+   screen. The header, the pinned bar and every page read this one value, so
+   they stay lined up; a row that bleeds to the edge cancels the same value. */
+:root {
+  --page-gutter: 0.25rem;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --page-gutter: 0.375rem;
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --page-gutter: 0.75rem;
+  }
+}
+
 @media screen and (width < 80rem) {
   :root:has([data-mobile-tab-bar]) {
     --tab-bar-space: 4rem;

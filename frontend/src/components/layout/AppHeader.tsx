@@ -264,7 +264,7 @@ export function AppHeader() {
         anyMenuOpen ? 'transition-transform duration-200 ease-out' : ''
       }`}
     >
-      <div className="px-4 sm:px-6 lg:px-12">
+      <div className="px-(--page-gutter)">
         <div className="flex justify-between h-16">
           <div className="flex items-center max-xl:min-w-0 max-xl:flex-1 max-xl:pr-2">
             {collapsedTitle ? (

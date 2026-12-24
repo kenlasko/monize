@@ -101,7 +101,7 @@ function BudgetsContent() {
   if (showWizard) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <PageHeader
             title={t('pages.create.title')}
             subtitle={t('pages.create.subtitle')}
@@ -122,7 +122,7 @@ function BudgetsContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <PageHeader
           eyebrow={t('pages.list.eyebrow')}
           title={t('pages.list.title')}

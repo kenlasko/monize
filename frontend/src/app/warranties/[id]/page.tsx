@@ -72,7 +72,7 @@ function WarrantyNotFound() {
   const t = useTranslations('warranties');
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <BackToWarranties />
         <div role="alert" className="py-12 text-center">
           <p className="text-sm text-gray-700 dark:text-gray-300">{t('detail.notFound')}</p>
@@ -87,7 +87,7 @@ function BackToWarranties() {
   return (
     <Link
       href="/warranties"
-      className="mb-2 -ml-1 inline-flex items-center gap-1 rounded text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="mb-2 sm:-ml-1 inline-flex items-center gap-1 rounded text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
       {t('detail.back')}
@@ -472,7 +472,7 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <BackToWarranties />
         {content}
       </main>

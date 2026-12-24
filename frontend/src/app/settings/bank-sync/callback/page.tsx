@@ -94,7 +94,7 @@ function CallbackContent() {
 
   return (
     <PageLayout>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <div className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
         <div className="flex flex-col items-center justify-center h-64 text-center">
           <LoadingSpinner />
           <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">

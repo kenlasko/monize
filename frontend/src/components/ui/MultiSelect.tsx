@@ -522,7 +522,7 @@ export function MultiSelect({
              the control, and the toolbar around it, off the right of the
              screen. The cap is a definite length, so it clamps that intrinsic
              contribution; 12rem clears the widest page and card padding this
-             app puts around a toolbar (lg:px-12 plus p-4), so the trigger
+             app puts around a toolbar (the page gutter plus p-4), so the trigger
              stays inside the viewport at every breakpoint. Below the cap
              nothing changes -- the control is still as wide as its longest
              option -- and above it the trigger shrinks and the selected label

@@ -38,7 +38,7 @@ function NewInvestmentReportContent() {
 
   return (
     <PageLayout>
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
         <PageHeader
           title={t('investmentPages.createTitle')}
           subtitle={t('investmentPages.createSubtitle')}

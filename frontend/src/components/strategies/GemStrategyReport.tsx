@@ -457,7 +457,7 @@ export function GemStrategyReport() {
   // loading rather than leaving the previous one in place.
   if (error && (!data || dataKey !== requestKey)) {
     return (
-      <div className="px-4 pt-6 pb-8 sm:px-6 lg:px-12">
+      <div className="px-(--page-gutter) pt-6 pb-8">
         <ReportError message={t("gem.error.loadFailed")} onRetry={reload} />
       </div>
     );
@@ -465,7 +465,7 @@ export function GemStrategyReport() {
 
   if (!data) {
     return (
-      <div className="px-4 pt-6 pb-8 sm:px-6 lg:px-12">
+      <div className="px-(--page-gutter) pt-6 pb-8">
         <GemReportSkeleton />
       </div>
     );
@@ -514,7 +514,7 @@ export function GemStrategyReport() {
   });
 
   return (
-    <main className="px-4 pt-6 pb-8 sm:px-6 lg:px-12">
+    <main className="px-(--page-gutter) pt-6 pb-8">
       <GemStrategyHeader
         strategyId={strategy.id}
         strategyName={strategy.name}

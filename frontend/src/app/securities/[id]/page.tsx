@@ -385,7 +385,7 @@ function SecurityDetailContent() {
   if (isLoading) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <LoadingSpinner text={t('loading')} />
         </main>
       </PageLayout>
@@ -395,7 +395,7 @@ function SecurityDetailContent() {
   if (error || !detail) {
     return (
       <PageLayout>
-        <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="px-(--page-gutter) pt-6 pb-8">
           <div role="alert" className={`${CARD_CLASS} p-12 text-center`}>
             <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-gray-100">
               {error || t('notFound')}
@@ -425,7 +425,7 @@ function SecurityDetailContent() {
 
   return (
     <PageLayout>
-      <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="px-(--page-gutter) pt-6 pb-8">
         <SecurityDetailHeader
           security={security}
           quote={quote}

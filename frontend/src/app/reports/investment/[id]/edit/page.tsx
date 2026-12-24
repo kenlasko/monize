@@ -89,7 +89,7 @@ function EditInvestmentReportContent({ reportId }: { reportId: string }) {
   if (isLoading) {
     return (
       <PageLayout>
-        <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+        <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
           <div className="flex items-center justify-center py-12">
             <LoadingSpinner />
           </div>
@@ -104,7 +104,7 @@ function EditInvestmentReportContent({ reportId }: { reportId: string }) {
 
   return (
     <PageLayout>
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-12 pt-6 pb-8">
+      <main className="max-w-4xl mx-auto px-(--page-gutter) pt-6 pb-8">
         <PageHeader
           title={t('editReport.titleInvestment')}
           subtitle={t('editReport.subtitleInvestment')}

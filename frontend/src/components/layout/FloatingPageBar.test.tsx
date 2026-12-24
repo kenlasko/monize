@@ -15,7 +15,7 @@ describe('FloatingPageBar', () => {
     expect(wrapper.className).not.toMatch(/\b(px|pt|mt)-/);
     const surface = screen.getByText('Contents').parentElement as HTMLElement;
     for (const token of HEADER_SURFACE_CLASS.split(' ')) expect(surface).toHaveClass(token);
-    expect(surface).toHaveClass('px-4', 'sm:px-6', 'lg:px-12', 'pointer-events-auto');
+    expect(surface).toHaveClass('px-(--page-gutter)', 'pointer-events-auto');
     expect(wrapper).toHaveAttribute('aria-hidden', 'false');
   });
 

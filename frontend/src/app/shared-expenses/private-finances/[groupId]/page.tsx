@@ -12,7 +12,7 @@ export default function PrivateSharedBookingsPage() {
   return (
     <ProtectedRoute>
       <PageLayout>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-5">
+        <main className="mx-auto max-w-6xl px-(--page-gutter) py-6 space-y-5">
           <PageHeader title={t("retainedFinance")} help="sharedExpenses" />
           <SharedPrivateFinances initialGroupId={groupId} />
         </main>
