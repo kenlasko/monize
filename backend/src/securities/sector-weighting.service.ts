@@ -678,6 +678,10 @@ export class SectorWeightingService {
    * so a stock's type default and a fund's "Stocks" slice are one `equity`
    * bucket. A name that maps to no canonical class is the user's own and is
    * merged case-insensitively under the first spelling seen.
+   *
+   * Uninvested account cash joins the `cash` bucket, so the classes add up to
+   * what the portfolio is worth. A `securityIds` filter asks about those
+   * securities only and leaves it out.
    */
   async getAssetClassWeightings(
     userId: string,
@@ -719,6 +723,7 @@ export class SectorWeightingService {
         const key = canonicalAssetClassKey(name);
         return key ? { key, label: ASSET_CLASS_LABELS[key] } : null;
       },
+      ASSET_CLASS_LABELS.cash,
     );
   }
 
@@ -745,6 +750,7 @@ export class SectorWeightingService {
       direct?: string | null;
     },
     canonical?: (name: string) => { key: K; label: string } | null,
+    accountCashBucket?: string,
   ): Promise<LookThroughResult<K>> {
     let investmentAccounts: Account[];
     if (accountIds && accountIds.length > 0) {
@@ -790,7 +796,16 @@ export class SectorWeightingService {
         !isUnvaluedSecurity(h.security),
     );
 
-    if (holdings.length === 0) {
+    const cashAccounts =
+      accountCashBucket && !securityIds?.length
+        ? await this.findCashAccounts(
+            userId,
+            investmentAccounts,
+            !!accountIds?.length,
+          )
+        : [];
+
+    if (holdings.length === 0 && cashAccounts.length === 0) {
       return {
         items: [],
         totalPortfolioValue: 0,
@@ -903,6 +918,24 @@ export class SectorWeightingService {
       }
     }
 
+    if (accountCashBucket && cashAccounts.length > 0) {
+      // Valued as the portfolio summary values it, so the two cannot disagree.
+      const { aggregate } =
+        await this.portfolioCalculationService.computeTotalCashValue(
+          cashAccounts,
+          new Map(),
+          defaultCurrency,
+          rateCache,
+          places,
+        );
+      agg.merge(aggregate);
+      // Overdrafts net against deposits; a slice cannot be negative, so net
+      // debt is left out, as the by-security allocation leaves it out.
+      if (aggregate.unroundedSubtotal > 0) {
+        add(directMap, accountCashBucket, aggregate.unroundedSubtotal);
+      }
+    }
+
     const totalDirect = FxAggregate.sum(
       [...directMap.values()].map((v) => v.value),
     );
@@ -950,6 +983,40 @@ export class SectorWeightingService {
   }
 
   /**
+   * The accounts whose balance is uninvested investment cash: the cash side of
+   * a pair and standalone accounts, chosen as the portfolio summary chooses
+   * them (a named account brings its linked partner; unnamed, open ones only).
+   */
+  private async findCashAccounts(
+    userId: string,
+    accounts: Account[],
+    namedByCaller: boolean,
+  ): Promise<Account[]> {
+    let pool = accounts.filter((a) => namedByCaller || !a.isClosed);
+    if (namedByCaller) {
+      const present = new Set(pool.map((a) => a.id));
+      const linkedIds = pool
+        .map((a) => a.linkedAccountId)
+        .filter((id): id is string => !!id && !present.has(id));
+      if (linkedIds.length > 0) {
+        const linked = await withScopedDb(this.dataSource, (m) =>
+          m.getRepository(Account).find({
+            where: {
+              id: In(linkedIds),
+              userId,
+              accountType: AccountType.INVESTMENT,
+            },
+          }),
+        );
+        pool = [...pool, ...linked];
+      }
+    }
+    const { cashAccounts, standaloneAccounts } =
+      this.portfolioCalculationService.categoriseAccounts(pool);
+    return [...cashAccounts, ...standaloneAccounts];
+  }
+
+  /**
    * Both look-through breakdowns in the compact shape the AI Assistant and MCP
    * `get_portfolio_summary` tools return. Shared by the two surfaces (CLAUDE.md
    * repo rule) so they can never drift.
@@ -967,7 +1034,8 @@ export class SectorWeightingService {
       this.assetClassLookThrough(userId, accountIds),
     ]);
 
-    // Both rollups value the same holdings, so one carries the completeness.
+    // The asset-class rollup values the same holdings plus account cash, so its
+    // total and completeness cover everything either breakdown reads.
     const {
       totalPortfolioValue,
       knownSubtotal,
@@ -977,7 +1045,7 @@ export class SectorWeightingService {
       unpricedSecurityIds,
       unpricedSymbols,
       missingRatePairs,
-    } = countries;
+    } = assetClasses;
     return {
       totalPortfolioValue,
       knownSubtotal,

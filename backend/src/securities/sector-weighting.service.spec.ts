@@ -1,3 +1,4 @@
+import { FxAggregate } from "../common/fx-aggregate";
 import { FxConversion } from "../common/fx-conversion";
 import { SectorWeightingService } from "./sector-weighting.service";
 import { Security } from "./entities/security.entity";
@@ -104,6 +105,9 @@ describe("SectorWeightingService", () => {
           Promise.resolve(FxConversion.identity(amount)),
         ),
       valueBondHoldings: jest.fn().mockResolvedValue(new Map()),
+      computeTotalCashValue: jest
+        .fn()
+        .mockResolvedValue({ aggregate: new FxAggregate() }),
     };
 
     const { manager: managerMock, dataSource } = createScopedDbMocks([
@@ -1562,6 +1566,140 @@ describe("SectorWeightingService", () => {
 
       expect(result.items).toEqual([]);
       expect(result.unclassifiedValue).toBe(500);
+    });
+  });
+
+  describe("account cash in the asset classes", () => {
+    const brokerage = {
+      id: "acct-b",
+      userId: "user-1",
+      accountType: "INVESTMENT",
+      currencyCode: "USD",
+      linkedAccountId: "acct-c",
+      isClosed: false,
+    };
+    const cashAccount = {
+      ...brokerage,
+      id: "acct-c",
+      linkedAccountId: "acct-b",
+    };
+
+    const cashOf = (balance: number) => {
+      const aggregate = new FxAggregate();
+      aggregate.addConverted(balance);
+      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+    };
+
+    const holdCashEtf = () => {
+      holdingsRepo.find.mockResolvedValue([
+        {
+          id: "h1",
+          accountId: "acct-b",
+          securityId: "sec-etf-1",
+          quantity: 10,
+          security: {
+            ...mockEtfSecurity,
+            assetWeightings: [{ name: "Cash", weight: 1 }],
+          },
+        },
+      ]);
+      manager.query.mockResolvedValue([
+        { security_id: "sec-etf-1", close_price: "100" },
+      ]);
+    };
+
+    beforeEach(() => {
+      accountsRepo.find.mockResolvedValue([brokerage, cashAccount]);
+      calcService.categoriseAccounts.mockReturnValue({
+        cashAccounts: [cashAccount],
+        brokerageAccounts: [brokerage],
+        standaloneAccounts: [],
+        holdingsAccountIds: ["acct-b"],
+      });
+    });
+
+    it("adds uninvested cash to the Cash class and the total", async () => {
+      holdCashEtf();
+      cashOf(500);
+
+      const result = await service.getAssetClassWeightings("user-1");
+
+      expect(result.items).toEqual([
+        expect.objectContaining({
+          assetClassKey: "cash",
+          totalValue: 1500,
+          percentage: 100,
+        }),
+      ]);
+      expect(result.totalPortfolioValue).toBe(1500);
+    });
+
+    it("shows cash in an account that holds no securities", async () => {
+      cashOf(250);
+
+      const result = await service.getAssetClassWeightings("user-1");
+
+      expect(result.items).toEqual([
+        expect.objectContaining({ assetClassKey: "cash", totalValue: 250 }),
+      ]);
+    });
+
+    it("brings in the linked cash account when the brokerage is named", async () => {
+      accountsRepo.find
+        .mockResolvedValueOnce([brokerage])
+        .mockResolvedValueOnce([cashAccount]);
+      cashOf(500);
+
+      await service.getAssetClassWeightings("user-1", ["acct-b"]);
+
+      expect(calcService.categoriseAccounts).toHaveBeenLastCalledWith([
+        brokerage,
+        cashAccount,
+      ]);
+    });
+
+    it("leaves cash out when the caller asks about named securities", async () => {
+      holdCashEtf();
+      cashOf(500);
+
+      const result = await service.getAssetClassWeightings(
+        "user-1",
+        undefined,
+        ["sec-etf-1"],
+      );
+
+      expect(result.totalPortfolioValue).toBe(1000);
+      expect(calcService.computeTotalCashValue).not.toHaveBeenCalled();
+    });
+
+    it("draws no slice for a net overdraft", async () => {
+      holdCashEtf();
+      cashOf(-500);
+
+      const result = await service.getAssetClassWeightings("user-1");
+
+      expect(result.totalPortfolioValue).toBe(1000);
+    });
+
+    it("withholds the total when cash has no exchange rate", async () => {
+      holdCashEtf();
+      const aggregate = new FxAggregate();
+      aggregate.add(null, "EUR", "USD");
+      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+
+      const result = await service.getLlmLookThrough("user-1");
+
+      expect(result.totalPortfolioValue).toBeNull();
+      expect(result.missingRatePairs).toEqual(["EUR->USD"]);
+    });
+
+    it("leaves the country breakdown to the securities", async () => {
+      holdCashEtf();
+      cashOf(500);
+
+      const result = await service.getCountryWeightings("user-1");
+
+      expect(result.totalPortfolioValue).toBe(1000);
     });
   });
 
