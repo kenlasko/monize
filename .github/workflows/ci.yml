@@ -1723,13 +1723,20 @@ jobs:
 
   # The same once more when the first try got no runner or failed. A release
   # cannot be given its Mac download later, so this is worth the wait.
+  #
+  # The `if:` repeats the first try's conditions and asks for anything but a
+  # success. It cannot name what it is waiting for: a job that got no runner is
+  # shown as cancelled, but its result here is neither 'cancelled' nor
+  # 'failure' (run 51720790212 skipped this job over that).
   desktop-macos-retry:
     name: Desktop macOS Disk Image (second try)
     runs-on: macos-15
-    needs: [version, desktop-macos]
+    needs: [desktop, version, desktop-payload, desktop-macos]
     if: >-
       !cancelled() &&
-      (needs.desktop-macos.result == 'cancelled' || needs.desktop-macos.result == 'failure')
+      needs.desktop.result == 'success' && needs.desktop-payload.result == 'success' &&
+      (github.ref == 'refs/heads/main' || inputs.branch_desktop != 'windows') &&
+      needs.desktop-macos.result != 'success'
     timeout-minutes: 30
     permissions:
       contents: read

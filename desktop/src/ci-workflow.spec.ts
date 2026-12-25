@@ -96,6 +96,10 @@ describe("the CI workflow", () => {
     const second = jobs.get("desktop-macos-retry") ?? "";
     expect(first).toContain("\n    steps: &desktop-macos-steps\n");
     expect(second).toContain("\n    steps: *desktop-macos-steps\n");
+    // A job that got no runner reports neither 'cancelled' nor 'failure'.
+    expect(second).toContain("needs.desktop-macos.result != 'success'\n");
+    expect(second).not.toContain("needs.desktop-macos.result ==");
+    for (const need of needsOf(first)) expect(needsOf(second)).toContain(need);
     // Everything the steps read has to be a direct need of both.
     const read = new Set(
       [...first.matchAll(/needs\.([a-z-]+)\./g)].map(([, need]) => need),
