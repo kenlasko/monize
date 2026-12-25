@@ -44,6 +44,15 @@ const AT_COUNTER = [
   "ist am abholort angekommen",
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "zustellversuch",
+  "konnte nicht zugestellt werden",
+  "nicht zugestellt",
+  "nicht erfolgreich zugestellt",
+  "nicht angetroffen",
+];
+
 /** German. */
 export const DE: LanguagePhrases = {
   code: "de",
@@ -91,11 +100,7 @@ export const DE: LanguagePhrases = {
       "unterwegs zu ihnen",
       "versandbestätigung",
       "hat unser lager verlassen",
-      "zustellversuch",
-      "konnte nicht zugestellt werden",
-      "nicht zugestellt",
-      "nicht erfolgreich zugestellt",
-      "nicht angetroffen",
+      ...FAILED,
     ],
     out_for_delivery: [
       "in zustellung",
@@ -104,6 +109,8 @@ export const DE: LanguagePhrases = {
       "wird heute geliefert",
       "kommt heute",
       "in das zustellfahrzeug geladen",
+      "wird in das zustellfahrzeug geladen",
+      "wird jetzt in das zustellfahrzeug geladen",
     ],
     delivered: [
       "wurde zugestellt",
@@ -158,7 +165,11 @@ export const DE: LanguagePhrases = {
       READY,
     ),
   },
-  conditional: ["nicht unterwegs zu ihnen"],
+  conditional: [
+    "nicht unterwegs zu ihnen",
+    // Of an email still to come: "Sie erhalten in Kürze eine ...".
+    ...wordings(["eine", "keine", "der", "unsere"], ["versandbestätigung"]),
+  ],
   context: {
     openers: [
       "sobald",
@@ -168,11 +179,16 @@ export const DE: LanguagePhrases = {
       "bevor",
       "sofern",
       "ob",
+      ...wordings(
+        ["sollte", "sollten"],
+        ["ihr", "ihre", "dein", "deine", "das", "die", "sie", "wir"],
+      ),
       "warten sie",
       "warte bitte",
       "warte auf",
     ],
     negations: ["nicht", "wird", "werden"],
+    failed: FAILED,
     conjunctions: ["und", "aber", "sondern", "doch"],
     order: ["bestellung", "paket", "sendung", "lieferung", "artikel", "es"],
     message: ["e-mail", "mail", "nachricht"],

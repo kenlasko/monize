@@ -128,8 +128,11 @@ all 17 language tables:
 **The words around.** "Ready for pickup" is also said in a promise, a denial and
 an offer, and no list of whole phrases holds them all. So a match of `picked_up`,
 `ready_for_pickup` or `collected` is read with the words around it, from its own
-language's `context` (`detect/pickup-context.ts`). Of the other statuses only
-"ready for carrier pickup" is:
+language's `context` (`detect/pickup-context.ts`). So is one of `in_transit`,
+`out_for_delivery` or `delivered`: "we'll email you when your order has shipped"
+is the same promise, and a wrong late status is never corrected
+(INV-DELIVERY-001). `order_received` and `ready_to_ship` are not, but for "ready
+for carrier pickup": the next email puts a wrong early status right. The rules:
 
 - **Before it, in its clause** (back to the last punctuation mark, blank line or
   short line above one that begins with a capital, at most 12 words), a word that
@@ -139,7 +142,8 @@ language's `context` (`detect/pickup-context.ts`). Of the other statuses only
   "when your order #1234, placed on December 24, is ready" is one promise.
 - **At most two words before it**, a negation or a future ("not", "will be"): it
   reads nothing. An "and" or "but" between them ends it: "was not delivered and
-  is ready for pickup" is ready.
+  is ready for pickup" is ready. It does not reach an `in_transit` phrase of a
+  failed delivery (`failed`): "nie udała się próba doręczenia" is one too.
 - **Directly after it, on the same line:**
   - the "when", "will be" or "not" of a language that says it there (Turkish,
     Hindi, Japanese, Korean, Chinese), or a closing quotation mark and a word for
@@ -160,7 +164,8 @@ llegado a tu punto de recogida" is not `delivered` either.
 
 **Phrases that read nothing.** A short `conditional` list per language holds what
 those rules leave, wording that is never a report ("staat klaar voor", with
-anything but the pickup after it), and the "not shipped" of delivery-tracking.md
+anything but the pickup after it), a shipping email still to come ("you will
+receive a shipping confirmation"), and the "not shipped" of delivery-tracking.md
 section 5. The rest of the email decides.
 
 | Subject | Status |

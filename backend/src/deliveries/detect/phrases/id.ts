@@ -24,6 +24,15 @@ const AT_COUNTER = wordings(
   ["toko", "loker", "loker paket", "kantor pos", "titik pengambilan"],
 );
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "gagal dikirim",
+  "pengiriman gagal",
+  "gagal diantar",
+  "belum berhasil diantar",
+  "tidak berhasil diantar",
+];
+
 /** Indonesian. */
 export const ID: LanguagePhrases = {
   code: "id",
@@ -56,11 +65,7 @@ export const ID: LanguagePhrases = {
       "pesanan dikirim",
       "dalam perjalanan",
       "sedang dalam pengiriman",
-      "gagal dikirim",
-      "pengiriman gagal",
-      "gagal diantar",
-      "belum berhasil diantar",
-      "tidak berhasil diantar",
+      ...FAILED,
     ],
     out_for_delivery: [
       "sedang diantar",
@@ -97,13 +102,31 @@ export const ID: LanguagePhrases = {
       "bila",
       "kalau",
       "setelah",
+      "sesudah",
       "sebelum",
+      "apakah",
       "begitu",
       "tunggu",
+      ...wordings(
+        ["akan menerima"],
+        ["email", "notifikasi", "pemberitahuan", "pesan"],
+      ),
       // Never a bare "saat": "saat ini" is "now".
-      ...wordings(["saat"], ["pesanan", "pesananmu", "paket", "paketmu"]),
+      ...wordings(
+        ["saat"],
+        [
+          "pesanan",
+          "pesananmu",
+          "paket",
+          "paketmu",
+          "barang",
+          "sudah",
+          "telah",
+        ],
+      ),
     ],
     negations: ["belum", "tidak", "akan"],
+    failed: FAILED,
     conjunctions: ["dan", "tetapi", "tapi"],
     order: ["pesanan", "pesananmu", "paket", "paketmu", "barang"],
     waits: [

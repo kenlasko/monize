@@ -49,6 +49,14 @@ const LIES_READY = wordings(
   ["klaar"],
 );
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "bezorgpoging",
+  "kon niet worden bezorgd",
+  "niet bezorgd",
+  "we hebben je gemist",
+];
+
 /** Dutch. */
 export const NL: LanguagePhrases = {
   code: "nl",
@@ -91,10 +99,7 @@ export const NL: LanguagePhrases = {
       "zijn verzonden",
       "is onderweg",
       "verzendbevestiging",
-      "bezorgpoging",
-      "kon niet worden bezorgd",
-      "niet bezorgd",
-      "we hebben je gemist",
+      ...FAILED,
     ],
     out_for_delivery: [
       "wordt vandaag bezorgd",
@@ -139,7 +144,11 @@ export const NL: LanguagePhrases = {
       READY_TO_COLLECT,
     ),
   },
-  conditional: [...wordings(LIES_READY, ["voor", "om"])],
+  conditional: [
+    ...wordings(LIES_READY, ["voor", "om"]),
+    // Of an email still to come: "je krijgt nog een ...".
+    ...wordings(["een", "geen", "de"], ["verzendbevestiging"]),
+  ],
   context: {
     openers: [
       "zodra",
@@ -149,13 +158,20 @@ export const NL: LanguagePhrases = {
       "nadat",
       "voordat",
       "totdat",
-      "je ontvangt",
-      "u ontvangt",
+      "mocht",
+      "op het moment dat",
+      // Never a bare "je ontvangt": "je ontvangt je pakket vandaag, het is onderweg".
+      ...wordings(
+        ["je ontvangt", "u ontvangt", "ontvang je", "ontvangt u"],
+        ["", "dan", "ook", "van ons", "binnenkort"],
+        ["een"],
+      ),
       "wacht tot",
       // Never a bare "wacht op": "je bestelling wacht op je".
       ...wordings(["wacht op"], ["de", "een", "onze"]),
     ],
     negations: ["niet", "nooit", "wordt", "worden"],
+    failed: FAILED,
     conjunctions: ["en", "maar"],
     order: ["bestelling", "pakket", "zending", "artikel"],
     message: ["e-mail", "mail", "bericht"],

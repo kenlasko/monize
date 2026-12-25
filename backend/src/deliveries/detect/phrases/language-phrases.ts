@@ -1,9 +1,9 @@
 import type { DeliveryStatus } from "../../delivery-status";
 
 /**
- * The words around a pickup status (`picked_up`, `ready_for_pickup`,
- * `collected`) that change what it says; `pickup-context.ts` applies them. In
- * a `word` language each matches as whole words.
+ * The words around a status that change what it says; `pickup-context.ts`
+ * applies them to every status but `order_received` and `ready_to_ship`. In a
+ * `word` language each matches as whole words.
  */
 export interface PickupContext {
   /**
@@ -14,10 +14,15 @@ export interface PickupContext {
   openers: readonly string[];
   /** At most two words before the status: "not", or a future ("will be picked up by"). */
   negations: readonly string[];
+  /**
+   * The `in_transit` phrases that say a delivery failed or was tried. A
+   * negation before one does not deny it: "nie udała się próba doręczenia".
+   */
+  failed?: readonly string[];
   /** "And", "but": a negation does not reach past one. */
   conjunctions?: readonly string[];
   /**
-   * What is picked up. Words between a comma and the status that hold none of
+   * What is shipped or picked up. Words between a comma and the status that hold none of
    * these have no subject of their own, so the clause goes on before the comma.
    */
   order?: readonly string[];

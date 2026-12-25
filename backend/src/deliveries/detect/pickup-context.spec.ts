@@ -506,11 +506,11 @@ describe("Dutch: klaar for anything but the pickup is not ready for it", () => {
   });
 });
 
-describe("the other statuses do not read the words around them", () => {
+describe("the two earliest statuses do not read the words around them", () => {
   it.each([
-    ["Once your order has shipped, we'll write", "in_transit"],
-    ["When your parcel is out for delivery we write", "out_for_delivery"],
-    ["If your order has arrived, tell us", "delivered"],
+    ["Once your order has shipped, we'll write", null],
+    ["When your parcel is out for delivery we write", null],
+    ["If your order has arrived, tell us", null],
     ["Has your order been placed? Order confirmed?", "order_received"],
     ["Once the label created", "ready_to_ship"],
   ])("%s -> %s", (text, expected) => {

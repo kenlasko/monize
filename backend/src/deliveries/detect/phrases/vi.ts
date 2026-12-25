@@ -28,6 +28,14 @@ const AT_COUNTER = [
   ...wordings(ORDER, ["đã đến cửa hàng"]),
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "giao hàng không thành công",
+  "giao hàng thất bại",
+  "giao không thành công",
+  ...wordings(["chưa", "không"], ["", "được", "thể"], ["giao hàng thành công"]),
+];
+
 /** Vietnamese. */
 export const VI: LanguagePhrases = {
   code: "vi",
@@ -61,19 +69,13 @@ export const VI: LanguagePhrases = {
       "đang trên đường",
       "đã được gửi đi",
       "đã gửi hàng",
-      "giao hàng không thành công",
-      "giao hàng thất bại",
-      "giao không thành công",
-      ...wordings(
-        ["chưa", "không"],
-        ["", "được", "thể"],
-        ["giao hàng thành công"],
-      ),
+      ...FAILED,
     ],
     out_for_delivery: [
       "đang giao hàng",
       "đang được giao",
       "sẽ giao hôm nay",
+      "sẽ được giao hôm nay",
       "giao hôm nay",
     ],
     delivered: [
@@ -107,9 +109,13 @@ export const VI: LanguagePhrases = {
     openers: [
       "khi",
       "nếu",
-      ...wordings(["chờ", "đợi"], ["email", "thông báo", "tin nhắn"]),
+      ...wordings(
+        ["chờ", "đợi", "sẽ nhận được"],
+        ["email", "thông báo", "tin nhắn"],
+      ),
     ],
     negations: ["chưa", "không", "sẽ"],
+    failed: FAILED,
     conjunctions: ["và", "nhưng"],
     order: ["đơn hàng", "kiện hàng"],
     after: ["chưa"],

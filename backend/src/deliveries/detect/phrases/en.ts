@@ -65,6 +65,34 @@ const PICKED_UP_BY_YOU = wordings(
 /** "Ready for carrier pickup". */
 const FOR_CARRIER = wordings(["ready for"], ["carrier", "courier"], PICKUP);
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "could not be delivered",
+  "couldn't be delivered",
+  "was not delivered",
+  "wasn't delivered",
+  "has not been delivered",
+  "hasn't been delivered",
+  "not delivered",
+  ...wordings(
+    ["not", "not be", "not been", "wasn't", "couldn't be", "hasn't been"],
+    ["successfully delivered"],
+  ),
+  "delivery attempt",
+  // Told with the "when" of a condition, but it happened.
+  "when we attempted delivery",
+  "when we made a delivery attempt",
+  "delivery attempted",
+  "attempted delivery",
+  "failed delivery",
+  "missed delivery",
+  "delivery exception",
+  "unable to deliver",
+  "we missed you",
+  "has not arrived",
+  "hasn't arrived",
+];
+
 /** English. */
 export const EN: LanguagePhrases = {
   code: "en",
@@ -140,31 +168,12 @@ export const EN: LanguagePhrases = {
       "in transit",
       "dispatched",
       "shipment delayed",
-      "could not be delivered",
-      "couldn't be delivered",
-      "was not delivered",
-      "wasn't delivered",
-      "has not been delivered",
-      "hasn't been delivered",
-      "not delivered",
-      ...wordings(
-        ["not", "not be", "not been", "wasn't", "couldn't be", "hasn't been"],
-        ["successfully delivered"],
-      ),
-      "delivery attempt",
-      "delivery attempted",
-      "attempted delivery",
-      "failed delivery",
-      "missed delivery",
-      "delivery exception",
-      "unable to deliver",
-      "we missed you",
-      "has not arrived",
-      "hasn't arrived",
+      ...FAILED,
     ],
     out_for_delivery: [
       "out for delivery",
       "arriving today",
+      "will be arriving today",
       "arrives today",
       "will be delivered today",
       "will arrive today",
@@ -225,6 +234,16 @@ export const EN: LanguagePhrases = {
     ],
   },
   conditional: [
+    // Of an email still to come; "this is a shipping confirmation" is not.
+    ...wordings(
+      ["receive", "send you", "email you", "get", "expect"],
+      ["a", "another", "a separate", "your"],
+      [
+        "shipping confirmation",
+        "shipment confirmation",
+        "shipping notification",
+      ],
+    ),
     ...wordings(
       [
         "not",
@@ -258,7 +277,15 @@ export const EN: LanguagePhrases = {
       "unless",
       "whether",
       "the moment",
+      "the minute",
+      "by the time",
+      "in case",
       "have you",
+      ...wordings(["should"], ["your", "the", "we"]),
+      ...wordings(
+        ["we'll", "we will"],
+        ["send", "email", "e-mail", "text", "notify", "let you know"],
+      ),
       ...wordings(["you'll", "you will"], ["receive", "get"]),
       ...wordings(["wait for"], ["our", "the", "an", "your"]),
     ],
@@ -272,18 +299,29 @@ export const EN: LanguagePhrases = {
       "will be",
       "can be",
       "to be",
+      "soon be",
+      "shortly be",
     ],
+    failed: FAILED,
     conjunctions: ["and", "but"],
     order: [
       "order",
+      "orders",
       "package",
+      "packages",
       "parcel",
+      "parcels",
       "shipment",
+      "delivery",
       "purchase",
       "item",
       "items",
       "it",
     ],
+    after: wordings(
+      ["", "email", "e-mail", "notification"],
+      ["will be sent", "will be emailed", "will follow"],
+    ),
     message: ["email", "e-mail", "message", "text", "notification"],
     waits: [
       ...wordings(

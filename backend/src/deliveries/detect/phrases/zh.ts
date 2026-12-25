@@ -1,4 +1,4 @@
-import type { LanguagePhrases } from "./language-phrases";
+import { type LanguagePhrases, wordings } from "./language-phrases";
 
 /** Chinese, simplified and traditional. Matched as substrings. */
 export const ZH: LanguagePhrases = {
@@ -102,6 +102,10 @@ export const ZH: LanguagePhrases = {
       "當您",
       "当已",
       "當已",
+      // Never a bare "当", which also begins "当前" and "当天".
+      ...wordings(["当", "如"], ["订单", "包裹", "快递", "商品"]),
+      ...wordings(["當", "如"], ["訂單"]),
+      ...wordings(["當"], ["包裹", "快遞", "商品"]),
       "一旦",
       "是否",
       "请等待",
@@ -111,7 +115,18 @@ export const ZH: LanguagePhrases = {
     order: ["订单", "訂單", "包裹", "快递", "快遞", "商品"],
     after: ["时", "時", "后", "後", "吗", "嗎", "了吗", "了嗎"],
     notAfter: ["时间", "時間", "时段", "時段", "后续", "後續"],
-    message: ["的邮件", "邮件", "的郵件", "郵件", "的短信", "的簡訊", "的通知"],
+    message: [
+      "的邮件",
+      "邮件",
+      "的郵件",
+      "郵件",
+      "的短信",
+      "的簡訊",
+      "的通知",
+      "通知",
+      "短信",
+      "簡訊",
+    ],
   },
   trackingLabels: [
     "运单号",

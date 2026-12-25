@@ -37,6 +37,17 @@ const AT_COUNTER = [
   "in giacenza presso l'ufficio postale",
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "tentativo di consegna",
+  "mancata consegna",
+  "non è stato possibile consegnare",
+  "non consegnato",
+  "non è stato consegnato",
+  "non è stata consegnata",
+  "non è arrivato",
+];
+
 /** Italian. */
 export const IT: LanguagePhrases = {
   code: "it",
@@ -77,13 +88,7 @@ export const IT: LanguagePhrases = {
       "è in viaggio",
       "in transito",
       "in arrivo",
-      "tentativo di consegna",
-      "mancata consegna",
-      "non è stato possibile consegnare",
-      "non consegnato",
-      "non è stato consegnato",
-      "non è stata consegnata",
-      "non è arrivato",
+      ...FAILED,
     ],
     out_for_delivery: [
       "in consegna",
@@ -146,8 +151,15 @@ export const IT: LanguagePhrases = {
       "dopo che",
       "prima che",
       "finché",
-      "riceverai",
-      "riceverà",
+      "nel momento in cui",
+      "nel caso in cui",
+      "qualora",
+      // Never a bare "riceverai": "riceverai il pacco domani, è già in viaggio".
+      ...wordings(
+        ["riceverai", "riceverà"],
+        ["", "presto", "anche", "poi"],
+        ["un", "una", "un'altra", "la nostra"],
+      ),
       "attendi",
       "attenda",
     ],
@@ -161,6 +173,7 @@ export const IT: LanguagePhrases = {
       "verranno",
       "per essere",
     ],
+    failed: FAILED,
     conjunctions: ["e", "ed", "ma"],
     order: ["ordine", "pacco", "spedizione", "acquisto", "articolo"],
     waits: [
