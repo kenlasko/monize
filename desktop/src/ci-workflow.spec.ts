@@ -30,6 +30,8 @@ describe("the CI workflow", () => {
       "prepare-release",
       "build-and-push",
       "desktop-windows",
+      "desktop-macos",
+      "desktop-macos-retry",
     ]);
     expect(needsOf(jobs.get("desktop-payload") ?? "")).toEqual(["version"]);
     expect(needsOf(jobs.get("prepare-preview") ?? "")).toContain("e2e-tests");
@@ -61,20 +63,59 @@ describe("the CI workflow", () => {
     }
   });
 
-  it("lets only the beta wait for macOS, and for its end, not its success", () => {
-    const waiting = [...jobs].filter(([, text]) =>
-      needsOf(text).includes("desktop-macos"),
+  it("lets a release and a beta wait for macOS, for its end, not its success", () => {
+    const waiting = [...jobs].filter(
+      ([id, text]) =>
+        id !== "desktop-macos-retry" &&
+        needsOf(text).some((need) => need.startsWith("desktop-macos")),
     );
-    expect(waiting.map(([id]) => id)).toEqual(["windows-beta"]);
-    const [condition, steps] = waiting[0][1].split("\n    steps:\n");
-    expect(condition).toContain("!cancelled()");
-    expect(condition).not.toContain("needs.desktop-macos");
-    const download = steps
+    expect(waiting.map(([id]) => id)).toEqual(["release", "windows-beta"]);
+    for (const [, text] of waiting) {
+      expect(needsOf(text)).toContain("desktop-macos");
+      expect(needsOf(text)).toContain("desktop-macos-retry");
+      const [job, steps] = text.split("\n    steps:\n");
+      const condition = job.slice(job.indexOf("\n    if: "));
+      expect(condition).toContain("!cancelled()");
+      expect(condition).not.toContain("desktop-macos");
+      const download = steps
+        .split(/\n {6}- /)
+        .find((step) => step.startsWith("name: Download the macOS disk image"));
+      expect(download).toContain("needs.desktop-macos.result == 'success' ||");
+      expect(download).toContain(
+        "needs.desktop-macos-retry.result == 'success'",
+      );
+      expect(download).toContain("\n        continue-on-error: true\n");
+      expect(download).toContain("\n        timeout-minutes: ");
+      expect(steps).toMatch(/ASSETS\+=\([^)]*IMAGE/);
+      expect(steps).toMatch(/ASSETS\+=\([^)]*latest-mac\.yml/);
+    }
+  });
+
+  it("tries macOS a second time with the same steps", () => {
+    const first = jobs.get("desktop-macos") ?? "";
+    const second = jobs.get("desktop-macos-retry") ?? "";
+    expect(first).toContain("\n    steps: &desktop-macos-steps\n");
+    expect(second).toContain("\n    steps: *desktop-macos-steps\n");
+    // Everything the steps read has to be a direct need of both.
+    const read = new Set(
+      [...first.matchAll(/needs\.([a-z-]+)\./g)].map(([, need]) => need),
+    );
+    for (const need of read) {
+      expect(needsOf(first)).toContain(need);
+      expect(needsOf(second)).toContain(need);
+    }
+  });
+
+  // A re-run for the Mac runs `release` again after it has published.
+  it("does nothing in a release that is already published", () => {
+    const steps = (jobs.get("release") ?? "")
+      .split("\n    steps:\n")[1]
       .split(/\n {6}- /)
-      .find((step) => step.startsWith("name: Download the macOS disk image"));
-    expect(download).toContain("if: needs.desktop-macos.result == 'success'");
-    expect(download).toContain("\n        continue-on-error: true\n");
-    expect(download).toContain("\n        timeout-minutes: ");
+      .slice(2); // the comment above the first step, and that step, which looks
+    expect(steps.length).toBeGreaterThan(5);
+    for (const step of steps) {
+      expect(step).toContain("steps.existing.outputs.published != 'true'");
+    }
   });
 
   // `v<version>.<attempt>`: a beta published again because the Mac came late.
@@ -98,7 +139,6 @@ describe("the CI workflow", () => {
   it("never changes a release after creating it", () => {
     expect(workflow).toMatch(/^ *gh release create /m);
     expect(workflow).not.toMatch(/^ *gh release (upload|edit) /m);
-    expect(jobs.get("windows-beta")).toMatch(/ASSETS\+=\([^)]*latest-mac\.yml/);
   });
 
   it("stages for macOS where a failure cannot fail the Windows files", () => {

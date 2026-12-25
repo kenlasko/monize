@@ -1214,8 +1214,8 @@ jobs:
   #
   # Runs beside the tests, not after them: it publishes nothing, and
   # desktop-windows, the reader whose files are published, starts only once the
-  # gate has passed. The macOS files are staged for desktop-macos, for a beta
-  # and on a branch that asks for them.
+  # gate has passed. The macOS files are staged for desktop-macos, on main and
+  # on a branch that asks for them.
   #
   # No npm cache, for the same reason as desktop-windows.
   desktop-payload:
@@ -1284,9 +1284,7 @@ jobs:
       # native library an Apple Silicon Mac could not load.
       - name: Stage the macOS files
         id: stage-macos
-        if: >-
-          (github.ref == 'refs/heads/main' && inputs.run_type == 'post-merge') ||
-          (github.ref != 'refs/heads/main' && inputs.branch_desktop != 'windows')
+        if: github.ref == 'refs/heads/main' || inputs.branch_desktop != 'windows'
         # A Mac failure never holds up Windows, which reads the artifact above:
         # desktop-macos then finds no files and is the job that fails.
         continue-on-error: true
@@ -1615,41 +1613,35 @@ jobs:
   #
   # When it runs:
   #
-  #   * a post-merge dispatch on main (a beta): after prepare-preview, like
-  #     desktop-windows; windows-beta publishes the image with the installer.
+  #   * every dispatch on main, for a release and for a beta alike.
   #   * a manual dispatch on any other branch:
   #     `gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos`.
   #
-  # Not for a release yet (docs/future-plans/macos-app-tasks.md, T5b).
-  #
-  # Whatever happens here, the images and the Windows beta are published: only
-  # windows-beta needs it, and that one waits for the end of this job, not for
-  # a success. GitHub is often short of macOS runners and cancels a job that
-  # got none within 15 minutes; the beta then goes out without a Mac download,
-  # and "Re-run failed jobs" on the run tries again and replaces it.
+  # Whatever happens here, the images, the release and the beta are published:
+  # only `release` and `windows-beta` need it, and those wait for the end of
+  # this job, not for a success. GitHub is often short of macOS runners and
+  # cancels a job that got none within 15 minutes. So this one is queued as
+  # soon as the staged files are there, beside the tests, and
+  # desktop-macos-retry queues once more. Like desktop-payload it publishes
+  # nothing: its image leaves the run only through `release` and
+  # `windows-beta`, which need the whole gate.
   #
   # The image is signed ad hoc, with no certificate and no secret
   # (desktop/MACOS.md).
   desktop-macos:
     name: Desktop macOS Disk Image
     runs-on: macos-15
-    needs: [desktop, version, desktop-payload, prepare-preview]
-    # `!cancelled()` lets the branch build start with prepare-preview skipped.
-    if: >-
-      !cancelled() && needs.desktop.result == 'success' &&
-      needs.desktop-payload.result == 'success' && (
-        needs.prepare-preview.result == 'success' ||
-        (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' &&
-          inputs.branch_desktop != 'windows')
-      )
-    # It takes about 5 minutes. A beta waits for it, so not much longer.
+    needs: [desktop, version, desktop-payload]
+    if: github.ref == 'refs/heads/main' || inputs.branch_desktop != 'windows'
+    # It takes about 5 minutes. A release waits for it, so not much longer.
     timeout-minutes: 30
     permissions:
       contents: read
     defaults:
       run:
         working-directory: desktop
-    steps:
+    steps: &desktop-macos-steps
+      # The revision the gate tests (REL-003).
       - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
         with:
           ref: ${{ github.sha }}
@@ -1658,16 +1650,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      # As in desktop-windows (REL-003).
-      - name: Check the revision
-        env:
-          GATED_SHA: ${{ needs.prepare-preview.outputs.git_sha || github.sha }}
-        run: |
-          head=$(git rev-parse HEAD)
-          if [ "$head" != "$GATED_SHA" ]; then
-            echo "::error::checked out $head, but the gated revision is $GATED_SHA"
-            exit 1
-          fi
       # In all three manifests, as in desktop-windows.
       - name: Set the application version
         working-directory: .
@@ -1715,6 +1697,8 @@ jobs:
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: desktop-macos-smoke-logs
+          # The second try's, over the first's.
+          overwrite: true
           path: ~/monize smoke data/logs/
           if-no-files-found: ignore
           retention-days: 7
@@ -1730,11 +1714,29 @@ jobs:
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: monize-macos-disk-image
+          overwrite: true
           path: |
             desktop/release/Monize-*.dmg
             desktop/release/latest-mac.yml
           if-no-files-found: error
           retention-days: 7
+
+  # The same once more when the first try got no runner or failed. A release
+  # cannot be given its Mac download later, so this is worth the wait.
+  desktop-macos-retry:
+    name: Desktop macOS Disk Image (second try)
+    runs-on: macos-15
+    needs: [version, desktop-macos]
+    if: >-
+      !cancelled() &&
+      (needs.desktop-macos.result == 'cancelled' || needs.desktop-macos.result == 'failure')
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: desktop
+    steps: *desktop-macos-steps
 
   # The release gate, and the version and build metadata shared by the parallel
   # backend/frontend build jobs below, so they stamp identical version/date/sha
@@ -1981,7 +1983,19 @@ jobs:
     # prepare-preview is skipped on every release dispatch, so the plain
     # default would skip this job after every leg had passed. A failed or
     # skipped need still stops the release.
-    needs: [prepare-release, build-and-push, desktop-windows]
+    #
+    # The two macOS jobs are not named there: this waits for them to end,
+    # however they end. A Mac failure never stops a release, and a published
+    # release takes no more files (they are immutable here), so what is not
+    # there when it is created never will be.
+    needs:
+      [
+        prepare-release,
+        build-and-push,
+        desktop-windows,
+        desktop-macos,
+        desktop-macos-retry,
+      ]
     if: >-
       !cancelled() &&
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'release' &&
@@ -1991,6 +2005,23 @@ jobs:
     permissions:
       contents: write # to push the version-bump commit and create the GitHub release
     steps:
+      # "Re-run failed jobs" after a macOS build that got no runner runs this
+      # job again too, and publish-chart after it. A published release cannot
+      # be changed, so then there is nothing left to do here, and that is a
+      # success.
+      - name: Look for the release
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.prepare-release.outputs.version }}
+        run: |
+          DRAFT=$(gh release view "v${VERSION}" --repo "$REPO" --json isDraft --jq .isDraft 2> /dev/null || true)
+          if [ "$DRAFT" = false ]; then
+            echo "::notice::v${VERSION} is already published and cannot be changed. A macOS disk image built now goes out with the next beta or release."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # persist-credentials is intentionally left at its default (true) here:
       # the "Commit version bump" step runs `git push` to publish the version
       # bump and needs the token wired into the checkout.
@@ -2003,11 +2034,13 @@ jobs:
       # that "Do not allow bypassing the above settings" is unchecked on the
       # main rule (admins may bypass). No PR/check is forged.
       - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        if: steps.existing.outputs.published != 'true'
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
           persist-credentials: true
 
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        if: steps.existing.outputs.published != 'true'
         with:
           node-version: 24
           package-manager-cache: false
@@ -2016,6 +2049,7 @@ jobs:
       # lockstep) and commit it. Deterministic: the version was decided in
       # prepare-release.
       - name: Bump version
+        if: steps.existing.outputs.published != 'true'
         env:
           VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
@@ -2032,6 +2066,7 @@ jobs:
       # authenticated with RELEASE_TOKEN (admin PAT, wired in via the checkout
       # above), so it bypasses the required status check rather than forging one.
       - name: Commit version bump
+        if: steps.existing.outputs.published != 'true'
         env:
           VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
@@ -2046,6 +2081,7 @@ jobs:
       # then a committed docs/release-notes/<version>.md, then GitHub's
       # auto-generated notes. The input is read via env to avoid injection.
       - name: Resolve release notes
+        if: steps.existing.outputs.published != 'true'
         id: notes
         env:
           VERSION: ${{ needs.prepare-release.outputs.version }}
@@ -2078,12 +2114,14 @@ jobs:
       # copy reads latest.yml from the newest release and downloads the
       # installer it names, so all three files go on the release.
       - name: Download the Windows installer
+        if: steps.existing.outputs.published != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monize-windows-installer
           path: ${{ runner.temp }}/windows-installer
 
       - name: Check the Windows installer
+        if: steps.existing.outputs.published != 'true'
         env:
           VERSION: ${{ needs.prepare-release.outputs.version }}
           BUILT_VERSION: ${{ needs.desktop-windows.outputs.version }}
@@ -2101,18 +2139,38 @@ jobs:
           done
           grep -qx "version: ${VERSION}" "$DIR/latest.yml" || { echo "::error::latest.yml does not name ${VERSION}"; exit 1; }
 
+      - name: Download the macOS disk image
+        if: >-
+          steps.existing.outputs.published != 'true' &&
+          (needs.desktop-macos.result == 'success' || needs.desktop-macos-retry.result == 'success')
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monize-macos-disk-image
+          path: ${{ runner.temp }}/macos
+
       - name: Create GitHub release
+        if: steps.existing.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.prepare-release.outputs.version }}
           NOTES_PATH: ${{ steps.notes.outputs.path }}
           DIR: ${{ runner.temp }}/windows-installer
+          MAC_DIR: ${{ runner.temp }}/macos
         run: |
           ASSETS=(
             "$DIR/Monize-Setup-${VERSION}.exe"
             "$DIR/Monize-Setup-${VERSION}.exe.blockmap"
             "$DIR/latest.yml"
           )
+          # Both or neither: the feed must never name an image that is not there.
+          IMAGE="Monize-${VERSION}-arm64.dmg"
+          if [ -f "$MAC_DIR/$IMAGE" ] && grep -qx "path: ${IMAGE}" "$MAC_DIR/latest-mac.yml"; then
+            ASSETS+=("$MAC_DIR/$IMAGE" "$MAC_DIR/latest-mac.yml")
+          else
+            echo "::warning::v${VERSION} has no macOS disk image: the build for macOS failed or got no runner. The release cannot be given one later; the next beta or release brings it."
+          fi
           if [ -n "$NOTES_PATH" ]; then
             gh release create "v${VERSION}" \
               --title "v${VERSION}" \
@@ -2422,9 +2480,9 @@ jobs:
   #
   # The macOS disk image goes out in the same step when desktop-macos made one.
   # This repository's releases are immutable: once published, one takes no more
-  # files, so the image cannot follow later. This job therefore waits for
-  # desktop-macos to end, however it ends, and asks only the Windows build for
-  # a success. When a re-run then does bring the image, the beta is published
+  # files, so the image cannot follow later. This job therefore waits for both
+  # macOS jobs to end, however they end, and asks only the Windows build for a
+  # success. When a re-run then does bring the image, the beta is published
   # again with everything in it and the run's attempt added to the tag
   # (v1.24.2-beta.6049.2), since a used tag cannot be used again, and the first
   # one is deleted like any older beta. The files are the same, so nobody who
@@ -2438,7 +2496,7 @@ jobs:
   windows-beta:
     name: Publish Beta
     runs-on: ubuntu-latest
-    needs: [prepare-preview, desktop-windows, desktop-macos]
+    needs: [prepare-preview, desktop-windows, desktop-macos, desktop-macos-retry]
     if: >-
       !cancelled() &&
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'post-merge' &&
@@ -2456,7 +2514,7 @@ jobs:
       # A Mac failure never holds up the beta: without these files it is a
       # Windows beta.
       - name: Download the macOS disk image
-        if: needs.desktop-macos.result == 'success'
+        if: needs.desktop-macos.result == 'success' || needs.desktop-macos-retry.result == 'success'
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
