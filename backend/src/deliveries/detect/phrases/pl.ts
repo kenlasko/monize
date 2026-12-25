@@ -38,6 +38,19 @@ const AT_COUNTER = [
   ),
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "próba doręczenia",
+  "nieudana próba doręczenia",
+  "nie można doręczyć",
+  "nie została doręczona",
+  "nie zostało doręczone",
+  "nie została dostarczona",
+  "nie zostało dostarczone",
+  "nie doręczono",
+  "awizo",
+];
+
 /** Polish. */
 export const PL: LanguagePhrases = {
   code: "pl",
@@ -74,15 +87,7 @@ export const PL: LanguagePhrases = {
       "jest w drodze",
       "w drodze",
       "w transporcie",
-      "próba doręczenia",
-      "nieudana próba doręczenia",
-      "nie można doręczyć",
-      "nie została doręczona",
-      "nie zostało doręczone",
-      "nie została dostarczona",
-      "nie zostało dostarczone",
-      "nie doręczono",
-      "awizo",
+      ...FAILED,
     ],
     out_for_delivery: [
       "wydana do doręczenia",
@@ -141,12 +146,30 @@ export const PL: LanguagePhrases = {
       "zanim",
       "aż",
       "czy",
-      "otrzymasz",
+      "w momencie",
+      "dopóki",
+      // Never a bare "otrzymasz": "otrzymasz paczkę jutro, jest już w drodze".
+      ...wordings(
+        ["otrzymasz"],
+        [
+          "e-mail",
+          "e-maila",
+          "maila",
+          "wiadomość",
+          "sms",
+          "powiadomienie",
+          "informację",
+          "potwierdzenie",
+          "od nas",
+          "kolejną wiadomość",
+        ],
+      ),
       "poczekaj",
       "zaczekaj",
       "czekaj",
     ],
     negations: ["nie", "zostanie", "zostaną", "będzie", "będą"],
+    failed: FAILED,
     conjunctions: ["i", "oraz", "a", "ale"],
     order: ["zamówienie", "przesyłka", "paczka", "produkt"],
     waits: [

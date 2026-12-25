@@ -72,6 +72,16 @@ const AT_COUNTER = [
   ...wordings(["votre commande (#) vous attend"], STORE),
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "tentative de livraison",
+  "n'a pas pu être livré",
+  "n'a pas pu être livrée",
+  "non livré",
+  "non livrée",
+  "avis de passage",
+];
+
 /** French. */
 export const FR: LanguagePhrases = {
   code: "fr",
@@ -119,18 +129,15 @@ export const FR: LanguagePhrases = {
       "en cours d'acheminement",
       "en transit",
       "en chemin",
-      "tentative de livraison",
-      "n'a pas pu être livré",
-      "n'a pas pu être livrée",
-      "non livré",
-      "non livrée",
-      "avis de passage",
+      ...FAILED,
     ],
     out_for_delivery: [
       "en cours de livraison",
       "en livraison",
       "sera livré aujourd'hui",
       "sera livrée aujourd'hui",
+      "sera en livraison aujourd'hui",
+      "sera en cours de livraison aujourd'hui",
       "livraison aujourd'hui",
       "arrive aujourd'hui",
     ],
@@ -200,12 +207,49 @@ export const FR: LanguagePhrases = {
       "quand",
       "une fois",
       "si",
-      "s'il",
-      "s'ils",
-      "vous recevrez",
+      // Never a bare "s'il": "s'il vous plaît" is "please".
+      ...wordings(["s'il", "s'ils"], ["est", "a", "n'est", "n'a", "sont"]),
+      "dès votre",
+      "au moment où",
+      "au cas où",
+      "tant que",
+      // Never a bare "vous recevrez", said of the order too.
+      ...wordings(
+        ["vous recevrez"],
+        ["", "ensuite", "bientôt", "aussi", "également", "prochainement"],
+        ["un", "une", "notre", "confirmation", "la confirmation", "l'avis"],
+      ),
       "attendez",
     ],
-    negations: ["pas", "jamais", "sera", "seront", "être"],
+    // Never a bare "être": "vient d'être mis en livraison" is a report.
+    negations: [
+      "pas",
+      "jamais",
+      "sera",
+      "seront",
+      ...wordings(
+        [
+          "à",
+          "pour",
+          "va",
+          "vont",
+          "doit",
+          "doivent",
+          "devra",
+          "devront",
+          "devrait",
+          "devraient",
+          "peut",
+          "peuvent",
+          "pourra",
+          "pourront",
+          "pourrait",
+          "pourraient",
+        ],
+        ["être"],
+      ),
+    ],
+    failed: FAILED,
     conjunctions: ["et", "mais"],
     order: ["commande", "colis", "achat", "article", "elle", "il"],
     waits: [

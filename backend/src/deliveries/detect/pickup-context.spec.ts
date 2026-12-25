@@ -38,6 +38,12 @@ describe("a promise, a condition or a question reads nothing", () => {
       "Nous vous écrivons dès que votre commande est disponible en magasin",
     ],
     ["es", "Comprueba si ha llegado a tu punto de recogida"],
+    ["es", "Recibirás el aviso de que tu pedido está listo para recoger"],
+    ["it", "Riceverai la notifica che il tuo ordine è pronto per il ritiro"],
+    [
+      "pt",
+      "Receberá a confirmação de que o seu pedido está pronto para levantamento",
+    ],
     ["fr", "Un message suit dès que votre colis est arrivé en point relais"],
     ["fr", "Lorsqu'elle est prête pour le retrait, nous écrivons"],
     ["hi", "जैसे ही आपका ऑर्डर पिक अप पॉइंट पर पहुंच गया, हम बताएंगे"],
@@ -506,11 +512,11 @@ describe("Dutch: klaar for anything but the pickup is not ready for it", () => {
   });
 });
 
-describe("the other statuses do not read the words around them", () => {
+describe("the two earliest statuses do not read the words around them", () => {
   it.each([
-    ["Once your order has shipped, we'll write", "in_transit"],
-    ["When your parcel is out for delivery we write", "out_for_delivery"],
-    ["If your order has arrived, tell us", "delivered"],
+    ["Once your order has shipped, we'll write", null],
+    ["When your parcel is out for delivery we write", null],
+    ["If your order has arrived, tell us", null],
     ["Has your order been placed? Order confirmed?", "order_received"],
     ["Once the label created", "ready_to_ship"],
   ])("%s -> %s", (text, expected) => {

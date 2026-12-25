@@ -45,10 +45,19 @@ export const JA: LanguagePhrases = {
       "配送中",
       "お届けできませんでした",
       "ご不在",
+      "ご不在時に",
+      "ご不在の際に",
       "不在連絡",
       ...wordings(["お届け完了", "配達完了"], NOT_DONE),
     ],
-    out_for_delivery: ["配達中", "本日お届け", "本日配達"],
+    // "予定" after a status is a plan; "today" says it is on the van.
+    out_for_delivery: [
+      "配達中",
+      "本日お届け",
+      "本日配達",
+      "本日お届け予定",
+      "本日配達予定",
+    ],
     delivered: [
       "お届けしました",
       "お届け完了",
@@ -89,13 +98,43 @@ export const JA: LanguagePhrases = {
     "お受け取り完了のお知らせを",
     ...wordings(["発送完了", "出荷完了"], NOT_DONE),
     ...wordings(["輸送中", "配送中"], ["ではありません"]),
+    // Of an email still to come: "発送完了メールをお送りします".
+    ...wordings(
+      ["発送完了", "出荷完了", "配達完了", "お届け完了"],
+      [
+        "メールを",
+        "のメールを",
+        "のお知らせをお待ち",
+        "のご連絡をお待ち",
+        "の連絡をお待ち",
+      ],
+    ),
+    ...wordings(["発送のお知らせ", "出荷のお知らせ"], ["をお待ち", "メールを"]),
+    // "Whenever you are out", beside the "when you were out" of a missed delivery.
+    ...wordings(["ご不在"], ["時には", "の際には"]),
   ],
   context: {
     openers: [],
     negations: [],
     // "ら" makes "ができました" into "once it is".
-    after: ["ら", "後", "次第", "予定"],
-    notAfter: ["後日", "後ほど", "後続"],
+    after: [
+      "ら",
+      "したら",
+      "しましたら",
+      "いたしましたら",
+      "でしたら",
+      "になりましたら",
+      "になったら",
+      "になり次第",
+      "後",
+      "次第",
+      "予定",
+      "時",
+      "の際",
+      "の場合",
+      "まで",
+    ],
+    notAfter: ["後日", "後ほど", "後続", "時刻", "時間"],
     message: ["メール", "のメール"],
   },
   trackingLabels: [

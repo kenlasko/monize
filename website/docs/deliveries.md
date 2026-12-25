@@ -10,7 +10,7 @@ Delivery tracking needs a connected Email Receipts mailbox (see [Email Receipts]
 
 ## How Monize Finds the Purchase
 
-Every email the mailbox stores is read once for a status: **Order received**, **Ready to ship**, **With carrier**, **In transit**, **Out for delivery**, **Delivered**, **Ready for pickup** or **Picked up**. **With carrier** is the carrier collecting the package from the shop. **Picked up** means *you* have it. Monize recognizes the usual phrases in the languages the app supports, reads the subject first and the start of the body only when the subject says nothing, and ignores marketing ("Free shipping on orders over $50"). Only emails from about the last two months are read, so turning the feature on does not flood you with old orders.
+Every email the mailbox stores is read once for a status: **Order received**, **Ready to ship**, **With carrier**, **In transit**, **Out for delivery**, **Delivered**, **Ready for pickup** or **Picked up**. **With carrier** is the carrier collecting the package from the shop. **Picked up** means *you* have it. Monize recognizes the usual phrases in the languages the app supports, reads the subject first and the start of the body only when the subject says nothing, and ignores marketing ("Free shipping on orders over $50") and promises ("We'll email you when your order has shipped"). Only emails from about the last two months are read, so turning the feature on does not flood you with old orders.
 
 An email that carries a status is then matched to a transaction, trying these in turn and stopping at the first that answers:
 
@@ -31,7 +31,7 @@ Many shops never send an email when you collect an order. A pickup order stays *
 
 When part of an order waits at the store and the rest ships afterwards, the shipped parcel is a package of its own.
 
-Emails read before pickup orders were added keep their old reading: a "ready for pickup" email read earlier shows nothing or the wrong status. Click **Reprocess** on such an email under **Email Receipts** to read it with the current rules.
+Emails read before pickup orders were added keep their old reading: a "ready for pickup" email read earlier shows nothing or the wrong status. Click **Reprocess** on such an email under **Email Receipts** to read it with the current rules. The same goes for an order confirmation that an older version read as shipped or delivered because it promised to email you later.
 
 A transaction can have **several packages**, told apart by tracking number: an order whose first parcel ships as one number and the second as another shows two deliveries.
 

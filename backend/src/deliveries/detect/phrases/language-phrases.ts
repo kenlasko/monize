@@ -1,9 +1,9 @@
 import type { DeliveryStatus } from "../../delivery-status";
 
 /**
- * The words around a pickup status (`picked_up`, `ready_for_pickup`,
- * `collected`) that change what it says; `pickup-context.ts` applies them. In
- * a `word` language each matches as whole words.
+ * The words around a status that change what it says; `pickup-context.ts`
+ * applies them to every status but `order_received` and `ready_to_ship`. In a
+ * `word` language each matches as whole words.
  */
 export interface PickupContext {
   /**
@@ -14,16 +14,24 @@ export interface PickupContext {
   openers: readonly string[];
   /** At most two words before the status: "not", or a future ("will be picked up by"). */
   negations: readonly string[];
+  /**
+   * The `in_transit` phrases that say a delivery failed or was tried. A
+   * negation before one does not deny it ("nie udała się próba doręczenia"),
+   * and an opener before a comma is not about it ("when we came by, we missed
+   * you").
+   */
+  failed?: readonly string[];
   /** "And", "but": a negation does not reach past one. */
   conjunctions?: readonly string[];
   /**
-   * What is picked up. Words between a comma and the status that hold none of
-   * these have no subject of their own, so the clause goes on before the comma.
+   * What is shipped or picked up, or who ships it. Words between a comma and
+   * the status that hold none of these have no subject of their own, so the
+   * clause goes on before the comma.
    */
   order?: readonly string[];
   /** Directly after the status, the "when", "will be" or "not" of a language that says it there. */
   after?: readonly string[];
-  /** Longer words that begin with one of `after`, in a script without spaces. */
+  /** Longer wording that begins with one of `after` and leaves the status said: "at the time" beside "when". */
   notAfter?: readonly string[];
   /** After the closing quote of a quoted status: the "your order is ready for pickup" email. */
   message?: readonly string[];

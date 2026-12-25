@@ -12,6 +12,8 @@ import type { LanguagePhrases } from "./language-phrases";
 
 const PICKUP = ["picked_up", "ready_for_pickup", "collected"] as const;
 
+const SHIPPING = ["in_transit", "out_for_delivery", "delivered"] as const;
+
 const byCode = DELIVERY_LANGUAGES.map(
   (language) => [language.code, language] as const,
 );
@@ -65,6 +67,34 @@ describe.each(byCode)("the context of %s", (_code, language) => {
       ];
       expect(readings(unsaid)).toEqual(all(unsaid, null));
     }
+  });
+
+  it("each opener and word after unsays each shipping status, and no negation leaves it", () => {
+    const { openers, negations, after = [], failed = [] } = context;
+    const gap = language.code === "ja" || language.code === "zh" ? "" : " ";
+    for (const status of SHIPPING) {
+      const phrase = phrases[status].find((entry) => !failed.includes(entry));
+      expect(readings([phrase ?? ""])).toEqual(all([phrase ?? ""], status));
+      const unsaid = [
+        ...openers.map((words) => `${words} ${phrase}`),
+        ...after.map((words) => `${phrase}${gap}${words}`),
+      ];
+      expect(readings(unsaid)).toEqual(all(unsaid, null));
+      // "Not delivered" may be a phrase of its own, which reads `in_transit`.
+      for (const { text, reads } of readings(
+        negations.map((words) => `${words} ${phrase}`),
+      )) {
+        expect({ text, said: reads === status }).toEqual({ text, said: false });
+      }
+    }
+  });
+
+  it("each failed delivery stands behind a negation", () => {
+    const { negations, failed = [] } = context;
+    const texts = failed.flatMap((phrase) =>
+      negations.map((words) => `${words} x ${phrase}`),
+    );
+    expect(readings(texts)).toEqual(all(texts, "in_transit"));
   });
 
   it("each longer word that begins with one of `after` leaves it said", () => {
@@ -148,7 +178,13 @@ describe.each(byCode)("the context of %s", (_code, language) => {
   });
 
   it("names phrases of its own table", () => {
-    const { waiting = [], atCounter = [], carrierPhrases = [] } = context;
+    const {
+      waiting = [],
+      atCounter = [],
+      carrierPhrases = [],
+      failed = [],
+    } = context;
+    expect(phrases.in_transit).toEqual(expect.arrayContaining([...failed]));
     expect(phrases.ready_for_pickup).toEqual(
       expect.arrayContaining([...waiting, ...atCounter]),
     );

@@ -40,6 +40,14 @@ const AT_COUNTER = [
   "aguardando retirada na agência",
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "tentativa de entrega",
+  "não foi possível entregar",
+  "não entregue",
+  "não foi entregue",
+];
+
 /** Portuguese, European and Brazilian. */
 export const PT: LanguagePhrases = {
   code: "pt",
@@ -90,10 +98,7 @@ export const PT: LanguagePhrases = {
       "a caminho",
       "em trânsito",
       "foi despachado",
-      "tentativa de entrega",
-      "não foi possível entregar",
-      "não entregue",
-      "não foi entregue",
+      ...FAILED,
     ],
     out_for_delivery: [
       "saiu para entrega",
@@ -101,6 +106,7 @@ export const PT: LanguagePhrases = {
       "em distribuição",
       "chega hoje",
       "será entregue hoje",
+      "estará em rota de entrega hoje",
     ],
     delivered: [
       "foi entregue",
@@ -199,15 +205,59 @@ export const PT: LanguagePhrases = {
       "antes que",
       "até que",
       "caso",
-      "receberá",
-      "receberás",
+      "no momento em que",
+      // Never a bare "receberá": "receberá o pedido em breve, já está a caminho".
+      ...wordings(
+        ["receberá", "receberás"],
+        ["", "em breve", "também", "depois"],
+        [
+          "um",
+          "uma",
+          "outro",
+          "outra",
+          "o nosso",
+          "nosso",
+          "aviso",
+          "o aviso",
+          "confirmação",
+          "a confirmação",
+          "notificação",
+          "a notificação",
+          "e-mail",
+          "o e-mail",
+        ],
+      ),
       "aguarde",
       // Never a bare "se", which is also a pronoun: "encontra-se na loja".
-      ...wordings(["se"], ["o", "a", "seu", "sua", "já", "você", "levantaste"]),
+      ...wordings(
+        ["se"],
+        ["o", "a", "seu", "sua", "já", "você", "levantaste", "foi", "não"],
+      ),
     ],
-    negations: ["não", "nunca", "será", "serão", "vai ser", "para ser"],
+    negations: [
+      "não",
+      "nunca",
+      "será",
+      "serão",
+      "estará",
+      "estarão",
+      "deve estar",
+      "deverá estar",
+      "vai ser",
+      "para ser",
+    ],
+    failed: FAILED,
     conjunctions: ["e", "mas"],
-    order: ["pedido", "encomenda", "pacote", "compra", "objeto", "artigo"],
+    order: [
+      "pedido",
+      "encomenda",
+      "pacote",
+      "compra",
+      "objeto",
+      "artigo",
+      "ele",
+      "ela",
+    ],
     waits: [
       ...wordings(
         ["em", "em até", "em apenas", "em menos de", "dentro de"],

@@ -38,6 +38,24 @@ const AT_COUNTER = [
   ),
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "intento de entrega",
+  "no pudo ser entregado",
+  "no se pudo entregar",
+  "no entregado",
+  ...wordings(
+    ["no"],
+    [
+      "ha sido entregado",
+      "ha sido entregada",
+      "fue entregado",
+      "fue entregada",
+      "ha llegado",
+    ],
+  ),
+];
+
 /** Spanish. */
 export const ES: LanguagePhrases = {
   code: "es",
@@ -88,20 +106,7 @@ export const ES: LanguagePhrases = {
       "está en camino",
       "en camino",
       "en tránsito",
-      "intento de entrega",
-      "no pudo ser entregado",
-      "no se pudo entregar",
-      "no entregado",
-      ...wordings(
-        ["no"],
-        [
-          "ha sido entregado",
-          "ha sido entregada",
-          "fue entregado",
-          "fue entregada",
-          "ha llegado",
-        ],
-      ),
+      ...FAILED,
     ],
     out_for_delivery: [
       "en reparto",
@@ -110,6 +115,7 @@ export const ES: LanguagePhrases = {
       "llega hoy",
       "será entregado hoy",
       "se entregará hoy",
+      "estará en reparto hoy",
     ],
     delivered: [
       "ha sido entregado",
@@ -210,11 +216,41 @@ export const ES: LanguagePhrases = {
       "después de que",
       "antes de que",
       "si",
-      "recibirás",
-      "recibirá",
+      "en el momento en que",
+      "en caso de que",
+      // Never a bare "recibirás": "recibirás tu pedido pronto, ya está en camino".
+      ...wordings(
+        ["recibirás", "recibirá"],
+        ["", "pronto", "también", "luego"],
+        [
+          "un",
+          "una",
+          "otro",
+          "nuestro",
+          "aviso",
+          "el aviso",
+          "confirmación",
+          "la confirmación",
+          "notificación",
+          "la notificación",
+          "correo",
+          "el correo",
+        ],
+      ),
       ...wordings(["espera", "espere"], ["a", "el", "nuestro"]),
     ],
-    negations: ["no", "nunca", "será", "serán", "va a ser", "para ser"],
+    negations: [
+      "no",
+      "nunca",
+      "será",
+      "serán",
+      "estará",
+      "estarán",
+      "debería estar",
+      "va a ser",
+      "para ser",
+    ],
+    failed: FAILED,
     conjunctions: ["y", "e", "pero"],
     order: ["pedido", "paquete", "compra", "envío", "artículo", "producto"],
     waits: [

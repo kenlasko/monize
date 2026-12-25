@@ -44,6 +44,15 @@ const AT_COUNTER = [
   "ist am abholort angekommen",
 ];
 
+/** A delivery that failed, or was only tried. */
+const FAILED = [
+  "zustellversuch",
+  "konnte nicht zugestellt werden",
+  "nicht zugestellt",
+  "nicht erfolgreich zugestellt",
+  "nicht angetroffen",
+];
+
 /** German. */
 export const DE: LanguagePhrases = {
   code: "de",
@@ -91,11 +100,7 @@ export const DE: LanguagePhrases = {
       "unterwegs zu ihnen",
       "versandbestätigung",
       "hat unser lager verlassen",
-      "zustellversuch",
-      "konnte nicht zugestellt werden",
-      "nicht zugestellt",
-      "nicht erfolgreich zugestellt",
-      "nicht angetroffen",
+      ...FAILED,
     ],
     out_for_delivery: [
       "in zustellung",
@@ -104,6 +109,8 @@ export const DE: LanguagePhrases = {
       "wird heute geliefert",
       "kommt heute",
       "in das zustellfahrzeug geladen",
+      "wird in das zustellfahrzeug geladen",
+      "wird jetzt in das zustellfahrzeug geladen",
     ],
     delivered: [
       "wurde zugestellt",
@@ -158,7 +165,10 @@ export const DE: LanguagePhrases = {
       READY,
     ),
   },
-  conditional: ["nicht unterwegs zu ihnen"],
+  conditional: [
+    "nicht unterwegs zu ihnen",
+    ...wordings(["in der", "mit der", "keine"], ["versandbestätigung"]),
+  ],
   context: {
     openers: [
       "sobald",
@@ -168,13 +178,50 @@ export const DE: LanguagePhrases = {
       "bevor",
       "sofern",
       "ob",
+      ...wordings(
+        ["sollte", "sollten"],
+        ["ihr", "ihre", "dein", "deine", "das", "die", "sie", "wir"],
+      ),
+      // Never a bare "sie erhalten", said of the order too.
+      ...wordings(
+        [
+          "sie erhalten",
+          "erhalten sie",
+          "du erhältst",
+          "erhältst du",
+          "sie bekommen",
+          "bekommen sie",
+          "du bekommst",
+          "bekommst du",
+        ],
+        [
+          "",
+          "dann",
+          "noch",
+          "in kürze",
+          "anschließend",
+          "von uns",
+          "von uns noch",
+          "noch von uns",
+          "per e-mail",
+        ],
+        ["eine"],
+      ),
+      ...wordings(
+        ["wir senden", "wir schicken", "senden wir", "schicken wir"],
+        ["", "ihnen", "dir", "euch"],
+        ["", "dann", "noch", "in kürze", "anschließend"],
+        ["eine"],
+      ),
       "warten sie",
       "warte bitte",
       "warte auf",
     ],
     negations: ["nicht", "wird", "werden"],
+    failed: FAILED,
     conjunctions: ["und", "aber", "sondern", "doch"],
     order: ["bestellung", "paket", "sendung", "lieferung", "artikel", "es"],
+    after: ["folgt"],
     message: ["e-mail", "mail", "nachricht"],
     waits: [
       ...wordings(

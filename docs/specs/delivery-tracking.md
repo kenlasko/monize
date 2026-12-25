@@ -153,6 +153,12 @@ module (backend, under src/deliveries/detect), deterministic:
   enviado", "not on its way") reads nothing: it is in the language's
   `conditional` list, and the rest of the email decides. A new `delivered` or
   `in_transit` phrase brings its negation with it.
+- `in_transit`, `out_for_delivery` and `delivered` are read with the words
+  around them, by the rules of pickup-orders.md section 4: a promise ("we'll
+  email you when your order has shipped"), a condition, a future or a question
+  reads nothing, and the rest of the email decides. "If you were out, your
+  parcel has been delivered to a neighbour" is `delivered`: the condition ends
+  where the parcel is named again.
 - A bare "delivered" (and its equivalents) counts only at the start of the
   subject ("Delivered: your package"); elsewhere it needs its verb ("was
   delivered", "has been delivered"). "Groceries delivered to your door" reads
@@ -171,6 +177,8 @@ module (backend, under src/deliveries/detect), deterministic:
 | "Free shipping on orders over $50" / "Delivery fees are changing" | none |
 | "Your order has not been dispatched" / "is not on its way yet" | none |
 | "Delivery attempt failed" | `in_transit` |
+| "We'll email you when your order has shipped" / "Once your order has been delivered, leave a review" | none |
+| "Your order has shipped. We'll email you when it has been delivered" | `in_transit` |
 
 **AI fallback.** Asked only when all of: the rules read nothing; the email has
 a *basis* (the sender is a known carrier, or section 6's strategies 1 to 4

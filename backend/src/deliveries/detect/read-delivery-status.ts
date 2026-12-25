@@ -152,7 +152,7 @@ function isOverruled(inner: PhraseMatch, outer: PhraseMatch): boolean {
 }
 
 /**
- * The status the matches read, once a pickup status is read in its context: a
+ * The status the matches read, once each is read in its context: a
  * match inside wording that reads nothing, or inside a longer match of another
  * status, is dropped, and of those left the furthest status wins.
  */

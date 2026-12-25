@@ -10,11 +10,12 @@ import {
 } from "./text-match";
 
 /**
- * What the words around a pickup status make of it
- * (docs/specs/pickup-orders.md section 4). "Ready for pickup" is said of an
- * order that waits, but also in a promise, a denial, a question, an offer and
- * a note to the carrier, and no list of whole phrases holds them all. Pure:
- * the words themselves are each language's `context`.
+ * What the words around a status make of it (docs/specs/pickup-orders.md
+ * section 4). "Ready for pickup" is said of an order that waits, but also in a
+ * promise, a denial, a question, an offer and a note to the carrier, and no
+ * list of whole phrases holds them all; "we'll email you when your order has
+ * shipped" is the same promise. Pure: the words themselves are each language's
+ * `context`.
  */
 
 /** A status phrase or conditional phrase found in a text. */
@@ -26,8 +27,16 @@ export interface PhraseMatch extends TextSpan {
   phrase: string;
 }
 
-const PICKUP_STATUSES: ReadonlySet<DeliveryStatus | null> = new Set([
+/**
+ * The statuses read with the words around them. Not the two earliest: a wrong
+ * `order_received` or `ready_to_ship` is put right by the next email, but a
+ * wrong later one stays (INV-DELIVERY-001).
+ */
+const CONTEXT_STATUSES: ReadonlySet<DeliveryStatus | null> = new Set([
   "picked_up",
+  "in_transit",
+  "out_for_delivery",
+  "delivered",
   "ready_for_pickup",
   "collected",
 ] as const);
@@ -37,11 +46,11 @@ const CLAUSE_WORDS = 12;
 
 /**
  * Where a clause ends. Not at a mark inside a number or a name (`10:30`,
- * `No. 123`, `example.com`), nor at a single line break, which may only wrap
- * the line (`separateBlocks` tells the two apart).
+ * `No. 123`, `example.com`, `/track?id=1`), nor at a single line break, which
+ * may only wrap the line (`separateBlocks` tells the two apart).
  */
 const CLAUSE_END =
-  /[!?;,:](?!\d)|[。।]|\.(?=["')\]»”]*(?:\s+[^\s\d]|\s*$))|\n\s*\n|\s[-–—|•·]\s/gu;
+  /[!;,:](?!\d)|\?(?![\da-z])|[。।]|\.(?=["')\]»”]*(?:\s+[^\s\d]|\s*$))|\n\s*\n|\s[-–—|•·]\s/gu;
 
 /**
  * A line break that starts a new block, not a wrapped line: the line before it
@@ -88,17 +97,18 @@ function contextPatterns({ code, matching, context }: LanguagePhrases) {
   return {
     order: pattern(context.order, (noun) => noun),
     opener: pattern(context.openers, (opener) => opener),
-    // Not before a number: "Pedido no 123".
+    // Not before a number: "Pedido no 123", "nº A-123".
     negation: pattern(
       context.negations,
       (not) =>
-        String.raw`${not}\s+(?!\d)(?:(?!${any(context.conjunctions)}\s)\S+\s+){0,2}$`,
+        String.raw`${not}\s+(?!\S*\d)(?:(?!${any(context.conjunctions)}\s)\S+\s+){0,2}$`,
     ),
-    after: pattern(context.after, (mark) =>
-      UNSPACED.has(code)
-        ? `^(?!${any(context.notAfter)})${mark}`
-        : `^${gap}${mark}${WORD_END}`,
-    ),
+    after: pattern(context.after, (mark) => {
+      const said = context.notAfter ? `(?!${gap}${any(context.notAfter)})` : "";
+      return UNSPACED.has(code)
+        ? `^${said}${mark}`
+        : `^${said}${gap}${mark}${WORD_END}`;
+    }),
     message: pattern(
       context.message,
       (message) => String.raw`^["'”“»」』][\s-]?${message}`,
@@ -167,10 +177,17 @@ function sentenceBefore(
   return lastWords(text.slice(from?.end ?? 0, match.start));
 }
 
+/** Whether the match says that a delivery failed or was tried. */
+function isFailedDelivery({ phrase, language }: PhraseMatch): boolean {
+  return language.context.failed?.includes(phrase) === true;
+}
+
 /** Whether an opener stands before the match; it may run into it ("if the" + "the order is ready"). */
 function isOpened(text: string, context: MatchContext): boolean {
   const { match, patterns } = context;
-  const before = sentenceBefore(text, context);
+  const before = isFailedDelivery(match)
+    ? clauseBefore(text, context)
+    : sentenceBefore(text, context);
   const opener = patterns.opener?.exec(
     before + text.slice(match.start, match.end),
   );
@@ -207,12 +224,21 @@ function isOffer(text: string, context: MatchContext): boolean {
   );
 }
 
+/** Whether a "not" or a "will be" stands before the match; one before a failed delivery does not deny it. */
+function isDenied(text: string, context: MatchContext): boolean {
+  const { match, patterns } = context;
+  return (
+    !isFailedDelivery(match) &&
+    patterns.negation?.test(clauseBefore(text, context)) === true
+  );
+}
+
 /** Whether the words around the match make it anything but a report. */
 function isUnsaid(text: string, context: MatchContext): boolean {
   const { match, patterns, rest } = context;
   return (
     isOpened(text, context) ||
-    patterns.negation?.test(clauseBefore(text, context)) === true ||
+    isDenied(text, context) ||
     patterns.after?.test(rest) === true ||
     patterns.message?.test(rest) === true ||
     (saysReady(match) && patterns.wait?.test(rest) === true) ||
@@ -235,21 +261,21 @@ function carrierEnd({ match, patterns, rest }: MatchContext): number | null {
   return found == null ? null : match.end + found[0].length;
 }
 
-/** Whether the words around the match are read: a pickup status, or a carrier's pickup. */
+/** Whether the words around the match are read: `CONTEXT_STATUSES`, or a carrier's pickup. */
 function isRead({ status, phrase, language }: PhraseMatch): boolean {
   return (
-    PICKUP_STATUSES.has(status) ||
+    CONTEXT_STATUSES.has(status) ||
     (status === "ready_to_ship" &&
       language.context.carrierPhrases?.includes(phrase) === true)
   );
 }
 
 /**
- * The matches as their context has them. A pickup status that is not reported
- * reads nothing, and still drops what lies inside it ("si ha llegado a tu punto
+ * The matches as their context has them. A status that is not reported reads
+ * nothing, and still drops what lies inside it ("si ha llegado a tu punto
  * de recogida" is not `delivered` either), the carrier it names
- * included. One a carrier is to pick up is `ready_to_ship`. Every other status
- * stands as it is.
+ * included. One a carrier is to pick up is `ready_to_ship`. `order_received`
+ * and `ready_to_ship` stand as they are.
  */
 export function readInContext(
   text: string,
