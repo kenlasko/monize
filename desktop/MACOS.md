@@ -22,8 +22,8 @@ data folder of its own, and never touches the real one.
 
 Each beta carries the image: `Monize-<version>-arm64.dmg` in the prerelease
 named "Windows beta ..., with macOS". When the macOS build failed or got no
-runner, that beta has none and the next one tries again: a published release
-takes no more files. To build one from a branch:
+runner, that beta has none; "Re-run failed jobs" on its run tries again and
+replaces it with one that does. To build one from a branch:
 
 ```bash
 gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos

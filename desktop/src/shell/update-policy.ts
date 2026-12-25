@@ -65,7 +65,8 @@ export type UpdateState =
 export interface UpdaterPort {
   checkForUpdates(): Promise<{
     readonly isUpdateAvailable: boolean;
-    readonly updateInfo: { readonly version: string };
+    /** `tag` is the GitHub release the version was found in. */
+    readonly updateInfo: { readonly version: string; readonly tag?: string };
   } | null>;
   downloadUpdate(): Promise<unknown>;
   quitAndInstall(isSilent: boolean, isForceRunAfter: boolean): void;
@@ -83,7 +84,7 @@ export interface UpdateUi {
   /** An automatic check found `version`, which the person installs by hand. */
   notifyAvailable(version: string): void;
   /** Ask whether to download it, and open the download on a yes. */
-  offerDownload(version: string): Promise<void>;
+  offerDownload(version: string, tag?: string): Promise<void>;
   /** Ask "restart now?"; resolves true only on an explicit yes. */
   confirmInstall(version: string): Promise<boolean>;
 }
@@ -186,9 +187,9 @@ export function createUpdatePolicy(deps: UpdatePolicyDeps): UpdatePolicy {
     }
   }
 
-  async function offerDownload(version: string): Promise<void> {
+  async function offerDownload(version: string, tag?: string): Promise<void> {
     try {
-      await ui.offerDownload(version);
+      await ui.offerDownload(version, tag);
     } catch (error) {
       log.warn(`Updates: could not offer the download: ${describe(error)}`);
     }
@@ -268,7 +269,7 @@ export function createUpdatePolicy(deps: UpdatePolicyDeps): UpdatePolicy {
       if (!deps.installsUpdates) {
         log.info(`Updates: version ${offered} is available to download.`);
         set({ kind: "available", version: offered });
-        if (asked) await offerDownload(offered);
+        if (asked) await offerDownload(offered, result.updateInfo.tag);
         else ui.notifyAvailable(offered);
         return;
       }
