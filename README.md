@@ -776,7 +776,7 @@ installed for the current Windows account without administrator rights.
 - **Download:** until 1.22.0, get the latest beta,
   `Monize-Setup-<version>.exe`, from the one
   [prerelease](https://github.com/kenlasko/monize/releases) named
-  "Windows beta". From 1.22.0 on, the installer is also on the
+  "Windows/macOS beta" (or "Windows beta", when it has no macOS installer). From 1.22.0 on, the installer is also on the
   [latest release](https://github.com/kenlasko/monize/releases/latest). Until SignPath Foundation issues its certificate, the
   installer is signed with a test certificate Windows does not trust, so
   SmartScreen asks for confirmation. See the

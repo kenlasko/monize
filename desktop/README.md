@@ -644,8 +644,9 @@ builds:
   stable install's updater never see a beta. An installed beta follows
   prereleases (`src/shell/version-policy.ts`) and updates to the next beta or
   the next release, whichever is newer. It waits for `desktop-macos` to end
-  and, when that made a disk image, publishes it with its `latest-mac.yml` and
-  a paragraph of notes. When it did not, the beta is a Windows beta
+  and, when that made a disk image, publishes it with its `latest-mac.yml`,
+  as a "Windows/macOS beta" with a section of notes for each. When it did not,
+  the beta is a "Windows beta"
   (`src/ci-workflow.spec.ts`). The repository's releases are immutable, so a
   published one takes no more files: "Re-run failed jobs" tries the Mac again
   and then publishes the same beta once more with everything in it, tagged

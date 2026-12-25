@@ -2436,7 +2436,7 @@ jobs:
   # push, so the plain condition skipped this job even when the installer
   # built, and no beta was ever published.
   windows-beta:
-    name: Publish Windows Beta
+    name: Publish Beta
     runs-on: ubuntu-latest
     needs: [prepare-preview, desktop-windows, desktop-macos]
     if: >-
@@ -2485,33 +2485,45 @@ jobs:
             echo "::error::The artifact has no Monize-Setup-${VERSION}.exe"
             exit 1
           fi
-          {
-            echo "A preview of the next Monize release for Windows, built from ${SHA} on main."
-            echo
-            echo "Betas are not tested as much as releases. Back up first (Settings > Backup) and keep your recovery key. An installed beta updates itself to the next beta or the next release, whichever is newer."
-            echo
-            echo "Download Monize-Setup-${VERSION}.exe below. Windows SmartScreen may warn about it until the installer's certificate has built up a reputation: choose More info, then Run anyway."
-          } > "$RUNNER_TEMP/beta-notes.md"
-          TITLE="Windows beta ${VERSION}"
           IMAGE="Monize-${VERSION}-arm64.dmg"
+          NOTES="$RUNNER_TEMP/beta-notes.md"
           MAC=false
+          TITLE="Windows beta ${VERSION}"
+          CONTENTS="It includes an installer for **Windows**. This one has no macOS installer."
           # Both or neither: the feed must never name an image that is not there.
           if [ -f "$MAC_DIR/$IMAGE" ] && [ -f "$MAC_DIR/latest-mac.yml" ]; then
             ASSETS+=("$MAC_DIR/$IMAGE" "$MAC_DIR/latest-mac.yml")
-            TITLE="${TITLE}, with macOS"
             MAC=true
-            {
-              echo
-              echo "## Mac"
-              echo
-              echo "For a Mac with an M1 chip or later and macOS 13 or later, download ${IMAGE} below, open it and drag Monize onto Applications."
-              echo
-              echo "It is not signed with an Apple certificate yet, so macOS refuses to open it the first time, and again after each update: close the message, then choose Open Anyway in System Settings > Privacy & Security. If macOS asks about \"Monize Safe Storage\" in your keychain, choose Always Allow."
-              echo
-              echo "To update, choose Check for updates from the Monize icon in the menu bar. If there is a new version, Monize offers to download it; to install it, quit Monize and drag the new one onto Applications, replacing the old one. Your data stays where it is."
-            } >> "$RUNNER_TEMP/beta-notes.md"
+            TITLE="Windows/macOS beta ${VERSION}"
+            CONTENTS="It includes installers for **Windows** and **macOS**."
           else
             echo "::warning::This beta has no macOS disk image: the build for macOS failed or got no runner. Re-run the failed jobs to try again."
+          fi
+          {
+            echo "A preview of the next Monize release. ${CONTENTS}"
+            echo
+            echo "Betas are not tested as much as releases. Before you install one, back up (Settings > Backup) and keep your recovery key."
+            echo
+            echo "Built from ${SHA} on main."
+            echo
+            echo "## Windows"
+            echo
+            echo "- **You need:** 64-bit Windows 10 or 11."
+            echo "- **Install:** download Monize-Setup-${VERSION}.exe below and run it."
+            echo "- **If Windows SmartScreen warns about it:** choose More info, then Run anyway. It may do so until the installer's certificate has built up a reputation."
+            echo "- **Updates:** an installed beta updates itself to the next beta or the next release, whichever is newer."
+          } > "$NOTES"
+          if [ "$MAC" = true ]; then
+            {
+              echo
+              echo "## macOS"
+              echo
+              echo "- **You need:** a Mac with an M1 chip or later, and macOS 13 or later."
+              echo "- **Install:** download ${IMAGE} below, open it and drag Monize onto Applications."
+              echo "- **The first time you open it, and after each update,** macOS refuses, because Monize is not signed with an Apple certificate yet. Close the message, then choose Open Anyway in System Settings > Privacy & Security."
+              echo "- **If macOS asks about \"Monize Safe Storage\" in your keychain:** choose Always Allow."
+              echo "- **Updates:** choose Check for updates from the Monize icon in the menu bar. If there is a new version, Monize offers to download it. Quit Monize, then drag the new one onto Applications, replacing the old one. Your data stays where it is."
+            } >> "$NOTES"
           fi
           # What an earlier attempt of this run published, if anything.
           BETAS=$(gh release list --repo "$REPO" --limit 200 --json tagName,isPrerelease \
@@ -2534,7 +2546,7 @@ jobs:
               --prerelease \
               --target "$SHA" \
               --title "$TITLE" \
-              --notes-file "$RUNNER_TEMP/beta-notes.md" \
+              --notes-file "$NOTES" \
               "${ASSETS[@]}"
           fi
           # Only now that the new one is up: one Windows beta at a time. A
