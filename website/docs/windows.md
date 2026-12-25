@@ -8,12 +8,10 @@ Out of the box it is a single-PC installation: everything listens on `127.0.0.1`
 
 ## Download
 
-> **Monize for Windows is in beta.** The first official release of Monize for Windows will be **1.22.0**. Releases before 1.22.0, including 1.21.0, have no Windows installer. Until 1.22.0 is out, download the latest beta from the [Releases page](https://github.com/kenlasko/monize/releases).
-
 | Channel | What it is | Where |
 |---------|------------|-------|
-| **Beta** | A preview built from every change merged since the last release. Less tested. The only way to get Monize for Windows until 1.22.0. | [Releases page](https://github.com/kenlasko/monize/releases): the release marked **Pre-release**, named **Windows/macOS beta** (or **Windows beta**, when it has no macOS installer). Download `Monize-Setup-<version>.exe` under **Assets** |
-| **Release** | From 1.22.0 on, the current Monize release. Recommended once it exists. | [Latest release](https://github.com/kenlasko/monize/releases/latest): download `Monize-Setup-<version>.exe` under **Assets** |
+| **Release** | The current Monize release. Recommended. | [Latest release](https://github.com/kenlasko/monize/releases/latest): download `Monize-Setup-<version>.exe` under **Assets** |
+| **Beta** | A preview built from every change merged since the last release. Less tested. | [Releases page](https://github.com/kenlasko/monize/releases): the release marked **Pre-release**, named **Windows/macOS beta** (or **Windows beta**, when it has no macOS installer). Download `Monize-Setup-<version>.exe` under **Assets** |
 
 There is only ever one beta: each new one replaces the one before it. An installed beta updates itself to the next beta or to the next release, whichever is newer. An installed release never updates to a beta. To leave the beta channel, uninstall (keeping your data) and install the release; [back up](#backups-and-disaster-recovery) first.
 
@@ -167,7 +165,7 @@ Monize for Windows runs the same application as a server installation, but on on
 | Store backups or attachments in S3 storage chosen by the server, or set server-wide defaults (registration on or off, forced two-factor, a default AI provider, a server-wide Google Places key) | These are server environment settings. | Each user can still add their own S3 bucket for [off-site backup copies](backup-and-restore.md#off-site-copies), their own AI provider and their own Google Places key. |
 | Put automatic backups in a folder of your choice | The server only writes backups inside the data folder's `backups` folder. | Copy that folder elsewhere with your own backup tool, add an off-site S3 copy, or use the [full backup script](#full-backup-script). |
 | Run a highly available or clustered setup | One PC, one database. | Use the Kubernetes installation. |
-| Install on macOS, Linux, Windows on ARM, or 32-bit Windows | Only a 64-bit Windows installer is built. | Run the Docker installation on any of these. |
+| Install on Linux, Windows on ARM, or 32-bit Windows | Only a 64-bit Windows installer is built. | Run the Docker installation on any of these. For a Mac there is [Monize for macOS](macos.md). |
 
 Everything else works the same as on a server: accounts, transactions, investments, budgets, reports, imports (including [Microsoft Money](importing-from-microsoft-money.md) files), rules, the AI assistant with your own provider, two-factor authentication, attachments, warranties, and backup and restore.
 

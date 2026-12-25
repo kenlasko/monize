@@ -485,23 +485,33 @@ fetch('https://api.github.com/repos/kenlasko/monize').then(function(r){ return r
   if(d && d.stargazers_count) $('#stars').textContent='★ '+d.stargazers_count;
 }).catch(function(){});
 
-/* Windows installer links (best effort). Each link starts at the Windows guide's
-   download section and becomes a direct download once GitHub says which file the
-   newest release, and the one Windows beta prerelease, carry. /releases/latest
-   never returns a prerelease, so a beta is never offered as the release. */
-function winAsset(rel){
-  var a=(rel&&rel.assets||[]).filter(function(x){ return /^Monize-Setup-.+\.exe$/.test(x.name); })[0];
-  return a ? {url:a.browser_download_url, version:a.name.replace(/^Monize-Setup-|\.exe$/g,'')} : null;
+/* Windows and Mac download links (best effort). Each link starts at its guide's
+   download section and becomes a direct download once GitHub says which file
+   the newest release, and the one beta prerelease, carry. A release can lack
+   the Mac file (its build never holds one up), so each system gets the newest
+   release that has a file for it. A beta is never offered as the release. */
+var DESKTOP={
+  win:{file:/^Monize-Setup-(.+)\.exe$/, name:'Windows', needs:'Windows 10/11, 64-bit.'},
+  mac:{file:/^Monize-(.+)-arm64\.dmg$/, name:'Mac', needs:'M1 chip or later, macOS 13 or later.'}
+};
+function desktopAsset(rels,sys){
+  for(var i=0;i<rels.length;i++){
+    var a=(rels[i].assets||[]).filter(function(x){ return sys.file.test(x.name); })[0];
+    if(a) return {url:a.browser_download_url, file:a.name, version:sys.file.exec(a.name)[1]};
+  }
+  return null;
 }
-fetch('https://api.github.com/repos/kenlasko/monize/releases/latest').then(function(r){ return r.ok ? r.json() : null; }).then(function(rel){
-  var w=winAsset(rel); if(!w) return;
-  $$('[data-win-download]').forEach(function(a){ a.href=w.url; a.title='Monize-Setup-'+w.version+'.exe'; });
-  $$('[data-win-version]').forEach(function(s){ s.textContent='Version '+w.version+' · Windows 10/11, 64-bit.'; });
-}).catch(function(){});
 fetch('https://api.github.com/repos/kenlasko/monize/releases?per_page=30').then(function(r){ return r.ok ? r.json() : null; }).then(function(list){
-  var beta=(list||[]).filter(function(rel){ return rel.prerelease && /^v\d+\.\d+\.\d+-beta\.\d+(\.\d+)?$/.test(rel.tag_name); })[0];
-  var w=winAsset(beta); if(!w) return;
-  $$('[data-win-beta]').forEach(function(a){ a.href=w.url; a.removeAttribute('target'); a.title='Monize-Setup-'+w.version+'.exe: a preview of the next release, less tested'; a.textContent='Windows beta '+w.version; });
+  var full=(list||[]).filter(function(rel){ return !rel.prerelease && !rel.draft; });
+  var betas=(list||[]).filter(function(rel){ return rel.prerelease && /^v\d+\.\d+\.\d+-beta\.\d+(\.\d+)?$/.test(rel.tag_name); });
+  Object.keys(DESKTOP).forEach(function(id){
+    var sys=DESKTOP[id], rel=desktopAsset(full,sys), beta=desktopAsset(betas,sys);
+    if(rel){
+      $$('[data-'+id+'-download]').forEach(function(a){ a.href=rel.url; a.title=rel.file; });
+      $$('[data-'+id+'-version]').forEach(function(s){ s.textContent='Version '+rel.version+' · '+sys.needs; });
+    }
+    if(beta) $$('[data-'+id+'-beta]').forEach(function(a){ a.href=beta.url; a.removeAttribute('target'); a.title=beta.file+': a preview of the next release, less tested'; a.textContent=sys.name+' beta '+beta.version; });
+  });
 }).catch(function(){});
 
 /* ---------- features ---------- */
