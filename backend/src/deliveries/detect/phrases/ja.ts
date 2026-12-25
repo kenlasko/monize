@@ -45,6 +45,8 @@ export const JA: LanguagePhrases = {
       "配送中",
       "お届けできませんでした",
       "ご不在",
+      "ご不在時に",
+      "ご不在の際に",
       "不在連絡",
       ...wordings(["お届け完了", "配達完了"], NOT_DONE),
     ],
@@ -99,9 +101,17 @@ export const JA: LanguagePhrases = {
     // Of an email still to come: "発送完了メールをお送りします".
     ...wordings(
       ["発送完了", "出荷完了", "配達完了", "お届け完了"],
-      ["メールを", "のメールを", "のお知らせをお待ち"],
+      [
+        "メールを",
+        "のメールを",
+        "のお知らせをお待ち",
+        "のご連絡をお待ち",
+        "の連絡をお待ち",
+      ],
     ),
     ...wordings(["発送のお知らせ", "出荷のお知らせ"], ["をお待ち", "メールを"]),
+    // "Whenever you are out", beside the "when you were out" of a missed delivery.
+    ...wordings(["ご不在"], ["時には", "の際には"]),
   ],
   context: {
     openers: [],
@@ -113,6 +123,9 @@ export const JA: LanguagePhrases = {
       "しましたら",
       "いたしましたら",
       "でしたら",
+      "になりましたら",
+      "になったら",
+      "になり次第",
       "後",
       "次第",
       "予定",

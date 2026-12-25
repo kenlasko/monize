@@ -136,6 +136,8 @@ export const FR: LanguagePhrases = {
       "en livraison",
       "sera livré aujourd'hui",
       "sera livrée aujourd'hui",
+      "sera en livraison aujourd'hui",
+      "sera en cours de livraison aujourd'hui",
       "livraison aujourd'hui",
       "arrive aujourd'hui",
     ],

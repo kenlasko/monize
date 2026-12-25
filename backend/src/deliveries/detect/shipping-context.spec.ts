@@ -135,6 +135,24 @@ describe("a promise to email later", () => {
   });
 });
 
+describe("a promise that lists the stages", () => {
+  it.each([
+    "We'll email you when your order has shipped, is out for delivery and has been delivered.",
+    "We'll text you when your parcel is in transit, out for delivery and has been delivered",
+    "We'll email you once your order is packed, out for delivery or delivered",
+    "Nous vous écrirons quand votre commande est en route, en cours de livraison et a été livrée",
+    "Te avisaremos cuando tu pedido ha sido enviado, está en reparto y ha sido entregado",
+    "Ti scriveremo quando il tuo ordine è stato spedito, è in consegna ed è stato consegnato",
+    "Avisaremos quando o seu pedido foi enviado, saiu para entrega e foi entregue",
+    "We mailen je zodra je bestelling is verzonden, in bezorging is en is bezorgd",
+    "Napiszemy, gdy paczka została wysłana, jest w doręczeniu i została doręczona",
+    "Напишем, когда заказ отправлен, передан курьеру и был доставлен",
+    "Напишемо, коли замовлення відправлено, передано кур'єру і успішно доставлено",
+  ])("reads nothing: %s", (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
 describe("a shipping email still to come", () => {
   it.each([
     "You will receive a shipping confirmation with your tracking number",
@@ -149,6 +167,15 @@ describe("a shipping email still to come", () => {
     "発送完了メールをお送りします",
     "発送のお知らせをお待ちください",
     "Eine Versandbestätigung folgt",
+    "Wir senden Ihnen eine Versandbestätigung per E-Mail",
+    "Wir schicken dir eine Versandbestätigung, sobald dein Paket unterwegs ist",
+    "Danach senden wir Ihnen eine Versandbestätigung",
+    "Sie erhalten von uns noch eine Versandbestätigung",
+    "We sturen je een verzendbevestiging per e-mail",
+    "Daarna sturen we u een verzendbevestiging",
+    "発送完了のご連絡をお待ちください",
+    "배송 완료 안내를 기다려 주세요",
+    "배송 시작 안내를 보내드립니다",
     "Recibirás la confirmación de que tu pedido ha sido enviado",
     "Riceverai la conferma che il tuo ordine è stato spedito",
     "Receberá a confirmação de que o seu pedido foi enviado",
@@ -188,6 +215,14 @@ describe("a future or a condition", () => {
     "Tu pedido estará en camino mañana",
     "O pedido estará a caminho amanhã",
     "배송 중에는 취소할 수 없습니다",
+    "상품이 배송 중이면 취소할 수 없습니다",
+    "배송 완료했을 때 알려 드립니다",
+    "商品が配達中になりましたらお知らせします",
+    "ご不在時には不在票をお入れします",
+    "ऑर्डर डिलीवर हो गया तो रिव्यू दें",
+    "待包裹已签收，即可评价",
+    "等您的包裹已送达，请评价",
+    "待訂單已出貨，我們會通知您",
     "ご不在の場合は不在票をお入れします",
     "本日中の配達完了予定です",
   ])("reads nothing: %s", (text) => {
@@ -206,6 +241,12 @@ describe("a real report stands", () => {
       "delivered",
     ],
     ["If you were out, it was delivered to a neighbour", "delivered"],
+    ["If you were out, your delivery has arrived", "delivered"],
+    ["배송 완료 안내를 드립니다", "delivered"],
+    ["발송 완료 안내를 드립니다", "in_transit"],
+    ["배송 시작 안내를 드립니다", "in_transit"],
+    ["ご不在時に配達に伺いました", "in_transit"],
+    ["ご不在の際にお伺いしました", "in_transit"],
     ["When you get home, look outside: it has been delivered", "delivered"],
     ["Your order has shipped!\nQuestions? Write to us", "in_transit"],
     ["Your parcel has been delivered, how did we do?", "delivered"],
@@ -270,6 +311,31 @@ describe("a real report stands", () => {
       "delivered",
     );
     expect(readDeliveryStatus("Delivered?", null)).toBeNull();
+  });
+});
+
+describe("a future that names today is out for delivery", () => {
+  it.each([
+    "Your package will be out for delivery today",
+    "Your package should be out for delivery today",
+    "Your package should be arriving today",
+    "Il tuo pacco sarà in consegna oggi",
+    "Il tuo pacco dovrebbe essere in consegna oggi",
+    "Tu paquete estará en reparto hoy",
+    "O seu pedido estará em rota de entrega hoje",
+    "Votre colis sera en cours de livraison aujourd'hui",
+    "Ваш заказ будет передан курьеру сегодня",
+    "Ваше замовлення буде передано кур'єру сьогодні",
+    "आपका ऑर्डर आज डिलीवरी के लिए निकलेगा",
+  ])("%s", (text) => {
+    expect(read(text)).toBe("out_for_delivery");
+  });
+
+  it("but not in a promise, nor without the day", () => {
+    expect(
+      read("We'll text you if your package will be out for delivery today"),
+    ).toBeNull();
+    expect(read("Your package will be out for delivery")).toBeNull();
   });
 });
 

@@ -106,6 +106,7 @@ export const PT: LanguagePhrases = {
       "em distribuição",
       "chega hoje",
       "será entregue hoje",
+      "estará em rota de entrega hoje",
     ],
     delivered: [
       "foi entregue",

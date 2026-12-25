@@ -173,7 +173,10 @@ export const EN: LanguagePhrases = {
     out_for_delivery: [
       "out for delivery",
       "arriving today",
-      "will be arriving today",
+      ...wordings(
+        ["will be", "should be"],
+        ["arriving today", "out for delivery today"],
+      ),
       "arrives today",
       "will be delivered today",
       "will arrive today",
@@ -329,7 +332,8 @@ export const EN: LanguagePhrases = {
       "parcel",
       "parcels",
       "shipment",
-      "delivery",
+      // Never a bare "delivery": "is out for delivery" has no subject of its own.
+      ...wordings(["your", "the", "our"], ["delivery"]),
       "purchase",
       "item",
       "items",

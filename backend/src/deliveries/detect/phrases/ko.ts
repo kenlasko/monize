@@ -89,6 +89,11 @@ export const KO: LanguagePhrases = {
     negations: [],
     after: [
       "되면",
+      "하면",
+      "이면",
+      "이라면",
+      "했을 때",
+      "일 경우",
       "되는 대로",
       "되는 즉시",
       "되었을 때",
@@ -121,6 +126,8 @@ export const KO: LanguagePhrases = {
       "안내 문자를",
       "안내 메일을",
     ],
+    // "We hereby inform you": this email is the notice.
+    notAfter: ["안내를 드립니다", "안내를 드려요", "알림을 드립니다"],
     message: ["이메일", "메일", "문자", "알림"],
     carrierPhrases: FOR_CARRIER,
   },

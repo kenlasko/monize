@@ -103,11 +103,12 @@ function contextPatterns({ code, matching, context }: LanguagePhrases) {
       (not) =>
         String.raw`${not}\s+(?!\S*\d)(?:(?!${any(context.conjunctions)}\s)\S+\s+){0,2}$`,
     ),
-    after: pattern(context.after, (mark) =>
-      UNSPACED.has(code)
-        ? `^(?!${any(context.notAfter)})${mark}`
-        : `^${gap}${mark}${WORD_END}`,
-    ),
+    after: pattern(context.after, (mark) => {
+      const said = context.notAfter ? `(?!${gap}${any(context.notAfter)})` : "";
+      return UNSPACED.has(code)
+        ? `^${said}${mark}`
+        : `^${said}${gap}${mark}${WORD_END}`;
+    }),
     message: pattern(
       context.message,
       (message) => String.raw`^["'”“»」』][\s-]?${message}`,

@@ -95,6 +95,8 @@ export const IT: LanguagePhrases = {
       "in consegna oggi",
       "arriva oggi",
       "sarà consegnato oggi",
+      "sarà in consegna oggi",
+      "dovrebbe essere in consegna oggi",
     ],
     delivered: [
       "è stato consegnato",

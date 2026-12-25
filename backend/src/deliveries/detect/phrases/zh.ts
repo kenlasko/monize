@@ -106,6 +106,10 @@ export const ZH: LanguagePhrases = {
       ...wordings(["当", "如"], ["订单", "包裹", "快递", "商品"]),
       ...wordings(["當", "如"], ["訂單"]),
       ...wordings(["當"], ["包裹", "快遞", "商品"]),
+      // Never a bare "等": "衣服等商品已发货" is "and other goods".
+      ...wordings(["待"], ["订单", "訂單", "包裹", "快递", "快遞"]),
+      "等您的",
+      "等你的",
       "一旦",
       "是否",
       "请等待",

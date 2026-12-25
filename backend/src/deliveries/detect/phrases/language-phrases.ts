@@ -31,7 +31,7 @@ export interface PickupContext {
   order?: readonly string[];
   /** Directly after the status, the "when", "will be" or "not" of a language that says it there. */
   after?: readonly string[];
-  /** Longer words that begin with one of `after`, in a script without spaces. */
+  /** Longer wording that begins with one of `after` and leaves the status said: "at the time" beside "when". */
   notAfter?: readonly string[];
   /** After the closing quote of a quoted status: the "your order is ready for pickup" email. */
   message?: readonly string[];
