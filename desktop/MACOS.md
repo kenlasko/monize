@@ -20,10 +20,11 @@ node scripts/smoke-install-mac.mjs     # installs it, runs it, removes it again
 The smoke test refuses to start when `/Applications/Monize.app` exists, uses a
 data folder of its own, and never touches the real one.
 
-Each beta carries the image: `Monize-<version>-arm64.dmg` in the prerelease
-named "Windows/macOS beta ...". When the macOS build failed or got no
-runner, that beta has none; "Re-run failed jobs" on its run tries again and
-replaces it with one that does. To build one from a branch:
+Each release and each beta carries the image, `Monize-<version>-arm64.dmg`,
+unless both tries at the macOS build failed or got no runner. For a beta,
+"Re-run failed jobs" on its run tries again and replaces it with one that has
+the image. A release stays without: a published one cannot be changed.
+What people read is the guide, `website/docs/macos.md`. To build one from a branch:
 
 ```bash
 gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos
@@ -82,7 +83,12 @@ Needs an Apple Developer Program membership.
 4. Check that the backend and PostgreSQL still start: the hardened runtime
    refuses to load a library signed by another team, so everything in the
    bundle has to carry the new signature.
-5. Ship the `zip` and `latest-mac.yml` with the release.
+5. Ship the `zip` with the release and the beta as well: the artifact in
+   `desktop-macos` and the file lists in `release` and `windows-beta`
+   (`.github/workflows/ci.yml`).
+6. Take the refused first start, the updates by hand and the missing
+   notifications out of `website/docs/macos.md`, `README.md` and
+   `website/index.html`.
 
 ## Checklist for testers
 

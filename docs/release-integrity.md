@@ -206,6 +206,7 @@ does not.
 | --- | --- | --- |
 | SHA resolved once, threaded as an output | `prepare-release` to `build-and-push` | The artifact cannot drift from the tested revision, because no step re-reads a moving ref |
 | The Windows files are built before the gate but shipped only after it | `desktop-payload` to `desktop-windows` | Both check out `github.sha` in one run, the artifact is read only by a job that needs the gate, and that job refuses a payload whose stamped version is not the run's |
+| The macOS image is built before the gate but shipped only after it | `desktop-macos` to `release` and `windows-beta` | It checks out `github.sha` in the same run, refuses a payload with another version, publishes nothing itself, and is read only by two jobs that need the gate. Neither needs it to succeed, so a missing macOS runner cannot hold up a release (`desktop/src/ci-workflow.spec.ts`) |
 | Scans and signatures target a digest | cosign, `actions/attest-sbom`, Trivy | A tag can be moved after a scan; a digest cannot |
 | CVE gate fails the build | Trivy with `exit-code: '1'` on CRITICAL | The scan is a gate, not a report |
 | Every third-party action pinned to a full commit SHA | all workflows | A tag-pinned action is a supply-chain write primitive for whoever controls the tag |

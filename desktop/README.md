@@ -265,8 +265,8 @@ decision is in `src/shell/update-policy.ts` and `src/shell/version-policy.ts`.
   normal release. A prerelease install (`1.22.0-beta.1`) follows newer
   prereleases and the next stable release (electron-updater's own default,
   keyed on the running version).
-- **No build for this system.** A macOS build joins a release after it is
-  published, or not at all, so a newest release without its feed file is not a
+- **No build for this system.** A release goes out without its macOS build
+  when that failed, so a newest release without its feed file is not a
   failure: the person who asked is told that there is no download yet.
 - **Failures.** A failed check or download is a line in `logs/main.log`
   (`Updates: ...`, and electron-updater's own `Updater: ...` lines); it is
@@ -606,8 +606,8 @@ builds:
   job), builds both, stages everything but PostgreSQL for Windows
   ("Staging" above) and uploads it as the `desktop-payload` artifact. It
   publishes nothing, so it does not wait for the gate; `desktop-windows`,
-  which reads it, does. For a beta it also stages for macOS, in steps that
-  cannot fail the job; off `main` it can do that as well or instead.
+  which reads it, does. It then stages for macOS too, in steps that cannot
+  fail the job; off `main` it can do that as well or instead.
 - **`desktop-windows`** (`windows-latest`), never on a PR:
   - a release dispatch on `main`, after `prepare-release`, stamped with the
     release version;
@@ -631,20 +631,29 @@ builds:
   `beta.yml`, which electron-builder names after the prerelease channel) as
   the `monize-windows-installer` artifact (kept 7 days); a failing one
   uploads the smoke test's `logs` folder instead.
-- **`desktop-macos`** (`macos-15`), for a beta after `prepare-preview`, and on a
-  manual dispatch off `main` that asks for it: builds the disk image, installs
-  it and runs it ([MACOS.md](MACOS.md)). Not for a release yet.
+- **`desktop-macos`** (`macos-15`), on every dispatch on `main`, and off `main`
+  when asked for: builds the disk image, installs it and runs it
+  ([MACOS.md](MACOS.md)). It starts as soon as the payload is there, beside
+  the tests, because GitHub cancels a job that got no macOS runner within 15
+  minutes and a release cannot be given the file later. It publishes nothing
+  itself. **`desktop-macos-retry`** is the same steps once more when the first
+  try was cancelled or failed.
 - **`release`** needs `desktop-windows`, checks that the artifact carries the
   release version, and attaches the three files to the GitHub release. A
   failed Windows build stops the release before the bump commit and the tag.
+  It also waits for both macOS jobs to end, and attaches the disk image and
+  `latest-mac.yml` when one of them made it; when neither did, the release
+  goes out without, with a warning on the run. "Re-run failed jobs" cannot add
+  the image to a published release, so `release` then does nothing and the
+  image waits for the next beta or release.
 - **`windows-beta`** (a post-merge dispatch on `main`) publishes the beta as a GitHub
   prerelease tagged `v<version>` and then deletes every older Windows beta
   prerelease and its tag, so there is only ever one. `/releases/latest` never
   returns a prerelease, so the website, the backend's update check and a
   stable install's updater never see a beta. An installed beta follows
   prereleases (`src/shell/version-policy.ts`) and updates to the next beta or
-  the next release, whichever is newer. It waits for `desktop-macos` to end
-  and, when that made a disk image, publishes it with its `latest-mac.yml`,
+  the next release, whichever is newer. It waits for the macOS jobs to
+  end and, when one made a disk image, publishes it with its `latest-mac.yml`,
   as a "Windows/macOS beta" with a section of notes for each. When it did not,
   the beta is a "Windows beta"
   (`src/ci-workflow.spec.ts`). The repository's releases are immutable, so a

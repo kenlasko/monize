@@ -306,7 +306,7 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 
 ### Self-Hosting and Operations
 - Docker Compose files for development, production, demo and several replicas, and a Helm chart for Kubernetes
-- A Windows installer for a single PC, with its own PostgreSQL, tray icon and automatic updates: no Docker needed ([Monize for Windows](https://www.monize.net/docs/windows)). In beta now ([latest beta](https://github.com/kenlasko/monize/releases)); the first official release is 1.22.0
+- An application for a single [Windows PC](https://www.monize.net/docs/windows) or [Mac](https://www.monize.net/docs/macos), with its own PostgreSQL and no Docker needed ([download](https://github.com/kenlasko/monize/releases/latest))
 - Several backend replicas with `CLUSTER_MODE=multi`, with PostgreSQL only and no Redis
 - Attachment storage in the database, on disk or in S3 (`ATTACHMENT_STORAGE_PROVIDER`); existing attachments are copied across when you switch
 - The automatic backup store on disk or in S3 (`BACKUP_STORAGE_PROVIDER`)
@@ -770,19 +770,16 @@ For one Windows 10/11 x64 PC there is an installer with everything inside:
 the frontend, the backend and PostgreSQL 18 run as one app with a tray icon,
 installed for the current Windows account without administrator rights.
 
-- **Status:** in beta. The first official release of Monize for Windows
-  will be **1.22.0**; releases before it, including 1.21.0, have no Windows
-  installer.
-- **Download:** until 1.22.0, get the latest beta,
-  `Monize-Setup-<version>.exe`, from the one
-  [prerelease](https://github.com/kenlasko/monize/releases) named
-  "Windows/macOS beta" (or "Windows beta", when it has no macOS installer). From 1.22.0 on, the installer is also on the
-  [latest release](https://github.com/kenlasko/monize/releases/latest). Until SignPath Foundation issues its certificate, the
+- **Download:** `Monize-Setup-<version>.exe` from the
+  [latest release](https://github.com/kenlasko/monize/releases/latest), or
+  from the one [prerelease](https://github.com/kenlasko/monize/releases) to
+  try the next one. Until SignPath Foundation issues its certificate, the
   installer is signed with a test certificate Windows does not trust, so
   SmartScreen asks for confirmation. See the
   [code signing policy](#code-signing-policy).
-- **Reachable from that PC only.** Everything binds `127.0.0.1`: no phone,
-  no other computer, no email (there are no SMTP settings), no OIDC. The
+- **Reachable from that PC only**, until "Allow other devices on my network"
+  in the tray menu lets the home network in. There is no email (there are no
+  SMTP settings) and no OIDC. The
   [Windows guide](https://www.monize.net/docs/windows#what-the-windows-app-cannot-do)
   lists everything this rules out.
 - **Data** lives in `%LOCALAPPDATA%\Monize` (`pgdata`, `attachments`,
@@ -797,6 +794,29 @@ installed for the current Windows account without administrator rights.
   [Backups and Disaster Recovery](https://www.monize.net/docs/windows#backups-and-disaster-recovery)
   explains which copy restores where.
 - **Building it yourself:** [`desktop/README.md`](desktop/README.md).
+
+### macOS (single Mac)
+
+The same for one Mac with an M1 chip or later and macOS 13 or later: a disk
+image with everything inside, and an icon in the menu bar.
+
+- **Download:** `Monize-<version>-arm64.dmg` from the
+  [latest release](https://github.com/kenlasko/monize/releases/latest). The
+  first release with one is the one after 1.24.1; until then, or to try the
+  next release, take it from the
+  [prerelease](https://github.com/kenlasko/monize/releases) named
+  "Windows/macOS beta".
+- **Install:** open it and drag Monize onto Applications. It is not signed
+  with an Apple certificate yet, so macOS refuses the first start, and the
+  first one after each update: allow it with Open Anyway in System Settings >
+  Privacy & Security.
+- **Updates:** Monize says when there is a new version and downloads it; you
+  drag it over the old one.
+- **Data** lives in `~/Library/Application Support/Monize`. Keep in-app backups
+  off the Mac, and save the recovery key.
+- The [Mac guide](https://www.monize.net/docs/macos) covers the first start,
+  other devices, backups and what the application cannot do.
+- **Building it yourself:** [`desktop/MACOS.md`](desktop/MACOS.md).
 
 ## API Documentation
 

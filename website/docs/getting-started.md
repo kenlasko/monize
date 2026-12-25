@@ -13,7 +13,7 @@ Before installing Monize, ensure you have:
 - A modern web browser (Chrome, Firefox, Safari, or Edge)
 
 > [!TIP]
-> **Just want Monize on one Windows PC?** [Monize for Windows](windows.md) is a single installer with everything included: no Docker, no server and no setup. It is reachable from that PC only, so read [what it cannot do](windows.md#what-the-windows-app-cannot-do) first.
+> **Just want Monize on one PC or Mac?** [Monize for Windows](windows.md) and [Monize for macOS](macos.md) are a single download with everything included: no Docker, no server and no setup. They cannot be reached from the internet, so read what they cannot do first ([Windows](windows.md#what-the-windows-app-cannot-do), [macOS](macos.md#what-the-mac-app-cannot-do)).
 
 ---
 
@@ -140,7 +140,11 @@ Helm charts are provided in the `helm/` directory for Kubernetes deployments. Re
 
 ### On Windows (Installer)
 
-Download `Monize-Setup-<version>.exe` from the [latest release](https://github.com/kenlasko/monize/releases/latest) and run it. Everything Monize needs is inside, including its database, and it installs for your Windows account without administrator rights. It runs on that PC only. [Monize for Windows](windows.md) covers installing, updates, backups and the features a single-PC installation cannot offer.
+Download `Monize-Setup-<version>.exe` from the [latest release](https://github.com/kenlasko/monize/releases/latest) and run it. Everything Monize needs is inside, including its database, and it installs for your Windows account without administrator rights. [Monize for Windows](windows.md) covers installing, updates, backups and the features a single-PC installation cannot offer.
+
+### On a Mac (Application)
+
+Download `Monize-<version>-arm64.dmg` from the [latest release](https://github.com/kenlasko/monize/releases/latest), open it and drag Monize onto Applications. It needs an M1 chip or later and macOS 13 or later. Everything Monize needs is inside, including its database. macOS refuses the first start until you allow it: [Monize for macOS](macos.md) shows how, and covers updates, backups and the features a single-Mac installation cannot offer.
 
 ---
 
@@ -364,7 +368,7 @@ Monize is a **Progressive Web App (PWA)**, which means it can be installed direc
 ### Before You Install
 
 > [!NOTE]
-> **Monize for Windows:** the app already has its own window. To install Monize as a browser app on the same PC, choose **Open in browser** in the tray menu and install it from there; `http://127.0.0.1` counts as local, so the browser offers it. Phones and other devices cannot reach the Windows app.
+> **Monize for Windows and macOS:** the app already has its own window. To install Monize as a browser app on the same computer, choose **Open in browser** in the menu of the Monize icon and install it from there; `http://127.0.0.1` counts as local, so the browser offers it. Phones and other devices need to be let in first ([Windows](windows.md#using-monize-on-other-devices), [macOS](macos.md#using-monize-on-other-devices)).
 
 - Monize must be accessed over **HTTPS** (or over `http://localhost` for local development). Browsers will not offer installation on plain HTTP URLs.
 - Use a modern browser that supports PWAs (Chrome, Edge, Safari, Firefox, Brave, Opera, or Samsung Internet).

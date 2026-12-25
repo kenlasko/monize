@@ -13,9 +13,9 @@ manual run with `branch_desktop=macos` passes when the task touches what ships.
 | T2 | Staging and packaging: the PostgreSQL package cut to one processor, the native-library check, the icons, the disk image | T1 | [x] |
 | T3 | CI: `desktop-macos`, by hand on a branch, with `smoke-install-mac.mjs` | T2 | [x] run 51481628431 |
 | T4 | People with a Mac go through the checklist in `desktop/MACOS.md`; fix what they find | T3 | [ ] |
-| T5a | Betas carry the image and `latest-mac.yml`, published in one step with the Windows files | T3 | [ ] built; a beta has to show it (1.24.2-beta.6039 went out without: a published release is immutable and refused the files; 1.24.2-beta.6049 because no runner was free, and the re-run that had one was refused the used tag) |
-| T5b | Releases carry them too, together with T6 | T4, an update from one beta to the next tried by a person | [ ] |
-| T6 | The user guide: a macOS page in `website/docs/` like the Windows one, with screenshots, and the download on the website | T4 | [ ] with T5b |
+| T5a | Betas carry the image and `latest-mac.yml`, published in one step with the Windows files | T3 | [x] v1.24.2-beta.6051.2 |
+| T5b | Releases carry them too, together with T6 | T4 | [ ] built; a release has to show it. An update from one beta to the next is still to be tried by a person |
+| T6 | The user guide: a macOS page in `website/docs/`, and the download on the website and in `README.md` | T4 | [x] `website/docs/macos.md`, without screenshots: they need a Mac |
 | T7 | Signing and notarisation, then updates that install themselves (`desktop/MACOS.md`, "Turning signing on") | T5b | [ ] needs an Apple Developer account |
 
 ## Found by the first tester (T4)
@@ -29,12 +29,13 @@ worked but these:
   after an import. Which ones is not known, nor whether it is about macOS.
 - Letting another device in worked and was "a little bit hard for a beginner".
 
-## Notes for T5b
+## Notes for the first release with it
 
-- `desktop-macos` also runs after `prepare-release` and checks that job's
-  `git_sha`; `desktop-payload` stages for macOS on a release dispatch. The
-  files must be there when `release` creates the release, which is immutable
-  from then on. So `release` would have to wait for the macOS job to end, as
-  `windows-beta` does, without needing its success (M3).
-- Until a release carries `latest-mac.yml`, "Check for updates" on a Mac says
-  that there is no download for it yet. So it does whenever a build is missing.
+- If the run warns that there is no macOS disk image, the release stays
+  without one (`desktop/README.md`, "CI"). Start a beta to give people the
+  same code for the Mac.
+- `website/docs/macos.md` and `README.md` say that the first release with a
+  macOS download is the one after 1.24.1. Take that out once it is published,
+  or correct it if that release went out without.
+- A Mac with a beta is offered the release. "Check for updates" says that there
+  is no download for it yet whenever `latest-mac.yml` is missing.

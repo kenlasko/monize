@@ -16,7 +16,7 @@ Each delegate has their own login. Shared Access is not available in demo mode.
 ---
 
 > [!NOTE]
-> **Monize for Windows:** Shared Access works, but everyone signs in on the PC running Monize, in its window or in a browser on that PC, because nothing else can reach it.
+> **Monize for Windows and macOS:** Shared Access works. Everyone signs in on the computer running Monize, or on their own device once you let it in from your home network ([Windows](windows.md#using-monize-on-other-devices), [macOS](macos.md#using-monize-on-other-devices)).
 
 ## Concepts
 
