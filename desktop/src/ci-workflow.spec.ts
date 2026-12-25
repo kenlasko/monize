@@ -77,6 +77,23 @@ describe("the CI workflow", () => {
     expect(download).toContain("\n        timeout-minutes: ");
   });
 
+  // `v<version>.<attempt>`: a beta published again because the Mac came late.
+  it("knows a beta published again as a beta, wherever betas are looked for", () => {
+    const website = readFileSync(
+      join(__dirname, "../../website/assets/js/app.js"),
+      "utf8",
+    );
+    const patterns = [
+      /grep -E '(\^v[^']+)' \|\| true/.exec(jobs.get("windows-beta") ?? ""),
+      /rel\.prerelease && \/(\^v.+?\$)\/\.test/.exec(website),
+    ].map((found) => new RegExp(found?.[1] ?? "(?!)"));
+    for (const pattern of patterns) {
+      expect("v1.24.2-beta.6049").toMatch(pattern);
+      expect("v1.24.2-beta.6049.2").toMatch(pattern);
+      expect("v1.24.2").not.toMatch(pattern);
+    }
+  });
+
   // Releases here are immutable: a published one refuses files and edits.
   it("never changes a release after creating it", () => {
     expect(workflow).toMatch(/^ *gh release create /m);

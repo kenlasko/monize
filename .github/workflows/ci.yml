@@ -1626,7 +1626,7 @@ jobs:
   # windows-beta needs it, and that one waits for the end of this job, not for
   # a success. GitHub is often short of macOS runners and cancels a job that
   # got none within 15 minutes; the beta then goes out without a Mac download,
-  # and only a new beta can bring one, since a published release is immutable.
+  # and "Re-run failed jobs" on the run tries again and replaces it.
   #
   # The image is signed ad hoc, with no certificate and no secret
   # (desktop/MACOS.md).
@@ -2424,7 +2424,11 @@ jobs:
   # This repository's releases are immutable: once published, one takes no more
   # files, so the image cannot follow later. This job therefore waits for
   # desktop-macos to end, however it ends, and asks only the Windows build for
-  # a success.
+  # a success. When a re-run then does bring the image, the beta is published
+  # again with everything in it and the run's attempt added to the tag
+  # (v1.24.2-beta.6049.2), since a used tag cannot be used again, and the first
+  # one is deleted like any older beta. The files are the same, so nobody who
+  # has that version is offered it twice.
   #
   # The `if:` names the needs' results under `!cancelled()` instead of
   # leaning on the implicit `success()`. That default also looks past the
@@ -2465,6 +2469,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          ATTEMPT: ${{ github.run_attempt }}
           VERSION: ${{ needs.desktop-windows.outputs.version }}
           DIR: ${{ runner.temp }}/windows-installer
           MAC_DIR: ${{ runner.temp }}/macos
@@ -2489,10 +2494,12 @@ jobs:
           } > "$RUNNER_TEMP/beta-notes.md"
           TITLE="Windows beta ${VERSION}"
           IMAGE="Monize-${VERSION}-arm64.dmg"
+          MAC=false
           # Both or neither: the feed must never name an image that is not there.
           if [ -f "$MAC_DIR/$IMAGE" ] && [ -f "$MAC_DIR/latest-mac.yml" ]; then
             ASSETS+=("$MAC_DIR/$IMAGE" "$MAC_DIR/latest-mac.yml")
             TITLE="${TITLE}, with macOS"
+            MAC=true
             {
               echo
               echo "## Mac"
@@ -2504,20 +2511,37 @@ jobs:
               echo "To update, choose Check for updates from the Monize icon in the menu bar. If there is a new version, Monize offers to download it; to install it, quit Monize and drag the new one onto Applications, replacing the old one. Your data stays where it is."
             } >> "$RUNNER_TEMP/beta-notes.md"
           else
-            echo "::warning::This beta has no macOS disk image: the build for macOS failed or got no runner. The next beta tries again."
+            echo "::warning::This beta has no macOS disk image: the build for macOS failed or got no runner. Re-run the failed jobs to try again."
           fi
-          gh release create "$TAG" \
-            --repo "$REPO" \
-            --prerelease \
-            --target "$SHA" \
-            --title "$TITLE" \
-            --notes-file "$RUNNER_TEMP/beta-notes.md" \
-            "${ASSETS[@]}"
+          # What an earlier attempt of this run published, if anything.
+          BETAS=$(gh release list --repo "$REPO" --limit 200 --json tagName,isPrerelease \
+            --jq '.[] | select(.isPrerelease) | .tagName')
+          PUBLISHED=$(grep -E "^v${VERSION//./\\.}(\.[0-9]+)?$" <<< "$BETAS" | head -n 1 || true)
+          PUBLISH=true
+          if [ -n "$PUBLISHED" ]; then
+            FILES=$(gh release view "$PUBLISHED" --repo "$REPO" --json assets --jq '.assets[].name')
+            if [ "$MAC" = false ] || grep -qxF "$IMAGE" <<< "$FILES"; then
+              echo "${PUBLISHED} is already published, and this attempt has nothing to add to it."
+              TAG="$PUBLISHED"
+              PUBLISH=false
+            else
+              TAG="v${VERSION}.${ATTEMPT}"
+            fi
+          fi
+          if [ "$PUBLISH" = true ]; then
+            gh release create "$TAG" \
+              --repo "$REPO" \
+              --prerelease \
+              --target "$SHA" \
+              --title "$TITLE" \
+              --notes-file "$RUNNER_TEMP/beta-notes.md" \
+              "${ASSETS[@]}"
+          fi
           # Only now that the new one is up: one Windows beta at a time. A
           # failed delete fails the job, so a leftover beta is seen, not kept.
           OLD_TAGS=$(gh release list --repo "$REPO" --limit 200 --json tagName,isPrerelease \
             --jq '.[] | select(.isPrerelease) | .tagName' |
-            { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$' || true; })
+            { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+(\.[0-9]+)?$' || true; })
           for old in $OLD_TAGS; do
             if [ "$old" != "$TAG" ]; then
               gh release delete "$old" --repo "$REPO" --yes --cleanup-tag

@@ -157,6 +157,19 @@ describe("createUpdatePolicy", () => {
       expect(events).toEqual(["check", "ui:offer:1.22.0"]);
     });
 
+    it("passes on the release the version was found in", async () => {
+      const { policy, updater, ui } = byHand();
+      const offered: unknown[] = [];
+      ui.offerDownload = (...given) => {
+        offered.push(given);
+        return Promise.resolve();
+      };
+      policy.menuAction();
+      const updateInfo = { version: "1.22.0", tag: "v1.22.0.2" };
+      await updater.settleCheck({ isUpdateAvailable: true, updateInfo });
+      expect(offered).toEqual([["1.22.0", "v1.22.0.2"]]);
+    });
+
     it("still refuses an older version", async () => {
       const { policy, updater, events } = byHand();
       policy.menuAction();

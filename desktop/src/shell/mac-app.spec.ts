@@ -25,7 +25,16 @@ describe("macDownloadUrl", () => {
     );
   });
 
-  it("cannot be led elsewhere by a version", () => {
+  it("follows the release it was found in when that has a longer tag", () => {
+    expect(macDownloadUrl("1.25.0-beta.7", "v1.25.0-beta.7.2")).toBe(
+      "https://github.com/kenlasko/monize/releases/download/v1.25.0-beta.7.2/Monize-1.25.0-beta.7-arm64.dmg",
+    );
+  });
+
+  it("cannot be led elsewhere by a version or a tag", () => {
+    expect(new URL(macDownloadUrl("1", "../../x?y#z")).pathname).toMatch(
+      /^\/kenlasko\/monize\/releases\/download\/\.\.%2F/,
+    );
     expect(new URL(macDownloadUrl("1/../../../x?y#z")).pathname).toMatch(
       /^\/kenlasko\/monize\/releases\/download\/v1%2F/,
     );

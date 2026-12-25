@@ -107,9 +107,9 @@ export function createUpdater(options: UpdaterOptions): UpdatePolicy {
           TEXT.updateAvailableNotificationBody,
           () => policy.menuAction(),
         ),
-      offerDownload: async (version) => {
+      offerDownload: async (version, tag) => {
         if (await confirmDownloadUpdate(version, options.window())) {
-          await shell.openExternal(macDownloadUrl(version));
+          await shell.openExternal(macDownloadUrl(version, tag));
         }
       },
       confirmInstall: (version) =>

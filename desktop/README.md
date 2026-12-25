@@ -646,8 +646,10 @@ builds:
   the next release, whichever is newer. It waits for `desktop-macos` to end
   and, when that made a disk image, publishes it with its `latest-mac.yml` and
   a paragraph of notes. When it did not, the beta is a Windows beta
-  (`src/ci-workflow.spec.ts`), and stays one: the repository's releases are
-  immutable, so a published one takes no more files.
+  (`src/ci-workflow.spec.ts`). The repository's releases are immutable, so a
+  published one takes no more files: "Re-run failed jobs" tries the Mac again
+  and then publishes the same beta once more with everything in it, tagged
+  `v<version>.<attempt>`, and deletes the first.
 
 `release` and `windows-beta` each spell out their needs' results under
 `!cancelled()` rather than relying on the default condition. The default

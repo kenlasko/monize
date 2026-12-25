@@ -19,11 +19,16 @@ export function installsItsOwnUpdates(platform: NodeJS.Platform): boolean {
   return platform !== "darwin" || MAC_BUILDS_ARE_SIGNED;
 }
 
-/** Where a person downloads `version`: the disk image itself, on GitHub. */
-export function macDownloadUrl(version: string): string {
-  const tag = encodeURIComponent(`v${version}`);
+/**
+ * Where a person downloads `version`: the disk image itself, on GitHub. `tag` is
+ * the release it was found in, which is not always named after the version: a
+ * beta published again to add this image has a longer tag (`windows-beta` in
+ * `.github/workflows/ci.yml`).
+ */
+export function macDownloadUrl(version: string, tag = `v${version}`): string {
+  const release = encodeURIComponent(tag);
   const file = encodeURIComponent(`Monize-${version}-arm64.dmg`);
-  return `https://github.com/kenlasko/monize/releases/download/${tag}/${file}`;
+  return `https://github.com/kenlasko/monize/releases/download/${release}/${file}`;
 }
 
 /** `/Applications/Monize.app` for the executable inside it, else its folder. */
