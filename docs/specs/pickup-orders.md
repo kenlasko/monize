@@ -144,6 +144,7 @@ for carrier pickup": the next email puts a wrong early status right. The rules:
   reads nothing. An "and" or "but" between them ends it: "was not delivered and
   is ready for pickup" is ready. It does not reach an `in_transit` phrase of a
   failed delivery (`failed`): "nie udała się próba doręczenia" is one too.
+  Nor does an opener before a comma reach one: "when we came by, we missed you".
 - **Directly after it, on the same line:**
   - the "when", "will be" or "not" of a language that says it there (Turkish,
     Hindi, Japanese, Korean, Chinese), or a closing quotation mark and a word for

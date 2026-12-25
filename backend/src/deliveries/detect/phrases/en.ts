@@ -286,7 +286,23 @@ export const EN: LanguagePhrases = {
         ["we'll", "we will"],
         ["send", "email", "e-mail", "text", "notify", "let you know"],
       ),
-      ...wordings(["you'll", "you will"], ["receive", "get"]),
+      // Never a bare "you'll receive": "you'll receive it today as it is out for delivery".
+      ...wordings(
+        ["you'll", "you will"],
+        ["receive", "get", "also receive", "then receive"],
+        [
+          "a",
+          "an",
+          "another",
+          "our",
+          "email",
+          "emails",
+          "confirmation",
+          "notification",
+          "notifications",
+          "updates",
+        ],
+      ),
       ...wordings(["wait for"], ["our", "the", "an", "your"]),
     ],
     negations: [
@@ -299,6 +315,7 @@ export const EN: LanguagePhrases = {
       "will be",
       "can be",
       "to be",
+      "should be",
       "soon be",
       "shortly be",
     ],
@@ -317,6 +334,7 @@ export const EN: LanguagePhrases = {
       "item",
       "items",
       "it",
+      "we",
     ],
     after: wordings(
       ["", "email", "e-mail", "notification"],

@@ -16,14 +16,17 @@ export interface PickupContext {
   negations: readonly string[];
   /**
    * The `in_transit` phrases that say a delivery failed or was tried. A
-   * negation before one does not deny it: "nie udała się próba doręczenia".
+   * negation before one does not deny it ("nie udała się próba doręczenia"),
+   * and an opener before a comma is not about it ("when we came by, we missed
+   * you").
    */
   failed?: readonly string[];
   /** "And", "but": a negation does not reach past one. */
   conjunctions?: readonly string[];
   /**
-   * What is shipped or picked up. Words between a comma and the status that hold none of
-   * these have no subject of their own, so the clause goes on before the comma.
+   * What is shipped or picked up, or who ships it. Words between a comma and
+   * the status that hold none of these have no subject of their own, so the
+   * clause goes on before the comma.
    */
   order?: readonly string[];
   /** Directly after the status, the "when", "will be" or "not" of a language that says it there. */

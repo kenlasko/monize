@@ -176,10 +176,17 @@ function sentenceBefore(
   return lastWords(text.slice(from?.end ?? 0, match.start));
 }
 
+/** Whether the match says that a delivery failed or was tried. */
+function isFailedDelivery({ phrase, language }: PhraseMatch): boolean {
+  return language.context.failed?.includes(phrase) === true;
+}
+
 /** Whether an opener stands before the match; it may run into it ("if the" + "the order is ready"). */
 function isOpened(text: string, context: MatchContext): boolean {
   const { match, patterns } = context;
-  const before = sentenceBefore(text, context);
+  const before = isFailedDelivery(match)
+    ? clauseBefore(text, context)
+    : sentenceBefore(text, context);
   const opener = patterns.opener?.exec(
     before + text.slice(match.start, match.end),
   );
@@ -220,7 +227,7 @@ function isOffer(text: string, context: MatchContext): boolean {
 function isDenied(text: string, context: MatchContext): boolean {
   const { match, patterns } = context;
   return (
-    match.language.context.failed?.includes(match.phrase) !== true &&
+    !isFailedDelivery(match) &&
     patterns.negation?.test(clauseBefore(text, context)) === true
   );
 }

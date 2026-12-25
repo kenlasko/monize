@@ -159,6 +159,7 @@ export const PL: LanguagePhrases = {
           "sms",
           "powiadomienie",
           "informację",
+          "potwierdzenie",
           "od nas",
           "kolejną wiadomość",
         ],

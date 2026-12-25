@@ -146,8 +146,7 @@ export const NL: LanguagePhrases = {
   },
   conditional: [
     ...wordings(LIES_READY, ["voor", "om"]),
-    // Of an email still to come: "je krijgt nog een ...".
-    ...wordings(["een", "geen", "de"], ["verzendbevestiging"]),
+    "in de verzendbevestiging",
   ],
   context: {
     openers: [
@@ -162,9 +161,18 @@ export const NL: LanguagePhrases = {
       "op het moment dat",
       // Never a bare "je ontvangt": "je ontvangt je pakket vandaag, het is onderweg".
       ...wordings(
-        ["je ontvangt", "u ontvangt", "ontvang je", "ontvangt u"],
-        ["", "dan", "ook", "van ons", "binnenkort"],
-        ["een"],
+        [
+          "je ontvangt",
+          "u ontvangt",
+          "ontvang je",
+          "ontvangt u",
+          "je krijgt",
+          "u krijgt",
+          "krijg je",
+          "krijgt u",
+        ],
+        ["", "dan", "ook", "nog", "van ons", "binnenkort"],
+        ["een", "bericht", "het bericht", "e-mail", "de e-mail"],
       ),
       "wacht tot",
       // Never a bare "wacht op": "je bestelling wacht op je".

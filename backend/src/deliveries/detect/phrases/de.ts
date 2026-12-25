@@ -167,8 +167,7 @@ export const DE: LanguagePhrases = {
   },
   conditional: [
     "nicht unterwegs zu ihnen",
-    // Of an email still to come: "Sie erhalten in Kürze eine ...".
-    ...wordings(["eine", "keine", "der", "unsere"], ["versandbestätigung"]),
+    ...wordings(["in der", "mit der", "keine"], ["versandbestätigung"]),
   ],
   context: {
     openers: [
@@ -183,6 +182,29 @@ export const DE: LanguagePhrases = {
         ["sollte", "sollten"],
         ["ihr", "ihre", "dein", "deine", "das", "die", "sie", "wir"],
       ),
+      // Never a bare "sie erhalten", said of the order too.
+      ...wordings(
+        [
+          "sie erhalten",
+          "erhalten sie",
+          "du erhältst",
+          "erhältst du",
+          "sie bekommen",
+          "bekommen sie",
+          "du bekommst",
+          "bekommst du",
+        ],
+        [
+          "",
+          "dann",
+          "noch",
+          "in kürze",
+          "anschließend",
+          "von uns",
+          "per e-mail",
+        ],
+        ["eine"],
+      ),
       "warten sie",
       "warte bitte",
       "warte auf",
@@ -191,6 +213,7 @@ export const DE: LanguagePhrases = {
     failed: FAILED,
     conjunctions: ["und", "aber", "sondern", "doch"],
     order: ["bestellung", "paket", "sendung", "lieferung", "artikel", "es"],
+    after: ["folgt"],
     message: ["e-mail", "mail", "nachricht"],
     waits: [
       ...wordings(

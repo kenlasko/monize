@@ -38,6 +38,12 @@ describe("a promise, a condition or a question reads nothing", () => {
       "Nous vous écrivons dès que votre commande est disponible en magasin",
     ],
     ["es", "Comprueba si ha llegado a tu punto de recogida"],
+    ["es", "Recibirás el aviso de que tu pedido está listo para recoger"],
+    ["it", "Riceverai la notifica che il tuo ordine è pronto per il ritiro"],
+    [
+      "pt",
+      "Receberá a confirmação de que o seu pedido está pronto para levantamento",
+    ],
     ["fr", "Un message suit dès que votre colis est arrivé en point relais"],
     ["fr", "Lorsqu'elle est prête pour le retrait, nous écrivons"],
     ["hi", "जैसे ही आपका ऑर्डर पिक अप पॉइंट पर पहुंच गया, हम बताएंगे"],
