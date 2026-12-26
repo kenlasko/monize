@@ -132,14 +132,19 @@ export function createSectionOf(
  * report that reads one direction or one category type, whose sum would be one
  * side under the name of both.
  */
-export function hasNetIncome(config: ReportConfig): boolean {
+function hasNetIncome(config: ReportConfig): boolean {
   return (
     config.metric === MetricType.TOTAL_AMOUNT &&
     !config.transferMeasure &&
     config.direction === DirectionFilter.BOTH &&
-    (config.categoryType ?? ReportCategoryType.ALL) === ReportCategoryType.ALL
+    readsEveryCategoryType(config)
   );
 }
+
+/** A transfer measure reads its legs whatever the category type (`transfer-categories.md` section 8.2). */
+const readsEveryCategoryType = (config: ReportConfig): boolean =>
+  !!config.transferMeasure ||
+  (config.categoryType ?? ReportCategoryType.ALL) === ReportCategoryType.ALL;
 
 /** What an Income and expenses axis is besides its headers. */
 export interface PivotStatement {
@@ -161,14 +166,16 @@ export interface PivotStatementAxis extends PivotAxis {
  * The axis: three category axes, one per section, each key prefixed with its
  * section so a category a transfer leg also holds has a header in each.
  *
- * @param withNet whether the report has a net at all, {@link hasNetIncome}.
+ * @param report the report's own configuration: whether it has a net at all
+ *   ({@link hasNetIncome}) and whether it reads one category type.
  */
 export function createIncomeExpenseAxis(
   config: PivotAxisConfig,
   ctx: PivotAxisContext,
   sectionOf: SectionOf,
-  withNet: boolean,
+  report: ReportConfig,
 ): PivotStatementAxis {
+  const withNet = hasNetIncome(report);
   const categoryAxis = (transfers: boolean) =>
     createPivotAxis(
       { ...config, field: PivotField.CATEGORY },
@@ -204,11 +211,14 @@ export function createIncomeExpenseAxis(
   }
 
   /**
-   * Whether the register's type filters list a side's categories exactly. They
-   * read each category's own type, the sections the type at the top of its
-   * tree, and an older subcategory may still hold another than its parent.
+   * Whether the register's type filters list a side's lines exactly. A report
+   * of one category type holds fewer. They read each category's own type, the
+   * sections the type at the top of its tree, and an older subcategory may
+   * still hold another than its parent.
    */
   function typesListExactly(sections: readonly PivotSection[]): boolean {
+    if (!readsEveryCategoryType(report)) return false;
+    if (sections.includes("transfer")) return true;
     const onSide = (id: string) => {
       const type = categoryTypeOfOrUndefined(ctx.categoryMap.get(id));
       return type !== undefined && sections.includes(type);
@@ -218,13 +228,18 @@ export function createIncomeExpenseAxis(
     );
   }
 
-  function drillOf(sections: readonly PivotSection[]): PivotDrill {
+  /** Absent, and the figure no link, where the register can list neither. */
+  function drillOf(sections: readonly PivotSection[]): PivotDrill | undefined {
     const categories = [...new Set(sections.flatMap((s) => [...held[s]]))];
     const uncategorized = categories.includes(UNCATEGORIZED);
     const transfers = sections.includes("transfer");
+    const byType = typesListExactly(sections);
+    // The register has no filter for "a transfer with no category".
+    const byCategory = !(uncategorized && transfers);
+    if (!byType && !byCategory) return undefined;
     return {
       transfers,
-      ...(transfers || typesListExactly(sections)
+      ...(byType
         ? {
             categoryTypes: [
               ...sections,
@@ -232,8 +247,7 @@ export function createIncomeExpenseAxis(
             ],
           }
         : {}),
-      // The register has no filter for "a transfer with no category".
-      ...(uncategorized && transfers ? {} : { heldCategoryIds: categories }),
+      ...(byCategory ? { heldCategoryIds: categories } : {}),
     };
   }
 

@@ -27,7 +27,6 @@ import {
 import {
   createIncomeExpenseAxis,
   createSectionOf,
-  hasNetIncome,
   type PivotPosting,
   type PivotStatement,
   type PivotStatementAxis,
@@ -104,7 +103,7 @@ export function buildPivot(input: PivotInput): PivotOutcome {
           axis,
           ctx,
           createSectionOf(postings, ctx.categoryMap),
-          hasNetIncome(config),
+          config,
         )
       : createPivotAxis({ ...axis, field }, ctx);
   };

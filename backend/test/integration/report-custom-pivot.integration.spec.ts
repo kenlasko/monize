@@ -3,7 +3,7 @@ import { DataSource } from "typeorm";
 import { ReportCurrencyService } from "@/built-in-reports/report-currency.service";
 import { CategoriesModule } from "@/categories/categories.module";
 import { ReportsService } from "@/reports/reports.service";
-import type { PivotDrill } from "@/reports/dto/pivot-result.dto";
+import type { PivotDrill, PivotResult } from "@/reports/dto/pivot-result.dto";
 import {
   CustomReport,
   DirectionFilter,
@@ -11,6 +11,7 @@ import {
   GroupByType,
   MetricType,
   PivotField,
+  ReportCategoryType,
   ReportViewType,
   TimeframeType,
 } from "@/reports/entities/custom-report.entity";
@@ -297,7 +298,10 @@ describe("custom report: pivot table (integration)", () => {
       ]);
     }
 
-    async function runReport(includeTransfers: boolean) {
+    async function runReport(
+      includeTransfers: boolean,
+      categoryType = ReportCategoryType.ALL,
+    ) {
       const report = await dataSource.manager.save(
         dataSource.manager.create(CustomReport, {
           userId,
@@ -309,6 +313,7 @@ describe("custom report: pivot table (integration)", () => {
           config: {
             metric: MetricType.TOTAL_AMOUNT,
             includeTransfers,
+            categoryType,
             direction: DirectionFilter.BOTH,
             customStartDate: "2026-03-01",
             customEndDate: "2026-03-31",
@@ -398,6 +403,25 @@ describe("custom report: pivot table (integration)", () => {
       return summary.netCashFlow;
     }
 
+    /** Asserts that each linked line opens its own figure; returns the labels of those with no link. */
+    async function compareWithRegister(pivot: PivotResult): Promise<string[]> {
+      const { headers, total } = pivot.rows;
+      const unlinked: string[] = [];
+      for (const header of [...headers, ...(total ? [total] : [])]) {
+        if (!header.drill) {
+          unlinked.push(header.label);
+          continue;
+        }
+        const figure = (pivot.rowTotals[header.key] ?? pivot.grandTotal)!
+          .value!;
+        expect([header.label, await registerNet(header.drill)]).toEqual([
+          header.label,
+          header.key.startsWith("expense") ? -figure : figure,
+        ]);
+      }
+      return unlinked;
+    }
+
     it("opens the register on what each line holds, a category's purchases apart from its transfers", async () => {
       await seedLedger();
       const household = await createTestCategory(dataSource, userId, {
@@ -453,18 +477,31 @@ describe("custom report: pivot table (integration)", () => {
         ["No category", -450],
         ["Overall total", 1980],
       ]);
-      for (const { key, label, drill } of lines) {
-        // "No category" has no filter to open, so its figure is no link.
-        if (!drill) continue;
-        const net = await registerNet(drill);
-        expect([label, net]).toEqual([
-          label,
-          key.startsWith("expense") ? -figureOf(key)! : figureOf(key),
-        ]);
-      }
-      expect(lines.filter((h) => !h.drill).map((h) => h.label)).toEqual([
-        "No category",
+      // "No category" has no filter to open, so its figure is no link.
+      expect(await compareWithRegister(pivot!)).toEqual(["No category"]);
+
+      // One category type leaves lines out that its type filter would list.
+      const expenses = await runReport(true, ReportCategoryType.EXPENSE);
+      expect(
+        expenses.pivot!.rows.headers.map((h) => [
+          h.label,
+          expenses.pivot!.rowTotals[h.key].value,
+        ]),
+      ).toEqual([
+        ["Expenses", 170],
+        ["Car", 100],
+        ["Fuel", 100],
+        ["Household", 70],
+        ["Transfers", -405],
+        ["Household", -405],
       ]);
+      // Car is listed with its subcategories, Rebate among them, as every
+      // report's category link lists it.
+      await dataSource.query(
+        "DELETE FROM transactions WHERE category_id = $1",
+        [rebate.id],
+      );
+      expect(await compareWithRegister(expenses.pivot!)).toEqual([]);
     });
   });
 });

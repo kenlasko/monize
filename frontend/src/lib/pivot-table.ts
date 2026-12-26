@@ -125,7 +125,7 @@ export function pivotDrillDownHref(
   let accountIds = register.accountIds;
   let tagIds = register.tagIds;
   let tagsPinned = false;
-  const terms: string[] = register.search ? [register.search] : [];
+  const terms: string[] = [];
   let groupPinned: { id: string; name: string } | null = null;
   let startDate = timeframe.startDate;
   let endDate = timeframe.endDate;
@@ -187,9 +187,11 @@ export function pivotDrillDownHref(
 
   // The pinned group, else the report's saved ones, as one exact search term.
   const groups = groupPinned ? [groupPinned.id] : (filters?.categoryGroupIds ?? []);
+  // The report's own text goes last: a quote it leaves open runs to the end.
+  const own = register.search ? [register.search] : [];
   if (groups.length > 0) {
     const nameOf = (id: string) => (groupPinned?.id === id ? groupPinned.name : options.groupNames?.get(id));
-    const term = categoryGroupsSearchTerm(groups, nameOf, terms.join(' '));
+    const term = categoryGroupsSearchTerm(groups, nameOf, [...terms, ...own].join(' '));
     if (!term) return null;
     terms.push(term);
   }
@@ -197,7 +199,7 @@ export function pivotDrillDownHref(
   if (options.transferMeasure && (categoryIds.length === 0 || (categoryIds.length === 1 && categoryIds[0] === 'uncategorized'))) {
     categoryIds = ['transfer'];
   }
-  const search = terms.join(' ');
+  const search = [...terms, ...own].join(' ');
   if (search.length > MAX_TRANSACTION_SEARCH_LENGTH) return null;
 
   return buildTransactionsHref({

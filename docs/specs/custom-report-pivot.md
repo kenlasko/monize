@@ -178,7 +178,7 @@ Overall total opens the report's own filters, as every grand total does.
 |---|---|
 | D1 | A purchase and a transfer leg can hold the same category, so a header carries `transfers`, and its link adds `is:transfer` (Transfers and the categories under it) or `-is:transfer` (every other section, category and Net income). The register reads both per split line. |
 | D2 | Where the report's own filter names categories, in a form the register can take or not, a section pins the ones its lines hold (`heldCategoryIds`) instead of whole types. The register lists a category with its subcategories, as every report's link does, so a filter on a parent alone still opens the subcategories too. |
-| D3 | The type filters read each category's own type and the sections the type at the top of its tree. Where a category's differs, `categoryTypes` is absent and the section pins the categories its lines hold. |
+| D3 | The type filters read each category's own type and the sections the type at the top of its tree. Where a category's differs, or the report reads one category type, `categoryTypes` is absent and the section pins the categories its lines hold. |
 | D4 | A section that has to pin its categories and cannot (a transfer with none, or more than the register's filter takes) is no link. |
 
 A dividend, a fee or a tax categorized on an investment transaction counts in

@@ -352,8 +352,14 @@ describe("pivot table: Income and expenses", () => {
       (_name, config) => {
         const spending = issueExample().filter((row) => Number(row.amount) < 0);
         const { pivot, summary } = run(spending, byMonth, config);
-        expect(table(pivot).at(0)).toEqual([0, "Expenses", 1500, 1600, 3100]);
-        expect(table(pivot).at(-1)).toEqual([0, "Total", 1500, 1600, 3100]);
+        expect(table(pivot)[0]).toEqual([0, "Expenses", 1500, 1600, 3100]);
+        expect(table(pivot).slice(-1)[0]).toEqual([
+          0,
+          "Total",
+          1500,
+          1600,
+          3100,
+        ]);
         // The headline is the report's own, in the ledger's sign.
         expect(summary.total).toBe(-3100);
 
@@ -365,7 +371,7 @@ describe("pivot table: Income and expenses", () => {
 
     it("keeps Net income where both sides are read and only one has lines", () => {
       const { pivot } = run([tx(-200, "c-fuel")]);
-      expect(table(pivot).at(-1)).toEqual([0, "Net income", -200, -200]);
+      expect(table(pivot).slice(-1)[0]).toEqual([0, "Net income", -200, -200]);
     });
 
     it("shows a transfer measure as Transfers alone", () => {
@@ -465,15 +471,20 @@ describe("pivot table: Income and expenses", () => {
   describe("drill-down", () => {
     const typedByTree = new Map(categoryMap);
     typedByTree.delete("c-rebate");
-    const drills = (transactions: Transaction[], categories = typedByTree) => {
+    const drills = (
+      transactions: Transaction[],
+      categories = typedByTree,
+      config: Partial<ReportConfig> = {},
+    ) => {
       const { pivot } = run(
         transactions,
         byMonth,
-        { includeTransfers: true },
+        { includeTransfers: true, ...config },
         categories,
       );
+      const { headers, total } = pivot.rows;
       return Object.fromEntries(
-        [...pivot.rows.headers, pivot.rows.total!].map((h) => [h.key, h.drill]),
+        [...headers, ...(total ? [total] : [])].map((h) => [h.key, h.drill]),
       );
     };
 
@@ -544,6 +555,33 @@ describe("pivot table: Income and expenses", () => {
         categoryId: "c-household",
         transfers: true,
       });
+    });
+
+    it("pins the categories where the report reads one category type", () => {
+      const expenses = drills(
+        [tx(-20, "c-fuel"), tx(-400, "c-household", JAN, { isTransfer: true })],
+        typedByTree,
+        { categoryType: ReportCategoryType.EXPENSE },
+      );
+      expect(expenses.expense).toEqual({
+        heldCategoryIds: ["c-fuel"],
+        transfers: false,
+      });
+      expect(expenses.transfer).toEqual({
+        heldCategoryIds: ["c-household"],
+        transfers: true,
+      });
+      const uncategorized = drills(
+        [tx(-20, null), tx(-400, null, JAN, { isTransfer: true })],
+        typedByTree,
+        { categoryType: ReportCategoryType.UNCATEGORIZED },
+      );
+      expect(uncategorized.expense).toEqual({
+        heldCategoryIds: ["uncategorized"],
+        transfers: false,
+      });
+      // Neither the type nor a category names these, so there is no link.
+      expect(uncategorized.transfer).toBeUndefined();
     });
 
     it("names no categories for transfers the register cannot name them of", () => {

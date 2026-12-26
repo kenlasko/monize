@@ -293,6 +293,11 @@ describe('pivotDrillDownHref', () => {
       expect(search(false, 'uncategorized')).toBeNull();
     });
 
+    it("puts the report's own text last, so a quote it leaves open takes no term", () => {
+      const report = { searchText: '"coffee' };
+      expect(paramsOf(pivotDrillDownHref(report, YEAR, [expenses])).get('search')).toBe('-is:transfer "coffee');
+    });
+
     it('pins the categories where a type would list another section too', () => {
       const mixed = header('expense', { drill: { heldCategoryIds: [C1, C2], transfers: false } });
       expect(paramsOf(pivotDrillDownHref(null, YEAR, [mixed])).get('categoryIds')).toBe(`${C1},${C2}`);
