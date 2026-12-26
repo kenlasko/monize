@@ -22,6 +22,7 @@ import {
   ImportSkipReason,
   SKIPPED_ROWS_LIMIT,
 } from "./dto/import.dto";
+import type { InvestmentTransferIndex } from "./investment-transfer-match";
 import type { HeldBankRow } from "./ofx-external-id";
 import {
   BondProgramCache,
@@ -148,6 +149,12 @@ export interface ImportContext {
    * the import service (design 6.3). Absent or empty means no rule runs.
    */
   importRules?: readonly TransactionRule[];
+  /**
+   * The cash transfers of the import's investment rows, every account block's
+   * of a multi-account file (`indexInvestmentTransfers`). Set by the import
+   * service for an investment file, before its first row.
+   */
+  investmentTransfers?: InvestmentTransferIndex;
   /** Created by the investment processor on its first row (see `ImportBondState`). */
   bond?: ImportBondState;
 }
