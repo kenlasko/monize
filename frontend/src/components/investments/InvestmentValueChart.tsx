@@ -1019,7 +1019,7 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
         <Link
           href="/reports/portfolio-value"
           title={t('investmentValueChart.viewReportTitle')}
-          className="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+          className="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300"
         >
           {t('investmentValueChart.viewReport')}
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

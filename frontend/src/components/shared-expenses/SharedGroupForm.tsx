@@ -188,7 +188,7 @@ export function SharedGroupForm({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="min-h-11 min-w-11 p-2 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                    className="min-h-11 min-w-11 p-2 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                     aria-label={
                       person.name
                         ? `${t("removePerson")}: ${person.name}`

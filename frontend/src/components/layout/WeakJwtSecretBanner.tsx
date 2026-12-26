@@ -98,7 +98,7 @@ export function WeakJwtSecretBanner() {
       <button
         type="button"
         onClick={handleDismiss}
-        className="ml-3 text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200 underline text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+        className="ml-3 text-amber-600 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 underline text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
         aria-label={t('jwtSecretBanner.dismissAriaLabel')}
       >
         {t('jwtSecretBanner.dismiss')}
