@@ -20,20 +20,25 @@ import {
 /**
  * The table scrolls in its own box, both ways: a header cannot stick to the
  * page from inside one that scrolls sideways. `isolate` keeps the cells'
- * stacking order below the page's own header and menus.
+ * stacking order below the page's own header and menus. The scroll padding is
+ * about the pinned cells' size, so a figure reached with Tab stops beside them
+ * instead of under them.
  */
-const SCROLL_CLASS = 'isolate max-h-[75dvh] overflow-auto scrollbar-slim';
+const SCROLL_CLASS =
+  'isolate max-h-[75dvh] overflow-auto scrollbar-slim scroll-pt-12 scroll-pb-16 sm:scroll-pl-64';
 
 /**
  * Cells that stay put while the rest scrolls under them. Each paints its own
  * opaque background, never its row's, and draws its own hairline: a collapsed
- * border stays behind with the rows.
+ * border stays behind with the rows. The half of one that lies inside the cell
+ * (Folio rules a table top and bottom, Money every cell) goes with it and
+ * leaves a clear strip, so each cell sticks a pixel past the edge it holds.
  */
 const PINNED_HEAD_CLASS =
-  'sticky top-0 bg-white dark:bg-gray-800 shadow-[0_1px_0_0_var(--color-gray-200)] dark:shadow-[0_1px_0_0_var(--color-gray-700)]';
+  'sticky -top-px bg-white dark:bg-gray-800 shadow-[0_1px_0_0_var(--color-gray-200)] dark:shadow-[0_1px_0_0_var(--color-gray-700)]';
 const PINNED_FOOT_CLASS =
-  'sticky bottom-0 bg-gray-50 dark:bg-gray-800 shadow-[0_-1px_0_0_var(--color-gray-200)] dark:shadow-[0_-1px_0_0_var(--color-gray-700)]';
-const PINNED_COLUMN_CLASS = 'sticky left-0';
+  'sticky -bottom-px bg-gray-50 dark:bg-gray-800 shadow-[0_-1px_0_0_var(--color-gray-200)] dark:shadow-[0_-1px_0_0_var(--color-gray-700)]';
+const PINNED_COLUMN_CLASS = 'sticky -left-px';
 
 /** A line of an income statement (Income, Expenses, Net income, Transfers), set apart from the categories under it. */
 const isStatementLine = ({ special }: PivotHeader): boolean =>

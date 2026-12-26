@@ -166,11 +166,11 @@ describe('CustomReportViewer pivot table', () => {
     expect(screen.getByTestId('pivot-scroll')).toHaveClass('overflow-auto', 'max-h-[75dvh]');
     // Each pinned cell paints its own background, or the rows show through it.
     for (const cell of table.querySelectorAll('thead th')) {
-      expect(cell).toHaveClass('sticky', 'top-0', 'bg-white');
+      expect(cell).toHaveClass('sticky', '-top-px', 'bg-white');
     }
-    for (const cell of table.querySelectorAll('tbody th')) expect(cell).toHaveClass('sticky', 'left-0');
+    for (const cell of table.querySelectorAll('tbody th')) expect(cell).toHaveClass('sticky', '-left-px');
     for (const cell of table.querySelectorAll('tfoot th, tfoot td')) {
-      expect(cell).toHaveClass('sticky', 'bottom-0', 'bg-gray-50');
+      expect(cell).toHaveClass('sticky', '-bottom-px', 'bg-gray-50');
     }
   });
 
