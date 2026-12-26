@@ -256,13 +256,17 @@ describe('pivotDrillDownHref', () => {
   describe('a section of an Income and expenses axis', () => {
     const C2 = '22222222-2222-4222-8222-222222222222';
     const expenses = header('expense', {
-      drill: { categoryTypes: ['expense', 'uncategorized'], heldCategoryIds: [C1, 'uncategorized'] },
+      drill: { categoryTypes: ['expense', 'uncategorized'], heldCategoryIds: [C1, 'uncategorized'], transfers: false },
+    });
+    const transfers = header('transfer', {
+      drill: { categoryTypes: ['transfer'], heldCategoryIds: [C1], transfers: true },
     });
     const january = header('2026-01', { drill: { startDate: '2026-01-01', endDate: '2026-01-31' } });
 
     it('opens every category of its types', () => {
       const params = paramsOf(pivotDrillDownHref(null, YEAR, [expenses, january]));
       expect(params.get('categoryIds')).toBe('expense,uncategorized');
+      expect(params.get('search')).toBe('-is:transfer');
       expect(params.get('endDate')).toBe('2026-01-31');
     });
 
@@ -271,9 +275,31 @@ describe('pivotDrillDownHref', () => {
       expect(params.get('categoryIds')).toBe(`${C1},uncategorized`);
     });
 
-    it('asks for whole types where the categories cannot be listed', () => {
-      const unnamed = header('transfer', { drill: { categoryTypes: ['transfer'] } });
-      expect(paramsOf(pivotDrillDownHref({ categoryIds: [C1] }, YEAR, [unnamed])).get('categoryIds')).toBe('transfer');
+    it('lists transfers only, inside a report that filters by category too', () => {
+      const all = paramsOf(pivotDrillDownHref(null, YEAR, [transfers]));
+      expect([all.get('categoryIds'), all.get('search')]).toEqual(['transfer', null]);
+      const filtered = paramsOf(pivotDrillDownHref({ categoryIds: [C1, C2] }, YEAR, [transfers]));
+      expect([filtered.get('categoryIds'), filtered.get('search')]).toEqual([C1, 'is:transfer']);
+    });
+
+    it('tells the purchases of a category from the transfers that hold it', () => {
+      const search = (isTransfer: boolean, id = C1) =>
+        paramsOf(pivotDrillDownHref(null, YEAR, [header('c', { drill: { categoryId: id, transfers: isTransfer } })])).get('search');
+      expect(search(false)).toBe('-is:transfer');
+      expect(search(true)).toBe('is:transfer');
+      expect(search(false, 'uncategorized')).toBeNull();
+    });
+
+    it('pins the categories where a type would list another section too', () => {
+      const mixed = header('expense', { drill: { heldCategoryIds: [C1, C2], transfers: false } });
+      expect(paramsOf(pivotDrillDownHref(null, YEAR, [mixed])).get('categoryIds')).toBe(`${C1},${C2}`);
+    });
+
+    it('does not link where the categories cannot be listed', () => {
+      const unnamed = header('transfer', { drill: { categoryTypes: ['transfer'], transfers: true } });
+      expect(pivotDrillDownHref({ categoryIds: [C1] }, YEAR, [unnamed])).toBeNull();
+      const many = header('expense', { drill: { heldCategoryIds: Array.from({ length: 400 }, (_, i) => `c${i}`), transfers: false } });
+      expect(pivotDrillDownHref(null, YEAR, [many])).toBeNull();
     });
 
     it("opens the report's own filters for the Overall total", () => {

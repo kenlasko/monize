@@ -100,6 +100,7 @@ function run(
   transactions: Transaction[],
   pivot: PivotConfig = byMonth,
   overrides: Partial<ReportConfig> = {},
+  categories = categoryMap,
 ) {
   return buildPivot({
     transactions,
@@ -111,7 +112,11 @@ function run(
     },
     pivot,
     conv: converter,
-    ctx: { categoryMap, payeeMap: new Map(), transferMeasure: false },
+    ctx: {
+      categoryMap: categories,
+      payeeMap: new Map(),
+      transferMeasure: false,
+    },
     truncated: false,
   });
 }
@@ -433,8 +438,15 @@ describe("pivot table: Income and expenses", () => {
   });
 
   describe("drill-down", () => {
-    const drills = (transactions: Transaction[]) => {
-      const { pivot } = run(transactions, byMonth, { includeTransfers: true });
+    const typedByTree = new Map(categoryMap);
+    typedByTree.delete("c-rebate");
+    const drills = (transactions: Transaction[], categories = typedByTree) => {
+      const { pivot } = run(
+        transactions,
+        byMonth,
+        { includeTransfers: true },
+        categories,
+      );
       return Object.fromEntries(
         [...pivot.rows.headers, pivot.rows.total!].map((h) => [h.key, h.drill]),
       );
@@ -450,26 +462,71 @@ describe("pivot table: Income and expenses", () => {
       expect(held.income).toEqual({
         categoryTypes: ["income"],
         heldCategoryIds: ["c-pensions"],
+        transfers: false,
       });
       expect(held.expense).toEqual({
         categoryTypes: ["expense", "uncategorized"],
         heldCategoryIds: ["c-fuel", "uncategorized"],
+        transfers: false,
       });
       expect(held.net).toEqual({
         categoryTypes: ["income", "expense", "uncategorized"],
         heldCategoryIds: ["c-pensions", "c-fuel", "uncategorized"],
+        transfers: false,
       });
       expect(held.transfer).toEqual({
         categoryTypes: ["transfer"],
         heldCategoryIds: ["c-savings"],
+        transfers: true,
       });
-      expect(held["expense/c-fuel"]).toEqual({ categoryId: "c-fuel" });
+      expect(held["expense/c-fuel"]).toEqual({
+        categoryId: "c-fuel",
+        transfers: false,
+      });
       expect(held.total).toEqual({});
+    });
+
+    it("pins the categories where a type filter would list another section's", () => {
+      // Rebate is of type income, and its lines count in Expenses under Car.
+      const held = drills(
+        [tx(3000, "c-pensions"), tx(-60, "c-fuel"), tx(25, "c-rebate")],
+        categoryMap,
+      );
+      expect(held.income).toEqual({
+        heldCategoryIds: ["c-pensions"],
+        transfers: false,
+      });
+      expect(held.expense).toEqual({
+        heldCategoryIds: ["c-fuel", "c-rebate"],
+        transfers: false,
+      });
+      // Both types together list the same categories either way.
+      expect(held.total).toMatchObject({
+        categoryTypes: ["income", "expense"],
+      });
+    });
+
+    it("tells a category's transfer legs from its other lines", () => {
+      const held = drills([
+        tx(-60, "c-household"),
+        tx(-400, "c-household", JAN, { isTransfer: true }),
+      ]);
+      expect(held["expense/c-household"]).toEqual({
+        categoryId: "c-household",
+        transfers: false,
+      });
+      expect(held["transfer/c-household"]).toEqual({
+        categoryId: "c-household",
+        transfers: true,
+      });
     });
 
     it("names no categories for transfers the register cannot name them of", () => {
       const held = drills([tx(-50, null, JAN, { isTransfer: true })]);
-      expect(held.transfer).toEqual({ categoryTypes: ["transfer"] });
+      expect(held.transfer).toEqual({
+        categoryTypes: ["transfer"],
+        transfers: true,
+      });
       expect(held["transfer/uncategorized"]).toBeUndefined();
     });
 
@@ -478,6 +535,7 @@ describe("pivot table: Income and expenses", () => {
       expect(held.total).toEqual({
         categoryTypes: ["income", "expense"],
         heldCategoryIds: ["c-pensions", "c-fuel"],
+        transfers: false,
       });
     });
   });

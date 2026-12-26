@@ -1,7 +1,9 @@
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { ReportCurrencyService } from "@/built-in-reports/report-currency.service";
+import { CategoriesModule } from "@/categories/categories.module";
 import { ReportsService } from "@/reports/reports.service";
+import type { PivotDrill } from "@/reports/dto/pivot-result.dto";
 import {
   CustomReport,
   DirectionFilter,
@@ -18,6 +20,8 @@ import {
 } from "@/transactions/entities/transaction.entity";
 import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
 import { SplitKind } from "@/transactions/entities/split-kind.enum";
+import { TransactionsService } from "@/transactions/transactions.service";
+import { SecuritiesModule } from "@/securities/securities.module";
 import { withUserContext } from "@/common/db/with-context";
 import {
   createIntegrationModule,
@@ -45,7 +49,10 @@ describe("custom report: pivot table (integration)", () => {
   let categoryId: string;
 
   beforeAll(async () => {
-    module = await createIntegrationModule([]);
+    module = await createIntegrationModule([
+      SecuritiesModule,
+      CategoriesModule,
+    ]);
     dataSource = module.get(DataSource);
     const currency = new ReportCurrencyService(dataSource, {
       getRateIndex: async () => new Map(),
@@ -290,7 +297,7 @@ describe("custom report: pivot table (integration)", () => {
       ]);
     }
 
-    async function lines(includeTransfers: boolean) {
+    async function runReport(includeTransfers: boolean) {
       const report = await dataSource.manager.save(
         dataSource.manager.create(CustomReport, {
           userId,
@@ -312,7 +319,11 @@ describe("custom report: pivot table (integration)", () => {
           },
         } as Partial<CustomReport>),
       );
-      const { pivot, summary } = await execute(report.id);
+      return execute(report.id);
+    }
+
+    async function lines(includeTransfers: boolean) {
+      const { pivot, summary } = await runReport(includeTransfers);
       return {
         rows: [
           ...pivot!.rows.headers.map((h) => [
@@ -357,6 +368,103 @@ describe("custom report: pivot table (integration)", () => {
         [0, "Overall total", 2430],
       ]);
       expect(summary.total).toBe(2430);
+    });
+
+    /**
+     * What clicking a line lists: the register's own sum over the filter the
+     * line's `drill` stands for, as `pivotDrillDownHref` writes it on a report
+     * with no category filter of its own.
+     */
+    async function registerNet(drill: PivotDrill): Promise<number | null> {
+      const categoryIds =
+        drill.categoryTypes ??
+        drill.heldCategoryIds ??
+        (drill.categoryId ? [drill.categoryId] : undefined);
+      const summary = await withUserContext(userId, () =>
+        module
+          .get(TransactionsService, { strict: false })
+          .getSummary(
+            userId,
+            undefined,
+            "2026-03-01",
+            "2026-03-31",
+            categoryIds,
+            undefined,
+            drill.transfers === undefined
+              ? undefined
+              : `${drill.transfers ? "" : "-"}is:transfer`,
+          ),
+      );
+      return summary.netCashFlow;
+    }
+
+    it("opens the register on what each line holds, a category's purchases apart from its transfers", async () => {
+      await seedLedger();
+      const household = await createTestCategory(dataSource, userId, {
+        name: "Household",
+        categoryType: "expense",
+      });
+      await post(-60, { categoryId: household.id });
+      await post(-400, { categoryId: household.id, isTransfer: true });
+      const split = await post(-15, { isSplit: true });
+      await dataSource.getRepository(TransactionSplit).save([
+        { transactionId: split.id, categoryId: household.id, amount: -10 },
+        {
+          transactionId: split.id,
+          categoryId: household.id,
+          kind: SplitKind.TRANSFER,
+          transferAccountId: savingsAccountId,
+          amount: -5,
+        },
+      ]);
+      // A subcategory from before types were inherited: income, under Car.
+      const car = await dataSource.query(
+        "SELECT id FROM categories WHERE user_id = $1 AND name = 'Car'",
+        [userId],
+      );
+      const rebate = await createTestCategory(dataSource, userId, {
+        name: "Rebate",
+        categoryType: "expense",
+        parentId: car[0].id,
+      });
+      await dataSource.query(
+        `ALTER TABLE categories DISABLE TRIGGER USER;
+         UPDATE categories SET category_type = 'income' WHERE name = 'Rebate';
+         ALTER TABLE categories ENABLE TRIGGER USER;`,
+      );
+      await post(25, { categoryId: rebate.id });
+
+      const { pivot } = await runReport(true);
+      const lines = [...pivot!.rows.headers, pivot!.rows.total!];
+      const figureOf = (key: string) =>
+        (pivot!.rowTotals[key] ?? pivot!.grandTotal).value;
+      expect(lines.map((h) => [h.label, figureOf(h.key)])).toEqual([
+        ["Income", 3000],
+        ["Salary", 3000],
+        ["Expenses", 165],
+        ["Car", 75],
+        ["Fuel", 100],
+        ["Rebate", -25],
+        ["Household", 70],
+        ["Uncategorized", 20],
+        ["Net income", 2835],
+        ["Transfers", -855],
+        ["Household", -405],
+        ["No category", -450],
+        ["Overall total", 1980],
+      ]);
+      for (const { key, label, drill } of lines) {
+        // "No category" has no filter to open, so its figure is no link.
+        if (!drill) continue;
+        const net = await registerNet(drill);
+        expect([label, net]).toEqual([
+          label,
+          key.startsWith("expense") ? -figureOf(key)! : figureOf(key),
+        ]);
+      }
+      expect(lines.filter((h) => !h.drill).map((h) => h.label)).toEqual([
+        "No category",
+      ]);
     });
   });
 });

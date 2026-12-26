@@ -108,10 +108,12 @@ export type PivotSpecialKey =
 
 export interface PivotDrill {
   categoryId?: string;
-  /** A section's lines as the register's category filter pseudo-ids (`SPECIAL_CATEGORY_FILTER_IDS`). */
+  /** A section's lines as the register's category filter pseudo-ids (`SPECIAL_CATEGORY_FILTER_IDS`), where those list them exactly. */
   categoryTypes?: string[];
-  /** The categories those lines hold, for a report that filters by category itself. */
+  /** The categories those lines hold, for a report that filters by category itself or where the types are absent. */
   heldCategoryIds?: string[];
+  /** On an Income and expenses axis: every line is a transfer leg (true), or none is (false). */
+  transfers?: boolean;
   categoryGroupId?: string;
   payeeId?: string;
   accountIds?: string[];

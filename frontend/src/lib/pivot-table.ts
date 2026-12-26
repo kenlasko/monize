@@ -100,10 +100,11 @@ const quoted = (name: string) => `"${name.replace(/\\/g, '\\\\').replace(/"/g, '
  * section 4), the report's own tag filter kept. Untagged is the `-has:tag`
  * search term. A section of an Income and expenses axis pins its category
  * types, or the categories its lines hold where the report already filters by
- * category, so the register is not widened past the report. A header the register
- * cannot narrow to (no payee, a payee known only by name, no value of a tag
- * key, no category of a transfer) gives null, so its figures do not link
- * rather than open a register that lists more than they hold. When two
+ * category or a type would list another section's, and `is:transfer` or
+ * `-is:transfer` with them. A header the register cannot narrow to (no payee, a
+ * payee known only by name, no value of a tag key, no category of a transfer)
+ * gives null, so its figures do not link rather than open a register that
+ * lists more than they hold. When two
  * headers pin tags, the second becomes a `tag:=` search term, which the
  * register ANDs, as does a header's tags beside a report tag filter they are
  * not part of; two headers pinning accounts give the accounts both name.
@@ -137,10 +138,15 @@ export function pivotDrillDownHref(
       continue;
     }
     if (drill.categoryId) categoryIds = [drill.categoryId];
-    if (drill.categoryTypes) {
-      const held = drill.heldCategoryIds;
-      const narrows = categoryIds.length > 0 && held !== undefined && held.length <= MAX_FILTER_IDS;
-      categoryIds = narrows ? held : drill.categoryTypes;
+    if (drill.categoryTypes || drill.heldCategoryIds) {
+      const ids = categoryIds.length > 0 || !drill.categoryTypes ? drill.heldCategoryIds : drill.categoryTypes;
+      if (!ids || ids.length > MAX_FILTER_IDS) return null;
+      categoryIds = ids;
+    }
+    // A category is held by purchases and transfer legs alike; these two
+    // pseudo-ids already list one kind only.
+    if (drill.transfers !== undefined && !(categoryIds.length === 1 && ['transfer', 'uncategorized'].includes(categoryIds[0]))) {
+      terms.push(drill.transfers ? 'is:transfer' : '-is:transfer');
     }
     if (drill.categoryGroupId) groupPinned = { id: drill.categoryGroupId, name: header.label };
     if (drill.payeeId) {

@@ -56,15 +56,20 @@ export interface PivotDrill {
   /**
    * A section of an Income and expenses axis: the register's category filter
    * pseudo-ids that list its lines (`income`, `expense`, `transfer`,
-   * `uncategorized`).
+   * `uncategorized`). Absent where a category's own type is not its section's.
    */
   categoryTypes?: string[];
   /**
-   * The categories the section's lines hold, which a report that already
-   * filters by category narrows to instead of whole types. Absent where some
-   * line holds none the register can name.
+   * The categories the section's lines hold, pinned where `categoryTypes` is
+   * absent or the report already filters by category. Absent where some line
+   * holds none the register can name.
    */
   heldCategoryIds?: string[];
+  /**
+   * On an Income and expenses axis, whether the header's lines are transfer
+   * legs, all of them or none: a leg may hold the category a purchase does.
+   */
+  transfers?: boolean;
   categoryGroupId?: string;
   payeeId?: string;
   accountIds?: string[];

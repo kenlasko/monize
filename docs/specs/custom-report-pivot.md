@@ -171,10 +171,19 @@ section with no line has no header.
 
 A category header pins its category as before. Income and Expenses pin the
 register's `income` and `expense` type filters, with `uncategorized` where the
-section holds that row; Net income pins both; Transfers pins `transfer`. Where
-the report's own filter already names categories, a section pins the ones its
-lines hold instead, so the register is not widened past the report. The Overall
-total opens the report's own filters, as every grand total does.
+section holds that row; Net income pins both; Transfers pins `transfer`. The
+Overall total opens the report's own filters, as every grand total does.
+
+| # | Rule |
+|---|---|
+| D1 | A purchase and a transfer leg can hold the same category, so a header carries `transfers`, and its link adds `is:transfer` (Transfers and the categories under it) or `-is:transfer` (every other section, category and Net income). The register reads both per split line. |
+| D2 | Where the report's own filter already names categories, a section pins the ones its lines hold (`heldCategoryIds`), so the register is not widened past the report. |
+| D3 | The type filters read each category's own type and the sections the type at the top of its tree. Where a category's differs, `categoryTypes` is absent and the section pins the categories its lines hold. |
+| D4 | A section that has to pin its categories and cannot (a transfer with none, or more than the register's filter takes) is no link. |
+
+A dividend, a fee or a tax categorized on an investment transaction counts in
+the figure (INV-CHARGE-005) and is no register row, so there the list adds up to
+less, as it does under every other category field.
 
 `pivot.rows` (or `columns`) then carries `total`, the header of its closing
 line, which names it and pins its drill-down; absent, the line is Total.
@@ -219,3 +228,4 @@ moves above a Transfers section and the table closes on the Overall total:
 | a missing rate withholds the section, the net and nothing else | unit |
 | category types, Include transfers and a split transfer line from PostgreSQL | integration |
 | drill-down pins, with and without a category filter | client unit |
+| each line's figure against the register it opens: a category on a purchase, a transfer and both lines of a split; a child of another type | integration |

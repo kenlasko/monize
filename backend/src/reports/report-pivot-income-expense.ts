@@ -183,15 +183,35 @@ export function createIncomeExpenseAxis(
     ];
   }
 
+  /**
+   * Whether the register's type filters list a side's categories exactly. They
+   * read each category's own type, the sections the type at the top of its
+   * tree, and an older subcategory may still hold another than its parent.
+   */
+  function typesListExactly(sections: readonly PivotSection[]): boolean {
+    const onSide = (id: string) => {
+      const type = categoryTypeOfOrUndefined(ctx.categoryMap.get(id));
+      return type !== undefined && sections.includes(type);
+    };
+    return [...ctx.categoryMap.keys()].every(
+      (id) => onSide(id) === onSide(rootIdOf(id, ctx.categoryMap)),
+    );
+  }
+
   function drillOf(sections: readonly PivotSection[]): PivotDrill {
     const categories = [...new Set(sections.flatMap((s) => [...held[s]]))];
     const uncategorized = categories.includes(UNCATEGORIZED);
     const transfers = sections.includes("transfer");
     return {
-      categoryTypes: [
-        ...sections,
-        ...(uncategorized && !transfers ? [UNCATEGORIZED] : []),
-      ],
+      transfers,
+      ...(transfers || typesListExactly(sections)
+        ? {
+            categoryTypes: [
+              ...sections,
+              ...(uncategorized && !transfers ? [UNCATEGORIZED] : []),
+            ],
+          }
+        : {}),
       // The register has no filter for "a transfer with no category".
       ...(uncategorized && transfers ? {} : { heldCategoryIds: categories }),
     };
@@ -210,9 +230,13 @@ export function createIncomeExpenseAxis(
     compare: (a: PivotHeader, b: PivotHeader) => number,
   ): PivotHeader[] {
     if (!has(section)) return [];
+    // The category of a transfer leg and of a purchase are two headers here.
     const keyed = (header: PivotHeader): PivotHeader => ({
       ...header,
       key: keyIn(section, header.key),
+      ...(header.drill && {
+        drill: { ...header.drill, transfers: section === "transfer" },
+      }),
     });
     return [
       {
