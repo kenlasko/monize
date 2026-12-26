@@ -17,6 +17,7 @@ import {
   TransactionStatus,
 } from "@/transactions/entities/transaction.entity";
 import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
+import { SplitKind } from "@/transactions/entities/split-kind.enum";
 import { withUserContext } from "@/common/db/with-context";
 import {
   createIntegrationModule,
@@ -221,5 +222,141 @@ describe("custom report: pivot table (integration)", () => {
     expect(value("Trip A")).toBe(-60);
     expect(value("Trip B")).toBe(-40);
     expect(pivot?.grandTotal?.value).toBe(-100);
+  });
+
+  /**
+   * The Income and expenses field (issue #3298): each line's section comes
+   * from `categories.category_type` and the transfer columns, which only the
+   * database holds together.
+   */
+  describe("by Income and expenses", () => {
+    let savingsAccountId: string;
+
+    beforeEach(async () => {
+      savingsAccountId = (
+        await createTestAccount(dataSource, userId, {
+          name: "Savings",
+          currencyCode: "USD",
+        })
+      ).id;
+    });
+
+    async function post(
+      amount: number,
+      fields: Partial<Transaction> = {},
+    ): Promise<Transaction> {
+      return dataSource.manager.save(
+        dataSource.manager.create(Transaction, {
+          userId,
+          accountId,
+          transactionDate: "2026-03-10",
+          amount,
+          currencyCode: "USD",
+          status: TransactionStatus.UNRECONCILED,
+          isSplit: false,
+          isTransfer: false,
+          ...fields,
+        } as Partial<Transaction>),
+      );
+    }
+
+    async function seedLedger() {
+      const salary = await createTestCategory(dataSource, userId, {
+        name: "Salary",
+        categoryType: "income",
+      });
+      const car = await createTestCategory(dataSource, userId, {
+        name: "Car",
+        categoryType: "expense",
+      });
+      const fuel = await createTestCategory(dataSource, userId, {
+        name: "Fuel",
+        categoryType: "expense",
+        parentId: car.id,
+      });
+      await post(3000, { categoryId: salary.id });
+      await post(-20, { categoryId: null });
+      await post(-400, { isTransfer: true });
+      const split = await post(-150, { isSplit: true });
+      await dataSource.getRepository(TransactionSplit).save([
+        { transactionId: split.id, categoryId: fuel.id, amount: -100 },
+        {
+          transactionId: split.id,
+          categoryId: null,
+          kind: SplitKind.TRANSFER,
+          transferAccountId: savingsAccountId,
+          amount: -50,
+        },
+      ]);
+    }
+
+    async function lines(includeTransfers: boolean) {
+      const report = await dataSource.manager.save(
+        dataSource.manager.create(CustomReport, {
+          userId,
+          name: "Income and expenses",
+          viewType: ReportViewType.PIVOT_TABLE,
+          timeframeType: TimeframeType.CUSTOM,
+          groupBy: GroupByType.NONE,
+          filters: {},
+          config: {
+            metric: MetricType.TOTAL_AMOUNT,
+            includeTransfers,
+            direction: DirectionFilter.BOTH,
+            customStartDate: "2026-03-01",
+            customEndDate: "2026-03-31",
+            pivot: {
+              rows: { field: PivotField.INCOME_EXPENSE },
+              columns: { field: PivotField.MONTH },
+            },
+          },
+        } as Partial<CustomReport>),
+      );
+      const { pivot, summary } = await execute(report.id);
+      return {
+        rows: [
+          ...pivot!.rows.headers.map((h) => [
+            h.depth,
+            h.label,
+            pivot!.rowTotals[h.key].value,
+          ]),
+          [0, pivot!.rows.total?.label, pivot!.grandTotal?.value],
+        ],
+        summary,
+      };
+    }
+
+    it("reads each section from the category's type and leaves transfers out", async () => {
+      await seedLedger();
+      const { rows, summary } = await lines(false);
+      expect(rows).toEqual([
+        [0, "Income", 3000],
+        [1, "Salary", 3000],
+        [0, "Expenses", 120],
+        [1, "Car", 100],
+        [2, "Fuel", 100],
+        [1, "Uncategorized", 20],
+        [0, "Net income", 2880],
+      ]);
+      expect(summary.total).toBe(2880);
+    });
+
+    it("puts whole transfers and a split's transfer line outside Net income", async () => {
+      await seedLedger();
+      const { rows, summary } = await lines(true);
+      expect(rows).toEqual([
+        [0, "Income", 3000],
+        [1, "Salary", 3000],
+        [0, "Expenses", 120],
+        [1, "Car", 100],
+        [2, "Fuel", 100],
+        [1, "Uncategorized", 20],
+        [0, "Net income", 2880],
+        [0, "Transfers", -450],
+        [1, "No category", -450],
+        [0, "Overall total", 2430],
+      ]);
+      expect(summary.total).toBe(2430);
+    });
   });
 });

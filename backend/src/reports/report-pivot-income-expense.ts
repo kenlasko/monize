@@ -1,0 +1,265 @@
+import { FxAggregate } from "../common/fx-aggregate";
+import { FxConversion } from "../common/fx-conversion";
+import {
+  categoryTypeOfOrUndefined,
+  type CategoryType,
+} from "../categories/category-type.util";
+import type { Category } from "../categories/entities/category.entity";
+import type { Transaction } from "../transactions/entities/transaction.entity";
+import {
+  PivotField,
+  type PivotAxisConfig,
+} from "./entities/custom-report.entity";
+import type { NetLine } from "./report-net-cells";
+import {
+  createPivotAxis,
+  type PivotAxis,
+  type PivotAxisContext,
+} from "./report-pivot-axes";
+import type {
+  PivotDrill,
+  PivotHeader,
+  PivotSpecialKey,
+} from "./dto/pivot-result.dto";
+
+/**
+ * The Income and expenses field of a pivot table
+ * (docs/specs/custom-report-pivot.md section 8): the category tree laid out
+ * under Income and Expenses, closing on Net income, a transfer in neither
+ * (INV-REPORT-003).
+ */
+
+/** The category type a line's section is named by. */
+export type PivotSection = CategoryType;
+
+/** One posting line of the report, converted once. */
+export interface PivotPosting {
+  tx: Transaction;
+  line: NetLine;
+  value: FxConversion | null;
+}
+
+/** The section a posting line sits in, for one execution. */
+export type SectionOf = (tx: Transaction, line: NetLine) => PivotSection;
+
+const NET_KEY = "net";
+const TOTAL_KEY = "total";
+const SECTION_SEPARATOR = "/";
+const UNCATEGORIZED = "uncategorized";
+
+const SECTION_HEADERS: Record<
+  PivotSection,
+  { label: string; special: PivotSpecialKey }
+> = {
+  income: { label: "Income", special: "income" },
+  expense: { label: "Expenses", special: "expense" },
+  transfer: { label: "Transfers", special: "transfers" },
+};
+
+const isTransferLine = (tx: Transaction, line: NetLine): boolean =>
+  line.split ? line.split.transferAccountId != null : tx.isTransfer === true;
+
+/** The id of the top of a category's tree, itself for one not in the map. */
+function rootIdOf(
+  categoryId: string,
+  categoryMap: ReadonlyMap<string, Category>,
+): string {
+  const seen = new Set<string>([categoryId]);
+  let id = categoryId;
+  for (;;) {
+    const parentId = categoryMap.get(id)?.parentId;
+    // A parent out of the map ends the walk, as does a cycle a bad import left.
+    if (!parentId || seen.has(parentId) || !categoryMap.has(parentId))
+      return id;
+    seen.add(parentId);
+    id = parentId;
+  }
+}
+
+/**
+ * The section of every line (section 8.1 of the specification): a transfer leg
+ * is a transfer whatever category it holds; a category follows the type at the
+ * top of its tree, so a tree is never cut in two; and a line whose type is not
+ * known (uncategorized) goes, the whole category together, by whether its
+ * lines net above zero over the report, as the Monthly & Yearly Breakdown
+ * places its uncategorized row.
+ */
+export function createSectionOf(
+  postings: readonly PivotPosting[],
+  categoryMap: ReadonlyMap<string, Category>,
+): SectionOf {
+  const rootIds = new Map<string, string>();
+  const rootOf = (category: string): string => {
+    let root = rootIds.get(category);
+    if (root === undefined) {
+      root = rootIdOf(category, categoryMap);
+      rootIds.set(category, root);
+    }
+    return root;
+  };
+  const typeOf = (root: string): "income" | "expense" | undefined => {
+    const type = categoryTypeOfOrUndefined(categoryMap.get(root));
+    return type === "transfer" ? undefined : type;
+  };
+
+  const untyped = new Map<string, FxAggregate>();
+  for (const { tx, line, value } of postings) {
+    if (isTransferLine(tx, line)) continue;
+    const root = rootOf(line.category);
+    if (typeOf(root) !== undefined) continue;
+    const net = untyped.get(root) ?? new FxAggregate();
+    if (value !== null) net.addConverted(value);
+    untyped.set(root, net);
+  }
+
+  return (tx, line) => {
+    if (isTransferLine(tx, line)) return "transfer";
+    const root = rootOf(line.category);
+    return (
+      typeOf(root) ??
+      ((untyped.get(root)?.sign ?? 0) > 0 ? "income" : "expense")
+    );
+  };
+}
+
+/** What an Income and expenses axis is besides its headers. */
+export interface PivotStatement {
+  /** The section header a key is under, itself for a section or Net income. */
+  sectionKeyOf(key: string): string;
+  /** Whether a key's figures are a cost, read as money out. */
+  isCost(key: string): boolean;
+  /** The closing line's header, or `undefined` where it stays "Total". */
+  totalHeader(): PivotHeader | undefined;
+}
+
+export interface PivotStatementAxis extends PivotAxis {
+  readonly statement: PivotStatement;
+}
+
+/**
+ * The axis: three category axes, one per section, each key prefixed with its
+ * section so a category a transfer leg also holds has a header in each.
+ *
+ * @param withNet whether the figures have a net at all: a total does, a count,
+ *   an average and a transfer measure do not (rule S4).
+ */
+export function createIncomeExpenseAxis(
+  config: PivotAxisConfig,
+  ctx: PivotAxisContext,
+  sectionOf: SectionOf,
+  withNet: boolean,
+): PivotStatementAxis {
+  const categoryAxis = (transfers: boolean) =>
+    createPivotAxis(
+      { ...config, field: PivotField.CATEGORY },
+      // A transfer with no category is "No category", never "Uncategorized".
+      transfers ? { ...ctx, transferMeasure: true } : ctx,
+    );
+  const axes: Record<PivotSection, PivotAxis> = {
+    income: categoryAxis(false),
+    expense: categoryAxis(false),
+    transfer: categoryAxis(true),
+  };
+  /** The categories each section's lines hold, for its drill-down. */
+  const held: Record<PivotSection, Set<string>> = {
+    income: new Set(),
+    expense: new Set(),
+    transfer: new Set(),
+  };
+  const has = (section: PivotSection) => held[section].size > 0;
+  const keyIn = (section: PivotSection, key: string) =>
+    `${section}${SECTION_SEPARATOR}${key}`;
+  const innerKey = (key: string) =>
+    key.slice(key.indexOf(SECTION_SEPARATOR) + 1);
+  const sectionKeyOf = (key: string) => key.split(SECTION_SEPARATOR)[0];
+
+  function keysOf(tx: Transaction, line: NetLine): string[] {
+    const section = sectionOf(tx, line);
+    held[section].add(line.category);
+    return [
+      section,
+      ...axes[section].keysOf(tx, line).map((key) => keyIn(section, key)),
+      ...(section === "transfer" ? [] : [NET_KEY]),
+    ];
+  }
+
+  function drillOf(sections: readonly PivotSection[]): PivotDrill {
+    const categories = [...new Set(sections.flatMap((s) => [...held[s]]))];
+    const uncategorized = categories.includes(UNCATEGORIZED);
+    const transfers = sections.includes("transfer");
+    return {
+      categoryTypes: [
+        ...sections,
+        ...(uncategorized && !transfers ? [UNCATEGORIZED] : []),
+      ],
+      // The register has no filter for "a transfer with no category".
+      ...(uncategorized && transfers ? {} : { heldCategoryIds: categories }),
+    };
+  }
+
+  const netHeader = (key: string): PivotHeader => ({
+    key,
+    label: "Net income",
+    depth: 0,
+    special: "netIncome",
+    drill: drillOf((["income", "expense"] as const).filter(has)),
+  });
+
+  function sectionHeaders(
+    section: PivotSection,
+    compare: (a: PivotHeader, b: PivotHeader) => number,
+  ): PivotHeader[] {
+    if (!has(section)) return [];
+    const keyed = (header: PivotHeader): PivotHeader => ({
+      ...header,
+      key: keyIn(section, header.key),
+    });
+    return [
+      {
+        key: section,
+        depth: 0,
+        subtotal: true,
+        ...SECTION_HEADERS[section],
+        drill: drillOf([section]),
+      },
+      ...axes[section]
+        .headers((a, b) => compare(keyed(a), keyed(b)))
+        .map((header) => ({ ...keyed(header), depth: header.depth + 1 })),
+    ];
+  }
+
+  return {
+    config,
+    overlapping: false,
+    keysOf,
+    headers: (compare) => [
+      ...sectionHeaders("income", compare),
+      ...sectionHeaders("expense", compare),
+      // With no transfer in the table the closing line is Net income itself.
+      ...(withNet && has("transfer") && (has("income") || has("expense"))
+        ? [netHeader(NET_KEY)]
+        : []),
+      ...sectionHeaders("transfer", compare),
+    ],
+    sortKeyOf: (header) => {
+      const section = sectionKeyOf(header.key) as PivotSection;
+      return axes[section].sortKeyOf({ ...header, key: innerKey(header.key) });
+    },
+    statement: {
+      sectionKeyOf,
+      isCost: (key) => sectionKeyOf(key) === "expense",
+      totalHeader: () => {
+        if (!withNet) return undefined;
+        return has("transfer")
+          ? {
+              key: TOTAL_KEY,
+              label: "Overall total",
+              depth: 0,
+              special: "overallTotal",
+              drill: {},
+            }
+          : netHeader(TOTAL_KEY);
+      },
+    },
+  };
+}

@@ -5,18 +5,31 @@ import { reportFigure } from "../common/report-figure";
 import type { Transaction } from "../transactions/entities/transaction.entity";
 import {
   MetricType,
+  PivotField,
   PivotPercentOf,
+  type PivotAxisConfig,
   type PivotConfig,
   type ReportConfig,
 } from "./entities/custom-report.entity";
 import {
   createNetCells,
+  isSignedMoney,
   netLinesOf,
   type NetGroup,
   type NetLine,
 } from "./report-net-cells";
 import { metricValue } from "./report-rows";
-import { createPivotAxis, type PivotAxisContext } from "./report-pivot-axes";
+import {
+  createPivotAxis,
+  type PivotAxis,
+  type PivotAxisContext,
+} from "./report-pivot-axes";
+import {
+  createIncomeExpenseAxis,
+  createSectionOf,
+  type PivotPosting,
+  type PivotStatementAxis,
+} from "./report-pivot-income-expense";
 import { pivotComparator } from "./pivot-order";
 import type { PivotFigure, PivotResult } from "./dto/pivot-result.dto";
 import type { ReportSummary } from "./dto/execute-report.dto";
@@ -73,8 +86,31 @@ export interface PivotOutcome {
 export function buildPivot(input: PivotInput): PivotOutcome {
   const { transactions, config, pivot, conv, ctx, truncated } = input;
   const metric = config.metric;
-  const rowAxis = createPivotAxis(pivot.rows, ctx);
-  const columnAxis = createPivotAxis(pivot.columns, ctx);
+  // Each line is converted once, here: an Income and expenses axis reads the
+  // whole report's lines before it can place an uncategorized one.
+  const postings: PivotPosting[] = transactions.flatMap((tx) =>
+    netLinesOf(tx, false, !!config.transferMeasure).map((line) => ({
+      tx,
+      line,
+      value: conv.convert(line, tx),
+    })),
+  );
+  const axisOf = (axis: PivotAxisConfig): PivotAxis | PivotStatementAxis => {
+    const { field } = axis;
+    return field === PivotField.INCOME_EXPENSE
+      ? createIncomeExpenseAxis(
+          axis,
+          ctx,
+          createSectionOf(postings, ctx.categoryMap),
+          metric === MetricType.TOTAL_AMOUNT && !config.transferMeasure,
+        )
+      : createPivotAxis({ ...axis, field }, ctx);
+  };
+  const rowAxis = axisOf(pivot.rows);
+  const columnAxis = axisOf(pivot.columns);
+  const rowStatement = "statement" in rowAxis ? rowAxis.statement : undefined;
+  const columnStatement =
+    "statement" in columnAxis ? columnAxis.statement : undefined;
   const netCells = (
     onLeftOut?: (currency: string, unit: string) => void,
     onProvisional?: (row: string) => void,
@@ -86,20 +122,17 @@ export function buildPivot(input: PivotInput): PivotOutcome {
   // report left out and which provisional amounts its figures hold.
   const grandCells = netCells(conv.onLeftOut, conv.onProvisional);
 
-  for (const tx of transactions) {
-    for (const line of netLinesOf(tx, false, !!config.transferMeasure)) {
-      const value = conv.convert(line, tx);
-      const rowKeys = rowAxis.keysOf(tx, line);
-      const columnKeys = columnAxis.keysOf(tx, line);
-      for (const row of rowKeys) {
-        rowCells.add(row, line, value);
-        for (const column of columnKeys) {
-          cells.add(`${row}${CELL_SEPARATOR}${column}`, line, value);
-        }
+  for (const { tx, line, value } of postings) {
+    const rowKeys = rowAxis.keysOf(tx, line);
+    const columnKeys = columnAxis.keysOf(tx, line);
+    for (const row of rowKeys) {
+      rowCells.add(row, line, value);
+      for (const column of columnKeys) {
+        cells.add(`${row}${CELL_SEPARATOR}${column}`, line, value);
       }
-      for (const column of columnKeys) columnCells.add(column, line, value);
-      grandCells.add(GRAND, line, value);
     }
+    for (const column of columnKeys) columnCells.add(column, line, value);
+    grandCells.add(GRAND, line, value);
   }
 
   const settledCells = cells.settle();
@@ -107,9 +140,21 @@ export function buildPivot(input: PivotInput): PivotOutcome {
   const settledColumns = columnCells.settle();
   const grand = grandCells.settle().get(GRAND);
 
-  const figureOf = (group: NetGroup | undefined): PivotFigure | undefined => {
+  // An Expenses header's money reads as a cost (rule S1). Rounding is half
+  // away from zero for both signs, so the turned figure is the rounded one.
+  const signed = isSignedMoney(config.direction, metric);
+  const isCost = (row: string | undefined, column: string | undefined) =>
+    signed &&
+    ((row !== undefined && rowStatement?.isCost(row) === true) ||
+      (column !== undefined && columnStatement?.isCost(column) === true));
+
+  const figureOf = (
+    group: NetGroup | undefined,
+    cost = false,
+  ): PivotFigure | undefined => {
     if (!group) return undefined;
-    const value = metricValue(group.agg, group.count, metric, conv.places);
+    const read = metricValue(group.agg, group.count, metric, conv.places);
+    const value = cost && read !== 0 ? -read : read;
     const missing =
       truncated || (metric !== MetricType.COUNT && group.incomplete === true);
     if (!missing) return { value, count: group.count };
@@ -127,14 +172,14 @@ export function buildPivot(input: PivotInput): PivotOutcome {
     pivotComparator(
       rowAxis.config,
       (header) => rowAxis.sortKeyOf(header),
-      (key) => figureOf(settledRows.get(key)),
+      (key) => figureOf(settledRows.get(key), isCost(key, undefined)),
     ),
   );
   const columnHeaders = columnAxis.headers(
     pivotComparator(
       columnAxis.config,
       (header) => columnAxis.sortKeyOf(header),
-      (key) => figureOf(settledColumns.get(key)),
+      (key) => figureOf(settledColumns.get(key), isCost(undefined, key)),
     ),
   );
   if (rowHeaders.length > MAX_PIVOT_ROWS) {
@@ -181,52 +226,78 @@ export function buildPivot(input: PivotInput): PivotOutcome {
   };
   const withShare = (
     group: NetGroup,
+    cost: boolean,
     whole: () => NetGroup | undefined,
   ): PivotFigure => {
-    const figure = figureOf(group) as PivotFigure;
+    const figure = figureOf(group, cost) as PivotFigure;
     return percentOf === PivotPercentOf.NONE
       ? figure
       : { ...figure, percentage: share(group, figure, whole()) };
   };
 
-  const rowWhole = (rowKey: string) =>
-    percentOf === PivotPercentOf.ROW ? settledRows.get(rowKey) : grand;
-  const columnWhole = (columnKey: string) =>
-    percentOf === PivotPercentOf.COLUMN ? settledColumns.get(columnKey) : grand;
+  const cellOf = (row: string, column: string) =>
+    settledCells.get(`${row}${CELL_SEPARATOR}${column}`);
+  // The whole a share is of. Across an Income and expenses axis it is the
+  // header's own section's, never a net the header is only one side of (S5).
+  const rowWhole = (row: string) =>
+    percentOf === PivotPercentOf.ROW
+      ? settledRows.get(row)
+      : rowStatement
+        ? settledRows.get(rowStatement.sectionKeyOf(row))
+        : grand;
+  const columnWhole = (column: string) =>
+    percentOf === PivotPercentOf.COLUMN
+      ? settledColumns.get(column)
+      : columnStatement
+        ? settledColumns.get(columnStatement.sectionKeyOf(column))
+        : grand;
+  const cellWhole = (row: string, column: string) => {
+    if (percentOf === PivotPercentOf.ROW) {
+      return columnStatement
+        ? cellOf(row, columnStatement.sectionKeyOf(column))
+        : settledRows.get(row);
+    }
+    if (percentOf === PivotPercentOf.COLUMN) {
+      return rowStatement
+        ? cellOf(rowStatement.sectionKeyOf(row), column)
+        : settledColumns.get(column);
+    }
+    return rowStatement ? rowWhole(row) : columnWhole(column);
+  };
 
   const cellFigures: Record<string, Record<string, PivotFigure>> = {};
   for (const row of rowHeaders) {
     const line: Record<string, PivotFigure> = {};
     for (const column of columnHeaders) {
-      const group = settledCells.get(
-        `${row.key}${CELL_SEPARATOR}${column.key}`,
-      );
+      const group = cellOf(row.key, column.key);
       if (!group) continue;
-      line[column.key] = withShare(group, () =>
-        percentOf === PivotPercentOf.ROW
-          ? settledRows.get(row.key)
-          : percentOf === PivotPercentOf.COLUMN
-            ? settledColumns.get(column.key)
-            : grand,
+      line[column.key] = withShare(group, isCost(row.key, column.key), () =>
+        cellWhole(row.key, column.key),
       );
     }
     cellFigures[row.key] = line;
   }
   const rowTotals: Record<string, PivotFigure> = {};
-  for (const row of rowHeaders) {
-    const group = settledRows.get(row.key);
-    if (group) rowTotals[row.key] = withShare(group, () => rowWhole(row.key));
-  }
-  const columnTotals: Record<string, PivotFigure> = {};
-  for (const column of columnHeaders) {
-    const group = settledColumns.get(column.key);
+  for (const { key } of rowHeaders) {
+    const group = settledRows.get(key);
     if (group) {
-      columnTotals[column.key] = withShare(group, () =>
-        columnWhole(column.key),
+      rowTotals[key] = withShare(group, isCost(key, undefined), () =>
+        rowWhole(key),
       );
     }
   }
-  const grandTotal = grand ? withShare(grand, () => grand) : null;
+  const columnTotals: Record<string, PivotFigure> = {};
+  for (const { key } of columnHeaders) {
+    const group = settledColumns.get(key);
+    if (group) {
+      columnTotals[key] = withShare(group, isCost(undefined, key), () =>
+        columnWhole(key),
+      );
+    }
+  }
+  const grandTotal = grand ? withShare(grand, false, () => grand) : null;
+  const rowTotalHeader = rowStatement?.totalHeader();
+  const columnTotalHeader = columnStatement?.totalHeader();
 
   return {
     pivot: {
@@ -235,12 +306,14 @@ export function buildPivot(input: PivotInput): PivotOutcome {
         ...(pivot.rows.tagKey ? { tagKey: pivot.rows.tagKey } : {}),
         headers: rowHeaders,
         overlapping: rowAxis.overlapping,
+        ...(rowTotalHeader ? { total: rowTotalHeader } : {}),
       },
       columns: {
         field: pivot.columns.field,
         ...(pivot.columns.tagKey ? { tagKey: pivot.columns.tagKey } : {}),
         headers: columnHeaders,
         overlapping: columnAxis.overlapping,
+        ...(columnTotalHeader ? { total: columnTotalHeader } : {}),
       },
       cells: cellFigures,
       rowTotals,
@@ -316,7 +389,11 @@ export function validatePivotLayout(
   const sameKey =
     (pivot.rows.tagKey ?? "").trim().toLowerCase() ===
     (pivot.columns.tagKey ?? "").trim().toLowerCase();
-  if (pivot.rows.field === pivot.columns.field && sameKey) {
+  // Income and expenses is the category tree, so it is no second field beside
+  // Category.
+  const groupedBy = ({ field }: PivotAxisConfig) =>
+    field === PivotField.INCOME_EXPENSE ? PivotField.CATEGORY : field;
+  if (groupedBy(pivot.rows) === groupedBy(pivot.columns) && sameKey) {
     throw new BadRequestException(
       tr(
         "errors.reports.pivotSameField",

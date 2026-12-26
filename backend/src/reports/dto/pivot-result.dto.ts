@@ -23,13 +23,22 @@ export interface PivotFigure {
   /**
    * The figure's share, in percent, of the total `percentOf` names. Absent
    * when no percentage is asked for; `null` when either side is withheld or
-   * the whole nets to zero. A signed share keeps its sign against its whole.
+   * the whole nets to zero. Under an Income and expenses axis the whole is the
+   * header's own section's. A signed share keeps its sign against its whole.
    */
   percentage?: number | null;
 }
 
-/** A header's place in an axis that has none of its own (no payee, untagged). */
+/**
+ * A header named by the client, not by a record: the lines with nothing on an
+ * axis (no payee, untagged), and the lines of an Income and expenses axis.
+ */
 export type PivotSpecialKey =
+  | "income"
+  | "expense"
+  | "transfers"
+  | "netIncome"
+  | "overallTotal"
   | "uncategorized"
   | "noCategory"
   | "noGroup"
@@ -44,6 +53,18 @@ export type PivotSpecialKey =
  */
 export interface PivotDrill {
   categoryId?: string;
+  /**
+   * A section of an Income and expenses axis: the register's category filter
+   * pseudo-ids that list its lines (`income`, `expense`, `transfer`,
+   * `uncategorized`).
+   */
+  categoryTypes?: string[];
+  /**
+   * The categories the section's lines hold, which a report that already
+   * filters by category narrows to instead of whole types. Absent where some
+   * line holds none the register can name.
+   */
+  heldCategoryIds?: string[];
   categoryGroupId?: string;
   payeeId?: string;
   accountIds?: string[];
@@ -78,6 +99,11 @@ export interface PivotAxisResult<F extends string = PivotField> {
    * sum past the total, which counts each posting once.
    */
   overlapping: boolean;
+  /**
+   * The closing line's header on an Income and expenses axis: Net income, or
+   * the Overall total where transfers are in the table. Absent, it is "Total".
+   */
+  total?: PivotHeader;
 }
 
 export interface PivotResult<F extends string = PivotField> {
