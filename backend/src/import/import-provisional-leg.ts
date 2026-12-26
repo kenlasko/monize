@@ -1,5 +1,7 @@
-import { LockedTransactionRow, lockTransactionRows } from "../common/db/locks";
+import { ConflictException } from "@nestjs/common";
+import { lockTransactionRows } from "../common/db/locks";
 import { roundFxRate } from "../common/fx-entry.util";
+import { tr } from "../i18n/translate";
 import {
   Transaction,
   TransactionStatus,
@@ -61,7 +63,7 @@ export function estimatedLegStatus(
 export async function lockTransferLegs(
   ctx: Pick<ImportContext, "manager" | "userId">,
   legs: readonly Transaction[],
-): Promise<ReadonlyMap<string, LockedTransactionRow>> {
+): Promise<void> {
   const rows = legs.flatMap((leg) =>
     leg.linkedTransaction ? [leg, leg.linkedTransaction] : [leg],
   );
@@ -71,15 +73,49 @@ export async function lockTransferLegs(
       rows.filter((row) => !!row.isSplit === split).map((row) => row.id),
       ctx.userId,
     );
-  const parents = await lock(true);
-  return new Map([...parents, ...(await lock(false))]);
+  await lock(true);
+  await lock(false);
 }
 
 /**
- * Write the amount an account's own file states over the estimate `leg` holds:
- * the amount, its flag and its settlement rate go in one update, the link
- * stays, and the balance moves by the difference (INV-FX-010). `leg` carries
- * its `linkedTransaction`.
+ * Lock the leg a lookup found and its other leg, and read both again: the
+ * lookup held no lock, so another session may have confirmed, edited or
+ * deleted either since. Refused when the leg is no longer this account's
+ * estimate of the same transfer; a confirmed amount is never overwritten.
+ */
+async function lockedEstimate(
+  ctx: Pick<ImportContext, "manager" | "userId">,
+  found: Transaction,
+  accountId: string,
+): Promise<Transaction> {
+  await lockTransferLegs(ctx, [found]);
+  const leg = await ctx.manager
+    .createQueryBuilder(Transaction, "t")
+    .leftJoinAndSelect("t.linkedTransaction", "linked")
+    .where("t.id = :id", { id: found.id })
+    .andWhere("t.user_id = :userId", { userId: ctx.userId })
+    .getOne();
+  if (
+    !leg?.amountIsProvisional ||
+    leg.accountId !== accountId ||
+    leg.linkedTransaction?.id !== found.linkedTransaction?.id
+  ) {
+    throw new ConflictException(
+      tr(
+        "errors.transactions.transferChangedConcurrently",
+        "This transfer was changed by another request. Reload it and try again.",
+      ),
+    );
+  }
+  return leg;
+}
+
+/**
+ * Write the amount an account's own file states over the estimate `found`
+ * holds: the amount, its flag and its settlement rate go in one update, the
+ * link stays, and the balance moves by the difference (INV-FX-010). `found`
+ * carries its `linkedTransaction` and may be read without a lock: everything
+ * below is decided from both legs as they stand once locked.
  *
  * The leg takes the cleared state the file gives it, unless a person has
  * already marked it; a VOID row does not void it. Refused, before anything is
@@ -88,7 +124,7 @@ export async function lockTransferLegs(
  */
 export async function confirmProvisionalLeg(
   ctx: Pick<ImportContext, "manager" | "userId">,
-  leg: Transaction,
+  found: Transaction,
   stated: {
     amount: number;
     status: TransactionStatus;
@@ -101,25 +137,23 @@ export async function confirmProvisionalLeg(
   /** The leg's account and its money precision. */
   account: { id: string; decimals: number },
 ): Promise<void> {
-  const locked = await lockTransferLegs(ctx, [leg]);
-  const held = locked.get(leg.id);
-  if (!held) throw new Error("The estimated transfer leg no longer exists");
+  const leg = await lockedEstimate(ctx, found, account.id);
   const settlement = await confirmedSettlementRates(ctx, leg, stated.amount);
-  const other =
-    settlement && settlement.otherLegRate !== null
-      ? locked.get(settlement.otherLegId)
-      : undefined;
+  const other = leg.linkedTransaction;
+  const changesOther = !!settlement && settlement.otherLegRate !== null;
   await assertReconciledRowsMutable(
     ctx.manager,
     ctx.userId,
-    other ? [held, other] : [held],
+    other && changesOther ? [leg, other] : [leg],
   );
 
   // A VOID leg contributed nothing and still contributes nothing.
   const balanceDiff =
-    held.status === TransactionStatus.VOID ? 0 : stated.amount - held.amount;
+    leg.status === TransactionStatus.VOID
+      ? 0
+      : stated.amount - Number(leg.amount);
   const takesStatus =
-    held.status === TransactionStatus.UNRECONCILED &&
+    leg.status === TransactionStatus.UNRECONCILED &&
     stated.status !== TransactionStatus.VOID;
 
   await ctx.manager.update(Transaction, leg.id, {

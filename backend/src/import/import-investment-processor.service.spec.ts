@@ -1,4 +1,3 @@
-import { answerRowLocks } from "./__fixtures__/answer-row-locks";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { indexInvestmentTransfers } from "./investment-transfer-match";
 import { ImportContext, bondStateOf } from "./import-context";
@@ -59,58 +58,53 @@ describe("ImportInvestmentProcessorService", () => {
   const chargeInsert = jest.fn().mockResolvedValue({});
 
   let optionSecurityType: string | null = null;
-  const makeMockManager = () => {
-    const createQueryBuilder = jest
+  const makeMockManager = () => ({
+    save: jest.fn().mockImplementation((entity: any) => {
+      if (!entity.id) {
+        entity.id = `gen-${Date.now()}-${Math.random()}`;
+      }
+      return Promise.resolve(entity);
+    }),
+    // A category the file maps to is the person's (`categoryIdForCategoryRow`
+    // reads it); every other read finds nothing.
+    findOne: jest
       .fn()
-      .mockReturnValue(makeMockQueryBuilder());
-    return {
-      save: jest.fn().mockImplementation((entity: any) => {
-        if (!entity.id) {
-          entity.id = `gen-${Date.now()}-${Math.random()}`;
-        }
-        return Promise.resolve(entity);
-      }),
-      // A category the file maps to is the person's (`categoryIdForCategoryRow`
-      // reads it); every other read finds nothing.
-      findOne: jest
-        .fn()
-        .mockImplementation(answerCategoryFindOne(categoryFitRepoMock())),
-      update: jest.fn().mockResolvedValue({ affected: 1 }),
-      // `updateAccountBalance` moves a balance with one atomic
-      // `current_balance = current_balance + $1` statement.
-      query: answerRowLocks(createQueryBuilder, [[], 1]),
-      create: jest.fn().mockImplementation((_cls: any, data: any) => data),
-      createQueryBuilder,
-      // `currencyMoneyDecimals` reads a transfer target's decimal places; no
-      // row reads as the fiat default.
-      // Also the charge-line repository: a row's commission is written as one
-      // FEE line (`writeLegacyCommissionLines`, INV-CHARGE-001).
-      getRepository: jest.fn().mockImplementation((entity: unknown) =>
-        entity === Security
-          ? {
-              // The security an employee option event is written on, as it
-              // stands (`typeImportedOptionEventSecurity`): untyped unless a
-              // test says otherwise, like an auto-created one.
-              findOne: jest
-                .fn()
-                .mockImplementation(({ where }: { where: { id: string } }) =>
-                  Promise.resolve({
-                    id: where.id,
-                    symbol: "TS*",
-                    securityType: optionSecurityType,
-                  }),
-                ),
-            }
-          : {
-              // The user_preferences read: no row means every preference is off.
-              findOne: jest.fn().mockResolvedValue(null),
-              find: jest.fn().mockResolvedValue([]),
-              query: jest.fn().mockResolvedValue([]),
-              insert: chargeInsert,
-            },
-      ),
-    };
-  };
+      .mockImplementation(answerCategoryFindOne(categoryFitRepoMock())),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
+    // `updateAccountBalance` moves a balance with one atomic
+    // `current_balance = current_balance + $1` statement.
+    query: jest.fn().mockResolvedValue([[], 1]),
+    create: jest.fn().mockImplementation((_cls: any, data: any) => data),
+    createQueryBuilder: jest.fn().mockReturnValue(makeMockQueryBuilder()),
+    // `currencyMoneyDecimals` reads a transfer target's decimal places; no
+    // row reads as the fiat default.
+    // Also the charge-line repository: a row's commission is written as one
+    // FEE line (`writeLegacyCommissionLines`, INV-CHARGE-001).
+    getRepository: jest.fn().mockImplementation((entity: unknown) =>
+      entity === Security
+        ? {
+            // The security an employee option event is written on, as it
+            // stands (`typeImportedOptionEventSecurity`): untyped unless a
+            // test says otherwise, like an auto-created one.
+            findOne: jest
+              .fn()
+              .mockImplementation(({ where }: { where: { id: string } }) =>
+                Promise.resolve({
+                  id: where.id,
+                  symbol: "TS*",
+                  securityType: optionSecurityType,
+                }),
+              ),
+          }
+        : {
+            // The user_preferences read: no row means every preference is off.
+            findOne: jest.fn().mockResolvedValue(null),
+            find: jest.fn().mockResolvedValue([]),
+            query: jest.fn().mockResolvedValue([]),
+            insert: chargeInsert,
+          },
+    ),
+  });
 
   const makeContext = (
     overrides: Partial<ImportContext> = {},
@@ -154,9 +148,12 @@ describe("ImportInvestmentProcessorService", () => {
   const answerRecordedLegs = (ctx: ImportContext, legs: unknown[]) => {
     const qb: Record<string, jest.Mock> = {
       getMany: jest.fn().mockResolvedValue(legs),
+      // The leg being confirmed, read again once locked.
+      getOne: jest.fn().mockResolvedValue(legs[0] ?? null),
     };
     for (const step of [
       "innerJoinAndSelect",
+      "leftJoinAndSelect",
       "where",
       "andWhere",
       "orderBy",
