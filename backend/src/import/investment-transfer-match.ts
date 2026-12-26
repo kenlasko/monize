@@ -71,6 +71,11 @@ export interface RecordedLeg {
   readonly otherAmount: number | null;
   /** The amount is the importer's estimate, not a stated one. */
   readonly provisional: boolean;
+  /**
+   * The other leg is the estimate, so this account's own file stated `amount`
+   * and no other row of it can be this transfer.
+   */
+  readonly otherProvisional: boolean;
 }
 
 /** What to do with one stated transfer. */
@@ -268,7 +273,7 @@ async function pairFileTransfers(
 /**
  * What to do with `stated`, given every row its account block holds for the
  * same date, accounts and direction (`ownSide`) and every leg the account has
- * recorded for them (`legs`, oldest first).
+ * recorded for them (`legs`, in the order they are to be taken).
  *
  * The answer is for the whole side at once, so it does not depend on which row
  * is processed first, and it is worked out again for each row from the ledger
@@ -329,9 +334,19 @@ export function planTransfer<L extends RecordedLeg>(
     isWithinTolerance,
   );
   for (const [row, leg] of pairs) plans.set(row, { kind: "confirm", leg });
-  const estimatesLeft = pairs.length < estimates.length;
-  return (
-    plans.get(stated) ??
-    (estimatesLeft ? { kind: "unmatched" } : { kind: "estimate" })
+  const plan = plans.get(stated);
+  if (plan) return plan;
+
+  // A row close to a confirmed amount no row of the file states may be that
+  // transfer: the person confirmed the estimate, or it was written before
+  // estimates were flagged. Writing it as a new one would record it twice.
+  const mayBeRecorded = [...free].some(
+    (leg) =>
+      !leg.provisional &&
+      !leg.otherProvisional &&
+      isWithinTolerance(sizeOf(leg.amount), sizeOf(stated.amount)),
   );
+  return pairs.length < estimates.length || mayBeRecorded
+    ? { kind: "unmatched" }
+    : { kind: "estimate" };
 }

@@ -29,6 +29,7 @@ describe("QIF investment transfers across currencies (integration)", () => {
     amount: number;
     estimated: boolean;
     rate: number;
+    status: string;
     is_transfer: boolean;
     linked_id: string | null;
     description: string | null;
@@ -72,6 +73,7 @@ describe("QIF investment transfers across currencies (integration)", () => {
       "accounts",
       "payees",
       "exchange_rates",
+      "user_preferences",
       "users",
     ]);
     await db.query(
@@ -109,12 +111,13 @@ describe("QIF investment transfers across currencies (integration)", () => {
     );
 
   const OTHER: Record<Code, Code> = { CAD: "USD", USD: "CAD" };
-  // CAD is always the paying account and USD the receiving one.
-  const rows = (code: Code, amounts: number[]) =>
+  // CAD is always the paying account and USD the receiving one. `mark` is the
+  // file's cleared field: `*` cleared, `X` reconciled.
+  const rows = (code: Code, amounts: number[], mark = "") =>
     amounts
       .map(
         (amount) =>
-          `D2/12'24\nN${code === "CAD" ? "XOut" : "XIn"}\nMfrom the ${code} file\n` +
+          `D2/12'24\nN${code === "CAD" ? "XOut" : "XIn"}\nMfrom the ${code} file\nC${mark}\n` +
           `T${amount}.00\nL[Example ${OTHER[code]}]\n$${amount}.00\n^\n`,
       )
       .join("");
@@ -135,10 +138,10 @@ describe("QIF investment transfers across currencies (integration)", () => {
     );
 
   /** One account's own file. */
-  const importOne = (code: Code, amounts: number[]) =>
+  const importOne = (code: Code, amounts: number[], mark = "") =>
     withUserContext(userId, () =>
       importer.importQifFile(userId, {
-        content: `!Type:Invst\n${rows(code, amounts)}`,
+        content: `!Type:Invst\n${rows(code, amounts, mark)}`,
         accountId: brokerage[code],
         categoryMappings: [],
         accountMappings: [
@@ -155,7 +158,7 @@ describe("QIF investment transfers across currencies (integration)", () => {
     db.query(
       `SELECT id, currency_code AS code, amount::float8 AS amount,
               amount_is_provisional AS estimated,
-              exchange_rate::float8 AS rate, is_transfer,
+              exchange_rate::float8 AS rate, status, is_transfer,
               linked_transaction_id AS linked_id, description
          FROM transactions ORDER BY currency_code, abs(amount), id`,
     );
@@ -179,6 +182,12 @@ describe("QIF investment transfers across currencies (integration)", () => {
     );
     return Object.fromEntries(found.map((a) => [a.code, a.balance]));
   };
+  /** The person accepts every estimate as it stands. */
+  const confirmEstimates = () =>
+    db.query(
+      `UPDATE transactions SET amount_is_provisional = false
+        WHERE amount_is_provisional`,
+    );
   /** Nothing moves when `again` imports rows the ledger already holds. */
   const expectNoChange = async (again: () => Promise<ImportResultDto>) => {
     const before = await legs();
@@ -284,10 +293,7 @@ describe("QIF investment transfers across currencies (integration)", () => {
     it("does not overwrite, or repeat, a transfer the person has confirmed", async () => {
       await storeRate();
       await importOne("CAD", [100]);
-      await db.query(
-        `UPDATE transactions SET amount_is_provisional = false
-          WHERE amount_is_provisional`,
-      );
+      await confirmEstimates();
 
       const result = await importBoth(["CAD", [100]], ["USD", [73]]);
 
@@ -339,6 +345,122 @@ describe("QIF investment transfers across currencies (integration)", () => {
       await importOne("USD", [146, 73]);
 
       expect(await transfers()).toEqual(["-100 -> 73", "-200 -> 146"]);
+    });
+
+    it.each([
+      ["paying", "CAD", 100, "USD", 73, "-100 -> 75"],
+      ["receiving", "USD", 73, "CAD", 100, "-97.3333 -> 73"],
+    ] as const)(
+      "refuses the other account's row once the person has confirmed the estimate, %s account first",
+      async (_label, first, stated, second, other, recorded) => {
+        await storeRate();
+        await importOne(first, [stated]);
+        await confirmEstimates();
+        const held = await balances();
+
+        const result = await importOne(second, [other]);
+
+        expect([result.imported, result.errors]).toEqual([0, 1]);
+        expect(await transfers()).toEqual([recorded]);
+        expect(await balances()).toEqual(held);
+      },
+    );
+
+    it("still imports a second transfer of nearly the same size from a later file", async () => {
+      await storeRate();
+      await importOne("CAD", [100]);
+      const result = await importOne("CAD", [104]);
+
+      expect([result.imported, result.errors]).toEqual([1, 0]);
+      expect(await transfers()).toEqual(["-100 -> ~75", "-104 -> ~78"]);
+    });
+
+    it("confirms the transfer that is live, not one the person voided", async () => {
+      await storeRate();
+      await importOne("CAD", [100, 100]);
+      const [voided] = await legs();
+      await db.query(
+        `UPDATE transactions SET status = 'VOID' WHERE id IN ($1, $2)`,
+        [voided.id, voided.linked_id],
+      );
+      await db.query(
+        `UPDATE accounts a SET current_balance =
+           (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t
+             WHERE t.account_id = a.id AND t.status <> 'VOID')`,
+      );
+      // Oldest first is the order a match is taken in, so make the voided
+      // transfer the oldest.
+      await db.query(
+        `UPDATE transactions SET created_at = created_at - interval '1 day'
+          WHERE status = 'VOID'`,
+      );
+
+      await importOne("USD", [73]);
+
+      expect(await balances()).toEqual({ CAD: -100, USD: 73 });
+      const usd = (await legs()).filter((leg) => leg.code === "USD");
+      expect(usd.map((leg) => [leg.status, leg.amount, leg.estimated])).toEqual(
+        [
+          ["UNRECONCILED", 73, false],
+          ["VOID", 75, true],
+        ],
+      );
+    });
+
+    it("gives each leg the cleared state of its own account's file", async () => {
+      await storeRate();
+      const states = async () => (await legs()).map((leg) => leg.status);
+      await importOne("CAD", [100], "X");
+      expect(await states()).toEqual(["RECONCILED", "UNRECONCILED"]);
+
+      await importOne("USD", [73], "*");
+      expect(await states()).toEqual(["RECONCILED", "CLEARED"]);
+    });
+
+    describe("while reconciled transactions are locked", () => {
+      beforeEach(async () => {
+        await storeRate();
+        await db.query(
+          `INSERT INTO user_preferences (user_id, lock_reconciled_transactions)
+           VALUES ($1, true)
+           ON CONFLICT (user_id)
+             DO UPDATE SET lock_reconciled_transactions = true`,
+          [userId],
+        );
+      });
+
+      it("confirms an estimate nobody reconciled, though the files mark their own rows reconciled", async () => {
+        await importOne("CAD", [100], "X");
+        const result = await importOne("USD", [73], "X");
+
+        expect(result.errors).toBe(0);
+        expect(await transfers()).toEqual(["-100 -> 73"]);
+      });
+
+      it("does not change an estimate the person has reconciled", async () => {
+        await importOne("CAD", [100]);
+        await db.query(
+          `UPDATE transactions SET status = 'RECONCILED' WHERE amount_is_provisional`,
+        );
+
+        const result = await importOne("USD", [73]);
+
+        expect([result.imported, result.errors]).toEqual([0, 1]);
+        expect(result.errorMessages[0]).toContain("reconciled and locked");
+        expect(await transfers()).toEqual(["-100 -> ~75"]);
+        expect(await balances()).toEqual({ CAD: -100, USD: 75 });
+      });
+
+      it("does not change the rate a reconciled leg holds", async () => {
+        await importOne("USD", [73], "X");
+        const before = await legs();
+
+        const result = await importOne("CAD", [100]);
+
+        expect([result.imported, result.errors]).toEqual([0, 1]);
+        expect(result.errorMessages[0]).toContain("reconciled and locked");
+        expect(await legs()).toEqual(before);
+      });
     });
 
     it("lets the paying account's bank file confirm what an investment file estimated", async () => {

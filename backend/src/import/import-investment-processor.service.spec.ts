@@ -2823,7 +2823,7 @@ describe("ImportInvestmentProcessorService", () => {
         expect(qb.setLock).toHaveBeenCalledWith(
           "pessimistic_write",
           undefined,
-          ["t"],
+          ["t", "linked"],
         );
         expect(savedRows(ctx)).toEqual([]);
         expect(managerOf(ctx).update.mock.calls.map((c) => c.slice(1))).toEqual(

@@ -167,6 +167,12 @@ const ENFORCEMENT_SITES: {
     beforeWrite: "UPDATE transactions SET category_id",
   },
   {
+    file: "../import/import-cross-currency-transfer.ts",
+    fn: "async function confirmEstimate(",
+    why: "an investment file confirming an estimated leg rewrites its amount and its other leg's rate",
+    beforeWrite: "confirmProvisionalLeg(",
+  },
+  {
     file: "../payees/payees.service.ts",
     fn: "async mergePayees(",
     why: "a payee merge rewrites every row of the source payee",

@@ -41,12 +41,21 @@ describe("investment transfer matching", () => {
     id: string,
     amount: number,
     otherAmount: number | null = null,
-  ): RecordedLeg => ({ id, amount, otherAmount, provisional: true });
+  ): RecordedLeg => ({
+    id,
+    amount,
+    otherAmount,
+    provisional: true,
+    otherProvisional: false,
+  });
   const stated = (
     id: string,
     amount: number,
     otherAmount: number | null = null,
-  ): RecordedLeg => ({ id, amount, otherAmount, provisional: false });
+  ): RecordedLeg => ({
+    ...estimate(id, amount, otherAmount),
+    provisional: false,
+  });
 
   /** The plan of every row of one side, in short form. */
   const plansFor = async (
@@ -262,6 +271,29 @@ describe("investment transfer matching", () => {
           estimate("b", 76.5),
         ]),
       ).toEqual(["unmatched"]);
+    });
+
+    it.each([
+      ["is near a confirmed amount no row states", 73, false, "unmatched"],
+      ["is far from it", 60, false, "estimate"],
+      ["is near one this account's own file stated", 73, true, "estimate"],
+    ])(
+      "answers for a row that %s",
+      async (_label, amount, otherProvisional, plan) => {
+        const row = xin(amount);
+        expect(
+          await plansFor(alone([row]), [row], "cad", [
+            { ...stated("confirmed", 75), otherProvisional },
+          ]),
+        ).toEqual([plan]);
+      },
+    );
+
+    it("does not refuse a row for a confirmed amount another row states", async () => {
+      const rows = [xin(75), xin(73)];
+      expect(
+        await plansFor(alone(rows), rows, "cad", [stated("a", 75)]),
+      ).toEqual(["recorded", "estimate"]);
     });
 
     it("gives the same answer once the rows before it are written", async () => {

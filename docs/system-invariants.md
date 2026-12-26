@@ -2279,9 +2279,12 @@ Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable /
                     row changes), CategoriesService.reassignCategoryRows (a
                     category delete with reassign and the reassign route),
                     PayeesService.mergePayees and
-                    PayeeAutoMergeService.applyGroup (issue #2709).
+                    PayeeAutoMergeService.applyGroup (issue #2709), and
+                    confirmEstimate (an investment file confirming an
+                    estimated transfer leg, issue #3302).
                     undoTransactionUpdate, undoBulkUpdate,
-                    updateEmbeddedSplitParent and reassignCategoryRows
+                    updateEmbeddedSplitParent, reassignCategoryRows and
+                    confirmEstimate
                     receive an ambient EntityManager
                     rather than opening their own withScopedDb, so the guard scans
                     them with a `beforeWrite` marker -- the assertion must precede

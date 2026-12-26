@@ -12,6 +12,7 @@ import {
   Transaction,
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
+import { assertReconciledRowsMutable } from "../transactions/reconciled-lock.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   currencyMoneyDecimals,
@@ -69,8 +70,12 @@ export interface TransferLegs {
  *   as the regular processor writes one. With no rate the row is refused
  *   (docs/specs/provisional-amounts.md, decision 3), so importing the file
  *   again once there is one does not repeat its cash;
- * - it belongs to a recorded transfer and which one is unknown: the row is
- *   refused and named, never matched by its date alone.
+ * - it may belong to a recorded transfer and which one is unknown, or that one
+ *   holds another confirmed amount: the row is refused and named.
+ *
+ * The only estimate for the date, accounts and direction is taken for the row's
+ * other side however far apart the two amounts are, as the regular processor
+ * does; amounts decide only where there is a choice.
  */
 export async function settleCrossCurrencyTransfer(
   ctx: ImportContext,
@@ -117,12 +122,7 @@ export async function settleCrossCurrencyTransfer(
     case "unmatched":
       throw await unmatchedTransferError(ctx, date, own, target);
     case "confirm":
-      await confirmProvisionalLeg(
-        ctx,
-        plan.leg.transaction,
-        { amount: own.amount, memo: qifTx.memo, payee: qifTx.payee },
-        { id: own.accountId, decimals: own.decimals },
-      );
+      await confirmEstimate(ctx, qifTx, own, plan.leg.transaction);
       ctx.importResult.imported++;
       return null;
     case "pair":
@@ -133,10 +133,53 @@ export async function settleCrossCurrencyTransfer(
 }
 
 /**
+ * Write the row over the estimate `leg` holds. The leg takes the cleared state
+ * its own account's file gives it, unless a person has already marked it, and
+ * a VOID row does not void it (INV-TRANSFER-001). Refused, before anything is
+ * written, when it would change a reconciled row under the strict lock
+ * (INV-RECONCILE-001); the other leg is one only when its rate changes.
+ */
+async function confirmEstimate(
+  ctx: ImportContext,
+  qifTx: any,
+  own: CashLeg,
+  leg: Transaction,
+): Promise<void> {
+  const other = leg.linkedTransaction;
+  const otherRate =
+    other && !other.isSplit
+      ? statedSettlementRates(own.amount, Number(other.amount))?.otherRate
+      : undefined;
+  const changesOther =
+    otherRate !== undefined && otherRate !== Number(other?.exchangeRate);
+  await assertReconciledRowsMutable(
+    ctx.manager,
+    ctx.userId,
+    other && changesOther ? [leg, other] : [leg],
+  );
+
+  const takesOwnState =
+    leg.status === TransactionStatus.UNRECONCILED &&
+    own.status !== TransactionStatus.VOID;
+  await confirmProvisionalLeg(
+    ctx,
+    leg,
+    {
+      amount: own.amount,
+      memo: qifTx.memo,
+      payee: qifTx.payee,
+      status: takesOwnState ? own.status : leg.status,
+    },
+    { id: own.accountId, decimals: own.decimals },
+  );
+}
+
+/**
  * The transfer legs the account already holds for the date, direction and
- * other account, oldest first. Row-locked, so a confirmation or an edit in
- * another session cannot change an amount between this read and the balance
- * moving by the difference from it.
+ * other account: live ones before VOID ones, so a live row is not spent on a
+ * transfer that moves no balance, and the oldest first. Both legs are
+ * row-locked, so a confirmation, an edit or a reconcile in another session
+ * cannot change them between this read and the write.
  */
 async function recordedLegs(
   ctx: ImportContext,
@@ -157,15 +200,20 @@ async function recordedLegs(
     })
     .orderBy("t.createdAt", "ASC")
     .addOrderBy("t.id", "ASC")
-    .setLock("pessimistic_write", undefined, ["t"])
+    .setLock("pessimistic_write", undefined, ["t", "linked"])
     .getMany();
-  return legs.map((transaction) => {
+  const isVoid = (leg: Transaction) => leg.status === TransactionStatus.VOID;
+  return [
+    ...legs.filter((leg) => !isVoid(leg)),
+    ...legs.filter((leg) => isVoid(leg)),
+  ].map((transaction) => {
     const other = transaction.linkedTransaction;
     return {
       id: transaction.id,
       amount: Number(transaction.amount),
       otherAmount: !other || other.isSplit ? null : Number(other.amount),
       provisional: transaction.amountIsProvisional,
+      otherProvisional: other?.amountIsProvisional ?? false,
       transaction,
     };
   });
@@ -209,7 +257,11 @@ function statedLegs(own: CashLeg, other: CashLeg): TransferLegs {
   };
 }
 
-/** The row's own leg as stated, and the other at the date's market rate. */
+/**
+ * The row's own leg as stated, and the other at the date's market rate. The
+ * estimate shares the VOID state but no cleared one: the other account's file
+ * has not listed it yet.
+ */
 async function estimatedLegs(
   rates: ExchangeRateService,
   date: string,
@@ -237,7 +289,16 @@ async function estimatedLegs(
   });
   return {
     own,
-    other: { ...other, amount, exchangeRate: rate, amountIsProvisional: true },
+    other: {
+      ...other,
+      amount,
+      exchangeRate: rate,
+      amountIsProvisional: true,
+      status:
+        own.status === TransactionStatus.VOID
+          ? TransactionStatus.VOID
+          : TransactionStatus.UNRECONCILED,
+    },
   };
 }
 

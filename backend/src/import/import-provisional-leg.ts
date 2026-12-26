@@ -53,6 +53,8 @@ export async function confirmProvisionalLeg(
     number?: string | null;
     /** The bank id to store, when the leg is to take one. */
     externalId?: string | null;
+    /** The leg's status from now on, on its side of VOID; absent keeps it. */
+    status?: TransactionStatus;
   },
   /** The leg's account and its money precision. */
   account: { id: string; decimals: number },
@@ -72,6 +74,7 @@ export async function confirmProvisionalLeg(
     payeeName: stated.payee || leg.payeeName,
     referenceNumber: stated.number || leg.referenceNumber,
     ...(stated.externalId ? { externalId: stated.externalId } : {}),
+    ...(stated.status ? { status: stated.status } : {}),
   });
 
   if (settlement && settlement.otherLegRate !== null) {
