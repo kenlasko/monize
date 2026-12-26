@@ -23,9 +23,14 @@ export interface TagPickerOptions {
 /**
  * Options for a picker that applies tags to a transaction. Usage is fetched
  * by itself whenever `enabled` turns true, so it never holds up the form's
- * other lookups, and a stale answer from an unmounted form is dropped. Usage
- * only orders the list, so a failed lookup is logged and leaves the picker
- * A-Z rather than failing the form.
+ * other lookups, and a stale answer from an unmounted form is dropped. A
+ * failed lookup is logged and leaves the picker A-Z rather than failing the
+ * form.
+ *
+ * The transaction form also reads `tagUsage` to choose which `key:value` keys
+ * get a field of their own (`buildTagEntryFields`), and holds its Tags field
+ * until `usageSettled`. A failed lookup settles too, with no usage, which
+ * leaves that form its single Tags field.
  */
 export function useTagPickerOptions(tags: Tag[], enabled = true): TagPickerOptions {
   const [tagUsage, setTagUsage] = useState<TagUsageMap>(NO_USAGE);

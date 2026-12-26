@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
+import { nativeSelectOf } from '@/test/icon-select';
 import { TransactionForm } from '../TransactionForm';
 import { useAuthStore } from '@/store/authStore';
 import { TransactionStatus } from '@/types/transaction';
@@ -680,6 +681,21 @@ describe('TransactionForm, Money layout', () => {
     expect(screen.getByText('Select tags...')).toBeInTheDocument();
   });
 
+  it("hides the reader's tag key fields when the entry moves to a joint account", async () => {
+    mockTagsGetAll.mockResolvedValueOnce([{ id: 't-japan', name: 'Project:Holiday Japan' }]);
+    mockTagsGetUsage.mockResolvedValueOnce({ 't-japan': { lastUsed: '2026-10-01', count: 1 } });
+    mockAccountsGetAll.mockResolvedValue([...mockAccounts, { ...mockAccounts[0], id: 'acc-j', name: 'Joint', isJoint: true }]);
+    await renderMoney();
+    expect(screen.getByRole('group', { name: 'Project' })).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.change(nativeSelectOf(screen.getByLabelText('Account')), { target: { value: 'acc-j' } });
+    });
+    await waitFor(() => expect(mockGetJointReferenceData).toHaveBeenCalledWith('acc-j'));
+    expect(screen.queryByRole('group', { name: 'Project' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Tags')).not.toBeInTheDocument();
+  });
+
   it('posts a Withdrawal as a negative amount', async () => {
     await renderMoney();
     await typeAmount('25');
@@ -1033,6 +1049,20 @@ describe('TransactionForm, Money inline line', () => {
       expect(within(field).getByRole('button')).toHaveTextContent(value);
     }
     expect(within(line()).getByRole('button', { name: 'Tags' })).toHaveTextContent('Select tags...');
+  });
+
+  it("hides the reader's tag key fields on a joint account's line", async () => {
+    mockTagsGetAll.mockResolvedValueOnce([{ id: 't-japan', name: 'Project:Holiday Japan' }]);
+    mockTagsGetUsage.mockResolvedValueOnce({ 't-japan': { lastUsed: '2026-10-01', count: 1 } });
+    // Accounts and tags answer after usage, so the model has key fields by the
+    // time the account turns out to be a joint one.
+    let answer!: (accounts: unknown[]) => void;
+    mockAccountsGetAll.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await renderLine({ defaultAccountId: 'acc-j' });
+    await act(async () => answer([...mockAccounts, { ...mockAccounts[0], id: 'acc-j', name: 'Joint', isJoint: true }]));
+    await waitFor(() => expect(mockGetJointReferenceData).toHaveBeenCalledWith('acc-j'));
+    expect(within(line()).queryByRole('group', { name: 'Project' })).not.toBeInTheDocument();
+    expect(within(line()).queryByText('Tags')).not.toBeInTheDocument();
   });
 
   it('posts a Payment as a negative amount and a Deposit as a positive one', async () => {

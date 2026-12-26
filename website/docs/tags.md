@@ -136,9 +136,9 @@ When your transactions carry `key:value` tags, the transaction form shows one dr
 
 ![The New Transaction form with a field for each tag key: Cost Centre set to Family, Project open on its own values, and Vehicle, above the Tags field](images/tags-key-fields.png)
 
-- There is nothing to switch on. A key gets its field once one of its tags is on a transaction dated today or earlier. Until then, and for a key you use only on securities, its tags stay in **Tags**.
+- There is nothing to switch on. A key gets its field once one of its tags is on a transaction that is not void and is dated today or earlier. Until then, and for a key you use only on securities, its tags stay in **Tags**.
 - Each field takes more than one value, and choosing in one never changes another.
-- The **Tags** field keeps every other tag, and **Create new tag...** A new tag such as `Project:Rome` appears, selected, in the **Project** field.
+- The **Tags** field keeps every other tag, and is where you create a new one with **Create new tag...**. A new tag such as `Project:Rome` then appears, selected, in the **Project** field.
 - In the MS Money style's entry line in the register, the fields sit one under another, each with its key beside it.
 - If you have no `key:value` tags, the form has the **Tags** field alone, as before.
 
