@@ -5371,6 +5371,53 @@ describe("AccountsService", () => {
       expect(linkedUpdate("linked-1")?.isTaxAdvantaged).toBe(true);
     });
 
+    // Issue #3299: excluding the brokerage left its cash in net worth.
+    it.each([true, false])(
+      "syncs a net-worth exclusion changed to %s to the linked investment account",
+      async (excluded) => {
+        mockQueryRunner.manager.findOne
+          .mockResolvedValueOnce({
+            ...mockAccount,
+            accountType: AccountType.INVESTMENT,
+            linkedAccountId: "linked-1",
+            excludeFromNetWorth: !excluded,
+          })
+          .mockResolvedValueOnce({
+            id: "linked-1",
+            userId: "user-1",
+            excludeFromNetWorth: !excluded,
+          });
+        await service.update("user-1", "account-1", {
+          excludeFromNetWorth: excluded,
+        });
+        expect(linkedUpdate("linked-1")?.excludeFromNetWorth).toBe(excluded);
+      },
+    );
+
+    // The form resends the flag, so an unchanged one is not a decision about
+    // a cash half excluded on its own.
+    it("leaves the linked account's exclusion alone when the flag is resent unchanged", async () => {
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce({
+          ...mockAccount,
+          accountType: AccountType.INVESTMENT,
+          linkedAccountId: "linked-1",
+          excludeFromNetWorth: false,
+        })
+        .mockResolvedValueOnce({
+          id: "linked-1",
+          userId: "user-1",
+          excludeFromNetWorth: true,
+        });
+      await service.update("user-1", "account-1", {
+        icon: "landmark",
+        excludeFromNetWorth: false,
+      });
+      expect(linkedUpdate("linked-1")).not.toHaveProperty(
+        "excludeFromNetWorth",
+      );
+    });
+
     it("triggers net-worth recalc when openingBalance changes", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,

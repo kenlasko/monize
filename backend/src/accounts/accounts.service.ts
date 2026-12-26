@@ -1798,19 +1798,23 @@ export class AccountsService {
 
         // Keep a linked investment pair (cash <-> brokerage) in sync. Both halves
         // represent one real-world account, so shared attributes -- currency,
-        // institution, icon, the tax-advantaged flag and the name -- propagate
-        // to the partner automatically.
+        // institution, icon, the tax-advantaged flag, the net-worth exclusion
+        // and the name -- propagate to the partner automatically.
         const currencyChanged = updateAccountDto.currencyCode !== undefined;
         const institutionChanged = updateAccountDto.institutionId !== undefined;
         const iconChanged = updateAccountDto.icon !== undefined;
         const taxAdvantagedChanged =
           updateAccountDto.isTaxAdvantaged !== undefined;
+        // A value difference, not the field being sent: the form resends it.
+        const netWorthExclusionChanged =
+          account.excludeFromNetWorth !== before.excludeFromNetWorth;
         const nameChanged = updateAccountDto.name !== undefined;
         const linkedAccount =
           (currencyChanged ||
             institutionChanged ||
             iconChanged ||
             taxAdvantagedChanged ||
+            netWorthExclusionChanged ||
             nameChanged) &&
           account.linkedAccountId &&
           account.accountType === AccountType.INVESTMENT
@@ -1879,6 +1883,10 @@ export class AccountsService {
             linkedAccount.isTaxAdvantaged = account.isTaxAdvantaged;
             linkedChanged = true;
           }
+          if (netWorthExclusionChanged) {
+            linkedAccount.excludeFromNetWorth = account.excludeFromNetWorth;
+            linkedChanged = true;
+          }
           if (linkedChanged) {
             // The changed columns only. The other half was read without a lock,
             // and `save` writes every column that differs from a fresh read --
@@ -1891,6 +1899,9 @@ export class AccountsService {
               institutionId: linkedAccount.institutionId,
               icon: linkedAccount.icon,
               isTaxAdvantaged: linkedAccount.isTaxAdvantaged,
+              ...(netWorthExclusionChanged
+                ? { excludeFromNetWorth: linkedAccount.excludeFromNetWorth }
+                : {}),
             });
           }
         }

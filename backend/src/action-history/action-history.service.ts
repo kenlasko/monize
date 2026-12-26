@@ -3501,6 +3501,22 @@ export class ActionHistoryService {
         [accountId],
       );
     }
+    // The net-worth exclusion is one decision for the pair in the same way.
+    if (
+      action.beforeData?.excludeFromNetWorth !== undefined &&
+      action.beforeData.excludeFromNetWorth !==
+        action.afterData?.excludeFromNetWorth
+    ) {
+      await manager.query(
+        `UPDATE accounts p SET exclude_from_net_worth = a.exclude_from_net_worth
+           FROM accounts a
+          WHERE a.id = $1
+            AND a.account_type = 'INVESTMENT'
+            AND p.id = a.linked_account_id
+            AND p.user_id = a.user_id`,
+        [accountId],
+      );
+    }
     // A change is a value difference: the two snapshots may hold one amount
     // as "5000.00000000" and 5000, or one day with and without a time.
     const openingRestored =
