@@ -2548,6 +2548,11 @@
     "drill": "Toon de transacties in {where}: {amount}",
     "drillAll": "Toon alle transacties in het rapport: {amount}",
     "special": {
+      "income": "Inkomsten",
+      "expense": "Uitgaven",
+      "transfers": "Overboekingen",
+      "netIncome": "Netto-inkomsten",
+      "overallTotal": "Totaal-generaal",
       "uncategorized": "Niet gecategoriseerd",
       "noCategory": "Geen categorie",
       "noGroup": "Geen groep",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Categorie",
+      "INCOME_EXPENSE": "Inkomsten en uitgaven",
       "CATEGORY_GROUP": "Categoriegroep",
       "PAYEE": "Begunstigde",
       "ACCOUNT": "Rekening",
@@ -2599,6 +2605,7 @@
       "incomplete": "Kies een ander veld voor de rijen en de kolommen, en een labelsleutel waar die nodig is.",
       "metric": "Een draaitabel toont een totaal, een aantal of een gemiddelde.",
       "help": "Elke cel is het cijfer voor zijn rij en kolom. Totalen tellen elke transactie één keer, en een categorie met subcategorieën toont een subtotaal dat je kunt samenvouwen.",
+      "incomeExpenseHelp": "Eerst komen de inkomsten, dan de uitgaven, elk met de bijbehorende categorieën eronder, en de laatste regel is netto-inkomsten: inkomsten min uitgaven. Uitgaven worden als positieve bedragen getoond. Overboekingen tellen bij geen van beide mee en staan apart als het rapport ze bevat.",
       "layout": "Indeling",
       "layoutList": "Lijst met posities",
       "layoutPivot": "Draaitabel",

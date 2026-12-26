@@ -2548,6 +2548,11 @@
     "drill": "Pokaż transakcje w: {where}: {amount}",
     "drillAll": "Pokaż wszystkie transakcje w raporcie: {amount}",
     "special": {
+      "income": "Przychody",
+      "expense": "Wydatki",
+      "transfers": "Transfery",
+      "netIncome": "Dochód netto",
+      "overallTotal": "Suma całkowita",
       "uncategorized": "Bez kategorii",
       "noCategory": "Brak kategorii",
       "noGroup": "Brak grupy",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Kategoria",
+      "INCOME_EXPENSE": "Przychody i wydatki",
       "CATEGORY_GROUP": "Grupa kategorii",
       "PAYEE": "Odbiorca",
       "ACCOUNT": "Konto",
@@ -2599,6 +2605,7 @@
       "incomplete": "Wybierz inne pole dla wierszy i kolumn oraz klucz tagu tam, gdzie jest potrzebny.",
       "metric": "Tabela przestawna pokazuje sumę, liczbę lub średnią.",
       "help": "Każda komórka to wartość dla swojego wiersza i kolumny. Sumy liczą każdą transakcję tylko raz, a kategoria z podkategoriami pokazuje sumę częściową, którą możesz zwinąć.",
+      "incomeExpenseHelp": "Najpierw są przychody, potem wydatki, każde ze swoimi kategoriami poniżej, a ostatni wiersz to dochód netto: przychody pomniejszone o wydatki. Wydatki są pokazywane jako kwoty dodatnie. Transfery nie wliczają się do żadnej z tych grup i są wymienione osobno, gdy raport je obejmuje.",
       "layout": "Układ",
       "layoutList": "Lista pozycji",
       "layoutPivot": "Tabela przestawna",

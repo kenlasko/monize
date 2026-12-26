@@ -2548,6 +2548,11 @@
     "drill": "Buchungen in {where} anzeigen: {amount}",
     "drillAll": "Alle Buchungen des Berichts anzeigen: {amount}",
     "special": {
+      "income": "Einnahmen",
+      "expense": "Ausgaben",
+      "transfers": "Überweisungen",
+      "netIncome": "Nettoeinkommen",
+      "overallTotal": "Gesamtsumme",
       "uncategorized": "Nicht kategorisiert",
       "noCategory": "Keine Kategorie",
       "noGroup": "Keine Gruppe",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Kategorie",
+      "INCOME_EXPENSE": "Einnahmen und Ausgaben",
       "CATEGORY_GROUP": "Kategoriegruppe",
       "PAYEE": "Zahlungsempfänger",
       "ACCOUNT": "Konto",
@@ -2599,6 +2605,7 @@
       "incomplete": "Wählen Sie ein anderes Feld für die Zeilen und die Spalten sowie einen Tag-Schlüssel, wo einer benötigt wird.",
       "metric": "Eine Pivot-Tabelle zeigt eine Summe, eine Anzahl oder einen Durchschnitt.",
       "help": "Jede Zelle ist der Wert für ihre Zeile und Spalte. Summen zählen jede Buchung nur einmal, und eine Kategorie mit Unterkategorien zeigt eine Zwischensumme, die Sie zuklappen können.",
+      "incomeExpenseHelp": "Zuerst kommen die Einnahmen, dann die Ausgaben, jeweils mit ihren Kategorien darunter. Die letzte Zeile ist das Nettoeinkommen: Einnahmen abzüglich Ausgaben. Ausgaben werden als positive Beträge angezeigt. Überweisungen zählen zu keinem von beiden und werden gesondert aufgeführt, wenn der Bericht sie einschließt.",
       "layout": "Layout",
       "layoutList": "Bestandsliste",
       "layoutPivot": "Pivot-Tabelle",

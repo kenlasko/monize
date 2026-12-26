@@ -2548,6 +2548,11 @@
     "drill": "Mostrar las transacciones en {where}: {amount}",
     "drillAll": "Mostrar todas las transacciones del informe: {amount}",
     "special": {
+      "income": "Ingresos",
+      "expense": "Gastos",
+      "transfers": "Transferencias",
+      "netIncome": "Ingreso neto",
+      "overallTotal": "Total general",
       "uncategorized": "Sin categorizar",
       "noCategory": "Sin categoría",
       "noGroup": "Sin grupo",
@@ -2557,6 +2562,7 @@
     },
     "pivotField": {
       "CATEGORY": "Categoría",
+      "INCOME_EXPENSE": "Ingresos y gastos",
       "CATEGORY_GROUP": "Grupo de categorías",
       "PAYEE": "Beneficiario",
       "ACCOUNT": "Cuenta",
@@ -2599,6 +2605,7 @@
       "incomplete": "Elija un campo distinto para las filas y las columnas, y una clave de etiqueta donde se necesite.",
       "metric": "Una tabla dinámica muestra un total, un recuento o un promedio.",
       "help": "Cada celda es la cifra de su fila y columna. Los totales cuentan cada transacción una sola vez, y una categoría con subcategorías muestra un subtotal que puede contraer.",
+      "incomeExpenseHelp": "Primero aparecen los ingresos y después los gastos, cada uno con sus categorías debajo, y la última línea es el ingreso neto: los ingresos menos los gastos. Los gastos se muestran como importes positivos. Las transferencias no cuentan en ninguno de los dos y se muestran aparte cuando el informe las incluye.",
       "layout": "Diseño",
       "layoutList": "Lista de posiciones",
       "layoutPivot": "Tabla dinámica",
