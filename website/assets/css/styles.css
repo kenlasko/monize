@@ -1,435 +1,378 @@
-/* Monize marketing site — handwritten CSS, no build step */
+/* Monize marketing site: handwritten CSS, no build step.
+   The guide at /docs loads this file first and docs.css after it, so the first
+   part (tokens, base, header, buttons, details) is shared. Everything under
+   "home page" is scoped to index.html by its class names. */
 
-/* ============ Monize site — assets/css/styles.css ============ */
 *,*::before,*::after{box-sizing:border-box}
+
+/* ---------- tokens ----------
+   Text colours are held to 4.5:1 on --bg, --card and --card2 in both themes. A
+   colour that is only legible on dark therefore has a second, darker value in
+   the light block: teal, blue, green, red, amber and purple all do. */
 :root{
-  --bg:#070b16;--bg2:#0b1223;--card:#101a2f;--card2:#16223c;--line:#22314f;
+  color-scheme:dark;
+  --bg:#070b16;--bg2:#0b1223;--card:#101a2f;--card2:#16223c;--line:#22314f;--ctl:#5f7299;
   --txt:#e9eefc;--mut:#93a4c6;--acc:#3b82f6;--acc2:#60a5fa;--teal:#4fa091;
   --grn:#22c55e;--red:#ef4444;--amb:#f59e0b;--pur:#a855f7;
-  --r:18px;--rs:12px;--sh:0 24px 70px rgba(0,0,0,.5);--max:1180px;
+  --btn:#2563eb;--btn-h:#1d4ed8;
+  --r:14px;--rs:10px;--sh:0 18px 50px rgba(0,0,0,.4);--max:1200px;
   --ff:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-html[data-theme=light]{--bg:#f4f7fd;--bg2:#fff;--card:#fff;--card2:#eef3fb;--line:#dce5f3;--txt:#0d1a2f;--mut:#4d5f80;--sh:0 20px 55px rgba(15,35,70,.13)}
-html{scroll-behavior:smooth;scroll-padding-top:88px}
+html[data-theme=light]{
+  color-scheme:light;
+  --bg:#f4f7fd;--bg2:#fff;--card:#fff;--card2:#eef3fb;--line:#d3deef;--ctl:#74829f;
+  --txt:#0d1a2f;--mut:#4d5f80;--acc2:#1d4ed8;--teal:#2a7265;
+  --grn:#15803d;--red:#b91c1c;--amb:#92400e;--pur:#7e22ce;
+  --sh:0 16px 40px rgba(15,35,70,.12);
+}
+/* The same values without JavaScript, where nothing sets data-theme. */
+@media (prefers-color-scheme:light){
+  html:not([data-theme]){
+    color-scheme:light;
+    --bg:#f4f7fd;--bg2:#fff;--card:#fff;--card2:#eef3fb;--line:#d3deef;--ctl:#74829f;
+    --txt:#0d1a2f;--mut:#4d5f80;--acc2:#1d4ed8;--teal:#2a7265;
+    --grn:#15803d;--red:#b91c1c;--amb:#92400e;--pur:#7e22ce;
+    --sh:0 16px 40px rgba(15,35,70,.12);
+  }
+}
+
+/* ---------- base ---------- */
+html{scroll-padding-top:88px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--ff);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 img{max-width:100%;display:block}
+figure{margin:0}
 a{color:var(--acc2);text-decoration:none}
 h1,h2,h3,h4{line-height:1.15;margin:0 0 .5em;letter-spacing:-.02em}
-h1{font-size:clamp(2.1rem,5.2vw,4rem);font-weight:800}
-h2{font-size:clamp(1.6rem,3.4vw,2.6rem);font-weight:800}
+h1{font-size:clamp(2.3rem,4.7vw,3.75rem);font-weight:800}
+h2{font-size:clamp(1.65rem,3vw,2.35rem);font-weight:800}
 h3{font-size:1.12rem;font-weight:700}
 p{margin:0 0 1em}
+button,input{font-family:inherit}
+::selection{background:color-mix(in srgb,var(--teal) 38%,transparent)}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:3px;border-radius:4px}
 .wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 22px}
-.grad{background:linear-gradient(100deg,var(--acc2),var(--teal) 45%,var(--pur));-webkit-background-clip:text;background-clip:text;color:transparent}
-.mut{color:var(--mut)}
-.tiny{font-size:.82rem;color:var(--mut)}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 
-/* decorative background */
-.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.bgfx::after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;opacity:.16;mask-image:radial-gradient(ellipse 90% 60% at 50% 0,#000,transparent 75%)}
-.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:drift 22s ease-in-out infinite alternate}
-.o1{width:520px;height:520px;background:#2563eb;top:-160px;left:-120px}
-.o2{width:460px;height:460px;background:var(--teal);top:22%;right:-140px;animation-delay:-7s}
-.o3{width:520px;height:520px;background:#7c3aed;bottom:-200px;left:35%;animation-delay:-13s}
-@keyframes drift{to{transform:translate3d(60px,-50px,0) scale(1.15)}}
-main,header,footer{position:relative;z-index:1}
-
-/* header */
-#prog{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;background:linear-gradient(90deg,var(--acc),var(--teal),var(--pur))}
-#hdr{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;padding:12px 22px;max-width:100%;
-  background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:.25s}
-#hdr.stuck{border-bottom-color:var(--line);box-shadow:0 8px 30px rgba(0,0,0,.28)}
-.brand{display:flex;align-items:center;gap:10px;color:var(--txt);font-weight:800;font-size:1.15rem;letter-spacing:-.02em;cursor:pointer;user-select:none}
+/* ---------- header ---------- */
+#hdr{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;padding:12px 22px;max-width:100%;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--txt);font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
 .brand .logo{width:30px;height:30px;border-radius:8px}
-#nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-#nav a{color:var(--mut);font-size:.9rem;font-weight:600;padding:7px 11px;border-radius:999px;transition:.18s}
+#nav{display:flex;gap:2px;margin-left:auto}
+#nav a{color:var(--mut);font-size:.9rem;font-weight:600;padding:7px 10px;border-radius:8px;white-space:nowrap}
 #nav a:hover{color:var(--txt);background:var(--card2)}
-#nav a.on{color:var(--txt);background:var(--card2)}
+#nav a[aria-current]{color:var(--txt);box-shadow:inset 0 -2px 0 var(--teal);border-radius:0}
 .hdr-cta{display:flex;gap:8px;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);
-  padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem;cursor:pointer;transition:transform .15s,box-shadow .2s,background .2s;white-space:nowrap}
-.btn:hover{transform:translateY(-2px)}
-.btn.primary{background:linear-gradient(135deg,var(--acc),#2563eb);border-color:transparent;color:#fff;box-shadow:0 8px 24px rgba(59,130,246,.38)}
-.btn.primary:hover{box-shadow:0 12px 34px rgba(59,130,246,.5)}
-.btn.ghost:hover{background:var(--card2)}
-.btn.big{padding:14px 24px;font-size:1rem}
-.pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.78rem;color:var(--mut)}
-.icobtn{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--txt);cursor:pointer;font-size:1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--txt);
+  padding:9px 18px;border-radius:999px;font-weight:700;font-size:.92rem;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--card2);border-color:var(--ctl)}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
+.btn.primary:hover{background:var(--btn-h);border-color:var(--btn-h)}
+.btn.big{padding:13px 26px;font-size:1.02rem}
+.pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.78rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.icobtn{width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--txt);cursor:pointer;font-size:1rem}
 .icobtn:hover{background:var(--card2)}
 .only-m{display:none}
+.docs .icobtn{width:38px;height:38px}
 
-/* sections */
-.sec{padding:86px 0}
-.sec-h{max-width:720px;margin:0 auto 44px;text-align:center}
-.eyebrow{display:inline-block;font-size:.76rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin-bottom:10px}
-.sec-h p{color:var(--mut);font-size:1.05rem}
-.badge{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--mut);
-  border:1px solid var(--line);background:var(--card);padding:6px 14px;border-radius:999px;margin-bottom:20px}
-.badge b{color:var(--teal)}
-
-/* hero */
-.hero{padding:56px 0 40px}
-/* The hero copy is split into two blocks either side of the screenshot so that
-   the one-column phone layout can put the picture between them -- straight
-   after the headline and lede, before the call-to-action row. As one block the
-   copy stacked whole and the screenshot landed under the stats, roughly a
-   screen and a half down, which reads on a phone as the hero having no picture
-   at all.
-
-   The document order is the phone order, and named areas move the picture into
-   the second column on desktop rather than the other way round: reordering with
-   grid changes only the visual sequence, so the order that stays true when the
-   areas do not apply is the one worth having in the markup. Two rows with a
-   zero row-gap reproduce the old single-column-of-copy spacing exactly on
-   desktop; the art spans both and stays centred against the pair. */
-.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;
-  grid-template-areas:"copyTop art" "copyBottom art";
-  column-gap:46px;row-gap:0;align-items:center}
-.hero-copy-top{grid-area:copyTop}
-.hero-copy-bottom{grid-area:copyBottom}
-.hero-art{grid-area:art}
-.lede{font-size:1.12rem;color:var(--mut);max-width:56ch}
-.stats{list-style:none;display:grid;grid-template-columns:repeat(4,auto);gap:10px 26px;padding:0;margin:30px 0 0;justify-content:start}
-.stats li{min-width:84px}
-.stats b{display:block;font-size:1.65rem;font-weight:800;letter-spacing:-.03em;background:linear-gradient(180deg,var(--txt),var(--mut));-webkit-background-clip:text;background-clip:text;color:transparent}
-.stats span{font-size:.78rem;color:var(--mut);font-weight:600}
-.hero-art{position:relative;perspective:1400px}
-.frame{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--sh)}
-.frame-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--card2);border-bottom:1px solid var(--line)}
-.frame-bar i{width:10px;height:10px;border-radius:50%;background:#ff5f57}
-.frame-bar i:nth-child(2){background:#febc2e}.frame-bar i:nth-child(3){background:#28c840}
-.frame-bar .url{margin-left:12px;font:600 .74rem/1 var(--mono);color:var(--mut);background:var(--bg);border:1px solid var(--line);padding:5px 12px;border-radius:999px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.frame-body{background:#0d1424;max-height:520px;overflow:hidden}
-.frame-body img{display:block;max-width:100%;width:auto;height:auto;margin:0 auto}
-#heroArt .frame{transform:rotateY(-8deg) rotateX(3deg);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-#heroArt:hover .frame{transform:rotateY(0) rotateX(0) scale(1.015)}
-.float{position:absolute;display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--sh);animation:bob 6s ease-in-out infinite;pointer-events:none}
-.float .k{display:block;font-size:.68rem;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.float .v{font-weight:800;font-size:1.15rem}
-.f1{left:-34px;top:9%;animation-delay:-1s}
-.f2{right:-26px;bottom:19%;animation-delay:-3s}
-.f3{left:12%;bottom:-26px;animation-delay:-5s}
-@keyframes bob{50%{transform:translateY(-12px)}}
-.up{color:var(--grn)}.down{color:var(--red)}
-
-/* marquee */
-.marq{border-block:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,transparent);overflow:hidden;padding:14px 0}
-.marq-in{display:flex;gap:38px;width:max-content;animation:slide 34s linear infinite}
-.marq:hover .marq-in{animation-play-state:paused}
-.marq span{color:var(--mut);font-weight:700;font-size:.9rem;white-space:nowrap;display:flex;gap:10px;align-items:center}
-.marq span::before{content:"◆";color:var(--teal);font-size:.6rem}
-@keyframes slide{to{transform:translateX(-50%)}}
-
-/* A `1fr` track still takes its automatic minimum from the item's min-content
-   width, and a horizontally scrolling child reports its whole unscrolled length
-   there -- the tour's filmstrip is six 132px thumbnails, the code block is a
-   `docker compose` line. That inflated the track to 846px on a 390px phone, and
-   a document wider than the screen is laid out against a containing block wider
-   than the screen: every position:fixed overlay sizes to that, so the lightbox
-   centred its picture at 434px, most of it past the right-hand edge. min-width:0
-   lets the track shrink and leaves the scrolling to the scroller. Any new
-   layout grid that can hold one needs to be on this list. */
-.grid>*,.hero-grid>*,.tour>*,.chat>*{min-width:0}
-
-/* generic cards */
-.grid{display:grid;gap:16px}
-.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;transition:transform .2s,border-color .2s,box-shadow .2s}
-.card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:var(--sh)}
-.card p{color:var(--mut);font-size:.93rem;margin:0}
-.ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.2rem;margin-bottom:14px;background:color-mix(in srgb,var(--acc) 18%,transparent);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
-.tagrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:26px}
-.chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:8px 15px;font-size:.85rem;font-weight:700;cursor:pointer;transition:.18s}
-.chip:hover{color:var(--txt);transform:translateY(-2px)}
-.chip.on{background:linear-gradient(135deg,var(--acc),#2563eb);border-color:transparent;color:#fff}
-
-/* tour */
-.tour{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start}
-.rail{display:flex;flex-direction:column;gap:6px;position:sticky;top:96px}
-.rail button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:1px solid transparent;color:var(--mut);
-  padding:11px 13px;border-radius:12px;font:700 .92rem var(--ff);cursor:pointer;transition:.18s}
-.rail button:hover{background:var(--card2);color:var(--txt)}
-.rail button.on{background:var(--card);border-color:var(--line);color:var(--txt);box-shadow:var(--sh)}
-.rail button .em{font-size:1.05rem;width:20px;text-align:center}
-.stage .frame-body,.shotview{max-height:min(60vh,600px);overflow:hidden;cursor:zoom-in;position:relative}
-.stage .frame-body::after,.shotview::after{content:"\2922\00a0 click to enlarge";position:absolute;bottom:12px;right:14px;font:700 .74rem var(--ff);color:var(--txt);background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid var(--line);padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px);pointer-events:none}
-.stage .frame-body img{animation:fade .45s ease}
-@keyframes fade{from{opacity:0;transform:scale(.99)}}
-.stage-cap{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin:16px 0 12px}
-.stage-cap h3{margin:0 0 4px}
-.stage-cap p{margin:0;color:var(--mut);font-size:.93rem}
-.thumbs{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 2px 10px;scrollbar-width:thin}
-.thumbs button{flex:0 0 132px;border:1px solid var(--line);background:var(--card2);border-radius:10px;overflow:hidden;cursor:pointer;padding:0;transition:.18s;position:relative;height:84px}
-.thumbs button img{width:100%;height:100%;object-fit:cover;object-position:top}
-.thumbs button.on{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 22%,transparent)}
-.thumbs button:hover{transform:translateY(-3px)}
-.kbd{font:700 .72rem var(--mono);border:1px solid var(--line);background:var(--card2);border-radius:6px;padding:2px 6px;color:var(--mut)}
-
-/* reports explorer */
-.rep-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:18px}
-.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:10px 18px;min-width:290px}
-.search input{border:0;background:transparent;color:var(--txt);font:600 .95rem var(--ff);outline:none;width:100%}
-.rep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.rep{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 15px;transition:.18s}
-.rep:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--teal) 45%,var(--line))}
-.rep b{font-size:.9rem;font-weight:700;display:block}
-.rep small{color:var(--mut);font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-.rep .d{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:0 0 8px}
-.count{text-align:center;color:var(--mut);font-size:.9rem;margin-top:18px}
-
-/* ai chat */
-.chat{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
-.chat-box{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:var(--sh)}
-.chat-hd{display:flex;align-items:center;gap:10px;padding:13px 17px;border-bottom:1px solid var(--line);background:var(--card2);font-weight:700;font-size:.9rem}
-.chat-hd .dotlive{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 4px color-mix(in srgb,var(--grn) 22%,transparent)}
-.msgs{padding:18px;display:flex;flex-direction:column;gap:12px;min-height:270px;max-height:340px;overflow-y:auto}
-.msg{max-width:86%;padding:11px 15px;border-radius:14px;font-size:.92rem;animation:pop .3s ease}
-.msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--acc),#2563eb);color:#fff;border-bottom-right-radius:4px}
-.msg.ai{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:4px}
-.msg.ai b{color:var(--teal)}
-@keyframes pop{from{opacity:0;transform:translateY(8px)}}
-.sugg{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card2) 60%,transparent)}
-.sugg button{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:8px 13px;font:600 .82rem var(--ff);cursor:pointer;transition:.18s}
-.sugg button:hover{color:var(--txt);border-color:var(--acc);transform:translateY(-2px)}
-.typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin-right:3px;animation:blink 1.2s infinite}
-.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
-@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
-.ai-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
-.ai-list li{display:flex;gap:12px;align-items:flex-start;font-size:.94rem;color:var(--mut)}
-.ai-list b{color:var(--txt)}
-.ai-list .tick{color:var(--teal);font-weight:900}
-
-/* steps (migration) */
-.steps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
-.steps button{display:flex;gap:9px;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:9px 16px;font:700 .86rem var(--ff);cursor:pointer;transition:.18s}
-.steps button .n{width:20px;height:20px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:.72rem}
-.steps button.on{color:#fff;background:linear-gradient(135deg,var(--teal),#2f7f72);border-color:transparent}
-.steps button.on .n{background:rgba(255,255,255,.25)}
-
-/* code tabs */
-.code-wrap{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#080d1a}
-html[data-theme=light] .code-wrap{background:#0d1424}
-.code-tabs{display:flex;gap:4px;padding:8px;background:var(--card2);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.code-tabs button{border:0;background:transparent;color:var(--mut);padding:7px 13px;border-radius:8px;font:700 .84rem var(--ff);cursor:pointer}
-.code-tabs button.on{background:var(--card);color:var(--txt)}
-.code-tabs .cp{margin-left:auto;border:1px solid var(--line);background:var(--card)}
+/* ---------- code, footer and details, shared with the guide ---------- */
 pre{margin:0;padding:20px;overflow-x:auto;overscroll-behavior-x:contain;font:.85rem/1.7 var(--mono);color:#cfe0ff}
-pre .c{color:#6b83ad}pre .k{color:#7fd6c1}pre .s{color:#f0b571}
-/* The self-hosting split. This lives in a class, not in a style attribute on the
-   element: an inline grid-template-columns outranks every media query below, so
-   the code block and the prerequisites stayed side by side in two ~160px columns
-   on a phone long after .g2 was told to collapse. */
-.selfhost-grid{grid-template-columns:1.15fr .85fr;align-items:start}
-.stack{display:flex;gap:8px;flex-wrap:wrap}
-.stack span{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 13px;font-size:.84rem;font-weight:700;color:var(--mut);transition:.18s}
-.stack span:hover{color:var(--txt);transform:translateY(-3px);border-color:var(--teal)}
-
-/* gallery */
-.gal{columns:3;column-gap:14px}
-.gal figure{margin:0 0 14px;break-inside:avoid;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);cursor:zoom-in;transition:.2s}
-.gal figure:hover{transform:translateY(-4px);border-color:var(--teal);box-shadow:var(--sh)}
-.gal figcaption{padding:10px 13px;font-size:.8rem;color:var(--mut);font-weight:700}
-
-/* faq */
-.faq{max-width:800px;margin:0 auto;display:grid;gap:10px}
+footer{margin-top:10px}
 details{border:1px solid var(--line);background:var(--card);border-radius:14px;overflow:hidden}
 summary{cursor:pointer;padding:16px 20px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:14px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";color:var(--teal);font-weight:800;font-size:1.2rem;line-height:1}
-details[open] summary::after{content:"–"}
-details .body{padding:0 20px 18px;color:var(--mut);font-size:.94rem}
+details[open] summary::after{content:"\2212"}
 
-/* cta + footer */
-.cta{text-align:center;border:1px solid var(--line);border-radius:26px;padding:56px 26px;background:
-  radial-gradient(600px 220px at 50% 0,color-mix(in srgb,var(--acc) 22%,transparent),transparent),var(--card)}
-footer{border-top:1px solid var(--line);padding:40px 0;margin-top:10px;color:var(--mut);font-size:.88rem}
+/* ====================== home page ====================== */
+.skip{position:absolute;left:12px;top:-80px;z-index:80;background:var(--card);color:var(--txt);border:1px solid var(--ctl);padding:10px 16px;border-radius:10px}
+.skip:focus{top:10px}
+.home [hidden]{display:none!important}
+.home h1,.home h2,.home h3{text-wrap:balance}
+.home .fbot a{display:inline-block;padding:4px 0}
+.home main a:not(.btn),.home .fbot a{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.home main a:not(.btn):hover{text-decoration-color:currentColor}
+.i{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mut{color:var(--mut)}
+.tiny{font-size:.86rem;color:var(--mut);margin:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+code{font-family:var(--mono);font-size:.9em}
+/* Which sun or moon the theme button shows: the theme it switches to. */
+.to-light,html[data-theme=light] .to-dark{display:block}
+.to-dark,html[data-theme=light] .to-light{display:none}
+
+/* A `1fr` track still takes its automatic minimum from the item's min-content
+   width, and a horizontally scrolling child reports its whole unscrolled length
+   there: a row of pictures or a `docker compose` line. That inflated the page
+   past a 390px phone, and every position:fixed overlay with it. min-width:0 lets
+   the track shrink and leaves the scrolling to the scroller. Any new layout
+   grid that can hold a scroller needs to be on this list. */
+.grid>*,.hero-grid>*,.tour>*,.chat>*{min-width:0}
+.grid{display:grid;gap:28px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,1fr);gap:22px 18px}
+
+/* sections: a ruled line and a heading beside its introduction */
+.sec{padding:84px 0;border-top:1px solid var(--line)}
+.sec-h{display:grid;grid-template-columns:5fr 7fr;gap:8px 48px;align-items:start;margin-bottom:40px}
+.sec-h h2{margin:0}
+.sec-h p{color:var(--mut);font-size:1.05rem;max-width:64ch;margin:.25em 0 0}
+.after{margin:30px 0 0;color:var(--mut);max-width:72ch}
+
+/* pictures: the whole picture is the button that opens the viewer */
+.zoom{position:relative;display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden;background:var(--card);color:inherit;cursor:zoom-in;text-align:left;transition:border-color .15s}
+.zoom:hover{border-color:var(--teal)}
+.zoom img{width:100%;height:auto}
+.zoom .i{position:absolute;right:10px;bottom:10px;width:34px;height:34px;padding:7px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--txt);opacity:0;transition:opacity .15s}
+.zoom:hover .i,.zoom:focus-visible .i{opacity:1}
+@media (hover:none){.zoom .i{opacity:1}}
+.home figcaption{margin-top:10px;font-size:.92rem;color:var(--mut);max-width:62ch}
+.home figcaption b{display:block;color:var(--txt);font-size:1rem}
+
+/* A picture of one part of a screen has no margin of its own. */
+.pad .zoom{padding:14px;background:#111827}
+html[data-theme=light] .pad .zoom{background:#f9fafb}
+
+/* ---------- hero ---------- */
+.hero{padding:64px 0 72px;border-bottom:3px double var(--line)}
+.hero+.sec{border-top:0}
+/* The hero copy is split into two blocks either side of the picture so that the
+   one-column phone layout can put the picture between them: straight after the
+   headline and lede, before the buttons. The document order is the phone order,
+   and named areas move the picture into the second column on a desktop. */
+.hero-grid{display:grid;grid-template-columns:.92fr 1.08fr;
+  grid-template-areas:"copyTop art" "copyBottom art";
+  column-gap:56px;row-gap:0;align-items:center}
+.hero-copy-top{grid-area:copyTop;align-self:end}
+.hero-copy-bottom{grid-area:copyBottom;align-self:start}
+.hero-art{grid-area:art}
+.hero h1{margin-bottom:.4em}
+.lede{font-size:1.16rem;color:var(--mut);max-width:50ch}
+.hero .row{margin:10px 0 14px}
+.facts{list-style:none;margin:30px 0 0;padding:0;border-top:1px solid var(--line);color:var(--mut);font-size:.94rem;max-width:50ch}
+.facts li{padding:9px 0;border-bottom:1px solid var(--line)}
+.facts b{color:var(--txt)}
+/* The import's own result screen, cropped to its content: the status line, the
+   counts and the balance table (928x734 of 1600x1000, starting at 336,223). A
+   phone shows only the three money columns of the table (388x353, starting at
+   876,604), where the text is still life-size. The viewer opens the whole
+   screen. */
+.crop{display:block;position:relative;overflow:hidden;aspect-ratio:928/734;background:var(--card)}
+.crop img{position:absolute;max-width:none;height:auto;width:172.414%;left:-36.207%;top:-30.381%}
+
+/* ---------- what comes across ---------- */
+.tbl{overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:var(--rs);background:var(--card)}
+.tbl table{width:100%;min-width:720px;border-collapse:collapse;font-size:.95rem}
+.tbl th,.tbl td{padding:13px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.tbl thead th{font-size:.88rem;color:var(--mut);font-weight:600;background:var(--card2)}
+.tbl tbody tr:last-child>*{border-bottom:0}
+.tbl tbody th{font-weight:700}
+.tbl tbody th small{display:block;font-weight:400;color:var(--mut);font-size:.86rem}
+.tbl .no{color:var(--mut)}
+.beside{grid-template-columns:7fr 5fr;gap:48px;align-items:center;margin-top:44px}
+.beside h3{font-size:1.3rem}
+.beside p{color:var(--mut)}
+.beside p:last-child{margin-bottom:0}
+.steps{margin:0 0 1.2em;padding-left:1.4em;color:var(--mut)}
+.steps li{padding:4px 0 4px 4px}
+.steps li::marker{color:var(--txt);font-weight:700}
+
+/* ---------- one ledger ---------- */
+.index{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;margin:52px 0 0;border-bottom:1px solid var(--line)}
+.index>div{display:grid;grid-template-columns:9.5rem 1fr;gap:4px 18px;padding:16px 0;border-top:1px solid var(--line)}
+.index dt{font-weight:700}
+.index dd{margin:0;color:var(--mut);font-size:.96rem}
+
+/* ---------- tour ---------- */
+.tour{display:grid;grid-template-columns:190px 1fr;gap:36px;align-items:start}
+.rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:92px}
+.rail button{text-align:left;background:transparent;border:0;border-radius:8px;color:var(--mut);min-height:44px;padding:9px 12px;font-weight:600;font-size:.96rem;cursor:pointer}
+.rail button:hover{background:var(--card2);color:var(--txt)}
+.rail button[aria-pressed=true]{background:var(--card2);color:var(--txt);font-weight:700}
+.screen+.screen{margin-top:48px}
+.screen h3{font-size:1.3rem;margin-bottom:.25em}
+.screen>p{color:var(--mut);max-width:70ch}
+.screen .shot+.shot{margin-top:24px}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;align-items:center}
+.pics button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--mut);font-weight:600;font-size:.88rem;cursor:pointer}
+.pics button:hover{color:var(--txt);border-color:var(--ctl)}
+.pics button[aria-pressed=true]{color:var(--txt);border-color:var(--teal);background:var(--card)}
+.pics .play{margin-left:auto}
+.keys{display:none}
+@media (hover:hover) and (pointer:fine){.keys{display:inline}}
+/* With JavaScript one screen and one picture show at a time; without it, all of
+   them do. The rail and the picture buttons are built by app.js. */
+.js .screen:not(.on),.js .shot:not(.on){display:none}
+.js .screen,.js .shot{margin-top:0}
+
+/* phone layout */
+.phones{display:grid;grid-template-columns:5fr 7fr;gap:48px;align-items:center;margin-top:72px;padding-top:56px;border-top:1px solid var(--line)}
+.phones>*{min-width:0}
+.phones h3{font-size:1.3rem}
+.phones p{color:var(--mut);max-width:56ch}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,250px));gap:22px;justify-content:center}
+.pair .zoom{border-radius:22px}
+
+/* ---------- AI ---------- */
+.chat{display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:start}
+.chat-box{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+.chat-hd{padding:13px 18px;border-bottom:1px solid var(--line);background:var(--card2);font-weight:700;font-size:.92rem;margin:0}
+.chat-hd span{color:var(--mut);font-weight:400}
+.msgs{padding:18px;display:flex;flex-direction:column;gap:12px}
+.js .msgs{max-height:400px;overflow-y:auto}
+.msg{max-width:88%;padding:11px 15px;border-radius:14px;font-size:.96rem;margin:0;font-variant-numeric:tabular-nums}
+.msg.me{align-self:flex-end;background:var(--btn);color:#fff}
+.msg.ai{align-self:flex-start;background:var(--card2);border:1px solid var(--line)}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px;border-top:1px solid var(--line)}
+.sugg button{min-height:44px;border:1px solid var(--line);background:transparent;color:var(--txt);border-radius:22px;padding:8px 15px;font-weight:600;font-size:.88rem;text-align:left;cursor:pointer}
+.sugg button:hover{border-color:var(--ctl);background:var(--card2)}
+.points{list-style:none;padding:0;margin:0}
+.points li{padding:14px 0;border-top:1px solid var(--line);color:var(--mut);font-size:.96rem}
+.points li:last-child{border-bottom:1px solid var(--line)}
+.points b{display:block;color:var(--txt)}
+.sugg button[aria-disabled=true]{opacity:.55;cursor:default}
+
+/* ---------- get Monize ---------- */
+.ways{align-items:start;gap:56px}
+.way>h3{font-size:1.4rem}
+.way>p{color:var(--mut)}
+.dl{padding:20px 0;border-top:1px solid var(--line)}
+.dl .btn{margin-bottom:12px}
+.dl p+p{margin-top:8px}
+.code{position:relative;border:1px solid var(--line);border-radius:var(--rs);background:#0b1223;color:#cfe0ff;margin-bottom:14px}
+.code .c{color:#8ba0c8}
+.code .cp{position:absolute;right:8px;top:8px;min-height:36px;padding:6px 12px;border:1px solid #3a4c72;border-radius:8px;background:#16223c;color:#e9eefc;font-weight:600;font-size:.8rem;cursor:pointer}
+.code .cp:hover{border-color:#8ba0c8}
+.js .code pre{padding-right:92px}
+.way details{margin:14px 0;border-radius:var(--rs)}
+.way details .code{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}
+.way details>p{margin:0;padding:14px 20px;color:var(--mut);font-size:.92rem}
+.way summary,.faq summary{align-items:center}
+.way summary:focus-visible,.faq summary:focus-visible{outline-offset:-3px}
+/* The downloads are short and the server steps are long, so the safety list sits
+   under the downloads on a desktop and after both on a phone. */
+.ways{grid-template-rows:auto 1fr}
+.ways>.way:nth-child(2){grid-column:2;grid-row:1/3}
+.safe .index{grid-template-columns:1fr;margin-top:18px}
+
+/* ---------- who wrote it ---------- */
+.said{margin:0 0 14px;padding:0;font-size:clamp(1.2rem,2vw,1.5rem);line-height:1.45;color:var(--txt);max-width:34em}
+.said p{margin:0 0 .6em}
+.cols{grid-template-columns:7fr 5fr;gap:48px;align-items:start}
+
+/* ---------- questions ---------- */
+.faq{border-top:1px solid var(--line)}
+.faq details{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.faq summary{padding:18px 4px;font-size:1.04rem}
+.faq .body{padding:0 4px 20px;color:var(--mut);max-width:74ch}
+.faq .body p:last-child{margin:0}
+
+/* ---------- end + footer ---------- */
+.cta{padding:88px 0;border-top:3px double var(--line)}
+.cta h2{max-width:20ch}
+.cta p{color:var(--mut);max-width:56ch;font-size:1.05rem}
+.home footer{margin:0;border-top:1px solid var(--line);padding:44px 0;color:var(--mut);font-size:.92rem}
 .fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:26px}
-footer h4{font-size:.76rem;text-transform:uppercase;letter-spacing:.12em;color:var(--txt);margin-bottom:12px}
-footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-footer a{color:var(--mut)}footer a:hover{color:var(--txt)}
-.fbot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:30px;padding-top:20px;border-top:1px solid var(--line);font-size:.82rem}
+.home footer h3{font-size:.95rem;color:var(--txt);letter-spacing:0;margin-bottom:8px}
+.home footer ul{list-style:none;padding:0;margin:0}
+.home footer li a{display:inline-block;padding:5px 0;color:var(--mut)}
+.home footer li a:hover{color:var(--txt);text-decoration:underline}
+.home footer .brand{margin-bottom:10px}
+.fbot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:30px;padding-top:20px;border-top:1px solid var(--line);font-size:.86rem}
 
-/* lightbox
-   The figure is sized against the overlay's own content box (width:100%,
-   max-width in px) and the image against the figure. A viewport-relative
-   max-width does not know about the overlay's padding: at 94vw inside 34px of
-   padding the image was 44px wider than the box holding it, so it hung off the
-   right-hand edge while the caption stayed centred -- which on a phone read as
-   the picture being shoved to the right. */
-#lb{position:fixed;inset:0;z-index:100;background:rgba(4,8,16,.93);backdrop-filter:blur(6px);display:none;place-items:center;padding:34px;overflow:auto}
-#lb.on{display:grid}
-#lb .lbfig{display:grid;justify-items:center;gap:14px;width:100%;max-width:1180px;min-width:0}
-#lb img{max-width:100%;max-height:78vh;border-radius:12px;border:1px solid var(--line);box-shadow:var(--sh);object-fit:contain}
-#lb .lbcap{color:var(--mut);text-align:center;font-size:.9rem}
-#lb .x{position:absolute;top:18px;right:22px}
-#lb .pv,#lb .nx{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;font-size:1.3rem}
-#lb .pv{left:18px}#lb .nx{right:18px}
-
-/* reveal */
-.rv{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
-.rv.in{opacity:1;transform:none}
+/* ---------- picture viewer ----------
+   A <dialog>, so the browser holds the focus inside it, closes it on Escape and
+   returns the focus. Its picture is fitted to the window; on a narrow screen a
+   wide picture keeps a readable height instead and pans sideways. */
+#lb{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#060a14;color:#e9eefc}
+#lb[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+html:has(#lb[open]){overflow:hidden}
+#lb .lb-top,#lb .lb-bot{display:flex;align-items:center;gap:12px;padding:12px 18px}
+#lb .lb-top{justify-content:flex-end}
+#lb .lb-bot{justify-content:center}
+#lbCap{margin:0;color:#b9c6e2;font-size:.95rem;text-align:center;min-width:0}
+#lb .icobtn{background:#16223c;border-color:#5f7299;color:#e9eefc}
+#lb :focus-visible{outline-color:#60a5fa}
+#lbStage{display:flex;overflow:auto;overscroll-behavior:contain;padding:0 18px}
+#lbStage picture{margin:auto;display:contents}
+#lbStage img{margin:auto;width:auto;height:auto;max-width:100%;max-height:100%;border:1px solid #22314f;border-radius:8px}
 
 /* coins easter egg */
-.coin{position:fixed;top:-30px;font-size:22px;z-index:99;pointer-events:none;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.1}}
+.coin{position:fixed;top:-44px;z-index:99;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#e3b341;color:#3b2a05;font-weight:800;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 
-@media (max-width:1020px){
-  .hero-grid{grid-template-columns:1fr;grid-template-areas:"copyTop" "art" "copyBottom";gap:26px}
-  /* The lede's own bottom margin stacks on top of the row gap and would leave
-     the picture noticeably further from the text above it than from the
-     buttons below. */
-  .hero-copy-top>:last-child{margin-bottom:0}
-  #heroArt .frame{transform:none}
-  .g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}
-  .rep-grid{grid-template-columns:repeat(2,1fr)}
-  .tour{grid-template-columns:1fr}
-  .rail{position:static;flex-direction:row;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px}
-  .rail button{flex:0 0 auto}
-  .chat{grid-template-columns:1fr}
-  .selfhost-grid{grid-template-columns:1fr}
-  .gal{columns:2}
-  .fgrid{grid-template-columns:1fr 1fr}
-  #nav{display:none}
-  #nav.open{display:flex;position:absolute;top:64px;left:12px;right:12px;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--sh)}
+/* ====================== breakpoints ====================== */
+@media (max-width:1100px){
+  .hdr-cta{margin-left:auto}
   .only-m{display:grid}
+  #burger{order:3}
+  .js #nav{display:none}
+  .js #nav.open{display:flex;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;position:absolute;top:100%;left:12px;right:12px;margin:6px 0 0;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px;box-shadow:var(--sh)}
+  #nav.open a{padding:12px 14px;font-size:1rem}
+  /* Without a script the menu cannot open, so its links are simply there. */
+  html:not(.js) .home #hdr{position:static;flex-wrap:wrap}
+  html:not(.js) #nav{order:9;width:100%;margin:0;flex-wrap:wrap}
+}
+html:not(.js) .home :is(#burger,#theme){display:none}
+@media (max-width:1020px){
+  .hero-grid{grid-template-columns:1fr;grid-template-areas:"copyTop" "art" "copyBottom";gap:28px}
+  /* The lede's own bottom margin stacks on top of the row gap. */
+  .hero-copy-top>:last-child{margin-bottom:0}
+  .sec-h,.beside,.chat,.cols,.phones{grid-template-columns:1fr}
+  .sec-h{gap:12px;margin-bottom:32px}
+  .beside,.chat,.cols,.phones{gap:32px}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .ways,.index{grid-template-columns:1fr}
+  .ways>.way:nth-child(2){grid-column:auto;grid-row:auto}
+  .tour{grid-template-columns:1fr;gap:20px}
+  .rail{position:static;flex-direction:row;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 4px 8px}
+  .rail button{flex:0 0 auto}
+  .fgrid{grid-template-columns:1fr 1fr}
 }
 @media (max-width:560px){
   .hdr-cta .btn.ghost{display:none}
-  /* Below this the header is four controls and a wordmark on a line that is not
-     wide enough for them, and nothing in it gives: .btn is white-space:nowrap
-     and .icobtn is a fixed square, so every pixel of the shortfall is taken out
-     of .brand -- which does not reflow, it just slides its own text under the
-     theme toggle. At 320px that read "Moniz", and the menu button, the only way
-     to reach the nav once #nav is display:none, hung 11px off the right-hand
-     edge. Not scrolled off: body sets overflow-x:hidden and, with html at
-     visible, that propagates to the viewport, so the button was clipped away.
-     Tightening the gutters and the gaps buys back roughly thirty of those
-     pixels, and .brand stops shrinking so the wordmark is whole or absent and
-     never half of itself. The icobtn size is scoped to the header because the
-     lightbox's close and arrow buttons carry the same class and are thumb
-     targets over a photo. */
+  /* The header is a wordmark, the theme button, the demo button and the menu
+     button on one line, and nothing in it gives: .btn does not wrap and .icobtn
+     is a fixed square, so any shortfall came out of .brand, which slid its own
+     text under the button beside it. .brand stops shrinking, so the wordmark is
+     whole or absent and never half of itself. */
   #hdr{gap:10px;padding:12px 14px}
-  .hdr-cta .btn{padding:9px 13px}
-  .hdr-cta .icobtn{width:34px;height:34px}
+  .home #hdr{gap:8px;padding:10px 14px}
+  .hdr-cta .btn{padding:9px 14px}
   .brand{flex:0 0 auto}
 }
-@media (max-width:360px){
-  /* Even tightened, the wordmark does not fit beside the demo button and the two
-     icons here, and of the five it is the one whose loss costs least: the logo
-     is still the link home and still carries the accessible name. */
+@media (max-width:380px){
+  /* Even tightened, the wordmark does not fit beside the three controls. The
+     logo is still the link home and still carries the accessible name. */
   .brand span{display:none}
 }
 @media (max-width:640px){
-  .sec{padding:60px 0}
-  .g4,.g3,.g2,.rep-grid{grid-template-columns:1fr}
-  /* Three lists here are long -- twenty-eight feature cards, forty-two gallery
-     screenshots and forty-six report rows -- and one column of any of them is a
-     couple of screens of thumb-scrolling to get past a section nobody has to
-     read in full. All three become a snapping horizontal strip on a phone, the
-     shape the tour rail and the filmstrip above already use.
-     Sideways rather than a capped box with its own vertical scrollbar, which is
-     the obvious alternative for the reports: a vertical scroller inside a
-     vertically scrolling page traps the gesture that was trying to get past it,
-     and on a touch screen there is no pointer position to tell the two apart.
-     Scrolling across is unambiguous -- a downward swipe anywhere still moves the
-     page.
-     - the selector names its consumers instead of being a bare `.strip`: the
-       collapse rule a line up sets grid-template-columns at the same
-       specificity, and .gal sets columns further down, so a single class would
-       win on source order alone. Putting a fourth list in a strip means adding
-       it here as well as in the markup, which website-mobile-layout.test.ts
-       checks.
-     - display:grid is what turns the gallery's masonry off. A multi-column
-       container is not a grid container, so nothing else here would reach it.
-     - grid-template-columns has to be cleared, not just overridden: an explicit
-       track list sizes the first items and grid-auto-columns only picks up the
-       implicit ones after it, so `1fr` would keep card one full width and put
-       the strip's own width behind it.
-     - the scroller is the list itself, a block child of .wrap, so it is exactly
-       as wide as the gutter allows and cannot widen the document the way a
-       scroller inside a 1fr track does (see the min-width:0 note above).
-     - the reveal slides up 24px, which reads as a card entering from below a row
-       it is not in, and overflow-y clips it besides. In a strip it is a fade. */
-  .grid.strip,.gal.strip,.rep-grid.strip{
-    display:grid;columns:auto;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;
+  .home .wrap{padding:0 14px}
+  .sec{padding:56px 0}
+  .hero{padding:36px 0 48px}
+  .cta{padding:60px 0}
+  .g2{grid-template-columns:1fr}
+  .crop{aspect-ratio:388/353}
+  .crop img{width:412.371%;left:-225.773%;top:-171.105%}
+  /* The corner the badge usually sits in holds the last difference here. */
+  .crop .i{right:auto;left:10px}
+  .index>div{grid-template-columns:1fr}
+  .pair{gap:12px}
+  .js .code pre{padding:52px 16px 16px}
+  .row .btn.big{flex:1 1 100%}
+  /* The report pictures become one sideways strip: eight stacked cards are two
+     screens of scrolling to get past a section nobody has to read in full.
+     grid-template-columns is cleared because an explicit track list sizes the
+     first items and grid-auto-columns only the implicit ones after them. The
+     selector names its consumer: a bare .strip would beat the collapse rules on
+     source order alone. */
+  .grid.strip{
+    display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;gap:14px;
     overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
-    scroll-snap-type:x mandatory;scrollbar-width:thin;padding:4px 0 12px}
+    scroll-snap-type:x mandatory;scrollbar-width:thin;padding:4px 4px 12px}
   .strip>*{scroll-snap-align:start;min-width:0}
-  .strip>.rv{transform:none}
-  /* A report is one line of text and a category, not a card with a picture in
-     it, so a single row of them would leave most of the strip's height empty and
-     still take forty-six swipes to cross. Four to a column is roughly the height
-     of the feature cards beside it and turns the same list into twelve, and a
-     category chip or a search term usually cuts it to one or two. Rows have to
-     be given explicitly: with grid-auto-flow:column the implicit grid grows
-     sideways, so without this every item lands in row one. */
-  .rep-grid.strip{grid-template-rows:repeat(4,auto)}
-  /* The filter chips wrap to four or five centred rows on a phone -- eleven
-     report categories, ten feature ones -- so the control costs more height than
-     the strip it filters, and the reports section pushed its own list off the
-     screen before a thumb reached it. One scrolling row instead, the shape the
-     tour rail already takes at the tablet breakpoint.
-     - justify-content has to leave centre: a centred flex line that overflows
-       puts its first item at a negative offset, and a scroller cannot reach it
-       because scrollLeft has no values below zero.
-     - overflow-y is set because a box with overflow-x:auto and overflow-y
-       visible computes the second to auto as well, and the chips' 2px hover lift
-       is then enough to raise a vertical scrollbar over a one-line row. The
-       padding is what gives that lift somewhere to go. */
-  .tagrow{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
-    overscroll-behavior-x:contain;scrollbar-width:thin;margin-bottom:18px;padding:2px 0 6px}
-  .tagrow .chip{flex:0 0 auto}
-  /* The gallery's pictures are its content, so they crop to one height rather
-     than making every figure as tall as the tallest screenshot -- the trade the
-     filmstrip already makes, and the shot is a click away from full size. Both
-     axes have to be given: object-fit crops the picture to the element's box,
-     but a height alone leaves the box itself at whatever the aspect ratio makes
-     it, so a portrait screenshot sat in a 106px-wide box with the rest of the
-     card blank beside it. The missing-shot placeholder takes the same height, or
-     a category with no local copies yet is a different shape from one with. */
-  .gal.strip figure{margin:0}
-  .gal.strip figure img,.gal.strip figure .shotmiss{width:100%;height:186px;object-fit:cover;object-position:top}
-  .gal.strip figure .shotmiss{padding:14px}
-  .stats{grid-template-columns:repeat(2,auto);gap:16px 22px}
-  .gal{columns:1}
   .fgrid{grid-template-columns:1fr}
-  .float{display:none}
-  /* Give the picture the width of the phone: 14px of gutter, the close button
-     cleared at the top, and the arrows moved down to the corners beside the
-     caption so they sit under a thumb instead of on top of the screenshot. */
-  #lb{padding:56px 14px 20px}
-  #lb img{max-height:68vh}
-  #lb .lbcap{padding:0 52px}
-  #lb .pv,#lb .nx{top:auto;bottom:14px;transform:none}
-  #lb .pv{left:14px}#lb .nx{right:14px}
+  .home footer li a{padding:9px 0}
+  #lbStage img.wide{max-width:none;max-height:none;height:62vh}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
-
-/* budget mock + missing-shot placeholder */
-.mock{padding:20px;background:var(--bg2)}
-.mock-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
-.mock-hd h4{margin:0 0 2px;font-size:1.1rem}
-.mock-sw{display:flex;gap:6px}
-.mock-sw button{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:6px 12px;font:700 .8rem var(--ff);cursor:pointer}
-.mock-sw button.on{background:linear-gradient(135deg,var(--acc),#2563eb);border-color:transparent;color:#fff}
-.mock-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
-.mock-kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
-.mock-kpi span{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:700}
-.mock-kpi b{font-size:1.15rem}
-.bar{height:9px;border-radius:999px;background:var(--card2);overflow:hidden;border:1px solid var(--line)}
-.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--teal));transition:width .7s cubic-bezier(.2,.8,.2,1)}
-.bar.over i{background:linear-gradient(90deg,#f97316,var(--red))}
-.mock-rows{display:grid;gap:9px;margin-top:6px}
-.mock-row{display:grid;grid-template-columns:1fr 140px;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
-.mock-row .nm{font-weight:700;font-size:.88rem;margin-bottom:7px}
-.mock-row .amt{text-align:right;font-weight:800;font-size:.86rem}
-.mock-row .amt small{display:block;color:var(--mut);font-weight:600;font-size:.72rem}
-.frame-body.is-mock{max-height:none;cursor:default}
-.frame-body.is-mock::after{display:none}
-.shotmiss{display:grid;place-items:center;gap:6px;padding:64px 20px;background:var(--card2);color:var(--mut);text-align:center;font-weight:700}
-.shotmiss code{font:600 .8rem var(--mono);color:var(--teal)}
-
-html[data-theme=light] .orb{opacity:.26}
-html[data-theme=light] .bgfx::after{opacity:.5}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

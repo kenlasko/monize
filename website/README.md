@@ -60,7 +60,7 @@ _headers                       security headers + revalidate-always caching
 _redirects                     /demo /github /wiki /issues short links
 robots.txt, sitemap.xml        change the domain if it is not monize.net
 assets/css/styles.css          all styling, light + dark themes
-assets/js/app.js               all interactivity and page data
+assets/js/app.js               the home page's behaviour; the content is in index.html
 assets/css/docs.css            documentation layout, on top of styles.css
 assets/js/docs.js              documentation search, page list, on-this-page, copy, zoom
 assets/js/theme-boot.js        documentation theme before first paint (blocking, in <head>)
@@ -68,124 +68,122 @@ docs/*.md                      documentation source, one file per page
 docs/nav.json                  documentation page order and groups
 docs/images/                   documentation screenshots, also the home page's
 docs/*.html, search-index.json, sitemap.xml   GENERATED from docs/*.md -- never edit by hand
-assets/img/monize-logo.svg     favicon + header mark
+assets/img/                    favicon, header mark, Apple touch icon
 ```
 
 ## Screenshots
 
-The home page shows the user guide's own screenshots: every `data-shot` name loads
-`docs/images/<name>.png`, so retaking the guide's pictures (`npm run docs:screenshots` in `e2e/`)
-updates the home page too, with no copy to keep in step. A name the guide does not have falls back to
-`https://raw.githubusercontent.com/wiki/kenlasko/monize/images/<name>.png`, the old wiki copy.
+The home page shows the user guide's own screenshots, so retaking the guide's pictures
+(`npm run docs:screenshots` in `e2e/`) updates the home page too, with no copy to keep in step.
+Each one is written like this:
+
+```html
+<a class="zoom" href="docs/images/NAME.png" data-zoom="GROUP" data-cap="Caption in the viewer">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/NAME.light.png">
+  <img src="docs/images/NAME.png" width="1600" height="1000" alt="What it shows" loading="lazy" decoding="async"></picture></a>
+```
+
+- `width` and `height` are the picture's real size. Without them a menu link lands short of its
+  section while the pictures above it load.
+- The dark picture is the `<img>` and the light one the `<source>`. `app.js` switches the source when
+  a reader changes the theme. A UI style picture has only one version and needs no `<picture>`.
+- `data-zoom` groups the pictures the viewer steps through. Without JavaScript the link opens the file.
+- The figures in the pictures have to agree with each other and with the sample answers in the AI
+  section. Some captures add to the demo data, so take the home page's pictures in one run and then
+  all of them again with `--no-deps`. The second set shows the same finished data in both themes.
+- A caption or an `alt` says only what its picture shows. No test can check that, so look at the
+  picture after retaking it.
 
 The UI style pictures (`ui-style-folio`, `ui-style-pebble`, `ui-style-money` and their `-register` pairs) are taken
 by the README capture (`npm run readme:screenshots`, `e2e/readme/03-desktop-features.spec.ts`) and
 shown in the guide's Theme and Colour Theme section, which keeps them past the docs build's
 unused-image check.
 
-If an image exists in neither place, a tidy "Screenshot pending - <name>.png" placeholder appears
-instead of a broken image.
-
 ## Editing
 
-All copy and data live in plain arrays near the top of `assets/js/app.js`:
-`FEATURES`, `TOUR`, `REPORTS`, `QA`, `CODE`, `STACK`, `SECURITY`, `FORMATS`, `FAQ`, `GALLERY`, `MARQUEE`, `BUDGET`.
-Add a feature card or a gallery image by adding one line - no rebuild, just refresh.
+All the copy is in `index.html`. The page is complete without JavaScript, and `assets/js/app.js`
+only adds behaviour to what is there: the theme switch, the phone menu, the tour, the picture viewer,
+the sample answers, the copy buttons, and the star count and download links from GitHub.
 
-The content arrays hold **text, never markup.** Nothing in `app.js` assigns a
-string to `innerHTML`: nodes are built with `el(tag, className, ...children)`
-and placed with `fill(node, ...)` / `clear(node)`, so no entry in those arrays
-can be parsed as HTML. Three conventions follow from that, and each replaced
-markup that used to live in the data:
+- **A tour screen** is an `<article class="screen" data-name="...">` holding one or more
+  `<figure class="shot" data-name="...">`. The list of screens and the buttons under each heading are
+  built from those names.
+- **A sample answer** is a `.msg.me` paragraph followed by its `.msg.ai` paragraph in `#msgs`.
+- **A hint inside a command block**, such as "paste the first key", is marked `data-hint`, and the
+  Copy button leaves it out. Commands carry no trailing comment: the Mac terminal passes it on as text.
+- **A download link** points at the guide's download page and is upgraded to the installer when GitHub
+  answers. A beta is labelled as one.
 
-- Emphasis in `QA` answers is written as `*asterisks*`; `rich()` turns those
-  runs into `<b>`.
-- `CODE` samples are `[className, text]` token pairs (`''` plain, `'c'` comment,
-  `'k'` key, `'s'` string) rather than pre-highlighted HTML. Write the text
-  literally - `&&` and `<`, not `&amp;&amp;` and `&lt;` - because nothing
-  unescapes entities on the way in.
-- Randomness uses `rnd()`, which is `crypto.getRandomValues`, not `Math.random`.
+**A number on the page is a claim about the source.** `frontend/src/test/website-home-facts.test.ts`
+compares the counts (reports, account types, UI styles, languages) with the code, the install steps
+with what the server needs to start, each report's name with the app's, and each picture with its file.
 
-**A name that becomes a URL is looked up, never trusted.** A screenshot name
-is parked in `data-shot` between a paint and the click that opens the lightbox,
-so it arrives back as DOM text -- and five `img.src = BASE + name + '.png'`
-lines meant any attribute on the page was a request to a URL the site never
-chose (CodeQL: "DOM text reinterpreted as HTML"). Every name now goes through
-`shotName()` / `shotUrl()` / `full()`, which resolve it against a vocabulary
-built from `TOUR` and `GALLERY` and return the literal from that content model
-rather than the string that was read; the logo's `data-fallback` is likewise a
-key into `REPO_FILES`, not a path. Anything outside the vocabulary resolves to
-`null` and shows the "Screenshot pending" placeholder instead of loading.
+**The candour section says what the main README says.** It quotes the project's AI disclosure word for
+word, and the same test fails when the two differ. Change the README first.
 
-So **a new screenshot has to be in `TOUR` or `GALLERY` before an `<img
-data-shot>` anywhere can load it** -- including the ones written directly into
-`index.html`. Concatenating a name into a `src` is what the resolvers exist to
-replace, and `website-dom-safety.test.ts` fails on a `.src` assignment
-containing a `+`.
+### Rules for the script
+
+Nothing in `app.js` assigns a string to `innerHTML`. A node is built with `el(tag, className, text)`,
+and a picture in the viewer is a clone of the one on the page, so no URL is read out of the DOM and
+assembled into a new one (CodeQL: "DOM text reinterpreted as HTML"). Randomness is `rnd()`, which is
+`crypto.getRandomValues`, not `Math.random`.
 
 Tag names live in the `TAGS` map, which constructs each one from a literal
 `document.createElement('div')`. Adding an element the page has not used before
-means adding a line there first - `el()` throws on an unknown tag rather than
+means adding a line there first: `el()` throws on an unknown tag rather than
 quietly producing an `HTMLUnknownElement`. A parameterised
 `document.createElement(t)` reads as a dynamic HTML sink to any scanner, which
 cannot see that every call site passes a hardcoded tag.
 
 This is enforced, not just documented: `frontend/src/test/website-dom-safety.test.ts`
 scans every file in `assets/js/` and fails on an `innerHTML`/`outerHTML`
-assignment, `insertAdjacentHTML`, `document.write`, `Math.random`, or a
-`document.createElement` whose tag is not a literal. The site
-has no build step, no framework escaping and no CSP behind it, so the DOM-builder
-shape is the whole defence - and Bearer fails the pipeline on the alternative.
+assignment, `insertAdjacentHTML`, `document.write`, `Math.random`, a `.src`
+assignment containing a `+`, or a `document.createElement` whose tag is not a
+literal. The site has no build step and no framework escaping behind it, so the
+DOM-builder shape is the whole defence, and Bearer fails the pipeline on the
+alternative.
 
-Brand colour is `--brand` in `styles.css` (teal `#4fa091`, taken from the app logo).
+### Rules for the stylesheet
+
+**The first part of `styles.css` is shared with every guide page**: the tokens, the base elements,
+the header, the buttons, code blocks and `<details>`. Look at a guide page, on a phone too, after
+changing any of it. A rule that is only for the home page starts with `.home` or uses a class the
+guide does not have.
+
+A text colour has to reach 4.5:1 on `--bg`, `--card` and `--card2` in both themes, which is why most
+colours have a second value in the light block. The brand teal (`#4fa091`, from the app logo) is
+`--teal`; it is for rules and marks, and buttons are `--btn`.
+
+The site keeps its own look and does not imitate the app: ruled lines, plain surfaces, and no motion
+that starts by itself.
 
 ## Layout on a phone
 
-A long list does not collapse to one column below the phone breakpoint -- it
-becomes a horizontal strip. The features section is twenty-eight cards and the
-gallery is forty-two screenshots; stacked, either is a couple of screens of
-thumb-scrolling to reach the next section. `.strip` in the `max-width:640px`
-block is the shape: `display:grid` (which is also what turns the gallery's
-masonry off), cleared `grid-template-columns`, `grid-auto-flow:column` with a
-`grid-auto-columns` under 100% so the next item peeks, `overflow-x:auto`, and
-`scroll-snap-type:x`.
+A long list of pictures does not collapse to one column below the phone breakpoint: it becomes a
+horizontal strip. `.strip` in the `max-width:640px` block is the shape: `display:grid`, cleared
+`grid-template-columns`, `grid-auto-flow:column` with a `grid-auto-columns` under 100% so the next
+item peeks, `overflow-x:auto`, and `scroll-snap-type:x`.
 
-The rule names its consumers -- `.grid.strip,.gal.strip` -- rather than being a
-bare `.strip`, because the collapse rules in the same block set
-`grid-template-columns` and `columns` at the same specificity and a single class
-would win on source order alone. **Putting a third list in a strip means adding
-it to that selector as well as to the markup**; the class on its own is styled by
-nothing.
+The rule names its consumer, `.grid.strip`, rather than being a bare `.strip`, because the collapse
+rules in the same block set `grid-template-columns` and a single class would win on source order
+alone. **A strip that is not a `.grid` has to be added to that selector as well as to the markup**;
+the class on its own is styled by nothing.
 
-Where the pictures are the content, as in the gallery, give them a width *and* a
-height so they crop to a common size. `object-fit` crops the picture to the
-element's box, but a height alone leaves the box at whatever the aspect ratio
-makes it, so a portrait screenshot sits in a narrow box with the card blank
-beside it.
+The hero picture is cropped to the part that matters, and to a smaller part on a phone, where the
+whole screen would be unreadable. The numbers in the `.crop` rules are positions in the 1600x1000
+picture; check them after retaking `import-mny-verification`. In the viewer a wide picture keeps a
+readable height on a phone and pans sideways.
 
-Three rules come with all this, and each is scanned by
-`frontend/src/test/website-mobile-layout.test.ts`:
+`frontend/src/test/website-mobile-layout.test.ts` scans for the rest:
 
-- **Markup, rule and selector have to agree.** The scan fails if a listed strip
-  is missing the class, if the rule is missing any of the declarations that make
-  it a strip, or if no selector on that rule actually reaches the element.
-
-- **Every sideways scroller sets `overscroll-behavior-x:contain`.** A swipe that
-  reaches the end of a strip otherwise chains outward until the browser takes it
-  as a back-navigation gesture, off the site.
-- **A strip whose contents are replaced rewinds its own `scrollLeft`.** A scroll
-  offset survives a repaint, clamped to the new content, so filtering the features
-  down to two cards left the strip parked at the end of the two. Move the
-  container's own `scrollLeft` -- never `scrollIntoView`, which scrolls every
+- **Markup, rule and selector have to agree.** The scan fails if a listed strip is missing the class,
+  if the rule is missing any of the declarations that make it a strip, or if no selector on that rule
+  reaches the element.
+- **Every sideways scroller sets `overscroll-behavior-x:contain`.** A swipe that reaches the end of a
+  strip otherwise chains outward until the browser takes it as a back-navigation gesture, off the site.
+- **Scroll a container by its own `scrollLeft`**, never with `scrollIntoView`, which scrolls every
   scrollable ancestor up to the document.
-
-Both of those live in `asStrip()` / `rewind()` in `app.js`: register the list
-once with the name a screen reader should announce, and call `rewind()` at the
-end of its paint function. Nothing inside a feature card or a gallery figure is
-focusable, so the strip takes a `tabindex` and that name while it can scroll --
-asked of the element (`scrollWidth > clientWidth`) rather than by repeating the
-breakpoint in JavaScript, so the two files cannot disagree after a breakpoint
-moves.
+- **The reports stay a selection.** The home page shows a few and links to the guide for the rest.
 
 ## Documentation (`/docs`)
 

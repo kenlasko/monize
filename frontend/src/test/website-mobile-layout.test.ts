@@ -21,8 +21,8 @@ import { join } from 'node:path';
  *    868px wide on a 390px screen. Every `position:fixed` overlay sizes to that
  *    containing block, so the lightbox centred its picture at x=434 -- two
  *    thirds of it past the right-hand edge of the phone.
- *  - a two-column hero collapsing to one put its screenshot last, below four
- *    stat tiles and roughly a screen and a half down. Reported as the site
+ *  - a two-column hero collapsing to one put its screenshot last, below the
+ *    buttons and the facts, roughly a screen and a half down. Reported as the site
  *    having no picture on mobile, which is what a picture nobody reaches is.
  *
  * It lives here for the same reason `website-dom-safety.test.ts` does: the
@@ -31,11 +31,10 @@ import { join } from 'node:path';
 const SITE = join(__dirname, '..', '..', '..', 'website');
 
 /** The lists that are a horizontal strip on a phone rather than a long column. */
-const STRIPS = [
-  { id: 'fgrid', what: 'the feature list' },
-  { id: 'gal', what: 'the screenshot gallery' },
-  { id: 'repGrid', what: 'the reports list' },
-];
+const STRIPS = [{ id: 'repGrid', what: 'the report pictures' }];
+
+/** How many reports the home page shows before it is a catalogue again. */
+const MOST_REPORT_PICTURES = 12;
 
 /**
  * Comments are stripped before scanning. Each rule below is written down in
@@ -146,13 +145,6 @@ function styles(): string {
   return readFileSync(join(SITE, 'assets', 'css', 'styles.css'), 'utf8');
 }
 
-/** Track count for a `grid-template-rows` value, `repeat(n, ...)` included. */
-function trackCount(value: string): number {
-  const repeat = value.match(/repeat\(\s*(\d+)\s*,([^)]*)\)/);
-  const list = (repeat ? repeat[2] : value).trim().split(/\s+/).filter(Boolean).length;
-  return repeat ? Number(repeat[1]) * list : list;
-}
-
 function filesIn(dir: string, ext: string): string[] {
   return readdirSync(join(SITE, dir))
     .filter((name) => name.endsWith(ext))
@@ -229,18 +221,18 @@ describe('website layout holds on a phone', () => {
   });
 
   /**
-   * Three lists here are long -- twenty-eight feature cards, forty-two gallery
-   * screenshots and forty-six report rows -- and one column of any of them is a
-   * couple of screens of thumb-scrolling to reach the next section, so on a
-   * phone all three are horizontal
-   * strips. Three things have to line up, and any one of them alone leaves the
+   * One column of report pictures is a couple of screens of thumb-scrolling to
+   * reach the next section, so on a phone they are a horizontal strip. The
+   * feature cards and the screenshot gallery were strips too, until the page
+   * stopped carrying either. Three things have to line up, and any one of them
+   * alone leaves the
    * long column in place, which looks like nothing was changed rather than like
    * something is broken: the class in the markup, the rule in the phone
    * breakpoint, and that rule's selector actually reaching the element carrying
    * the class. The third is the one only a scan catches -- the rule names its
-   * consumers (`.grid.strip,.gal.strip`) because a bare `.strip` would only beat
-   * the collapse rules on source order, so a third list added to the markup is
-   * styled by nothing until the selector grows to meet it.
+   * consumer (`.grid.strip`) because a bare `.strip` would only beat the
+   * collapse rules on source order, so a list of another class added to the
+   * markup is styled by nothing until the selector grows to meet it.
    */
   it('turns its long lists into horizontal strips on a phone', () => {
     const html = markup(readFileSync(join(SITE, 'index.html'), 'utf8'));
@@ -252,8 +244,7 @@ describe('website layout holds on a phone', () => {
     const required: Array<[RegExp, string]> = [
       [
         /display\s*:\s*grid/,
-        'display:grid -- a multi-column container is not a grid container, so nothing else in the rule reaches the ' +
-          "gallery's masonry",
+        'display:grid -- the rest of the rule only means something on a grid container',
       ],
       [/grid-auto-flow\s*:\s*column/, 'grid-auto-flow:column -- lays the items along one row instead of one per row'],
       [
@@ -298,36 +289,25 @@ describe('website layout holds on a phone', () => {
   });
 
   /**
-   * A report row is one line of text and a category, not a card with a picture
-   * in it, so the shared strip rule on its own -- a single row of 82%-wide
-   * columns -- leaves most of the strip's height empty and still costs one swipe
-   * per report. Stacking them four to a column is the difference between twelve
-   * swipes and forty-six, and it is the declaration a browser needs told
-   * explicitly: with `grid-auto-flow:column` the implicit grid grows sideways,
-   * so without a row track list every item lands in row one. That arrangement
-   * satisfies every assertion above, which is why it needs its own.
+   * The home page used to list every report as a tile that did nothing, and on a
+   * phone that list was stacked four rows deep to make it bearable. It now shows
+   * a few reports as pictures and links to the guide for the rest, so what has
+   * to hold is that it stays a selection: one picture each, every one of them
+   * opening in the viewer, and few enough to swipe through.
    */
-  it('stacks the reports strip several rows deep', () => {
-    const declared = phoneRules(readFileSync(join(SITE, 'assets', 'css', 'styles.css'), 'utf8'))
-      .filter(({ selectors }) =>
-        selectors.split(',').some((s) => /\.rep-grid\b/.test(s) && /\bstrip\b/.test(s) && !/[\s>+~]/.test(s.trim())),
-      )
-      .flatMap(({ declarations }) =>
-        Array.from(declarations.matchAll(/grid-template-rows\s*:([^;}]*)/g)).map(([, value]) => value.trim()),
-      );
+  it('shows a short selection of reports, each one a picture', () => {
+    const html = markup(readFileSync(join(SITE, 'index.html'), 'utf8'));
+    const grid = html.match(/<div[^>]*\bid="repGrid"[^>]*>([\s\S]*?)\n {4}<\/div>/);
+    expect(grid, 'the report pictures (#repGrid) are gone from index.html -- update this guard with them').not.toBeNull();
 
+    const figures = grid![1].match(/<figure[\s\S]*?<\/figure>/g) ?? [];
+    expect(figures.length).toBeGreaterThan(0);
     expect(
-      declared,
-      'the reports strip declares no grid-template-rows inside the phone breakpoint -- under grid-auto-flow:column ' +
-        'that puts all forty-six reports in a single row, one swipe each, with the rest of the strip blank',
-    ).not.toEqual([]);
-
-    const deepest = Math.max(...declared.map(trackCount));
-    expect(
-      deepest,
-      `the reports strip lays out ${deepest} row(s) of reports (${declared.join(', ')}) -- one row per column is the ` +
-        'shape this guard exists to catch',
-    ).toBeGreaterThan(1);
+      figures.length,
+      `${figures.length} reports on the home page is a catalogue again. Link to /docs/reports for the full list.`,
+    ).toBeLessThanOrEqual(MOST_REPORT_PICTURES);
+    expect(figures.filter((figure) => !/<a class="zoom"[^>]*data-zoom="reports"/.test(figure))).toEqual([]);
+    expect(html).toContain('href="/docs/reports#built-in-reports"');
   });
 
   /**
@@ -391,7 +371,7 @@ describe('website layout holds on a phone', () => {
   /**
    * A horizontal scroller that reaches its end hands the rest of the gesture to
    * its ancestors, and on a phone the ancestor that takes it is the browser: a
-   * swipe past the last feature card is a back-navigation off the site. Every
+   * swipe past the last report is a back-navigation off the site. Every
    * sideways scroller on the page has to keep its own overscroll.
    */
   it('keeps a sideways swipe inside the strip that receives it', () => {
@@ -414,9 +394,9 @@ describe('website layout holds on a phone', () => {
 
   /**
    * The hero is two columns of copy and screenshot on a desktop and one column
-   * on a phone, and stacking it put the picture last -- under the badge, the
-   * headline, the lede, both buttons, the fine print and four stat tiles, about
-   * a screen and a half below the fold. A hero image nobody scrolls to is a
+   * on a phone, and stacking it put the picture last -- under the headline, the
+   * lede, the buttons, the fine print and the facts, about a screen and a half
+   * below the fold. A hero image nobody scrolls to is a
    * hero image nobody sees, and the report it produced was that the marketing
    * site has no picture on mobile rather than that it is in the wrong place.
    *
@@ -469,7 +449,7 @@ describe('website layout holds on a phone', () => {
     expect(
       phone.map((row) => row.join(' ')),
       'stacked, the hero must read copyTop / art / copyBottom -- the picture belongs after the headline and lede ' +
-        'and before the call-to-action row, not below the stats where it started',
+        'and before the call-to-action row, not below the facts where it started',
     ).toEqual(['copyTop', 'art', 'copyBottom']);
 
     // Wide: both copy rows in column one, the art spanning them in column two.
