@@ -36,7 +36,7 @@ export function LookupProviderSelect({
       )}
       value={value}
       onChange={(e) => onChange(e.target.value as LookupProviderValue)}
-      className="mb-[1px] w-24"
+      className="mb-[1px] w-full lg:w-24"
     />
   );
 }
