@@ -26,6 +26,7 @@ investment reports").
 | Report | Field | Header | Overlaps |
 |---|---|---|---|
 | Custom | `CATEGORY` | a category, nested under its parent with a subtotal | no |
+| Custom | `INCOME_EXPENSE` | Income, then Expenses, each a subtotal over its category tree; section 8 | no |
 | Custom | `CATEGORY_GROUP` | the line's effective category group, "No group" | no |
 | Custom | `PAYEE` | the payee, "Unknown" for none | no |
 | Custom | `ACCOUNT`, `ACCOUNT_TYPE` | the account, the account's type | no |
@@ -34,7 +35,8 @@ investment reports").
 | Custom | `YEAR`, `QUARTER`, `MONTH`, `WEEK` | the period of the transaction date | no |
 | Investment | `ACCOUNT`, `SECURITY`, `SECURITY_TYPE`, `CURRENCY` | the holding's | no |
 
-The two axes must differ (two `TAG_KEY` axes with different keys differ).
+The two axes must differ (two `TAG_KEY` axes with different keys differ;
+`INCOME_EXPENSE` and `CATEGORY` do not, both are the category tree).
 Each axis sorts independently by label (a period chronologically) or by its
 total, ascending or descending; a header for lines with nothing on the axis
 (Untagged, No value, Unknown payee, No group, Uncategorized) always comes last.
@@ -116,8 +118,104 @@ Expenses, all dates, rows `CATEGORY`, columns `TAG_KEY` `project`, label order. 
   in the orientation shown, every row included; the CSV puts a share in a
   column of its own beside each figure column.
 
+- The table scrolls inside its own area, at most three quarters of the screen
+  high, with the column headers, the row headers and the total line kept in
+  view (issue #3298). A header cannot stick to the page from inside a box that
+  scrolls sideways, so the box scrolls both ways. Each sticky cell paints its
+  own background (`docs/frontend/ui-conventions.md`).
+
 ## 7. Not in this version
 
 One field per axis (a category's nesting is the hierarchy offered); no
 drill-down from an investment pivot cell (holdings have no register filtered
 by account and security together).
+
+## 8. The Income and expenses field
+
+Issue #3298, agreed on the issue: one field, `INCOME_EXPENSE`, that lays the
+category tree out under Income and Expenses and closes on Net income. It is a
+field like any other, so it goes down the rows or across the columns, beside
+any other field but `CATEGORY`, and needs no migration.
+
+### 8.1 Sections
+
+Each posting line sits in exactly one section, decided in this order:
+
+| Line | Section |
+|---|---|
+| a transfer leg (`transactions.is_transfer`, or a split line with a transfer account), whatever category it holds | Transfers |
+| its category's topmost ancestor is of type income | Income |
+| its category's topmost ancestor is of type expense | Expenses |
+| no category, or one whose type is not known | the whole category goes to Income when its converted lines net above zero over the report, else to Expenses |
+
+The last row is the Monthly & Yearly Breakdown's rule for its uncategorized
+row, so the two reports place it alike. The net is the known part when a rate
+is missing. Inside a section the headers are the `CATEGORY` field's own: nested
+subtotals, a parent's own postings, Uncategorized (No category, under
+Transfers) last. The axis's sort orders the categories within each section;
+the sections keep their order: Income, Expenses, Net income, Transfers. A
+section with no line has no header.
+
+### 8.2 Figures
+
+| # | Rule |
+|---|---|
+| S1 | **An expense is a cost.** Under a total or an average, every figure of the Expenses section reads as money out: positive, and negative where refunds exceed the spending. Income, Net income and Transfers keep the ledger's sign. A count has none. |
+| S2 | **Net income is Income less Expenses**, read from the lines of both, never from the rounded figures. |
+| S3 | **A transfer is in neither (INV-REPORT-003).** Without a transfer in the table the closing line is Net income. With one, Net income is a line of its own after Expenses, Transfers follow, and the closing line is the Overall total: Net income plus Transfers, the same grand total every other field gives. |
+| S4 | **Only a total has a net.** Under a count, an average or a transfer measure there is no Net income line and the closing line stays Total. |
+| S5 | **A share is of its own section.** Where another field takes a share of the column (or row) total or of the grand total across this axis, a header here takes it of its section's: Fuel is a part of Expenses, not of Net income. Net income is its own whole. |
+| S6 | Everything in section 3 holds: a section total counts a posting once, a partial figure is withheld with its known part, and each figure is rounded once. |
+
+### 8.3 Drill-down
+
+A category header pins its category as before. Income and Expenses pin the
+register's `income` and `expense` type filters, with `uncategorized` where the
+section holds that row; Net income pins both; Transfers pins `transfer`. Where
+the report's own filter already names categories, a section pins the ones its
+lines hold instead, so the register is not widened past the report. The Overall
+total opens the report's own filters, as every grand total does.
+
+`pivot.rows` (or `columns`) then carries `total`, the header of its closing
+line, which names it and pins its drill-down; absent, the line is Total.
+
+### 8.4 Worked example (the issue's)
+
+Rows `INCOME_EXPENSE`, columns `MONTH`:
+
+| Income and expenses | January | February | Total |
+|---|---:|---:|---:|
+| **Income** | **3,000** | **3,200** | **6,200** |
+| Pensions | 3,000 | 3,200 | 6,200 |
+| **Expenses** | **1,500** | **1,600** | **3,100** |
+| **Car** | **500** | **600** | **1,100** |
+| Fuel | 200 | 250 | 450 |
+| Insurance | 300 | 350 | 650 |
+| Household | 1,000 | 1,000 | 2,000 |
+| **Net income** | **1,500** | **1,600** | **3,100** |
+
+With a transfer of 400 out in January and Include transfers on, Net income
+moves above a Transfers section and the table closes on the Overall total:
+
+| | January | February | Total |
+|---|---:|---:|---:|
+| **Net income** | **1,500** | **1,600** | **3,100** |
+| **Transfers** | **-400** | | **-400** |
+| No category | -400 | | -400 |
+| **Overall total** | **1,100** | **1,600** | **2,700** |
+
+(`report-pivot-income-expense.spec.ts`.)
+
+### 8.5 Test matrix
+
+| Case | Where |
+|---|---|
+| the worked example, both tables | unit |
+| uncategorized net above zero, below zero, and in a split | unit |
+| a refund above the spending; a child whose type differs from its parent's | unit |
+| an expense category on a transfer leg stays in Transfers | unit |
+| count, average, transfer measure: no net | unit |
+| shares of a section, on either axis | unit |
+| a missing rate withholds the section, the net and nothing else | unit |
+| category types, Include transfers and a split transfer line from PostgreSQL | integration |
+| drill-down pins, with and without a category filter | client unit |
