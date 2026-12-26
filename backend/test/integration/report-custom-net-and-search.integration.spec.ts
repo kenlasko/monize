@@ -300,6 +300,109 @@ describe("custom report: signed category sums and escaped search (integration)",
     },
   );
 
+  /**
+   * Issue #3320: the filter builder's Uncategorized and Transfers entries are
+   * pseudo-ids, not uuids, and binding either against `category_id` failed the
+   * whole report. Every posting has its own power of two, so a total names
+   * exactly the postings it holds.
+   */
+  describe("category filter naming Uncategorized or Transfers", () => {
+    const UNCATEGORIZED = -1;
+    const GROCERIES = -2;
+    const SPLIT_GROCERIES = -4;
+    const SPLIT_UNCATEGORIZED = -8;
+    const SPLIT_TRANSFER = -16;
+    const TRANSFER = -32;
+
+    beforeEach(async () => {
+      const savings = await createTestAccount(dataSource, userId, {
+        name: "Savings",
+        currencyCode: "USD",
+      });
+      await insertTransaction({ amount: UNCATEGORIZED });
+      await insertTransaction({ amount: GROCERIES, categoryId: groceriesId });
+      const parent = await insertTransaction({ amount: -28, isSplit: true });
+      const line = { transactionId: parent.id };
+      await dataSource.getRepository(TransactionSplit).save([
+        { ...line, categoryId: groceriesId, amount: SPLIT_GROCERIES },
+        { ...line, amount: SPLIT_UNCATEGORIZED },
+        {
+          ...line,
+          kind: SplitKind.TRANSFER,
+          transferAccountId: savings.id,
+          amount: SPLIT_TRANSFER,
+        },
+      ]);
+      const out = await insertTransaction({
+        amount: TRANSFER,
+        isTransfer: true,
+      });
+      const into = await insertTransaction({
+        accountId: savings.id,
+        amount: -TRANSFER,
+        isTransfer: true,
+        linkedTransactionId: out.id,
+      });
+      await dataSource.manager.update(Transaction, out.id, {
+        linkedTransactionId: into.id,
+      });
+    });
+
+    const totalOf = async (value: string | string[], includeTransfers = true) =>
+      (
+        await run({
+          direction: DirectionFilter.BOTH,
+          includeTransfers,
+          filters: {
+            filterGroups: [
+              { conditions: [{ field: "category", value }] },
+              { conditions: [{ field: "account", value: [accountId] }] },
+            ],
+          },
+        })
+      ).summary.total;
+
+    it("reads postings with no category, never a transfer leg", async () => {
+      const expected = UNCATEGORIZED + SPLIT_UNCATEGORIZED;
+      expect(await totalOf(["uncategorized"])).toBe(expected);
+      expect(await totalOf("uncategorized")).toBe(expected);
+      expect(await totalOf(["uncategorized"], false)).toBe(expected);
+    });
+
+    it("reads whole transfer legs and a split's transfer line", async () => {
+      expect(await totalOf(["transfer"])).toBe(TRANSFER + SPLIT_TRANSFER);
+    });
+
+    it("leaves transfers out while Include transfers is off", async () => {
+      expect(await totalOf(["transfer", "uncategorized"], false)).toBe(
+        UNCATEGORIZED + SPLIT_UNCATEGORIZED,
+      );
+    });
+
+    it("combines both with a real category", async () => {
+      expect(await totalOf(["uncategorized", "transfer", groceriesId])).toBe(
+        -63,
+      );
+    });
+
+    it("ORs with another field's condition", async () => {
+      const result = await run({
+        direction: DirectionFilter.BOTH,
+        filters: {
+          filterGroups: [
+            {
+              conditions: [
+                { field: "text", value: "no such payee" },
+                { field: "category", value: ["uncategorized"] },
+              ],
+            },
+          ],
+        },
+      });
+      expect(result.summary.total).toBe(UNCATEGORIZED + SPLIT_UNCATEGORIZED);
+    });
+  });
+
   it.each([true, false])(
     "counts distinct transactions in the overall average (split purchase: %s)",
     async (splitPurchase) => {

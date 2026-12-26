@@ -66,6 +66,7 @@ import {
   isUnfinishedTagPattern,
   resolveTagPatternIds,
 } from "./tag-pattern-filter";
+import { readCategoryCondition } from "./category-condition";
 import { aggregationConfig, resolveReportConfig } from "./report-config";
 import { buildPivot, validatePivotLayout } from "./report-pivot";
 import { filtersByTag, loadAllLineTags } from "./report-pivot-tags";
@@ -133,6 +134,10 @@ import {
   format,
   parseISO,
 } from "date-fns";
+
+/** A transfer leg: a whole one, or a split's transfer line (INV-REPORT-006). */
+const TRANSFER_LEG_SQL =
+  "(transaction.isTransfer = true OR splits.transferAccountId IS NOT NULL)";
 
 /** Rows one execution reads; past it the report is truncated, never complete. */
 const REPORT_ROW_LIMIT = 50000;
@@ -1137,9 +1142,7 @@ export class ReportsService {
         // split's transfer line (INV-REPORT-006). The measure, not the
         // direction, picks the sign, and Include transfers does not apply
         // (docs/specs/transfer-categories.md section 8.2).
-        queryBuilder.andWhere(
-          "(transaction.isTransfer = true OR splits.transferAccountId IS NOT NULL)",
-        );
+        queryBuilder.andWhere(TRANSFER_LEG_SQL);
         if (measure === TransferMeasure.OUTGOING)
           queryBuilder.andWhere(`${amount} < 0`);
         if (measure === TransferMeasure.INCOMING)
@@ -1264,7 +1267,14 @@ export class ReportsService {
           if (condition.field === "account") {
             ors.push(`p.account_id = ANY(${bind(values)}::uuid[])`);
           } else if (condition.field === "category") {
-            ors.push(`p.category_id = ANY(${bind(values)}::uuid[])`);
+            // A posting has a category and is no transfer, so only the real
+            // ids can match it.
+            const { ids } = readCategoryCondition(condition);
+            ors.push(
+              ids.length > 0
+                ? `p.category_id = ANY(${bind(ids)}::uuid[])`
+                : "false",
+            );
           } else if (
             condition.field !== "text" ||
             values.some((value) => value.trim() !== "")
@@ -1447,34 +1457,36 @@ export class ReportsService {
                 break;
               }
               case "category": {
-                const values = Array.isArray(condition.value)
-                  ? condition.value
-                  : [condition.value];
-                if (values.length === 1) {
-                  qb[method](
-                    new Brackets((inner) => {
+                const { ids, uncategorized, transfers } =
+                  readCategoryCondition(condition);
+                // No value: no condition, as the other fields.
+                if (ids.length === 0 && !uncategorized && !transfers) break;
+                qb[method](
+                  new Brackets((inner) => {
+                    if (ids.length > 0) {
                       inner
-                        .where(`transaction.categoryId = :${param}`, {
-                          [param]: values[0],
-                        })
-                        .orWhere(`splits.categoryId = :${param}`, {
-                          [param]: values[0],
-                        });
-                    }),
-                  );
-                } else if (values.length > 1) {
-                  qb[method](
-                    new Brackets((inner) => {
-                      inner
-                        .where(`transaction.categoryId IN (:...${param})`, {
-                          [param]: values,
+                        .orWhere(`transaction.categoryId IN (:...${param})`, {
+                          [param]: ids,
                         })
                         .orWhere(`splits.categoryId IN (:...${param})`, {
-                          [param]: values,
+                          [param]: ids,
                         });
-                    }),
-                  );
-                }
+                    }
+                    if (uncategorized) {
+                      inner.orWhere(
+                        uncategorizedSql({
+                          transaction: "transaction",
+                          splits: "splits",
+                          grain: "split",
+                        }),
+                      );
+                    }
+                    // Include transfers still decides whether legs are read
+                    // at all: a saved report means what it says
+                    // (docs/specs/transfer-categories.md section 8.1).
+                    if (transfers) inner.orWhere(TRANSFER_LEG_SQL);
+                  }),
+                );
                 break;
               }
               case "payee": {
