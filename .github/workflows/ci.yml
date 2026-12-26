@@ -891,7 +891,13 @@ jobs:
           # does not recognise as test code the way it does *.spec.ts. They are
           # left out of the installer too (`!dist/test-support` in
           # desktop/electron-builder.yml's `files`).
-          skip-path: ".trail,desktop/scripts,desktop/src/test-support"
+          # The three skills/impeccable folders are one third-party design skill,
+          # vendored once per coding agent. Its scripts run on a developer's machine
+          # against a local dev server; no image, installer or page of the app loads
+          # them, and a skill update overwrites any local fix. Only the skill's own
+          # folders are listed, so anything else under .agents, .claude and .github
+          # stays scanned.
+          skip-path: ".trail,desktop/scripts,desktop/src/test-support,.agents/skills/impeccable,.claude/skills/impeccable,.github/skills/impeccable"
           # Exclude some false positives and low-risk findings that we are aware of and have accepted for now.
           # Each entry has a "review-by" date; the bearer-exceptions-review workflow
           # opens an issue when any entry is past due, so exceptions don't become permanent debt.
