@@ -8,7 +8,7 @@ import type { TransactionFormModel } from './useTransactionFormModel';
 
 type TagFieldsModel = Pick<
   TransactionFormModel,
-  'tagKeyFields' | 'tagOptions' | 'selectedTagIds' | 'setSelectedTagIds' | 'setShowTagForm'
+  'tagKeyFields' | 'tagFieldsPending' | 'tagOptions' | 'selectedTagIds' | 'setSelectedTagIds' | 'setShowTagForm'
 >;
 
 interface TagKeySelectProps {
@@ -74,7 +74,14 @@ export function TransactionTagsSelect({
   hideLabel?: boolean;
 }) {
   const t = useTranslations('transactions');
-  const { tagKeyFields, tagOptions, selectedTagIds, setSelectedTagIds, setShowTagForm } = model;
+  const {
+    tagKeyFields,
+    tagFieldsPending,
+    tagOptions,
+    selectedTagIds,
+    setSelectedTagIds,
+    setShowTagForm,
+  } = model;
   const keyed = new Set(tagKeyFields.flatMap((field) => field.options.map((o) => o.value)));
   const label = t('form.fields.tags');
   return (
@@ -87,6 +94,7 @@ export function TransactionTagsSelect({
         setSelectedTagIds((prev) => [...prev.filter((id) => keyed.has(id)), ...values])
       }
       placeholder={t('form.placeholders.selectTags')}
+      disabled={tagFieldsPending}
       onCreateNew={() => setShowTagForm(true)}
       createNewLabel={t('form.placeholders.createNewTag')}
     />

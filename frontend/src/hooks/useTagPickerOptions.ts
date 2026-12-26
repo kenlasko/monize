@@ -16,6 +16,8 @@ export interface TagPickerOptions {
   tagOptions: MultiSelectOption[];
   /** The usage behind the order, for a `SplitEditor` in the same form, so it does not fetch again. */
   tagUsage: TagUsageMap;
+  /** Whether the usage lookup has answered or failed: `tagUsage` is final. */
+  usageSettled: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export interface TagPickerOptions {
  */
 export function useTagPickerOptions(tags: Tag[], enabled = true): TagPickerOptions {
   const [tagUsage, setTagUsage] = useState<TagUsageMap>(NO_USAGE);
+  const [usageSettled, setUsageSettled] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -34,10 +37,13 @@ export function useTagPickerOptions(tags: Tag[], enabled = true): TagPickerOptio
     tagsApi
       .getUsage()
       .then((usage) => {
-        if (live) setTagUsage(usage);
+        if (!live) return;
+        setTagUsage(usage);
+        setUsageSettled(true);
       })
       .catch((error) => {
         logger.error('Tag usage lookup failed; the tag picker stays A-Z:', error);
+        if (live) setUsageSettled(true);
       });
     return () => {
       live = false;
@@ -45,5 +51,5 @@ export function useTagPickerOptions(tags: Tag[], enabled = true): TagPickerOptio
   }, [enabled]);
 
   const tagOptions = useMemo(() => buildTagOptions(tags, tagUsage), [tags, tagUsage]);
-  return { tagOptions, tagUsage };
+  return { tagOptions, tagUsage, usageSettled };
 }

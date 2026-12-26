@@ -49,8 +49,32 @@ export function buildTagOptions(tags: Tag[], usage: TagUsageMap): MultiSelectOpt
 export interface TagKeyField {
   /** The key as the user spells it: the field's label. */
   key: string;
-  /** The key's tags, each labelled with its value alone. */
+  /** The key's tags, each labelled with its value (its whole name where two share one). */
   options: MultiSelectOption[];
+}
+
+/**
+ * A key's options named by value. `Project:Japan` and `Project: Japan` are two
+ * tags with one value, so options that share a value keep their whole names:
+ * two rows reading "Japan" would hide which tag is being picked.
+ */
+function labelByValue(options: MultiSelectOption[]): MultiSelectOption[] {
+  const valueOf = (option: MultiSelectOption) => parseTag(option.label).value ?? option.label;
+  const counts = new Map<string, number>();
+  for (const option of options) {
+    const folded = valueOf(option).toLowerCase();
+    counts.set(folded, (counts.get(folded) ?? 0) + 1);
+  }
+  return options.map((option) =>
+    counts.get(valueOf(option).toLowerCase()) === 1
+      ? { ...option, label: valueOf(option) }
+      : option,
+  );
+}
+
+/** Whether any tag names a value under a key, so might belong in a key's field. */
+export function hasKeyValueTags(tags: Tag[]): boolean {
+  return tags.some((tag) => parseTag(tag.name).value !== null);
 }
 
 export interface TagEntryFields {
@@ -79,10 +103,12 @@ export function buildTagEntryFields(tags: Tag[], usage: TagUsageMap): TagEntryFi
   return {
     keyFields: collectTagKeySpellings(keyed.map((tag) => tag.name)).map((key) => ({
       key,
-      options: buildTagOptions(
-        keyed.filter((tag) => foldedKey(tag) === key.toLowerCase()),
-        usage,
-      ).map((option) => ({ ...option, label: parseTag(option.label).value ?? option.label })),
+      options: labelByValue(
+        buildTagOptions(
+          keyed.filter((tag) => foldedKey(tag) === key.toLowerCase()),
+          usage,
+        ),
+      ),
     })),
     tagOptions: buildTagOptions(
       tags.filter((tag) => !keyedIds.has(tag.id)),

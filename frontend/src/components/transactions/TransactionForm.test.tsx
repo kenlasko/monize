@@ -6324,6 +6324,30 @@ describe('TransactionForm', () => {
       expect(await savedTagIds()).toEqual(['t-family']);
     });
 
+    it('holds Tags until usage says which keys get a field', async () => {
+      let answer!: (usage: Record<string, { lastUsed: string; count: number }>) => void;
+      mockTagsGetUsage.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+
+      const tagsButton = () => screen.getByText('Select tags...').closest('button');
+      await waitFor(() => expect(tagsButton()).toBeDisabled());
+      await act(async () => answer({ 't-japan': { lastUsed: '2026-10-01', count: 1 } }));
+
+      expect(await keyField('Project')).toBeInTheDocument();
+      expect(tagsButton()).toBeEnabled();
+    });
+
+    it('falls back to the one Tags field when usage fails', async () => {
+      mockTagsGetUsage.mockRejectedValue(new Error('network'));
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+
+      await waitFor(() => expect(mockTagsGetUsage).toHaveBeenCalled());
+      await waitFor(() => expect(screen.getByText('Select tags...').closest('button')).toBeEnabled());
+      fireEvent.click(screen.getByText('Select tags...'));
+      expect(await screen.findByRole('checkbox', { name: 'Project:Holiday Japan' })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Project' })).not.toBeInTheDocument();
+    });
+
     it('selects a tag created from Tags in the field of its key', async () => {
       mockTagCreate.mockResolvedValueOnce({ id: 't-rome', name: 'Project:Rome' });
       render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);

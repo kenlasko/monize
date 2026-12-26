@@ -149,6 +149,15 @@ describe('buildTagEntryFields', () => {
     expect(tagOptions).toEqual([]);
   });
 
+  it('names two tags that share a value in full, so they can be told apart', () => {
+    const { keyFields } = buildTagEntryFields(
+      [tag('a', 'Project:Japan'), tag('b', 'Project: japan'), tag('c', 'Project:Rome')],
+      { a: used },
+    );
+
+    expect(labels(keyFields[0].options)).toEqual(['Project:Japan', 'Project: japan', 'Rome']);
+  });
+
   it('leaves a key with no value in Tags, which has no value to show', () => {
     const { keyFields, tagOptions } = buildTagEntryFields([tag('a', 'trip:')], { a: used });
 
