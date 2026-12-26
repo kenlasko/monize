@@ -31,9 +31,9 @@ worked but these:
 
 ## Notes for the first release with it
 
-- If the run warns that there is no macOS disk image, the release stays
-  without one (`desktop/README.md`, "CI"). Start a beta to give people the
-  same code for the Mac.
+- If the run fails because there is no macOS disk image, the release is held as
+  a draft. Re-run the failed jobs to publish it with one (`desktop/README.md`,
+  "CI").
 - The home page, `website/docs/macos.md`, `README.md` and the 1.24.2 release
   notes describe the Mac app as part of the full release. If 1.24.2 goes out
   without the disk image, correct them.

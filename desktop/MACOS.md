@@ -21,9 +21,10 @@ The smoke test refuses to start when `/Applications/Monize.app` exists, uses a
 data folder of its own, and never touches the real one.
 
 Each release and each beta carries the image, `Monize-<version>-arm64.dmg`,
-unless both tries at the macOS build failed or got no runner. For a beta,
-"Re-run failed jobs" on its run tries again and replaces it with one that has
-the image. A release stays without: a published one cannot be changed.
+unless all four tries at the macOS build failed or got no runner. "Re-run failed
+jobs" on the run then tries again. A beta is out by then, and is replaced with
+one that has the image. A release is held as a draft and published when the
+image is there ([README.md](README.md), "CI").
 What people read is the guide, `website/docs/macos.md`. To build one from a branch:
 
 ```bash
@@ -33,7 +34,8 @@ gh workflow run "CI Pipeline" --ref <branch> -f branch_desktop=macos
 The image is the run's `monize-macos-disk-image` artifact, kept for 7 days. It
 downloads as a `.zip` holding the `.dmg`, and only to someone signed in to
 GitHub. When GitHub has no macOS runner free, the job is cancelled after 15
-minutes without having started; re-run the failed jobs.
+minutes without having started, and the next of four tries begins. When all
+four miss, re-run the failed jobs.
 `-f branch_desktop=both` builds the Windows installer as well.
 
 ## How it is put together

@@ -636,16 +636,26 @@ builds:
   ([MACOS.md](MACOS.md)). It starts as soon as the payload is there, beside
   the tests, because GitHub cancels a job that got no macOS runner within 15
   minutes and a release cannot be given the file later. It publishes nothing
-  itself. **`desktop-macos-retry`** is the same steps once more when the first
-  try was cancelled or failed.
+  itself. **`desktop-macos-retry`**, **`desktop-macos-third`** and
+  **`desktop-macos-fourth`** are the same steps again, one after the other,
+  while no try before has succeeded.
 - **`release`** needs `desktop-windows`, checks that the artifact carries the
   release version, and attaches the three files to the GitHub release. A
   failed Windows build stops the release before the bump commit and the tag.
-  It also waits for both macOS jobs to end, and attaches the disk image and
-  `latest-mac.yml` when one of them made it; when neither did, the release
-  goes out without, with a warning on the run. "Re-run failed jobs" cannot add
-  the image to a published release, so `release` then does nothing and the
-  image waits for the next beta or release.
+  It also waits for the macOS jobs to end, and attaches the disk image and
+  `latest-mac.yml` when one of them made it. When none did, it creates the
+  release as a draft and fails, because a published release takes no more
+  files. The images, the bump commit and its tag are out by then; the
+  Windows installer and the Helm chart wait with the draft. Within 7 days, as
+  long as the run's files are kept, there are two ways on:
+  - **With the Mac:** "Re-run failed jobs". `release` then publishes the release
+    with everything in it, the draft's notes included, and deletes the draft.
+    This cannot help when `desktop-payload` failed to stage the files for the
+    Mac, which the error then says.
+  - **Without the Mac:** publish the draft by hand, then re-run `release` alone.
+    It finds the release published, does nothing, and lets the Helm chart out.
+
+  To give a held release up, delete the draft and its tag.
 - **`windows-beta`** (a post-merge dispatch on `main`) publishes the beta as a GitHub
   prerelease tagged `v<version>` and then deletes every older Windows beta
   prerelease and its tag, so there is only ever one. `/releases/latest` never
