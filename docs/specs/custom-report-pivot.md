@@ -163,7 +163,7 @@ section with no line has no header.
 | S1 | **An expense is a cost.** Under a total or an average, every figure of the Expenses section reads as money out: positive, and negative where refunds exceed the spending. Income, Net income and Transfers keep the ledger's sign. A count has none. |
 | S2 | **Net income is Income less Expenses**, read from the lines of both, never from the rounded figures. |
 | S3 | **A transfer is in neither (INV-REPORT-003).** Without a transfer in the table the closing line is Net income. With one, Net income is a line of its own after Expenses, Transfers follow, and the closing line is the Overall total: Net income plus Transfers, the same grand total every other field gives. |
-| S4 | **Only a total has a net.** Under a count, an average or a transfer measure there is no Net income line and the closing line stays Total. |
+| S4 | **Only a total over both sides has a net.** Under a count, an average or a transfer measure, and in a report that reads one direction or one category type, there is no Net income line and the closing line stays Total: one side is never shown under the name of both. A Total of Expenses alone reads as a cost, like the section. |
 | S5 | **A share is of its own section.** Where another field takes a share of the column (or row) total or of the grand total across this axis, a header here takes it of its section's: Fuel is a part of Expenses, not of Net income. Net income is its own whole. |
 | S6 | Everything in section 3 holds: a section total counts a posting once, a partial figure is withheld with its known part, and each figure is rounded once. |
 
@@ -177,7 +177,7 @@ Overall total opens the report's own filters, as every grand total does.
 | # | Rule |
 |---|---|
 | D1 | A purchase and a transfer leg can hold the same category, so a header carries `transfers`, and its link adds `is:transfer` (Transfers and the categories under it) or `-is:transfer` (every other section, category and Net income). The register reads both per split line. |
-| D2 | Where the report's own filter already names categories, a section pins the ones its lines hold (`heldCategoryIds`), so the register is not widened past the report. |
+| D2 | Where the report's own filter names categories, in a form the register can take or not, a section pins the ones its lines hold (`heldCategoryIds`) instead of whole types. The register lists a category with its subcategories, as every report's link does, so a filter on a parent alone still opens the subcategories too. |
 | D3 | The type filters read each category's own type and the sections the type at the top of its tree. Where a category's differs, `categoryTypes` is absent and the section pins the categories its lines hold. |
 | D4 | A section that has to pin its categories and cannot (a transfer with none, or more than the register's filter takes) is no link. |
 
@@ -223,7 +223,7 @@ moves above a Transfers section and the table closes on the Overall total:
 | uncategorized net above zero, below zero, and in a split | unit |
 | a refund above the spending; a child whose type differs from its parent's | unit |
 | an expense category on a transfer leg stays in Transfers | unit |
-| count, average, transfer measure: no net | unit |
+| count, average, transfer measure, one direction, one category type: no net | unit |
 | shares of a section, on either axis | unit |
 | a missing rate withholds the section, the net and nothing else | unit |
 | category types, Include transfers and a split transfer line from PostgreSQL | integration |

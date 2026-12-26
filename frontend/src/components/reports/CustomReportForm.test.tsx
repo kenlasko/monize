@@ -1158,10 +1158,13 @@ describe('CustomReportForm', () => {
     it('asks for every category type when the layout becomes Income and expenses', async () => {
       render(<CustomReportForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
       fireEvent.change(await screen.findByLabelText('View Type'), { target: { value: 'PIVOT_TABLE' } });
-      // A new report reads expenses only, which would leave Income empty.
+      // A new report reads expenses only, which would leave Income empty, and
+      // so would money out alone.
       expect(screen.getByLabelText('Category Type')).toHaveValue('EXPENSE');
+      fireEvent.change(screen.getByLabelText('Direction'), { target: { value: 'OUTGOING' } });
       fireEvent.change(screen.getByLabelText('Rows'), { target: { value: 'INCOME_EXPENSE' } });
       expect(screen.getByLabelText('Category Type')).toHaveValue('ALL');
+      expect(screen.getByLabelText('Direction')).toHaveValue('BOTH');
       expect(screen.getByText(/the last line is Net income/)).toBeInTheDocument();
 
       // A type chosen afterwards stands through later layout changes.

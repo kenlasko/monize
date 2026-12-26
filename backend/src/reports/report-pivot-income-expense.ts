@@ -7,8 +7,12 @@ import {
 import type { Category } from "../categories/entities/category.entity";
 import type { Transaction } from "../transactions/entities/transaction.entity";
 import {
+  DirectionFilter,
+  MetricType,
   PivotField,
+  ReportCategoryType,
   type PivotAxisConfig,
+  type ReportConfig,
 } from "./entities/custom-report.entity";
 import type { NetLine } from "./report-net-cells";
 import {
@@ -122,6 +126,21 @@ export function createSectionOf(
   };
 }
 
+/**
+ * Whether a report's figures have a Net income (rule S4): a total over both
+ * sides does. A count, an average and a transfer measure do not, nor does a
+ * report that reads one direction or one category type, whose sum would be one
+ * side under the name of both.
+ */
+export function hasNetIncome(config: ReportConfig): boolean {
+  return (
+    config.metric === MetricType.TOTAL_AMOUNT &&
+    !config.transferMeasure &&
+    config.direction === DirectionFilter.BOTH &&
+    (config.categoryType ?? ReportCategoryType.ALL) === ReportCategoryType.ALL
+  );
+}
+
 /** What an Income and expenses axis is besides its headers. */
 export interface PivotStatement {
   /** The section header a key is under, itself for a section or Net income. */
@@ -130,6 +149,8 @@ export interface PivotStatement {
   isCost(key: string): boolean;
   /** The closing line's header, or `undefined` where it stays "Total". */
   totalHeader(): PivotHeader | undefined;
+  /** Whether that Total sums costs alone, and so reads as one. */
+  isTotalCost(): boolean;
 }
 
 export interface PivotStatementAxis extends PivotAxis {
@@ -140,8 +161,7 @@ export interface PivotStatementAxis extends PivotAxis {
  * The axis: three category axes, one per section, each key prefixed with its
  * section so a category a transfer leg also holds has a header in each.
  *
- * @param withNet whether the figures have a net at all: a total does, a count,
- *   an average and a transfer measure do not (rule S4).
+ * @param withNet whether the report has a net at all, {@link hasNetIncome}.
  */
 export function createIncomeExpenseAxis(
   config: PivotAxisConfig,
@@ -272,6 +292,8 @@ export function createIncomeExpenseAxis(
     statement: {
       sectionKeyOf,
       isCost: (key) => sectionKeyOf(key) === "expense",
+      isTotalCost: () =>
+        !withNet && has("expense") && !has("income") && !has("transfer"),
       totalHeader: () => {
         if (!withNet) return undefined;
         return has("transfer")

@@ -273,6 +273,9 @@ describe('pivotDrillDownHref', () => {
     it('stays inside a report that filters by category itself', () => {
       const params = paramsOf(pivotDrillDownHref({ categoryIds: [C1, C2] }, YEAR, [expenses]));
       expect(params.get('categoryIds')).toBe(`${C1},uncategorized`);
+      // Two category groups: the register has one list, so it takes neither.
+      const twice = { filterGroups: [[C1, C2], [C1]].map((value) => ({ conditions: [{ field: 'category' as const, value }] })) };
+      expect(paramsOf(pivotDrillDownHref(twice, YEAR, [expenses])).get('categoryIds')).toBe(`${C1},uncategorized`);
     });
 
     it('lists transfers only, inside a report that filters by category too', () => {

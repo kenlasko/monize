@@ -518,7 +518,7 @@ Click a figure to open the Transactions page filtered by both its row and its co
 
 #### Income and Expenses Report
 
-Choose **Income and expenses** for the **Rows** or the **Columns** to lay the table out as an income statement: **Income** with its categories and subcategories, then **Expenses** with theirs, each with a subtotal you can fold, and **Net income** as the last line. Pair it with a period to compare months, quarters or years, or with **Account** or **Tag** to compare those. Choosing it sets the report's **Category Type** to All, so both sides show.
+Choose **Income and expenses** for the **Rows** or the **Columns** to lay the table out as an income statement: **Income** with its categories and subcategories, then **Expenses** with theirs, each with a subtotal you can fold, and **Net income** as the last line. Pair it with a period to compare months, quarters or years, or with **Account** or **Tag** to compare those. Choosing it sets the report's **Category Type** and **Direction** to include both sides.
 
 ![An Income and expenses pivot table by month, closing on Net income](images/report-pivot-income-expenses.png)
 
@@ -527,7 +527,7 @@ Choose **Income and expenses** for the **Rows** or the **Columns** to lay the ta
 - **Transfers** count in neither. When the report includes them, they have a section of their own below **Net income**, and the table closes on an **Overall total** of the two. A transfer between two accounts that are both in the report cancels out and shows as zero
 - **Order rows by** sorts the categories within **Income** and within **Expenses**; Income always comes first
 - **Show percentages** takes a category as a share of its own section, so Fuel is a percentage of **Expenses**
-- With **Transaction Count** or **Average Amount** there is no **Net income** line, and the table closes on **Total**
+- With **Transaction Count** or **Average Amount**, or when you narrow **Direction** or **Category Type** to one side, there is no **Net income** line, and the table closes on **Total**
 
 Click **Income**, **Expenses**, **Net income** or **Transfers** to open the transactions of that section. A dividend, a fee or a tax that you gave a category on an [investment transaction](investments.md#fees-and-taxes) counts in the figure, but the Transactions page does not list it, so there the list adds up to less.
 

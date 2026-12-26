@@ -27,7 +27,9 @@ import {
 import {
   createIncomeExpenseAxis,
   createSectionOf,
+  hasNetIncome,
   type PivotPosting,
+  type PivotStatement,
   type PivotStatementAxis,
 } from "./report-pivot-income-expense";
 import { pivotComparator } from "./pivot-order";
@@ -102,7 +104,7 @@ export function buildPivot(input: PivotInput): PivotOutcome {
           axis,
           ctx,
           createSectionOf(postings, ctx.categoryMap),
-          metric === MetricType.TOTAL_AMOUNT && !config.transferMeasure,
+          hasNetIncome(config),
         )
       : createPivotAxis({ ...axis, field }, ctx);
   };
@@ -140,13 +142,19 @@ export function buildPivot(input: PivotInput): PivotOutcome {
   const settledColumns = columnCells.settle();
   const grand = grandCells.settle().get(GRAND);
 
-  // An Expenses header's money reads as a cost (rule S1). Rounding is half
+  // An Expenses header's money reads as a cost (rule S1), and so does a Total
+  // of nothing else; an absent key is the closing line's. Rounding is half
   // away from zero for both signs, so the turned figure is the rounded one.
   const signed = isSignedMoney(config.direction, metric);
+  const isCostOn = (
+    statement: PivotStatement | undefined,
+    key: string | undefined,
+  ): boolean =>
+    statement !== undefined &&
+    (key === undefined ? statement.isTotalCost() : statement.isCost(key));
   const isCost = (row: string | undefined, column: string | undefined) =>
     signed &&
-    ((row !== undefined && rowStatement?.isCost(row) === true) ||
-      (column !== undefined && columnStatement?.isCost(column) === true));
+    (isCostOn(rowStatement, row) || isCostOn(columnStatement, column));
 
   const figureOf = (
     group: NetGroup | undefined,
@@ -295,7 +303,9 @@ export function buildPivot(input: PivotInput): PivotOutcome {
       );
     }
   }
-  const grandTotal = grand ? withShare(grand, false, () => grand) : null;
+  const grandTotal = grand
+    ? withShare(grand, isCost(undefined, undefined), () => grand)
+    : null;
   const rowTotalHeader = rowStatement?.totalHeader();
   const columnTotalHeader = columnStatement?.totalHeader();
 
@@ -321,14 +331,15 @@ export function buildPivot(input: PivotInput): PivotOutcome {
       grandTotal,
       percentOf,
     },
-    summary: pivotSummary(grand, grandTotal, metric, conv.places),
+    // The headline keeps the ledger's sign, as every other report's does.
+    summary: pivotSummary(grand, figureOf(grand), metric, conv.places),
   };
 }
 
 /** The headline: the grand total, withheld exactly when it is. */
 function pivotSummary(
   grand: NetGroup | undefined,
-  figure: PivotFigure | null,
+  figure: PivotFigure | undefined,
   metric: MetricType,
   places: number,
 ): Omit<ReportSummary, "provisionalCount"> {

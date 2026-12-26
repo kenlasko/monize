@@ -3,6 +3,7 @@ import { MAX_FILTER_IDS } from '@/lib/payee-selection';
 import {
   categoryGroupsSearchTerm,
   MAX_TRANSACTION_SEARCH_LENGTH,
+  reportNamesCategories,
   reportRegisterFilters,
 } from '@/lib/custom-report-links';
 import type { ReportFilters, ReportTimeframe } from '@/types/custom-report';
@@ -139,7 +140,7 @@ export function pivotDrillDownHref(
     }
     if (drill.categoryId) categoryIds = [drill.categoryId];
     if (drill.categoryTypes || drill.heldCategoryIds) {
-      const ids = categoryIds.length > 0 || !drill.categoryTypes ? drill.heldCategoryIds : drill.categoryTypes;
+      const ids = !drill.categoryTypes || reportNamesCategories(filters) ? drill.heldCategoryIds : drill.categoryTypes;
       if (!ids || ids.length > MAX_FILTER_IDS) return null;
       categoryIds = ids;
     }

@@ -9,6 +9,7 @@ import {
   MetricType,
   PivotField,
   PivotPercentOf,
+  ReportCategoryType,
   PivotSortBy,
   SortDirection,
   type PivotConfig,
@@ -341,6 +342,30 @@ describe("pivot table: Income and expenses", () => {
       expect(pivot.rowTotals.income.value).toBe(3100);
       expect(pivot.rows.total).toBeUndefined();
       expect(pivot.grandTotal?.value).toBe(387.5);
+    });
+
+    it.each<[string, Partial<ReportConfig>]>([
+      ["one direction", { direction: DirectionFilter.OUTGOING }],
+      ["one category type", { categoryType: ReportCategoryType.EXPENSE }],
+    ])(
+      "closes a report that reads %s on Total, a cost where Expenses is all it sums",
+      (_name, config) => {
+        const spending = issueExample().filter((row) => Number(row.amount) < 0);
+        const { pivot, summary } = run(spending, byMonth, config);
+        expect(table(pivot).at(0)).toEqual([0, "Expenses", 1500, 1600, 3100]);
+        expect(table(pivot).at(-1)).toEqual([0, "Total", 1500, 1600, 3100]);
+        // The headline is the report's own, in the ledger's sign.
+        expect(summary.total).toBe(-3100);
+
+        const both = run(issueExample(), byMonth, config).pivot;
+        expect(both.rows.total).toBeUndefined();
+        expect(both.grandTotal?.value).toBe(3100);
+      },
+    );
+
+    it("keeps Net income where both sides are read and only one has lines", () => {
+      const { pivot } = run([tx(-200, "c-fuel")]);
+      expect(table(pivot).at(-1)).toEqual([0, "Net income", -200, -200]);
     });
 
     it("shows a transfer measure as Transfers alone", () => {

@@ -295,12 +295,13 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
     setFilterGroups(groups);
   };
 
-  // A new report reads expense categories only, which would leave Income empty:
-  // choosing the Income and expenses field asks for every type. Later choices
-  // of the type stand.
+  // A new report reads expense categories only, and an existing one may read a
+  // single direction. Either would leave a section empty: choosing the Income
+  // and expenses field asks for both sides. Later choices stand.
   const handlePivotLayoutChange = (next: PivotConfig) => {
     if (isIncomeExpenseLayout(next) && !isIncomeExpenseLayout(pivotLayout)) {
       setValue('categoryType', ReportCategoryType.ALL, { shouldDirty: true });
+      setValue('direction', DirectionFilter.BOTH, { shouldDirty: true });
     }
     setPivotLayout({ ...next, percentOf: next.percentOf ?? PivotPercentOf.NONE });
     setPivotError(false);
