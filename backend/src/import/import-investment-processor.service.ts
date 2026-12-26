@@ -52,7 +52,13 @@ import {
   resolveInvestmentCashLegText,
 } from "../securities/investment-cash-payee.util";
 import { isDescriptionCashPayeeEnabled } from "../securities/investment-cash-payee-preference";
-import { isQifCashTransfer } from "./qif-cash-transfer-action";
+import {
+  isQifCashTransfer,
+  qifCashTransferAmount,
+} from "./qif-cash-transfer-action";
+import { transferAccountIdOf } from "./import-transfer-dedupe";
+import { CashLeg, writeCashLeg, writeLinkedLeg } from "./import-cash-legs";
+import { processCrossCurrencyTransfer } from "./import-cross-currency-transfer";
 import { qifCashOnlySign, qifInvestmentAction } from "./qif-investment-actions";
 import {
   isOptionEventAction,
@@ -550,14 +556,9 @@ export class ImportInvestmentProcessorService {
     }
 
     // Quicken XOut uses positive amounts even though money is leaving the
-    // account.  Normalise to negative so the cash transaction correctly
-    // decreases the source balance and the duplicate-detection query matches
-    // the linked transaction created by the counterpart XIn entry.
-    const actionLower = (qifTx.action || "").toLowerCase();
-    let cashAmount = qifTx.amount || 0;
-    if (actionLower === "xout" && cashAmount > 0) {
-      cashAmount = -cashAmount;
-    }
+    // account; signed, the cash transaction decreases the source balance and
+    // matches the linked one the counterpart XIn entry creates.
+    const cashAmount = qifCashTransferAmount(qifTx);
     // Shared derivation -- unlike the old inline ternary this honours a
     // source-flagged void, so a cancelled transfer never lands live.
     const status = statusFromQifFlags(qifTx);
@@ -573,18 +574,8 @@ export class ImportInvestmentProcessorService {
 
     let transferAccountId: string | null =
       qifTx.isTransfer && qifTx.transferAccount
-        ? (ctx.accountMap.get(qifTx.transferAccount) ?? null)
+        ? (transferAccountIdOf(ctx, qifTx.transferAccount) ?? null)
         : null;
-    // Case-insensitive fallback (matches resolveTransactionTarget behavior)
-    if (!transferAccountId && qifTx.isTransfer && qifTx.transferAccount) {
-      const lowerName = qifTx.transferAccount.toLowerCase();
-      for (const [name, id] of ctx.accountMap) {
-        if (id && name.toLowerCase() === lowerName) {
-          transferAccountId = id;
-          break;
-        }
-      }
-    }
 
     // Self-referencing transfer: when the transfer account resolves to the
     // same account as the cash account (e.g. brokerage XIn with L field
@@ -592,6 +583,37 @@ export class ImportInvestmentProcessorService {
     // than a transfer pair — otherwise we create +/- entries that net to zero.
     if (transferAccountId === cashAccountId) {
       transferAccountId = null;
+    }
+
+    const own: CashLeg = {
+      accountId: cashAccountId,
+      currencyCode: cashCurrencyCode,
+      decimals: cashDecimals,
+      amount: cashAmount,
+      status,
+      // Blank transfer payees are persisted blank (issue #1214); the label
+      // resolves from the linked leg at read time.
+      payeeName: qifTx.payee || null,
+      description: qifTx.memo || null,
+    };
+    // Across currencies the two sides carry different figures, so neither the
+    // count below nor a copied amount applies. Zero is zero in any currency.
+    const target = transferAccountId
+      ? await ctx.manager.findOne(Account, { where: { id: transferAccountId } })
+      : null;
+    if (
+      target &&
+      target.currencyCode !== cashCurrencyCode &&
+      cashAmount !== 0
+    ) {
+      await processCrossCurrencyTransfer(
+        ctx,
+        this.exchangeRateService,
+        qifTx,
+        own,
+        target,
+      );
+      return;
     }
 
     // Duplicate detection using the same counting approach as the regular
@@ -648,88 +670,27 @@ export class ImportInvestmentProcessorService {
       ctx.importResult.categoriesNotFitting =
         (ctx.importResult.categoriesNotFitting ?? 0) + 1;
     }
-    const cashTx = ctx.manager.create(Transaction, {
-      userId: ctx.userId,
-      accountId: cashAccountId,
-      transactionDate: qifTx.date,
-      amount: cashAmount,
-      payeeName: qifTx.payee || null,
-      description: qifTx.memo || null,
-      status,
-      currencyCode: cashCurrencyCode,
+    const ownId = await writeCashLeg(ctx, qifTx.date, own, {
       categoryId: fittedCategoryId,
       isTransfer: !!transferAccountId,
     });
-    const savedCashTx = await ctx.manager.save(cashTx);
-    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
-    // closed-account refusal the call makes.
-    await updateAccountBalance(
-      ctx.manager,
-      cashAccountId,
-      status === TransactionStatus.VOID ? 0 : cashAmount,
-      cashDecimals,
-    );
-
     if (transferAccountId) {
-      ctx.affectedAccountIds.add(transferAccountId);
-      const targetAccount = await ctx.manager.findOne(Account, {
-        where: { id: transferAccountId },
-      });
-      const targetCurrency = targetAccount?.currencyCode || cashCurrencyCode;
-
-      // The linked leg lives in the target account, so it is denominated
-      // there. `-cashAmount` labelled with the target's code posted equal
-      // magnitudes across two different currencies with no conversion (the
-      // P5-003 shape); convert it, or leave the cash leg standing alone
-      // rather than moving the target's balance by a mislabelled number.
-      const counterpart = await this.resolveCashAmountInAccountCurrency(
+      // The other side of a transfer in one currency is this one negated.
+      const currencyCode = target?.currencyCode || cashCurrencyCode;
+      const decimals = await currencyMoneyDecimals(ctx, currencyCode);
+      await writeLinkedLeg(
         ctx,
-        -cashAmount,
-        cashCurrencyCode,
-        targetCurrency,
         qifTx.date,
-      );
-      if (counterpart === null) {
-        const pair = `${cashCurrencyCode} -> ${targetCurrency}`;
-        const message = `No exchange rate for ${pair}: the transfer counterpart in the target account was not created; the cash movement stands alone. Import an exchange rate for that pair and re-import, or record the counterpart manually.`;
-        ctx.importResult.warnings = [
-          ...(ctx.importResult.warnings ?? []),
-          message,
-        ];
-        this.logger.warn(message);
-        await ctx.manager.update(Transaction, savedCashTx.id, {
-          isTransfer: false,
-        });
-      } else {
-        const linkedTx = ctx.manager.create(Transaction, {
-          userId: ctx.userId,
+        ownId,
+        {
+          ...own,
           accountId: transferAccountId,
-          transactionDate: qifTx.date,
-          amount: counterpart.amount,
-          // Blank transfer payees are persisted blank (issue #1214); the
-          // label resolves from the linked leg at read time.
-          payeeName: qifTx.payee || null,
-          description: qifTx.memo || null,
-          status,
-          currencyCode: targetCurrency,
-          exchangeRate: counterpart.exchangeRate,
-          isTransfer: true,
-          linkedTransactionId: savedCashTx.id,
-        });
-        const savedLinkedTx = await ctx.manager.save(linkedTx);
-
-        await ctx.manager.update(Transaction, savedCashTx.id, {
-          linkedTransactionId: savedLinkedTx.id,
-        });
-        // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
-        // closed-account refusal the call makes.
-        await updateAccountBalance(
-          ctx.manager,
-          transferAccountId,
-          status === TransactionStatus.VOID ? 0 : counterpart.amount,
-          await currencyMoneyDecimals(ctx, targetCurrency),
-        );
-      }
+          currencyCode,
+          decimals,
+          amount: roundMoney(-cashAmount, decimals),
+        },
+        { exchangeRate: 1 },
+      );
     }
 
     ctx.importResult.imported++;

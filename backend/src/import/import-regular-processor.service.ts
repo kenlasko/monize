@@ -33,22 +33,19 @@ import {
   isDuplicateTransfer,
   isQuickenMergedSplitTransfer,
 } from "./import-transfer-dedupe";
+import {
+  confirmProvisionalLeg,
+  PROVISIONAL_LEG_SQL,
+} from "./import-provisional-leg";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import {
   applyFxConversion,
   resolveFxRateOrNull,
-  roundFxRate,
 } from "../common/fx-entry.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { tr } from "../i18n/translate";
 import { validateSplitAmountSum } from "../common/split-amount.util";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
-
-/**
- * The predicate every pending lookup matches a provisional leg with: the
- * column, never the description (design P1).
- */
-const PROVISIONAL_LEG_SQL = "t.amount_is_provisional = true";
 
 @Injectable()
 export class ImportRegularProcessorService {
@@ -362,107 +359,27 @@ export class ImportRegularProcessorService {
 
     if (!pendingTransfer) return false;
 
-    const oldAmount = Number(pendingTransfer.amount);
-    const newAmount = qifTx.amount;
-    // A VOID leg contributed nothing and still contributes nothing.
-    const balanceDiff =
-      pendingTransfer.status === TransactionStatus.VOID
-        ? 0
-        : newAmount - oldAmount;
-
-    // This account's own file states the amount, so the leg is confirmed:
-    // the estimate, its flag and its note go in one update, and the balance
-    // moves by the difference (design section 7, P6).
-    const settlement = await this.confirmedSettlementRates(
+    // This account's own file states the amount, so the leg is confirmed. The
+    // row now stands for this line of the file, so it takes the line's bank
+    // id, and a later download of the same line is skipped; a key the row
+    // already holds is kept.
+    await confirmProvisionalLeg(
       ctx,
       pendingTransfer,
-      newAmount,
+      {
+        amount: qifTx.amount,
+        memo: qifTx.memo,
+        payee: qifTx.payee,
+        number: qifTx.number,
+        externalId: pendingTransfer.externalId ? null : externalId,
+      },
+      { id: ctx.accountId, decimals: importMoneyDecimals(ctx) },
     );
-    await ctx.manager.update(Transaction, pendingTransfer.id, {
-      amount: newAmount,
-      amountIsProvisional: false,
-      ...(settlement ? { exchangeRate: settlement.confirmedLegRate } : {}),
-      description: qifTx.memo || null,
-      payeeName: qifTx.payee || pendingTransfer.payeeName,
-      referenceNumber: qifTx.number || pendingTransfer.referenceNumber,
-      // The row now stands for this line of the file, so it takes the line's
-      // bank id, and a later download of the same line is skipped; a key the
-      // row already holds is kept.
-      ...(externalId && !pendingTransfer.externalId ? { externalId } : {}),
-    });
-
-    if (settlement && settlement.otherLegRate !== null) {
-      await ctx.manager.update(Transaction, settlement.otherLegId, {
-        exchangeRate: settlement.otherLegRate,
-      });
-    }
-
-    if (balanceDiff !== 0) {
-      await updateAccountBalance(
-        ctx.manager,
-        ctx.accountId,
-        balanceDiff,
-        importMoneyDecimals(ctx),
-      );
-    }
     if (externalId && !pendingTransfer.externalId) {
       holdKey(ctx.heldExternalIds, externalId, qifTx);
     }
 
     return true;
-  }
-
-  /**
-   * The rates a transfer's legs hold once both amounts are stated. Until then
-   * the provisional leg carries the market rate its estimate was struck at;
-   * left there after confirmation it would be a plausible and wrong settlement
-   * rate (a transfer edit scales a resent amount by the destination leg's
-   * rate). The legs take the convention every other transfer writer follows
-   * (`transfer-leg-columns.ts`): the source leg holds 1, the destination leg
-   * holds destination units per source unit, here the two stated amounts'
-   * ratio.
-   *
-   * The other side is the linked row, or, when that row is a split parent,
-   * the split line that points at this leg; a split parent's own rate is not
-   * a transfer rate and is left alone (`otherLegRate` null). `null` when the
-   * other side is unknown or either amount is zero: no ratio exists, and the
-   * stored rates stay as they are.
-   */
-  private async confirmedSettlementRates(
-    ctx: ImportContext,
-    leg: Transaction,
-    confirmedAmount: number,
-  ): Promise<{
-    confirmedLegRate: number;
-    otherLegId: string;
-    otherLegRate: number | null;
-  } | null> {
-    const other = leg.linkedTransaction;
-    if (!other) return null;
-    const otherAmount = other.isSplit
-      ? (
-          await ctx.manager.findOne(TransactionSplit, {
-            where: { transactionId: other.id, linkedTransactionId: leg.id },
-          })
-        )?.amount
-      : other.amount;
-    const otherAbs = Math.abs(Number(otherAmount));
-    const confirmedAbs = Math.abs(confirmedAmount);
-    if (!Number.isFinite(otherAbs) || otherAbs === 0 || confirmedAbs === 0) {
-      return null;
-    }
-    const legIsDestination = confirmedAmount > 0;
-    return {
-      confirmedLegRate: legIsDestination
-        ? roundFxRate(confirmedAbs / otherAbs)
-        : 1,
-      otherLegId: other.id,
-      otherLegRate: other.isSplit
-        ? null
-        : legIsDestination
-          ? 1
-          : roundFxRate(otherAbs / confirmedAbs),
-    };
   }
 
   private async resolvePayee(

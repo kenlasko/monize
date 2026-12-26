@@ -25,3 +25,26 @@ export function isQifCashTransfer(
       normalized === "contribx")
   );
 }
+
+/** Actions whose cash leaves the account; Quicken writes their amount unsigned. */
+const OUTGOING_CASH_TRANSFERS: ReadonlySet<string> = new Set([
+  "xout",
+  "withdrw",
+  "withdrwx",
+]);
+
+/**
+ * A cash transfer row's amount as the investment account holds it: negative
+ * when the money leaves it. Quicken writes an XOut or a Withdrw(X) as a
+ * positive amount; any other action keeps the file's sign.
+ */
+export function qifCashTransferAmount(row: {
+  action?: string | null;
+  amount?: number | null;
+}): number {
+  const amount = row.amount || 0;
+  const leaves = OUTGOING_CASH_TRANSFERS.has(
+    (row.action ?? "").trim().toLowerCase(),
+  );
+  return leaves && amount > 0 ? -amount : amount;
+}
