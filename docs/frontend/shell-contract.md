@@ -90,7 +90,7 @@ The Electron shell's tray menu (open in browser, logs, the recovery key, moving 
 Where `remembersSignInEmail()` is true, a password sign-in that completes (second factor included) with "Keep me signed in" ticked keeps the email address, and the next sign-in page fills it in, ticks the box and focuses the password. `frontend/src/lib/remembered-sign-in-email.ts` is the only reader and writer.
 
 - **Only the address, never the password.** A long session is what the checkbox buys; the password is typed again after a sign-out.
-- **It outlives a sign-out**, which is its purpose, and a wipe of the user's data, after which the same account signs in again. A sign-in with the box unticked and the deletion of the account remove it.
+- **It outlives a sign-out**, which is its purpose, and a wipe of the user's data, after which the same account signs in again. A sign-in with the box unticked and the deletion of the account remove it, and a change of the account's address in Settings replaces it.
 - **Never in a browser**, installed PWA and "Open in browser" included: a browser has a password manager, and the claim that an unauthenticated page holds nothing personal in `localStorage` (`.github/zap/rules.tsv`) is about browsers. It is `localStorage` in the shell's own profile, under the data folder, so the shell itself neither sees nor stores it.
 - **Not on a demo instance**, whose sign-in page fills in the demo account.
 

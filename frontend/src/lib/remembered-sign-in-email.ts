@@ -41,6 +41,17 @@ export function settleRememberedSignInEmail(email: string, keep: boolean): void 
   }
 }
 
+/**
+ * Follows a change of the account's address, so the next sign-in page does not
+ * fill in one that no longer signs in. Another account's address is left alone.
+ */
+export function replaceRememberedSignInEmail(previous: string, next: string): void {
+  const kept = readRememberedSignInEmail();
+  // The server matches addresses without regard to case or outer spaces.
+  if (kept?.trim().toLowerCase() !== previous.trim().toLowerCase()) return;
+  settleRememberedSignInEmail(next, true);
+}
+
 export function forgetRememberedSignInEmail(): void {
   if (!remembersSignInEmail()) return;
   try {
