@@ -167,6 +167,12 @@ const ENFORCEMENT_SITES: {
     beforeWrite: "UPDATE transactions SET category_id",
   },
   {
+    file: "../import/import-provisional-leg.ts",
+    fn: "export async function confirmProvisionalLeg(",
+    why: "an account's own file confirming an estimated leg rewrites its amount and its other leg's rate",
+    beforeWrite: "manager.update(Transaction",
+  },
+  {
     file: "../payees/payees.service.ts",
     fn: "async mergePayees(",
     why: "a payee merge rewrites every row of the source payee",
@@ -195,11 +201,18 @@ const ASSERTION = /assertReconciled(?:Rows|Ids|RowsMatching)Mutable\s*\(/;
 const NEXT_MEMBER =
   /\n {2}(?:\/\*\*|(?:private |protected |public )?(?:readonly |static )?(?:async )?[A-Za-z_$][\w$]*\s*[(<])/;
 
+/** Where a module-level function ends: its closing brace, at no indentation. */
+const FUNCTION_END = /\n}\n/;
+
 function methodBody(source: string, signature: string): string | null {
   const start = source.indexOf(signature);
   if (start === -1) return null;
   const rest = source.slice(start + signature.length);
-  const next = rest.search(NEXT_MEMBER);
+  // The statements of a module-level function are indented as class members
+  // are, so NEXT_MEMBER would end it at its first `if (`.
+  const next = rest.search(
+    signature.includes("function ") ? FUNCTION_END : NEXT_MEMBER,
+  );
   return next === -1 ? source.slice(start) : rest.slice(0, next);
 }
 

@@ -705,7 +705,8 @@
     "mnyJobNotFound": "Import job not found",
     "mnyFileTooLarge": "That Money file is larger than the {{ limit }} MB import limit.",
     "noRateForSplitTransfer": "No exchange rate for {{ pair }} on {{ date }}: a split line transfers into an account in another currency. Add an exchange rate for that pair and date, then import again.",
-    "noRateForTransfer": "No exchange rate for {{ pair }} on {{ date }}: the transfer's other account is in another currency. Add an exchange rate for that pair and date, then import again."
+    "noRateForTransfer": "No exchange rate for {{ pair }} on {{ date }}: the transfer's other account is in another currency. Add an exchange rate for that pair and date, then import again.",
+    "transferNotMatched": "The transfer of {{ amount }} from \"{{ from }}\" to \"{{ to }}\" on {{ date }} was not imported: it could not be matched to one of the transfers already recorded between these accounts on that day. Correct the amount of the one it belongs to, or enter it by hand if it is a separate transfer."
   },
   "monteCarlo": {
     "scenarioNotFound": "Scenario {{ id }} not found",

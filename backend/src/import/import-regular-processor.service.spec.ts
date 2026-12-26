@@ -1656,6 +1656,8 @@ describe("ImportRegularProcessorService", () => {
 
       const pendingTransfer = {
         id: "tx-pending",
+        accountId,
+        amountIsProvisional: true,
         amount: 95,
         payeeName: "Transfer",
         referenceNumber: null,
@@ -1706,6 +1708,8 @@ describe("ImportRegularProcessorService", () => {
               ? null
               : {
                   id: "tx-pending",
+                  accountId,
+                  amountIsProvisional: true,
                   amount: 95,
                   status,
                   linkedTransaction: { accountId: "acc-usd" },
@@ -1734,6 +1738,8 @@ describe("ImportRegularProcessorService", () => {
       const ctx = makeContext({ accountMap });
       const pendingTransfer = {
         id: "tx-pending",
+        accountId,
+        amountIsProvisional: true,
         amount: 95,
         payeeName: "Transfer",
         referenceNumber: null,
@@ -1767,6 +1773,8 @@ describe("ImportRegularProcessorService", () => {
       const ctx = makeContext({ accountMap });
       const pendingTransfer = {
         id: "tx-pending",
+        accountId,
+        amountIsProvisional: true,
         amount: 95,
         payeeName: "Transfer",
         referenceNumber: null,
@@ -2308,6 +2316,8 @@ describe("ImportRegularProcessorService", () => {
 
       const existingPending = {
         id: "tx-pending-cross",
+        accountId,
+        amountIsProvisional: true,
         amount: 380,
         payeeName: null,
         description: "PENDING IMPORT",
@@ -2406,6 +2416,8 @@ describe("ImportRegularProcessorService", () => {
 
       const existingPending = {
         id: "tx-pending-loan",
+        accountId,
+        amountIsProvisional: true,
         amount: 380,
         payeeName: null,
         description: "PENDING IMPORT",
@@ -2663,6 +2675,8 @@ describe("ImportRegularProcessorService", () => {
 
       const pendingTransfer = {
         id: "tx-pending-diff",
+        accountId,
+        amountIsProvisional: true,
         amount: 90,
         payeeName: "Transfer",
         referenceNumber: null,
@@ -2710,6 +2724,8 @@ describe("ImportRegularProcessorService", () => {
 
       const pendingTransfer = {
         id: "tx-pending-exact",
+        accountId,
+        amountIsProvisional: true,
         amount: 100,
         payeeName: "Transfer",
         referenceNumber: null,
@@ -2915,6 +2931,8 @@ describe("ImportRegularProcessorService", () => {
 
       const pendingTransfer = {
         id: "tx-pending-existing-fields",
+        accountId,
+        amountIsProvisional: true,
         amount: 95,
         payeeName: "Existing Payee",
         referenceNumber: "REF-123",
@@ -3129,7 +3147,12 @@ describe("ImportRegularProcessorService", () => {
             ...qb.where.mock.calls,
             ...qb.andWhere.mock.calls,
           ].map((call: unknown[]) => String(call[0]));
-          if (clauses.some((c) => c.includes("linked.account_id"))) {
+          // The lookup of the leg, and the read of it again once locked.
+          if (
+            clauses.some(
+              (c) => c.includes("linked.account_id") || c === "t.id = :id",
+            )
+          ) {
             return Promise.resolve(rows.confirmable ?? null);
           }
           if (
@@ -3296,6 +3319,7 @@ describe("ImportRegularProcessorService", () => {
     describe("confirmation by the other account's file (design section 7, row 3)", () => {
       const confirmable = {
         id: "tx-pending",
+        accountId,
         amount: 80,
         amountIsProvisional: true,
         payeeName: null,
@@ -3492,6 +3516,8 @@ describe("ImportRegularProcessorService", () => {
         routeLookups(ctx, {
           confirmable: {
             id: "tx-pending",
+            accountId,
+            amountIsProvisional: true,
             amount: 80,
             linkedTransaction: { accountId: "acc-usd" },
           },
@@ -3522,6 +3548,8 @@ describe("ImportRegularProcessorService", () => {
         routeLookups(ctx, {
           confirmable: {
             id: "tx-pending",
+            accountId,
+            amountIsProvisional: true,
             amount: 80,
             linkedTransaction: { accountId: "acc-usd" },
           },
