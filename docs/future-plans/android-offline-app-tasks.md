@@ -367,7 +367,7 @@ the `mobile/` readme and layer index (its own `CLAUDE.md`), `.gitignore` (Androi
    palette, copied as literals with a comment naming the source.
 4. `frontend/src/lib/native-shell.ts`: `isNativeShell()` =
    `window.Capacitor?.isNativePlatform?.() === true`. The login page defaults
-   "Remember me" on when native.
+   "Keep me signed in" on when native.
 5. The `mobile/` layer index (its own `CLAUDE.md`): a short index (commands, layout, the one rule: the
    WebView loads the origin the user entered and nothing else).
 

@@ -18,6 +18,10 @@ import { TwoFactorVerify } from '@/components/auth/TwoFactorVerify';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { IncompleteLogoutNotice } from '@/components/auth/IncompleteLogoutNotice';
 import { clearLogoutIncomplete } from '@/lib/logout-state';
+import {
+  readRememberedSignInEmail,
+  settleRememberedSignInEmail,
+} from '@/lib/remembered-sign-in-email';
 import { DEMO_USER_EMAIL, DEMO_USER_PASSWORD } from '@/lib/demo-credentials';
 import { TwoFactorSignInDetails, User } from '@/types/auth';
 import { createLogger } from '@/lib/logger';
@@ -51,7 +55,13 @@ export default function LoginPage() {
   // destination themselves; the restored-session redirect below stays out of it.
   const [signedInHere, setSignedInHere] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [twoFactorState, setTwoFactorState] = useState<{ tempToken: string } | null>(null);
+  const [twoFactorState, setTwoFactorState] = useState<{
+    tempToken: string;
+    email: string;
+    rememberMe: boolean;
+  } | null>(null);
+  // Always null in a browser: only the desktop app keeps the address.
+  const [rememberedEmail] = useState(readRememberedSignInEmail);
   // Set when login is rejected because the account's email is unverified. The
   // password was already accepted, so we can prompt the user to verify/resend.
   const [emailNotVerified, setEmailNotVerified] = useState<{ email: string } | null>(null);
@@ -105,7 +115,10 @@ export default function LoginPage() {
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(buildLoginSchema(t, tc)),
-    defaultValues: { rememberMe: false },
+    defaultValues: {
+      email: rememberedEmail ?? '',
+      rememberMe: rememberedEmail !== null,
+    },
   });
 
   // Pre-fill demo credentials when demo mode is active
@@ -118,13 +131,22 @@ export default function LoginPage() {
     }
   }, [authMethods.demo, reset]);
 
+  // Only once a sign-in has completed, so a rejected address is never kept.
+  const settleEmail = (email: string, keep: boolean) => {
+    if (!authMethods.demo) settleRememberedSignInEmail(email, keep);
+  };
+
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     try {
       const response = await authApi.login(data);
 
       if (response.requires2FA && response.tempToken) {
-        setTwoFactorState({ tempToken: response.tempToken });
+        setTwoFactorState({
+          tempToken: response.tempToken,
+          email: data.email,
+          rememberMe: data.rememberMe,
+        });
         return;
       }
 
@@ -138,6 +160,7 @@ export default function LoginPage() {
       // logout the server never confirmed.
       clearLogoutIncomplete();
       setSignedInHere(true);
+      settleEmail(data.email, data.rememberMe);
       login(response.user!, 'httpOnly');
       if (authMethods.demo) {
         toast.success(t('toasts.welcomeDemo'), { duration: 6000 });
@@ -164,6 +187,9 @@ export default function LoginPage() {
   const handle2FAVerified = (user: User, details?: TwoFactorSignInDetails) => {
     clearLogoutIncomplete();
     setSignedInHere(true);
+    if (twoFactorState) {
+      settleEmail(twoFactorState.email, twoFactorState.rememberMe);
+    }
     login(user, 'httpOnly');
     if (authMethods.demo) {
       toast.success(t('toasts.welcomeDemo'), { duration: 6000 });
@@ -365,6 +391,7 @@ export default function LoginPage() {
                 label={t('signIn.passwordLabel')}
                 type="password"
                 autoComplete="current-password"
+                autoFocus={rememberedEmail !== null}
                 error={errors.password?.message}
                 {...register('password')}
               />

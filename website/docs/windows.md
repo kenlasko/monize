@@ -124,7 +124,7 @@ Everything Monize keeps is in one folder for your Windows account, `%LOCALAPPDAT
 | `backups` | Automatic backups (see [Backup and Restore](backup-and-restore.md#automatic-backups)). |
 | `logs` | Log files. |
 | `config.json` | The ports Monize uses and its passwords and keys, encrypted so that only your Windows account can unlock them. |
-| `shell` | The window's own browser profile: your saved sign-in, caches. |
+| `shell` | The window's own browser profile: your saved sign-in, the [email address the sign-in page fills in](settings-and-security.md#keep-me-signed-in), caches. |
 
 Uninstalling keeps this folder unless you tick **Remove my data** in the uninstaller.
 

@@ -101,7 +101,7 @@ Everything Monize keeps is in one folder of your Mac user account, `~/Library/Ap
 | `backups` | Automatic backups (see [Backup and Restore](backup-and-restore.md#automatic-backups)). |
 | `logs` | Log files. |
 | `config.json` | The ports Monize uses and its passwords and keys, encrypted with a key in your Mac's keychain. |
-| `shell` | The window's own browser profile: your saved sign-in, caches. |
+| `shell` | The window's own browser profile: your saved sign-in, the [email address the sign-in page fills in](settings-and-security.md#keep-me-signed-in), caches. |
 
 **Move data folder...** in the menu moves everything to another folder, for example on a second drive. Monize stops, copies the data, checks every file of the copy, switches to it and starts again; you sign in again afterwards. The old folder is kept until you choose to delete it. Use a drive that is always connected: Monize does not start while its data folder is missing.
 

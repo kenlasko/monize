@@ -48,6 +48,11 @@ interface ShellCapabilities {
    * ask it to show in the window (`openShellMenu`).
    */
   offersShellMenu: boolean;
+  /**
+   * The window has no password manager to fill in the sign-in page, so the page
+   * keeps the email address itself (`lib/remembered-sign-in-email.ts`).
+   */
+  remembersSignInEmail: boolean;
 }
 
 /** The one derivation table. Change a row when a shell gains a capability. */
@@ -58,6 +63,7 @@ const SHELL_CAPABILITIES: Record<ShellKind, ShellCapabilities> = {
     supportsDeepLinks: true,
     receivesNotificationsNatively: true,
     offersShellMenu: true,
+    remembersSignInEmail: true,
   },
   capacitor: {
     canReceivePush: false,
@@ -65,6 +71,7 @@ const SHELL_CAPABILITIES: Record<ShellKind, ShellCapabilities> = {
     supportsDeepLinks: false,
     receivesNotificationsNatively: false,
     offersShellMenu: false,
+    remembersSignInEmail: false,
   },
 };
 
@@ -118,6 +125,12 @@ export function opensExternalLinksNatively(): boolean {
 export function supportsDeepLinks(): boolean {
   const shell = detectShell();
   return shell ? SHELL_CAPABILITIES[shell.kind].supportsDeepLinks : false;
+}
+
+/** Whether the sign-in page keeps the email address itself; never in a browser. */
+export function remembersSignInEmail(): boolean {
+  const shell = detectShell();
+  return shell ? SHELL_CAPABILITIES[shell.kind].remembersSignInEmail : false;
 }
 
 /**

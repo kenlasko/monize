@@ -42,6 +42,7 @@ describe('clearDataLocalStorage', () => {
       'auth-storage',
       'monize-preferences',
       'monize:logout-incomplete',
+      'monize-sign-in-email',
       'monize-theme',
       'monize-color-theme',
       'monize-density',

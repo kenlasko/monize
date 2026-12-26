@@ -269,7 +269,7 @@ var STACK2 = ['Docker Compose','Helm charts','Swagger / OpenAPI','Server-Sent Ev
 var SECURITY = [
  ['🔑','SSO & local auth','OIDC with Authentik, Authelia or Pocket-ID, or bcrypt-hashed local credentials.'],
  ['📲','2FA that sticks','TOTP with backup codes and trusted devices, plus an optional force-2FA policy.'],
- ['🍪','Hardened sessions','JWTs in httpOnly cookies, refresh-token rotation and configurable “remember me”.'],
+ ['🍪','Hardened sessions','JWTs in httpOnly cookies, refresh-token rotation and configurable “keep me signed in”.'],
  ['🛡️','Locked down','Rate limiting, account lockout, breached-password checks, Helmet headers and CORS control.']
 ];
 

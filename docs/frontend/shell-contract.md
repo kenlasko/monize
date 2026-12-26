@@ -20,13 +20,14 @@ The page owns the helper, and no component reads `window.__MONIZE_SHELL__`, `win
 
 ## The page asks for capabilities, not kinds
 
-The page branches on five capabilities, derived from `kind` in one helper the page owns (the same module as `detectShell()`):
+The page branches on six capabilities, derived from `kind` in one helper the page owns (the same module as `detectShell()`):
 
 - `canReceivePush`: true in a browser that has the Push API, true in `capacitor` once FCM is built, false in `electron` (see Notifications).
 - `opensExternalLinksNatively`: true when the shell itself sends a foreign-origin navigation to the system browser (see External links).
 - `supportsDeepLinks`: true when the operating system hands `monize://` URLs to the shell (see Deep links).
 - `receivesNotificationsNatively`: true when the shell raises the operating system's own notifications from what the page publishes to it (see Native notifications). It is not push and does not change `canReceivePush`. It also needs the shell's side to be present: the table says yes for `electron`, and the helper answers true only if the bridge key is there too, so a page newer than its shell never says notifications appear when nothing would show them.
 - `offersShellMenu`: true when the shell has a menu of its own that the page can ask it to show in the window (see The shell menu). Like `receivesNotificationsNatively`, the helper answers true only when the table says yes and the preload's key is there.
+- `remembersSignInEmail`: true in `electron`, whose window has no password manager to fill in the sign-in page (see The sign-in email).
 
 A component that tests `kind === 'electron'` has to be found and edited when a third shell appears; one that tests a capability does not. The derivation table is the only place a kind is named.
 
@@ -83,6 +84,15 @@ The Electron shell's tray menu (open in browser, logs, the recovery key, moving 
 **The request carries nothing and returns nothing.** The page cannot choose an item, pass an argument or learn the menu's state: the shell builds the menu from its own state at the moment of the request, and every item still needs the reader's own click, most of them then opening a native dialog. A script that reached the key could at most open the menu. The main process accepts the request only from the main window's page on the app origin, the same check the notification bridge applies (`desktop/src/shell/ipc-sender.ts`), so another window that shares the preload is ignored.
 
 **When it goes away.** When a data-folder move or a quit begins, the shell removes the tray, puts back a menu bar without the Monize menu and stops answering the request, so no item runs against a stack that is stopping.
+
+## The sign-in email
+
+Where `remembersSignInEmail()` is true, a password sign-in that completes (second factor included) with "Keep me signed in" ticked keeps the email address, and the next sign-in page fills it in, ticks the box and focuses the password. `frontend/src/lib/remembered-sign-in-email.ts` is the only reader and writer.
+
+- **Only the address, never the password.** A long session is what the checkbox buys; the password is typed again after a sign-out.
+- **It outlives a sign-out**, which is its purpose, and a wipe of the user's data, after which the same account signs in again. A sign-in with the box unticked and the deletion of the account remove it.
+- **Never in a browser**, installed PWA and "Open in browser" included: a browser has a password manager, and the claim that an unauthenticated page holds nothing personal in `localStorage` (`.github/zap/rules.tsv`) is about browsers. It is `localStorage` in the shell's own profile, under the data folder, so the shell itself neither sees nor stores it.
+- **Not on a demo instance**, whose sign-in page fills in the demo account.
 
 ## Auth is not bypassed
 
