@@ -83,6 +83,7 @@ Decided in issue #3302 (cash transfers in an investment file: XIn, XOut and thei
 - The investment importer follows decisions 2 and 3 as the plain path does: an estimated leg is provisional, the other account's file confirms it, and a row with no rate is refused instead of being written alone as an ordinary withdrawal.
 - When one file states both sides, both legs are written at the stated amounts and neither is ever provisional; no rate is read.
 - Several different transfers between the same two accounts on one day are matched only where the day's rate leaves one choice within 10%. A row still in doubt is refused and named, and the leg it may belong to stays provisional for the reader to correct. So is a row within 10% of a confirmed leg that no row of the file states: it may be that transfer at the amount the reader accepted. The plain path is unchanged: it confirms any one provisional leg of the date, direction and accounts.
+- On every path an estimated leg is written uncleared (or VOID with its source), and the file that confirms it sets its cleared state unless a person already has. Under the strict reconciled lock a confirmation that would change a reconciled leg is refused.
 
 Decided in issue #2392:
 

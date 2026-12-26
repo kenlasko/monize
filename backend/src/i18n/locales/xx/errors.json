@@ -706,7 +706,7 @@
     "mnyFileTooLarge": "[XX-That Money file is larger than the {{ limit }} MB import limit.-XX]",
     "noRateForSplitTransfer": "[XX-No exchange rate for {{ pair }} on {{ date }}: a split line transfers into an account in another currency. Add an exchange rate for that pair and date, then import again.-XX]",
     "noRateForTransfer": "[XX-No exchange rate for {{ pair }} on {{ date }}: the transfer's other account is in another currency. Add an exchange rate for that pair and date, then import again.-XX]",
-    "transferNotMatched": "[XX-The transfer of {{ amount }} from \"{{ from }}\" to \"{{ to }}\" on {{ date }} was not imported: it could not be matched to one of the transfers already recorded between these accounts on that day. Correct the amount of the one it belongs to.-XX]"
+    "transferNotMatched": "[XX-The transfer of {{ amount }} from \"{{ from }}\" to \"{{ to }}\" on {{ date }} was not imported: it could not be matched to one of the transfers already recorded between these accounts on that day. Correct the amount of the one it belongs to, or enter it by hand if it is a separate transfer.-XX]"
   },
   "monteCarlo": {
     "scenarioNotFound": "[XX-Scenario {{ id }} not found-XX]",

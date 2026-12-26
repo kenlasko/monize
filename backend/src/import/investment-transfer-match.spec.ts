@@ -47,6 +47,7 @@ describe("investment transfer matching", () => {
     otherAmount,
     provisional: true,
     otherProvisional: false,
+    isVoid: false,
   });
   const stated = (
     id: string,
@@ -151,6 +152,21 @@ describe("investment transfer matching", () => {
       ]);
     });
 
+    it("pairs a live row with the live row of the other side", async () => {
+      const out = [xout(100)];
+      const incoming = [xin(73, { void: true }), xin(73)];
+      const index = indexOf(out, incoming);
+      const pairs = await filePairsOf(
+        index,
+        index.byRow.get(out[0])!,
+        "usd",
+        async () => null,
+      );
+      expect(pairs.partnerOf.get(index.byRow.get(out[0])!)?.row).toBe(
+        incoming[1],
+      );
+    });
+
     it("asks for the rate once for the whole group", async () => {
       const out = [xout(100), xout(200)];
       const index = indexOf(out, [xin(73), xin(146)]);
@@ -244,6 +260,31 @@ describe("investment transfer matching", () => {
           estimate("b", 75),
         ]),
       ).toEqual(["recorded", "confirm b", "estimate"]);
+    });
+
+    it("matches live rows and legs before void ones, whatever their order", async () => {
+      const rows = [xin(73, { void: true }), xin(73)];
+      expect(
+        await plansFor(alone(rows), rows, "cad", [estimate("a", 75)]),
+      ).toEqual(["estimate", "confirm a"]);
+      expect(
+        await plansFor(alone(rows), rows, "cad", [
+          { ...estimate("voided", 75), isVoid: true },
+          estimate("live", 75),
+        ]),
+      ).toEqual(["confirm voided", "confirm live"]);
+    });
+
+    it("takes a void row's own leg for the void row, and a voided transfer for a live row", async () => {
+      const voided = { ...stated("voided", 73), isVoid: true };
+      const rows = [xin(73, { void: true }), xin(73)];
+      expect(
+        await plansFor(alone(rows), rows, "cad", [voided, estimate("a", 75)]),
+      ).toEqual(["recorded", "confirm a"]);
+      const live = xin(73);
+      expect(await plansFor(alone([live]), [live], "cad", [voided])).toEqual([
+        "recorded",
+      ]);
     });
 
     it("answers for the whole side, so a later row that fits keeps its estimate", async () => {

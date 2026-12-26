@@ -1,9 +1,11 @@
+import { LockedTransactionRow, lockTransactionRows } from "../common/db/locks";
 import { roundFxRate } from "../common/fx-entry.util";
 import {
   Transaction,
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
+import { assertReconciledRowsMutable } from "../transactions/reconciled-lock.util";
 import { ImportContext, updateAccountBalance } from "./import-context";
 
 /**
@@ -38,43 +40,97 @@ export function statedSettlementRates(
 }
 
 /**
+ * The status an estimated leg is written with: VOID with the row it is made
+ * from (INV-TRANSFER-001), and otherwise uncleared, since its own account's
+ * file has not listed it yet. `confirmProvisionalLeg` sets the state that file
+ * gives it.
+ */
+export function estimatedLegStatus(
+  status: TransactionStatus,
+): TransactionStatus {
+  return status === TransactionStatus.VOID
+    ? TransactionStatus.VOID
+    : TransactionStatus.UNRECONCILED;
+}
+
+/**
+ * Row-lock transfer legs and the legs they are linked to, in the one order
+ * every writer of a transfer takes them (`common/db/locks.ts`): a split parent
+ * before any leg, then ascending ids.
+ */
+export async function lockTransferLegs(
+  ctx: Pick<ImportContext, "manager" | "userId">,
+  legs: readonly Transaction[],
+): Promise<ReadonlyMap<string, LockedTransactionRow>> {
+  const rows = legs.flatMap((leg) =>
+    leg.linkedTransaction ? [leg, leg.linkedTransaction] : [leg],
+  );
+  const lock = (split: boolean) =>
+    lockTransactionRows(
+      ctx.manager,
+      rows.filter((row) => !!row.isSplit === split).map((row) => row.id),
+      ctx.userId,
+    );
+  const parents = await lock(true);
+  return new Map([...parents, ...(await lock(false))]);
+}
+
+/**
  * Write the amount an account's own file states over the estimate `leg` holds:
  * the amount, its flag and its settlement rate go in one update, the link
  * stays, and the balance moves by the difference (INV-FX-010). `leg` carries
  * its `linkedTransaction`.
+ *
+ * The leg takes the cleared state the file gives it, unless a person has
+ * already marked it; a VOID row does not void it. Refused, before anything is
+ * written, when it would change a reconciled leg under the strict lock
+ * (INV-RECONCILE-001): this one, or the other one when its rate changes.
  */
 export async function confirmProvisionalLeg(
-  ctx: Pick<ImportContext, "manager">,
+  ctx: Pick<ImportContext, "manager" | "userId">,
   leg: Transaction,
   stated: {
     amount: number;
+    status: TransactionStatus;
     memo?: string | null;
     payee?: string | null;
     number?: string | null;
     /** The bank id to store, when the leg is to take one. */
     externalId?: string | null;
-    /** The leg's status from now on, on its side of VOID; absent keeps it. */
-    status?: TransactionStatus;
   },
   /** The leg's account and its money precision. */
   account: { id: string; decimals: number },
 ): Promise<void> {
+  const locked = await lockTransferLegs(ctx, [leg]);
+  const held = locked.get(leg.id);
+  if (!held) throw new Error("The estimated transfer leg no longer exists");
+  const settlement = await confirmedSettlementRates(ctx, leg, stated.amount);
+  const other =
+    settlement && settlement.otherLegRate !== null
+      ? locked.get(settlement.otherLegId)
+      : undefined;
+  await assertReconciledRowsMutable(
+    ctx.manager,
+    ctx.userId,
+    other ? [held, other] : [held],
+  );
+
   // A VOID leg contributed nothing and still contributes nothing.
   const balanceDiff =
-    leg.status === TransactionStatus.VOID
-      ? 0
-      : stated.amount - Number(leg.amount);
+    held.status === TransactionStatus.VOID ? 0 : stated.amount - held.amount;
+  const takesStatus =
+    held.status === TransactionStatus.UNRECONCILED &&
+    stated.status !== TransactionStatus.VOID;
 
-  const settlement = await confirmedSettlementRates(ctx, leg, stated.amount);
   await ctx.manager.update(Transaction, leg.id, {
     amount: stated.amount,
     amountIsProvisional: false,
     ...(settlement ? { exchangeRate: settlement.confirmedLegRate } : {}),
+    ...(takesStatus ? { status: stated.status } : {}),
     description: stated.memo || null,
     payeeName: stated.payee || leg.payeeName,
     referenceNumber: stated.number || leg.referenceNumber,
     ...(stated.externalId ? { externalId: stated.externalId } : {}),
-    ...(stated.status ? { status: stated.status } : {}),
   });
 
   if (settlement && settlement.otherLegRate !== null) {
@@ -101,8 +157,9 @@ export async function confirmProvisionalLeg(
  *
  * The other side is the linked row, or, when that row is a split parent, the
  * split line that points at this leg; a split parent's own rate is not a
- * transfer rate and is left alone (`otherLegRate` null). `null` when the other
- * side is unknown or either amount is zero: the stored rates stay as they are.
+ * transfer rate and is left alone. `otherLegRate` is null when there is nothing
+ * to write to the other leg. `null` when the other side is unknown or either
+ * amount is zero: the stored rates stay as they are.
  */
 async function confirmedSettlementRates(
   ctx: Pick<ImportContext, "manager">,
@@ -127,6 +184,9 @@ async function confirmedSettlementRates(
   return {
     confirmedLegRate: rates.legRate,
     otherLegId: other.id,
-    otherLegRate: other.isSplit ? null : rates.otherRate,
+    otherLegRate:
+      other.isSplit || rates.otherRate === Number(other.exchangeRate)
+        ? null
+        : rates.otherRate,
   };
 }

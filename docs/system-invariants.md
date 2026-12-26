@@ -2280,11 +2280,11 @@ Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable /
                     category delete with reassign and the reassign route),
                     PayeesService.mergePayees and
                     PayeeAutoMergeService.applyGroup (issue #2709), and
-                    confirmEstimate (an investment file confirming an
-                    estimated transfer leg, issue #3302).
+                    confirmProvisionalLeg (a banking or investment file
+                    confirming an estimated transfer leg, issue #3302).
                     undoTransactionUpdate, undoBulkUpdate,
                     updateEmbeddedSplitParent, reassignCategoryRows and
-                    confirmEstimate
+                    confirmProvisionalLeg
                     receive an ambient EntityManager
                     rather than opening their own withScopedDb, so the guard scans
                     them with a `beforeWrite` marker -- the assertion must precede

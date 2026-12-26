@@ -35,6 +35,7 @@ import {
 } from "./import-transfer-dedupe";
 import {
   confirmProvisionalLeg,
+  estimatedLegStatus,
   PROVISIONAL_LEG_SQL,
 } from "./import-provisional-leg";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
@@ -368,6 +369,7 @@ export class ImportRegularProcessorService {
       pendingTransfer,
       {
         amount: qifTx.amount,
+        status: statusFromQifFlags(qifTx),
         memo: qifTx.memo,
         payee: qifTx.payee,
         number: qifTx.number,
@@ -733,7 +735,7 @@ export class ImportRegularProcessorService {
         ? qifTx.payee || `Loan Payment from ${ctx.account.name}`
         : qifTx.payee || null,
       description: split.memo || qifTx.memo || null,
-      status,
+      status: leg.crossCurrency ? estimatedLegStatus(status) : status,
       currencyCode: leg.currencyCode,
       exchangeRate: leg.exchangeRate,
       amountIsProvisional: leg.crossCurrency,
@@ -1057,7 +1059,7 @@ export class ImportRegularProcessorService {
       payeeName: linkedPayeeName,
       description: qifTx.memo || null,
       referenceNumber: qifTx.number,
-      status,
+      status: leg.crossCurrency ? estimatedLegStatus(status) : status,
       currencyCode: leg.currencyCode,
       exchangeRate: leg.exchangeRate,
       amountIsProvisional: leg.crossCurrency,

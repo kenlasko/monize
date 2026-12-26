@@ -139,9 +139,11 @@ describe("QIF investment transfers across currencies (integration)", () => {
 
   /** One account's own file. */
   const importOne = (code: Code, amounts: number[], mark = "") =>
+    importRows(code, rows(code, amounts, mark));
+  const importRows = (code: Code, content: string) =>
     withUserContext(userId, () =>
       importer.importQifFile(userId, {
-        content: `!Type:Invst\n${rows(code, amounts, mark)}`,
+        content: `!Type:Invst\n${content}`,
         accountId: brokerage[code],
         categoryMappings: [],
         accountMappings: [
@@ -187,6 +189,13 @@ describe("QIF investment transfers across currencies (integration)", () => {
     db.query(
       `UPDATE transactions SET amount_is_provisional = false
         WHERE amount_is_provisional`,
+    );
+  const lockReconciled = () =>
+    db.query(
+      `INSERT INTO user_preferences (user_id, lock_reconciled_transactions)
+       VALUES ($1, true)
+       ON CONFLICT (user_id) DO UPDATE SET lock_reconciled_transactions = true`,
+      [userId],
     );
   /** Nothing moves when `again` imports rows the ledger already holds. */
   const expectNoChange = async (again: () => Promise<ImportResultDto>) => {
@@ -407,6 +416,27 @@ describe("QIF investment transfers across currencies (integration)", () => {
       );
     });
 
+    it("does not spend the estimate on a row the file lists as void", async () => {
+      await storeRate();
+      await importOne("CAD", [100]);
+      const file = () =>
+        importRows(
+          "USD",
+          rows("USD", [73]).replace("\nC\n", "\nPVOID Broker\n") +
+            rows("USD", [73]),
+        );
+      const result = await file();
+
+      expect(result.errors).toBe(0);
+      expect(await balances()).toEqual({ CAD: -100, USD: 73 });
+      const live = (await legs()).filter((leg) => leg.status !== "VOID");
+      expect(live.map((leg) => [leg.amount, leg.estimated])).toEqual([
+        [-100, false],
+        [73, false],
+      ]);
+      await expectNoChange(file);
+    });
+
     it("gives each leg the cleared state of its own account's file", async () => {
       await storeRate();
       const states = async () => (await legs()).map((leg) => leg.status);
@@ -420,13 +450,7 @@ describe("QIF investment transfers across currencies (integration)", () => {
     describe("while reconciled transactions are locked", () => {
       beforeEach(async () => {
         await storeRate();
-        await db.query(
-          `INSERT INTO user_preferences (user_id, lock_reconciled_transactions)
-           VALUES ($1, true)
-           ON CONFLICT (user_id)
-             DO UPDATE SET lock_reconciled_transactions = true`,
-          [userId],
-        );
+        await lockReconciled();
       });
 
       it("confirms an estimate nobody reconciled, though the files mark their own rows reconciled", async () => {
@@ -463,25 +487,71 @@ describe("QIF investment transfers across currencies (integration)", () => {
       });
     });
 
-    it("lets the paying account's bank file confirm what an investment file estimated", async () => {
-      await storeRate();
-      await importOne("USD", [73]);
+    describe("when the paying account is a bank account", () => {
+      /** The CAD cash account's own bank file, naming the USD account. */
+      const importBank = (mark = "") =>
+        withUserContext(userId, () =>
+          importer.importQifFile(userId, {
+            content: `!Type:Bank\nD02/12/2024\nT-100.00\nC${mark}\nMbank\nL[Example USD]\n^\n`,
+            accountId: cash.CAD,
+            categoryMappings: [],
+            accountMappings: [
+              { originalName: "Example USD", accountId: cash.USD },
+            ],
+            dateFormat: "MM/DD/YYYY",
+          } as never),
+        );
+      const importInvestment = (mark = "") => importOne("USD", [73], mark);
 
-      await withUserContext(userId, () =>
-        importer.importQifFile(userId, {
-          content:
-            "!Type:Bank\nD02/12/2024\nT-100.00\nMbank\nL[Example USD]\n^\n",
-          accountId: cash.CAD,
-          categoryMappings: [],
-          accountMappings: [
-            { originalName: "Example USD", accountId: cash.USD },
-          ],
-          dateFormat: "MM/DD/YYYY",
-        } as never),
+      it.each([
+        ["the bank file first", importBank, importInvestment],
+        ["the investment file first", importInvestment, importBank],
+      ])(
+        "records the transfer once, each leg with its own file's cleared state, %s",
+        async (_label, first, second) => {
+          await storeRate();
+          await first("X");
+          const estimated = (await legs()).find((leg) => leg.estimated);
+          expect(estimated?.status).toBe("UNRECONCILED");
+
+          await second("*");
+
+          expect(await transfers()).toEqual(["-100 -> 73"]);
+          expect(await balances()).toEqual({ CAD: -100, USD: 73 });
+          const states = (await legs()).map((leg) => leg.status);
+          expect(states).toEqual(
+            first === importBank
+              ? ["RECONCILED", "CLEARED"]
+              : ["CLEARED", "RECONCILED"],
+          );
+        },
       );
 
-      expect(await transfers()).toEqual(["-100 -> 73"]);
-      expect(await balances()).toEqual({ CAD: -100, USD: 73 });
+      it("confirms a bank file's estimate while reconciled transactions are locked", async () => {
+        await storeRate();
+        await lockReconciled();
+        await importBank("X");
+        const result = await importInvestment("X");
+
+        expect(result.errors).toBe(0);
+        expect(await transfers()).toEqual(["-100 -> 73"]);
+      });
+
+      it("does not let a bank file change an estimate the person has reconciled under the lock", async () => {
+        await storeRate();
+        await lockReconciled();
+        await importInvestment();
+        await db.query(
+          `UPDATE transactions SET status = 'RECONCILED' WHERE amount_is_provisional`,
+        );
+        const before = await legs();
+
+        const result = await importBank();
+
+        expect([result.imported, result.errors]).toEqual([0, 1]);
+        expect(result.errorMessages[0]).toContain("reconciled and locked");
+        expect(await legs()).toEqual(before);
+      });
     });
 
     it("refuses the row when nothing states the other side and there is no rate, so a second import does not repeat its cash", async () => {

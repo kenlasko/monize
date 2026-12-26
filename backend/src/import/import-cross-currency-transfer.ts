@@ -12,7 +12,6 @@ import {
   Transaction,
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
-import { assertReconciledRowsMutable } from "../transactions/reconciled-lock.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   currencyMoneyDecimals,
@@ -21,6 +20,8 @@ import {
 } from "./import-context";
 import {
   confirmProvisionalLeg,
+  estimatedLegStatus,
+  lockTransferLegs,
   statedSettlementRates,
 } from "./import-provisional-leg";
 import {
@@ -122,7 +123,17 @@ export async function settleCrossCurrencyTransfer(
     case "unmatched":
       throw await unmatchedTransferError(ctx, date, own, target);
     case "confirm":
-      await confirmEstimate(ctx, qifTx, own, plan.leg.transaction);
+      await confirmProvisionalLeg(
+        ctx,
+        plan.leg.transaction,
+        {
+          amount: own.amount,
+          status: own.status,
+          memo: qifTx.memo,
+          payee: qifTx.payee,
+        },
+        { id: own.accountId, decimals: own.decimals },
+      );
       ctx.importResult.imported++;
       return null;
     case "pair":
@@ -133,53 +144,10 @@ export async function settleCrossCurrencyTransfer(
 }
 
 /**
- * Write the row over the estimate `leg` holds. The leg takes the cleared state
- * its own account's file gives it, unless a person has already marked it, and
- * a VOID row does not void it (INV-TRANSFER-001). Refused, before anything is
- * written, when it would change a reconciled row under the strict lock
- * (INV-RECONCILE-001); the other leg is one only when its rate changes.
- */
-async function confirmEstimate(
-  ctx: ImportContext,
-  qifTx: any,
-  own: CashLeg,
-  leg: Transaction,
-): Promise<void> {
-  const other = leg.linkedTransaction;
-  const otherRate =
-    other && !other.isSplit
-      ? statedSettlementRates(own.amount, Number(other.amount))?.otherRate
-      : undefined;
-  const changesOther =
-    otherRate !== undefined && otherRate !== Number(other?.exchangeRate);
-  await assertReconciledRowsMutable(
-    ctx.manager,
-    ctx.userId,
-    other && changesOther ? [leg, other] : [leg],
-  );
-
-  const takesOwnState =
-    leg.status === TransactionStatus.UNRECONCILED &&
-    own.status !== TransactionStatus.VOID;
-  await confirmProvisionalLeg(
-    ctx,
-    leg,
-    {
-      amount: own.amount,
-      memo: qifTx.memo,
-      payee: qifTx.payee,
-      status: takesOwnState ? own.status : leg.status,
-    },
-    { id: own.accountId, decimals: own.decimals },
-  );
-}
-
-/**
  * The transfer legs the account already holds for the date, direction and
- * other account: live ones before VOID ones, so a live row is not spent on a
- * transfer that moves no balance, and the oldest first. Both legs are
- * row-locked, so a confirmation, an edit or a reconcile in another session
- * cannot change them between this read and the write.
+ * other account, oldest first. Read again once both legs of each are
+ * row-locked, so a confirmation, an edit or a delete in another session cannot
+ * change them between the plan and the write.
  */
 async function recordedLegs(
   ctx: ImportContext,
@@ -187,26 +155,25 @@ async function recordedLegs(
   own: CashLeg,
   otherAccountId: string,
 ): Promise<(RecordedLeg & { transaction: Transaction })[]> {
-  const legs = await ctx.manager
-    .createQueryBuilder(Transaction, "t")
-    .innerJoinAndSelect("t.linkedTransaction", "linked")
-    .where("t.user_id = :userId", { userId: ctx.userId })
-    .andWhere("t.account_id = :accountId", { accountId: own.accountId })
-    .andWhere("t.is_transfer = true")
-    .andWhere("t.transaction_date = :date", { date })
-    .andWhere(own.amount > 0 ? "t.amount > 0" : "t.amount < 0")
-    .andWhere("linked.account_id = :linkedAccountId", {
-      linkedAccountId: otherAccountId,
-    })
-    .orderBy("t.createdAt", "ASC")
-    .addOrderBy("t.id", "ASC")
-    .setLock("pessimistic_write", undefined, ["t", "linked"])
-    .getMany();
-  const isVoid = (leg: Transaction) => leg.status === TransactionStatus.VOID;
-  return [
-    ...legs.filter((leg) => !isVoid(leg)),
-    ...legs.filter((leg) => isVoid(leg)),
-  ].map((transaction) => {
+  const read = () =>
+    ctx.manager
+      .createQueryBuilder(Transaction, "t")
+      .innerJoinAndSelect("t.linkedTransaction", "linked")
+      .where("t.user_id = :userId", { userId: ctx.userId })
+      .andWhere("t.account_id = :accountId", { accountId: own.accountId })
+      .andWhere("t.is_transfer = true")
+      .andWhere("t.transaction_date = :date", { date })
+      .andWhere(own.amount > 0 ? "t.amount > 0" : "t.amount < 0")
+      .andWhere("linked.account_id = :linkedAccountId", {
+        linkedAccountId: otherAccountId,
+      })
+      .orderBy("t.createdAt", "ASC")
+      .addOrderBy("t.id", "ASC")
+      .getMany();
+  const found = await read();
+  if (found.length === 0) return [];
+  await lockTransferLegs(ctx, found);
+  return (await read()).map((transaction) => {
     const other = transaction.linkedTransaction;
     return {
       id: transaction.id,
@@ -214,6 +181,7 @@ async function recordedLegs(
       otherAmount: !other || other.isSplit ? null : Number(other.amount),
       provisional: transaction.amountIsProvisional,
       otherProvisional: other?.amountIsProvisional ?? false,
+      isVoid: transaction.status === TransactionStatus.VOID,
       transaction,
     };
   });
@@ -257,11 +225,7 @@ function statedLegs(own: CashLeg, other: CashLeg): TransferLegs {
   };
 }
 
-/**
- * The row's own leg as stated, and the other at the date's market rate. The
- * estimate shares the VOID state but no cleared one: the other account's file
- * has not listed it yet.
- */
+/** The row's own leg as stated, and the other at the date's market rate. */
 async function estimatedLegs(
   rates: ExchangeRateService,
   date: string,
@@ -294,10 +258,7 @@ async function estimatedLegs(
       amount,
       exchangeRate: rate,
       amountIsProvisional: true,
-      status:
-        own.status === TransactionStatus.VOID
-          ? TransactionStatus.VOID
-          : TransactionStatus.UNRECONCILED,
+      status: estimatedLegStatus(own.status),
     },
   };
 }
@@ -323,7 +284,7 @@ async function unmatchedTransferError(
   return new BadRequestException(
     tr(
       "errors.import.transferNotMatched",
-      `The transfer of ${amount} from "${from}" to "${to}" on ${date} was not imported: it could not be matched to one of the transfers already recorded between these accounts on that day. Correct the amount of the one it belongs to.`,
+      `The transfer of ${amount} from "${from}" to "${to}" on ${date} was not imported: it could not be matched to one of the transfers already recorded between these accounts on that day. Correct the amount of the one it belongs to, or enter it by hand if it is a separate transfer.`,
       { amount, from, to, date },
     ),
   );

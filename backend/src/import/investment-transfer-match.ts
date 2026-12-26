@@ -5,6 +5,8 @@ import {
   isQifCashTransfer,
   qifCashTransferAmount,
 } from "./qif-cash-transfer-action";
+import { statusFromQifFlags } from "./qif-status.util";
+import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
 
 /**
  * How an investment file's cash transfers (XIn, XOut and their kin) between
@@ -39,6 +41,7 @@ export interface StatedTransfer {
   readonly accountId: string;
   /** Signed as `accountId` holds it: negative when the money leaves it. */
   readonly amount: number;
+  readonly isVoid: boolean;
 }
 
 /** The two sides of the transfers of one date, from one account to another. */
@@ -76,6 +79,7 @@ export interface RecordedLeg {
    * and no other row of it can be this transfer.
    */
   readonly otherProvisional: boolean;
+  readonly isVoid: boolean;
 }
 
 /** What to do with one stated transfer. */
@@ -95,6 +99,17 @@ const sizeOf = (amount: number): number =>
   roundMoney(Math.abs(amount), MONEY_SCALE);
 
 const sameSize = (a: number, b: number): boolean => sizeOf(a) === sizeOf(b);
+
+/**
+ * Live entries before VOID ones, each in order: a VOID row or leg moves no
+ * balance, so it is matched only with what the live ones leave.
+ */
+const liveFirst = <T extends { readonly isVoid: boolean }>(
+  entries: readonly T[],
+): T[] => [
+  ...entries.filter((entry) => !entry.isVoid),
+  ...entries.filter((entry) => entry.isVoid),
+];
 
 const isUniform = (sizes: readonly number[]): boolean =>
   new Set(sizes).size === 1;
@@ -147,7 +162,13 @@ export function indexInvestmentTransfers(
       if (!otherAccountId || otherAccountId === cashAccountId) continue;
       if (amount === 0) continue;
 
-      const stated = { row, block, accountId: cashAccountId, amount };
+      const stated: StatedTransfer = {
+        row,
+        block,
+        accountId: cashAccountId,
+        amount,
+        isVoid: statusFromQifFlags(row) === TransactionStatus.VOID,
+      };
       const key = groupKeyOf(row.date, cashAccountId, otherAccountId, amount);
       const group = groups.get(key) ?? { out: [], in: [] };
       group[amount < 0 ? "out" : "in"].push(stated);
@@ -249,8 +270,8 @@ async function pairFileTransfers(
     isUniform(group.out.map(size)) && isUniform(group.in.map(size));
   const rate = uniform ? null : await rateOf();
   const pairs = pairSides(
-    group.out,
-    group.in,
+    liveFirst(group.out),
+    liveFirst(group.in),
     size,
     size,
     uniform,
@@ -273,7 +294,7 @@ async function pairFileTransfers(
 /**
  * What to do with `stated`, given every row its account block holds for the
  * same date, accounts and direction (`ownSide`) and every leg the account has
- * recorded for them (`legs`, in the order they are to be taken).
+ * recorded for them (`legs`, oldest first).
  *
  * The answer is for the whole side at once, so it does not depend on which row
  * is processed first, and it is worked out again for each row from the ledger
@@ -287,8 +308,9 @@ export function planTransfer<L extends RecordedLeg>(
   legs: readonly L[],
 ): TransferPlan<L> {
   const plans = new Map<StatedTransfer, TransferPlan<L>>();
+  const rows = liveFirst(ownSide);
   // Each leg answers for one row.
-  const free = new Set(legs);
+  const free = new Set(liveFirst(legs));
   const claim = (matches: (leg: L) => boolean): L | undefined => {
     const leg = [...free].find(matches);
     if (leg) free.delete(leg);
@@ -296,16 +318,26 @@ export function planTransfer<L extends RecordedLeg>(
   };
 
   // A stated amount the account already holds. An estimate is not one, even
-  // when it is equal: the row is what confirms it.
-  for (const row of ownSide) {
-    const leg = claim((l) => !l.provisional && sameSize(l.amount, row.amount));
-    if (leg) plans.set(row, { kind: "recorded" });
+  // when it is equal: the row is what confirms it. A leg on the row's own side
+  // of VOID is it before one on the other, which the person has since voided.
+  const claimRecorded = (row: StatedTransfer, sameState: boolean) =>
+    claim(
+      (l) =>
+        !l.provisional &&
+        sameSize(l.amount, row.amount) &&
+        (!sameState || l.isVoid === row.isVoid),
+    );
+  for (const sameState of [true, false]) {
+    for (const row of rows) {
+      if (plans.has(row)) continue;
+      if (claimRecorded(row, sameState)) plans.set(row, { kind: "recorded" });
+    }
   }
 
   // The file states the other side, so the leg is the one linked to exactly
   // that amount. When that transfer is recorded at another stated amount, the
   // row is neither a new transfer nor a reason to overwrite it.
-  for (const row of ownSide) {
+  for (const row of rows) {
     const partner = filePairs.partnerOf.get(row);
     if (!partner || plans.has(row)) continue;
     const isPartners = (l: L) =>
@@ -321,7 +353,7 @@ export function planTransfer<L extends RecordedLeg>(
   }
 
   // The rest are matched with the estimates that are left.
-  const open = ownSide.filter((row) => !plans.has(row));
+  const open = rows.filter((row) => !plans.has(row));
   const estimates = [...free].filter((leg) => leg.provisional);
   const pairs = pairSides(
     open,
@@ -329,7 +361,7 @@ export function planTransfer<L extends RecordedLeg>(
     (row) => sizeOf(row.amount),
     (leg) => sizeOf(leg.amount),
     !filePairs.contested &&
-      isUniform(ownSide.map((row) => sizeOf(row.amount))) &&
+      isUniform(rows.map((row) => sizeOf(row.amount))) &&
       isUniform(estimates.map((leg) => sizeOf(leg.amount))),
     isWithinTolerance,
   );

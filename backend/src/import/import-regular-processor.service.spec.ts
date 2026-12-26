@@ -1,3 +1,4 @@
+import { answerRowLocks } from "./__fixtures__/answer-row-locks";
 import * as deliveryCarryOver from "../deliveries/delivery-carry-over";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -67,36 +68,41 @@ describe("ImportRegularProcessorService", () => {
   const managerOf = (ctx: ImportContext): Record<string, jest.Mock> =>
     ctx.manager as unknown as Record<string, jest.Mock>;
 
-  const makeMockManager = () => ({
-    save: jest.fn().mockImplementation((entity: any) => {
-      if (!entity.id) {
-        entity.id = `gen-${Date.now()}-${Math.random()}`;
-      }
-      return Promise.resolve(entity);
-    }),
-    find: jest.fn().mockResolvedValue([]),
-    // A category the file maps to is the person's (`categoryIdForCategoryRow`
-    // reads it); every other read finds nothing.
-    findOne: jest
+  const makeMockManager = () => {
+    const createQueryBuilder = jest
       .fn()
-      .mockImplementation(answerCategoryFindOne(categoryFitRepoMock())),
-    update: jest.fn().mockResolvedValue({ affected: 1 }),
-    // `updateAccountBalance` moves a balance with one atomic
-    // `current_balance = current_balance + $1` statement.
-    query: jest.fn().mockResolvedValue([[], 1]),
-    delete: jest.fn().mockResolvedValue({ affected: 1 }),
-    create: jest.fn().mockImplementation((_cls: any, data: any) => ({
-      ...data,
-      id: `gen-${Date.now()}-${Math.random()}`,
-    })),
-    createQueryBuilder: jest.fn().mockReturnValue(makeMockQueryBuilder()),
-    // `currencyMoneyDecimals` reads a transfer target's decimal places; no
-    // row reads as the fiat default.
-    getRepository: jest.fn().mockReturnValue({
+      .mockReturnValue(makeMockQueryBuilder());
+    return {
+      save: jest.fn().mockImplementation((entity: any) => {
+        if (!entity.id) {
+          entity.id = `gen-${Date.now()}-${Math.random()}`;
+        }
+        return Promise.resolve(entity);
+      }),
       find: jest.fn().mockResolvedValue([]),
-      query: jest.fn().mockResolvedValue([]),
-    }),
-  });
+      // A category the file maps to is the person's (`categoryIdForCategoryRow`
+      // reads it); every other read finds nothing.
+      findOne: jest
+        .fn()
+        .mockImplementation(answerCategoryFindOne(categoryFitRepoMock())),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
+      // `updateAccountBalance` moves a balance with one atomic
+      // `current_balance = current_balance + $1` statement.
+      query: answerRowLocks(createQueryBuilder, [[], 1]),
+      delete: jest.fn().mockResolvedValue({ affected: 1 }),
+      create: jest.fn().mockImplementation((_cls: any, data: any) => ({
+        ...data,
+        id: `gen-${Date.now()}-${Math.random()}`,
+      })),
+      createQueryBuilder,
+      // `currencyMoneyDecimals` reads a transfer target's decimal places; no
+      // row reads as the fiat default.
+      getRepository: jest.fn().mockReturnValue({
+        find: jest.fn().mockResolvedValue([]),
+        query: jest.fn().mockResolvedValue([]),
+      }),
+    };
+  };
 
   const makeContext = (
     overrides: Partial<ImportContext> = {},
