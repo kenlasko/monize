@@ -324,6 +324,7 @@
     "accountClosed": "{name}（已關閉）",
     "addTransaction": "+ 新增交易",
     "inactiveLocked": "{symbol} 已停用，因此無法新增、修改或刪除其交易。請先在證券頁面啟用。",
+    "closedAccountLocked": "已關閉科目中的股數無法變更。請先在科目頁面重新開啟該科目。",
     "loading": "載入交易中...",
     "emptyAll": "此證券無交易記錄。",
     "emptyAccount": "此科目中此證券無交易記錄。",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "例如：清理殘餘股數",
     "saving": "儲存中...",
     "submitButton": "記錄調整",
-    "accountClosed": "{name}（已關閉）",
     "adjustmentActions": {
       "REMOVE_SHARES": "減少股數",
       "ADD_SHARES": "增加股數"

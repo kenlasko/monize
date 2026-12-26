@@ -324,6 +324,7 @@
     "accountClosed": "{name} (đã đóng)",
     "addTransaction": "+ Thêm giao tác",
     "inactiveLocked": "{symbol} đã bị hủy kích hoạt, vì vậy không thể thêm, sửa hoặc xóa các giao dịch của nó. Hãy kích hoạt nó trước trên trang Giấy chứng khoán.",
+    "closedAccountLocked": "Không thể thay đổi số cổ phiếu trong tài khoản đã đóng. Hãy mở lại tài khoản trước trên trang Tài khoản.",
     "loading": "Đang tải giao tác...",
     "emptyAll": "Không có giao tác nào cho giấy chứng khoán này.",
     "emptyAccount": "Không có giao tác nào cho giấy chứng khoán này trong tài khoản đã chọn.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "VD: Dọn dẹp cổ phiếu còn dư",
     "saving": "Đang lưu...",
     "submitButton": "Ghi nhận điều chỉnh",
-    "accountClosed": "{name} (đã đóng)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Xóa cổ phiếu",
       "ADD_SHARES": "Thêm cổ phiếu"

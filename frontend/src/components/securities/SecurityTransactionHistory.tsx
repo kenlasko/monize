@@ -150,8 +150,22 @@ export function SecurityTransactionHistory({
   // offering an add or an edit that would fail.
   const isLocked = security.isActive === false;
 
-  const defaultAdjustAccountId =
-    selectedAccountId !== 'all' ? selectedAccountId : accounts[0]?.accountId;
+  // A closed account's shares stay as they are until it is reopened (issue
+  // #3299), so only an open one is offered an adjustment. The note shows for a
+  // closed account in view, unless it holds nothing and another can be adjusted.
+  const openAccounts = accounts.filter((a) => !a.isClosed);
+  const closedInView = accounts.filter(
+    (a) => a.isClosed && (showAccountColumn || a.accountId === selectedAccountId),
+  );
+  const canAdjust =
+    !isLocked && openAccounts.length > 0 && (showAccountColumn || closedInView.length === 0);
+  const showClosedNote =
+    !isLocked &&
+    (canAdjust ? closedInView.some((a) => a.currentQuantity !== 0) : closedInView.length > 0);
+
+  const defaultAdjustAccountId = showAccountColumn
+    ? openAccounts[0]?.accountId
+    : selectedAccountId;
 
   const handleAdjustmentSubmitted = () => {
     setShowAddForm(false);
@@ -183,27 +197,29 @@ export function SecurityTransactionHistory({
             />
           </div>
         )}
-        {accounts.length > 0 && !showAddForm && !isLocked && (
+        {canAdjust && !showAddForm && (
           <Button size="sm" variant="outline" onClick={() => setShowAddForm(true)}>
             {t('transactionHistory.addTransaction')}
           </Button>
         )}
       </div>
 
-      {isLocked && (
+      {(isLocked || showClosedNote) && (
         <div
           role="note"
           className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200"
         >
-          {t('transactionHistory.inactiveLocked', { symbol: security.symbol })}
+          {isLocked
+            ? t('transactionHistory.inactiveLocked', { symbol: security.symbol })
+            : t('transactionHistory.closedAccountLocked')}
         </div>
       )}
 
-      {showAddForm && !isLocked && (
+      {showAddForm && canAdjust && (
         <div className="mb-4">
           <SecurityShareAdjustmentForm
             securityId={security.id}
-            accounts={accounts}
+            accounts={openAccounts}
             accountDetails={allAccounts}
             defaultAccountId={defaultAdjustAccountId}
             onSubmitted={handleAdjustmentSubmitted}

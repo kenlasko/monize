@@ -324,6 +324,7 @@
     "accountClosed": "{name} (마감됨)",
     "addTransaction": "+ 거래 추가",
     "inactiveLocked": "{symbol}이(가) 비활성화되어 있어 거래를 추가, 변경 또는 삭제할 수 없습니다. 먼저 유가증권 페이지에서 활성화하세요.",
+    "closedAccountLocked": "마감된 계정의 주식 수는 변경할 수 없습니다. 먼저 계정 페이지에서 계정을 재개하세요.",
     "loading": "거래 불러오는 중...",
     "emptyAll": "이 유가증권에 대한 거래가 없습니다.",
     "emptyAccount": "선택한 계정에서 이 유가증권에 대한 거래가 없습니다.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "예: 잔여 주식 정리",
     "saving": "저장 중...",
     "submitButton": "조정 기록",
-    "accountClosed": "{name} (마감됨)",
     "adjustmentActions": {
       "REMOVE_SHARES": "주식수 제거",
       "ADD_SHARES": "주식수 추가"

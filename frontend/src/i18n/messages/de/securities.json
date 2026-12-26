@@ -324,6 +324,7 @@
     "accountClosed": "{name} (geschlossen)",
     "addTransaction": "+ Buchung hinzufügen",
     "inactiveLocked": "{symbol} ist deaktiviert, daher können seine Transaktionen nicht hinzugefügt, geändert oder gelöscht werden. Aktivieren Sie es zuerst auf der Seite Wertpapiere.",
+    "closedAccountLocked": "Die Anteile in einem geschlossenen Konto können nicht geändert werden. Eröffnen Sie das Konto zuerst auf der Seite Konten wieder.",
     "loading": "Buchungen werden geladen...",
     "emptyAll": "Keine Buchungen für dieses Wertpapier.",
     "emptyAccount": "Keine Buchungen für dieses Wertpapier im ausgewählten Konto.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "z. B. Restanteile bereinigen",
     "saving": "Wird gespeichert...",
     "submitButton": "Anpassung erfassen",
-    "accountClosed": "{name} (geschlossen)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Anteile entfernen",
       "ADD_SHARES": "Anteile hinzufügen"

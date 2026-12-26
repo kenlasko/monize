@@ -324,6 +324,7 @@
     "accountClosed": "[XX-{name} (closed)-XX]",
     "addTransaction": "[XX-+ Add transaction-XX]",
     "inactiveLocked": "[XX-{symbol} is deactivated, so its transactions cannot be added, changed or deleted. Activate it on the Securities page first.-XX]",
+    "closedAccountLocked": "[XX-The shares in a closed account cannot be changed. Reopen the account on the Accounts page first.-XX]",
     "loading": "[XX-Loading transactions...-XX]",
     "emptyAll": "[XX-No transactions for this security.-XX]",
     "emptyAccount": "[XX-No transactions for this security in the selected account.-XX]",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "[XX-e.g. Clean up residual shares-XX]",
     "saving": "[XX-Saving...-XX]",
     "submitButton": "[XX-Record adjustment-XX]",
-    "accountClosed": "[XX-{name} (closed)-XX]",
     "adjustmentActions": {
       "REMOVE_SHARES": "[XX-Remove Shares-XX]",
       "ADD_SHARES": "[XX-Add Shares-XX]"

@@ -324,6 +324,7 @@
     "accountClosed": "{name} (clôturé)",
     "addTransaction": "+ Ajouter une transaction",
     "inactiveLocked": "{symbol} est désactivé : ses transactions ne peuvent être ni ajoutées, ni modifiées, ni supprimées. Activez-le d'abord sur la page Titres.",
+    "closedAccountLocked": "Les titres d'un compte clôturé ne peuvent pas être modifiés. Rouvrez d'abord le compte sur la page Comptes.",
     "loading": "Chargement des transactions...",
     "emptyAll": "Aucune transaction pour ce titre.",
     "emptyAccount": "Aucune transaction pour ce titre sur le compte sélectionné.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "ex. : Régulariser des actions résiduelles",
     "saving": "Enregistrement...",
     "submitButton": "Enregistrer l'ajustement",
-    "accountClosed": "{name} (clôturé)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Retirer des actions",
       "ADD_SHARES": "Ajouter des actions"
