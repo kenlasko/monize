@@ -8,11 +8,11 @@ colors:
   accent-blue-fill-dark: "oklch(62.3% 0.214 259.815)"
   accent-blue-text-dark: "oklch(70.7% 0.165 254.624)"
   accent-blue-tint: "oklch(93.2% 0.032 255.585)"
-  income-green: "oklch(62.7% 0.194 149.214)"
+  income-green: "oklch(52.7% 0.154 150.069)"
   income-green-dark: "oklch(79.2% 0.209 151.711)"
   expense-red: "oklch(57.7% 0.245 27.325)"
   expense-red-dark: "oklch(70.4% 0.191 22.216)"
-  caution-amber: "oklch(66.6% 0.179 58.318)"
+  caution-amber: "oklch(55.5% 0.163 48.998)"
   caution-amber-dark: "oklch(82.8% 0.189 84.429)"
   chart-income: "#10b981"
   chart-expense: "#ef4444"
@@ -184,9 +184,9 @@ A cool neutral page and white cards with one strong blue, so the only loud colou
 
 ### Secondary: money and status
 
-- **Income Green** (#00a63e, `--color-green-600`; #05df72 in dark mode): gains, deposits and success.
+- **Income Green** (#008236, `text-green-600`; #05df72 in dark mode): gains, deposits and success.
 - **Expense Red** (#e7000b, `--color-red-600`; #ff6467 in dark mode): losses, payments, negative balances, errors and destructive buttons.
-- **Caution Amber** (#e17100, `--color-amber-600`; #ffb900 in dark mode): something the reader should check, such as a total that leaves out an amount it could not convert.
+- **Caution Amber** (#bb4d00, `text-amber-600`; #ffb900 in dark mode): something the reader should check, such as a total that leaves out an amount it could not convert.
 - **Chart colours** are separate tokens (`--chart-income` #10b981, `--chart-expense` #ef4444, `--chart-warning` #f59e0b and `--chart-1` to `--chart-10`), read through `frontend/src/lib/chart-colors.ts`.
 
 ### Neutral
@@ -204,6 +204,8 @@ A palette redefines the gray and blue ramps, the card surface and the chart toke
 
 **The Two Axes Rule.** A style decides shape and a palette decides colour, and neither names the other's values. A component or style sheet uses ramp tokens, never a hex value, so every style works on every palette it offers.
 
+**The Status Text Rule.** Write status text as `text-green-600`, `text-amber-600` or `text-red-600` and let the theme choose the shade. In light mode `frontend/src/app/globals.css` darkens those steps for text only: green and amber by one step on the default palette and two on every other, red by one step on every palette except the default. Fills, borders and charts keep the stock step.
+
 **The Sign Rule.** Colour never carries direction alone. A negative amount keeps its minus sign or its Payment column, on screen and in charts. A balance stays in Ink until it is negative; only a gain or loss takes green.
 
 **The User's Colour Rule.** Colours people pick for tags, categories and payees are their data. No palette or style changes them.
@@ -214,16 +216,16 @@ Measured on the default palette against the 4.5:1 needed for text of this size, 
 
 | Pair | Ratio |
 |---|---|
-| Income Green text on a card, light | 3.22:1 |
-| Caution Amber text on a card, light | 3.20:1 |
 | White label on the dark-mode primary button | 3.76:1 |
 | White label on the dark-mode danger button | 3.81:1 |
+| White label on a solid green or amber button (`bg-green-600`, `bg-amber-600`), light | 3.22:1, 3.20:1 |
+| Small text written as `text-red-500`, light | 3.81:1 |
 | Placeholder text (#99a1af) in a field, light | 2.60:1 |
 | `--chart-income` on a card, light | 2.54:1 |
 | `--chart-warning` on a card, light | 2.15:1 |
 | Field Edge around an input on a card, light | 1.47:1 |
 
-`frontend/src/test/theme-contrast.test.ts` lists the chart colours and the primary button as known debt. It doesn't check green or amber text, placeholders, field edges or the danger button.
+`frontend/src/test/theme-contrast.test.ts` lists the chart colours and the primary button as known debt. It also holds status text at 4.5:1 on every palette's light card and page. It doesn't check text at the 500 steps, placeholders, field edges, or the danger, green and amber buttons.
 
 ## Typography
 

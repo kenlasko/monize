@@ -102,7 +102,7 @@ html.dark[data-ui-style='pebble'] .ui-settings-nav-item[data-active] {
   color: var(--color-gray-900);
 }
 html[data-ui-style='pebble'] .ui-settings-nav-item[data-danger]:not([data-active]) {
-  color: var(--color-red-600);
+  color: var(--text-color-red-600);
 }
 html.dark[data-ui-style='pebble'] .ui-settings-nav-item[data-danger]:not([data-active]) {
   color: var(--color-red-400);

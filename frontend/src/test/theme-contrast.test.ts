@@ -1,6 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { COLOR_THEMES } from '@/lib/color-themes';
-import { globals, oklabDistance, oklchHue, resolveHex, themeBlocks, themeTokens } from './theme-css';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
+import {
+  declsOf,
+  globals,
+  oklabDistance,
+  oklchHue,
+  resolveHex,
+  statusText,
+  themeBlocks,
+  themeTokens,
+} from './theme-css';
 
 const srgbToLinear = (c: number): number =>
   c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -37,6 +48,12 @@ const CHART_KEYS = [
   'projected',
 ] as const;
 
+/** Hues that carry a meaning in text, at the steps light mode writes them in. */
+const STATUS_TEXT_STEPS = ['green', 'emerald', 'amber', 'yellow', 'orange', 'red'].flatMap((hue) => [
+  `${hue}-600`,
+  `${hue}-700`,
+]);
+
 interface Check {
   id: string;
   ratio: number;
@@ -58,6 +75,10 @@ function checksFor(theme: string): Check[] {
       push('body-text-on-page', resolve('--color-gray-900'), page, 4.5);
       push('muted-on-card', resolve('--color-gray-500'), card, 4.5);
       push('button-text', resolve('--color-white'), resolve('--color-blue-600'), 4.5);
+      for (const step of STATUS_TEXT_STEPS) {
+        push(`text-${step}-on-card`, resolve(`--text-color-${step}`), card, 4.5);
+        push(`text-${step}-on-page`, resolve(`--text-color-${step}`), page, 4.5);
+      }
     } else {
       push('body-text-on-card', resolve('--color-gray-100'), card, 4.5);
       push('body-text-on-page', resolve('--color-gray-100'), page, 4.5);
@@ -291,6 +312,37 @@ describe('theme CSS structure', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * Light mode darkens status text for light paper. The same steps drawn on a
+ * dark surface (dark mode, or Pebble's ink block in light mode) would lose
+ * contrast to that, so both keep the stock ramp.
+ */
+describe('status text on dark surfaces', () => {
+  it('covers every status step, so a check cannot pass over a missing token', () => {
+    const expected = STATUS_TEXT_STEPS.map((step) => `--text-color-${step}`).sort();
+    expect(Object.keys(statusText.stock).sort()).toEqual(expected);
+  });
+
+  it('keeps the stock steps in dark mode', () => {
+    const darkened = COLOR_THEMES.flatMap((theme) => {
+      const t = themeTokens(theme, 'dark');
+      return STATUS_TEXT_STEPS.filter(
+        (step) => resolveHex(t, `--text-color-${step}`) !== resolveHex(t, `--color-${step}`),
+      ).map((step) => `${theme}: ${step}`);
+    });
+    expect(darkened).toEqual([]);
+  });
+
+  it("puts the stock steps back inside Pebble's ink block", () => {
+    const shell = readFileSync(resolvePath(process.cwd(), 'src/app/ui-styles-shell.css'), 'utf8');
+    const ink = declsOf(shell, "html[data-ui-style='pebble']:not(.dark) .ui-invert");
+    const wrong = STATUS_TEXT_STEPS.filter(
+      (step) => ink[`--text-color-${step}`] !== `var(--color-${step})`,
+    );
+    expect(wrong).toEqual([]);
   });
 });
 

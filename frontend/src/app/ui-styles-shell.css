@@ -265,6 +265,20 @@ html[data-ui-style='pebble']:not(.dark) .ui-invert {
   --chart-grid: var(--ui-ramp-700);
   --chart-axis: var(--ui-ramp-400);
   --chart-surface: var(--ui-ramp-900);
+  /* Status text is darkened for light paper (globals.css); on ink it keeps
+     the stock steps. */
+  --text-color-green-600: var(--color-green-600);
+  --text-color-green-700: var(--color-green-700);
+  --text-color-emerald-600: var(--color-emerald-600);
+  --text-color-emerald-700: var(--color-emerald-700);
+  --text-color-amber-600: var(--color-amber-600);
+  --text-color-amber-700: var(--color-amber-700);
+  --text-color-yellow-600: var(--color-yellow-600);
+  --text-color-yellow-700: var(--color-yellow-700);
+  --text-color-orange-600: var(--color-orange-600);
+  --text-color-orange-700: var(--color-orange-700);
+  --text-color-red-600: var(--color-red-600);
+  --text-color-red-700: var(--color-red-700);
 }
 /* The Standard pill's deep green and red are for a light card. */
 html[data-ui-style='pebble']:not(.dark) .ui-invert .ui-hero-pill[data-direction='up'] {

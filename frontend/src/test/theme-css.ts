@@ -45,6 +45,24 @@ export const STOCK: Decls = {
   '--color-blue-400': '#51a2ff',
   '--color-blue-500': '#2b7fff',
   '--color-blue-600': '#155dfc',
+  '--color-green-600': '#00a63e',
+  '--color-green-700': '#008236',
+  '--color-green-800': '#016630',
+  '--color-emerald-600': '#009966',
+  '--color-emerald-700': '#007a55',
+  '--color-emerald-800': '#006045',
+  '--color-amber-600': '#e17100',
+  '--color-amber-700': '#bb4d00',
+  '--color-amber-800': '#973c00',
+  '--color-yellow-600': '#d08700',
+  '--color-yellow-700': '#a65f00',
+  '--color-yellow-800': '#894b00',
+  '--color-orange-600': '#f54900',
+  '--color-orange-700': '#ca3500',
+  '--color-orange-800': '#9f2d00',
+  '--color-red-600': '#e7000b',
+  '--color-red-700': '#c10007',
+  '--color-red-800': '#9f0712',
 };
 
 function parseDecls(body: string): Decls {
@@ -82,9 +100,30 @@ function parseGlobals(css: string): { root: Decls; dark: Decls } {
 export const themeBlocks = parseThemeBlocks(themesCss);
 export const globals = parseGlobals(globalsCss);
 
+/** Declarations of the first rule in `css` whose selector is exactly `selector`. */
+export function declsOf(css: string, selector: string): Decls {
+  const start = css.indexOf(`\n${selector} {`);
+  if (start === -1) throw new Error(`No "${selector}" rule in the stylesheet`);
+  return parseDecls(css.slice(start, css.indexOf('\n}', start)));
+}
+
+/**
+ * The status text steps (`--text-color-*`): the stock values every mode starts
+ * from, what light mode sets on the default palette, and what it sets on
+ * every other palette.
+ */
+export const statusText = {
+  stock: Object.fromEntries(
+    Object.entries(declsOf(globalsCss, '@theme')).filter(([name]) => name.startsWith('--text-color-')),
+  ) as Decls,
+  light: declsOf(globalsCss, 'html:not(.dark)'),
+  lightTinted: declsOf(globalsCss, 'html[data-theme]:not(.dark)'),
+};
+
 /**
  * Every custom property in effect for a theme in a mode, layered in cascade
- * order: stock Tailwind, globals `:root`, globals `.dark`, the theme's light
+ * order: stock Tailwind, globals `:root`, globals `.dark` (or the light status
+ * text, which only `html:not(.dark)` sets), the theme's light
  * block -- whose specificity (0,1,1) beats `.dark` (0,1,0), which is why a
  * theme overriding chart tokens needs its own dark block -- then that dark
  * block (0,2,1).
@@ -92,8 +131,10 @@ export const globals = parseGlobals(globalsCss);
 export function themeTokens(theme: string, mode: Mode): Decls {
   return {
     ...STOCK,
+    ...statusText.stock,
     ...globals.root,
-    ...(mode === 'dark' ? globals.dark : {}),
+    ...(mode === 'dark' ? globals.dark : statusText.light),
+    ...(mode === 'light' && theme !== 'default' ? statusText.lightTinted : {}),
     ...(themeBlocks.light.get(theme) ?? {}),
     ...(mode === 'dark' ? (themeBlocks.dark.get(theme) ?? {}) : {}),
   };

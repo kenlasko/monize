@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T15:09:23.963Z",
+  "generatedAt": "2026-12-26T15:24:36.356Z",
   "title": "Design System: Monize",
   "extensions": {
     "colorMeta": {
@@ -97,7 +97,7 @@
       "income-green": {
         "role": "secondary",
         "displayName": "Income Green",
-        "canonical": "oklch(62.7% 0.194 149.214)",
+        "canonical": "oklch(52.7% 0.154 150.069)",
         "tonalRamp": [
           "oklch(39.3% 0.095 152.535)",
           "oklch(44.8% 0.119 151.328)",
@@ -157,7 +157,7 @@
       "caution-amber": {
         "role": "secondary",
         "displayName": "Caution Amber",
-        "canonical": "oklch(66.6% 0.179 58.318)",
+        "canonical": "oklch(55.5% 0.163 48.998)",
         "tonalRamp": [
           "oklch(41.4% 0.112 45.904)",
           "oklch(47.3% 0.137 46.201)",
@@ -621,6 +621,11 @@
         "section": "colors"
       },
       {
+        "name": "The Status Text Rule",
+        "body": "Write status text as `text-green-600`, `text-amber-600` or `text-red-600` and let the theme choose the shade. In light mode `frontend/src/app/globals.css` darkens those steps for text only: green and amber by one step on the default palette and two on every other, red by one step on every palette except the default. Fills, borders and charts keep the stock step.",
+        "section": "colors"
+      },
+      {
         "name": "The Sign Rule",
         "body": "Colour never carries direction alone. A negative amount keeps its minus sign or its Payment column, on screen and in charts. A balance stays in Ink until it is negative; only a gain or loss takes green.",
         "section": "colors"
@@ -668,6 +673,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "1869adb89ed0561eeefc2ea6e18167364a87ccf8cc462f4988a2006c4f935290"
+    "digest": "aff320751ec8292674d2ae7315e2712c9482d45c0136d1b3ecf346f842ec06e7"
   }
 }
