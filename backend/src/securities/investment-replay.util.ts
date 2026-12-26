@@ -901,8 +901,9 @@ export const HOLDING_QUANTITY_EPSILON = 0.00000001;
  * From this many shares up, a stored holding is a position the user holds:
  * the predicate the portfolio views apply (`|quantity| >= 0.0001`) before they
  * show or value a holding. Anything smaller is a residue the Investments page
- * never shows, so a check that refuses on a held position (closing an account)
- * uses this rather than "non-zero", or it refuses over shares nobody can see.
+ * never shows, so a check that asks whether a position is held (whether a closed
+ * account still counts, `accountCarriesBalanceSql`) uses this rather than
+ * "non-zero", or it answers for shares nobody can see.
  */
 export const HELD_QUANTITY_THRESHOLD = 0.0001;
 

@@ -9,6 +9,7 @@ import {
   type FloatRegisterScope,
 } from "../budgets/budget-float-register";
 import { createBondWriteGuard } from "../bonds/bond-write-guard";
+import { beginClosedLedgerGuard } from "../securities/closed-ledger-guard";
 import {
   attachRegisterReportingRates,
   RegisterRowReportingRate,
@@ -4679,6 +4680,7 @@ export class TransactionsService {
           const provisionalLegs = await readProvisionalSplitLegs(m, id);
 
           const replacementGuard = createBondWriteGuard(m, userId);
+          const closedLedgers = await beginClosedLedgerGuard(m, userId);
           // The old transfer legs are recorded as deletions, then marked
           // superseded once their successors exist (a dropped line stays one).
           const legsBefore = await readSplitLegs(m, id);
@@ -4727,6 +4729,7 @@ export class TransactionsService {
           await carryProvisionalSplitLegs(m, id, provisionalLegs);
           await supersedeReplacedSplitLegs(m, userId, legsBefore, id);
           await replacementGuard.verify();
+          await closedLedgers.verify();
           await this.splitService.assertRemovedLinesCovered(
             m,
             userId,

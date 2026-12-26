@@ -9,7 +9,7 @@ import {
   JOINT_WRITABLE_ACCOUNT_TYPES,
 } from "./joint-accounts.service";
 import { CrossOwnerAccessService } from "./cross-owner-access.service";
-import { Account } from "../accounts/entities/account.entity";
+import { Account, AccountType } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
 import { TaxFormLine } from "../tax-forms/entities/tax-form-line.entity";
@@ -541,6 +541,33 @@ describe("JointAccountsService", () => {
       exclusionsRepo.findOne.mockResolvedValue(null);
       await service.setNetWorthExclusion(GRANTEE, ACCOUNT_ID, false);
       expect(exclusionsRepo.delete).not.toHaveBeenCalled();
+    });
+
+    // Issue #3299: a pair is one account in the grantee's net worth too.
+    describe("on half of an investment pair", () => {
+      beforeEach(() => {
+        accountsRepo.findOne.mockResolvedValue({
+          id: ACCOUNT_ID,
+          accountType: AccountType.INVESTMENT,
+          linkedAccountId: "partner-1",
+        });
+        exclusionsRepo.findOne.mockResolvedValue(null);
+      });
+      const savedIds = () =>
+        exclusionsRepo.save.mock.calls.map(([row]) => row.accountId);
+
+      it("excludes both halves when both are joint", async () => {
+        await service.setNetWorthExclusion(GRANTEE, ACCOUNT_ID, true);
+        expect(savedIds()).toEqual([ACCOUNT_ID, "partner-1"]);
+      });
+
+      it("writes nothing for a partner that is not shared as joint", async () => {
+        grantsRepo.findOne
+          .mockResolvedValueOnce(grant())
+          .mockResolvedValueOnce(null);
+        await service.setNetWorthExclusion(GRANTEE, ACCOUNT_ID, true);
+        expect(savedIds()).toEqual([ACCOUNT_ID]);
+      });
     });
   });
 

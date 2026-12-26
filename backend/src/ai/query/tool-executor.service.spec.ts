@@ -1792,6 +1792,31 @@ describe("ToolExecutorService", () => {
       expect(result.summary).not.toContain(".00");
     });
 
+    it("get_portfolio_summary finds a closed account by name, as it lists one", async () => {
+      await service.execute(userId, "get_portfolio_summary", {
+        accountNames: ["Checking"],
+      });
+      expect(accounts.resolveAccountFilter).toHaveBeenCalledWith(
+        userId,
+        ["Checking"],
+        "historical",
+      );
+    });
+
+    it("get_portfolio_summary passes on the request for an ID when a name is shared", async () => {
+      const error =
+        'Choose an account ID for "RRSP". Open: acc-open. Closed: acc-closed.';
+      accounts.resolveAccountFilter.mockResolvedValueOnce({ error });
+
+      const result = await service.execute(userId, "get_portfolio_summary", {
+        accountNames: ["RRSP"],
+      });
+
+      expect(result.isError).toBe(true);
+      expect(result.summary).toContain(error);
+      expect(portfolio.getLlmSummary).not.toHaveBeenCalled();
+    });
+
     it("get_portfolio_summary requests the look-through when asked", async () => {
       portfolio.getLlmSummary.mockResolvedValueOnce({
         holdingCount: 1,

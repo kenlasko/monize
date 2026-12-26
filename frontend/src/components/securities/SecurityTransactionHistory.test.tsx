@@ -96,6 +96,15 @@ const historyData = {
   currentQuantityAll: 50.0003,
 };
 
+const [openAccount, closedAccount] = historyData.accounts;
+
+function mockAccounts(accounts: typeof historyData.accounts) {
+  vi.mocked(investmentsApi.getSecurityTransactionHistory).mockResolvedValue({
+    ...historyData,
+    accounts,
+  } as any);
+}
+
 async function renderHistory(props: Partial<Record<string, unknown>> = {}) {
   await act(async () => {
     render(
@@ -136,10 +145,69 @@ describe('SecurityTransactionHistory', () => {
       expect(screen.getByText('150')).toBeInTheDocument();
     });
 
-    it('shows no note for an active security', async () => {
+    it('shows no note for an active security held in open accounts only', async () => {
+      mockAccounts([openAccount]);
       await renderHistory();
       await waitFor(() => {
         expect(getSelectByLabel('Account')).toBeInTheDocument();
+      });
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+      expect(screen.getByText('+ Add transaction')).toBeInTheDocument();
+    });
+  });
+
+  describe('a closed account (#3299)', () => {
+    const note =
+      'The shares in a closed account cannot be changed. Reopen the account on the Accounts page first.';
+    const adjustmentAccounts = () =>
+      Array.from(screen.getAllByRole('combobox', { hidden: true }) as HTMLSelectElement[]);
+
+    it('offers an adjustment in the open account only, and says why', async () => {
+      await renderHistory();
+      expect(await screen.findByRole('note')).toHaveTextContent(note);
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('+ Add transaction'));
+      });
+      const picker = adjustmentAccounts().find((select) =>
+        Array.from(select.options ?? []).some((o) => o.text === 'Select account...'),
+      )!;
+      expect(picker.value).toBe('a1');
+      expect(Array.from(picker.options).map((o) => o.value)).toEqual(['', 'a1']);
+    });
+
+    it('offers no adjustment while the closed account is the one shown', async () => {
+      await renderHistory();
+      await act(async () => {
+        fireEvent.click(await screen.findByText('+ Add transaction'));
+      });
+      await act(async () => {
+        fireEvent.change(getSelectByLabel('Account'), { target: { value: 'a2' } });
+      });
+      expect(screen.queryByText('+ Add transaction')).not.toBeInTheDocument();
+      expect(screen.queryByText('Adjust shares')).not.toBeInTheDocument();
+      expect(screen.getByRole('note')).toHaveTextContent(note);
+    });
+
+    it('offers no adjustment when every account is closed, held shares or not', async () => {
+      mockAccounts([{ ...closedAccount, currentQuantity: 0 }]);
+      await renderHistory();
+      expect(await screen.findByRole('note')).toHaveTextContent(note);
+      expect(screen.queryByText('+ Add transaction')).not.toBeInTheDocument();
+    });
+
+    it('stays quiet about a closed account that holds nothing', async () => {
+      mockAccounts([openAccount, { ...closedAccount, currentQuantity: 0 }]);
+      await renderHistory();
+      expect(await screen.findByText('+ Add transaction')).toBeInTheDocument();
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    });
+
+    it('says nothing about it while an open account is shown', async () => {
+      await renderHistory();
+      await screen.findByRole('note');
+      await act(async () => {
+        fireEvent.change(getSelectByLabel('Account'), { target: { value: 'a1' } });
       });
       expect(screen.queryByRole('note')).not.toBeInTheDocument();
       expect(screen.getByText('+ Add transaction')).toBeInTheDocument();

@@ -177,7 +177,7 @@ export class McpInvestmentsTools {
             .array(z.string().max(100))
             .max(50)
             .optional()
-            .describe("Investment account names. Omit for all of them."),
+            .describe("Names or IDs, closed accounts too. Omit for all."),
           includeLookThrough: booleanArg()
             .optional()
             .describe("Cash counts in asset class only. Costs an extra pass."),
@@ -191,9 +191,11 @@ export class McpInvestmentsTools {
         if (check.error) return check.result;
 
         try {
+          // Closed accounts too: the summary lists one that still holds something.
           const accountFilter = await this.accountsService.resolveAccountFilter(
             user.userId,
             args.accountNames,
+            "historical",
           );
           if (accountFilter.error) return toolError(accountFilter.error);
           const accountIds = accountFilter.accountIds;

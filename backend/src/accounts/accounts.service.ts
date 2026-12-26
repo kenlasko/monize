@@ -23,7 +23,6 @@ import {
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { AccountStatement } from "./entities/account-statement.entity";
-import { HELD_QUANTITY_THRESHOLD } from "../securities/investment-replay.util";
 import { Institution } from "../institutions/entities/institution.entity";
 import { CreateAccountDto } from "./dto/create-account.dto";
 import { UpdateAccountDto } from "./dto/update-account.dto";
@@ -95,7 +94,11 @@ import {
   assertCategoryOwned,
   assertPayeeOwned,
 } from "../common/owned-references.util";
-import { lockAccountsForBalanceWrite } from "../common/db/locks";
+import { SHARE_MOVING_ACTIONS } from "../securities/investment-replay.util";
+import {
+  lockAccountsForBalanceWrite,
+  lockHoldingScope,
+} from "../common/db/locks";
 import { affectedRowCount } from "../common/db/query-result";
 import {
   LEDGER_MOVEMENT_PREDICATE,
@@ -1798,19 +1801,24 @@ export class AccountsService {
 
         // Keep a linked investment pair (cash <-> brokerage) in sync. Both halves
         // represent one real-world account, so shared attributes -- currency,
-        // institution, icon, the tax-advantaged flag and the name -- propagate
-        // to the partner automatically.
+        // institution, icon, the tax-advantaged flag, the net-worth exclusion
+        // and the name -- propagate to the partner automatically.
         const currencyChanged = updateAccountDto.currencyCode !== undefined;
         const institutionChanged = updateAccountDto.institutionId !== undefined;
         const iconChanged = updateAccountDto.icon !== undefined;
         const taxAdvantagedChanged =
           updateAccountDto.isTaxAdvantaged !== undefined;
+        // A value difference, not the field being sent: the form resends it.
+        const netWorthExclusionChanged =
+          account.excludeFromNetWorth !== before.excludeFromNetWorth;
+        let pairedExclusionBefore: boolean | undefined;
         const nameChanged = updateAccountDto.name !== undefined;
         const linkedAccount =
           (currencyChanged ||
             institutionChanged ||
             iconChanged ||
             taxAdvantagedChanged ||
+            netWorthExclusionChanged ||
             nameChanged) &&
           account.linkedAccountId &&
           account.accountType === AccountType.INVESTMENT
@@ -1879,6 +1887,11 @@ export class AccountsService {
             linkedAccount.isTaxAdvantaged = account.isTaxAdvantaged;
             linkedChanged = true;
           }
+          if (netWorthExclusionChanged) {
+            pairedExclusionBefore = linkedAccount.excludeFromNetWorth;
+            linkedAccount.excludeFromNetWorth = account.excludeFromNetWorth;
+            linkedChanged = true;
+          }
           if (linkedChanged) {
             // The changed columns only. The other half was read without a lock,
             // and `save` writes every column that differs from a fresh read --
@@ -1891,11 +1904,21 @@ export class AccountsService {
               institutionId: linkedAccount.institutionId,
               icon: linkedAccount.icon,
               isTaxAdvantaged: linkedAccount.isTaxAdvantaged,
+              ...(netWorthExclusionChanged
+                ? { excludeFromNetWorth: linkedAccount.excludeFromNetWorth }
+                : {}),
             });
           }
         }
 
-        return { savedAccount: saved, beforeData: before };
+        return {
+          savedAccount: saved,
+          // Not a column of this row: what the other half held, for the undo.
+          beforeData:
+            pairedExclusionBefore === undefined
+              ? before
+              : { ...before, pairedExcludeFromNetWorth: pairedExclusionBefore },
+        };
       },
     );
 
@@ -2017,6 +2040,20 @@ export class AccountsService {
     // M19: Use pessimistic_write lock to prevent race condition
     // between balance check and close
     return withScopedDb(this.dataSource, async (m) => {
+      // The holdings lock of both halves, before any row lock
+      // (`common/db/locks.ts`): a trade being written now commits first and is
+      // seen by the checks below, and one that waits finds the account closed
+      // (`beginClosedLedgerGuard`). The unlocked read only names the halves.
+      const [named]: Array<{ type: string; linkedId: string | null }> =
+        await m.query(
+          `SELECT account_type AS type, linked_account_id AS "linkedId"
+             FROM accounts WHERE id = $1 AND user_id = $2`,
+          [id, userId],
+        );
+      if (named?.type === AccountType.INVESTMENT) {
+        await lockHoldingScope(m, named.linkedId ? [id, named.linkedId] : [id]);
+      }
+
       const account = await m.findOne(Account, {
         where: { id, userId },
         lock: { mode: "pessimistic_write" },
@@ -2045,13 +2082,22 @@ export class AccountsService {
       );
       // The pair closes as one, so the checks below run over both halves.
       const halves = linkedHalf ? [account, linkedHalf] : [account];
+      const futureRowsError = (count: number) =>
+        new BadRequestException(
+          tr(
+            "errors.accounts.closeWithFutureTransactions",
+            `Cannot close an account with future-dated transactions. It has ${count} transaction(s) dated after today; delete or void them first.`,
+            { count },
+          ),
+        );
 
-      // A non-zero balance does not stop a close. A closed account is frozen:
-      // its balance stays as it was and keeps counting towards net worth and
-      // the other balance totals (unless the account is excluded from net
-      // worth), and changing it means reopening the account. What a close
-      // must not allow is a balance that moves *after* it, which is what the
-      // two checks below refuse.
+      // Neither a non-zero balance nor securities stop a close, on any account
+      // type. A closed account is frozen: its cash and its share counts stay
+      // as they were and keep counting towards net worth and the other totals
+      // (unless the account is excluded from net worth), and changing them
+      // means reopening the account. Securities left in it are still valued at
+      // their current price. What a close must not allow is a ledger that
+      // moves *after* it, which is what the checks below refuse.
       //
       // A row dated after today is not in `current_balance` yet, so closing
       // over it would let the due-balance pass move the closed account on that
@@ -2068,44 +2114,29 @@ export class AccountsService {
             AND transaction_date > $3`,
         [halves.map((half) => half.id), userId, todayYMD()],
       );
-      if (pending.n > 0) {
-        throw new BadRequestException(
-          tr(
-            "errors.accounts.closeWithFutureTransactions",
-            `Cannot close an account with future-dated transactions. It has ${pending.n} transaction(s) dated after today; delete or void them first.`,
-            { count: pending.n },
-          ),
-        );
-      }
+      if (pending.n > 0) throw futureRowsError(pending.n);
 
-      // A brokerage's `current_balance` is deliberately kept at 0 and its worth
-      // lives in its holdings, so the balance says nothing about whether it
-      // still holds securities. Without this, closing an account full of
-      // positions succeeded silently. "Holds" is the portfolio's own predicate
-      // (`HELD_QUANTITY_THRESHOLD`): a residue below it is not shown on the
-      // Investments page, and refusing over it left a user with an account
-      // reading 0 holdings that could not be closed (#2271). The refusal names
-      // the securities, so the reader knows what to sell or transfer.
+      // The same rule for shares: a future-dated investment row is applied to
+      // the holdings when its date arrives, and one with no cash side (a
+      // transfer, an added or removed share) is in no row counted above. An
+      // option's future vesting dates move no shares, so they do not count.
       if (account.accountType === AccountType.INVESTMENT) {
-        const held: { symbol: string }[] = await m.query(
-          `SELECT DISTINCT s.symbol AS symbol
-             FROM holdings h
-             JOIN securities s ON s.id = h.security_id
-            WHERE h.account_id = ANY($1)
-              AND ABS(h.quantity) >= $2
-            ORDER BY s.symbol`,
-          [halves.map((half) => half.id), HELD_QUANTITY_THRESHOLD],
+        const [pendingShares]: { n: number }[] = await m.query(
+          `SELECT count(*)::int AS n
+             FROM investment_transactions
+            WHERE account_id = ANY($1)
+              AND user_id = $2
+              AND status != 'VOID'
+              AND action::text = ANY($4::text[])
+              AND transaction_date > $3`,
+          [
+            halves.map((half) => half.id),
+            userId,
+            todayYMD(),
+            SHARE_MOVING_ACTIONS,
+          ],
         );
-        if (held.length > 0) {
-          const symbols = held.map((row) => row.symbol).join(", ");
-          throw new BadRequestException(
-            tr(
-              "errors.accounts.closeWithHoldings",
-              `Cannot close an investment account that still holds securities (${symbols}); sell or transfer them first.`,
-              { symbols },
-            ),
-          );
-        }
+        if (pendingShares.n > 0) throw futureRowsError(pendingShares.n);
       }
 
       const closedDate = todayYMD();

@@ -19,11 +19,11 @@ import {
   MonthlyNetWorthWithAggregate,
   NetWorthService,
 } from "../net-worth/net-worth.service";
+import { loadValuedInvestmentAccounts } from "../securities/investment-scope.util";
 import { PortfolioService, TopMover } from "../securities/portfolio.service";
 import { PortfolioPeriodResultService } from "../net-worth/portfolio-period-result.service";
 import { todayYMD } from "../common/date-utils";
 import {
-  Account,
   AccountType,
   AccountSubType,
 } from "../accounts/entities/account.entity";
@@ -507,11 +507,10 @@ export class MonthlyComparisonService {
     places: number,
     topMovers: TopMover[],
   ): Promise<MonthlyComparisonInvestments> {
-    // Get investment accounts
+    // The accounts the portfolio values: the open ones, and a closed one that
+    // still holds something.
     const investmentAccounts = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Account).find({
-        where: { userId, accountType: AccountType.INVESTMENT, isClosed: false },
-      }),
+      loadValuedInvestmentAccounts(m, userId),
     );
 
     const brokerages = investmentAccounts.filter(

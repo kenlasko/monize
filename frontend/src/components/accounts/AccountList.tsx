@@ -39,7 +39,7 @@ import { MultiSelectOption } from '@/components/ui/MultiSelect';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { AccountFilterPanel, type AccountJointFilter, type AccountNetWorthFilter, type AccountStatusFilter } from './AccountFilterPanel';
 import { formatAccountType } from '@/lib/account-utils';
-import { buildLogicalAccounts, holdingsValuationIncomplete, ownBalance, type LogicalAccount } from '@/lib/logical-accounts';
+import { buildLogicalAccounts, holdingsValuationIncomplete, mayHoldSecurities, ownBalance, type LogicalAccount } from '@/lib/logical-accounts';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { DensityToggleBar } from '@/components/ui/DensityToggle';
 import { AccountGroupBySelector } from './AccountGroupBySelector';
@@ -443,9 +443,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     edit: tc('actions.edit'),
     reconcile: tc('actions.reconcile'),
     close: tc('actions.close'),
-    closeTitleDisabled: t('row.actions.closeTitleDisabled'),
-    closeTitleEnabled: t('row.actions.closeTitleEnabled'),
-    closeTitleUnknownValue: t('row.actions.closeTitleUnknownValue'),
+    closeTitle: t('row.actions.closeTitle'),
     reopen: tc('actions.reopen'),
     delete: tc('actions.delete'),
     includeInNetWorth: t('row.includeInNetWorth'),
@@ -485,8 +483,9 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
       unpricedCounts: unpricedHoldingCounts ?? new Map(),
       incompleteAccountIds: incompleteHoldingAccountIds,
       positionCounts: heldPositionCounts,
+      unavailable: portfolioFailed,
     });
-  }, [accounts, favOverrides, stripAccountName, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, heldPositionCounts]);
+  }, [accounts, favOverrides, stripAccountName, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, heldPositionCounts, portfolioFailed]);
 
   // The segments' counts are over every account, as on Currencies, so a
   // segment says how many it holds before any other filter narrows it.
@@ -1273,10 +1272,17 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
           if (!accountToClose) return '';
           const logical = logicalById.get(accountToClose.id);
           const name = logical?.displayName ?? accountToClose.name;
-          // The cash a close leaves behind stays in the account, frozen, and
+          // What a close leaves behind stays in the account, frozen, and
           // keeps counting unless the account is excluded from net worth --
           // which cannot be changed once it is closed, so the dialog says so
           // while it still can be.
+          // Securities keep moving with the market, so no figure is quoted
+          // for them; the exclusion is the account's, as its row shows it.
+          if (logical && mayHoldSecurities(logical)) {
+            return accountToClose.excludeFromNetWorth
+              ? t('confirmDialog.closeMessageWithSecuritiesExcluded', { name })
+              : t('confirmDialog.closeMessageWithSecurities', { name });
+          }
           // The balance and its exclusion flag are the cash ledger's: the two
           // halves of a pair carry their own flags.
           const cashLedger = logical?.cash ?? accountToClose;

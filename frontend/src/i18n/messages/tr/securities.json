@@ -324,6 +324,7 @@
     "accountClosed": "{name} (kapalı)",
     "addTransaction": "+ İşlem ekle",
     "inactiveLocked": "{symbol} devre dışı bırakıldığı için işlemleri eklenemez, değiştirilemez veya silinemez. Önce Menkul Kıymetler sayfasında etkinleştirin.",
+    "closedAccountLocked": "Kapalı bir hesaptaki hisseler değiştirilemez. Önce Hesaplar sayfasında hesabı yeniden açın.",
     "loading": "İşlemler yükleniyor...",
     "emptyAll": "Bu menkul kıymet için işlem yok.",
     "emptyAccount": "Seçilen hesapta bu menkul kıymet için işlem yok.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "örn. Kalan hisseleri temizle",
     "saving": "Kaydediliyor...",
     "submitButton": "Ayarlamayı kaydet",
-    "accountClosed": "{name} (kapalı)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Hisse Çıkar",
       "ADD_SHARES": "Hisse Ekle"

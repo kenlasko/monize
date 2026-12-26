@@ -280,6 +280,99 @@ describe("Brokerage lines of a split (integration)", () => {
     expect(await balance(chequingId)).toBe(4000);
   });
 
+  // Issue #3299: a closed account's shares stay as they were, whichever account
+  // the split that bought them sits in. The bank account here is open.
+  it("holds a closed brokerage's shares still, while the split stays editable", async () => {
+    const created = await createSplit(chequingId, -1000, debitOrder());
+    await asUser(() => accounts.close(userId, brokerA));
+
+    const refused = /investments held in a closed account/;
+    const update = (over: Record<string, unknown>) =>
+      asUser(() => transactions.update(userId, created.id, over as never));
+    await expect(
+      update({
+        splits: [buy(brokerB, etf, 6, 100), buy(brokerB, fund, 8, 50)],
+      }),
+    ).rejects.toThrow(refused);
+    await expect(
+      update({
+        splits: [buy(brokerA, etf, 3, 200), buy(brokerB, fund, 8, 50)],
+      }),
+    ).rejects.toThrow(refused);
+    await expect(update({ status: "VOID" })).rejects.toThrow(refused);
+    await expect(
+      asUser(() => transactions.remove(userId, created.id)),
+    ).rejects.toThrow(refused);
+    await expect(
+      asUser(() =>
+        transactions.bulkDelete(userId, {
+          mode: "ids",
+          transactionIds: [created.id],
+        } as never),
+      ),
+    ).rejects.toThrow(refused);
+    expect(await shares(brokerA, etf)).toBe(6);
+    expect(await balance(chequingId)).toBe(4000);
+
+    await update({ payeeName: "Broker plan", splits: debitOrder() });
+    expect(await shares(brokerA, etf)).toBe(6);
+    expect(await shares(brokerB, fund)).toBe(8);
+  });
+
+  it("takes a resent line whose new place in the day changes no share count", async () => {
+    const created = await createSplit(chequingId, -600, [
+      buy(brokerA, etf, 6, 100),
+    ]);
+    await asUser(() =>
+      investments.create(userId, {
+        accountId: brokerA,
+        securityId: etf,
+        action: InvestmentAction.ADD_SHARES,
+        transactionDate: DAY,
+        quantity: 2,
+        price: 100,
+      } as never),
+    );
+    await asUser(() => accounts.close(userId, brokerA));
+
+    await asUser(() =>
+      transactions.update(userId, created.id, {
+        payeeName: "Broker plan",
+        splits: [buy(brokerA, etf, 6, 100)],
+      } as never),
+    );
+    expect(await shares(brokerA, etf)).toBe(8);
+  });
+
+  // The replacement writes the purchase again, after the stock split that used
+  // to follow it, and the replay would then hold 6 shares instead of 12.
+  it("refuses a resent line that would replay in another order in a closed brokerage", async () => {
+    const created = await createSplit(chequingId, -600, [
+      buy(brokerA, etf, 6, 100),
+    ]);
+    await asUser(() =>
+      investments.create(userId, {
+        accountId: brokerA,
+        securityId: etf,
+        action: InvestmentAction.SPLIT,
+        transactionDate: DAY,
+        quantity: 2,
+      } as never),
+    );
+    expect(await shares(brokerA, etf)).toBe(12);
+    await asUser(() => accounts.close(userId, brokerA));
+
+    await expect(
+      asUser(() =>
+        transactions.update(userId, created.id, {
+          payeeName: "Broker plan",
+          splits: [buy(brokerA, etf, 6, 100)],
+        } as never),
+      ),
+    ).rejects.toThrow(/investments held in a closed account/);
+    expect(await shares(brokerA, etf)).toBe(12);
+  });
+
   it("follows an edit of the trade itself into the bank account that paid", async () => {
     await createSplit(chequingId, -1000, debitOrder());
     const [{ id }] = await db.query(

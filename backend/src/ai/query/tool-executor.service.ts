@@ -3011,9 +3011,11 @@ export class ToolExecutorService {
     input: Record<string, unknown>,
   ): Promise<ToolResult> {
     const accountNames = input.accountNames as string[] | undefined;
+    // Closed accounts too: the summary lists one that still holds something.
     const accountFilter = await this.accountsService.resolveAccountFilter(
       userId,
       accountNames,
+      "historical",
     );
     if (accountFilter.error) return this.toolError(accountFilter.error);
     const accountIds = accountFilter.accountIds;

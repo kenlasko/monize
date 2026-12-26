@@ -324,6 +324,7 @@
     "accountClosed": "{name} (ditutup)",
     "addTransaction": "+ Tambah transaksi",
     "inactiveLocked": "{symbol} dinonaktifkan, sehingga transaksinya tidak dapat ditambahkan, diubah, atau dihapus. Aktifkan terlebih dahulu di halaman Sekuritas.",
+    "closedAccountLocked": "Saham dalam akun yang sudah ditutup tidak dapat diubah. Buka kembali akun tersebut terlebih dahulu di halaman Akun.",
     "loading": "Memuat transaksi...",
     "emptyAll": "Tidak ada transaksi untuk sekuritas ini.",
     "emptyAccount": "Tidak ada transaksi untuk sekuritas ini di akun yang dipilih.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "mis. Bersihkan sisa lembar saham",
     "saving": "Menyimpan...",
     "submitButton": "Catat penyesuaian",
-    "accountClosed": "{name} (ditutup)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Hapus Lembar",
       "ADD_SHARES": "Tambah Lembar"

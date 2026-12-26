@@ -95,8 +95,7 @@ function createDefaultProps(overrides: Partial<AccountRowProps> = {}): AccountRo
       edit: 'Edit',
       reconcile: 'Reconcile',
       close: 'Close',
-      closeTitleDisabled: 'Balance must be zero',
-      closeTitleEnabled: 'Close account',
+      closeTitle: 'Close account',
       reopen: 'Reopen',
       delete: 'Delete',
     },
@@ -604,7 +603,8 @@ describe('AccountRow', () => {
       expect(closeButton).not.toBeDisabled();
     });
 
-    it('disables Close button for brokerage accounts with non-zero market value', () => {
+    // Issue #3299: securities stop a close no more than cash does.
+    it('enables Close button for brokerage accounts with non-zero market value', () => {
       const props = createDefaultProps({
         density: 'normal',
         account: createAccount({
@@ -616,24 +616,7 @@ describe('AccountRow', () => {
       });
       renderAccountRow(props);
 
-      const closeButton = screen.getByText('Close');
-      expect(closeButton).toBeDisabled();
-    });
-
-    it('enables Close button for brokerage accounts with zero market value', () => {
-      const props = createDefaultProps({
-        density: 'normal',
-        account: createAccount({
-          isClosed: false,
-          currentBalance: 0,
-          accountSubType: 'INVESTMENT_BROKERAGE',
-        }),
-        logical: brokerageLogical(0),
-      });
-      renderAccountRow(props);
-
-      const closeButton = screen.getByText('Close');
-      expect(closeButton).not.toBeDisabled();
+      expect(screen.getByText('Close')).not.toBeDisabled();
     });
 
     it('calls onCloseClick when Close button is clicked', () => {
@@ -1149,8 +1132,7 @@ describe('AccountRow', () => {
           edit: 'Edit',
           reconcile: 'Reconcile',
           close: 'Close',
-          closeTitleDisabled: 'x',
-          closeTitleEnabled: 'y',
+          closeTitle: 'x',
           reopen: 'Reopen',
           delete: 'Delete',
           includeInNetWorth: 'Include in my net worth',
@@ -1189,8 +1171,7 @@ describe('AccountRow', () => {
           edit: 'Edit',
           reconcile: 'Reconcile',
           close: 'Close',
-          closeTitleDisabled: 'x',
-          closeTitleEnabled: 'y',
+          closeTitle: 'x',
           reopen: 'Reopen',
           delete: 'Delete',
         },
@@ -1217,8 +1198,7 @@ describe('AccountRow', () => {
       edit: 'Edit',
       reconcile: 'Reconcile',
       close: 'Close',
-      closeTitleDisabled: 'Balance must be zero',
-      closeTitleEnabled: 'Close account',
+      closeTitle: 'Close account',
       reopen: 'Reopen',
       delete: 'Delete',
     };
@@ -1247,72 +1227,23 @@ describe('AccountRow', () => {
       const actions = buildAccountActions(account, true, labels, handlers, logical);
       return actions.find((a) => a.key === 'close');
     };
-    /** A standalone investment account with no cash whose securities are worth `value`. */
-    const closeActionFor = (currencyCode: string, value: number) => {
-      const account = createAccount({
-        currencyCode,
-        currentBalance: 0,
-        accountType: 'INVESTMENT',
-        accountSubType: null,
-      });
-      const logical: LogicalAccount = {
-        id: account.id,
-        primary: account,
-        cash: null,
-        memberIds: [account.id],
-        displayName: account.name,
-        isInvestment: true,
-        cashRegisterId: account.id,
-        holdingsAccountId: account.id,
-        combinedValue: value,
-      };
-      const actions = buildAccountActions(account, true, labels, handlers, logical);
-      return actions.find((a) => a.key === 'close');
-    };
-
     afterEach(() => {
       act(() => clearCurrencyDecimals());
     });
 
     it('offers Close on an account that still holds a balance', () => {
       const close = closeActionForBalance('CAD', 250);
-      expect(close?.disabled).toBe(false);
+      expect(close?.disabled).toBeFalsy();
       expect(close?.title).toBe('Close account');
     });
 
     it('offers Close on an account that owes a balance', () => {
-      expect(closeActionForBalance('CAD', -42.1)?.disabled).toBe(false);
+      expect(closeActionForBalance('CAD', -42.1)?.disabled).toBeFalsy();
     });
 
     it('offers Close on a coin wallet still holding 0.000025 BTC', () => {
       act(() => registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }]));
-      expect(closeActionForBalance('BTC', 0.000025)?.disabled).toBe(false);
-    });
-
-    it('does not offer Close on an account holding 0.000025 BTC of securities', () => {
-      act(() => registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }]));
-      const close = closeActionFor('BTC', 0.000025);
-      expect(close?.disabled).toBe(true);
-      expect(close?.title).toBe('Balance must be zero');
-    });
-
-    it('does not offer Close on coin securities the registry has not loaded yet', () => {
-      expect(closeActionFor('BTC', 0.000025)?.disabled).toBe(true);
-    });
-
-    it('offers Close on an investment account holding no securities', () => {
-      act(() => registerCurrencyDecimals([{ code: 'BTC', decimalPlaces: 8 }]));
-      const close = closeActionFor('BTC', 0);
-      expect(close?.disabled).toBe(false);
-      expect(close?.title).toBe('Close account');
-    });
-
-    it('treats CAD securities worth 0.004 as held (non-zero at four places)', () => {
-      expect(closeActionFor('CAD', 0.004)?.disabled).toBe(true);
-    });
-
-    it('treats CAD securities worth below half a basis point as none', () => {
-      expect(closeActionFor('CAD', 0.00004)?.disabled).toBe(false);
+      expect(closeActionForBalance('BTC', 0.000025)?.disabled).toBeFalsy();
     });
   });
 
@@ -1478,69 +1409,22 @@ describe('AccountRow', () => {
       expect(screen.queryByText('Reconcile')).not.toBeInTheDocument();
     });
 
-    it('enables Close on an empty pair', () => {
+    // Whatever the pair holds, known or not, it stays in the closed account,
+    // so nothing about its value stops a close (issue #3299).
+    it.each<[string, Partial<LogicalAccount>]>([
+      ['an empty pair', { combinedValue: 0 }],
+      ['a pair still holding securities', { combinedValue: 3500 }],
+      ['a pair holding a position priced at zero', { combinedValue: 0, positionCount: 1 }],
+      ['a pair whose total cannot be worked out', { combinedValue: null }],
+    ])('offers Close on %s', (_name, over) => {
       renderAccountRow(
         createDefaultProps({
           account: pairLogical().primary,
-          logical: pairLogical({ combinedValue: 0 }),
+          logical: pairLogical(over),
         }),
       );
 
       expect(screen.getByText('Close')).not.toBeDisabled();
-    });
-
-    it('disables Close when the pair still holds securities', () => {
-      renderAccountRow(
-        createDefaultProps({
-          account: pairLogical().primary,
-          logical: pairLogical({ combinedValue: 3500 }),
-        }),
-      );
-
-      expect(screen.getByText('Close')).toBeDisabled();
-    });
-
-    it('disables Close on a pair holding a position priced at zero', () => {
-      renderAccountRow(
-        createDefaultProps({
-          account: pairLogical().primary,
-          logical: pairLogical({ combinedValue: 0, positionCount: 1 }),
-        }),
-      );
-
-      expect(screen.getByText('Close')).toBeDisabled();
-    });
-
-    it('offers Close on a pair whose only value is cash in its cash half', () => {
-      const logical = pairLogical({ combinedValue: 3500 });
-      const withCash: LogicalAccount = {
-        ...logical,
-        cash: { ...logical.cash!, currentBalance: 3500 },
-      };
-      renderAccountRow(
-        createDefaultProps({ account: withCash.primary, logical: withCash }),
-      );
-
-      expect(screen.getByText('Close')).not.toBeDisabled();
-    });
-
-    // An unknown value is not a zero one, so the account cannot be confirmed
-    // to hold no securities and Close stays unavailable rather than guessing.
-    it('disables Close when the total cannot be worked out', () => {
-      renderAccountRow(
-        createDefaultProps({
-          account: pairLogical().primary,
-          logical: pairLogical({ combinedValue: null }),
-          actionLabels: {
-            ...createDefaultProps().actionLabels,
-            closeTitleUnknownValue: 'Total unknown',
-          },
-        }),
-      );
-
-      const close = screen.getByText('Close');
-      expect(close).toBeDisabled();
-      expect(close.closest('button')).toHaveAttribute('title', 'Total unknown');
     });
   });
   describe('Last Reconciled column', () => {

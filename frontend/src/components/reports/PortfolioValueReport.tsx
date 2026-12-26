@@ -948,12 +948,18 @@ export function PortfolioValueReport() {
   );
   const accountLabel = useCallback(
     (accountId: string) => {
-      const account = accounts.find((a) => a.id === accountId);
-      return account
-        ? mainAccountName(account.name)
+      // A closed account that still holds something is in the summary but not
+      // in the account list, which offers only the open ones.
+      const name =
+        accounts.find((a) => a.id === accountId)?.name ??
+        portfolio?.holdingsByAccount.find(
+          (a) => a.accountId === accountId || a.cashAccountId === accountId,
+        )?.accountName;
+      return name
+        ? mainAccountName(name)
         : t('portfolioValue.incompleteUnknownAccount');
     },
-    [accounts, mainAccountName, t],
+    [accounts, portfolio, mainAccountName, t],
   );
   const showIncompleteDetails = hasIncompleteData(incompleteCauses);
 

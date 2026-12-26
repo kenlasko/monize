@@ -324,6 +324,7 @@
     "accountClosed": "{name} (chiuso)",
     "addTransaction": "+ Aggiungi transazione",
     "inactiveLocked": "{symbol} è disattivato, quindi le sue transazioni non possono essere aggiunte, modificate o eliminate. Attivalo prima nella pagina Titoli.",
+    "closedAccountLocked": "Le azioni di un conto chiuso non possono essere modificate. Riapri prima il conto nella pagina Conti.",
     "loading": "Caricamento transazioni...",
     "emptyAll": "Nessuna transazione per questo titolo.",
     "emptyAccount": "Nessuna transazione per questo titolo nel conto selezionato.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "es. Eliminazione azioni residue",
     "saving": "Salvataggio...",
     "submitButton": "Registra rettifica",
-    "accountClosed": "{name} (chiuso)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Rimuovi azioni",
       "ADD_SHARES": "Aggiungi azioni"

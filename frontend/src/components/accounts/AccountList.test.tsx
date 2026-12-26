@@ -1191,6 +1191,46 @@ describe('AccountList', () => {
     expect(screen.queryByText(/still counts toward your net worth/)).not.toBeInTheDocument();
   });
 
+  // Issue #3299: an investment account closes with securities in it, and the
+  // dialog says they stay and whether they still count.
+  it.each<[string, { value?: number; unpriced?: number; positions?: number; failed?: boolean; excluded: boolean }, RegExp]>([
+    ['a priced position', { value: 5000, positions: 1, excluded: false }, /cash and securities in it stay in the account and still count toward your net worth/],
+    ['a position priced at zero', { value: 0, positions: 1, excluded: false }, /cash and securities in it stay/],
+    ['a position with no price', { value: 0, unpriced: 1, positions: 1, excluded: false }, /cash and securities in it stay/],
+    ['a portfolio that could not be read', { failed: true, excluded: false }, /cash and securities in it stay/],
+    ['an account excluded from net worth', { value: 5000, positions: 1, excluded: true }, /excluded from net worth, so they are not counted there/],
+  ])('closes an investment account holding %s, saying the securities stay', async (_name, held, message) => {
+    const account = createAccount({
+      id: 'broker-1',
+      accountType: 'INVESTMENT',
+      accountSubType: 'INVESTMENT_BROKERAGE',
+      currentBalance: 0,
+      excludeFromNetWorth: held.excluded,
+    });
+    const known = <T,>(value: T | undefined) =>
+      new Map(value === undefined ? [] : [['broker-1', value] as const]);
+
+    render(
+      <AccountList
+        accounts={[account]}
+        brokerageMarketValues={known(held.value)}
+        unpricedHoldingCounts={known(held.unpriced)}
+        heldPositionCounts={known(held.positions)}
+        portfolioFailed={held.failed}
+        onEdit={mockOnEdit}
+        defaultCurrency="CAD" convertToDefault={exchangeMocks.convertToDefault} conversionToDefault={exactly(exchangeMocks.convertToDefault)} onRefresh={mockOnRefresh}
+      />
+    );
+
+    fireEvent.click(screen.getByText('Close'));
+    expect(screen.getByText(message)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close Account' }));
+    await waitFor(() => {
+      expect(accountsApi.close).toHaveBeenCalledWith('broker-1');
+    });
+  });
+
   it('cancels delete dialog without deleting', () => {
     const account = createAccount({ canDelete: true });
 

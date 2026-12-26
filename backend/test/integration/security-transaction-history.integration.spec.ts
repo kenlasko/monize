@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
+import { AccountsService } from "@/accounts/accounts.service";
 import {
   Account,
   AccountSubType,
@@ -22,14 +23,16 @@ import { createTestAccount } from "../helpers/test-factories";
 /**
  * End-to-end coverage for the per-security transaction history view: running
  * share totals across multiple (including closed) accounts, exact residual
- * balances, and adding adjustments to clean them up -- even for closed
- * accounts. An inactive security's rows are refused until it is activated
- * (INV-HOLDING-003, #2323): the cleanup is activate, adjust, deactivate.
+ * balances, and adding adjustments to clean them up. An inactive security's
+ * rows are refused until it is activated (INV-HOLDING-003, #2323), and a closed
+ * account's shares until it is reopened (#3299): the cleanup is activate or
+ * reopen, adjust, then deactivate or close again.
  */
 describe("Security transaction history (integration)", () => {
   let module: TestingModule;
   let service: InvestmentTransactionsService;
   let securitiesService: SecuritiesService;
+  let accountsService: AccountsService;
   let dataSource: DataSource;
   let userId: string;
   let accountA: string;
@@ -40,6 +43,7 @@ describe("Security transaction history (integration)", () => {
     module = await createIntegrationModule([SecuritiesModule]);
     service = module.get(InvestmentTransactionsService);
     securitiesService = module.get(SecuritiesService);
+    accountsService = module.get(AccountsService, { strict: false });
     dataSource = module.get(DataSource);
   });
 
@@ -201,26 +205,45 @@ describe("Security transaction history (integration)", () => {
     expect(a.currentQuantity).toBeCloseTo(0, 6);
   });
 
-  it("allows an adjustment against a closed account", async () => {
+  it("refuses an adjustment against a closed account until it is reopened (#3299)", async () => {
     await withUserContext(userId, () =>
       securitiesService.activate(userId, securityId),
     );
     // Remove the 50 shares stranded in the now-closed Account B.
+    const removeStranded = () =>
+      withUserContext(userId, () =>
+        service.create(userId, {
+          accountId: accountB,
+          action: InvestmentAction.REMOVE_SHARES,
+          transactionDate: "2025-05-01",
+          securityId,
+          quantity: 50,
+        } as any),
+      );
+    const readHistory = () =>
+      withUserContext(userId, () =>
+        service.getSecurityTransactionHistory(userId, securityId),
+      );
+    const heldInB = (history: Awaited<ReturnType<typeof readHistory>>) =>
+      history.accounts.find((x) => x.accountId === accountB)!.currentQuantity;
+
+    await expect(removeStranded()).rejects.toThrow(
+      "This would change the investments held in a closed account. Reopen the account first.",
+    );
+    const refused = await readHistory();
+    expect(refused.transactions).toHaveLength(3);
+    expect(heldInB(refused)).toBe(50);
+
     await withUserContext(userId, () =>
-      service.create(userId, {
-        accountId: accountB,
-        action: InvestmentAction.REMOVE_SHARES,
-        transactionDate: "2025-05-01",
-        securityId,
-        quantity: 50,
-      } as any),
+      accountsService.reopen(userId, accountB),
+    );
+    await removeStranded();
+    await withUserContext(userId, () =>
+      accountsService.close(userId, accountB),
     );
 
-    const history = await withUserContext(userId, () =>
-      service.getSecurityTransactionHistory(userId, securityId),
-    );
-    const b = history.accounts.find((x) => x.accountId === accountB)!;
-    expect(b.currentQuantity).toBeCloseTo(0, 6);
+    const history = await readHistory();
+    expect(heldInB(history)).toBeCloseTo(0, 6);
     expect(history.currentQuantityAll).toBeCloseTo(0.001, 6);
   });
 });

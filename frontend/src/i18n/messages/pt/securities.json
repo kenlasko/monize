@@ -324,6 +324,7 @@
     "accountClosed": "{name} (encerrada)",
     "addTransaction": "+ Adicionar transação",
     "inactiveLocked": "{symbol} está desativado, pelo que as suas transações não podem ser adicionadas, alteradas ou eliminadas. Ative-o primeiro na página Títulos.",
+    "closedAccountLocked": "As ações de uma conta encerrada não podem ser alteradas. Reabra primeiro a conta na página Contas.",
     "loading": "A carregar transações...",
     "emptyAll": "Sem transações para este título.",
     "emptyAccount": "Sem transações para este título na conta selecionada.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "ex: Eliminar ações residuais",
     "saving": "A guardar...",
     "submitButton": "Registar ajuste",
-    "accountClosed": "{name} (encerrada)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Remover Ações",
       "ADD_SHARES": "Adicionar Ações"

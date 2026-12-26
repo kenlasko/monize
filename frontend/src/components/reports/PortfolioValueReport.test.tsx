@@ -1435,6 +1435,45 @@ describe('PortfolioValueReport', () => {
       ).not.toContain('sec-a:');
     });
 
+    it('names a closed account, which the account list leaves out', async () => {
+      mockDateRangeValue = '3m';
+      mockGetInvestmentsDaily.mockResolvedValue([
+        {
+          date: '2024-06-01',
+          value: 0,
+          fxComplete: true,
+          missingRatePairs: [],
+          pricesComplete: true,
+          unpricedSecurityIds: [],
+          cashComplete: false,
+          unknownCashAccountIds: ['acc-old-cash'],
+        },
+      ]);
+      mockGetPortfolioSummary.mockResolvedValue({
+        ...emptyPortfolio,
+        holdingsByAccount: [
+          {
+            accountId: 'acc-old',
+            cashAccountId: 'acc-old-cash',
+            accountName: 'Old TFSA',
+            currencyCode: 'CAD',
+            totalMarketValue: 10,
+            cashBalance: 0,
+            totalCostBasis: 8,
+            totalGainLoss: 2,
+            totalGainLossPercent: 25,
+            holdings: [],
+          },
+        ],
+      });
+      mockGetInvestmentAccounts.mockResolvedValue([]);
+      render(<PortfolioValueReport />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('incomplete-data-details')).toHaveTextContent('Old TFSA');
+      });
+    });
+
     it('prints the figures when every day is complete', async () => {
       mockDateRangeValue = '3m';
       mockGetInvestmentsDaily.mockResolvedValue([

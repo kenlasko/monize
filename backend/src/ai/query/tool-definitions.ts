@@ -303,7 +303,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
           type: "array",
           items: { type: "string" },
           description:
-            "Optional: filter to specific investment account names. Use exact names from the user's account list. Omit to cover all investment accounts.",
+            "Exact investment account names or IDs, including closed accounts. If a name matches several accounts, ask the user which ID to use. Omit to cover all investment accounts.",
         },
         includeLookThrough: {
           type: "boolean",

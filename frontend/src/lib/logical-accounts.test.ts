@@ -291,9 +291,9 @@ describe('buildLogicalAccounts', () => {
       expect(result.combinedValue).toBe(3500);
     });
 
-    // The portfolio summary covers open accounts only, so a closed one is
-    // absent by design. Reading that absence as unknown would put an em-dash
-    // on every closed investment account.
+    // The server reports a closed account only while it still holds something,
+    // so one absent from its answer holds nothing. Reading that absence as
+    // unknown would put an em-dash on every closed investment account.
     it('is the cash balance for a closed account the portfolio does not cover', () => {
       const [brokerage, cash] = pair('TFSA', {
         cash: { currentBalance: 0, isClosed: true },
@@ -306,6 +306,22 @@ describe('buildLogicalAccounts', () => {
       );
 
       expect(result.combinedValue).toBe(0);
+    });
+
+    // The portfolio covers the reader's own accounts, so its silence about one
+    // shared with them says nothing about what that account holds.
+    it('is unknown for a closed account shared by someone else', () => {
+      const [brokerage, cash] = pair('TFSA', {
+        cash: { currentBalance: 40, isClosed: true, isJoint: true },
+      });
+
+      const [result] = buildLogicalAccounts(
+        [{ ...brokerage, isClosed: true, isJoint: true }, cash],
+        strip,
+        portfolio({ 'other-brok': 5 }),
+      );
+
+      expect(result.combinedValue).toBeNull();
     });
 
     it('adds a standalone account own balance to its market value', () => {
@@ -419,6 +435,33 @@ describe('toLogicalAccountPortfolio completeness', () => {
       { accountId: 'a', totalMarketValue: 10, unpricedHoldingsCount: 2 },
     ]);
     expect(result?.incompleteAccountIds?.has('a')).toBe(true);
+  });
+});
+
+// Issue #3299: a closed account may still hold securities, so its value is
+// settled only by an answer that arrived.
+describe('the value of a closed investment account', () => {
+  const closedPair = () => {
+    const [brokerage, cash] = pair('TFSA', {
+      cash: { currentBalance: 40, isClosed: true },
+    });
+    return [{ ...brokerage, isClosed: true }, cash];
+  };
+  const valueOf = (portfolioArg?: Parameters<typeof buildLogicalAccounts>[2]) =>
+    buildLogicalAccounts(closedPair(), strip, portfolioArg)[0].combinedValue;
+
+  it('adds the securities it still holds to its cash', () => {
+    expect(valueOf(portfolio({ 'TFSA-brok': 960 }))).toBe(1000);
+  });
+
+  it('is its cash when the answer does not name it', () => {
+    expect(valueOf(portfolio({}))).toBe(40);
+  });
+
+  it('is unknown with no answer, a failed one, or an unpriced holding', () => {
+    expect(valueOf()).toBeNull();
+    expect(valueOf({ ...portfolio({}), unavailable: true })).toBeNull();
+    expect(valueOf(portfolio({}, { 'TFSA-brok': 1 }))).toBeNull();
   });
 });
 

@@ -459,13 +459,40 @@ describe('DashboardPage', () => {
     });
   });
 
-  it('ignores closed investment accounts for hasInvestments', async () => {
+  it('has no investments when the only investment account is closed and empty', async () => {
     mockGetAccounts.mockResolvedValue([
       { id: 'acc-1', name: 'Old Brokerage', accountType: 'INVESTMENT', isClosed: true },
     ]);
+    mockGetPortfolioValuation.mockResolvedValue({ holdings: [], holdingsByAccount: [] });
+    await act(async () => {
+      render(<DashboardPage />);
+    });
+    await waitFor(() => expect(mockGetPortfolioValuation).toHaveBeenCalled());
+    expect(screen.getByTestId('top-movers')).toHaveTextContent('no-investments');
+  });
+
+  it('sets hasInvestments for a closed account the valuation still covers', async () => {
+    mockGetAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'Old Brokerage', accountType: 'INVESTMENT', isClosed: true },
+    ]);
+    mockGetPortfolioValuation.mockResolvedValue({
+      holdings: [],
+      holdingsByAccount: [{ accountId: 'acc-1', holdings: [] }],
+    });
     render(<DashboardPage />);
     await waitFor(() => {
-      expect(screen.getByTestId('top-movers')).toHaveTextContent('no-investments');
+      expect(screen.getByTestId('top-movers')).toHaveTextContent('has-investments');
+    });
+  });
+
+  it('does not call a closed account empty when its valuation failed', async () => {
+    mockGetAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'Old Brokerage', accountType: 'INVESTMENT', isClosed: true },
+    ]);
+    mockGetPortfolioValuation.mockRejectedValue(new Error('timeout'));
+    render(<DashboardPage />);
+    await waitFor(() => {
+      expect(screen.getByTestId('top-movers')).toHaveTextContent('has-investments');
     });
   });
 

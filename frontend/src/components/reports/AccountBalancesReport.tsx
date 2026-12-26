@@ -199,11 +199,14 @@ export function AccountBalancesReport() {
   const portfolio = useMemo(() => {
     const marketValues = new Map<string, number>();
     const unpricedCounts = new Map<string, number>();
+    const incompleteAccountIds = new Set<string>();
     for (const row of response?.balances.accounts ?? []) {
       if (row.marketValue !== null) marketValues.set(row.accountId, row.marketValue);
       unpricedCounts.set(row.accountId, row.unpricedHoldingsCount ?? 0);
+      // A missing rate withholds the value with every holding priced.
+      if (row.valuationComplete === false) incompleteAccountIds.add(row.accountId);
     }
-    return { marketValues, unpricedCounts };
+    return { marketValues, unpricedCounts, incompleteAccountIds };
   }, [response]);
 
   const logicalAccounts = useMemo(

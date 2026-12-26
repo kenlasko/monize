@@ -18,7 +18,7 @@ import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
 interface SecurityShareAdjustmentFormProps {
   securityId: string;
-  /** Accounts the security has been used in (including closed ones). */
+  /** The open accounts the security has been used in. */
   accounts: SecurityHistoryAccount[];
   /** The full account rows, for each option's institution logo and type icon. */
   accountDetails?: readonly Account[];
@@ -33,9 +33,9 @@ const ADJUSTMENT_ACTION_VALUES: InvestmentAction[] = ['REMOVE_SHARES', 'ADD_SHAR
 
 /**
  * Compact form for posting an ADD_SHARES / REMOVE_SHARES adjustment against a
- * security in a chosen account. Works for closed accounts and inactive
- * securities (the backend looks them up by id, not by active status), so it
- * can be used to zero out residual share balances anywhere they linger.
+ * security in a chosen account, to zero out residual share balances. The host
+ * offers open accounts only: a closed account's shares stay as they are until
+ * it is reopened (issue #3299).
  */
 export function SecurityShareAdjustmentForm({
   securityId,
@@ -102,13 +102,7 @@ export function SecurityShareAdjustmentForm({
           onChange={(e) => setAccountId(e.target.value)}
           options={[
             { value: '', label: t('shareAdjustment.accountPlaceholder') },
-            ...accounts.map((a) =>
-              historyAccountOption(
-                a,
-                a.isClosed ? t('shareAdjustment.accountClosed', { name: a.accountName }) : a.accountName,
-                accountDetails,
-              ),
-            ),
+            ...accounts.map((a) => historyAccountOption(a, a.accountName, accountDetails)),
           ]}
         />
         <Select

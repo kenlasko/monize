@@ -14,7 +14,7 @@ import {
 } from "../common/currency-places.util";
 import { todayYMD } from "../common/date-utils";
 import { tr } from "../i18n/translate";
-import { Account } from "../accounts/entities/account.entity";
+import { Account, AccountType } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
 import { CategoryGroup } from "../categories/entities/category-group.entity";
 import { TaxForm } from "../tax-forms/entities/tax-form.entity";
@@ -448,14 +448,41 @@ export class JointAccountsService {
         );
       }
 
-      const repo = manager.getRepository(DelegateNetWorthExclusion);
-      const existing = await repo.findOne({
-        where: { delegateUserId: realUserId, accountId },
+      // An investment pair is one account: the exclusion goes on the other
+      // half too, when the caller holds it as joint as well.
+      const account = await manager.getRepository(Account).findOne({
+        where: { id: accountId },
+        select: ["id", "accountType", "linkedAccountId"],
       });
-      if (excluded && !existing) {
-        await repo.save(repo.create({ delegateUserId: realUserId, accountId }));
-      } else if (!excluded && existing) {
-        await repo.delete({ id: existing.id });
+      const partnerId =
+        account && account.accountType === AccountType.INVESTMENT
+          ? account.linkedAccountId
+          : null;
+      const partnerGrant = partnerId
+        ? await manager.getRepository(AccountDelegateGrant).findOne({
+            where: {
+              delegationId: grant.delegationId,
+              accountId: partnerId,
+              canRead: true,
+              isJoint: true,
+            },
+          })
+        : null;
+      const halves =
+        partnerId && partnerGrant ? [accountId, partnerId] : [accountId];
+
+      const repo = manager.getRepository(DelegateNetWorthExclusion);
+      for (const id of halves) {
+        const existing = await repo.findOne({
+          where: { delegateUserId: realUserId, accountId: id },
+        });
+        if (excluded && !existing) {
+          await repo.save(
+            repo.create({ delegateUserId: realUserId, accountId: id }),
+          );
+        } else if (!excluded && existing) {
+          await repo.delete({ id: existing.id });
+        }
       }
     });
   }

@@ -1,3 +1,7 @@
+import type { EntityManager } from "typeorm";
+import { Account, AccountType } from "../accounts/entities/account.entity";
+import { accountCarriesBalanceSql } from "../accounts/account-carries-balance";
+
 /**
  * Which accounts an investment question is about.
  *
@@ -56,3 +60,43 @@ export async function resolveInvestmentScopeAccountIds(
  * A literal on the alias `a`, for composition into a larger statement.
  */
 export const UNFILTERED_INVESTMENT_SCOPE_SQL = `(a.account_sub_type IN ('INVESTMENT_CASH', 'INVESTMENT_BROKERAGE') OR (a.account_type = 'INVESTMENT' AND a.account_sub_type IS NULL))`;
+
+/**
+ * The accounts an unfiltered valuation covers: every open investment account,
+ * and a closed one that still holds securities or cash.
+ *
+ * Closing an account does not empty it. What it still holds keeps counting in
+ * net worth, and the unfiltered value series and period results
+ * (`UNFILTERED_INVESTMENT_SCOPE_SQL`) read closed accounts too, so a valuation
+ * that dropped it would disagree with the chart drawn beside it. A closed
+ * account holding nothing adds nothing and stays out. A pair is one account:
+ * if either half counts, both halves are returned.
+ *
+ * This is the scope of a total. A list or a picker still offers only the open
+ * accounts (`PortfolioService.getInvestmentAccounts`).
+ */
+export async function loadValuedInvestmentAccounts(
+  manager: EntityManager,
+  userId: string,
+): Promise<Account[]> {
+  const accounts = await manager.getRepository(Account).find({
+    where: { userId, accountType: AccountType.INVESTMENT },
+  });
+  const closedIds = accounts.filter((a) => a.isClosed).map((a) => a.id);
+  if (closedIds.length === 0) return accounts;
+
+  const carrying: Array<{ id: string }> = await manager.query(
+    `SELECT a.id FROM accounts a
+      WHERE a.id = ANY($1::uuid[])
+        AND a.user_id = $2
+        AND ${accountCarriesBalanceSql("a")}`,
+    [closedIds, userId],
+  );
+  const counted = new Set(carrying.map((row) => row.id));
+  return accounts.filter(
+    (a) =>
+      !a.isClosed ||
+      counted.has(a.id) ||
+      (a.linkedAccountId != null && counted.has(a.linkedAccountId)),
+  );
+}

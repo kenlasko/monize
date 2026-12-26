@@ -662,6 +662,44 @@ describe("AccountBalancesReport", () => {
     expect(within(row).queryByText("$5000.00")).not.toBeInTheDocument();
   });
 
+  // Every holding is priced, but a missing rate withholds the value: the cash
+  // alone would read as the whole of a closed account.
+  it("reports no total for a closed account whose holdings could not be converted", async () => {
+    mockGetAll.mockResolvedValue([
+      acc({
+        id: "acc-brokerage",
+        name: "Investments - Brokerage",
+        accountType: "INVESTMENT",
+        accountSubType: "INVESTMENT_BROKERAGE",
+        linkedAccountId: "acc-cash",
+        isClosed: true,
+      }),
+      acc({
+        id: "acc-cash",
+        name: "Investments - Cash",
+        accountType: "INVESTMENT",
+        accountSubType: "INVESTMENT_CASH",
+        linkedAccountId: "acc-brokerage",
+        isClosed: true,
+      }),
+    ]);
+    mockGetBalancesAsOf.mockResolvedValue(
+      balancesFor([
+        balance("acc-brokerage", 0, {
+          missingRatePairs: ["USD->CAD"],
+          fxComplete: false,
+          valuationComplete: false,
+        }),
+        balance("acc-cash", 5000),
+      ]),
+    );
+    render(<AccountBalancesReport />);
+    fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "closed" } });
+    const row = (await screen.findByText("Investments")).closest("button")!;
+    expect(within(row).getByText("Total unavailable")).toBeInTheDocument();
+    expect(within(row).queryByText("$5000.00")).not.toBeInTheDocument();
+  });
+
   it("folds a linked investment pair into one row worth both halves", async () => {
     mockGetAll.mockResolvedValue([
       acc({

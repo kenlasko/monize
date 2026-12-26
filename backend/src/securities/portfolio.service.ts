@@ -65,6 +65,7 @@ import {
   readerToday,
   USER_DATED_PRICE_SOURCES,
 } from "./latest-price.util";
+import { loadValuedInvestmentAccounts } from "./investment-scope.util";
 import { isOptionPastExpiry } from "./option-expiry.util";
 import {
   keepNewestSession,
@@ -1108,7 +1109,8 @@ export class PortfolioService {
   }
 
   /**
-   * Get all investment accounts (both cash and brokerage) for a user
+   * Get all open investment accounts (both cash and brokerage) for a user: what
+   * a list or a picker offers. A total is over `getValuedAccounts`.
    */
   async getInvestmentAccounts(userId: string): Promise<Account[]> {
     return withScopedDb(this.dataSource, (m) =>
@@ -1828,8 +1830,7 @@ export class PortfolioService {
    * Get top movers (daily price changes) for held securities
    */
   async getTopMovers(userId: string): Promise<TopMover[]> {
-    // Get all open investment accounts
-    const accounts = await this.getInvestmentAccounts(userId);
+    const accounts = await this.getValuedAccounts(userId);
     const { holdingsAccountIds } =
       this.calculationService.categoriseAccounts(accounts);
 
@@ -1961,7 +1962,7 @@ export class PortfolioService {
     currentEnd: string,
     previousEnd: string,
   ): Promise<TopMover[]> {
-    const accounts = await this.getInvestmentAccounts(userId);
+    const accounts = await this.getValuedAccounts(userId);
     const { holdingsAccountIds } =
       this.calculationService.categoriseAccounts(accounts);
 
@@ -2093,7 +2094,7 @@ export class PortfolioService {
   async getAccountMarketValues(
     userId: string,
   ): Promise<Map<string, AccountMarketValue>> {
-    const accounts = await this.getInvestmentAccounts(userId);
+    const accounts = await this.getValuedAccounts(userId);
     const { holdingsAccountIds } =
       this.calculationService.categoriseAccounts(accounts);
     if (holdingsAccountIds.length === 0) return new Map();
@@ -3822,6 +3823,16 @@ export class PortfolioService {
   // ---------------------------------------------------------------------------
 
   /**
+   * The accounts every unfiltered figure is over: the open ones and a closed
+   * one still holding something (`loadValuedInvestmentAccounts`).
+   */
+  private getValuedAccounts(userId: string): Promise<Account[]> {
+    return withScopedDb(this.dataSource, (m) =>
+      loadValuedInvestmentAccounts(m, userId),
+    );
+  }
+
+  /**
    * Resolve investment accounts, including linked pairs when filtering by ID.
    */
   private async resolveAccounts(
@@ -3829,7 +3840,7 @@ export class PortfolioService {
     accountIds?: string[],
   ): Promise<Account[]> {
     if (!accountIds || accountIds.length === 0) {
-      return this.getInvestmentAccounts(userId);
+      return this.getValuedAccounts(userId);
     }
 
     // Batch fetch all requested accounts in one query. Restricted to

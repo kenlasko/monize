@@ -1187,6 +1187,10 @@ Enforcement         No path writes the columns incrementally. Every ledger write
                     written by one import or one split share created_at to the
                     microsecond. The basis fold itself is computeHoldingsMap,
                     over applyActionToQuantity and acquisitionCost.
+                    A closed account's ledger rows do not change under a write:
+                    beginClosedLedgerGuard (securities/closed-ledger-guard.ts)
+                    compares them before and after, in the write's transaction,
+                    and refuses; the wipe of every investment row is not guarded.
                     lockHoldingScope (common/db/locks.ts) is still taken by every
                     writer before it reads -- advisory rather than a row lock
                     because a rebuild must serialize against

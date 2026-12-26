@@ -324,6 +324,7 @@
     "accountClosed": "{name} (zamknięte)",
     "addTransaction": "+ Dodaj transakcję",
     "inactiveLocked": "{symbol} jest dezaktywowany, więc jego transakcji nie można dodawać, zmieniać ani usuwać. Najpierw aktywuj go na stronie Papiery wartościowe.",
+    "closedAccountLocked": "Nie można zmieniać liczby akcji na zamkniętym koncie. Najpierw otwórz konto ponownie na stronie Konta.",
     "loading": "Ładowanie transakcji...",
     "emptyAll": "Brak transakcji dla tego papieru wartościowego.",
     "emptyAccount": "Brak transakcji dla tego papieru wartościowego na wybranym koncie.",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "np. Wyczyszczenie pozostałych udziałów",
     "saving": "Zapisywanie...",
     "submitButton": "Zapisz korektę",
-    "accountClosed": "{name} (zamknięte)",
     "adjustmentActions": {
       "REMOVE_SHARES": "Usuń udziały",
       "ADD_SHARES": "Dodaj udziały"

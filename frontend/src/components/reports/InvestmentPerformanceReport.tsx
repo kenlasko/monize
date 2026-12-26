@@ -353,17 +353,28 @@ export function InvestmentPerformanceReport() {
 
   const accountNameById = useMemo(() => {
     const map = new Map<string, string>();
+    // The summary also covers a closed account that still holds something,
+    // which the account list (open accounts only) leaves out.
+    portfolio?.holdingsByAccount.forEach((a) =>
+      map.set(a.accountId, mainAccountName(a.accountName)),
+    );
     accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
     return map;
-  }, [accounts, mainAccountName]);
+  }, [accounts, portfolio, mainAccountName]);
 
   // The accounts the by-account chart draws one line each: the ones the filter
-  // names, or every investment account when it names none.
+  // names, or every account the summary covers when it names none.
   // A brokerage and its cash sibling are one scope on the server, so a sibling
   // is drawn as its brokerage, once.
   const returnAccountIds = useMemo(() => {
     const byId = new Map(accounts.map((a) => [a.id, a]));
-    const named = selectedAccountIds.length > 0 ? selectedAccountIds : accounts.map((a) => a.id);
+    const named =
+      selectedAccountIds.length > 0
+        ? selectedAccountIds
+        : [
+            ...accounts.map((a) => a.id),
+            ...(portfolio?.holdingsByAccount ?? []).map((a) => a.accountId),
+          ];
     const asBrokerage = named.map((id) => {
       const account = byId.get(id);
       return account?.accountSubType === 'INVESTMENT_CASH' && account.linkedAccountId
@@ -371,7 +382,7 @@ export function InvestmentPerformanceReport() {
         : id;
     });
     return [...new Set(asBrokerage)];
-  }, [selectedAccountIds, accounts]);
+  }, [selectedAccountIds, accounts, portfolio]);
   // `investments-twr-series?groupBy=account` values one scope per account, so it
   // caps the accounts it is asked for; a reader with more draws the first of
   // them, and a note says so.

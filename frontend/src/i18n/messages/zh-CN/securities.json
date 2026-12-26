@@ -324,6 +324,7 @@
     "accountClosed": "{name}（已关闭）",
     "addTransaction": "+ 添加交易",
     "inactiveLocked": "{symbol} 已停用，因此无法添加、修改或删除其交易。请先在证券页面激活。",
+    "closedAccountLocked": "已关闭账户中的股数无法更改。请先在账户页面重新开启该账户。",
     "loading": "正在加载交易...",
     "emptyAll": "此证券无交易记录。",
     "emptyAccount": "所选账户中此证券无交易记录。",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "例如：清理残余股份",
     "saving": "保存中...",
     "submitButton": "记录调整",
-    "accountClosed": "{name}（已关闭）",
     "adjustmentActions": {
       "REMOVE_SHARES": "减少股份",
       "ADD_SHARES": "增加股份"

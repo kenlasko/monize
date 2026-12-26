@@ -324,6 +324,7 @@
     "accountClosed": "{name}（閉鎖済み）",
     "addTransaction": "+ 取引を追加",
     "inactiveLocked": "{symbol} は非アクティブのため、その取引を追加、変更、削除できません。先に有価証券ページで有効にしてください。",
+    "closedAccountLocked": "閉鎖済みの口座の株数は変更できません。先に勘定科目ページで口座を再開してください。",
     "loading": "取引を読み込み中...",
     "emptyAll": "この有価証券の取引はありません。",
     "emptyAccount": "選択した勘定科目にこの有価証券の取引はありません。",
@@ -391,7 +392,6 @@
     "descriptionPlaceholder": "例: 残余株式の整理",
     "saving": "保存中...",
     "submitButton": "調整を記録",
-    "accountClosed": "{name}（閉鎖済み）",
     "adjustmentActions": {
       "REMOVE_SHARES": "株数削除",
       "ADD_SHARES": "株数追加"

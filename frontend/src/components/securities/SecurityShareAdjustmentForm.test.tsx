@@ -22,7 +22,7 @@ vi.mock('@/lib/errors', () => ({
 describe('SecurityShareAdjustmentForm', () => {
   const accounts = [
     { accountId: 'a1', accountName: 'Brokerage A', isClosed: false, currentQuantity: 0.0003 },
-    { accountId: 'a2', accountName: 'Old Brokerage', isClosed: true, currentQuantity: 50 },
+    { accountId: 'a2', accountName: 'Brokerage B', isClosed: false, currentQuantity: 50 },
   ];
 
   const onSubmitted = vi.fn();
@@ -32,7 +32,7 @@ describe('SecurityShareAdjustmentForm', () => {
     vi.clearAllMocks();
   });
 
-  it('renders account options including a closed account', () => {
+  it('renders an option for each account it is given', () => {
     render(
       <SecurityShareAdjustmentForm
         securityId="sec-1"
@@ -41,7 +41,7 @@ describe('SecurityShareAdjustmentForm', () => {
         onCancel={onCancel}
       />,
     );
-    expect(screen.getByText('Old Brokerage (closed)')).toBeInTheDocument();
+    expect(screen.getByText('Brokerage B')).toBeInTheDocument();
   });
 
   it('blocks submission without a quantity', async () => {

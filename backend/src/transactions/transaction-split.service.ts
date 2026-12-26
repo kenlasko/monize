@@ -16,6 +16,7 @@ import {
   BondWriteGuard,
   createBondWriteGuard,
 } from "../bonds/bond-write-guard";
+import { beginClosedLedgerGuard } from "../securities/closed-ledger-guard";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import {
   carryProvisionalSplitLegs,
@@ -1168,6 +1169,11 @@ export class TransactionSplitService {
       // one is gone: a parent holding both the BUY and the SELL it covers is not
       // refused because one was removed before the other (INV-BOND-007).
       const bondGuard = bond?.bondGuard ?? createBondWriteGuard(m, userId);
+      // A caller that brings its own bond guard writes the successors itself
+      // and holds closed accounts' shares over the whole replacement.
+      const closedLedgers = bond?.bondGuard
+        ? null
+        : await beginClosedLedgerGuard(m, userId, { unlocked: true });
       await bondGuard.track(
         splits.map((s) => s.investmentTransaction?.securityId),
       );
@@ -1191,6 +1197,7 @@ export class TransactionSplitService {
         }
       }
       if (!bond?.bondGuard) await bondGuard.verify();
+      await closedLedgers?.verify();
       if (!bond?.removedPositions) {
         await this.assertRemovedLinesCovered(m, userId, removedPositions);
       }
@@ -1359,6 +1366,7 @@ export class TransactionSplitService {
       // leaves the lots as they were is not refused half way, and one that
       // leaves a removal uncovered rolls everything back (INV-BOND-007).
       const bondGuard: BondWriteGuard = createBondWriteGuard(m, userId);
+      const closedLedgers = await beginClosedLedgerGuard(m, userId);
       // The old transfer legs are recorded as deletions, then marked superseded
       // once their successors exist (a dropped line stays one).
       const legsBefore = await readSplitLegs(m, transaction.id);
@@ -1411,6 +1419,7 @@ export class TransactionSplitService {
       await carryProvisionalSplitLegs(m, parent.id, provisionalLegs);
       await supersedeReplacedSplitLegs(m, userId, legsBefore, parent.id);
       await bondGuard.verify();
+      await closedLedgers.verify();
       await this.assertRemovedLinesCovered(m, userId, removedPositions);
 
       await m.update(Transaction, transaction.id, {
@@ -1931,12 +1940,16 @@ export class TransactionSplitService {
         if (split.investmentTransaction.accountId) {
           affectedAccountIds.add(split.investmentTransaction.accountId);
         }
+        const closedLedgers = await beginClosedLedgerGuard(m, userId, {
+          unlocked: true,
+        });
         await this.investmentTransactionsService.reverseAndRemoveEmbedded(
           m,
           userId,
           split.investmentTransaction,
           { touchedSecurityIds },
         );
+        await closedLedgers.verify();
         const position = positionLosingShares(split.investmentTransaction);
         if (position) {
           await this.assertRemovedLinesCovered(m, userId, [position]);
