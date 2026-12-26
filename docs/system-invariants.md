@@ -3072,7 +3072,9 @@ Statement           Whether a transaction's amount is the importer's estimate
 Source of truth     transactions.amount_is_provisional (migration
                     20261125132236_transactions_amount_is_provisional.sql).
 Enforcement         The importer's pending lookups match the column
-                    (import-regular-processor.service.ts PROVISIONAL_LEG_SQL),
+                    (PROVISIONAL_LEG_SQL in import-provisional-leg.ts for a
+                    banking file, RecordedLeg.provisional in
+                    investment-transfer-match.ts for an investment file),
                     and so do the report readers (INV-FX-002). The importer
                     writes a provisional leg's description as the file's memo.
                     Migration
@@ -3213,15 +3215,20 @@ Statement           When the amount is confirmed the estimate is replaced and
                     the flag and moves no amount, rate or balance.
 Source of truth     transactions.amount and amount_is_provisional;
                     accounts.current_balance.
-Enforcement         ImportRegularProcessorService.matchPendingTransfer (one
-                    UPDATE, atomic balance delta); TransactionsService
+Enforcement         confirmProvisionalLeg (import-provisional-leg.ts: one
+                    UPDATE, atomic balance delta), called by the banking
+                    importer's matchPendingTransfer and by the investment
+                    importer's settleCrossCurrencyTransfer, which row-locks
+                    the legs it chooses from and refuses a row that fits
+                    several (issue #3302); TransactionsService
                     confirmAmount, a conditional UPDATE ... WHERE
                     amount_is_provisional inside one withScopedDb
                     transaction, so a second or a concurrent confirm refuses
                     and writes nothing; owner only (no @AllowDelegate).
 Test                provisional-amount-confirm.integration.spec.ts rows 9 and
-                    10; import-qif-plain-transfer.integration.spec.ts and
-                    import-qif-split-transfer.integration.spec.ts.
+                    10; import-qif-plain-transfer.integration.spec.ts,
+                    import-qif-split-transfer.integration.spec.ts and
+                    import-qif-investment-transfer.integration.spec.ts.
 Status              enforced.
 ```
 

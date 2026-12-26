@@ -57,8 +57,11 @@ import {
   qifCashTransferAmount,
 } from "./qif-cash-transfer-action";
 import { transferAccountIdOf } from "./import-transfer-dedupe";
-import { CashLeg, writeCashLeg, writeLinkedLeg } from "./import-cash-legs";
-import { processCrossCurrencyTransfer } from "./import-cross-currency-transfer";
+import {
+  CashLeg,
+  settleCrossCurrencyTransfer,
+  TransferLegs,
+} from "./import-cross-currency-transfer";
 import { qifCashOnlySign, qifInvestmentAction } from "./qif-investment-actions";
 import {
   isOptionEventAction,
@@ -606,13 +609,14 @@ export class ImportInvestmentProcessorService {
       target.currencyCode !== cashCurrencyCode &&
       cashAmount !== 0
     ) {
-      await processCrossCurrencyTransfer(
+      const legs = await settleCrossCurrencyTransfer(
         ctx,
         this.exchangeRateService,
         qifTx,
         own,
         target,
       );
+      if (legs) await this.writeTransfer(ctx, qifTx.date, legs);
       return;
     }
 
@@ -654,12 +658,30 @@ export class ImportInvestmentProcessorService {
       }
     }
 
+    if (transferAccountId) {
+      // The other side of a transfer in one currency is this one negated.
+      const currencyCode = target?.currencyCode || cashCurrencyCode;
+      const decimals = await currencyMoneyDecimals(ctx, currencyCode);
+      const other: CashLeg = {
+        ...own,
+        accountId: transferAccountId,
+        currencyCode,
+        decimals,
+        amount: roundMoney(-cashAmount, decimals),
+        exchangeRate: 1,
+      };
+      await this.writeTransfer(ctx, qifTx.date, { own, other });
+      return;
+    }
+
     // A cash-only row is a category row: a Transfer category the file's
     // category maps to is left off, the row imported uncategorized and counted
-    // (INV-CATEGORY-001). A transfer takes a category of any type.
-    const fittedCategoryId = transferAccountId
-      ? categoryId
-      : await categoryIdForCategoryRow(ctx.manager, ctx.userId, categoryId);
+    // (INV-CATEGORY-001).
+    const fittedCategoryId = await categoryIdForCategoryRow(
+      ctx.manager,
+      ctx.userId,
+      categoryId,
+    );
     // Counted only for a Transfer category, which is what the notice says
     // (the same cached lookup).
     if (
@@ -670,30 +692,55 @@ export class ImportInvestmentProcessorService {
       ctx.importResult.categoriesNotFitting =
         (ctx.importResult.categoriesNotFitting ?? 0) + 1;
     }
-    const ownId = await writeCashLeg(ctx, qifTx.date, own, {
+    await this.writeCashRow(ctx, qifTx.date, own, {
       categoryId: fittedCategoryId,
-      isTransfer: !!transferAccountId,
+      isTransfer: false,
     });
-    if (transferAccountId) {
-      // The other side of a transfer in one currency is this one negated.
-      const currencyCode = target?.currencyCode || cashCurrencyCode;
-      const decimals = await currencyMoneyDecimals(ctx, currencyCode);
-      await writeLinkedLeg(
-        ctx,
-        qifTx.date,
-        ownId,
-        {
-          ...own,
-          accountId: transferAccountId,
-          currencyCode,
-          decimals,
-          amount: roundMoney(-cashAmount, decimals),
-        },
-        { exchangeRate: 1 },
-      );
-    }
-
     ctx.importResult.imported++;
+  }
+
+  /** Write both legs of a transfer, linked both ways, as one imported row. */
+  private async writeTransfer(
+    ctx: ImportContext,
+    date: string,
+    { own, other }: TransferLegs,
+  ): Promise<void> {
+    const ownId = await this.writeCashRow(ctx, date, own, { isTransfer: true });
+    ctx.affectedAccountIds.add(other.accountId);
+    const otherId = await this.writeCashRow(ctx, date, other, {
+      isTransfer: true,
+      linkedTransactionId: ownId,
+    });
+    await ctx.manager.update(Transaction, ownId, {
+      linkedTransactionId: otherId,
+    });
+    ctx.importResult.imported++;
+  }
+
+  /** Write a cash row and move its account's balance; answers the row's id. */
+  private async writeCashRow(
+    ctx: ImportContext,
+    date: string,
+    { decimals, ...leg }: CashLeg,
+    columns: Partial<Transaction>,
+  ): Promise<string> {
+    const saved = await ctx.manager.save(
+      ctx.manager.create(Transaction, {
+        userId: ctx.userId,
+        transactionDate: date,
+        ...leg,
+        ...columns,
+      }),
+    );
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
+    await updateAccountBalance(
+      ctx.manager,
+      leg.accountId,
+      leg.status === TransactionStatus.VOID ? 0 : leg.amount,
+      decimals,
+    );
+    return saved.id;
   }
 
   private async processCashTransaction(

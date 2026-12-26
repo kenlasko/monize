@@ -13,7 +13,6 @@ import {
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
-import { CashLeg, writeCashLeg, writeLinkedLeg } from "./import-cash-legs";
 import {
   currencyMoneyDecimals,
   ImportContext,
@@ -32,10 +31,33 @@ import {
 } from "./investment-transfer-match";
 import { statusFromQifFlags } from "./qif-status.util";
 
+/** One leg of an investment file's cash transfer, or a plain cash row of one. */
+export interface CashLeg {
+  accountId: string;
+  currencyCode: string;
+  /** The money precision of `currencyCode`. */
+  decimals: number;
+  amount: number;
+  status: TransactionStatus;
+  payeeName: string | null;
+  description: string | null;
+  /** Absent on the leg an estimate was made from: no settlement rate yet. */
+  exchangeRate?: number;
+  /** Set on an estimate only. */
+  amountIsProvisional?: boolean;
+}
+
+/** The two legs of a transfer to write. */
+export interface TransferLegs {
+  own: CashLeg;
+  other: CashLeg;
+}
+
 /**
- * Write an investment file's cash transfer into an account in another currency
- * (issue #3302). The row states its own account's amount only; `planTransfer`
- * says where the other side is, and this writes the answer:
+ * Settle an investment file's cash transfer into an account in another currency
+ * (issue #3302): answers the two legs to write, or `null` when the ledger
+ * already holds them. The row states its own account's amount only;
+ * `planTransfer` says where the other side is:
  *
  * - the account already holds the row: nothing;
  * - an earlier file or account block left an estimate in this account: the
@@ -50,20 +72,26 @@ import { statusFromQifFlags } from "./qif-status.util";
  * - it belongs to a recorded transfer and which one is unknown: the row is
  *   refused and named, never matched by its date alone.
  */
-export async function processCrossCurrencyTransfer(
+export async function settleCrossCurrencyTransfer(
   ctx: ImportContext,
   rates: ExchangeRateService,
   qifTx: any,
   own: CashLeg,
   target: Account,
-): Promise<void> {
+): Promise<TransferLegs | null> {
   const index = ctx.investmentTransfers;
   const stated = index?.byRow.get(qifTx);
   if (!index || !stated) {
     throw new Error("The transfer row is missing from the import's index");
   }
   const date: string = qifTx.date;
-  const targetDecimals = await currencyMoneyDecimals(ctx, target.currencyCode);
+  // The other leg as the target account holds it, but for its amount.
+  const elsewhere: CashLeg = {
+    ...own,
+    accountId: target.id,
+    currencyCode: target.currencyCode,
+    decimals: await currencyMoneyDecimals(ctx, target.currencyCode),
+  };
   const [paying, receiving] =
     own.amount < 0
       ? [own.currencyCode, target.currencyCode]
@@ -85,7 +113,7 @@ export async function processCrossCurrencyTransfer(
         "duplicateTransfer",
         ctx.account.currencyCode,
       );
-      return;
+      return null;
     case "unmatched":
       throw await unmatchedTransferError(ctx, date, own, target);
     case "confirm":
@@ -95,25 +123,13 @@ export async function processCrossCurrencyTransfer(
         { amount: own.amount, memo: qifTx.memo, payee: qifTx.payee },
         { id: own.accountId, decimals: own.decimals },
       );
-      break;
+      ctx.importResult.imported++;
+      return null;
     case "pair":
-      await writeStatedPair(ctx, date, own, {
-        ...statedLeg(own, plan.partner),
-        accountId: target.id,
-        currencyCode: target.currencyCode,
-        decimals: targetDecimals,
-      });
-      break;
+      return statedLegs(own, { ...elsewhere, ...statedLeg(own, plan.partner) });
     case "estimate":
-      await writeEstimatedPair(ctx, rates, date, own, {
-        ...own,
-        accountId: target.id,
-        currencyCode: target.currencyCode,
-        decimals: targetDecimals,
-      });
-      break;
+      return estimatedLegs(rates, date, own, elsewhere);
   }
-  ctx.importResult.imported++;
 }
 
 /**
@@ -179,35 +195,27 @@ function statedLeg(
 }
 
 /** Both legs at the amounts the file states, holding the rate they imply. */
-async function writeStatedPair(
-  ctx: ImportContext,
-  date: string,
-  own: CashLeg,
-  other: CashLeg,
-): Promise<void> {
+function statedLegs(own: CashLeg, other: CashLeg): TransferLegs {
   assertAmountPrecision(
     other.amount,
     { code: other.currencyCode, decimalPlaces: other.decimals },
     "amount",
   );
   const settlement = statedSettlementRates(own.amount, other.amount);
-  const ownId = await writeCashLeg(ctx, date, own, {
-    isTransfer: true,
-    exchangeRate: settlement?.legRate ?? 1,
-  });
-  await writeLinkedLeg(ctx, date, ownId, other, {
-    exchangeRate: settlement?.otherRate ?? 1,
-  });
+  if (!settlement) throw new Error("A stated transfer has no zero side");
+  return {
+    own: { ...own, exchangeRate: settlement.legRate },
+    other: { ...other, exchangeRate: settlement.otherRate },
+  };
 }
 
 /** The row's own leg as stated, and the other at the date's market rate. */
-async function writeEstimatedPair(
-  ctx: ImportContext,
+async function estimatedLegs(
   rates: ExchangeRateService,
   date: string,
   own: CashLeg,
   other: CashLeg,
-): Promise<void> {
+): Promise<TransferLegs> {
   const rate = await resolveFxRateOrNull(
     rates,
     own.currencyCode,
@@ -227,14 +235,10 @@ async function writeEstimatedPair(
   const { amount } = applyFxConversion(-own.amount, rate, null, {
     toDecimals: other.decimals,
   });
-  const ownId = await writeCashLeg(ctx, date, own, { isTransfer: true });
-  await writeLinkedLeg(
-    ctx,
-    date,
-    ownId,
-    { ...other, amount },
-    { exchangeRate: rate, amountIsProvisional: true },
-  );
+  return {
+    own,
+    other: { ...other, amount, exchangeRate: rate, amountIsProvisional: true },
+  };
 }
 
 /** The refusal of a row whose transfer cannot be told from the others. */

@@ -203,8 +203,10 @@ Cross-currency transfers imported from QIF files require special handling becaus
 
 1. The first side of the transfer is imported normally. The other account's side is created for you with an **estimated amount**: the amount converted at the historical exchange rate for the transfer's date. If no rate is available for that pair and date, the row is not imported and the import result names the pair and the date
 2. The estimated side shows an **Estimated amount** badge, and hovering over it explains the estimate. Search transactions for `is:provisional` to list every such row
-3. When the other account's file is imported, Monize matches the transfer, replaces the estimate with the amount that file states, and the badge goes
+3. When the other account's file is imported, Monize matches the transfer, replaces the estimate with the amount that file states, and the badge goes. When one QIF file holds both accounts, the transfer is recorded once with the amount each account states
 4. If you already know the amount that actually arrived, or the estimate is right, choose **Confirm amount** on the row to keep it as it is. The action can be undone from the action history. Editing the transfer and entering a different amount for that side confirms it as well
+
+If two investment accounts have several different transfers between them on the same day, Monize pairs the amounts that fit that day's exchange rate. A row it cannot tell apart from the others is not imported, and the import result names it with its accounts, date and amount. Find the estimated transfer it belongs to and enter the right amount there; importing the file again then adds nothing.
 
 The estimate counts in your balances, net worth and reports, which mark each figure that includes one ("includes estimated amounts") rather than leaving it out. A closed account whose balance is zero adds nothing to your net worth, so its estimates do not mark your current net worth; the months it still held money in are still marked. Editing the memo or any other field never changes whether an amount is an estimate.
 

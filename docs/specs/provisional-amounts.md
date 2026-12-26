@@ -69,14 +69,20 @@ Proposed for `docs/system-invariants.md` under the next free ids of the FX famil
 
 | Writer | Effect |
 | --- | --- |
-| The importer creating the other account's leg of a cross-currency transfer (plain and split paths) | `true` |
-| The importer's lookup for this account's own file (`matchPendingTransfer`), on a match | `false`, with the file's amount; the two legs take the settlement rate the stated amounts imply (source 1, destination the ratio) |
+| The importer creating the other account's leg of a cross-currency transfer (plain and split paths, and an investment file's cash transfer) | `true` |
+| The importer's lookup for this account's own file (`matchPendingTransfer`; `planTransfer` for an investment file), on a match | `false`, with the file's amount; the two legs take the settlement rate the stated amounts imply (source 1, destination the ratio) |
 | The importer's two lookups for an orphaned leg (source deleted; the plain and split creation paths), on a match | stays `true`: the leg is re-linked and re-estimated at the row's rate, because the file being imported is the source's and still does not state this leg's amount (changed in issue #2390 from "`false`, with the new amount"; awaiting the maintainer's agreement on that issue's PR) |
 | The confirm action, `POST /transactions/:id/confirm-amount` | `false`, amount unchanged |
 | `updateTransfer`, when the request supplies an amount for the provisional leg that differs from the stored one | `false` |
 | Convert to an ordinary transaction, unlink, or any path that ends the leg's life as a transfer leg | `false` |
 
 A provisional leg is never a recorded transfer to the importer's duplicate check (`import-transfer-dedupe.ts`), so the account's own file confirms it even when it states exactly the estimate. A zero transfer across currencies needs no rate: its other leg is a confirmed zero and is never provisional.
+
+Decided in issue #3302 (cash transfers in an investment file: XIn, XOut and their kin):
+
+- The investment importer follows decisions 2 and 3 as the plain path does: an estimated leg is provisional, the other account's file confirms it, and a row with no rate is refused instead of being written alone as an ordinary withdrawal.
+- When one file states both sides, both legs are written at the stated amounts and neither is ever provisional; no rate is read.
+- Several different transfers between the same two accounts on one day are matched only where the day's rate leaves one choice within 10%. A row still in doubt is refused and named, and the leg it may belong to stays provisional for the reader to correct. The plain path is unchanged: it confirms any one provisional leg of the date, direction and accounts.
 
 Decided in issue #2392:
 
