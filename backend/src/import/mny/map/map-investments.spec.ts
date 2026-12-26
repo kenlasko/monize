@@ -587,6 +587,47 @@ describe("mapInvestments", () => {
     });
 
     /**
+     * Money Plus's "Other Expense" (issue #3297): cash out under the row's own
+     * category, whatever sign Money stored, and no shares.
+     */
+    it.each([277.27, -277.27])(
+      "maps act=7 to MISC_EXPENSE, one fee line of its amount (amt %p)",
+      (amount) => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.OTHER_EXPENSE,
+                  amount,
+                  category: 131,
+                }),
+              ],
+            }),
+          }),
+        );
+
+        expect(result.skipped).toBe(0);
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.MISC_EXPENSE,
+          quantity: null,
+          totalAmount: 277.27,
+          commission: 277.27,
+          cashAmount: -277.27,
+          charges: [
+            { kind: "FEE", amount: 277.27, categoryHandle: 131, memo: null },
+          ],
+        });
+        expect([...result.referencedCategories]).toEqual([131]);
+        // Imported and reported: no file here measures the code's shape.
+        expect(result.warnings.map((warning) => warning.code)).toEqual([
+          "unconfirmedInvestmentAction",
+        ]);
+      },
+    );
+
+    /**
      * Money's cash capital-gain distributions (issue #1149): short-term
      * (act 24) and long-term (act 26) both pay into the cash sleeve. Monize
      * has a single CAPITAL_GAIN action, so the term distinction ends at the

@@ -472,6 +472,41 @@ describe("a trade funded from an outside account (issue #1212)", () => {
     expect(balances.get("acct-5")).toBe(0);
   });
 
+  it("adopts the paying account's row for a Money Plus other expense (issue #3297)", () => {
+    // Money's "Transfer from" on an Other Expense: the bank account paid, so
+    // the balance moves there once and the sleeve is untouched.
+    const { investments, sleeveRows, rowsIn, balances } = mapAll(
+      transactionData({
+        transactions: [
+          mnyTransaction({ handle: 20, account: CHEQUING, amount: -277.27 }),
+          mnyTransaction({
+            handle: 21,
+            account: BROKERAGE,
+            amount: 277.27,
+            security: SECURITY,
+            action: MNY_ACTION.OTHER_EXPENSE,
+            category: 131,
+          }),
+        ],
+        transfers: [mnyTransfer({ from: 20, to: 21 })],
+      }),
+      investmentData({}),
+    );
+
+    expect(investments.transactions).toHaveLength(1);
+    expect(investments.transactions[0]).toMatchObject({
+      action: InvestmentAction.MISC_EXPENSE,
+      fundingAccountKey: "acct-1",
+      cashTransactionId: rowsIn("acct-1")[0].id,
+      totalAmount: 277.27,
+      cashAmount: -277.27,
+    });
+    expect(rowsIn("acct-1")).toHaveLength(1);
+    expect(sleeveRows).toEqual([]);
+    expect(balances.get("acct-1")).toBe(-277.27);
+    expect(balances.get("acct-6")).toBe(SLEEVE_OPENING);
+  });
+
   it("voids the funding row when Money voided the trade", () => {
     // The row would otherwise claim the chequing account paid for a purchase
     // that, per the trade beside it, never happened -- and it would move the
