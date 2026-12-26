@@ -5905,7 +5905,13 @@ export class InvestmentTransactionsService {
             ),
           );
         }
-        if (destAccount.isClosed) {
+        // Only a reroute is refused. The form resends the stored destination on
+        // every save, and a transfer into a since-closed account stays editable
+        // (issue #3308).
+        if (
+          destAccount.isClosed &&
+          updateDto.destinationAccountId !== inLeg.accountId
+        ) {
           throw new BadRequestException(
             tr(
               "errors.securities.destinationAccountClosed",

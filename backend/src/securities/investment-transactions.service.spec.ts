@@ -10222,6 +10222,30 @@ describe("InvestmentTransactionsService", () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it("accepts a description edit that resends the unchanged closed destination", async () => {
+      const { outLeg, inLeg } = makeLegs();
+      accountsService.findOne.mockImplementation((uid: string, aid: string) => {
+        if (aid === accountId) return Promise.resolve(mockInvestmentAccount);
+        if (aid === toAccountId)
+          return Promise.resolve({ ...mockToAccount, isClosed: true });
+        return Promise.reject(new NotFoundException("Account not found"));
+      });
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(outLeg),
+      );
+      investmentTransactionsRepository.findOne.mockResolvedValue(inLeg);
+
+      await service.update(userId, "leg-out", {
+        accountId,
+        destinationAccountId: toAccountId,
+        description: "Moved to the old broker",
+      });
+
+      expect(inLeg.accountId).toBe(toAccountId);
+      expect(outLeg.description).toBe("Moved to the old broker");
+      expect(inLeg.description).toBe("Moved to the old broker");
+    });
+
     it("refuses to edit a transfer leg whose pair is missing", async () => {
       const { outLeg } = makeLegs();
       investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
